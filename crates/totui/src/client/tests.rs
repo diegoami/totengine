@@ -6500,6 +6500,7 @@ fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
 }
 
 #[test]
+#[test]
 fn food_storage_marks_debt_deficit_and_blocked_growth() {
     assert_eq!(
         super::city::growth_text(-1, 2, 20, false).0,

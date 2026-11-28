@@ -14,7 +14,7 @@ use engine::yields::{RADIUS_DX, RADIUS_DY};
 /// value sits on a band text boundary so no prompt is cut in half.
 pub(super) const CITY_TOP: f64 = 92.;
 /// City Resources panel `(x, y, w, h)` at the top left.
-pub(super) const RESOURCES: (f64, f64, f64, f64) = (44., 96., 240., 200.);
+pub(super) const RESOURCES: (f64, f64, f64, f64) = (44., 96., 240., 240.);
 /// Build panel at the left, below City Resources. Slightly wider than the
 /// original's so the buy price clears the button with either serif face.
 pub(super) const BUILD: (f64, f64, f64, f64) = (44., 376., 200., 276.);

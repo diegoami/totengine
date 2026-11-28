@@ -86,10 +86,10 @@ The city screen floats stone panels over the map, as the original:
 
 Every Layout B panel, command and immediate-edit rule is kept; the footer
 Save/Load/Research and Previous/Next city buttons are gone, as the original's
-city window does not show them. Ctrl+S/Ctrl+L, F6 and PageUp/PageDown keep
-their commands. While the city window is open the menu bar stays visible but
-inert (pinned by a client test), so a pointer-only player closes the city with
-Esc or Close before reaching Save/Load/Research from the menus. As in the capture, the menu bar and the band's
+city window does not show them. Ctrl+S/Ctrl+L and PageUp/PageDown work inside
+the city; F6 and the menu bar do not (the bar is visible but inert, pinned by
+a client test). A player closes the city with Esc or Close before reaching
+Science, Save/Load or Research from the menus. As in the capture, the menu bar and the band's
 first lines (status, `Loc:`, the centre prompt) stay visible above the city
 surface; the surface then covers the band before the panels begin. The cut
 sits on a band text line boundary (`city::CITY_TOP`) so no prompt is left

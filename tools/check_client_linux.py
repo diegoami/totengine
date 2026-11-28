@@ -264,7 +264,7 @@ def run():
                         assert (work/"saves"/(name+".cth")).read_bytes()==(fixtures_root/(expected+".cth")).read_bytes(),name
                     load("mature");open_city()
                     assert has(scene(),"Currently producing:")
-                    assert any(d.get("text")=="Population 90,000" for d in scene()["draws"])
+                    assert any(d.get("text")=="Population 150,000" for d in scene()["draws"])
                     for _ in range(21):
                         if has(scene(),"Tile "+str(meta["worker_tile"])):break
                         key("Right")

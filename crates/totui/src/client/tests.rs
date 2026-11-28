@@ -6491,3 +6491,27 @@ fn installed_ph_auto2_city_title_uses_the_original_people_table() {
         "Madrid is size 2: {texts:?}"
     );
 }
+
+#[test]
+fn city_resource_detail_rows_stay_inside_the_panel() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let bottom = super::city::RESOURCES.1 + super::city::RESOURCES.3;
+    let draws = c.frame().draws;
+    for prefix in ["Trade ", "Happy ", "Upkeep "] {
+        let y = draws
+            .iter()
+            .find_map(|d| match d {
+                Draw::Text { y, text, .. } if text.starts_with(prefix) => Some(*y),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{prefix} row missing"));
+        assert!(
+            y + f64::from(style::TYPE_SMALL) <= bottom,
+            "{prefix} row at {y} leaves the resources panel ending at {bottom}"
+        );
+    }
+}

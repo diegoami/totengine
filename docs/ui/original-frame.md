@@ -45,7 +45,8 @@ in the browser and desktop clients together.
     icon with a health bar over it, `Moves:`, the order and the nationality
     beside it, and `Unit` / `(Terrain)` under it, and no `Loc:` line or
     bottom prompt, as the capture above. `Viewing Pieces` keeps the inspected
-    tile.
+    tile. The nationality comes from the viewer's own slot; foreign slots in
+    `Observation::civ_names` stay empty.
   - **Circular overview**: the known world clipped to a dark disc, unit/city
     dots, the map view outline, and a click that recentres the map.
   - The band's keyboard-reachable keys draw a gold focus ring while Tab
@@ -197,7 +198,8 @@ where a command exists (for example `Build &Road|r`, `&Fortify|f`,
   `Moves:`, the order, the nationality, the unit name and `(Terrain)`, and no
   `Loc:`; after `v` (Viewing Pieces) the `Loc:` line returns. The new view
   fields are `Observation::unit_orders` (own visible units only, so foreign
-  orders stay hidden) and `Observation::civ_names`. A second test pins the
+  orders stay hidden) and `Observation::civ_names` (the viewer's own name
+  only; foreign slots are empty). A second test pins the
   order-name table to the measured bytes and shows a dash for an unmeasured
   one.
 

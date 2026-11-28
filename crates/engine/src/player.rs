@@ -379,8 +379,9 @@ pub struct Observation {
     /// 2 fortified; other values are not decoded), keyed by unit slot.
     /// Foreign orders stay hidden, as before this field existed.
     pub unit_orders: Vec<(usize, u8)>,
-    /// Civilization names (the plural the original's unit panel shows, e.g.
-    /// "Spanish") indexed by owner; empty where the scenario defines none.
+    /// The viewer's own civilization name at its owner slot (the plural the
+    /// original's unit panel shows, e.g. "Spanish"); foreign slots stay empty,
+    /// so seeing a unit does not disclose an opponent's nationality.
     pub civ_names: Vec<String>,
     pub cities: Vec<CityView>,
     pub city_economy: Vec<CityEconomyView>,
@@ -638,7 +639,11 @@ impl WorldState {
                 .collect(),
             units,
             unit_orders,
-            civ_names: (0..=7).map(|c| self.civ_name(c)).collect(),
+            civ_names: {
+                let mut names = vec![String::new(); 8];
+                names[usize::from(civ).min(7)] = self.civ_name(civ);
+                names
+            },
             cities,
             city_economy,
             improvement_upkeep,

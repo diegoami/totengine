@@ -6500,6 +6500,7 @@ fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
 }
 
 #[test]
+#[test]
 fn food_storage_marks_debt_deficit_and_blocked_growth() {
     assert_eq!(
         super::city::growth_text(-1, 2, 20, false).0,
@@ -6577,4 +6578,24 @@ fn city_resource_detail_rows_stay_inside_the_panel() {
             "{prefix} row at {y} leaves the resources panel ending at {bottom}"
         );
     }
+}
+
+#[test]
+fn moving_observation_exposes_only_the_viewers_nationality() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let o = &c.view().unwrap().observation;
+    assert!(
+        !o.civ_names[o.civ as usize].is_empty(),
+        "the viewer keeps its own nationality"
+    );
+    assert!(
+        o.civ_names
+            .iter()
+            .enumerate()
+            .all(|(slot, name)| slot == o.civ as usize || name.is_empty()),
+        "foreign nationalities stay out of the filtered observation: {:?}",
+        o.civ_names
+    );
 }

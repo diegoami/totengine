@@ -127,8 +127,7 @@ def run():
                     if down and up and not closing: wait(lambda s:s["revision"]>old)
                 def has(s,label):return any(d.get("text")==label for d in s["draws"])
                 def turn_of(s):
-                    return next(int(m[1]) for d in s['draws']
-                                if (m := re.search(r'(?:^| · )Turn (\d+)(?:$| · )', d.get('text', ''))))
+                    return s.get('turn')
                 def button(label):
                     for _ in range(30):
                         s=scene(); t=next(d for d in s["draws"] if d.get("text")==label)

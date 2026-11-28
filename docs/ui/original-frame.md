@@ -36,6 +36,10 @@ in the browser and desktop clients together.
     target), the stack's `Activate unit N` keys and two stone scroll keys.
   - **Circular overview**: the known world clipped to a dark disc, unit/city
     dots, the map view outline, and a click that recentres the map.
+  - The band's keyboard-reachable keys draw a gold focus ring while Tab
+    focuses them, and the lower-left End Turn slot exists only while the real
+    `End of Turn (Press ENTER)` prompt is visible; a mode caption is never an
+    End Turn target.
 - **Full-width map** below the band; the map's stone surround stays visible at
   the edges. The provisional right column, its city buttons and the bottom
   status bar are gone from the map screen. The client's one-line feedback

@@ -250,12 +250,11 @@ try {
     for($round=0;$round -lt 10;$round++) {
         Research
         $s=Read-Scene
-        $turnText=@($s.draws | Where-Object {$_.kind -eq 'text' -and $_.text -match '^Turn ([0-9]+) '})[0].text
-        [void]($turnText -match '^Turn ([0-9]+) ');$turn=[int]$Matches[1]
+        $turn=[int]$s.turn
         Send-Chord 78
         Start-Sleep -Milliseconds 150
         if(Has-Text (Read-Scene) 'End your turn with movable units?'){Send-Key 13}
-        [void](Wait-Scene {param($s) $s.phase -eq 'Human' -and @($s.draws | Where-Object {$_.kind -eq 'text' -and $_.text -match ('^Turn '+($turn+1)+' ')}).Count -gt 0})
+        [void](Wait-Scene {param($s) $s.phase -eq 'Human' -and $s.turn -eq ($turn+1)})
     }
     Research
     Send-Chord 83;Save-Dialog 'tenrounds'
@@ -273,7 +272,7 @@ try {
     Send-Key 13;Send-Key 27;Send-Chord 83;Save-Dialog 'foundingnext'
     Load-Slot 'normal';Send-Chord 78
     if(Has-Text (Read-Scene) 'End your turn with movable units?'){Send-Key 13}
-    [void](Wait-Scene {param($s) $s.phase -eq 'Human' -and @($s.draws | Where-Object {$_.kind -eq 'text' -and $_.text.StartsWith('Turn 2 ')}).Count -gt 0})
+    [void](Wait-Scene {param($s) $s.phase -eq 'Human' -and $s.turn -eq 2})
     Research;Send-Chord 83;Save-Dialog 'normalnext'
     if($env:TOTENGINE_CITIZENS_FIXTURES) {
         $citizens=$env:TOTENGINE_CITIZENS_FIXTURES

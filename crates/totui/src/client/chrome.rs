@@ -601,6 +601,10 @@ impl Client {
                 Action::Unit(*e),
             );
         }
+        // The lower-left slot is actionable only when its visible text is:
+        // the pacer during opponents, or the End of Turn prompt when idle.
+        // In Moving/Viewing mode that strip carries the mode caption, so it
+        // must not start the End Turn confirmation under a mode label.
         if v.phase == Phase::Opponents {
             add(
                 ix + 6.,
@@ -615,7 +619,14 @@ impl Client {
                 .into(),
                 Action::Work,
             );
-        } else {
+        } else if v.phase == Phase::Human
+            && v.decision.is_none()
+            && !v
+                .observation
+                .units
+                .iter()
+                .any(|u| u.owner == v.observation.civ && u.moves_left > 0)
+        {
             add(
                 ix + 6.,
                 iy + ih - 48.,

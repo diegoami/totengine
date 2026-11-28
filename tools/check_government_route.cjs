@@ -16,9 +16,9 @@ exports.run=async ({page,state,key,click,save,load,idle,fixture,saves,out,start=
   }
   else if(step.op==='research'){const f=await state();if(f.draws.some(d=>d.text==='Choose research')){await key('ArrowDown');await key('Enter');await page.waitForFunction(()=>frame.status==='research-set')}}
   else if(step.op==='endturn'){
-   const f=await state();const turn=parseInt(f.draws.find(d=>d.text?.startsWith('Turn ')).text.split(' ')[1]);
+   const f=await state();const turn=f.turn;
    await key('Control+n');if((await state()).draws.some(d=>d.text==='End your turn with movable units?'))await key('Enter');
-   await page.waitForFunction(t=>frame.phase==='Human'&&frame.draws.some(d=>d.text?.startsWith('Turn '+t+' ')),turn+1);await idle();
+   await page.waitForFunction(t=>frame.phase==='Human'&&frame.turn===t,turn+1);await idle();
   }
   else if(step.op==='compare'){
    if(!fs.readFileSync(path.join(saves,step.name+'.cth')).equals(fs.readFileSync(path.join(fixture,step.name+'.cth'))))throw Error('checkpoint differs '+step.name);

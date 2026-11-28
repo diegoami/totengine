@@ -44,7 +44,7 @@ fs.mkdirSync(out,{recursive:true});
  }
  async function fill(value){await idle();await page.locator('#entry').fill(value);await page.waitForFunction(v=>frame.entry?.value===v&&!busy,value);await idle()}
  function has(f,t){return f.draws.some(d=>d.kind==='text'&&d.text===t)}
- function turnOf(f){return +f.draws.map(d=>d.text?.match(/(?:^| · )Turn (\d+)(?:$| · )/)).find(Boolean)[1]}
+ function turnOf(f){return f.turn}
  async function research(){if(has(await state(),'Choose research')){await key('ArrowDown');await key('Enter');await page.waitForFunction(()=>frame.status==='research-set')}}
  async function save(name){await fill(name);await key('Enter')}
  async function restoreFocus(){
@@ -125,7 +125,7 @@ fs.mkdirSync(out,{recursive:true});
  for(let n=0;n<10;n++){
   await research();const turn=turnOf(await state());
   await key('Control+n');if(has(await state(),'End your turn with movable units?'))await key('Enter');
-  await page.waitForFunction(turn=>frame.phase==='Human'&&frame.draws.some(d=>+(d.text?.match(/(?:^| · )Turn (\d+)(?:$| · )/)?.[1])===turn+1),turn,{timeout:30000});await idle();
+  await page.waitForFunction(turn=>frame.phase==='Human'&&frame.turn===turn+1,turn,{timeout:30000});await idle();
  }
  await research();await key('Control+s');await save('tenrounds');
  await resizeViewport(1440,1000);await page.screenshot({path:out+'/browser-round11-1440.png'});
@@ -139,7 +139,7 @@ fs.mkdirSync(out,{recursive:true});
  for(let n=0;n<80;n++){await key('ArrowDown');if((await state()).draws.some(d=>d.text?.startsWith('●')&&d.text.includes(unitChoice)))break}
  await key('Enter');await key('Escape');await key('Control+s');await save('foundingnext');
  await load('normal');await key('Control+n');if(has(await state(),'End your turn with movable units?'))await key('Enter');
- await page.waitForFunction(()=>frame.phase==='Human'&&frame.draws.some(d=>/(?:^| · )Turn 2(?:$| · )/.test(d.text)));await idle();
+ await page.waitForFunction(()=>frame.phase==='Human'&&frame.turn===2);await idle();
  await research();await key('Control+s');await save('normalnext');
  async function loadPending(name){if(has(await state(),'Name your city'))await key('Escape');await load(name)}
  const peace=process.env.TOTENGINE_PEACE_FIXTURES;

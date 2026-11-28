@@ -132,13 +132,13 @@ pub fn modal(draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, h: f64) {
     draws.push(rect(x + 2., y + 2., w - 4., h - 4., PANEL));
 }
 
-/// The original's city population text: size 1 is 10,000 people and each
-/// further citizen adds 20,000, so size 2 is 30,000 (the captured
-/// `Original/Ph_Auto2.SAV` Madrid, size 2, shows exactly that).
+/// The original's city population text: size 1 is 10,000, size 2 is 30,000
+/// and size 3 is 60,000 (the captured `Original/Ph_Auto2.SAV` Madrid is size
+/// 2; the native formatter gives 60,000/150,000 at sizes 3/5). It is the
+/// triangular sum, not a linear per-citizen count.
 pub fn city_population(size: u16) -> u64 {
-    u64::from(size)
-        .saturating_mul(20_000)
-        .saturating_sub(10_000)
+    let n = u64::from(size);
+    n.saturating_mul(n + 1) / 2 * 10_000
 }
 
 /// A focused button gets a gold hairline so keyboard focus is always visible

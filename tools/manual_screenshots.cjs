@@ -143,10 +143,10 @@ async function waitForServer(){
     await resizeViewport(1792,768);
     for(let n=0;n<3;n++){
       await research();
-      const turn=+((await state()).draws.map(d=>d.text?.match(/(?:^| · )Turn (\d+)(?:$| · )/)).find(Boolean)?.[1]??0);
+      const turn=(await state()).turn ?? 0;
       await key('Control+n');
       if(has(await state(),'End your turn with movable units?'))await key('Enter');
-      await page.waitForFunction(t=>frame.phase==='Human'&&frame.draws.some(d=>+(d.text?.match(/(?:^| · )Turn (\d+)(?:$| · )/)?.[1])===t+1),turn,{timeout:60000});
+      await page.waitForFunction(t=>frame.phase==='Human'&&frame.turn===t+1,turn,{timeout:60000});
       await idle();
     }
     await shot('map-wide');

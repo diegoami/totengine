@@ -1137,7 +1137,8 @@ fn city_population_follows_the_original_people_table() {
     assert_eq!(style::city_population(1), 10_000);
     // The captured Original/Ph_Auto2.SAV Madrid is size 2 and shows 30,000.
     assert_eq!(style::city_population(2), 30_000);
-    assert_eq!(style::city_population(5), 90_000);
+    assert_eq!(style::city_population(3), 60_000);
+    assert_eq!(style::city_population(5), 150_000);
 }
 
 #[test]
@@ -6320,5 +6321,48 @@ fn wide_stage_moves_messages_into_a_side_column() {
         c.checkpoint().unwrap(),
         before,
         "the side column is presentation"
+    );
+}
+
+#[test]
+fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    assert!(c.moving, "{}", c.status);
+    // In Moving Units mode the lower strip is a mode caption, not an action.
+    assert!(!c.buttons().iter().any(|b| matches!(b.action, Action::End)));
+    input(&mut c, Input::Click { x: 260., y: 126. });
+    assert!(
+        !matches!(c.modal, Some(Modal::Confirm { .. })),
+        "the mode caption must not start End Turn"
+    );
+    // A focused band key draws a gold ring; the band's custom chrome skips
+    // the generic button fill.
+    let band = c
+        .buttons()
+        .iter()
+        .position(|b| {
+            b.y >= super::chrome::MENU_H && b.y < super::chrome::MENU_H + super::chrome::BAND_H
+        })
+        .expect("band control");
+    let b = c.buttons()[band].clone();
+    c.focus_button = band;
+    assert!(c.frame().draws.iter().any(|d| matches!(
+        d,
+        Draw::Rect { x, y, w, h, color }
+            if *x == b.x && *y == b.y && *w == b.w && *h == 2. && color == style::GOLD
+    )));
+    // Once every unit has orders, the real End of Turn prompt is actionable.
+    for _ in 0..10 {
+        if !c.moving {
+            break;
+        }
+        c.action(Action::Skip).unwrap();
+    }
+    assert!(
+        c.buttons().iter().any(|b| matches!(b.action, Action::End)),
+        "the idle End of Turn prompt stays actionable: {}",
+        c.status
     );
 }

@@ -155,11 +155,6 @@ pub fn modal(draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, h: f64, stone: bool)
     }
 }
 
-/// Rough width of a string at one type step, for centring titles.
-pub fn text_width(s: &str, size: u32) -> f64 {
-    s.chars().count() as f64 * 0.52 * f64::from(size)
-}
-
 /// The original's city population text: size 1 is 10,000, size 2 is 30,000
 /// and size 3 is 60,000 (the captured `Original/Ph_Auto2.SAV` Madrid is size
 /// 2; the native formatter gives 60,000/150,000 at sizes 3/5). It is the

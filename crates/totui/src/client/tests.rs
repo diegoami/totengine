@@ -6500,7 +6500,6 @@ fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
 }
 
 #[test]
-#[test]
 fn food_storage_marks_debt_deficit_and_blocked_growth() {
     assert_eq!(
         super::city::growth_text(-1, 2, 20, false).0,
@@ -6598,4 +6597,20 @@ fn moving_observation_exposes_only_the_viewers_nationality() {
         "foreign nationalities stay out of the filtered observation: {:?}",
         o.civ_names
     );
+}
+
+#[test]
+fn loaded_modal_uses_the_stone_frame() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    key(&mut c, "F6");
+    let draws = c.frame().draws;
+    assert!(draws
+        .iter()
+        .any(|d| matches!(d, Draw::Tile { sprite, .. } if sprite == "band")));
+    assert!(!draws.iter().any(|d| matches!(
+        d,
+        Draw::Rect { x, y, color, .. } if *x == 180. && *y == 105. && color == style::GOLD
+    )));
 }

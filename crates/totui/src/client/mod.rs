@@ -2935,9 +2935,8 @@ impl Client {
                 }
                 .to_string(),
             };
-            let title_x = 180. + (664. - style::text_width(&title, style::TYPE_TITLE)) / 2.;
             draws.push(text(
-                title_x.max(196.),
+                212.,
                 125.,
                 &title,
                 style::TYPE_TITLE,

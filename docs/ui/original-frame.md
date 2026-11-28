@@ -59,9 +59,11 @@ in the browser and desktop clients together.
   stays as map text over the stone surround.
 - **Dialog chrome**: with a game loaded, every modal (science advisor, rates,
   reports, Civilopedia, save/load, confirmations) is the original's raised
-  stone panel from the install's own texture, with the title centred on it,
-  instead of the provisional flat olive box. The setup screen, which has no
-  atlas, keeps the flat panel.
+  stone panel from the install's own texture instead of the provisional flat
+  olive box. The setup screen, which has no atlas, keeps the flat panel. The
+  dialog title stays on our shared heading line (some modals place buttons on
+  that line, so a centred title would collide); the original centres its
+  per-screen title, a layout difference left for the #283 review.
 - **Cities open from their tile** (single click selects; double-click opens),
   as in the original. The sidebar's `Manage city` / `Choose production`
   entries are gone; `Kingdom > Cities` still cycles city windows.
@@ -166,7 +168,8 @@ where a command exists (for example `Build &Road|r`, `&Fortify|f`,
 - **Panel textures**: the band uses the install's `City.gif` stone centred on
   the capture's measured tone; the exact source tile and native tiling are not
   identified, so the speckle pattern is not necessarily the same pixels.
-- **Dialogs**: the frame material and centred title follow the original, but
+- **Dialogs**: the frame material follows the original and the title stays on
+  our shared heading line (the original centres it), but
   each dialog's internal layout is still ours (the original sizes and places
   its per-screen lists, portraits and buttons differently); the type ladder
   is also ours pending the #283 review.

@@ -28,7 +28,8 @@ in the browser and desktop clients together.
 - **Top band** (`chrome.rs`), three stone panels over a full-width map:
   - **Status panel**: population (`10,000 People`), cities/units with the
     scenario date, gold with the tax/luxury/science digits (`2 Gold 4.0.6`)
-    and a drawn research flask with topic and progress.
+    and the install's measured 20x20 science-flask icon with topic and
+    progress.
   - **Info panel**: the mode centered (`Viewing Pieces` / `Moving Units` /
     `Opponents Playing`), the inspected tile and terrain, the active unit,
     the `End of Turn (Press ENTER)` prompt (the prompt area is the click

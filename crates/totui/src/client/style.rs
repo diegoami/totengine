@@ -86,8 +86,8 @@ pub const MOVE_SOME: &str = "#edd35a";
 pub const MOVE_NONE: &str = "#e57660";
 pub const WHITE: &str = "#ffffff";
 
-// Top band (decision 0009, #439): the original's light stone band and menu
-// bar over a full-width map.
+// Top band (decision 0009, #439): the original's dark stone band and light
+// menu bar over a full-width map.
 /// Highlight edge of the raised band stone.
 pub const BAND_LIGHT: &str = "#d8d6cc";
 /// Shadow edge of a sunken band panel.
@@ -130,6 +130,15 @@ fn rect(x: f64, y: f64, w: f64, h: f64, color: &str) -> Draw {
 pub fn modal(draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, h: f64) {
     draws.push(rect(x, y, w, h, GOLD));
     draws.push(rect(x + 2., y + 2., w - 4., h - 4., PANEL));
+}
+
+/// The original's city population text: size 1 is 10,000 people and each
+/// further citizen adds 20,000, so size 2 is 30,000 (the captured
+/// `Original/Ph_Auto2.SAV` Madrid, size 2, shows exactly that).
+pub fn city_population(size: u16) -> u64 {
+    u64::from(size)
+        .saturating_mul(20_000)
+        .saturating_sub(10_000)
 }
 
 /// A focused button gets a gold hairline so keyboard focus is always visible

@@ -99,6 +99,28 @@ impl Atlas {
                 },
             )?;
         }
+        // The five City Resources markers plus the support shield, from the
+        // measured 20x20 `Icons.bmp` crops (docs/ui/asset-preview.js); the
+        // original's research flask reuses `resource-science`.
+        for (name, x, y) in [
+            ("resource-food", 1, 224),
+            ("resource-tax", 22, 245),
+            ("resource-luxury", 1, 245),
+            ("resource-science", 43, 245),
+            ("resource-production", 22, 224),
+            ("resource-support", 43, 203),
+        ] {
+            add(
+                name.into(),
+                "icons",
+                Rect { x, y, w: 20, h: 20 },
+                Mask {
+                    matte: true,
+                    pink: true,
+                    ..Default::default()
+                },
+            )?;
+        }
         for size in 0..2 {
             add(
                 format!("city-{size}"),
@@ -136,9 +158,8 @@ impl Atlas {
                     h: 110,
                 },
             ),
-            // The top band (#439) uses the same stone, lightened: the
-            // original's frame is a pale stone panel over the map, with a
-            // darker inset for the info panel.
+            // The top band (#439) uses the same stone at the capture's
+            // measured dark tone, with a darker sunken info panel.
             (
                 "band",
                 "city",

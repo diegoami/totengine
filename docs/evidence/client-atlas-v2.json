@@ -240,6 +240,48 @@
       "width": 110
     },
     {
+      "height": 20,
+      "name": "resource-food",
+      "nontransparent": 312,
+      "rgba_fnv64": "9af79f401f4d5879",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-luxury",
+      "nontransparent": 210,
+      "rgba_fnv64": "0695aae9728cdc98",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-production",
+      "nontransparent": 272,
+      "rgba_fnv64": "986286b8f32b50e0",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-science",
+      "nontransparent": 194,
+      "rgba_fnv64": "41fad3862090c1ff",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-support",
+      "nontransparent": 183,
+      "rgba_fnv64": "0eedfc18402bd6bc",
+      "width": 20
+    },
+    {
+      "height": 20,
+      "name": "resource-tax",
+      "nontransparent": 300,
+      "rgba_fnv64": "8d81745a692e139d",
+      "width": 20
+    },
+    {
       "height": 32,
       "name": "terrain-0-0",
       "nontransparent": 1024,

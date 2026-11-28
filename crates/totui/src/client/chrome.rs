@@ -800,7 +800,7 @@ impl Client {
             .cities
             .iter()
             .filter(|c| own(c.owner))
-            .map(|c| u64::from(c.size) * 10_000)
+            .map(|c| style::city_population(c.size))
             .sum();
         draws.push(text(
             x + 10.,
@@ -836,13 +836,17 @@ impl Client {
             style::TYPE_SMALL,
             style::TEXT_BRIGHT,
         ));
-        // The research icon: a small flask over the panel stone. The install
-        // exposes no font or icon sheet here, so the glyph is drawn.
+        // The research icon: the install's own 20x20 science flask from the
+        // measured `Icons.bmp` crop (docs/ui/asset-preview.js), not a glyph.
         let fx = x + 10.;
         let fy = y + 76.;
-        draws.push(rect(fx + 9., fy, 5., 7., style::TEXT));
-        draws.push(rect(fx + 6., fy + 7., 11., 10., style::TEXT));
-        draws.push(rect(fx + 7., fy + 11., 9., 5., style::GOLD));
+        draws.push(Draw::Sprite {
+            x: fx,
+            y: fy,
+            w: 20.,
+            h: 20.,
+            sprite: "resource-science".into(),
+        });
         let topic = o
             .research
             .target

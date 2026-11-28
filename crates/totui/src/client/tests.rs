@@ -1132,6 +1132,89 @@ fn generated_land_encounter_through_shared_ui() {
 }
 
 #[test]
+fn city_population_follows_the_original_people_table() {
+    assert_eq!(style::city_population(0), 0);
+    assert_eq!(style::city_population(1), 10_000);
+    // The captured Original/Ph_Auto2.SAV Madrid is size 2 and shows 30,000.
+    assert_eq!(style::city_population(2), 30_000);
+    assert_eq!(style::city_population(5), 90_000);
+}
+
+#[test]
+fn installed_ph_auto2_size_two_city_reports_thirty_thousand_people() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let f = Fixture::new();
+    let mut c = Client::new(home, f.0.join("ph-auto2-saves"));
+    c.pick_scenario("Original/Ph_Auto2.SAV").unwrap();
+    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+        panic!("preflight");
+    };
+    c.start_scenario(&choice).unwrap();
+    c.modal = None;
+    ready(&mut c);
+    let texts = c
+        .frame()
+        .draws
+        .into_iter()
+        .filter_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        texts.iter().any(|t| t == "30,000 People"),
+        "Madrid is size 2 and shows 30,000 in the capture; frame: {texts:?}"
+    );
+}
+
+#[test]
+fn every_ui_tile_key_exists_in_the_loaded_atlas() {
+    fn tile_keys(c: &Client) -> Vec<String> {
+        let mut keys = c
+            .frame()
+            .draws
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Tile { sprite, .. } => Some(sprite),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        keys.sort();
+        keys.dedup();
+        keys
+    }
+    // Original profile, including a dialog over the map.
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    key(&mut c, "F6");
+    let atlas = c.atlas().expect("loaded atlas");
+    for key in tile_keys(&c) {
+        assert!(
+            atlas.sprites.contains_key(&key),
+            "Original atlas misses {key}"
+        );
+    }
+    key(&mut c, "Escape");
+    // Open demo / Isotrident fallback: the frame and dialogs must be paintable.
+    let root = tempfile::tempdir().unwrap();
+    let pack = fallback_pack(root.path());
+    let mut d = seeded_fallback(String::new(), root.path().join("saves"), Some(pack));
+    button(&mut d, "Start open demo");
+    research(&mut d);
+    key(&mut d, "F6");
+    let atlas = d.atlas().expect("loaded fallback atlas");
+    for key in tile_keys(&d) {
+        assert!(
+            atlas.sprites.contains_key(&key),
+            "Isotrident atlas misses {key}"
+        );
+    }
+}
+
+#[test]
 fn installed_atlas_matches_retained_numeric_manifest() {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
         return;
@@ -1157,7 +1240,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        67 + resources.rules.unit_names().len().min(80)
+        73 + resources.rules.unit_names().len().min(80)
     );
 }
 

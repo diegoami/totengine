@@ -4927,7 +4927,7 @@ fn layout_b_city_and_science_windows_rearrange_without_touching_the_game() {
     // label must stay left of it with a conservative serif metric, so the
     // wider desktop face cannot run the label into its value.
     let draws = c.frame().draws;
-    let label_x = city::RESOURCES.0 + 10. + 16.;
+    let label_x = city::RESOURCES.0 + 10. + 24.;
     let mut rows = 0;
     for label in draws.iter().filter_map(|d| match d {
         Draw::Text { x, y, text, .. } if *x == label_x => Some((*y, text.clone())),
@@ -6433,5 +6433,61 @@ fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
         c.buttons().iter().any(|b| matches!(b.action, Action::End)),
         "the idle End of Turn prompt stays actionable: {}",
         c.status
+    );
+}
+
+#[test]
+fn food_storage_marks_debt_deficit_and_blocked_growth() {
+    assert_eq!(
+        super::city::growth_text(-1, 2, 20, false).0,
+        "Food debt: famine pending"
+    );
+    assert_eq!(
+        super::city::growth_text(4, -1, 20, false).0,
+        "Food deficit: starvation risk"
+    );
+    assert_eq!(
+        super::city::growth_text(4, 2, 20, true).0,
+        "Growth requires improvement"
+    );
+    assert_eq!(
+        super::city::growth_text(4, 2, 20, false).0,
+        "Next Citizen: 8 turns"
+    );
+    assert_eq!(
+        super::city::growth_text(20, 0, 20, false).0,
+        "Next Citizen: —"
+    );
+    assert!(super::city::growth_text(-1, 2, 20, false).1);
+}
+
+#[test]
+fn installed_ph_auto2_city_title_uses_the_original_people_table() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let f = Fixture::new();
+    let mut c = Client::new(home, f.0.join("ph-auto2-city-saves"));
+    c.pick_scenario("Original/Ph_Auto2.SAV").unwrap();
+    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+        panic!("preflight");
+    };
+    c.start_scenario(&choice).unwrap();
+    c.modal = None;
+    ready(&mut c);
+    research(&mut c);
+    open_city(&mut c);
+    let texts = c
+        .frame()
+        .draws
+        .into_iter()
+        .filter_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        texts.iter().any(|t| t == "Population 30,000"),
+        "Madrid is size 2: {texts:?}"
     );
 }

@@ -3,14 +3,15 @@
 const fs = require('fs'), path = require('path');
 exports.run = async ({page, state, key, click, save, load, idle, fixture, saves}) => {
   fs.copyFileSync(fixture, path.join(saves, 'cityrace.cth'));
-  const isCity = f => f.draws.some(d => d.kind === 'text' && d.x === 18 && d.y === 14 && d.text.includes('population'));
+  const isCity = f => f.draws.some(d => d.kind === 'text' && d.text.startsWith('Population '));
   async function map() {
     await load('cityrace');
     if (isCity(await state())) await key('Escape');
     await idle();
-    const d = (await state()).draws.find(d => d.kind === 'sprite' && d.sprite.startsWith('city-'));
+    const f = await state();
+    const d = f.draws.find(d => d.kind === 'sprite' && d.sprite.startsWith('city-'));
     const r = await page.locator('#game').boundingBox();
-    return [r.x + (d.x + d.w / 2) * r.width / 1024, r.y + (d.y + d.h * .6) * r.height / 768];
+    return [r.x + (d.x + d.w / 2) * r.width / f.width, r.y + (d.y + d.h * .6) * r.height / 768];
   }
   async function checkpoint(name) {
     await key('Control+s'); await save(name);
@@ -148,7 +149,7 @@ exports.run = async ({page, state, key, click, save, load, idle, fixture, saves}
   try {
     await endTurn();
     await page.waitForFunction(() => frame.phase !== 'Opponents' && !busy, null, {timeout:10000});
-    if (aborted !== 2 || refreshed < 1 || recoveredTick < 1) throw Error('reconnect did not recover through periodic state refresh');
+    if (aborted !== 2 || refreshed < 1 || recoveredTick < 1) throw Error('reconnect did not recover through periodic state refresh: aborted=' + aborted + ' refreshed=' + refreshed + ' ticks=' + recoveredTick + ' phase=' + (await state()).phase);
     if (JSON.stringify(attempts[0]) !== JSON.stringify(attempts[1])) throw Error('failed tick retry changed identity or payload');
   } finally { await page.unroute('**/*', reconnect); }
   await finishTurn();
@@ -179,10 +180,11 @@ exports.run = async ({page, state, key, click, save, load, idle, fixture, saves}
     await tab.goto(origin);
     await tab.waitForFunction(() => typeof frame !== 'undefined' && frame?.phase === 'Human' && !busy);
     if (tabTicks < 1) throw Error('second tab did not resume authorized opponents');
-    const completed = await tab.evaluate(() => frame.draws.find(d => d.text?.startsWith('Turn ')).text);
+    const completed = await tab.evaluate(() => frame.draws.find(d => d.text?.includes('· Turn '))?.text);
+    if (!completed) throw Error('reconnected tab has no turn label');
     await tab.waitForTimeout(1800); // Include a periodic refresh during Human.
     if (await tab.evaluate(() => frame.phase) !== 'Human' ||
-        await tab.evaluate(() => frame.draws.find(d => d.text?.startsWith('Turn ')).text) !== completed)
+        await tab.evaluate(() => frame.draws.find(d => d.text?.includes('· Turn '))?.text) !== completed)
       throw Error('reconnected tab started an additional round');
   } finally {
     if (tab) await tab.close();

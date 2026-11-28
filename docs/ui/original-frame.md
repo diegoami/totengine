@@ -67,7 +67,8 @@ in the browser and desktop clients together.
 The city screen floats stone panels over the map, as the original:
 
 - **City Resources** top left: Net Food, Net Taxes, Net Luxury, Net Science
-  and Net Production with their own markers, plus the trade/happy/upkeep
+  and Net Production with the measured `Icons.bmp` markers, plus the
+  trade/happy/upkeep
   detail the Layout B window showed.
 - **Build** at the left: the current item, progress bar, the unit picture,
   shields and turns, and `Choose production` / `Buy production` with its
@@ -85,17 +86,21 @@ The city screen floats stone panels over the map, as the original:
 
 Every Layout B panel, command and immediate-edit rule is kept; the footer
 Save/Load/Research and Previous/Next city buttons are gone, as the original's
-city window does not show them (Ctrl+S/Ctrl+L, F6, PageUp/PageDown and the
-menus keep those commands). As in the capture, the menu bar and the band's
+city window does not show them. Ctrl+S/Ctrl+L, F6 and PageUp/PageDown keep
+their commands. While the city window is open the menu bar stays visible but
+inert (pinned by a client test), so a pointer-only player closes the city with
+Esc or Close before reaching Save/Load/Research from the menus. As in the capture, the menu bar and the band's
 first lines (status, `Loc:`, the centre prompt) stay visible above the city
 surface; the surface then covers the band before the panels begin. The cut
 sits on a band text line boundary (`city::CITY_TOP`) so no prompt is left
 half-visible between panels; a client test pins that.
 
-Gaps: the install exposes no resource or improvement icon sheet here, so the
-City Resources markers and tile yields are drawn or numeric rather than the
-original's sprites; the city bitmap font is the same gap as the map screen;
-the exact panel stone crop is approximated as on the map screen.
+Gaps: the measured `Icons.bmp` 20x20 crops draw the five City Resources
+markers and the map's research flask. Per-tile yield icons and improvement
+icons are deliberately not wired yet, so the radius keeps the numeric triple;
+that is an explicit choice, not a missing sheet. The city bitmap font is the
+same gap as the map screen; the exact panel stone crop is approximated as on
+the map screen.
 
 ## Type and texture
 
@@ -205,9 +210,11 @@ City window:
       pane, Food Storage, citizen strip;
 - [x] every Layout B list, page, sort, sale confirmation and immediate
       worker/specialist edit kept; footer-only buttons removed with their keys
-      and menus retained;
-- [ ] the install's resource/improvement icons (drawn markers and numeric
-      yields instead; the classic-art branch #380 would supply icons);
+      (keyboard shortcuts stay; a pointer user closes the city to reach the
+      menus);
+- [x] the five City Resources markers and the map research flask from the
+      measured `Icons.bmp` crops; per-tile yield and improvement icons are
+      explicitly deferred;
 - [ ] the exact panel stone crop.
 
 Both clients:

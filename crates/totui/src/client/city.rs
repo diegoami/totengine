@@ -42,6 +42,31 @@ pub(super) fn spot(k: usize) -> (f64, f64) {
     )
 }
 
+/// Food Storage status: famine/deficit/blocked growth take precedence over
+/// the next-citizen estimate. The engine's growth phase keeps the current size
+/// when an Aqueduct/Sewer requirement blocks growth, so a finite estimate would
+/// promise growth that cannot happen.
+pub(super) fn growth_text(
+    food_box: i32,
+    surplus: i32,
+    threshold: i32,
+    blocked: bool,
+) -> (String, bool) {
+    if food_box < 0 {
+        ("Food debt: famine pending".into(), true)
+    } else if surplus < 0 {
+        ("Food deficit: starvation risk".into(), true)
+    } else if blocked {
+        ("Growth requires improvement".into(), false)
+    } else if surplus > 0 && food_box < threshold {
+        let left = threshold - food_box;
+        let turns = (left + surplus - 1) / surplus;
+        (format!("Next Citizen: {turns} turns"), false)
+    } else {
+        ("Next Citizen: —".into(), false)
+    }
+}
+
 impl Client {
     pub(super) fn close_city_production(&mut self) -> Result<(), String> {
         if let Some(city) = self.view().and_then(|v| v.production_context_city) {
@@ -227,38 +252,23 @@ impl Client {
         draws.push(rect(x, y + 20., 40., 1., style::GOLD_DIM));
     }
 
-    /// A small trade/food/shield glyph for the resources rows: the install
-    /// exposes no resource icons here (the classic-art branch adds them), so
-    /// the marker is drawn.
+    /// The five measured 20x20 resource markers from the install's
+    /// `Icons.bmp` (docs/ui/asset-preview.js), shared with the map frame.
     fn resource_icon(&self, draws: &mut Vec<Draw>, x: f64, y: f64, kind: usize) {
-        match kind {
-            // Food: a green sheaf.
-            0 => {
-                draws.push(rect(x + 3., y + 2., 2., 9., style::MOVE_OK));
-                draws.push(rect(x + 7., y + 2., 2., 9., style::MOVE_OK));
-                draws.push(rect(x + 2., y + 8., 8., 2., style::MOVE_OK));
-            }
-            // Taxes: a gold coin.
-            1 => {
-                draws.push(rect(x + 2., y + 2., 8., 8., style::GOLD));
-                draws.push(rect(x + 4., y + 4., 4., 4., style::INSET));
-            }
-            // Luxury: a purple gem.
-            2 => {
-                draws.push(rect(x + 3., y + 1., 6., 6., "#c68add"));
-                draws.push(rect(x + 4., y + 7., 4., 3., "#8f5aa8"));
-            }
-            // Science: a blue flask.
-            3 => {
-                draws.push(rect(x + 5., y, 2., 5., style::TEXT));
-                draws.push(rect(x + 3., y + 5., 6., 6., style::LINK));
-            }
-            // Production: a grey shield.
-            _ => {
-                draws.push(rect(x + 3., y + 1., 6., 6., "#b9b7ab"));
-                draws.push(rect(x + 4., y + 7., 4., 3., "#8f9188"));
-            }
-        }
+        let sprite = match kind {
+            0 => "resource-food",
+            1 => "resource-tax",
+            2 => "resource-luxury",
+            3 => "resource-science",
+            _ => "resource-production",
+        };
+        draws.push(Draw::Sprite {
+            x,
+            y,
+            w: 20.,
+            h: 20.,
+            sprite: sprite.into(),
+        });
     }
 
     /// One labelled resource row: icon, label and value, as the original's
@@ -273,12 +283,12 @@ impl Client {
         value: String,
     ) {
         self.resource_icon(draws, x, y + 1., kind);
-        draws.push(text(x + 16., y, label, style::TYPE_SMALL, style::TEXT));
+        draws.push(text(x + 24., y, label, style::TYPE_SMALL, style::TEXT));
         // A fixed value column: the original aligns the five values, and an
         // estimate of the label's width overlaps them with a wider serif face
         // (the desktop build).
         draws.push(text(
-            x + 16. + 170.,
+            x + 24. + 170.,
             y,
             &value,
             style::TYPE_SMALL,
@@ -308,7 +318,7 @@ impl Client {
             style::TYPE_TITLE,
             style::GOLD,
         ));
-        let population = u64::from(c.size) * 10_000;
+        let population = style::city_population(c.size);
         draws.push(text(
             TITLE.0 + 14.,
             TITLE.1 + 38.,
@@ -513,20 +523,24 @@ impl Client {
             .iter()
             .find(|e| e.index == city.slot)
             .map_or(0, |e| e.food_surplus);
-        let stored_food = i32::from(detail.food_box);
-        let next = if surplus > 0 && stored_food < detail.growth_threshold {
-            let left = detail.growth_threshold - stored_food;
-            let turns = (left + surplus - 1) / surplus;
-            format!("Next Citizen: {turns} turns")
-        } else {
-            "Next Citizen: —".to_string()
-        };
+        let blocked = v
+            .observation
+            .city_economy
+            .iter()
+            .find(|e| e.index == city.slot)
+            .is_some_and(|e| e.growth_block.is_some());
+        let (next, warn) = growth_text(
+            i32::from(detail.food_box),
+            surplus,
+            detail.growth_threshold,
+            blocked,
+        );
         draws.push(text(
             FOOD.0 + 10.,
             FOOD.1 + 92.,
             &next,
             style::TYPE_SMALL,
-            style::GOLD,
+            if warn { style::WARN } else { style::GOLD },
         ));
         // The citizen strip: portrait, worker count and the specialist keys.
         self.city_panel(draws, STRIP);
@@ -622,8 +636,9 @@ impl Client {
                     });
                 }
             }
-            // Yields: the original's three icons; the install exposes no
-            // resource sheet here, so the numeric triple is kept.
+            // Yields: the numeric triple is a deliberate compact choice; the
+            // measured 20x20 resource crops power the resources rows, but the
+            // per-tile icon layout is not implemented.
             draws.push(text(
                 x - 30.,
                 y + 6.,

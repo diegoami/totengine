@@ -3183,9 +3183,9 @@ pub(super) fn title(c: &Client) -> serde_json::Value {
         .draws
         .iter()
         .find_map(|d| match d {
-            Draw::Text {
-                x, y, text, size, ..
-            } if (*x, *y, *size) == (212., 125., style::TYPE_TITLE) => Some(text.clone().into()),
+            Draw::Text { y, text, size, .. } if (*y, *size) == (125., style::TYPE_TITLE) => {
+                Some(text.clone().into())
+            }
             _ => None,
         })
         .unwrap_or(serde_json::Value::Null)
@@ -3609,9 +3609,9 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
     key(&mut c, "F1");
     let title = |c: &Client| {
         c.frame().draws.iter().find_map(|d| match d {
-            Draw::Text {
-                x, y, text, size, ..
-            } if (*x, *y, *size) == (212., 125., style::TYPE_TITLE) => Some(text.clone()),
+            Draw::Text { y, text, size, .. } if (*y, *size) == (125., style::TYPE_TITLE) => {
+                Some(text.clone())
+            }
             _ => None,
         })
     };
@@ -6598,4 +6598,20 @@ fn moving_observation_exposes_only_the_viewers_nationality() {
         "foreign nationalities stay out of the filtered observation: {:?}",
         o.civ_names
     );
+}
+
+#[test]
+fn loaded_modal_uses_the_stone_frame() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    key(&mut c, "F6");
+    let draws = c.frame().draws;
+    assert!(draws
+        .iter()
+        .any(|d| matches!(d, Draw::Tile { sprite, .. } if sprite == "band")));
+    assert!(!draws.iter().any(|d| matches!(
+        d,
+        Draw::Rect { x, y, color, .. } if *x == 180. && *y == 105. && color == style::GOLD
+    )));
 }

@@ -375,6 +375,14 @@ pub struct Observation {
     /// `None` where it has never seen it.
     pub seen: Vec<Option<TileView>>,
     pub units: Vec<UnitView>,
+    /// The civ's own visible units' order bytes (0xff none, 1 fortifying,
+    /// 2 fortified; other values are not decoded), keyed by unit slot.
+    /// Foreign orders stay hidden, as before this field existed.
+    pub unit_orders: Vec<(usize, u8)>,
+    /// The viewer's own civilization name at its owner slot (the plural the
+    /// original's unit panel shows, e.g. "Spanish"); foreign slots stay empty,
+    /// so seeing a unit does not disclose an opponent's nationality.
+    pub civ_names: Vec<String>,
     pub cities: Vec<CityView>,
     pub city_economy: Vec<CityEconomyView>,
     /// Effective maintenance fees for ordinary improvements under this civ's
@@ -481,13 +489,16 @@ impl WorldState {
     pub fn observe(&self, rules: &Rules, civ: u8, last: Option<OrderResult>) -> Observation {
         let bit = 1u8 << (civ & 7);
         let c = civ as usize;
-        let units = self
+        let visible: Vec<(usize, &crate::Unit)> = self
             .units
             .iter()
             .enumerate()
             .filter(|(_, u)| u.id != 0 && (u.owner == civ || self.sees_now(civ, u.x, u.y)))
+            .collect();
+        let units: Vec<UnitView> = visible
+            .iter()
             .map(|(i, u)| UnitView {
-                index: i,
+                index: *i,
                 type_id: u.type_id,
                 owner: u.owner,
                 x: u.x,
@@ -495,6 +506,11 @@ impl WorldState {
                 moves_left: if u.owner == civ { u.moves_left } else { 0 },
                 veteran: u.veteran,
             })
+            .collect();
+        let unit_orders = visible
+            .iter()
+            .filter(|(_, u)| u.owner == civ)
+            .map(|(i, u)| (*i, u.orders))
             .collect();
         let cities: Vec<_> = self
             .cities
@@ -622,6 +638,12 @@ impl WorldState {
                 })
                 .collect(),
             units,
+            unit_orders,
+            civ_names: {
+                let mut names = vec![String::new(); 8];
+                names[usize::from(civ).min(7)] = self.civ_name(civ);
+                names
+            },
             cities,
             city_economy,
             improvement_upkeep,

@@ -41,6 +41,12 @@ in the browser and desktop clients together.
     `Opponents Playing`), the inspected tile and terrain, the active unit,
     the `End of Turn (Press ENTER)` prompt (the prompt area is the click
     target), the stack's `Activate unit N` keys and two stone scroll keys.
+  - **Moving Units branch**: with a unit under orders the panel shows the
+    icon with a health bar over it, `Moves:`, the order and the nationality
+    beside it, and `Unit` / `(Terrain)` under it, and no `Loc:` line or
+    bottom prompt, as the capture above. `Viewing Pieces` keeps the inspected
+    tile. The nationality comes from the viewer's own slot; foreign slots in
+    `Observation::civ_names` stay empty.
   - **Circular overview**: the known world clipped to a dark disc, unit/city
     dots, the map view outline, and a click that recentres the map.
   - The band's keyboard-reachable keys draw a gold focus ring while Tab
@@ -143,13 +149,15 @@ where a command exists (for example `Build &Road|r`, `&Fortify|f`,
   arrows switch planes; the client has one surface plane, so `Loc:` omits the
   number. The arrows scroll the map horizontally; that behavior is inferred,
   not measured from the reference.
-- **Selected-unit details**: the capture above shows the original's Moving
-  Units panel: a unit icon, `Moves: N`, the unit's current order (`NONE`), its
-  nationality (`Spanish`) and `Archers (Hills)`; `Loc:` is not drawn in this
-  mode. The client shows the active unit's name, moves and health and keeps
-  `Loc:` in both modes; the order and nationality branch is the next slice
-  (it needs two filtered view fields — an engine/human change, not
-  presentation-only). This stays a documented departure until that lands.
+- **Selected-unit details**: the branch follows the capture's stack (icon,
+  health bar, `Moves:`, order, nationality, then `Unit` / `(Terrain)`), but
+  the panel is our stone texture rather than the original's, and the stack's
+  `Activate unit N` keys occupy the panel's right side where the reference
+  leaves it empty. The order names are mapped only for the measured bytes:
+  `0xff` none, `1` fortifying, `2` fortified (native combat/observation
+  evidence) and low nibble `12` go to (the native goto wake clears it, and
+  `Menu.txt` names the command `Go To`). Other orders show a dash until their
+  names are decoded.
 - **Panel textures**: the band uses the install's `City.gif` stone centred on
   the capture's measured tone; the exact source tile and native tiling are not
   identified, so the speckle pattern is not necessarily the same pixels.
@@ -186,6 +194,14 @@ where a command exists (for example `Build &Road|r`, `&Fortify|f`,
   `check_city_panels`, `manual_screenshots`) now open a city from its map tile
   instead of clicking the removed sidebar button, and locate the city title
   and panels by content rather than the old fixed coordinates.
+- The Moving Units branch has a client test: with a unit active it draws
+  `Moves:`, the order, the nationality, the unit name and `(Terrain)`, and no
+  `Loc:`; after `v` (Viewing Pieces) the `Loc:` line returns. The new view
+  fields are `Observation::unit_orders` (own visible units only, so foreign
+  orders stay hidden) and `Observation::civ_names` (the viewer's own name
+  only; foreign slots are empty). A second test pins the
+  order-name table to the measured bytes and shows a dash for an unmeasured
+  one.
 
 ## Acceptance checklist (#439)
 
@@ -201,8 +217,8 @@ Map screen:
 - [ ] the original's bitmap font (serif system face approximated);
 - [x] selected-unit reference capture (`moving-units.png`), content recorded
       above;
-- [ ] the Moving Units branch itself (unit icon, order, nationality, `Loc:`
-      hidden) — needs order/nationality fields in the human view;
+- [x] the Moving Units branch (unit icon, health, order, nationality, `Loc:`
+      hidden), with the viewer's own nationality only;
 - [ ] `Loc:` plane number and the arrows' measured behavior.
 
 City window:

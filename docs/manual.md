@@ -132,6 +132,12 @@ On wide windows the messages join as their own column:
   off) or the cursor arrows. Clicking adjacent terrain also moves.
   Enemy attacks and city occupation ask for confirmation before they
   resolve.
+- With one of your units selected in **Moving**, the info panel shows the
+  original's unit block: its icon with a health bar, **Moves:** to its
+  right, the order (NONE, Fortifying, Fortified or Go To), your unit's
+  nationality, and its name with the terrain it stands on. The **Loc:**
+  line is a **Viewing** detail, so **V** shows it; the end-of-turn prompt
+  does not share that line.
 - **A** activates the inspected unit or opens a chooser for a stack.
   **W** waits (cycles to your other ready units), **Space** skips the
   active unit's remaining moves, **C** centers the map on it.

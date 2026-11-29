@@ -243,7 +243,7 @@ impl Client {
 
     /// One floating stone panel, framed like the band's inset panels.
     fn city_panel(&self, draws: &mut Vec<Draw>, rect: (f64, f64, f64, f64)) {
-        chrome::panel_frame(draws, rect.0, rect.1, rect.2, rect.3, false);
+        style::panel_frame(draws, rect.0, rect.1, rect.2, rect.3, false);
     }
 
     /// A gold serif section heading, as the original's city panels use.

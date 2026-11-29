@@ -124,6 +124,10 @@ reference Original set: twelve rules/events/text/BMP dependencies plus the
 selected private save, with SHA-256 rows and the explicit no-AVI/ending-screens
 presentation policy. Reproduce with `CIVTOT_HOME=... python3
 tools/import_dependencies_check.py --out /tmp/dependencies.json`.
+With `CIVTOT_HOME` set to the reference install, `make evidence-check`
+compares this report, `import-snapshot.json` and `import-saved-view.json` with
+fresh outputs. `make evidence-regen` refreshes them. The two saved-state
+reports record hashes of checkpoint bytes that include the engine version.
 
 The Rust adapter captures each file once and parses/decodes those owned buffers;
 Python independently verifies every reported content hash. Captured sheets and

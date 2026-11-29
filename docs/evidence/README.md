@@ -5248,7 +5248,9 @@ before/after checkpoint hashes for nine generated production scenarios. Actual
 Chromium, Linux SDL/XTest and Windows SDL/SendInput each match all nine expected
 full checkpoint results (27 comparisons). The fixture is generated through
 recorded play, including treasury funding and natural building completion;
-original resources, checkpoints and screenshots stay private. It covers poor
+original resources and checkpoints stay private; the only committed original
+game screenshots are the five owner-scoped reference captures in
+`docs/manual/screenshots/original/` (owner decision 2026-11-25). It covers poor
 purchase rejection, buy/sale cancel/accept, category-switch draft cancellation,
 accepted penalty, restoration after active-context reload and city close. The owner accepted the requested both-client production routes on 2026-11-07
 (“great, it works, let us continue”). Independent review #155 returned AGREE;
@@ -5295,7 +5297,8 @@ including a delayed first browser click at a scaled viewport. Source hashes
 and the final third-click guard's separate shared/SDL test scope are explicit.
 Generate the citizens mature fixture as above and pass it through
 `TOTENGINE_CITY_OPEN_FIXTURE` to each client input checker. No original saves,
-assets or screenshots are retained in Git. Owner panel approval is recorded
+assets are retained in Git and the only committed original screenshots are the
+user guide's five scoped reference captures. Owner panel approval is recorded
 separately from automated double-click validation.
 
 First independent review #162 blocked that candidate on browser races #166/#167

@@ -52,7 +52,9 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 - **Never commit original game assets** (sprites, maps, saves, sounds).
   Evidence artifacts are derived data only (JSON summaries, renders we made),
-  small.
+  small. The one exception is the user guide's five look-and-feel reference
+  captures in `docs/manual/screenshots/original/` (owner decision 2026-11-25,
+  `docs/lessons.md`); do not add more without the owner saying so.
 - **Every format claim needs evidence** — an artifact in `docs/evidence/` or
   a check that re-derives it. No folklore from forums without verification
   against real data.
@@ -566,7 +568,8 @@ playable client. Next work is milestone 10 (both clients, version unassigned).
 Second-pass reference inventory (33 route groups) and remaining coverage:
 `docs/ui/discovery.md`;
 derived capture/source hashes: `docs/evidence/ui-discovery.json` (original
-screenshots stay outside Git). `docs/ui/client-prototype.html` is the local,
+screenshots stay outside Git except the user guide's five scoped reference
+captures in `docs/manual/screenshots/original/`). `docs/ui/client-prototype.html` is the local,
 simulated nine-screen design for owner feedback, with nine report families,
 both movement variants and nested diplomacy, plus own-art previews;
 `docs/ui/client-design.md` records proposed interactions, API gaps and unversioned

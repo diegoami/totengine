@@ -184,6 +184,8 @@ pub struct Frame {
     pub phase: String,
     pub advancing: bool,
     pub city_click: Option<u64>,
+    /// Current game turn from the loaded observation; `None` before a game.
+    pub turn: Option<i16>,
     pub draws: Vec<Draw>,
     pub entry: Option<Entry>,
     pub status: String,
@@ -2700,11 +2702,11 @@ impl Client {
             );
             return b;
         }
-        // Layout B (#310/#311): every map-screen command lives in the menu
-        // bar; the right column keeps the stack under the cursor, the
-        // selected city's two entries and the end-of-turn slot.
+        // Decision 0009 / #439: every map-screen command lives in the menu
+        // bar; the top band keeps the stack under the cursor, the end-of-turn
+        // slot and the overview's scroll keys.
         if let Some(v) = self.view() {
-            for cb in self.column_buttons(&v) {
+            for cb in self.band_buttons(&v) {
                 add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
             }
         }
@@ -2739,6 +2741,7 @@ impl Client {
                 phase: "Closed".into(),
                 advancing: false,
                 city_click: None,
+                turn: None,
                 draws: vec![
                     rect(0., 0., self.stage_w, 768., style::BG),
                     text(
@@ -2815,26 +2818,30 @@ impl Client {
                 shift(&mut draws[start..], self.dx());
                 self.menu_bar_draw(&mut draws, &title);
             } else {
+                // Decision 0009 / #439: the original's top band over a
+                // full-width map. The band replaces the provisional right
+                // column; the map's stone surround stays visible at the
+                // edges.
+                draws.push(Draw::Tile {
+                    x: 0.,
+                    y: self.frame_top() - 4.,
+                    w: self.stage_w,
+                    h: 768. - self.frame_top() + 4.,
+                    sprite: "panel-mid".into(),
+                });
                 let (mx, my, mw, mh) = self.map_rect();
                 draws.push(rect(mx, my, mw, mh, style::INSET));
+                draws.push(rect(mx, my, mw, 1., style::BAND_EDGE));
+                draws.push(rect(mx, my, 1., mh, style::BAND_EDGE));
+                draws.push(rect(mx, my + mh - 1., mw, 1., style::INSET));
+                draws.push(rect(mx + mw - 1., my, 1., mh, style::INSET));
+                draws.push(rect(mx + 1., my + 1., mw - 2., 1., "#2b3028"));
                 self.map_draw(&mut draws, v);
-                self.column_draw(&mut draws, v);
+                self.band_draw(&mut draws, v);
+                self.dock_draw(&mut draws);
                 self.side_draw(&mut draws, v);
                 self.strip_draw(&mut draws, v);
                 self.menu_bar_draw(&mut draws, &title);
-                let notices = v
-                    .notices
-                    .iter()
-                    .map(|n| self.notice_text(v, n))
-                    .collect::<Vec<_>>()
-                    .join(" · ");
-                draws.push(text(
-                    16.,
-                    722.,
-                    &notices.chars().take(100).collect::<String>(),
-                    style::TYPE_SMALL,
-                    style::TEXT_DIM,
-                ));
             }
         } else {
             draws.push(text(
@@ -3125,6 +3132,30 @@ impl Client {
             if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) {
                 continue;
             }
+            // The band draws its own keys and prompts (decision 0009, #439):
+            // generic button chrome would put provisional boxes over the
+            // original's frame. Dialogs keep their own buttons: several sit
+            // inside the band's y range (Save pending choice, Civilopedia).
+            if map_screen
+                && self.modal.is_none()
+                && !self.city_open
+                && b.y >= chrome::MENU_H
+                && b.y < chrome::MENU_H + chrome::BAND_H
+            {
+                // The band paints its own keys, so give the focused one a
+                // visible ring; otherwise Tab moves through invisible focus.
+                if i == self.focus_button {
+                    for (rx, ry, rw, rh) in [
+                        (b.x, b.y, b.w, 2.),
+                        (b.x, b.y + b.h - 2., b.w, 2.),
+                        (b.x, b.y, 2., b.h),
+                        (b.x + b.w - 2., b.y, 2., b.h),
+                    ] {
+                        draws.push(rect(rx, ry, rw, rh, style::GOLD));
+                    }
+                }
+                continue;
+            }
             let primary = matches!(b.action, Action::QuickStart);
             let focused = i == self.focus_button;
             let fill = if primary {
@@ -3220,10 +3251,11 @@ impl Client {
             ));
             shift(&mut draws[start..], self.dx());
         }
-        draws.push(rect(0., 744., self.stage_w, 24., style::STATUS_BG));
+        // Decision 0009: the original has no bottom status bar. The client's
+        // one-line feedback stays, as map text over the stone surround.
         draws.push(text(
-            10.,
-            749.,
+            30.,
+            758.,
             &self.feedback().chars().take(145).collect::<String>(),
             style::TYPE_SMALL,
             style::GOLD,
@@ -3233,6 +3265,7 @@ impl Client {
             .map_or_else(Default::default, |v| self.map_tips(v));
         Frame {
             city_click: self.pending_city_click.map(|g| g.first),
+            turn: view.as_ref().map(|v| v.observation.turn),
             revision: self.revision,
             advancing,
             phase: view.map_or_else(|| "Setup".into(), |v| format!("{:?}", v.phase)),

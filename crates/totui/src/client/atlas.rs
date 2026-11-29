@@ -99,6 +99,28 @@ impl Atlas {
                 },
             )?;
         }
+        // The five City Resources markers plus the support shield, from the
+        // measured 20x20 `Icons.bmp` crops (docs/ui/asset-preview.js); the
+        // original's research flask reuses `resource-science`.
+        for (name, x, y) in [
+            ("resource-food", 1, 224),
+            ("resource-tax", 22, 245),
+            ("resource-luxury", 1, 245),
+            ("resource-science", 43, 245),
+            ("resource-production", 22, 224),
+            ("resource-support", 43, 203),
+        ] {
+            add(
+                name.into(),
+                "icons",
+                Rect { x, y, w: 20, h: 20 },
+                Mask {
+                    matte: true,
+                    pink: true,
+                    ..Default::default()
+                },
+            )?;
+        }
         for size in 0..2 {
             add(
                 format!("city-{size}"),
@@ -136,8 +158,56 @@ impl Atlas {
                     h: 110,
                 },
             ),
+            // The top band (#439) uses the same stone at the capture's
+            // measured dark tone, with a darker sunken info panel.
+            (
+                "band",
+                "city",
+                Rect {
+                    x: 430,
+                    y: 20,
+                    w: 110,
+                    h: 110,
+                },
+            ),
+            (
+                "panel-mid",
+                "city",
+                Rect {
+                    x: 430,
+                    y: 20,
+                    w: 110,
+                    h: 110,
+                },
+            ),
         ] {
             add(name.into(), sheet, rect, Mask::default())?;
+        }
+        // The reference capture (`docs/manual/screenshots/original/
+        // moving-units.png`) shows a dark, visibly speckled band: a sampled
+        // status-panel region averages ~60 grey with a standard deviation
+        // around 20, while the info panel is just as dark. Keep the sheet's
+        // variation, centred on a measured mid tone, so the texture matches
+        // the capture and light text still reads.
+        for (key, mid, contrast) in [("band", 62i32, 40i32), ("panel-mid", 58i32, 35)] {
+            let sprite = sprites.get_mut(key).unwrap();
+            let mut sum = 0u64;
+            let mut n = 0u64;
+            for pixel in sprite.rgba.as_chunks_mut::<4>().0 {
+                for channel in &pixel[..3] {
+                    sum += u64::from(*channel);
+                    n += 1;
+                }
+            }
+            let mean = sum
+                .checked_div(n)
+                .map_or(128, |v| v.min(i32::MAX as u64) as i32);
+            for pixel in sprite.rgba.as_chunks_mut::<4>().0 {
+                for channel in &mut pixel[..3] {
+                    let v = mid + (i32::from(*channel) - mean) * contrast / 100;
+                    *channel = v.clamp(0, 255) as u8;
+                }
+            }
         }
         for key in ["chrome", "panel"] {
             for pixel in sprites.get_mut(key).unwrap().rgba.as_chunks_mut::<4>().0 {

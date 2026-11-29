@@ -13,6 +13,85 @@ fn named(r: &Resources, tag: &str) -> Result<RgbaImage, String> {
     let [x, y, w, h] = s.rect;
     Ok(imageops::crop_imm(&r.sheets[&s.sheet], x, y, w, h).to_image())
 }
+/// Deterministic fallback stone for the shared band/dialog keys the Freeciv
+/// pack does not supply (a flat colour would break the material language, and
+/// a missing key breaks the browser renderer).
+fn stone(base: u8, seed: u32) -> RgbaImage {
+    RgbaImage::from_fn(64, 64, |x, y| {
+        let n = (x.wrapping_mul(7) ^ y.wrapping_mul(13) ^ seed) % 19;
+        let v = (i32::from(base) + n as i32 - 9).clamp(0, 255) as u8;
+        Rgba([v, v, v.saturating_sub(2), 255])
+    })
+}
+
+/// Authored fallback markers for the measured Original resource crops.
+fn resource_icon(kind: u8) -> RgbaImage {
+    let mut image = RgbaImage::new(20, 20);
+    let mut put = |x: u32, y: u32, c: [u8; 4]| image.put_pixel(x, y, Rgba(c));
+    match kind {
+        // Food: a green sheaf.
+        0 => {
+            for y in 5..14 {
+                put(7, y, [95, 160, 60, 255]);
+                put(12, y, [95, 160, 60, 255]);
+            }
+            for x in 5..16 {
+                put(x, 14, [95, 160, 60, 255]);
+            }
+        }
+        // Taxes: a gold coin.
+        1 => {
+            for y in 3..17 {
+                for x in 3..17 {
+                    let edge = !(4..16).contains(&x) || !(4..16).contains(&y);
+                    put(
+                        x,
+                        y,
+                        if edge {
+                            [232, 200, 90, 255]
+                        } else {
+                            [160, 125, 35, 255]
+                        },
+                    );
+                }
+            }
+        }
+        // Luxury: a purple cup.
+        2 => {
+            for y in 4..12 {
+                for x in 5..15 {
+                    put(x, y, [198, 138, 221, 255]);
+                }
+            }
+            for x in 8..12 {
+                put(x, 12, [143, 90, 168, 255]);
+            }
+        }
+        // Science: a blue flask.
+        3 => {
+            for y in 3..9 {
+                put(9, y, [210, 230, 240, 255]);
+                put(10, y, [210, 230, 240, 255]);
+            }
+            for y in 9..17 {
+                for x in 5..15 {
+                    put(x, y, [60, 130, 190, 255]);
+                }
+            }
+        }
+        // Support/Production: a grey shield.
+        _ => {
+            for y in 3..13 {
+                let inset = if y < 6 { 3 } else { 3 + (y - 6) / 3 };
+                for x in inset..20 - inset {
+                    put(x, y, [185, 184, 176, 255]);
+                }
+            }
+        }
+    }
+    image
+}
+
 fn sprite(image: RgbaImage) -> Sprite {
     Sprite {
         w: image.width(),
@@ -147,6 +226,21 @@ pub(super) fn atlas(r: &Resources) -> Result<Atlas, String> {
             key.into(),
             sprite(RgbaImage::from_pixel(8, 8, Rgba([39, 46, 40, 255]))),
         );
+    }
+    // The map frame, its sunken info panel and the dialogs use these keys on
+    // every loaded screen; the Freeciv pack has no equivalent stone, so the
+    // adapter authors the same dark speckled material.
+    sprites.insert("band".into(), sprite(stone(62, 0x51f3)));
+    sprites.insert("panel-mid".into(), sprite(stone(58, 0x9a27)));
+    for (kind, key) in [
+        (0, "resource-food"),
+        (1, "resource-tax"),
+        (2, "resource-luxury"),
+        (3, "resource-science"),
+        (4, "resource-production"),
+        (5, "resource-support"),
+    ] {
+        sprites.insert(key.into(), sprite(resource_icon(kind)));
     }
     Ok(Atlas { sprites })
 }

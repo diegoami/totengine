@@ -114,7 +114,7 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "tot-kit",
 ]
@@ -267,7 +267,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "lua-host"
-version = "0.21.0"
+version = "0.22.0"
 
 [[package]]
 name = "memchr"
@@ -485,14 +485,14 @@ dependencies = [
 
 [[package]]
 name = "tot-kit"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "tot-record"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "engine",
  "serde_json",
@@ -502,7 +502,7 @@ dependencies = [
 
 [[package]]
 name = "totctl"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "engine",
  "serde",
@@ -514,7 +514,7 @@ dependencies = [
 
 [[package]]
 name = "totui"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "engine",
  "fontdue",

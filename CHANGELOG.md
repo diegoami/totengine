@@ -36,6 +36,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Isotrident/Open Demo fallbacks** (#439): the shared adapter authors the
   `band`/`panel-mid` stone and resource markers, and every UI tile key in both
   atlases is checked.
+- **User guide** (#432): `docs/manual.md` walks through setup, the map screen,
+  units, cities, science/rates/government, reports, messages, saving and the
+  experimental scenario entry, with screenshots of both clients. Its reference
+  section carries the five owner-scoped original captures (`launch`, `map`,
+  `city`, `moving-units`, `research`); no other original art is committed.
 
 - **Client design direction** ([decision 0009](docs/decisions/0009-client-design-direction.md)):
   the original game is the look-and-layout target for both clients, with the

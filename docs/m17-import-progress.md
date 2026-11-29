@@ -598,3 +598,31 @@ privileged human driver or hidden-state leak is approved.
 
 This is implementation progress, not milestone/release acceptance. The owner
 launches milestone reviews and accepts the new route on both clients.
+
+## Since #365 (2026-11-24 – 2026-11-29)
+
+Merged after the boundaries above, all on `main`:
+
+- **#369** batches the import preparation: `totctl inspect-original-save`
+  reports dependency, snapshot, phase and saved-view checks from one capture;
+  the scenario picker keeps its schedule; the native trailer trace covers the
+  prefix before `EVNT`. The pinned save's post-city reads account for 1,853
+  prefix bytes and 1,276 event-section bytes through EOF.
+- **#382** verifies the pinned save's first orders and turn handoff from the
+  prepared input witness.
+- **#422–#427, #429, #433, #436, #437** extend the checked Original replay
+  through the complete turn-49 close and the witnessed civ-2 turn-50 founding,
+  while recording the movement-kernel divergence honestly.
+- **#438** witnesses the movement refresh and stages civ 2's whole turn-50
+  pass; #444 (open draft) measures civ 5's turn-50 order from the refreshed
+  state, which native accepts where turn 49 refused.
+
+The same turn-50 route showed native accepting civ 5's `move 19 → (44,42)`
+after the annual's spent/counter reset, so the turn-49 ZOC refusal class does
+not carry over; that correction is recorded with the stage work rather than
+folded into this doc's earlier refusal section.
+
+Its review-artifact facts are unchanged: no faithful profile is admitted,
+`playable_import` stays false, and #198's atomic entry plus owner acceptance
+remain open. Milestone 18 (#374) and milestone 19 (#378) slices merged in the
+same range and keep their own acceptance gates.

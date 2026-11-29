@@ -93,10 +93,11 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 ### Current work (2026-11-29)
 
 **v0.22.0 is a candidate awaiting the owner-launched milestone review**, not
-released. Milestone issue **#459** holds every review input: tag, candidate
-`8b3e0cf` (docs-only delta over `2b1ae48`), previous tag `v0.21.0`, the merged
-range, the checks already run, the claims to verify with `file:line`, and the
-owner decisions that are not defects. `docs/v0.22.0-readiness.md` records the
+released. Milestone issue **#459** holds every review input: tag, the candidate
+SHA (read it there rather than here, so a docs commit cannot make this line
+wrong), previous tag `v0.21.0`, the merged range, the checks already run, the
+claims to verify with `file:line`, and the owner decisions that are not
+defects. `docs/v0.22.0-readiness.md` records the
 validation run; `docs/ui/original-frame.md` holds the slices, references,
 differences and acceptance checklist. Do not tag before AGREE, and never move
 a tag afterwards.
@@ -106,8 +107,9 @@ clients, merged as four stacked PRs, each given two independent review rounds:
 #442 frame (`2e0b93a`), #443 city (`a3db8dd`), #445 Moving Units (`fd6ff81`),
 #446 stone dialogs (`9f67787`). Fixes #447/#451/#454–#458 are closed with
 pointers to #459. Post-head source delta is one duplicated `#[test]` attribute
-removed in `2b1ae48` (strict Clippy failed on `main`); everything else after
-the reviewed heads is docs, version and golden metadata.
+removed in the candidate's source commit `2b1ae48` (strict Clippy failed on
+`main`); everything else after the reviewed heads is docs, version and golden
+metadata.
 
 Still open and not claimed by this candidate: owner acceptance of the frame and
 city window on both clients (the last checklist item), Windows PowerShell input

@@ -2950,7 +2950,86 @@ staged-round-test
             assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
             assert_eq!(reloaded.view(), restored.view());
             assert_eq!(reloaded.saved_order_focus(), restored.saved_order_focus());
-            assert_eq!(reloaded.saved_move_state.unwrap(), expected);
+            assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+            let mut continuation = reloaded;
+            send(&mut continuation, Command::EndTurn);
+            for order in [
+                None,
+                Some("T 51 C 5 prod 9 15 = prod-set"),
+                Some("T 51 C 5 move 10 45 37 = moved"),
+                Some("T 51 C 5 move 20 29 49 = moved"),
+            ] {
+                let offset = continuation.game.log().len();
+                assert_eq!(continuation.advance(1), 1);
+                assert_eq!(continuation.game.log()[offset..].lines().last(), order);
+                assert!(continuation.saved_move_state.is_some());
+            }
+            assert_eq!(
+                continuation
+                    .view()
+                    .observation
+                    .seen
+                    .iter()
+                    .flatten()
+                    .count(),
+                60
+            );
+            let saved = continuation.saved_move_state.as_ref().unwrap();
+            if saved.units[6].moves_spent() != 0 {
+                if let Some(out) = std::env::var_os("TOTENGINE_TURN51_CIV5_EVIDENCE") {
+                    let world = &continuation.game.world;
+                    let units: Vec<_> = saved.units.iter().map(|unit| &unit.raw).collect();
+                    let cities: Vec<_> = saved.cities.iter().map(|city| &city.raw).collect();
+                    let map = &saved.maps[0];
+                    std::fs::write(
+                        out,
+                        format!(
+                            concat!(
+                                "{{\"turn\":{},\"human\":{},\"active\":{},\"crt\":{},",
+                                "\"units\":{:?},\"cities\":{:?},\"tiles\":{:?},\"memory\":{:?},",
+                                "\"diplomacy\":{:?}}}\n",
+                            ),
+                            world.turn,
+                            continuation.human,
+                            continuation.cursor,
+                            world.combat_rng.state(),
+                            units,
+                            cities,
+                            map.tile_fields,
+                            map.visibility,
+                            world.diplomacy,
+                        ),
+                    )
+                    .unwrap();
+                }
+            }
+            assert_eq!(continuation.advance(1), 1);
+            assert_eq!(
+                continuation.game.log().lines().last(),
+                Some("T 51 C 5 move 30 42 40 = moved")
+            );
+            let mover = &continuation.game.world.units[30];
+            assert_eq!((mover.x, mover.y, mover.moves_left), (42, 40, 3));
+            assert_eq!(
+                continuation.saved_move_state.as_ref().unwrap().units[30].moves_spent(),
+                0
+            );
+            assert_eq!(continuation.advance(1), 1);
+            assert_eq!(
+                continuation.game.log().lines().last(),
+                Some("T 51 C 5 move 30 42 38 = moved")
+            );
+            assert!(continuation.saved_move_state.is_none());
+            assert_eq!(
+                continuation
+                    .view()
+                    .observation
+                    .seen
+                    .iter()
+                    .flatten()
+                    .count(),
+                61
+            );
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();

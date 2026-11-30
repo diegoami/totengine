@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 51,
+    "active_civ": 5,
+    "human": 4,
+    "units": 43,
+    "cities": 12,
+    "units_sha256": "cba8825920c3e5cee5c0cb66c796923a75e64b79bf0375bea7bc6b5bd9c859d5",
+    "cities_sha256": "1511e4361f4e0e6ffe81a82bc01517b44bd0bc84c8aa5f3081e254314a017e07",
+    "tile_fields_sha256": "e4e15eb9a37d9fd447c94c7e4edd502cf71f0fe1a52ab70f7e2ab1b0427c0ca7",
+    "memory_sha256": "843ff99328791c8f2531097413b03f8db28c0bc4ff18d44c6ec26e190905ae25"
+  },
+  "orders": [
+    {
+      "direction": 0,
+      "native_return": 1,
+      "position": [
+        42,
+        40
+      ],
+      "mover_changes": [
+        [
+          0,
+          41,
+          42
+        ],
+        [
+          2,
+          41,
+          40
+        ],
+        [
+          10,
+          0,
+          3
+        ],
+        [
+          13,
+          4,
+          0
+        ]
+      ],
+      "tile_changes": [
+        [
+          9727,
+          0,
+          1
+        ],
+        [
+          9961,
+          1,
+          0
+        ]
+      ],
+      "cache_changes": [
+        [
+          5,
+          1621,
+          0,
+          1
+        ],
+        [
+          5,
+          1660,
+          1,
+          0
+        ]
+      ],
+      "observation_calls": [
+        [
+          30,
+          1
+        ]
+      ],
+      "crt_draws": [],
+      "crt_before": 3029119233,
+      "crt_after": 3029119233,
+      "viewer_explored_tiles": 60,
+      "viewer_cache_unchanged": true,
+      "host_substitutes": [
+        "PeekMessageA"
+      ],
+      "display_substitutes": [
+        "00467d19"
+      ]
+    },
+    {
+      "direction": 7,
+      "native_return": 1,
+      "position": [
+        42,
+        40
+      ],
+      "mover_changes": [
+        [
+          10,
+          3,
+          6
+        ]
+      ],
+      "tile_changes": [],
+      "cache_changes": [],
+      "observation_calls": [],
+      "crt_draws": [
+        3029119233
+      ],
+      "crt_before": 3029119233,
+      "crt_after": 1418186688,
+      "viewer_explored_tiles": 60,
+      "viewer_cache_unchanged": true,
+      "host_substitutes": [
+        "PeekMessageA"
+      ],
+      "display_substitutes": []
+    }
+  ],
+  "scope": "Measure civ 5's two orders from the 60-tile turn-51 replay boundary.\n\nPrepare the earlier native context, then substitute the engine's entire\nsurface, all seven memory arrays, the unit and city tables, treaty rows,\nturn, active civ and CRT. Execute the two recorded orders consecutively.\nThe private inputs remain outside Git. The surrounding native turn and\nthe opponent's choice of these orders are outside this measurement."
+}

@@ -6071,3 +6071,30 @@ the prepared comparison.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_followon_check.py --out /tmp/import-turn51-followon.json
 cmp docs/evidence/import-turn51-followon.json /tmp/import-turn51-followon.json
 ```
+
+### Civ 5's turn-51 two-order exhaustion at the 60-tile boundary
+
+The [civ-5 probe](import-turn51-civ5-exhaustion.json) starts from the
+checked replay after the human's turn-51 orders and End Turn. It
+installs the complete surface, seven memory arrays, unit and city
+records, treaty rows and CRT before slot 30's first recorded move.
+The export stays private. The report retains input hashes and the
+changes from the two supplied native callbacks.
+
+The northeast move from (41,41) to (42,40) spends three thirds,
+writes direction 0, and updates occupancy and civ 5's matching cache
+bytes. It draws no CRT value. The northward attempt toward the
+slot-41 stack at (42,38) spends the remaining three thirds and draws
+once from the CRT. Slot 30 stays at (42,40), with no stack, map, cache
+or observation change from that attempt. Both callbacks retain the
+human's 60 explored tiles and memory.
+
+Schema 28 moves to (42,40) and leaves the saved spent byte at zero.
+It then moves into the field stack and falls back to 61 tiles. The
+native probe measures the two inputs under the supplied preparation.
+It covers neither the preceding native turn nor AI order scheduling.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ5_exhaustion_check.py --out /tmp/import-turn51-civ5-exhaustion.json
+cmp docs/evidence/import-turn51-civ5-exhaustion.json /tmp/import-turn51-civ5-exhaustion.json
+```

@@ -3358,10 +3358,26 @@ staged-round-test
             expected.units[33].raw[16..18].copy_from_slice(&[1, 255]);
             assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
             let checkpoint = reloaded.checkpoint(TURN50_DEPS);
-            let restored = restore(&checkpoint);
+            let mut restored = restore(&checkpoint);
             assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
             assert_eq!(restored.view(), reloaded.view());
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+            let follow_up_export = "TOTENGINE_TURN51_CIV7_SLOT42_EVIDENCE";
+            if std::env::var_os(follow_up_export).is_some() {
+                assert_eq!(restored.advance(1), 1);
+                assert_eq!(
+                    restored.game.log().lines().last(),
+                    Some("T 51 C 7 move 40 13 49 = moved")
+                );
+                assert!(restored.saved_move_state.is_some());
+                write_turn51_opponent_boundary(&restored, follow_up_export);
+                assert_eq!(restored.advance(1), 1);
+                assert_eq!(
+                    restored.game.log().lines().last(),
+                    Some("T 51 C 7 move 42 12 44 = moved")
+                );
+                assert!(restored.saved_move_state.is_none());
+            }
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();

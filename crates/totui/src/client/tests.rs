@@ -5793,6 +5793,31 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     );
     assert_eq!(c.active.map(|actor| actor.slot), Some(18));
 
+    key(&mut c, "7");
+    assert_eq!(c.status, "moved");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(36));
+    let followon = c.view().unwrap();
+    assert_eq!(followon.observation.seen.iter().flatten().count(), 60);
+    let mover = followon
+        .observation
+        .units
+        .iter()
+        .find(|unit| unit.index == 18)
+        .unwrap();
+    assert_eq!((mover.x, mover.y, mover.moves_left), (50, 8, 0));
+    let followon_checkpoint = c.checkpoint().unwrap();
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-51-followon");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-51-followon");
+    key(&mut c, "Enter");
+    assert_eq!(
+        c.checkpoint().as_deref(),
+        Some(followon_checkpoint.as_str())
+    );
+    assert_eq!(c.active.map(|actor| actor.slot), Some(36));
+
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();
     let active = c.active;

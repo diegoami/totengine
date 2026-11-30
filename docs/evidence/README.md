@@ -6040,3 +6040,34 @@ than the native turn sequence or operating-system input.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_city_departure_check.py --out /tmp/import-turn51-city-departure.json
 cmp docs/evidence/import-turn51-city-departure.json /tmp/import-turn51-city-departure.json
 ```
+
+### Turn-51 northwest continuation and field-stack boundary
+
+The [follow-on probe](import-turn51-followon.json) composes the two
+prepared city-departure paths. The measured selector chooses slot 18.
+The probe installs that slot and supplies Northwest. Slot 18 moves
+from (51,9) to (50,8), spends six thirds and records direction 6.
+The callback reveals exactly one tile at (48,8), bringing the explored
+count to 60. It clears the origin's occupancy, claims the destination
+and writes the two matching remembered-improvement bytes. It draws
+no CRT value. The separate native selector returns slot 36.
+
+The installed engine regression restores after the city departure,
+executes this order and matches the complete saved projection. The
+shared client restores the post-move checkpoint with slot 36 selected.
+
+The next callback moves slot 36 from (53,9) to (52,8) for six thirds.
+It becomes the head of the field stack over slot 26. The city loses
+its unit bit in the map and human memory. The 60 explored tiles and CRT
+stay intact. The separate selector chooses slot 9. On the
+Wait-and-Skip path it also clears that unit's defer bit, since it is the
+only ready unit. The schema-27 engine rejects the stack arrival on
+both paths and keeps the checkpoint.
+
+The surrounding native turn and operating-system input remain outside
+the prepared comparison.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_followon_check.py --out /tmp/import-turn51-followon.json
+cmp docs/evidence/import-turn51-followon.json /tmp/import-turn51-followon.json
+```

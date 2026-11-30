@@ -762,6 +762,19 @@ broken stack links, the two destination tile writes and the one
 human cache write. Both keep 59 explored tiles and the same CRT. The
 separate native selector and the checkpointed engine select slot 18.
 
+The [following northwest order](evidence/import-turn51-followon.json)
+matches on both prepared paths. Slot 18 moves to (50,8) for six thirds
+and reveals exactly one tile at (48,8). The native callback and engine
+agree on all captured map and cache writes, retain the same research
+and CRT, and select slot 36 next. The shared client checkpoint restores
+the resulting 60-tile view and slot-36 focus.
+
+The same witness records the next field-stack arrival. Slot 36 leaves
+the city and links ahead of slot 26 at (52,8), spending six thirds
+without expanding the view. After the Wait-and-Skip prefix, the native
+selector clears slot 9's deferral and selects it. The engine currently
+rejects the stack arrival atomically on both paths.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

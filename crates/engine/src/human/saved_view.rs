@@ -759,6 +759,9 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV1
         );
         let city_before = world.city_at(to.0, to.1);
+        let recipe = self
+            .initializer()
+            .map(|initializer| initializer.knowledge_recipe);
         let (observed, result) = if is_combat {
             events = self.game.events.clone();
             let observed = crate::scenario::opponent_combat::stage(
@@ -780,9 +783,9 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if self.initializer().is_some_and(|initializer| {
-                    initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV2
-                }) {
+                if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV3) {
+                    crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50Road
+                } else if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV2) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50
                 } else if matches!(
                     self.knowledge_recipe,

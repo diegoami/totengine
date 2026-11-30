@@ -1869,19 +1869,13 @@ staged-round-test
         assert_eq!(replay.view(), session.view());
     }
 
-    #[test]
-    fn installed_turn50_linked_city_entry_preserves_view_and_checkpoint() {
-        let Some((snapshot, rules, events)) = installed_original() else {
-            return;
-        };
-        let mut session = turn50_civ5_city_approach(
-            &snapshot,
-            &rules,
-            &events,
-            TURN50_DEPS,
-            ScenarioKnowledgeRecipe::SavedNavalAllocationV2,
-        );
-        assert_eq!(session.initializer().unwrap().schema(), 20);
+    fn turn50_civ7_road_approach(
+        snapshot: &[u8],
+        rules: &Rules,
+        events: &crate::events::EventEngine,
+        recipe: ScenarioKnowledgeRecipe,
+    ) -> HumanSession {
+        let mut session = turn50_civ5_city_approach(snapshot, rules, events, TURN50_DEPS, recipe);
         let before = session.view().observation;
         let saved = session.saved_move_state.clone().unwrap();
         let crt = session.game.world.combat_rng.state();
@@ -1891,7 +1885,7 @@ staged-round-test
         unmatched.maps[0].visibility[4 * saved.map_header.surface() + 1702] = 3;
         assert!(crate::scenario::opponent_stack::stage(
             &unmatched,
-            &rules,
+            rules,
             &mut session.game.world.clone(),
             5,
             19,
@@ -1953,10 +1947,10 @@ staged-round-test
 
         let checkpoint = session.checkpoint(TURN50_DEPS);
         let replay = HumanSession::restore_with(
-            rules,
+            rules.clone(),
             TURN50_DEPS,
             &checkpoint,
-            Some((&snapshot, Some(events))),
+            Some((snapshot, Some(events.clone()))),
         )
         .unwrap();
         assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
@@ -1973,6 +1967,21 @@ staged-round-test
             assert_eq!(session.advance(1), 1);
             assert!(session.saved_move_state.is_some());
         }
+        session
+    }
+
+    #[test]
+    fn installed_turn50_linked_city_entry_preserves_view_and_checkpoint() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn50_civ7_road_approach(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV2,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 20);
         let before_road_step = session.saved_move_state.as_ref().unwrap();
         if let Some(out) = std::env::var_os("TOTENGINE_TURN50_CIV7_EVIDENCE") {
             let world = &session.game.world;
@@ -2012,6 +2021,95 @@ staged-round-test
             session.game.log().lines().last(),
             Some("T 50 C 7 move 33 12 42 = moved")
         );
+    }
+
+    #[test]
+    fn installed_turn50_road_attempt_exhausts_in_place_and_replays() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn50_civ7_road_approach(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV3,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 21);
+        let before_road = session.saved_move_state.clone().unwrap();
+        let viewer = session.view().observation;
+        let crt = session.game.world.combat_rng.state();
+        let draws = session.game.world.combat_rng.draws();
+
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 50 C 7 move 33 13 43 = moved")
+        );
+        assert_eq!(session.game.world.combat_rng.state(), crt);
+        assert_eq!(session.game.world.combat_rng.draws(), draws);
+        let after_road = session.saved_move_state.clone().unwrap();
+
+        let mut units = before_road.units.clone();
+        let mover = &mut units[33].raw;
+        mover[0] = 13;
+        mover[2] = 43;
+        mover[10] = 1;
+        mover[13] = 4;
+        assert_eq!(after_road.units, units);
+        let mut tiles = before_road.maps[0].tile_fields.clone();
+        tiles[10123] = 20;
+        tiles[10357] = 21;
+        assert_eq!(after_road.maps[0].tile_fields, tiles);
+        let cache = 6 * before_road.map_header.surface();
+        let mut memory = before_road.maps[0].visibility.clone();
+        memory[cache + 1687] = 20;
+        memory[cache + 1726] = 21;
+        assert_eq!(after_road.maps[0].visibility, memory);
+        assert_eq!(session.view().observation, viewer);
+
+        let mut unmatched = after_road.clone();
+        unmatched.units[33].raw[10] = 0;
+        assert!(crate::scenario::opponent_stack::stage(
+            &unmatched,
+            &rules,
+            &mut session.game.world.clone(),
+            7,
+            33,
+            (12, 42),
+            crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50Road,
+        )
+        .is_err());
+
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 50 C 7 move 33 12 42 = movement exhausted")
+        );
+        assert_eq!(session.game.world.combat_rng.state(), 0xa2731c3c);
+        assert_eq!(session.game.world.combat_rng.draws(), draws + 1);
+        let unit = &session.game.world.units[33];
+        assert_eq!((unit.x, unit.y, unit.moves_left), (13, 43, 0));
+        assert_eq!(session.view().observation, viewer);
+        let observed = session.saved_move_state.as_ref().unwrap();
+        units[33].raw[10] = 3;
+        assert_eq!(observed.units, units);
+        assert_eq!(observed.maps[0].tile_fields, tiles);
+        assert_eq!(observed.maps[0].visibility, memory);
+
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let replay = HumanSession::restore_with(
+            rules,
+            TURN50_DEPS,
+            &checkpoint,
+            Some((&snapshot, Some(events))),
+        )
+        .unwrap();
+        assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
+        assert_eq!(replay.view(), session.view());
+        let restored = replay.saved_move_state.as_ref().unwrap();
+        assert_eq!(restored.units, units);
+        assert_eq!(restored.maps[0].tile_fields, tiles);
+        assert_eq!(restored.maps[0].visibility, memory);
     }
 
     #[test]

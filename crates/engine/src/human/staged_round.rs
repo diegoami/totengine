@@ -2816,7 +2816,9 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let refreshes_annual = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV17;
+        let stages_field_input = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV18;
+        let refreshes_annual =
+            stages_field_input || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV17;
         let stages_retries =
             refreshes_annual || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV16;
         let stages_follow_up =
@@ -2831,7 +2833,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if refreshes_annual {
+        let schema = if stages_field_input {
+            36
+        } else if refreshes_annual {
             35
         } else if stages_retries {
             34
@@ -3470,8 +3474,9 @@ staged-round-test
             assert_eq!(reloaded.cursor, 8);
             assert_eq!(expected.units[33].raw[16], 14);
 
+            let capture_civ2_prefix = refreshes_annual && expected.units[6].moves_spent() != 0;
             let civ2_export = std::env::var_os("TOTENGINE_TURN52_CIV2_PASS_EVIDENCE")
-                .filter(|_| refreshes_annual && expected.units[6].moves_spent() != 0);
+                .filter(|_| capture_civ2_prefix);
             let annual_export = std::env::var_os("TOTENGINE_TURN52_ROUND_CLOSE_EVIDENCE")
                 .filter(|_| !refreshes_annual && expected.units[6].moves_spent() != 0)
                 .map(|out| {
@@ -3591,6 +3596,56 @@ staged-round-test
             assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
             assert_eq!(restored.view(), reloaded.view());
             assert_eq!(restored.saved_move_state, reloaded.saved_move_state);
+            if !refreshes_annual {
+                return;
+            }
+            if !stages_field_input {
+                assert!(restored.saved_initial_focus((53, 9)).is_none());
+                if capture_civ2_prefix {
+                    if let Some(path) = std::env::var_os("TOTENGINE_TURN52_HUMAN_EVIDENCE") {
+                        std::fs::write(path, turn51_boundary_json(&restored)).unwrap();
+                    }
+                }
+                return;
+            }
+
+            let actor = restored.saved_initial_focus((53, 9)).unwrap();
+            assert_eq!(actor.slot, 26);
+            let mut raster = 0xcbf2_9ce4_8422_2325u64;
+            for y in 0..50 {
+                for x in (y % 2..80).step_by(2) {
+                    let slot = restored.saved_initial_focus((x, y)).unwrap().slot;
+                    raster = (raster ^ slot as u64).wrapping_mul(0x100_0000_01b3);
+                }
+            }
+            assert_eq!(raster, 0xe257_1206_5c3c_bbaa);
+            for (command, skipped) in [
+                (Command::Wait { unit: actor }, false),
+                (Command::Skip { unit: actor }, true),
+            ] {
+                let mut probe = restore(&checkpoint);
+                let before = probe.view().observation;
+                let crt = probe.game.world.combat_rng.clone();
+                let mut expected = probe.saved_move_state.clone().unwrap();
+                assert!(probe.can_wait_in_saved_view(actor));
+                let response = send(&mut probe, command);
+                if skipped {
+                    assert_eq!(response.result, Some(OrderResult::Skipped));
+                    expected.units[26].raw[10] = 3;
+                    expected.units[26].raw[13] = 255;
+                } else {
+                    expected.units[26].raw[7] |= 0x40;
+                }
+                assert_eq!(probe.saved_order_focus().unwrap().slot, 36);
+                assert_eq!(probe.saved_move_state.as_ref(), Some(&expected));
+                assert_eq!(probe.view().observation.seen, before.seen);
+                assert_eq!(probe.game.world.combat_rng, crt);
+                let checkpoint = probe.checkpoint(TURN50_DEPS);
+                let reloaded = restore(&checkpoint);
+                assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
+                assert_eq!(reloaded.saved_order_focus().unwrap().slot, 36);
+                assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+            }
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();
@@ -3688,6 +3743,11 @@ staged-round-test
     #[test]
     fn installed_turn52_round_close_refreshes_saved_movement() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV17);
+    }
+
+    #[test]
+    fn installed_turn52_field_stack_focus_wait_and_skip() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV18);
     }
 
     #[test]

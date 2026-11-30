@@ -330,8 +330,8 @@ pub(crate) fn stage_saved_unit_skip(
     world: &mut crate::WorldState,
     slot: usize,
     keep_native_budget: bool,
-    city_mate: Option<usize>,
-    checked_turn51: bool,
+    stack_mate: Option<usize>,
+    require_unchanged_observation: bool,
 ) -> Result<SaveFile, String> {
     let player = save.player_civ;
     let unit = world
@@ -346,24 +346,26 @@ pub(crate) fn stage_saved_unit_skip(
         .get(slot)
         .filter(|record| (record.id(), record.x(), record.y()) == (unit.id, unit.x, unit.y))
         .ok_or("saved skip world differs from saved unit context")?;
-    if (city_mate.is_none() && (record.stack_prev(), record.stack_next()) != (-1, -1))
+    if (stack_mate.is_none() && (record.stack_prev(), record.stack_next()) != (-1, -1))
         || rules.unit_domain(usize::from(record.type_id())) != Some(0)
     {
         return Err("saved skip requires an awake land unit in a checked stack context".into());
     }
     let budget = keep_native_budget
         .then(|| world.movement_allowance(rules, usize::from(unit.type_id), player, unit.damage));
-    if checked_turn51 && (budget != Some(3) || unit.moves_left != 3 || record.moves_spent() != 0) {
-        return Err("saved turn-51 skip requires the witnessed three-third budget".into());
+    if require_unchanged_observation
+        && (budget != Some(3) || unit.moves_left != 3 || record.moves_spent() != 0)
+    {
+        return Err("checked saved skip requires the witnessed three-third budget".into());
     }
-    if city_mate.is_some_and(|mate| {
+    if stack_mate.is_some_and(|mate| {
         budget != Some(3)
             || unit.moves_left != 3
             || record.moves_spent() != 0
             || save.units[mate].type_id() != record.type_id()
             || save.units[mate].orders() != 255
     }) {
-        return Err("saved city-stack skip requires the checked three-third budget".into());
+        return Err("saved stack skip requires the checked three-third budget".into());
     }
     let result = world.apply_order(
         rules,
@@ -376,17 +378,14 @@ pub(crate) fn stage_saved_unit_skip(
     }
     // Space reaches unit observation through the no-relocation branch. The
     // moving-unit stack reset belongs to the relocation path.
-    let mut observed = if checked_turn51 {
+    let mut observed = if require_unchanged_observation {
         crate::saved_knowledge::unit_observation_with_remote_barbarians(save, rules, slot)
     } else {
         unit_observation_after(save, rules, slot, true)
     }
     .map_err(|error| format!("saved skip observation: {error}"))?;
-    if checked_turn51 && observed != *save {
-        return Err("saved turn-51 skip changed captured observation".into());
-    }
-    if city_mate.is_some() && observed != *save {
-        return Err("saved city-stack skip changed captured observation".into());
+    if (require_unchanged_observation || stack_mate.is_some()) && observed != *save {
+        return Err("checked saved skip changed captured observation".into());
     }
     if let Some(budget) = budget {
         let raw = &mut observed.units[slot].raw;

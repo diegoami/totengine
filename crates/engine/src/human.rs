@@ -1104,6 +1104,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the witnessed turn-52 field-stack
+    /// focus, Wait and Skip.
+    pub fn scenario_initialized_saved_naval_allocation_v18(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV18,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1237,6 +1256,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                 )
             })
     }
@@ -2274,8 +2294,11 @@ impl HumanSession {
                 && (turn == 50
                     || turn == 52
                         && self.initializer().is_some_and(|initializer| {
-                            initializer.knowledge_recipe
-                                == ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                            matches!(
+                                initializer.knowledge_recipe,
+                                ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
+                            )
                         }))
             {
                 if let Some(saved) = self.saved_move_state.as_mut() {

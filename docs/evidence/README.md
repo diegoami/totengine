@@ -5975,3 +5975,22 @@ the provenance of the turn-51 viewport remain outside the comparison.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_human_check.py --out /tmp/import-turn51-human.json
 cmp docs/evidence/import-turn51-human.json /tmp/import-turn51-human.json
 ```
+
+### Turn-51 Wait cycle at (61,5)
+
+The [cycle probe](import-turn51-wait-cycle.json) starts at the prepared
+input poll with slot 9 selected and supplies 13 Wait commands. It records
+the next selected slot and every deferral write. Commands 5, 9 and 13
+clear the earlier deferrals and keep the current actor deferred. The
+civ, unit and city records and the selected slot match after commands 5
+and 13. The player retains 59 explored tiles. The tile fields, caches
+and CRT stay intact across all 13 callbacks.
+
+Schema 25 defers slot 9 and selects slot 6. Its second Wait is outside
+the checked command, so the shared client cycles to slot 9 with the
+same checkpoint. Native defers slot 6 and selects slot 26.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_wait_cycle_check.py --out /tmp/import-turn51-wait-cycle.json
+cmp docs/evidence/import-turn51-wait-cycle.json /tmp/import-turn51-wait-cycle.json
+```

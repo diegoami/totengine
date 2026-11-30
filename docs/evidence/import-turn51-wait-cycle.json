@@ -1,0 +1,519 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "anchor": [
+    61,
+    5
+  ],
+  "cases": [
+    {
+      "wait": 1,
+      "actor": 9,
+      "next": 6,
+      "deferred_after": [
+        9
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 9,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          6,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 2,
+      "actor": 6,
+      "next": 26,
+      "deferred_after": [
+        6,
+        9
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 6,
+          "byte": 7,
+          "before": 2,
+          "after": 66
+        }
+      ],
+      "observation_arguments": [
+        [
+          26,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 3,
+      "actor": 26,
+      "next": 36,
+      "deferred_after": [
+        6,
+        9,
+        26
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 26,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          36,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 4,
+      "actor": 36,
+      "next": 18,
+      "deferred_after": [
+        6,
+        9,
+        26,
+        36
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 36,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          18,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 5,
+      "actor": 18,
+      "next": 26,
+      "deferred_after": [
+        18
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 6,
+          "byte": 7,
+          "before": 66,
+          "after": 2
+        },
+        {
+          "slot": 9,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        },
+        {
+          "slot": 18,
+          "byte": 7,
+          "before": 4,
+          "after": 68
+        },
+        {
+          "slot": 26,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        },
+        {
+          "slot": 36,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        }
+      ],
+      "observation_arguments": [
+        [
+          26,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 6,
+      "actor": 26,
+      "next": 36,
+      "deferred_after": [
+        18,
+        26
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 26,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          36,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 7,
+      "actor": 36,
+      "next": 9,
+      "deferred_after": [
+        18,
+        26,
+        36
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 36,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          9,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 8,
+      "actor": 9,
+      "next": 6,
+      "deferred_after": [
+        9,
+        18,
+        26,
+        36
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 9,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          6,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 9,
+      "actor": 6,
+      "next": 9,
+      "deferred_after": [
+        6
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 6,
+          "byte": 7,
+          "before": 2,
+          "after": 66
+        },
+        {
+          "slot": 9,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        },
+        {
+          "slot": 18,
+          "byte": 7,
+          "before": 68,
+          "after": 4
+        },
+        {
+          "slot": 26,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        },
+        {
+          "slot": 36,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        }
+      ],
+      "observation_arguments": [
+        [
+          9,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 10,
+      "actor": 9,
+      "next": 26,
+      "deferred_after": [
+        6,
+        9
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 9,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          26,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 11,
+      "actor": 26,
+      "next": 36,
+      "deferred_after": [
+        6,
+        9,
+        26
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 26,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          36,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 12,
+      "actor": 36,
+      "next": 18,
+      "deferred_after": [
+        6,
+        9,
+        26,
+        36
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 36,
+          "byte": 7,
+          "before": 0,
+          "after": 64
+        }
+      ],
+      "observation_arguments": [
+        [
+          18,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    },
+    {
+      "wait": 13,
+      "actor": 18,
+      "next": 26,
+      "deferred_after": [
+        18
+      ],
+      "unit_byte_changes": [
+        {
+          "slot": 6,
+          "byte": 7,
+          "before": 66,
+          "after": 2
+        },
+        {
+          "slot": 9,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        },
+        {
+          "slot": 18,
+          "byte": 7,
+          "before": 4,
+          "after": 68
+        },
+        {
+          "slot": 26,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        },
+        {
+          "slot": 36,
+          "byte": 7,
+          "before": 64,
+          "after": 0
+        }
+      ],
+      "observation_arguments": [
+        [
+          26,
+          1
+        ]
+      ],
+      "presentation_substitutes": [
+        "0040d510",
+        "005346be",
+        "0040d7e7",
+        "004bf9b6",
+        "00467c89",
+        "0041af00"
+      ],
+      "host_substitutes": []
+    }
+  ],
+  "repeated_captured_state": [
+    5,
+    13
+  ],
+  "explored_tiles": 59,
+  "tile_and_cache_bytes_unchanged": true,
+  "crt_unchanged": 3029119233,
+  "scope": "Measure the prepared turn-51 Wait sequence from anchor (61,5).\n\nUse the first-Wait probe's private engine export and native input handoff.\nIssue further Wait inputs from the successive native selections until the\nselection and complete captured records repeat. This measures one supplied\nanchor and command sequence in the prepared state."
+}

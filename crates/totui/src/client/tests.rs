@@ -5721,6 +5721,9 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     key(&mut c, "Enter");
     assert_eq!(c.checkpoint().as_deref(), Some(waiting.as_str()));
     assert_eq!(c.active.map(|actor| actor.slot), Some(6));
+    key(&mut c, "w");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(9));
+    assert_eq!(c.checkpoint().as_deref(), Some(waiting.as_str()));
 
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();

@@ -2806,6 +2806,49 @@ staged-round-test
                 })
                 .unwrap()
         };
+        let check_departure = |mut control: HumanSession, unit: Entity| {
+            assert_eq!(unit.slot, 26);
+            let before = control.saved_move_state.clone().unwrap();
+            let crt = control.game.world.combat_rng.clone();
+            let view = control.view().observation;
+            let result = send(&mut control, Command::Move { unit, to: (52, 8) });
+            assert_eq!(result.result, Some(OrderResult::Moved));
+            assert_eq!(control.saved_order_focus().unwrap().slot, 18);
+            let mover = &control.game.world.units[26];
+            let resident = &control.game.world.units[36];
+            assert_eq!((mover.x, mover.y, mover.moves_left), (52, 8, 0));
+            assert_eq!((resident.x, resident.y, resident.moves_left), (53, 9, 3));
+
+            let mut expected = before;
+            let mover = &mut expected.units[26].raw;
+            mover[0] = 52;
+            mover[2] = 8;
+            mover[6] |= 64;
+            mover[10] = 6;
+            mover[13] = 6;
+            mover[26..28].fill(255);
+            expected.units[36].raw[28..30].fill(255);
+            expected.maps[0].tile_fields[2077] = 1;
+            expected.maps[0].tile_fields[2081] = 64;
+            let area = expected.map_header.surface();
+            expected.maps[0].visibility[3 * area + 346] = 1;
+            assert_eq!(control.saved_move_state.as_ref(), Some(&expected));
+            let after = control.view().observation;
+            assert_eq!(after.seen, view.seen);
+            assert_eq!(after.research, view.research);
+            assert_eq!(after.seen.iter().flatten().count(), 59);
+            assert_eq!(control.game.world.combat_rng.state(), crt.state());
+            assert_eq!(control.game.world.combat_rng.draws(), crt.draws());
+            let checkpoint = control.checkpoint(TURN50_DEPS);
+            let restored = restore(&checkpoint);
+            assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(restored.view(), control.view());
+            assert_eq!(restored.saved_order_focus(), control.saved_order_focus());
+            assert_eq!(restored.saved_move_state.unwrap(), expected);
+        };
+        let direct = restore(&base);
+        let selected = direct.saved_initial_focus((53, 9)).unwrap();
+        check_departure(direct, selected);
         for (prior_wait, actor, next) in [(false, 9, 6), (true, 6, 26)] {
             let mut session = restore(&base);
             let initial_focus = session.saved_initial_focus((61, 5)).unwrap();
@@ -2848,7 +2891,11 @@ staged-round-test
             assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
             assert_eq!(restored.view(), session.view());
             assert_eq!(restored.saved_order_focus(), session.saved_order_focus());
-            assert_eq!(restored.saved_move_state.unwrap(), expected);
+            assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+            if prior_wait {
+                let selected = restored.saved_order_focus().unwrap();
+                check_departure(restored, selected);
+            }
         }
     }
 

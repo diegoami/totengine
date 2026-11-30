@@ -754,6 +754,14 @@ cost and verifies the saved observation before committing. The engine
 and shared client regressions restore the next focus while preserving
 the map and remembered improvements.
 
+The [northwest city departure](evidence/import-turn51-city-departure.json)
+now verifies a relocating human order on turn 51. Slot 26 can be selected
+directly at (53,9) or reached by Wait then Skip from (61,5). The native
+callback and engine agree on the six-thirds movement to (52,8), the
+broken stack links, the two destination tile writes and the one
+human cache write. Both keep 59 explored tiles and the same CRT. The
+separate native selector and the checkpointed engine select slot 18.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

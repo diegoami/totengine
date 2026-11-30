@@ -1700,7 +1700,7 @@ staged-round-test
             rules.clone(),
             deps,
             &refused,
-            Some((&snapshot, Some(events.clone()))),
+            Some((snapshot, Some(events.clone()))),
         )
         .unwrap();
         assert_eq!(replay.checkpoint(deps), refused);
@@ -1728,7 +1728,7 @@ staged-round-test
                     rules.clone(),
                     deps,
                     &founded_cp,
-                    Some((&snapshot, Some(events.clone()))),
+                    Some((snapshot, Some(events.clone()))),
                 )
                 .unwrap();
                 assert_eq!(replay.checkpoint(deps), founded_cp);
@@ -1761,7 +1761,7 @@ staged-round-test
                         rules.clone(),
                         deps,
                         &refused_cp,
-                        Some((&snapshot, Some(events.clone()))),
+                        Some((snapshot, Some(events.clone()))),
                     )
                     .unwrap();
                     assert_eq!(replay.checkpoint(deps), refused_cp);
@@ -1966,6 +1966,19 @@ staged-round-test
         assert_eq!(restored.units[41].raw, observed.units[41].raw);
         assert_eq!(restored.maps[0].tile_fields, observed.maps[0].tile_fields);
         assert_eq!(restored.maps[0].visibility, observed.maps[0].visibility);
+
+        // The continuation keeps the saved view through the rest of civ 5
+        // and civ 6, then falls back on the next unverified stack arrival.
+        for _ in 0..20 {
+            assert_eq!(session.advance(1), 1);
+            assert!(session.saved_move_state.is_some());
+        }
+        assert_eq!(session.advance(1), 1);
+        assert!(session.saved_move_state.is_none());
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 50 C 7 move 33 12 42 = moved")
+        );
     }
 
     #[test]

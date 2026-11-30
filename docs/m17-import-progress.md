@@ -687,8 +687,12 @@ shows that the native annual refresh clears the spent byte and the
 bounded civ turn start clears the done flag. The native order stays
 in place even after both refreshes, setting the done flag and
 incrementing the order counter. It leaves the human's view and the
-order's CRT intact. The engine moves and drops the saved view. The next
-slice needs both the refresh and the scoped refusal.
+order's CRT intact. Schema 22 moves and drops the saved view.
+
+Schema 23 stages the witnessed refresh for slot 3 and the first eastward
+refusal. The 59-tile view, map and cache bytes, and CRT remain intact
+through this order and checkpoint restore. Further attempts and refresh
+effects on other units remain open.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

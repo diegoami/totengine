@@ -48,6 +48,21 @@ fn link_stack(save: &mut SaveFile, world: &WorldState, slots: &[usize]) -> Resul
     Ok(())
 }
 
+// The turn-51 probe records the refresh writes on this mover only.
+pub(crate) fn turn51_eastward_record_mut(saved: &mut SaveFile) -> Option<&mut UnitRecord> {
+    saved.units.get_mut(3).filter(|record| {
+        (
+            record.x(),
+            record.y(),
+            record.owner(),
+            record.type_id(),
+            record.id(),
+        ) == (42, 36, 2, 16, 11)
+            && record.stack_prev() == -1
+            && record.stack_next() == -1
+    })
+}
+
 /// Extend the private observation snapshot with births already verified to
 /// be in processed cities. New records start with a clear unit mask.
 pub(crate) fn record_city_births(
@@ -103,6 +118,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn50,
     StockRemoteNavalTurn50Road,
     StockRemoteNavalTurn50Arrival,
+    StockRemoteNavalTurn51East,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -117,7 +133,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn50_arrival = mode == StackMovement::StockRemoteNavalTurn50Arrival;
+    let allow_turn51_east = mode == StackMovement::StockRemoteNavalTurn51East;
+    let allow_turn50_arrival =
+        allow_turn51_east || mode == StackMovement::StockRemoteNavalTurn50Arrival;
     let allow_turn50_road =
         allow_turn50_arrival || mode == StackMovement::StockRemoteNavalTurn50Road;
     let allow_refreshed_pair = allow_turn50_road || mode == StackMovement::StockRemoteNavalTurn50;
@@ -165,6 +183,42 @@ pub(crate) fn stage(
         .map
         .stored_index(to.0, to.1)
         .ok_or("saved stack destination missing")?;
+    // import-turn51-east.json records the first eastward attempt after
+    // the annual reset and the bounded civ-2 turn start.
+    if allow_turn51_east && (world.turn, civ, slot, origin, to) == (51, 2, 3, (42, 36), (44, 36)) {
+        let area = saved.map_header.surface();
+        let map = &saved.maps[0];
+        if world.human_mask != 16
+            || world.combat_rng.state() != 0xb48cb101
+            || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (11, 16, 6, 255)
+            || record.raw[6..14] != [0, 0, 16, 2, 0, 32, 0, 1]
+            || record.raw[16] != 0
+            || record.stack_prev() != -1
+            || record.stack_next() != -1
+            || source != [slot]
+            || !members.is_empty()
+            || city.is_some()
+            || origin_city.is_some()
+            || world.map.road[from]
+            || world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || (world.diplomacy[5][2], world.diplomacy[2][5]) != (0x405, 0x405)
+            || world.units.get(34).is_none_or(|rival| {
+                (rival.id, rival.owner, rival.type_id, rival.x, rival.y) != (51, 5, 3, 43, 37)
+            })
+            || map.tile_fields[6 * from..6 * from + 6] != [129, 1, 160, 2, 36, 38]
+            || map.tile_fields[6 * dest..6 * dest + 6] != [4, 0, 160, 2, 36, 80]
+            || map.visibility[area + from] != 1
+            || map.visibility[area + dest] != 1
+        {
+            return Err("saved turn-51 eastward order is outside the checked context".into());
+        }
+        let mut refused = saved.clone();
+        refused.units[slot].raw[6] |= 0x40;
+        refused.units[slot].raw[16] = 1;
+        return Ok((refused, OrderResult::Rejected("eastward move refused")));
+    }
     // The turn-50 road witness records both orders, including the spent
     // third from the approach that feeds the attempted stack arrival.
     let civ7_road_orders = allow_turn50_road && (world.turn, civ, slot) == (50, 7, 33);

@@ -5706,9 +5706,21 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.active.map(|actor| actor.slot), Some(9));
     let before_wait = c.checkpoint().unwrap();
     key(&mut c, "w");
-    assert_eq!(c.active.map(|actor| actor.slot), Some(18));
-    assert_eq!(c.checkpoint().as_deref(), Some(before_wait.as_str()));
-    assert_eq!(c.view().unwrap().observation, turn51.observation);
+    assert_eq!(c.status, "waited");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(6));
+    let mut expected = turn51.observation;
+    expected.last_result = Some(engine::player::OrderResult::Waited);
+    assert_eq!(c.view().unwrap().observation, expected);
+    let waiting = c.checkpoint().unwrap();
+    assert_ne!(waiting, before_wait);
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-51-wait");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-51-wait");
+    key(&mut c, "Enter");
+    assert_eq!(c.checkpoint().as_deref(), Some(waiting.as_str()));
+    assert_eq!(c.active.map(|actor| actor.slot), Some(6));
 
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();

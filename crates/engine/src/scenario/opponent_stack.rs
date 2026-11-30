@@ -119,6 +119,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn50Road,
     StockRemoteNavalTurn50Arrival,
     StockRemoteNavalTurn51East,
+    StockRemoteNavalTurn51Retries,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -133,7 +134,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn51_east = mode == StackMovement::StockRemoteNavalTurn51East;
+    let allow_turn51_retries = mode == StackMovement::StockRemoteNavalTurn51Retries;
+    let allow_turn51_east =
+        allow_turn51_retries || mode == StackMovement::StockRemoteNavalTurn51East;
     let allow_turn50_arrival =
         allow_turn51_east || mode == StackMovement::StockRemoteNavalTurn50Arrival;
     let allow_turn50_road =
@@ -183,16 +186,19 @@ pub(crate) fn stage(
         .map
         .stored_index(to.0, to.1)
         .ok_or("saved stack destination missing")?;
-    // import-turn51-east.json records the first eastward attempt after
-    // the annual reset and the bounded civ-2 turn start.
+    // The turn-51 witnesses record the first eastward attempt after the
+    // refresh and the subsequent retries through exhaustion.
     if allow_turn51_east && (world.turn, civ, slot, origin, to) == (51, 2, 3, (42, 36), (44, 36)) {
         let area = saved.map_header.surface();
         let map = &saved.maps[0];
+        let attempts = record.raw[16];
+        let flag = if attempts == 0 { 0 } else { 0x40 };
         if world.human_mask != 16
             || world.combat_rng.state() != 0xb48cb101
             || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (11, 16, 6, 255)
-            || record.raw[6..14] != [0, 0, 16, 2, 0, 32, 0, 1]
-            || record.raw[16] != 0
+            || record.raw[6..14] != [flag, 0, 16, 2, 0, 32, 0, 1]
+            || attempts >= 20
+            || !allow_turn51_retries && attempts != 0
             || record.stack_prev() != -1
             || record.stack_next() != -1
             || source != [slot]
@@ -216,7 +222,13 @@ pub(crate) fn stage(
         }
         let mut refused = saved.clone();
         refused.units[slot].raw[6] |= 0x40;
-        refused.units[slot].raw[16] = 1;
+        if attempts == 19 {
+            refused.units[slot].raw[10] = 6;
+            refused.units[slot].raw[16] = 0;
+            world.units[slot].moves_left = 0;
+            return Ok((refused, OrderResult::MovementExhausted));
+        }
+        refused.units[slot].raw[16] += 1;
         return Ok((refused, OrderResult::Rejected("eastward move refused")));
     }
     // The turn-50 road witness records both orders, including the spent

@@ -860,7 +860,20 @@ order is refused in place, restoring the flag and setting the counter
 to one. The human view, tile and cache bytes, and CRT survive the order
 and checkpoint restore.
 
-`totctl prepare-original-replay` writes schema 23. Both clients restore it
-through the checked private-snapshot path. Schema 22 retains its original
-turn-51 fallback. The checked refresh applies to the witnessed mover.
-Further attempts and profile admission remain open.
+Schema 22 retains its original turn-51 fallback. The checked refresh
+applies to the witnessed mover.
+
+### Turn-51 retry exhaustion and human entry
+
+Schema 24 (`experimental-saved-naval-allocation-v6`) applies the
+[measured counter progression](evidence/import-turn51-retries.json) to
+the checked slot-3 retries. Attempts through 19 retain movement.
+Attempt 20 resets the counter, spends six thirds and exhausts the unit
+in place. The map, remembered bytes and CRT stay intact. The experimental
+route then reaches the human's turn-51 phase with 59 explored tiles and
+restores it from a checkpoint.
+
+`totctl prepare-original-replay` writes schema 24. Both clients restore it
+through the checked private-snapshot path. Schema 23 retains the fallback
+on the second attempt. Coverage ends at the measured exhaustion for this
+retry rule. Faithful profile admission remains open.

@@ -2299,18 +2299,13 @@ staged-round-test
         assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
     }
 
-    #[test]
-    fn installed_turn51_refresh_and_first_refusal_preserve_saved_view() {
-        let Some((snapshot, rules, events)) = installed_original() else {
-            return;
-        };
-        let mut session = turn50_after_off_road_arrival(
-            &snapshot,
-            &rules,
-            &events,
-            ScenarioKnowledgeRecipe::SavedNavalAllocationV5,
-        );
-        assert_eq!(session.initializer().unwrap().schema(), 23);
+    fn turn51_before_eastward_retry(
+        snapshot: &[u8],
+        rules: &Rules,
+        events: &crate::events::EventEngine,
+        recipe: ScenarioKnowledgeRecipe,
+    ) -> HumanSession {
+        let mut session = turn50_after_off_road_arrival(snapshot, rules, events, recipe);
         for _ in 0..2 {
             assert_eq!(session.advance(1), 1);
         }
@@ -2345,7 +2340,7 @@ staged-round-test
         unmatched.units[3].raw[16] = 1;
         assert!(crate::scenario::opponent_stack::stage(
             &unmatched,
-            &rules,
+            rules,
             &mut session.game.world.clone(),
             2,
             3,
@@ -2373,10 +2368,10 @@ staged-round-test
 
         let checkpoint = session.checkpoint(TURN50_DEPS);
         let replay = HumanSession::restore_with(
-            rules,
+            rules.clone(),
             TURN50_DEPS,
             &checkpoint,
-            Some((&snapshot, Some(events))),
+            Some((snapshot, Some(events.clone()))),
         )
         .unwrap();
         assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
@@ -2398,6 +2393,21 @@ staged-round-test
             assert!(session.saved_move_state.is_some());
         }
         assert_eq!(session.view().observation.seen.iter().flatten().count(), 59);
+        session
+    }
+
+    #[test]
+    fn installed_turn51_refresh_and_first_refusal_preserve_saved_view() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn51_before_eastward_retry(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV5,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 23);
         write_replay_boundary(
             &session,
             "TOTENGINE_TURN51_RETRY_EVIDENCE",
@@ -2411,6 +2421,76 @@ staged-round-test
         );
         assert!(session.saved_move_state.is_none());
         assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
+    }
+
+    #[test]
+    fn installed_turn51_retries_exhaust_and_reach_human_view() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn51_before_eastward_retry(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV6,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 24);
+        let before = session.saved_move_state.clone().unwrap();
+        let viewer = session.view().observation;
+        let crt = session.game.world.combat_rng.clone();
+        let mut units = before.units;
+        for attempt in 2..=19 {
+            assert_eq!(session.advance(1), 1);
+            assert_eq!(
+                session.game.log().lines().last(),
+                Some("T 51 C 2 move 3 44 36 = rejected eastward_move_refused")
+            );
+            units[3].raw[16] = attempt;
+            assert_eq!(session.saved_move_state.as_ref().unwrap().units, units);
+            assert_eq!(session.game.world.units[3].moves_left, 6);
+        }
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 51 C 2 move 3 44 36 = movement exhausted")
+        );
+        let mover = &session.game.world.units[3];
+        assert_eq!((mover.x, mover.y, mover.moves_left), (42, 36, 0));
+        units[3].raw[10] = 6;
+        units[3].raw[16] = 0;
+        let exhausted = session.saved_move_state.as_ref().unwrap();
+        assert_eq!(exhausted.units, units);
+        assert_eq!(exhausted.maps[0].tile_fields, before.maps[0].tile_fields);
+        assert_eq!(exhausted.maps[0].visibility, before.maps[0].visibility);
+        assert_eq!(session.view().observation, viewer);
+        assert_eq!(session.game.world.combat_rng.state(), crt.state());
+        assert_eq!(session.game.world.combat_rng.draws(), crt.draws());
+
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 51 C 2 end = ended")
+        );
+        assert_eq!(session.advance(1), 1);
+        let view = session.view();
+        assert_eq!((view.phase, view.observation.turn), (Phase::Human, 51));
+        assert_eq!(view.observation.seen.iter().flatten().count(), 59);
+        assert!(session.saved_move_state.is_some());
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let replay = HumanSession::restore_with(
+            rules,
+            TURN50_DEPS,
+            &checkpoint,
+            Some((&snapshot, Some(events))),
+        )
+        .unwrap();
+        assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
+        assert_eq!(replay.view(), view);
+        let projected = session.saved_move_state.as_ref().unwrap();
+        let restored = replay.saved_move_state.as_ref().unwrap();
+        assert_eq!(restored.units, projected.units);
+        assert_eq!(restored.maps[0].tile_fields, projected.maps[0].tile_fields);
+        assert_eq!(restored.maps[0].visibility, projected.maps[0].visibility);
     }
 
     #[test]

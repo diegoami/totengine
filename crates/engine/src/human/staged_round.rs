@@ -111,6 +111,7 @@ impl HumanSession {
 mod tests {
     use super::*;
     use crate::campaign::AiPolicy;
+    use std::collections::BTreeSet;
 
     fn installed_original() -> Option<(Vec<u8>, Rules, crate::events::EventEngine)> {
         let home = std::env::var_os("CIVTOT_HOME")?;
@@ -2478,10 +2479,10 @@ staged-round-test
         assert!(session.saved_move_state.is_some());
         let checkpoint = session.checkpoint(TURN50_DEPS);
         let replay = HumanSession::restore_with(
-            rules,
+            rules.clone(),
             TURN50_DEPS,
             &checkpoint,
-            Some((&snapshot, Some(events))),
+            Some((&snapshot, Some(events.clone()))),
         )
         .unwrap();
         assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
@@ -2491,6 +2492,99 @@ staged-round-test
         assert_eq!(restored.units, projected.units);
         assert_eq!(restored.maps[0].tile_fields, projected.maps[0].tile_fields);
         assert_eq!(restored.maps[0].visibility, projected.maps[0].visibility);
+
+        assert!(view.decision.is_none());
+        assert!(session.saved_order_focus().is_none());
+        if let Some(out) = std::env::var_os("TOTENGINE_TURN51_HUMAN_EVIDENCE") {
+            let world = &session.game.world;
+            let research = world.research[usize::from(session.human)];
+            let map = &projected.maps[0];
+            let units: Vec<_> = projected.units.iter().map(|unit| &unit.raw).collect();
+            let cities: Vec<_> = projected.cities.iter().map(|city| &city.raw).collect();
+            let anchors = [(61, 5), (51, 9), (53, 9), (50, 10), (61, 9)];
+            let focus = anchors.map(|anchor| {
+                session
+                    .saved_initial_focus(anchor)
+                    .map_or(-1, |unit| unit.slot as i16)
+            });
+            let mut waits = Vec::new();
+            for chosen in focus.into_iter().collect::<BTreeSet<_>>() {
+                let mut control = HumanSession::restore_with(
+                    rules.clone(),
+                    TURN50_DEPS,
+                    &checkpoint,
+                    Some((&snapshot, Some(events.clone()))),
+                )
+                .unwrap();
+                let unit = view
+                    .units
+                    .iter()
+                    .find(|unit| unit.slot == chosen as usize)
+                    .copied()
+                    .unwrap();
+                let result = control.submit(Request {
+                    civ: session.human,
+                    revision: view.revision,
+                    id: control.next_request_id().unwrap(),
+                    command: Command::Wait { unit },
+                });
+                let receipt = match result {
+                    Ok(receipt) => receipt,
+                    Err(error) => {
+                        let expected = if chosen == 26 {
+                            "saved city-stack wait cannot observe the next unit"
+                        } else {
+                            "saved wait requires a ready own unit in the checked surface context"
+                        };
+                        assert_eq!(error, expected);
+                        assert_eq!(control.checkpoint(TURN50_DEPS), checkpoint);
+                        assert_eq!(control.view(), view);
+                        waits.push([chosen, -1]);
+                        continue;
+                    }
+                };
+                assert_eq!(receipt.result, Some(OrderResult::Waited));
+                let observed = control.saved_move_state.as_ref().unwrap();
+                let mut expected = projected.units.clone();
+                expected[unit.slot].raw[7] |= 64;
+                assert_eq!(observed.units, expected);
+                assert_eq!(observed.maps[0].tile_fields, map.tile_fields);
+                assert_eq!(observed.maps[0].visibility, map.visibility);
+                assert_eq!(control.view().observation, view.observation);
+                waits.push([chosen, control.saved_order_focus().unwrap().slot as i16]);
+            }
+            let own: Vec<_> = view
+                .observation
+                .units
+                .iter()
+                .filter(|unit| unit.owner == session.human)
+                .map(|unit| [unit.index, usize::try_from(unit.moves_left).unwrap()])
+                .collect();
+            std::fs::write(
+                out,
+                format!(
+                    concat!(
+                        "{{\"turn\":{},\"human\":{},\"government\":{},\"research\":{:?},",
+                        "\"crt\":{},\"anchors\":{:?},\"focus\":{:?},\"own\":{:?},\"waits\":{:?},",
+                        "\"units\":{:?},\"cities\":{:?},\"tiles\":{:?},\"memory\":{:?}}}\n",
+                    ),
+                    world.turn,
+                    session.human,
+                    world.governments[usize::from(session.human)],
+                    [research.target, research.progress],
+                    world.combat_rng.state(),
+                    anchors.map(|(x, y)| [x, y]),
+                    focus,
+                    own,
+                    waits,
+                    units,
+                    cities,
+                    map.tile_fields,
+                    map.visibility,
+                ),
+            )
+            .unwrap();
+        }
     }
 
     #[test]

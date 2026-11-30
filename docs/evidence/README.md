@@ -5946,3 +5946,32 @@ native inputs measure the retry response through exhaustion.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_retries_check.py --out /tmp/import-turn51-retries.json
 cmp docs/evidence/import-turn51-retries.json /tmp/import-turn51-retries.json
 ```
+
+### Turn-51 human input under supplied anchors
+
+The [human input probe](import-turn51-human.json) exports schema-24's
+state at the human's turn 51. The full unit, city, tile and memory
+export stays private. A fresh native input preparation uses those
+fields, the engine's research fields and CRT, and one supplied anchor
+per case. It measures the selector, first input poll, an empty poll
+iteration and the first Wait callback after that poll.
+
+The native and engine selectors agree at all five anchors. The native
+input poll retains 59 tiles and research target 1 with progress 4.
+Wait sets the selected unit's deferred flag and preserves the tile,
+memory and CRT values in each native case. From slot 9 it selects
+slot 6, and from slot 26 in the city stack it selects slot 36.
+The schema-24 engine rejects Wait on the three observed actors outside
+the stack during candidate selection. For slot 26, the stack passes
+candidate selection and the next-unit observation check rejects the
+command. At anchor (61,5) the shared client cycles from slot 9 to slot
+18 without adding a Wait to the checkpoint.
+
+The supplied anchors, displayed state and running project are inputs
+to this probe. The surrounding native turn sequence, city pass and
+the provenance of the turn-51 viewport remain outside the comparison.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_human_check.py --out /tmp/import-turn51-human.json
+cmp docs/evidence/import-turn51-human.json /tmp/import-turn51-human.json
+```

@@ -828,6 +828,13 @@ and after checkpoint restore. The hidden city uses the engine's
 normalized identity, label, flags, initial build and worked tiles.
 The probe retains the other native civ changes for later analysis.
 
+The [slot-33 probe](evidence/import-turn51-civ7-stack.json) starts three
+engine orders after the founding. Native refuses the southwest step
+from (13,43) into the friendly unit at (12,44), increments the attempt
+byte and clears the mover's order to 255. It keeps both stacks, all
+60 explored tiles, the movement expenditure and the CRT intact.
+Schema 31 moves the unit and falls back to 61 tiles.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

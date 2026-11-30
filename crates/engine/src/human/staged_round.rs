@@ -3306,10 +3306,29 @@ staged-round-test
             }
             assert_eq!(observed, &expected);
             let checkpoint = continuation.checkpoint(TURN50_DEPS);
-            let reloaded = restore(&checkpoint);
+            let mut reloaded = restore(&checkpoint);
             assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
             assert_eq!(reloaded.view(), continuation.view());
-            assert_eq!(reloaded.saved_move_state.unwrap(), expected);
+            assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+            let stack_export = "TOTENGINE_TURN51_CIV7_STACK_EVIDENCE";
+            if std::env::var_os(stack_export).is_some() {
+                for order in [
+                    "T 51 C 7 move 7 12 44 = moved",
+                    "T 51 C 7 move 24 5 49 = moved",
+                    "T 51 C 7 move 28 9 49 = moved",
+                ] {
+                    assert_eq!(reloaded.advance(1), 1);
+                    assert_eq!(reloaded.game.log().lines().last(), Some(order));
+                    assert!(reloaded.saved_move_state.is_some());
+                }
+                write_turn51_opponent_boundary(&reloaded, stack_export);
+                assert_eq!(reloaded.advance(1), 1);
+                assert_eq!(
+                    reloaded.game.log().lines().last(),
+                    Some("T 51 C 7 move 33 12 44 = moved")
+                );
+                assert!(reloaded.saved_move_state.is_none());
+            }
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();

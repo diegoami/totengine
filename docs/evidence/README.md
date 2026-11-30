@@ -6154,3 +6154,24 @@ surrounding native turn and its AI choice remain outside the probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ7_founding_check.py --out /tmp/import-turn51-civ7-founding.json
 cmp docs/evidence/import-turn51-civ7-founding.json /tmp/import-turn51-civ7-founding.json
 ```
+
+### Civ 7's slot-33 refusal on turn 51
+
+The [slot-33 probe](import-turn51-civ7-stack.json) uses the schema-31
+boundary after the founding and three further engine orders. The
+prepared native callback receives the exported surface, seven
+memories, unit and city records, treaty rows, city counts, technology
+ownership and CRT. Slot 33 attempts to move southwest from (13,43)
+toward slot 7 at (12,44).
+
+Native returns zero. The mover stays in the origin stack, the
+attempt byte rises from zero to one, and its order becomes 255.
+Movement spent stays at three. The full surface, memories, cities,
+civ records and CRT remain intact. The human keeps 60 explored tiles.
+The schema-31 engine route moves the unit and falls back to 61 tiles.
+The probe measures only the supplied callback.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ7_stack_check.py --out /tmp/import-turn51-civ7-stack.json
+cmp docs/evidence/import-turn51-civ7-stack.json /tmp/import-turn51-civ7-stack.json
+```

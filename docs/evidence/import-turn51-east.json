@@ -1,0 +1,522 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "crt": 3029119233,
+    "unit_slots": 43,
+    "records": [
+      [
+        42,
+        0,
+        36,
+        0,
+        0,
+        0,
+        64,
+        0,
+        16,
+        2,
+        6,
+        32,
+        0,
+        1,
+        49,
+        0,
+        0,
+        255,
+        255,
+        255,
+        48,
+        0,
+        28,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        11,
+        0,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        44,
+        0,
+        38,
+        0,
+        0,
+        0,
+        64,
+        4,
+        2,
+        5,
+        0,
+        0,
+        0,
+        5,
+        49,
+        0,
+        0,
+        255,
+        0,
+        0,
+        23,
+        0,
+        47,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        15,
+        0,
+        0,
+        0,
+        2,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        43,
+        0,
+        37,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        51,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        47,
+        0,
+        35,
+        0,
+        0,
+        0,
+        64,
+        0,
+        15,
+        5,
+        0,
+        0,
+        8,
+        6,
+        57,
+        0,
+        0,
+        255,
+        255,
+        255,
+        46,
+        0,
+        32,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        47,
+        0,
+        0,
+        0,
+        2,
+        0,
+        7,
+        0,
+        0,
+        0
+      ],
+      [
+        42,
+        0,
+        38,
+        0,
+        0,
+        0,
+        64,
+        0,
+        15,
+        5,
+        0,
+        4,
+        0,
+        1,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        59,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "tile_indices": [
+      1461,
+      1462
+    ],
+    "tiles": [
+      [
+        129,
+        1,
+        160,
+        2,
+        36,
+        38
+      ],
+      [
+        4,
+        0,
+        160,
+        2,
+        36,
+        80
+      ]
+    ],
+    "memory": [
+      [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "case": "unrefreshed",
+      "refresh_changes": [],
+      "annual_writes_on_mover": [],
+      "annual_draws": [],
+      "turn_start_writes_on_mover": [],
+      "turn_start_draws": [],
+      "turn_start_first_tile_write": [],
+      "crt_after_refresh": 3029119233,
+      "move_result": 0,
+      "mover_changes": [
+        [
+          16,
+          0,
+          1
+        ]
+      ],
+      "position_after": [
+        42,
+        36
+      ],
+      "tile_fields_unchanged": true,
+      "caches_unchanged": true,
+      "viewer_explored_tiles": 59,
+      "crt_before_order": 3029119233,
+      "crt_after_order": 3029119233,
+      "observation_calls": [],
+      "host_substitutes": [
+        "PeekMessageA"
+      ],
+      "display_substitutes": []
+    },
+    {
+      "case": "annual",
+      "refresh_changes": [
+        [
+          10,
+          6,
+          0
+        ]
+      ],
+      "annual_writes_on_mover": [
+        [
+          "00470230",
+          3,
+          10,
+          1,
+          [
+            6
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          "0047023e",
+          3,
+          16,
+          1,
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          "0047025f",
+          3,
+          6,
+          2,
+          [
+            64,
+            0
+          ],
+          [
+            64,
+            0
+          ]
+        ],
+        [
+          "004702e5",
+          3,
+          6,
+          2,
+          [
+            64,
+            0
+          ],
+          [
+            64,
+            0
+          ]
+        ]
+      ],
+      "annual_draws": [
+        3029119233
+      ],
+      "turn_start_writes_on_mover": [],
+      "turn_start_draws": [],
+      "turn_start_first_tile_write": [],
+      "crt_after_refresh": 1418186688,
+      "move_result": 0,
+      "mover_changes": [
+        [
+          16,
+          0,
+          1
+        ]
+      ],
+      "position_after": [
+        42,
+        36
+      ],
+      "tile_fields_unchanged": true,
+      "caches_unchanged": true,
+      "viewer_explored_tiles": 59,
+      "crt_before_order": 3029119233,
+      "crt_after_order": 3029119233,
+      "observation_calls": [],
+      "host_substitutes": [
+        "PeekMessageA"
+      ],
+      "display_substitutes": []
+    },
+    {
+      "case": "annual and civ turn start",
+      "refresh_changes": [
+        [
+          6,
+          64,
+          0
+        ],
+        [
+          10,
+          6,
+          0
+        ]
+      ],
+      "annual_writes_on_mover": [
+        [
+          "00470230",
+          3,
+          10,
+          1,
+          [
+            6
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          "0047023e",
+          3,
+          16,
+          1,
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        [
+          "0047025f",
+          3,
+          6,
+          2,
+          [
+            64,
+            0
+          ],
+          [
+            64,
+            0
+          ]
+        ],
+        [
+          "004702e5",
+          3,
+          6,
+          2,
+          [
+            64,
+            0
+          ],
+          [
+            64,
+            0
+          ]
+        ]
+      ],
+      "annual_draws": [
+        3029119233
+      ],
+      "turn_start_writes_on_mover": [
+        [
+          "00471d85",
+          3,
+          6,
+          2,
+          [
+            64,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "turn_start_draws": [],
+      "turn_start_first_tile_write": [
+        "00701dcc"
+      ],
+      "crt_after_refresh": 1418186688,
+      "move_result": 0,
+      "mover_changes": [
+        [
+          6,
+          0,
+          64
+        ],
+        [
+          16,
+          0,
+          1
+        ]
+      ],
+      "position_after": [
+        42,
+        36
+      ],
+      "tile_fields_unchanged": true,
+      "caches_unchanged": true,
+      "viewer_explored_tiles": 59,
+      "crt_before_order": 3029119233,
+      "crt_after_order": 3029119233,
+      "observation_calls": [],
+      "host_substitutes": [
+        "PeekMessageA"
+      ],
+      "display_substitutes": []
+    }
+  ],
+  "scope": "Measure civ 2's first eastward order on a reconstructed turn-51 boundary.\n\nExport the local records, tiles, memory and pre-order CRT from schema 22.\nPrepare an independent emulator for each case. Compare the supplied state,\nthe annual refresh, and the annual refresh plus the bounded civ turn start.\nHold the order's CRT constant across controls. The surrounding native round,\nother player actions and later choices are outside this probe."
+}

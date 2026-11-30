@@ -5898,3 +5898,27 @@ local context. The probe does not establish a general road-entry rule.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn50_civ7_arrival_check.py --out /tmp/import-turn50-civ7-arrival.json
 cmp docs/evidence/import-turn50-civ7-arrival.json /tmp/import-turn50-civ7-arrival.json
 ```
+
+### First eastward order on the turn-51 route
+
+The [turn-51 probe](import-turn51-east.json) exports the local state before
+civ 2's first order on the schema-22 route. The engine has given slot 3
+six thirds at (42,36), while the saved record's spent byte still reads
+six. The probe prepares three independent native contexts from the export.
+It runs the order directly, after the annual refresh, and after the annual
+refresh and bounded civ turn start. Every order starts from the same CRT
+value.
+
+The annual refresh clears the spent byte. The civ turn start clears the
+done flag before the first map-write boundary. The eastward order returns
+0 in every case and leaves the unit at (42,36). It increments the attempt
+counter, setting the done flag again when the civ turn start cleared it.
+The order changes no tile or cache bytes and draws no CRT value. The
+human retains 59 explored tiles. The staged engine instead moves to
+(44,36) and falls back to 60 tiles. The comparison covers the reconstructed
+callback inputs and refresh work up to the recorded native boundaries.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_east_check.py --out /tmp/import-turn51-east.json
+cmp docs/evidence/import-turn51-east.json /tmp/import-turn51-east.json
+```

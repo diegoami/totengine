@@ -678,6 +678,18 @@ cache before staging the arrival. The experimental route matches the
 three-thirds cost, stack links and observation deltas, and keeps the
 59-tile human view through checkpoint restore.
 
+After the arrival, schema 22 keeps the saved view through the remaining
+civ-7 orders, round close and the first preparation steps of turn 51.
+Civ 2's first order, slot 3 east to (44,36), triggers fallback. Before
+that order the unit has six thirds in the engine and a stale spent byte
+of six in the saved record. The [turn-51 witness](evidence/import-turn51-east.json)
+shows that the native annual refresh clears the spent byte and the
+bounded civ turn start clears the done flag. The native order stays
+in place even after both refreshes, setting the done flag and
+incrementing the order counter. It leaves the human's view and the
+order's CRT intact. The engine moves and drops the saved view. The next
+slice needs both the refresh and the scoped refusal.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

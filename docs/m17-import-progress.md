@@ -866,6 +866,16 @@ path. The engine's turn-start event phase adds the second draw.
 Native event scheduling and human turn-52 input remain outside this
 probe.
 
+The [civ-2 turn-start comparison](evidence/import-turn52-civ2-pass.json)
+separates the retained observation snapshot from the current engine
+economy. City 8's saved record has 16 shields and build item 15. The
+live city has 22 shields and build item 0. The native run with the
+saved record produces a type-15 unit in slot 0 from city 8. Substituting
+that city's live food, shield and build values removes the birth.
+Both native runs draw twice after the city callbacks in AI planning.
+The engine processes city food and shields, keeps the saved observation
+records and draws zero. None of these native AI mutations is staged.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

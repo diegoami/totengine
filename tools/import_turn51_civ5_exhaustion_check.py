@@ -25,11 +25,11 @@ from import_unit_setup_check import UNIT_RECORDS
 from totctl import parse_rules
 
 
-def install_boundary(original, viewer, city_region, rules, names, state, *, active_civ=5):
+def install_boundary(original, viewer, city_region, rules, names, state, *, active_civ=5, turn=51):
     cpu = original.cpu
     area = read(original, 0x6705A4, "<h")
     entry(original, viewer, city_region, rules, names)
-    assert (viewer, state["human"], state["active"], state["turn"]) == (4, 4, active_civ, 51)
+    assert (viewer, state["human"], state["active"], state["turn"]) == (4, 4, active_civ, turn)
     tiles = bytes(state["tiles"])
     memory = bytes(state["memory"])
     units = b"".join(map(bytes, state["units"]))

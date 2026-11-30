@@ -6232,3 +6232,30 @@ evaluation. The native turn-start event scheduler is outside this probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_round_close_check.py --out /tmp/import-turn52-round-close.json
 cmp docs/evidence/import-turn52-round-close.json /tmp/import-turn52-round-close.json
 ```
+
+### Civ 2's turn-52 city pass and planning
+
+The [civ-2 probe](import-turn52-civ2-pass.json) starts just before the
+schema-35 engine city pass. It runs the prepared native turn-start
+callback twice from the same boundary. Only city 8's food, shields
+and build item differ between the native cases. The native AI tables
+and allocation serials come from preparation.
+
+In both runs the city callbacks visit slots 11, 8 and 3. With the saved
+records, the type-15 birth appears between the callbacks for cities
+8 and 3. With the live engine values for city 8, no unit is born. The
+saved record has 3 food, 16 shields and item 15. The live city has
+19 food, 22 shields and item 0. The engine's city pass advances that
+live city to 21 food and 25 shields, with item 0.
+
+The native city pass uses no CRT draw. Two calls after it return to
+`005294cf` and `005294f3` in AI planning. The two native cases and
+the engine pass all keep 60 explored tiles and the same human memory.
+The engine city pass draws zero and retains its saved observation
+records. Full native AI and the other prepared state differences
+remain outside this comparison.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_civ2_pass_check.py --out /tmp/import-turn52-civ2-pass.json
+cmp docs/evidence/import-turn52-civ2-pass.json /tmp/import-turn52-civ2-pass.json
+```

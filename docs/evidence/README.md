@@ -5848,3 +5848,30 @@ The engine regression still records the current fallback.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn50_civ5_pair_check.py --out /tmp/import-turn50-civ5-pair.json
 cmp docs/evidence/import-turn50-civ5-pair.json /tmp/import-turn50-civ5-pair.json
 ```
+
+### Civ 7's road approach and spent-in-place attempt
+
+The [two-order probe](import-turn50-civ7-road.json) exports the engine
+boundary before slot 33 moves southwest from (14,42) to (13,43). It
+substitutes the three local tiles and cache values plus slots 7, 28 and 33
+into the prepared native context. Slot 28's exported position matters:
+the earlier prepared record still places it on the intermediate square,
+which the replay has already vacated.
+
+The road step moves slot 33, writes direction 4 and spent byte 1, updates
+the two occupancy bits and civ 7's cache, and uses no CRT draw. The next
+order attempts to enter (12,42), where slot 7 stands. It returns 1 and
+spends the remaining two thirds, but leaves the mover at (13,43). It
+takes one CRT draw from `b404d22d` to `a2731c3c`. There are no stack-link
+changes, observation callbacks, tile changes or cache writes on this
+attempt. The human retains 59 explored tiles and the same memory.
+
+The schema-20 engine route currently keeps spent byte zero after the first
+step and moves into the field stack on the second. These results bound
+that divergence to the checked reconstruction. The broader native turn
+sequence and turn-start reconciliation remain outside the probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn50_civ7_road_check.py --out /tmp/import-turn50-civ7-road.json
+cmp docs/evidence/import-turn50-civ7-road.json /tmp/import-turn50-civ7-road.json
+```

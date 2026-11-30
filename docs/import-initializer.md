@@ -1043,5 +1043,15 @@ and sets its last direction to 255. Both select slot 9 and retain
 the 60-tile view, memories and CRT. Their checkpoints restore the
 same focus and saved state. Schema 37 retains its earlier input boundary.
 
-`totctl prepare-original-replay` writes schema 38, which both clients
+### Human turn-52 slot-9 follow-up
+
+Schema 39 (`experimental-saved-naval-allocation-v21`) stages
+[slot 9's Wait and Skip](evidence/import-turn52-slot9.json) after all
+eight combinations of the three measured prior inputs. Wait sets
+the slot's deferral flag. Skip spends three thirds and sets its last
+direction to 255. Both select slot 6 and preserve the 60-tile view,
+memories and CRT. Their checkpoints restore the same focus and state.
+Schema 38 retains its earlier input boundary.
+
+`totctl prepare-original-replay` writes schema 39, which both clients
 restore through the checked private-snapshot path. Faithful profile admission remains open.

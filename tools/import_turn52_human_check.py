@@ -40,6 +40,15 @@ live input handoff are outside this probe.
 """.strip()
 
 
+SLOT9_SCOPE = """Measure slot 9's input after the three measured turn-52 orders.
+
+Use the eight schema-38 checkpoint states after slots 26, 36 and 18 have
+each performed Wait or Skip. Run separate prepared Wait and Skip callbacks
+with slot 9 active in Moving Units mode. The native turn scheduler and
+live input handoff are outside this probe.
+""".strip()
+
+
 def measure(original, viewer, city_region, rules, names, state, key, *, actor=26):
     area, caches, units, cities = install_civ7_boundary(
         original, viewer, city_region, rules, names, state, active_civ=4, turn=52)
@@ -68,7 +77,7 @@ def measure(original, viewer, city_region, rules, names, state, key, *, actor=26
         return {"anchor": [53, 9], "selected": 26, "width": width, "height": height,
                 "raster_fnv64": f"{raster:016x}", "slot_counts": dict(sorted(counts.items()))}
 
-    anchor = (52, 8) if actor == 18 else (53, 9)
+    anchor = {9: (50, 8), 18: (52, 8)}.get(actor, (53, 9))
     selected = select(*anchor)
     assert selected == actor
     original.write(ACTIVE_SLOT, selected, "<h")
@@ -76,7 +85,7 @@ def measure(original, viewer, city_region, rules, names, state, key, *, actor=26
     regions = [(CIV, STRIDE * 8), (UNIT_RECORDS, len(units)), (city_region[0], len(cities))]
     result = execute(original, viewer, regions, key, return_address=0x100040)
     next_slot = original.call(0x56CB3D, selected, 1)
-    assert next_slot == {18: 9, 26: 36, 36: 18}[actor] and result["explored_tiles"] == 60
+    assert next_slot == {9: 6, 18: 9, 26: 36, 36: 18}[actor] and result["explored_tiles"] == 60
     assert before == capture(original, caches, area)
     assert result["before"]["active_slot"] == selected
     if key == ord("w"):
@@ -87,7 +96,7 @@ def measure(original, viewer, city_region, rules, names, state, key, *, actor=26
     else:
         assert result["after"]["active_slot"] == selected
         assert result["observation_arguments"] == [[selected, 1]]
-        expected = [(10, 0, 3), (13, 6, 255)]
+        expected = [(10, 0, 3), (13, 7 if actor == 9 else 6, 255)]
     assert result["unit_byte_changes"] == [
         {"slot": selected, "byte": offset, "before": old, "after": new}
         for offset, old, new in expected
@@ -101,6 +110,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--follow-up", action="store_true")
     modes.add_argument("--slot18", action="store_true")
+    modes.add_argument("--slot9", action="store_true")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     evidence = root / "docs/evidence"
@@ -114,23 +124,29 @@ def main():
         assert digest((home / item["path"]).read_bytes()) == item["sha256"]
     rules = parse_rules(home / prior["rules"]["path"])
     names = (home / prior["city_names"]["path"]).read_bytes().splitlines()
-    if args.follow_up or args.slot18:
-        actor = 18 if args.slot18 else 36
-        test, output = (
-            ("installed_turn52_slot36_wait_and_skip", "TOTENGINE_TURN52_SLOT18_EVIDENCE")
-            if args.slot18 else
-            ("installed_turn52_field_stack_focus_wait_and_skip", "TOTENGINE_TURN52_SLOT36_EVIDENCE")
-        )
+    if args.follow_up or args.slot18 or args.slot9:
+        if args.slot9:
+            actor, scope = 9, SLOT9_SCOPE
+            test, output = "installed_turn52_slot18_wait_and_skip", "TOTENGINE_TURN52_SLOT9_EVIDENCE"
+            prefixes = tuple(f"{a}_{b}_{c}" for a in ("wait", "skip")
+                             for b in ("wait", "skip") for c in ("wait", "skip"))
+        elif args.slot18:
+            actor, scope = 18, SLOT18_SCOPE
+            test, output = "installed_turn52_slot36_wait_and_skip", "TOTENGINE_TURN52_SLOT18_EVIDENCE"
+            prefixes = ("wait_wait", "wait_skip", "skip_wait", "skip_skip")
+        else:
+            actor, scope = 36, FOLLOW_UP_SCOPE
+            test, output = "installed_turn52_field_stack_focus_wait_and_skip", "TOTENGINE_TURN52_SLOT36_EVIDENCE"
+            prefixes = ("after_wait", "after_skip")
         boundary = engine_boundary(root, f"human::staged_round::tests::{test}", output)
-        prefixes = (("wait_wait", "wait_skip", "skip_wait", "skip_skip") if args.slot18 else
-                    ("after_wait", "after_skip"))
         assert tuple(boundary) == prefixes
         report = {"schema": 1, **{key: prior[key] for key in ("binary_sha256", "source", "rules", "city_names")}}
         for prefix, state in boundary.items():
             orders = prefix.removeprefix("after_").split("_")
-            for slot, order in zip((26, 36), orders):
+            for slot, order in zip((26, 36, 18), orders):
                 raw = state["units"][slot]
-                expected = (64, 0, 6) if order == "wait" else (0, 3, 255)
+                status = 4 if slot == 18 else 0
+                expected = (status | 64, 0, 6) if order == "wait" else (status, 3, 255)
                 assert (raw[7], raw[10], raw[13]) == expected
             cases = {"engine_boundary": boundary_hashes(
                 state, b"".join(map(bytes, state["units"])), b"".join(map(bytes, state["cities"])))}
@@ -142,7 +158,7 @@ def main():
                 )
                 assert prepared["annual_update"] == annual["annual_update"]
             report[prefix] = cases
-        report["scope"] = SLOT18_SCOPE if args.slot18 else FOLLOW_UP_SCOPE
+        report["scope"] = scope
     else:
         state = engine_boundary(
             root, "human::staged_round::tests::installed_turn52_round_close_refreshes_saved_movement",

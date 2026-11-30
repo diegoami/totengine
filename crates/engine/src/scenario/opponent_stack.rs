@@ -123,6 +123,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn51Civ5,
     StockRemoteNavalTurn51Civ7,
     StockRemoteNavalTurn51Civ7FollowUp,
+    StockRemoteNavalTurn51Civ7Retries,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -137,7 +138,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn51_civ7_follow_up = mode == StackMovement::StockRemoteNavalTurn51Civ7FollowUp;
+    let allow_turn51_civ7_retries = mode == StackMovement::StockRemoteNavalTurn51Civ7Retries;
+    let allow_turn51_civ7_follow_up =
+        allow_turn51_civ7_retries || mode == StackMovement::StockRemoteNavalTurn51Civ7FollowUp;
     let allow_turn51_civ7 =
         allow_turn51_civ7_follow_up || mode == StackMovement::StockRemoteNavalTurn51Civ7;
     let allow_turn51_civ5 = allow_turn51_civ7 || mode == StackMovement::StockRemoteNavalTurn51Civ5;
@@ -194,14 +197,26 @@ pub(crate) fn stage(
         .map
         .stored_index(to.0, to.1)
         .ok_or("saved stack destination missing")?;
-    // The slot-33 and slot-42 reports measure separate refusals at the
-    // same destination. Only slot 33 needs its order cleared.
+    // The prepared native retries wrap slot 33's attempt byte every 20
+    // refusals. The engine's existing opponent action cap ends the pass.
     let first_civ7_refusal = allow_turn51_civ7 && slot == 33;
     let follow_up_civ7_refusal = allow_turn51_civ7_follow_up && slot == 42;
     if (first_civ7_refusal || follow_up_civ7_refusal)
         && (world.turn, civ, origin, to) == (51, 7, (13, 43), (12, 44))
     {
-        let mover_matches = if first_civ7_refusal {
+        let slot33_retry = allow_turn51_civ7_retries && slot == 33 && record.orders() == 255;
+        let mover_matches = if slot33_retry {
+            (unit.id, unit.type_id, unit.orders) == (50, 3, 255)
+                && record.raw[6..14] == [64, 8, 3, 7, 3, 0, 0, 4]
+                && record.raw[16] < 20
+                && (record.stack_prev(), record.stack_next()) == (42, -1)
+                && saved.units.get(42).is_some_and(|head| {
+                    (head.id(), head.x(), head.y(), head.owner()) == (60, 13, 43, 7)
+                        && head.raw[6..14] == [64, 0, 15, 7, 6, 0, 0, 5]
+                        && head.raw[16..18] == [1, 255]
+                        && (head.stack_prev(), head.stack_next()) == (-1, 33)
+                })
+        } else if first_civ7_refusal {
             (unit.id, unit.type_id, unit.orders) == (50, 3, 28)
                 && record.raw[6..14] == [64, 8, 3, 7, 3, 0, 0, 4]
                 && record.raw[16..18] == [0, 28]
@@ -240,8 +255,8 @@ pub(crate) fn stage(
             return Err("saved turn-51 civ-7 order is outside the checked context".into());
         }
         let mut refused = saved.clone();
-        refused.units[slot].raw[16] = 1;
-        if first_civ7_refusal {
+        refused.units[slot].raw[16] = (record.raw[16] + 1) % 20;
+        if first_civ7_refusal && !slot33_retry {
             refused.units[slot].raw[17] = 255;
             world.units[slot].orders = 255;
         }

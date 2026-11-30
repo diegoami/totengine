@@ -6191,3 +6191,23 @@ Schema 32 moves the unit and falls back to 61 explored tiles.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ7_stack_check.py --slot 42 --out /tmp/import-turn51-civ7-slot42.json
 cmp docs/evidence/import-turn51-civ7-slot42.json /tmp/import-turn51-civ7-slot42.json
 ```
+
+### Civ 7's slot-33 retries on turn 51
+
+The [retry probe](import-turn51-civ7-retries.json) starts from the
+schema-33 state after both first refusals. It supplies 193 consecutive
+slot-33 southwest orders from (13,43) to (12,44) to the prepared
+native callback. All return zero. Only the unit's attempt byte
+changes. It starts at one, wraps every twentieth refusal and ends
+at 14. Its order stays at 255 and its spent value stays at three.
+The surface, seven memories, city and civ records and CRT remain
+unchanged after every call, with 60 human-explored tiles.
+
+The 193-order length comes from the engine's 200-action cap.
+The probe covers the supplied callbacks. The engine determines the
+order selection, round close and route to human turn 52.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ7_stack_check.py --retries --out /tmp/import-turn51-civ7-retries.json
+cmp docs/evidence/import-turn51-civ7-retries.json /tmp/import-turn51-civ7-retries.json
+```

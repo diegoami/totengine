@@ -1066,6 +1066,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the witnessed turn-51 slot-33
+    /// retries and the engine's handoff to human turn 52.
+    pub fn scenario_initialized_saved_naval_allocation_v16(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV16,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1197,6 +1216,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV13
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                 )
             })
     }

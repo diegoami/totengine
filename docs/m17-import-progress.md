@@ -889,6 +889,12 @@ All four cases select slot 18. Schema 37 stages the measured
 deferral or spending and direction writes, preserving the 60-tile
 view and CRT. The new focus and saved state restore from a checkpoint.
 
+The [slot-18 probe](evidence/import-turn52-slot18.json) supplies
+each actual schema-37 checkpoint state after the two field-stack
+inputs. Its eight cases select slot 9. Schema 38 stages the measured
+deferral or spending and direction writes and preserves the 60-tile
+view, memories and CRT across checkpoint restore.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

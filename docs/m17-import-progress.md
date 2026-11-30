@@ -883,6 +883,12 @@ Native selects slot 26 at (53,9). Its first Wait or Skip selects slot
 two first-input branches and restores their saved focus and state
 from a checkpoint.
 
+The [slot-36 probe](evidence/import-turn52-slot36.json) takes both
+schema-36 prefixes and supplies Wait and Skip in separate callbacks.
+All four cases select slot 18. Schema 37 stages the measured
+deferral or spending and direction writes, preserving the 60-tile
+view and CRT. The new focus and saved state restore from a checkpoint.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

@@ -22,7 +22,16 @@ from import_unit_setup_check import ACTIVE_SLOT, UNIT_RECORDS
 from totctl import parse_rules
 
 
-def measure(original, viewer, city_region, rules, names, state, key):
+FOLLOW_UP_SCOPE = """Measure slot 36's first input after either turn-52 slot-26 input.
+
+Use the supplied turn-52 schema-36 boundaries after Wait and Skip.
+Select slot 36, set it active and supply the Moving Units display mode.
+Run separate prepared Wait and Skip callbacks for each boundary.
+The native turn scheduler and live input handoff are outside this probe.
+""".strip()
+
+
+def measure(original, viewer, city_region, rules, names, state, key, *, follow_up=False):
     area, caches, units, cities = install_civ7_boundary(
         original, viewer, city_region, rules, names, state, active_civ=4, turn=52)
     original.write(ACTIVE_SLOT, -1, "<h")
@@ -51,25 +60,25 @@ def measure(original, viewer, city_region, rules, names, state, key):
                 "raster_fnv64": f"{raster:016x}", "slot_counts": dict(sorted(counts.items()))}
 
     selected = select(53, 9)
-    assert selected == 26
+    assert selected == (36 if follow_up else 26)
     original.write(ACTIVE_SLOT, selected, "<h")
     original.write(0x67A6E8, 1, "<I")
     regions = [(CIV, STRIDE * 8), (UNIT_RECORDS, len(units)), (city_region[0], len(cities))]
     result = execute(original, viewer, regions, key, return_address=0x100040)
     next_slot = original.call(0x56CB3D, selected, 1)
-    assert next_slot == 36 and result["explored_tiles"] == 60
+    assert next_slot == (18 if follow_up else 36) and result["explored_tiles"] == 60
     assert before == capture(original, caches, area)
     assert result["before"]["active_slot"] == selected
     if key == ord("w"):
-        assert result["after"]["active_slot"] == 36
-        assert result["observation_arguments"] == [[36, 1]]
+        assert result["after"]["active_slot"] == next_slot
+        assert result["observation_arguments"] == [[next_slot, 1]]
         expected = [(7, 0, 64)]
     else:
-        assert result["after"]["active_slot"] == 26
-        assert result["observation_arguments"] == [[26, 1]]
+        assert result["after"]["active_slot"] == selected
+        assert result["observation_arguments"] == [[selected, 1]]
         expected = [(10, 0, 3), (13, 6, 255)]
     assert result["unit_byte_changes"] == [
-        {"slot": 26, "byte": offset, "before": old, "after": new}
+        {"slot": selected, "byte": offset, "before": old, "after": new}
         for offset, old, new in expected
     ]
     return {"selected_after_callback": next_slot, **result}
@@ -78,6 +87,7 @@ def measure(original, viewer, city_region, rules, names, state, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--follow-up", action="store_true")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     evidence = root / "docs/evidence"
@@ -91,23 +101,45 @@ def main():
         assert digest((home / item["path"]).read_bytes()) == item["sha256"]
     rules = parse_rules(home / prior["rules"]["path"])
     names = (home / prior["city_names"]["path"]).read_bytes().splitlines()
-    state = engine_boundary(
-        root, "human::staged_round::tests::installed_turn52_round_close_refreshes_saved_movement",
-        "TOTENGINE_TURN52_HUMAN_EVIDENCE",
-    )
-    cases = {}
-    for case, key in (("focus", None), ("wait", ord("w")), ("skip", ord(" "))):
-        prepared, cases[case] = prepare_round(
-            home, binary, prior["source"]["path"], rules,
-            lambda original, viewer, city: measure(original, viewer, city, rules, names, state, key),
+    if args.follow_up:
+        boundary = engine_boundary(
+            root, "human::staged_round::tests::installed_turn52_field_stack_focus_wait_and_skip",
+            "TOTENGINE_TURN52_SLOT36_EVIDENCE",
         )
-        assert prepared["annual_update"] == annual["annual_update"]
-    report = {
-        "schema": 1, **{key: prior[key] for key in ("binary_sha256", "source", "rules", "city_names")},
-        "engine_boundary": boundary_hashes(state, b"".join(map(bytes, state["units"])),
-                                            b"".join(map(bytes, state["cities"]))),
-        **cases, "scope": __doc__.strip(),
-    }
+        report = {"schema": 1, **{key: prior[key] for key in ("binary_sha256", "source", "rules", "city_names")}}
+        for prefix, state in boundary.items():
+            raw = state["units"][26]
+            expected = (64, 0, 6) if prefix == "after_wait" else (0, 3, 255)
+            assert (raw[7], raw[10], raw[13]) == expected
+            cases = {"engine_boundary": boundary_hashes(
+                state, b"".join(map(bytes, state["units"])), b"".join(map(bytes, state["cities"])))}
+            for case, key in (("wait", ord("w")), ("skip", ord(" "))):
+                prepared, cases[case] = prepare_round(
+                    home, binary, prior["source"]["path"], rules,
+                    lambda original, viewer, city: measure(
+                        original, viewer, city, rules, names, state, key, follow_up=True),
+                )
+                assert prepared["annual_update"] == annual["annual_update"]
+            report[prefix] = cases
+        report["scope"] = FOLLOW_UP_SCOPE
+    else:
+        state = engine_boundary(
+            root, "human::staged_round::tests::installed_turn52_round_close_refreshes_saved_movement",
+            "TOTENGINE_TURN52_HUMAN_EVIDENCE",
+        )
+        cases = {}
+        for case, key in (("focus", None), ("wait", ord("w")), ("skip", ord(" "))):
+            prepared, cases[case] = prepare_round(
+                home, binary, prior["source"]["path"], rules,
+                lambda original, viewer, city: measure(original, viewer, city, rules, names, state, key),
+            )
+            assert prepared["annual_update"] == annual["annual_update"]
+        report = {
+            "schema": 1, **{key: prior[key] for key in ("binary_sha256", "source", "rules", "city_names")},
+            "engine_boundary": boundary_hashes(state, b"".join(map(bytes, state["units"])),
+                                                b"".join(map(bytes, state["cities"]))),
+            **cases, "scope": __doc__.strip(),
+        }
     with args.out.open("x") as output:
         output.write(json.dumps(report, indent=2) + "\n")
 

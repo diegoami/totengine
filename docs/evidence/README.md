@@ -6278,3 +6278,21 @@ scheduler and live input handoff are outside the prepared probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_human_check.py --out /tmp/import-turn52-human.json
 cmp docs/evidence/import-turn52-human.json /tmp/import-turn52-human.json
 ```
+
+### Human turn-52 slot-36 follow-up
+
+The [slot-36 probe](import-turn52-slot36.json) supplies both schema-36
+states after slot 26's first input. In each state the prepared native
+selector chooses slot 36 at (53,9). Separate Wait and Skip callbacks
+use that slot as the active unit in Moving Units mode.
+
+Wait sets the deferral bit and selects slot 18. Skip spends three
+thirds and writes direction 255, then selects slot 18 on the next
+selector call. All four cases preserve the surface, all seven
+memories and the CRT. The native turn scheduler and live input
+handoff remain outside the probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_human_check.py --follow-up --out /tmp/import-turn52-slot36.json
+cmp docs/evidence/import-turn52-slot36.json /tmp/import-turn52-slot36.json
+```

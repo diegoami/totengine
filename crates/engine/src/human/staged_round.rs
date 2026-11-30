@@ -2816,7 +2816,9 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let stages_slot18 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV20;
+        let stages_slot9 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV21;
+        let stages_slot18 =
+            stages_slot9 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV20;
         let stages_stack_follow_up =
             stages_slot18 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV19;
         let stages_field_input =
@@ -2837,7 +2839,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_slot18 {
+        let schema = if stages_slot9 {
+            39
+        } else if stages_slot18 {
             38
         } else if stages_stack_follow_up {
             37
@@ -3630,6 +3634,10 @@ staged-round-test
             let slot18_export = (capture_civ2_prefix && !stages_slot18)
                 .then(|| std::env::var_os("TOTENGINE_TURN52_SLOT18_EVIDENCE"))
                 .flatten();
+            let slot9_export = (capture_civ2_prefix && !stages_slot9)
+                .then(|| std::env::var_os("TOTENGINE_TURN52_SLOT9_EVIDENCE"))
+                .flatten();
+            let mut slot9_boundaries = Vec::new();
             let mut slot18_boundaries = Vec::new();
             let mut field_stack_export = None;
             for (command, skipped) in [
@@ -3722,6 +3730,7 @@ staged-round-test
                             turn51_boundary_json(&reloaded),
                         ));
                     }
+                    let slot36_skipped = skipped;
                     let actor = reloaded.saved_order_focus().unwrap();
                     if !stages_slot18 {
                         let mut probe = reloaded;
@@ -3746,6 +3755,12 @@ staged-round-test
                         (Command::Wait { unit: actor }, false),
                         (Command::Skip { unit: actor }, true),
                     ] {
+                        if stages_slot9
+                            && !capture_civ2_prefix
+                            && (slot26_skipped != slot36_skipped || slot36_skipped != skipped)
+                        {
+                            continue;
+                        }
                         let mut probe = restore(&checkpoint);
                         let mut expected = expected.clone();
                         assert!(probe.can_wait_in_saved_view(actor));
@@ -3766,11 +3781,71 @@ staged-round-test
                         assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
                         assert_eq!(reloaded.saved_order_focus().unwrap().slot, 9);
                         assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+                        if slot9_export.is_some() {
+                            let outcome = |skip| if skip { "skip" } else { "wait" };
+                            slot9_boundaries.push(format!(
+                                "\"{}_{}_{}\":{}",
+                                outcome(slot26_skipped),
+                                outcome(slot36_skipped),
+                                outcome(skipped),
+                                turn51_boundary_json(&reloaded),
+                            ));
+                        }
+                        let actor = reloaded.saved_order_focus().unwrap();
+                        if !stages_slot9 {
+                            if slot26_skipped == slot36_skipped && slot36_skipped == skipped {
+                                let mut probe = reloaded;
+                                let revision = probe.view().revision;
+                                let command = if skipped {
+                                    Command::Skip { unit: actor }
+                                } else {
+                                    Command::Wait { unit: actor }
+                                };
+                                assert!(probe
+                                    .submit(Request {
+                                        civ: probe.human,
+                                        revision,
+                                        id: revision + 1,
+                                        command,
+                                    })
+                                    .is_err());
+                                assert_eq!(probe.checkpoint(TURN50_DEPS), checkpoint);
+                            }
+                            continue;
+                        }
+                        for (command, skipped) in [
+                            (Command::Wait { unit: actor }, false),
+                            (Command::Skip { unit: actor }, true),
+                        ] {
+                            let mut probe = restore(&checkpoint);
+                            let mut expected = expected.clone();
+                            assert!(probe.can_wait_in_saved_view(actor));
+                            let response = send(&mut probe, command);
+                            if skipped {
+                                assert_eq!(response.result, Some(OrderResult::Skipped));
+                                expected.units[9].raw[10] = 3;
+                                expected.units[9].raw[13] = 255;
+                            } else {
+                                expected.units[9].raw[7] |= 0x40;
+                            }
+                            assert_eq!(probe.saved_order_focus().unwrap().slot, 6);
+                            assert_eq!(probe.saved_move_state.as_ref(), Some(&expected));
+                            assert_eq!(probe.view().observation.seen, before.seen);
+                            assert_eq!(probe.game.world.combat_rng, crt);
+                            let checkpoint = probe.checkpoint(TURN50_DEPS);
+                            let reloaded = restore(&checkpoint);
+                            assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
+                            assert_eq!(reloaded.saved_order_focus().unwrap().slot, 6);
+                            assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+                        }
                     }
                 }
             }
             if let Some(path) = slot18_export {
                 std::fs::write(path, format!("{{{}}}\n", slot18_boundaries.join(","))).unwrap();
+            }
+            if let Some(path) = slot9_export {
+                std::fs::write(path, format!("{{{}}}\n", slot9_boundaries.join(","))).unwrap();
             }
         };
         let direct = restore(&base);
@@ -3884,6 +3959,11 @@ staged-round-test
     #[test]
     fn installed_turn52_slot18_wait_and_skip() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV20);
+    }
+
+    #[test]
+    fn installed_turn52_slot9_wait_and_skip() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV21);
     }
 
     #[test]

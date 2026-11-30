@@ -6315,3 +6315,22 @@ outside the probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_human_check.py --slot18 --out /tmp/import-turn52-slot18.json
 cmp docs/evidence/import-turn52-slot18.json /tmp/import-turn52-slot18.json
 ```
+
+### Human turn-52 slot-9 follow-up
+
+The [slot-9 probe](import-turn52-slot9.json) uses the eight actual
+schema-38 checkpoint states after slots 26, 36 and 18 have each
+performed Wait or Skip. It supplies slot 9 as the active unit and
+the Moving Units display mode for separate prepared Wait and Skip
+callbacks in each state.
+
+Wait sets the deferral bit and selects slot 6. Skip spends three
+thirds, writes direction 255 and selects slot 6 on the next selector
+call. All 16 cases keep the 60 explored tiles, all seven memories
+and the CRT. The native scheduler and live input handoff remain
+outside the probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_human_check.py --slot9 --out /tmp/import-turn52-slot9.json
+cmp docs/evidence/import-turn52-slot9.json /tmp/import-turn52-slot9.json
+```

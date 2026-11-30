@@ -895,6 +895,12 @@ inputs. Its eight cases select slot 9. Schema 38 stages the measured
 deferral or spending and direction writes and preserves the 60-tile
 view, memories and CRT across checkpoint restore.
 
+The [slot-9 probe](evidence/import-turn52-slot9.json) starts from
+the eight actual schema-38 checkpoints after the first three inputs.
+All 16 prepared callbacks select slot 6. Schema 39 stages the
+matching Wait and Skip writes and keeps the 60-tile view, memories
+and CRT across checkpoint restore.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

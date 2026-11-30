@@ -966,6 +966,17 @@ The attempt count increases from zero to one and the mover's
 order becomes 255. Both stacks, movement expenditure, the 60 explored
 tiles and the CRT remain intact across checkpoint restore.
 
-`totctl prepare-original-replay` writes schema 32, which both clients
-restore through the checked private-snapshot path. Schema 31 retains
+Schema 31 retains its earlier fallback at this move.
+
+### Civ 7's slot-42 follow-up on turn 51
+
+Schema 33 (`experimental-saved-naval-allocation-v15`) stages the
+[measured refusal](evidence/import-turn51-civ7-slot42.json) of slot 42's
+southwest step from (13,43) to (12,44). The native attempt byte
+increases from zero to one. The order stays at 255, movement spent
+stays at six, and both stacks, the 60 explored tiles and the CRT
+are preserved across checkpoint restore.
+
+`totctl prepare-original-replay` writes schema 33, which both clients
+restore through the checked private-snapshot path. Schema 32 retains
 its earlier fallback at this move. Faithful profile admission remains open.

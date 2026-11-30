@@ -845,6 +845,10 @@ increments only slot 42's attempt byte. Both stacks, movement spent,
 the 60 explored tiles and the CRT are preserved. Schema 32 moves
 slot 42 and falls back to 61 explored tiles.
 
+Schema 33 stages that single attempt-byte write. Both tested prefixes
+keep the full saved projection apart from that byte, retain 60 explored
+tiles and restore the same checkpoint at the refusal.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

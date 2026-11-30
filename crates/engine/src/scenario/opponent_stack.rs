@@ -120,6 +120,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn50Arrival,
     StockRemoteNavalTurn51East,
     StockRemoteNavalTurn51Retries,
+    StockRemoteNavalTurn51Civ5,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -134,7 +135,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn51_retries = mode == StackMovement::StockRemoteNavalTurn51Retries;
+    let allow_turn51_civ5 = mode == StackMovement::StockRemoteNavalTurn51Civ5;
+    let allow_turn51_retries =
+        allow_turn51_civ5 || mode == StackMovement::StockRemoteNavalTurn51Retries;
     let allow_turn51_east =
         allow_turn51_retries || mode == StackMovement::StockRemoteNavalTurn51East;
     let allow_turn50_arrival =
@@ -186,6 +189,60 @@ pub(crate) fn stage(
         .map
         .stored_index(to.0, to.1)
         .ok_or("saved stack destination missing")?;
+    // The 60-tile civ-5 witness spends three thirds on the approach
+    // and exhausts the mover in place on the subsequent field-stack order.
+    let civ5_orders = allow_turn51_civ5 && (world.turn, civ, slot) == (51, 5, 30);
+    let civ5_approach = civ5_orders && (origin, to) == ((41, 41), (42, 40));
+    let civ5_exhaustion = civ5_orders && (origin, to) == ((42, 40), (42, 38));
+    if civ5_approach || civ5_exhaustion {
+        let area = saved.map_header.surface();
+        let map = &saved.maps[0];
+        let (from_tile, dest_tile, remaining, spent, direction) = if civ5_approach {
+            ([4, 1, 160, 2, 36, 80], [130, 0, 160, 2, 36, 87], 6, 0, 4)
+        } else {
+            ([130, 1, 160, 2, 36, 87], [5, 1, 160, 2, 36, 80], 3, 3, 0)
+        };
+        let destination_matches = if civ5_approach {
+            members.is_empty()
+        } else {
+            members == [41]
+                && saved.units.get(41).is_some_and(|resident| {
+                    let engine = &world.units[41];
+                    (
+                        engine.id,
+                        engine.owner,
+                        engine.type_id,
+                        engine.moves_left,
+                        engine.orders,
+                    ) == (59, 5, 15, 6, 255)
+                        && (resident.id(), resident.x(), resident.y(), resident.orders())
+                            == (59, 42, 38, 255)
+                        && resident.raw[6..14] == [64, 0, 15, 5, 0, 4, 0, 1]
+                        && (resident.stack_prev(), resident.stack_next()) == (-1, -1)
+                })
+        };
+        if !destination_matches
+            || source != [slot]
+            || city.is_some()
+            || origin_city.is_some()
+            || world.human_mask != 16
+            || world.combat_rng.state() != 0xb48cb101
+            || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (40, 15, remaining, 28)
+            || world.movement_allowance(rules, usize::from(unit.type_id), civ, unit.damage) != 6
+            || record.raw[6..14] != [64, 4, 15, 5, spent, 0, 0, direction]
+            || record.raw[16] != 0
+            || (record.stack_prev(), record.stack_next()) != (-1, -1)
+            || [from, dest]
+                .into_iter()
+                .any(|i| world.map.road[i] || world.map.rail[i])
+            || map.tile_fields[6 * from..6 * from + 6] != from_tile
+            || map.tile_fields[6 * dest..6 * dest + 6] != dest_tile
+            || map.visibility[4 * area + from] != from_tile[1]
+            || map.visibility[4 * area + dest] != dest_tile[1]
+        {
+            return Err("saved turn-51 civ-5 order is outside the checked context".into());
+        }
+    }
     // The turn-51 witnesses record the first eastward attempt after the
     // refresh and the subsequent retries through exhaustion.
     if allow_turn51_east && (world.turn, civ, slot, origin, to) == (51, 2, 3, (42, 36), (44, 36)) {
@@ -792,6 +849,8 @@ pub(crate) fn stage(
         || road_approach
         || road_exhaustion
         || later_road_arrival
+        || civ5_approach
+        || civ5_exhaustion
         || trade_contact_move
         || overspent_stack_join;
     if field_to_field
@@ -801,6 +860,7 @@ pub(crate) fn stage(
         && !road_stack_arrival
         && !road_exhaustion
         && !later_road_arrival
+        && !civ5_exhaustion
         || city_transfer && attack.is_none()
     {
         return Err("saved field-stack arrival has an unchecked mover attack value".into());
@@ -853,6 +913,16 @@ pub(crate) fn stage(
         && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
     {
         return Err("saved turn-50 road arrival differed from the witness".into());
+    }
+    if civ5_approach
+        && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
+        || civ5_exhaustion
+            && (result.moved
+                || result.cost_thirds != 3
+                || world.combat_rng.draws() != draws + 1
+                || world.combat_rng.state() != 0x5487cfc0)
+    {
+        return Err("saved turn-51 civ-5 movement differed from the witness".into());
     }
     if witnessed_hut
         && (!result.moved
@@ -962,6 +1032,9 @@ pub(crate) fn stage(
     if later_road_arrival {
         updated.units[slot].raw[13] = 5;
     }
+    if civ5_approach {
+        updated.units[slot].raw[13] = 0;
+    }
     if overspent_stack_join {
         // The partial-movement chance roll decides the overspent join: the
         // witnessed draw admits the move at the full terrain cost, the
@@ -1001,7 +1074,9 @@ pub(crate) fn stage(
         patched
     });
     let observation_input = overspent_patch.as_ref().unwrap_or(&updated);
-    let observed = if refreshed_city_entry || road_approach || later_road_arrival {
+    let checked_local_observation =
+        refreshed_city_entry || road_approach || later_road_arrival || civ5_approach;
+    let observed = if checked_local_observation {
         unit_observation_with_remote_barbarians(observation_input, rules, slot)
     } else if matches!(
         mode,
@@ -1041,11 +1116,14 @@ pub(crate) fn stage(
         unit_observation_after(observation_input, rules, slot, true)
     }
     .map_err(|error| format!("saved opponent stack observation: {error}"))?;
-    if refreshed_city_entry || road_approach || later_road_arrival {
+    if checked_local_observation {
         // The witnessed observation updates only the mover's local cache.
         // Unexpected tile, entity or encounter effects require their own evidence.
         let offset = (usize::from(civ) - 1) * saved.map_header.surface();
-        if later_road_arrival {
+        if civ5_approach {
+            updated.maps[0].visibility[offset + from] = 0;
+            updated.maps[0].visibility[offset + dest] = 1;
+        } else if later_road_arrival {
             updated.maps[0].visibility[offset + from] = 0;
         } else if road_approach {
             updated.maps[0].visibility[offset + from] = 20;

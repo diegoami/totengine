@@ -790,6 +790,13 @@ first move. The second spends the remaining three thirds and draws
 once from the CRT, leaving slot 30 in place. The human's 60-tile view
 survives both callbacks.
 
+Schema 29 stages that budget and exhaustion through the existing
+partial-movement kernel. The engine checks the measured approach
+state, restores at that boundary, and reproduces the one CRT draw
+and exhaustion in place. Both tested prefixes retain the 60-tile
+human view and restore the same captured state. Schema 28 retains
+its original fallback.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

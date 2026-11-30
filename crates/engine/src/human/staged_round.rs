@@ -1802,7 +1802,7 @@ staged-round-test
 
     const TURN50_DEPS: &str = "totengine-scenario-dependencies 1\nturn49-approach-test\n";
 
-    fn write_turn50_road_boundary(
+    fn write_replay_boundary(
         session: &HumanSession,
         output_env: &str,
         points: &[(u16, u16)],
@@ -2018,7 +2018,7 @@ staged-round-test
             ScenarioKnowledgeRecipe::SavedNavalAllocationV2,
         );
         assert_eq!(session.initializer().unwrap().schema(), 20);
-        write_turn50_road_boundary(
+        write_replay_boundary(
             &session,
             "TOTENGINE_TURN50_CIV7_EVIDENCE",
             &[(14, 42), (13, 43), (12, 42)],
@@ -2148,7 +2148,7 @@ staged-round-test
             ScenarioKnowledgeRecipe::SavedNavalAllocationV3,
         );
         assert_eq!(session.initializer().unwrap().schema(), 21);
-        write_turn50_road_boundary(
+        write_replay_boundary(
             &session,
             "TOTENGINE_TURN50_ARRIVAL_EVIDENCE",
             &[(15, 43), (13, 43)],
@@ -2248,6 +2248,35 @@ staged-round-test
         assert_eq!(restored.units, units);
         assert_eq!(restored.maps[0].tile_fields, tiles);
         assert_eq!(restored.maps[0].visibility, memory);
+
+        // The end-of-round rollover preserves the saved view. Civ 2's first
+        // turn-51 order reaches the movement budget and fog boundary below.
+        for _ in 0..5 {
+            assert_eq!(session.advance(1), 1);
+            assert!(session.saved_move_state.is_some());
+        }
+        assert_eq!(session.view().observation.turn, 51);
+        assert_eq!(session.cursor, 2);
+        assert_eq!(session.view().observation.seen.iter().flatten().count(), 59);
+        let mover = &session.game.world.units[3];
+        assert_eq!((mover.x, mover.y, mover.moves_left), (42, 36, 6));
+        assert_eq!(
+            session.saved_move_state.as_ref().unwrap().units[3].moves_spent(),
+            6
+        );
+        write_replay_boundary(
+            &session,
+            "TOTENGINE_TURN51_EAST_EVIDENCE",
+            &[(42, 36), (44, 36)],
+            &[3, 10, 34, 35, 41],
+        );
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 51 C 2 move 3 44 36 = moved")
+        );
+        assert!(session.saved_move_state.is_none());
+        assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
     }
 
     #[test]

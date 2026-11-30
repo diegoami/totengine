@@ -649,8 +649,17 @@ On this engine route, schema 20 keeps the saved view through the rest of
 civ 5's pass and all of civ 6's. The first later fallback is civ 7's
 `move 33 → (12,42)`. Slot 33 leaves a road at (13,43) with two thirds of
 engine movement left and enters the field stack with slot 7. Its saved
-spent byte is still zero after the previous step. Native movement cost,
-stack order and spent-byte timing at this later boundary remain open.
+spent byte is still zero after the previous step.
+
+The [two-order witness](evidence/import-turn50-civ7-road.json) runs the
+preceding road step and the occupied-tile attempt in sequence from the
+exported local boundary. Native spends one third on the road step. It
+then spends the remaining two thirds and draws once from the CRT while
+leaving slot 33 at (13,43). That differs from the engine's plain move to
+(12,42). The second call leaves stack links, tile fields and remembered
+improvements intact. This measures two callbacks under a reconstructed input. The
+next implementation slice needs to carry the spent byte across the
+road step and preserve the exhausted-in-place result.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

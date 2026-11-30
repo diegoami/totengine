@@ -25,12 +25,11 @@ from import_unit_setup_check import UNIT_RECORDS
 from totctl import parse_rules
 
 
-def engine_boundary(root):
+def engine_boundary(root, test, output_env):
     cargo = shutil.which("cargo") or str(Path.home() / ".cargo/bin/cargo")
-    with tempfile.TemporaryDirectory(prefix="totengine-civ5-pair-") as folder:
+    with tempfile.TemporaryDirectory(prefix="totengine-turn50-boundary-") as folder:
         output = Path(folder) / "boundary.json"
-        env = {**os.environ, "TOTENGINE_TURN50_PAIR_EVIDENCE": str(output)}
-        test = "human::staged_round::tests::installed_turn49_exchange_approach_writes_the_witnessed_direction"
+        env = {**os.environ, output_env: str(output)}
         subprocess.run([cargo, "test", "-p", "engine", "--lib", test, "--", "--exact"],
                        check=True, cwd=root, env=env)
         return json.loads(output.read_text())
@@ -114,7 +113,10 @@ def main():
     rules = parse_rules(home / reference["rules"]["path"])
     city_path = "Original/City.txt"
     city_names = (home / city_path).read_bytes()
-    boundary = engine_boundary(root)
+    boundary = engine_boundary(
+        root, "human::staged_round::tests::installed_turn49_exchange_approach_writes_the_witnessed_direction",
+        "TOTENGINE_TURN50_PAIR_EVIDENCE",
+    )
     assert boundary["unit_slots"] >= 42
     prepared, result = prepare_round(
         home, binary, reference["source"]["path"], rules,

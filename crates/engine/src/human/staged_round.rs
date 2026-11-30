@@ -1969,10 +1969,43 @@ staged-round-test
 
         // The continuation keeps the saved view through the rest of civ 5
         // and civ 6, then falls back on the next unverified stack arrival.
-        for _ in 0..20 {
+        for _ in 0..19 {
             assert_eq!(session.advance(1), 1);
             assert!(session.saved_move_state.is_some());
         }
+        let before_road_step = session.saved_move_state.as_ref().unwrap();
+        if let Some(out) = std::env::var_os("TOTENGINE_TURN50_CIV7_EVIDENCE") {
+            let world = &session.game.world;
+            let points = [(14, 42), (13, 43), (12, 42)];
+            let area = before_road_step.map_header.surface();
+            let map = &before_road_step.maps[0];
+            let indices = points.map(|(x, y)| world.map.stored_index(x, y).unwrap());
+            let tiles = indices.map(|i| &map.tile_fields[6 * i..6 * i + 6]);
+            let memory = indices
+                .map(|i| std::array::from_fn::<_, 7, _>(|seat| map.visibility[seat * area + i]));
+            let records = [7, 28, 33].map(|slot| &before_road_step.units[slot].raw);
+            std::fs::write(
+                out,
+                format!(
+                    "{{\"crt\":{},\"unit_slots\":{},\"records\":{records:?},\"tile_indices\":{indices:?},\"tiles\":{tiles:?},\"memory\":{memory:?}}}\n",
+                    world.combat_rng.state(),
+                    before_road_step.units.len(),
+                ),
+            )
+            .unwrap();
+        }
+        assert_eq!(session.advance(1), 1);
+        assert!(session.saved_move_state.is_some());
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 50 C 7 move 33 13 43 = moved")
+        );
+        let unit = &session.game.world.units[33];
+        assert_eq!((unit.x, unit.y, unit.moves_left), (13, 43, 2));
+        assert_eq!(
+            session.saved_move_state.as_ref().unwrap().units[33].moves_spent(),
+            0
+        );
         assert_eq!(session.advance(1), 1);
         assert!(session.saved_move_state.is_none());
         assert_eq!(

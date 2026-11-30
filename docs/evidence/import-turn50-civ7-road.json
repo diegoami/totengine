@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "crt": 3020214829,
+    "unit_slots": 43,
+    "records": [
+      [
+        12,
+        0,
+        42,
+        0,
+        0,
+        0,
+        64,
+        4,
+        2,
+        7,
+        6,
+        0,
+        0,
+        4,
+        57,
+        0,
+        0,
+        28,
+        2,
+        0,
+        9,
+        0,
+        45,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        13,
+        0,
+        0,
+        0,
+        2,
+        0,
+        5,
+        0,
+        0,
+        0
+      ],
+      [
+        9,
+        0,
+        47,
+        0,
+        0,
+        0,
+        64,
+        0,
+        2,
+        7,
+        0,
+        0,
+        0,
+        5,
+        57,
+        0,
+        0,
+        1,
+        7,
+        0,
+        13,
+        0,
+        41,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        38,
+        0,
+        0,
+        0,
+        2,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        14,
+        0,
+        42,
+        0,
+        0,
+        0,
+        64,
+        8,
+        3,
+        7,
+        0,
+        0,
+        0,
+        5,
+        57,
+        0,
+        0,
+        28,
+        2,
+        0,
+        11,
+        0,
+        41,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        50,
+        0,
+        0,
+        0,
+        2,
+        0,
+        6,
+        0,
+        0,
+        0
+      ]
+    ],
+    "tile_indices": [
+      1687,
+      1726,
+      1686
+    ],
+    "tiles": [
+      [
+        2,
+        21,
+        224,
+        2,
+        128,
+        116
+      ],
+      [
+        1,
+        20,
+        224,
+        2,
+        128,
+        118
+      ],
+      [
+        3,
+        1,
+        224,
+        2,
+        128,
+        112
+      ]
+    ],
+    "memory": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        21
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        20
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "native_unit_slots": 39,
+  "steps": [
+    {
+      "direction": 4,
+      "position_after": [
+        13,
+        43
+      ],
+      "mover_changes": [
+        [
+          0,
+          14,
+          13
+        ],
+        [
+          2,
+          42,
+          43
+        ],
+        [
+          10,
+          0,
+          1
+        ],
+        [
+          13,
+          5,
+          4
+        ]
+      ],
+      "tile_changes": [
+        [
+          10123,
+          21,
+          20
+        ],
+        [
+          10357,
+          20,
+          21
+        ]
+      ],
+      "cache_changes": [
+        [
+          7,
+          1687,
+          21,
+          20
+        ],
+        [
+          7,
+          1726,
+          20,
+          21
+        ]
+      ],
+      "return": 1,
+      "observations": [
+        [
+          33,
+          1
+        ]
+      ],
+      "crt_before": 3020214829,
+      "crt_after": 3020214829,
+      "crt_draws": [],
+      "viewer_cache_unchanged": true,
+      "viewer_explored_tiles": 59,
+      "host_substitutes": [
+        "PeekMessageA"
+      ],
+      "display_substitutes": [
+        "00467d19"
+      ]
+    },
+    {
+      "direction": 6,
+      "position_after": [
+        13,
+        43
+      ],
+      "mover_changes": [
+        [
+          10,
+          1,
+          3
+        ]
+      ],
+      "tile_changes": [],
+      "cache_changes": [],
+      "return": 1,
+      "observations": [],
+      "crt_before": 3020214829,
+      "crt_after": 2725452860,
+      "crt_draws": [
+        3020214829
+      ],
+      "viewer_cache_unchanged": true,
+      "viewer_explored_tiles": 59,
+      "host_substitutes": [
+        "PeekMessageA"
+      ],
+      "display_substitutes": []
+    }
+  ],
+  "scope": "Measure two civ-7 orders from the checked turn-50 road approach.\n\nExport the three local tiles, their caches, the mover and resident, and the\nrelocated earlier mover from the experimental replay. Substitute those fields\ninto a prepared native context and execute both orders in sequence. This\nmeasures the movement callback and its CRT draw. The rest of the native\nround and its turn-start reconciliation are outside this probe."
+}

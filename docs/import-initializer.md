@@ -908,7 +908,18 @@ The staged observer verifies the captured knowledge stays intact.
 The next focus is slot 6 after a direct Skip or slot 26 after Wait
 then Skip, with slot 9 still deferred in the latter case.
 
-`totctl prepare-original-replay` writes schema 27, which both clients
-restore through the checked private-snapshot path. Schema 26 retains its
-earlier Skip rejection at those boundaries. Faithful profile admission
+Schema 26 retains its earlier Skip rejection at those boundaries.
+
+### Human city departure into the field stack on turn 51
+
+Schema 28 (`experimental-saved-naval-allocation-v10`) extends the checked
+turn-51 route through the [measured field-stack arrival](evidence/import-turn51-followon.json).
+After the two earlier northwest moves, slot 36 spends six thirds and
+joins ahead of slot 26 at (52,8). The unit bit clears at the now-empty
+city and in human memory. The 60 explored tiles and CRT remain intact.
+The next focus is slot 9, whose deferral clears on the Wait-and-Skip path.
+
+`totctl prepare-original-replay` writes schema 28. Both clients restore
+it through the checked private-snapshot path. Schema 27 retains the
+earlier rejection at this field-stack boundary. Faithful profile admission
 remains open.

@@ -775,6 +775,11 @@ without expanding the view. After the Wait-and-Skip prefix, the native
 selector clears slot 9's deferral and selects it. The engine currently
 rejects the stack arrival atomically on both paths.
 
+Schema 28 stages the checked arrival and verifies its observation before
+committing. The engine matches the six-third charge, the two stack
+links, the origin occupancy changes and the next slot. The shared client
+keeps 60 explored tiles and restores slot 9 from the checkpoint.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

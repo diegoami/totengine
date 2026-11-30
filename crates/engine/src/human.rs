@@ -952,6 +952,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the witnessed turn-51
+    /// human departure into the occupied field stack.
+    pub fn scenario_initialized_saved_naval_allocation_v10(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV10,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1077,6 +1096,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV7
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV8
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                 )
             })
     }

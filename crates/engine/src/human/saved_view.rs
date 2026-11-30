@@ -156,6 +156,9 @@ impl HumanSession {
         destination: usize,
     ) -> Option<crate::scenario::snapshot::CityStackMove> {
         use crate::scenario::snapshot::CityStackMove;
+        if self.turn51_field_arrival(saved, slot, to) {
+            return Some(CityStackMove::FieldArrivalFromCity { resident: 26 });
+        }
         if let Some(mate) = self.saved_city_mate(saved, slot) {
             return Some(CityStackMove::Departure { mate });
         }
@@ -215,6 +218,104 @@ impl HumanSession {
             .then_some(CityStackMove::Arrival { resident })
     }
 
+    fn turn51_field_arrival(&self, saved: &tot_kit::SaveFile, slot: usize, to: (u16, u16)) -> bool {
+        let world = &self.game.world;
+        if (world.turn, self.human, slot, to) != (51, 4, 36, (52, 8))
+            || self.initializer().is_none_or(|initializer| {
+                initializer.knowledge_recipe != ScenarioKnowledgeRecipe::SavedNavalAllocationV10
+            })
+            || world.combat_rng.state() != 0xb48cb101
+        {
+            return false;
+        }
+        // These two recorded departures create the occupied field tile and
+        // leave slot 36 as the only unit in its city.
+        if !self
+            .journal
+            .iter()
+            .rev()
+            .take(2)
+            .map(|operation| match operation {
+                Operation::Input(request) => match request.command {
+                    Command::Move { unit, to } => Some((unit.slot, to)),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .eq([Some((18, (50, 8))), Some((26, (52, 8)))])
+        {
+            return false;
+        }
+        let occupants = |at| {
+            world
+                .units
+                .iter()
+                .enumerate()
+                .filter(move |(_, unit)| unit.id != 0 && (unit.x, unit.y) == at)
+                .map(|(slot, _)| slot)
+        };
+        if !occupants((53, 9)).eq([36]) || !occupants(to).eq([26]) {
+            return false;
+        }
+        let mover = &world.units[36];
+        let resident = &world.units[26];
+        let Some(raw_mover) = saved.units.get(36) else {
+            return false;
+        };
+        let Some(raw_resident) = saved.units.get(26) else {
+            return false;
+        };
+        let area = saved.map_header.surface();
+        let map = &saved.maps[0];
+        let other_ready = world
+            .units
+            .iter()
+            .enumerate()
+            .filter(|(i, unit)| {
+                *i != slot && unit.id != 0 && unit.owner == self.human && unit.moves_left > 0
+            })
+            .map(|(i, _)| i);
+        let deferred9 = saved.units[9].attr() & DEFERRED != 0;
+        let expected_ready: &[usize] = if deferred9 { &[9] } else { &[6, 9] };
+        other_ready.eq(expected_ready.iter().copied())
+            && (
+                mover.id,
+                mover.owner,
+                mover.type_id,
+                mover.moves_left,
+                mover.stack_pos,
+            ) == (53, 4, 3, 3, 0)
+            && (
+                resident.id,
+                resident.owner,
+                resident.type_id,
+                resident.moves_left,
+                resident.stack_pos,
+            ) == (42, 4, 3, 0, 0)
+            && (
+                raw_mover.id(),
+                raw_mover.x(),
+                raw_mover.y(),
+                raw_mover.orders(),
+            ) == (53, 53, 9, 255)
+            && (
+                raw_resident.id(),
+                raw_resident.x(),
+                raw_resident.y(),
+                raw_resident.orders(),
+            ) == (42, 52, 8, 255)
+            && raw_mover.raw[6..14] == [0, 0, 3, 4, 0, 0, 0, 0]
+            && raw_resident.raw[6..14] == [64, 0, 3, 4, 6, 0, 0, 6]
+            && (raw_resident.stack_prev(), raw_resident.stack_next()) == (-1, -1)
+            && world.city_at(53, 9) == Some(5)
+            && world.cities[5].owner == 4
+            && world.city_at(to.0, to.1).is_none()
+            && map.tile_fields[2316..2322] == [4, 3, 128, 2, 17, 64]
+            && map.tile_fields[2076..2082] == [4, 1, 128, 2, 16, 64]
+            && map.visibility[3 * area + 386] == 3
+            && map.visibility[3 * area + 346] == 1
+    }
+
     fn saved_wait_candidates(&self, actor: Entity) -> Option<Vec<SavedFocusCandidate>> {
         let unit = self.game.world.units.get(actor.slot)?;
         if unit.id == 0 || unit.id != actor.id || unit.owner != self.human || unit.moves_left == 0 {
@@ -267,6 +368,7 @@ impl HumanSession {
             ScenarioKnowledgeRecipe::SavedNavalAllocationV7
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV8
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
         ) {
             return None;
         }
@@ -291,6 +393,7 @@ impl HumanSession {
                     recipe,
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV8
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                 ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
@@ -323,7 +426,11 @@ impl HumanSession {
     }
 
     fn turn51_skip_next(&self, slot: usize) -> Option<usize> {
-        if self.initializer()?.knowledge_recipe != ScenarioKnowledgeRecipe::SavedNavalAllocationV9 {
+        if !matches!(
+            self.initializer()?.knowledge_recipe,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV9
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
+        ) {
             return None;
         }
         // import-turn51-skip.json measures the (61,5) choice directly and
@@ -951,6 +1058,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV7
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV8
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                     )
                 ) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Retries

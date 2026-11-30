@@ -114,6 +114,7 @@ impl CheckedSnapshot {
 pub(crate) enum CityStackMove {
     Departure { mate: usize },
     Arrival { resident: usize },
+    FieldArrivalFromCity { resident: usize },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -133,7 +134,9 @@ pub(crate) fn stage_saved_land_move(
     observation: LandMoveObservation,
     city_stack: Option<CityStackMove>,
 ) -> Result<SaveFile, String> {
-    let leaving_city = matches!(city_stack, Some(CityStackMove::Departure { .. }));
+    let city_mate_stays = matches!(city_stack, Some(CityStackMove::Departure { .. }));
+    let field_arrival = matches!(city_stack, Some(CityStackMove::FieldArrivalFromCity { .. }));
+    let leaving_city = city_mate_stays || field_arrival;
     let entering_city = matches!(city_stack, Some(CityStackMove::Arrival { .. }));
     let player = save.player_civ;
     let unit = save
@@ -142,7 +145,7 @@ pub(crate) fn stage_saved_land_move(
         .filter(|u| u.id() != 0)
         .ok_or("saved land step requires a live unit")?;
     if unit.owner() != player
-        || (!leaving_city && (unit.stack_prev(), unit.stack_next()) != (-1, -1))
+        || (!city_mate_stays && (unit.stack_prev(), unit.stack_next()) != (-1, -1))
         || unit.orders() != 255
         || rules.unit_domain(usize::from(unit.type_id())) != Some(0)
     {
@@ -182,7 +185,7 @@ pub(crate) fn stage_saved_land_move(
     let map = &save.maps[0];
     if map.has_city(from) != leaving_city
         || map.has_city(dest) != entering_city
-        || map.has_unit(dest) != entering_city
+        || map.has_unit(dest) != (entering_city || field_arrival)
         || map.terrain(dest) == 10
     {
         return Err("saved land step requires checked origin and destination occupancy".into());
@@ -204,6 +207,9 @@ pub(crate) fn stage_saved_land_move(
             CityStackMove::Arrival { resident } => {
                 (resident, (unit.x().checked_add(1), unit.y().checked_add(1)))
             }
+            CityStackMove::FieldArrivalFromCity { resident } => {
+                (resident, (unit.x().checked_sub(1), unit.y().checked_sub(1)))
+            }
         };
         if !first_step
             || live.moves_left != 3
@@ -215,6 +221,7 @@ pub(crate) fn stage_saved_land_move(
             return Err("saved city-stack transfer requires the witnessed full-budget step".into());
         }
     }
+    let crt = (world.combat_rng.state(), world.combat_rng.draws());
     let moved = if first_step {
         let routes = crate::movement::MovementRoute {
             road: (leaving_city || world.map.road[from]) && (entering_city || world.map.road[dest]),
@@ -267,7 +274,7 @@ pub(crate) fn stage_saved_land_move(
         raw[13] = direction as u8;
     }
     let tile_bytes = &mut changed.maps[0].tile_fields;
-    if !leaving_city {
+    if !city_mate_stays {
         tile_bytes[6 * from + 1] &= !1;
     }
     tile_bytes[6 * dest + 1] |= 1;
@@ -287,7 +294,9 @@ pub(crate) fn stage_saved_land_move(
             world.units[mate].stack_pos = 0;
             observe(&changed)
         }
-        Some(CityStackMove::Arrival { resident }) => {
+        Some(
+            CityStackMove::Arrival { resident } | CityStackMove::FieldArrivalFromCity { resident },
+        ) => {
             let new_head = &mut changed.units[slot].raw;
             new_head[28..30].copy_from_slice(&(resident as i16).to_le_bytes());
             changed.units[resident].raw[26..28].copy_from_slice(&(slot as i16).to_le_bytes());
@@ -302,6 +311,15 @@ pub(crate) fn stage_saved_land_move(
         None => unit_observation_after_reset(&changed, rules, slot, true),
     }
     .map_err(|error| format!("saved land step observation: {error}"))?;
+    if field_arrival {
+        let offset = (usize::from(player) - 1) * save.map_header.surface() + from;
+        changed.maps[0].visibility[offset] &= !1;
+        if observed != changed || (world.combat_rng.state(), world.combat_rng.draws()) != crt {
+            return Err(
+                "saved turn-51 field arrival differed from the witnessed observation".into(),
+            );
+        }
+    }
     apply_saved_observation(world, &observed);
     Ok(observed)
 }

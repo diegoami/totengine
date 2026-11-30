@@ -2774,18 +2774,16 @@ staged-round-test
         }
     }
 
-    #[test]
-    fn installed_turn51_skip_before_and_after_wait_replays() {
+    fn check_turn51_skip_and_moves(recipe: ScenarioKnowledgeRecipe) {
         let Some((snapshot, rules, events)) = installed_original() else {
             return;
         };
-        let initial = turn51_human_view(
-            &snapshot,
-            &rules,
-            &events,
-            ScenarioKnowledgeRecipe::SavedNavalAllocationV9,
+        let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
+        let admits_arrival = matches!(recipe, ScenarioKnowledgeRecipe::SavedNavalAllocationV10);
+        assert_eq!(
+            initial.initializer().unwrap().schema(),
+            if admits_arrival { 28 } else { 27 }
         );
-        assert_eq!(initial.initializer().unwrap().schema(), 27);
         let base = initial.checkpoint(TURN50_DEPS);
         let restore = |text: &str| {
             HumanSession::restore_with(
@@ -2902,13 +2900,57 @@ staged-round-test
                     to: (52, 8),
                 },
             };
+            if !admits_arrival {
+                assert_eq!(
+                    restored.submit(request).unwrap_err(),
+                    "the saved-view movement phase cannot resolve that order",
+                );
+                assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+                assert_eq!(restored.view(), control.view());
+                assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+                return;
+            }
+
+            let result = restored.submit(request).unwrap();
+            assert_eq!(result.result, Some(OrderResult::Moved));
+            assert_eq!(restored.saved_order_focus().unwrap().slot, 9);
+            let mover = &restored.game.world.units[36];
+            let resident = &restored.game.world.units[26];
             assert_eq!(
-                restored.submit(request).unwrap_err(),
-                "the saved-view movement phase cannot resolve that order",
+                (mover.x, mover.y, mover.moves_left, mover.stack_pos),
+                (52, 8, 0, 0)
             );
-            assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
-            assert_eq!(restored.view(), control.view());
+            assert_eq!(
+                (
+                    resident.x,
+                    resident.y,
+                    resident.moves_left,
+                    resident.stack_pos
+                ),
+                (52, 8, 0, 1)
+            );
+            let mover = &mut expected.units[36].raw;
+            mover[0] = 52;
+            mover[2] = 8;
+            mover[6] |= 64;
+            mover[10] = 6;
+            mover[13] = 6;
+            mover[28..30].copy_from_slice(&26i16.to_le_bytes());
+            expected.units[26].raw[26..28].copy_from_slice(&36i16.to_le_bytes());
+            expected.units[9].raw[7] &= !64;
+            expected.maps[0].tile_fields[2317] = 2;
+            expected.maps[0].visibility[3 * area + 386] = 2;
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+            assert_eq!(restored.view().observation.seen, after.seen);
+            assert_eq!(restored.view().observation.research, after.research);
+            assert_eq!(restored.game.world.combat_rng.state(), crt.state());
+            assert_eq!(restored.game.world.combat_rng.draws(), crt.draws());
+            let checkpoint = restored.checkpoint(TURN50_DEPS);
+            let reloaded = restore(&checkpoint);
+            assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(reloaded.view(), restored.view());
+            assert_eq!(reloaded.saved_order_focus(), restored.saved_order_focus());
+            assert_eq!(reloaded.saved_move_state.unwrap(), expected);
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();
@@ -2961,6 +3003,16 @@ staged-round-test
                 check_departure(restored, selected);
             }
         }
+    }
+
+    #[test]
+    fn installed_turn51_skip_before_and_after_wait_replays() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV9);
+    }
+
+    #[test]
+    fn installed_turn51_city_to_field_stack_replays() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV10);
     }
 
     #[test]

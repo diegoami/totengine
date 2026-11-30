@@ -664,6 +664,15 @@ draw and zero movement left at (13,43). The human's 59-tile view survives
 both orders and a checkpoint round trip. Schema 20 retains its earlier
 fallback. Both recipes are experimental.
 
+The next fallback on schema 21 comes after slot 40 moves to (11,49) and
+preserves the saved view. Slot 42 then moves from (15,43) to slot 33's road
+tile at (13,43). The engine spends one third and falls back to 60 tiles.
+The [native arrival witness](evidence/import-turn50-civ7-arrival.json)
+spends three thirds for that move, links slot 42 ahead of slot 33, and
+preserves the 59-tile human view and CRT state. The witness composes the
+earlier slot-33 orders with the local arrival inputs. It omits slot 40's
+intervening move and the remaining native turn sequence.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

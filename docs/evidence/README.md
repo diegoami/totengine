@@ -5875,3 +5875,26 @@ sequence and turn-start reconciliation remain outside the probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn50_civ7_road_check.py --out /tmp/import-turn50-civ7-road.json
 cmp docs/evidence/import-turn50-civ7-road.json /tmp/import-turn50-civ7-road.json
 ```
+
+### Civ 7's later arrival from an unconnected road approach
+
+The [arrival probe](import-turn50-civ7-arrival.json) runs the two witnessed
+slot-33 orders, then compares the resident's record, destination tile,
+cache bytes and CRT against the schema-21 replay. It substitutes the
+exported slot-42 mover and its origin tile/cache. The intervening slot-40
+order is outside this reconstruction.
+
+Slot 42 moves west from (15,43) to (13,43). It spends three thirds, records
+direction 5 and becomes the head of a two-unit stack over slot 33. The
+origin loses its unit bit in the map and civ 7's cache. The destination
+was occupied already. The CRT and the human's 59 explored tiles and
+memory stay intact.
+
+The checked engine replay takes the same step at a cost of one third and
+falls back to ordinary observation. The difference is measured for this
+local context. The probe does not establish a general road-entry rule.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn50_civ7_arrival_check.py --out /tmp/import-turn50-civ7-arrival.json
+cmp docs/evidence/import-turn50-civ7-arrival.json /tmp/import-turn50-civ7-arrival.json
+```

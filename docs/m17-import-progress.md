@@ -821,6 +821,13 @@ map and memory arrays, and keeps the human view at 60 tiles with the
 city still hidden. The CRT remains intact. Schema 30 instead falls
 back to 61 tiles on the founding.
 
+Schema 31 stages the settler removal, city count, site and fertility
+writes, and all seven memory updates. The city remains hidden and the
+saved view stays at 60 tiles with the same CRT on both tested prefixes
+and after checkpoint restore. The hidden city uses the engine's
+normalized identity, label, flags, initial build and worked tiles.
+The probe retains the other native civ changes for later analysis.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

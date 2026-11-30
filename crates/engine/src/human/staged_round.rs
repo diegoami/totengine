@@ -2815,12 +2815,16 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let stages_combat = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV12;
+        let stages_founding = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV13;
+        let stages_combat =
+            stages_founding || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV12;
         let stages_civ5 =
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_combat {
+        let schema = if stages_founding {
+            31
+        } else if stages_combat {
             30
         } else if stages_civ5 {
             29
@@ -3224,22 +3228,88 @@ staged-round-test
                 &continuation,
                 "TOTENGINE_TURN51_CIV7_FOUNDING_EVIDENCE",
             );
+            let mut expected = continuation.saved_move_state.clone().unwrap();
+            let before_founding = continuation.view().observation;
+            let crt = continuation.game.world.combat_rng.clone();
             assert_eq!(continuation.advance(1), 1);
             assert_eq!(
                 continuation.game.log().lines().last(),
                 Some("T 51 C 7 found 4 = founded 12")
             );
-            assert!(continuation.saved_move_state.is_none());
+            if !stages_founding {
+                assert!(continuation.saved_move_state.is_none());
+                assert_eq!(
+                    continuation
+                        .view()
+                        .observation
+                        .seen
+                        .iter()
+                        .flatten()
+                        .count(),
+                    61
+                );
+                return;
+            }
+
+            assert_eq!(continuation.view().observation, before_founding);
+            assert_eq!(continuation.game.world.combat_rng.state(), crt.state());
+            assert_eq!(continuation.game.world.combat_rng.draws(), crt.draws());
+            let founder = &continuation.game.world.units[4];
             assert_eq!(
-                continuation
-                    .view()
-                    .observation
-                    .seen
-                    .iter()
-                    .flatten()
-                    .count(),
-                61
+                (founder.id, founder.x as i16, founder.y as i16),
+                (0, -800, -800)
             );
+            let city = &continuation.game.world.cities[12];
+            assert_eq!(
+                (city.x, city.y, city.owner, city.size, city.known_to),
+                (16, 46, 7, 1, 0)
+            );
+            assert_eq!(continuation.game.world.city_counts[7], 3);
+            let observed = continuation.saved_move_state.as_ref().unwrap();
+            let record = &observed.cities[12];
+            assert_eq!(
+                (
+                    record.city_id(),
+                    record.x(),
+                    record.y(),
+                    record.owner(),
+                    record.size()
+                ),
+                (city.city_id, 16, 46, 7, 1)
+            );
+            assert_eq!(
+                u32::from_le_bytes(record.raw[6..10].try_into().unwrap()),
+                city.flags
+            );
+            assert_eq!(
+                u32::from_le_bytes(record.raw[50..54].try_into().unwrap()),
+                city.worked
+            );
+            assert_eq!(record.raw[59] as i8, city.building);
+
+            expected.units[4].raw[..6].copy_from_slice(&[224, 252, 224, 252, 224, 252]);
+            expected.units[4].raw[30..34].fill(0);
+            expected.cities.push(record.clone());
+            expected.city_counts[7] = 3;
+            for index in [
+                10370, 10610, 10616, 10838, 10844, 10850, 10856, 11084, 11090, 11096, 11318, 11324,
+                11330, 11336, 11564, 11570, 11576, 11804, 11810,
+            ] {
+                expected.maps[0].tile_fields[index] = 224;
+            }
+            for index in [10865, 11093, 11099, 11105, 11339, 11579] {
+                expected.maps[0].tile_fields[index] &= !8;
+            }
+            expected.maps[0].tile_fields[11089] = 2;
+            for memory in expected.maps[0].visibility.chunks_exact_mut(area) {
+                memory[1848] = 2;
+            }
+            assert_eq!(observed, &expected);
+            let checkpoint = continuation.checkpoint(TURN50_DEPS);
+            let reloaded = restore(&checkpoint);
+            assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(reloaded.view(), continuation.view());
+            assert_eq!(reloaded.saved_move_state.unwrap(), expected);
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();
@@ -3312,6 +3382,11 @@ staged-round-test
     #[test]
     fn installed_turn51_civ5_combat_retains_60_tiles_and_replays() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV12);
+    }
+
+    #[test]
+    fn installed_turn51_civ7_founding_remains_hidden_and_replays() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV13);
     }
 
     #[test]

@@ -943,7 +943,18 @@ the attack exhausts. The raw unit records, reciprocal treaty rows,
 target occupancy and civ-5 cache changes are checked against the
 witness. The checkpoint restores them with the same CRT.
 
-`totctl prepare-original-replay` writes schema 30, which both clients
-restore through the checked private-snapshot path. Schema 29 retains
-its combat fallback. Other native civ bytes and faithful profile
-admission remain open.
+Schema 29 retains its combat fallback.
+
+### Civ 7's turn-51 founding
+
+Schema 31 (`experimental-saved-naval-allocation-v13`) stages the
+[measured founding](evidence/import-turn51-civ7-founding.json) of city
+12 at (16,46). It consumes slot 4, updates the site and all seven
+memory arrays, and preserves the 60 explored tiles and CRT state.
+The hidden city keeps the engine's normalized identity, label,
+flags, initial build and worked tiles. The recorded civ count
+increases by one. Other changed native civ fields remain evidence only.
+
+`totctl prepare-original-replay` writes schema 31, which both clients
+restore through the checked private-snapshot path. Schema 30 retains
+its founding fallback. Faithful profile admission remains open.

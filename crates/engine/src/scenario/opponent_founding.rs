@@ -1,5 +1,4 @@
-//! Map and hidden-city transition for the checked Original turn-47 and
-//! turn-50 founding callbacks.
+//! Map and hidden-city transitions for the checked Original founding callbacks.
 use crate::WorldState;
 use tot_kit::{CityRecord, Rules, SaveFile};
 
@@ -41,6 +40,7 @@ pub(crate) fn stage(
     world: &mut WorldState,
     civ: u8,
     unit: usize,
+    allow_turn51: bool,
 ) -> Option<(SaveFile, usize, usize)> {
     let case = match (world.turn, civ, unit, world.combat_rng.state()) {
         (47, 5, 2, 0x3b0ca297) => FoundingCase {
@@ -83,6 +83,17 @@ pub(crate) fn stage(
                 (2, 4),
             ],
         },
+        // import-turn51-civ7-founding.json supplies this hidden city site
+        // from the actual replay after the measured civ-5 attack.
+        (51, 7, 4, 0x075b2bb5) if allow_turn51 => FoundingCase {
+            city: 12,
+            site: (16, 46),
+            tile_fields: [2, 1, 0, 2, 128, 125],
+            orders: 6,
+            deleted_at: -800,
+            extra_site_offsets: &[(1, -3), (0, -2)],
+            fertility_offsets: &[(5, -1), (0, 0), (2, 0), (4, 0), (3, 1), (2, 2)],
+        },
         _ => return None,
     };
     if saved.cities.len() != case.city
@@ -94,6 +105,7 @@ pub(crate) fn stage(
     let founder = world.units.get(unit)?;
     let raw = saved.units.get(unit)?;
     let tile = world.map.stored_index(case.site.0, case.site.1)?;
+    let turn51 = world.turn == 51;
     if (founder.x, founder.y) != case.site
         || (
             founder.owner,
@@ -103,6 +115,7 @@ pub(crate) fn stage(
         ) != (civ, 0, 3, case.orders)
         || founder.id == 0
         || raw.id() != founder.id
+        || turn51 && (founder.id != 5 || raw.raw[6..14] != [0, 2, 0, 7, 0, 0, 0, 1])
         || (raw.x(), raw.y(), raw.owner(), raw.type_id(), raw.orders())
             != (case.site.0, case.site.1, civ, 0, case.orders)
         || (raw.map_id(), raw.stack_prev(), raw.stack_next()) != (0, -1, -1)
@@ -145,6 +158,9 @@ pub(crate) fn stage(
     let deleted = case.deleted_at.to_le_bytes();
     updated.units[unit].raw[0..2].copy_from_slice(&deleted);
     updated.units[unit].raw[2..4].copy_from_slice(&deleted);
+    if turn51 {
+        updated.units[unit].raw[4..6].copy_from_slice(&deleted);
+    }
     updated.units[unit].raw[30..34].fill(0);
     world.units[unit].x = u16::from_le_bytes(deleted);
     world.units[unit].y = u16::from_le_bytes(deleted);

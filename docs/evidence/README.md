@@ -6109,12 +6109,19 @@ northward order from (42,38).
 
 The native callback removes slot 3 at (42,36), spends three thirds
 on slot 41 and records seven damage. Slot 41 stays at (42,38).
+The native allowance routine returns six thirds before combat and
+three after the damage, leaving zero after the three spent thirds.
+The reciprocal treaty rows change from `0x405` to `0x202601` (2→5)
+and `0x203601` (5→2) before the observation callback.
 The defeated unit's tile and civ-5 memory lose their occupancy bits.
 The report records 35 CRT draws and the observation callback.
 The human retains all 60 explored tiles and the same memory.
 
 On the checked engine route civ 5 wins the attack and the projection
-falls back to 61 tiles. The installed regression pins this boundary.
+falls back to 61 tiles in schema 29. The installed regression pins
+this boundary. Schema 30 stages the captured records and treaties,
+matches the observation and retains 60 tiles. Other civ-byte deltas
+are retained as raw evidence outside the staged model.
 The native probe runs a supplied order in the prepared context.
 
 ```sh

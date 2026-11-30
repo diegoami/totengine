@@ -931,7 +931,19 @@ northward stack attempt uses the remaining three thirds and draws once
 from the CRT. Slot 30 stays at (42,40), and the 60-tile human view
 survives both orders and checkpoint restore.
 
-`totctl prepare-original-replay` writes schema 29, which both clients
-restore through the checked private-snapshot path. Schema 28 retains
-its original fallback at the stack order. Faithful profile admission
-remains open.
+Schema 28 retains its original fallback at the stack order.
+
+### Civ 5's first turn-51 field combat
+
+Schema 30 (`experimental-saved-naval-allocation-v12`) stages the
+[measured attack](evidence/import-turn51-civ5-combat.json) by slot 41.
+Combat removes slot 3 and preserves the 60-tile human view. Seven
+damage reduces the attacker's six-third allowance to three, which
+the attack exhausts. The raw unit records, reciprocal treaty rows,
+target occupancy and civ-5 cache changes are checked against the
+witness. The checkpoint restores them with the same CRT.
+
+`totctl prepare-original-replay` writes schema 30, which both clients
+restore through the checked private-snapshot path. Schema 29 retains
+its combat fallback. Other native civ bytes and faithful profile
+admission remain open.

@@ -15,7 +15,7 @@ from unicorn import UC_HOOK_CODE
 
 from import_event_tail_check import digest
 from import_opponent_combat_view_check import CRT, run_attack
-from import_phase_check import read
+from import_phase_check import CIV, STRIDE, read
 from import_round_close_check import prepare_round
 from import_turn50_civ5_pair_check import engine_boundary
 from import_turn51_civ5_exhaustion_check import install_boundary
@@ -27,17 +27,42 @@ from totctl import parse_rules
 def measure(original, viewer, city_region, rules, names, state):
     cpu = original.cpu
     area, caches, units, cities = install_boundary(original, viewer, city_region, rules, names, state)
+    allowance_before = original.call(0x568da2, 41)
     before = capture(original, caches, area)
+    civ_before = bytes(cpu.mem_read(CIV, 8 * STRIDE))
     assert before["crt"] == 0x5487CFC0
     draws = []
+    treaties_at_observation = []
+
+    def observe_treaties(*_):
+        treaties_at_observation.append([
+            read(original, CIV + 2 * STRIDE + 40 + 4 * 5, "<I"),
+            read(original, CIV + 5 * STRIDE + 40 + 4 * 2, "<I"),
+        ])
+
     hook = cpu.hook_add(UC_HOOK_CODE, lambda *_: draws.append(read(original, CRT, "<I")),
                         begin=DRAW, end=DRAW)
+    observer = cpu.hook_add(UC_HOOK_CODE, observe_treaties, begin=0x41f704, end=0x41f704)
     try:
         result, hosts, display, observed = run_attack(original, (41, 7, 3), memory_rects=True)
     finally:
         cpu.hook_del(hook)
+        cpu.hook_del(observer)
     after = capture(original, caches, area)
     final = bytes(cpu.mem_read(UNIT_RECORDS, len(units)))
+    civ_after = bytes(cpu.mem_read(CIV, 8 * STRIDE))
+    civ_changes = [[offset // STRIDE, offset % STRIDE, old, new]
+                   for offset, old, new in differences(civ_before, civ_after)]
+    allowance_after = original.call(0x568da2, 41)
+    spent = final[41 * 40 + 10]
+    assert (allowance_before, allowance_after, spent) == (6, 3, 3)
+    assert read(original, CRT, "<I") == after["crt"]
+    assert treaties_at_observation == [[0x202601, 0x203601]]
+    assert civ_changes == [
+        [2, 60, 5, 1], [2, 61, 4, 38], [2, 62, 0, 32], [2, 77, 77, 100],
+        [2, 110, 6, 5], [2, 240, 1, 0], [2, 320, 0, 1],
+        [5, 48, 5, 1], [5, 49, 4, 54], [5, 50, 0, 32], [5, 74, 79, 100],
+    ]
     unit_changes = [[offset // 40, offset % 40, old, new]
                     for offset, old, new in differences(units, final)]
     tile_changes = differences(before["tiles"], after["tiles"])
@@ -69,6 +94,9 @@ def measure(original, viewer, city_region, rules, names, state):
         "attacker_slot": 41, "defender_slot": 3, "direction": 7,
         "native_return": result, "attacker_position_after": [42, 38],
         "defender_removed": True, "unit_changes": unit_changes,
+        "attacker_allowance_before": allowance_before, "attacker_allowance_after": allowance_after,
+        "attacker_spent_after": spent, "attacker_remaining": max(0, allowance_after - spent),
+        "treaties_at_observation": treaties_at_observation, "civ_byte_changes": civ_changes,
         "tile_changes": tile_changes, "cache_changes": cache_changes,
         "viewer_explored_tiles": 60, "viewer_cache_unchanged": True,
         "crt_before": before["crt"], "crt_after": after["crt"], "crt_draws": draws,

@@ -825,7 +825,20 @@ movement, local tile and cache context. Its result retains the entire
 player observation and reproduces the recorded unit, tile and cache deltas.
 An unexpected context uses the existing fallback.
 
-`totctl prepare-original-replay` writes schema 20. Checkpoint restore still
-selects the recipe recorded in the initializer, including schema 19 with
-its 60-tile fallback on the second order. The match covers this callback
-from the reconstructed boundary and grants no profile admission.
+Checkpoint restore selects the recipe recorded in the initializer,
+including schema 19 with its 60-tile fallback on the second order.
+
+### Turn-50 road step and exhaustion in place
+
+Schema 21 (`experimental-saved-naval-allocation-v3`) carries the witnessed
+[civ-7 road sequence](evidence/import-turn50-civ7-road.json). The first step
+spends one third and records the direction and occupancy changes. The next
+order uses the partial-movement kernel and records the remaining two
+thirds and one CRT draw. Slot 33 stays at (13,43), with its stack links,
+map and saved human view intact.
+
+`totctl prepare-original-replay` writes schema 21. Both clients restore
+it through the checked private-snapshot path. Schema 20 still moves into
+the occupied field tile and uses its original fallback. This recipe covers
+the witnessed callbacks from the reconstructed boundary. Admission remains
+open.

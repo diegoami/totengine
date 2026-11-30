@@ -657,9 +657,12 @@ exported local boundary. Native spends one third on the road step. It
 then spends the remaining two thirds and draws once from the CRT while
 leaving slot 33 at (13,43). That differs from the engine's plain move to
 (12,42). The second call leaves stack links, tile fields and remembered
-improvements intact. This measures two callbacks under a reconstructed input. The
-next implementation slice needs to carry the spent byte across the
-road step and preserve the exhausted-in-place result.
+improvements intact. This measures two callbacks under a reconstructed input.
+
+Schema 21 reproduces those deltas on the checked replay, including one CRT
+draw and zero movement left at (13,43). The human's 59-tile view survives
+both orders and a checkpoint round trip. Schema 20 retains its earlier
+fallback. Both recipes are experimental.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

@@ -708,6 +708,17 @@ in place on attempt 20. The experimental route then reaches the human's
 turn 51 with the saved view still active and 59 explored tiles. Its
 checkpoint restores the same view, unit records, tiles and memories.
 
+The [turn-51 input witness](evidence/import-turn51-human.json) compares
+supplied anchors in that prepared human state. Native reaches its
+first input poll with the existing research project and all 59 tiles.
+The engine and native selectors agree on all five anchors. The
+schema-24 command rejects Wait for the measured actors outside the
+city stack during candidate selection and rejects the stack member
+during next-unit observation. The shared client cycles selection
+when candidate selection rejects. A supplied
+anchor of (61,5) shows the divergence: native waits slot 9 and selects
+slot 6, while the client cycles to slot 18.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

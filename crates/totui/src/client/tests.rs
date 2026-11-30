@@ -5675,6 +5675,41 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.active, Some(anchor));
     assert!(c.moving);
 
+    // Replay the end-turn-only route from the private checkpoint. Use the
+    // captured inspection anchor as the input to the turn-51 selector.
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "checked-turn");
+    key(&mut c, "Enter");
+    for turn in 43..51 {
+        let view = c.view().unwrap();
+        assert_eq!((view.phase, view.observation.turn), (Phase::Human, turn));
+        if view.decision.is_some() {
+            assert_eq!(turn, 48);
+            research(&mut c);
+        }
+        assert!(c.view().unwrap().decision.is_none());
+        if turn == 50 {
+            c.inspect = Some((61, 5));
+        }
+        c.order(Command::EndTurn).unwrap();
+        for _ in 0..64 {
+            if c.view().unwrap().phase == Phase::Human {
+                break;
+            }
+            input(&mut c, Input::Tick);
+        }
+    }
+    let turn51 = c.view().unwrap();
+    assert_eq!((turn51.phase, turn51.observation.turn), (Phase::Human, 51));
+    assert!(turn51.decision.is_none());
+    assert_eq!(turn51.observation.seen.iter().flatten().count(), 59);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(9));
+    let before_wait = c.checkpoint().unwrap();
+    key(&mut c, "w");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(18));
+    assert_eq!(c.checkpoint().as_deref(), Some(before_wait.as_str()));
+    assert_eq!(c.view().unwrap().observation, turn51.observation);
+
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();
     let active = c.active;

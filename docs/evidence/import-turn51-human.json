@@ -1,0 +1,737 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "engine_boundary": {
+    "turn": 51,
+    "human": 4,
+    "government": 1,
+    "research": [
+      1,
+      4
+    ],
+    "crt": 3029119233,
+    "own": [
+      [
+        6,
+        3
+      ],
+      [
+        9,
+        3
+      ],
+      [
+        18,
+        3
+      ],
+      [
+        26,
+        3
+      ],
+      [
+        36,
+        3
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "anchor": [
+        61,
+        5
+      ],
+      "selector": "0056cb3d",
+      "selected": 9,
+      "engine_selected": 9,
+      "engine_wait_accepted": false,
+      "engine_wait_next": null,
+      "engine_wait_blocker": "unrelated city stack",
+      "handoff": {
+        "stop": "004205a7",
+        "active_slot": 9,
+        "display_mode": 1,
+        "research_target": 1,
+        "research_progress": 4,
+        "explored_tiles_before": 59,
+        "explored_tiles_after": 59,
+        "tile_bytes_changed": 0,
+        "human_memory_bytes_changed": 0,
+        "unit_masks_changed": 0,
+        "city_knowledge_records_changed": 0,
+        "substituted_calls": [
+          "005346be",
+          "0040d7e7",
+          "004bf9b6"
+        ],
+        "observation_to_input": {
+          "substituted_calls": [
+            "00467c89",
+            "0041af00",
+            "004bf9b6",
+            "005346be",
+            "0040d7e7",
+            "004bf9b6",
+            "00467c89",
+            "0041af00"
+          ],
+          "first_poll": {
+            "stop_at_call": "00576ee4",
+            "import": "PeekMessageA",
+            "window_filter": 0,
+            "message_filter": [
+              0,
+              0
+            ],
+            "remove": 1,
+            "active_slot": 9,
+            "unit_orders_byte": 255,
+            "research_target": 1,
+            "research_progress": 4
+          },
+          "idle_iteration": {
+            "initial_queue_result": "empty",
+            "filtered_polls": [
+              {
+                "call": "00577011",
+                "message_filter": [
+                  957,
+                  957
+                ]
+              }
+            ],
+            "next_general_poll": "00576ee4",
+            "active_slot": 9,
+            "display_mode": 1,
+            "civ_unit_city_records_unchanged": true
+          }
+        },
+        "observation_calls": [
+          [
+            9,
+            1
+          ],
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "wait": {
+        "entry": "0040f592",
+        "input_code": 119,
+        "handlers": [
+          "005475d6"
+        ],
+        "move_arguments": [],
+        "observation_arguments": [
+          [
+            6,
+            1
+          ]
+        ],
+        "before": {
+          "active_slot": 9,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "after": {
+          "active_slot": 6,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "unit_position_before": [
+          61,
+          5
+        ],
+        "unit_position_after": [
+          61,
+          5
+        ],
+        "active_unit_type_allowance": 3,
+        "unit_byte_changes": [
+          {
+            "slot": 9,
+            "byte": 7,
+            "before": 0,
+            "after": 64
+          }
+        ],
+        "civ_city_bytes_unchanged": true,
+        "tile_byte_changes": [],
+        "cache_byte_changes": [],
+        "explored_tiles": 59,
+        "presentation_substitutes": [
+          "0040d510",
+          "005346be",
+          "0040d7e7",
+          "004bf9b6",
+          "00467c89",
+          "0041af00"
+        ],
+        "host_substitutes": []
+      }
+    },
+    {
+      "anchor": [
+        51,
+        9
+      ],
+      "selector": "0056cb3d",
+      "selected": 18,
+      "engine_selected": 18,
+      "engine_wait_accepted": false,
+      "engine_wait_next": null,
+      "engine_wait_blocker": "unrelated city stack",
+      "handoff": {
+        "stop": "004205a7",
+        "active_slot": 18,
+        "display_mode": 1,
+        "research_target": 1,
+        "research_progress": 4,
+        "explored_tiles_before": 59,
+        "explored_tiles_after": 59,
+        "tile_bytes_changed": 0,
+        "human_memory_bytes_changed": 0,
+        "unit_masks_changed": 0,
+        "city_knowledge_records_changed": 0,
+        "substituted_calls": [
+          "005346be",
+          "0040d7e7",
+          "004bf9b6"
+        ],
+        "observation_to_input": {
+          "substituted_calls": [
+            "00467c89",
+            "0041af00",
+            "004bf9b6",
+            "005346be",
+            "0040d7e7",
+            "004bf9b6",
+            "00467c89",
+            "0041af00"
+          ],
+          "first_poll": {
+            "stop_at_call": "00576ee4",
+            "import": "PeekMessageA",
+            "window_filter": 0,
+            "message_filter": [
+              0,
+              0
+            ],
+            "remove": 1,
+            "active_slot": 18,
+            "unit_orders_byte": 255,
+            "research_target": 1,
+            "research_progress": 4
+          },
+          "idle_iteration": {
+            "initial_queue_result": "empty",
+            "filtered_polls": [
+              {
+                "call": "00577011",
+                "message_filter": [
+                  957,
+                  957
+                ]
+              }
+            ],
+            "next_general_poll": "00576ee4",
+            "active_slot": 18,
+            "display_mode": 1,
+            "civ_unit_city_records_unchanged": true
+          }
+        },
+        "observation_calls": [
+          [
+            18,
+            1
+          ],
+          [
+            18,
+            1
+          ]
+        ]
+      },
+      "wait": {
+        "entry": "0040f592",
+        "input_code": 119,
+        "handlers": [
+          "005475d6"
+        ],
+        "move_arguments": [],
+        "observation_arguments": [
+          [
+            26,
+            1
+          ]
+        ],
+        "before": {
+          "active_slot": 18,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "after": {
+          "active_slot": 26,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "unit_position_before": [
+          51,
+          9
+        ],
+        "unit_position_after": [
+          51,
+          9
+        ],
+        "active_unit_type_allowance": 3,
+        "unit_byte_changes": [
+          {
+            "slot": 18,
+            "byte": 7,
+            "before": 4,
+            "after": 68
+          }
+        ],
+        "civ_city_bytes_unchanged": true,
+        "tile_byte_changes": [],
+        "cache_byte_changes": [],
+        "explored_tiles": 59,
+        "presentation_substitutes": [
+          "0040d510",
+          "005346be",
+          "0040d7e7",
+          "004bf9b6",
+          "00467c89",
+          "0041af00"
+        ],
+        "host_substitutes": []
+      }
+    },
+    {
+      "anchor": [
+        53,
+        9
+      ],
+      "selector": "0056cb3d",
+      "selected": 26,
+      "engine_selected": 26,
+      "engine_wait_accepted": false,
+      "engine_wait_next": null,
+      "engine_wait_blocker": "next-unit observation",
+      "handoff": {
+        "stop": "004205a7",
+        "active_slot": 26,
+        "display_mode": 1,
+        "research_target": 1,
+        "research_progress": 4,
+        "explored_tiles_before": 59,
+        "explored_tiles_after": 59,
+        "tile_bytes_changed": 0,
+        "human_memory_bytes_changed": 0,
+        "unit_masks_changed": 0,
+        "city_knowledge_records_changed": 0,
+        "substituted_calls": [
+          "005346be",
+          "0040d7e7",
+          "004bf9b6"
+        ],
+        "observation_to_input": {
+          "substituted_calls": [
+            "00467c89",
+            "0041af00",
+            "004bf9b6",
+            "005346be",
+            "0040d7e7",
+            "004bf9b6",
+            "00467c89",
+            "0041af00"
+          ],
+          "first_poll": {
+            "stop_at_call": "00576ee4",
+            "import": "PeekMessageA",
+            "window_filter": 0,
+            "message_filter": [
+              0,
+              0
+            ],
+            "remove": 1,
+            "active_slot": 26,
+            "unit_orders_byte": 255,
+            "research_target": 1,
+            "research_progress": 4
+          },
+          "idle_iteration": {
+            "initial_queue_result": "empty",
+            "filtered_polls": [
+              {
+                "call": "00577011",
+                "message_filter": [
+                  957,
+                  957
+                ]
+              }
+            ],
+            "next_general_poll": "00576ee4",
+            "active_slot": 26,
+            "display_mode": 1,
+            "civ_unit_city_records_unchanged": true
+          }
+        },
+        "observation_calls": [
+          [
+            26,
+            1
+          ],
+          [
+            26,
+            1
+          ]
+        ]
+      },
+      "wait": {
+        "entry": "0040f592",
+        "input_code": 119,
+        "handlers": [
+          "005475d6"
+        ],
+        "move_arguments": [],
+        "observation_arguments": [
+          [
+            36,
+            1
+          ]
+        ],
+        "before": {
+          "active_slot": 26,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "after": {
+          "active_slot": 36,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "unit_position_before": [
+          53,
+          9
+        ],
+        "unit_position_after": [
+          53,
+          9
+        ],
+        "active_unit_type_allowance": 3,
+        "unit_byte_changes": [
+          {
+            "slot": 26,
+            "byte": 7,
+            "before": 0,
+            "after": 64
+          }
+        ],
+        "civ_city_bytes_unchanged": true,
+        "tile_byte_changes": [],
+        "cache_byte_changes": [],
+        "explored_tiles": 59,
+        "presentation_substitutes": [
+          "0040d510",
+          "005346be",
+          "0040d7e7",
+          "004bf9b6",
+          "00467c89",
+          "0041af00"
+        ],
+        "host_substitutes": []
+      }
+    },
+    {
+      "anchor": [
+        50,
+        10
+      ],
+      "selector": "0056cb3d",
+      "selected": 18,
+      "engine_selected": 18,
+      "engine_wait_accepted": false,
+      "engine_wait_next": null,
+      "engine_wait_blocker": "unrelated city stack",
+      "handoff": {
+        "stop": "004205a7",
+        "active_slot": 18,
+        "display_mode": 1,
+        "research_target": 1,
+        "research_progress": 4,
+        "explored_tiles_before": 59,
+        "explored_tiles_after": 59,
+        "tile_bytes_changed": 0,
+        "human_memory_bytes_changed": 0,
+        "unit_masks_changed": 0,
+        "city_knowledge_records_changed": 0,
+        "substituted_calls": [
+          "005346be",
+          "0040d7e7",
+          "004bf9b6"
+        ],
+        "observation_to_input": {
+          "substituted_calls": [
+            "00467c89",
+            "0041af00",
+            "004bf9b6",
+            "005346be",
+            "0040d7e7",
+            "004bf9b6",
+            "00467c89",
+            "0041af00"
+          ],
+          "first_poll": {
+            "stop_at_call": "00576ee4",
+            "import": "PeekMessageA",
+            "window_filter": 0,
+            "message_filter": [
+              0,
+              0
+            ],
+            "remove": 1,
+            "active_slot": 18,
+            "unit_orders_byte": 255,
+            "research_target": 1,
+            "research_progress": 4
+          },
+          "idle_iteration": {
+            "initial_queue_result": "empty",
+            "filtered_polls": [
+              {
+                "call": "00577011",
+                "message_filter": [
+                  957,
+                  957
+                ]
+              }
+            ],
+            "next_general_poll": "00576ee4",
+            "active_slot": 18,
+            "display_mode": 1,
+            "civ_unit_city_records_unchanged": true
+          }
+        },
+        "observation_calls": [
+          [
+            18,
+            1
+          ],
+          [
+            18,
+            1
+          ]
+        ]
+      },
+      "wait": {
+        "entry": "0040f592",
+        "input_code": 119,
+        "handlers": [
+          "005475d6"
+        ],
+        "move_arguments": [],
+        "observation_arguments": [
+          [
+            26,
+            1
+          ]
+        ],
+        "before": {
+          "active_slot": 18,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "after": {
+          "active_slot": 26,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "unit_position_before": [
+          51,
+          9
+        ],
+        "unit_position_after": [
+          51,
+          9
+        ],
+        "active_unit_type_allowance": 3,
+        "unit_byte_changes": [
+          {
+            "slot": 18,
+            "byte": 7,
+            "before": 4,
+            "after": 68
+          }
+        ],
+        "civ_city_bytes_unchanged": true,
+        "tile_byte_changes": [],
+        "cache_byte_changes": [],
+        "explored_tiles": 59,
+        "presentation_substitutes": [
+          "0040d510",
+          "005346be",
+          "0040d7e7",
+          "004bf9b6",
+          "00467c89",
+          "0041af00"
+        ],
+        "host_substitutes": []
+      }
+    },
+    {
+      "anchor": [
+        61,
+        9
+      ],
+      "selector": "0056cb3d",
+      "selected": 6,
+      "engine_selected": 6,
+      "engine_wait_accepted": false,
+      "engine_wait_next": null,
+      "engine_wait_blocker": "unrelated city stack",
+      "handoff": {
+        "stop": "004205a7",
+        "active_slot": 6,
+        "display_mode": 1,
+        "research_target": 1,
+        "research_progress": 4,
+        "explored_tiles_before": 59,
+        "explored_tiles_after": 59,
+        "tile_bytes_changed": 0,
+        "human_memory_bytes_changed": 0,
+        "unit_masks_changed": 0,
+        "city_knowledge_records_changed": 0,
+        "substituted_calls": [
+          "005346be",
+          "0040d7e7",
+          "004bf9b6"
+        ],
+        "observation_to_input": {
+          "substituted_calls": [
+            "00467c89",
+            "0041af00",
+            "004bf9b6",
+            "005346be",
+            "0040d7e7",
+            "004bf9b6",
+            "00467c89",
+            "0041af00"
+          ],
+          "first_poll": {
+            "stop_at_call": "00576ee4",
+            "import": "PeekMessageA",
+            "window_filter": 0,
+            "message_filter": [
+              0,
+              0
+            ],
+            "remove": 1,
+            "active_slot": 6,
+            "unit_orders_byte": 255,
+            "research_target": 1,
+            "research_progress": 4
+          },
+          "idle_iteration": {
+            "initial_queue_result": "empty",
+            "filtered_polls": [
+              {
+                "call": "00577011",
+                "message_filter": [
+                  957,
+                  957
+                ]
+              }
+            ],
+            "next_general_poll": "00576ee4",
+            "active_slot": 6,
+            "display_mode": 1,
+            "civ_unit_city_records_unchanged": true
+          }
+        },
+        "observation_calls": [
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            1
+          ]
+        ]
+      },
+      "wait": {
+        "entry": "0040f592",
+        "input_code": 119,
+        "handlers": [
+          "005475d6"
+        ],
+        "move_arguments": [],
+        "observation_arguments": [
+          [
+            9,
+            1
+          ]
+        ],
+        "before": {
+          "active_slot": 6,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "after": {
+          "active_slot": 9,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "unit_position_before": [
+          63,
+          5
+        ],
+        "unit_position_after": [
+          63,
+          5
+        ],
+        "active_unit_type_allowance": 3,
+        "unit_byte_changes": [
+          {
+            "slot": 6,
+            "byte": 7,
+            "before": 2,
+            "after": 66
+          }
+        ],
+        "civ_city_bytes_unchanged": true,
+        "tile_byte_changes": [],
+        "cache_byte_changes": [],
+        "explored_tiles": 59,
+        "presentation_substitutes": [
+          "0040d510",
+          "005346be",
+          "0040d7e7",
+          "004bf9b6",
+          "00467c89",
+          "0041af00"
+        ],
+        "host_substitutes": []
+      }
+    }
+  ],
+  "scope": "Compare the prepared turn-51 selector, input poll and first Wait.\n\nSupply schema-24 unit and city records, tile fields, remembered improvements,\nresearch fields and CRT to an isolated native input preparation. Test explicit\nmap anchors. Only observed selection and input results are published. The input\nexport is private and the surrounding native turns and city pass are outside\nthis comparison."
+}

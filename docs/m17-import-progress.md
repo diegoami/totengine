@@ -726,6 +726,15 @@ and retains the map, memory and CRT. The shared client test supplies
 checkpoint. Other human orders and the native turn-51 viewport are
 outside the measured comparison.
 
+The [Wait-cycle witness](evidence/import-turn51-wait-cycle.json) starts
+from (61,5) and supplies thirteen successive native Wait commands.
+Native cycles the five units, clearing earlier deferrals when the
+current actor is the only ready unit left. The selected unit and captured
+records recur after commands 5 and 13. The map, memory and CRT remain
+intact. Schema 25 starts this route with the witnessed first Wait and
+uses selection-only cycling on the next press. This comparison covers
+the supplied anchor and sequence.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

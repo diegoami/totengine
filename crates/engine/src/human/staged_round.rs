@@ -2652,7 +2652,7 @@ staged-round-test
             assert_eq!(control.saved_move_state.as_ref().unwrap(), &deferred);
             if actor == 9 {
                 let after = control.checkpoint(TURN50_DEPS);
-                let restored = HumanSession::restore_with(
+                let mut restored = HumanSession::restore_with(
                     rules.clone(),
                     TURN50_DEPS,
                     &after,
@@ -2662,7 +2662,18 @@ staged-round-test
                 assert_eq!(restored.checkpoint(TURN50_DEPS), after);
                 assert_eq!(restored.view(), control.view());
                 assert_eq!(restored.saved_order_focus().unwrap().slot, next);
-                assert_eq!(restored.saved_move_state.unwrap(), deferred);
+                assert_eq!(restored.saved_move_state.as_ref(), Some(&deferred));
+                let next = restored.saved_order_focus().unwrap();
+                assert!(!restored.can_wait_in_saved_view(next));
+                assert!(restored
+                    .submit(Request {
+                        civ: view.observation.civ,
+                        revision: restored.view().revision,
+                        id: restored.next_request_id().unwrap(),
+                        command: Command::Wait { unit: next },
+                    })
+                    .is_err());
+                assert_eq!(restored.checkpoint(TURN50_DEPS), after);
             }
         }
     }

@@ -21,7 +21,7 @@ from import_turn50_civ5_pair_check import engine_boundary
 from import_unit_setup_check import ACTIVE_SLOT, UNIT_RECORDS, prepare
 
 
-def measure(home, binary, path, state, anchor, expected, expected_wait):
+def measure(home, binary, path, state, anchor, expected, expected_wait, after_wait=None):
     original, player, _, original_regions, _ = prepare(home, binary, path, exhaust=False)
     assert player == state["human"] == 4
     cpu = original.cpu
@@ -87,6 +87,8 @@ def measure(home, binary, path, state, anchor, expected, expected_wait):
     assert wait["tile_byte_changes"] == wait["cache_byte_changes"] == []
     assert wait["observation_arguments"] == [[next_slot, 1]]
     assert wait["explored_tiles"] == 59 and read(original, CRT, "<I") == state["crt"]
+    if after_wait is not None:
+        return after_wait(original, player, regions, wait)
     return {
         "anchor": anchor, "selector": "0056cb3d", "selected": selected,
         "engine_selected": expected,

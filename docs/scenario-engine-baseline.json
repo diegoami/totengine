@@ -18,7 +18,7 @@
     "crates/totui/src/resources.rs": "9209415b886285d8b330d2601c3d6f5a76a2456d487ad7e09f067b907b14c3f4",
     "crates/lua-host/src/lib.rs": "6b007b10ce03d7c0d713a45e53a8b89b89394a67b05873991ae23a41827cbbc8",
     "crates/engine/src/human/initializer.rs": "83178e3a8f75922de81dd1041901c529680f25a91361b460bdc93040b827b18c",
-    "crates/totui/src/client/scenario.rs": "2de6a682bdbe01241b5a23888eb85a52234e25a37932f04173686e1c3f13d97f",
+    "crates/totui/src/client/scenario.rs": "5b3664883d50309c0528a28b69ac06c7c3c444316eb3384741ae56f719412c7c",
     "crates/engine/src/saved_knowledge.rs": "269ecf197f6a0c03554a0a0c96973855d6cd1f1f0a189248bae291fd11a1f2f4",
     "crates/engine/src/saved_knowledge/update.rs": "93889cf1bc92083d4db74a3113c496e62ee542c165979c9a992fe3736676a7b6",
     "crates/engine/src/saved_knowledge/city_memory.rs": "82951cf9147f2e61397150f4c1d471ca5d152d3fd6a28eee7422bd8791319efe",

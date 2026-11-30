@@ -848,6 +848,19 @@ pays the three-thirds terrain cost and becomes the head of the stack over
 slot 33. The origin unit bit clears in the map and civ 7's memory. The
 player's saved view and the CRT survive the move and checkpoint restore.
 
-`totctl prepare-original-replay` writes schema 22. Both clients restore it
-through the checked private-snapshot path. Schema 21 retains its one-third
-move and observation fallback for this order. Profile admission remains open.
+Schema 21 retains its one-third move and observation fallback for this order.
+
+### Turn-51 refresh and first eastward refusal
+
+Schema 23 (`experimental-saved-naval-allocation-v5`) adds the
+[turn-51 mover refresh and first order](evidence/import-turn51-east.json).
+On rollover it clears the checked slot-3 spent byte and order counter.
+Civ 2's turn start clears that mover's done flag. Its first eastward
+order is refused in place, restoring the flag and setting the counter
+to one. The human view, tile and cache bytes, and CRT survive the order
+and checkpoint restore.
+
+`totctl prepare-original-replay` writes schema 23. Both clients restore it
+through the checked private-snapshot path. Schema 22 retains its original
+turn-51 fallback. The checked refresh applies to the witnessed mover.
+Further attempts and profile admission remain open.

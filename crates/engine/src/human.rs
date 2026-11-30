@@ -857,6 +857,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental saved view through civ 2's witnessed
+    /// first eastward refusal on turn 51.
+    pub fn scenario_initialized_saved_naval_allocation_v5(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV5,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -970,6 +989,13 @@ impl HumanSession {
 
     pub fn initializer(&self) -> Option<&ScenarioInitializer> {
         self.initializer.as_ref()
+    }
+
+    fn turn51_eastward_replay(&self) -> bool {
+        self.game.world.turn == 51
+            && self.initializer().is_some_and(|initializer| {
+                initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV5
+            })
     }
 
     fn with_game(
@@ -2014,6 +2040,17 @@ impl HumanSession {
                             unit.raw[16] = 0;
                         }
                     }
+                }
+            }
+            if self.turn51_eastward_replay() {
+                if let Some(record) = self
+                    .saved_move_state
+                    .as_mut()
+                    .and_then(crate::scenario::opponent_stack::turn51_eastward_record_mut)
+                    .filter(|record| record.moves_spent() == 6 && record.raw[16] == 0)
+                {
+                    record.raw[10] = 0;
+                    record.raw[16] = 0;
                 }
             }
             self.reset_saved_deferrals();

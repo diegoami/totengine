@@ -21,7 +21,8 @@ from import_turn50_civ5_pair_check import engine_boundary
 from import_unit_setup_check import ACTIVE_SLOT, UNIT_RECORDS, prepare
 
 
-def measure(home, binary, path, state, anchor, expected, expected_wait, after_wait=None):
+def measure(home, binary, path, state, anchor, expected, expected_wait, *,
+            after_handoff=None, after_wait=None):
     original, player, _, original_regions, _ = prepare(home, binary, path, exhaust=False)
     assert player == state["human"] == 4
     cpu = original.cpu
@@ -74,6 +75,8 @@ def measure(home, binary, path, state, anchor, expected, expected_wait, after_wa
         "unit_masks_changed", "city_knowledge_records_changed",
     ))
     assert read(original, CRT, "<I") == state["crt"]
+    if after_handoff is not None:
+        return after_handoff(original, player, regions)
 
     wait = execute(original, player, regions, ord("w"), return_address=0x100040)
     next_slot = wait["after"]["active_slot"]

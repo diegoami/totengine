@@ -741,6 +741,14 @@ continues into the next cycle. The shared client with the supplied anchor
 records the sequence through the first reset and restores slot 26 as
 the active unit.
 
+The [Skip witness](evidence/import-turn51-skip.json) measures the prepared
+turn-51 callback both directly and after the first Wait. The native
+callback spends three thirds in place and leaves the map, caches and
+CRT intact. The separate selector returns slot 6 from the exhausted
+slot 9, or slot 26 from the exhausted slot 6 when slot 9 was deferred.
+Schema 26 rejects both commands and keeps the checkpoint. This is the
+next measured human-order gap on the route.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

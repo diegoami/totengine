@@ -2815,7 +2815,9 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let stages_stack_refusal = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV14;
+        let stages_follow_up = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV15;
+        let stages_stack_refusal =
+            stages_follow_up || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV14;
         let stages_founding =
             stages_stack_refusal || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV13;
         let stages_combat =
@@ -2824,7 +2826,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_stack_refusal {
+        let schema = if stages_follow_up {
+            33
+        } else if stages_stack_refusal {
             32
         } else if stages_founding {
             31
@@ -3363,13 +3367,13 @@ staged-round-test
             assert_eq!(restored.view(), reloaded.view());
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
             let follow_up_export = "TOTENGINE_TURN51_CIV7_SLOT42_EVIDENCE";
-            if std::env::var_os(follow_up_export).is_some() {
-                assert_eq!(restored.advance(1), 1);
-                assert_eq!(
-                    restored.game.log().lines().last(),
-                    Some("T 51 C 7 move 40 13 49 = moved")
-                );
-                assert!(restored.saved_move_state.is_some());
+            assert_eq!(restored.advance(1), 1);
+            assert_eq!(
+                restored.game.log().lines().last(),
+                Some("T 51 C 7 move 40 13 49 = moved")
+            );
+            assert!(restored.saved_move_state.is_some());
+            if !stages_follow_up {
                 write_turn51_opponent_boundary(&restored, follow_up_export);
                 assert_eq!(restored.advance(1), 1);
                 assert_eq!(
@@ -3377,7 +3381,38 @@ staged-round-test
                     Some("T 51 C 7 move 42 12 44 = moved")
                 );
                 assert!(restored.saved_move_state.is_none());
+                assert_eq!(
+                    restored.view().observation.seen.iter().flatten().count(),
+                    61
+                );
+                return;
             }
+
+            let mut expected = restored.saved_move_state.clone().unwrap();
+            let before = restored.view().observation;
+            assert_eq!(before.seen.iter().flatten().count(), 60);
+            let draws = restored.game.world.combat_rng.draws();
+            let moves_left = restored.game.world.units[42].moves_left;
+            assert_eq!(restored.advance(1), 1);
+            assert_eq!(
+                restored.game.log().lines().last(),
+                Some("T 51 C 7 move 42 12 44 = rejected friendly_stack_move_refused")
+            );
+            let mover = &restored.game.world.units[42];
+            assert_eq!(
+                (mover.x, mover.y, mover.orders, mover.moves_left),
+                (13, 43, 255, moves_left)
+            );
+            assert_eq!(restored.game.world.combat_rng.state(), 0x075b2bb5);
+            assert_eq!(restored.game.world.combat_rng.draws(), draws);
+            assert_eq!(restored.view().observation, before);
+            expected.units[42].raw[16] = 1;
+            assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+            let checkpoint = restored.checkpoint(TURN50_DEPS);
+            let reloaded = restore(&checkpoint);
+            assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(reloaded.view(), restored.view());
+            assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();
@@ -3460,6 +3495,11 @@ staged-round-test
     #[test]
     fn installed_turn51_civ7_stack_refusal_preserves_saved_view() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV14);
+    }
+
+    #[test]
+    fn installed_turn51_civ7_slot42_refusal_preserves_saved_view() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV15);
     }
 
     #[test]

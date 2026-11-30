@@ -749,6 +749,11 @@ slot 9, or slot 26 from the exhausted slot 6 when slot 9 was deferred.
 Schema 26 rejects both commands and keeps the checkpoint. This is the
 next measured human-order gap on the route.
 
+Schema 27 stages those two Skip commands with the witnessed three-third
+cost and verifies the saved observation before committing. The engine
+and shared client regressions restore the next focus while preserving
+the map and remembered improvements.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

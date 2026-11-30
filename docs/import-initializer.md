@@ -897,7 +897,18 @@ clears the other four deferrals and preserves the actor's new deferral.
 The map, memory and CRT stay intact. Restoring a checkpoint after a reset
 preserves the selected unit and continues the same cycle.
 
-`totctl prepare-original-replay` writes schema 26, which both clients
-restore through the checked private-snapshot path. Schema 25 retains its
-earlier behavior after the first Wait. Faithful profile admission remains
-open.
+Schema 25 retains its earlier behavior after the first Wait.
+
+### Human Skip before and after the first Wait on turn 51
+
+Schema 27 (`experimental-saved-naval-allocation-v9`) adds the two
+[measured Skip orders](evidence/import-turn51-skip.json). The selected
+unit spends three thirds in place and its last direction becomes 255.
+The staged observer verifies the captured knowledge stays intact.
+The next focus is slot 6 after a direct Skip or slot 26 after Wait
+then Skip, with slot 9 still deferred in the latter case.
+
+`totctl prepare-original-replay` writes schema 27, which both clients
+restore through the checked private-snapshot path. Schema 26 retains its
+earlier Skip rejection at those boundaries. Faithful profile admission
+remains open.

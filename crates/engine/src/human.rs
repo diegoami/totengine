@@ -933,6 +933,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the two witnessed
+    /// human Skip commands on turn 51.
+    pub fn scenario_initialized_saved_naval_allocation_v9(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV9,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1057,6 +1076,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV6
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV7
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV8
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                 )
             })
     }

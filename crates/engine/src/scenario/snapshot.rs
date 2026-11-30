@@ -313,6 +313,7 @@ pub(crate) fn stage_saved_unit_skip(
     slot: usize,
     keep_native_budget: bool,
     city_mate: Option<usize>,
+    checked_turn51: bool,
 ) -> Result<SaveFile, String> {
     let player = save.player_civ;
     let unit = world
@@ -334,6 +335,9 @@ pub(crate) fn stage_saved_unit_skip(
     }
     let budget = keep_native_budget
         .then(|| world.movement_allowance(rules, usize::from(unit.type_id), player, unit.damage));
+    if checked_turn51 && (budget != Some(3) || unit.moves_left != 3 || record.moves_spent() != 0) {
+        return Err("saved turn-51 skip requires the witnessed three-third budget".into());
+    }
     if city_mate.is_some_and(|mate| {
         budget != Some(3)
             || unit.moves_left != 3
@@ -354,8 +358,15 @@ pub(crate) fn stage_saved_unit_skip(
     }
     // Space reaches unit observation through the no-relocation branch. The
     // moving-unit stack reset belongs to the relocation path.
-    let mut observed = unit_observation_after(save, rules, slot, true)
-        .map_err(|error| format!("saved skip observation: {error}"))?;
+    let mut observed = if checked_turn51 {
+        crate::saved_knowledge::unit_observation_with_remote_barbarians(save, rules, slot)
+    } else {
+        unit_observation_after(save, rules, slot, true)
+    }
+    .map_err(|error| format!("saved skip observation: {error}"))?;
+    if checked_turn51 && observed != *save {
+        return Err("saved turn-51 skip changed captured observation".into());
+    }
     if city_mate.is_some() && observed != *save {
         return Err("saved city-stack skip changed captured observation".into());
     }

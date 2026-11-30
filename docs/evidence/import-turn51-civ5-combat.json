@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 51,
+    "active_civ": 5,
+    "human": 4,
+    "unit_records_sha256": "c7ba2060abee79265e7c9a4f774f7ce7e68333b75afb26c26ee20b5a32e57829",
+    "city_records_sha256": "1511e4361f4e0e6ffe81a82bc01517b44bd0bc84c8aa5f3081e254314a017e07",
+    "tile_fields_sha256": "7b4e8619e97278f1a3a5056e92200884d882ebc754411144fb798f65e9977b78",
+    "memory_sha256": "2232f5aa2463c9c502f9c90bb73de061a14b0b6d059e3d8a7f23dc3d5f6c3349"
+  },
+  "attacker_slot": 41,
+  "defender_slot": 3,
+  "direction": 7,
+  "native_return": 1,
+  "attacker_position_after": [
+    42,
+    38
+  ],
+  "defender_removed": true,
+  "unit_changes": [
+    [
+      3,
+      0,
+      42,
+      212
+    ],
+    [
+      3,
+      1,
+      0,
+      254
+    ],
+    [
+      3,
+      2,
+      36,
+      212
+    ],
+    [
+      3,
+      3,
+      0,
+      254
+    ],
+    [
+      3,
+      4,
+      0,
+      212
+    ],
+    [
+      3,
+      5,
+      0,
+      254
+    ],
+    [
+      3,
+      12,
+      0,
+      10
+    ],
+    [
+      3,
+      30,
+      11,
+      0
+    ],
+    [
+      3,
+      34,
+      2,
+      1
+    ],
+    [
+      41,
+      7,
+      0,
+      32
+    ],
+    [
+      41,
+      10,
+      0,
+      3
+    ],
+    [
+      41,
+      12,
+      0,
+      7
+    ],
+    [
+      41,
+      13,
+      1,
+      7
+    ]
+  ],
+  "tile_changes": [
+    [
+      8767,
+      1,
+      0
+    ]
+  ],
+  "cache_changes": [
+    [
+      5,
+      1461,
+      1,
+      0
+    ]
+  ],
+  "viewer_explored_tiles": 60,
+  "viewer_cache_unchanged": true,
+  "crt_before": 1418186688,
+  "crt_after": 123415477,
+  "crt_draws": [
+    1418186688,
+    2231250819,
+    2220088378,
+    1314419221,
+    3920223364,
+    4148697399,
+    2359684894,
+    991086953,
+    2829657736,
+    1744784171,
+    2040604994,
+    3724454653,
+    210555340,
+    3080608095,
+    4112895654,
+    2542488273,
+    433537616,
+    2804815827,
+    2422825802,
+    1999117541,
+    2567576596,
+    951687815,
+    1922738990,
+    3210270009,
+    3664397080,
+    1946301819,
+    3670387282,
+    4027148237,
+    3875789660,
+    3815996591,
+    2029495478,
+    1260521633,
+    1122912480,
+    1566000163,
+    3802340954
+  ],
+  "observation_calls": [
+    [
+      41,
+      1
+    ]
+  ],
+  "host_substitutes": [
+    "PeekMessageA",
+    "timeGetTime",
+    "PeekMessageA",
+    "timeGetTime",
+    "GetTickCount",
+    "OutputDebugStringA",
+    "OutputDebugStringA"
+  ],
+  "display_substitutes": [
+    "0040d510",
+    "00467c89",
+    "00467d19"
+  ],
+  "scope": "Measure the first civ-5 combat after the witnessed turn-51 exhaustion.\n\nSupply the actual engine pre-order surface, memory, records and treaty rows\nto the prepared native context, then issue the northward slot-41 order.\nThis measures one supplied combat callback and its observation. It omits\nthe surrounding native turn and AI scheduling."
+}

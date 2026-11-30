@@ -797,6 +797,14 @@ and exhaustion in place. Both tested prefixes retain the 60-tile
 human view and restore the same captured state. Schema 28 retains
 its original fallback.
 
+Both schema-29 prefixes keep 60 tiles through civ 5's next two moves.
+The first later fallback is slot 41 attacking slot 3 at (42,36).
+The [combat witness](evidence/import-turn51-civ5-combat.json) uses the
+actual local engine boundary with the full map and memories. Native
+removes slot 3 while the damaged attacker remains at (42,38). The
+human keeps 60 explored tiles. The engine wins the attack but falls
+back to 61 tiles. Staging this combat remains open.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

@@ -2774,7 +2774,7 @@ staged-round-test
         }
     }
 
-    fn write_turn51_civ5_boundary(session: &HumanSession, output_env: &str) {
+    fn write_turn51_opponent_boundary(session: &HumanSession, output_env: &str) {
         let Some(out) = std::env::var_os(output_env) else {
             return;
         };
@@ -2792,7 +2792,7 @@ staged-round-test
                 concat!(
                     "{{\"turn\":{},\"human\":{},\"active\":{},\"crt\":{},",
                     "\"units\":{:?},\"cities\":{:?},\"tiles\":{:?},\"memory\":{:?},",
-                    "\"diplomacy\":{:?}}}\n",
+                    "\"diplomacy\":{:?},\"city_counts\":{:?},\"techs\":{:?}}}\n",
                 ),
                 world.turn,
                 session.human,
@@ -2803,6 +2803,8 @@ staged-round-test
                 map.tile_fields,
                 map.visibility,
                 world.diplomacy,
+                world.city_counts,
+                world.techs,
             ),
         )
         .unwrap();
@@ -3019,7 +3021,7 @@ staged-round-test
                 60
             );
             let saved = continuation.saved_move_state.as_ref().unwrap();
-            write_turn51_civ5_boundary(&continuation, "TOTENGINE_TURN51_CIV5_EVIDENCE");
+            write_turn51_opponent_boundary(&continuation, "TOTENGINE_TURN51_CIV5_EVIDENCE");
             let mut after_approach = saved.clone();
             let before_orders = continuation.view().observation;
             let crt = continuation.game.world.combat_rng.clone();
@@ -3128,7 +3130,7 @@ staged-round-test
                     .count(),
                 60
             );
-            write_turn51_civ5_boundary(&continuation, "TOTENGINE_TURN51_COMBAT_EVIDENCE");
+            write_turn51_opponent_boundary(&continuation, "TOTENGINE_TURN51_COMBAT_EVIDENCE");
             let mut expected = continuation.saved_move_state.clone().unwrap();
             let before = continuation.view().observation;
             let draws = continuation.game.world.combat_rng.draws();
@@ -3188,7 +3190,56 @@ staged-round-test
             assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
             assert_eq!(restored.view(), continuation.view());
             assert_eq!(restored.game.world.diplomacy, expected.diplomacy);
-            assert_eq!(restored.saved_move_state.unwrap(), expected);
+            assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+
+            let mut continuation = restored;
+            for order in [
+                Some("T 51 C 5 end = ended"),
+                None,
+                Some("T 51 C 6 move 5 34 12 = moved"),
+                Some("T 51 C 6 move 14 26 22 = moved"),
+                Some("T 51 C 6 move 15 45 41 = moved"),
+                Some("T 51 C 6 move 17 48 16 = moved"),
+                Some("T 51 C 6 move 31 19 11 = moved"),
+                Some("T 51 C 6 end = ended"),
+                None,
+            ] {
+                let offset = continuation.game.log().len();
+                assert_eq!(continuation.advance(1), 1);
+                assert_eq!(continuation.game.log()[offset..].lines().last(), order);
+                assert!(continuation.saved_move_state.is_some());
+            }
+            assert_eq!(continuation.cursor, 7);
+            assert_eq!(
+                continuation
+                    .view()
+                    .observation
+                    .seen
+                    .iter()
+                    .flatten()
+                    .count(),
+                60
+            );
+            write_turn51_opponent_boundary(
+                &continuation,
+                "TOTENGINE_TURN51_CIV7_FOUNDING_EVIDENCE",
+            );
+            assert_eq!(continuation.advance(1), 1);
+            assert_eq!(
+                continuation.game.log().lines().last(),
+                Some("T 51 C 7 found 4 = founded 12")
+            );
+            assert!(continuation.saved_move_state.is_none());
+            assert_eq!(
+                continuation
+                    .view()
+                    .observation
+                    .seen
+                    .iter()
+                    .flatten()
+                    .count(),
+                61
+            );
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();

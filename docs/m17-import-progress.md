@@ -813,6 +813,14 @@ Both tested prefixes keep 60 explored tiles and reproduce the
 same view and CRT after checkpoint restore. Other changed native
 civ fields remain outside the staged model.
 
+Both prefixes retain 60 tiles through civ 5's remaining pass and all
+of civ 6's. The [civ-7 founding probe](evidence/import-turn51-civ7-founding.json)
+uses the actual schema-30 state before slot 4 founds city 12 at (16,46).
+Native consumes the settler, records the new site and city across the
+map and memory arrays, and keeps the human view at 60 tiles with the
+city still hidden. The CRT remains intact. Schema 30 instead falls
+back to 61 tiles on the founding.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

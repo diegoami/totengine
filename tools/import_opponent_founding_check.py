@@ -55,7 +55,6 @@ def measure(original, viewer, city_region, rules, city_lines, civ):
     seed = case['crt']
     cpu = original.cpu
     width = read(original, 0x6705A0, '<h')
-    area = read(original, 0x6705A4, '<h')
     original.write(0x607648, case['turn'], '<h')
     original.write(0x607655, civ, '<B')
     original.write(0x5D156C, 0, '<B')
@@ -134,6 +133,28 @@ def measure(original, viewer, city_region, rules, city_lines, civ):
         original.write(founder + off, value, '<h')
     cpu.mem_write(tile(*location), bytes(site))
 
+    site_index = (tile(*location) - TILES) // 6
+    if not first:
+        pointer = read(original, 0x5DEAD0 + 4 * civ, '<I')
+        original.write(pointer + site_index, 1, '<B')
+    result = run_prepared_founding(original, viewer, city_region, rules, city_lines, civ, unit_slot)
+    assert result['memory_changes'] == [
+        (seat, site_index, int(not first and seat == civ), 2) for seat in range(1, 8)
+    ]
+    result.pop('founder_changes')
+    return result
+
+
+def run_prepared_founding(original, viewer, city_region, rules, city_lines, civ, unit_slot):
+    """Execute the original founding callback with city-name and host I/O substitutes."""
+    cpu = original.cpu
+    area = read(original, 0x6705A4, '<h')
+    turn = read(original, 0x607648, '<h')
+    seed = read(original, CRT, '<I')
+    city_slot = read(original, 0x607668, '<h')
+    city = city_region[0] + city_slot * 92
+    founder = UNIT_RECORDS + unit_slot * 40
+    location = tuple(read(original, founder + offset, '<h') for offset in (0, 2))
     # Populate the stock leader token used to select the city-name section.
     leader = read(original, CIV + civ * STRIDE + 14, '<h')
     plural = rules['LEADERS']['rows'][leader][5].encode('latin-1')
@@ -152,9 +173,6 @@ def measure(original, viewer, city_region, rules, city_lines, civ):
     hosts = []
     caches = [read(original, 0x5DEAD0 + 4 * civ, '<I') for civ in range(1, 8)]
 
-    site_index = (tile(*location) - TILES) // 6
-    if not first:
-        original.write(caches[civ - 1] + site_index, 1, '<B')
     unit_extent = read(original, 0x607666, '<h')
     assert unit_slot < unit_extent
 
@@ -214,6 +232,7 @@ def measure(original, viewer, city_region, rules, city_lines, civ):
         emu.reg_write(original.ip, address + size)
 
     before_map, before_civs, before_memory = snapshot()
+    before_founder = bytes(cpu.mem_read(founder, 40))
     hook = cpu.hook_add(UC_HOOK_CODE, watch)
     try:
         original.call(0x4a3201, unit_slot, 0xffffffff, 0)
@@ -230,11 +249,8 @@ def measure(original, viewer, city_region, rules, city_lines, civ):
     memory_changes = [(civ, *change)
                       for civ, (before, after) in enumerate(zip(before_memory, after_memory, strict=True), 1)
                       for change in differences(before, after)]
-    assert memory_changes == [
-        (seat, site_index, int(not first and seat == civ), 2) for seat in range(1, 8)
-    ]
     return {
-        'turn': case['turn'], 'founder': unit_slot, 'location': location, 'city_slot': city_slot,
+        'turn': turn, 'founder': unit_slot, 'location': location, 'city_slot': city_slot,
         'city_owner': read(original, city + 10, '<B'), 'city_size': read(original, city + 11, '<B'),
         'city_flags': read(original, city + 6), 'native_build': read(original, city + 59, '<b'),
         'native_worked': read(original, city + 50), 'native_city_id': read(original, city + 86),
@@ -243,6 +259,7 @@ def measure(original, viewer, city_region, rules, city_lines, civ):
         'founder_deleted_coordinates': [read(original, founder + off, '<h') for off in (0, 2)],
         'crt_state': seed, 'explored_tiles': sum(bool(b & (1 << viewer)) for b in after_map[4::6]),
         'map_changes': differences(before_map, after_map), 'memory_changes': memory_changes,
+        'founder_changes': differences(before_founder, bytes(cpu.mem_read(founder, 40))),
         'civ_record_changes': [(i // STRIDE, i % STRIDE, old, new)
                                for i, old, new in differences(before_civs, after_civs)],
         'name_rows_read': rows_read, 'host_calls': dict(sorted((name, hosts.count(name)) for name in set(hosts))),

@@ -2813,10 +2813,14 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let stages_civ5 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
+        let stages_combat = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV12;
+        let stages_civ5 =
+            stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_civ5 {
+        let schema = if stages_combat {
+            30
+        } else if stages_civ5 {
             29
         } else if admits_arrival {
             28
@@ -3125,22 +3129,66 @@ staged-round-test
                 60
             );
             write_turn51_civ5_boundary(&continuation, "TOTENGINE_TURN51_COMBAT_EVIDENCE");
+            let mut expected = continuation.saved_move_state.clone().unwrap();
+            let before = continuation.view().observation;
+            let draws = continuation.game.world.combat_rng.draws();
             assert_eq!(continuation.advance(1), 1);
             assert_eq!(
                 continuation.game.log().lines().last(),
-                Some("T 51 C 5 move 41 42 36 = attack won")
+                Some("T 51 C 5 move 41 42 36 = attack won"),
             );
-            assert!(continuation.saved_move_state.is_none());
+            if !stages_combat {
+                assert!(continuation.saved_move_state.is_none());
+                assert_eq!(
+                    continuation
+                        .view()
+                        .observation
+                        .seen
+                        .iter()
+                        .flatten()
+                        .count(),
+                    61
+                );
+                return;
+            }
+
+            let attacker = &continuation.game.world.units[41];
             assert_eq!(
-                continuation
-                    .view()
-                    .observation
-                    .seen
-                    .iter()
-                    .flatten()
-                    .count(),
-                61
+                (
+                    attacker.x,
+                    attacker.y,
+                    attacker.moves_left,
+                    attacker.damage,
+                    attacker.veteran
+                ),
+                (42, 38, 0, 7, true),
             );
+            assert_eq!(continuation.game.world.units[3].id, 0);
+            assert_eq!(continuation.game.world.combat_rng.state(), 0x075b2bb5);
+            assert_eq!(continuation.game.world.combat_rng.draws(), draws + 35);
+            assert_eq!(continuation.view().observation, before);
+            let mover = &mut expected.units[41].raw;
+            mover[7] = 32;
+            mover[10] = 3;
+            mover[12] = 7;
+            mover[13] = 7;
+            let defender = &mut expected.units[3].raw;
+            defender[..6].copy_from_slice(&[212, 254, 212, 254, 212, 254]);
+            defender[12] = 10;
+            defender[30..34].fill(0);
+            defender[34] = 1;
+            expected.diplomacy[2][5] = 0x202601;
+            expected.diplomacy[5][2] = 0x203601;
+            assert_eq!(continuation.game.world.diplomacy, expected.diplomacy);
+            expected.maps[0].tile_fields[8767] = 0;
+            expected.maps[0].visibility[4 * area + 1461] = 0;
+            assert_eq!(continuation.saved_move_state.as_ref(), Some(&expected));
+            let checkpoint = continuation.checkpoint(TURN50_DEPS);
+            let restored = restore(&checkpoint);
+            assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(restored.view(), continuation.view());
+            assert_eq!(restored.game.world.diplomacy, expected.diplomacy);
+            assert_eq!(restored.saved_move_state.unwrap(), expected);
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();
@@ -3208,6 +3256,11 @@ staged-round-test
     #[test]
     fn installed_turn51_civ5_exhaustion_preserves_60_tiles() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV11);
+    }
+
+    #[test]
+    fn installed_turn51_civ5_combat_retains_60_tiles_and_replays() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV12);
     }
 
     #[test]

@@ -990,6 +990,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the witnessed turn-51
+    /// civ-5 field combat and its captured observation.
+    pub fn scenario_initialized_saved_naval_allocation_v12(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV12,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1117,6 +1136,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                 )
             })
     }

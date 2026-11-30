@@ -226,6 +226,7 @@ impl HumanSession {
                     initializer.knowledge_recipe,
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                 )
             })
             || world.combat_rng.state() != 0xb48cb101
@@ -374,6 +375,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
         ) {
             return None;
         }
@@ -400,6 +402,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                 ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
@@ -437,6 +440,7 @@ impl HumanSession {
             ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
         ) {
             return None;
         }
@@ -1039,6 +1043,14 @@ impl HumanSession {
             .map(|initializer| initializer.knowledge_recipe);
         let (observed, result) = if is_combat {
             events = self.game.events.clone();
+            use crate::scenario::opponent_combat::CombatContext;
+            let context = if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV12) {
+                CombatContext::Turn51
+            } else if city_recipe {
+                CombatContext::StockCity
+            } else {
+                CombatContext::Land
+            };
             let observed = crate::scenario::opponent_combat::stage(
                 saved,
                 &self.game.rules,
@@ -1046,7 +1058,7 @@ impl HumanSession {
                 events.as_mut(),
                 (civ, unit),
                 to,
-                city_recipe,
+                context,
             )
             .ok()?;
             (observed, OrderResult::Attacked { won: true })
@@ -1058,7 +1070,13 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV11) {
+                if matches!(
+                    recipe,
+                    Some(
+                        ScenarioKnowledgeRecipe::SavedNavalAllocationV11
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
+                    )
+                ) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Civ5
                 } else if matches!(
                     recipe,

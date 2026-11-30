@@ -3,6 +3,13 @@ use crate::saved_knowledge::unit_observation_after;
 use crate::{events::EventEngine, Unit, WorldState};
 use tot_kit::{Rules, SaveFile};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CombatContext {
+    Land,
+    StockCity,
+    Turn51,
+}
+
 fn matches_record(saved: &SaveFile, slot: usize, u: &Unit) -> bool {
     saved.units.get(slot).is_some_and(|r| {
         (r.id(), r.owner(), r.type_id(), r.x(), r.y(), r.orders())
@@ -31,7 +38,7 @@ pub(crate) fn stage(
     events: Option<&mut EventEngine>,
     actor: (u8, usize),
     target: (u16, u16),
-    stock_city_attack: bool,
+    context: CombatContext,
 ) -> Result<SaveFile, String> {
     let (civ, attacker) = actor;
     let act = world
@@ -43,7 +50,7 @@ pub(crate) fn stage(
     let defender = singleton(world, target).ok_or("saved combat needs a single defender")?;
     let def = &world.units[defender];
     let city = world.city_at(target.0, target.1);
-    let witnessed_city = stock_city_attack
+    let witnessed_city = context != CombatContext::Land
         && (world.turn, civ, attacker, defender, origin, target)
             == (44, 5, 35, 36, (46, 28), (48, 28))
         && world.human_mask == 16
@@ -85,6 +92,40 @@ pub(crate) fn stage(
         .map
         .stored_index(target.0, target.1)
         .ok_or("saved combat destination missing")?;
+    // import-turn51-civ5-combat.json supplies a single northward field
+    // attack from the witnessed 60-tile projection.
+    let witnessed_turn51 = context == CombatContext::Turn51
+        && (world.turn, civ, attacker, defender, origin, target)
+            == (51, 5, 41, 3, (42, 38), (42, 36));
+    let crt = world.combat_rng.state();
+    let draws = world.combat_rng.draws();
+    if witnessed_turn51 {
+        let from = world
+            .map
+            .stored_index(origin.0, origin.1)
+            .ok_or("saved turn-51 combat origin missing")?;
+        let map = &saved.maps[0];
+        let area = saved.map_header.surface();
+        if world.human_mask != 16
+            || crt != 0x5487cfc0
+            || (world.diplomacy[5][2], world.diplomacy[2][5]) != (0x405, 0x405)
+            || (act.id, act.type_id, act.moves_left, act.damage, act.veteran)
+                != (59, 15, 6, 0, false)
+            || (def.id, def.owner, def.type_id, def.moves_left, def.damage) != (11, 2, 16, 0, 0)
+            || [attacker, defender].into_iter().any(|slot| {
+                let unit = &saved.units[slot];
+                (unit.stack_prev(), unit.stack_next()) != (-1, -1)
+            })
+            || saved.units[attacker].raw[6..14] != [64, 0, 15, 5, 0, 4, 0, 1]
+            || saved.units[defender].raw[6..14] != [64, 0, 16, 2, 6, 32, 0, 1]
+            || map.tile_fields[6 * from..6 * from + 6] != [5, 1, 160, 2, 36, 80]
+            || map.tile_fields[6 * tile..6 * tile + 6] != [129, 1, 160, 2, 36, 38]
+            || map.visibility[4 * area + from] != 1
+            || map.visibility[4 * area + tile] != 1
+        {
+            return Err("saved turn-51 combat is outside the checked context".into());
+        }
+    }
     let outcome = if let Some(events) = events {
         let (outcome, effects) =
             world.move_unit_with_events(rules, events, attacker, target.0, target.1);
@@ -114,6 +155,41 @@ pub(crate) fn stage(
     record[12] = survivor.damage;
     record[17] = survivor.orders;
     updated.maps[0].tile_fields[6 * tile + 1] &= !1;
+
+    if witnessed_turn51 {
+        if world.combat_rng.state() != 0x075b2bb5
+            || world.combat_rng.draws() != draws + 35
+            || (survivor.damage, survivor.moves_left, survivor.veteran) != (7, 0, true)
+        {
+            return Err("saved turn-51 combat differed from the witnessed outcome".into());
+        }
+        // The three spent thirds exhaust the damaged unit's reduced allowance.
+        updated.units[attacker].raw[10] = 3;
+        updated.units[attacker].raw[13] = 7;
+        let defeated = &mut updated.units[defender].raw;
+        for offset in [0, 2, 4] {
+            defeated[offset..offset + 2].copy_from_slice(&(-300i16).to_le_bytes());
+        }
+        defeated[12] = 10;
+        defeated[34] = 1;
+        world.units[defender].x = (-300i16) as u16;
+        world.units[defender].y = (-300i16) as u16;
+        updated.diplomacy[2][5] = 0x202601;
+        updated.diplomacy[5][2] = 0x203601;
+        world.diplomacy[2][5] = updated.diplomacy[2][5];
+        world.diplomacy[5][2] = updated.diplomacy[5][2];
+        let observed = crate::saved_knowledge::unit_observation_with_remote_barbarians(
+            &updated, rules, attacker,
+        )
+        .map_err(|error| format!("saved turn-51 combat observation: {error}"))?;
+        let area = updated.map_header.surface();
+        updated.maps[0].visibility[4 * area + tile] &= !1;
+        if observed != updated {
+            return Err("saved turn-51 combat observation differed from the witness".into());
+        }
+        super::snapshot::apply_saved_observation(world, &observed);
+        return Ok(observed);
+    }
 
     if let Some(city) = city.filter(|_| witnessed_city) {
         if world.combat_rng.state() != 0x2413ad1c

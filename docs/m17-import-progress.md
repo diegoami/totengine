@@ -803,7 +803,15 @@ The [combat witness](evidence/import-turn51-civ5-combat.json) uses the
 actual local engine boundary with the full map and memories. Native
 removes slot 3 while the damaged attacker remains at (42,38). The
 human keeps 60 explored tiles. The engine wins the attack but falls
-back to 61 tiles. Staging this combat remains open.
+back to 61 tiles in schema 29.
+
+Schema 30 stages the witnessed attack and checks the resulting
+observation. Damage cuts the attacker's allowance from six thirds
+to three, so the three spent thirds exhaust it. The stage carries
+the measured reciprocal treaty writes and raw combat records.
+Both tested prefixes keep 60 explored tiles and reproduce the
+same view and CRT after checkpoint restore. Other changed native
+civ fields remain outside the staged model.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

@@ -121,6 +121,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn51East,
     StockRemoteNavalTurn51Retries,
     StockRemoteNavalTurn51Civ5,
+    StockRemoteNavalTurn51Civ7,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -135,7 +136,8 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn51_civ5 = mode == StackMovement::StockRemoteNavalTurn51Civ5;
+    let allow_turn51_civ7 = mode == StackMovement::StockRemoteNavalTurn51Civ7;
+    let allow_turn51_civ5 = allow_turn51_civ7 || mode == StackMovement::StockRemoteNavalTurn51Civ5;
     let allow_turn51_retries =
         allow_turn51_civ5 || mode == StackMovement::StockRemoteNavalTurn51Retries;
     let allow_turn51_east =
@@ -189,6 +191,42 @@ pub(crate) fn stage(
         .map
         .stored_index(to.0, to.1)
         .ok_or("saved stack destination missing")?;
+    // import-turn51-civ7-stack.json records one refused step. The
+    // callback increments the attempt byte and clears the mover's order.
+    if allow_turn51_civ7 && (world.turn, civ, slot, origin, to) == (51, 7, 33, (13, 43), (12, 44)) {
+        let map = &saved.maps[0];
+        let memory = 6 * saved.map_header.surface();
+        if world.human_mask != 16
+            || world.combat_rng.state() != 0x075b2bb5
+            || source != [42, slot]
+            || members != [7]
+            || origin_city.is_some()
+            || city.is_some()
+            || (unit.id, unit.type_id, unit.orders) != (50, 3, 28)
+            || record.raw[6..14] != [64, 8, 3, 7, 3, 0, 0, 4]
+            || record.raw[16..18] != [0, 28]
+            || (record.stack_prev(), record.stack_next()) != (42, -1)
+            || saved.units.get(7).is_none_or(|resident| {
+                let engine = &world.units[7];
+                (engine.id, engine.owner, engine.type_id) != (13, 7, 2)
+                    || (resident.id(), resident.x(), resident.y()) != (13, 12, 44)
+                    || resident.raw[6..14] != [64, 4, 2, 7, 6, 0, 0, 4]
+                    || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
+            })
+            || map.tile_fields[6 * from..6 * from + 6] != [1, 21, 224, 2, 128, 118]
+            || map.tile_fields[6 * dest..6 * dest + 6] != [4, 1, 224, 2, 128, 112]
+            || (map.visibility[memory + from], map.visibility[memory + dest]) != (21, 1)
+        {
+            return Err("saved turn-51 civ-7 order is outside the checked context".into());
+        }
+        let mut refused = saved.clone();
+        refused.units[slot].raw[16..18].copy_from_slice(&[1, 255]);
+        world.units[slot].orders = 255;
+        return Ok((
+            refused,
+            OrderResult::Rejected("friendly stack move refused"),
+        ));
+    }
     // The 60-tile civ-5 witness spends three thirds on the approach
     // and exhausts the mover in place on the subsequent field-stack order.
     let civ5_orders = allow_turn51_civ5 && (world.turn, civ, slot) == (51, 5, 30);

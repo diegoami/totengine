@@ -1028,6 +1028,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the witnessed civ-7 field-stack
+    /// refusal on turn 51.
+    pub fn scenario_initialized_saved_naval_allocation_v14(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV14,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1157,6 +1176,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV13
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
                 )
             })
     }

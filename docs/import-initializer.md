@@ -813,3 +813,19 @@ target and preserves saved fog. Checkpoints reproduce both the pending
 choice and the accepted project. Free-advance choices keep the earlier
 fallback. The checked purchase route and previous schemas remain
 replayable.
+
+### Turn-50 city entry from the linked pair
+
+Schema 20 (`experimental-saved-naval-allocation-v2`) continues the same
+experimental route through the [linked civ-5 departure](evidence/import-turn50-civ5-pair.json).
+The first civ-5 order keeps 59 explored tiles. Slot 19 then spends three
+thirds entering city 9 while slot 41 stays at the origin. The imported
+view survives both orders. The checked move requires the measured stack,
+movement, local tile and cache context. Its result retains the entire
+player observation and reproduces the recorded unit, tile and cache deltas.
+An unexpected context uses the existing fallback.
+
+`totctl prepare-original-replay` writes schema 20. Checkpoint restore still
+selects the recipe recorded in the initializer, including schema 19 with
+its 60-tile fallback on the second order. The match covers this callback
+from the reconstructed boundary and grants no profile admission.

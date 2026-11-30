@@ -639,6 +639,19 @@ improvement cache are unchanged. This pins the departure deltas independently
 of the lone-mover probe. The broader native turn-start reconciliation is
 outside this comparison.
 
+The schema-20 experimental replay retains the human view through this
+departure. It checks the exact pair and local context, charges three thirds,
+and matches the saved-record, map and cache changes. Its checkpoint
+restores the same view and records. Schema 19 retains the earlier fallback
+described above. The checked replay remains experimental.
+
+On this engine route, schema 20 keeps the saved view through the rest of
+civ 5's pass and all of civ 6's. The first later fallback is civ 7's
+`move 33 → (12,42)`. Slot 33 leaves a road at (13,43) with two thirds of
+engine movement left and enters the field stack with slot 7. Its saved
+spent byte is still zero after the previous step. Native movement cost,
+stack order and spent-byte timing at this later boundary remain open.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

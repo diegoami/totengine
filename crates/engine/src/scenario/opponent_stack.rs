@@ -3,7 +3,7 @@ use crate::movement::MovementRoute;
 use crate::player::OrderResult;
 use crate::saved_knowledge::{
     clear_unit_stack_visibility, unit_observation_after, unit_observation_with_contacts,
-    UnitObservationError,
+    unit_observation_with_remote_barbarians, UnitObservationError,
 };
 use crate::WorldState;
 use std::collections::BTreeSet;
@@ -100,6 +100,7 @@ pub(crate) enum StackMovement {
     StockZone,
     StockWestward,
     StockRemoteNaval,
+    StockRemoteNavalTurn50,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -114,6 +115,12 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
+    let allow_refreshed_pair = mode == StackMovement::StockRemoteNavalTurn50;
+    let mode = if allow_refreshed_pair {
+        StackMovement::StockRemoteNaval
+    } else {
+        mode
+    };
     let field_stack = mode != StackMovement::City;
     let unit = world
         .units
@@ -195,6 +202,36 @@ pub(crate) fn stage(
         })
         && saved.maps[0].tile_fields[6 * from..6 * from + 6] == [9, 1, 192, 2, 64, 96]
         && saved.maps[0].tile_fields[6 * dest..6 * dest + 6] == [2, 2, 192, 2, 64, 99];
+    // The linked-pair witness measures the mover after the annual reset,
+    // with slot 41 staying behind at the origin and the destination empty.
+    let refreshed_city_entry = allow_refreshed_pair
+        && (world.turn, civ, slot, origin, to, world.combat_rng.state())
+            == (50, 5, 19, (44, 40), (44, 42), 0xb404d22d)
+        && world.human_mask == 16
+        && source == [41, 19]
+        && members.is_empty()
+        && friendly_city(city)
+        && origin_city.is_none()
+        && world.city_at(to.0, to.1) == Some(9)
+        && city.is_some_and(|city| city.size == 1)
+        && (unit.type_id, unit.moves_left, unit.orders) == (2, 3, 2)
+        && record.raw[6..14] == [64, 1, 2, 5, 0, 0, 0, 255]
+        && record.raw[16] == 0
+        && record.stack_prev() == 41
+        && record.stack_next() == -1
+        && world
+            .units
+            .get(41)
+            .is_some_and(|unit| unit.owner == 5 && unit.type_id == 15)
+        && saved.units.get(41).is_some_and(|record| {
+            record.stack_prev() == -1
+                && record.stack_next() == 19
+                && record.raw[6..14] == [64, 0, 15, 5, 0, 0, 0, 1]
+        })
+        && saved.maps[0].tile_fields[6 * from..6 * from + 6] == [130, 1, 160, 2, 36, 87]
+        && saved.maps[0].tile_fields[6 * dest..6 * dest + 6] == [130, 2, 160, 2, 36, 87]
+        && saved.maps[0].visibility[4 * saved.map_header.surface() + from] == 1
+        && saved.maps[0].visibility[4 * saved.map_header.surface() + dest] == 2;
     // The measured turn-49 refusal of civ 5's fortified unit ordered into
     // its own empty city 9: native marks the unit done and records the
     // attempt without spending movement or touching the tile.
@@ -282,7 +319,7 @@ pub(crate) fn stage(
         return Ok((refused, OrderResult::Rejected("fortified opponent move")));
     }
     if members.is_empty() {
-        if city.is_some() && !own_empty_city_entry {
+        if city.is_some() && !own_empty_city_entry && !refreshed_city_entry {
             return Err(
                 "saved opponent step into an empty city is outside the checked context".into(),
             );
@@ -305,6 +342,7 @@ pub(crate) fn stage(
     let city_to_empty = friendly_city(origin_city) && members.is_empty();
     if source.len() > 1
         && !own_empty_city_entry
+        && !refreshed_city_entry
         && (!(city_transfer || city_to_empty || field_departure)
             || source.iter().any(|&s| {
                 world.units[s].owner != civ
@@ -579,6 +617,7 @@ pub(crate) fn stage(
         || armed_cost == Some(6)
         || eastward_settler
         || own_empty_city_entry
+        || refreshed_city_entry
         || trade_contact_move
         || overspent_stack_join;
     if field_to_field
@@ -617,6 +656,11 @@ pub(crate) fn stage(
         !result.moved || result.cost_thirds != cost || world.combat_rng.state() != crt
     }) {
         return Err("saved armed arrival differed from the witnessed movement".into());
+    }
+    if refreshed_city_entry
+        && (!result.moved || result.cost_thirds != 3 || world.combat_rng.state() != crt)
+    {
+        return Err("saved turn-50 city entry differed from the witness".into());
     }
     if witnessed_hut
         && (!result.moved
@@ -713,6 +757,12 @@ pub(crate) fn stage(
         }
         updated.units[slot].raw[13] = 3;
     }
+    if refreshed_city_entry {
+        // Native drops the fortified attribute and writes the move direction.
+        // The regular movement and stack code handles the spent byte and links.
+        updated.units[slot].raw[7] = 0;
+        updated.units[slot].raw[13] = 3;
+    }
     if overspent_stack_join {
         // The partial-movement chance roll decides the overspent join: the
         // witnessed draw admits the move at the full terrain cost, the
@@ -752,7 +802,9 @@ pub(crate) fn stage(
         patched
     });
     let observation_input = overspent_patch.as_ref().unwrap_or(&updated);
-    let observed = if matches!(
+    let observed = if refreshed_city_entry {
+        unit_observation_with_remote_barbarians(observation_input, rules, slot)
+    } else if matches!(
         mode,
         StackMovement::StockContact
             | StackMovement::StockHut
@@ -790,6 +842,19 @@ pub(crate) fn stage(
         unit_observation_after(observation_input, rules, slot, true)
     }
     .map_err(|error| format!("saved opponent stack observation: {error}"))?;
+    if refreshed_city_entry {
+        // The measured observation changes only civ 5's destination cache.
+        // An additional tile, entity or encounter effect needs its own evidence.
+        updated.maps[0].visibility[4 * saved.map_header.surface() + dest] = 3;
+        if observed.maps[0].tile_fields != updated.maps[0].tile_fields
+            || observed.maps[0].visibility != updated.maps[0].visibility
+            || observed.units != updated.units
+            || observed.cities != updated.cities
+            || observed.diplomacy != updated.diplomacy
+        {
+            return Err("saved turn-50 city observation differed from the witness".into());
+        }
+    }
     super::snapshot::apply_saved_observation(world, &observed);
     Ok((observed, OrderResult::Moved))
 }

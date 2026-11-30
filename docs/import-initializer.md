@@ -955,6 +955,17 @@ The hidden city keeps the engine's normalized identity, label,
 flags, initial build and worked tiles. The recorded civ count
 increases by one. Other changed native civ fields remain evidence only.
 
-`totctl prepare-original-replay` writes schema 31, which both clients
-restore through the checked private-snapshot path. Schema 30 retains
-its founding fallback. Faithful profile admission remains open.
+Schema 30 retains its founding fallback.
+
+### Civ 7's turn-51 field-stack refusal
+
+Schema 32 (`experimental-saved-naval-allocation-v14`) stages the
+[measured refusal](evidence/import-turn51-civ7-stack.json) of slot 33's
+southwest step from (13,43) into the friendly stack at (12,44).
+The attempt count increases from zero to one and the mover's
+order becomes 255. Both stacks, movement expenditure, the 60 explored
+tiles and the CRT remain intact across checkpoint restore.
+
+`totctl prepare-original-replay` writes schema 32, which both clients
+restore through the checked private-snapshot path. Schema 31 retains
+its earlier fallback at this move. Faithful profile admission remains open.

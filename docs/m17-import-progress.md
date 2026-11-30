@@ -835,6 +835,10 @@ byte and clears the mover's order to 255. It keeps both stacks, all
 60 explored tiles, the movement expenditure and the CRT intact.
 Schema 31 moves the unit and falls back to 61 tiles.
 
+Schema 32 stages exactly the two measured record writes and mirrors
+order 255 in the engine unit. Both tested prefixes retain the 60-tile
+view and restore the same saved state at this refusal.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

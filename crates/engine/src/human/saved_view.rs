@@ -228,6 +228,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV13
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
                 )
             })
             || world.combat_rng.state() != 0xb48cb101
@@ -378,6 +379,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV13
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
         ) {
             return None;
         }
@@ -406,6 +408,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV13
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
                 ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
@@ -445,6 +448,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV13
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
         ) {
             return None;
         }
@@ -965,7 +969,11 @@ impl HumanSession {
             civ,
             unit,
             self.initializer().is_some_and(|initializer| {
-                initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV13
+                matches!(
+                    initializer.knowledge_recipe,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV13
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
+                )
             }),
         )?;
         let after = SavedMapKnowledge::read(&observed, self.human).ok()?;
@@ -1056,6 +1064,7 @@ impl HumanSession {
                 Some(
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV12
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV13
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
                 )
             ) {
                 CombatContext::Turn51
@@ -1083,7 +1092,9 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if matches!(
+                if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV14) {
+                    crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Civ7
+                } else if matches!(
                     recipe,
                     Some(
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV11

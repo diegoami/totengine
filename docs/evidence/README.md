@@ -6175,3 +6175,19 @@ The probe measures only the supplied callback.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ7_stack_check.py --out /tmp/import-turn51-civ7-stack.json
 cmp docs/evidence/import-turn51-civ7-stack.json /tmp/import-turn51-civ7-stack.json
 ```
+
+### Civ 7's slot-42 refusal on turn 51
+
+The [slot-42 probe](import-turn51-civ7-slot42.json) uses the schema-32
+boundary after the slot-33 refusal and slot 40's intervening move.
+Slot 42 attempts the same southwest step from (13,43) to (12,44),
+with slot 33 behind it and slot 7 at the destination. The native
+callback returns zero and increments only slot 42's attempt byte.
+Its order stays at 255 and its spent value stays at six. Both
+stacks, the surface, all memories and the CRT remain intact.
+Schema 32 moves the unit and falls back to 61 explored tiles.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ7_stack_check.py --slot 42 --out /tmp/import-turn51-civ7-slot42.json
+cmp docs/evidence/import-turn51-civ7-slot42.json /tmp/import-turn51-civ7-slot42.json
+```

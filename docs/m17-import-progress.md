@@ -839,6 +839,12 @@ Schema 32 stages exactly the two measured record writes and mirrors
 order 255 in the engine unit. Both tested prefixes retain the 60-tile
 view and restore the same saved state at this refusal.
 
+After slot 40's next move, the [slot-42 probe](evidence/import-turn51-civ7-slot42.json)
+witnesses a second refusal at (12,44). The prepared native callback
+increments only slot 42's attempt byte. Both stacks, movement spent,
+the 60 explored tiles and the CRT are preserved. Schema 32 moves
+slot 42 and falls back to 61 explored tiles.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

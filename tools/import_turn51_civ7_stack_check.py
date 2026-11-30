@@ -24,7 +24,17 @@ from import_unit_setup_check import UNIT_RECORDS
 from totctl import parse_rules
 
 
-def measure(original, viewer, city_region, rules, names, state):
+FOLLOW_UP_SCOPE = """Measure civ 7's slot-42 move from the 60-tile turn-51 replay.
+
+Install the exported engine surface, memories, unit and city records, treaty
+rows, city counts, technology ownership and CRT in the prepared native context.
+Execute the supplied movement callback after the staged slot-33 refusal and
+slot-40 movement. The surrounding native turn and order selection are outside
+the probe.
+""".strip()
+
+
+def measure(original, viewer, city_region, rules, names, state, slot):
     cpu = original.cpu
     area, caches, units, cities = install_boundary(
         original, viewer, city_region, rules, names, state, active_civ=7)
@@ -42,7 +52,7 @@ def measure(original, viewer, city_region, rules, names, state):
     hook = cpu.hook_add(UC_HOOK_CODE, lambda *_: draws.append(read(original, CRT, "<I")),
                         begin=DRAW, end=DRAW)
     try:
-        result, hosts, display, observed = run_attack(original, (33, 4, 3), memory_rects=True)
+        result, hosts, display, observed = run_attack(original, (slot, 4, 3), memory_rects=True)
     finally:
         cpu.hook_del(hook)
     after = capture(original, caches, area)
@@ -52,11 +62,17 @@ def measure(original, viewer, city_region, rules, names, state):
                     for offset, old, new in differences(units, final)]
     viewer_tiles = [sum(bool(mask & (1 << viewer)) for mask in view["tiles"][4::6])
                     for view in (before, after)]
-    mover, resident = units[33 * 40:34 * 40], units[7 * 40:8 * 40]
+    mover, resident = units[slot * 40:(slot + 1) * 40], units[7 * 40:8 * 40]
     assert mover[:4] == bytes([13, 0, 43, 0]) and resident[:4] == bytes([12, 0, 44, 0])
-    assert (mover[10], mover[17], mover[26:30]) == (3, 28, bytes([42, 0, 255, 255]))
     assert resident[26:30] == bytes([255, 255, 255, 255])
-    assert result == 0 and unit_changes == [[33, 16, 0, 1], [33, 17, 28, 255]]
+    expected_changes = [[slot, 16, 0, 1]]
+    if slot == 33:
+        assert (mover[10], mover[17], mover[26:30]) == (3, 28, bytes([42, 0, 255, 255]))
+        expected_changes.append([33, 17, 28, 255])
+    else:
+        assert (mover[10], mover[17], mover[26:30]) == (6, 255, bytes([255, 255, 33, 0]))
+        assert units[33 * 40 + 16:33 * 40 + 18] == bytes([1, 255])
+    assert result == 0 and unit_changes == expected_changes
     assert viewer_tiles == [60, 60]
     assert before["tiles"] == after["tiles"] and before["caches"] == after["caches"]
     assert before["crt"] == after["crt"] == 0x075B2BB5 and not draws
@@ -69,9 +85,9 @@ def measure(original, viewer, city_region, rules, names, state):
             "tile_fields_sha256": digest(bytes(state["tiles"])),
             "memory_sha256": digest(bytes(state["memory"])),
         },
-        "mover_slot": 33, "resident_slot": 7, "direction": 4, "native_return": result,
+        "mover_slot": slot, "resident_slot": 7, "direction": 4, "native_return": result,
         "origin": [13, 43], "destination": [12, 44], "origin_head": 42,
-        "spent_before": mover[10], "spent_after": final[33 * 40 + 10],
+        "spent_before": mover[10], "spent_after": final[slot * 40 + 10],
         "unit_changes": unit_changes,
         "civ_changes": [[offset // STRIDE, offset % STRIDE, old, new]
                         for offset, old, new in differences(civ_before, civ_after)],
@@ -89,6 +105,7 @@ def measure(original, viewer, city_region, rules, names, state):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--slot", type=int, choices=(33, 42), default=33)
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     evidence = root / "docs/evidence"
@@ -102,18 +119,23 @@ def main():
         assert digest((home / item["path"]).read_bytes()) == item["sha256"]
     rules = parse_rules(home / prior["rules"]["path"])
     names = (home / prior["city_names"]["path"]).read_bytes().splitlines()
-    state = engine_boundary(
-        root, "human::staged_round::tests::installed_turn51_civ7_founding_remains_hidden_and_replays",
-        "TOTENGINE_TURN51_CIV7_STACK_EVIDENCE",
-    )
+    if args.slot == 33:
+        test = "installed_turn51_civ7_founding_remains_hidden_and_replays"
+        output_env = "TOTENGINE_TURN51_CIV7_STACK_EVIDENCE"
+        scope = __doc__.strip()
+    else:
+        test = "installed_turn51_civ7_stack_refusal_preserves_saved_view"
+        output_env = "TOTENGINE_TURN51_CIV7_SLOT42_EVIDENCE"
+        scope = FOLLOW_UP_SCOPE
+    state = engine_boundary(root, f"human::staged_round::tests::{test}", output_env)
     prepared, result = prepare_round(
         home, binary, prior["source"]["path"], rules,
-        lambda original, viewer, city: measure(original, viewer, city, rules, names, state),
+        lambda original, viewer, city: measure(original, viewer, city, rules, names, state, args.slot),
     )
     assert prepared["annual_update"] == annual["annual_update"]
     report = {
         "schema": 1, **{key: prior[key] for key in ("binary_sha256", "source", "rules", "city_names")},
-        **result, "scope": __doc__.strip(),
+        **result, "scope": scope,
     }
     with args.out.open("x") as output:
         output.write(json.dumps(report, indent=2) + "\n")

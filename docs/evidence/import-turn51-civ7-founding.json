@@ -1,0 +1,297 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 51,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "09e682a22000f0736529e360000d8feae1a57440396a0fed127bcb8c2fa21ddb",
+    "city_records_sha256": "0dea55bb3f50e307a9594ccffdf69d1c2b7aef69910063cc05e06e8a29a7182a",
+    "tile_fields_sha256": "8ce42d0affb0a7f0fe669b3425f69a34af68ec618d8968e7e1a9209e7d6f9a73",
+    "memory_sha256": "7d5502d52f0fbfa60aad56ac57f43c20b865a477a91cfc9957982930565a5f1b"
+  },
+  "founding": {
+    "turn": 51,
+    "founder": 4,
+    "location": [
+      16,
+      46
+    ],
+    "city_slot": 12,
+    "city_owner": 7,
+    "city_size": 1,
+    "city_flags": 128,
+    "native_build": 0,
+    "native_worked": 0,
+    "native_city_id": 3,
+    "name_sha256": "00909900c8144c3a37682a9a5613b7184909e5551704cb8a633c1701d7ddeb10",
+    "unit_extent": [
+      43,
+      43
+    ],
+    "founder_deleted_coordinates": [
+      -800,
+      -800
+    ],
+    "crt_state": 123415477,
+    "explored_tiles": 60,
+    "map_changes": [
+      [
+        10370,
+        0,
+        224
+      ],
+      [
+        10610,
+        0,
+        224
+      ],
+      [
+        10616,
+        0,
+        224
+      ],
+      [
+        10838,
+        0,
+        224
+      ],
+      [
+        10844,
+        0,
+        224
+      ],
+      [
+        10850,
+        0,
+        224
+      ],
+      [
+        10856,
+        0,
+        224
+      ],
+      [
+        10865,
+        254,
+        246
+      ],
+      [
+        11084,
+        0,
+        224
+      ],
+      [
+        11089,
+        1,
+        2
+      ],
+      [
+        11090,
+        0,
+        224
+      ],
+      [
+        11093,
+        125,
+        117
+      ],
+      [
+        11096,
+        0,
+        224
+      ],
+      [
+        11099,
+        125,
+        117
+      ],
+      [
+        11105,
+        125,
+        117
+      ],
+      [
+        11318,
+        0,
+        224
+      ],
+      [
+        11324,
+        0,
+        224
+      ],
+      [
+        11330,
+        0,
+        224
+      ],
+      [
+        11336,
+        0,
+        224
+      ],
+      [
+        11339,
+        253,
+        245
+      ],
+      [
+        11564,
+        0,
+        224
+      ],
+      [
+        11570,
+        0,
+        224
+      ],
+      [
+        11576,
+        0,
+        224
+      ],
+      [
+        11579,
+        90,
+        82
+      ],
+      [
+        11804,
+        0,
+        224
+      ],
+      [
+        11810,
+        0,
+        224
+      ]
+    ],
+    "memory_changes": [
+      [
+        1,
+        1848,
+        0,
+        2
+      ],
+      [
+        2,
+        1848,
+        0,
+        2
+      ],
+      [
+        3,
+        1848,
+        0,
+        2
+      ],
+      [
+        4,
+        1848,
+        0,
+        2
+      ],
+      [
+        5,
+        1848,
+        0,
+        2
+      ],
+      [
+        6,
+        1848,
+        0,
+        2
+      ],
+      [
+        7,
+        1848,
+        1,
+        2
+      ]
+    ],
+    "founder_changes": [
+      [
+        0,
+        16,
+        224
+      ],
+      [
+        1,
+        0,
+        252
+      ],
+      [
+        2,
+        46,
+        224
+      ],
+      [
+        3,
+        0,
+        252
+      ],
+      [
+        4,
+        0,
+        224
+      ],
+      [
+        5,
+        0,
+        252
+      ],
+      [
+        30,
+        5,
+        0
+      ]
+    ],
+    "civ_record_changes": [
+      [
+        7,
+        22,
+        28,
+        51
+      ],
+      [
+        7,
+        112,
+        2,
+        3
+      ],
+      [
+        7,
+        224,
+        1,
+        0
+      ],
+      [
+        7,
+        384,
+        2,
+        3
+      ]
+    ],
+    "name_rows_read": 1,
+    "host_calls": {
+      "GetCurrentDirectoryA": 2,
+      "SetCurrentDirectoryA": 2,
+      "SetEnvironmentVariableA": 2
+    }
+  },
+  "scope": "Measure civ 7's turn-51 founding from the actual 60-tile replay.\n\nSupply the replay's surface, memories, records, treaty rows, city counts,\ntechnologies and CRT to the prepared native context. Execute the single\nsupplied founding callback. The raw export and native city name stay private.\nThe surrounding native turn and AI scheduling are outside the probe."
+}

@@ -6128,3 +6128,29 @@ The native probe runs a supplied order in the prepared context.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ5_combat_check.py --out /tmp/import-turn51-civ5-combat.json
 cmp docs/evidence/import-turn51-civ5-combat.json /tmp/import-turn51-civ5-combat.json
 ```
+
+### Civ 7 founds city 12 on turn 51
+
+The [founding probe](import-turn51-civ7-founding.json) starts from the
+schema-30 boundary after the measured combat and civ 6's pass. It
+supplies the surface, seven memories, unit and city tables, treaty rows,
+city counts, technologies and CRT to the prepared native context.
+The raw export and native city name stay private.
+
+The callback consumes slot 4 and adds city 12 at (16,46). The native
+city has size one, flags 128, build item zero, a zero worked mask and
+native ID 3. The founder receives the deletion coordinates (-800,-800)
+and map word -800, and its ID clears. Civ 7's city count advances from
+two to three. The site, fertility and occupancy changes and the seven
+memory mirrors are retained in the report. The human keeps 60 explored
+tiles, with the new city bit in memory at the hidden site.
+CRT remains `075b2bb5`.
+
+The installed schema-30 route founds the city and falls back to 61
+tiles. The probe measures a supplied callback under preparation. The
+surrounding native turn and its AI choice remain outside the probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ7_founding_check.py --out /tmp/import-turn51-civ7-founding.json
+cmp docs/evidence/import-turn51-civ7-founding.json /tmp/import-turn51-civ7-founding.json
+```

@@ -1797,6 +1797,31 @@ staged-round-test
         assert_eq!(tiles(&session), 59);
         let unit = &session.game.world.units[19];
         assert_eq!((unit.x, unit.y, unit.moves_left), (44, 40, 3));
+        let saved = session.saved_move_state.as_ref().unwrap();
+        assert_eq!(saved.units[19].stack_prev(), 41);
+        assert_eq!(saved.units[41].stack_next(), 19);
+        if let Some(out) = std::env::var_os("TOTENGINE_TURN50_PAIR_EVIDENCE") {
+            let world = &session.game.world;
+            let points = [(44, 40), (44, 42)];
+            let area = saved.map_header.surface();
+            let indices = points.map(|(x, y)| world.map.stored_index(x, y).unwrap());
+            let tile_fields = indices.map(|i| &saved.maps[0].tile_fields[6 * i..6 * i + 6]);
+            let memory = indices.map(|i| {
+                std::array::from_fn::<_, 7, _>(|seat| saved.maps[0].visibility[seat * area + i])
+            });
+            std::fs::write(
+                out,
+                format!(
+                    "{{\"crt\":{},\"unit_slots\":{},\"mover\":{:?},\"resident\":{:?},\"city\":{:?},\"tile_indices\":{indices:?},\"tiles\":{tile_fields:?},\"memory\":{memory:?}}}\n",
+                    world.combat_rng.state(),
+                    saved.units.len(),
+                    saved.units[19].raw,
+                    saved.units[41].raw,
+                    saved.cities[9].raw,
+                ),
+            )
+            .unwrap();
+        }
 
         assert_eq!(session.advance(1), 1);
         assert!(session.saved_move_state.is_none());

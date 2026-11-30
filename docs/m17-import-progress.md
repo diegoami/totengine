@@ -628,6 +628,17 @@ choosing `available[0]` at the turn-48 research prompt, until
 `None`. The log lines are `T 50 C 5 move 10 44 38 = moved` and
 `T 50 C 5 move 19 44 42 = moved`.
 
+The [linked-pair measurement](evidence/import-turn50-civ5-pair.json)
+checks the local state the live engine replay actually reaches after the
+first order. Slot 19 has slot 41 ahead of it in the origin stack. Substituting
+the exported pair and local state into the prepared native context still
+produces the southward move at a cost of three thirds. Both links clear,
+the origin stays occupied by slot 41, and the destination gains the unit bit
+in the map and civ 5's cache. The human's explored tiles and full remembered
+improvement cache are unchanged. This pins the departure deltas independently
+of the lone-mover probe. The broader native turn-start reconciliation is
+outside this comparison.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

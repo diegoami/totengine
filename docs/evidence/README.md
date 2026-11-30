@@ -5822,3 +5822,29 @@ cmp docs/evidence/import-turn50-civ5.json /tmp/import-turn50-civ5.json
   divergence. Scope: the staged snapshot is the engine's construction, the
   native state after civs 2-4's turn-50 passes is not witnessed, and nothing
   is staged by this measurement.
+
+### Linked pair at the checked turn-50 boundary
+
+The installed route reaches the second order with slot 41 at the head of
+the origin stack and slot 19 at its tail. The first civ-5 probe uses a lone
+mover. The [linked-pair probe](import-turn50-civ5-pair.json) obtains the two
+records, local tile fields, remembered improvements, city 9 and the CRT
+state from the installed replay immediately before the fallback. It applies
+those fields to the earlier prepared native context and runs the second
+order with civ 5 active. It keeps the remaining prepared state and records
+the host and display substitutes.
+
+Slot 19 enters city 9 and spends three thirds. Both stack links clear.
+Slot 41 keeps the origin occupied, so the only tile change is byte +1 at
+record 1702 (2→3). Civ 5's remembered improvement changes at the same
+record. The player's 59 explored tiles and full remembered-improvement
+array stay intact. The city record and CRT state stay intact.
+
+The result supports this move from the exported local state. The intervening
+native turns and the broader civ-5 turn-start reconciliation remain open.
+The engine regression still records the current fallback.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn50_civ5_pair_check.py --out /tmp/import-turn50-civ5-pair.json
+cmp docs/evidence/import-turn50-civ5-pair.json /tmp/import-turn50-civ5-pair.json
+```

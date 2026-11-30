@@ -92,17 +92,16 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
-### Current work (2026-11-29)
+### v0.22.0 release (2026-11-30)
 
-**v0.22.0 is a candidate awaiting the owner-launched milestone review**, not
-released. Milestone issue **#459** holds every review input: tag, the candidate
-SHA (read it there rather than here, so a docs commit cannot make this line
-wrong), previous tag `v0.21.0`, the merged range, the checks already run, the
-claims to verify with `file:line`, and the owner decisions that are not
-defects. `docs/v0.22.0-readiness.md` records the
-validation run; `docs/ui/original-frame.md` holds the slices, references,
-differences and acceptance checklist. Do not tag before AGREE, and never move
-a tag afterwards.
+**v0.22.0 is RELEASED** at exactly reviewed SHA
+`5740ca46cf5237342ce2a82471057a0e95b4efc2` (MiniMax-M3 AGREE on #459,
+round two). Round one's stale checkpoint hashes and atlas count (#460/#461)
+were fixed by #464. The reviewer reproduced 498 install-backed Rust tests,
+90 Python tests, 24/24 goldens, byte-identical report regeneration, formatting,
+strict workspace and desktop Clippy, 105 desktop tests, the scenario inventory
+and Chromium and Linux SDL input routes for Original and Open Demo. This is a
+source release. Keep the tag at the exact reviewed SHA.
 
 The release theme is the original top-band UI (#439, decision 0009) on both
 clients, merged as four stacked PRs, each given two independent review rounds:
@@ -113,11 +112,12 @@ removed in the candidate's source commit `2b1ae48` (strict Clippy failed on
 `main`); everything else after the reviewed heads is docs, version and golden
 metadata.
 
-Still open and not claimed by this candidate: owner acceptance of the frame and
-city window on both clients (the last checklist item), Windows PowerShell input
-and packaged archives, milestones 16–19 acceptance (#194–#196, #197/#198,
-#201/#202), and the separate turn-50 continuation work (#441, #444). No
-faithful-import profile is admitted and no AI/plugin gate is cleared.
+Issues #459 and #439 are closed for delivery. Owner acceptance of the frame and
+city window on both clients remains open in `docs/ui/original-frame.md`.
+Windows PowerShell input and packaged archive validation remain open, along
+with milestones 16–19 acceptance (#194–#196, #197/#198, #201/#202) and turn-50
+continuation (#441/#444). Faithful import admission and the AI/plugin gates
+remain open. The readiness record is `docs/v0.22.0-readiness.md`.
 
 Trap found in this batch: the guide screenshot script draws a random seed, so
 `setup.png` and `scenario-preflight.png` legitimately differ byte-wise on

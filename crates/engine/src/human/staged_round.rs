@@ -2774,6 +2774,40 @@ staged-round-test
         }
     }
 
+    fn write_turn51_civ5_boundary(session: &HumanSession, output_env: &str) {
+        let Some(out) = std::env::var_os(output_env) else {
+            return;
+        };
+        let saved = session.saved_move_state.as_ref().unwrap();
+        if saved.units[6].moves_spent() == 0 {
+            return;
+        }
+        let world = &session.game.world;
+        let units: Vec<_> = saved.units.iter().map(|unit| &unit.raw).collect();
+        let cities: Vec<_> = saved.cities.iter().map(|city| &city.raw).collect();
+        let map = &saved.maps[0];
+        std::fs::write(
+            out,
+            format!(
+                concat!(
+                    "{{\"turn\":{},\"human\":{},\"active\":{},\"crt\":{},",
+                    "\"units\":{:?},\"cities\":{:?},\"tiles\":{:?},\"memory\":{:?},",
+                    "\"diplomacy\":{:?}}}\n",
+                ),
+                world.turn,
+                session.human,
+                session.cursor,
+                world.combat_rng.state(),
+                units,
+                cities,
+                map.tile_fields,
+                map.visibility,
+                world.diplomacy,
+            ),
+        )
+        .unwrap();
+    }
+
     fn check_turn51_skip_and_moves(recipe: ScenarioKnowledgeRecipe) {
         let Some((snapshot, rules, events)) = installed_original() else {
             return;
@@ -2981,34 +3015,7 @@ staged-round-test
                 60
             );
             let saved = continuation.saved_move_state.as_ref().unwrap();
-            if saved.units[6].moves_spent() != 0 {
-                if let Some(out) = std::env::var_os("TOTENGINE_TURN51_CIV5_EVIDENCE") {
-                    let world = &continuation.game.world;
-                    let units: Vec<_> = saved.units.iter().map(|unit| &unit.raw).collect();
-                    let cities: Vec<_> = saved.cities.iter().map(|city| &city.raw).collect();
-                    let map = &saved.maps[0];
-                    std::fs::write(
-                        out,
-                        format!(
-                            concat!(
-                                "{{\"turn\":{},\"human\":{},\"active\":{},\"crt\":{},",
-                                "\"units\":{:?},\"cities\":{:?},\"tiles\":{:?},\"memory\":{:?},",
-                                "\"diplomacy\":{:?}}}\n",
-                            ),
-                            world.turn,
-                            continuation.human,
-                            continuation.cursor,
-                            world.combat_rng.state(),
-                            units,
-                            cities,
-                            map.tile_fields,
-                            map.visibility,
-                            world.diplomacy,
-                        ),
-                    )
-                    .unwrap();
-                }
-            }
+            write_turn51_civ5_boundary(&continuation, "TOTENGINE_TURN51_CIV5_EVIDENCE");
             let mut after_approach = saved.clone();
             let before_orders = continuation.view().observation;
             let crt = continuation.game.world.combat_rng.clone();
@@ -3096,7 +3103,44 @@ staged-round-test
             let reloaded = restore(&exhausted);
             assert_eq!(reloaded.checkpoint(TURN50_DEPS), exhausted);
             assert_eq!(reloaded.view(), continuation.view());
-            assert_eq!(reloaded.saved_move_state.unwrap(), expected);
+            assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+
+            let mut continuation = reloaded;
+            for order in [
+                "T 51 C 5 move 32 37 47 = moved",
+                "T 51 C 5 move 35 47 37 = moved",
+            ] {
+                assert_eq!(continuation.advance(1), 1);
+                assert_eq!(continuation.game.log().lines().last(), Some(order));
+                assert!(continuation.saved_move_state.is_some());
+            }
+            assert_eq!(
+                continuation
+                    .view()
+                    .observation
+                    .seen
+                    .iter()
+                    .flatten()
+                    .count(),
+                60
+            );
+            write_turn51_civ5_boundary(&continuation, "TOTENGINE_TURN51_COMBAT_EVIDENCE");
+            assert_eq!(continuation.advance(1), 1);
+            assert_eq!(
+                continuation.game.log().lines().last(),
+                Some("T 51 C 5 move 41 42 36 = attack won")
+            );
+            assert!(continuation.saved_move_state.is_none());
+            assert_eq!(
+                continuation
+                    .view()
+                    .observation
+                    .seen
+                    .iter()
+                    .flatten()
+                    .count(),
+                61
+            );
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();

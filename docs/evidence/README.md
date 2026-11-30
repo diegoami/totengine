@@ -6098,3 +6098,26 @@ It covers neither the preceding native turn nor AI order scheduling.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ5_exhaustion_check.py --out /tmp/import-turn51-civ5-exhaustion.json
 cmp docs/evidence/import-turn51-civ5-exhaustion.json /tmp/import-turn51-civ5-exhaustion.json
 ```
+
+### Civ 5's first turn-51 combat after exhaustion
+
+The [combat probe](import-turn51-civ5-combat.json) uses the actual
+schema-29 state after slot 30 exhausts and slots 32 and 35 move. It
+supplies the complete surface, memories, records and treaty rows to
+the prepared context, sets the exported CRT, and executes slot 41's
+northward order from (42,38).
+
+The native callback removes slot 3 at (42,36), spends three thirds
+on slot 41 and records seven damage. Slot 41 stays at (42,38).
+The defeated unit's tile and civ-5 memory lose their occupancy bits.
+The report records 35 CRT draws and the observation callback.
+The human retains all 60 explored tiles and the same memory.
+
+On the checked engine route civ 5 wins the attack and the projection
+falls back to 61 tiles. The installed regression pins this boundary.
+The native probe runs a supplied order in the prepared context.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ5_combat_check.py --out /tmp/import-turn51-civ5-combat.json
+cmp docs/evidence/import-turn51-civ5-combat.json /tmp/import-turn51-civ5-combat.json
+```

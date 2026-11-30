@@ -25,7 +25,7 @@ from import_unit_setup_check import UNIT_RECORDS
 from totctl import parse_rules
 
 
-def measure(original, viewer, city_region, rules, names, state):
+def install_boundary(original, viewer, city_region, rules, names, state):
     cpu = original.cpu
     area = read(original, 0x6705A4, "<h")
     entry(original, viewer, city_region, rules, names)
@@ -51,6 +51,14 @@ def measure(original, viewer, city_region, rules, names, state):
     for civ, row in enumerate(state["diplomacy"]):
         for peer, treaty in enumerate(row):
             original.write(CIV + STRIDE * civ + 40 + 4 * peer, treaty, "<I")
+
+    return area, caches, units, cities
+
+
+def measure(original, viewer, city_region, rules, names, state):
+    cpu = original.cpu
+    area, caches, units, cities = install_boundary(original, viewer, city_region, rules, names, state)
+    tiles, memory = bytes(state["tiles"]), bytes(state["memory"])
 
     def unit_records():
         raw = bytes(cpu.mem_read(UNIT_RECORDS, len(units)))

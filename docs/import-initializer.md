@@ -919,7 +919,19 @@ joins ahead of slot 26 at (52,8). The unit bit clears at the now-empty
 city and in human memory. The 60 explored tiles and CRT remain intact.
 The next focus is slot 9, whose deferral clears on the Wait-and-Skip path.
 
-`totctl prepare-original-replay` writes schema 28. Both clients restore
-it through the checked private-snapshot path. Schema 27 retains the
-earlier rejection at this field-stack boundary. Faithful profile admission
+Schema 27 retains the earlier rejection at this field-stack boundary.
+
+### Civ 5's turn-51 exhaustion after human End Turn
+
+Schema 29 (`experimental-saved-naval-allocation-v11`) adds the
+[two measured civ-5 orders](evidence/import-turn51-civ5-exhaustion.json)
+after the human closes turn 51. The first step spends three thirds and
+records direction 0 and the local occupancy and memory writes. The
+northward stack attempt uses the remaining three thirds and draws once
+from the CRT. Slot 30 stays at (42,40), and the 60-tile human view
+survives both orders and checkpoint restore.
+
+`totctl prepare-original-replay` writes schema 29, which both clients
+restore through the checked private-snapshot path. Schema 28 retains
+its original fallback at the stack order. Faithful profile admission
 remains open.

@@ -222,7 +222,11 @@ impl HumanSession {
         let world = &self.game.world;
         if (world.turn, self.human, slot, to) != (51, 4, 36, (52, 8))
             || self.initializer().is_none_or(|initializer| {
-                initializer.knowledge_recipe != ScenarioKnowledgeRecipe::SavedNavalAllocationV10
+                !matches!(
+                    initializer.knowledge_recipe,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV10
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
+                )
             })
             || world.combat_rng.state() != 0xb48cb101
         {
@@ -369,6 +373,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV8
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
         ) {
             return None;
         }
@@ -394,6 +399,7 @@ impl HumanSession {
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV8
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
                 ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
@@ -430,6 +436,7 @@ impl HumanSession {
             self.initializer()?.knowledge_recipe,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
         ) {
             return None;
         }
@@ -1051,7 +1058,9 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if matches!(
+                if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV11) {
+                    crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Civ5
+                } else if matches!(
                     recipe,
                     Some(
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV6

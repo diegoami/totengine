@@ -2779,11 +2779,17 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let admits_arrival = matches!(recipe, ScenarioKnowledgeRecipe::SavedNavalAllocationV10);
-        assert_eq!(
-            initial.initializer().unwrap().schema(),
-            if admits_arrival { 28 } else { 27 }
-        );
+        let stages_civ5 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
+        let admits_arrival =
+            stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
+        let schema = if stages_civ5 {
+            29
+        } else if admits_arrival {
+            28
+        } else {
+            27
+        };
+        assert_eq!(initial.initializer().unwrap().schema(), schema);
         let base = initial.checkpoint(TURN50_DEPS);
         let restore = |text: &str| {
             HumanSession::restore_with(
@@ -3003,6 +3009,9 @@ staged-round-test
                     .unwrap();
                 }
             }
+            let mut after_approach = saved.clone();
+            let before_orders = continuation.view().observation;
+            let crt = continuation.game.world.combat_rng.clone();
             assert_eq!(continuation.advance(1), 1);
             assert_eq!(
                 continuation.game.log().lines().last(),
@@ -3010,26 +3019,84 @@ staged-round-test
             );
             let mover = &continuation.game.world.units[30];
             assert_eq!((mover.x, mover.y, mover.moves_left), (42, 40, 3));
+            if !stages_civ5 {
+                assert_eq!(
+                    continuation.saved_move_state.as_ref().unwrap().units[30].moves_spent(),
+                    0,
+                );
+                assert_eq!(continuation.advance(1), 1);
+                assert_eq!(
+                    continuation.game.log().lines().last(),
+                    Some("T 51 C 5 move 30 42 38 = moved"),
+                );
+                assert!(continuation.saved_move_state.is_none());
+                assert_eq!(
+                    continuation
+                        .view()
+                        .observation
+                        .seen
+                        .iter()
+                        .flatten()
+                        .count(),
+                    61
+                );
+                return;
+            }
+
+            let raw = &mut after_approach.units[30].raw;
+            raw[0] = 42;
+            raw[2] = 40;
+            raw[10] = 3;
+            raw[13] = 0;
+            after_approach.maps[0].tile_fields[9727] = 1;
+            after_approach.maps[0].tile_fields[9961] = 0;
+            let area = after_approach.map_header.surface();
+            after_approach.maps[0].visibility[4 * area + 1621] = 1;
+            after_approach.maps[0].visibility[4 * area + 1660] = 0;
             assert_eq!(
-                continuation.saved_move_state.as_ref().unwrap().units[30].moves_spent(),
-                0
+                continuation.saved_move_state.as_ref(),
+                Some(&after_approach)
             );
+            assert_eq!(continuation.view().observation, before_orders);
+            assert_eq!(continuation.game.world.combat_rng.state(), crt.state());
+            assert_eq!(continuation.game.world.combat_rng.draws(), crt.draws());
+            let approach_checkpoint = continuation.checkpoint(TURN50_DEPS);
+            let mut continuation = restore(&approach_checkpoint);
+            assert_eq!(continuation.checkpoint(TURN50_DEPS), approach_checkpoint);
+            assert_eq!(
+                continuation.saved_move_state.as_ref(),
+                Some(&after_approach)
+            );
+            let mut unmatched = after_approach.clone();
+            unmatched.units[30].raw[10] = 0;
+            assert!(crate::scenario::opponent_stack::stage(
+                &unmatched,
+                &rules,
+                &mut continuation.game.world.clone(),
+                5,
+                30,
+                (42, 38),
+                crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Civ5,
+            )
+            .is_err());
             assert_eq!(continuation.advance(1), 1);
             assert_eq!(
                 continuation.game.log().lines().last(),
-                Some("T 51 C 5 move 30 42 38 = moved")
+                Some("T 51 C 5 move 30 42 38 = movement exhausted"),
             );
-            assert!(continuation.saved_move_state.is_none());
-            assert_eq!(
-                continuation
-                    .view()
-                    .observation
-                    .seen
-                    .iter()
-                    .flatten()
-                    .count(),
-                61
-            );
+            let mover = &continuation.game.world.units[30];
+            assert_eq!((mover.x, mover.y, mover.moves_left), (42, 40, 0));
+            assert_eq!(continuation.game.world.combat_rng.state(), 0x5487cfc0);
+            assert_eq!(continuation.game.world.combat_rng.draws(), crt.draws() + 1);
+            assert_eq!(continuation.view().observation, before_orders);
+            let mut expected = after_approach;
+            expected.units[30].raw[10] = 6;
+            assert_eq!(continuation.saved_move_state.as_ref(), Some(&expected));
+            let exhausted = continuation.checkpoint(TURN50_DEPS);
+            let reloaded = restore(&exhausted);
+            assert_eq!(reloaded.checkpoint(TURN50_DEPS), exhausted);
+            assert_eq!(reloaded.view(), continuation.view());
+            assert_eq!(reloaded.saved_move_state.unwrap(), expected);
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();
@@ -3092,6 +3159,11 @@ staged-round-test
     #[test]
     fn installed_turn51_city_to_field_stack_replays() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV10);
+    }
+
+    #[test]
+    fn installed_turn51_civ5_exhaustion_preserves_60_tiles() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV11);
     }
 
     #[test]

@@ -2844,7 +2844,71 @@ staged-round-test
             assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
             assert_eq!(restored.view(), control.view());
             assert_eq!(restored.saved_order_focus(), control.saved_order_focus());
-            assert_eq!(restored.saved_move_state.unwrap(), expected);
+            assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+
+            let mut control = restored;
+            let unit = control.saved_order_focus().unwrap();
+            assert_eq!(unit.slot, 18);
+            let before = control.view().observation;
+            let result = send(&mut control, Command::Move { unit, to: (50, 8) });
+            assert_eq!(result.result, Some(OrderResult::Moved));
+            assert_eq!(control.saved_order_focus().unwrap().slot, 36);
+            let mover = &control.game.world.units[18];
+            assert_eq!((mover.x, mover.y, mover.moves_left), (50, 8, 0));
+
+            let raw = &mut expected.units[18].raw;
+            raw[0] = 50;
+            raw[2] = 8;
+            raw[6] |= 64;
+            raw[10] = 6;
+            raw[13] = 6;
+            for (offset, value) in [(2068, 16), (2071, 1), (2075, 64), (2311, 0)] {
+                expected.maps[0].tile_fields[offset] = value;
+            }
+            expected.maps[0].visibility[3 * area + 345] = 1;
+            expected.maps[0].visibility[3 * area + 385] = 0;
+            assert_eq!(control.saved_move_state.as_ref(), Some(&expected));
+            let after = control.view().observation;
+            let newly_seen: Vec<_> = before
+                .seen
+                .iter()
+                .zip(&after.seen)
+                .enumerate()
+                .filter_map(|(index, (old, new))| (old != new).then_some(index))
+                .collect();
+            assert_eq!(
+                newly_seen,
+                [control.game.world.map.stored_index(48, 8).unwrap()],
+            );
+            assert_eq!(after.seen.iter().flatten().count(), 60);
+            assert_eq!(after.research, before.research);
+            assert_eq!(control.game.world.combat_rng.state(), crt.state());
+            assert_eq!(control.game.world.combat_rng.draws(), crt.draws());
+            let checkpoint = control.checkpoint(TURN50_DEPS);
+            let mut restored = restore(&checkpoint);
+            assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(restored.view(), control.view());
+            assert_eq!(restored.saved_order_focus(), control.saved_order_focus());
+            assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+
+            let resident = restored.saved_order_focus().unwrap();
+            assert_eq!(resident.slot, 36);
+            let request = Request {
+                civ: 4,
+                revision: restored.view().revision,
+                id: restored.next_request_id().unwrap(),
+                command: Command::Move {
+                    unit: resident,
+                    to: (52, 8),
+                },
+            };
+            assert_eq!(
+                restored.submit(request).unwrap_err(),
+                "the saved-view movement phase cannot resolve that order",
+            );
+            assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(restored.view(), control.view());
+            assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();

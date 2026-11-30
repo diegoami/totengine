@@ -838,6 +838,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental saved view through civ 7's witnessed stack
+    /// arrival from the unconnected tile.
+    pub fn scenario_initialized_saved_naval_allocation_v4(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV4,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,

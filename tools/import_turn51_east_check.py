@@ -25,7 +25,7 @@ from totctl import parse_rules
 SLOTS = (3, 10, 34, 35, 41)
 
 
-def measure(original, viewer, city, rules, names, boundary, case):
+def measure(original, viewer, city, rules, names, boundary, case, after_order=None):
     cpu = original.cpu
     width = read(original, 0x6705A0, "<h")
     area = read(original, 0x6705A4, "<h")
@@ -86,6 +86,8 @@ def measure(original, viewer, city, rules, names, boundary, case):
     }
     refresh_changes = differences(initial, refreshed)
     assert (refresh_changes, order_changes) == expected[case]
+    if after_order is not None:
+        return after_order(original, viewer, caches, area)
     return {
         "case": case,
         "refresh_changes": refresh_changes,

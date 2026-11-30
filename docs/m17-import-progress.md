@@ -691,8 +691,17 @@ order's CRT intact. Schema 22 moves and drops the saved view.
 
 Schema 23 stages the witnessed refresh for slot 3 and the first eastward
 refusal. The 59-tile view, map and cache bytes, and CRT remain intact
-through this order and checkpoint restore. Further attempts and refresh
-effects on other units remain open.
+through this order and checkpoint restore. Runtime support for further
+attempts and refresh evidence for other units remain open.
+
+The schema-23 route preserves the view through five other civ-2 orders
+and falls back on slot 3's second eastward attempt. The
+[retry witness](evidence/import-turn51-retries.json) matches the local
+records and CRT before that attempt, then supplies repeats through
+attempt 22. Native increments the counter through attempt 19. Attempt
+20 resets it and records six spent thirds. The unit stays in place and
+the map, memories and CRT stay intact. The probe supplies these orders
+directly and establishes no wider AI scheduling behavior.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

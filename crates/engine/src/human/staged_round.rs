@@ -2385,6 +2385,32 @@ staged-round-test
         assert_eq!(restored.units, units);
         assert_eq!(restored.maps[0].tile_fields, before.maps[0].tile_fields);
         assert_eq!(restored.maps[0].visibility, before.maps[0].visibility);
+
+        for order in [
+            "T 51 C 2 move 8 58 48 = moved",
+            "T 51 C 2 move 23 55 49 = moved",
+            "T 51 C 2 move 25 51 49 = moved",
+            "T 51 C 2 move 27 61 37 = moved",
+            "T 51 C 2 move 39 58 36 = moved",
+        ] {
+            assert_eq!(session.advance(1), 1);
+            assert_eq!(session.game.log().lines().last(), Some(order));
+            assert!(session.saved_move_state.is_some());
+        }
+        assert_eq!(session.view().observation.seen.iter().flatten().count(), 59);
+        write_replay_boundary(
+            &session,
+            "TOTENGINE_TURN51_RETRY_EVIDENCE",
+            &[(42, 36), (44, 36)],
+            &[3, 10, 34, 35, 41],
+        );
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 51 C 2 move 3 44 36 = moved")
+        );
+        assert!(session.saved_move_state.is_none());
+        assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
     }
 
     #[test]

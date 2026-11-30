@@ -5922,3 +5922,27 @@ callback inputs and refresh work up to the recorded native boundaries.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_east_check.py --out /tmp/import-turn51-east.json
 cmp docs/evidence/import-turn51-east.json /tmp/import-turn51-east.json
 ```
+
+### Turn-51 eastward retries
+
+The [retry probe](import-turn51-retries.json) runs the refreshed first
+refusal and verifies that the five local records, two tile records,
+their remembered bytes and the CRT match the engine before its next
+attempt. The engine reaches that boundary after five other orders.
+The probe then supplies the same native movement order repeatedly.
+It measures the counter without replaying those five orders or asking
+native AI to choose a move.
+
+Attempts 2–19 increment only the counter. Attempt 20 resets it to zero
+and writes six spent thirds. Attempts 21 and 22 still return zero and
+increment the counter with the spent byte at six. Every measured
+attempt leaves the unit at (42,36) and the done flag set. The map,
+remembered bytes and CRT stay intact, and the human retains 59 tiles.
+
+Schema 23 currently falls back on the second attempt. The controlled
+native inputs measure the retry response through exhaustion.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_retries_check.py --out /tmp/import-turn51-retries.json
+cmp docs/evidence/import-turn51-retries.json /tmp/import-turn51-retries.json
+```

@@ -855,7 +855,16 @@ slot-33 moves change only the attempt byte. It wraps every twentieth
 refusal and ends at 14. Schema 34 stages the witnessed per-order
 write. Both tested prefixes keep 60 explored tiles through the
 engine's action cap, round close and civ 2's pass into human turn 52.
-Native scheduling and turn-52 continuation remain unmeasured.
+Native retry scheduling remains unmeasured.
+
+The [turn-51 round-close probe](evidence/import-turn52-round-close.json)
+measures the annual callback after the engine's action cap. It clears
+11 spent bytes and two attempt bytes with no human knowledge change.
+Schema 35 stages that refresh. Native and the engine annual mechanics
+both advance the CRT once, at barbarian city selection on the native
+path. The engine's turn-start event phase adds the second draw.
+Native event scheduling and human turn-52 input remain outside this
+probe.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

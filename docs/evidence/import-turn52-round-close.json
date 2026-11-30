@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 51,
+    "active_civ": 8,
+    "human": 4,
+    "unit_records_sha256": "4b5fe8b5457f7080dab0d8dcbad8618c2d30ac6ee6ffe5ac113f96b44b9811ff",
+    "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+    "tile_fields_sha256": "8c90dda6c403be8122b4a667f7073a590578f335427310378bbe4900a3912586",
+    "memory_sha256": "d0fa157220f5498fb83994802da3662024992bed605a01a18f5dd61150b640dc"
+  },
+  "native_annual": {
+    "entry": "004702fc",
+    "turn_after": 52,
+    "unit_changes": [
+      [
+        6,
+        10,
+        3,
+        0
+      ],
+      [
+        7,
+        10,
+        6,
+        0
+      ],
+      [
+        18,
+        10,
+        6,
+        0
+      ],
+      [
+        19,
+        10,
+        3,
+        0
+      ],
+      [
+        26,
+        10,
+        6,
+        0
+      ],
+      [
+        27,
+        10,
+        9,
+        0
+      ],
+      [
+        30,
+        10,
+        6,
+        0
+      ],
+      [
+        33,
+        10,
+        3,
+        0
+      ],
+      [
+        33,
+        16,
+        14,
+        0
+      ],
+      [
+        36,
+        10,
+        6,
+        0
+      ],
+      [
+        41,
+        10,
+        3,
+        0
+      ],
+      [
+        42,
+        10,
+        6,
+        0
+      ],
+      [
+        42,
+        16,
+        1,
+        0
+      ]
+    ],
+    "unit_write_count": 140,
+    "surface_memories_and_city_records_unchanged": true,
+    "viewer_explored_tiles": 60,
+    "crt_before": 123415477,
+    "crt_after": 2765107108,
+    "crt_draws": [
+      123415477
+    ],
+    "crt_return_addresses": [
+      "0046ec27"
+    ],
+    "barbarian_surface_city_count": 13,
+    "barbarian_selected_slot": 13
+  },
+  "schema_34_round": {
+    "unit_changes": [],
+    "annual_only_crt": 2765107108,
+    "annual_only_draws": 1,
+    "with_events_crt": 3981025239,
+    "with_events_draws": 2,
+    "viewer_explored_tiles": 60
+  },
+  "scope": "Compare the turn-51 annual update with the schema-34 engine handoff.\n\nSupply the engine's full surface, seven memories, units, cities, civ\ncounts, technologies, treaty rows and CRT after the opponent action cap.\nExecute the prepared native annual callback with the human owner restored\nby the outer-loop convention. Compare the engine's round with and without\nevent evaluation. The native turn-start event scheduler is outside this probe."
+}

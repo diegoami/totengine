@@ -6211,3 +6211,24 @@ order selection, round close and route to human turn 52.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_civ7_stack_check.py --retries --out /tmp/import-turn51-civ7-retries.json
 cmp docs/evidence/import-turn51-civ7-retries.json /tmp/import-turn51-civ7-retries.json
 ```
+
+### Annual movement refresh into turn 52
+
+The [round-close probe](import-turn52-round-close.json) supplies the
+schema-34 state after the engine's action cap to the prepared native
+annual callback. Its final deltas are 11 live unit spent bytes and two
+attempt bytes, all cleared. It keeps all 60 explored tiles, all seven
+memory arrays and the city records. Schema 34 retains the saved unit
+bytes at this boundary. Schema 35 applies the measured refresh.
+
+The single native CRT draw returns to `0046ec27` in barbarian city
+selection. It counts 13 surface slots and advances to slot 13, past the
+city extent, before the next chance check. The engine annual path
+without event evaluation ends at the same state, `a4d02fa4`. Its
+complete round ends at `ed499fd7` with the draw from turn-start event
+evaluation. The native turn-start event scheduler is outside this probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_round_close_check.py --out /tmp/import-turn52-round-close.json
+cmp docs/evidence/import-turn52-round-close.json /tmp/import-turn52-round-close.json
+```

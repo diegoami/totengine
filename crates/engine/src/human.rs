@@ -1085,6 +1085,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay with the witnessed saved movement
+    /// refresh at the turn-51 round close.
+    pub fn scenario_initialized_saved_naval_allocation_v17(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV17,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1217,6 +1236,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                 )
             })
     }
@@ -2247,13 +2267,16 @@ impl HumanSession {
             if let Some(saved) = observed_arrival {
                 self.saved_move_state = Some(saved);
             }
-            // The witnessed annual movement refresh
-            // (import-turn-start-refresh.json): at the turn-49 -> 50 close
-            // the native round-close zeroes the spent byte and the order
-            // counter of every live unit record. Scoped to the naval
-            // allocation route's witnessed boundary.
+            // The native annual update clears the spent and attempt
+            // bytes of every live unit at the two witnessed boundaries.
+            let turn = self.game.world.turn;
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
-                && self.game.world.turn == 50
+                && (turn == 50
+                    || turn == 52
+                        && self.initializer().is_some_and(|initializer| {
+                            initializer.knowledge_recipe
+                                == ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                        }))
             {
                 if let Some(saved) = self.saved_move_state.as_mut() {
                     for unit in &mut saved.units {

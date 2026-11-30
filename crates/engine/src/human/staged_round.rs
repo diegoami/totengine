@@ -2815,7 +2815,9 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let stages_follow_up = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV15;
+        let stages_retries = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV16;
+        let stages_follow_up =
+            stages_retries || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV15;
         let stages_stack_refusal =
             stages_follow_up || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV14;
         let stages_founding =
@@ -2826,7 +2828,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_follow_up {
+        let schema = if stages_retries {
+            34
+        } else if stages_follow_up {
             33
         } else if stages_stack_refusal {
             32
@@ -3413,6 +3417,69 @@ staged-round-test
             assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
             assert_eq!(reloaded.view(), restored.view());
             assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+            let retry_export = "TOTENGINE_TURN51_CIV7_RETRIES_EVIDENCE";
+            let mut reloaded = reloaded;
+            if !stages_retries {
+                write_turn51_opponent_boundary(&reloaded, retry_export);
+                assert_eq!(reloaded.advance(1), 1);
+                assert_eq!(
+                    reloaded.game.log().lines().last(),
+                    Some("T 51 C 7 move 33 12 44 = moved")
+                );
+                assert!(reloaded.saved_move_state.is_none());
+                assert_eq!(
+                    reloaded.view().observation.seen.iter().flatten().count(),
+                    61
+                );
+                return;
+            }
+            let remaining = ACTION_CAP - reloaded.actions;
+            assert_eq!(remaining, 193);
+            let before = reloaded.view().observation;
+            let draws = reloaded.game.world.combat_rng.draws();
+            let moves_left = reloaded.game.world.units[33].moves_left;
+            for retry in 1..=remaining {
+                assert_eq!(reloaded.cursor, 7);
+                assert_eq!(reloaded.advance(1), 1);
+                assert_eq!(
+                    reloaded.game.log().lines().last(),
+                    Some("T 51 C 7 move 33 12 44 = rejected friendly_stack_move_refused")
+                );
+                expected.units[33].raw[16] = ((1 + retry) % 20) as u8;
+                assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+                assert_eq!(reloaded.view().observation, before);
+                let mover = &reloaded.game.world.units[33];
+                assert_eq!(
+                    (mover.x, mover.y, mover.orders, mover.moves_left),
+                    (13, 43, 255, moves_left)
+                );
+                assert_eq!(reloaded.game.world.combat_rng.state(), 0x075b2bb5);
+                assert_eq!(reloaded.game.world.combat_rng.draws(), draws);
+                if retry == 19 {
+                    let checkpoint = reloaded.checkpoint(TURN50_DEPS);
+                    reloaded = restore(&checkpoint);
+                    assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
+                    assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+                }
+            }
+            assert_eq!(reloaded.cursor, 8);
+            assert_eq!(expected.units[33].raw[16], 14);
+
+            for _ in 0..10 {
+                assert_eq!(reloaded.advance(1), 1);
+                assert!(reloaded.saved_move_state.is_some());
+                assert_eq!(
+                    reloaded.view().observation.seen.iter().flatten().count(),
+                    60
+                );
+            }
+            assert_eq!(reloaded.phase(), Phase::Human);
+            assert_eq!(reloaded.game.world.turn, 52);
+            let checkpoint = reloaded.checkpoint(TURN50_DEPS);
+            let restored = restore(&checkpoint);
+            assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(restored.view(), reloaded.view());
+            assert_eq!(restored.saved_move_state, reloaded.saved_move_state);
         };
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();
@@ -3500,6 +3567,11 @@ staged-round-test
     #[test]
     fn installed_turn51_civ7_slot42_refusal_preserves_saved_view() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV15);
+    }
+
+    #[test]
+    fn installed_turn51_civ7_retries_reach_human_turn52() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV16);
     }
 
     #[test]

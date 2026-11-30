@@ -977,6 +977,23 @@ increases from zero to one. The order stays at 255, movement spent
 stays at six, and both stacks, the 60 explored tiles and the CRT
 are preserved across checkpoint restore.
 
-`totctl prepare-original-replay` writes schema 33, which both clients
-restore through the checked private-snapshot path. Schema 32 retains
-its earlier fallback at this move. Faithful profile admission remains open.
+Schema 32 retains its earlier fallback at this move.
+
+### Civ 7's slot-33 retries and human turn 52
+
+Schema 34 (`experimental-saved-naval-allocation-v16`) stages the
+[measured retries](evidence/import-turn51-civ7-retries.json) after the
+two first refusals. Slot 33 stays at (13,43). Its attempt byte increments
+and wraps from 19 to zero, and its order, movement spent, both stacks,
+map, memories and CRT remain intact on each refusal.
+
+The engine selects 193 retries before its 200-action cap ends civ 7's
+pass. Both tested prefixes keep 60 explored tiles through the engine
+round close, civ 2's pass and human turn 52. Checkpoint restore is
+checked at the first counter reset and at human turn 52. The probe
+measures the supplied native callbacks. The cap and subsequent turn
+sequence are engine behavior.
+
+`totctl prepare-original-replay` writes schema 34, which both clients
+restore through the checked private-snapshot path. Schema 33 retains
+its earlier fallback at the first retry. Faithful profile admission remains open.

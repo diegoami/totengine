@@ -849,6 +849,14 @@ Schema 33 stages that single attempt-byte write. Both tested prefixes
 keep the full saved projection apart from that byte, retain 60 explored
 tiles and restore the same checkpoint at the refusal.
 
+The [retry probe](evidence/import-turn51-civ7-retries.json) starts from
+the schema-33 state after both first refusals. The 193 supplied
+slot-33 moves change only the attempt byte. It wraps every twentieth
+refusal and ends at 14. Schema 34 stages the witnessed per-order
+write. Both tested prefixes keep 60 explored tiles through the
+engine's action cap, round close and civ 2's pass into human turn 52.
+Native scheduling and turn-52 continuation remain unmeasured.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

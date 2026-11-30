@@ -1802,6 +1802,42 @@ staged-round-test
 
     const TURN50_DEPS: &str = "totengine-scenario-dependencies 1\nturn49-approach-test\n";
 
+    fn write_turn50_road_boundary(
+        session: &HumanSession,
+        output_env: &str,
+        points: &[(u16, u16)],
+        slots: &[usize],
+    ) {
+        let Some(out) = std::env::var_os(output_env) else {
+            return;
+        };
+        let saved = session.saved_move_state.as_ref().unwrap();
+        let world = &session.game.world;
+        let map = &saved.maps[0];
+        let area = saved.map_header.surface();
+        let indices: Vec<_> = points
+            .iter()
+            .map(|&(x, y)| world.map.stored_index(x, y).unwrap())
+            .collect();
+        let tiles: Vec<_> = indices
+            .iter()
+            .map(|&i| &map.tile_fields[6 * i..6 * i + 6])
+            .collect();
+        let memory: Vec<_> = indices
+            .iter()
+            .map(|&i| std::array::from_fn::<_, 7, _>(|seat| map.visibility[seat * area + i]))
+            .collect();
+        let records: Vec<_> = slots.iter().map(|&slot| &saved.units[slot].raw).collect();
+        std::fs::write(
+            out,
+            format!(
+                "{{\"crt\":{},\"unit_slots\":{},\"records\":{records:?},\"tile_indices\":{indices:?},\"tiles\":{tiles:?},\"memory\":{memory:?}}}\n",
+                world.combat_rng.state(),
+                saved.units.len(),
+            ),
+        ).unwrap();
+    }
+
     #[test]
     fn installed_turn49_exchange_approach_writes_the_witnessed_direction() {
         let Some((snapshot, rules, events)) = installed_original() else {
@@ -1982,27 +2018,12 @@ staged-round-test
             ScenarioKnowledgeRecipe::SavedNavalAllocationV2,
         );
         assert_eq!(session.initializer().unwrap().schema(), 20);
-        let before_road_step = session.saved_move_state.as_ref().unwrap();
-        if let Some(out) = std::env::var_os("TOTENGINE_TURN50_CIV7_EVIDENCE") {
-            let world = &session.game.world;
-            let points = [(14, 42), (13, 43), (12, 42)];
-            let area = before_road_step.map_header.surface();
-            let map = &before_road_step.maps[0];
-            let indices = points.map(|(x, y)| world.map.stored_index(x, y).unwrap());
-            let tiles = indices.map(|i| &map.tile_fields[6 * i..6 * i + 6]);
-            let memory = indices
-                .map(|i| std::array::from_fn::<_, 7, _>(|seat| map.visibility[seat * area + i]));
-            let records = [7, 28, 33].map(|slot| &before_road_step.units[slot].raw);
-            std::fs::write(
-                out,
-                format!(
-                    "{{\"crt\":{},\"unit_slots\":{},\"records\":{records:?},\"tile_indices\":{indices:?},\"tiles\":{tiles:?},\"memory\":{memory:?}}}\n",
-                    world.combat_rng.state(),
-                    before_road_step.units.len(),
-                ),
-            )
-            .unwrap();
-        }
+        write_turn50_road_boundary(
+            &session,
+            "TOTENGINE_TURN50_CIV7_EVIDENCE",
+            &[(14, 42), (13, 43), (12, 42)],
+            &[7, 28, 33],
+        );
         assert_eq!(session.advance(1), 1);
         assert!(session.saved_move_state.is_some());
         assert_eq!(
@@ -2110,6 +2131,30 @@ staged-round-test
         assert_eq!(restored.units, units);
         assert_eq!(restored.maps[0].tile_fields, tiles);
         assert_eq!(restored.maps[0].visibility, memory);
+
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 50 C 7 move 40 11 49 = moved")
+        );
+        assert!(session.saved_move_state.is_some());
+        write_turn50_road_boundary(
+            &session,
+            "TOTENGINE_TURN50_ARRIVAL_EVIDENCE",
+            &[(15, 43), (13, 43)],
+            &[33, 42],
+        );
+        let mover = &session.game.world.units[42];
+        assert_eq!((mover.x, mover.y, mover.moves_left), (15, 43, 6));
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 50 C 7 move 42 13 43 = moved")
+        );
+        assert!(session.saved_move_state.is_none());
+        assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
+        let mover = &session.game.world.units[42];
+        assert_eq!((mover.x, mover.y, mover.moves_left), (13, 43, 5));
     }
 
     #[test]

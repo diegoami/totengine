@@ -27,7 +27,7 @@ from totctl import parse_rules
 SLOTS = (7, 28, 33)
 
 
-def measure(original, viewer, city, rules, names, boundary):
+def measure(original, viewer, city, rules, names, boundary, after_steps=None):
     cpu = original.cpu
     width = read(original, 0x6705A0, "<h")
     area = read(original, 0x6705A4, "<h")
@@ -100,6 +100,8 @@ def measure(original, viewer, city, rules, names, boundary):
     assert not any(attempted_stack[key] for key in ["tile_changes", "cache_changes", "observations"])
     assert attempted_stack["crt_draws"] == [0xB404D22D]
     assert attempted_stack["crt_after"] == 0xA2731C3C
+    if after_steps is not None:
+        return after_steps(original, viewer, caches, area)
     return {"native_unit_slots": native_slots, "steps": reports}
 
 

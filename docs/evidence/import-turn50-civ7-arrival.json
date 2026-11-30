@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "crt": 2725452860,
+    "unit_slots": 43,
+    "records": [
+      [
+        13,
+        0,
+        43,
+        0,
+        0,
+        0,
+        64,
+        8,
+        3,
+        7,
+        3,
+        0,
+        0,
+        4,
+        57,
+        0,
+        0,
+        28,
+        2,
+        0,
+        11,
+        0,
+        41,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        50,
+        0,
+        0,
+        0,
+        2,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        15,
+        0,
+        43,
+        0,
+        0,
+        0,
+        64,
+        0,
+        15,
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        60,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "tile_indices": [
+      1727,
+      1726
+    ],
+    "tiles": [
+      [
+        5,
+        1,
+        224,
+        2,
+        128,
+        112
+      ],
+      [
+        1,
+        21,
+        224,
+        2,
+        128,
+        118
+      ]
+    ],
+    "memory": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        21
+      ]
+    ]
+  },
+  "native_move": {
+    "native_prepared_unit_slots": 39,
+    "move_result": 1,
+    "observation_calls": [
+      [
+        42,
+        1
+      ]
+    ],
+    "mover_changes": [
+      [
+        0,
+        15,
+        13
+      ],
+      [
+        10,
+        0,
+        3
+      ],
+      [
+        13,
+        0,
+        5
+      ],
+      [
+        28,
+        255,
+        33
+      ],
+      [
+        29,
+        255,
+        0
+      ]
+    ],
+    "resident_changes": [
+      [
+        26,
+        255,
+        42
+      ],
+      [
+        27,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        10363,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        7,
+        1727,
+        1,
+        0
+      ]
+    ],
+    "viewer_explored_tiles": [
+      59,
+      59
+    ],
+    "viewer_cache_unchanged": true,
+    "crt_after": 2725452860,
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure civ 7's later stack arrival from the checked turn-50 continuation.\n\nReplay the two witnessed slot-33 orders, then align slot 42 and its origin\ntile with the local engine export. Require the native resident, destination\ntile and local destination memories to match the export before executing the\nwestward move. The prepared context omits the intervening slot-40 order and\nthe rest of the native turn sequence."
+}

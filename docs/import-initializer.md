@@ -1010,5 +1010,18 @@ once from the CRT. The engine's separate turn-start event evaluation
 accounts for its second draw. The prepared probe covers the annual
 callback and leaves native turn-start event scheduling outside its scope.
 
-`totctl prepare-original-replay` writes schema 35, which both clients
+### Human turn-52 field-stack focus and first inputs
+
+Schema 36 (`experimental-saved-naval-allocation-v18`) admits the
+[measured field stack](evidence/import-turn52-human.json) at (52,8)
+to the checked selector. The selection matches the native result at
+all 2,000 map anchors. At (53,9) the selector picks slot 26.
+
+In separate first-input branches, Wait defers slot 26 and Skip spends
+three thirds and sets its direction to 255. Both select slot 36 and
+preserve the 60 explored tiles, memories and CRT. Their checkpoints
+restore the same state and focus. Schema 35 retains its earlier
+selection boundary. Later turn-52 inputs remain outside this slice.
+
+`totctl prepare-original-replay` writes schema 36, which both clients
 restore through the checked private-snapshot path. Faithful profile admission remains open.

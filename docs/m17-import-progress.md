@@ -876,6 +876,13 @@ Both native runs draw twice after the city callbacks in AI planning.
 The engine processes city food and shields, keeps the saved observation
 records and draws zero. None of these native AI mutations is staged.
 
+The [turn-52 input probe](evidence/import-turn52-human.json) compares
+all 2,000 selector anchors with the supplied field stack at (52,8).
+Native selects slot 26 at (53,9). Its first Wait or Skip selects slot
+36 and retains the 60 explored tiles and CRT. Schema 36 stages those
+two first-input branches and restores their saved focus and state
+from a checkpoint.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

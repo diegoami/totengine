@@ -6259,3 +6259,22 @@ remain outside this comparison.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_civ2_pass_check.py --out /tmp/import-turn52-civ2-pass.json
 cmp docs/evidence/import-turn52-civ2-pass.json /tmp/import-turn52-civ2-pass.json
 ```
+
+### Human turn-52 field-stack input
+
+The [human input probe](import-turn52-human.json) supplies the schema-35
+turn-52 boundary. The native selector chooses slot 26 at (53,9) and
+produces a stable result across all 2,000 map anchors. It chooses
+slots 6, 9, 18 and 26 respectively 880, 49, 962 and 109 times.
+
+Separate prepared callbacks set slot 26 active and the display mode
+to Moving Units. Wait sets its deferral bit and selects slot 36.
+Skip spends three thirds, sets the last direction to 255 and
+selects slot 36 on the following selector call. Both keep all
+60 explored tiles, all memories and the CRT. The native turn
+scheduler and live input handoff are outside the prepared probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_human_check.py --out /tmp/import-turn52-human.json
+cmp docs/evidence/import-turn52-human.json /tmp/import-turn52-human.json
+```

@@ -19,7 +19,7 @@ struct PreparedView {
 }
 
 const DEFERRED: u16 = 0x4000;
-const TURN51_WAIT_SLOTS: [usize; 5] = [6, 9, 18, 26, 36];
+const TURN51_AND_52_READY_SLOTS: [usize; 5] = [6, 9, 18, 26, 36];
 
 struct SavedFocusCandidate {
     unit: Entity,
@@ -41,7 +41,7 @@ impl HumanSession {
     fn saved_focus_candidates(
         &self,
         anchor: (u16, u16),
-        allow_city_stack: bool,
+        allow_checked_stack: bool,
     ) -> Option<Vec<SavedFocusCandidate>> {
         let saved = self.saved_move_state.as_ref()?;
         if !self.knowledge_recipe.checked_replay()
@@ -66,7 +66,9 @@ impl HumanSession {
                 || raw.type_id() != unit.type_id
                 || raw.map_id() != 0
                 || ((raw.stack_prev(), raw.stack_next()) != (-1, -1)
-                    && !(allow_city_stack && self.saved_city_mate(saved, slot).is_some()))
+                    && !(allow_checked_stack
+                        && (self.saved_city_mate(saved, slot).is_some()
+                            || self.turn52_field_mate(saved, slot).is_some())))
                 || raw.orders() != 255
                 || unit.orders != 255
                 || unit.is_leader
@@ -108,6 +110,43 @@ impl HumanSession {
         ) {
             return None;
         }
+        let mate = self.saved_stack_mate(saved, slot)?;
+        let unit = &saved.units[slot];
+        self.game
+            .world
+            .cities
+            .iter()
+            .any(|city| {
+                city.city_id != 0
+                    && city.map_id == 0
+                    && (city.owner, city.x, city.y) == (u16::from(unit.owner()), unit.x(), unit.y())
+            })
+            .then_some(mate)
+    }
+
+    fn turn52_field_mate(&self, saved: &tot_kit::SaveFile, slot: usize) -> Option<usize> {
+        if (
+            self.game.world.turn,
+            self.human,
+            self.initializer()?.knowledge_recipe,
+        ) != (52, 4, ScenarioKnowledgeRecipe::SavedNavalAllocationV18)
+        {
+            return None;
+        }
+        let (id, mate, mate_id) = match slot {
+            26 => (42, 36, 53),
+            36 => (53, 26, 42),
+            _ => return None,
+        };
+        let unit = saved.units.get(slot)?;
+        let other = saved.units.get(mate)?;
+        ((unit.x(), unit.y(), unit.id(), unit.type_id()) == (52, 8, id, 3)
+            && (other.id(), other.type_id()) == (mate_id, 3)
+            && self.saved_stack_mate(saved, slot) == Some(mate))
+        .then_some(mate)
+    }
+
+    fn saved_stack_mate(&self, saved: &tot_kit::SaveFile, slot: usize) -> Option<usize> {
         let unit = saved.units.get(slot)?;
         let (neighbor, head) = match (unit.stack_prev(), unit.stack_next()) {
             (-1, next) if next >= 0 => (next as usize, true),
@@ -139,12 +178,7 @@ impl HumanSession {
                         u16::from(head),
                     )
             })
-            && world.units[slot].stack_pos == u16::from(!head)
-            && world.cities.iter().any(|city| {
-                city.city_id != 0
-                    && city.map_id == 0
-                    && (city.owner, city.x, city.y) == (u16::from(unit.owner()), unit.x(), unit.y())
-            }))
+            && world.units[slot].stack_pos == u16::from(!head))
         .then_some(neighbor)
     }
 
@@ -232,6 +266,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                 )
             })
             || world.combat_rng.state() != 0xb48cb101
@@ -344,8 +379,33 @@ impl HumanSession {
         Some(candidates)
     }
 
+    // The prepared turn-52 input probe covers the first Wait or Skip on
+    // slot 26, with both field-stack units still ready.
+    fn turn52_first_stack_order(&self, actor: Entity) -> Option<usize> {
+        let saved = self.saved_move_state.as_ref()?;
+        let mate = self.turn52_field_mate(saved, actor.slot)?;
+        if actor.slot != 26 || !matches!(self.journal.last(), Some(Operation::Advance(_))) {
+            return None;
+        }
+        let record = &saved.units[actor.slot];
+        let ready = self.saved_focus_candidates((52, 8), true)?;
+        (record.moves_spent() == 0
+            && record.raw[13] == 6
+            && ready
+                .iter()
+                .map(|candidate| candidate.unit.slot)
+                .eq(TURN51_AND_52_READY_SLOTS)
+            && ready.iter().any(|candidate| candidate.unit == actor)
+            && ready.iter().all(|candidate| {
+                !candidate.deferred && self.game.world.units[candidate.unit.slot].moves_left == 3
+            }))
+        .then_some(mate)
+    }
+
     pub fn can_wait_in_saved_view(&self, actor: Entity) -> bool {
-        self.turn51_wait_plan(actor).is_some() || self.saved_wait_candidates(actor).is_some()
+        self.turn52_first_stack_order(actor).is_some()
+            || self.turn51_wait_plan(actor).is_some()
+            || self.saved_wait_candidates(actor).is_some()
     }
 
     fn turn51_ready_candidates(&self, actor: Entity) -> Option<Vec<SavedFocusCandidate>> {
@@ -358,7 +418,7 @@ impl HumanSession {
         if !candidates
             .iter()
             .map(|candidate| candidate.unit.slot)
-            .eq(TURN51_WAIT_SLOTS)
+            .eq(TURN51_AND_52_READY_SLOTS)
             || !candidates
                 .iter()
                 .any(|candidate| candidate.unit == actor && !candidate.deferred)
@@ -386,6 +446,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
         ) {
             return None;
         }
@@ -418,11 +479,12 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                 ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
                 // import-turn51-wait-cycle.json covers these states. The bits
-                // follow TURN51_WAIT_SLOTS from least to most significant.
+                // follow TURN51_AND_52_READY_SLOTS from least to most significant.
                 match (actor.slot, deferred) {
                     (6, 0b00010) => 26,
                     (26, 0b00011 | 0b00100) => 36,
@@ -461,6 +523,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
         ) {
             return None;
         }
@@ -520,6 +583,9 @@ impl HumanSession {
     }
 
     pub(super) fn stage_saved_wait(&mut self, actor: Entity) -> Result<(), &'static str> {
+        if let Some(next) = self.turn52_first_stack_order(actor) {
+            return self.stage_wait_with_observation(actor, next, true, false);
+        }
         if let Some((next, reset)) = self.turn51_wait_plan(actor) {
             return self.stage_wait_with_observation(actor, next, true, reset);
         }
@@ -561,7 +627,7 @@ impl HumanSession {
             .ok_or("saved wait requires captured unit state")?;
         staged.units[actor.slot].raw[7] |= 0x40;
         if reset_turn51_deferrals {
-            for slot in TURN51_WAIT_SLOTS {
+            for slot in TURN51_AND_52_READY_SLOTS {
                 if slot != actor.slot {
                     staged.units[slot].raw[7] &= !0x40;
                 }
@@ -578,14 +644,14 @@ impl HumanSession {
         }
         .map_err(|_| {
             if allow_remote_barbarians {
-                "saved turn-51 wait cannot observe the next unit"
+                "checked saved wait cannot observe the next unit"
             } else {
                 "saved city-stack wait cannot observe the next unit"
             }
         })?;
         if observed != staged {
             return Err(if allow_remote_barbarians {
-                "saved turn-51 wait changed captured observation"
+                "checked saved wait changed captured observation"
             } else {
                 "saved city-stack wait changed captured observation"
             });
@@ -988,6 +1054,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                 )
             }),
         )?;
@@ -1083,6 +1150,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                 )
             ) {
                 CombatContext::Turn51
@@ -1115,6 +1183,7 @@ impl HumanSession {
                     Some(
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV16
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                     )
                 ) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Civ7Retries
@@ -1275,6 +1344,11 @@ impl HumanSession {
                 (step, OrderResult::Moved)
             }
             Order::SkipUnit { unit } => {
+                let actor = Entity {
+                    slot: unit,
+                    id: self.game.world.units.get(unit).ok_or(refused)?.id,
+                };
+                let field_mate = self.turn52_first_stack_order(actor);
                 world = self.game.world.clone();
                 let step = crate::scenario::snapshot::stage_saved_unit_skip(
                     saved,
@@ -1282,8 +1356,8 @@ impl HumanSession {
                     &mut world,
                     unit,
                     checked_replay,
-                    self.saved_city_mate(saved, unit),
-                    self.turn51_skip_next(unit).is_some(),
+                    field_mate.or_else(|| self.saved_city_mate(saved, unit)),
+                    field_mate.is_some() || self.turn51_skip_next(unit).is_some(),
                 );
                 (step, OrderResult::Skipped)
             }

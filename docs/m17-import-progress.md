@@ -639,6 +639,12 @@ improvement cache are unchanged. This pins the departure deltas independently
 of the lone-mover probe. The broader native turn-start reconciliation is
 outside this comparison.
 
+The schema-20 experimental replay retains the human view through this
+departure. It checks the exact pair and local context, charges three thirds,
+and matches the saved-record, map and cache changes. Its checkpoint
+restores the same view and records. Schema 19 retains the earlier fallback
+described above. The checked replay remains experimental.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

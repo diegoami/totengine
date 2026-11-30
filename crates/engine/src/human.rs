@@ -244,6 +244,8 @@ pub struct HumanSession {
     known_cities: BTreeMap<usize, (u32, crate::player::CityView)>,
     origin: Origin,
     initializer: Option<ScenarioInitializer>,
+    // Shared execution rules. A version-specific continuation reads the
+    // checkpoint's original recipe from the initializer.
     knowledge_recipe: ScenarioKnowledgeRecipe,
     saved_initial: Option<SavedInitialView>,
     saved_move_state: Option<tot_kit::SaveFile>,
@@ -798,6 +800,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental saved view through the witnessed turn-50
+    /// departure of civ 5's linked unit into its own city.
+    pub fn scenario_initialized_saved_naval_allocation_v2(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV2,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -829,8 +850,9 @@ impl HumanSession {
             .as_ref()
             .map_or(0, crate::events::EventEngine::initializer_fingerprint);
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
+        let base_recipe = recipe.base_recipe();
         if matches!(
-            recipe,
+            base_recipe,
             ScenarioKnowledgeRecipe::SavedInitialStagedRoundV1
                 | ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1
                 | ScenarioKnowledgeRecipe::SavedCityViewStagedRoundV1
@@ -858,7 +880,7 @@ impl HumanSession {
                 );
             }
         }
-        let projection = if recipe != ScenarioKnowledgeRecipe::EngineSightV1 {
+        let projection = if base_recipe != ScenarioKnowledgeRecipe::EngineSightV1 {
             if let Some(reason) = crate::scenario::saved_view_blocker(
                 &saved,
                 &input.rules,
@@ -876,9 +898,9 @@ impl HumanSession {
             None
         };
         let mut session =
-            Self::scenario_with_knowledge(input, human, policy, seed, projection, recipe)?;
+            Self::scenario_with_knowledge(input, human, policy, seed, projection, base_recipe)?;
         if matches!(
-            recipe,
+            base_recipe,
             ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1
                 | ScenarioKnowledgeRecipe::SavedCityViewStagedRoundV1
                 | ScenarioKnowledgeRecipe::SavedOpponentStackV1
@@ -903,6 +925,7 @@ impl HumanSession {
             &saved,
             dependencies,
             input_events,
+            recipe,
         ));
         Ok(session)
     }

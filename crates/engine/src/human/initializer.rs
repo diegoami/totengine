@@ -40,9 +40,19 @@ pub enum ScenarioKnowledgeRecipe {
     SavedNavalArrivalV1,
     SavedRemoteNavalStackV1,
     SavedNavalAllocationV1,
+    SavedNavalAllocationV2,
 }
 
 impl ScenarioKnowledgeRecipe {
+    /// The continuation revisions share an identical initialized world and
+    /// all of the earlier staged behavior. Their checkpoint identities differ.
+    pub(super) fn base_recipe(self) -> Self {
+        match self {
+            Self::SavedNavalAllocationV2 => Self::SavedNavalAllocationV1,
+            recipe => recipe,
+        }
+    }
+
     pub(super) fn checked_replay(self) -> bool {
         matches!(
             self,
@@ -59,6 +69,7 @@ impl ScenarioKnowledgeRecipe {
                 | Self::SavedNavalArrivalV1
                 | Self::SavedRemoteNavalStackV1
                 | Self::SavedNavalAllocationV1
+                | Self::SavedNavalAllocationV2
         )
     }
 }
@@ -124,6 +135,8 @@ impl ScenarioInitializer {
 
     pub const SAVED_NAVAL_ALLOCATION_PROFILE: &'static str =
         "experimental-saved-naval-allocation-v1";
+    pub const SAVED_NAVAL_ALLOCATION_V2_PROFILE: &'static str =
+        "experimental-saved-naval-allocation-v2";
     pub const SAVED_REMOTE_NAVAL_STACK_PROFILE: &'static str =
         "experimental-saved-remote-naval-stack-v1";
     pub const SAVED_NAVAL_ARRIVAL_PROFILE: &'static str = "experimental-saved-naval-arrival-v1";
@@ -154,6 +167,7 @@ impl ScenarioInitializer {
             ScenarioKnowledgeRecipe::SavedNavalArrivalV1 => 17,
             ScenarioKnowledgeRecipe::SavedRemoteNavalStackV1 => 18,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV1 => 19,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV2 => 20,
         }
     }
     pub fn profile(&self) -> &'static str {
@@ -189,6 +203,9 @@ impl ScenarioInitializer {
                 Self::SAVED_REMOTE_NAVAL_STACK_PROFILE
             }
             ScenarioKnowledgeRecipe::SavedNavalAllocationV1 => Self::SAVED_NAVAL_ALLOCATION_PROFILE,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV2 => {
+                Self::SAVED_NAVAL_ALLOCATION_V2_PROFILE
+            }
         }
     }
 
@@ -197,6 +214,7 @@ impl ScenarioInitializer {
         saved: &tot_kit::SaveFile,
         dependencies: &str,
         input_events: u64,
+        recipe: ScenarioKnowledgeRecipe,
     ) -> Self {
         Self {
             source: session.scenario_origin().unwrap().clone(),
@@ -207,7 +225,7 @@ impl ScenarioInitializer {
             } else {
                 ScenarioStartMode::FreshTurn
             },
-            knowledge_recipe: session.knowledge_recipe,
+            knowledge_recipe: recipe,
             saved_turn: saved.turn,
             multiplayer: saved.multiplayer,
             player_civ: saved.player_civ,
@@ -338,6 +356,11 @@ impl ScenarioInitializer {
                 Self::SAVED_NAVAL_ALLOCATION_PROFILE,
                 "saved-naval-allocation-then-engine-v1",
             ),
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV2 => (
+                20,
+                Self::SAVED_NAVAL_ALLOCATION_V2_PROFILE,
+                "saved-naval-allocation-then-engine-v2",
+            ),
         };
         format!(
             "initializer {schema} profile {profile} source {} {} {:016x} mode {mode} saved {} {} {} {} human {} phase {:?} cursor {} policy {} seed {} movement {movement} knowledge {knowledge} world {:016x} memory {:016x} choice {:016x} events {:016x} {:016x} rng {:08x} {} {:08x} {} dependencies {} {:016x} {}",
@@ -446,6 +469,11 @@ impl ScenarioInitializer {
             Self::SAVED_NAVAL_ALLOCATION_PROFILE
         )) {
             Ok(ScenarioKnowledgeRecipe::SavedNavalAllocationV1)
+        } else if line.starts_with(&format!(
+            "initializer 20 profile {} ",
+            Self::SAVED_NAVAL_ALLOCATION_V2_PROFILE
+        )) {
+            Ok(ScenarioKnowledgeRecipe::SavedNavalAllocationV2)
         } else {
             Err("unsupported scenario initializer version or profile".into())
         }

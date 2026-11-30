@@ -780,7 +780,11 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if matches!(
+                if self.initializer().is_some_and(|initializer| {
+                    initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV2
+                }) {
+                    crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50
+                } else if matches!(
                     self.knowledge_recipe,
                     ScenarioKnowledgeRecipe::SavedRemoteNavalStackV1
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV1

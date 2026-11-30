@@ -1589,16 +1589,17 @@ staged-round-test
     /// 1, the refusal changes only the refusal byte, and the refreshed
     /// turn-50 refusal writes the done flag and the counter while claiming
     /// the origin tile for civ 2.
-    #[test]
-    fn installed_turn49_exchange_approach_writes_the_witnessed_direction() {
-        let Some((snapshot, rules, events)) = installed_original() else {
-            return;
-        };
-        let deps = "totengine-scenario-dependencies 1\nturn49-approach-test\n";
+    fn turn50_civ5_city_approach(
+        snapshot: &[u8],
+        rules: &Rules,
+        events: &crate::events::EventEngine,
+        deps: &str,
+        recipe: ScenarioKnowledgeRecipe,
+    ) -> HumanSession {
         let mut session = HumanSession::scenario_initialized_recipe(
             ScenarioInput {
                 path: "Original/Ph_Auto2.SAV",
-                snapshot: &snapshot,
+                snapshot,
                 rules: rules.clone(),
                 events: Some(events.clone()),
             },
@@ -1606,7 +1607,7 @@ staged-round-test
             AiPolicy::BuiltIn1,
             7,
             deps,
-            ScenarioKnowledgeRecipe::SavedNavalAllocationV1,
+            recipe,
         )
         .unwrap();
         let submit = |session: &mut HumanSession, command| {
@@ -1795,6 +1796,25 @@ staged-round-test
         assert_eq!(session.advance(1), 1);
         assert!(session.saved_move_state.is_some());
         assert_eq!(tiles(&session), 59);
+        assert!(session.game.log()[before..].ends_with("T 50 C 5 move 10 44 38 = moved\n"));
+        session
+    }
+
+    const TURN50_DEPS: &str = "totengine-scenario-dependencies 1\nturn49-approach-test\n";
+
+    #[test]
+    fn installed_turn49_exchange_approach_writes_the_witnessed_direction() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn50_civ5_city_approach(
+            &snapshot,
+            &rules,
+            &events,
+            TURN50_DEPS,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV1,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 19);
         let unit = &session.game.world.units[19];
         assert_eq!((unit.x, unit.y, unit.moves_left), (44, 40, 3));
         let saved = session.saved_move_state.as_ref().unwrap();
@@ -1825,10 +1845,10 @@ staged-round-test
 
         assert_eq!(session.advance(1), 1);
         assert!(session.saved_move_state.is_none());
-        assert_eq!(tiles(&session), 60);
+        assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
         assert_eq!(
-            &session.game.log()[before..],
-            "T 50 C 5 move 10 44 38 = moved\nT 50 C 5 move 19 44 42 = moved\n"
+            session.game.log().lines().last(),
+            Some("T 50 C 5 move 19 44 42 = moved")
         );
         let unit = &session.game.world.units[19];
         assert_eq!(
@@ -1836,6 +1856,116 @@ staged-round-test
             (2, 5, 44, 42, 0),
             "civ 5's slot 19 moves into its own city and spends its 3 thirds"
         );
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let replay = HumanSession::restore_with(
+            rules,
+            TURN50_DEPS,
+            &checkpoint,
+            Some((&snapshot, Some(events))),
+        )
+        .unwrap();
+        assert!(replay.saved_move_state.is_none());
+        assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
+        assert_eq!(replay.view(), session.view());
+    }
+
+    #[test]
+    fn installed_turn50_linked_city_entry_preserves_view_and_checkpoint() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn50_civ5_city_approach(
+            &snapshot,
+            &rules,
+            &events,
+            TURN50_DEPS,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV2,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 20);
+        let before = session.view().observation;
+        let saved = session.saved_move_state.clone().unwrap();
+        let crt = session.game.world.combat_rng.state();
+        let city = session.game.world.cities[9].clone();
+
+        let mut unmatched = saved.clone();
+        unmatched.maps[0].visibility[4 * saved.map_header.surface() + 1702] = 3;
+        assert!(crate::scenario::opponent_stack::stage(
+            &unmatched,
+            &rules,
+            &mut session.game.world.clone(),
+            5,
+            19,
+            (44, 42),
+            crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50,
+        )
+        .is_err());
+
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 50 C 5 move 19 44 42 = moved")
+        );
+        assert_eq!(session.view().observation, before);
+        assert_eq!(session.game.world.combat_rng.state(), crt);
+        assert_eq!(session.game.world.cities[9], city);
+        let observed = session.saved_move_state.as_ref().unwrap();
+        let moved = &session.game.world.units[19];
+        let resident = &session.game.world.units[41];
+        assert_eq!(
+            (moved.x, moved.y, moved.moves_left, moved.stack_pos),
+            (44, 42, 0, 0)
+        );
+        assert_eq!((resident.x, resident.y, resident.stack_pos), (44, 40, 0));
+
+        let deltas = |before: &[u8], after: &[u8]| {
+            assert_eq!(before.len(), after.len());
+            before
+                .iter()
+                .zip(after)
+                .enumerate()
+                .filter_map(|(i, (&a, &b))| (a != b).then_some((i, a, b)))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            deltas(&saved.units[19].raw, &observed.units[19].raw),
+            [
+                (2, 40, 42),
+                (7, 1, 0),
+                (10, 0, 3),
+                (13, 255, 3),
+                (26, 41, 255),
+                (27, 0, 255)
+            ]
+        );
+        assert_eq!(
+            deltas(&saved.units[41].raw, &observed.units[41].raw),
+            [(28, 19, 255), (29, 0, 255)]
+        );
+        assert_eq!(
+            deltas(&saved.maps[0].tile_fields, &observed.maps[0].tile_fields),
+            [(10213, 2, 3)]
+        );
+        let area = saved.map_header.surface();
+        assert_eq!(
+            deltas(&saved.maps[0].visibility, &observed.maps[0].visibility),
+            [(4 * area + 1702, 2, 3)]
+        );
+
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let replay = HumanSession::restore_with(
+            rules,
+            TURN50_DEPS,
+            &checkpoint,
+            Some((&snapshot, Some(events))),
+        )
+        .unwrap();
+        assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
+        assert_eq!(replay.view(), session.view());
+        let restored = replay.saved_move_state.as_ref().unwrap();
+        assert_eq!(restored.units[19].raw, observed.units[19].raw);
+        assert_eq!(restored.units[41].raw, observed.units[41].raw);
+        assert_eq!(restored.maps[0].tile_fields, observed.maps[0].tile_fields);
+        assert_eq!(restored.maps[0].visibility, observed.maps[0].visibility);
     }
 
     #[test]

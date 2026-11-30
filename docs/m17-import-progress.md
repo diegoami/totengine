@@ -780,6 +780,16 @@ committing. The engine matches the six-third charge, the two stack
 links, the origin occupancy changes and the next slot. The shared client
 keeps 60 explored tiles and restores slot 9 from the checkpoint.
 
+After End Turn, both tested schema-28 paths retain 60 tiles through
+civ 5's city-9 production choice and three moves. Slot 30's northeast
+move leaves its saved spent byte at zero, and the northward move into
+slot 41's field stack triggers fallback. The [60-tile native witness](evidence/import-turn51-civ5-exhaustion.json)
+exports the actual Wait-and-Skip route at the boundary before both
+orders. Native spends three thirds and writes direction 0 on the
+first move. The second spends the remaining three thirds and draws
+once from the CRT, leaving slot 30 in place. The human's 60-tile view
+survives both callbacks.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

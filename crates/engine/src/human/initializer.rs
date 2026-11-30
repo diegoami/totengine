@@ -46,6 +46,7 @@ pub enum ScenarioKnowledgeRecipe {
     SavedNavalAllocationV5,
     SavedNavalAllocationV6,
     SavedNavalAllocationV7,
+    SavedNavalAllocationV8,
 }
 
 impl ScenarioKnowledgeRecipe {
@@ -58,7 +59,8 @@ impl ScenarioKnowledgeRecipe {
             | Self::SavedNavalAllocationV4
             | Self::SavedNavalAllocationV5
             | Self::SavedNavalAllocationV6
-            | Self::SavedNavalAllocationV7 => Self::SavedNavalAllocationV1,
+            | Self::SavedNavalAllocationV7
+            | Self::SavedNavalAllocationV8 => Self::SavedNavalAllocationV1,
             recipe => recipe,
         }
     }
@@ -85,6 +87,7 @@ impl ScenarioKnowledgeRecipe {
                 | Self::SavedNavalAllocationV5
                 | Self::SavedNavalAllocationV6
                 | Self::SavedNavalAllocationV7
+                | Self::SavedNavalAllocationV8
         )
     }
 }
@@ -162,6 +165,8 @@ impl ScenarioInitializer {
         "experimental-saved-naval-allocation-v6";
     pub const SAVED_NAVAL_ALLOCATION_V7_PROFILE: &'static str =
         "experimental-saved-naval-allocation-v7";
+    pub const SAVED_NAVAL_ALLOCATION_V8_PROFILE: &'static str =
+        "experimental-saved-naval-allocation-v8";
     pub const SAVED_REMOTE_NAVAL_STACK_PROFILE: &'static str =
         "experimental-saved-remote-naval-stack-v1";
     pub const SAVED_NAVAL_ARRIVAL_PROFILE: &'static str = "experimental-saved-naval-arrival-v1";
@@ -198,6 +203,7 @@ impl ScenarioInitializer {
             ScenarioKnowledgeRecipe::SavedNavalAllocationV5 => 23,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV6 => 24,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV7 => 25,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV8 => 26,
         }
     }
     pub fn profile(&self) -> &'static str {
@@ -250,6 +256,9 @@ impl ScenarioInitializer {
             }
             ScenarioKnowledgeRecipe::SavedNavalAllocationV7 => {
                 Self::SAVED_NAVAL_ALLOCATION_V7_PROFILE
+            }
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV8 => {
+                Self::SAVED_NAVAL_ALLOCATION_V8_PROFILE
             }
         }
     }
@@ -431,6 +440,11 @@ impl ScenarioInitializer {
                 Self::SAVED_NAVAL_ALLOCATION_V7_PROFILE,
                 "saved-naval-allocation-then-engine-v7",
             ),
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV8 => (
+                26,
+                Self::SAVED_NAVAL_ALLOCATION_V8_PROFILE,
+                "saved-naval-allocation-then-engine-v8",
+            ),
         };
         format!(
             "initializer {schema} profile {profile} source {} {} {:016x} mode {mode} saved {} {} {} {} human {} phase {:?} cursor {} policy {} seed {} movement {movement} knowledge {knowledge} world {:016x} memory {:016x} choice {:016x} events {:016x} {:016x} rng {:08x} {} {:08x} {} dependencies {} {:016x} {}",
@@ -569,6 +583,11 @@ impl ScenarioInitializer {
             Self::SAVED_NAVAL_ALLOCATION_V7_PROFILE
         )) {
             Ok(ScenarioKnowledgeRecipe::SavedNavalAllocationV7)
+        } else if line.starts_with(&format!(
+            "initializer 26 profile {} ",
+            Self::SAVED_NAVAL_ALLOCATION_V8_PROFILE
+        )) {
+            Ok(ScenarioKnowledgeRecipe::SavedNavalAllocationV8)
         } else {
             Err("unsupported scenario initializer version or profile".into())
         }

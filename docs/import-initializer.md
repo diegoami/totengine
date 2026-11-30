@@ -885,6 +885,19 @@ defers the selected unit and requires the existing remote-unit observer
 to reproduce the saved state with no additional changes. The focus
 returned by checkpoint replay agrees with the observed next unit.
 
-`totctl prepare-original-replay` writes schema 25. Both clients restore
-it through the checked private-snapshot path. Schema 24 retains its
-previous Wait eligibility. Faithful profile admission remains open.
+Schema 24 retains its previous Wait eligibility.
+
+### Recurring human Wait sequence on turn 51
+
+Schema 26 (`experimental-saved-naval-allocation-v8`) extends the checked
+human input through the [measured Wait cycle](evidence/import-turn51-wait-cycle.json).
+The same five units stay ready, and the selector follows the witnessed
+deferral states. When only the current actor remains ready, the stage
+clears the other four deferrals and preserves the actor's new deferral.
+The map, memory and CRT stay intact. Restoring a checkpoint after a reset
+preserves the selected unit and continues the same cycle.
+
+`totctl prepare-original-replay` writes schema 26, which both clients
+restore through the checked private-snapshot path. Schema 25 retains its
+earlier behavior after the first Wait. Faithful profile admission remains
+open.

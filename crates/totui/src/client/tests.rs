@@ -5721,9 +5721,23 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     key(&mut c, "Enter");
     assert_eq!(c.checkpoint().as_deref(), Some(waiting.as_str()));
     assert_eq!(c.active.map(|actor| actor.slot), Some(6));
-    key(&mut c, "w");
-    assert_eq!(c.active.map(|actor| actor.slot), Some(9));
-    assert_eq!(c.checkpoint().as_deref(), Some(waiting.as_str()));
+    for slot in [26, 36, 18, 26] {
+        let previous = c.checkpoint().unwrap();
+        key(&mut c, "w");
+        assert_eq!(c.status, "waited");
+        assert_eq!(c.active.map(|actor| actor.slot), Some(slot));
+        assert_ne!(c.checkpoint().unwrap(), previous);
+        assert_eq!(c.view().unwrap().observation, expected);
+    }
+    let reset = c.checkpoint().unwrap();
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-51-wait-cycle");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-51-wait-cycle");
+    key(&mut c, "Enter");
+    assert_eq!(c.checkpoint().as_deref(), Some(reset.as_str()));
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
 
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();

@@ -735,6 +735,12 @@ intact. Schema 25 starts this route with the witnessed first Wait and
 uses selection-only cycling on the next press. This comparison covers
 the supplied anchor and sequence.
 
+Schema 26 stages the checked recurring states. The engine regression
+restores after the first reset, reaches the same state at Wait 13, and
+continues into the next cycle. The shared client with the supplied anchor
+records the sequence through the first reset and restores slot 26 as
+the active unit.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

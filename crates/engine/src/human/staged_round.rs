@@ -2679,6 +2679,86 @@ staged-round-test
     }
 
     #[test]
+    fn installed_turn51_wait_cycle_repeats_and_restores() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn51_human_view(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV8,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 26);
+        let initial = session.saved_move_state.clone().unwrap();
+        let mut view = session.view().observation;
+        view.last_result = Some(OrderResult::Waited);
+        let crt = session.game.world.combat_rng.clone();
+        let mut focus = session.saved_initial_focus((61, 5)).unwrap();
+        let mut repeated = None;
+        for (i, (actor, next, deferred)) in [
+            (9, 6, 0b00010),
+            (6, 26, 0b00011),
+            (26, 36, 0b01011),
+            (36, 18, 0b11011),
+            (18, 26, 0b00100),
+            (26, 36, 0b01100),
+            (36, 9, 0b11100),
+            (9, 6, 0b11110),
+            (6, 9, 0b00001),
+            (9, 26, 0b00011),
+            (26, 36, 0b01011),
+            (36, 18, 0b11011),
+            (18, 26, 0b00100),
+            (26, 36, 0b01100),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(focus.slot, actor);
+            assert!(session.can_wait_in_saved_view(focus));
+            let result = session
+                .submit(Request {
+                    civ: 4,
+                    revision: session.view().revision,
+                    id: session.next_request_id().unwrap(),
+                    command: Command::Wait { unit: focus },
+                })
+                .unwrap();
+            assert_eq!(result.result, Some(OrderResult::Waited));
+            focus = session.saved_order_focus().unwrap();
+            assert_eq!(focus.slot, next);
+            let mut expected = initial.clone();
+            for (bit, slot) in [6, 9, 18, 26, 36].into_iter().enumerate() {
+                if deferred & (1 << bit) != 0 {
+                    expected.units[slot].raw[7] |= 64;
+                }
+            }
+            assert_eq!(session.saved_move_state.as_ref().unwrap(), &expected);
+            assert_eq!(session.view().observation, view);
+            assert_eq!(session.game.world.combat_rng.state(), crt.state());
+            assert_eq!(session.game.world.combat_rng.draws(), crt.draws());
+            if i == 4 {
+                repeated = Some(expected);
+                let checkpoint = session.checkpoint(TURN50_DEPS);
+                let restored = HumanSession::restore_with(
+                    rules.clone(),
+                    TURN50_DEPS,
+                    &checkpoint,
+                    Some((&snapshot, Some(events.clone()))),
+                )
+                .unwrap();
+                assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+                assert_eq!(restored.saved_order_focus(), Some(focus));
+                assert_eq!(restored.saved_move_state, session.saved_move_state);
+                session = restored;
+            } else if i == 12 {
+                assert_eq!(session.saved_move_state, repeated);
+            }
+        }
+    }
+
+    #[test]
     fn installed_opponent_combat_replays_without_revealing_a_tile() {
         let Some((snapshot, rules, events)) = installed_original() else {
             return;

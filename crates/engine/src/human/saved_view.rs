@@ -130,6 +130,7 @@ impl HumanSession {
                 self.initializer()?.knowledge_recipe,
                 ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
             )
         {
             return None;
@@ -269,6 +270,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                 )
             })
             || world.combat_rng.state() != 0xb48cb101
@@ -391,7 +393,11 @@ impl HumanSession {
             match (actor.slot, self.journal.last()?) {
                 (26, Operation::Advance(_)) => (&TURN51_AND_52_READY_SLOTS, None, 36),
                 (36, Operation::Input(request))
-                    if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV19 =>
+                    if matches!(
+                        recipe,
+                        ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
+                    ) =>
                 {
                     let prior = &saved.units[26];
                     match request.command {
@@ -441,8 +447,79 @@ impl HumanSession {
         (selected.unit.slot == next).then_some((mate, next))
     }
 
+    fn turn52_slot18_next(&self, actor: Entity) -> Option<usize> {
+        if (
+            self.game.world.turn,
+            self.human,
+            self.initializer()?.knowledge_recipe,
+            actor.slot,
+        ) != (52, 4, ScenarioKnowledgeRecipe::SavedNavalAllocationV20, 18)
+        {
+            return None;
+        }
+        let [.., Operation::Advance(_), Operation::Input(first), Operation::Input(second)] =
+            self.journal.as_slice()
+        else {
+            return None;
+        };
+        let saved = self.saved_move_state.as_ref()?;
+        self.turn52_field_mate(saved, 26)?;
+        let record = saved.units.get(18)?;
+        if (record.id(), record.x(), record.y(), record.type_id()) != (34, 50, 8, 3)
+            || record.moves_spent() != 0
+            || record.raw[13] != 6
+        {
+            return None;
+        }
+        let mut slots = vec![6, 9, 18];
+        let mut deferred = Vec::new();
+        for (slot, request) in [(26, first), (36, second)] {
+            let prior = &saved.units[slot];
+            let unit = Entity {
+                slot,
+                id: prior.id(),
+            };
+            match request.command {
+                Command::Wait { unit: actor }
+                    if actor == unit
+                        && prior.moves_spent() == 0
+                        && prior.attr() & DEFERRED != 0 =>
+                {
+                    slots.push(slot);
+                    deferred.push(slot);
+                }
+                Command::Skip { unit: actor }
+                    if actor == unit
+                        && (prior.moves_spent(), prior.raw[13]) == (3, 255)
+                        && prior.attr() & DEFERRED == 0
+                        && self.game.world.units[slot].moves_left == 0 => {}
+                _ => return None,
+            }
+        }
+        let ready = self.saved_focus_candidates((50, 8), true)?;
+        if !ready.iter().map(|candidate| candidate.unit.slot).eq(slots)
+            || !ready.iter().any(|candidate| candidate.unit == actor)
+            || !ready
+                .iter()
+                .filter(|candidate| candidate.deferred)
+                .map(|candidate| candidate.unit.slot)
+                .eq(deferred)
+            || !ready
+                .iter()
+                .all(|candidate| self.game.world.units[candidate.unit.slot].moves_left == 3)
+        {
+            return None;
+        }
+        let next = ready
+            .iter()
+            .filter(|candidate| candidate.unit != actor && !candidate.deferred)
+            .min_by_key(|candidate| candidate.distance)?;
+        (next.unit.slot == 9).then_some(next.unit.slot)
+    }
+
     pub fn can_wait_in_saved_view(&self, actor: Entity) -> bool {
         self.turn52_stack_order(actor).is_some()
+            || self.turn52_slot18_next(actor).is_some()
             || self.turn51_wait_plan(actor).is_some()
             || self.saved_wait_candidates(actor).is_some()
     }
@@ -487,6 +564,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
         ) {
             return None;
         }
@@ -521,6 +599,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                 ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
@@ -566,6 +645,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
         ) {
             return None;
         }
@@ -625,7 +705,11 @@ impl HumanSession {
     }
 
     pub(super) fn stage_saved_wait(&mut self, actor: Entity) -> Result<(), &'static str> {
-        if let Some((_, next)) = self.turn52_stack_order(actor) {
+        if let Some(next) = self
+            .turn52_stack_order(actor)
+            .map(|(_, next)| next)
+            .or_else(|| self.turn52_slot18_next(actor))
+        {
             return self.stage_wait_with_observation(actor, next, true, false);
         }
         if let Some((next, reset)) = self.turn51_wait_plan(actor) {
@@ -1098,6 +1182,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                 )
             }),
         )?;
@@ -1195,6 +1280,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                 )
             ) {
                 CombatContext::Turn51
@@ -1229,6 +1315,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                     )
                 ) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Civ7Retries
@@ -1402,7 +1489,9 @@ impl HumanSession {
                     unit,
                     checked_replay,
                     field_mate.or_else(|| self.saved_city_mate(saved, unit)),
-                    field_mate.is_some() || self.turn51_skip_next(unit).is_some(),
+                    field_mate.is_some()
+                        || self.turn52_slot18_next(actor).is_some()
+                        || self.turn51_skip_next(unit).is_some(),
                 );
                 (step, OrderResult::Skipped)
             }

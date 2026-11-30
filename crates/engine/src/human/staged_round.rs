@@ -2424,18 +2424,13 @@ staged-round-test
         assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
     }
 
-    #[test]
-    fn installed_turn51_retries_exhaust_and_reach_human_view() {
-        let Some((snapshot, rules, events)) = installed_original() else {
-            return;
-        };
-        let mut session = turn51_before_eastward_retry(
-            &snapshot,
-            &rules,
-            &events,
-            ScenarioKnowledgeRecipe::SavedNavalAllocationV6,
-        );
-        assert_eq!(session.initializer().unwrap().schema(), 24);
+    fn turn51_human_view(
+        snapshot: &[u8],
+        rules: &Rules,
+        events: &crate::events::EventEngine,
+        recipe: ScenarioKnowledgeRecipe,
+    ) -> HumanSession {
+        let mut session = turn51_before_eastward_retry(snapshot, rules, events, recipe);
         let before = session.saved_move_state.clone().unwrap();
         let viewer = session.view().observation;
         let crt = session.game.world.combat_rng.clone();
@@ -2482,7 +2477,7 @@ staged-round-test
             rules.clone(),
             TURN50_DEPS,
             &checkpoint,
-            Some((&snapshot, Some(events.clone()))),
+            Some((snapshot, Some(events.clone()))),
         )
         .unwrap();
         assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
@@ -2493,6 +2488,24 @@ staged-round-test
         assert_eq!(restored.maps[0].tile_fields, projected.maps[0].tile_fields);
         assert_eq!(restored.maps[0].visibility, projected.maps[0].visibility);
 
+        session
+    }
+
+    #[test]
+    fn installed_turn51_retries_exhaust_and_reach_human_view() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let session = turn51_human_view(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV6,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 24);
+        let view = session.view();
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let projected = session.saved_move_state.as_ref().unwrap();
         assert!(view.decision.is_none());
         assert!(session.saved_order_focus().is_none());
         if let Some(out) = std::env::var_os("TOTENGINE_TURN51_HUMAN_EVIDENCE") {
@@ -2584,6 +2597,73 @@ staged-round-test
                 ),
             )
             .unwrap();
+        }
+    }
+
+    #[test]
+    fn installed_turn51_first_wait_matches_prepared_native_selection() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let session = turn51_human_view(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV7,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 25);
+        let view = session.view();
+        let initial = session.saved_move_state.as_ref().unwrap();
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        for (anchor, actor, next) in [
+            ((61, 5), 9, 6),
+            ((51, 9), 18, 26),
+            ((53, 9), 26, 36),
+            ((61, 9), 6, 9),
+        ] {
+            let mut control = HumanSession::restore_with(
+                rules.clone(),
+                TURN50_DEPS,
+                &checkpoint,
+                Some((&snapshot, Some(events.clone()))),
+            )
+            .unwrap();
+            let unit = control.saved_initial_focus(anchor).unwrap();
+            assert_eq!(unit.slot, actor);
+            assert!(control.can_wait_in_saved_view(unit));
+            let crt = control.game.world.combat_rng.clone();
+            let result = control
+                .submit(Request {
+                    civ: view.observation.civ,
+                    revision: view.revision,
+                    id: control.next_request_id().unwrap(),
+                    command: Command::Wait { unit },
+                })
+                .unwrap();
+            assert_eq!(result.result, Some(OrderResult::Waited));
+            assert_eq!(control.saved_order_focus().unwrap().slot, next);
+            let mut expected = view.observation.clone();
+            expected.last_result = Some(OrderResult::Waited);
+            assert_eq!(control.view().observation, expected);
+            assert_eq!(control.game.world.combat_rng.state(), crt.state());
+            assert_eq!(control.game.world.combat_rng.draws(), crt.draws());
+            let mut deferred = initial.clone();
+            deferred.units[actor].raw[7] |= 64;
+            assert_eq!(control.saved_move_state.as_ref().unwrap(), &deferred);
+            if actor == 9 {
+                let after = control.checkpoint(TURN50_DEPS);
+                let restored = HumanSession::restore_with(
+                    rules.clone(),
+                    TURN50_DEPS,
+                    &after,
+                    Some((&snapshot, Some(events.clone()))),
+                )
+                .unwrap();
+                assert_eq!(restored.checkpoint(TURN50_DEPS), after);
+                assert_eq!(restored.view(), control.view());
+                assert_eq!(restored.saved_order_focus().unwrap().slot, next);
+                assert_eq!(restored.saved_move_state.unwrap(), deferred);
+            }
         }
     }
 

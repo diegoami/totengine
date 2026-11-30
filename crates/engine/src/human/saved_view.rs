@@ -233,7 +233,47 @@ impl HumanSession {
     }
 
     pub fn can_wait_in_saved_view(&self, actor: Entity) -> bool {
-        self.saved_wait_candidates(actor).is_some()
+        self.turn51_first_wait_next(actor).is_some() || self.saved_wait_candidates(actor).is_some()
+    }
+
+    fn turn51_first_wait_next(&self, actor: Entity) -> Option<usize> {
+        // The prepared turn-51 cases in import-turn51-human.json all start
+        // with the same ready units and no prior deferral in the turn.
+        let witnessed_next = match actor.slot {
+            6 => 9,
+            9 => 6,
+            18 => 26,
+            26 => 36,
+            _ => return None,
+        };
+        let world = &self.game.world;
+        if (world.turn, self.human) != (51, 4)
+            || !matches!(self.journal.last(), Some(Operation::Advance(_)))
+            || self.initializer()?.knowledge_recipe
+                != ScenarioKnowledgeRecipe::SavedNavalAllocationV7
+        {
+            return None;
+        }
+        let unit = world.units.get(actor.slot)?;
+        let candidates = self.saved_focus_candidates((unit.x, unit.y), true)?;
+        if !candidates
+            .iter()
+            .map(|candidate| candidate.unit.slot)
+            .eq([6, 9, 18, 26, 36])
+            || !candidates.iter().any(|candidate| candidate.unit == actor)
+            || candidates.iter().any(|candidate| {
+                candidate.deferred || world.units[candidate.unit.slot].moves_left != 3
+            })
+        {
+            return None;
+        }
+        let next = candidates
+            .iter()
+            .filter(|candidate| candidate.unit != actor)
+            .min_by_key(|candidate| candidate.distance)?
+            .unit
+            .slot;
+        (next == witnessed_next).then_some(next)
     }
 
     /// Recover the checked focus after replaying the last selection-changing
@@ -257,6 +297,9 @@ impl HumanSession {
     }
 
     pub(super) fn stage_saved_wait(&mut self, actor: Entity) -> Result<(), &'static str> {
+        if let Some(next) = self.turn51_first_wait_next(actor) {
+            return self.stage_wait_with_observation(actor, next, true);
+        }
         let candidates = self
             .saved_wait_candidates(actor)
             .ok_or("saved wait requires a ready own unit in the checked surface context")?;
@@ -265,20 +308,7 @@ impl HumanSession {
             .as_ref()
             .ok_or("saved wait requires captured unit state")?;
         if let Some(mate) = self.saved_city_mate(saved, actor.slot) {
-            let mut staged = saved.clone();
-            staged.units[actor.slot].raw[7] |= 0x40;
-            let observed = crate::saved_knowledge::unit_observation_after(
-                &staged,
-                &self.game.rules,
-                mate,
-                true,
-            )
-            .map_err(|_| "saved city-stack wait cannot observe the next unit")?;
-            if observed != staged {
-                return Err("saved city-stack wait changed captured observation");
-            }
-            self.saved_move_state = Some(staged);
-            return Ok(());
+            return self.stage_wait_with_observation(actor, mate, false);
         }
         let saved = self.saved_move_state.as_mut().unwrap();
         saved.units[actor.slot].raw[7] |= 0x40;
@@ -292,6 +322,44 @@ impl HumanSession {
             let previous = (candidates.len() > 1).then_some(actor.slot);
             clear_saved_deferrals(saved, previous);
         }
+        Ok(())
+    }
+
+    fn stage_wait_with_observation(
+        &mut self,
+        actor: Entity,
+        next: usize,
+        allow_remote_barbarians: bool,
+    ) -> Result<(), &'static str> {
+        let mut staged = self
+            .saved_move_state
+            .clone()
+            .ok_or("saved wait requires captured unit state")?;
+        staged.units[actor.slot].raw[7] |= 0x40;
+        let observed = if allow_remote_barbarians {
+            crate::saved_knowledge::unit_observation_with_remote_barbarians(
+                &staged,
+                &self.game.rules,
+                next,
+            )
+        } else {
+            crate::saved_knowledge::unit_observation_after(&staged, &self.game.rules, next, true)
+        }
+        .map_err(|_| {
+            if allow_remote_barbarians {
+                "saved turn-51 wait cannot observe the next unit"
+            } else {
+                "saved city-stack wait cannot observe the next unit"
+            }
+        })?;
+        if observed != staged {
+            return Err(if allow_remote_barbarians {
+                "saved turn-51 wait changed captured observation"
+            } else {
+                "saved city-stack wait changed captured observation"
+            });
+        }
+        self.saved_move_state = Some(staged);
         Ok(())
     }
 
@@ -783,7 +851,13 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV6) {
+                if matches!(
+                    recipe,
+                    Some(
+                        ScenarioKnowledgeRecipe::SavedNavalAllocationV6
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV7
+                    )
+                ) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Retries
                 } else if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV5) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51East

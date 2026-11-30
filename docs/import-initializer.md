@@ -873,7 +873,18 @@ in place. The map, remembered bytes and CRT stay intact. The experimental
 route then reaches the human's turn-51 phase with 59 explored tiles and
 restores it from a checkpoint.
 
-`totctl prepare-original-replay` writes schema 24. Both clients restore it
-through the checked private-snapshot path. Schema 23 retains the fallback
-on the second attempt. Coverage ends at the measured exhaustion for this
-retry rule. Faithful profile admission remains open.
+Schema 23 retains the fallback on the second attempt. Coverage ends at the
+measured exhaustion for this retry rule.
+
+### First human Wait on turn 51
+
+Schema 25 (`experimental-saved-naval-allocation-v7`) adds the first Wait
+for the actors in the [prepared turn-51 input witness](evidence/import-turn51-human.json).
+The ready city stack can participate in finding the next unit. The stage
+defers the selected unit and requires the existing remote-unit observer
+to reproduce the saved state with no additional changes. The focus
+returned by checkpoint replay agrees with the observed next unit.
+
+`totctl prepare-original-replay` writes schema 25. Both clients restore
+it through the checked private-snapshot path. Schema 24 retains its
+previous Wait eligibility. Faithful profile admission remains open.

@@ -719,6 +719,13 @@ when candidate selection rejects. A supplied
 anchor of (61,5) shows the divergence: native waits slot 9 and selects
 slot 6, while the client cycles to slot 18.
 
+Schema 25 accepts the witnessed first Wait for all four selected actors.
+It verifies the next unit's observation with the remote-barbarian check
+and retains the map, memory and CRT. The shared client test supplies
+(61,5), waits slot 9, selects slot 6 and restores that selection from a
+checkpoint. Other human orders and the native turn-51 viewport are
+outside the measured comparison.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

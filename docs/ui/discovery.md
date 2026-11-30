@@ -34,7 +34,10 @@ inspection. Native dialogs require explicit focus; returning to the main window
 while another modal exists can create misleading overlapping workflows. Keys
 sent without verified focus are not evidence that an action succeeded.
 
-**Original screenshots remain outside Git**, under the private capture directory.
+**Original screenshots remain outside Git**, under the private capture
+directory, with one owner-scoped exception: the user guide's five look-and-feel
+reference captures in `docs/manual/screenshots/original/` (owner decision
+2026-11-25, `docs/lessons.md`).
 The repository contains only our descriptions, source/capture hashes and our
 own fixture drawings. Screenshots are not standalone durable reproductions;
 the following route table is the reinspection procedure. No original artwork,

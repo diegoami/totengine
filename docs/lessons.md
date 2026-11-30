@@ -345,3 +345,15 @@ names. Two rules follow for this repo:
   frame on a false premise, and two client milestones were built on it.
   A design claim about the original must cite the screenshot or capture
   it was drawn from.
+- **A stacked rebase can resurrect a duplicate attribute that only strict
+  Clippy notices.** Resolving the four #439 conflict rounds by hand left
+  `#[test]` twice on one function; `make test` passed on `main` because a
+  duplicated attribute is legal, and strict Clippy (`-D warnings`) caught it
+  only when the v0.22 candidate ran it. Run `make fmt clippy` after every
+  rebase resolution, and re-read the resolved hunk rather than only the
+  test result.
+- **Byte-comparing generated screenshots needs a fixed seed.** The guide
+  script draws a random generated-game seed, so `setup.png` and
+  `scenario-preflight.png` differ legitimately on every run while every other
+  capture matches byte for byte. Compare those two by content, and say so
+  where the regeneration check is described.

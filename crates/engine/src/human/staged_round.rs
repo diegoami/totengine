@@ -1790,18 +1790,19 @@ staged-round-test
                 command: Command::EndTurn,
             })
             .unwrap();
-        let mut new_log = String::new();
-        let mut steps = 0;
-        while session.saved_move_state.is_some() {
-            let before = session.game.log().len();
-            assert_eq!(session.advance(1), 1);
-            new_log.push_str(&session.game.log()[before..]);
-            steps += 1;
-            assert!(steps < 500, "the fallback did not arrive");
-        }
-        assert_eq!(steps, 3);
+        let before = session.game.log().len();
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(session.advance(1), 1);
+        assert!(session.saved_move_state.is_some());
+        assert_eq!(tiles(&session), 59);
+        let unit = &session.game.world.units[19];
+        assert_eq!((unit.x, unit.y, unit.moves_left), (44, 40, 3));
+
+        assert_eq!(session.advance(1), 1);
+        assert!(session.saved_move_state.is_none());
+        assert_eq!(tiles(&session), 60);
         assert_eq!(
-            new_log,
+            &session.game.log()[before..],
             "T 50 C 5 move 10 44 38 = moved\nT 50 C 5 move 19 44 42 = moved\n"
         );
         let unit = &session.game.world.units[19];

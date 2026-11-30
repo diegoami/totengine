@@ -20,13 +20,12 @@ Scope: the staged snapshot is the engine's construction, not a native
 pre-order trajectory, and the turn-50 state after civs 2-4 is not witnessed
 here. The result describes the native kernel from this refreshed state, which
 is the same bounded convention as the published civ-2 turn-50 measurement.
-Every diff is computed from the run; byte-identical across reruns.
+Each case prepares a fresh emulator. Every diff is computed from that case.
 """
 import argparse
 import json
 import os
 from pathlib import Path
-import struct
 
 from unicorn.x86_const import UC_X86_REG_EIP
 
@@ -65,16 +64,14 @@ def main():
     refresh = json.loads((root / 'import-turn-start-refresh.json').read_text())
     home = Path(os.environ['CIVTOT_HOME'])
     binary = (home / 'civ2.bak').read_bytes()
-    assert digest(binary) == contact['binary_sha256'] == annual['binary_sha256']
+    assert digest(binary) == contact['binary_sha256'] == annual['binary_sha256'] == refresh['binary_sha256']
     for role in ('source', 'rules'):
         item = contact[role]
         assert item == annual[role] and digest((home / item['path']).read_bytes()) == item['sha256']
     rules = parse_rules(home / contact['rules']['path'])
     city_lines = (home / 'Original/City.txt').read_bytes().splitlines()
 
-    state = {}
-
-    def after_annual(original, viewer, city_region):
+    def measure(original, viewer, city_region, name, refresh_mode):
         cpu = original.cpu
         width = read(original, 0x6705A0, '<h')
         area = read(original, 0x6705A4, '<h')
@@ -82,142 +79,101 @@ def main():
         def tile(x, y):
             return TILES + 6 * (y * (width // 2) + x // 2)
 
-        measured = entry(original, viewer, city_region, rules, city_lines)
-        assert measured['explored_tiles'] == 59
-        state.update(original=original, viewer=viewer, tile=tile, area=area, city_region=city_region,
-                     caches=[read(original, 0x5DEAD0 + 4 * civ, '<I')
-                             for civ in range(1, 8)])
+        initial = entry(original, viewer, city_region, rules, city_lines)
+        assert initial['explored_tiles'] == 59
+        caches = [read(original, 0x5DEAD0 + 4 * civ, '<I') for civ in range(1, 8)]
         write_snapshot_state(original, cpu, tile)
-        # The staged civ-5 record and its city, then the turn-49 refusal
-        # outcome the recorded order met (flag set, counter bumped).
         cpu.mem_write(UNIT_RECORDS + 40 * SLOT, MOVER5)
         cpu.mem_write(city_region[0] + 92 * 9, CITY9)
-        original.write(UNIT_RECORDS + 40 * SLOT + FLAG, 64, '<B')
-        original.write(UNIT_RECORDS + 40 * SLOT + COUNTER, 1, '<B')
 
-    prepared, _measured = prepare_round(
-        home, binary, contact['source']['path'], rules, after_annual)
-    assert prepared['annual_update'] == annual['annual_update']
+        annual_record = None
+        if refresh_mode != 'none':
+            # Start with the measured effects of the preceding refusal.
+            original.write(UNIT_RECORDS + 40 * SLOT + FLAG, 64, '<B')
+            original.write(UNIT_RECORDS + 40 * SLOT + COUNTER, 1, '<B')
+            before_annual = record(original, SLOT)
+            crt_before_annual = read(original, CRT, '<I')
+            _, draws, _, completed = run_hooked(
+                original, cpu, ENTRY, 0xffffffff, area, viewer, stop_on_tiles=False)
+            assert completed, hex(cpu.reg_read(UC_X86_REG_EIP))
+            annual_mover = record(original, SLOT)
+            annual_changes = differences(before_annual, annual_mover)
+            assert annual_changes == [[SPENT, 3, 0], [COUNTER, 1, 0]], annual_changes
+            assert annual_mover[FLAG] == 64
+            annual_record = {
+                'mover_raw_changes': annual_changes, 'draws': len(draws),
+                'crt_before': f'{crt_before_annual:08x}',
+                'crt_after': f'{read(original, CRT, "<I"):08x}',
+            }
 
-    original = state['original']
-    cpu = original.cpu
-    tile = state['tile']
-    area = state['area']
-    caches = state['caches']
-    viewer = state['viewer']
-
-    def restore():
-        write_snapshot_state(original, cpu, tile)
-        cpu.mem_write(UNIT_RECORDS + 40 * SLOT, MOVER5)
-        cpu.mem_write(state['city_region'][0] + 92 * 9, CITY9)
-        original.write(UNIT_RECORDS + 40 * SLOT + FLAG, 64, '<B')
-        original.write(UNIT_RECORDS + 40 * SLOT + COUNTER, 1, '<B')
-
-    crt_before = read(original, CRT, '<I')
-    mover_before_annual = record(original, SLOT)
-    _writes_a, draws_a, _stopped_a, completed_a = run_hooked(
-        original, cpu, ENTRY, 0xffffffff, area, viewer, stop_on_tiles=False)
-    assert completed_a, hex(cpu.reg_read(UC_X86_REG_EIP))
-    annual_mover = record(original, SLOT)
-    # The annual's own writes are captured on this first run; the case runs
-    # below repeat the same kernel from the restored state.
-    annual_changes = differences(mover_before_annual, annual_mover)
-    crt_after_annual = read(original, CRT, '<I')
-    assert annual_changes == [[SPENT, 3, 0], [COUNTER, 1, 0]], annual_changes
-    assert read(original, UNIT_RECORDS + 40 * SLOT + FLAG, '<B') == 64
-
-    def case(name, turn_start):
-        """Restore the staged state, run the annual, optionally run civ 5's
-        turn start, then run the recorded order and describe every change."""
-        restore()
-        writes, draws, stopped, completed = run_hooked(
-            original, cpu, ENTRY, 0xffffffff, area, viewer, stop_on_tiles=False)
-        assert completed
-        start_writes = []
-        start_stopped = []
-        if turn_start:
-            start_writes, start_draws, start_stopped, start_completed = run_hooked(
+        start_writes, start_draws, start_stopped = [], [], []
+        if refresh_mode == 'turn start':
+            start_writes, start_draws, start_stopped, completed = run_hooked(
                 original, cpu, TURN_START, 5, area, viewer)
-            assert not start_completed
-            assert start_stopped
-        else:
-            start_draws = []
+            assert not completed and start_stopped
+        elif refresh_mode == 'manual clear':
+            original.write(UNIT_RECORDS + 40 * SLOT + FLAG, 0, '<B')
+
         before = record(original, SLOT)
-        before_tiles = bytes(cpu.mem_read(TILES, area * 6))
-        before_caches = [bytes(cpu.mem_read(c, area)) for c in caches]
-        crt_before_order = read(original, CRT, '<I')
-        result, _hosts, _display, observations = run_attack(
-            original, (SLOT, 3, 3), memory_rects=True)
-        changes = differences(before, record(original, SLOT))
-        tile_changes = differences(before_tiles, bytes(cpu.mem_read(TILES, area * 6)))
-        cache_changes = [(seat, *change)
-                         for seat, (old, new) in enumerate(zip(
-                             before_caches,
-                             [bytes(cpu.mem_read(c, area)) for c in caches],
-                             strict=True), 1)
-                         for change in differences(old, new)]
-        visible = sum(bool(b & (1 << viewer))
-                      for b in bytes(cpu.mem_read(TILES, area * 6))[4::6])
-        return {
-            'case': name, 'turn_start': turn_start,
-            'annual_draws': len(draws), 'turn_start_draws': len(start_draws),
+        assert before[FLAG] == (64 if refresh_mode == 'annual only' else 0)
+        before_view = capture(original, caches, area)
+        result, _, _, observations = run_attack(original, (SLOT, 3, 3), memory_rects=True)
+        after = record(original, SLOT)
+        after_view = capture(original, caches, area)
+        changes = differences(before, after)
+        tile_changes = differences(before_view['tiles'], after_view['tiles'])
+        cache_changes = [(seat, *change) for seat, (old, new) in enumerate(
+            zip(before_view['caches'], after_view['caches'], strict=True), 1)
+            for change in differences(old, new)]
+        visible = sum(bool(b & (1 << viewer)) for b in after_view['tiles'][4::6])
+        assert visible == 59
+        assert before_view['crt'] == after_view['crt']
+        if refresh_mode == 'none':
+            assert result == 0 and changes == [[FLAG, 0, 64], [COUNTER, 0, 1]]
+            assert not (tile_changes or cache_changes or observations)
+        else:
+            assert result == 1 and after[:4] == bytes([44, 0, 42, 0])
+            assert before[SPENT] == 0 and after[SPENT] == 3
+            assert after[FLAG] == 64 and observations == [[SLOT, 1]]
+
+        return annual_record, {
+            'case': name, 'turn_start': refresh_mode == 'turn start',
+            'annual_draws': annual_record['draws'] if annual_record else 0,
+            'turn_start_draws': len(start_draws),
             'turn_start_stopped_at': start_stopped,
             'turn_start_writes_on_slot': [w for w in start_writes if w[1] == SLOT],
             'before': list(before), 'return': result,
             'mover_raw_changes': changes,
-            'tile_changes': tile_changes,
-            'cache_changes': cache_changes,
-            'crt_before': f'{crt_before_order:08x}',
-            'crt_after': f'{read(original, CRT, "<I"):08x}',
-            'observation_calls': observations,
-            'explored_tiles': visible,
+            'tile_changes': tile_changes, 'cache_changes': cache_changes,
+            'crt_before': f"{before_view['crt']:08x}", 'crt_after': f"{after_view['crt']:08x}",
+            'observation_calls': observations, 'explored_tiles': visible,
         }
 
-    # Control: the published turn-49 state and refusal (no annual, no turn
-    # start, the pre-order record with flag 0 / counter 0 / spent 3).
-    restore()
-    cpu.mem_write(UNIT_RECORDS + 40 * SLOT, MOVER5)
-    before = record(original, SLOT)
-    before_tiles = bytes(cpu.mem_read(TILES, area * 6))
-    result, _hosts, _display, observations = run_attack(
-        original, (SLOT, 3, 3), memory_rects=True)
-    stale = {
-        'case': 'turn-49 pre-order snapshot (no refresh)', 'turn_start': False,
-        'before': list(before), 'return': result,
-        'mover_raw_changes': differences(before, record(original, SLOT)),
-        'tile_changes': differences(before_tiles, bytes(cpu.mem_read(TILES, area * 6))),
-        'observation_calls': observations,
-        'explored_tiles': sum(bool(b & (1 << viewer))
-                              for b in bytes(cpu.mem_read(TILES, area * 6))[4::6]),
-    }
-    cases = [stale,
-             case('refreshed (annual + civ 5 turn start)', True),
-             case('annual only (done flag stays set)', False),
-             case('annual + cleared flag (no turn start)', False)]
-    # The third case needs the flag cleared manually; rebuild it here.
-    restore()
-    run_hooked(original, cpu, ENTRY, 0xffffffff, area, viewer, stop_on_tiles=False)
-    original.write(UNIT_RECORDS + 40 * SLOT + FLAG, 0, '<B')
-    before = record(original, SLOT)
-    before_tiles = bytes(cpu.mem_read(TILES, area * 6))
-    result, _hosts, _display, observations = run_attack(
-        original, (SLOT, 3, 3), memory_rects=True)
-    cases[3].update({
-        'before': list(before), 'return': result,
-        'mover_raw_changes': differences(before, record(original, SLOT)),
-        'tile_changes': differences(before_tiles, bytes(cpu.mem_read(TILES, area * 6))),
-    })
+    cases = []
+    annual_runs = []
+    for name, mode in [
+        ('turn-49 pre-order snapshot (no refresh)', 'none'),
+        ('refreshed (annual + civ 5 turn start)', 'turn start'),
+        ('annual only (done flag stays set)', 'annual only'),
+        ('annual + cleared flag (no turn start)', 'manual clear'),
+    ]:
+        prepared, (annual_record, case) = prepare_round(
+            home, binary, contact['source']['path'], rules,
+            lambda original, viewer, city_region: measure(original, viewer, city_region, name, mode),
+        )
+        assert prepared['annual_update'] == annual['annual_update']
+        if annual_record is not None:
+            annual_runs.append(annual_record)
+        cases.append(case)
+    annual_record, *other_annual_runs = annual_runs
+    assert all(run == annual_record for run in other_annual_runs)
 
     report = {
         'schema': 1,
         'source': contact['source'], 'rules': contact['rules'],
         'binary_sha256': contact['binary_sha256'],
         'refresh_evidence': refresh['binary_sha256'],
-        'annual': {
-            'mover_raw_changes': annual_changes,
-            'draws': len(draws_a), 'crt_before': f'{crt_before:08x}',
-            'crt_after': f'{crt_after_annual:08x}',
-        },
+        'annual': annual_record,
         'cases': cases,
         'scope': __doc__.strip(),
     }

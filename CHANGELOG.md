@@ -5,6 +5,43 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+## [0.22.0] — Original top-band UI on both clients
+
+- **The original top-band UI** (#439, decision 0009): both clients draw the
+  menu bar and three stone panels — status (population, cities/units, date,
+  gold, rates, research), info (mode, location/terrain, active unit,
+  end-of-turn prompt, scroll keys) and the circular overview — over a
+  full-width map. The provisional right column, its city buttons and the
+  bottom status bar are gone; cities open from their tile as in the original.
+  Opt-in panels and the wide-screen message column keep their owner decisions.
+  Serif type and the capture-measured dark install stone replace the
+  sans/flat chrome. See `docs/ui/original-frame.md`.
+- **Floating city window** (#443): City Resources with the measured
+  `Icons.bmp` markers, Build with progress and buy price, the 120×66 radius
+  map, Info/Support/Improvements/Happy/Close with the same lists and edits,
+  Food Storage with famine/deficit/blocked-growth states, and the citizen
+  strip. Population uses the native triangular table (1→10,000, 2→30,000,
+  3→60,000, 5→150,000).
+- **Moving Units band** (#445): unit icon and health, `Moves:`, the measured
+  order names (`0xff` none, 1 fortifying, 2 fortified, low-nibble 12 go to),
+  the viewer's own nationality only, and `Unit (Terrain)`; `Loc:` and the
+  bottom prompt stay out of this mode.
+- **Stone dialogs** (#446): loaded-game modals use the install's raised stone
+  panel; the setup screen keeps its flat frame. Required-choice titles stay
+  on the shared heading line so header buttons never overpaint them.
+- **Band focus and End target** (#439): keyboard focus in the band draws a
+  gold ring; the lower-left End Turn hit area exists only while its prompt is
+  shown. `Frame.turn` gives the real-input routes a turn source independent of
+  the title, restoring the Open Demo walkthroughs.
+- **Isotrident/Open Demo fallbacks** (#439): the shared adapter authors the
+  `band`/`panel-mid` stone and resource markers, and every UI tile key in both
+  atlases is checked.
+- **User guide** (#432): `docs/manual.md` walks through setup, the map screen,
+  units, cities, science/rates/government, reports, messages, saving and the
+  experimental scenario entry, with screenshots of both clients. Its reference
+  section carries the five owner-scoped original captures (`launch`, `map`,
+  `city`, `moving-units`, `research`); no other original art is committed.
+
 - **Client design direction** ([decision 0009](docs/decisions/0009-client-design-direction.md)):
   the original game is the look-and-layout target for both clients, with the
   original's top-band frame chosen over Layout B's right column. The v0.11

@@ -124,10 +124,14 @@ reference Original set: twelve rules/events/text/BMP dependencies plus the
 selected private save, with SHA-256 rows and the explicit no-AVI/ending-screens
 presentation policy. Reproduce with `CIVTOT_HOME=... python3
 tools/import_dependencies_check.py --out /tmp/dependencies.json`.
+With `CIVTOT_HOME` set to the reference install, `make evidence-check`
+compares this report, `import-snapshot.json` and `import-saved-view.json` with
+fresh outputs. `make evidence-regen` refreshes them. The two saved-state
+reports record hashes of checkpoint bytes that include the engine version.
 
 The Rust adapter captures each file once and parses/decodes those owned buffers;
 Python independently verifies every reported content hash. Captured sheets and
-the resulting 145-sprite shared atlas equal the existing Original adapter.
+the resulting 153-sprite shared atlas equal the existing Original adapter.
 Authored fixtures cover missing/changed inputs (including same-length edits),
 case ambiguity, root-fallback refusal, Lua, escaped paths, immutable captures
 and failed revalidation. Raw original bytes/text never enter public evidence.
@@ -5248,7 +5252,9 @@ before/after checkpoint hashes for nine generated production scenarios. Actual
 Chromium, Linux SDL/XTest and Windows SDL/SendInput each match all nine expected
 full checkpoint results (27 comparisons). The fixture is generated through
 recorded play, including treasury funding and natural building completion;
-original resources, checkpoints and screenshots stay private. It covers poor
+original resources and checkpoints stay private; the only committed original
+game screenshots are the five owner-scoped reference captures in
+`docs/manual/screenshots/original/` (owner decision 2026-11-25). It covers poor
 purchase rejection, buy/sale cancel/accept, category-switch draft cancellation,
 accepted penalty, restoration after active-context reload and city close. The owner accepted the requested both-client production routes on 2026-11-07
 (“great, it works, let us continue”). Independent review #155 returned AGREE;
@@ -5295,7 +5301,8 @@ including a delayed first browser click at a scaled viewport. Source hashes
 and the final third-click guard's separate shared/SDL test scope are explicit.
 Generate the citizens mature fixture as above and pass it through
 `TOTENGINE_CITY_OPEN_FIXTURE` to each client input checker. No original saves,
-assets or screenshots are retained in Git. Owner panel approval is recorded
+assets are retained in Git and the only committed original screenshots are the
+user guide's five scoped reference captures. Owner panel approval is recorded
 separately from automated double-click validation.
 
 First independent review #162 blocked that candidate on browser races #166/#167
@@ -5778,7 +5785,7 @@ execute from. Byte-identical across reruns.
   witnessed tile writes and the engine's unit model, not a measured
   equivalence to the native's reconciliation pass.
 
-## Civ 5's turn-50 order from the refreshed state (#turn-50 continuation)
+## Civ 5's turn-50 order from the refreshed state (#444)
 
 `tools/import_turn50_civ5_check.py`
 (`docs/evidence/import-turn50-civ5.json`) answers the question left open
@@ -5787,8 +5794,14 @@ route, slot 19's fortified type-2 unit at (44,40) stepping south into its own
 size-one city 9 at (44,42). The tool rebuilds the published staged snapshot,
 places the civ-5 record and city, applies the measured annual round-close
 reset and civ 5's per-civ turn start (`0x4725c8`), then runs the recorded
-southward order through the native movement entry. Byte-identical across
-reruns.
+southward order through the native movement entry. Each control and refresh
+case prepares a fresh emulator, then records its own tile, cache and observation
+deltas. Reproduce with the Unicorn environment in `docs/environment.md`:
+
+```sh
+python3 tools/import_turn50_civ5_check.py --out /tmp/import-turn50-civ5.json
+cmp docs/evidence/import-turn50-civ5.json /tmp/import-turn50-civ5.json
+```
 
 - **Control, no refresh.** The turn-49 pre-order record returns the published
   refusal: done flag `raw6` 0->64, counter 0->1, no movement spent, no tile,
@@ -5796,10 +5809,10 @@ reruns.
 - **Refreshed state.** The order is **accepted**. Native moves the unit from
   (44,40) to (44,42), spends its 3 thirds, sets the done flag and direction,
   raises the order observation and updates civ 5's knowledge caches; the
-  viewer's 59-tile explored count is unchanged. The annual alone (done flag
-  still set) and the flag cleared without the turn start give the same
-  movement, so the enabler is the annual's spent/counter reset, not the
-  turn-start flag clear.
+  viewer's 59-tile explored count is unchanged. Applying the annual alone
+  (done flag still set) or manually clearing the flag after the annual
+  yields the same movement, tile changes and civ-5 cache changes. The
+  annual's spent/counter reset is sufficient in this reconstructed state.
 - **Consequence.** The refusal class measured on turn 49 does not carry over
   after the annual reset. The engine's plain-move resolution of this order
   matches the native movement: the staged route test now steps three times

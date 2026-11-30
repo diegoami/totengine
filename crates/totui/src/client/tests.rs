@@ -89,7 +89,7 @@ fn demo_research_names_preserve_rules_and_old_checkpoint_identity() {
         .frame()
         .draws
         .iter()
-        .any(|d| matches!(d, Draw::Text{text,..} if text == "Topic: Agriculture")));
+        .any(|d| matches!(d, Draw::Text{text,..} if text == "Agriculture")));
 }
 
 fn fallback_pack(root: &std::path::Path) -> PathBuf {
@@ -440,6 +440,17 @@ fn button(c: &mut Client, label: &str) {
         input(c, Input::Click { x, y });
         return;
     }
+    // The sidebar's production entry is gone with #439: the selected city's
+    // picker still opens from the map exactly as that entry did.
+    if label == "Choose production" && !c.city_open {
+        let city = c
+            .city
+            .or_else(|| c.view().and_then(|v| v.cities.first().copied()))
+            .expect("an own city");
+        c.city = Some(city);
+        c.action(Action::Production(city)).unwrap();
+        return;
+    }
     let (m, row) = (0..chrome::MENUS.len())
         .find_map(|m| {
             let items = c.menu_items(m);
@@ -451,6 +462,52 @@ fn button(c: &mut Client, label: &str) {
         })
         .unwrap_or_else(|| panic!("missing button {label}"));
     menu_entry(c, m, row);
+}
+/// The two pointer inputs that open the selected own city from the map: the
+/// original's route, a double-click on its tile. The sidebar "Manage city"
+/// button is gone with #439.
+fn city_open_inputs(c: &mut Client) -> Vec<Input> {
+    let city = c
+        .city
+        .or_else(|| c.view().and_then(|v| v.cities.first().copied()))
+        .expect("an own city");
+    c.city = Some(city);
+    let (x, y) = c
+        .view()
+        .unwrap()
+        .observation
+        .cities
+        .iter()
+        .find(|e| e.index == city.slot)
+        .map(|e| (e.x, e.y))
+        .expect("city tile");
+    let (ax, ay) = c.anchor();
+    c.pan = (
+        ax - f64::from(x) * 32. * c.zoom,
+        ay - f64::from(y) * 16. * c.zoom,
+    );
+    let (px, py) = (
+        c.pan.0 + f64::from(x) * 32. * c.zoom,
+        c.pan.1 + f64::from(y) * 16. * c.zoom - 8.,
+    );
+    let first = c.receipts.len() as u64 + 1;
+    vec![
+        Input::Click { x: px, y: py },
+        Input::DoubleClick {
+            x: px,
+            y: py,
+            first_click: first,
+        },
+    ]
+}
+fn open_city(c: &mut Client) {
+    if c.city_open {
+        return;
+    }
+    for i in city_open_inputs(c) {
+        input(c, i);
+    }
+    assert!(c.city_open, "the city window opens: {}", c.status);
 }
 /// Opens menu `m` by clicking its title and clicks entry `row`.
 fn menu_entry(c: &mut Client, m: usize, row: usize) {
@@ -511,6 +568,30 @@ pub(super) fn founding(c: &mut Client) {
     edit(c, "Athena");
     key(c, "Enter");
     assert!(c.status.starts_with("founded"), "{}", c.status);
+}
+
+#[test]
+fn dialog_buttons_inside_the_band_range_stay_drawn() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    button(&mut c, "Start game");
+    assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
+    // "Save pending choice" sits at y=120, inside the band's y range. The
+    // band's own-key skip must not apply to a dialog, or the button is
+    // invisible and the label-driven routes cannot find it.
+    let save = c
+        .buttons()
+        .into_iter()
+        .find(|b| b.label == "Save pending choice")
+        .expect("the research dialog offers a pending-choice save");
+    assert!(
+        save.y >= chrome::MENU_H && save.y < chrome::MENU_H + chrome::BAND_H,
+        "the test button must sit inside the band range"
+    );
+    assert!(c.frame().draws.iter().any(|d| matches!(
+        d,
+        Draw::Text { text, .. } if text == "Save pending choice"
+    )));
 }
 
 #[test]
@@ -648,7 +729,7 @@ fn city_workspace_edits_commit_close_and_resume_without_retargeting() {
     start(&mut c);
     founding(&mut c);
     let original = c.checkpoint().unwrap();
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     assert!(c.city_open);
     assert_eq!(original, c.checkpoint().unwrap(), "opening is inert");
     assert!(c
@@ -705,7 +786,7 @@ fn city_workspace_edits_commit_close_and_resume_without_retargeting() {
     key(&mut c, "Ctrl+s");
     edit(&mut c, "citizens");
     key(&mut c, "Enter");
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     button(&mut c, "Auto workers");
     assert_ne!(edited, c.checkpoint().unwrap());
     key(&mut c, "Ctrl+l");
@@ -789,7 +870,7 @@ fn generated_population_five_city_fixture() {
                 .take(20)
                 .position(|t| t.worked)
                 .unwrap() as u8;
-            button(&mut c, "Manage city");
+            open_city(&mut c);
             for _ in 0..21 {
                 if c.city_tile == tile {
                     break;
@@ -1051,6 +1132,90 @@ fn generated_land_encounter_through_shared_ui() {
 }
 
 #[test]
+fn city_population_follows_the_original_people_table() {
+    assert_eq!(style::city_population(0), 0);
+    assert_eq!(style::city_population(1), 10_000);
+    // The captured Original/Ph_Auto2.SAV Madrid is size 2 and shows 30,000.
+    assert_eq!(style::city_population(2), 30_000);
+    assert_eq!(style::city_population(3), 60_000);
+    assert_eq!(style::city_population(5), 150_000);
+}
+
+#[test]
+fn installed_ph_auto2_size_two_city_reports_thirty_thousand_people() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let f = Fixture::new();
+    let mut c = Client::new(home, f.0.join("ph-auto2-saves"));
+    c.pick_scenario("Original/Ph_Auto2.SAV").unwrap();
+    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+        panic!("preflight");
+    };
+    c.start_scenario(&choice).unwrap();
+    c.modal = None;
+    ready(&mut c);
+    let texts = c
+        .frame()
+        .draws
+        .into_iter()
+        .filter_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        texts.iter().any(|t| t == "30,000 People"),
+        "Madrid is size 2 and shows 30,000 in the capture; frame: {texts:?}"
+    );
+}
+
+#[test]
+fn every_ui_tile_key_exists_in_the_loaded_atlas() {
+    fn tile_keys(c: &Client) -> Vec<String> {
+        let mut keys = c
+            .frame()
+            .draws
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Tile { sprite, .. } => Some(sprite),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        keys.sort();
+        keys.dedup();
+        keys
+    }
+    // Original profile, including a dialog over the map.
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    key(&mut c, "F6");
+    let atlas = c.atlas().expect("loaded atlas");
+    for key in tile_keys(&c) {
+        assert!(
+            atlas.sprites.contains_key(&key),
+            "Original atlas misses {key}"
+        );
+    }
+    key(&mut c, "Escape");
+    // Open demo / Isotrident fallback: the frame and dialogs must be paintable.
+    let root = tempfile::tempdir().unwrap();
+    let pack = fallback_pack(root.path());
+    let mut d = seeded_fallback(String::new(), root.path().join("saves"), Some(pack));
+    button(&mut d, "Start open demo");
+    research(&mut d);
+    key(&mut d, "F6");
+    let atlas = d.atlas().expect("loaded fallback atlas");
+    for key in tile_keys(&d) {
+        assert!(
+            atlas.sprites.contains_key(&key),
+            "Isotrident atlas misses {key}"
+        );
+    }
+}
+
+#[test]
 fn installed_atlas_matches_retained_numeric_manifest() {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
         return;
@@ -1076,7 +1241,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        65 + resources.rules.unit_names().len().min(80)
+        73 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -1126,7 +1291,7 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     let initial = c.view().unwrap().city_production[0].stored;
     assert!(initial >= 10);
     assert_eq!(c.view().unwrap().production_context_city, None);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     let before = c.checkpoint().unwrap();
     fn select(c: &mut Client, item: i8) {
         button(c, "Choose production");
@@ -1166,7 +1331,7 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     assert_eq!(active, c.checkpoint().unwrap());
     key(&mut c, "Escape");
     assert_eq!(c.view().unwrap().production_context_city, None);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     select(&mut c, 0);
     let new_retained = retained - retained / 2;
     assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Shields: {retained} → {new_retained}")))));
@@ -1190,7 +1355,7 @@ fn quoted_city_purchase_and_sale_confirm_cancel_and_resume() {
     let mut c = f.client();
     start(&mut c);
     founding(&mut c);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     button(&mut c, "Choose production");
     let at = c
         .current_choices()
@@ -1227,7 +1392,7 @@ fn quoted_city_purchase_and_sale_confirm_cancel_and_resume() {
         }
         key(&mut c, "Escape");
         end_round(&mut c);
-        button(&mut c, "Manage city");
+        open_city(&mut c);
     }
     let quote = expected.expect("recorded play must fund the quote");
     let before = c.checkpoint().unwrap();
@@ -1259,7 +1424,7 @@ fn quoted_city_purchase_and_sale_confirm_cancel_and_resume() {
     key(&mut c, "Enter");
     key(&mut c, "Escape");
     end_round(&mut c);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     assert!(c.view().unwrap().observation.city_economy[0].buildings[0] & (1 << 4) != 0);
     fn open_sale(c: &mut Client) {
         button(c, "Improvements / sell");
@@ -1747,7 +1912,7 @@ fn exhaustion_selects_next_then_end_turn_without_retargeting_queued_input() {
         .frame()
         .draws
         .iter()
-        .any(|d| matches!(d,Draw::Text{text,..} if text=="End of turn")));
+        .any(|d| matches!(d,Draw::Text{text,..} if text=="End of Turn")));
     input(&mut c, Input::Tick);
     assert_eq!(c.view().unwrap().observation.turn, turn);
     assert!(matches!(c.buttons()[c.focus_button].action, Action::End));
@@ -1756,7 +1921,7 @@ fn exhaustion_selects_next_then_end_turn_without_retargeting_queued_input() {
     key(&mut c, "ShiftTab");
     assert!(matches!(c.buttons()[c.focus_button].action, Action::End));
     // Returning from city inspection restores the visible end-turn default.
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     key(&mut c, "Escape");
     assert!(matches!(c.buttons()[c.focus_button].action, Action::End));
     let old_revision = c.revision;
@@ -1917,6 +2082,13 @@ fn generated_city_production_fixture() {
         .unwrap();
         let mut inputs = Vec::new();
         for (kind, value) in actions {
+            if *kind == "button" && *value == "Manage city" && !c.city_open {
+                for i in city_open_inputs(c) {
+                    input(c, i.clone());
+                    inputs.push(i);
+                }
+                continue;
+            }
             if *kind == "button" {
                 let b = c
                     .buttons()
@@ -2020,7 +2192,7 @@ fn generated_city_production_fixture() {
             & (1 << (building % 8)),
         0
     );
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     button(&mut c, "Improvements / sell");
     let at = c
         .current_choices()
@@ -2123,7 +2295,7 @@ fn city_panels_inspect_without_orders_and_retain_panel_through_navigation_and_re
         end_round(&mut c);
     }
     assert!(!c.view().unwrap().city_info[0].supported.is_empty());
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     let before = c.checkpoint().unwrap();
     for (label, panel) in [
         ("Info", CityPanel::Info),
@@ -2235,7 +2407,7 @@ fn generated_city_panels_fixture() {
         edit(c, &name);
         key(c, "Enter");
         if !c.city_open {
-            button(c, "Manage city");
+            open_city(c);
         }
         button(c, "Info");
     }
@@ -2280,7 +2452,7 @@ fn generated_city_panels_fixture() {
         inputs: Vec<serde_json::Value>,
     ) {
         mark(c, out, name, "after");
-        routes.push(serde_json::json!({"name":name,"inputs":inputs,"open_city":true,"panel":c.city_panel.label(),"heading":c.frame().draws.iter().find_map(|d|match d {Draw::Text{x,y,text,..} if *x==18. && *y==14.=>Some(text),_=>None}).unwrap()}));
+        routes.push(serde_json::json!({"name":name,"inputs":inputs,"open_city":true,"panel":c.city_panel.label(),"heading":c.frame().draws.iter().find_map(|d|match d {Draw::Text{y,text,size,..} if *y>=88. && *y<170. && *size==style::TYPE_TITLE=>Some(text.clone()),_=>None}).unwrap()}));
     }
     let mature = base.join("citizens/mature.cth");
     load_city(&mut c, &mature);
@@ -2391,7 +2563,7 @@ fn generated_city_panels_fixture() {
             "normal own-city route must not need a combat choice"
         );
     }
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     button(&mut c, "Info");
     assert!(c.view().unwrap().cities.len() >= 2);
     mark(&c, &out, "navigation", "before");
@@ -2462,7 +2634,7 @@ fn checkpoint_load_defaults_to_info_only_after_leaving_city_workspace() {
     let mut c = f.client();
     start(&mut c);
     founding(&mut c);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     button(&mut c, "Choose production");
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
@@ -2771,7 +2943,7 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
         }
         assert_eq!(c.view().unwrap().city_info[0].improvements.len(), count + 1);
     }
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     button(&mut c, "Improvements");
     button(&mut c, "Next list");
     button(&mut c, "Next list");
@@ -2791,7 +2963,7 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     edit(&mut c, "paged");
     key(&mut c, "Enter");
     assert!(!c.city_open);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     assert_eq!(c.city_panel, CityPanel::Info);
     assert_eq!(c.city_panel_page, 0, "closed workspace discards old page");
     assert_eq!(c.checkpoint().unwrap(), saved);
@@ -3011,9 +3183,9 @@ pub(super) fn title(c: &Client) -> serde_json::Value {
         .draws
         .iter()
         .find_map(|d| match d {
-            Draw::Text {
-                x, y, text, size, ..
-            } if (*x, *y, *size) == (212., 125., style::TYPE_TITLE) => Some(text.clone().into()),
+            Draw::Text { y, text, size, .. } if (*y, *size) == (125., style::TYPE_TITLE) => {
+                Some(text.clone().into())
+            }
             _ => None,
         })
         .unwrap_or(serde_json::Value::Null)
@@ -3345,9 +3517,12 @@ fn turn_feedback_banner_and_title_round() {
             _ => None,
         })
     };
-    // The date reads as the original writes it (#330); the turn follows
-    // where the bar has room, and the right column always shows both.
-    assert_eq!(title(&c).as_deref(), Some("Original rules · 4000 B.C."));
+    // The date reads as the original writes it (#330); the round follows the
+    // title in the bar (the band carries the same date).
+    assert_eq!(
+        title(&c).as_deref(),
+        Some("Original rules · 4000 B.C. · Turn 1")
+    );
     let stage = c.stage_w;
     c.stage_w = 1600.;
     assert_eq!(
@@ -3434,9 +3609,9 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
     key(&mut c, "F1");
     let title = |c: &Client| {
         c.frame().draws.iter().find_map(|d| match d {
-            Draw::Text {
-                x, y, text, size, ..
-            } if (*x, *y, *size) == (212., 125., style::TYPE_TITLE) => Some(text.clone()),
+            Draw::Text { y, text, size, .. } if (*y, *size) == (125., style::TYPE_TITLE) => {
+                Some(text.clone())
+            }
             _ => None,
         })
     };
@@ -3992,7 +4167,7 @@ fn keyboard_help_opens_from_map_button_and_city_and_is_inert() {
     assert!(c.modal.is_none());
     assert_eq!(c.checkpoint().unwrap(), before, "help is inert");
     founding(&mut c);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     assert!(c.city_open);
     key(&mut c, "?");
     assert!(matches!(c.modal, Some(Modal::Help)));
@@ -4173,7 +4348,7 @@ fn mouse_wheel_scrolls_lists_only_and_never_touches_the_game() {
         key(&mut c, "Escape");
     }
     // In the city window only the panel scrolls; one page stays put.
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     wheel(&mut c, 300., 1);
     wheel(&mut c, 900., 1);
     assert_eq!(c.city_panel_page, 0);
@@ -4193,7 +4368,7 @@ fn city_panel_lists_sort_by_presentation_order_only() {
     let mut c = f.client();
     start(&mut c);
     founding(&mut c);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     let before = c.checkpoint().unwrap();
     let sort_label = |c: &Client| {
         c.buttons()
@@ -4322,7 +4497,7 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
         "tooltips are presentation-only"
     );
     founding(&mut c);
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     assert!(c.frame().tips.is_empty());
     key(&mut c, "Escape");
     let city = c.frame();
@@ -4516,7 +4691,70 @@ fn path_preview_is_opt_in_knowledge_bounded_and_never_touches_the_game() {
 }
 
 #[test]
-fn layout_b_menus_and_column_reach_every_command_and_never_touch_the_game() {
+fn order_names_claim_only_the_measured_bytes() {
+    assert_eq!(chrome::order_text(0xff), "NONE");
+    assert_eq!(chrome::order_text(1), "Fortifying");
+    assert_eq!(chrome::order_text(2), "Fortified");
+    // Native goto wake clears orders whose low nibble is 12.
+    assert_eq!(chrome::order_text(12), "Go To");
+    assert_eq!(chrome::order_text(0x1c), "Go To");
+    assert_eq!(chrome::order_text(5), "\u{2014}");
+}
+
+#[test]
+fn moving_units_band_matches_the_reference_branch() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    assert!(c.moving, "{}", c.status);
+    let view = c.view().unwrap();
+    let o = &view.observation;
+    let unit = o
+        .units
+        .iter()
+        .find(|u| c.active.is_some_and(|e| e.slot == u.index))
+        .expect("the starting unit is active");
+    let rules = &c.loaded.as_ref().unwrap().resources.rules;
+    let name = rules.unit_names()[unit.type_id as usize].to_string();
+    let terrain = rules.base_terrain_names()[o
+        .seen
+        .get(paths::stored(o, unit.x, unit.y))
+        .copied()
+        .flatten()
+        .unwrap()
+        .terrain as usize]
+        .to_string();
+    let nation = o.civ_names[o.civ as usize].clone();
+    let texts = |c: &Client| -> Vec<String> {
+        c.frame()
+            .draws
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Text { text, .. } => Some(text),
+                _ => None,
+            })
+            .collect()
+    };
+    // Moving Units: the reference's unit branch, and no Loc line.
+    let drawn = texts(&c);
+    // The original's stack: Moves, order and nationality beside the icon,
+    // then the unit and its terrain under it.
+    assert!(drawn.contains(&format!("Moves: {}", tips::moves_text(unit.moves_left))));
+    assert!(drawn.contains(&"NONE".to_string()));
+    assert!(drawn.contains(&nation));
+    assert!(drawn.contains(&name));
+    assert!(drawn.contains(&format!("({terrain})")));
+    assert!(!drawn.iter().any(|t| t.starts_with("Loc:")));
+    // Viewing Pieces keeps the inspected tile.
+    key(&mut c, "v");
+    assert!(!c.moving);
+    let drawn = texts(&c);
+    assert!(drawn.iter().any(|t| t.starts_with("Loc:")));
+    assert!(!drawn.iter().any(|t| t.starts_with("Moves: ")));
+}
+
+#[test]
+fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
     let f = Fixture::new();
     let mut c = f.client();
     start(&mut c);
@@ -4524,10 +4762,10 @@ fn layout_b_menus_and_column_reach_every_command_and_never_touch_the_game() {
     assert!(c.modal.is_none(), "{}", c.status);
     let before = c.checkpoint().unwrap();
     // The two button bars are gone: map-screen buttons are menu titles or
-    // live in the right column (#310/#311).
+    // live in the top band (#439, decision 0009).
     for b in c.buttons() {
         assert!(
-            matches!(b.action, Action::Menu(_)) || b.x >= chrome::COLUMN.0,
+            matches!(b.action, Action::Menu(_)) || b.x >= chrome::INFO_X,
             "stray map-screen button {} at ({}, {})",
             b.label,
             b.x,
@@ -4644,31 +4882,44 @@ fn layout_b_menus_and_column_reach_every_command_and_never_touch_the_game() {
     assert!(c.zoom > 1.);
     button(&mut c, "Standard zoom");
     assert_eq!(c.zoom, 1.);
-    // The right column: minimap, status and the end-of-turn slot.
+    // The top band: status figures, the date and the end-of-turn slot.
     let shows = |c: &Client, s: &str| {
         c.frame()
             .draws
             .iter()
-            .any(|d| matches!(d, Draw::Text { text, x, .. } if *x >= chrome::COLUMN.0 && text.starts_with(s)))
+            .any(|d| matches!(d, Draw::Text { text, x, .. } if *x >= chrome::STATUS_PANEL.0 && text.starts_with(s)))
     };
-    // The status opens with the date and turn (#330).
-    assert!(shows(&c, "4000 B.C. · Turn "));
-    assert!(shows(&c, "Despotism · "));
-    assert!(shows(&c, "Research: "));
-    assert!(shows(&c, "Athena · size 1"));
+    // The status opens with population and the original's date (#330).
+    assert!(shows(&c, "10,000 People"));
+    assert!(shows(&c, "1C "));
+    assert!(shows(&c, "4000 B.C."));
+    assert!(c
+        .frame()
+        .draws
+        .iter()
+        .any(|d| matches!(d, Draw::Text { text, .. } if text.contains(" Gold "))));
     assert!(c
         .buttons()
         .iter()
-        .any(|b| matches!(b.action, Action::End) && b.x >= chrome::COLUMN.0));
-    // A minimap click only scrolls.
+        .any(|b| matches!(b.action, Action::End) && b.x >= chrome::INFO_X));
+    // A click on the circular overview only scrolls.
     let pan = c.pan;
-    input(&mut c, Input::Click { x: 1000., y: 160. });
+    let (ox, oy, _) = {
+        let (x, y, w, h) = (
+            c.stage_w - chrome::OVERVIEW_W - 4.,
+            chrome::MENU_H + 4.,
+            chrome::OVERVIEW_W - 4.,
+            chrome::BAND_H - 8.,
+        );
+        (x + w / 2., y + h / 2., 0.)
+    };
+    input(&mut c, Input::Click { x: ox, y: oy });
     assert_ne!(c.pan, pan);
     assert!(c.modal.is_none() && c.menu.is_none());
     assert_eq!(
         c.checkpoint().unwrap(),
         before,
-        "menus, the column and the minimap never touch the game"
+        "menus, the band and the overview never touch the game"
     );
 }
 
@@ -4703,14 +4954,17 @@ fn layout_b_city_and_science_windows_rearrange_without_touching_the_game() {
             })
             .collect()
     };
-    // #314: the city window is one framed window with a title bar, the
-    // citizens strip, three columns and a footer.
-    button(&mut c, "Manage city");
+    // Decision 0009 / #439: the city window floats over the map in stone
+    // panels: title, resources, build, radius, info pane, food and citizens.
+    open_city(&mut c);
     assert!(c.city_open);
     assert!(matches!(c.buttons()[0].action, Action::CloseCity));
     assert!(texts(&c)
         .iter()
-        .any(|(_, y, t, _)| (30.0..66.0).contains(y) && t.contains(" — population ")));
+        .any(|(_, y, t, _)| (88.0..130.0).contains(y) && t == "Athena"));
+    assert!(texts(&c)
+        .iter()
+        .any(|(_, _, t, _)| t == "Population 10,000"));
     // The menu bar stays visible but inert over the city window.
     assert!(texts(&c).iter().any(|(_, y, t, color)| *y < chrome::MENU_H
         && t == "Orders"
@@ -4729,9 +4983,33 @@ fn layout_b_city_and_science_windows_rearrange_without_touching_the_game() {
         }
     }
     button(&mut c, "Info");
-    assert!(texts(&c).iter().any(|(_, _, t, _)| t == "City resources"));
-    assert!(texts(&c).iter().any(|(_, _, t, _)| t == "Food storage"));
+    assert!(texts(&c).iter().any(|(_, _, t, _)| t == "City Resources"));
+    assert!(texts(&c).iter().any(|(_, _, t, _)| t == "Food Storage"));
     assert!(texts(&c).iter().any(|(_, _, t, _)| t.starts_with("Tile ")));
+    // The five net rows share one value column. A width estimate from the
+    // label must stay left of it with a conservative serif metric, so the
+    // wider desktop face cannot run the label into its value.
+    let draws = c.frame().draws;
+    let label_x = city::RESOURCES.0 + 10. + 24.;
+    let mut rows = 0;
+    for label in draws.iter().filter_map(|d| match d {
+        Draw::Text { x, y, text, .. } if *x == label_x => Some((*y, text.clone())),
+        _ => None,
+    }) {
+        let value = draws.iter().find_map(|d| match d {
+            Draw::Text { x, y, .. } if *y == label.0 && *x > label_x => Some(*x),
+            _ => None,
+        });
+        let Some(value) = value else { continue };
+        rows += 1;
+        let needed = label_x + label.1.chars().count() as f64 * 8.1 + 4.;
+        assert!(
+            value >= needed,
+            "{} value at {value} overlaps its label (needs {needed})",
+            label.1
+        );
+    }
+    assert_eq!(rows, 5, "five net rows carry a value");
     key(&mut c, "PageDown");
     assert!(c.city_open);
     key(&mut c, "Escape");
@@ -4781,6 +5059,48 @@ fn layout_b_city_and_science_windows_rearrange_without_touching_the_game() {
 }
 
 #[test]
+fn city_window_starts_on_a_band_text_boundary() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let draws = c.frame().draws;
+    // The band stays at the top (menu + first lines); the city surface then
+    // covers it before the panels, as the original city screen does. The cut
+    // sits on a text line boundary: a band line must never straddle it, or a
+    // prompt would peek out from under a panel (#439).
+    let cover = draws
+        .iter()
+        .position(|d| {
+            matches!(d, Draw::Rect { x, y, w, color, .. }
+                if *x == 0.
+                    && *y == city::CITY_TOP
+                    && *w == f64::from(WIDTH)
+                    && color == style::INSET)
+        })
+        .expect("the city surface covers the band below its top strip");
+    for d in &draws[..cover] {
+        if let Draw::Text { y, size, .. } = d {
+            assert!(
+                *y + f64::from(*size) <= city::CITY_TOP || *y >= city::CITY_TOP,
+                "band text at {y} straddles the city surface at {}",
+                city::CITY_TOP
+            );
+        }
+    }
+    // Hidden band prompts are painted, then covered; city text follows.
+    assert!(draws[..cover]
+        .iter()
+        .any(|d| matches!(d, Draw::Text { y, .. } if y >= &city::CITY_TOP)));
+    let title = draws
+        .iter()
+        .position(|d| matches!(d, Draw::Text { text, .. } if text == "Athena"))
+        .unwrap();
+    assert!(title > cover, "the city panels paint over the cover");
+}
+
+#[test]
 fn layout_b_order_strip_and_message_dock_are_opt_in_and_inert() {
     let f = Fixture::new();
     let mut c = f.client();
@@ -4809,7 +5129,7 @@ fn layout_b_order_strip_and_message_dock_are_opt_in_and_inert() {
     button(&mut c, "Settings");
     assert_no_overlaps(&c, "settings with seven rows");
     button(&mut c, "[ ] Order buttons under the map");
-    button(&mut c, "[ ] Message log in the right column");
+    button(&mut c, "[ ] Message log panel");
     key(&mut c, "Escape");
     let saved = storage::load_enhancements(&f.saves());
     assert!(saved.order_strip && saved.message_dock);
@@ -4844,7 +5164,7 @@ fn layout_b_order_strip_and_message_dock_are_opt_in_and_inert() {
         .draws
         .into_iter()
         .filter_map(|d| match d {
-            Draw::Text { x, text, .. } if x >= chrome::COLUMN.0 => Some(text),
+            Draw::Text { x, text, .. } if x >= 768. => Some(text),
             _ => None,
         })
         .collect();
@@ -4909,16 +5229,15 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     display(&mut c, 500, false);
     assert_eq!(c.frame().width, f64::from(WIDTH));
     display(&mut c, 1365, false);
-    // The map takes the extra width less the side column (#337); the column
-    // stays at the right edge.
+    // The map takes the extra width less the side column (#337); the side
+    // column stays at the right edge below the band.
     let (mx, _, mw, _) = c.map_rect();
-    assert_eq!((mx, mw), (8., 768. + 341. - 240.));
+    assert_eq!((mx, mw), (20., 1365. - 232. - 8. - 8. - 20.));
     assert!(c.on_map(860., 300.));
-    assert!(!c.on_map(900., 300.), "the side column is not map");
-    assert_eq!(c.side_x(), Some(1365. - 480.));
-    assert_eq!(c.column_x(), 1365. - 240.);
+    assert!(!c.on_map(1130., 300.), "the side column is not map");
+    assert_eq!(c.side_x(), Some(1365. - 232. - 8.));
     for b in c.buttons() {
-        if !matches!(b.action, Action::Menu(_)) {
+        if !matches!(b.action, Action::Menu(_)) && b.y >= chrome::MENU_H + chrome::BAND_H {
             assert!(
                 b.x >= c.side_x().unwrap(),
                 "{} left of the columns",
@@ -4934,7 +5253,7 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     if c.active.is_none() {
         let city = c.view().unwrap().observation.cities[0].clone();
         let px = c.pan.0 + f64::from(city.x) * 32. * c.zoom;
-        assert_eq!(px, 380. + 50.5);
+        assert_eq!(px, 380. + (c.map_rect().2 - chrome::MAP.2) / 2.);
     }
     // Dialogs keep their layout, centred: Help's Close sits 170 px right.
     key(&mut c, "?");
@@ -4956,7 +5275,7 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     assert_eq!(c.frame().entry.unwrap().x, 212. + 170.);
     key(&mut c, "Escape");
     // The city window too.
-    button(&mut c, "Manage city");
+    open_city(&mut c);
     for b in c.buttons() {
         assert!(
             b.x >= 170. && b.x + b.w <= 170. + 1024.,
@@ -6026,9 +6345,9 @@ fn installed_victory_input_fixture() {
     );
 }
 
-/// #337 (owner 2026-11-19): from 16:9 a side column left of the right column
-/// holds the messages, replacing the dock and the new-messages overlay; 4:3
-/// and 16:10 keep layout B unchanged. Presentation only.
+/// #337 (owner 2026-11-19, re-placed by decision 0009): from 16:9 a side
+/// column below the band holds the messages, replacing the dock and the
+/// new-messages overlay; 4:3 and 16:10 keep the dock. Presentation only.
 #[test]
 fn wide_stage_moves_messages_into_a_side_column() {
     let f = Fixture::new();
@@ -6088,11 +6407,12 @@ fn wide_stage_moves_messages_into_a_side_column() {
     for width in [1024, 1228] {
         display(&mut c, width);
         assert_eq!(c.side_x(), None, "{width}");
-        assert_eq!(c.map_rect().2, 768. + f64::from(width) - 1024.);
+        assert_eq!(c.map_rect().2, 984. + f64::from(width) - 1024.);
         assert!(c.notice_overlay(), "{width}");
+        let (mx, _, mw, _) = c.map_rect();
         assert_eq!(
             all(&mut c),
-            vec![c.column_x() + 6.],
+            vec![mx + mw - 232. + 6.],
             "{width}: the dock's button"
         );
     }
@@ -6134,4 +6454,163 @@ fn wide_stage_moves_messages_into_a_side_column() {
         before,
         "the side column is presentation"
     );
+}
+
+#[test]
+fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    assert!(c.moving, "{}", c.status);
+    // In Moving Units mode the lower strip is a mode caption, not an action.
+    assert!(!c.buttons().iter().any(|b| matches!(b.action, Action::End)));
+    input(&mut c, Input::Click { x: 260., y: 126. });
+    assert!(
+        !matches!(c.modal, Some(Modal::Confirm { .. })),
+        "the mode caption must not start End Turn"
+    );
+    // A focused band key draws a gold ring; the band's custom chrome skips
+    // the generic button fill.
+    let band = c
+        .buttons()
+        .iter()
+        .position(|b| {
+            b.y >= super::chrome::MENU_H && b.y < super::chrome::MENU_H + super::chrome::BAND_H
+        })
+        .expect("band control");
+    let b = c.buttons()[band].clone();
+    c.focus_button = band;
+    assert!(c.frame().draws.iter().any(|d| matches!(
+        d,
+        Draw::Rect { x, y, w, h, color }
+            if *x == b.x && *y == b.y && *w == b.w && *h == 2. && color == style::GOLD
+    )));
+    // Once every unit has orders, the real End of Turn prompt is actionable.
+    for _ in 0..10 {
+        if !c.moving {
+            break;
+        }
+        c.action(Action::Skip).unwrap();
+    }
+    assert!(
+        c.buttons().iter().any(|b| matches!(b.action, Action::End)),
+        "the idle End of Turn prompt stays actionable: {}",
+        c.status
+    );
+}
+
+#[test]
+fn food_storage_marks_debt_deficit_and_blocked_growth() {
+    assert_eq!(
+        super::city::growth_text(-1, 2, 20, false).0,
+        "Food debt: famine pending"
+    );
+    assert_eq!(
+        super::city::growth_text(4, -1, 20, false).0,
+        "Food deficit: starvation risk"
+    );
+    assert_eq!(
+        super::city::growth_text(4, 2, 20, true).0,
+        "Growth requires improvement"
+    );
+    assert_eq!(
+        super::city::growth_text(4, 2, 20, false).0,
+        "Next Citizen: 8 turns"
+    );
+    assert_eq!(
+        super::city::growth_text(20, 0, 20, false).0,
+        "Next Citizen: —"
+    );
+    assert!(super::city::growth_text(-1, 2, 20, false).1);
+}
+
+#[test]
+fn installed_ph_auto2_city_title_uses_the_original_people_table() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let f = Fixture::new();
+    let mut c = Client::new(home, f.0.join("ph-auto2-city-saves"));
+    c.pick_scenario("Original/Ph_Auto2.SAV").unwrap();
+    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+        panic!("preflight");
+    };
+    c.start_scenario(&choice).unwrap();
+    c.modal = None;
+    ready(&mut c);
+    research(&mut c);
+    open_city(&mut c);
+    let texts = c
+        .frame()
+        .draws
+        .into_iter()
+        .filter_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        texts.iter().any(|t| t == "Population 30,000"),
+        "Madrid is size 2: {texts:?}"
+    );
+}
+
+#[test]
+fn city_resource_detail_rows_stay_inside_the_panel() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let bottom = super::city::RESOURCES.1 + super::city::RESOURCES.3;
+    let draws = c.frame().draws;
+    for prefix in ["Trade ", "Happy ", "Upkeep "] {
+        let y = draws
+            .iter()
+            .find_map(|d| match d {
+                Draw::Text { y, text, .. } if text.starts_with(prefix) => Some(*y),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{prefix} row missing"));
+        assert!(
+            y + f64::from(style::TYPE_SMALL) <= bottom,
+            "{prefix} row at {y} leaves the resources panel ending at {bottom}"
+        );
+    }
+}
+
+#[test]
+fn moving_observation_exposes_only_the_viewers_nationality() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let o = &c.view().unwrap().observation;
+    assert!(
+        !o.civ_names[o.civ as usize].is_empty(),
+        "the viewer keeps its own nationality"
+    );
+    assert!(
+        o.civ_names
+            .iter()
+            .enumerate()
+            .all(|(slot, name)| slot == o.civ as usize || name.is_empty()),
+        "foreign nationalities stay out of the filtered observation: {:?}",
+        o.civ_names
+    );
+}
+
+#[test]
+fn loaded_modal_uses_the_stone_frame() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    key(&mut c, "F6");
+    let draws = c.frame().draws;
+    assert!(draws
+        .iter()
+        .any(|d| matches!(d, Draw::Tile { sprite, .. } if sprite == "band")));
+    assert!(!draws.iter().any(|d| matches!(
+        d,
+        Draw::Rect { x, y, color, .. } if *x == 180. && *y == 105. && color == style::GOLD
+    )));
 }

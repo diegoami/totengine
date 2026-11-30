@@ -194,6 +194,25 @@ fi
 python3 "$HERE/tools/crosscheck_mp.py" "$MODE" || fail=1
 python3 "$HERE/tools/crosscheck_rules.py" "$MODE" || fail=1
 
+# These installed Original reports include versioned checkpoints or atlas data.
+for report in saved-view snapshot dependencies; do
+  name="import-$report"
+  tool="import_${report//-/_}_check.py"
+  if ! python3 "$HERE/tools/$tool" --out "$TMP/$name.json" > "$TMP/$name.log" 2>&1; then
+    echo "FAIL $name: evidence producer failed"
+    cat "$TMP/$name.log"
+    fail=1
+  elif [ "$MODE" = regen ]; then
+    cp "$TMP/$name.json" "$EV/$name.json" || { fail=1; continue; }
+    echo "regen $name"
+  elif ! diff -u "$EV/$name.json" "$TMP/$name.json"; then
+    echo "FAIL $name: evidence differs (run: make evidence-regen)"
+    fail=1
+  else
+    echo "ok    $name"
+  fi
+done
+
 if [ "$fail" = 0 ] && [ "$MODE" = check ]; then
   echo "golden: all corpus outputs match"
 fi

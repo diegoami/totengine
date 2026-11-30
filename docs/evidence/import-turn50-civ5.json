@@ -31,6 +31,10 @@
     {
       "case": "turn-49 pre-order snapshot (no refresh)",
       "turn_start": false,
+      "annual_draws": 0,
+      "turn_start_draws": 0,
+      "turn_start_stopped_at": [],
+      "turn_start_writes_on_slot": [],
       "before": [
         44,
         0,
@@ -87,6 +91,9 @@
         ]
       ],
       "tile_changes": [],
+      "cache_changes": [],
+      "crt_before": "b404d22d",
+      "crt_after": "b404d22d",
       "observation_calls": [],
       "explored_tiles": 59
     },
@@ -304,7 +311,20 @@
           3
         ]
       ],
-      "cache_changes": [],
+      "cache_changes": [
+        [
+          5,
+          1622,
+          1,
+          0
+        ],
+        [
+          5,
+          1702,
+          2,
+          3
+        ]
+      ],
       "crt_before": "a2731c3c",
       "crt_after": "a2731c3c",
       "observation_calls": [
@@ -404,7 +424,20 @@
           3
         ]
       ],
-      "cache_changes": [],
+      "cache_changes": [
+        [
+          5,
+          1622,
+          1,
+          0
+        ],
+        [
+          5,
+          1702,
+          2,
+          3
+        ]
+      ],
       "crt_before": "a2731c3c",
       "crt_after": "a2731c3c",
       "observation_calls": [
@@ -416,5 +449,5 @@
       "explored_tiles": 59
     }
   ],
-  "scope": "Measure civ 5's turn-50 order from the refreshed staged-snapshot state.\n\nThe handover boundary after the human's turn 50: civ 5's second recorded order\nis `move 19 -> (44,42)`, the fortified slot-19 type-2 unit at (44,40) stepping\nsouth into civ 5's own size-one city 9. On turn 49 native refused this same\norder (done flag 0->64, counter bump, no movement spent). This witness asks\nwhat native does from the state the engine's staged route presents at civ 5's\nturn-50 pass:\n\n- the staged snapshot's records/tiles (the published reconstruction),\n- slot 19 and city 9 at their recorded squares,\n- the measured annual round-close reset (spent and counter zeroed; the flag\n  word stored back unchanged),\n- the measured per-civ turn start for civ 5 (0x4725c8), stopped at its first\n  map write as the civ-2 witness does, and\n- the recorded southward order (native movement entry, direction 3).\n\nScope: the staged snapshot is the engine's construction, not a native\npre-order trajectory, and the turn-50 state after civs 2-4 is not witnessed\nhere. The result describes the native kernel from this refreshed state, which\nis the same bounded convention as the published civ-2 turn-50 measurement.\nEvery diff is computed from the run; byte-identical across reruns."
+  "scope": "Measure civ 5's turn-50 order from the refreshed staged-snapshot state.\n\nThe handover boundary after the human's turn 50: civ 5's second recorded order\nis `move 19 -> (44,42)`, the fortified slot-19 type-2 unit at (44,40) stepping\nsouth into civ 5's own size-one city 9. On turn 49 native refused this same\norder (done flag 0->64, counter bump, no movement spent). This witness asks\nwhat native does from the state the engine's staged route presents at civ 5's\nturn-50 pass:\n\n- the staged snapshot's records/tiles (the published reconstruction),\n- slot 19 and city 9 at their recorded squares,\n- the measured annual round-close reset (spent and counter zeroed; the flag\n  word stored back unchanged),\n- the measured per-civ turn start for civ 5 (0x4725c8), stopped at its first\n  map write as the civ-2 witness does, and\n- the recorded southward order (native movement entry, direction 3).\n\nScope: the staged snapshot is the engine's construction, not a native\npre-order trajectory, and the turn-50 state after civs 2-4 is not witnessed\nhere. The result describes the native kernel from this refreshed state, which\nis the same bounded convention as the published civ-2 turn-50 measurement.\nEach case prepares a fresh emulator. Every diff is computed from that case."
 }

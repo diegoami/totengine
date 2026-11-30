@@ -598,28 +598,20 @@ order: done marker `raw6` 0→64, one refusal byte, no movement spent (see
 move, so `try_saved_opponent_move` rejects the projection and the saved
 view ends.
 
-Open questions for the witness:
-
-- What does native do with this order from the refreshed turn-50 state?
-  The annual zeroed spent/counter for every unit, but the witnessed
-  turn-start done-flag clear is staged only for civ 2's pass. Civ 5's pass
-  start has not been measured.
-- Does the turn-49 refusal class (empty-city approach, attempt-20 reset
-  without exhaustion) still apply?
-
 **Measured (2026-11-27).** `tools/import_turn50_civ5_check.py`
 (`docs/evidence/import-turn50-civ5.json`, byte-identical reruns) rebuilds the
 published staged snapshot, applies the measured annual reset and civ 5's turn
-start, and runs the recorded order. The turn-49 pre-order control reproduces
-the published refusal (done flag 0->64, counter 0->1, nothing spent). From the
+start, and runs the recorded order in a fresh emulator for each case. The
+turn-49 pre-order control reproduces the published refusal
+(done flag 0→64, counter 0→1, nothing spent). From the
 refreshed state native **accepts** the order: the unit moves to (44,42),
 spends its 3 thirds, sets the done flag and direction, and raises the order
 observation; the annual's spent/counter reset is the enabler, not the
 turn-start flag clear (annual-only and manually cleared-flag cases match).
-The turn-49 refusal class does not apply after the refresh, so the engine's
-plain-move resolution matches the native movement; the saved-view drop is the
-projection boundary, not a movement divergence. The route test now pins the
-engine side too: after the human ends turn 50 it steps three times, logs
+The engine's plain move matches the witnessed movement from this refreshed
+state. The first order keeps the 59-tile saved view, and the second triggers
+the fallback to 60 tiles. The route test checks both transitions. After the
+human ends turn 50 it steps three times, logs
 `T 50 C 5 move 10 44 38 = moved` then `T 50 C 5 move 19 44 42 = moved`, and
 leaves slot 19 at (44,42) with no moves left — the same endpoint and 3-thirds
 cost the native witness measured. Scope: the staged snapshot is the engine's
@@ -654,3 +646,25 @@ privileged human driver or hidden-state leak is approved.
 
 This is implementation progress, not milestone/release acceptance. The owner
 launches milestone reviews and accepts the new route on both clients.
+
+## Since #365 (2026-11-24 – 2026-11-29)
+
+Merged after the boundaries above, all on `main`:
+
+- **#369** batches the import preparation: `totctl inspect-original-save`
+  reports dependency, snapshot, phase and saved-view checks from one capture;
+  the scenario picker keeps its schedule; the native trailer trace covers the
+  prefix before `EVNT`. The pinned save's post-city reads account for 1,853
+  prefix bytes and 1,276 event-section bytes through EOF.
+- **#382** verifies the pinned save's first orders and turn handoff from the
+  prepared input witness.
+- **#422–#427, #429, #433, #436, #437** extend the checked Original replay
+  through the complete turn-49 close and the witnessed civ-2 turn-50 founding,
+  while recording the movement-kernel divergence honestly.
+- **#438** witnesses the movement refresh and stages civ 2's whole turn-50
+  pass. See §Turn-50 continuation for the later civ 5 measurement (#444).
+
+Its review-artifact facts are unchanged: no faithful profile is admitted,
+`playable_import` stays false, and #198's atomic entry plus owner acceptance
+remain open. Milestone 18 (#374) and milestone 19 (#378) slices merged in the
+same range and keep their own acceptance gates.

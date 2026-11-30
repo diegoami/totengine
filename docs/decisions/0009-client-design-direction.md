@@ -116,6 +116,17 @@ bottom. ToTEngine shows a full-window boxed layout with text rows. Its radius
 map uses numeric yields, and it adds Previous/Next, Save, Load and Research
 buttons that the original city window does not have.
 
+## Delivery status
+
+- 2026-11-27: the map screen's top band (status panel, info panel, circular
+  overview over a full-width map) and the original's city-open route shipped on
+  both clients. The provisional right column, sidebar city buttons and bottom
+  status bar are gone from the map screen. Record, gaps and verification:
+  [the original's top-band map frame](../ui/original-frame.md). The floating
+  city window (stone panels over the map, the original's routes) followed on
+  the same branch; the same record covers it. Remaining from #439: the
+  `Cheat`/`Map` menus and a selected-unit reference capture.
+
 ## Working rules
 
 - Moving a screen toward the original look and layout is pre-authorized

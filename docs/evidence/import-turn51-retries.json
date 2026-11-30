@@ -1,0 +1,627 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_retry_boundary": {
+    "crt": 3029119233,
+    "unit_slots": 43,
+    "records": [
+      [
+        42,
+        0,
+        36,
+        0,
+        0,
+        0,
+        64,
+        0,
+        16,
+        2,
+        0,
+        32,
+        0,
+        1,
+        49,
+        0,
+        1,
+        255,
+        255,
+        255,
+        48,
+        0,
+        28,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        11,
+        0,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        44,
+        0,
+        38,
+        0,
+        0,
+        0,
+        64,
+        4,
+        2,
+        5,
+        0,
+        0,
+        0,
+        5,
+        49,
+        0,
+        0,
+        255,
+        0,
+        0,
+        23,
+        0,
+        47,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        15,
+        0,
+        0,
+        0,
+        2,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        43,
+        0,
+        37,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        51,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        47,
+        0,
+        35,
+        0,
+        0,
+        0,
+        64,
+        0,
+        15,
+        5,
+        0,
+        0,
+        8,
+        6,
+        57,
+        0,
+        0,
+        255,
+        255,
+        255,
+        46,
+        0,
+        32,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        47,
+        0,
+        0,
+        0,
+        2,
+        0,
+        7,
+        0,
+        0,
+        0
+      ],
+      [
+        42,
+        0,
+        38,
+        0,
+        0,
+        0,
+        64,
+        0,
+        15,
+        5,
+        0,
+        4,
+        0,
+        1,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        59,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "tile_indices": [
+      1461,
+      1462
+    ],
+    "tiles": [
+      [
+        129,
+        1,
+        160,
+        2,
+        36,
+        38
+      ],
+      [
+        4,
+        0,
+        160,
+        2,
+        36,
+        80
+      ]
+    ],
+    "memory": [
+      [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 2,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          1,
+          2
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 2,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 3,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          2,
+          3
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 3,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 4,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          3,
+          4
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 4,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 5,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          4,
+          5
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 5,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 6,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          5,
+          6
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 6,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 7,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          6,
+          7
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 7,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 8,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          7,
+          8
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 8,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 9,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          8,
+          9
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 9,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 10,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          9,
+          10
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 10,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 11,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          10,
+          11
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 11,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 12,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          11,
+          12
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 12,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 13,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          12,
+          13
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 13,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 14,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          13,
+          14
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 14,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 15,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          14,
+          15
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 15,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 16,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          15,
+          16
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 16,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 17,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          16,
+          17
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 17,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 18,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          17,
+          18
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 18,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 19,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          18,
+          19
+        ]
+      ],
+      "spent_after": 0,
+      "counter_after": 19,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 20,
+      "return": 0,
+      "mover_changes": [
+        [
+          10,
+          0,
+          6
+        ],
+        [
+          16,
+          19,
+          0
+        ]
+      ],
+      "spent_after": 6,
+      "counter_after": 0,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 21,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          0,
+          1
+        ]
+      ],
+      "spent_after": 6,
+      "counter_after": 1,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    },
+    {
+      "attempt": 22,
+      "return": 0,
+      "mover_changes": [
+        [
+          16,
+          1,
+          2
+        ]
+      ],
+      "spent_after": 6,
+      "counter_after": 2,
+      "host_substitutes": [
+        "PeekMessageA"
+      ]
+    }
+  ],
+  "position_after": [
+    42,
+    36
+  ],
+  "viewer_explored_tiles": 59,
+  "tile_fields_unchanged": true,
+  "caches_unchanged": true,
+  "observation_calls": [],
+  "crt": 3029119233,
+  "scope": "Measure repeated eastward orders after the first turn-51 refusal.\n\nReplay the verified annual refresh, bounded civ turn start and first refusal.\nCheck that the five local records, two tiles, memory and CRT agree with the\nengine before the next attempt. Supplying repeated native orders isolates\nthe refusal counter. It does not replay the intervening AI orders or claim\nthat native AI would choose the same retries."
+}

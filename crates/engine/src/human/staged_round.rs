@@ -3470,6 +3470,8 @@ staged-round-test
             assert_eq!(reloaded.cursor, 8);
             assert_eq!(expected.units[33].raw[16], 14);
 
+            let civ2_export = std::env::var_os("TOTENGINE_TURN52_CIV2_PASS_EVIDENCE")
+                .filter(|_| refreshes_annual && expected.units[6].moves_spent() != 0);
             let annual_export = std::env::var_os("TOTENGINE_TURN52_ROUND_CLOSE_EVIDENCE")
                 .filter(|_| !refreshes_annual && expected.units[6].moves_spent() != 0)
                 .map(|out| {
@@ -3534,8 +3536,48 @@ staged-round-test
                 assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
             }
             assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
-            for _ in 0..9 {
+            let city_boxes = |session: &HumanSession| {
+                session
+                    .game
+                    .world
+                    .cities
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, city)| city.city_id != 0 && city.owner == 2)
+                    .map(|(slot, city)| {
+                        [
+                            slot as i32,
+                            i32::from(city.food_box),
+                            i32::from(city.shield_box),
+                            i32::from(city.building),
+                        ]
+                    })
+                    .collect::<Vec<_>>()
+            };
+            for step in 0..9 {
+                let capture = civ2_export.as_ref().filter(|_| step == 1).map(|path| {
+                    assert_eq!(reloaded.cursor, 2);
+                    assert!(reloaded.staged_round.as_ref().unwrap().pending_city_pass);
+                    (path, turn51_boundary_json(&reloaded), city_boxes(&reloaded))
+                });
                 assert_eq!(reloaded.advance(1), 1);
+                if let Some((path, before, city_boxes_before)) = capture {
+                    assert!(!reloaded.staged_round.as_ref().unwrap().pending_city_pass);
+                    std::fs::write(
+                        path,
+                        format!(
+                            concat!(
+                            "{{\"before\":{},\"after\":{},",
+                            "\"world_city_boxes_before\":{:?},\"world_city_boxes_after\":{:?}}}\n",
+                        ),
+                            before,
+                            turn51_boundary_json(&reloaded),
+                            city_boxes_before,
+                            city_boxes(&reloaded)
+                        ),
+                    )
+                    .unwrap();
+                }
                 assert!(reloaded.saved_move_state.is_some());
                 assert_eq!(
                     reloaded.view().observation.seen.iter().flatten().count(),

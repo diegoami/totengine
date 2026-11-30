@@ -44,10 +44,10 @@ round close are outside its scope.
 """.strip()
 
 
-def install_civ7_boundary(original, viewer, city_region, rules, names, state):
+def install_civ7_boundary(original, viewer, city_region, rules, names, state, *, active_civ=7):
     cpu = original.cpu
     area, caches, units, cities = install_boundary(
-        original, viewer, city_region, rules, names, state, active_civ=7)
+        original, viewer, city_region, rules, names, state, active_civ=active_civ)
     for civ, (count, techs) in enumerate(zip(state["city_counts"], state["techs"], strict=True)):
         original.write(CIV + STRIDE * civ + 112, count, "<h")
         cpu.mem_write(CIV + STRIDE * civ + 96, bytes(techs))

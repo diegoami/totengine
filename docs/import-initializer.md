@@ -994,6 +994,21 @@ checked at the first counter reset and at human turn 52. The probe
 measures the supplied native callbacks. The cap and subsequent turn
 sequence are engine behavior.
 
-`totctl prepare-original-replay` writes schema 34, which both clients
-restore through the checked private-snapshot path. Schema 33 retains
-its earlier fallback at the first retry. Faithful profile admission remains open.
+Schema 33 retains its earlier fallback at the first retry.
+
+### Turn-51 annual movement refresh
+
+Schema 35 (`experimental-saved-naval-allocation-v17`) applies the
+[measured movement refresh](evidence/import-turn52-round-close.json)
+at the close into turn 52. The saved spent and attempt bytes clear
+for live units. Both tested prefixes preserve all 60 explored tiles
+and restore the same checkpoint at the annual boundary and human
+turn 52. Schema 34 retains the previous saved movement bytes.
+
+The native annual callback and engine annual mechanics each draw
+once from the CRT. The engine's separate turn-start event evaluation
+accounts for its second draw. The prepared probe covers the annual
+callback and leaves native turn-start event scheduling outside its scope.
+
+`totctl prepare-original-replay` writes schema 35, which both clients
+restore through the checked private-snapshot path. Faithful profile admission remains open.

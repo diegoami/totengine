@@ -2779,35 +2779,36 @@ staged-round-test
             return;
         };
         let saved = session.saved_move_state.as_ref().unwrap();
-        if saved.units[6].moves_spent() == 0 {
-            return;
+        if saved.units[6].moves_spent() != 0 {
+            std::fs::write(out, turn51_boundary_json(session)).unwrap();
         }
+    }
+
+    fn turn51_boundary_json(session: &HumanSession) -> String {
+        let saved = session.saved_move_state.as_ref().unwrap();
         let world = &session.game.world;
         let units: Vec<_> = saved.units.iter().map(|unit| &unit.raw).collect();
         let cities: Vec<_> = saved.cities.iter().map(|city| &city.raw).collect();
         let map = &saved.maps[0];
-        std::fs::write(
-            out,
-            format!(
-                concat!(
-                    "{{\"turn\":{},\"human\":{},\"active\":{},\"crt\":{},",
-                    "\"units\":{:?},\"cities\":{:?},\"tiles\":{:?},\"memory\":{:?},",
-                    "\"diplomacy\":{:?},\"city_counts\":{:?},\"techs\":{:?}}}\n",
-                ),
-                world.turn,
-                session.human,
-                session.cursor,
-                world.combat_rng.state(),
-                units,
-                cities,
-                map.tile_fields,
-                map.visibility,
-                world.diplomacy,
-                world.city_counts,
-                world.techs,
+        format!(
+            concat!(
+                "{{\"turn\":{},\"human\":{},\"active\":{},\"crt\":{},\"crt_draws\":{},",
+                "\"units\":{:?},\"cities\":{:?},\"tiles\":{:?},\"memory\":{:?},",
+                "\"diplomacy\":{:?},\"city_counts\":{:?},\"techs\":{:?}}}",
             ),
+            world.turn,
+            session.human,
+            session.cursor,
+            world.combat_rng.state(),
+            world.combat_rng.draws(),
+            units,
+            cities,
+            map.tile_fields,
+            map.visibility,
+            world.diplomacy,
+            world.city_counts,
+            world.techs,
         )
-        .unwrap();
     }
 
     fn check_turn51_skip_and_moves(recipe: ScenarioKnowledgeRecipe) {
@@ -2815,7 +2816,9 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let stages_retries = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV16;
+        let refreshes_annual = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV17;
+        let stages_retries =
+            refreshes_annual || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV16;
         let stages_follow_up =
             stages_retries || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV15;
         let stages_stack_refusal =
@@ -2828,7 +2831,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_retries {
+        let schema = if refreshes_annual {
+            35
+        } else if stages_retries {
             34
         } else if stages_follow_up {
             33
@@ -3465,7 +3470,71 @@ staged-round-test
             assert_eq!(reloaded.cursor, 8);
             assert_eq!(expected.units[33].raw[16], 14);
 
-            for _ in 0..10 {
+            let annual_export = std::env::var_os("TOTENGINE_TURN52_ROUND_CLOSE_EVIDENCE")
+                .filter(|_| !refreshes_annual && expected.units[6].moves_spent() != 0)
+                .map(|out| {
+                    let before = turn51_boundary_json(&reloaded);
+                    let mut annual_only = reloaded.game.world.clone();
+                    let mut complete = annual_only.clone();
+                    let mut events = reloaded.game.events.clone();
+                    let summary = crate::turn::TurnSummary::default();
+                    let rules = &reloaded.game.rules;
+                    annual_only.finish_round(rules, None, summary.clone(), false);
+                    complete.finish_round(rules, events.as_mut(), summary, false);
+                    (
+                        out,
+                        before,
+                        annual_only.combat_rng.state(),
+                        annual_only.combat_rng.draws(),
+                        complete.combat_rng.state(),
+                        complete.combat_rng.draws(),
+                    )
+                });
+            assert_eq!(reloaded.advance(1), 1);
+            if let Some((out, before, annual_crt, annual_draws, complete_crt, complete_draws)) =
+                annual_export
+            {
+                std::fs::write(
+                    out,
+                    format!(
+                        concat!(
+                            "{{\"before\":{},\"after\":{},\"annual_only_crt\":{},",
+                            "\"annual_only_draws\":{},\"with_events_crt\":{},\"with_events_draws\":{}}}\n",
+                        ),
+                        before,
+                        turn51_boundary_json(&reloaded),
+                        annual_crt,
+                        annual_draws,
+                        complete_crt,
+                        complete_draws,
+                    ),
+                )
+                .unwrap();
+            }
+            assert!(reloaded.saved_move_state.is_some());
+            assert_eq!(
+                reloaded.view().observation.seen.iter().flatten().count(),
+                60
+            );
+            assert_eq!(reloaded.game.world.combat_rng.state(), 0xed499fd7);
+            assert_eq!(reloaded.game.world.combat_rng.draws(), draws + 2);
+            if refreshes_annual {
+                assert_eq!(expected.units[33].raw[16], 14);
+                assert_eq!(expected.units[42].raw[16], 1);
+                for unit in &mut expected.units {
+                    if (1..0x8000_0000).contains(&unit.id()) {
+                        unit.raw[10] = 0;
+                        unit.raw[16] = 0;
+                    }
+                }
+                let checkpoint = reloaded.checkpoint(TURN50_DEPS);
+                let restored = restore(&checkpoint);
+                assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+                assert_eq!(restored.view(), reloaded.view());
+                assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+            }
+            assert_eq!(reloaded.saved_move_state.as_ref(), Some(&expected));
+            for _ in 0..9 {
                 assert_eq!(reloaded.advance(1), 1);
                 assert!(reloaded.saved_move_state.is_some());
                 assert_eq!(
@@ -3572,6 +3641,11 @@ staged-round-test
     #[test]
     fn installed_turn51_civ7_retries_reach_human_turn52() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV16);
+    }
+
+    #[test]
+    fn installed_turn52_round_close_refreshes_saved_movement() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV17);
     }
 
     #[test]

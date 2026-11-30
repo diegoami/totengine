@@ -5994,3 +5994,23 @@ same checkpoint. Native defers slot 6 and selects slot 26.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_wait_cycle_check.py --out /tmp/import-turn51-wait-cycle.json
 cmp docs/evidence/import-turn51-wait-cycle.json /tmp/import-turn51-wait-cycle.json
 ```
+
+### Turn-51 Skip at (61,5)
+
+The [Skip probe](import-turn51-skip.json) uses fresh preparations at the
+supplied (61,5) anchor. It dispatches Skip directly for slot 9 and, in
+the second case, dispatches the first Wait and then Skip for slot 6.
+Both Skip callbacks spend three thirds and set the last direction to
+255 without moving the unit. The callback keeps its original active
+slot. A separate call to the selector from that slot returns 6 in the
+first case and 26 in the second, where slot 9 stays deferred.
+
+The tile fields, memories and CRT stay intact. Schema 26 rejects both
+Skip commands and preserves the checkpoint. The probe measures the
+callback and selector in isolation from the larger native turn and
+input loop.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_skip_check.py --out /tmp/import-turn51-skip.json
+cmp docs/evidence/import-turn51-skip.json /tmp/import-turn51-skip.json
+```

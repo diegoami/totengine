@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "anchor": [
+    61,
+    5
+  ],
+  "cases": [
+    {
+      "prior_wait": false,
+      "skip": {
+        "entry": "0040f592",
+        "input_code": 32,
+        "handlers": [
+          "00547530"
+        ],
+        "move_arguments": [],
+        "observation_arguments": [
+          [
+            9,
+            1
+          ]
+        ],
+        "before": {
+          "active_slot": 9,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "after": {
+          "active_slot": 9,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "unit_position_before": [
+          61,
+          5
+        ],
+        "unit_position_after": [
+          61,
+          5
+        ],
+        "active_unit_type_allowance": 3,
+        "unit_byte_changes": [
+          {
+            "slot": 9,
+            "byte": 10,
+            "before": 0,
+            "after": 3
+          },
+          {
+            "slot": 9,
+            "byte": 13,
+            "before": 7,
+            "after": 255
+          }
+        ],
+        "civ_city_bytes_unchanged": true,
+        "tile_byte_changes": [],
+        "cache_byte_changes": [],
+        "explored_tiles": 59,
+        "presentation_substitutes": [
+          "00467c89"
+        ],
+        "host_substitutes": [
+          {
+            "import": "PeekMessageA",
+            "filter": [
+              957,
+              957
+            ],
+            "result": 0
+          }
+        ]
+      },
+      "selector": "0056cb3d",
+      "selector_result": 6,
+      "slot_9_still_deferred": false,
+      "crt_unchanged": 3029119233
+    },
+    {
+      "prior_wait": true,
+      "skip": {
+        "entry": "0040f592",
+        "input_code": 32,
+        "handlers": [
+          "00547530"
+        ],
+        "move_arguments": [],
+        "observation_arguments": [
+          [
+            6,
+            1
+          ]
+        ],
+        "before": {
+          "active_slot": 6,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "after": {
+          "active_slot": 6,
+          "display_mode": 1,
+          "research_target": 1,
+          "research_progress": 4
+        },
+        "unit_position_before": [
+          63,
+          5
+        ],
+        "unit_position_after": [
+          63,
+          5
+        ],
+        "active_unit_type_allowance": 3,
+        "unit_byte_changes": [
+          {
+            "slot": 6,
+            "byte": 10,
+            "before": 0,
+            "after": 3
+          },
+          {
+            "slot": 6,
+            "byte": 13,
+            "before": 1,
+            "after": 255
+          }
+        ],
+        "civ_city_bytes_unchanged": true,
+        "tile_byte_changes": [],
+        "cache_byte_changes": [],
+        "explored_tiles": 59,
+        "presentation_substitutes": [
+          "00467c89"
+        ],
+        "host_substitutes": [
+          {
+            "import": "PeekMessageA",
+            "filter": [
+              957,
+              957
+            ],
+            "result": 0
+          }
+        ]
+      },
+      "selector": "0056cb3d",
+      "selector_result": 26,
+      "slot_9_still_deferred": true,
+      "crt_unchanged": 3029119233
+    }
+  ],
+  "scope": "Measure turn-51 Skip before and after the first checked Wait.\n\nUse the prepared input handoff at anchor (61,5). In one case issue Skip\nimmediately and in the other issue the witnessed first Wait before Skip.\nExecute the native selector from the exhausted slot separately after the\nSkip callback. The surrounding native turn and Windows input are outside\nthis measurement."
+}

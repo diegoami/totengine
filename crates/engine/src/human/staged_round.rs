@@ -2717,6 +2717,22 @@ staged-round-test
         {
             assert_eq!(focus.slot, actor);
             assert!(session.can_wait_in_saved_view(focus));
+            if i < 2 {
+                let before_skip = session.checkpoint(TURN50_DEPS);
+                let before_view = session.view();
+                let attempt = session.submit(Request {
+                    civ: 4,
+                    revision: before_view.revision,
+                    id: session.next_request_id().unwrap(),
+                    command: Command::Skip { unit: focus },
+                });
+                assert_eq!(
+                    attempt.unwrap_err(),
+                    "the saved-view movement phase cannot resolve that order"
+                );
+                assert_eq!(session.checkpoint(TURN50_DEPS), before_skip);
+                assert_eq!(session.view(), before_view);
+            }
             let result = session
                 .submit(Request {
                     civ: 4,

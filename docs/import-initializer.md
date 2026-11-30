@@ -837,8 +837,17 @@ order uses the partial-movement kernel and records the remaining two
 thirds and one CRT draw. Slot 33 stays at (13,43), with its stack links,
 map and saved human view intact.
 
-`totctl prepare-original-replay` writes schema 21. Both clients restore
-it through the checked private-snapshot path. Schema 20 still moves into
-the occupied field tile and uses its original fallback. This recipe covers
-the witnessed callbacks from the reconstructed boundary. Admission remains
-open.
+Schema 20 still moves into the occupied field tile and uses its original
+fallback.
+
+### Turn-50 arrival from an unconnected tile
+
+Schema 22 (`experimental-saved-naval-allocation-v4`) adds the
+[later slot-42 arrival](evidence/import-turn50-civ7-arrival.json). Slot 42
+pays the three-thirds terrain cost and becomes the head of the stack over
+slot 33. The origin unit bit clears in the map and civ 7's memory. The
+player's saved view and the CRT survive the move and checkpoint restore.
+
+`totctl prepare-original-replay` writes schema 22. Both clients restore it
+through the checked private-snapshot path. Schema 21 retains its one-third
+move and observation fallback for this order. Profile admission remains open.

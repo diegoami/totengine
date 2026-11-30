@@ -673,6 +673,11 @@ preserves the 59-tile human view and CRT state. The witness composes the
 earlier slot-33 orders with the local arrival inputs. It omits slot 40's
 intervening move and the remaining native turn sequence.
 
+Schema 22 checks the measured road connection, stack, records and local
+cache before staging the arrival. The experimental route matches the
+three-thirds cost, stack links and observation deltas, and keeps the
+59-tile human view through checkpoint restore.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

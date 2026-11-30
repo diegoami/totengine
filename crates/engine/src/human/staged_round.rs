@@ -2044,18 +2044,13 @@ staged-round-test
         );
     }
 
-    #[test]
-    fn installed_turn50_road_attempt_exhausts_in_place_and_replays() {
-        let Some((snapshot, rules, events)) = installed_original() else {
-            return;
-        };
-        let mut session = turn50_civ7_road_approach(
-            &snapshot,
-            &rules,
-            &events,
-            ScenarioKnowledgeRecipe::SavedNavalAllocationV3,
-        );
-        assert_eq!(session.initializer().unwrap().schema(), 21);
+    fn turn50_slot42_approach(
+        snapshot: &[u8],
+        rules: &Rules,
+        events: &crate::events::EventEngine,
+        recipe: ScenarioKnowledgeRecipe,
+    ) -> HumanSession {
+        let mut session = turn50_civ7_road_approach(snapshot, rules, events, recipe);
         let before_road = session.saved_move_state.clone().unwrap();
         let viewer = session.view().observation;
         let crt = session.game.world.combat_rng.state();
@@ -2092,7 +2087,7 @@ staged-round-test
         unmatched.units[33].raw[10] = 0;
         assert!(crate::scenario::opponent_stack::stage(
             &unmatched,
-            &rules,
+            rules,
             &mut session.game.world.clone(),
             7,
             33,
@@ -2119,10 +2114,10 @@ staged-round-test
 
         let checkpoint = session.checkpoint(TURN50_DEPS);
         let replay = HumanSession::restore_with(
-            rules,
+            rules.clone(),
             TURN50_DEPS,
             &checkpoint,
-            Some((&snapshot, Some(events))),
+            Some((snapshot, Some(events.clone()))),
         )
         .unwrap();
         assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
@@ -2138,6 +2133,21 @@ staged-round-test
             Some("T 50 C 7 move 40 11 49 = moved")
         );
         assert!(session.saved_move_state.is_some());
+        session
+    }
+
+    #[test]
+    fn installed_turn50_road_attempt_exhausts_in_place_and_replays() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn50_slot42_approach(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV3,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 21);
         write_turn50_road_boundary(
             &session,
             "TOTENGINE_TURN50_ARRIVAL_EVIDENCE",
@@ -2155,6 +2165,89 @@ staged-round-test
         assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
         let mover = &session.game.world.units[42];
         assert_eq!((mover.x, mover.y, mover.moves_left), (13, 43, 5));
+    }
+
+    #[test]
+    fn installed_turn50_off_road_arrival_links_stack_and_replays() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let mut session = turn50_slot42_approach(
+            &snapshot,
+            &rules,
+            &events,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV4,
+        );
+        assert_eq!(session.initializer().unwrap().schema(), 22);
+        let before = session.saved_move_state.clone().unwrap();
+        let viewer = session.view().observation;
+        let rng = session.game.world.combat_rng.clone();
+        let mut unmatched = before.clone();
+        unmatched.units[33].raw[10] = 2;
+        assert!(crate::scenario::opponent_stack::stage(
+            &unmatched,
+            &rules,
+            &mut session.game.world.clone(),
+            7,
+            42,
+            (13, 43),
+            crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50Arrival,
+        )
+        .is_err());
+
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 50 C 7 move 42 13 43 = moved")
+        );
+        assert_eq!(session.view().observation, viewer);
+        assert_eq!(session.game.world.combat_rng.state(), rng.state());
+        assert_eq!(session.game.world.combat_rng.draws(), rng.draws());
+        let mover = &session.game.world.units[42];
+        let resident = &session.game.world.units[33];
+        assert_eq!(
+            (mover.x, mover.y, mover.moves_left, mover.stack_pos),
+            (13, 43, 3, 0)
+        );
+        assert_eq!(
+            (
+                resident.x,
+                resident.y,
+                resident.moves_left,
+                resident.stack_pos
+            ),
+            (13, 43, 0, 1)
+        );
+        let observed = session.saved_move_state.as_ref().unwrap();
+
+        let mut units = before.units;
+        units[42].raw[0] = 13;
+        units[42].raw[10] = 3;
+        units[42].raw[13] = 5;
+        units[42].raw[28..30].copy_from_slice(&33i16.to_le_bytes());
+        units[33].raw[26..28].copy_from_slice(&42i16.to_le_bytes());
+        assert_eq!(observed.units, units);
+        let mut tiles = before.maps[0].tile_fields.clone();
+        tiles[10363] = 0;
+        assert_eq!(observed.maps[0].tile_fields, tiles);
+        let mut memory = before.maps[0].visibility.clone();
+        memory[6 * before.map_header.surface() + 1727] = 0;
+        assert_eq!(observed.maps[0].visibility, memory);
+
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let replay = HumanSession::restore_with(
+            rules,
+            TURN50_DEPS,
+            &checkpoint,
+            Some((&snapshot, Some(events))),
+        )
+        .unwrap();
+        assert_eq!(replay.checkpoint(TURN50_DEPS), checkpoint);
+        assert_eq!(replay.view(), session.view());
+        let restored = replay.saved_move_state.as_ref().unwrap();
+        assert_eq!(restored.units, units);
+        assert_eq!(restored.maps[0].tile_fields, tiles);
+        assert_eq!(restored.maps[0].visibility, memory);
     }
 
     #[test]

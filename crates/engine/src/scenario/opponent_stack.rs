@@ -102,6 +102,7 @@ pub(crate) enum StackMovement {
     StockRemoteNaval,
     StockRemoteNavalTurn50,
     StockRemoteNavalTurn50Road,
+    StockRemoteNavalTurn50Arrival,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -116,7 +117,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn50_road = mode == StackMovement::StockRemoteNavalTurn50Road;
+    let allow_turn50_arrival = mode == StackMovement::StockRemoteNavalTurn50Arrival;
+    let allow_turn50_road =
+        allow_turn50_arrival || mode == StackMovement::StockRemoteNavalTurn50Road;
     let allow_refreshed_pair = allow_turn50_road || mode == StackMovement::StockRemoteNavalTurn50;
     let mode = if allow_refreshed_pair {
         StackMovement::StockRemoteNaval
@@ -220,6 +223,46 @@ pub(crate) fn stage(
             || map.visibility[6 * area + dest] != dest_tile[1]
         {
             return Err("saved turn-50 road move is outside the checked context".into());
+        }
+    }
+    // The later slot-42 order approaches the occupied road tile from
+    // off-road, then joins ahead of the exhausted slot 33.
+    let later_road_arrival = allow_turn50_arrival
+        && (world.turn, civ, slot, origin, to) == (50, 7, 42, (15, 43), (13, 43));
+    if later_road_arrival {
+        let area = saved.map_header.surface();
+        let map = &saved.maps[0];
+        if source != [slot]
+            || members != [33]
+            || city.is_some()
+            || origin_city.is_some()
+            || world.human_mask != 16
+            || world.combat_rng.state() != 0xa2731c3c
+            || (unit.type_id, unit.moves_left, unit.orders) != (15, 6, 255)
+            || record.raw[6..14] != [64, 0, 15, 7, 0, 0, 0, 0]
+            || record.raw[16] != 0
+            || record.stack_prev() != -1
+            || record.stack_next() != -1
+            || saved.units.get(33).is_none_or(|resident| {
+                let engine = &world.units[33];
+                (engine.id, engine.owner, engine.type_id, engine.moves_left)
+                    != (resident.id(), 7, 3, 0)
+                    || (resident.x(), resident.y()) != to
+                    || resident.raw[6..14] != [64, 8, 3, 7, 3, 0, 0, 4]
+                    || resident.stack_prev() != -1
+                    || resident.stack_next() != -1
+            })
+            || world.map.road[from]
+            || !world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || (world.map.terrain[from], world.map.terrain[dest]) != (5, 1)
+            || map.tile_fields[6 * from..6 * from + 6] != [5, 1, 224, 2, 128, 112]
+            || map.tile_fields[6 * dest..6 * dest + 6] != [1, 21, 224, 2, 128, 118]
+            || map.visibility[6 * area + from] != 1
+            || map.visibility[6 * area + dest] != 21
+        {
+            return Err("saved turn-50 road arrival is outside the checked context".into());
         }
     }
     // The measured turn-48 approach: one member of a two-unit field pair
@@ -682,6 +725,7 @@ pub(crate) fn stage(
         || refreshed_city_entry
         || road_approach
         || road_exhaustion
+        || later_road_arrival
         || trade_contact_move
         || overspent_stack_join;
     if field_to_field
@@ -690,6 +734,7 @@ pub(crate) fn stage(
         && !overspent_stack_join
         && !road_stack_arrival
         && !road_exhaustion
+        && !later_road_arrival
         || city_transfer && attack.is_none()
     {
         return Err("saved field-stack arrival has an unchecked mover attack value".into());
@@ -738,6 +783,11 @@ pub(crate) fn stage(
     {
         return Err("saved turn-50 road movement differed from the witness".into());
     }
+    if later_road_arrival
+        && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
+    {
+        return Err("saved turn-50 road arrival differed from the witness".into());
+    }
     if witnessed_hut
         && (!result.moved
             || result.cost_thirds != 9
@@ -774,6 +824,7 @@ pub(crate) fn stage(
     if witnessed_armed
         || overspent_stack_join
         || road_stack_arrival
+        || later_road_arrival
         || city_transfer && attack.is_some_and(|value| value != 0)
     {
         members.insert(0, slot);
@@ -842,6 +893,9 @@ pub(crate) fn stage(
     if road_approach {
         updated.units[slot].raw[13] = 4;
     }
+    if later_road_arrival {
+        updated.units[slot].raw[13] = 5;
+    }
     if overspent_stack_join {
         // The partial-movement chance roll decides the overspent join: the
         // witnessed draw admits the move at the full terrain cost, the
@@ -881,7 +935,7 @@ pub(crate) fn stage(
         patched
     });
     let observation_input = overspent_patch.as_ref().unwrap_or(&updated);
-    let observed = if refreshed_city_entry || road_approach {
+    let observed = if refreshed_city_entry || road_approach || later_road_arrival {
         unit_observation_with_remote_barbarians(observation_input, rules, slot)
     } else if matches!(
         mode,
@@ -921,14 +975,18 @@ pub(crate) fn stage(
         unit_observation_after(observation_input, rules, slot, true)
     }
     .map_err(|error| format!("saved opponent stack observation: {error}"))?;
-    if refreshed_city_entry || road_approach {
+    if refreshed_city_entry || road_approach || later_road_arrival {
         // The witnessed observation updates only the mover's local cache.
         // Unexpected tile, entity or encounter effects require their own evidence.
         let offset = (usize::from(civ) - 1) * saved.map_header.surface();
-        if road_approach {
+        if later_road_arrival {
+            updated.maps[0].visibility[offset + from] = 0;
+        } else if road_approach {
             updated.maps[0].visibility[offset + from] = 20;
+            updated.maps[0].visibility[offset + dest] = 21;
+        } else {
+            updated.maps[0].visibility[offset + dest] = 3;
         }
-        updated.maps[0].visibility[offset + dest] = if road_approach { 21 } else { 3 };
         if observed.maps[0].tile_fields != updated.maps[0].tile_fields
             || observed.maps[0].visibility != updated.maps[0].visibility
             || observed.units != updated.units

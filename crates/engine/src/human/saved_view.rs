@@ -783,7 +783,9 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV3) {
+                if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV4) {
+                    crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50Arrival
+                } else if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV3) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50Road
                 } else if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV2) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn50

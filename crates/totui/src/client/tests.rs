@@ -5739,6 +5739,35 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.checkpoint().as_deref(), Some(reset.as_str()));
     assert_eq!(c.active.map(|actor| actor.slot), Some(26));
 
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-51-wait");
+    key(&mut c, "Enter");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(6));
+    key(&mut c, " ");
+    assert_eq!(c.status, "skipped");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+    let mut skipped = expected;
+    skipped.last_result = Some(engine::player::OrderResult::Skipped);
+    skipped
+        .units
+        .iter_mut()
+        .find(|unit| unit.index == 6)
+        .unwrap()
+        .moves_left = 0;
+    assert_eq!(c.view().unwrap().observation, skipped);
+    let checkpoint_after_skip = c.checkpoint().unwrap();
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-51-skip");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-51-skip");
+    key(&mut c, "Enter");
+    assert_eq!(
+        c.checkpoint().as_deref(),
+        Some(checkpoint_after_skip.as_str())
+    );
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();
     let active = c.active;

@@ -237,16 +237,9 @@ impl HumanSession {
         self.turn51_wait_plan(actor).is_some() || self.saved_wait_candidates(actor).is_some()
     }
 
-    fn turn51_wait_plan(&self, actor: Entity) -> Option<(usize, bool)> {
+    fn turn51_ready_candidates(&self, actor: Entity) -> Option<Vec<SavedFocusCandidate>> {
         let world = &self.game.world;
-        let recipe = self.initializer()?.knowledge_recipe;
-        if (world.turn, self.human) != (51, 4)
-            || !matches!(
-                recipe,
-                ScenarioKnowledgeRecipe::SavedNavalAllocationV7
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV8
-            )
-        {
+        if (world.turn, self.human) != (51, 4) {
             return None;
         }
         let unit = world.units.get(actor.slot)?;
@@ -264,6 +257,20 @@ impl HumanSession {
         {
             return None;
         }
+        Some(candidates)
+    }
+
+    fn turn51_wait_plan(&self, actor: Entity) -> Option<(usize, bool)> {
+        let recipe = self.initializer()?.knowledge_recipe;
+        if !matches!(
+            recipe,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV7
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV8
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
+        ) {
+            return None;
+        }
+        let candidates = self.turn51_ready_candidates(actor)?;
         let deferred = candidates
             .iter()
             .enumerate()
@@ -280,8 +287,11 @@ impl HumanSession {
                 _ => return None,
             },
             Operation::Input(request)
-                if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV8
-                    && matches!(request.command, Command::Wait { .. })
+                if matches!(
+                    recipe,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV8
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
+                ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
                 // import-turn51-wait-cycle.json covers these states. The bits
@@ -310,6 +320,45 @@ impl HumanSession {
             .unit
             .slot;
         (next == witnessed_next).then_some((next, reset))
+    }
+
+    fn turn51_skip_next(&self, slot: usize) -> Option<usize> {
+        if self.initializer()?.knowledge_recipe != ScenarioKnowledgeRecipe::SavedNavalAllocationV9 {
+            return None;
+        }
+        // import-turn51-skip.json measures the (61,5) choice directly and
+        // after Wait on slot 9, which selects slot 6 with slot 9 deferred.
+        let (direction, deferred, witnessed_next) = match (slot, self.journal.last()?) {
+            (9, Operation::Advance(_)) => (7, None, 6),
+            (6, Operation::Input(request)) if matches!(request.command, Command::Wait { unit } if unit.slot == 9) => {
+                (1, Some(9), 26)
+            }
+            _ => return None,
+        };
+        let record = self.saved_move_state.as_ref()?.units.get(slot)?;
+        if record.moves_spent() != 0 || record.raw[13] != direction {
+            return None;
+        }
+        let actor = Entity {
+            slot,
+            id: self.game.world.units.get(slot)?.id,
+        };
+        let candidates = self.turn51_ready_candidates(actor)?;
+        if !candidates
+            .iter()
+            .filter(|candidate| candidate.deferred)
+            .map(|candidate| candidate.unit.slot)
+            .eq(deferred)
+        {
+            return None;
+        }
+        let next = candidates
+            .iter()
+            .filter(|candidate| candidate.unit != actor && !candidate.deferred)
+            .min_by_key(|candidate| candidate.distance)?
+            .unit
+            .slot;
+        (next == witnessed_next).then_some(next)
     }
 
     /// Recover the checked focus after replaying the last selection-changing
@@ -901,6 +950,7 @@ impl HumanSession {
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV6
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV7
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV8
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                     )
                 ) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Retries
@@ -1045,6 +1095,7 @@ impl HumanSession {
                     unit,
                     checked_replay,
                     self.saved_city_mate(saved, unit),
+                    self.turn51_skip_next(unit).is_some(),
                 );
                 (step, OrderResult::Skipped)
             }

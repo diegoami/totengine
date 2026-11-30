@@ -876,6 +876,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental saved view through civ 2's witnessed
+    /// turn-51 retries until its mover exhausts in place.
+    pub fn scenario_initialized_saved_naval_allocation_v6(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV6,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -994,7 +1013,11 @@ impl HumanSession {
     fn turn51_eastward_replay(&self) -> bool {
         self.game.world.turn == 51
             && self.initializer().is_some_and(|initializer| {
-                initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV5
+                matches!(
+                    initializer.knowledge_recipe,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV5
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV6
+                )
             })
     }
 

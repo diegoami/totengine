@@ -6014,3 +6014,29 @@ input loop.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_skip_check.py --out /tmp/import-turn51-skip.json
 cmp docs/evidence/import-turn51-skip.json /tmp/import-turn51-skip.json
 ```
+
+### Turn-51 northwest city departure
+
+The [departure probe](import-turn51-city-departure.json) reaches slot 26
+in the prepared input from (53,9) directly and from (61,5) after Wait and
+Skip. In the second case the measured selector return is installed as
+the active slot before supplying Northwest.
+
+Both callbacks move slot 26 from (53,9) to (52,8) at a cost of six thirds.
+Slot 36 remains in the city and the links between the two units clear.
+The destination gains its occupancy bit and owner byte, and the human's
+remembered-improvement byte gains the occupancy bit. The explored
+count stays at 59 and the CRT stays intact. A separate selector call
+from the exhausted unit returns slot 18. Slot 9 stays deferred on the
+Wait-and-Skip route.
+
+The installed engine regression matches the captured bytes and restores
+the same focus on both routes. The shared client test exercises the
+Wait, Skip and Northwest sequence and restores slot 18 from the private
+checkpoint. The controlled preparation measures these callbacks rather
+than the native turn sequence or operating-system input.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn51_city_departure_check.py --out /tmp/import-turn51-city-departure.json
+cmp docs/evidence/import-turn51-city-departure.json /tmp/import-turn51-city-departure.json
+```

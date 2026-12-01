@@ -912,6 +912,13 @@ stages these writes and the selector reset. The mixed shared-client
 route reloads the same checkpoint and reopened focus after Skip.
 Older schemas retain their earlier input behavior.
 
+After five Skips and End Turn, the [civ-5 probe](evidence/import-turn52-civ5-combat.json)
+starts from the schema-40 projection just before slot 30 attacks
+(45,41). Both engines defeat slot 15 in 27 CRT draws with three
+attacker damage. Schema 41 records the measured native deletion,
+treaty and civ-5 memory writes while keeping all 60 explored tiles.
+Schema 40 falls back to 61 tiles at the attack.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

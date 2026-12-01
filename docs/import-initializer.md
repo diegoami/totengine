@@ -1064,5 +1064,15 @@ After four Skips, Wait keeps slot 6 selected and leaves its saved
 record intact. Skip leaves no unit ready. All these cases preserve
 the 60 explored tiles, memories and CRT.
 
-`totctl prepare-original-replay` writes schema 40, which both clients
+### Civ 5's turn-52 combat after End Turn
+
+Schema 41 (`experimental-saved-naval-allocation-v23`) stages the
+[measured attack](evidence/import-turn52-civ5-combat.json) from (44,40)
+to (45,41) on the all-Skip path. Both kernels remove slot 15, give the
+attacker three damage and consume 27 CRT draws. The stage verifies
+that result before applying the witnessed deleted-record coordinates,
+treaties and civ-5 memory bit. It preserves all 60 explored tiles
+and restores the same checkpoint. Schema 40 falls back at the attack.
+
+`totctl prepare-original-replay` writes schema 41, which both clients
 restore through the checked private-snapshot path. Faithful profile admission remains open.

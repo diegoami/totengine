@@ -6360,3 +6360,27 @@ remain outside the prepared probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_slot6_check.py --out /tmp/import-turn52-slot6.json
 cmp docs/evidence/import-turn52-slot6.json /tmp/import-turn52-slot6.json
 ```
+
+### Civ 5's turn-52 combat after the human all-Skip path
+
+The [combat probe](import-turn52-civ5-combat.json) starts after five
+human Skips, End Turn and the first three civ-5 movements. It supplies
+the schema-40 saved projection to the prepared native callback at the
+slot-30 attack from (44,40) to (45,41). The engine's live attacker has
+three thirds left after the approach. Its saved record still shows
+zero spent. The probe records that distinction and checks the combat
+outcome before staging writes.
+
+Native and the engine remove slot 15 and advance the CRT 27 draws
+to `d4771200`. Slot 30 takes three damage and remains at the origin.
+Native writes deletion coordinates -700, the reciprocal treaty words
+and the defender tile's occupancy and civ-5 memory bits. It preserves
+the human's 60 explored tiles. Schema 40 falls back to 61. Schema 41
+applies the recorded projection changes after the engine outcome
+checks. The surrounding native turn and native order selection are
+outside the prepared probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_civ5_combat_check.py --out /tmp/import-turn52-civ5-combat.json
+cmp docs/evidence/import-turn52-civ5-combat.json /tmp/import-turn52-civ5-combat.json
+```

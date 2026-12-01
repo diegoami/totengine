@@ -2811,12 +2811,117 @@ staged-round-test
         )
     }
 
+    fn check_turn52_civ5_attack(
+        mut session: HumanSession,
+        send: &impl Fn(&mut HumanSession, Command) -> Response,
+        restore: &impl Fn(&str) -> HumanSession,
+        path: Option<&std::ffi::OsStr>,
+    ) {
+        send(&mut session, Command::EndTurn);
+        for order in [
+            "",
+            "T 52 C 5 move 10 46 38 = moved\n",
+            "T 52 C 5 move 20 31 49 = moved\n",
+            "T 52 C 5 move 30 44 40 = moved\n",
+        ] {
+            let offset = session.game.log().len();
+            assert_eq!(session.advance(1), 1);
+            assert_eq!(&session.game.log()[offset..], order);
+            assert!(session.saved_move_state.is_some());
+        }
+        let world_units = |session: &HumanSession| {
+            [30, 15].map(|slot| {
+                let unit = &session.game.world.units[slot];
+                (
+                    unit.id,
+                    unit.x,
+                    unit.y,
+                    unit.moves_left,
+                    unit.damage,
+                    unit.veteran,
+                )
+            })
+        };
+        let before = path.map(|_| turn51_boundary_json(&session));
+        let before_view = session.view().observation;
+        let mut expected = session.saved_move_state.clone().unwrap();
+        let units_before = world_units(&session);
+        let draws = session.game.world.combat_rng.draws();
+        let offset = session.game.log().len();
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            &session.game.log()[offset..],
+            "T 52 C 5 move 30 45 41 = attack won\n"
+        );
+        assert_eq!(session.game.world.combat_rng.state(), 0xd4771200);
+        assert_eq!(session.game.world.combat_rng.draws(), draws + 27);
+        let Some((path, before)) = path.zip(before) else {
+            expected.units[15].raw[..6].copy_from_slice(&[68, 253, 68, 253, 68, 253]);
+            expected.units[15].raw[12] = 10;
+            expected.units[15].raw[30..34].fill(0);
+            expected.units[15].raw[34] = 1;
+            expected.units[30].raw[10] = 3;
+            expected.units[30].raw[12] = 3;
+            expected.units[30].raw[13] = 2;
+            expected.diplomacy[5][6] = 0x207601;
+            expected.diplomacy[6][5] = 0x206601;
+            expected.maps[0].tile_fields[9973] = 0;
+            let area = expected.map_header.surface();
+            expected.maps[0].visibility[4 * area + 1662] = 0;
+            assert_eq!(session.saved_move_state.as_ref(), Some(&expected));
+            assert_eq!(session.view().observation, before_view);
+            assert_eq!(session.game.world.diplomacy, expected.diplomacy);
+            assert_eq!(
+                world_units(&session),
+                [(40, 44, 40, 0, 3, false), (0, 64836, 64836, 0, 10, false)]
+            );
+            let checkpoint = session.checkpoint(TURN50_DEPS);
+            let restored = restore(&checkpoint);
+            assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+            assert_eq!(restored.view(), session.view());
+            assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+            return;
+        };
+        assert!(session.saved_move_state.is_none());
+        assert_eq!(session.view().observation.seen.iter().flatten().count(), 61);
+        // Keep the engine's full-state outcome beside the saved pre-order
+        // projection. Prior ordinary remote moves can leave stale spent
+        // bytes in the projection.
+        let units_after = world_units(&session);
+        let format_units = |units: [(u32, u16, u16, u32, u8, bool); 2]| {
+            units
+                .map(|(id, x, y, moves, damage, veteran)| {
+                    format!("[{id},{x},{y},{moves},{damage},{veteran}]")
+                })
+                .join(",")
+        };
+        std::fs::write(
+            path,
+            format!(
+                concat!(
+                "{{\"before\":{},\"world_units_before\":[{}],\"world_units_after\":[{}],",
+                "\"engine_crt_after\":{},\"engine_draws\":{},\"engine_viewer_tiles_after\":61}}\n",
+            ),
+                before,
+                format_units(units_before),
+                format_units(units_after),
+                session.game.world.combat_rng.state(),
+                session.game.world.combat_rng.draws() - draws,
+            ),
+        )
+        .unwrap();
+    }
+
     fn check_turn51_skip_and_moves(recipe: ScenarioKnowledgeRecipe) {
         let Some((snapshot, rules, events)) = installed_original() else {
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let stages_slot6 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV22;
+        let combat_export = std::env::var_os("TOTENGINE_TURN52_CIV5_COMBAT_EVIDENCE");
+        let stages_combat52 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV23;
+        let checks_late_combat = stages_combat52 || combat_export.is_some();
+        let stages_slot6 =
+            stages_combat52 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV22;
         let stages_slot9 =
             stages_slot6 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV21;
         let stages_slot18 =
@@ -2841,7 +2946,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_slot6 {
+        let schema = if stages_combat52 {
+            41
+        } else if stages_slot6 {
             40
         } else if stages_slot9 {
             39
@@ -3652,6 +3759,9 @@ staged-round-test
                 (Command::Wait { unit: actor }, false),
                 (Command::Skip { unit: actor }, true),
             ] {
+                if checks_late_combat && !skipped {
+                    continue;
+                }
                 let mut probe = restore(&checkpoint);
                 let before = probe.view().observation;
                 let crt = probe.game.world.combat_rng.clone();
@@ -3697,6 +3807,9 @@ staged-round-test
                     (Command::Wait { unit: next_actor }, false),
                     (Command::Skip { unit: next_actor }, true),
                 ] {
+                    if checks_late_combat && !skipped {
+                        continue;
+                    }
                     let mut probe = restore(&checkpoint);
                     if !stages_stack_follow_up {
                         let revision = probe.view().revision;
@@ -3763,6 +3876,9 @@ staged-round-test
                         (Command::Wait { unit: actor }, false),
                         (Command::Skip { unit: actor }, true),
                     ] {
+                        if checks_late_combat && !skipped {
+                            continue;
+                        }
                         if stages_slot9
                             && !capture_civ2_prefix
                             && (slot26_skipped != slot36_skipped || slot36_skipped != skipped)
@@ -3840,6 +3956,9 @@ staged-round-test
                             (Command::Wait { unit: actor }, false),
                             (Command::Skip { unit: actor }, true),
                         ] {
+                            if checks_late_combat && !skipped {
+                                continue;
+                            }
                             let prior_skips =
                                 [slot26_skipped, slot36_skipped, slot18_skipped, skipped];
                             let uniform = prior_skips.iter().all(|skip| *skip == skipped);
@@ -3920,6 +4039,18 @@ staged-round-test
                                             .filter(|unit| unit.owner == endpoint.human)
                                             .all(|unit| unit.moves_left == 0));
                                     }
+                                    if checks_late_combat {
+                                        if next.is_none() {
+                                            check_turn52_civ5_attack(
+                                                endpoint,
+                                                &send,
+                                                &restore,
+                                                combat_export.as_deref(),
+                                            );
+                                            return;
+                                        }
+                                        continue;
+                                    }
                                     // Restore representatives of deferral reset,
                                     // sole-unit Wait, and complete exhaustion.
                                     if uniform || prior_skips == [false, true, true, true] {
@@ -3960,6 +4091,9 @@ staged-round-test
         let direct = restore(&base);
         let selected = direct.saved_initial_focus((53, 9)).unwrap();
         check_departure(direct, selected);
+        if combat_export.is_some() {
+            return;
+        }
         for (prior_wait, actor, next) in [(false, 9, 6), (true, 6, 26)] {
             let mut session = restore(&base);
             let initial_focus = session.saved_initial_focus((61, 5)).unwrap();
@@ -4078,6 +4212,11 @@ staged-round-test
     #[test]
     fn installed_turn52_slot6_wait_skip_and_selector_reset() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV22);
+    }
+
+    #[test]
+    fn installed_turn52_civ5_combat_keeps_saved_observation() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV23);
     }
 
     #[test]

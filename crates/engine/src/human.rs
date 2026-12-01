@@ -1218,6 +1218,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the witnessed turn-52 civ-6
+    /// founding after the human's all-Skip path.
+    pub fn scenario_initialized_saved_naval_allocation_v24(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV24,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1357,6 +1376,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV23
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                 )
             })
     }
@@ -2403,6 +2423,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV23
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                             )
                         }))
             {

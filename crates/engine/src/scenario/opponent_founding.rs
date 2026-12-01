@@ -29,6 +29,7 @@ struct FoundingCase {
     site: (u16, u16),
     tile_fields: [u8; 6],
     orders: u8,
+    starting_cities: i16,
     deleted_at: i16,
     extra_site_offsets: &'static [Offset],
     fertility_offsets: &'static [Offset],
@@ -41,6 +42,7 @@ pub(crate) fn stage(
     civ: u8,
     unit: usize,
     allow_turn51: bool,
+    allow_turn52: bool,
 ) -> Option<(SaveFile, usize, usize)> {
     let case = match (world.turn, civ, unit, world.combat_rng.state()) {
         (47, 5, 2, 0x3b0ca297) => FoundingCase {
@@ -48,6 +50,7 @@ pub(crate) fn stage(
             site: (44, 42),
             tile_fields: [130, 1, 0, 2, 36, 87],
             orders: 5,
+            starting_cities: 2,
             deleted_at: -600,
             extra_site_offsets: &[],
             fertility_offsets: &[(3, -1), (2, 0), (0, 2), (0, 4)],
@@ -57,6 +60,7 @@ pub(crate) fn stage(
             site: (27, 17),
             tile_fields: [2, 1, 0, 2, 64, 107],
             orders: 12,
+            starting_cities: 2,
             deleted_at: -700,
             extra_site_offsets: &[(-1, -3), (1, -3), (-2, -2), (0, -2)],
             fertility_offsets: &[(-2, -4), (-3, -1), (-1, -1), (0, 0), (-3, 1), (-1, 5)],
@@ -68,6 +72,7 @@ pub(crate) fn stage(
             site: (66, 36),
             tile_fields: [2, 1, 0, 2, 4, 45],
             orders: 7,
+            starting_cities: 2,
             deleted_at: -300,
             extra_site_offsets: &[(0, -3), (0, -2)],
             fertility_offsets: &[
@@ -90,15 +95,27 @@ pub(crate) fn stage(
             site: (16, 46),
             tile_fields: [2, 1, 0, 2, 128, 125],
             orders: 6,
+            starting_cities: 2,
             deleted_at: -800,
             extra_site_offsets: &[(1, -3), (0, -2)],
             fertility_offsets: &[(5, -1), (0, 0), (2, 0), (4, 0), (3, 1), (2, 2)],
+        },
+        // The measured turn-52 civ-6 founding after the field attack.
+        (52, 6, 14, 0xd4771200) if allow_turn52 => FoundingCase {
+            city: 13,
+            site: (26, 22),
+            tile_fields: [2, 1, 0, 2, 64, 100],
+            orders: 255,
+            starting_cities: 3,
+            deleted_at: -700,
+            extra_site_offsets: &[(-2, -2)],
+            fertility_offsets: &[(-4, 0), (3, 1), (2, 2), (1, 5)],
         },
         _ => return None,
     };
     if saved.cities.len() != case.city
         || world.available_city_slot() != Some(case.city)
-        || world.city_counts[usize::from(civ)] != 2
+        || world.city_counts[usize::from(civ)] != case.starting_cities
     {
         return None;
     }
@@ -106,6 +123,7 @@ pub(crate) fn stage(
     let raw = saved.units.get(unit)?;
     let tile = world.map.stored_index(case.site.0, case.site.1)?;
     let turn51 = world.turn == 51;
+    let turn52 = world.turn == 52;
     if (founder.x, founder.y) != case.site
         || (
             founder.owner,
@@ -116,6 +134,10 @@ pub(crate) fn stage(
         || founder.id == 0
         || raw.id() != founder.id
         || turn51 && (founder.id != 5 || raw.raw[6..14] != [0, 2, 0, 7, 0, 0, 0, 1])
+        || turn52
+            && (founder.id != 20
+                || raw.raw[6..14] != [192, 10, 0, 6, 0, 0, 0, 1]
+                || saved.maps[0].tile_fields[4886] != 192)
         || (raw.x(), raw.y(), raw.owner(), raw.type_id(), raw.orders())
             != (case.site.0, case.site.1, civ, 0, case.orders)
         || (raw.map_id(), raw.stack_prev(), raw.stack_next()) != (0, -1, -1)
@@ -158,7 +180,7 @@ pub(crate) fn stage(
     let deleted = case.deleted_at.to_le_bytes();
     updated.units[unit].raw[0..2].copy_from_slice(&deleted);
     updated.units[unit].raw[2..4].copy_from_slice(&deleted);
-    if turn51 {
+    if turn51 || turn52 {
         updated.units[unit].raw[4..6].copy_from_slice(&deleted);
     }
     updated.units[unit].raw[30..34].fill(0);

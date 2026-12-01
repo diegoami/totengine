@@ -1,0 +1,1236 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "prefixes": {
+    "wait_wait_wait_wait": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "6f785b3a47b2b5563721e842d24f6f3c7fd1a5fc81d34a934b88443b71a322e0",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      },
+      "skip_direction_1": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ],
+          [
+            6,
+            13,
+            1,
+            255
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "wait_wait_wait_skip": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "781bb5d8b5b8642c955b465630a6f7366a468118df302610f925fd81fbec1a03",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "wait_wait_skip_wait": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "2eae3570f95dff7a48cfd291ffce3f3aace0ff8a9462a170c5f4487f099b1b6e",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "wait_wait_skip_skip": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "f20439e7513b3daba6164be0b8c6fd0eb5251b6c76644c172d05bd8c1d02d39b",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "wait_skip_wait_wait": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "84967d27fd4aaeebef17e1b13150b5d11ca4a785227cf1b796eff31856437217",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "wait_skip_wait_skip": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "60473b10d051036bafb486e1ebc79426694fc8f34acb4c0d04a858460a868094",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "wait_skip_skip_wait": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "d4b4790ba1402a64b22a597dd8920183a99896133fda6ac17f52ca7aa39ab2ca",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "wait_skip_skip_skip": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "c8aa94598f6680a974c2331af7c908b3f784b6d81ab452d32367245a89d6ab98",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "skip_wait_wait_wait": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "380eb73c44a9f4bc7dee6c7942dbcf93ada642e559395771fd355df8447bae38",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "skip_wait_wait_skip": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "9bee567cddf35b3fc17b52ea3ef0be6aad9d3caed8c7810022a980a63c4266cb",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 36,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 36,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "skip_wait_skip_wait": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "fd6e6a6620cdbaeb9b29464a2cd0f5afcdf1e6f3ea371b0744400fc644c34fd4",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "skip_wait_skip_skip": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "cd4d29249d9ae6eb27b515e77860a38b983b13dcbd94ed0d23929a51b92527c6",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 36,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 36,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "skip_skip_wait_wait": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "b4581b92892378f5f3723163d1a9bbd3fc6d38961a1a7d89dbef930383a3dfb9",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "skip_skip_wait_skip": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "1facf102671f411987c70143063a78ae2be2702d18b8eedb24556c213e5e5bed",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 18,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 18,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            18,
+            7,
+            68,
+            4
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "skip_skip_skip_wait": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "1bad28bb40b7b9fff461a9e004c81c36434289e7c029b884a1fe96b99f67794b",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    },
+    "skip_skip_skip_skip": {
+      "engine_boundary": {
+        "turn": 52,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "b85198fd841f591731ea3faf8d5f8ee992dde878c40c37169c1211d5c7ce53ea",
+        "city_records_sha256": "b601ae2c35589e337851a4a12f0507dfd5854c88c888681eaf5462d99340aea5",
+        "tile_fields_sha256": "38c45b79c7d11ecab2b410acdefc421dc587f3737471990f0a4fe38b8d71b087",
+        "memory_sha256": "7453190f082893673a6cdcd231016813220f7b32aeb3c3f64699875b9e954379"
+      },
+      "wait": {
+        "focus": 6,
+        "callback": [],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      },
+      "skip": {
+        "focus": -1,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      },
+      "skip_direction_1": {
+        "focus": -1,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ],
+          [
+            6,
+            13,
+            1,
+            255
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "scope": "Measure the last initially ready unit's Wait and Skip on turn 52.\n\nSupply 16 actual schema-39 engine states after the four preceding human\ninputs. Execute separate prepared native callbacks with slot 6 active.\nFor Skip, record the subsequent selection separately from the input. Two\nSkip controls replace slot 6's initial direction with 1.\nNative scheduling and the live input handoff are outside this probe."
+}

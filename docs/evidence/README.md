@@ -6334,3 +6334,29 @@ outside the probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_human_check.py --slot9 --out /tmp/import-turn52-slot9.json
 cmp docs/evidence/import-turn52-slot9.json /tmp/import-turn52-slot9.json
 ```
+
+### Human turn-52 slot-6 input and selector reset
+
+The [slot-6 probe](import-turn52-slot6.json) supplies the 16 schema-39
+engine states after Wait or Skip on each of slots 26, 36, 18 and 9.
+Separate prepared native Wait and Skip callbacks start with slot 6
+active in Moving Units mode. Skip's following selector runs and is
+measured separately from the input callback.
+
+When other units are deferred, Wait defers slot 6 and clears those
+units' deferral flags inside the callback. Skip spends three thirds
+in place and the subsequent selector clears the other deferrals.
+Both select the first reopened unit in the observed order
+9, 26, 36, 18. When no other unit is ready, Wait keeps slot 6 focused
+with its record unchanged. Skip exhausts it and the following
+selector returns no unit.
+
+Two Skip controls use direction 1 for slot 6 in place of the exported
+value 255. Both write direction 255. All cases retain the 60 explored
+tiles, memories and the CRT. Native scheduling and live input handoff
+remain outside the prepared probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_slot6_check.py --out /tmp/import-turn52-slot6.json
+cmp docs/evidence/import-turn52-slot6.json /tmp/import-turn52-slot6.json
+```

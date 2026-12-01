@@ -5871,6 +5871,10 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.inspect, Some((52, 8)));
     assert!(c.moving);
 
+    let turn52_opening_checkpoint = c.checkpoint().unwrap();
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-52-opening");
+    key(&mut c, "Enter");
     let mut expected = turn52.observation;
     for (slot, pressed, next) in [(26, "w", 36), (36, " ", 18), (18, "w", 9), (9, " ", 6)] {
         assert_eq!(c.active.map(|actor| actor.slot), Some(slot));
@@ -5939,6 +5943,46 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.checkpoint().as_deref(), Some(reopened.as_str()));
     assert_eq!(c.view().unwrap().observation, expected);
     assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+    assert!(c.moving);
+
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-52-opening");
+    key(&mut c, "Enter");
+    assert_eq!(
+        c.checkpoint().as_deref(),
+        Some(turn52_opening_checkpoint.as_str()),
+        "{}",
+        c.status,
+    );
+    let field_unit = *c
+        .view()
+        .unwrap()
+        .units
+        .iter()
+        .find(|actor| actor.slot == 26)
+        .unwrap();
+    c.action(Action::Unit(field_unit)).unwrap();
+    for slot in [26, 36, 18, 9, 6] {
+        assert_eq!(c.active.map(|actor| actor.slot), Some(slot));
+        key(&mut c, " ");
+        assert_eq!(c.status, "skipped");
+    }
+    c.action(Action::Unit(field_unit)).unwrap();
+    assert_eq!(c.inspect, Some((52, 8)));
+    c.action(Action::End).unwrap();
+    assert_eq!(c.view().unwrap().phase, Phase::Opponents);
+    for _ in 0..64 {
+        if c.view().unwrap().phase == Phase::Human {
+            break;
+        }
+        input(&mut c, Input::Tick);
+    }
+    let turn53 = c.view().unwrap();
+    assert_eq!((turn53.phase, turn53.observation.turn), (Phase::Human, 53));
+    assert!(turn53.decision.is_none());
+    assert_eq!(turn53.observation.seen.iter().flatten().count(), 60);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+    assert_eq!(c.inspect, Some((52, 8)));
     assert!(c.moving);
 
     let before = c.checkpoint().unwrap();

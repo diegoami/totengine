@@ -2891,6 +2891,110 @@ staged-round-test
         assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
         assert_eq!(restored.view(), session.view());
         assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+        check_turn53_opening(restored, restore);
+    }
+
+    fn check_turn53_opening(mut session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
+        let schema = session.initializer().unwrap().schema();
+        let refreshes = schema == 44;
+        assert!(refreshes || schema == 43);
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(session.cursor, 8);
+        assert_eq!(
+            session.game.log().lines().last(),
+            Some("T 52 C 7 end = ended")
+        );
+        let mut expected = session.saved_move_state.clone().unwrap();
+        let before = turn51_boundary_json(&session);
+        let mut annual_only = session.game.world.clone();
+        let before_draws = annual_only.combat_rng.draws();
+        annual_only.finish_round(&session.game.rules, None, Default::default(), false);
+
+        let spent = [
+            (6, 3),
+            (9, 3),
+            (18, 3),
+            (26, 3),
+            (30, 3),
+            (33, 6),
+            (36, 3),
+            (41, 9),
+            (42, 6),
+        ];
+        for (slot, old) in spent {
+            assert_eq!(expected.units[slot].moves_spent(), old);
+            if refreshes {
+                expected.units[slot].raw[10] = 0;
+            }
+        }
+        assert_eq!(
+            (expected.units[3].id(), expected.units[3].moves_spent()),
+            (0, 6)
+        );
+        assert_eq!(session.advance(1), 1);
+        assert_eq!((session.game.world.turn, session.cursor), (53, 1));
+        assert_eq!(session.saved_move_state.as_ref(), Some(&expected));
+        let annual = turn51_boundary_json(&session);
+        let annual_only_crt = annual_only.combat_rng.state();
+        let annual_only_draws = annual_only.combat_rng.draws() - before_draws;
+        assert_eq!((annual_only_crt, annual_only_draws), (0x598968c3, 1));
+        let crt = session.game.world.combat_rng.clone();
+        assert_eq!((crt.state(), crt.draws() - before_draws), (0xada7307a, 2));
+
+        for _ in 0..=ACTION_CAP + 8 {
+            if session.phase() != Phase::Opponents {
+                break;
+            }
+            assert_eq!(session.advance(1), 1);
+            assert!(session.saved_move_state.is_some());
+        }
+        let view = session.view();
+        assert_eq!((view.phase, view.observation.turn), (Phase::Human, 53));
+        assert!(view.decision.is_none());
+        assert_eq!(view.observation.seen.iter().flatten().count(), 60);
+        assert_eq!(session.game.world.combat_rng, crt);
+        let anchor = (52, 8);
+        let focus = if refreshes { Some(26) } else { None };
+        assert_eq!(
+            session.saved_initial_focus(anchor).map(|unit| unit.slot),
+            focus
+        );
+        if refreshes {
+            let actor = session.saved_initial_focus(anchor).unwrap();
+            assert!(!session.can_wait_in_saved_view(actor));
+            let mut raster = 0xcbf29ce484222325u64;
+            for y in 0..50 {
+                for x in (y % 2..80).step_by(2) {
+                    let slot = session.saved_initial_focus((x, y)).unwrap().slot;
+                    raster = (raster ^ slot as u64).wrapping_mul(0x100000001b3);
+                }
+            }
+            assert_eq!(raster, 0xe25712065c3cbbaa);
+        }
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let restored = restore(&checkpoint);
+        assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+        assert_eq!(restored.view(), view);
+        assert_eq!(restored.saved_move_state, session.saved_move_state);
+        assert_eq!(
+            restored.saved_initial_focus(anchor),
+            session.saved_initial_focus(anchor)
+        );
+        let evidence = if refreshes {
+            "TOTENGINE_TURN53_OPENING_EVIDENCE"
+        } else {
+            "TOTENGINE_TURN53_SCHEMA43_EVIDENCE"
+        };
+        if let Some(path) = std::env::var_os(evidence) {
+            let human = turn51_boundary_json(&restored);
+            std::fs::write(
+                path,
+                format!(
+                    "{{\"before\":{before},\"after\":{annual},\"human\":{human},\"annual_only_crt\":{annual_only_crt},\"annual_only_draws\":{annual_only_draws}}}\n",
+                ),
+            )
+            .unwrap();
+        }
     }
 
     fn check_turn52_civ6_founding(
@@ -2994,7 +3098,11 @@ staged-round-test
         assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
         if arrival_export.is_some()
             || restored.initializer().is_some_and(|initializer| {
-                initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV25
+                matches!(
+                    initializer.knowledge_recipe,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV25
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                )
             })
         {
             check_turn52_civ7_arrival(restored, restore, arrival_export);
@@ -3078,6 +3186,7 @@ staged-round-test
                         initializer.knowledge_recipe,
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                     )
                 })
             {
@@ -3121,7 +3230,11 @@ staged-round-test
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
         let combat_export = std::env::var_os("TOTENGINE_TURN52_CIV5_COMBAT_EVIDENCE");
-        let stages_arrival52 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV25;
+        let stages_arrival52 = matches!(
+            recipe,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV25
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+        );
         let stages_founding52 =
             stages_arrival52 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV24;
         let stages_combat52 =
@@ -3158,7 +3271,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_arrival52 {
+        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV26 {
+            44
+        } else if stages_arrival52 {
             43
         } else if stages_founding52 {
             42
@@ -4445,6 +4560,11 @@ staged-round-test
     #[test]
     fn installed_turn52_civ7_arrival_keeps_saved_observation() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV25);
+    }
+
+    #[test]
+    fn installed_turn53_annual_refresh_and_opening_focus() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV26);
     }
 
     #[test]

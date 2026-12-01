@@ -927,6 +927,14 @@ The hidden city keeps the engine's normalized record fields. Both
 paths preserve the 60 explored tiles and CRT across checkpoint restore.
 Schema 41 falls back to 61 tiles at this order.
 
+The [civ-7 arrival probe](evidence/import-turn52-civ7-arrival.json)
+starts after the rest of civ 6's pass and civ 7's first five moves.
+Slot 42 moves southwest to (12,44) and joins ahead of slot 33.
+Schema 43 applies the measured cost, direction, stack links, origin
+occupancy and civ-7 memory update. Both paths keep the 60 explored
+tiles and CRT across checkpoint restore. Schema 42 falls back to
+61 tiles at this order.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

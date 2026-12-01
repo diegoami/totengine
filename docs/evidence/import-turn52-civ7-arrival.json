@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 52,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "80bf418f83a1037a8b3e3ce6202b34038d1cae98ce388525e7e830590736419d",
+    "city_records_sha256": "18d5f6bd37068acd3f8d0c002fac6e9a2e3a29c873b5f4104a0c7525edbe74d0",
+    "tile_fields_sha256": "8ffa8d7e4e26dd2e3de63b1b22d744824c8671001d61bb0cadf9e6e8c047d694",
+    "memory_sha256": "3b9fe8f5c30381db180e0a2b843f44e4dd914500908dca18ca0c359981988d4a"
+  },
+  "arrival": {
+    "mover": 42,
+    "resident": 33,
+    "direction": 4,
+    "return": 1,
+    "unit_changes": [
+      [
+        33,
+        26,
+        255,
+        42
+      ],
+      [
+        33,
+        27,
+        255,
+        0
+      ],
+      [
+        42,
+        0,
+        13,
+        12
+      ],
+      [
+        42,
+        2,
+        43,
+        44
+      ],
+      [
+        42,
+        10,
+        0,
+        6
+      ],
+      [
+        42,
+        13,
+        5,
+        4
+      ],
+      [
+        42,
+        28,
+        255,
+        33
+      ],
+      [
+        42,
+        29,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        10357,
+        21,
+        20
+      ]
+    ],
+    "cache_changes": [
+      [
+        7,
+        1726,
+        21,
+        20
+      ]
+    ],
+    "civ_record_changes": [],
+    "viewer_tiles": 60,
+    "viewer_memory_unchanged": true,
+    "city_records_unchanged": true,
+    "crt_before": 3564573184,
+    "crt_after": 3564573184,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        42,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure the slot-42 field-stack arrival from the schema-42 turn-52 replay.\n\nSupply the saved projection after civ 6's founding and civ 7's first\nfive moves. Execute the prepared native southwest step into slot 33's\nfriendly stack. Native turn scheduling and order selection are outside\nthis probe."
+}

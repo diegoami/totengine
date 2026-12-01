@@ -6460,3 +6460,18 @@ supplies the input characters and window context directly.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_field_input_check.py --out /tmp/import-turn53-field-input.json
 cmp docs/evidence/import-turn53-field-input.json /tmp/import-turn53-field-input.json
 ```
+
+### Turn-53 slot 18 input
+
+The [slot-18 probe](import-turn53-slot18.json) installs each of the
+four schema-45 projections after slots 26 and 36 have used Wait or
+Skip. It measures both prepared callbacks for slot 18 at (50,8).
+Wait changes status byte 7 from 4 to 68 and selects slot 9 inside
+the callback. Skip sets spent byte 10 to three, then a separate
+selector reaches slot 9. The 60 explored tiles, all seven memories
+and the CRT are unchanged.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_slot18_check.py --out /tmp/import-turn53-slot18.json
+cmp docs/evidence/import-turn53-slot18.json /tmp/import-turn53-slot18.json
+```

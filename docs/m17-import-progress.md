@@ -940,14 +940,15 @@ tiles and CRT across checkpoint restore. Schema 42 falls back to
 The last integrated cumulative replay review is #507, landed on
 `main` at `74c2cb249755d3ac5c29fd2931e39cfde1f29d46`.
 The follow-up drafts #508–#513 form a seven-commit stack above it.
-The leading runtime draft is [#513](https://github.com/diegoami/totengine/pull/513)
+The turn-52 stack ends at [#513](https://github.com/diegoami/totengine/pull/513)
 at `8bd27c6ce94c986a12322a41afc71a4d60029b6b`, schema 43.
 Its full install-backed suite passed 522 Rust tests, 90 Python tests,
 the corpus, formatting and strict Clippy. The native report reproduced
 byte for byte. CI and campaign autoplay passed. Check GitHub for
 review verdicts and current heads before integrating or restacking.
 
-Schema 44 extends that replay through the annual movement refresh into
+[Draft #515](https://github.com/diegoami/totengine/pull/515) at
+`82453c3edabd133434ae9ab39ec25474b4935827` is schema 44. It extends that replay through the annual movement refresh into
 turn 53 and the opening human focus on the all-Skip route. The
 [prepared annual callback and selector](evidence/import-turn53-opening.json)
 are re-derived from the install-backed schema-43 and schema-44 tests.
@@ -964,12 +965,18 @@ The schema-43 checkpoint still restores with its original refresh
 and focus behavior. The shared client test exercises the normal
 tick handoff from (52,8).
 
-Schema 45 stages [Wait and Skip on slots 26 and 36](evidence/import-turn53-field-input.json)
+[Draft #516](https://github.com/diegoami/totengine/pull/516) at
+`249a508f598e25bccab35d8e6921a75a87fb34c8` is schema 45. It stages
+[Wait and Skip on slots 26 and 36](evidence/import-turn53-field-input.json)
 on this opening route. The four order pairs select slot 36, then slot 18.
 Wait sets bit 6 of byte 7. Skip spends three thirds without changing
 byte 13, which is already 255. Both preserve the saved surface, memories,
-and CRT. Slot 18's turn-53 input and later continuation require separate
-evidence.
+and CRT.
+
+Schema 46 stages [slot 18's turn-53 Wait and Skip](evidence/import-turn53-slot18.json)
+after all four field-stack prefixes. Wait sets the deferral bit and Skip
+sets spent byte 10 to three. Both lead to slot 9 and preserve the saved
+projection and CRT through checkpoint restore.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

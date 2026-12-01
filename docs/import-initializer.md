@@ -1116,6 +1116,15 @@ thirds and leaves the existing direction byte at 255. The next focus is
 the orders and checkpoint replay. Schema 44 retains the opening
 focus and its prior input eligibility.
 
-`totctl prepare-original-replay` writes schema 45. Both clients
+### Turn-53 slot 18 input
+
+Schema 46 (`experimental-saved-naval-allocation-v28`) uses the
+[measured Wait and Skip](evidence/import-turn53-slot18.json) for slot 18
+after each field-stack prefix. Wait changes status byte 7 from 4 to 68.
+Skip sets spent byte 10 to three. Both lead to slot 9 and keep the saved
+60-tile view and CRT. The schema-45 generic Wait remains available when
+both field-stack actors have skipped.
+
+`totctl prepare-original-replay` writes schema 46. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

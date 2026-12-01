@@ -3793,14 +3793,11 @@ staged-round-test
                         }
                         let actor = reloaded.saved_order_focus().unwrap();
                         if !stages_slot9 {
-                            if slot26_skipped == slot36_skipped && slot36_skipped == skipped {
-                                let mut probe = reloaded;
-                                let revision = probe.view().revision;
-                                let command = if skipped {
-                                    Command::Skip { unit: actor }
-                                } else {
-                                    Command::Wait { unit: actor }
-                                };
+                            let mut probe = reloaded;
+                            let revision = probe.view().revision;
+                            for command in
+                                [Command::Wait { unit: actor }, Command::Skip { unit: actor }]
+                            {
                                 assert!(probe
                                     .submit(Request {
                                         civ: probe.human,

@@ -21,6 +21,12 @@ struct PreparedView {
 const DEFERRED: u16 = 0x4000;
 const TURN51_AND_52_READY_SLOTS: [usize; 5] = [6, 9, 18, 26, 36];
 
+enum WaitDeferrals {
+    Set,
+    ResetOthers,
+    Unchanged,
+}
+
 struct SavedFocusCandidate {
     unit: Entity,
     distance: i32,
@@ -132,6 +138,7 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
             )
         {
             return None;
@@ -273,6 +280,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
                 )
             })
             || world.combat_rng.state() != 0xb48cb101
@@ -400,6 +408,7 @@ impl HumanSession {
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
                     ) =>
                 {
                     let prior = &saved.units[26];
@@ -455,15 +464,21 @@ impl HumanSession {
             return None;
         }
         let recipe = self.initializer()?.knowledge_recipe;
-        let (prior_slots, (id, x, y, kind), direction, witnessed_next): (&[usize], _, _, _) =
+        let (prior_slots, (id, x, y, kind), directions, witnessed_next): (&[usize], _, &[u8], _) =
             match (actor.slot, recipe) {
                 (
                     18,
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV20
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV21,
-                ) => (&[26, 36], (34, 50, 8, 3), 6, 9),
-                (9, ScenarioKnowledgeRecipe::SavedNavalAllocationV21) => {
-                    (&[26, 36, 18], (10, 61, 5, 4), 7, 6)
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV22,
+                ) => (&[26, 36], (34, 50, 8, 3), &[6], 9),
+                (
+                    9,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV22,
+                ) => (&[26, 36, 18], (10, 61, 5, 4), &[7], 6),
+                (6, ScenarioKnowledgeRecipe::SavedNavalAllocationV22) => {
+                    (&[26, 36, 18, 9], (7, 63, 5, 0), &[1, 255], 6)
                 }
                 _ => return None,
             };
@@ -476,11 +491,15 @@ impl HumanSession {
         let record = saved.units.get(actor.slot)?;
         if (record.id(), record.x(), record.y(), record.type_id()) != (id, x, y, kind)
             || record.moves_spent() != 0
-            || record.raw[13] != direction
+            || !directions.contains(&record.raw[13])
         {
             return None;
         }
-        let mut slots = vec![6, 9];
+        let last = actor.slot == 6;
+        let mut slots = vec![6];
+        if !last {
+            slots.push(9);
+        }
         if actor.slot == 18 {
             slots.push(18);
         }
@@ -520,7 +539,7 @@ impl HumanSession {
                 .iter()
                 .filter(|candidate| candidate.deferred)
                 .map(|candidate| candidate.unit.slot)
-                .eq(deferred)
+                .eq(deferred.iter().copied())
             || !ready
                 .iter()
                 .all(|candidate| self.game.world.units[candidate.unit.slot].moves_left == 3)
@@ -529,9 +548,19 @@ impl HumanSession {
         }
         let next = ready
             .iter()
-            .filter(|candidate| candidate.unit != actor && !candidate.deferred)
-            .min_by_key(|candidate| candidate.distance)?;
-        (next.unit.slot == witnessed_next).then_some(witnessed_next)
+            .filter(|candidate| candidate.unit != actor && (last || !candidate.deferred))
+            .min_by_key(|candidate| candidate.distance);
+        if last {
+            // The witnessed selector reopens the deferred units. If all
+            // other units have skipped, Wait leaves the actor selected.
+            let expected = [9, 26, 36, 18]
+                .into_iter()
+                .find(|slot| deferred.contains(slot))
+                .unwrap_or(actor.slot);
+            let selected = next.map_or(actor.slot, |candidate| candidate.unit.slot);
+            return (selected == expected).then_some(expected);
+        }
+        (next?.unit.slot == witnessed_next).then_some(witnessed_next)
     }
 
     pub fn can_wait_in_saved_view(&self, actor: Entity) -> bool {
@@ -583,6 +612,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
         ) {
             return None;
         }
@@ -619,6 +649,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
                 ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
@@ -666,6 +697,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
         ) {
             return None;
         }
@@ -730,10 +762,22 @@ impl HumanSession {
             .map(|(_, next)| next)
             .or_else(|| self.turn52_follow_on_next(actor))
         {
-            return self.stage_wait_with_observation(actor, next, true, false);
+            let deferrals = if actor.slot == next {
+                WaitDeferrals::Unchanged
+            } else if actor.slot == 6 && self.game.world.turn == 52 {
+                WaitDeferrals::ResetOthers
+            } else {
+                WaitDeferrals::Set
+            };
+            return self.stage_wait_with_observation(actor, next, true, deferrals);
         }
         if let Some((next, reset)) = self.turn51_wait_plan(actor) {
-            return self.stage_wait_with_observation(actor, next, true, reset);
+            let deferrals = if reset {
+                WaitDeferrals::ResetOthers
+            } else {
+                WaitDeferrals::Set
+            };
+            return self.stage_wait_with_observation(actor, next, true, deferrals);
         }
         let candidates = self
             .saved_wait_candidates(actor)
@@ -743,7 +787,7 @@ impl HumanSession {
             .as_ref()
             .ok_or("saved wait requires captured unit state")?;
         if let Some(mate) = self.saved_city_mate(saved, actor.slot) {
-            return self.stage_wait_with_observation(actor, mate, false, false);
+            return self.stage_wait_with_observation(actor, mate, false, WaitDeferrals::Set);
         }
         let saved = self.saved_move_state.as_mut().unwrap();
         saved.units[actor.slot].raw[7] |= 0x40;
@@ -765,19 +809,17 @@ impl HumanSession {
         actor: Entity,
         next: usize,
         allow_remote_barbarians: bool,
-        reset_turn51_deferrals: bool,
+        deferrals: WaitDeferrals,
     ) -> Result<(), &'static str> {
         let mut staged = self
             .saved_move_state
             .clone()
             .ok_or("saved wait requires captured unit state")?;
-        staged.units[actor.slot].raw[7] |= 0x40;
-        if reset_turn51_deferrals {
-            for slot in TURN51_AND_52_READY_SLOTS {
-                if slot != actor.slot {
-                    staged.units[slot].raw[7] &= !0x40;
-                }
-            }
+        if !matches!(deferrals, WaitDeferrals::Unchanged) {
+            staged.units[actor.slot].raw[7] |= 0x40;
+        }
+        if matches!(deferrals, WaitDeferrals::ResetOthers) {
+            clear_replay_deferrals(&mut staged, Some(actor.slot));
         }
         let observed = if allow_remote_barbarians {
             crate::saved_knowledge::unit_observation_with_remote_barbarians(
@@ -1204,6 +1246,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
                 )
             }),
         )?;
@@ -1303,6 +1346,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
                 )
             ) {
                 CombatContext::Turn51
@@ -1339,6 +1383,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV19
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV20
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV21
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV22
                     )
                 ) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Civ7Retries
@@ -1463,6 +1508,7 @@ impl HumanSession {
         let refused = "the saved-view movement phase cannot resolve that order";
         let checked_replay = self.knowledge_recipe.checked_replay();
         let mut world;
+        let mut handled_deferral_reset = false;
         let (observed, result) = match order {
             Order::Move { unit, to } => {
                 let index = self
@@ -1504,6 +1550,8 @@ impl HumanSession {
                     id: self.game.world.units.get(unit).ok_or(refused)?.id,
                 };
                 let field_mate = self.turn52_stack_order(actor).map(|(mate, _)| mate);
+                let follow_on = self.turn52_follow_on_next(actor);
+                handled_deferral_reset = unit == 6 && follow_on.is_some();
                 world = self.game.world.clone();
                 let step = crate::scenario::snapshot::stage_saved_unit_skip(
                     saved,
@@ -1513,9 +1561,15 @@ impl HumanSession {
                     checked_replay,
                     field_mate.or_else(|| self.saved_city_mate(saved, unit)),
                     field_mate.is_some()
-                        || self.turn52_follow_on_next(actor).is_some()
+                        || follow_on.is_some()
                         || self.turn51_skip_next(unit).is_some(),
-                );
+                )
+                .map(|mut observed| {
+                    if handled_deferral_reset {
+                        clear_replay_deferrals(&mut observed, None);
+                    }
+                    observed
+                });
                 (step, OrderResult::Skipped)
             }
             Order::SetResearch { .. }
@@ -1601,10 +1655,21 @@ impl HumanSession {
             .commit_saved_view_order(world, self.human, order, result);
         self.set_saved_view(view);
         self.saved_move_state = Some(observed);
-        if let Order::SkipUnit { unit } | Order::Move { unit, .. } = order {
-            self.reset_deferred_focus_after_exhaustion(unit);
+        match order {
+            Order::SkipUnit { unit } | Order::Move { unit, .. } if !handled_deferral_reset => {
+                self.reset_deferred_focus_after_exhaustion(unit);
+            }
+            _ => {}
         }
         Ok(Some(result))
+    }
+}
+
+fn clear_replay_deferrals(saved: &mut tot_kit::SaveFile, except: Option<usize>) {
+    for slot in TURN51_AND_52_READY_SLOTS {
+        if Some(slot) != except {
+            saved.units[slot].raw[7] &= !0x40;
+        }
     }
 }
 

@@ -1275,6 +1275,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through Wait and Skip on the
+    /// two checked turn-53 field-stack units.
+    pub fn scenario_initialized_saved_naval_allocation_v27(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV27,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1417,6 +1436,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                 )
             })
     }
@@ -2452,7 +2472,11 @@ impl HumanSession {
             let turn = self.game.world.turn;
             let refreshes_turn53 = turn == 53
                 && self.initializer().is_some_and(|initializer| {
-                    initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                    matches!(
+                        initializer.knowledge_recipe,
+                        ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
+                    )
                 });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
                 && (refreshes_turn53
@@ -2471,6 +2495,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                             )
                         }))
             {

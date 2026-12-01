@@ -5985,6 +5985,26 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.inspect, Some((52, 8)));
     assert!(c.moving);
 
+    key(&mut c, "w");
+    assert_eq!(c.status, "waited");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(36));
+    key(&mut c, " ");
+    assert_eq!(c.status, "skipped");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(18));
+    let after_field_inputs = c.checkpoint().unwrap();
+    let observation = c.view().unwrap().observation;
+    assert_eq!(observation.seen, turn53.observation.seen);
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-53-field-stack");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-53-field-stack");
+    key(&mut c, "Enter");
+    assert_eq!(c.checkpoint().as_deref(), Some(after_field_inputs.as_str()));
+    assert_eq!(c.view().unwrap().observation, observation);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(18));
+    assert!(c.moving);
+
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();
     let active = c.active;

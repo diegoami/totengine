@@ -962,8 +962,14 @@ step and civ 2's engine pass. At human turn 53 the checked selector
 matches the native 2,000-anchor raster, selecting slot 26 at (52,8).
 The schema-43 checkpoint still restores with its original refresh
 and focus behavior. The shared client test exercises the normal
-tick handoff from (52,8). Turn-53 Wait and Skip require separate
-input witnesses.
+tick handoff from (52,8).
+
+Schema 45 stages [Wait and Skip on slots 26 and 36](evidence/import-turn53-field-input.json)
+on this opening route. The four order pairs select slot 36, then slot 18.
+Wait sets bit 6 of byte 7. Skip spends three thirds without changing
+byte 13, which is already 255. Both preserve the saved surface, memories,
+and CRT. Slot 18's turn-53 input and later continuation require separate
+evidence.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

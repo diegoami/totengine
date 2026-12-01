@@ -61,8 +61,11 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 - The oracle's absolute paths stay in tools behind `CIVTOT_HOME`, never in
   library code.
 - Continue autonomously through implementation, validation, fixes, and draft PRs
-  for the active milestone. Batch progress across steps. Pause for an actual
-  review gate or a blocker that requires the owner.
+  for the active milestone. Batch progress across adjacent evidence, runtime and
+  client work. After a validated draft, start the next in-scope step that can
+  proceed independently or as a clearly stacked change. Pause when independent
+  review or an owner decision blocks the next in-scope work. Reserve merges,
+  release actions and owner acceptance for their existing approval gates.
 - Releases are tags gated by independent review: read
   `docs/milestone-review.md` before proposing a version. **The main session
   never launches the milestone review** — the owner does. At a milestone,
@@ -91,6 +94,10 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
   layouts (owner, 2026-11-27).
 
 ## Status shorthand
+
+For active milestone 17 work, start with
+[`docs/m17-import-progress.md` §Turn-53 continuation](docs/m17-import-progress.md#turn-53-continuation).
+It records the draft heads, the next boundary and how to reproduce it.
 
 ### v0.22.0 release (2026-11-30)
 

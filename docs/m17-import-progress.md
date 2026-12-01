@@ -935,6 +935,53 @@ occupancy and civ-7 memory update. Both paths keep the 60 explored
 tiles and CRT across checkpoint restore. Schema 42 falls back to
 61 tiles at this order.
 
+### Turn-53 continuation
+
+The last integrated cumulative replay review is #507, landed on
+`main` at `74c2cb249755d3ac5c29fd2931e39cfde1f29d46`.
+The follow-up drafts #508–#513 form a seven-commit stack above it.
+The leading runtime draft is [#513](https://github.com/diegoami/totengine/pull/513)
+at `8bd27c6ce94c986a12322a41afc71a4d60029b6b`, schema 43.
+Its full install-backed suite passed 522 Rust tests, 90 Python tests,
+the corpus, formatting and strict Clippy. The native report reproduced
+byte for byte. CI and campaign autoplay passed. Check GitHub for
+review verdicts and current heads before integrating or restacking.
+
+The next batch is the annual movement refresh into turn 53 and
+the opening human focus. Implementation is pending. The direct
+all-Skip scratch replay reaches the human turn with 60 explored
+tiles. It keeps the saved projection through civ 7's End Turn, the
+annual step and civ 2's pass. The engine's checked selector returns
+no focus at (52,8), where the prepared native selector picks slot 26.
+
+Re-derive the boundary from the schema-43 replay in
+`installed_turn52_civ7_arrival_keeps_saved_observation`. Continue from
+the restored checkpoint in `check_turn52_civ7_arrival`. Capture the saved
+projection immediately before the cursor-8 annual step, immediately
+after it, and at human turn 53. Retained private exports, when
+available, are `review-tmp/totengine-turn53-annual-before.json`,
+`review-tmp/totengine-turn53-annual-after.json` and
+`review-tmp/totengine-turn53-human-boundary.json`. Keep full exports
+outside Git. Use the annual callback and phase comparison in
+`tools/import_turn52_round_close_check.py` and the selector raster
+in `tools/import_turn52_human_check.py` as starting points.
+
+The prepared annual scratch callback cleared byte 10 on slots
+6, 9, 18, 26, 30, 33, 36, 41 and 42. Schema 43 retains those nine
+spent bytes. The native callback draws once to `598968c3`, and the
+engine step draws twice to `ada7307a`. Both retain the human's saved
+view. Compare the engine annual mechanics with and without event
+evaluation before reconciling CRT. The native selector checks at
+(52,8), (53,9), (61,5) and (50,8) selected 26, 26, 9 and 18.
+Establish the full anchor raster before widening focus eligibility.
+
+Preserve compatibility by giving the measured refresh and focus
+new schema eligibility. The field-pair helper currently supplies
+a turn guard to the turn-52 stack-order planner. If focus eligibility
+extends to turn 53, preserve that planner's original turn guard.
+Verify checkpoint replay and the shared-client handoff. Treat the
+turn-53 Wait and Skip inputs as a separate evidence question.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

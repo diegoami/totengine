@@ -1294,6 +1294,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through Wait and Skip on
+    /// turn-53 slot 18 after the field-stack units.
+    pub fn scenario_initialized_saved_naval_allocation_v28(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV28,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1437,6 +1456,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                 )
             })
     }
@@ -2476,6 +2496,7 @@ impl HumanSession {
                         initializer.knowledge_recipe,
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                     )
                 });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
@@ -2496,6 +2517,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                             )
                         }))
             {

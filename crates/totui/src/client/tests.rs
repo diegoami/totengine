@@ -5842,6 +5842,78 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.checkpoint().as_deref(), Some(arrival_checkpoint.as_str()));
     assert_eq!(c.active.map(|actor| actor.slot), Some(9));
 
+    // Inspect an exhausted field-stack unit before ending the turn. The
+    // normal client tick handoff must select from that map anchor.
+    let field_unit = *c
+        .view()
+        .unwrap()
+        .units
+        .iter()
+        .find(|actor| actor.slot == 36)
+        .unwrap();
+    c.action(Action::Unit(field_unit)).unwrap();
+    assert_eq!(c.inspect, Some((52, 8)));
+    c.action(Action::End).unwrap();
+    assert!(matches!(c.modal, Some(Modal::Confirm { .. })));
+    key(&mut c, "Enter");
+    assert_eq!(c.view().unwrap().phase, Phase::Opponents);
+    for _ in 0..64 {
+        if c.view().unwrap().phase == Phase::Human {
+            break;
+        }
+        input(&mut c, Input::Tick);
+    }
+    let turn52 = c.view().unwrap();
+    assert_eq!((turn52.phase, turn52.observation.turn), (Phase::Human, 52));
+    assert!(turn52.decision.is_none());
+    assert_eq!(turn52.observation.seen, arrival.observation.seen);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+    assert_eq!(c.inspect, Some((52, 8)));
+    assert!(c.moving);
+
+    let mut expected = turn52.observation;
+    for (slot, pressed, next) in [(26, "w", 36), (36, " ", 18), (18, "w", 9), (9, " ", 6)] {
+        assert_eq!(c.active.map(|actor| actor.slot), Some(slot));
+        let before = c.checkpoint().unwrap();
+        key(&mut c, pressed);
+        if pressed == " " {
+            assert_eq!(c.status, "skipped");
+            expected.last_result = Some(engine::player::OrderResult::Skipped);
+            expected
+                .units
+                .iter_mut()
+                .find(|unit| unit.index == slot)
+                .unwrap()
+                .moves_left = 0;
+        } else {
+            assert_eq!(c.status, "waited");
+            expected.last_result = Some(engine::player::OrderResult::Waited);
+        }
+        assert_eq!(c.view().unwrap().observation, expected);
+        assert_eq!(c.active.map(|actor| actor.slot), Some(next));
+        assert!(c.moving);
+        let after = c.checkpoint().unwrap();
+        assert_ne!(after, before);
+
+        if slot == 36 || slot == 9 {
+            let name = if slot == 36 {
+                "turn-52-field-stack"
+            } else {
+                "turn-52-slot-6"
+            };
+            key(&mut c, "Ctrl+s");
+            edit(&mut c, name);
+            key(&mut c, "Enter");
+            key(&mut c, "Ctrl+l");
+            edit(&mut c, name);
+            key(&mut c, "Enter");
+            assert_eq!(c.checkpoint().as_deref(), Some(after.as_str()));
+            assert_eq!(c.view().unwrap().observation, expected);
+            assert_eq!(c.active.map(|actor| actor.slot), Some(next));
+            assert!(c.moving);
+        }
+    }
+
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();
     let active = c.active;

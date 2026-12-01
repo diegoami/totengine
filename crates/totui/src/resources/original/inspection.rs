@@ -2,11 +2,7 @@
 
 use super::{sha256, OriginalCapture};
 use engine::{
-    saved_knowledge::SavedMapKnowledge,
-    scenario::{
-        phase::{saved_human_entry, RoundEntry},
-        snapshot::CheckedSnapshot,
-    },
+    rng::GameRng, saved_knowledge::SavedMapKnowledge, scenario::snapshot::CheckedSnapshot,
 };
 use serde_json::{json, Value};
 
@@ -90,14 +86,10 @@ impl OriginalCapture {
             self.captured_bytes("rules")
                 .ok_or("reference Rules.txt bytes are unavailable")?,
         );
-        let snapshot = CheckedSnapshot::read(&files.bytes, rules)?;
+        let seed = 7;
+        let (snapshot, world) = CheckedSnapshot::prepare_human_world(&files.bytes, rules, seed)?;
         let save = snapshot.save();
         let human = save.player_civ;
-        let phase = saved_human_entry(save, rules, human)?;
-        let phase = match phase {
-            RoundEntry::HumanPreparation => "human-preparation",
-            _ => return Err("saved phase: expected human preparation".into()),
-        };
         let view =
             SavedMapKnowledge::read(save, human).map_err(|error| format!("saved view: {error}"))?;
         // The snapshot checker has already verified the city table ends within
@@ -259,11 +251,19 @@ impl OriginalCapture {
                 "live_cities": save.cities.iter().filter(|city| city.city_id() != 0).count(),
                 "post_city_bytes": snapshot.trailing_bytes()
             },
+            "snapshot_normalization": {
+                "policy": "checked-saved-human-world-v1",
+                "live_stack_order": "checked-links",
+                "movement": "allowance-minus-saved-thirds",
+                "seed": seed,
+                "rng_draws": [world.rng.draws(), world.combat_rng.draws()],
+                "world_checksum": format!("{:016x}", world.checksum()),
+            },
             "event_trailer": tail,
             "victory_event": victory,
             "saved_event_initialization": event_initialization,
             "saved_phase": {
-                "boundary": phase,
+                "boundary": "human-preparation",
                 "human_civ": human,
                 "turn": save.turn
             },

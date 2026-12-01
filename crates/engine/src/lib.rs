@@ -290,6 +290,10 @@ pub struct WorldState {
 /// and cities on the other maps boot as dead slots (`id`/`city_id` 0), so
 /// every record index stays valid and nothing lands on map 0 by mistake.
 pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
+    boot_with_units(sav, rng_seed, units_from(&sav.units))
+}
+
+fn boot_with_units(sav: &SaveFile, rng_seed: u64, units: Vec<Unit>) -> WorldState {
     let surface = sav.map_header.surface();
     let m = sav
         .maps
@@ -357,7 +361,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         },
         techs: sav.techs,
         civs,
-        units: units_from(&sav.units),
+        units,
         next_unit_id: sav
             .units
             .iter()

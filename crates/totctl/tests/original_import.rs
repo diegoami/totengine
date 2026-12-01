@@ -263,6 +263,22 @@ fn installed_save_reports_checked_records_phase_and_view() {
     );
     assert_eq!(report["saved_phase"]["boundary"], "human-preparation");
     assert_eq!(report["saved_phase"]["human_civ"], 4);
+    let prepared: Value = serde_json::from_str(include_str!(
+        "../../../docs/evidence/import-checked-human-world.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        report["snapshot_normalization"]["policy"],
+        prepared["policy"]
+    );
+    assert_eq!(
+        report["snapshot_normalization"]["world_checksum"],
+        prepared["world_checksum"]
+    );
+    assert_eq!(
+        report["snapshot_normalization"]["rng_draws"],
+        prepared["rng_draws"]
+    );
     assert_eq!(report["saved_view"]["explored_tiles"], 59);
     assert_eq!(report["saved_view"]["units"], 4);
     assert_eq!(report["saved_view"]["cities"], 1);

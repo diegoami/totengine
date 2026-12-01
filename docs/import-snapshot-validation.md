@@ -44,8 +44,30 @@ every native UI/AI cache. Follow-up work must identify the bytes/loader paths
 relevant to the contract's required phase and pending-choice predicates;
 unrelated opaque bytes do not automatically add new milestone prerequisites.
 
-The returned stack positions describe live records only. A future admitted
-constructor must install that checked order rather than trusting the legacy
-boot walk, which also follows deleted-slot link payloads. This slice neither
-rewrites those payloads nor changes legacy reconstruction; its complete-world
-measurement is specific to the pinned positive input.
+## Checked temporary world
+
+`CheckedSnapshot::prepare_human_world` binds record and phase validation to
+the same save and Rules used to prepare a temporary engine world. It installs
+live stack positions from checked links and calculates the remaining movement
+directly from the saved spent thirds. Overdrawn movement clamps to zero.
+Deleted slots keep their indices and have zero movement and stack position.
+Their stale links cannot participate in construction. This path does not run
+a new turn, evaluate events, refresh sight or pick an opponent policy.
+
+The [pinned comparison](evidence/import-checked-human-world.json) uses the
+earlier field-by-field measurement as its baseline. The entire prepared
+world equals the previously measured world after normalizing dead records.
+Slot 34 was deleted and carried nine engine movement thirds in the legacy
+constructor. All live records, city caches, map memory and modeled civ state
+match. Both configured RNGs have seed 7 and zero draws. The Original
+inspector reports the preparation policy and checksum. The existing
+experimental replay continues to use its original constructor.
+
+```sh
+CIVTOT_HOME=... python3 tools/import_snapshot_check.py --prepared --out /tmp/import-checked-human-world.json
+cmp docs/evidence/import-checked-human-world.json /tmp/import-checked-human-world.json
+```
+
+This measurement covers the normalized world. Binding events, pending choice,
+saved-human knowledge and the temporary world into an admitted initializer
+remains separate from this inspection path.

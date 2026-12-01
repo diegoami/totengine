@@ -6444,3 +6444,19 @@ turn scheduling and live input are outside these checks.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_opening_check.py --out /tmp/import-turn53-opening.json
 cmp docs/evidence/import-turn53-opening.json /tmp/import-turn53-opening.json
 ```
+
+### Turn-53 field-stack input
+
+The [field-stack input probe](import-turn53-field-input.json) starts
+from the schema-44 projection at human turn 53. It measures all four
+Wait and Skip pairs for active slot 26 followed by slot 36. Wait sets
+bit 6 of byte 7 and selects the next slot inside the callback. Skip
+sets byte 10 to three and leaves the spent actor active until a
+separate selector call. In each pair the next slots are 36 and 18,
+and the callbacks preserve the surface, memories and CRT. The probe
+supplies the input characters and window context directly.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_field_input_check.py --out /tmp/import-turn53-field-input.json
+cmp docs/evidence/import-turn53-field-input.json /tmp/import-turn53-field-input.json
+```

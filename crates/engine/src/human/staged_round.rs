@@ -2896,7 +2896,7 @@ staged-round-test
 
     fn check_turn53_opening(mut session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
         let schema = session.initializer().unwrap().schema();
-        let refreshes = schema == 44;
+        let refreshes = matches!(schema, 44 | 45);
         assert!(refreshes || schema == 43);
         assert_eq!(session.advance(1), 1);
         assert_eq!(session.cursor, 8);
@@ -2961,7 +2961,7 @@ staged-round-test
         );
         if refreshes {
             let actor = session.saved_initial_focus(anchor).unwrap();
-            assert!(!session.can_wait_in_saved_view(actor));
+            assert_eq!(session.can_wait_in_saved_view(actor), schema == 45);
             let mut raster = 0xcbf29ce484222325u64;
             for y in 0..50 {
                 for x in (y % 2..80).step_by(2) {
@@ -2994,6 +2994,61 @@ staged-round-test
                 ),
             )
             .unwrap();
+        }
+        if schema == 45 {
+            check_turn53_field_inputs(restored, restore);
+        }
+    }
+
+    fn check_turn53_field_inputs(session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let before = session.view().observation;
+        let crt = session.game.world.combat_rng.clone();
+        let initial = session.saved_move_state.unwrap();
+        for first_skip in [false, true] {
+            for second_skip in [false, true] {
+                let mut probe = restore(&checkpoint);
+                let mut expected = initial.clone();
+                let mut view = before.clone();
+                let mut actor = probe.saved_initial_focus((52, 8)).unwrap();
+                for (slot, next, skip) in [(26, 36, first_skip), (36, 18, second_skip)] {
+                    assert_eq!(actor.slot, slot);
+                    assert!(probe.can_wait_in_saved_view(actor));
+                    let (command, result) = if skip {
+                        expected.units[slot].raw[10] = 3;
+                        view.units
+                            .iter_mut()
+                            .find(|unit| unit.index == slot)
+                            .unwrap()
+                            .moves_left = 0;
+                        (Command::Skip { unit: actor }, OrderResult::Skipped)
+                    } else {
+                        expected.units[slot].raw[7] |= 0x40;
+                        (Command::Wait { unit: actor }, OrderResult::Waited)
+                    };
+                    let response = probe
+                        .submit(Request {
+                            civ: probe.human,
+                            revision: probe.view().revision,
+                            id: probe.next_request_id().unwrap(),
+                            command,
+                        })
+                        .unwrap();
+                    assert_eq!(response.result.as_ref(), Some(&result));
+                    view.last_result = Some(result);
+                    assert_eq!(probe.saved_move_state.as_ref(), Some(&expected));
+                    assert_eq!(probe.view().observation, view);
+                    assert_eq!(probe.game.world.combat_rng, crt);
+                    actor = probe.saved_order_focus().unwrap();
+                    assert_eq!(actor.slot, next);
+                }
+                let after = probe.checkpoint(TURN50_DEPS);
+                let restored = restore(&after);
+                assert_eq!(restored.checkpoint(TURN50_DEPS), after);
+                assert_eq!(restored.view(), probe.view());
+                assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+                assert_eq!(restored.saved_order_focus(), Some(actor));
+            }
         }
     }
 
@@ -3102,6 +3157,7 @@ staged-round-test
                     initializer.knowledge_recipe,
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                 )
             })
         {
@@ -3187,6 +3243,7 @@ staged-round-test
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                     )
                 })
             {
@@ -3234,6 +3291,7 @@ staged-round-test
             recipe,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
         );
         let stages_founding52 =
             stages_arrival52 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV24;
@@ -3271,7 +3329,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV26 {
+        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV27 {
+            45
+        } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV26 {
             44
         } else if stages_arrival52 {
             43
@@ -4565,6 +4625,11 @@ staged-round-test
     #[test]
     fn installed_turn53_annual_refresh_and_opening_focus() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV26);
+    }
+
+    #[test]
+    fn installed_turn53_field_stack_wait_and_skip() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV27);
     }
 
     #[test]

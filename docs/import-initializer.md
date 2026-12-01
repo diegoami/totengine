@@ -1106,6 +1106,16 @@ evaluation and its additional draw. The checked replay still has
 60 explored tiles on the human turn and selects slot 26 from
 (52,8). Turn-52 order eligibility retains its turn guard.
 
-`totctl prepare-original-replay` writes schema 44. Both clients
+### Turn-53 field-stack input
+
+Schema 45 (`experimental-saved-naval-allocation-v27`) applies all four
+[witnessed pairs of Wait and Skip](evidence/import-turn53-field-input.json)
+on slots 26 and 36 at (52,8). Wait defers the actor. Skip consumes three
+thirds and leaves the existing direction byte at 255. The next focus is
+36 and then 18. The saved view remains at 60 explored tiles through
+the orders and checkpoint replay. Schema 44 retains the opening
+focus and its prior input eligibility.
+
+`totctl prepare-original-replay` writes schema 45. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

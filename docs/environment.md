@@ -146,7 +146,7 @@ bash tools/restore-private-fixtures.sh "$HOME/totengine-data" "$HOME/totengine-i
 To download directly from R2, provide a setup variable named
 `TOTENGINE_RCLONE_CONFIG` containing an rclone configuration with a
 `[totengine-r2]` Cloudflare S3 remote, `no_check_bucket = true`, the bucket's
-S3 endpoint and credentials scoped to Object Read for the `totengine` bucket.
+S3 endpoint and credentials scoped to Object Read for the `totengine-cloud` bucket.
 Install rclone and run the helper with only the destination argument.
 The helper writes this configuration to a temporary file with owner-only
 permissions and removes it when finished. An existing Wrangler session can

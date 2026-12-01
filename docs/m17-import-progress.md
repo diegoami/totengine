@@ -907,8 +907,10 @@ inputs. Its 32 prepared callbacks separate Wait's deferral reset
 from Skip's later selector reset. Wait keeps slot 6 active if all
 other units have skipped. Skip exhausts slot 6 in place and writes
 direction 255, which the direction-1 controls make observable.
-Both paths keep all 60 explored tiles, memories and CRT. The slot-6
-write and focus changes remain evidence for a later replay schema.
+Both paths keep all 60 explored tiles, memories and CRT. Schema 40
+stages these writes and the selector reset. The mixed shared-client
+route reloads the same checkpoint and reopened focus after Skip.
+Older schemas retain their earlier input behavior.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

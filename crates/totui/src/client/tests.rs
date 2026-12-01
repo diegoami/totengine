@@ -5914,6 +5914,33 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
         }
     }
 
+    // Slot 6's Skip exhausts it and reopens the two deferred units.
+    assert_eq!(c.active.map(|actor| actor.slot), Some(6));
+    key(&mut c, " ");
+    assert_eq!(c.status, "skipped");
+    expected.last_result = Some(engine::player::OrderResult::Skipped);
+    expected
+        .units
+        .iter_mut()
+        .find(|unit| unit.index == 6)
+        .unwrap()
+        .moves_left = 0;
+    assert_eq!(c.view().unwrap().observation, expected);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+    assert!(c.moving);
+
+    let reopened = c.checkpoint().unwrap();
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-52-reopened");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-52-reopened");
+    key(&mut c, "Enter");
+    assert_eq!(c.checkpoint().as_deref(), Some(reopened.as_str()));
+    assert_eq!(c.view().unwrap().observation, expected);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+    assert!(c.moving);
+
     let before = c.checkpoint().unwrap();
     let assets = c.assets.clone();
     let active = c.active;

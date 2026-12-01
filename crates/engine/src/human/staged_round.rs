@@ -2816,7 +2816,9 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
-        let stages_slot9 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV21;
+        let stages_slot6 = recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV22;
+        let stages_slot9 =
+            stages_slot6 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV21;
         let stages_slot18 =
             stages_slot9 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV20;
         let stages_stack_follow_up =
@@ -2839,7 +2841,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if stages_slot9 {
+        let schema = if stages_slot6 {
+            40
+        } else if stages_slot9 {
             39
         } else if stages_slot18 {
             38
@@ -3637,7 +3641,7 @@ staged-round-test
             let slot9_export = (capture_civ2_prefix && !stages_slot9)
                 .then(|| std::env::var_os("TOTENGINE_TURN52_SLOT9_EVIDENCE"))
                 .flatten();
-            let slot6_export = (capture_civ2_prefix && stages_slot9)
+            let slot6_export = (capture_civ2_prefix && stages_slot9 && !stages_slot6)
                 .then(|| std::env::var_os("TOTENGINE_TURN52_SLOT6_EVIDENCE"))
                 .flatten();
             let mut slot6_boundaries = Vec::new();
@@ -3836,6 +3840,12 @@ staged-round-test
                             (Command::Wait { unit: actor }, false),
                             (Command::Skip { unit: actor }, true),
                         ] {
+                            let prior_skips =
+                                [slot26_skipped, slot36_skipped, slot18_skipped, skipped];
+                            let uniform = prior_skips.iter().all(|skip| *skip == skipped);
+                            if stages_slot6 && !capture_civ2_prefix && !uniform {
+                                continue;
+                            }
                             let mut probe = restore(&checkpoint);
                             let mut expected = expected.clone();
                             assert!(probe.can_wait_in_saved_view(actor));
@@ -3864,6 +3874,71 @@ staged-round-test
                                 continue;
                             }
                             let checkpoint = probe.checkpoint(TURN50_DEPS);
+                            if stages_slot6 {
+                                let actor = probe.saved_order_focus().unwrap();
+                                let nearest = [9, 26, 36, 18]
+                                    .into_iter()
+                                    .find(|&slot| expected.units[slot].raw[7] & 0x40 != 0);
+                                for (mut endpoint, command) in [
+                                    (restore(&checkpoint), Command::Wait { unit: actor }),
+                                    (probe, Command::Skip { unit: actor }),
+                                ] {
+                                    let mut expected = expected.clone();
+                                    let response = send(&mut endpoint, command);
+                                    let next = match command {
+                                        Command::Wait { .. } => {
+                                            assert_eq!(response.result, Some(OrderResult::Waited));
+                                            if nearest.is_some() {
+                                                expected.units[6].raw[7] |= 0x40;
+                                            }
+                                            nearest.or(Some(6))
+                                        }
+                                        Command::Skip { .. } => {
+                                            assert_eq!(response.result, Some(OrderResult::Skipped));
+                                            expected.units[6].raw[10] = 3;
+                                            expected.units[6].raw[13] = 255;
+                                            nearest
+                                        }
+                                        _ => unreachable!(),
+                                    };
+                                    for slot in [9, 18, 26, 36] {
+                                        expected.units[slot].raw[7] &= !0x40;
+                                    }
+                                    assert_eq!(
+                                        endpoint.saved_order_focus().map(|unit| unit.slot),
+                                        next
+                                    );
+                                    assert_eq!(endpoint.saved_move_state.as_ref(), Some(&expected));
+                                    assert_eq!(endpoint.view().observation.seen, before.seen);
+                                    assert_eq!(endpoint.game.world.combat_rng, crt);
+                                    if next.is_none() {
+                                        assert!(endpoint
+                                            .view()
+                                            .observation
+                                            .units
+                                            .iter()
+                                            .filter(|unit| unit.owner == endpoint.human)
+                                            .all(|unit| unit.moves_left == 0));
+                                    }
+                                    // Restore representatives of deferral reset,
+                                    // sole-unit Wait, and complete exhaustion.
+                                    if uniform || prior_skips == [false, true, true, true] {
+                                        let checkpoint = endpoint.checkpoint(TURN50_DEPS);
+                                        let reloaded = restore(&checkpoint);
+                                        assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
+                                        assert_eq!(reloaded.view(), endpoint.view());
+                                        assert_eq!(
+                                            reloaded.saved_order_focus(),
+                                            endpoint.saved_order_focus()
+                                        );
+                                        assert_eq!(
+                                            reloaded.saved_move_state.as_ref(),
+                                            Some(&expected)
+                                        );
+                                    }
+                                }
+                                continue;
+                            }
                             let reloaded = restore(&checkpoint);
                             assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
                             assert_eq!(reloaded.saved_order_focus().unwrap().slot, 6);
@@ -3998,6 +4073,11 @@ staged-round-test
     #[test]
     fn installed_turn52_slot9_wait_and_skip() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV21);
+    }
+
+    #[test]
+    fn installed_turn52_slot6_wait_skip_and_selector_reset() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV22);
     }
 
     #[test]

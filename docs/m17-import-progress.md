@@ -935,6 +935,36 @@ occupancy and civ-7 memory update. Both paths keep the 60 explored
 tiles and CRT across checkpoint restore. Schema 42 falls back to
 61 tiles at this order.
 
+### Turn-53 continuation
+
+The last integrated cumulative replay review is #507, landed on
+`main` at `74c2cb249755d3ac5c29fd2931e39cfde1f29d46`.
+The follow-up drafts #508–#513 form a seven-commit stack above it.
+The leading runtime draft is [#513](https://github.com/diegoami/totengine/pull/513)
+at `8bd27c6ce94c986a12322a41afc71a4d60029b6b`, schema 43.
+Its full install-backed suite passed 522 Rust tests, 90 Python tests,
+the corpus, formatting and strict Clippy. The native report reproduced
+byte for byte. CI and campaign autoplay passed. Check GitHub for
+review verdicts and current heads before integrating or restacking.
+
+Schema 44 extends that replay through the annual movement refresh into
+turn 53 and the opening human focus on the all-Skip route. The
+[prepared annual callback and selector](evidence/import-turn53-opening.json)
+are re-derived from the install-backed schema-43 and schema-44 tests.
+The callback clears spent byte 10 on slots 6, 9, 18, 26, 30, 33, 36,
+41 and 42. The dead slot 3 retains its spent byte. The engine's
+annual update without events matches the native CRT draw to
+`598968c3`. With engine event evaluation, the replay draws a
+second time to `ada7307a`.
+
+The saved projection retains 60 explored tiles through the annual
+step and civ 2's engine pass. At human turn 53 the checked selector
+matches the native 2,000-anchor raster, selecting slot 26 at (52,8).
+The schema-43 checkpoint still restores with its original refresh
+and focus behavior. The shared client test exercises the normal
+tick handoff from (52,8). Turn-53 Wait and Skip require separate
+input witnesses.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

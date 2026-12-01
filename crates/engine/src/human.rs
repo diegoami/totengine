@@ -1256,6 +1256,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the annual movement refresh
+    /// into turn 53 and the checked opening focus.
+    pub fn scenario_initialized_saved_naval_allocation_v26(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV26,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1397,6 +1416,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV23
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                 )
             })
     }
@@ -2428,10 +2448,15 @@ impl HumanSession {
                 self.saved_move_state = Some(saved);
             }
             // The native annual update clears the spent and attempt
-            // bytes of every live unit at the two witnessed boundaries.
+            // bytes of every live unit at the witnessed boundaries.
             let turn = self.game.world.turn;
+            let refreshes_turn53 = turn == 53
+                && self.initializer().is_some_and(|initializer| {
+                    initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV26
+                });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
-                && (turn == 50
+                && (refreshes_turn53
+                    || turn == 50
                     || turn == 52
                         && self.initializer().is_some_and(|initializer| {
                             matches!(
@@ -2445,6 +2470,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV23
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                             )
                         }))
             {

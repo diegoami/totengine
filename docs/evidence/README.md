@@ -6424,3 +6424,23 @@ native turn and choice of order are outside the probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_civ7_arrival_check.py --out /tmp/import-turn52-civ7-arrival.json
 cmp docs/evidence/import-turn52-civ7-arrival.json /tmp/import-turn52-civ7-arrival.json
 ```
+
+### Annual refresh and opening focus into turn 53
+
+The [opening probe](import-turn53-opening.json) supplies the schema-43
+projection at cursor 8 to the native annual callback. It measures nine
+spent-byte clears and 132 unit writes, with the surface, seven memories
+and city records unchanged. The schema-44 annual projection matches the
+native unit-table result. The annual callback and the engine's no-event
+comparison draw once to `598968c3`. The engine replay with events draws
+twice to `ada7307a`.
+
+A separate prepared selector uses the schema-44 projection at human turn
+53. It picks slot 26 at (52,8) and matches the engine over all 2,000 legal
+anchors. The caller supplies the annual and human-entry states. Native
+turn scheduling and live input are outside these checks.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_opening_check.py --out /tmp/import-turn53-opening.json
+cmp docs/evidence/import-turn53-opening.json /tmp/import-turn53-opening.json
+```

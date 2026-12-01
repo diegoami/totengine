@@ -1095,5 +1095,17 @@ the vacated origin and in civ 7's memory. Both tested paths preserve
 60 explored tiles and the CRT and restore the same checkpoint.
 Schema 42 falls back at this move.
 
-`totctl prepare-original-replay` writes schema 43, which both clients
-restore through the checked private-snapshot path. Faithful profile admission remains open.
+### Annual refresh and opening focus into turn 53
+
+Schema 44 (`experimental-saved-naval-allocation-v26`) applies the
+[measured annual refresh and selector](evidence/import-turn53-opening.json).
+The packed annual state changes only nine live spent bytes in the
+unit table. The engine's annual update without events matches the
+native callback's single CRT draw. Runtime keeps the engine event
+evaluation and its additional draw. The checked replay still has
+60 explored tiles on the human turn and selects slot 26 from
+(52,8). Turn-52 order eligibility retains its turn guard.
+
+`totctl prepare-original-replay` writes schema 44. Both clients
+restore it and older supported schemas through the checked
+private-snapshot path. Faithful profile admission remains open.

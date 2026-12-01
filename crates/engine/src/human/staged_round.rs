@@ -3637,6 +3637,10 @@ staged-round-test
             let slot9_export = (capture_civ2_prefix && !stages_slot9)
                 .then(|| std::env::var_os("TOTENGINE_TURN52_SLOT9_EVIDENCE"))
                 .flatten();
+            let slot6_export = (capture_civ2_prefix && stages_slot9)
+                .then(|| std::env::var_os("TOTENGINE_TURN52_SLOT6_EVIDENCE"))
+                .flatten();
+            let mut slot6_boundaries = Vec::new();
             let mut slot9_boundaries = Vec::new();
             let mut slot18_boundaries = Vec::new();
             let mut field_stack_export = None;
@@ -3827,6 +3831,7 @@ staged-round-test
                             }
                             continue;
                         }
+                        let slot18_skipped = skipped;
                         for (command, skipped) in [
                             (Command::Wait { unit: actor }, false),
                             (Command::Skip { unit: actor }, true),
@@ -3846,6 +3851,18 @@ staged-round-test
                             assert_eq!(probe.saved_move_state.as_ref(), Some(&expected));
                             assert_eq!(probe.view().observation.seen, before.seen);
                             assert_eq!(probe.game.world.combat_rng, crt);
+                            if slot6_export.is_some() {
+                                let outcome = |skip| if skip { "skip" } else { "wait" };
+                                slot6_boundaries.push(format!(
+                                    "\"{}_{}_{}_{}\":{}",
+                                    outcome(slot26_skipped),
+                                    outcome(slot36_skipped),
+                                    outcome(slot18_skipped),
+                                    outcome(skipped),
+                                    turn51_boundary_json(&probe),
+                                ));
+                                continue;
+                            }
                             let checkpoint = probe.checkpoint(TURN50_DEPS);
                             let reloaded = restore(&checkpoint);
                             assert_eq!(reloaded.checkpoint(TURN50_DEPS), checkpoint);
@@ -3860,6 +3877,9 @@ staged-round-test
             }
             if let Some(path) = slot9_export {
                 std::fs::write(path, format!("{{{}}}\n", slot9_boundaries.join(","))).unwrap();
+            }
+            if let Some(path) = slot6_export {
+                std::fs::write(path, format!("{{{}}}\n", slot6_boundaries.join(","))).unwrap();
             }
         };
         let direct = restore(&base);

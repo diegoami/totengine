@@ -1074,5 +1074,16 @@ that result before applying the witnessed deleted-record coordinates,
 treaties and civ-5 memory bit. It preserves all 60 explored tiles
 and restores the same checkpoint. Schema 40 falls back at the attack.
 
-`totctl prepare-original-replay` writes schema 41, which both clients
+### Civ 6's turn-52 founding
+
+Schema 42 (`experimental-saved-naval-allocation-v24`) stages the
+[measured founding](evidence/import-turn52-civ6-founding.json) of city
+13 at (26,22). It consumes slot 14, updates the city count, site and
+fertility fields, and mirrors the city in all seven memories. The
+hidden city uses the engine's normalized identity, label, flags,
+build and worked tiles. Both tested paths preserve the 60 explored
+tiles and CRT and restore the same checkpoint. Schema 41 falls back
+at the founding.
+
+`totctl prepare-original-replay` writes schema 42, which both clients
 restore through the checked private-snapshot path. Faithful profile admission remains open.

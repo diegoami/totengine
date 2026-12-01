@@ -919,6 +919,14 @@ attacker damage. Schema 41 records the measured native deletion,
 treaty and civ-5 memory writes while keeping all 60 explored tiles.
 Schema 40 falls back to 61 tiles at the attack.
 
+The [civ-6 founding probe](evidence/import-turn52-civ6-founding.json)
+starts after the rest of civ 5's pass and civ 6's first move.
+Slot 14 founds hidden city 13 at (26,22). Schema 42 applies the
+measured settler deletion, count, site, fertility and memory updates.
+The hidden city keeps the engine's normalized record fields. Both
+paths preserve the 60 explored tiles and CRT across checkpoint restore.
+Schema 41 falls back to 61 tiles at this order.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

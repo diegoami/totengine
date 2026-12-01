@@ -6384,3 +6384,25 @@ outside the prepared probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_civ5_combat_check.py --out /tmp/import-turn52-civ5-combat.json
 cmp docs/evidence/import-turn52-civ5-combat.json /tmp/import-turn52-civ5-combat.json
 ```
+
+### Civ 6's turn-52 founding after the field attack
+
+The [founding probe](import-turn52-civ6-founding.json) starts from
+the schema-41 saved projection after the civ-5 attack and civ 6's
+first move. It supplies the prepared native callback with the
+surface, seven memories, units, cities, civ counts, treaty rows,
+technologies and CRT.
+
+Slot 14 is consumed and city 13 is founded at (26,22). The map
+gains the new city bit and nearby site changes and clears four
+fertility bits. All seven memories get the city bit at the site.
+The tile at (28,20) already carries civ 6's site bits. Civ 6's city
+count rises from three to four. Native retains 60 explored tiles
+and consumes no CRT draw. Schema 42 stages those changes and keeps
+the engine's normalized city identity, label, flags, build and worked
+tiles behind the fog. The report retains the other native civ bytes.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_civ6_founding_check.py --out /tmp/import-turn52-civ6-founding.json
+cmp docs/evidence/import-turn52-civ6-founding.json /tmp/import-turn52-civ6-founding.json
+```

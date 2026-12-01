@@ -131,37 +131,30 @@ gcc -O2 -o xtool xtool.c -lX11 /usr/lib/x86_64-linux-gnu/libXtst.so.6
 
 ## Restoring the private fixture snapshot in Codex Cloud
 
-During setup of a private environment, clone this repository and use the
-commands below in a Bash terminal with Node 24, npm, GNU tar and coreutils.
-The helper downloads the two parts of the 2026-12-01 Puma snapshot from the
-private R2 bucket, verifies the full archive SHA-256, and extracts the game
-install and saved Intel-syntax disassembly outside the checkout. Allow about
-2 GiB of free space. Choose a new destination directory.
+The restore helper verifies the full archive SHA-256 and extracts the game
+install and saved disassembly outside the checkout. Allow about 2 GiB and
+choose a new destination directory.
+
+If SSH is available on the setup machine, transfer `puma.tar.gz.part00` and
+`puma.tar.gz.part01` to a private directory on that machine. From the
+checkout, run:
 
 ```bash
-(
-  set -eu
-  export XDG_CONFIG_HOME
-  XDG_CONFIG_HOME=$(mktemp -d)
-  trap 'rm -rf -- "$XDG_CONFIG_HOME"' EXIT
-  npx --yes wrangler@4.170.0 login --device --browser=false --scopes account:read user:read workers:write
-  bash tools/restore-private-fixtures.sh "$HOME/totengine-data"
-  npx --yes wrangler@4.170.0 logout
-)
-export CIVTOT_HOME="$HOME/totengine-data/CIVTOT"
-python3 tools/totctl.py rules Rules.txt -o /tmp/totengine-rules.json
-bash tools/golden.sh check
+bash tools/restore-private-fixtures.sh "$HOME/totengine-data" "$HOME/totengine-incoming"
 ```
 
-Approve the device code in your browser when prompted. Set the environment's
-persistent `CIVTOT_HOME` variable to the absolute path printed by the helper.
-Publish the prepared filesystem with access limited to the intended users.
-In a fresh task, verify that `$CIVTOT_HOME/civ2.bak` and the adjacent
-`../t14/bak.asm` are accessible and repeat the golden check. The prepared
-files support offline tasks. Refreshing the snapshot requires R2 access again.
-
-For unattended downloads, the same helper accepts a setup secret named
+To download directly from R2, provide a setup variable named
 `TOTENGINE_RCLONE_CONFIG` containing an rclone configuration with a
 `[totengine-r2]` Cloudflare S3 remote, `no_check_bucket = true`, the bucket's
-S3 endpoint and credentials scoped to Object Read for this bucket. Install
-rclone in that environment. The helper uses this configuration temporarily.
+S3 endpoint and credentials scoped to Object Read for the `totengine` bucket.
+Install rclone and run the helper with only the destination argument.
+The helper writes this configuration to a temporary file with owner-only
+permissions and removes it when finished. An existing Wrangler session can
+also download the parts from a machine that already has R2 access.
+
+Set the environment's persistent `CIVTOT_HOME` to the absolute path printed
+by the helper. Run `bash tools/golden.sh check` with that variable set and
+verify the adjacent `t14/bak.asm` is present. Remove the transferred archive
+parts before publishing. In Codex Cloud, review **Who can use** and select
+**Only me** before publishing the prepared filesystem. Start a fresh task
+to verify that the fixtures and `CIVTOT_HOME` are available.

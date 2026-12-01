@@ -29,11 +29,11 @@ These are product targets, not a statement that all are implemented.
 
 ## Status
 
-Latest released tag: **[v0.18.0 — science, rates and government on both clients](https://github.com/diegoami/totengine/releases/tag/v0.18.0)**, independently
-reviewed on [#244](https://github.com/diegoami/totengine/issues/244). This is a
-source release (rates dialog, revolution, required government chooser/rate review, science
-advisor and goal on the browser and desktop clients); [readiness](docs/v0.18.0-readiness.md)
-records its limits. v0.17.0 was the scenario inspection release.
+[v0.22.0](https://github.com/diegoami/totengine/releases/tag/v0.22.0) is a source release.
+The browser and desktop clients draw the original top band, circular overview and floating
+city window. See the [v0.22.0 readiness record](docs/v0.22.0-readiness.md) for the scope
+and outstanding owner acceptance.
+
 The packaged-client baseline remains v0.16.0:
 [Windows/Linux downloads](https://github.com/diegoami/totengine/releases/tag/v0.16.0)
 include `totplay` and `totdesktop`, runtime/dependency notices and no original

@@ -971,6 +971,12 @@ byte 13, which is already 255. Both preserve the saved surface, memories,
 and CRT. Slot 18's turn-53 input and later continuation require separate
 evidence.
 
+The [checked temporary world](import-snapshot-validation.md#checked-temporary-world)
+now prepares live stack order and spent movement directly after record and
+phase validation. The pinned full-world comparison isolates the legacy
+dead-slot movement difference. Admission still needs the temporary world
+bound to the saved-human knowledge, event and pending-choice policies.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

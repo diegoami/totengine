@@ -3795,18 +3795,35 @@ staged-round-test
                         if !stages_slot9 {
                             let mut probe = reloaded;
                             let revision = probe.view().revision;
-                            for command in
-                                [Command::Wait { unit: actor }, Command::Skip { unit: actor }]
-                            {
-                                assert!(probe
-                                    .submit(Request {
-                                        civ: probe.human,
-                                        revision,
-                                        id: revision + 1,
-                                        command,
-                                    })
-                                    .is_err());
-                                assert_eq!(probe.checkpoint(TURN50_DEPS), checkpoint);
+                            for (command, accepts) in [
+                                (Command::Skip { unit: actor }, false),
+                                (
+                                    Command::Wait { unit: actor },
+                                    slot26_skipped && slot36_skipped,
+                                ),
+                            ] {
+                                let result = probe.submit(Request {
+                                    civ: probe.human,
+                                    revision,
+                                    id: revision + 1,
+                                    command,
+                                });
+                                if accepts {
+                                    // The older generic Wait can select from
+                                    // singleton units once the stack is spent.
+                                    assert_eq!(result.unwrap().result, Some(OrderResult::Waited));
+                                    expected.units[9].raw[7] |= 0x40;
+                                    assert_eq!(probe.saved_move_state.as_ref(), Some(&expected));
+                                    assert_eq!(probe.saved_order_focus().unwrap().slot, 6);
+                                    let checkpoint = probe.checkpoint(TURN50_DEPS);
+                                    let restored = restore(&checkpoint);
+                                    assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+                                    assert_eq!(restored.view(), probe.view());
+                                    assert_eq!(restored.saved_order_focus().unwrap().slot, 6);
+                                } else {
+                                    assert!(result.is_err(), "{command:?} accepted after skips {slot26_skipped}/{slot36_skipped}/{skipped}");
+                                    assert_eq!(probe.checkpoint(TURN50_DEPS), checkpoint);
+                                }
                             }
                             continue;
                         }

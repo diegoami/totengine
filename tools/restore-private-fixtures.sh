@@ -24,7 +24,7 @@ if [[ -z "$parts_directory" && -n ${TOTENGINE_RCLONE_CONFIG:-} ]]; then
     unset TOTENGINE_RCLONE_CONFIG
 fi
 
-prefix=totengine/fixtures/puma/435aa32bb936a00a
+prefix=totengine-cloud/fixtures/puma/435aa32bb936a00a
 for part in puma.tar.gz.part00 puma.tar.gz.part01; do
     if [[ -n "$parts_directory" ]]; then
         cp -- "$parts_directory/$part" "$stage/$part"

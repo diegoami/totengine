@@ -6406,3 +6406,21 @@ tiles behind the fog. The report retains the other native civ bytes.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_civ6_founding_check.py --out /tmp/import-turn52-civ6-founding.json
 cmp docs/evidence/import-turn52-civ6-founding.json /tmp/import-turn52-civ6-founding.json
 ```
+
+### Civ 7's turn-52 field-stack arrival
+
+The [arrival probe](import-turn52-civ7-arrival.json) supplies the
+schema-42 saved projection after civ 6's founding and civ 7's first
+five moves. The prepared native callback moves slot 42 southwest
+from (13,43) to (12,44) and joins it ahead of slot 33.
+
+Native spends six thirds and writes direction 4 and reciprocal
+stack links. The origin unit bit clears on the map and in civ 7's
+memory. The human retains all 60 explored tiles and identical
+memory. The city records and CRT stay intact. The surrounding
+native turn and choice of order are outside the probe.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_civ7_arrival_check.py --out /tmp/import-turn52-civ7-arrival.json
+cmp docs/evidence/import-turn52-civ7-arrival.json /tmp/import-turn52-civ7-arrival.json
+```

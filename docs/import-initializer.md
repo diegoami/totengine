@@ -1085,5 +1085,15 @@ build and worked tiles. Both tested paths preserve the 60 explored
 tiles and CRT and restore the same checkpoint. Schema 41 falls back
 at the founding.
 
-`totctl prepare-original-replay` writes schema 42, which both clients
+### Civ 7's turn-52 field-stack arrival
+
+Schema 43 (`experimental-saved-naval-allocation-v25`) stages
+[slot 42's measured move](evidence/import-turn52-civ7-arrival.json)
+from (13,43) to (12,44). The mover spends six thirds, records
+direction 4 and joins ahead of slot 33. The unit bit clears on
+the vacated origin and in civ 7's memory. Both tested paths preserve
+60 explored tiles and the CRT and restore the same checkpoint.
+Schema 42 falls back at this move.
+
+`totctl prepare-original-replay` writes schema 43, which both clients
 restore through the checked private-snapshot path. Faithful profile admission remains open.

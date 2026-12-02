@@ -141,6 +141,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn58Civ7Arrival,
     StockRemoteNavalTurn59Civ5Movement,
     StockRemoteNavalTurn59Civ7Arrival,
+    StockRemoteNavalTurn60Civ2CityEntry,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -155,7 +156,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn59_civ7_arrival = mode == StackMovement::StockRemoteNavalTurn59Civ7Arrival;
+    let allow_turn60_civ2_city_entry = mode == StackMovement::StockRemoteNavalTurn60Civ2CityEntry;
+    let allow_turn59_civ7_arrival =
+        allow_turn60_civ2_city_entry || mode == StackMovement::StockRemoteNavalTurn59Civ7Arrival;
     let allow_turn59_civ5_movement =
         allow_turn59_civ7_arrival || mode == StackMovement::StockRemoteNavalTurn59Civ5Movement;
     let allow_turn58_civ7_arrival =
@@ -1245,7 +1248,27 @@ pub(crate) fn stage(
         && saved.maps[0].tile_fields[6 * dest..6 * dest + 6] == [2, 2, 160, 2, 32, 81]
         && saved.maps[0].visibility[4 * saved.map_header.surface() + from] == 1
         && saved.maps[0].visibility[4 * saved.map_header.surface() + dest] == 2;
-    let checked_empty_city_entry = turn54_city_entry || turn56_city_entry || turn58_city_entry;
+    // import-turn60-civ2-city-entry.json records the northward step into city 14.
+    let turn60_civ2_city_entry = allow_turn60_civ2_city_entry
+        && (world.turn, civ, slot, origin, to, world.combat_rng.state())
+            == (60, 2, 8, (58, 34), (58, 32), 0xf888b692)
+        && world.human_mask == 16
+        && source == [slot]
+        && members.is_empty()
+        && friendly_city(city)
+        && origin_city.is_none()
+        && world.city_at(to.0, to.1) == Some(14)
+        && city.is_some_and(|city| city.size == 1)
+        && (unit.id, unit.type_id, unit.moves_left, unit.orders) == (14, 2, 3, 12)
+        && record.raw[6..14] == [0, 4, 2, 2, 0, 0, 0, 3]
+        && record.raw[16] == 0
+        && (record.stack_prev(), record.stack_next()) == (-1, -1)
+        && saved.maps[0].tile_fields[6 * from..6 * from + 6] == [3, 1, 64, 2, 4, 32]
+        && saved.maps[0].tile_fields[6 * dest..6 * dest + 6] == [2, 2, 64, 2, 4, 37]
+        && saved.maps[0].visibility[saved.map_header.surface() + from] == 1
+        && saved.maps[0].visibility[saved.map_header.surface() + dest] == 2;
+    let checked_empty_city_entry =
+        turn54_city_entry || turn56_city_entry || turn58_city_entry || turn60_civ2_city_entry;
     // The measured turn-49 refusal of civ 5's fortified unit ordered into
     // its own empty city 9: native marks the unit done and records the
     // attempt without spending movement or touching the tile.
@@ -1936,13 +1959,13 @@ pub(crate) fn stage(
     if turn59_approach {
         updated.units[slot].raw[13] = 3;
     }
-    if turn58_arrival {
+    if turn58_arrival || turn60_civ2_city_entry {
         updated.units[slot].raw[6] |= 0x40;
     }
     if turn58_city_entry {
         updated.units[slot].raw[13] = 0;
     }
-    if turn56_city_entry || turn58_arrival {
+    if turn56_city_entry || turn58_arrival || turn60_civ2_city_entry {
         updated.units[slot].raw[13] = 7;
     }
     if turn56_east || turn59_civ7_arrival {

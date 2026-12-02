@@ -6974,3 +6974,16 @@ tiles. The callback draws once to CRT `7bdd86bb`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_annual_check.py --out /tmp/import-turn60-annual.json
 ```
+
+### Turn-60 civ-2 entry into city 14
+
+[import-turn60-civ2-city-entry.json](import-turn60-civ2-city-entry.json)
+measures the Original callback after the schema-85 refresh and two
+civ-2 production orders. Slot 8 spends three movement thirds to
+enter city 14 from (58,34). The report records both occupancy and
+civ-2 memory writes. The selected view retains 60 explored tiles
+and CRT `f888b692`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_civ2_city_entry_check.py --out /tmp/import-turn60-civ2-city-entry.json
+```

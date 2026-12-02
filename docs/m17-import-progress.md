@@ -1220,6 +1220,11 @@ clears eight spent bytes and retains the 60 explored tiles and
 visibility memories. The next measured fallback is civ 2’s move of
 slot 8 into city 14 at (58,32).
 
+After the checked turn-60 refresh, the [prepared city entry](evidence/import-turn60-civ2-city-entry.json)
+moves slot 8 into city 14 at (58,32) for three movement thirds.
+Schema 86 stages the occupancy and civ-2 memory writes, with the
+60 explored tiles and CRT unchanged.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

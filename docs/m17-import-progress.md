@@ -1395,6 +1395,11 @@ records three spent thirds on the approach and three on the exhausted
 attempt at (45,43). Schema 115 keeps slot 43 at (44,44) and advances CRT
 once while preserving all 60 explored tiles.
 
+[Draft #605](https://github.com/diegoami/totengine/pull/605) stages the pair.
+The [Turn 65 annual callback](evidence/import-turn65-annual.json) clears
+eight spent bytes. Schema 116 stages the resets and preserves the 47-slot
+extent, map, cities and 60 explored tiles into the next human opening.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

@@ -2524,6 +2524,24 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the turn-65 annual refresh.
+    pub fn scenario_initialized_saved_naval_allocation_v96(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV96,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -2735,6 +2753,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                 )
             })
     }
@@ -3787,6 +3806,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                 )
             });
         let watched = matches!(
@@ -3802,6 +3822,7 @@ impl HumanSession {
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                 )
             });
         let saved = (watched || watches_turn56 || watches_turn64)
@@ -3862,6 +3883,10 @@ impl HumanSession {
             // The native annual update clears the spent and attempt
             // bytes of every live unit at the witnessed boundaries.
             let turn = self.game.world.turn;
+            let refreshes_turn65 = turn == 65
+                && self.initializer().is_some_and(|initializer| {
+                    initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV96
+                });
             let refreshes_turn64 = watches_turn64 && turn == 64;
             let refreshes_turn63 = turn == 63
                 && self.initializer().is_some_and(|initializer| {
@@ -3876,6 +3901,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn62 = turn == 62
@@ -3898,6 +3924,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn61 = turn == 61
@@ -3928,6 +3955,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn60 = turn == 60
@@ -3965,6 +3993,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn59 = turn == 59
@@ -4008,6 +4037,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn58 = turn == 58
@@ -4056,6 +4086,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn57 = turn == 57
@@ -4110,6 +4141,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn55 = turn == 55
@@ -4173,6 +4205,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn54 = turn == 54
@@ -4242,6 +4275,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             let refreshes_turn53 = turn == 53
@@ -4318,10 +4352,12 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                     )
                 });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
-                && (refreshes_turn64
+                && (refreshes_turn65
+                    || refreshes_turn64
                     || refreshes_turn63
                     || refreshes_turn62
                     || refreshes_turn61
@@ -4417,6 +4453,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV93
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV94
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV95
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV96
                             )
                         }))
             {

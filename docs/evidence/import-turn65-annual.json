@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 64,
+    "active_civ": 8,
+    "human": 4,
+    "unit_records_sha256": "604d4b18f936fbb00fc59d8c35c03df4839b282fbc037561dbf10a331ab27edc",
+    "city_records_sha256": "22b2738374463943b9fa215817c48e43f11b0a549d17a57c875b239e731ad06a",
+    "tile_fields_sha256": "79624f6501de61b11be06f3420132a0d99b79763236a4e0af47f4970513fe0bf",
+    "memory_sha256": "78832b7bf14464052a4f57827f8f6c415b24f506af2a3985ccb23c4ff672fef4"
+  },
+  "native_unit_changes": [
+    [
+      6,
+      10,
+      3,
+      0
+    ],
+    [
+      9,
+      10,
+      3,
+      0
+    ],
+    [
+      18,
+      10,
+      3,
+      0
+    ],
+    [
+      26,
+      10,
+      3,
+      0
+    ],
+    [
+      30,
+      10,
+      3,
+      0
+    ],
+    [
+      36,
+      10,
+      3,
+      0
+    ],
+    [
+      39,
+      10,
+      6,
+      0
+    ],
+    [
+      43,
+      10,
+      6,
+      0
+    ]
+  ],
+  "native_unit_write_count": 152,
+  "native_crt_draw_count": 1,
+  "native_crt_return_addresses": {
+    "0046ec27": 1
+  },
+  "native_crt_draws_sha256": "5df4dac44f9c30f4dc5450e77857fc44221ecb1f82ad9c603b1e3168f2301119",
+  "native_crt_after": 1213331244,
+  "unit_extent": [
+    47,
+    47
+  ],
+  "prepared_landmass_sha256": "84ff92691f909a05b224e1c56abb4864f01b4f8e3c854e4bb4c7baf1d3f6d652",
+  "captured_landmass_sha256": "d8b7b1680b790ecc8f755f50ebf582ce55a1d2d0639fe46b38b4bea99d378158",
+  "changed_landmass_words": 7,
+  "extra_units": [],
+  "tile_changes": [],
+  "cache_changes": [],
+  "civ_record_changes": [
+    [
+      4,
+      2816,
+      63,
+      14
+    ],
+    [
+      4,
+      2817,
+      250,
+      254
+    ],
+    [
+      4,
+      2818,
+      148,
+      99
+    ],
+    [
+      4,
+      2819,
+      248,
+      252
+    ]
+  ],
+  "viewer_explored_tiles": 60,
+  "surface_and_memories_unchanged": true,
+  "city_records_unchanged": true,
+  "scope": "Measure the transition from turn 64 to turn 65 on the checked replay.\n\nThe schema-115 all-Skip continuation supplies the boundary before the\nannual update. Prepare the Original callback with that state and the\nlandmass table from the pinned save."
+}

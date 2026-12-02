@@ -360,6 +360,7 @@ enum Modal {
     OriginalSaveReport {
         path: String,
         lines: Vec<String>,
+        opening: Option<scenario::OriginalOpening>,
     },
 }
 #[derive(Clone)]
@@ -2537,7 +2538,7 @@ impl Client {
                     modal,
                     Modal::Scenarios
                         | Modal::OriginalSaves
-                        | Modal::OriginalSaveReport { .. }
+                        | Modal::OriginalSaveReport { opening: None, .. }
                         | Modal::Talks
                 )
             {
@@ -2561,6 +2562,7 @@ impl Client {
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
                         Modal::ScenarioStart(_) => "Start experimental game [Enter]",
+                        Modal::OriginalSaveReport { .. } => "Open checked save [Enter]",
                         _ => "Accept [Enter]",
                     }
                     .into(),
@@ -2697,7 +2699,7 @@ impl Client {
                 603.,
                 404.,
                 36.,
-                "Inspect ToT save / scenario".into(),
+                "Open ToT save / scenario".into(),
                 Action::InspectOriginalSaves,
             );
             return b;
@@ -2928,7 +2930,7 @@ impl Client {
                     Modal::Load => "Load engine checkpoint (same resources)",
                     Modal::Scenarios => "Open scenario (experimental)",
                     Modal::ScenarioStart(_) => "Scenario preflight (experimental)",
-                    Modal::OriginalSaves => "Inspect ToT save / scenario",
+                    Modal::OriginalSaves => "Open ToT save / scenario",
                     Modal::OriginalSaveReport { .. } => "ToT save inspection",
                     Modal::NewGame => "Start a new game? Unsaved progress will be lost.",
                     Modal::Quit => "Close client? Save first if you want to resume.",

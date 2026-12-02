@@ -7076,3 +7076,16 @@ writes. The selected view retains 60 explored tiles and CRT
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ2_city_entry_check.py --out /tmp/import-turn61-civ2-city-entry.json
 ```
+
+### Turn-61 human opening
+
+[import-turn61-opening.json](import-turn61-opening.json) measures the
+prepared Original selector from the schema-93 export after civ 2’s
+turn-61 city entry and the remaining engine-policy orders. It covers
+2,000 surface anchors and all 32 five-order Wait/Skip combinations.
+Focus from (52,8) starts in slot 26 with 60 explored tiles and CRT
+`4b4284f6`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_opening_check.py --out /tmp/import-turn61-opening.json
+```

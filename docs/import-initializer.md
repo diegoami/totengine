@@ -1514,6 +1514,14 @@ The callback clears the vacated tile’s occupancy mark and sets the
 city’s occupied bit in the map and civ 2’s memory. The 60 explored
 tiles and CRT `4b4284f6` remain.
 
-`totctl prepare-original-replay` writes schema 93. Both clients
+### Turn-61 human opening
+
+Schema 94 stages the [human focus and first-pass orders](evidence/import-turn61-opening.json).
+The selector starts at slot 26 from anchor (52,8), with the same results
+as turn 60 over all 2,000 surface anchors. The first pass follows slots
+26, 36, 18, 9 and 6. The callback and checkpoint tests cover all 32 Wait/Skip
+combinations while retaining 60 explored tiles and CRT `4b4284f6`.
+
+`totctl prepare-original-replay` writes schema 94. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

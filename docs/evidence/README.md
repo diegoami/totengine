@@ -7089,3 +7089,15 @@ Focus from (52,8) starts in slot 26 with 60 explored tiles and CRT
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_opening_check.py --out /tmp/import-turn61-opening.json
 ```
+
+### Turn-61 civ-5 founding
+
+[import-turn61-civ5-founding.json](import-turn61-civ5-founding.json)
+measures the prepared Original callback after the schema-94 human orders
+and civ 5’s turn start. Slot 0 founds city 19 at (44,32). The report
+records the packed unit, map, memory and civ record changes. The human
+view retains 60 explored tiles and CRT `4b4284f6`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ5_founding_check.py --out /tmp/import-turn61-civ5-founding.json
+```

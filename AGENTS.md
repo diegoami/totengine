@@ -92,6 +92,22 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### Current work (2026-12-03): v0.23.0 candidate — core play loop
+
+The owner redirected work from Milestone 17 per-turn staging (paused at Turn
+65, #570) to the playable client's missing gameplay. The stacked PRs
+#611 → #612 → #613 → #614 → #615 → this candidate add the coverage matrix
+(#559), standing orders (#561), terrain work (#560), map wrap (#565) and Go
+To (#562) on both clients, each verified against native `civ2.bak` routines
+(`tools/unit_orders_check.py`, `tools/terrain_work_check.py`); Go To's route
+choice is labelled engine policy. Readiness: `docs/v0.23.0-readiness.md`.
+The owner launches the milestone review. Next after the release: sea
+transport and cargo (#563; Unload `0x549b3d` decoded on the issue), then air
+units (#564), the Go To pathfinder port (#562), AI use of the new orders,
+pillage and the original overlay sprites (#568). The coverage matrix
+(`docs/ui/coverage-matrix.md`) is the live list; update it in every PR that
+changes a row.
+
 ### v0.22.0 release (2026-11-30)
 
 **v0.22.0 is RELEASED** at exactly reviewed SHA

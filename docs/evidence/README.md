@@ -6380,12 +6380,12 @@ movement allowance `0x568da2`. Only the UI calls are replaced: tile redraw
   record there) the city's shield box `+0x1e` gains `cost * rows / 2`
   (type `+0x10` times `0x5f5ebc` = @COSMIC row 4, halved toward zero), and
   the unit is removed (`0x56c376`, recorded, not executed: the engine keeps
-  its decoded removal). 600 vectors.
+  its decoded removal). 300 vectors.
 - **Set Home City** (human command `0x54884e`): on a city tile the unit's
   home `+0x12` becomes that city, except a Caravan-role unit (role 7) that
   already has a home, which gets `CARAVANHOME` and keeps it. Off a city the
-  command calls `0x4a3a6f` (go home, #562) and the engine refuses. 600
-  vectors. The Unit Information choices 5 (home), 7 (disband in city, the
+  command calls `0x4a3a6f` (go home); since #562 the engine sends the unit
+  home by Go To. 300 vectors. The Unit Information choices 5 (home), 7 (disband in city, the
   same refund) and 8/9 (activate: orders `0xff`) agree.
 - **Clear orders**: Labels.txt lines 98–102 are the Unit Information
   (`UNITOPTIONS`) choices "No changes.", "Clear orders.", "Sleep / Board next

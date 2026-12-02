@@ -5,6 +5,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+## [0.23.0] — Core play loop: unit orders, terrain work, map wrap and Go To
+
+The everyday unit orders of the original, on both clients, from native
+evidence: a feature coverage matrix checked against the install's `Menu.txt`,
+standing orders (fortify, sleep, clear, disband, home city), Settlers and
+Engineers terrain work, east-west map wrap and Go To. Each order was verified
+against routines executed from unpatched `civ2.bak`; the one engine-policy
+part (Go To's route choice) is labelled as such. Also included from `main`
+since v0.22.0: the Milestone 17 turn-51/52 staging slices and the project
+guide refresh (see the readiness record).
+
 - **Go To** (#562, both clients): **G** and a map click (Esc cancels) send a
   unit to a destination over several turns; H outside a city goes home the
   same way. Orders `0x0c`, the saved destination fields, stepping at the
@@ -40,7 +51,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   observation vectors. **Shift+D** Disband asks first and refunds half the
   unit's cost to a city on its tile; **H** Set Home City rehomes in a city
   (a Caravan keeps an existing home); both from the native commands
-  `0x547c1d`/`0x54884e` (600 vectors each). New
+  `0x547c1d`/`0x54884e` (300 vectors each). New
   `Order::{Fortify, Sentry, ClearOrders, Disband, SetHomeCity}`, session
   commands, checkpoint tokens and MCP agent commands
   (`fortify`/`sentry`/`clear_orders`/`disband`/`home_city`).

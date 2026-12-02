@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 57,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "11dcadfe613be8a3bd5efb7342789262e8aa152b9c3b2ccbe1fc717f06effb84",
+    "city_records_sha256": "3269dd8b9e5b7b20f4fa8e3e76c647581ee9fbceecb3fafb2cf54df1b76129e4",
+    "tile_fields_sha256": "c0f49b2b6afdcbae32d9cfa1f25511095fe540175c130d0c2be27b9463488ca6",
+    "memory_sha256": "fd289382ee934f9ab17e794f08af866c5a64c1262e485808996a24a6db936188"
+  },
+  "approach": {
+    "mover": 44,
+    "direction": 2,
+    "return": 1,
+    "unit_changes": [
+      [
+        29,
+        26,
+        44,
+        255
+      ],
+      [
+        29,
+        27,
+        0,
+        255
+      ],
+      [
+        44,
+        0,
+        8,
+        9
+      ],
+      [
+        44,
+        2,
+        46,
+        47
+      ],
+      [
+        44,
+        6,
+        0,
+        64
+      ],
+      [
+        44,
+        10,
+        0,
+        3
+      ],
+      [
+        44,
+        13,
+        0,
+        2
+      ],
+      [
+        44,
+        28,
+        29,
+        255
+      ],
+      [
+        44,
+        29,
+        0,
+        255
+      ]
+    ],
+    "tile_changes": [
+      [
+        11305,
+        0,
+        1
+      ]
+    ],
+    "cache_changes": [
+      [
+        7,
+        1884,
+        0,
+        1
+      ]
+    ],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 2032951571,
+    "crt_after": 2032951571,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        44,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "southward_order": {
+    "mover": 44,
+    "direction": 3,
+    "return": 1,
+    "unit_changes": [
+      [
+        44,
+        10,
+        3,
+        6
+      ]
+    ],
+    "tile_changes": [],
+    "cache_changes": [],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 2032951571,
+    "crt_after": 2174977930,
+    "crt_draws": [
+      2032951571
+    ],
+    "observation_calls": [],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": []
+  },
+  "scope": "Measure the turn-57 approach and exhausted southward order for slot 44.\n\nPrepare the Original from the schema-72 replay just before the city\ndeparture. Execute both supplied movement callbacks on the same state so\nthe first move's three spent thirds carry into the southward attempt.\nThe engine supplies the preceding opponent orders."
+}

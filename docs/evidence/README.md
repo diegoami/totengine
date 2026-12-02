@@ -6813,3 +6813,16 @@ It records the site and fertility writes, all seven city-memory writes,
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn57_civ7_founding_check.py --out /tmp/import-turn57-civ7-founding.json
 ```
+
+### Turn-57 civ-7 approach and movement exhaustion
+
+[import-turn57-civ7-reinforcement.json](import-turn57-civ7-reinforcement.json)
+executes both Original movement callbacks in one prepared context
+from schema 72. Slot 44 leaves city 7 for (9,47), spending three
+thirds and adding the occupancy mark. Its southward attempt takes one CRT
+draw from `792c6113` to `81a3878a` and spends the remaining three
+thirds while staying at (9,47). Both callbacks retain 60 explored tiles.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn57_civ7_reinforcement_check.py --out /tmp/import-turn57-civ7-reinforcement.json
+```

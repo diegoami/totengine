@@ -1343,6 +1343,14 @@ the measured site bits, clears three fertility bits, and preserves
 the 60 explored tiles and CRT `792c6113`. The stage stores the engine’s
 identity, label, and production for the hidden city.
 
-`totctl prepare-original-replay` writes schema 72. Both clients
+### Turn-57 civ-7 approach and movement exhaustion
+
+Schema 73 stages [slot 44’s two orders](evidence/import-turn57-civ7-reinforcement.json).
+The departure from city 7 to (9,47) spends three movement thirds.
+The next southward attempt toward the stack at (9,49) spends the
+remaining three and draws once to CRT `81a3878a`. Slot 44 stays at
+(9,47), both tiles stay occupied, and the 60 explored tiles remain.
+
+`totctl prepare-original-replay` writes schema 73. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

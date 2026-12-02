@@ -1650,6 +1650,13 @@ Slot 5 spends three thirds going from (21,13) to the empty city at
 reach only civ 6's memory. The 60 explored tiles and CRT `62b6c5e4`
 remain intact.
 
-`totctl prepare-original-replay` writes schema 111. Both clients
+### Turn-63 civ-6 founding
+
+Schema 112 stages the [founding at (38,12)](evidence/import-turn63-civ6-founding.json).
+Slot 40 is retired and city 20 occupies the site. The callback changes
+site marks, fertility, and the city memory byte. The city stays outside
+the human view. The 60 explored tiles and CRT `62b6c5e4` remain.
+
+`totctl prepare-original-replay` writes schema 112. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -197,6 +197,33 @@ pub(crate) fn stage(
                 (3, 1),
             ],
         },
+        // import-turn63-civ6-founding.json records the sixth civ-6 city.
+        (63, 6, 40, 0x62b6c5e4) if scope.latest_turn >= 63 => FoundingCase {
+            city: 20,
+            site: (38, 12),
+            tile_fields: [2, 1, 0, 2, 64, 110],
+            orders: 255,
+            starting_cities: 5,
+            deleted_at: -700,
+            extra_site_offsets: &[(-1, -3), (1, -3), (-2, -2), (0, -2)],
+            fertility_offsets: &[
+                (0, -2),
+                (4, -2),
+                (0, 0),
+                (2, 0),
+                (-3, 1),
+                (-2, 2),
+                (2, 2),
+                (-3, 3),
+                (-1, 3),
+                (1, 3),
+                (3, 3),
+                (-2, 4),
+                (0, 4),
+                (-1, 5),
+                (1, 5),
+            ],
+        },
         _ => return None,
     };
     if saved.cities.len() != case.city
@@ -214,13 +241,15 @@ pub(crate) fn stage(
     let turn57 = world.turn == 57;
     let turn59 = world.turn == 59;
     let turn61 = world.turn == 61;
-    if turn54 || turn59 || turn61 {
+    let turn63 = world.turn == 63;
+    if turn54 || turn59 || turn61 || turn63 {
         let expected = match (world.turn, civ) {
             (54, 2) => (57, [0, 0, 0, 2, 0, 0, 0, 0]),
             (54, 5) => (46, [64, 8, 0, 5, 0, 0, 0, 5]),
             (59, 2) => (67, [0, 0, 0, 2, 0, 0, 0, 0]),
             (59, 6) => (62, [0, 0, 0, 6, 0, 0, 0, 0]),
             (61, 5) => (61, [0, 0, 0, 5, 0, 0, 0, 0]),
+            (63, 6) => (70, [0, 0, 0, 6, 0, 0, 0, 0]),
             _ => return None,
         };
         if (founder.id, &raw.raw[6..14]) != (expected.0, expected.1.as_slice()) {
@@ -284,7 +313,7 @@ pub(crate) fn stage(
     let deleted = case.deleted_at.to_le_bytes();
     updated.units[unit].raw[0..2].copy_from_slice(&deleted);
     updated.units[unit].raw[2..4].copy_from_slice(&deleted);
-    if turn51 || turn52 || turn54 || turn57 || turn59 || turn61 {
+    if turn51 || turn52 || turn54 || turn57 || turn59 || turn61 || turn63 {
         updated.units[unit].raw[4..6].copy_from_slice(&deleted);
     }
     updated.units[unit].raw[30..34].fill(0);

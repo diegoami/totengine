@@ -6572,3 +6572,17 @@ memories and the CRT.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_opening_check.py --out /tmp/import-turn54-opening.json
 cmp docs/evidence/import-turn54-opening.json /tmp/import-turn54-opening.json
 ```
+
+### Human turn-54 remaining inputs and selector reset
+
+The [native follow-on probe](import-turn54-remaining-inputs.json)
+starts from the schema-55 human opening. Each of the 32 cases
+executes its full five-input Wait/Skip chain in one prepared native
+context. The report captures unit changes inside each callback
+and makes the separate post-Skip selector writes visible. The
+60 explored tiles, all seven memories and the CRT stay fixed.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_remaining_inputs_check.py --out /tmp/import-turn54-remaining-inputs.json
+cmp docs/evidence/import-turn54-remaining-inputs.json /tmp/import-turn54-remaining-inputs.json
+```

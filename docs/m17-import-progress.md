@@ -1027,6 +1027,13 @@ selector and field-input probe](evidence/import-turn54-opening.json)
 show slot 26 at (52,8), followed by slots 36 and 18 on all four
 two-order prefixes. Schema 55 stages that focus and both inputs.
 
+[Draft #532](https://github.com/diegoami/totengine/pull/532) stages the
+turn-54 opening in schema 55. The [prepared follow-on
+probe](evidence/import-turn54-remaining-inputs.json) confirms both
+orders on slots 18, 9 and 6 across all 32 input prefixes. Schema 56
+retains 60 explored tiles and restores the resulting selection
+and memories, including the final selector reset.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

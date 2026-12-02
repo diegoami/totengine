@@ -1184,6 +1184,15 @@ It selects slot 26 at (52,8). Both Wait and Skip select slot 36,
 and either of its two measured orders selects slot 18. The four
 prefixes retain the 60-tile view, memories and CRT through restore.
 
-`totctl prepare-original-replay` writes schema 55. Both clients
+### Human turn-54 remaining inputs and selector reset
+
+Schema 56 stages [all 32 turn-54 Wait/Skip chains](evidence/import-turn54-remaining-inputs.json).
+Slots 18 and 9 pass focus to slots 9 and 6 respectively. The final
+Wait reopens deferred units in the callback. The final Skip spends
+three thirds before the selector reopens them. With no deferred
+units, Wait keeps slot 6 ready and Skip leaves the ready list empty.
+The checked surface, memories and CRT survive all tested chains.
+
+`totctl prepare-original-replay` writes schema 56. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -1048,6 +1048,13 @@ west from (11,45) onto slot 33 at (9,45). The [prepared move callback](evidence/
 links the stack, spends six thirds, and clears the vacated plot’s unit
 bit. Schema 58 stages the move and retains the 60-tile human view.
 
+[Draft #535](https://github.com/diegoami/totengine/pull/535) stages that
+arrive-and-link step. The replay then reaches the turn-55 annual update.
+The [prepared callbacks](evidence/import-turn55-opening.json) measure
+nine spent resets, the opening selector across the whole surface, and
+the first two Wait/Skip orders in all four combinations. Schema 59
+stages these effects and retains the 60-tile human view.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

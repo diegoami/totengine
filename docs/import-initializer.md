@@ -1668,6 +1668,14 @@ IDs 74–76. Native and the engine annual phase take four CRT draws to
 `6d69450b`. Engine event evaluation adds a draw to `7d62bba2`.
 The site stays outside the human view, which retains 60 explored tiles.
 
-`totctl prepare-original-replay` writes schema 113. Both clients
+### Turn-64 human opening
+
+Schema 114 stages the [human focus and first-pass orders](evidence/import-turn64-opening.json).
+The selector starts at slot 26 from anchor (52,8), with the same results
+as turn 63 over all 2,000 surface anchors. The first pass follows slots
+26, 36, 18, 9 and 6. The checks cover all 32 Wait/Skip combinations while
+retaining all 60 explored tiles and CRT `7d62bba2`.
+
+`totctl prepare-original-replay` writes schema 114. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

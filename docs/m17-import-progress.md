@@ -1236,6 +1236,12 @@ shows that slot 43 spends three thirds going south. One CRT draw
 then admits the westward join over slot 30 for six more thirds.
 Schema 88 stages both orders and preserves the 60-tile view.
 
+[Draft #578](https://github.com/diegoami/totengine/pull/578) stages the
+movement pair. The [prepared city entry](evidence/import-turn60-civ6-city-entry.json)
+moves slot 31 into city 13 at (26,22) and clears the unit’s low
+attribute bit. Schema 89 stages the occupancy and civ-6 memory
+writes, with the 60 explored tiles and CRT unchanged.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

@@ -1305,6 +1305,12 @@ clears twelve spent bytes and the two attempt counters. Schema 100 stages
 the resets with all 60 explored tiles and keeps the selected view into
 turn 62. The next measured fallback is civ 2’s move of slot 23 to (60,38).
 
+[Draft #590](https://github.com/diegoami/totengine/pull/590) stages the
+refresh. The [prepared southwestward join](evidence/import-turn62-civ2-arrival.json)
+moves slot 23 above slot 25 for nine movement thirds. Schema 101 stages
+the packed links and vacated tile’s occupancy change with the same
+60 explored tiles and CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

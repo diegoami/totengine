@@ -7165,3 +7165,16 @@ The report also records the native landmass and civ record writes.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_annual_check.py --out /tmp/import-turn62-annual.json
 ```
+
+### Turn-62 civ-2 southwestward stack arrival
+
+[import-turn62-civ2-arrival.json](import-turn62-civ2-arrival.json)
+measures the prepared Original callback from the refreshed schema-100
+export. Slot 23 goes from (61,37) to (60,38) for nine movement thirds
+and heads the stack above slot 25. The report records the map and
+civ-2 memory occupancy writes. All 60 explored tiles and CRT
+`7ffc9d63` remain intact.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_civ2_arrival_check.py --out /tmp/import-turn62-civ2-arrival.json
+```

@@ -324,6 +324,13 @@ pub(crate) fn stage_saved_land_move(
     Ok(observed)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SavedSkipObservation {
+    Ordinary,
+    Unchanged,
+    Turn56NavalSighting,
+}
+
 pub(crate) fn stage_saved_unit_skip(
     save: &SaveFile,
     rules: &Rules,
@@ -331,7 +338,7 @@ pub(crate) fn stage_saved_unit_skip(
     slot: usize,
     keep_native_budget: bool,
     stack_mate: Option<usize>,
-    require_unchanged_observation: bool,
+    observation: SavedSkipObservation,
 ) -> Result<SaveFile, String> {
     let player = save.player_civ;
     let unit = world
@@ -353,7 +360,7 @@ pub(crate) fn stage_saved_unit_skip(
     }
     let budget = keep_native_budget
         .then(|| world.movement_allowance(rules, usize::from(unit.type_id), player, unit.damage));
-    if require_unchanged_observation
+    if observation != SavedSkipObservation::Ordinary
         && (budget != Some(3) || unit.moves_left != 3 || record.moves_spent() != 0)
     {
         return Err("checked saved skip requires the witnessed three-third budget".into());
@@ -378,13 +385,18 @@ pub(crate) fn stage_saved_unit_skip(
     }
     // Space reaches unit observation through the no-relocation branch. The
     // moving-unit stack reset belongs to the relocation path.
-    let mut observed = if require_unchanged_observation {
-        crate::saved_knowledge::unit_observation_with_remote_barbarians(save, rules, slot)
-    } else {
-        unit_observation_after(save, rules, slot, true)
+    let mut observed = match observation {
+        SavedSkipObservation::Unchanged => {
+            crate::saved_knowledge::unit_observation_with_remote_barbarians(save, rules, slot)
+        }
+        SavedSkipObservation::Turn56NavalSighting => {
+            crate::saved_knowledge::unit_observation_with_turn56_naval_stack(save, rules, slot)
+        }
+        SavedSkipObservation::Ordinary => unit_observation_after(save, rules, slot, true),
     }
     .map_err(|error| format!("saved skip observation: {error}"))?;
-    if (require_unchanged_observation || stack_mate.is_some()) && observed != *save {
+    if (observation == SavedSkipObservation::Unchanged || stack_mate.is_some()) && observed != *save
+    {
         return Err("checked saved skip changed captured observation".into());
     }
     if let Some(budget) = budget {

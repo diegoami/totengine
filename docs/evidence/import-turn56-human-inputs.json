@@ -1,0 +1,4093 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 56,
+    "active_civ": 4,
+    "human": 4,
+    "unit_records_sha256": "efd85841048fc838698e6e5511633351234a328df04b4db9f683fe8fdf2d7ba1",
+    "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+    "tile_fields_sha256": "1db3f05594aba4b61f481e6539365fd8caf66356e39da2edf383f20a0f9048f4",
+    "memory_sha256": "feb3d4e80015ff89651d4eb93e9e7438fe55f691816d19203d2f0f8d54f824f6"
+  },
+  "focus": {
+    "engine_boundary": {
+      "turn": 56,
+      "active_civ": 4,
+      "human": 4,
+      "unit_records_sha256": "efd85841048fc838698e6e5511633351234a328df04b4db9f683fe8fdf2d7ba1",
+      "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+      "tile_fields_sha256": "1db3f05594aba4b61f481e6539365fd8caf66356e39da2edf383f20a0f9048f4",
+      "memory_sha256": "feb3d4e80015ff89651d4eb93e9e7438fe55f691816d19203d2f0f8d54f824f6"
+    },
+    "entry": "0056cb3d",
+    "width": 80,
+    "height": 50,
+    "anchors": [
+      [
+        52,
+        8,
+        26
+      ],
+      [
+        53,
+        9,
+        26
+      ],
+      [
+        61,
+        5,
+        9
+      ],
+      [
+        50,
+        8,
+        18
+      ],
+      [
+        63,
+        5,
+        6
+      ]
+    ],
+    "raster_fnv64": "e25712065c3cbbaa",
+    "slot_counts": {
+      "6": 880,
+      "9": 49,
+      "18": 962,
+      "26": 109
+    }
+  },
+  "cases": {
+    "wait_wait_wait_wait_wait": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_wait_wait_wait_skip": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_wait_wait_skip_wait": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_wait_wait_skip_skip": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_wait_skip_wait_wait": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      }
+    ],
+    "wait_wait_skip_wait_skip": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_wait_skip_skip_wait": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_wait_skip_skip_skip": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            26,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_skip_wait_wait_wait": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_skip_wait_wait_skip": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_skip_wait_skip_wait": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_skip_wait_skip_skip": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_skip_skip_wait_wait": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      }
+    ],
+    "wait_skip_skip_wait_skip": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_skip_skip_skip_wait": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "wait_skip_skip_skip_skip": [
+      {
+        "slot": 26,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 26,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            26,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_wait_wait_wait_wait": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_wait_wait_wait_skip": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_wait_wait_skip_wait": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_wait_wait_skip_skip": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            18,
+            7,
+            68,
+            4
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_wait_skip_wait_wait": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      }
+    ],
+    "skip_wait_skip_wait_skip": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_wait_skip_skip_wait": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 36,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_wait_skip_skip_skip": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            36,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_skip_wait_wait_wait": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_skip_wait_wait_skip": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_skip_wait_skip_wait": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 18,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            18,
+            7,
+            68,
+            4
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_skip_wait_skip_skip": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            7,
+            4,
+            68
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            18,
+            7,
+            68,
+            4
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_skip_skip_wait_wait": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            7,
+            2,
+            66
+          ],
+          [
+            9,
+            7,
+            64,
+            0
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      }
+    ],
+    "skip_skip_skip_wait_skip": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "wait",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            7,
+            0,
+            64
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [
+          [
+            9,
+            7,
+            64,
+            0
+          ]
+        ],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_skip_skip_skip_wait": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 6,
+        "order": "wait",
+        "focus": 6,
+        "callback": [],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ],
+    "skip_skip_skip_skip_skip": [
+      {
+        "slot": 26,
+        "order": "skip",
+        "focus": 36,
+        "callback": [
+          [
+            26,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            26,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 36,
+        "order": "skip",
+        "focus": 18,
+        "callback": [
+          [
+            36,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            36,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 18,
+        "order": "skip",
+        "focus": 9,
+        "callback": [
+          [
+            18,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            18,
+            1
+          ]
+        ],
+        "cache_changes": []
+      },
+      {
+        "slot": 9,
+        "order": "skip",
+        "focus": 6,
+        "callback": [
+          [
+            9,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            9,
+            1
+          ]
+        ],
+        "cache_changes": [
+          [
+            4,
+            270,
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "slot": 6,
+        "order": "skip",
+        "focus": -1,
+        "callback": [
+          [
+            6,
+            10,
+            0,
+            3
+          ]
+        ],
+        "selector": [],
+        "observations": [
+          [
+            6,
+            1
+          ]
+        ],
+        "cache_changes": []
+      }
+    ]
+  },
+  "visible_naval_slots": [
+    4,
+    14,
+    15
+  ],
+  "scope": "Measure turn-56 human opening focus and the first ready-unit chain.\n\nPrepare the Original callbacks from the schema-63 human boundary\nwith the visible naval stack present. Measure the selector across\nthe surface and all 32 five-order Wait/Skip prefixes."
+}

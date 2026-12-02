@@ -1261,6 +1261,16 @@ The engine keeps its deterministic IDs for the three reused unit
 slots. The native annual update advances the CRT by four draws to
 `27a2f00c`. Engine event evaluation takes one more draw, to `a124fe9f`.
 
-`totctl prepare-original-replay` writes schema 63. Both clients
+### Human turn-56 opening and naval sighting
+
+Schema 64 stages the [turn-56 focus and Wait/Skip chain](evidence/import-turn56-human-inputs.json)
+with the visible naval stack present. The selector matches the prepared
+native result across 2,000 map anchors and opens on slot 26 at (52,8).
+Every direct observation from slot 9 remembers the occupied naval tile
+at (60,6), if it was previously clear. The callback keeps the 60
+explored tiles, visible units and CRT intact. All 32 order chains
+restore the same packed state and focus.
+
+`totctl prepare-original-replay` writes schema 64. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

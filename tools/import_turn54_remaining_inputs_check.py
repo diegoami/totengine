@@ -39,6 +39,7 @@ def run_case(orders, *, home, binary, path, rules, names, state, annual, turn=54
         picked = original.call(0x56CB3D, 0xffffffff, 1)
         trace = []
         prior_units = units
+        prior_observation = before
         deferred = []
         statuses = {6: 2, 9: 0, 18: 4, 26: 0, 36: 0}
         for expected, order in zip((26, 36, 18, 9, 6), orders, strict=True):
@@ -54,7 +55,20 @@ def run_case(orders, *, home, binary, path, rules, names, state, annual, turn=54
             actor, picked = picked, (result["after"]["active_slot"] if order == "wait"
                                   else original.call(0x56CB3D, picked, 1))
             now = bytes(original.cpu.mem_read(UNIT_RECORDS, len(units)))
-            assert result["explored_tiles"] == 60 and capture(original, caches, area) == before
+            assert result["explored_tiles"] == 60
+            current_observation = capture(original, caches, area)
+            expected_observation = prior_observation
+            cache_changes = []
+            scout = picked if order == "wait" else actor
+            if turn == 56 and scout == 9:
+                human_cache = bytearray(prior_observation["caches"][viewer - 1])
+                assert human_cache[270] in (0, 1)
+                if human_cache[270] == 0:
+                    cache_changes.append([4, 270, 0, 1])
+                    human_cache[270] = 1
+                    expected_observation = {**prior_observation, "caches": prior_observation["caches"].copy()}
+                    expected_observation["caches"][viewer - 1] = bytes(human_cache)
+            assert current_observation == expected_observation
             changes = unit_changes(prior_units, after_callback)
             selector_changes = unit_changes(after_callback, now)
             if actor == 6:
@@ -79,7 +93,10 @@ def run_case(orders, *, home, binary, path, rules, names, state, annual, turn=54
             trace.append({"slot": actor, "order": order, "focus": picked,
                           "callback": changes, "selector": selector_changes,
                           "observations": result["observation_arguments"]})
+            if turn == 56:
+                trace[-1]["cache_changes"] = cache_changes
             prior_units = now
+            prior_observation = current_observation
         return trace
     prepared, result = prepare_round(home, binary, path, rules, probe)
     assert prepared["annual_update"] == annual

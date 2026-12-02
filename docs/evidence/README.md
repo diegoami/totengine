@@ -6687,3 +6687,17 @@ The engine uses its deterministic unit IDs in the reused slots.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_annual_check.py --out /tmp/import-turn56-annual.json
 cmp docs/evidence/import-turn56-annual.json /tmp/import-turn56-annual.json
 ```
+
+### Human turn-56 opening, Wait and Skip
+
+The [native input probe](import-turn56-human-inputs.json) installs
+the schema-63 boundary with the visible naval stack at (60,6).
+It checks the opening selector across the whole surface and all
+32 order chains. The first observation from slot 9 sets the unit
+bit in the human memory at stored tile 270. The native callbacks
+keep the current map, the other memories, and the CRT steady.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_human_inputs_check.py --out /tmp/import-turn56-human-inputs.json
+cmp docs/evidence/import-turn56-human-inputs.json /tmp/import-turn56-human-inputs.json
+```

@@ -139,6 +139,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn58Arrival,
     StockRemoteNavalTurn58CityEntry,
     StockRemoteNavalTurn58Civ7Arrival,
+    StockRemoteNavalTurn59Civ5Movement,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -153,7 +154,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn58_civ7_arrival = mode == StackMovement::StockRemoteNavalTurn58Civ7Arrival;
+    let allow_turn59_civ5_movement = mode == StackMovement::StockRemoteNavalTurn59Civ5Movement;
+    let allow_turn58_civ7_arrival =
+        allow_turn59_civ5_movement || mode == StackMovement::StockRemoteNavalTurn58Civ7Arrival;
     let allow_turn58_city_entry =
         allow_turn58_civ7_arrival || mode == StackMovement::StockRemoteNavalTurn58CityEntry;
     let allow_turn58_arrival =
@@ -944,6 +947,56 @@ pub(crate) fn stage(
         }
     }
     // import-turn58-civ2-arrival.json records this full-budget northward join.
+    // The turn-59 approach records three spent thirds, so the westward
+    // attempt reaches the native partial-movement roll.
+    let turn59_approach = allow_turn59_civ5_movement
+        && (world.turn, civ, slot, origin, to) == (59, 5, 30, (37, 47), (37, 49));
+    let turn59_exhaustion = allow_turn59_civ5_movement
+        && (world.turn, civ, slot, origin, to) == (59, 5, 30, (37, 49), (35, 49));
+    if turn59_approach || turn59_exhaustion {
+        let map = &saved.maps[0];
+        let offset = 4 * saved.map_header.surface();
+        let mover_fields = if turn59_approach {
+            [64, 4, 15, 5, 0, 0, 3, 2]
+        } else {
+            [64, 4, 15, 5, 3, 0, 3, 3]
+        };
+        if world.human_mask != 16
+            || world.combat_rng.state() != 0xdc9d6c79
+            || (unit.id, unit.type_id, unit.orders) != (40, 15, 255)
+            || unit.moves_left != if turn59_approach { 6 } else { 3 }
+            || record.raw[6..14] != mover_fields
+            || record.orders() != 255
+            || record.raw[16] != 0
+            || source != [slot]
+            || (record.stack_prev(), record.stack_next()) != (-1, -1)
+            || city.is_some()
+            || origin_city.is_some()
+            || world.map.road[from]
+            || world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || (turn59_approach
+                && (!members.is_empty()
+                    || map.tile_fields[6 * from..6 * from + 6] != [5, 1, 0, 2, 32, 80]
+                    || map.tile_fields[6 * dest..6 * dest + 6] != [6, 0, 0, 2, 32, 80]
+                    || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, 0)))
+            || (turn59_exhaustion
+                && (members != [41]
+                    || saved.units.get(41).is_none_or(|resident| {
+                        (resident.id(), resident.owner(), resident.x(), resident.y())
+                            != (59, 5, 35, 49)
+                            || resident.raw[6..14] != [64, 32, 15, 5, 0, 0, 7, 7]
+                            || resident.orders() != 255
+                            || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
+                    })
+                    || map.tile_fields[6 * from..6 * from + 6] != [6, 1, 0, 2, 32, 80]
+                    || map.tile_fields[6 * dest..6 * dest + 6] != [7, 1, 160, 2, 32, 80]
+                    || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, 1)))
+        {
+            return Err("saved turn-59 civ-5 movement is outside the checked context".into());
+        }
+    }
     let turn58_arrival = allow_turn58_arrival
         && (world.turn, civ, slot, origin, to) == (58, 2, 32, (62, 36), (62, 34));
     if turn58_arrival {
@@ -1555,6 +1608,8 @@ pub(crate) fn stage(
         || checked_stack_arrival
         || turn57_approach
         || turn57_exhaustion
+        || turn59_approach
+        || turn59_exhaustion
         || civ5_approach
         || civ5_exhaustion
         || trade_contact_move
@@ -1568,6 +1623,7 @@ pub(crate) fn stage(
         && !later_road_arrival
         && !checked_stack_arrival
         && !turn57_exhaustion
+        && !turn59_exhaustion
         && !civ5_exhaustion
         || city_transfer && attack.is_none()
     {
@@ -1696,6 +1752,20 @@ pub(crate) fn stage(
     {
         return Err("saved turn-57 reinforcement differed from the witness".into());
     }
+    if turn59_approach
+        && (!result.moved
+            || result.cost_thirds != 3
+            || world.combat_rng.draws() != draws
+            || world.units[slot].moves_left != 3)
+        || turn59_exhaustion
+            && (result.moved
+                || result.cost_thirds != 3
+                || world.combat_rng.draws() != draws + 1
+                || world.combat_rng.state() != 0x80897d58
+                || world.units[slot].moves_left != 0)
+    {
+        return Err("saved turn-59 civ-5 movement differed from the witness".into());
+    }
     if civ5_approach
         && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
         || civ5_exhaustion
@@ -1818,6 +1888,9 @@ pub(crate) fn stage(
         updated.units[slot].raw[6] |= 0x40;
         updated.units[slot].raw[13] = 2;
     }
+    if turn59_approach {
+        updated.units[slot].raw[13] = 3;
+    }
     if turn58_arrival {
         updated.units[slot].raw[6] |= 0x40;
     }
@@ -1887,6 +1960,7 @@ pub(crate) fn stage(
         || later_road_arrival
         || civ5_approach
         || turn57_approach
+        || turn59_approach
         || checked_stack_arrival;
     let observed = if checked_local_observation {
         unit_observation_with_remote_barbarians(observation_input, rules, slot)
@@ -1932,7 +2006,7 @@ pub(crate) fn stage(
         // The witnessed observation updates only the mover's local cache.
         // Unexpected tile, entity or encounter effects require their own evidence.
         let offset = (usize::from(civ) - 1) * saved.map_header.surface();
-        if civ5_approach {
+        if civ5_approach || turn59_approach {
             updated.maps[0].visibility[offset + from] = 0;
             updated.maps[0].visibility[offset + dest] = 1;
         } else if checked_empty_city_entry {

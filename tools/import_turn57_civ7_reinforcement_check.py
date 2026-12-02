@@ -22,7 +22,7 @@ from import_turn_start_refresh_check import DRAW, capture, differences
 from import_unit_setup_check import UNIT_RECORDS
 from totctl import parse_rules
 
-def measure_step(original, viewer, city_region, direction, installed):
+def measure_step(original, viewer, city_region, direction, installed, *, mover=44):
     area, caches, _units, cities = installed
     units = bytes(original.cpu.mem_read(UNIT_RECORDS, len(_units)))
     cpu = original.cpu
@@ -32,13 +32,13 @@ def measure_step(original, viewer, city_region, direction, installed):
     hook = cpu.hook_add(UC_HOOK_CODE, lambda *_: draws.append(read(original, CRT, "<I")),
                         begin=DRAW, end=DRAW)
     try:
-        result, hosts, display, observed = run_attack(original, (44, direction, 3), memory_rects=True)
+        result, hosts, display, observed = run_attack(original, (mover, direction, 3), memory_rects=True)
     finally:
         cpu.hook_del(hook)
     after = capture(original, caches, area)
     changes = unit_changes(units, bytes(cpu.mem_read(UNIT_RECORDS, len(units))))
     return {
-        "mover": 44, "direction": direction,
+        "mover": mover, "direction": direction,
         "return": result, "unit_changes": changes,
         "tile_changes": differences(before["tiles"], after["tiles"]),
         "cache_changes": [[seat, *change] for seat, (old, new) in enumerate(

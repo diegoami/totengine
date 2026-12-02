@@ -1196,6 +1196,12 @@ measures the selector from 2,000 map anchors and all 32 first-pass
 Wait/Skip combinations. Schema 81 retains the 60-tile view and
 the observed focus handoffs on the project-9 path.
 
+After the checked turn-59 opening, the [prepared two-order probe](evidence/import-turn59-civ5-movement.json)
+shows that slot 30 spends three thirds going south. The westward
+attempt toward slot 41 exhausts the remaining movement without
+relocating after one CRT draw. Schema 82 stages both records and
+preserves the 60-tile view.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

@@ -160,6 +160,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn63Civ5Arrival,
     StockRemoteNavalTurn63Civ6Entry,
     StockRemoteNavalTurn64Civ5Movement,
+    StockRemoteNavalTurn65Civ5Arrival,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -174,7 +175,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn64_civ5_movement = mode == StackMovement::StockRemoteNavalTurn64Civ5Movement;
+    let allow_turn65_civ5_arrival = mode == StackMovement::StockRemoteNavalTurn65Civ5Arrival;
+    let allow_turn64_civ5_movement =
+        allow_turn65_civ5_arrival || mode == StackMovement::StockRemoteNavalTurn64Civ5Movement;
     let allow_turn63_civ6_entry =
         allow_turn64_civ5_movement || mode == StackMovement::StockRemoteNavalTurn63Civ6Entry;
     let allow_turn63_civ5_arrival =
@@ -1461,7 +1464,62 @@ pub(crate) fn stage(
             ));
         }
     }
-    let civ5_terrain_approach = southward_approach || slot43_approach;
+    // Slot 30 spends three thirds on each northeastward order.
+    let turn65_approach = allow_turn65_civ5_arrival
+        && (world.turn, civ, slot, origin, to) == (65, 5, 30, (45, 43), (46, 42));
+    let turn65_join = allow_turn65_civ5_arrival
+        && (world.turn, civ, slot, origin, to) == (65, 5, 30, (46, 42), (47, 41));
+    if turn65_approach || turn65_join {
+        let map = &saved.maps[0];
+        let offset = 4 * saved.map_header.surface();
+        let (mover_fields, from_fields, to_fields, to_memory) = if turn65_approach {
+            (
+                [64, 4, 15, 5, 0, 0, 3, 3],
+                [5, 1, 160, 2, 100, 80],
+                [2, 0, 160, 2, 100, 85],
+                0,
+            )
+        } else {
+            (
+                [64, 4, 15, 5, 3, 0, 3, 0],
+                [2, 1, 160, 2, 100, 85],
+                [2, 1, 160, 2, 96, 86],
+                1,
+            )
+        };
+        if world.human_mask != 16
+            || world.combat_rng.state() != 0x50c31f06
+            || (unit.id, unit.type_id, unit.orders) != (40, 15, 255)
+            || unit.moves_left != if turn65_approach { 6 } else { 3 }
+            || record.raw[6..14] != mover_fields
+            || record.orders() != 255
+            || record.raw[16] != 0
+            || (record.stack_prev(), record.stack_next()) != (-1, -1)
+            || source != [slot]
+            || city.is_some()
+            || origin_city.is_some()
+            || world.map.road[from]
+            || world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || map.tile_fields[6 * from..6 * from + 6] != from_fields
+            || map.tile_fields[6 * dest..6 * dest + 6] != to_fields
+            || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, to_memory)
+            || (turn65_approach && !members.is_empty())
+            || (turn65_join
+                && (members != [10]
+                    || saved.units.get(10).is_none_or(|resident| {
+                        (resident.id(), resident.owner(), resident.x(), resident.y())
+                            != (15, 5, 47, 41)
+                            || resident.raw[6..14] != [64, 4, 2, 5, 0, 0, 0, 5]
+                            || resident.orders() != 255
+                            || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
+                    })))
+        {
+            return Err("saved turn-65 civ-5 movement is outside the checked context".into());
+        }
+    }
+    let civ5_terrain_approach = southward_approach || slot43_approach || turn65_approach;
     // import-turn58-civ2-arrival.json records this full-budget northward join.
     let turn58_arrival = allow_turn58_arrival
         && (world.turn, civ, slot, origin, to) == (58, 2, 32, (62, 36), (62, 34));
@@ -1646,6 +1704,7 @@ pub(crate) fn stage(
         || slot23_arrival
         || turn62_civ7_transfer
         || slot43_arrival
+        || turn65_join
         || turn61_east_transfer
         || civ7_eastward_join
         || turn58_civ7_arrival
@@ -2487,7 +2546,7 @@ pub(crate) fn stage(
                 || world.combat_rng.draws() != draws + 1
                 || world.combat_rng.state() != 0xf4bb73dd
                 || world.units[slot].moves_left != 0)
-        || (turn62_northeastward_join || turn63_northward_join)
+        || (turn62_northeastward_join || turn63_northward_join || turn65_join)
             && (!result.moved
                 || result.cost_thirds != 3
                 || world.combat_rng.draws() != draws
@@ -2673,7 +2732,7 @@ pub(crate) fn stage(
     if turn55_arrival || turn56_south || turn58_civ7_arrival {
         updated.units[slot].raw[13] = 3;
     }
-    if civ5_approach || turn62_northeastward_join {
+    if civ5_approach || turn62_northeastward_join || turn65_approach {
         updated.units[slot].raw[13] = 0;
     }
     if overspent_stack_join {

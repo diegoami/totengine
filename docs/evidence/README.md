@@ -7375,3 +7375,15 @@ with 60 explored tiles and CRT `50c31f06`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn65_opening_check.py --out /tmp/import-turn65-opening.json
 ```
+
+### Turn-65 civ-5 northeastward stack arrival
+
+[import-turn65-civ5-arrival.json](import-turn65-civ5-arrival.json)
+measures two consecutive Original movement callbacks from the schema-117
+export. The approach from (45,43) to (46,42) spends three thirds.
+The northeastward join at (47,41) spends three more and places slot 30
+above slot 10. Both moves keep the 60 explored tiles and CRT `50c31f06`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn65_civ5_arrival_check.py --out /tmp/import-turn65-civ5-arrival.json
+```

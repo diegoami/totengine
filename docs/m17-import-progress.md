@@ -1150,11 +1150,19 @@ three thirds. The subsequent attempt to join slot 7 at (9,49)
 exhausts the remaining budget without relocating after one CRT draw.
 Schema 73 stages both records and preserves the 60-tile view.
 
-Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
-resource/record/phase predicates, including any unresolved pending-choice
-context. Declare and measure normalization without waiving unknown native
-fog/pending-state requirements; do not silently reuse either experimental
-recipe. Then implement #198's separate atomic entry and both-client acceptance.
+[Draft #551](https://github.com/diegoami/totengine/pull/551) stages both
+orders. The [turn-58 annual callback](evidence/import-turn58-annual.json)
+clears eight spent bytes. Schema 74 preserves its 45-slot extent,
+city records, visibility memories and 60 explored tiles. The next
+measured fallback is civ 2’s move of slot 32 to the stack at (62,34).
+
+[Draft #528](https://github.com/diegoami/totengine/pull/528) at
+`1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
+entry for the pinned Original save. The independent review must judge
+whether its phase, knowledge continuation, and declared normalization
+satisfy `classic-surface-032-v1`. Owner acceptance on both clients
+follows that decision. The experimental replay stack records additional
+movement and selected-civ observation evidence.
 
 The contract explicitly selects an **engine** opponent/configuration/seed
 policy and does not claim original AI mission/cache/shared-RNG continuation.

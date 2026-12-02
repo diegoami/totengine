@@ -6826,3 +6826,15 @@ thirds while staying at (9,47). Both callbacks retain 60 explored tiles.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn57_civ7_reinforcement_check.py --out /tmp/import-turn57-civ7-reinforcement.json
 ```
+
+### Turn-58 annual movement refresh
+
+[import-turn58-annual.json](import-turn58-annual.json) prepares the Original
+annual callback at the schema-73 boundary with the pinned landmass table.
+It clears eight spent bytes and retains the 45-slot extent, city records,
+surface, and visibility memories. The human view keeps 60 explored tiles.
+The callback draws once to CRT `81dab025`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_annual_check.py --out /tmp/import-turn58-annual.json
+```

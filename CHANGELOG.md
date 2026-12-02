@@ -5,6 +5,24 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Standing unit orders** (#561, both clients): **F** Fortify (Fortifying,
+  then Fortified from the owner's next turn; movement spent), **S** Sleep
+  (sentry; no movement spent), and *Clear orders* when the player chooses
+  such a unit. Fortified and sleeping units leave the unit rotation; sleeping
+  units wake when a foreign unit arrives nearby. Legality follows the native
+  human commands `0x54895b`/`0x548a6e` (1,200 native vectors); the
+  turn-start pass follows the native order dispatch `0x4a399a`; the wake
+  ports the observation kernel's order writes and matches all 2,696 native
+  observation vectors. **Shift+D** Disband asks first and refunds half the
+  unit's cost to a city on its tile; **H** Set Home City rehomes in a city
+  (a Caravan keeps an existing home); both from the native commands
+  `0x547c1d`/`0x54884e` (600 vectors each). New
+  `Order::{Fortify, Sentry, ClearOrders, Disband, SetHomeCity}`, session
+  commands, checkpoint tokens and MCP agent commands
+  (`fortify`/`sentry`/`clear_orders`/`disband`/`home_city`).
+- **Coverage matrix** (#559): `docs/ui/coverage-matrix.md` with
+  `tools/coverage_matrix_check.py` against the installed `Menu.txt`.
+
 ## [0.22.0] — Original top-band UI on both clients
 
 - **The original top-band UI** (#439, decision 0009): both clients draw the

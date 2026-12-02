@@ -61,6 +61,13 @@ Bindings are contextual: F, for example, serves both fortification and settler
 fortress construction. An unsupported action must not be reassigned to an
 unrelated command merely because its original action is not implemented.
 
+Since #561 F fortifies and S sleeps the active unit, decoded from the native
+human commands (evidence §Standing unit orders). F stays the unimplemented
+Build Fortress for units with the Settlers role: `Menu.txt` lists Build
+Fortress before Fortify under the same key, and which item the original's
+menu enables for a Settlers unit is not decoded. Orders > Fortify works for
+every unit.
+
 [Discovery U30](discovery.md) already observes V, keypad movement, A with stack
 selection, entry into Moving, W/Space and Z against the original UI. This is
 stronger evidence for those exercised transitions than menu declarations alone.

@@ -1028,6 +1028,118 @@ fn viewing_movement_skip_and_partial_checkpoint_resume_use_validated_orders() {
     assert_eq!(c.view().unwrap().phase, Phase::Human);
 }
 
+/// #561: Sleep and Fortify through the original keys and Orders menu, the
+/// rotation skipping standing orders, "Clear orders." on explicit
+/// activation, Fortifying becoming Fortified at the next turn, and the
+/// orders surviving a checkpoint reload.
+#[test]
+fn standing_orders_leave_the_rotation_and_clear_on_activation() {
+    use engine::unit_orders::{FORTIFIED, FORTIFYING, NONE, SENTRY};
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let unit = c.active.expect("a ready unit");
+    let orders = |c: &Client| {
+        c.view()
+            .unwrap()
+            .observation
+            .unit_orders
+            .iter()
+            .find(|&&(i, _)| i == unit.slot)
+            .map(|&(_, o)| o)
+    };
+    let settler = c.active_is_settler();
+    key(&mut c, "s");
+    assert_eq!(c.status, "sentried");
+    assert_eq!(orders(&c), Some(SENTRY));
+    assert!(
+        !(c.moving && c.active == Some(unit)),
+        "a sleeping unit leaves the rotation"
+    );
+    c.action(Action::Unit(unit)).unwrap();
+    assert_eq!(orders(&c), Some(NONE), "activation clears the order");
+    assert!(c.moving && c.active == Some(unit));
+    if settler {
+        // A settler's F is Build Fortress (#560), never reassigned.
+        let before = c.checkpoint().unwrap();
+        let err = c.key("f").unwrap_err();
+        assert!(err.contains("not implemented"), "{err}");
+        assert_eq!(c.checkpoint().unwrap(), before);
+        button(&mut c, "Fortify");
+    } else {
+        key(&mut c, "f");
+    }
+    assert_eq!(c.status, "fortified");
+    assert_eq!(orders(&c), Some(FORTIFYING));
+    let moves = |c: &Client| {
+        c.view()
+            .unwrap()
+            .observation
+            .units
+            .iter()
+            .find(|u| u.index == unit.slot)
+            .unwrap()
+            .moves_left
+    };
+    assert_eq!(moves(&c), 0, "Fortify spends the unit's movement");
+    key(&mut c, "Ctrl+n");
+    if matches!(c.modal, Some(Modal::Confirm { .. })) {
+        key(&mut c, "Enter");
+    }
+    ready(&mut c);
+    research(&mut c);
+    assert_eq!(
+        orders(&c),
+        Some(FORTIFIED),
+        "Fortified at the owner's next turn"
+    );
+    assert!(moves(&c) > 0);
+    assert!(
+        !(c.moving && c.active == Some(unit)),
+        "a fortified unit leaves the rotation"
+    );
+    let l = c.loaded.as_ref().unwrap();
+    let text = l.session.checkpoint(&l.identity);
+    storage::save(&c.saves, "fortified", &text).unwrap();
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "fortified");
+    key(&mut c, "Enter");
+    assert_eq!(orders(&c), Some(FORTIFIED), "orders survive the reload");
+}
+
+/// #561: Disband asks first (Game.txt @DISBAND) and cancelling leaves the
+/// game untouched; Set Home City outside a city is refused (the original's
+/// goto home there is #562).
+#[test]
+fn disband_asks_first_and_home_city_needs_a_city() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let unit = c.active.expect("a ready unit");
+    let before = c.checkpoint().unwrap();
+    key(&mut c, "Shift+d");
+    match &c.modal {
+        Some(Modal::Confirm {
+            command: Command::Disband { unit: u },
+            label,
+            ..
+        }) => {
+            assert_eq!(*u, unit);
+            assert!(label.starts_with("Really disband "), "{label}");
+        }
+        _ => panic!("Disband must ask first"),
+    }
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none());
+    assert_eq!(c.checkpoint().unwrap(), before, "cancel is inert");
+    assert_eq!(c.key("h").unwrap_err(), "not in a city");
+    assert_eq!(c.checkpoint().unwrap(), before, "a refused order is inert");
+    key(&mut c, "Shift+d");
+    key(&mut c, "Enter");
+    assert!(c.status.starts_with("disbanded"), "{}", c.status);
+    assert!(!c.view().unwrap().units.contains(&unit));
+}
+
 /// Recorded UI input from a generated Original game; no injected world state.
 /// It is automation evidence, not owner-play acceptance.
 #[test]
@@ -1488,7 +1600,14 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     let mut c = f.client();
     start(&mut c);
     let before = c.checkpoint().unwrap();
-    for reserved in ["f", "r", "m", "o", "e", "s", "l"] {
+    // S (Sleep) and a non-Settlers F (Fortify) are implemented (#561) and
+    // covered by `standing_orders_leave_the_rotation_and_clear_on_activation`;
+    // a Settlers unit's F stays the reserved Build Fortress.
+    let mut reserved = vec!["r", "m", "o", "e", "l"];
+    if c.active_is_settler() {
+        reserved.push("f");
+    }
+    for reserved in reserved {
         key(&mut c, reserved);
         assert!(
             c.modal.is_none(),

@@ -245,6 +245,9 @@ impl WorldState {
         };
         let hut = self.map.hut_at(x, y);
         self.map.owner[dest_idx] = civ & 0x0F;
+        // Arrival observation's order writes: nearby sentries/goto units wake
+        // (`unit_orders`). Visibility and contact stay with their own code.
+        self.wake_orders_after_move(rules, unit_idx);
         let hut_outcome = hut.then(|| self.enter_hut(rules, unit_idx));
         MoveOutcome {
             moved: true,
@@ -484,6 +487,7 @@ mod tests {
             rng: Lcg64::new(1),
             combat_rng: crate::combat::CrtRand::new(1),
             rng_seed: 1,
+            turn_begun: 0,
         }
     }
 

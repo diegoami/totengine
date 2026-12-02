@@ -390,6 +390,17 @@ impl Rules {
             .unwrap_or(255)
     }
 
+    /// @UNITS_ADVANCED field G (index 6), binary general flags; `0x02` is
+    /// "non-disbandable (human players only)". The original loader stores it
+    /// at unit table +0x24 (`0x413a5d`) and defaults it to 0 (`0x413952`).
+    pub fn unit_advanced_flags(&self, id: usize) -> u8 {
+        self.section("UNITS_ADVANCED")
+            .and_then(|s| s.rows.get(id))
+            .and_then(|r| r.get(6))
+            .and_then(|s| u8::from_str_radix(s.trim(), 2).ok())
+            .unwrap_or(0)
+    }
+
     /// Unit "until" field (row field 1) as written: the advance that makes
     /// the unit obsolete, or `nil`.
     pub fn unit_until_raw(&self, id: usize) -> Option<&str> {

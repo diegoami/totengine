@@ -43,6 +43,10 @@ impl Client {
                     .units
                     .iter()
                     .any(|u| u.index == e.slot && u.moves_left > 0)
+                    && v.observation
+                        .unit_orders
+                        .iter()
+                        .all(|&(i, o)| i != e.slot || engine::unit_orders::awaits_orders(o))
             })
             .collect();
         let old = self.active;

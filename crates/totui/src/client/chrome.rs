@@ -70,6 +70,9 @@ pub(super) fn order_text(orders: u8) -> &'static str {
         0xff => "NONE",
         1 => "Fortifying",
         2 => "Fortified",
+        // Orders 3 is the sentry the native wake 0x41f63d clears; the panel
+        // word is ours (Labels.txt's Civilopedia concept title).
+        3 => "Sentry",
         order if order & 0x0f == 12 => "Go To",
         _ => "\u{2014}",
     }
@@ -237,10 +240,15 @@ impl Client {
                 ),
             ],
             3 => vec![
+                // Menu.txt @ORDERS order, for the entries the client has.
                 order("Found city", "B", Action::Found, true),
+                order("Set Home City", "H", Action::HomeCity, true),
+                order("Fortify", "F", Action::Fortify, true),
+                order("Sleep", "S", Action::Sentry, true),
+                order("Disband", "Shift+D", Action::Disband, true),
+                order("Activate unit", "A", Action::Activate, false),
                 order("Wait", "W", Action::Wait, true),
                 order("Skip turn", "Space", Action::Skip, true),
-                order("Activate unit", "A", Action::Activate, false),
                 order("End player turn", "Ctrl+N", Action::End, false),
             ],
             4 => vec![
@@ -523,6 +531,8 @@ impl Client {
             ),
             ("Wait [W]", 100., Action::Wait),
             ("Skip [Space]", 130., Action::Skip),
+            ("Fortify [F]", 110., Action::Fortify),
+            ("Sleep [S]", 100., Action::Sentry),
             ("Found city [B]", 140., Action::Found),
             ("Activate [A]", 120., Action::Activate),
         ]

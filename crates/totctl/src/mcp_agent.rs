@@ -300,14 +300,28 @@ impl AgentGame {
             .iter()
             .filter_map(|u| {
                 own_unit(u.index).map(|e| {
-                    json!({
+                    let mut unit = json!({
                         "unit": entity(e),
                         "type": u.type_id,
                         "name": unit_names.get(usize::from(u.type_id)).copied().unwrap_or("?"),
                         "x": u.x, "y": u.y,
                         "moves_left": u.moves_left,
                         "veteran": u.veteran,
-                    })
+                    });
+                    // Only standing orders are shown, so views without them
+                    // keep their earlier bytes.
+                    let standing = o.unit_orders.iter().find(|&&(i, _)| i == u.index).and_then(
+                        |&(_, orders)| match orders {
+                            engine::unit_orders::FORTIFYING => Some("fortifying"),
+                            engine::unit_orders::FORTIFIED => Some("fortified"),
+                            engine::unit_orders::SENTRY => Some("sentry"),
+                            _ => None,
+                        },
+                    );
+                    if let Some(orders) = standing {
+                        unit["orders"] = json!(orders);
+                    }
+                    unit
                 })
             })
             .collect();
@@ -644,6 +658,21 @@ enum CommandArg {
     Skip {
         unit: EntityArg,
     },
+    Fortify {
+        unit: EntityArg,
+    },
+    Sentry {
+        unit: EntityArg,
+    },
+    ClearOrders {
+        unit: EntityArg,
+    },
+    Disband {
+        unit: EntityArg,
+    },
+    HomeCity {
+        unit: EntityArg,
+    },
     Found {
         unit: EntityArg,
     },
@@ -750,6 +779,11 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             city: city.into(),
         },
         CommandArg::Skip { unit } => Command::Skip { unit: unit.into() },
+        CommandArg::Fortify { unit } => Command::Fortify { unit: unit.into() },
+        CommandArg::Sentry { unit } => Command::Sentry { unit: unit.into() },
+        CommandArg::ClearOrders { unit } => Command::ClearOrders { unit: unit.into() },
+        CommandArg::Disband { unit } => Command::Disband { unit: unit.into() },
+        CommandArg::HomeCity { unit } => Command::SetHomeCity { unit: unit.into() },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {
             decision,

@@ -745,6 +745,10 @@ fn installed_snapshot_records_and_normalization_are_measured() {
     for unit in &mut no_movement.units {
         unit.moves_left = 0;
     }
+    // The resumed human turn is marked begun, so its turn-start order pass
+    // does not run again (`unit_orders`, #561); nothing else differs.
+    assert_eq!(no_movement.turn_begun, 1 << s.human);
+    no_movement.turn_begun = 0;
     assert_eq!(no_movement.checksum(), boot.checksum());
     assert_eq!(format!("{no_movement:?}"), format!("{boot:?}"));
     assert_eq!((actual.rng.state(), actual.rng.draws()), (7, 0));

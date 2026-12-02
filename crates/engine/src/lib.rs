@@ -47,6 +47,7 @@ pub mod support;
 pub mod trade_routes;
 pub mod treasury;
 pub mod turn;
+pub mod unit_orders;
 pub mod wonders;
 pub mod workers;
 pub mod worldgen;
@@ -279,6 +280,10 @@ pub struct WorldState {
     /// `rng_seed`.
     pub combat_rng: combat::CrtRand,
     rng_seed: u64,
+    /// Civs whose turn-start order pass ran this round (bit n = civ n;
+    /// `unit_orders`). Cleared when the round closes, so it is always 0 at
+    /// round checksums and is not part of them.
+    pub(crate) turn_begun: u8,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -416,6 +421,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         rng: Lcg64::new(rng_seed as u32),
         combat_rng: combat::CrtRand::new(rng_seed as u32),
         rng_seed,
+        turn_begun: 0,
     }
 }
 

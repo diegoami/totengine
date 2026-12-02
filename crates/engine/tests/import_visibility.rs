@@ -564,3 +564,61 @@ fn assert_observation(
         "contact must not leak a partially changed snapshot"
     );
 }
+
+/// The runtime wake after a move (`WorldState::wake_orders_after_move`,
+/// #561) must make exactly the native order writes of every observation
+/// vector: contact contexts and submarine/detector/mixed-stack contexts.
+#[test]
+fn runtime_order_wakes_match_every_native_observation_vector() {
+    let numbers = |s: &str| {
+        s.split_whitespace()
+            .map(|n| n.parse::<usize>().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let mut checked = 0;
+    let mut woken = 0;
+    for (text, submarine) in [
+        (
+            include_str!("../../../docs/evidence/import-contact-vectors.txt"),
+            false,
+        ),
+        (
+            include_str!("../../../docs/evidence/import-submarine-vectors.txt"),
+            true,
+        ),
+    ] {
+        for line in text
+            .lines()
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        {
+            let (input, expected) = line.split_once('|').unwrap();
+            let (kind, input) = input.trim().split_once(' ').unwrap();
+            let (expected_kind, expected) = expected.trim().split_once(' ').unwrap();
+            if kind == "R" || expected_kind == "C" {
+                continue;
+            }
+            let v = numbers(input);
+            let (save, rules) = if submarine {
+                submarine_context(&v)
+            } else {
+                contact_context(&v)
+            };
+            let expected = numbers(expected);
+            let units = save.units.len();
+            let mut world = engine::boot(&save, 1);
+            world.wake_orders_after_move(&rules, 0);
+            for slot in 0..units {
+                let want = expected[units + slot];
+                assert_eq!(
+                    usize::from(world.units[slot].orders),
+                    want,
+                    "slot {slot}: {line}"
+                );
+                woken += usize::from(want != usize::from(save.units[slot].orders()));
+            }
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 1261 + 1435);
+    assert!(woken > 1000, "only {woken} wakes exercised");
+}

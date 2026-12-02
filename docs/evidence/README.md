@@ -6334,3 +6334,89 @@ outside the probe.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn52_human_check.py --slot9 --out /tmp/import-turn52-slot9.json
 cmp docs/evidence/import-turn52-slot9.json /tmp/import-turn52-slot9.json
 ```
+
+## Standing unit orders (#561)
+
+[`unit-orders.json`](unit-orders.json) and
+[`unit-orders-vectors.txt`](unit-orders-vectors.txt) retain 2,100 contexts
+executed from unpatched `civ2.bak` under Unicorn by
+`tools/unit_orders_check.py` (byte-identical reruns). Each context is one
+single-unit stack on a synthetic 20×20 map whose terrain, improvement byte,
+owner nibble, neighbours, unit domain/flags/movement/orders and goto field
+vary. Disband and Home City cases add the city search `0x42fe9b`, and replace the
+dialog `0x436000` (key recorded), the unit picture loader `0x41f4b8`, the
+city-window query/refresh `0x411c50`/`0x4ee094`, the map redraw `0x467c89`,
+the removal `0x56c376` and the go-home goto `0x4a3a6f`. Original callees
+execute unchanged: tile readers `0x5700ff`,
+`0x570f15`, `0x570169`, city/airbase tests `0x57042e`/`0x5704a5`, stack
+counter `0x56b64b`, sentry `0x5692f7`, spend-all-movement `0x56cddc` and the
+movement allowance `0x568da2`. Only the UI calls are replaced: tile redraw
+`0x467d19`, unit-panel refresh `0x4ede27` and the `CANTDO` message box
+`0x41b190`, whose call is recorded as the refusal.
+
+- **Fortify** (human command `0x54895b`, active unit `0x60764e`): refused on
+  ocean for every domain; an air unit needs a city (`improvements & 0xc2 ==
+  0x02`) or an airbase (`& 0x42 == 0x42`) with an owner nibble other than 15.
+  Accepted: orders 1 and spent movement = the full allowance (no moves left).
+- **Sleep** (human command `0x548a6e`): an air unit needs a city, or at sea a
+  carrier in its stack (`0x56b64b` kind 9, Rules flag `0x80`), or, for a
+  missile (flag `0x1000`), a submarine (kind 10, flag `0x08`); an airbase is
+  not enough. A coast-bound unit (flag `0x20`) needs a non-ocean tile among
+  the native list `0x5d1600/0x5d1610` (eight neighbours, then the tile).
+  Accepted: orders 3; the goto field `+0x14` is cleared unless already 3;
+  movement is not spent.
+- **Turn-start order pass** (`0x4a399a`, called per unit from the owner's
+  unit loop `0x473127` and the AI path `0x51b2bf`): its byte table
+  `0x4a3a46` and jump table `0x4a3a32` send orders 1 to `0x4a2f99` (orders
+  become 2; for a human owner nothing else changes), 4..11 to the settler-job
+  routine `0x4a2560`, 12 and `0x1c` to goto `0x4a3369`, and 2, 3, none and
+  the rest to "no activity". The vectors cover none, 1, 2 and 3 for human
+  owners; settler jobs and goto are #560/#562.
+- **Disband** (human command `0x547c1d`, answering the `@DISBAND` "Yes"):
+  a human-owned unit whose `@UNITS_ADVANCED` field G has `0x02`
+  ("non-disbandable (human players only)"; loader `0x413a5d` stores field G
+  at type `+0x24`) gets the `NONDISBANDABLE` dialog and stays. Otherwise, on
+  a city tile (`0x42fe9b`: city tile bits with an owner and a live city
+  record there) the city's shield box `+0x1e` gains `cost * rows / 2`
+  (type `+0x10` times `0x5f5ebc` = @COSMIC row 4, halved toward zero), and
+  the unit is removed (`0x56c376`, recorded, not executed: the engine keeps
+  its decoded removal). 600 vectors.
+- **Set Home City** (human command `0x54884e`): on a city tile the unit's
+  home `+0x12` becomes that city, except a Caravan-role unit (role 7) that
+  already has a home, which gets `CARAVANHOME` and keeps it. Off a city the
+  command calls `0x4a3a6f` (go home, #562) and the engine refuses. 600
+  vectors. The Unit Information choices 5 (home), 7 (disband in city, the
+  same refund) and 8/9 (activate: orders `0xff`) agree.
+- **Clear orders**: Labels.txt lines 98–102 are the Unit Information
+  (`UNITOPTIONS`) choices "No changes.", "Clear orders.", "Sleep / Board next
+  ship.", "Fortify.", "Move to front."; the dialog's switch `0x4e5c92`
+  writes orders `0xff` for choice 1 (`0x4e5a95`).
+
+`engine::unit_orders` re-derives these rules and its tests compare every
+vector. The runtime wake after a move (`WorldState::wake_orders_after_move`)
+ports the order writes of the observation loops `0x41f8a7..0x4205a7` (sentry
+wake `0x41f63d`, goto wake `0x41f5e4`); `tests/import_visibility.rs` runs it
+on every non-contact vector of `import-contact-vectors.txt` and
+`import-submarine-vectors.txt` (2,696 contexts) and matches the native
+orders, and an install-backed test matches the SaveFile kernel on the
+Original saves.
+
+The engine's Disband and Set Home City (`disband_unit`, `rehome_unit`) use
+these rules; their tests compare every disband/home vector and run both
+commands on a synthetic world.
+
+Engine policy, not native evidence: the turn-start pass runs once per civ
+per round before the civ's first observation or order (a resumed save marks
+the human's turn as begun); the client sends *Clear orders* when the player
+explicitly chooses a unit with a standing order; F stays Build Fortress
+(unimplemented) for Settlers-role units. The native move routine
+`0x54c69b` writes the mover's own orders under conditions that are not
+decoded, so a move leaves the mover's orders unchanged. AI Fortifying units
+take the further AI branch of `0x4a2f99`, not modelled; engine AI policies
+never give these orders.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
+python3 tools/unit_orders_check.py --report docs/evidence/unit-orders.json \
+  --vectors docs/evidence/unit-orders-vectors.txt
+```

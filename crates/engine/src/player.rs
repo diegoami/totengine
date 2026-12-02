@@ -130,6 +130,28 @@ pub enum Order {
     SkipUnit {
         unit: usize,
     },
+    /// Fortify (`F`): Fortifying now, Fortified from the owner's next turn
+    /// ([`crate::unit_orders`]).
+    Fortify {
+        unit: usize,
+    },
+    /// Sleep (`S`): sentry until woken ([`crate::unit_orders`]).
+    Sentry {
+        unit: usize,
+    },
+    /// "Clear orders.": drop the unit's standing order.
+    ClearOrders {
+        unit: usize,
+    },
+    /// Disband (`Shift+D`), after the player's confirmation
+    /// ([`crate::unit_orders`]).
+    Disband {
+        unit: usize,
+    },
+    /// Set Home City (`H`) in the city the unit stands in.
+    SetHomeCity {
+        unit: usize,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -161,6 +183,13 @@ pub enum OrderResult {
     Founded(usize),
     TurnEnded,
     Skipped,
+    Fortified,
+    Sentried,
+    OrdersCleared,
+    /// The unit was disbanded; shields added to a city on its tile.
+    Disbanded(i32),
+    /// The unit's new home city.
+    HomeCitySet(usize),
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -193,6 +222,11 @@ impl fmt::Display for Order {
             Order::CycleSpecialist { city, slot } => write!(f, "specialist {city} {slot}"),
             Order::EndTurn => write!(f, "end"),
             Order::SkipUnit { unit } => write!(f, "skip {unit}"),
+            Order::Fortify { unit } => write!(f, "fortify {unit}"),
+            Order::Sentry { unit } => write!(f, "sentry {unit}"),
+            Order::ClearOrders { unit } => write!(f, "clear-orders {unit}"),
+            Order::Disband { unit } => write!(f, "disband {unit}"),
+            Order::SetHomeCity { unit } => write!(f, "home-city {unit}"),
         }
     }
 }
@@ -219,6 +253,11 @@ impl fmt::Display for OrderResult {
             OrderResult::Founded(c) => write!(f, "founded {c}"),
             OrderResult::TurnEnded => write!(f, "ended"),
             OrderResult::Skipped => write!(f, "skipped"),
+            OrderResult::Fortified => write!(f, "fortified"),
+            OrderResult::Sentried => write!(f, "sentried"),
+            OrderResult::OrdersCleared => write!(f, "orders-cleared"),
+            OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
+            OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::Waited => write!(f, "waited"),
             OrderResult::CitizensSet => write!(f, "citizens-set"),
             OrderResult::Rejected(why) => write!(f, "rejected {}", why.replace(' ', "_")),
@@ -286,6 +325,21 @@ impl Order {
             }),
             ["end"] => Some(Order::EndTurn),
             ["skip", u] => Some(Order::SkipUnit {
+                unit: u.parse().ok()?,
+            }),
+            ["fortify", u] => Some(Order::Fortify {
+                unit: u.parse().ok()?,
+            }),
+            ["sentry", u] => Some(Order::Sentry {
+                unit: u.parse().ok()?,
+            }),
+            ["clear-orders", u] => Some(Order::ClearOrders {
+                unit: u.parse().ok()?,
+            }),
+            ["disband", u] => Some(Order::Disband {
+                unit: u.parse().ok()?,
+            }),
+            ["home-city", u] => Some(Order::SetHomeCity {
                 unit: u.parse().ok()?,
             }),
             _ => None,
@@ -678,7 +732,30 @@ impl WorldState {
         if self.game_over.is_some() {
             return OrderResult::Rejected("game over");
         }
+        // The owner's turn-start order pass precedes its first order of the
+        // round, so order-log replay repeats it at the same point.
+        self.begin_civ_turn(civ);
         match order {
+            Order::Fortify { unit } => match self.fortify_unit(rules, civ, unit) {
+                Ok(()) => OrderResult::Fortified,
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::Sentry { unit } => match self.sentry_unit(rules, civ, unit) {
+                Ok(()) => OrderResult::Sentried,
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::ClearOrders { unit } => match self.clear_unit_orders(civ, unit) {
+                Ok(()) => OrderResult::OrdersCleared,
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::Disband { unit } => match self.disband_unit(rules, civ, unit) {
+                Ok(shields) => OrderResult::Disbanded(shields),
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::SetHomeCity { unit } => match self.rehome_unit(rules, civ, unit) {
+                Ok(city) => OrderResult::HomeCitySet(city),
+                Err(why) => OrderResult::Rejected(why),
+            },
             Order::ToggleWorker { city, tile } => {
                 match self.edit_citizen(rules, civ, city, tile, false) {
                     Ok(()) => OrderResult::CitizensSet,
@@ -1226,6 +1303,7 @@ impl Game {
                 continue;
             };
             let mut last = None;
+            self.world.begin_civ_turn(civ);
             for _ in 0..ACTION_CAP {
                 let obs = self.world.observe(&self.rules, civ, last.take());
                 let order = player.act(&obs);

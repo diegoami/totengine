@@ -63,6 +63,7 @@ impl WorldState {
         mut sum: TurnSummary,
         reset_movement: bool,
     ) -> TurnSummary {
+        self.turn_begun = 0;
         self.refresh_city_statistics();
         self.refresh_landmass_flags(rules);
         sum.barbarian_arrivals = self.barbarian_arrivals(rules);

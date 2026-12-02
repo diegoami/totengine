@@ -1341,6 +1341,12 @@ then moves slot 44 from slot 7’s stack to the head of slot 33’s stack.
 Schema 106 stages the six-third move and packed links. Both occupied
 bits, the 60 explored tiles, and CRT remain.
 
+[Draft #596](https://github.com/diegoami/totengine/pull/596) stages the
+transfer. The [turn-63 annual callback](evidence/import-turn63-annual.json)
+clears twelve spent bytes and one attempt counter. Schema 107 stages
+the resets with all 60 explored tiles. The next measured fallback is
+civ 2’s move of slot 23 to (60,40).
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

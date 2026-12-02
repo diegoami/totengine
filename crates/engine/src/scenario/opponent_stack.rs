@@ -130,6 +130,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn54Entry,
     StockRemoteNavalTurn54Arrival,
     StockRemoteNavalTurn55Arrival,
+    StockRemoteNavalTurn55SecondSouth,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -144,7 +145,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn55_arrival = mode == StackMovement::StockRemoteNavalTurn55Arrival;
+    let allow_turn55_second_south = mode == StackMovement::StockRemoteNavalTurn55SecondSouth;
+    let allow_turn55_arrival =
+        allow_turn55_second_south || mode == StackMovement::StockRemoteNavalTurn55Arrival;
     let allow_turn54_arrival =
         allow_turn55_arrival || mode == StackMovement::StockRemoteNavalTurn54Arrival;
     let allow_turn54_entry =
@@ -672,7 +675,55 @@ pub(crate) fn stage(
             ));
         }
     }
-    let civ7_arrival = turn52_arrival || turn53_arrival || turn54_arrival || turn55_arrival;
+    // import-turn55-civ7-second-south.json records the partial-move roll.
+    let turn55_second_south = allow_turn55_second_south
+        && (world.turn, civ, slot, origin, to) == (55, 7, 42, (9, 47), (9, 49));
+    if turn55_second_south {
+        let area = saved.map_header.surface();
+        let map = &saved.maps[0];
+        if source != [slot, 33]
+            || members != [7]
+            || city.is_some()
+            || origin_city.is_some()
+            || world.human_mask != 16
+            || world.combat_rng.state() != 0x882ed0a9
+            || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (60, 15, 3, 255)
+            || record.raw[6..14] != [64, 0, 15, 7, 3, 0, 0, 3]
+            || record.raw[16] != 0
+            || (record.stack_prev(), record.stack_next()) != (-1, 33)
+            || saved.units.get(33).is_none_or(|resident| {
+                let engine = &world.units[33];
+                (engine.id, engine.owner, engine.type_id, engine.moves_left) != (50, 7, 3, 0)
+                    || (resident.id(), resident.x(), resident.y()) != (50, 9, 47)
+                    || resident.raw[6..14] != [64, 8, 3, 7, 3, 0, 0, 4]
+                    || (resident.stack_prev(), resident.stack_next()) != (42, -1)
+            })
+            || saved.units.get(7).is_none_or(|resident| {
+                let engine = &world.units[7];
+                (engine.id, engine.owner, engine.type_id, engine.orders) != (13, 7, 2, 28)
+                    || (resident.id(), resident.x(), resident.y(), resident.orders())
+                        != (13, 9, 49, 28)
+                    || resident.raw[6..14] != [64, 4, 2, 7, 0, 0, 0, 4]
+                    || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
+            })
+            || world.map.road[from]
+            || world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || map.tile_fields[6 * from..6 * from + 6] != [1, 1, 224, 2, 128, 115]
+            || map.tile_fields[6 * dest..6 * dest + 6] != [7, 1, 224, 2, 128, 112]
+            || (
+                map.visibility[6 * area + from],
+                map.visibility[6 * area + dest],
+            ) != (1, 1)
+        {
+            return Err(
+                "saved turn-55 second southward move is outside the checked context".into(),
+            );
+        }
+    }
+    let civ7_arrival =
+        turn52_arrival || turn53_arrival || turn54_arrival || turn55_arrival || turn55_second_south;
     // The measured turn-48 approach: one member of a two-unit field pair
     // enters the civ's own size-one city while the settler stays behind
     // (docs/evidence/import-opponent-empty-city.json).
@@ -874,7 +925,7 @@ pub(crate) fn stage(
     if source.len() > 1
         && !own_empty_city_entry
         && !refreshed_city_entry
-        && (!(city_transfer || city_to_empty || field_departure)
+        && (!(city_transfer || city_to_empty || field_departure || turn55_second_south)
             || source.iter().any(|&s| {
                 world.units[s].owner != civ
                     || saved.units.get(s).is_none_or(|u| u.visibility() != 0)
@@ -1254,6 +1305,15 @@ pub(crate) fn stage(
             ));
         }
     }
+    if turn55_second_south
+        && (!result.moved
+            || result.cost_thirds != 6
+            || world.combat_rng.draws() != draws + 1
+            || world.combat_rng.state() != 0x490210c8
+            || world.units[slot].moves_left != 0)
+    {
+        return Err("saved turn-55 second southward move differed from the witness".into());
+    }
     if civ5_approach
         && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
         || civ5_exhaustion
@@ -1482,7 +1542,9 @@ pub(crate) fn stage(
         } else if later_road_arrival {
             updated.maps[0].visibility[offset + from] = 0;
         } else if civ7_arrival {
-            updated.maps[0].visibility[offset + from] &= !1;
+            if remaining.is_empty() {
+                updated.maps[0].visibility[offset + from] &= !1;
+            }
         } else if road_approach {
             updated.maps[0].visibility[offset + from] = 20;
             updated.maps[0].visibility[offset + dest] = 21;

@@ -1069,6 +1069,12 @@ Slot 42 moves from (9,45) to (9,47) and joins slot 33’s stack. Schema
 61 preserves the road at the vacated plot while clearing the unit bit,
 and keeps the 60-tile human view.
 
+[Draft #539](https://github.com/diegoami/totengine/pull/539) stages
+the first southward arrival. Slot 42's [next southward order](evidence/import-turn55-civ7-second-south.json)
+rolls once and enters (9,49), with slot 33 staying at the origin.
+Schema 62 stages the six-third expenditure, the new stack links,
+and the CRT draw while keeping the 60-tile view.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

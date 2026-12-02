@@ -1240,6 +1240,16 @@ and joins ahead of slot 33. At the vacated plot, the map record and
 civ 7’s memory clear the unit bit and retain the road bit. The human
 projection retains 60 explored tiles and the CRT stays at `882ed0a9`.
 
-`totctl prepare-original-replay` writes schema 61. Both clients
+### Turn-55 civ-7 second southward move
+
+Schema 62 stages [slot 42’s second southward move](evidence/import-turn55-civ7-second-south.json)
+from (9,47) to (9,49). The partial-movement roll admits the six-third
+move with three thirds of movement remaining beforehand. The spent
+byte rises from 3 to 9, and the CRT advances once to `490210c8`.
+Slot 33 remains at the origin and slot 42 joins ahead of slot 7.
+Both tiles retain their occupancy bits and the human projection
+retains 60 explored tiles.
+
+`totctl prepare-original-replay` writes schema 62. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

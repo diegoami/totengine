@@ -368,8 +368,8 @@ fn installed_save_reports_checked_records_phase_and_view() {
         report["prepared_classic_checkpoint"],
         json!({
             "verified": true,
-            "initializer_schema": 49,
-            "profile": "prepared-classic-original-v1",
+            "initializer_schema": 51,
+            "profile": "prepared-classic-original-v2",
             "initial_checkpoint_replays": true,
         })
     );

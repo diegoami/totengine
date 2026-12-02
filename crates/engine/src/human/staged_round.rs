@@ -2987,6 +2987,7 @@ staged-round-test
 
     fn check_turn53_opening(mut session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
         let schema = session.initializer().unwrap().schema();
+        let schema = if schema == 51 { 50 } else { schema };
         let refreshes = matches!(schema, 44..=48 | 50);
         assert!(refreshes || schema == 43);
         assert_eq!(session.advance(1), 1);
@@ -3380,7 +3381,7 @@ staged-round-test
         if arrival_export.is_some()
             || restored.initializer().is_some_and(|initializer| {
                 matches!(
-                    initializer.knowledge_recipe,
+                    initializer.knowledge_recipe.continuation_recipe(),
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
@@ -3469,7 +3470,7 @@ staged-round-test
             if founding_export.is_some()
                 || restored.initializer().is_some_and(|initializer| {
                     matches!(
-                        initializer.knowledge_recipe,
+                        initializer.knowledge_recipe.continuation_recipe(),
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
@@ -3520,6 +3521,8 @@ staged-round-test
             return;
         };
         let initial = turn51_human_view(&snapshot, &rules, &events, recipe);
+        let prepared = recipe == ScenarioKnowledgeRecipe::PreparedClassicOriginalV2;
+        let recipe = recipe.continuation_recipe();
         let combat_export = std::env::var_os("TOTENGINE_TURN52_CIV5_COMBAT_EVIDENCE");
         let stages_arrival52 = matches!(
             recipe,
@@ -3567,7 +3570,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV31 {
+        let schema = if prepared {
+            51
+        } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV31 {
             50
         } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV30 {
             48
@@ -4896,6 +4901,11 @@ staged-round-test
     #[test]
     fn installed_turn53_civ7_arrival_keeps_saved_observation() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV31);
+    }
+
+    #[test]
+    fn installed_prepared_classic_continues_through_turn53_civ7_arrival() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::PreparedClassicOriginalV2);
     }
 
     #[test]

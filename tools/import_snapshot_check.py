@@ -18,6 +18,8 @@ import tempfile
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--prepared", action="store_true",
+                        help="Measure the checked temporary saved-human world")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     home = Path(os.environ["CIVTOT_HOME"])
@@ -29,7 +31,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="totengine-snapshot-") as folder:
         result = Path(folder) / "report.json"
         env = os.environ.copy()
-        env["TOTENGINE_SNAPSHOT_EVIDENCE"] = str(result)
+        key = "TOTENGINE_PREPARED_WORLD_EVIDENCE" if args.prepared else "TOTENGINE_SNAPSHOT_EVIDENCE"
+        env[key] = str(result)
         subprocess.run(
             [cargo, "test", "-p", "engine", "--lib",
              "human::saved_view::tests::installed_snapshot_records_and_normalization_are_measured",
@@ -41,6 +44,26 @@ def main():
         {"path": path, "sha256": hashlib.sha256((home / path).read_bytes()).hexdigest()}
         for path in ["Original/Rules.txt", "Original/Events.txt"]
     ]
+    if args.prepared:
+        evidence = root / "docs/evidence"
+        pending = json.loads((evidence / "import-pending-choice.json").read_text())
+        events = json.loads((evidence / "import-event-tail.json").read_text())
+        assert report["inputs"] == [
+            pending["rules"],
+            {"path": "Original/Events.txt", "sha256": events["events_txt_sha256"]},
+        ]
+        report["method"] = (
+            "Compare the full prepared world to the independently measured legacy world "
+            "after zeroing dead-slot movement and stack positions. The prepared world "
+            "uses checked live links and subtracts stored spent thirds directly."
+        )
+        report["limits"] = (
+            "Temporary decoded world. Pending choice, event scheduling, saved-human "
+            "knowledge continuation and runtime admission are outside this measurement."
+        )
+        with args.out.open("x") as output:
+            output.write(json.dumps(report, indent=2) + "\n")
+        return
     report["method"] = __doc__.strip()
     report["preserved_fields"] = [
         "unit identity/owner/type/coordinates/damage/orders/home/veteran/stack order",

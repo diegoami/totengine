@@ -1,6 +1,5 @@
-//! Read-only record preparation for the first classic profile (#197).
-//! Passing this check is not admission: phase/pending state, dependencies
-//! and knowledge continuation still have independent gates.
+//! Read-only record and world preparation for the first classic profile (#197).
+//! Admission also requires pending-state, dependency and knowledge checks.
 use crate::saved_knowledge::unit_observation_after;
 use crate::saved_knowledge::{unit_observation_after_reset, SavedMapKnowledge};
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,8 +16,7 @@ pub struct SavedLandStep {
 }
 
 /// Owned parsed records that passed the bounded structural policy. Immutable
-/// access keeps the result bound to the bytes checked. This is not a session
-/// constructor and is deliberately unused by legacy/experimental restore.
+/// access keeps the result bound to the bytes checked.
 #[derive(Debug)]
 pub struct CheckedSnapshot {
     save: SaveFile,
@@ -66,15 +64,7 @@ impl CheckedSnapshot {
         let save = &self.save;
         let player = save.player_civ;
         super::phase::saved_human_entry(save, rules, player)?;
-        let unit = save
-            .units
-            .get(slot)
-            .filter(|u| u.id() != 0)
-            .ok_or("saved land step requires a live unit")?;
-        let mut world = crate::boot(save, 0);
-        let allowance =
-            world.movement_allowance(rules, usize::from(unit.type_id()), player, unit.damage());
-        world.units[slot].moves_left = allowance.saturating_sub(u32::from(unit.moves_spent()));
+        let mut world = self.normalized_world(rules, 0);
         let mut observed = stage_saved_land_move(
             save,
             rules,
@@ -92,6 +82,66 @@ impl CheckedSnapshot {
             position: (moved.x, moved.y),
             moves_left: moved.moves_left,
         })
+    }
+
+    /// Prepare a temporary world for the saved human at the checked resume
+    /// boundary. Movement is initialized directly from the live saved records.
+    /// The caller still owns pending choices, events and knowledge continuation.
+    pub fn prepare_human_world(
+        bytes: &[u8],
+        rules: &Rules,
+        seed: u64,
+    ) -> Result<(Self, crate::WorldState), String> {
+        let checked = Self::read(bytes, rules)?;
+        let saved = checked.save();
+        super::phase::saved_human_entry(saved, rules, saved.player_civ)?;
+
+        let world = checked.normalized_world(rules, seed);
+        Ok((checked, world))
+    }
+
+    /// Build the world and player projection from the same checked records.
+    /// The caller can install the projection without computing fresh sight.
+    pub fn prepare_saved_human(
+        bytes: &[u8],
+        rules: &Rules,
+        seed: u64,
+    ) -> Result<(Self, crate::WorldState, SavedMapKnowledge), String> {
+        let (snapshot, world) = Self::prepare_human_world(bytes, rules, seed)?;
+        let saved = snapshot.save();
+        let projection = SavedMapKnowledge::read(saved, saved.player_civ)
+            .map_err(|error| format!("saved view: {error}"))?;
+        super::check_saved_own_entities(saved, &projection)?;
+        Ok((snapshot, world, projection))
+    }
+
+    fn normalized_world(&self, rules: &Rules, seed: u64) -> crate::WorldState {
+        let saved = self.save();
+        let units = saved
+            .units
+            .iter()
+            .zip(&self.stack_positions)
+            .map(|(raw, position)| {
+                let mut unit = crate::unit_from(raw);
+                unit.stack_pos = position.unwrap_or(0);
+                unit
+            })
+            .collect();
+        let mut world = crate::boot_with_units(saved, seed, units);
+        for (slot, (raw, position)) in saved.units.iter().zip(&self.stack_positions).enumerate() {
+            if position.is_some() {
+                let unit = &world.units[slot];
+                let allowance = world.movement_allowance(
+                    rules,
+                    usize::from(unit.type_id),
+                    unit.owner,
+                    unit.damage,
+                );
+                world.units[slot].moves_left =
+                    allowance.saturating_sub(u32::from(raw.moves_spent()));
+            }
+        }
+        world
     }
 
     /// Validate engine preparation bounds, not universal original-game

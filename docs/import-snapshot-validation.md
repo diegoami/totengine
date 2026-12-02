@@ -44,8 +44,76 @@ every native UI/AI cache. Follow-up work must identify the bytes/loader paths
 relevant to the contract's required phase and pending-choice predicates;
 unrelated opaque bytes do not automatically add new milestone prerequisites.
 
-The returned stack positions describe live records only. A future admitted
-constructor must install that checked order rather than trusting the legacy
-boot walk, which also follows deleted-slot link payloads. This slice neither
-rewrites those payloads nor changes legacy reconstruction; its complete-world
-measurement is specific to the pinned positive input.
+## Checked temporary world
+
+`CheckedSnapshot::prepare_human_world` binds record and phase validation to
+the same save and Rules used to prepare a temporary engine world. It installs
+live stack positions from checked links and calculates the remaining movement
+directly from the saved spent thirds. Overdrawn movement clamps to zero.
+Deleted slots keep their indices and have zero movement and stack position.
+Their stale links cannot participate in construction. This path does not run
+a new turn, evaluate events, refresh sight or pick an opponent policy.
+
+The [pinned comparison](evidence/import-checked-human-world.json) uses the
+earlier field-by-field measurement as its baseline. The entire prepared
+world equals the previously measured world after normalizing dead records.
+Slot 34 was deleted and carried nine engine movement thirds in the legacy
+constructor. All live records, city caches, map memory and modeled civ state
+match. Both configured RNGs have seed 7 and zero draws. The Original
+inspector reports the preparation policy and checksum. The existing
+experimental replay continues to use its original constructor.
+
+```sh
+CIVTOT_HOME=... python3 tools/import_snapshot_check.py --prepared --out /tmp/import-checked-human-world.json
+cmp docs/evidence/import-checked-human-world.json /tmp/import-checked-human-world.json
+```
+
+This measurement covers the normalized world. Binding events, pending choice,
+saved-human knowledge and the temporary world into an admitted initializer
+remains separate from this inspection path.
+
+## Saved-human entry projection
+
+The checked preparation now builds the world and the saved-human
+projection from one set of validated records. It rejects a projection
+that omits a live unit or city owned by the saved human. The first-move
+comparison starts from that same normalization. The pinned Original
+still projects 59 tiles, slots 6, 9, 18 and 26, and one city. The
+inspector reports that eager engine sight would add stored tile 507
+at (54,12). The prepared entry leaves that tile unexplored. The native
+northwest first order instead adds stored tile 111 at (62,2). The
+normalized first-move comparison checks both tiles.
+
+## Prepared human input boundary
+
+The Original inspector now checks the witnessed pending-choice boundary
+against a temporary session constructed from the normalized world and
+stored projection. It uses the engine's declared opponent policy and seed
+and reaches human input before any turn or event executes. The pinned
+snapshot enters with no required decision, matching the native input poll.
+The older experimental recipe that derives an initial Research choice
+remains checkpoint-compatible.
+
+The northwest first-order check submits the move through the temporary
+human session's ordinary request path. It compares the accepted result,
+movement budget, packed surface and all seven memory arrays with the
+prepared native callback. A move whose saved projection is lost fails
+this comparison. The inspection discards its temporary session.
+
+## Prepared Classic checkpoint and bounded continuation
+
+Schema 49 binds the measured stock candidate to the checked world,
+stored projection, quiet human input, pristine event state, and
+`builtin-1` with seed 7. The engine requires the measured save and the
+normalized Rules and Events identities. The Original inspector uses
+its immutable dependency capture and verifies that the prepared
+checkpoint reconstructs the same normalized world and player view.
+
+The installed engine regression accepts the witnessed northwest first
+move, completes the following round under that engine opponent policy,
+and compares replayed checkpoints and observations at both boundaries.
+It checks that the saved projection remains in use at each step of the
+tested round. The checkpoint uses the separate
+`prepared-classic-original-v1` profile. The checked Original entry on
+both clients uses this checkpoint identity and the immutable capture.
+The profile's verified replay covers the first engine-policy round.

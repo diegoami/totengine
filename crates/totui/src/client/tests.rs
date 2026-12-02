@@ -5521,17 +5521,11 @@ fn installed_saved_view_uses_schema_two_and_failed_restore_is_atomic() {
     );
 }
 
-#[test]
-fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
+fn private_original_install(installation: &Path, path: &str) -> tempfile::TempDir {
     use crate::resources::original::OriginalCapture;
 
-    let Some(installation) = std::env::var_os("CIVTOT_HOME") else {
-        return;
-    };
-    let installation = Path::new(&installation);
     let home = tempfile::tempdir().unwrap();
     fs::create_dir(home.path().join("Original")).unwrap();
-    let path = "Original/Ph_Auto2.SAV";
     let installed = OriginalCapture::capture(installation, path).unwrap();
     for source in installed.resources().sources.values() {
         fs::copy(
@@ -5547,6 +5541,18 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
         )
         .unwrap();
     }
+    home
+}
+
+#[test]
+fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
+    use crate::resources::original::OriginalCapture;
+
+    let Some(installation) = std::env::var_os("CIVTOT_HOME") else {
+        return;
+    };
+    let path = "Original/Ph_Auto2.SAV";
+    let home = private_original_install(Path::new(&installation), path);
     let reference = OriginalCapture::capture(home.path(), path).unwrap();
     let files = reference.files();
     let checkpoint = reference.prepare_replay_checkpoint().unwrap();
@@ -6096,7 +6102,7 @@ fn original_save_inspection_keeps_an_active_session_and_its_scheduling() {
     assert!(c.frame().advancing);
     let checkpoint = c.checkpoint().unwrap();
     let assets = c.assets.clone();
-    button(&mut c, "Inspect ToT save / scenario");
+    button(&mut c, "Open ToT save / scenario");
     assert!(matches!(c.modal, Some(Modal::OriginalSaves)));
     let list_modal = c.modal_id;
     button(&mut c, path);
@@ -6126,7 +6132,7 @@ fn installed_original_inspection_reports_the_saved_human_view() {
     };
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
-    button(&mut c, "Inspect ToT save / scenario");
+    button(&mut c, "Open ToT save / scenario");
     let source = "Original/Ph_Auto2.SAV";
     let index = c.scenarios.iter().position(|p| p == source).unwrap();
     for _ in 0..index / scenario::SCENARIO_ROWS {
@@ -6147,12 +6153,107 @@ fn installed_original_inspection_reports_the_saved_human_view() {
         .any(|l| l.contains("initialize a clean event state")));
     assert!(lines
         .iter()
-        .any(|l| l.contains("still requires verified saved-round continuation")));
+        .any(|l| l.contains("Verified entry and first engine round")));
     assert!(c.checkpoint().is_none());
     assert!(!scratch.path().join("saves").exists());
     key(&mut c, "Escape");
     assert!(matches!(c.modal, Some(Modal::OriginalSaves)));
     assert_eq!(c.page, index / scenario::SCENARIO_ROWS);
+}
+
+#[test]
+fn installed_checked_original_entry_is_atomic_and_restores_private_capture() {
+    let Some(installation) = std::env::var_os("CIVTOT_HOME") else {
+        return;
+    };
+    let path = "Original/Ph_Auto2.SAV";
+    let home = private_original_install(Path::new(&installation), path);
+    let source = home.path().join(path);
+    let bytes = fs::read(&source).unwrap();
+    let mut c = seeded_client(
+        home.path().to_str().unwrap().to_owned(),
+        home.path().join("saves"),
+    );
+    start(&mut c);
+    research(&mut c);
+    let previous = c.checkpoint().unwrap();
+    let assets = c.assets.clone();
+    button(&mut c, "Open ToT save / scenario");
+    button(&mut c, path);
+    assert!(matches!(
+        c.modal,
+        Some(Modal::OriginalSaveReport {
+            opening: Some(_),
+            ..
+        })
+    ));
+    let stale_revision = c.revision;
+    let mut changed = bytes.clone();
+    changed.push(0);
+    fs::write(&source, changed).unwrap();
+    key(&mut c, "Enter");
+    assert!(c.status.contains("changed"), "{}", c.status);
+    assert_eq!(c.checkpoint().as_deref(), Some(previous.as_str()));
+    assert_eq!(c.assets, assets);
+    assert!(matches!(c.modal, Some(Modal::OriginalSaveReport { .. })));
+
+    fs::write(&source, &bytes).unwrap();
+    let rules_path = home.path().join("Original/Rules.txt");
+    let rules = fs::read(&rules_path).unwrap();
+    let mut changed_rules = rules.clone();
+    changed_rules.push(b' ');
+    fs::write(&rules_path, changed_rules).unwrap();
+    key(&mut c, "Enter");
+    assert!(c.status.contains("Rules.txt"), "{}", c.status);
+    assert_eq!(c.checkpoint().as_deref(), Some(previous.as_str()));
+    assert_eq!(c.assets, assets);
+    fs::write(&rules_path, rules).unwrap();
+
+    key(&mut c, "Escape");
+    button(&mut c, path);
+    assert!(c
+        .input(
+            stale_revision,
+            90_000,
+            Input::Key {
+                key: "Enter".into()
+            }
+        )
+        .unwrap_err()
+        .contains("Stale input"));
+    assert_eq!(c.checkpoint().as_deref(), Some(previous.as_str()));
+    assert_eq!(c.assets, assets);
+    button(&mut c, "Open checked save [Enter]");
+    assert!(c.modal.is_none());
+    let opened = c.checkpoint().unwrap();
+    assert!(opened
+        .lines()
+        .any(|line| line.starts_with("initializer 49 profile prepared-classic-original-v1 ")));
+    let view = c.view().unwrap();
+    assert_eq!(
+        (view.phase, view.observation.turn, view.observation.civ),
+        (Phase::Human, 43, 4)
+    );
+    assert!(view.decision.is_none());
+    assert_eq!(view.observation.seen.iter().flatten().count(), 59);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(9));
+    assert_eq!(c.inspect, Some((61, 5)));
+
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "checked-original");
+    key(&mut c, "Enter");
+    fs::remove_file(source).unwrap();
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "checked-original");
+    key(&mut c, "Enter");
+    assert_eq!(
+        c.checkpoint().as_deref(),
+        Some(opened.as_str()),
+        "{}",
+        c.status
+    );
+    assert_eq!(c.view().unwrap(), view);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(9));
 }
 
 #[test]

@@ -1,13 +1,7 @@
 //! Checks and report for one immutable capture of Original save inputs.
 
 use super::{sha256, OriginalCapture};
-use engine::{
-    saved_knowledge::SavedMapKnowledge,
-    scenario::{
-        phase::{saved_human_entry, RoundEntry},
-        snapshot::CheckedSnapshot,
-    },
-};
+use engine::{rng::GameRng, scenario::snapshot::CheckedSnapshot};
 use serde_json::{json, Value};
 
 mod event_tail;
@@ -90,16 +84,12 @@ impl OriginalCapture {
             self.captured_bytes("rules")
                 .ok_or("reference Rules.txt bytes are unavailable")?,
         );
-        let snapshot = CheckedSnapshot::read(&files.bytes, rules)?;
+        let seed = 7;
+        let (snapshot, world, view) =
+            CheckedSnapshot::prepare_saved_human(&files.bytes, rules, seed)?;
         let save = snapshot.save();
         let human = save.player_civ;
-        let phase = saved_human_entry(save, rules, human)?;
-        let phase = match phase {
-            RoundEntry::HumanPreparation => "human-preparation",
-            _ => return Err("saved phase: expected human preparation".into()),
-        };
-        let view =
-            SavedMapKnowledge::read(save, human).map_err(|error| format!("saved view: {error}"))?;
+        let engine_sight_additions = view.engine_sight_additions(&world)?;
         // The snapshot checker has already verified the city table ends within
         // these captured bytes.
         let tail_start = files.bytes.len() - snapshot.trailing_bytes();
@@ -189,7 +179,7 @@ impl OriginalCapture {
         let land_step = if trace["matches_fixture"] == true {
             compare_land_step(
                 &snapshot,
-                rules,
+                self,
                 &trace["first_orders"]["cases"]["move_northwest"],
             )?
         } else {
@@ -229,6 +219,15 @@ impl OriginalCapture {
         } else {
             Value::Null
         };
+        let prepared_checkpoint = if event_initialization["verified"] == true
+            && pending["verified"] == true
+            && land_step["matches"] == true
+        {
+            staged_round::check_prepared_classic_checkpoint(self, world.checksum())
+                .unwrap_or_else(|reason| json!({"verified": false, "reason": reason}))
+        } else {
+            Value::Null
+        };
         Ok(json!({
             "schema": 2,
             "source": {
@@ -240,6 +239,7 @@ impl OriginalCapture {
             "dependency_set": OriginalCapture::SET,
             "native_resume_trace": trace,
             "saved_land_step": land_step,
+            "prepared_classic_checkpoint": prepared_checkpoint,
             "saved_viewport_check": viewport,
             "saved_pending_choice_check": pending,
             "saved_wait_check": wait,
@@ -259,18 +259,27 @@ impl OriginalCapture {
                 "live_cities": save.cities.iter().filter(|city| city.city_id() != 0).count(),
                 "post_city_bytes": snapshot.trailing_bytes()
             },
+            "snapshot_normalization": {
+                "policy": "checked-saved-human-world-v1",
+                "live_stack_order": "checked-links",
+                "movement": "allowance-minus-saved-thirds",
+                "seed": seed,
+                "rng_draws": [world.rng.draws(), world.combat_rng.draws()],
+                "world_checksum": format!("{:016x}", world.checksum()),
+            },
             "event_trailer": tail,
             "victory_event": victory,
             "saved_event_initialization": event_initialization,
             "saved_phase": {
-                "boundary": phase,
+                "boundary": "human-preparation",
                 "human_civ": human,
                 "turn": save.turn
             },
             "saved_view": {
                 "explored_tiles": view.tiles.iter().flatten().count(),
                 "units": view.units.len(),
-                "cities": view.cities.len()
+                "cities": view.cities.len(),
+                "engine_sight_additions": engine_sight_additions
             },
             "playable_import": false
         }))
@@ -290,16 +299,33 @@ fn byte_changes<'a>(
 
 fn compare_land_step(
     snapshot: &CheckedSnapshot,
-    rules: &tot_kit::Rules,
+    capture: &OriginalCapture,
     native: &Value,
 ) -> Result<Value, String> {
+    use engine::{
+        campaign::AiPolicy,
+        events::EventEngine,
+        human::{HumanSession, ScenarioInput},
+    };
     let slot = native["before"]["active_slot"]
         .as_u64()
         .and_then(|slot| usize::try_from(slot).ok())
         .ok_or("native land step evidence has no unit slot")?;
     let to: (u16, u16) = serde_json::from_value(native["unit_position_after"].clone())
         .map_err(|error| format!("native land step evidence: {error}"))?;
-    let step = match snapshot.project_land_step(rules, slot, to) {
+    let files = capture.files();
+    let step = match HumanSession::inspect_checked_saved_human_move(
+        ScenarioInput {
+            path: &files.path,
+            snapshot: &files.bytes,
+            rules: capture.resources().rules.clone(),
+            events: files.events.clone().map(EventEngine::new),
+        },
+        AiPolicy::BuiltIn1,
+        7,
+        slot,
+        to,
+    ) {
         Ok(step) => step,
         Err(reason) => return Ok(json!({"matches": false, "reason": reason})),
     };

@@ -1,4 +1,5 @@
 use super::*;
+use crate::rng::GameRng;
 
 fn rules() -> Rules {
     tot_kit::parse_rules(include_str!("../../../tests/fixtures/campaign-rules.txt"))
@@ -62,6 +63,52 @@ fn checks_bytes_without_boot_and_preserves_slot_order() {
             .trailing_bytes,
         3
     );
+}
+
+#[test]
+fn prepares_live_stack_and_spent_movement_without_following_dead_links() {
+    let rules = tot_kit::parse_rules(
+        &include_str!("../../../tests/fixtures/campaign-rules.txt")
+            .replace("@COSMIC\n3", "@COSMIC\n3 ; Road movement multiplier"),
+    );
+    let mut bytes = bytes();
+    let parsed = tot_kit::parse_sav(&bytes).unwrap();
+    let unit_start = parsed.unit_region.0;
+    bytes[680..682].copy_from_slice(&[1, 1]);
+    bytes[686..688].copy_from_slice(&[2, 2]);
+    bytes[698..700].copy_from_slice(&3u16.to_le_bytes());
+    bytes[unit_start + 10] = 1;
+    bytes[unit_start + 40 + 10] = 250;
+    let mut dead = [0; 40];
+    dead[26..28].copy_from_slice(&(-1i16).to_le_bytes());
+    bytes.splice(unit_start + 80..unit_start + 80, dead);
+
+    let (checked, world) = CheckedSnapshot::prepare_human_world(&bytes, &rules, 37).unwrap();
+    assert_eq!(checked.stack_positions(), &[Some(0), Some(1), None]);
+    assert_eq!(crate::boot(checked.save(), 37).units[0].stack_pos, 1);
+    let moves0 = world.movement_allowance(&rules, 0, 1, 0);
+    assert!(moves0 > 1);
+    assert_eq!(
+        world
+            .units
+            .iter()
+            .map(|u| (u.stack_pos, u.moves_left))
+            .collect::<Vec<_>>(),
+        [(0, moves0 - 1), (1, 0), (0, 0)]
+    );
+    assert_eq!((world.human_mask, world.turn), (2, 1));
+    assert_eq!((world.rng.state(), world.rng.draws()), (37, 0));
+    assert_eq!(
+        (world.combat_rng.state(), world.combat_rng.draws()),
+        (37, 0)
+    );
+
+    let error = CheckedSnapshot::prepare_saved_human(&bytes, &rules, 37).unwrap_err();
+    assert!(error.contains("own live entities"), "{error}");
+
+    bytes[681] = 2;
+    let error = CheckedSnapshot::prepare_human_world(&bytes, &rules, 37).unwrap_err();
+    assert!(error.contains("live active civilization"), "{error}");
 }
 
 #[test]

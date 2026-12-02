@@ -1005,6 +1005,14 @@ slot 42's remaining movement in place. It changes only spent byte 10
 in the unit table and draws the CRT once. Schema 52 stages that
 exhaustion and retains the 60-tile view.
 
+[Draft #529](https://github.com/diegoami/totengine/pull/529) stages the
+westward exhaustion at schema 52. The all-Skip continuation reaches
+the turn-54 annual boundary. The [prepared annual callback and civ-2
+city-entry probe](evidence/import-turn54-round-close.json) measure
+eight spent-byte resets and slot 27's eastward move into city 11.
+Schema 53 stages both changes with the human projection still at
+60 tiles.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

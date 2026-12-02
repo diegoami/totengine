@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "annual": {
+    "engine_boundary": {
+      "turn": 53,
+      "active_civ": 8,
+      "human": 4,
+      "unit_records_sha256": "dc1e0e2e5366eecf33770b9b4987d46e4b603fce8da29fc65e7c4ee088bcdb50",
+      "city_records_sha256": "18d5f6bd37068acd3f8d0c002fac6e9a2e3a29c873b5f4104a0c7525edbe74d0",
+      "tile_fields_sha256": "d3e19f3dd8e6541aef00f50dbf78d7711bf83366f7c17fbc95127ef2ad6c56ea",
+      "memory_sha256": "a488cef0b45597641cb8c8ffe7e2053bd56cb340bfd2f755aa270a32a9c8c2e9"
+    },
+    "unit_changes": [
+      [
+        6,
+        10,
+        3,
+        0
+      ],
+      [
+        7,
+        10,
+        6,
+        0
+      ],
+      [
+        9,
+        10,
+        3,
+        0
+      ],
+      [
+        18,
+        10,
+        3,
+        0
+      ],
+      [
+        26,
+        10,
+        3,
+        0
+      ],
+      [
+        33,
+        10,
+        3,
+        0
+      ],
+      [
+        36,
+        10,
+        3,
+        0
+      ],
+      [
+        42,
+        10,
+        6,
+        0
+      ]
+    ],
+    "unit_writes": 132,
+    "viewer_tiles": 60,
+    "native_crt_draws": [
+      4051662165
+    ],
+    "native_crt_after": 1725027012,
+    "engine_without_events_crt": 1725027012,
+    "engine_with_events_crt": 4294522487,
+    "engine_with_events_draws": 2
+  },
+  "civ2_entry": {
+    "engine_boundary": {
+      "turn": 54,
+      "active_civ": 2,
+      "human": 4,
+      "unit_records_sha256": "6359a68eedb32bfca571fc76d9de5d3cf9c72232eb1f8982cca5479127c5c1a7",
+      "city_records_sha256": "18d5f6bd37068acd3f8d0c002fac6e9a2e3a29c873b5f4104a0c7525edbe74d0",
+      "tile_fields_sha256": "e21612b3f56b71df5801f8bb7fb4fa8f10544db6a2c407498eb985f3184ec438",
+      "memory_sha256": "de3456b5a7ba30a882c6b750fb09461ab0f2e4ed67b713c17b5106660a270aba"
+    },
+    "unit_changes": [
+      [
+        27,
+        0,
+        64,
+        66
+      ],
+      [
+        27,
+        6,
+        0,
+        64
+      ],
+      [
+        27,
+        7,
+        1,
+        0
+      ],
+      [
+        27,
+        10,
+        0,
+        3
+      ],
+      [
+        27,
+        13,
+        255,
+        1
+      ]
+    ],
+    "tile_changes": [
+      [
+        8833,
+        1,
+        0
+      ],
+      [
+        8839,
+        2,
+        3
+      ]
+    ],
+    "cache_changes": [
+      [
+        2,
+        1472,
+        1,
+        0
+      ],
+      [
+        2,
+        1473,
+        2,
+        3
+      ]
+    ],
+    "observation_calls": [
+      [
+        27,
+        1
+      ]
+    ],
+    "crt": 4294522487,
+    "viewer_tiles": 60,
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure the prepared turn-54 annual callback and first civ-2 city entry.\n\nThe engine supplies the schema-52 and 53 annual boundaries and the\nschema-53 projection immediately before civ 2 orders slot 27 east.\nNative turn scheduling, policy selection and live input are outside\nthe prepared callbacks."
+}

@@ -1157,6 +1157,16 @@ stack links and direction, and the callback draws the CRT once to
 `f17f7555`. The human's 60-tile projection and all map memories remain
 in place. Schema 50 falls back when the engine moves slot 42 west.
 
-`totctl prepare-original-replay` writes schema 52. Both clients
+### Turn-54 movement refresh and civ-2 city entry
+
+Schema 53 stages the [turn-54 annual callback and first measured
+civ-2 city entry](evidence/import-turn54-round-close.json). The annual
+callback clears eight live spent bytes. Its CRT result is `66d1d2c4`.
+The engine with events draws once more to `fff93677`. Later, civ 2's
+slot 27 enters city 11 at (66,36), clears its fortified bit and spends
+three thirds. The native changes are local to the unit, two tiles and
+civ 2's memory. The human projection stays at 60 explored tiles.
+
+`totctl prepare-original-replay` writes schema 53. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

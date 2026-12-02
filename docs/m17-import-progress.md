@@ -1275,6 +1275,12 @@ opening. After five Skips and End Turn, the [prepared civ-5 founding](evidence/i
 sets city 19 at (44,32). Schema 95 keeps that city outside the human
 view and preserves the 60 explored tiles and CRT.
 
+[Draft #585](https://github.com/diegoami/totengine/pull/585) stages the
+founding. The [prepared movement pair](evidence/import-turn61-civ5-arrival.json)
+records three spent thirds at (37,49) before slot 43 joins slot 30
+at (39,49) for six more. Schema 96 stages the spent byte and one CRT
+draw while preserving the 60 explored tiles.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

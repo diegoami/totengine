@@ -1529,6 +1529,14 @@ Slot 0 is retired and city 19 occupies the site. The callback changes
 site marks, fertility, and the city memory byte. The city stays outside
 the human view. The 60 explored tiles and CRT `4b4284f6` remain.
 
-`totctl prepare-original-replay` writes schema 95. Both clients
+### Turn-61 civ-5 eastward stack arrival
+
+Schema 96 stages the [approach and eastward join](evidence/import-turn61-civ5-arrival.json).
+Slot 43 spends three thirds moving from (35,49) to (37,49), then six
+thirds to head the stack over slot 30 at (39,49). Only the second move
+draws CRT, from `4b4284f6` to `589267e1`. Both moves keep all 60 explored
+tiles and update only civ 5’s local occupancy memory.
+
+`totctl prepare-original-replay` writes schema 96. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

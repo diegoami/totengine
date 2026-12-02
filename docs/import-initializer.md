@@ -1465,6 +1465,15 @@ selector focuses slot 26 from (52,8). The five ready slots are 26, 36,
 18, 9 and 6. The first-pass Wait/Skip combinations preserve the 60
 explored tiles, map and visibility records, and CRT `8ac1430d`.
 
-`totctl prepare-original-replay` writes schema 87. Both clients
+### Turn-60 civ-5 approach and westward stack join
+
+Schema 88 stages [slot 43’s two orders](evidence/import-turn60-civ5-movement.json).
+The step from (37,47) to (37,49) spends three movement thirds.
+The westward attempt toward the stack at (35,49) draws once to
+CRT `7ed9499c` and charges six more thirds. Slot 43 heads the stack
+over slot 30, the vacated tile’s occupancy and memory clear, and
+the 60 explored tiles remain.
+
+`totctl prepare-original-replay` writes schema 88. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

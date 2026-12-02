@@ -1137,6 +1137,12 @@ relinks both civ-7 stacks with the same 60-tile view and CRT. Schema 71
 stages the transfer, with slot 7 spending six thirds to join slot 33
 and slot 42 staying at (11,49).
 
+[Draft #549](https://github.com/diegoami/totengine/pull/549) stages the
+transfer. The following two moves retain the saved view, then the
+[prepared founding callback](evidence/import-turn57-civ7-founding.json)
+consumes slot 40 and adds city 16 at (22,48). Schema 72 preserves
+the measured map and memory writes and retains all 60 explored tiles.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

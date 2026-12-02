@@ -1334,6 +1334,15 @@ The prepared callback spends six movement thirds at a full starting
 budget, retains order 28, and keeps both tiles occupied. The 60 explored
 tiles, memory, city records and CRT `792c6113` are unchanged.
 
-`totctl prepare-original-replay` writes schema 71. Both clients
+### Turn-57 civ-7 founding
+
+Schema 72 stages the [founding at (22,48)](evidence/import-turn57-civ7-founding.json).
+Slot 40 is consumed and city slot 16 becomes civ 7’s fourth city.
+The prepared callback marks the city in all seven memories, claims
+the measured site bits, clears three fertility bits, and preserves
+the 60 explored tiles and CRT `792c6113`. The stage stores the engine’s
+identity, label, and production for the hidden city.
+
+`totctl prepare-original-replay` writes schema 72. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

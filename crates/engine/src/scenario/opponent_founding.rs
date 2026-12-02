@@ -133,6 +133,17 @@ pub(crate) fn stage(
             extra_site_offsets: &[(-1, -3), (1, -3), (-2, -2), (0, -2)],
             fertility_offsets: &[(-1, -1), (3, -1), (0, 0)],
         },
+        // import-turn57-civ7-founding.json records the fourth civ-7 city.
+        (57, 7, 40, 0x792c6113) if latest_witnessed_turn >= 57 => FoundingCase {
+            city: 16,
+            site: (22, 48),
+            tile_fields: [2, 1, 0, 2, 160, 121],
+            orders: 255,
+            starting_cities: 3,
+            deleted_at: -800,
+            extra_site_offsets: &[(-1, -3), (1, -3), (-2, -2), (0, -2)],
+            fertility_offsets: &[(1, -5), (0, -2), (0, 0)],
+        },
         _ => return None,
     };
     if saved.cities.len() != case.city
@@ -147,6 +158,7 @@ pub(crate) fn stage(
     let turn51 = world.turn == 51;
     let turn52 = world.turn == 52;
     let turn54 = world.turn == 54;
+    let turn57 = world.turn == 57;
     if turn54 {
         let expected = match civ {
             2 => (57, [0, 0, 0, 2, 0, 0, 0, 0]),
@@ -171,6 +183,7 @@ pub(crate) fn stage(
             && (founder.id != 20
                 || raw.raw[6..14] != [192, 10, 0, 6, 0, 0, 0, 1]
                 || saved.maps[0].tile_fields[4886] != 192)
+        || turn57 && (founder.id != 58 || raw.raw[6..14] != [0, 0, 0, 7, 0, 0, 0, 0])
         || (raw.x(), raw.y(), raw.owner(), raw.type_id(), raw.orders())
             != (case.site.0, case.site.1, civ, 0, case.orders)
         || (raw.map_id(), raw.stack_prev(), raw.stack_next()) != (0, -1, -1)
@@ -213,7 +226,7 @@ pub(crate) fn stage(
     let deleted = case.deleted_at.to_le_bytes();
     updated.units[unit].raw[0..2].copy_from_slice(&deleted);
     updated.units[unit].raw[2..4].copy_from_slice(&deleted);
-    if turn51 || turn52 || turn54 {
+    if turn51 || turn52 || turn54 || turn57 {
         updated.units[unit].raw[4..6].copy_from_slice(&deleted);
     }
     updated.units[unit].raw[30..34].fill(0);
@@ -232,7 +245,7 @@ pub(crate) fn stage(
             case.site.1.checked_add_signed(dy)?,
         )
     };
-    // The turn-54 civ-5 callback clips its site writes at the south edge.
+    // The native callbacks clip their site writes at the south edge.
     for &offset in SITE_OFFSETS.iter().chain(case.extra_site_offsets) {
         let Some(i) = index(&world.map, offset) else {
             continue;

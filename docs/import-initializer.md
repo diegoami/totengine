@@ -1626,6 +1626,14 @@ The vacated tile at (60,38) loses its occupied bit in the map and civ 2’s
 memory. The destination keeps its road. The 60 explored tiles and CRT
 `62b6c5e4` remain intact.
 
-`totctl prepare-original-replay` writes schema 108. Both clients
+### Turn-63 human opening
+
+Schema 109 stages the [human focus and first-pass orders](evidence/import-turn63-opening.json).
+The selector starts at slot 26 from anchor (52,8), with the same results
+as turn 62 over all 2,000 surface anchors. The first pass follows slots
+26, 36, 18, 9 and 6. The checks cover all 32 Wait/Skip combinations while
+retaining 60 explored tiles and CRT `62b6c5e4`.
+
+`totctl prepare-original-replay` writes schema 109. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

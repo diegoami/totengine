@@ -1212,6 +1212,18 @@ The vacated plot loses its unit bit in the map record and in civ 7’s
 memory. The saved human projection retains 60 explored tiles and the
 CRT is steady at `fff93677`.
 
-`totctl prepare-original-replay` writes schema 58. Both clients
+### Turn-55 annual update and opening orders
+
+Schema 59 stages the [turn-55 annual update and opening](evidence/import-turn55-opening.json).
+The annual callback resets nine nonzero spent bytes and preserves the
+60 explored tiles. It advances the CRT to `d617975e`. The engine’s
+annual callback with event evaluation uses one additional draw and
+ends at `882ed0a9`. The opening selector matches the prepared native
+raster across 2,000 map anchors and selects slot 26 at (52,8).
+Both Wait and Skip pass from slot 26 to slot 36 and from slot 36 to
+slot 18. The four prefixes preserve the human view, stored memories,
+and checkpoint restore.
+
+`totctl prepare-original-replay` writes schema 59. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

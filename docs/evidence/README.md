@@ -6615,3 +6615,19 @@ memory and CRT.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_civ7_arrival_check.py --out /tmp/import-turn54-civ7-arrival.json
 cmp docs/evidence/import-turn54-civ7-arrival.json /tmp/import-turn54-civ7-arrival.json
 ```
+
+### Turn-55 annual update and opening orders
+
+The [native annual and opening probe](import-turn55-opening.json)
+installs the prepared end-of-round and human-opening boundaries.
+It compares the annual packed records against schema 58 and 59.
+Nine live units clear their spent bytes, and the surface, memories,
+and city records are steady. The engine executes the annual
+callback and then evaluates events. At human input, the probe
+checks all 2,000 selection anchors and all four Wait/Skip prefixes
+through slots 26 and 36.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn55_opening_check.py --out /tmp/import-turn55-opening.json
+cmp docs/evidence/import-turn55-opening.json /tmp/import-turn55-opening.json
+```

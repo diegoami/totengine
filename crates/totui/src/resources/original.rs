@@ -153,6 +153,17 @@ impl OriginalCapture {
         Ok(())
     }
 
+    pub(crate) fn source_filename(relative: &str) -> Option<&str> {
+        let (folder, file) = relative.split_once('/')?;
+        (folder.eq_ignore_ascii_case("Original")
+            && file.is_ascii()
+            && !file
+                .chars()
+                .any(|c| c.is_control() || matches!(c, ':' | '/'))
+            && file.to_ascii_lowercase().ends_with(".sav"))
+        .then_some(file)
+    }
+
     fn capture_with_pins(
         home: &Path,
         relative: &str,
@@ -160,15 +171,8 @@ impl OriginalCapture {
         snapshot: Option<Vec<u8>>,
     ) -> Result<Self, String> {
         let selected = relative.replace('\\', "/");
-        let parts: Vec<_> = selected.split('/').collect();
-        if parts.len() != 2
-            || !parts[0].eq_ignore_ascii_case("Original")
-            || !parts[1].is_ascii()
-            || parts[1].chars().any(|c| c.is_control() || c == ':')
-            || !parts[1].to_ascii_lowercase().ends_with(".sav")
-        {
-            return Err("this dependency set requires a SAV directly in Original".into());
-        }
+        let file = Self::source_filename(&selected)
+            .ok_or("this dependency set requires a SAV directly in Original")?;
         let root = home
             .canonicalize()
             .map_err(|e| format!("installation directory: {e}"))?;
@@ -222,7 +226,7 @@ impl OriginalCapture {
                 buffers.insert(role.to_owned(), data.clone());
                 Ok(data)
             };
-        let snapshot = load("scenario", parts[1], snapshot)?;
+        let snapshot = load("scenario", file, snapshot)?;
         for pin in pins {
             let data = load(pin.role, pin.file, None)?;
             if data.len() != pin.bytes || sha256(&data) != pin.sha256 {

@@ -129,3 +129,28 @@ The interactive preview runs the same capture, saved viewport,
 pending-choice, event, first-order and checkpoint predicates used
 for opening. The CLI inspector runs the additional historical replay
 comparisons for diagnosable evidence.
+
+## Checked entry rejection and return
+
+The checked route inspects the selected scenario's map header and
+sidecars when the path falls outside the stock Original SAV profile.
+The report identifies Warring States' ToTPP/Lua inputs, Midgard's four
+declared maps, and Roman Civil Wars' event gaps. The map count describes
+the header declaration. Checked entry remains unavailable on these
+reports.
+
+In Chromium and standalone SDL on Linux, open the pinned Original
+save, press Wait on turn 43, and save a checkpoint. Use the Game menu's
+**Open ToT save / scenario** command to inspect each of the three
+scenarios above and a copy of the stock SAV truncated after 64 bytes.
+Back returns to the list and a second Escape returns to the running
+game. Cancel a valid preview, then reopen it and append a byte to
+`Original/Rules.txt` **in a private copy of the installation** before
+confirming. The confirmation reports the Rules mismatch. Restore the
+private Rules file, return to the game, and save again.
+
+Both clients reported the expected diagnostics. All four before and
+after checkpoint payloads were byte-identical with SHA-256
+`4af67d04b4f16ab84d004e8ff27359bd1138325daaf869a3cb8c268c84f0d20e`.
+The shared-client regression also compares the active unit selection
+after returning from each unsupported scenario report.

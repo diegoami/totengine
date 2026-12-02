@@ -159,10 +159,21 @@ impl Client {
                     },
                 ]
             }
-            Err(reason) => vec![
-                reason,
-                "Select a classic single-player SAV and its stock inputs in Original.".into(),
-            ],
+            Err(reason) => {
+                let mut lines = vec![reason];
+                if OriginalCapture::source_filename(path).is_none() {
+                    match crate::resources::inspect_scenario_requirements(&home, path) {
+                        Ok(requirements) => lines.extend(requirements),
+                        Err(error) => {
+                            lines.push(format!("Could not inspect the scenario ({error})."))
+                        }
+                    }
+                }
+                lines.push(
+                    "Select a classic single-player SAV and its stock inputs in Original.".into(),
+                );
+                lines
+            }
         };
         self.open_original_inspection(Modal::OriginalSaveReport {
             path: path.into(),

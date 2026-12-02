@@ -6162,6 +6162,48 @@ fn installed_original_inspection_reports_the_saved_human_view() {
 }
 
 #[test]
+fn installed_checked_entry_explains_scenario_rejections_and_preserves_play() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    start(&mut c);
+    research(&mut c);
+    let prior = c.checkpoint().unwrap();
+    let assets = c.assets.clone();
+    let active = c.active;
+
+    for (path, reason) in [
+        ("Scenario/china/Warring States.scn", "ToTPP/Lua scripts"),
+        ("Midgard/Midgard.SCN", "declares 4 maps"),
+        ("Scenario/Roman Civil Wars/RomCivWars.SCN", "Event"),
+    ] {
+        button(&mut c, "Open ToT save / scenario");
+        let index = c.scenarios.iter().position(|p| p == path).unwrap();
+        for _ in 0..index / scenario::SCENARIO_ROWS {
+            key(&mut c, "PageDown");
+        }
+        button(&mut c, path);
+        let Some(Modal::OriginalSaveReport { lines, opening, .. }) = &c.modal else {
+            panic!("expected rejection report for {path}");
+        };
+        assert!(
+            lines.iter().any(|line| line.contains(reason)),
+            "{path}: {lines:?}"
+        );
+        assert!(opening.is_none(), "{path}");
+        assert_eq!(c.checkpoint().as_deref(), Some(prior.as_str()));
+        assert_eq!(c.assets, assets);
+        key(&mut c, "Escape");
+        key(&mut c, "Escape");
+        assert!(c.modal.is_none());
+        assert_eq!(c.active, active);
+        assert_eq!(c.checkpoint().as_deref(), Some(prior.as_str()));
+    }
+}
+
+#[test]
 fn installed_checked_original_entry_is_atomic_and_restores_private_capture() {
     let Some(installation) = std::env::var_os("CIVTOT_HOME") else {
         return;

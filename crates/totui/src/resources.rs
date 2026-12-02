@@ -170,6 +170,74 @@ pub fn list_scenarios(home: &Path) -> Vec<String> {
     found
 }
 
+fn scenario_has_lua(dir: &Path) -> Result<bool, String> {
+    Ok(fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .ends_with(".lua")
+        })
+        || child(dir, "lua")?.is_some_and(|path| path.is_dir()))
+}
+
+/// Inspect features of a selected scenario without constructing a game or loading its art.
+pub(crate) fn inspect_scenario_requirements(
+    home: &Path,
+    relative: &str,
+) -> Result<Vec<String>, String> {
+    let relative = relative.replace('\\', "/");
+    let (folder, file) = relative
+        .rsplit_once('/')
+        .ok_or("scenarios live in a folder of the installation")?;
+    let root = home
+        .canonicalize()
+        .map_err(|e| format!("installation directory: {e}"))?;
+    let dir = contained(&root, root.join(folder))?;
+    let path = contained(
+        &root,
+        child(&dir, file)?.ok_or_else(|| format!("scenario file missing: {relative}"))?,
+    )?;
+    let bytes = read(&path)?;
+    let mut notes = Vec::new();
+    if scenario_has_lua(&dir)? {
+        notes.push(
+            "This scenario supplies Lua inputs. Checked entry cannot run its ToTPP/Lua scripts."
+                .into(),
+        );
+    }
+    match tot_kit::parse_sav_map_header(&bytes) {
+        Ok((version, header)) => {
+            if header.map_count() > 1 {
+                notes.push(format!(
+                    "This scenario declares {} maps. Checked entry requires a single surface map.",
+                    header.map_count()
+                ));
+            }
+            if version == 0x0033 {
+                notes.push("This file uses the ToTPP-extended (0x0033) format.".into());
+            }
+        }
+        Err(error) => notes.push(format!("Could not read the save header ({error}).")),
+    }
+    if let Some(events) = child(&dir, "Events.txt")? {
+        match contained(&root, events).and_then(|path| read(&path)) {
+            Ok(data) => match tot_kit::parse_events(&tot_kit::latin1(&data)) {
+                Ok(events) => {
+                    notes.extend(engine::scenario::event_gaps(&events).into_iter().take(3))
+                }
+                Err(error) => notes.push(format!("Could not inspect Events.txt ({error:?}).")),
+            },
+            Err(error) => notes.push(format!("Could not read Events.txt ({error}).")),
+        }
+    }
+    Ok(notes)
+}
+
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FreecivSprite {
@@ -490,12 +558,7 @@ impl Resources {
                 Err(_) => events_unreadable = true,
             }
         }
-        let lua = fs::read_dir(&dir).into_iter().flatten().flatten().any(|e| {
-            e.file_name()
-                .to_string_lossy()
-                .to_ascii_lowercase()
-                .ends_with(".lua")
-        }) || child(&dir, "lua")?.is_some_and(|p| p.is_dir());
+        let lua = scenario_has_lua(&dir)?;
         resources.profile = format!("Scenario (experimental): {relative}");
         Ok((
             resources,

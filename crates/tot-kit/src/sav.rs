@@ -759,10 +759,7 @@ pub const OFF_CIV_PROPS: usize = 2944;
 pub const CIV_PROPS_STRIDE: usize = 3348;
 pub const OFF_TRANSPORTERS: usize = 29728;
 
-/// Parse a `0x32`/`0x33` SAV or SCN. For `0x33` (ToTPP-extended) this
-/// decodes the same sections with 14-B/tile maps; the extra tile byte and the
-/// ToTPP tail after the cities (Lua state etc.) are out of scope here.
-pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
+fn sav_version(data: &[u8]) -> Result<u16, SavError> {
     if data.len() < 12 || &data[..8] != MAGIC {
         return Err(SavError::BadMagic);
     }
@@ -770,6 +767,41 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     if version != 0x0032 && version != 0x0033 {
         return Err(SavError::UnknownVersion(version));
     }
+    Ok(version)
+}
+
+fn locate_map_header(data: &[u8]) -> Result<(usize, u32, MapHeader), SavError> {
+    // transporters: fixed 168 B, then u32 count, then count × 14 B (#49)
+    let transporter_count = u32le(data, OFF_TRANSPORTERS + 168)?;
+    let pos = (transporter_count as usize)
+        .checked_mul(14)
+        .and_then(|n| n.checked_add(OFF_TRANSPORTERS + 172))
+        .ok_or(SavError::Truncated("transporters"))?;
+    if data.len() < pos.saturating_add(16) {
+        return Err(SavError::Truncated("map header"));
+    }
+    let mut raw = [0i16; 8];
+    for (k, v) in raw.iter_mut().enumerate() {
+        *v = i16le(data, pos + 2 * k)?;
+    }
+    let hdr = MapHeader { raw };
+    if !hdr.decodable() {
+        return Err(SavError::NoMap);
+    }
+    Ok((pos, transporter_count, hdr))
+}
+
+/// Read the classic file version and declared map layout from the prefix.
+/// This does not validate the map data, later records or event state.
+pub fn parse_sav_map_header(data: &[u8]) -> Result<(u16, MapHeader), SavError> {
+    Ok((sav_version(data)?, locate_map_header(data)?.2))
+}
+
+/// Parse a `0x32`/`0x33` SAV or SCN. For `0x33` (ToTPP-extended) this
+/// decodes the same sections with 14-B/tile maps; the extra tile byte and the
+/// ToTPP tail after the cities (Lua state etc.) are out of scope here.
+pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
+    let version = sav_version(data)?;
     if data.len() < OFF_CIV_NAMES + 7 * 242 {
         return Err(SavError::Truncated("civ name blocks"));
     }
@@ -854,24 +886,8 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         );
     }
 
-    // transporters: fixed 168 B, then u32 count, then count × 14 B (#49)
-    let transporter_count = u32le(data, OFF_TRANSPORTERS + 168)?;
-    let mut pos = (transporter_count as usize)
-        .checked_mul(14)
-        .and_then(|n| n.checked_add(OFF_TRANSPORTERS + 172))
-        .ok_or(SavError::Truncated("transporters"))?;
-    if data.len() < pos.saturating_add(16) {
-        return Err(SavError::Truncated("map header"));
-    }
-    let mut raw = [0i16; 8];
-    for (k, v) in raw.iter_mut().enumerate() {
-        *v = i16le(data, pos + 2 * k)?;
-    }
-    let hdr = MapHeader { raw };
+    let (mut pos, transporter_count, hdr) = locate_map_header(data)?;
     pos += 16;
-    if !hdr.decodable() {
-        return Err(SavError::NoMap);
-    }
 
     // map blocks: 13 B/tile + 2 per map (a 7 B/tile block, the 6-B tile
     // records, then a 2-B trailer = a copy of the resource seed;

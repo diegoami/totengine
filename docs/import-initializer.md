@@ -1383,6 +1383,14 @@ The callback clears the vacated tile’s occupancy mark and sets the
 city’s occupied bit in the map and civ 5’s memory. The 60 explored
 tiles and CRT `57d2c7c7` remain.
 
-`totctl prepare-original-replay` writes schema 77. Both clients
+### Turn-58 civ-7 southward stack arrival
+
+Schema 78 stages the [southward join](evidence/import-turn58-civ7-arrival.json).
+After the annual refresh, slot 44 spends six thirds to go from
+(9,47) to (9,49), where it heads the stack above slot 33. The old
+tile’s occupied bit and civ 7’s memory of it clear. The callback
+preserves the 60 explored tiles and CRT `57d2c7c7`.
+
+`totctl prepare-original-replay` writes schema 78. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

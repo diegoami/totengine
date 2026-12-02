@@ -1,0 +1,268 @@
+# Original feature coverage matrix
+
+The closure record for the complete-client programs
+[#21](https://github.com/diegoami/totengine/issues/21) (epic), desktop
+[#94](https://github.com/diegoami/totengine/issues/94) and browser
+[#125](https://github.com/diegoami/totengine/issues/125), as
+[`docs/milestones.md`](../milestones.md) §3 and [`docs/plan.md`](../plan.md)
+require. Tracking issue: [#559](https://github.com/diegoami/totengine/issues/559).
+Design authority: [decision 0009](../decisions/0009-client-design-direction.md).
+
+Snapshot: main `373bd94` (2026-12-02). Update a row in the same PR that
+changes its status.
+
+## How to read it
+
+- **Status** describes what a player can do today, in both clients:
+  - `done`: the original's route works through the engine in both clients;
+  - `partial`: some of it works, and the issue says what is missing;
+  - `missing`: not available;
+  - `out-of-scope`: not planned, with a recorded reason.
+
+  Both clients draw one shared `totui::client` surface, so a row's status
+  holds for the browser and the desktop alike. A row that ever differs
+  between them must say so.
+- **Engine** names the module or the `engine::player::Order` /
+  `engine::human` command that implements it. "—" means the engine has none.
+- **Reference** is the original-game evidence: a
+  [discovery](discovery.md) route (U01–U33), an `docs/evidence/` section or
+  [original controls](original-controls.md).
+- **Accepted** records owner acceptance on both clients: the release or
+  issue that holds it, `open`, or "—" while the feature is missing.
+- Every `missing` or `partial` row links an issue.
+
+`tools/coverage_matrix_check.py` reads the installed `Menu.txt` behind
+`CIVTOT_HOME` and fails when any original menu entry has no row here, when a
+`Menu` row no longer exists in the install, or when a `missing`/`partial`
+row has no issue. Keys are `SECTION/label` with the `&` accelerators and the
+`|shortcut` removed. The install file itself is never committed.
+
+## Core play loop
+
+These rows decide whether a sustained standard game can be played the way
+the original plays. They are the next client gate, ahead of the remaining
+screens:
+
+| Area | Rows | Issue |
+| --- | --- | --- |
+| Terrain improvement | `ORDERS/Build Road`, `ORDERS/Build Irrigation`, `ORDERS/Build Mines`, `ORDERS/Transform to ...`, `ORDERS/Clean Up Pollution` | [#560](https://github.com/diegoami/totengine/issues/560) |
+| Standing orders | `ORDERS/Fortify`, `ORDERS/Sleep`, `ORDERS/Disband`, `ORDERS/Set Home City` | [#561](https://github.com/diegoami/totengine/issues/561) |
+| Multi-turn movement | `ORDERS/Go To` | [#562](https://github.com/diegoami/totengine/issues/562) |
+| Crossing water | `ORDERS/Unload`, sea cargo (Mechanics) | [#563](https://github.com/diegoami/totengine/issues/563) |
+| World topology | map wrap (Mechanics) | [#565](https://github.com/diegoami/totengine/issues/565) |
+| Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
+
+## Menu entries (`Menu.txt`)
+
+### Game
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `GAME/Game Options` | Ctrl+O | missing | — | U25 (end-turn, mouse movement, advice, Enter closes city) | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `GAME/Graphic Options` | Ctrl+P | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `GAME/City Report Options` | Ctrl+E | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `GAME/Multiplayer Options` | Ctrl+Y | out-of-scope | — | [feasibility](../feasibility.md): DirectPlay multiplayer out of scope | — | |
+| `GAME/Game Profile` | | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `GAME/Pick Music` | | missing | — | Menu only; no music playback | — | [#322](https://github.com/diegoami/totengine/issues/322) |
+| `GAME/Save Game` | Ctrl+S | partial | `engine::human::checkpoint` | U18 | v0.12 | [#198](https://github.com/diegoami/totengine/issues/198) |
+| `GAME/Load Game` | Ctrl+L | partial | `engine::human::checkpoint`; experimental SAV/SCN entry | U03, U18, U33 | v0.12 | [#198](https://github.com/diegoami/totengine/issues/198) |
+| `GAME/Join Game` | Ctrl+J | out-of-scope | — | multiplayer | — | |
+| `GAME/Set Password` | Ctrl+W | out-of-scope | — | multiplayer | — | |
+| `GAME/Set EMAIL Address` | Ctrl+A | out-of-scope | — | play-by-email | — | |
+| `GAME/Change Timer` | Ctrl+T | out-of-scope | — | multiplayer | — | |
+| `GAME/Retire` | Ctrl+R | missing | — | Menu only | — | [#97](https://github.com/diegoami/totengine/issues/97) |
+| `GAME/Quit` | Ctrl+Q | done | client | Menu only | open | |
+
+Save writes an engine checkpoint, not an original `.SAV`; Load opens
+checkpoints and, behind the experimental preflight, installed `.sav`/`.scn`
+files.
+
+### Kingdom
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `KINGDOM/Tax Rate` | Shift+T | done | `Order::SetRates` | U09, U32; evidence §Rates, revolution and government selection | open | [#196](https://github.com/diegoami/totengine/issues/196) |
+| `KINGDOM/Find City` | Shift+C | partial | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `KINGDOM/REVOLUTION` | Shift+R | done | `Order::Revolution`, `Order::SetGovernment` | U10, U31 | open | [#196](https://github.com/diegoami/totengine/issues/196) |
+
+Find City: `Kingdom > Cities` cycles city windows; the original's named
+city picker is absent.
+
+### View
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `VIEW/Move Pieces` | v | done | client | U30 | open | |
+| `VIEW/View Pieces` | v | done | client | U30 | open | |
+| `VIEW/Zoom In` | z | done | client | U30 | open | |
+| `VIEW/Zoom Out` | x | done | client | U30 | open | |
+| `VIEW/Max Zoom In` | Ctrl+Z | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Standard Zoom` | Shift+Z | done | client | Menu only | open | |
+| `VIEW/Medium Zoom Out` | Shift+X | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Max Zoom Out` | Ctrl+X | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Show Map Grid` | Ctrl+G | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Arrange Windows` | | out-of-scope | — | single-surface clients have no movable windows | — | |
+| `VIEW/Show Hidden Terrain` | t | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Center View` | c | done | client | Menu only | open | |
+| `VIEW/Map Layout` | | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `VIEW/City Layout` | | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+
+### Orders
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ORDERS/Build New City` | b | done | `Order::FoundNamedCity` | U16 | v0.12 | |
+| `ORDERS/Build Road` | r | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Irrigation` | i | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Mines` | m | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Transform to ...` | o | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Airbase` | e | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Teleporter` | q | missing | — | Menu only; multiple maps | — | [#331](https://github.com/diegoami/totengine/issues/331) |
+| `ORDERS/Build Fortress` | f | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Automate Settler` | k | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Clean Up Pollution` | p | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Pillage` | Shift+P | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Unload` | u | missing | — | Menu only | — | [#563](https://github.com/diegoami/totengine/issues/563) |
+| `ORDERS/Go To` | g | missing | — (`paths.rs` preview only) | Menu only | — | [#562](https://github.com/diegoami/totengine/issues/562) |
+| `ORDERS/Paradrop` | p | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
+| `ORDERS/Airlift` | l | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
+| `ORDERS/Teleport` | | missing | — | U27 (Move To Another World) | — | [#331](https://github.com/diegoami/totengine/issues/331) |
+| `ORDERS/Set Home City` | h | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Fortify` | f | missing | — (combat reads the byte) | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Sleep` | s | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Disband` | Shift+D | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Activate Unit` | a | done | client selection | U30 | open | |
+| `ORDERS/Wait` | w | done | `engine::human` wait | U30 | open | |
+| `ORDERS/Skip Turn` | SPACE | done | `Order::SkipUnit` | U30 | v0.13 | |
+| `ORDERS/End Player Turn` | Ctrl+N | done | `Order::EndTurn` | Menu only | v0.12 | |
+
+The F, R, M, O, E, S and L keys answer "That original unit order is not
+implemented in this client yet." (`crates/totui/src/client/mod.rs`).
+
+### Advisors
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ADVISORS/Chat with Kings` | Ctrl+C | missing | — | Menu only | — | [#200](https://github.com/diegoami/totengine/issues/200) |
+| `ADVISORS/City Status` | F1 | done | `ReportFamily::CityStatus` | U05 | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `ADVISORS/Defense Minister` | F2 | partial | `ReportFamily::Defense` | U23 (with Casualties) | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `ADVISORS/Foreign Minister` | F3 | partial | `engine::human::diplomacy` | U11–U14, U26 | open | [#200](https://github.com/diegoami/totengine/issues/200) |
+| `ADVISORS/Attitude Advisor` | F4 | done | `ReportFamily::Attitude` | U23 | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `ADVISORS/Trade Advisor` | F5 | done | `ReportFamily::Trade` | U23 | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `ADVISORS/Science Advisor` | F6 | done | `Order::SetResearch`, goal | U08, U17; evidence §Original research selection | open | [#196](https://github.com/diegoami/totengine/issues/196) |
+| `ADVISORS/Casualty Timeline` | Ctrl-D | missing | — | U23 | — | [#202](https://github.com/diegoami/totengine/issues/202) |
+
+F2 lacks the Casualties branch. F3 lists contacts and runs bounded peace
+talks; the other negotiation branches, intelligence and emissary missions
+remain.
+
+### World
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `WORLD/Wonders of the World` | F7 | done | `ReportFamily::Wonders` | U23 | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `WORLD/Top 5 Cities` | F8 | done | `ReportFamily::RankedCities` | U23 | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `WORLD/Civilization Score` | F9 | done | `ReportFamily::Score` | U24 | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `WORLD/Demographics` | F11 | done | `ReportFamily::Demographics` | U23 | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `WORLD/Spaceships` | F12 | missing | — | U24 | — | [#97](https://github.com/diegoami/totengine/issues/97) |
+
+### Cheat
+
+Every entry needs a cheat contract (recorded in the order log so replays
+disclose it); see [#568](https://github.com/diegoami/totengine/issues/568).
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `CHEAT/Toggle Cheat Mode` | Ctrl+K | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Create Unit` | Shift+F1 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Reveal Map` | Shift+F2 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Set Human Player` | Shift+F3 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Set Game Year` | Shift+F4 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Kill Civilization` | Shift+F5 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Technology Advance` | Shift+F6 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Edit Technologies` | Ctrl+Shift+F6 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Force Government` | Shift+F7 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Change Terrain At Cursor` | Shift+F8 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Destroy All Units At Cursor` | Ctrl+Shift+D | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Change Money` | Shift+F9 | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Edit Unit` | Ctrl+Shift+U | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Edit City` | Ctrl+Shift+C | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Edit King` | Ctrl+Shift+K | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CHEAT/Scenario Parameters` | Ctrl+Shift+P | missing | — | Menu only | — | [#208](https://github.com/diegoami/totengine/issues/208) |
+| `CHEAT/Save As Scenario` | Ctrl+Shift+S | missing | — | Menu only | — | [#208](https://github.com/diegoami/totengine/issues/208) |
+
+### Map
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `MAP/Toggle Cheat Mode` | Ctrl+K | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `MAP/Select Map` | Ctrl+Shift+1 | missing | — | U27 | — | [#331](https://github.com/diegoami/totengine/issues/331) |
+| `MAP/Import Map` | Ctrl+Shift+2 | missing | — | Menu only | — | [#208](https://github.com/diegoami/totengine/issues/208) |
+| `MAP/Export Map` | Ctrl+Shift+3 | missing | — | Menu only | — | [#208](https://github.com/diegoami/totengine/issues/208) |
+
+### Civilopedia
+
+| Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PEDIA/Civilization Advances` | | done | `client::pedia` | evidence §Civilopedia text structure | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `PEDIA/City Improvements` | | done | `client::pedia` | evidence §Civilopedia text structure | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `PEDIA/Wonders of the World` | | done | `client::pedia` | evidence §Civilopedia text structure | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `PEDIA/Military Units` | | done | `client::pedia` | evidence §Civilopedia text structure | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `PEDIA/Governments` | | done | `client::pedia` | evidence §Civilopedia text structure | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `PEDIA/Terrain Types` | | done | `client::pedia` | evidence §Civilopedia text structure | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `PEDIA/Game Concepts` | | done | `client::pedia` | evidence §Civilopedia text structure | open | [#202](https://github.com/diegoami/totengine/issues/202) |
+| `PEDIA/About Test of Time` | | missing | — | Menu only | — | [#202](https://github.com/diegoami/totengine/issues/202) |
+
+## Beyond the menus
+
+These families have no `Menu.txt` entry; the check does not enforce them,
+so keep them current by hand.
+
+### City window
+
+| Key | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- |
+| `CITY/Open from map` | done | client | U05, U06 | open | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CITY/Worked tiles and specialists` | done | `Order::ToggleWorker`, `Order::CycleSpecialist` | U19; 1,548 native vectors | v0.13 | |
+| `CITY/Change production` | done | `Order::QuotedProduction` | U07, U22 | v0.14 | |
+| `CITY/Buy` | done | `Order::BuyProduction` | U20 | v0.14 | |
+| `CITY/Sell improvement` | done | `Order::SellImprovement` | U21 | v0.14 | |
+| `CITY/Info Support Improvements Happy panes` | done | `engine::city_info` | U21 | v0.15 | |
+| `CITY/Yield and improvement icons` | partial | client | original-frame.md §City window | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CITY/Activate or disband unit from Support` | missing | — | U21 limit | — | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `CITY/Rename city` | missing | — | — | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+
+### Map and units
+
+| Key | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- |
+| `MAP-SCREEN/Top band frame` | done | client | U04; original-frame.md | open | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `MAP-SCREEN/Move and attack` | done | `Order::Move` | U30; evidence §T1-6 combat | v0.12 | |
+| `MAP-SCREEN/Capture city` | partial | `Order::OccupyCity` | evidence §Military capture subkernels | v0.12 | [#113](https://github.com/diegoami/totengine/issues/113) |
+| `MAP-SCREEN/Stack activation chooser` | done | client selection | U30 | open | |
+| `MAP-SCREEN/Mouse movement preference` | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `MAP-SCREEN/Edge and drag scrolling` | missing | — | discovery §Known gaps | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+
+### Mechanics without a menu entry
+
+| Key | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- |
+| `MECH/Map wrap east-west` | missing | `movement::is_adjacent` refuses the seam | — | — | [#565](https://github.com/diegoami/totengine/issues/565) |
+| `MECH/Sea cargo` | missing | — (`turn.rs`: "sea cargo … remain separate") | — | — | [#563](https://github.com/diegoami/totengine/issues/563) |
+| `MECH/Air fuel and range` | missing | — | — | — | [#564](https://github.com/diegoami/totengine/issues/564) |
+| `MECH/Caravan routes and wonder help` | missing | `engine::trade_routes` (income only) | evidence §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |
+| `MECH/Diplomat and spy missions` | missing | — | U26 limits | — | [#566](https://github.com/diegoami/totengine/issues/566) |
+| `MECH/Pollution and global warming` | missing | — (`turn.rs`) | — | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `MECH/Barbarians` | partial | `engine::barbarians` | evidence §Round-end barbarian arrival phase | — | [#23](https://github.com/diegoami/totengine/issues/23) |
+| `MECH/Treaties and AI diplomacy` | partial | `engine::human::diplomacy` | U26 | open | [#96](https://github.com/diegoami/totengine/issues/96) |
+
+### Game flow, setup and presentation
+
+| Key | Status | Engine | Reference | Accepted | Issue |
+| --- | --- | --- | --- | --- | --- |
+| `FLOW/New game wizard` | partial | `engine::newgame` | U15 | v0.12 | [#567](https://github.com/diegoami/totengine/issues/567) |
+| `FLOW/Required research and government choices` | done | `engine::human` decisions | U17, U31 | open | [#196](https://github.com/diegoami/totengine/issues/196) |
+| `FLOW/Scenario event text and dialogs` | partial | `engine::events` | U28 | — | [#350](https://github.com/diegoami/totengine/issues/350) |
+| `FLOW/Victory, defeat and score` | missing | — | U24 | — | [#97](https://github.com/diegoami/totengine/issues/97) |
+| `FLOW/Sound effects` | missing | — | install `Sound/` | — | [#322](https://github.com/diegoami/totengine/issues/322) |
+| `FLOW/Hotseat play` | missing | — | U01 limit | — | [#610](https://github.com/diegoami/totengine/issues/610) |

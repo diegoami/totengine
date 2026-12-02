@@ -7327,3 +7327,15 @@ retains 60 explored tiles, and the schema-112 fallback displays 61.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn64_annual_check.py --out /tmp/import-turn64-annual.json
 ```
+
+### Turn-64 human opening
+
+[import-turn64-opening.json](import-turn64-opening.json) measures the
+prepared Original selector from the schema-113 export after the annual
+landing and the civ-2 pass. It covers 2,000 surface anchors and all 32
+five-order Wait/Skip combinations. Focus from (52,8) starts in slot 26
+with 60 explored tiles and CRT `7d62bba2`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn64_opening_check.py --out /tmp/import-turn64-opening.json
+```

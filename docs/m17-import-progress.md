@@ -1383,6 +1383,12 @@ four annual CRT draws. Schema 113 carries the native visibility and
 occupancy writes into the saved projection and clears the spent bytes.
 The three arrivals stay outside the human view.
 
+[Draft #603](https://github.com/diegoami/totengine/pull/603) stages the
+landing. The [prepared human opening](evidence/import-turn64-opening.json)
+starts at slot 26 from (52,8). Schema 114 stages the selector and
+first-pass Wait/Skip orders through the five units with all 60 explored
+tiles and the same CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

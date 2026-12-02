@@ -155,6 +155,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn62Civ5Arrival,
     StockRemoteNavalTurn62Civ7West,
     StockRemoteNavalTurn62Civ7FollowOn,
+    StockRemoteNavalTurn62Civ7East,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -169,7 +170,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn62_civ7_follow_on = mode == StackMovement::StockRemoteNavalTurn62Civ7FollowOn;
+    let allow_turn62_civ7_east = mode == StackMovement::StockRemoteNavalTurn62Civ7East;
+    let allow_turn62_civ7_follow_on =
+        allow_turn62_civ7_east || mode == StackMovement::StockRemoteNavalTurn62Civ7FollowOn;
     let allow_turn62_civ7_west =
         allow_turn62_civ7_follow_on || mode == StackMovement::StockRemoteNavalTurn62Civ7West;
     let allow_turn62_civ5_arrival =
@@ -1092,54 +1095,79 @@ pub(crate) fn stage(
         raw[16] = 1;
         return Ok((refused, OrderResult::Rejected("eastward move refused")));
     }
-    // The turn-62 westward transfer leaves slot 33 and heads the stack over slot 44.
+    // Each observed transfer leaves one resident and heads the other stack.
     let turn62_west_transfer = allow_turn62_civ7_west
         && (world.turn, civ, slot, origin, to) == (62, 7, 7, (15, 49), (13, 49));
-    if turn62_west_transfer {
+    let turn62_east_transfer = allow_turn62_civ7_east
+        && (world.turn, civ, slot, origin, to) == (62, 7, 44, (13, 49), (15, 49));
+    let turn62_civ7_transfer = turn62_west_transfer || turn62_east_transfer;
+    if turn62_civ7_transfer {
         let map = &saved.maps[0];
         let offset = 6 * saved.map_header.surface();
-        if source != [33, slot]
-            || members != [44]
+        let (
+            (mover_id, mover_kind, budget, mover_fields),
+            (remaining, remaining_id, remaining_fields),
+            (resident, resident_id, resident_fields),
+            (from_fields, to_fields),
+        ) = if turn62_west_transfer {
+            (
+                (13, 2, 3, [64, 4, 2, 7, 0, 0, 0, 5]),
+                (33, 50, [64, 8, 3, 7, 0, 0, 0, 1]),
+                (44, 69, [64, 0, 15, 7, 0, 0, 0, 1]),
+                ([7, 1, 224, 2, 128, 112], [7, 1, 0, 2, 128, 112]),
+            )
+        } else {
+            (
+                (69, 15, 6, [64, 0, 15, 7, 0, 0, 0, 1]),
+                (7, 13, [64, 4, 2, 7, 6, 0, 0, 5]),
+                (33, 50, [64, 8, 3, 7, 3, 0, 0, 1]),
+                ([7, 1, 0, 2, 128, 112], [7, 1, 224, 2, 128, 112]),
+            )
+        };
+        if source != [remaining, slot]
+            || members != [resident]
             || city.is_some()
             || origin_city.is_some()
             || world.human_mask != 16
             || world.combat_rng.state() != 0x7ffc9d63
-            || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (13, 2, 3, 255)
-            || record.raw[6..14] != [64, 4, 2, 7, 0, 0, 0, 5]
+            || (unit.id, unit.type_id, unit.moves_left, unit.orders)
+                != (mover_id, mover_kind, budget, 255)
+            || record.raw[6..14] != mover_fields
             || record.raw[16] != 0
             || record.orders() != 255
-            || (record.stack_prev(), record.stack_next()) != (33, -1)
-            || saved.units.get(33).is_none_or(|resident| {
+            || (record.stack_prev(), record.stack_next()) != (remaining as i16, -1)
+            || saved.units.get(remaining).is_none_or(|other| {
                 (
-                    resident.id(),
-                    resident.owner(),
-                    resident.x(),
-                    resident.y(),
-                    resident.orders(),
-                ) != (50, 7, 15, 49, 255)
-                    || resident.raw[6..14] != [64, 8, 3, 7, 0, 0, 0, 1]
-                    || (resident.stack_prev(), resident.stack_next()) != (-1, 7)
+                    other.id(),
+                    other.owner(),
+                    other.x(),
+                    other.y(),
+                    other.orders(),
+                ) != (remaining_id, 7, origin.0, origin.1, 255)
+                    || other.raw[6..14] != remaining_fields
+                    || (other.stack_prev(), other.stack_next()) != (-1, slot as i16)
             })
-            || saved.units.get(44).is_none_or(|resident| {
+            || saved.units.get(resident).is_none_or(|other| {
                 (
-                    resident.id(),
-                    resident.owner(),
-                    resident.x(),
-                    resident.y(),
-                    resident.orders(),
-                ) != (69, 7, 13, 49, 255)
-                    || resident.raw[6..14] != [64, 0, 15, 7, 0, 0, 0, 1]
-                    || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
+                    other.id(),
+                    other.owner(),
+                    other.x(),
+                    other.y(),
+                    other.orders(),
+                ) != (resident_id, 7, to.0, to.1, 255)
+                    || other.raw[6..14] != resident_fields
+                    || (turn62_east_transfer && other.raw[16] != 1)
+                    || (other.stack_prev(), other.stack_next()) != (-1, -1)
             })
             || world.map.road[from]
             || world.map.road[dest]
             || world.map.rail[from]
             || world.map.rail[dest]
-            || map.tile_fields[6 * from..6 * from + 6] != [7, 1, 224, 2, 128, 112]
-            || map.tile_fields[6 * dest..6 * dest + 6] != [7, 1, 0, 2, 128, 112]
+            || map.tile_fields[6 * from..6 * from + 6] != from_fields
+            || map.tile_fields[6 * dest..6 * dest + 6] != to_fields
             || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, 1)
         {
-            return Err("saved turn-62 westward transfer is outside the checked context".into());
+            return Err("saved turn-62 civ-7 transfer is outside the checked context".into());
         }
     }
     // Slot 33 stays behind when the following westward move is refused.
@@ -1566,7 +1594,7 @@ pub(crate) fn stage(
     }
     let checked_stack_arrival = turn60_westward_join
         || turn62_civ2_arrival
-        || turn62_west_transfer
+        || turn62_civ7_transfer
         || slot43_arrival
         || turn61_east_transfer
         || civ7_eastward_join
@@ -1912,7 +1940,7 @@ pub(crate) fn stage(
             || turn56_east
             || turn57_west
             || turn61_east_transfer
-            || turn62_west_transfer)
+            || turn62_civ7_transfer)
             || source.iter().any(|&s| {
                 world.units[s].owner != civ
                     || saved.units.get(s).is_none_or(|u| u.visibility() != 0)
@@ -2330,7 +2358,7 @@ pub(crate) fn stage(
         || turn58_civ7_arrival
         || civ7_eastward_join
         || turn61_east_transfer
-        || turn62_west_transfer)
+        || turn62_civ7_transfer)
         && (!result.moved
             || result.cost_thirds != 6
             || world.combat_rng.draws() != draws

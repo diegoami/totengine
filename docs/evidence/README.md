@@ -7339,3 +7339,15 @@ with 60 explored tiles and CRT `7d62bba2`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn64_opening_check.py --out /tmp/import-turn64-opening.json
 ```
+
+### Turn-64 civ-5 approach and northeastward exhaustion
+
+[import-turn64-civ5-arrival.json](import-turn64-civ5-arrival.json)
+measures two consecutive Original movement callbacks from the schema-114
+export. The approach from (44,46) to (44,44) spends three thirds. The
+attempt at (45,43) takes one CRT draw to `f4bb73dd` and exhausts slot 43
+at its current tile. Both callbacks retain all 60 explored tiles.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn64_civ5_arrival_check.py --out /tmp/import-turn64-civ5-arrival.json
+```

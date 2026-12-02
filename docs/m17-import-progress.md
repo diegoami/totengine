@@ -1242,6 +1242,12 @@ moves slot 31 into city 13 at (26,22) and clears the unit’s low
 attribute bit. Schema 89 stages the occupancy and civ-6 memory
 writes, with the 60 explored tiles and CRT unchanged.
 
+[Draft #579](https://github.com/diegoami/totengine/pull/579) stages the
+civ-6 entry. The [prepared civ-7 entry](evidence/import-turn60-civ7-city-entry.json)
+moves slot 24 into city 16 at (22,48) and clears the unit’s low
+attribute bit. Schema 90 stages the occupancy and civ-7 memory
+writes, with the 60 explored tiles and CRT unchanged.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

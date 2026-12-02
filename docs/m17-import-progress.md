@@ -1266,6 +1266,11 @@ moves slot 32 into city 17 at (62,36) for six movement thirds.
 Schema 93 stages the occupancy and civ-2 memory writes, with the
 60 explored tiles and CRT unchanged.
 
+[Draft #583](https://github.com/diegoami/totengine/pull/583) stages the
+civ-2 city entry. The [prepared human opening](evidence/import-turn61-opening.json)
+supports schema 94, which keeps the 60 explored tiles through the
+first-pass Wait/Skip orders. Focus starts at slot 26 from (52,8).
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

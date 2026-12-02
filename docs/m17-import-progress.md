@@ -1168,6 +1168,11 @@ measures the selector from 2,000 map anchors and all 32 first-pass
 Wait/Skip combinations. Schema 76 retains the 60-tile view and
 the observed focus handoffs on the project-9 path.
 
+After the checked turn-58 opening, the [prepared city entry](evidence/import-turn58-civ5-city-entry.json)
+moves slot 20 into city 15 at (33,47) for three movement thirds.
+Schema 77 stages the occupancy and civ-5 memory writes, with the
+60 explored tiles and CRT unchanged.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

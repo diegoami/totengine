@@ -6862,3 +6862,16 @@ explored tiles, map and visibility bytes, and CRT `57d2c7c7`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_opening_check.py --out /tmp/import-turn58-opening.json
 ```
+
+### Turn-58 civ-5 entry into city 15
+
+[import-turn58-civ5-city-entry.json](import-turn58-civ5-city-entry.json)
+measures the Original callback after the schema-76 all-Skip path
+and the first two civ-5 moves. Slot 20 spends three movement thirds
+to enter city 15 from (32,48). The report records both occupancy
+and civ-5 memory writes. The selected view retains 60 explored
+tiles and CRT `57d2c7c7`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_civ5_city_entry_check.py --out /tmp/import-turn58-civ5-city-entry.json
+```

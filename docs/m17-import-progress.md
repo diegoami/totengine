@@ -973,10 +973,16 @@ Wait sets bit 6 of byte 7. Skip spends three thirds without changing
 byte 13, which is already 255. Both preserve the saved surface, memories,
 and CRT.
 
-Schema 46 stages [slot 18's turn-53 Wait and Skip](evidence/import-turn53-slot18.json)
+[Draft #517](https://github.com/diegoami/totengine/pull/517) at
+`9a40ec041cf60c4e79b7eb322dfbf907e3cb86e3` stages [slot 18's turn-53 Wait and Skip](evidence/import-turn53-slot18.json)
 after all four field-stack prefixes. Wait sets the deferral bit and Skip
 sets spent byte 10 to three. Both lead to slot 9 and preserve the saved
 projection and CRT through checkpoint restore.
+
+Schema 47 stages [slot 9's turn-53 Wait and Skip](evidence/import-turn53-slot9.json)
+after the eight preceding input sequences. Both select slot 6. Wait sets
+the deferral bit and Skip spends three thirds, with the surface, memories,
+and CRT preserved.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

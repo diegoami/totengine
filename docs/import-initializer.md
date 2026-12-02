@@ -1125,6 +1125,13 @@ Skip sets spent byte 10 to three. Both lead to slot 9 and keep the saved
 60-tile view and CRT. The schema-45 generic Wait remains available when
 both field-stack actors have skipped.
 
-`totctl prepare-original-replay` writes schema 46. Both clients
+### Turn-53 slot 9 input
+
+Schema 47 (`experimental-saved-naval-allocation-v29`) applies the
+[measured Wait and Skip](evidence/import-turn53-slot9.json) on slot 9
+across the eight preceding input sequences. Both select slot 6 and
+retain the saved view, CRT, and checkpoint replay.
+
+`totctl prepare-original-replay` writes schema 47. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

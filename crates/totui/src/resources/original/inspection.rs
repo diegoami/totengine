@@ -179,7 +179,7 @@ impl OriginalCapture {
         let land_step = if trace["matches_fixture"] == true {
             compare_land_step(
                 &snapshot,
-                rules,
+                self,
                 &trace["first_orders"]["cases"]["move_northwest"],
             )?
         } else {
@@ -289,16 +289,33 @@ fn byte_changes<'a>(
 
 fn compare_land_step(
     snapshot: &CheckedSnapshot,
-    rules: &tot_kit::Rules,
+    capture: &OriginalCapture,
     native: &Value,
 ) -> Result<Value, String> {
+    use engine::{
+        campaign::AiPolicy,
+        events::EventEngine,
+        human::{HumanSession, ScenarioInput},
+    };
     let slot = native["before"]["active_slot"]
         .as_u64()
         .and_then(|slot| usize::try_from(slot).ok())
         .ok_or("native land step evidence has no unit slot")?;
     let to: (u16, u16) = serde_json::from_value(native["unit_position_after"].clone())
         .map_err(|error| format!("native land step evidence: {error}"))?;
-    let step = match snapshot.project_land_step(rules, slot, to) {
+    let files = capture.files();
+    let step = match HumanSession::inspect_checked_saved_human_move(
+        ScenarioInput {
+            path: &files.path,
+            snapshot: &files.bytes,
+            rules: capture.resources().rules.clone(),
+            events: files.events.clone().map(EventEngine::new),
+        },
+        AiPolicy::BuiltIn1,
+        7,
+        slot,
+        to,
+    ) {
         Ok(step) => step,
         Err(reason) => return Ok(json!({"matches": false, "reason": reason})),
     };

@@ -93,3 +93,9 @@ and reaches human input before any turn or event executes. The pinned
 snapshot enters with no required decision, matching the native input poll.
 The older experimental recipe that derives an initial Research choice
 remains checkpoint-compatible.
+
+The northwest first-order check submits the move through the temporary
+human session's ordinary request path. It compares the accepted result,
+movement budget, packed surface and all seven memory arrays with the
+prepared native callback. A move whose saved projection is lost fails
+this comparison. The inspection discards its temporary session.

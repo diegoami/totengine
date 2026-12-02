@@ -5,6 +5,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Go To** (#562, both clients): **G** and a map click (Esc cancels) send a
+  unit to a destination over several turns; H outside a city goes home the
+  same way. Orders `0x0c`, the saved destination fields, stepping at the
+  command and at the owner's turn starts, and clearing on arrival follow the
+  native command and dispatch; the route itself is engine policy (cheapest
+  route over explored tiles, wrap-aware) until the pathfinder `0x48e615` is
+  ported. MCP `goto`; the path preview now wraps too.
+
 - **East-west map wrap** (#565, both clients): units move, attack and capture
   across the seam, zones of control reach across it, and the map draws both
   edges side by side; a flat world (game-flags `0x8000`) keeps its edges

@@ -158,8 +158,13 @@ On wide windows the messages join as their own column:
   moves. Air units sleep only in a city (or at sea with a carrier), and a
   unit that must stay near the coast needs land nearby.
 - **H** makes the city the unit stands in its home city (a Caravan keeps
-  the home it already has). Outside a city the original sends the unit home;
-  that goto is not available yet.
+  the home it already has). Outside a city it sends the unit home by Go To.
+- **G** then a click on the map sends the active unit there over as many
+  turns as it takes (**Esc** cancels picking). The unit walks at once and
+  then at the start of your turns, leaves the unit rotation, never attacks
+  on the way, and stops when it arrives, meets an enemy or finds no route.
+  The route is this engine's choice over the land you have explored; the
+  original's pathfinder may pick a different way.
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
   a city, half the unit's cost goes into the city's production box.
 - Fortified and sleeping units no longer come up for orders. Choosing one
@@ -283,8 +288,7 @@ missing or partial:
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization
   respawn; full diplomacy and negotiations.
-- Some unit orders (go to, going home with **H** outside a city, pillage,
-  automated settlers, airlift and paradrop) and fuller original workflows
+- Some unit orders (pillage, automated settlers, airlift and paradrop) and fuller original workflows
   for research and city screens. Terrain improvements show as simple marks
   on the map, not yet the original's overlay pictures.
 - Native victory handling; the original AI's plans for opponents.

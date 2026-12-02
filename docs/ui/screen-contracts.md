@@ -100,8 +100,8 @@ engine/session contracts; they cannot all be represented by `EndTurn`.
 Since #561, Fortify, Sleep, Clear orders, Disband (confirmed first) and Set
 Home City in a city are validated `Command`s with checkpoint tokens
 (`engine::unit_orders`, evidence §Standing unit orders); settler jobs are
-`Command::TerrainJob` since #560 (`engine::terrain_work`); path orders (#562)
-still need theirs.
+`Command::TerrainJob` since #560 (`engine::terrain_work`), and Go To is
+`Command::GoTo` since #562 (`engine::goto`, route choice is engine policy).
 
 Multiple maps: distinguish viewing a layer from **moving a unit** to another
 world. Fantasy's observed order opens a destination list (U27). Use legal

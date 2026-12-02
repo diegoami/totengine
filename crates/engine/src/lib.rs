@@ -24,6 +24,7 @@ pub mod effects;
 pub mod events;
 pub mod finance;
 pub mod founding;
+pub mod goto;
 pub mod government;
 pub mod growth;
 pub mod happiness;
@@ -100,6 +101,9 @@ pub struct Unit {
     /// Turns of terrain work done on the current job, record +0x0f
     /// (`terrain_work`, `0x4a2560`). Not part of round checksums.
     pub work: u8,
+    /// Go To destination, record +0x14/+0x16 (`goto`, #562); `None` when the
+    /// record holds -1. Not part of round checksums.
+    pub goto: Option<(u16, u16)>,
     /// Home city index (record u8@18; 0xff = none). Supported settlers eat
     /// from their home city (evidence §T1-4 growth replay).
     pub home: u8,
@@ -452,6 +456,12 @@ fn units_from(recs: &[UnitRecord]) -> Vec<Unit> {
     units
 }
 
+fn goto_target(r: &UnitRecord) -> Option<(u16, u16)> {
+    let x = i16::from_le_bytes([r.raw[20], r.raw[21]]);
+    let y = i16::from_le_bytes([r.raw[22], r.raw[23]]);
+    (x >= 0 && y >= 0).then_some((x as u16, y as u16))
+}
+
 fn unit_from(r: &UnitRecord) -> Unit {
     // Units on maps other than 0 are dead slots in this map-0 engine (#331).
     let id = if r.map_id() == 0 { r.id() } else { 0 };
@@ -468,6 +478,7 @@ fn unit_from(r: &UnitRecord) -> Unit {
         stack_pos: 0,
         // Settler work done on the current job, record +0x0f (`terrain_work`).
         work: r.raw[15],
+        goto: goto_target(r),
         home: r.home(),
         id,
     }

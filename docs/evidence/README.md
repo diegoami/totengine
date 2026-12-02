@@ -6508,3 +6508,25 @@ source (#560) use `offset_tile`. Vision already measured distance with wrap
 assumes a wrapping world regardless of the flat bit. Generated games keep
 game flags `0x10`, so they wrap. Not changed: the opt-in path preview and
 the AI policies' own route choices do not plan across the seam.
+
+## Go To (#562)
+
+Native-derived: the human command `0x5493c7` (message key `GOTO`) writes
+orders `0x0c` and the destination at record `+0x14/+0x16`, then steps at
+once (`0x549b19`); the owner's order dispatch `0x4a399a` sends orders 12 and
+`0x1c` to `0x4a3369`, which asks the pathfinder `0x48e615` for a direction
+(0..7, 8 arrived, negative no route) and moves with `0x54c69b`, clearing the
+orders on arrival. Set Home City outside a city calls `0x4a3a6f` (go home).
+The goto wake `0x41f5e4` is ported with #561 (`wake_orders_after_move`).
+
+`engine::goto` keeps those parts: orders `0x0c`, the destination fields
+(`Unit::goto`, read from saves), steps at the command and at the owner's
+turn-start pass, orders cleared on arrival, and H outside a city as a Go To
+to the home city. **The route is engine policy**: the first step of the
+cheapest route over tiles the owner has explored, costed like
+`move_unit` (terrain, roads, railroads, domain), around foreign units and
+through the seam on wrapping worlds. A Go To never attacks; it stops when
+no route remains or a step is refused. Engine scope: Go To runs for
+human-owned units; AI policies choose their own moves. Porting the
+pathfinder `0x48e615` (about 2,300 instructions, with seam, short-hop and
+air special cases) is open on #562.

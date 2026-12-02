@@ -322,6 +322,7 @@ impl AgentGame {
                             engine::terrain_work::TRANSFORM => Some("transform"),
                             engine::terrain_work::POLLUTION => Some("pollution"),
                             engine::terrain_work::AIRBASE => Some("airbase"),
+                            o if engine::goto::is_goto(o) => Some("goto"),
                             _ => None,
                         },
                     );
@@ -686,6 +687,11 @@ enum CommandArg {
         unit: EntityArg,
         job: u8,
     },
+    /// Go To a destination over several turns (#562).
+    Goto {
+        unit: EntityArg,
+        to: (u16, u16),
+    },
     Found {
         unit: EntityArg,
     },
@@ -800,6 +806,10 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
         CommandArg::TerrainJob { unit, job } => Command::TerrainJob {
             unit: unit.into(),
             job,
+        },
+        CommandArg::Goto { unit, to } => Command::GoTo {
+            unit: unit.into(),
+            to,
         },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {

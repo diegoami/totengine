@@ -1118,8 +1118,8 @@ fn standing_orders_leave_the_rotation_and_clear_on_activation() {
 }
 
 /// #561: Disband asks first (Game.txt @DISBAND) and cancelling leaves the
-/// game untouched; Set Home City outside a city is refused (the original's
-/// goto home there is #562).
+/// game untouched; Set Home City outside a city goes home by Go To, which a
+/// unit without a home city cannot.
 #[test]
 fn disband_asks_first_and_home_city_needs_a_city() {
     let f = Fixture::new();
@@ -1142,7 +1142,9 @@ fn disband_asks_first_and_home_city_needs_a_city() {
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
     assert_eq!(c.checkpoint().unwrap(), before, "cancel is inert");
-    assert_eq!(c.key("h").unwrap_err(), "not in a city");
+    // Outside a city H sends the unit home by Go To (#562); the starting
+    // Settlers have no home city.
+    assert_eq!(c.key("h").unwrap_err(), "no home city");
     assert_eq!(c.checkpoint().unwrap(), before, "a refused order is inert");
     key(&mut c, "Shift+d");
     key(&mut c, "Enter");
@@ -1247,6 +1249,82 @@ fn generated_worlds_wrap_at_the_seam() {
     let copies = c.copies(&o, 100.);
     assert_eq!(copies.len(), 3);
     assert!((copies[2] - copies[1] - f64::from(w2) * 32. * c.zoom).abs() < 1e-9);
+}
+
+/// #562: G then a click sets a Go To; Esc cancels picking; the unit walks
+/// there over turns and leaves the rotation while it does.
+#[test]
+fn go_to_picks_a_destination_and_walks_over_turns() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let unit = c.active.expect("a ready unit");
+    let before = c.checkpoint().unwrap();
+    key(&mut c, "g");
+    assert!(c.goto_pick.is_some());
+    key(&mut c, "Escape");
+    assert!(c.goto_pick.is_none());
+    assert_eq!(
+        c.checkpoint().unwrap(),
+        before,
+        "cancelled picking is inert"
+    );
+    let pos = |c: &Client| {
+        let v = c.view().unwrap();
+        let u = v
+            .observation
+            .units
+            .iter()
+            .find(|u| u.index == unit.slot)
+            .unwrap();
+        (u.x, u.y)
+    };
+    // A known land tile a few steps away.
+    let (ux, uy) = pos(&c);
+    let v = c.view().unwrap();
+    let o = &v.observation;
+    let mut known: Vec<((u16, u16), i32)> = (0..o.seen.len())
+        .filter_map(|i| {
+            let t = o.seen[i]?;
+            let y = (i / (usize::from(o.w2) / 2)) as u16;
+            let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
+            let d = (x as i32 - ux as i32).abs() + (y as i32 - uy as i32).abs();
+            (t.terrain != 10 && d > 0).then_some(((x, y), d))
+        })
+        .collect();
+    known.sort_by_key(|&(at, d)| (std::cmp::Reverse(d), at));
+    // The farthest known land tile with a known route.
+    let target = known
+        .iter()
+        .map(|&(at, _)| at)
+        .find(|&to| c.order(Command::GoTo { unit, to }).is_ok())
+        .expect("some known land tile has a route");
+    assert_eq!(c.status, "goto-set");
+    for _ in 0..8 {
+        if pos(&c) == target {
+            break;
+        }
+        key(&mut c, "Ctrl+n");
+        if matches!(c.modal, Some(Modal::Confirm { .. })) {
+            key(&mut c, "Enter");
+        }
+        ready(&mut c);
+        research(&mut c);
+    }
+    assert_eq!(pos(&c), target, "the unit arrives");
+    let orders = c
+        .view()
+        .unwrap()
+        .observation
+        .unit_orders
+        .iter()
+        .find(|&&(i, _)| i == unit.slot)
+        .map(|&(_, o)| o);
+    assert_eq!(
+        orders,
+        Some(engine::unit_orders::NONE),
+        "arrival clears Go To"
+    );
 }
 
 /// Recorded UI input from a generated Original game; no injected world state.
@@ -4831,6 +4909,14 @@ fn path_preview_is_opt_in_knowledge_bounded_and_never_touches_the_game() {
             w.seen[i] = None;
         }
     }
+    // On a wrapping world the route goes round through the seam (#565);
+    // the knowledge bound is checked on a flat one.
+    assert!(w.wraps);
+    assert!(
+        at(&plan(&rules, &w, &u), 30, 20).is_some(),
+        "the unknown column can be passed round through the seam"
+    );
+    w.wraps = false;
     let p = plan(&rules, &w, &u);
     assert!(at(&p, 30, 20).is_none(), "unknown column blocks");
     for i in 0..w.seen.len() {

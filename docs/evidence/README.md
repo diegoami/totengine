@@ -6742,3 +6742,16 @@ human retains 60 explored tiles.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_civ7_east_check.py --out /tmp/import-turn56-civ7-east.json
 cmp docs/evidence/import-turn56-civ7-east.json /tmp/import-turn56-civ7-east.json
 ```
+
+### Turn-57 annual movement refresh
+
+The [native annual probe](import-turn57-annual.json) prepares the
+schema-67 round close with the pinned landmass table. The callback
+clears eleven nonzero spent bytes. It retains all 60 explored tiles
+and consumes one CRT draw. The engine’s event evaluation takes one
+additional draw at the same round close.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn57_annual_check.py --out /tmp/import-turn57-annual.json
+cmp docs/evidence/import-turn57-annual.json /tmp/import-turn57-annual.json
+```

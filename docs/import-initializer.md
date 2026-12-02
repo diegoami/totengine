@@ -1294,6 +1294,15 @@ from (9,49) to (11,49). It spends six thirds and joins ahead of slot 7.
 Slot 33 remains at the origin, preserving both plots’ occupancy and
 memory. The human retains 60 explored tiles and the CRT stays steady.
 
-`totctl prepare-original-replay` writes schema 67. Both clients
+### Turn-57 annual movement refresh
+
+Schema 68 stages the [turn-57 spent-byte resets](evidence/import-turn57-annual.json).
+The native annual callback clears eleven nonzero spent bytes and
+retains all 60 explored tiles. It takes one CRT draw to `6b691a11`.
+The engine’s event evaluation takes one additional draw to
+`f70ad490`. The round-close checkpoint restores the same view and
+packed records.
+
+`totctl prepare-original-replay` writes schema 68. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

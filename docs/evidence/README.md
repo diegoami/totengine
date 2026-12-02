@@ -7013,3 +7013,16 @@ retain the 60 explored tiles.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_civ5_movement_check.py --out /tmp/import-turn60-civ5-movement.json
 ```
+
+### Turn-60 civ-6 entry into city 13
+
+[import-turn60-civ6-city-entry.json](import-turn60-civ6-city-entry.json)
+measures the Original callback after the schema-88 movement pair
+and the preceding civ-6 orders. Slot 31 spends three movement thirds
+to enter city 13 from (26,20) and clears its low attribute bit.
+The report records both occupancy and civ-6 memory writes. The
+selected view retains 60 explored tiles and CRT `7ed9499c`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_civ6_city_entry_check.py --out /tmp/import-turn60-civ6-city-entry.json
+```

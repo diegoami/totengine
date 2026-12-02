@@ -1474,6 +1474,14 @@ CRT `7ed9499c` and charges six more thirds. Slot 43 heads the stack
 over slot 30, the vacated tile’s occupancy and memory clear, and
 the 60 explored tiles remain.
 
-`totctl prepare-original-replay` writes schema 88. Both clients
+### Turn-60 civ-6 city entry
+
+Schema 89 stages the [entry into city 13](evidence/import-turn60-civ6-city-entry.json).
+Slot 31 spends three movement thirds to go from (26,20) to (26,22).
+The callback clears its low attribute bit and the origin’s occupied
+bit, and sets the city’s occupied bit in the map and civ 6’s memory.
+The 60 explored tiles and CRT `7ed9499c` remain.
+
+`totctl prepare-original-replay` writes schema 89. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

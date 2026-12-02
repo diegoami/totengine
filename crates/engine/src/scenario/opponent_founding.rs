@@ -35,14 +35,19 @@ struct FoundingCase {
     fertility_offsets: &'static [Offset],
 }
 
+pub(crate) struct FoundingScope {
+    pub latest_turn: i16,
+    pub turn54_civ5: bool,
+    pub turn59_civ6: bool,
+}
+
 pub(crate) fn stage(
     saved: &SaveFile,
     rules: &Rules,
     world: &mut WorldState,
     civ: u8,
     unit: usize,
-    latest_witnessed_turn: i16,
-    allow_turn54_civ5: bool,
+    scope: FoundingScope,
 ) -> Option<(SaveFile, usize, usize)> {
     let case = match (world.turn, civ, unit, world.combat_rng.state()) {
         (47, 5, 2, 0x3b0ca297) => FoundingCase {
@@ -90,7 +95,7 @@ pub(crate) fn stage(
         },
         // import-turn51-civ7-founding.json supplies this hidden city site
         // from the actual replay after the measured civ-5 attack.
-        (51, 7, 4, 0x075b2bb5) if latest_witnessed_turn >= 51 => FoundingCase {
+        (51, 7, 4, 0x075b2bb5) if scope.latest_turn >= 51 => FoundingCase {
             city: 12,
             site: (16, 46),
             tile_fields: [2, 1, 0, 2, 128, 125],
@@ -101,7 +106,7 @@ pub(crate) fn stage(
             fertility_offsets: &[(5, -1), (0, 0), (2, 0), (4, 0), (3, 1), (2, 2)],
         },
         // The measured turn-52 civ-6 founding after the field attack.
-        (52, 6, 14, 0xd4771200) if latest_witnessed_turn >= 52 => FoundingCase {
+        (52, 6, 14, 0xd4771200) if scope.latest_turn >= 52 => FoundingCase {
             city: 13,
             site: (26, 22),
             tile_fields: [2, 1, 0, 2, 64, 100],
@@ -112,7 +117,7 @@ pub(crate) fn stage(
             fertility_offsets: &[(-4, 0), (3, 1), (2, 2), (1, 5)],
         },
         // import-turn54-civ2-founding.json supplies the northern hidden city.
-        (54, 2, 39, 0xfff93677) if latest_witnessed_turn >= 54 => FoundingCase {
+        (54, 2, 39, 0xfff93677) if scope.latest_turn >= 54 => FoundingCase {
             city: 14,
             site: (58, 32),
             tile_fields: [2, 1, 0, 2, 4, 37],
@@ -123,7 +128,7 @@ pub(crate) fn stage(
             fertility_offsets: &[(-3, 1), (1, 3)],
         },
         // import-turn54-civ5-founding.json records the hidden city after End Turn.
-        (54, 5, 32, 0xfff93677) if allow_turn54_civ5 => FoundingCase {
+        (54, 5, 32, 0xfff93677) if scope.turn54_civ5 => FoundingCase {
             city: 15,
             site: (33, 47),
             tile_fields: [2, 1, 0, 2, 32, 89],
@@ -134,7 +139,7 @@ pub(crate) fn stage(
             fertility_offsets: &[(-1, -1), (3, -1), (0, 0)],
         },
         // import-turn57-civ7-founding.json records the fourth civ-7 city.
-        (57, 7, 40, 0x792c6113) if latest_witnessed_turn >= 57 => FoundingCase {
+        (57, 7, 40, 0x792c6113) if scope.latest_turn >= 57 => FoundingCase {
             city: 16,
             site: (22, 48),
             tile_fields: [2, 1, 0, 2, 160, 121],
@@ -145,7 +150,7 @@ pub(crate) fn stage(
             fertility_offsets: &[(1, -5), (0, -2), (0, 0)],
         },
         // import-turn59-civ2-founding.json records the fifth civ-2 city.
-        (59, 2, 39, 0xdc9d6c79) if latest_witnessed_turn >= 59 => FoundingCase {
+        (59, 2, 39, 0xdc9d6c79) if scope.latest_turn >= 59 => FoundingCase {
             city: 17,
             site: (62, 36),
             tile_fields: [8, 1, 0, 2, 4, 32],
@@ -153,6 +158,17 @@ pub(crate) fn stage(
             starting_cities: 4,
             deleted_at: -300,
             extra_site_offsets: &[],
+            fertility_offsets: &[],
+        },
+        // import-turn59-civ6-founding.json records the fifth civ-6 city.
+        (59, 6, 3, 0x80897d58) if scope.turn59_civ6 => FoundingCase {
+            city: 18,
+            site: (21, 11),
+            tile_fields: [130, 1, 0, 2, 64, 102],
+            orders: 255,
+            starting_cities: 4,
+            deleted_at: -700,
+            extra_site_offsets: &[(1, -3)],
             fertility_offsets: &[],
         },
         _ => return None,
@@ -171,10 +187,12 @@ pub(crate) fn stage(
     let turn54 = world.turn == 54;
     let turn57 = world.turn == 57;
     let turn59 = world.turn == 59;
-    if turn54 {
-        let expected = match civ {
-            2 => (57, [0, 0, 0, 2, 0, 0, 0, 0]),
-            5 => (46, [64, 8, 0, 5, 0, 0, 0, 5]),
+    if turn54 || turn59 {
+        let expected = match (world.turn, civ) {
+            (54, 2) => (57, [0, 0, 0, 2, 0, 0, 0, 0]),
+            (54, 5) => (46, [64, 8, 0, 5, 0, 0, 0, 5]),
+            (59, 2) => (67, [0, 0, 0, 2, 0, 0, 0, 0]),
+            (59, 6) => (62, [0, 0, 0, 6, 0, 0, 0, 0]),
             _ => return None,
         };
         if (founder.id, &raw.raw[6..14]) != (expected.0, expected.1.as_slice()) {
@@ -196,7 +214,6 @@ pub(crate) fn stage(
                 || raw.raw[6..14] != [192, 10, 0, 6, 0, 0, 0, 1]
                 || saved.maps[0].tile_fields[4886] != 192)
         || turn57 && (founder.id != 58 || raw.raw[6..14] != [0, 0, 0, 7, 0, 0, 0, 0])
-        || turn59 && (founder.id != 67 || raw.raw[6..14] != [0, 0, 0, 2, 0, 0, 0, 0])
         || (raw.x(), raw.y(), raw.owner(), raw.type_id(), raw.orders())
             != (case.site.0, case.site.1, civ, 0, case.orders)
         || (raw.map_id(), raw.stack_prev(), raw.stack_next()) != (0, -1, -1)

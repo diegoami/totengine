@@ -1424,6 +1424,15 @@ The westward attempt toward the stack at (35,49) spends the
 remaining three and draws once to CRT `80897d58`. Slot 30 stays at
 (37,49), both tiles stay occupied, and the 60 explored tiles remain.
 
-`totctl prepare-original-replay` writes schema 82. Both clients
+### Turn-59 civ-6 founding
+
+Schema 83 stages the [founding at (21,11)](evidence/import-turn59-civ6-founding.json).
+Slot 3 is consumed and city slot 18 becomes civ 6’s fifth city.
+The callback marks the city in all seven memories, claims the measured
+site bytes, and preserves the 60 explored tiles and CRT `80897d58`.
+The stage stores the engine’s identity, label, and production for
+the hidden city.
+
+`totctl prepare-original-replay` writes schema 83. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

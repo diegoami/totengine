@@ -7126,3 +7126,16 @@ the attempt byte, and clears the order. The map, memories, city records,
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ7_west_check.py --out /tmp/import-turn61-civ7-west.json
 ```
+
+### Turn-61 civ-7 eastward stack transfer
+
+[import-turn61-civ7-east.json](import-turn61-civ7-east.json) measures
+the Original callback from the schema-97 export after the westward
+refusal. Slot 33 spends six thirds to leave slot 44 at (13,49) and
+heads the stack above slot 7 at (15,49). The packed links change
+while both tiles stay occupied. All visibility memories, the 60
+explored tiles, and CRT `589267e1` remain.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ7_east_check.py --out /tmp/import-turn61-civ7-east.json
+```

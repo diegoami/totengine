@@ -44,6 +44,7 @@ pub mod saved_knowledge;
 pub mod scenario;
 pub mod statistics;
 pub mod support;
+pub mod terrain_work;
 pub mod trade_routes;
 pub mod treasury;
 pub mod turn;
@@ -96,6 +97,9 @@ pub struct Unit {
     /// the engine moves keep their position — the original's insertion
     /// point on entering a tile is not decoded.
     pub stack_pos: u16,
+    /// Turns of terrain work done on the current job, record +0x0f
+    /// (`terrain_work`, `0x4a2560`). Not part of round checksums.
+    pub work: u8,
     /// Home city index (record u8@18; 0xff = none). Supported settlers eat
     /// from their home city (evidence §T1-4 growth replay).
     pub home: u8,
@@ -462,6 +466,8 @@ fn unit_from(r: &UnitRecord) -> Unit {
         damage: r.damage(),
         orders: r.orders(),
         stack_pos: 0,
+        // Settler work done on the current job, record +0x0f (`terrain_work`).
+        work: r.raw[15],
         home: r.home(),
         id,
     }

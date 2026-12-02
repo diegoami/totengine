@@ -315,6 +315,13 @@ impl AgentGame {
                             engine::unit_orders::FORTIFYING => Some("fortifying"),
                             engine::unit_orders::FORTIFIED => Some("fortified"),
                             engine::unit_orders::SENTRY => Some("sentry"),
+                            engine::terrain_work::FORTRESS => Some("fortress"),
+                            engine::terrain_work::ROAD => Some("road"),
+                            engine::terrain_work::IRRIGATE => Some("irrigation"),
+                            engine::terrain_work::MINE => Some("mine"),
+                            engine::terrain_work::TRANSFORM => Some("transform"),
+                            engine::terrain_work::POLLUTION => Some("pollution"),
+                            engine::terrain_work::AIRBASE => Some("airbase"),
                             _ => None,
                         },
                     );
@@ -673,6 +680,12 @@ enum CommandArg {
     HomeCity {
         unit: EntityArg,
     },
+    /// 4 fortress, 5 road/railroad, 6 irrigation, 7 mine, 8 transform,
+    /// 9 pollution, 10 airbase (#560).
+    TerrainJob {
+        unit: EntityArg,
+        job: u8,
+    },
     Found {
         unit: EntityArg,
     },
@@ -784,6 +797,10 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
         CommandArg::ClearOrders { unit } => Command::ClearOrders { unit: unit.into() },
         CommandArg::Disband { unit } => Command::Disband { unit: unit.into() },
         CommandArg::HomeCity { unit } => Command::SetHomeCity { unit: unit.into() },
+        CommandArg::TerrainJob { unit, job } => Command::TerrainJob {
+            unit: unit.into(),
+            job,
+        },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {
             decision,

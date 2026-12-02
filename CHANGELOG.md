@@ -5,6 +5,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Settlers and Engineers terrain work** (#560, both clients): **R** road and
+  railroad, **I** irrigation and farmland, **M** mine, **O** transform, **E**
+  airbase, **F** fortress (Settlers) and **P** pollution clean-up (Settlers),
+  with the original's refusals, turns of work, Engineers' double rate, work
+  pooling on a stack and completion effects. From the native job command
+  `0x548073` and progress `0x4a2560` (1,680 vectors). Jobs run in the owner's
+  turn-start pass. New `Order::TerrainJob`, `Unit::work`, the observation's
+  per-tile `improvements`, the MCP `terrain_job` command and provisional map
+  markers for irrigation, farmland, mines, fortresses, airbases and pollution.
+
 - **Standing unit orders** (#561, both clients): **F** Fortify (Fortifying,
   then Fortified from the owner's next turn; movement spent), **S** Sleep
   (sentry; no movement spent), and *Clear orders* when the player chooses

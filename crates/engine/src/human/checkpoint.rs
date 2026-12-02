@@ -269,6 +269,7 @@ impl Command {
             Self::ClearOrders { unit } => format!("clear-orders {} {}", unit.slot, unit.id),
             Self::Disband { unit } => format!("disband {} {}", unit.slot, unit.id),
             Self::SetHomeCity { unit } => format!("home-city {} {}", unit.slot, unit.id),
+            Self::TerrainJob { unit, job } => format!("job {} {} {job}", unit.slot, unit.id),
             Self::Wait { unit } => format!("wait {} {}", unit.slot, unit.id),
             Self::Move { unit, to } => format!("move {} {} {} {}", unit.slot, unit.id, to.0, to.1),
             Self::Occupy { unit, city } => {
@@ -366,6 +367,13 @@ impl Command {
                     slot: slot.parse().ok()?,
                     id: id.parse().ok()?,
                 },
+            }),
+            ["job", slot, id, job] => Some(Self::TerrainJob {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                job: job.parse().ok()?,
             }),
             ["wait", slot, id] => Some(Self::Wait {
                 unit: Entity {

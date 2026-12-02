@@ -120,7 +120,7 @@ pub fn begin_turn_orders(orders: u8) -> u8 {
 /// standing order. Fortifying/Fortified/Sentry units are skipped by the
 /// unit rotation, as the native loop reports "no activity" for them.
 pub fn awaits_orders(orders: u8) -> bool {
-    !matches!(orders, FORTIFYING | FORTIFIED | SENTRY)
+    !matches!(orders, FORTIFYING | FORTIFIED | SENTRY) && !crate::terrain_work::is_job(orders)
 }
 
 /// The city box shields Disband adds on a city tile (`0x547dcb`): the unit
@@ -345,17 +345,25 @@ impl WorldState {
     /// every unit of `civ`). Schedulers call it before the civ acts; the
     /// first order of a civ's turn runs it too, so order-log replay repeats
     /// it at the same point. Returns whether it ran now.
-    pub fn begin_civ_turn(&mut self, civ: u8) -> bool {
+    pub fn begin_civ_turn(&mut self, rules: &Rules, civ: u8) -> bool {
         if civ >= 8 || self.turn_begun & (1 << civ) != 0 {
             return false;
         }
         self.turn_begun |= 1 << civ;
-        for u in self
-            .units
-            .iter_mut()
-            .filter(|u| u.id != 0 && u.owner == civ)
-        {
-            u.orders = begin_turn_orders(u.orders);
+        // One pass in slot order, as the owner's unit loop reaches each unit:
+        // Fortifying advances, terrain jobs (orders 4..10) do a turn of work
+        // (0x4a2560, `terrain_work`).
+        for i in 0..self.units.len() {
+            let u = &self.units[i];
+            if u.id == 0 || u.owner != civ {
+                continue;
+            }
+            let orders = u.orders;
+            if crate::terrain_work::is_job(orders) {
+                self.work_terrain_job(rules, i, orders);
+            } else {
+                self.units[i].orders = begin_turn_orders(orders);
+            }
         }
         true
     }

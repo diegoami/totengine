@@ -1,0 +1,740 @@
+//! Settlers/Engineers terrain work (#560): the human job command and the
+//! per-turn job progress, re-derived from unpatched `civ2.bak` and checked
+//! against native vectors (`docs/evidence/terrain-work.json`,
+//! `tools/terrain_work_check.py`).
+//!
+//! * The human job command `0x548073(job)` refuses with the original's
+//!   message keys (Settlers role only; per-job advances and tile rules), then
+//!   performs the first turn of work at once through `0x4a2560`.
+//! * The per-turn progress `0x4a2560(unit, job)`, which the owner's order
+//!   dispatch `0x4a399a` runs for orders 4..11, writes the job as the unit's
+//!   orders, pools the work of another Settlers-role unit on the same job in
+//!   the stack, adds one turn of work (two for Engineers), and completes the
+//!   job for every such unit when the work reaches the job's turns.
+//!
+//! Jobs: 4 fortress, 5 road/railroad, 6 irrigation/farmland, 7 mine,
+//! 8 transform, 9 pollution clean-up, 10 airbase. Job 11 (teleporter) needs
+//! multiple maps (#331) and is refused here.
+
+use tot_kit::Rules;
+
+use crate::WorldState;
+
+pub const FORTRESS: u8 = 4;
+pub const ROAD: u8 = 5;
+pub const IRRIGATE: u8 = 6;
+pub const MINE: u8 = 7;
+pub const TRANSFORM: u8 = 8;
+pub const POLLUTION: u8 = 9;
+pub const AIRBASE: u8 = 10;
+
+/// Advances the command checks (`0x49c820`).
+pub const BRIDGE_BUILDING: u8 = 7;
+pub const CONSTRUCTION: u8 = 0x12;
+pub const RADIO: u8 = 0x42;
+pub const RAILROAD: u8 = 0x43;
+pub const REFRIGERATION: u8 = 0x46;
+
+const OCEAN: u8 = crate::movement::OCEAN_TERRAIN;
+const ROAD_BIT: u8 = 0x10;
+const RAIL_BIT: u8 = 0x20;
+
+/// The terrain abbreviations built into the executable at `0x5d11e8`
+/// (24-byte stride); the @TERRAIN loader's result parser `0x4904f4` matches
+/// names against these, after "no" (-1) and "yes" (-2).
+const ABBREVIATIONS: [&str; 11] = [
+    "Drt", "Pln", "Grs", "For", "Hil", "Mou", "Tun", "Gla", "Swa", "Jun", "Oce",
+];
+
+/// The terrain-table fields terrain work reads (`0x5d11f0`, loader
+/// `0x4141f4`): move cost `+0`, transform `+5`, irrigation/mine results
+/// `+6/+7` (-1 no, -2 improve in place, else the resulting terrain) and
+/// their turns `+0xa/+0xb`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TerrainRow {
+    pub move_cost: i32,
+    pub transform: i8,
+    pub results: [i8; 2],
+    pub turns: [i32; 2],
+}
+
+fn parse_result(word: &str) -> i8 {
+    let word = word.trim();
+    if word.eq_ignore_ascii_case("no") {
+        -1
+    } else if word.eq_ignore_ascii_case("yes") {
+        -2
+    } else {
+        ABBREVIATIONS
+            .iter()
+            .position(|a| *a == word)
+            .map_or(-3, |i| i as i8)
+    }
+}
+
+/// The 11 base terrain rows of `rules`.
+pub fn terrain_rows(rules: &Rules) -> Vec<TerrainRow> {
+    let Some(section) = rules.section("TERRAIN") else {
+        return Vec::new();
+    };
+    section
+        .rows
+        .iter()
+        .take(11)
+        .map(|r| {
+            let n = |i: usize| r.get(i).and_then(|f| f.trim().parse().ok()).unwrap_or(0);
+            let w = |i: usize| r.get(i).map_or(-1, |f| parse_result(f));
+            TerrainRow {
+                move_cost: n(1),
+                transform: w(14),
+                results: [w(6), w(10)],
+                turns: [n(8), n(12)],
+            }
+        })
+        .collect()
+}
+
+/// The tile facts the job command and progress read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JobTile {
+    pub terrain: u8,
+    pub river: bool,
+    pub improvements: u8,
+    /// `0x57042e`: city bits with an owner.
+    pub city: bool,
+    /// `0x547f75`: ocean, river or irrigation on a diagonal neighbour or here.
+    pub water: bool,
+}
+
+impl JobTile {
+    fn ocean(self) -> bool {
+        self.terrain == OCEAN
+    }
+    fn airbase(self) -> bool {
+        self.improvements & 0x42 == 0x42
+    }
+    fn fortress_alone(self) -> bool {
+        self.improvements & 0x42 == 0x40
+    }
+    fn polluted(self) -> bool {
+        self.improvements & 0x82 == 0x80
+    }
+}
+
+/// Who may do the work: the Settlers role (5) for every job; transform also
+/// needs Engineers (type id 1, or @UNITS_ADVANCED G flag `0x20`), which also
+/// work twice as fast (`0x4a283a`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Worker {
+    pub settler: bool,
+    pub engineer: bool,
+}
+
+impl Worker {
+    pub fn of(rules: &Rules, type_id: u8) -> Worker {
+        let id = usize::from(type_id);
+        let settler = rules.unit_role(id) == Some(5);
+        Worker {
+            settler,
+            engineer: id == 1 || (settler && rules.unit_advanced_flags(id) & 0x20 != 0),
+        }
+    }
+}
+
+/// Why the human job command refuses: the original's message key, and for
+/// an advance message the advance it names (`0x4a2510`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Refusal {
+    pub key: &'static str,
+    pub advance: Option<u8>,
+}
+
+impl Refusal {
+    /// A player-facing reason for the original message key.
+    pub fn message(self) -> &'static str {
+        match self.key {
+            "ONLYSETTLERS" => "only Settlers and Engineers do terrain work",
+            "RADIO" => "an airbase needs Radio",
+            "CONSTRUCTION" => "a fortress needs Construction",
+            "BRIDGEBUILDING" => "a road across a river needs Bridge Building",
+            "RAILROADS" => "a railroad needs Railroad",
+            "FARMLAND" => "farmland needs Refrigeration",
+            "ALREADYAIR" => "there is already an airbase here",
+            "ALREADYROAD" => "there is already a railroad here",
+            "ALREADYMINING" => "there is already a mine here",
+            "ALREADYFARMLAND" => "there is already farmland here",
+            "POLLUTED" => "clean up the pollution first",
+            "NOWATER" => "irrigation needs water nearby",
+            "ENGINEERS" => "only Engineers can transform terrain",
+            "NOPOLLUTION" => "there is no pollution here",
+            "not your unit" => "not your unit",
+            _ => "that terrain cannot be improved this way",
+        }
+    }
+}
+
+fn refuse(key: &'static str) -> Option<Refusal> {
+    Some(Refusal { key, advance: None })
+}
+
+fn needs(key: &'static str, advance: u8) -> Option<Refusal> {
+    Some(Refusal {
+        key,
+        advance: Some(advance),
+    })
+}
+
+/// The human job command's checks (`0x548073`), in the original's order.
+pub fn job_refusal(
+    job: u8,
+    worker: Worker,
+    tile: JobTile,
+    rows: &[TerrainRow],
+    knows: impl Fn(u8) -> bool,
+) -> Option<Refusal> {
+    if !worker.settler {
+        return refuse("ONLYSETTLERS");
+    }
+    match job {
+        AIRBASE => {
+            if !knows(RADIO) {
+                return needs("RADIO", RADIO);
+            }
+            if tile.city || tile.fortress_alone() || tile.ocean() {
+                return refuse("CANTIMPROVE");
+            }
+            if tile.airbase() {
+                return refuse("ALREADYAIR");
+            }
+            if tile.polluted() {
+                return refuse("POLLUTED");
+            }
+        }
+        FORTRESS => {
+            if !knows(CONSTRUCTION) {
+                return needs("CONSTRUCTION", CONSTRUCTION);
+            }
+            // The fortress-alone test precedes ALREADYFORT, so an existing
+            // fortress reports CANTIMPROVE (0x5483ec).
+            if tile.city || tile.ocean() || tile.airbase() || tile.fortress_alone() {
+                return refuse("CANTIMPROVE");
+            }
+        }
+        ROAD => {
+            if tile.city || tile.ocean() {
+                return refuse("CANTIMPROVE");
+            }
+            if tile.river && !knows(BRIDGE_BUILDING) {
+                return needs("BRIDGEBUILDING", BRIDGE_BUILDING);
+            }
+            if tile.improvements & RAIL_BIT != 0 {
+                return refuse("ALREADYROAD");
+            }
+            if tile.improvements & ROAD_BIT != 0 && !knows(RAILROAD) {
+                return needs("RAILROADS", RAILROAD);
+            }
+        }
+        IRRIGATE | MINE => {
+            let row = rows.get(usize::from(tile.terrain))?;
+            let result = row.results[usize::from(job - IRRIGATE)];
+            if result >= 0 {
+                return None;
+            }
+            if result == -1 || tile.city {
+                return refuse("CANTIMPROVE");
+            }
+            if job == MINE {
+                if tile.improvements & 0x0c == 0x08 {
+                    return refuse("ALREADYMINING");
+                }
+            } else {
+                if !tile.water {
+                    return refuse("NOWATER");
+                }
+                if tile.improvements & 0x0c == 0x0c {
+                    return refuse("ALREADYFARMLAND");
+                }
+                if tile.improvements & 0x04 != 0 && !knows(REFRIGERATION) {
+                    return needs("FARMLAND", REFRIGERATION);
+                }
+            }
+        }
+        TRANSFORM => {
+            if tile.ocean() {
+                return refuse("CANTIMPROVE");
+            }
+            if !worker.engineer {
+                return refuse("ENGINEERS");
+            }
+        }
+        POLLUTION => {
+            if !tile.polluted() {
+                return refuse("NOPOLLUTION");
+            }
+        }
+        _ => return refuse("CANTIMPROVE"),
+    }
+    None
+}
+
+/// Turns of work a job needs on this tile (`0x4a25ec..0x4a26db`).
+pub fn job_turns(job: u8, tile: JobTile, rows: &[TerrainRow], transform_base: i32) -> i32 {
+    let Some(row) = rows.get(usize::from(tile.terrain)) else {
+        return 1;
+    };
+    match job {
+        FORTRESS => row.move_cost / 2 + 3,
+        ROAD => {
+            let per = if tile.improvements & ROAD_BIT != 0 {
+                4
+            } else {
+                2
+            };
+            per * row.move_cost + if tile.river { 2 } else { 0 }
+        }
+        IRRIGATE => row.turns[0],
+        MINE => row.turns[1],
+        TRANSFORM => row.move_cost * transform_base,
+        _ => 4,
+    }
+}
+
+/// The tile after a job completes (`0x4a299f..0x4a2ead`): terrain id and
+/// improvement byte.
+pub fn job_completion(
+    job: u8,
+    tile: JobTile,
+    rows: &[TerrainRow],
+    knows: impl Fn(u8) -> bool,
+) -> (u8, u8) {
+    let (mut terrain, mut imp) = (tile.terrain, tile.improvements);
+    let row = |t: u8| rows.get(usize::from(t)).copied();
+    // After a terrain change, improvements the new terrain cannot hold in
+    // place are dropped (0x4a2c04..0x4a2ca0).
+    let settle = |terrain: u8, imp: &mut u8| {
+        if let Some(r) = row(terrain) {
+            if r.results[0] != -2 && *imp & 0x04 != 0 {
+                *imp &= !0x0c;
+            }
+            if r.results[1] != -2 && *imp & 0x0c == 0x08 {
+                *imp &= !0x08;
+            }
+        }
+    };
+    match job {
+        FORTRESS if !tile.city => imp = (imp | 0x40) & !0x02,
+        ROAD => {
+            if imp & ROAD_BIT != 0 || tile.city {
+                if knows(RAILROAD) {
+                    imp |= ROAD_BIT | RAIL_BIT;
+                }
+            } else {
+                imp |= ROAD_BIT;
+            }
+        }
+        IRRIGATE | MINE => {
+            let k = usize::from(job - IRRIGATE);
+            let result = row(terrain).map_or(-1, |r| r.results[k]);
+            if result >= 0 {
+                terrain = result as u8;
+                settle(terrain, &mut imp);
+            } else if job == IRRIGATE {
+                if imp & 0x04 != 0 {
+                    if knows(REFRIGERATION) {
+                        imp |= 0x0c;
+                    }
+                } else {
+                    imp = (imp & !0x08) | 0x04;
+                }
+            } else {
+                imp = (imp & !0x04) | 0x08;
+            }
+        }
+        TRANSFORM => {
+            if let Some(r) = row(terrain).filter(|r| r.transform >= 0) {
+                terrain = r.transform as u8;
+                settle(terrain, &mut imp);
+            }
+        }
+        POLLUTION => imp &= !0x80,
+        AIRBASE if !tile.city => imp |= 0x42,
+        _ => {}
+    }
+    (terrain, imp)
+}
+
+/// Whether these orders are a terrain job this module runs.
+pub fn is_job(orders: u8) -> bool {
+    (FORTRESS..=AIRBASE).contains(&orders)
+}
+
+/// Native water-source neighbours `0x5d15ec/0x5d15f4`.
+const WATER: [(i32, i32); 5] = [(1, -1), (1, 1), (-1, 1), (-1, -1), (0, 0)];
+
+impl WorldState {
+    fn job_tile(&self, x: u16, y: u16) -> Option<JobTile> {
+        let i = self.map.stored_index(x, y)?;
+        let improvements = self.map.improvements[i];
+        let water = WATER.iter().any(|(dx, dy)| {
+            let (Ok(nx), Ok(ny)) = (
+                u16::try_from(i32::from(x) + dx),
+                u16::try_from(i32::from(y) + dy),
+            ) else {
+                return false;
+            };
+            self.map.stored_index(nx, ny).is_some_and(|j| {
+                self.map.terrain[j] & 0x0f == OCEAN
+                    || self.map.river[j]
+                    || self.map.improvements[j] & 0x04 != 0
+            })
+        });
+        Some(JobTile {
+            terrain: self.map.terrain[i] & 0x0f,
+            river: self.map.river[i],
+            improvements,
+            city: improvements & 0xc2 == 0x02 && self.map.owner[i] != 0x0f,
+            water,
+        })
+    }
+
+    fn knows_advance(&self, civ: u8, advance: u8) -> bool {
+        self.techs
+            .get(usize::from(civ))
+            .is_some_and(|bits| bits[usize::from(advance / 8)] & (1 << (advance % 8)) != 0)
+    }
+
+    /// The human job command (`0x548073`): check, then the first turn of
+    /// work.
+    pub fn start_terrain_job(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        job: u8,
+    ) -> Result<(), Refusal> {
+        let u = self
+            .units
+            .get(unit)
+            .filter(|u| u.id != 0 && u.owner == civ)
+            .ok_or(Refusal {
+                key: "not your unit",
+                advance: None,
+            })?;
+        let (x, y, type_id) = (u.x, u.y, u.type_id);
+        let tile = self.job_tile(x, y).ok_or(Refusal {
+            key: "CANTIMPROVE",
+            advance: None,
+        })?;
+        let rows = terrain_rows(rules);
+        if let Some(refusal) = job_refusal(job, Worker::of(rules, type_id), tile, &rows, |a| {
+            self.knows_advance(civ, a)
+        }) {
+            return Err(refusal);
+        }
+        self.work_terrain_job(rules, unit, job);
+        Ok(())
+    }
+
+    /// One turn of work (`0x4a2560`).
+    pub(crate) fn work_terrain_job(&mut self, rules: &Rules, unit: usize, job: u8) {
+        let (x, y, owner) = {
+            let u = &self.units[unit];
+            (u.x, u.y, u.owner)
+        };
+        let Some(tile) = self.job_tile(x, y) else {
+            return;
+        };
+        let rows = terrain_rows(rules);
+        let transform_base = rules.cosmic_row(12).unwrap_or(20) as i32;
+        let needed = job_turns(job, tile, &rows, transform_base);
+        self.units[unit].orders = job;
+        let settler =
+            |w: &WorldState, i: usize| rules.unit_role(usize::from(w.units[i].type_id)) == Some(5);
+        let mut stack: Vec<usize> = (0..self.units.len())
+            .filter(|&i| self.units[i].id != 0 && (self.units[i].x, self.units[i].y) == (x, y))
+            .collect();
+        stack.sort_by_key(|&i| self.units[i].stack_pos);
+        // Take over the work of the first other worker on the same job.
+        if let Some(&partner) = stack
+            .iter()
+            .find(|&&i| i != unit && settler(self, i) && self.units[i].orders == job)
+        {
+            let pooled = self.units[unit].work.wrapping_add(self.units[partner].work);
+            self.units[unit].work = pooled;
+            self.units[partner].work = 0;
+        }
+        let gain = if Worker::of(rules, self.units[unit].type_id).engineer {
+            2
+        } else {
+            1
+        };
+        self.units[unit].work = self.units[unit].work.wrapping_add(gain);
+        if i32::from(self.units[unit].work as i8) < needed {
+            return;
+        }
+        for &i in &stack {
+            if settler(self, i) && self.units[i].orders == job {
+                self.units[i].work = 0;
+                self.units[i].orders = crate::unit_orders::NONE;
+            }
+        }
+        let (terrain, imp) = job_completion(job, tile, &rows, |a| self.knows_advance(owner, a));
+        let i = self.map.stored_index(x, y).expect("job tile is on the map");
+        self.map.terrain[i] = terrain;
+        self.map.improvements[i] = imp;
+        self.map.road[i] = imp & ROAD_BIT != 0;
+        self.map.rail[i] = imp & RAIL_BIT != 0;
+        // 0x57027a: the owner remembers the tile as it is now.
+        if let Some(known) = self
+            .map
+            .known_improvements
+            .get_mut(usize::from(owner).wrapping_sub(1))
+        {
+            if let Some(cell) = known.get_mut(i) {
+                *cell = imp;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The derived Original terrain table the probe wrote into the vectors'
+    /// header (numbers only; no Rules.txt is committed).
+    fn rows() -> Vec<TerrainRow> {
+        let header = include_str!("../../../docs/evidence/terrain-work-vectors.txt")
+            .lines()
+            .next()
+            .unwrap();
+        let table = header.split(": ").nth(1).unwrap();
+        table
+            .split_whitespace()
+            .take(11)
+            .map(|row| {
+                let v: Vec<i32> = row.split(',').map(|n| n.parse().unwrap()).collect();
+                TerrainRow {
+                    move_cost: v[0],
+                    transform: v[1] as i8,
+                    results: [v[2] as i8, v[3] as i8],
+                    turns: [v[4], v[5]],
+                }
+            })
+            .collect()
+    }
+
+    /// The engine's own reading of the installed Original Rules.txt gives
+    /// the table the native probe used.
+    #[test]
+    fn installed_rules_give_the_probed_terrain_table() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME") else {
+            return;
+        };
+        let rules = tot_kit::parse_rules(&tot_kit::latin1(
+            &std::fs::read(std::path::Path::new(&home).join("Original/Rules.txt")).unwrap(),
+        ));
+        assert_eq!(terrain_rows(&rules), rows());
+        assert_eq!(rules.cosmic_row(12), Some(20));
+    }
+
+    struct Case<'a> {
+        f: Vec<&'a str>,
+    }
+
+    impl Case<'_> {
+        fn n(&self, i: usize) -> i64 {
+            self.f[i].parse().unwrap()
+        }
+        fn list(&self, i: usize) -> Vec<i64> {
+            if self.f[i] == "-" {
+                return vec![];
+            }
+            self.f[i].split(',').map(|v| v.parse().unwrap()).collect()
+        }
+    }
+
+    const WATER_NEIGHBOURS: [usize; 4] = [0, 2, 4, 6];
+
+    /// Rebuild the probe's tile from one vector line.
+    fn tile(c: &Case) -> JobTile {
+        let terrain = c.n(2) as u8;
+        let river = c.n(3) != 0;
+        let improvements = c.n(4) as u8;
+        let neighbours = c.list(6);
+        let water = terrain == OCEAN
+            || river
+            || improvements & 0x04 != 0
+            || WATER_NEIGHBOURS
+                .iter()
+                .any(|&k| neighbours[k] as u8 == OCEAN);
+        JobTile {
+            terrain,
+            river,
+            improvements,
+            city: improvements & 0xc2 == 0x02,
+            water,
+        }
+    }
+
+    fn worker(type_id: i64) -> Worker {
+        // Probe types: 0 Settlers, 1 Engineers (type id 1), 2 non-settler,
+        // 3 Settlers role with @UNITS_ADVANCED G 0x20.
+        Worker {
+            settler: type_id != 2,
+            engineer: type_id == 1 || type_id == 3,
+        }
+    }
+
+    fn vectors() -> Vec<String> {
+        include_str!("../../../docs/evidence/terrain-work-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+            .map(String::from)
+            .collect()
+    }
+
+    /// A road through the order and the owner's turn-start passes: the
+    /// first turn of work at the command, the rest at later turn starts,
+    /// then the map's road bit (which movement and yields read) and the
+    /// unit's orders.
+    #[test]
+    fn world_road_job_runs_through_turn_starts() {
+        let rules = tot_kit::parse_rules(
+            "@COSMIC\n3\n2\n2\n10\n10\n1\n2\n7\n14\n8\n12\n10\n20\n\n\
+             @UNITS\n\
+             Settlers,nil,0,1,0,0,1,1,1,3,0,5,nil,000000000000000\n\
+             Warriors,nil,0,1,0,1,1,1,1,1,0,1,nil,000000000000000\n\n\
+             @TERRAIN\n\
+             Desert,1,2,0,1,0,yes,1,5,5,yes,1,5,3,Pln,no\n\
+             Plains,2,2,1,1,0,yes,1,5,1,For,0,15,0,Grs,no\n",
+        );
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (x, y) = (2u16, 2u16);
+        (w.units[0].x, w.units[0].y, w.units[0].owner) = (x, y, 1);
+        let i = w.map.stored_index(x, y).unwrap();
+        w.map.terrain[i] = 1; // Plains: move 2, so a road needs 2 * 2 = 4 turns.
+        (w.map.improvements[i], w.map.river[i], w.map.owner[i]) = (0, false, 1);
+        // A non-settler is refused with the original's key.
+        (w.units[1].owner, w.units[1].type_id) = (1, 1);
+        (w.units[1].x, w.units[1].y) = (x, y);
+        assert_eq!(
+            w.start_terrain_job(&rules, 1, 1, ROAD).unwrap_err().key,
+            "ONLYSETTLERS"
+        );
+        w.start_terrain_job(&rules, 1, 0, ROAD).unwrap();
+        assert_eq!((w.units[0].orders, w.units[0].work), (ROAD, 1));
+        assert!(!crate::unit_orders::awaits_orders(w.units[0].orders));
+        for turn in 2..=4 {
+            w.turn_begun = 0;
+            assert!(w.begin_civ_turn(&rules, 1));
+            assert!(!w.begin_civ_turn(&rules, 1), "once per round");
+            let done = turn == 4;
+            assert_eq!(w.map.road[i], done, "turn {turn}");
+        }
+        assert_eq!(w.map.improvements[i] & ROAD_BIT, ROAD_BIT);
+        assert_eq!(
+            (w.units[0].orders, w.units[0].work),
+            (crate::unit_orders::NONE, 0)
+        );
+    }
+
+    #[test]
+    fn job_command_matches_native_refusals_and_first_turn() {
+        let rows = rows();
+        let mut checked = 0;
+        for line in vectors().iter().filter(|l| l.starts_with("job ")) {
+            let c = Case {
+                f: line.split_whitespace().collect(),
+            };
+            let job = c.n(1) as u8;
+            let t = tile(&c);
+            let advances = c.list(7);
+            let knows = |a: u8| advances.contains(&i64::from(a));
+            let w = worker(c.list(8)[0]);
+            let refusal = job_refusal(job, w, t, &rows, knows);
+            let (orders, counter, terrain, imp, keys, asked) =
+                (c.n(11), c.n(12), c.n(13), c.n(14), c.f[15], c.f[16]);
+            match refusal {
+                Some(r) => {
+                    assert_eq!(keys, r.key, "{line}");
+                    assert_eq!(
+                        asked,
+                        r.advance.map_or("-".into(), |a| a.to_string()),
+                        "{line}"
+                    );
+                    assert_eq!((orders, counter), (255, 0), "{line}");
+                    assert_eq!(
+                        (terrain as u8, imp as u8),
+                        (t.terrain | u8::from(t.river) << 7, t.improvements),
+                        "{line}"
+                    );
+                }
+                None => {
+                    assert_eq!(keys, "-", "{line}");
+                    // The first turn of work runs at once.
+                    let gain: i64 = if w.engineer { 2 } else { 1 };
+                    let needed = job_turns(job, t, &rows, 20);
+                    if gain >= i64::from(needed) {
+                        let (nt, ni) = job_completion(job, t, &rows, knows);
+                        assert_eq!((orders, counter), (255, 0), "{line}");
+                        assert_eq!((terrain as u8 & 0x0f, imp as u8), (nt, ni), "{line}");
+                    } else {
+                        assert_eq!((orders, counter), (i64::from(job), gain), "{line}");
+                        assert_eq!(imp as u8, t.improvements, "{line}");
+                    }
+                }
+            }
+            checked += 1;
+        }
+        assert_eq!(checked, 7 * 160);
+    }
+
+    #[test]
+    fn job_progress_matches_native_turns_and_completion() {
+        let rows = rows();
+        let mut checked = 0;
+        for line in vectors().iter().filter(|l| l.starts_with("work ")) {
+            let c = Case {
+                f: line.split_whitespace().collect(),
+            };
+            let job = c.n(1) as u8;
+            let t = tile(&c);
+            let advances = c.list(7);
+            let knows = |a: u8| advances.contains(&i64::from(a));
+            let units = c.list(8);
+            let orders = c.list(9);
+            let counters = c.list(10);
+            let (turns, terrain, imp) = (c.n(11), c.n(12), c.n(13));
+            // Simulate 0x4a2560 on slot 0 each turn, with an optional partner.
+            let needed = job_turns(job, t, &rows, 20);
+            let mut work: Vec<i64> = counters.clone();
+            let mut ords: Vec<i64> = orders.clone();
+            let mut n = 0;
+            while ords[0] == i64::from(job) && n < 80 {
+                if units.len() > 1 && worker(units[1]).settler && ords[1] == i64::from(job) {
+                    work[0] += work[1];
+                    work[1] = 0;
+                }
+                work[0] += if worker(units[0]).engineer { 2 } else { 1 };
+                n += 1;
+                if work[0] >= i64::from(needed) {
+                    for k in 0..units.len() {
+                        if worker(units[k]).settler && ords[k] == i64::from(job) {
+                            work[k] = 0;
+                            ords[k] = 255;
+                        }
+                    }
+                }
+            }
+            assert_eq!(n, turns, "{line}");
+            let (nt, ni) = job_completion(job, t, &rows, knows);
+            assert_eq!((terrain as u8 & 0x0f, imp as u8), (nt, ni), "{line}");
+            assert_eq!(terrain as u8 & 0x80, u8::from(t.river) << 7, "{line}");
+            assert_eq!(c.list(14), ords, "{line}");
+            assert_eq!(c.list(15), work, "{line}");
+            checked += 1;
+        }
+        assert_eq!(checked, 7 * 80);
+    }
+}

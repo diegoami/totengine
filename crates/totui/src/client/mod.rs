@@ -433,6 +433,9 @@ enum Action {
     Disband,
     /// Make the active unit's city its home (`H`; #561).
     HomeCity,
+    /// A Settlers/Engineers terrain job (#560): 4 fortress, 5 road,
+    /// 6 irrigation, 7 mine, 8 transform, 9 pollution, 10 airbase.
+    Job(u8),
     Center,
     Zoom(f64),
     /// Standard zoom, centred (Shift+Z).
@@ -945,7 +948,8 @@ impl Client {
             | Command::Skip { unit }
             | Command::Fortify { unit }
             | Command::Sentry { unit }
-            | Command::Disband { unit } => {
+            | Command::Disband { unit }
+            | Command::TerrainJob { unit, .. } => {
                 if let Some(focus) = self
                     .loaded
                     .as_ref()
@@ -1331,11 +1335,23 @@ impl Client {
                 "9" => self.step(1, -1),
                 // F is Fortify, except for settlers, whose F builds a fortress
                 // (Menu.txt lists Build Fortress first; #560).
+                // F and P are overloaded by unit role, as Menu.txt lists them:
+                // a Settlers unit's F builds a fortress and its P cleans up
+                // pollution; for other units F fortifies and P paradrops.
                 "f" if !self.active_is_settler() => self.action(Action::Fortify),
+                "f" => self.action(Action::Job(engine::terrain_work::FORTRESS)),
+                "p" if self.active_is_settler() => {
+                    self.action(Action::Job(engine::terrain_work::POLLUTION))
+                }
+                "r" => self.action(Action::Job(engine::terrain_work::ROAD)),
+                "i" => self.action(Action::Job(engine::terrain_work::IRRIGATE)),
+                "m" => self.action(Action::Job(engine::terrain_work::MINE)),
+                "o" => self.action(Action::Job(engine::terrain_work::TRANSFORM)),
+                "e" => self.action(Action::Job(engine::terrain_work::AIRBASE)),
                 "s" => self.action(Action::Sentry),
                 "h" => self.action(Action::HomeCity),
                 "Shift+d" => self.action(Action::Disband),
-                "f" | "r" | "m" | "o" | "e" | "l" => {
+                "p" | "l" => {
                     Err("That original unit order is not implemented in this client yet.".into())
                 }
                 _ => Ok(()),
@@ -1975,6 +1991,12 @@ impl Client {
                     unit: self.active.ok_or("Select an own unit first")?,
                 })?;
             }
+            Action::Job(job) => {
+                self.order(Command::TerrainJob {
+                    unit: self.active.ok_or("Select an own unit first")?,
+                    job,
+                })?;
+            }
             Action::Center => self.center(),
             Action::ZoomReset => {
                 self.zoom = 1.;
@@ -2279,11 +2301,13 @@ impl Client {
                         .get(t.terrain as usize)
                         .unwrap_or(&"Terrain")
                         .to_string();
+                    let imp = v.observation.improvements.get(at).copied().unwrap_or(0);
                     format!(
-                        "{name} ({x}, {y}){}{}{}",
+                        "{name} ({x}, {y}){}{}{}{}",
                         if t.river { " · river" } else { "" },
                         if t.road { " · road" } else { "" },
-                        if t.rail { " · railroad" } else { "" }
+                        if t.rail { " · railroad" } else { "" },
+                        improvement_words(imp)
                     )
                 },
             );
@@ -3471,6 +3495,43 @@ impl Client {
                     width: if tile.rail { 3. } else { 2. } * self.zoom,
                 });
             }
+            // Terrain improvements (#560), drawn as provisional markers in
+            // the style of the road line; the original's Terrain1 overlays
+            // are a separate look-and-layout follow-up.
+            let imp = o.improvements.get(i).copied().unwrap_or(0);
+            let z = self.zoom;
+            let mark = |dx: f64, dy: f64, w: f64, h: f64, color: &str| Draw::Rect {
+                x: px + dx * z,
+                y: py + dy * z,
+                w: w * z,
+                h: h * z,
+                color: color.into(),
+            };
+            match imp & 0x0c {
+                0x04 | 0x0c => {
+                    let color = if imp & 0x0c == 0x0c {
+                        "#c9a64a"
+                    } else {
+                        "#5f9fd6"
+                    };
+                    for k in 0..3 {
+                        draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
+                    }
+                }
+                0x08 => draws.push(mark(-3., -8., 6., 5., "#3b3127")),
+                _ => {}
+            }
+            if imp & 0x02 == 0 && imp & 0x40 != 0 {
+                let color = if imp & 0x42 == 0x42 {
+                    "#b8c4cc"
+                } else {
+                    "#8b7d62"
+                };
+                draws.push(mark(-12., 6., 24., 1.5, color));
+            }
+            if imp & 0x82 == 0x80 {
+                draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
+            }
         }
         for c in &o.cities {
             let (px, py) = point(c.x, c.y);
@@ -3598,3 +3659,25 @@ fn text(x: f64, y: f64, s: &str, size: u32, color: &str) -> Draw {
 
 #[cfg(test)]
 mod tests;
+
+/// Words for a tile's terrain improvements (tile byte +1) in the inspect
+/// line; roads and railroads have their own words.
+fn improvement_words(imp: u8) -> String {
+    let mut words = String::new();
+    match imp & 0x0c {
+        0x0c => words.push_str(" · farmland"),
+        0x04 => words.push_str(" · irrigation"),
+        0x08 => words.push_str(" · mine"),
+        _ => {}
+    }
+    if imp & 0x02 == 0 && imp & 0x40 != 0 {
+        words.push_str(" · fortress");
+    }
+    if imp & 0x42 == 0x42 {
+        words.push_str(" · airbase");
+    }
+    if imp & 0x80 != 0 && imp & 0x02 == 0 {
+        words.push_str(" · pollution");
+    }
+    words
+}

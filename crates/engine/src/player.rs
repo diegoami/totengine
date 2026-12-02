@@ -152,6 +152,13 @@ pub enum Order {
     SetHomeCity {
         unit: usize,
     },
+    /// A Settlers/Engineers terrain job ([`crate::terrain_work`]): 4 fortress,
+    /// 5 road/railroad, 6 irrigation, 7 mine, 8 transform, 9 pollution,
+    /// 10 airbase.
+    TerrainJob {
+        unit: usize,
+        job: u8,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -190,6 +197,8 @@ pub enum OrderResult {
     Disbanded(i32),
     /// The unit's new home city.
     HomeCitySet(usize),
+    /// A terrain job was started (and may already be complete).
+    JobStarted,
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -227,6 +236,7 @@ impl fmt::Display for Order {
             Order::ClearOrders { unit } => write!(f, "clear-orders {unit}"),
             Order::Disband { unit } => write!(f, "disband {unit}"),
             Order::SetHomeCity { unit } => write!(f, "home-city {unit}"),
+            Order::TerrainJob { unit, job } => write!(f, "job {unit} {job}"),
         }
     }
 }
@@ -258,6 +268,7 @@ impl fmt::Display for OrderResult {
             OrderResult::OrdersCleared => write!(f, "orders-cleared"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
+            OrderResult::JobStarted => write!(f, "job-started"),
             OrderResult::Waited => write!(f, "waited"),
             OrderResult::CitizensSet => write!(f, "citizens-set"),
             OrderResult::Rejected(why) => write!(f, "rejected {}", why.replace(' ', "_")),
@@ -341,6 +352,10 @@ impl Order {
             }),
             ["home-city", u] => Some(Order::SetHomeCity {
                 unit: u.parse().ok()?,
+            }),
+            ["job", u, j] => Some(Order::TerrainJob {
+                unit: u.parse().ok()?,
+                job: j.parse().ok()?,
             }),
             _ => None,
         }
@@ -428,6 +443,12 @@ pub struct Observation {
     /// Per stored tile (index `y * w2/2 + x/2`): what the civ knows of it,
     /// `None` where it has never seen it.
     pub seen: Vec<Option<TileView>>,
+    /// Tile byte +1 (`0x04` irrigation, `0x08` mine, `0x0c` farmland, `0x10`
+    /// road, `0x20` rail, `0x40` fortress, `0x42` airbase, `0x80` pollution)
+    /// for each tile in `seen`, 0 elsewhere; live, like `seen`'s road/rail.
+    /// Kept out of [`TileView`] so checkpoint knowledge fingerprints stay
+    /// unchanged (#560).
+    pub improvements: Vec<u8>,
     pub units: Vec<UnitView>,
     /// The civ's own visible units' order bytes (0xff none, 1 fortifying,
     /// 2 fortified; other values are not decoded), keyed by unit slot.
@@ -691,6 +712,15 @@ impl WorldState {
                     })
                 })
                 .collect(),
+            improvements: (0..self.map.terrain.len())
+                .map(|i| {
+                    if self.map.visible[i] & bit != 0 {
+                        self.map.improvements[i]
+                    } else {
+                        0
+                    }
+                })
+                .collect(),
             units,
             unit_orders,
             civ_names: {
@@ -734,7 +764,7 @@ impl WorldState {
         }
         // The owner's turn-start order pass precedes its first order of the
         // round, so order-log replay repeats it at the same point.
-        self.begin_civ_turn(civ);
+        self.begin_civ_turn(rules, civ);
         match order {
             Order::Fortify { unit } => match self.fortify_unit(rules, civ, unit) {
                 Ok(()) => OrderResult::Fortified,
@@ -756,6 +786,12 @@ impl WorldState {
                 Ok(city) => OrderResult::HomeCitySet(city),
                 Err(why) => OrderResult::Rejected(why),
             },
+            Order::TerrainJob { unit, job } => {
+                match self.start_terrain_job(rules, civ, unit, job) {
+                    Ok(()) => OrderResult::JobStarted,
+                    Err(refusal) => OrderResult::Rejected(refusal.message()),
+                }
+            }
             Order::ToggleWorker { city, tile } => {
                 match self.edit_citizen(rules, civ, city, tile, false) {
                     Ok(()) => OrderResult::CitizensSet,
@@ -1303,7 +1339,7 @@ impl Game {
                 continue;
             };
             let mut last = None;
-            self.world.begin_civ_turn(civ);
+            self.world.begin_civ_turn(&self.rules, civ);
             for _ in 0..ACTION_CAP {
                 let obs = self.world.observe(&self.rules, civ, last.take());
                 let order = player.act(&obs);

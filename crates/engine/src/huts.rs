@@ -245,6 +245,7 @@ impl WorldState {
                 damage: 0,
                 orders: 0xff,
                 stack_pos: 0,
+                work: 0,
                 home: 0xff,
                 id: 0,
             },

@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 57,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "76de9f494d56e0746bf17500388a33afed27e0be3b8ff0580a82e805719e1388",
+    "city_records_sha256": "8f32d40ea4b2d45a42d20bf23582cae17ffc908839b863d0378eea32ea70f62c",
+    "tile_fields_sha256": "66e176f4ec929630a61089a87357f593c8f3edc16c23381a4883a8825115a433",
+    "memory_sha256": "835d423e9abfaae060dabc7a9b1135e62b0638c37a8d729ff64d3f31a4aa7654"
+  },
+  "founding": {
+    "turn": 57,
+    "founder": 40,
+    "location": [
+      22,
+      48
+    ],
+    "city_slot": 16,
+    "city_owner": 7,
+    "city_size": 1,
+    "city_flags": 2176,
+    "native_build": 0,
+    "native_worked": 0,
+    "native_city_id": 3,
+    "name_sha256": "00909900c8144c3a37682a9a5613b7184909e5551704cb8a633c1701d7ddeb10",
+    "unit_extent": [
+      45,
+      45
+    ],
+    "founder_deleted_coordinates": [
+      -800,
+      -800
+    ],
+    "crt_state": 2032951571,
+    "explored_tiles": 60,
+    "map_changes": [
+      [
+        10391,
+        92,
+        84
+      ],
+      [
+        10862,
+        0,
+        224
+      ],
+      [
+        10868,
+        0,
+        224
+      ],
+      [
+        11102,
+        0,
+        224
+      ],
+      [
+        11108,
+        0,
+        224
+      ],
+      [
+        11111,
+        125,
+        117
+      ],
+      [
+        11114,
+        0,
+        224
+      ],
+      [
+        11342,
+        0,
+        224
+      ],
+      [
+        11348,
+        0,
+        224
+      ],
+      [
+        11354,
+        0,
+        224
+      ],
+      [
+        11582,
+        0,
+        224
+      ],
+      [
+        11587,
+        1,
+        2
+      ],
+      [
+        11588,
+        0,
+        224
+      ],
+      [
+        11591,
+        121,
+        113
+      ],
+      [
+        11594,
+        0,
+        224
+      ],
+      [
+        11816,
+        0,
+        224
+      ],
+      [
+        11822,
+        0,
+        224
+      ],
+      [
+        11828,
+        0,
+        224
+      ],
+      [
+        11834,
+        0,
+        224
+      ]
+    ],
+    "memory_changes": [
+      [
+        1,
+        1931,
+        0,
+        2
+      ],
+      [
+        2,
+        1931,
+        0,
+        2
+      ],
+      [
+        3,
+        1931,
+        0,
+        2
+      ],
+      [
+        4,
+        1931,
+        0,
+        2
+      ],
+      [
+        5,
+        1931,
+        0,
+        2
+      ],
+      [
+        6,
+        1931,
+        0,
+        2
+      ],
+      [
+        7,
+        1931,
+        1,
+        2
+      ]
+    ],
+    "founder_changes": [
+      [
+        0,
+        22,
+        224
+      ],
+      [
+        1,
+        0,
+        252
+      ],
+      [
+        2,
+        48,
+        224
+      ],
+      [
+        3,
+        0,
+        252
+      ],
+      [
+        4,
+        0,
+        224
+      ],
+      [
+        5,
+        0,
+        252
+      ],
+      [
+        30,
+        58,
+        0
+      ]
+    ],
+    "civ_record_changes": [
+      [
+        7,
+        22,
+        28,
+        57
+      ],
+      [
+        7,
+        112,
+        3,
+        4
+      ],
+      [
+        7,
+        224,
+        1,
+        0
+      ],
+      [
+        7,
+        384,
+        2,
+        3
+      ]
+    ],
+    "name_rows_read": 1,
+    "host_calls": {
+      "GetCurrentDirectoryA": 2,
+      "SetCurrentDirectoryA": 2,
+      "SetEnvironmentVariableA": 2
+    }
+  },
+  "scope": "Measure the founding at (22,48) from the schema-71 all-Skip replay.\n\nThe engine supplies the position after the westward transfer and the\nfollowing moves. Execute the prepared Original founding callback with\nslot 40. Native scheduling and the choice of order are outside the probe."
+}

@@ -6800,3 +6800,16 @@ city and civilization records, memory, and CRT `792c6113`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn57_civ7_west_check.py --out /tmp/import-turn57-civ7-west.json
 ```
+
+### Turn-57 civ-7 founding at (22,48)
+
+[import-turn57-civ7-founding.json](import-turn57-civ7-founding.json)
+prepares the Original founding callback with slot 40 after the schema-71
+westward transfer and the following two engine moves. The callback
+consumes the settler and adds city slot 16 as civ 7’s fourth city.
+It records the site and fertility writes, all seven city-memory writes,
+60 explored tiles, and unchanged CRT `792c6113`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn57_civ7_founding_check.py --out /tmp/import-turn57-civ7-founding.json
+```

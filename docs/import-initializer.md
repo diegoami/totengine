@@ -1573,6 +1573,14 @@ Slot 23 spends nine thirds to head the stack over slot 25 at (60,38).
 The vacated tile at (61,37) loses its occupied bit in the map and civ 2’s
 memory. The 60 explored tiles and CRT `7ffc9d63` remain intact.
 
-`totctl prepare-original-replay` writes schema 101. Both clients
+### Turn-62 human opening
+
+Schema 102 stages the [human focus and first-pass orders](evidence/import-turn62-opening.json).
+The selector starts at slot 26 from anchor (52,8), with the same results
+as turn 61 over all 2,000 surface anchors. The first pass follows slots
+26, 36, 18, 9 and 6. The checks cover all 32 Wait/Skip combinations while
+retaining 60 explored tiles and CRT `7ffc9d63`.
+
+`totctl prepare-original-replay` writes schema 102. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

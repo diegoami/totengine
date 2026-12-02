@@ -31,6 +31,14 @@ pub(super) struct ScenarioChoice {
     pub date: Option<String>,
 }
 
+#[derive(Clone)]
+pub(super) struct OriginalOpening {
+    home: std::path::PathBuf,
+    identity: String,
+    previous_assets: String,
+    previous_revision: Option<u64>,
+}
+
 fn restore_loaded(
     resources: Resources,
     files: crate::resources::ScenarioFiles,
@@ -90,15 +98,26 @@ impl Client {
     }
 
     pub(super) fn inspect_original_save(&mut self, path: &str) -> Result<(), String> {
-        let home = self.scenario_home()?;
-        let report =
-            OriginalCapture::capture(home, path).and_then(|capture| capture.inspect_save());
+        let home = self.scenario_home()?.to_path_buf();
+        let report = OriginalCapture::capture(&home, path)
+            .and_then(|capture| Ok((capture.inspect_save()?, capture.identity().to_owned())));
+        let mut opening = None;
         let lines = match report {
-            Ok(report) => {
+            Ok((report, identity)) => {
                 let phase = &report["saved_phase"];
                 let view = &report["saved_view"];
                 let pending = &report["saved_pending_choice_check"];
                 let event = &report["saved_event_initialization"];
+                if report["prepared_classic_checkpoint"]["verified"] == true
+                    && report["saved_viewport_check"]["verified"] == true
+                {
+                    opening = Some(OriginalOpening {
+                        home,
+                        identity,
+                        previous_assets: self.assets.clone(),
+                        previous_revision: self.view().map(|view| view.revision),
+                    });
+                }
                 vec![
                     "Matched the reference Original dependencies.".into(),
                     format!(
@@ -129,7 +148,11 @@ impl Client {
                                 .unwrap_or("no matching native evidence")
                         )
                     },
-                    "Faithful entry still requires verified saved-round continuation.".into(),
+                    if opening.is_some() {
+                        "Verified entry and first engine round · built-in opponents · seed 7. Original event videos and ending screens are omitted.".into()
+                    } else {
+                        "Checked entry is unavailable for this save and resource set.".into()
+                    },
                 ]
             }
             Err(reason) => vec![
@@ -140,7 +163,59 @@ impl Client {
         self.open_original_inspection(Modal::OriginalSaveReport {
             path: path.into(),
             lines,
+            opening,
         });
+        Ok(())
+    }
+
+    pub(super) fn start_prepared_original(
+        &mut self,
+        path: &str,
+        opening: &OriginalOpening,
+    ) -> Result<(), String> {
+        let home = self.scenario_home()?;
+        if home != opening.home
+            || self.assets != opening.previous_assets
+            || self.view().map(|view| view.revision) != opening.previous_revision
+        {
+            return Err(
+                "The game or installation changed. Go back and select the save again.".into(),
+            );
+        }
+        let capture = OriginalCapture::capture(home, path)?;
+        if capture.identity() != opening.identity {
+            return Err("Original inputs changed. Go back and select the save again.".into());
+        }
+        let anchor = capture
+            .checkpoint_viewport()?
+            .ok_or("The checked viewport is unavailable")?;
+        let (resources, files, identity) = capture.into_checkpoint_inputs();
+        let atlas = Atlas::load(&resources)?;
+        let session = HumanSession::scenario_initialized_prepared_classic_original(
+            engine::human::ScenarioInput {
+                path: &files.path,
+                snapshot: &files.bytes,
+                rules: resources.rules.clone(),
+                events: files.events.map(engine::events::EventEngine::new),
+            },
+            &identity,
+        )?;
+        let focus = session
+            .saved_initial_focus(anchor)
+            .ok_or("The checked opening unit is unavailable")?;
+        let assets = storage::nonce()?;
+        self.commit_scenario_start(
+            Loaded {
+                resources,
+                atlas,
+                session,
+                identity,
+                scenario_snapshot: Some(files.bytes),
+            },
+            assets,
+            Some(focus),
+        );
+        self.status = format!("Opened checked Original save {path}.");
         Ok(())
     }
 
@@ -223,30 +298,39 @@ impl Client {
             &identity,
         )?;
         let assets = storage::nonce()?;
+        let status = format!(
+            "Experimental scenario: {} as the {}. Not faithful scenario play; see the gaps shown before starting.",
+            choice.path, civ.name
+        );
+        self.commit_scenario_start(
+            Loaded {
+                resources,
+                atlas,
+                session,
+                identity,
+                scenario_snapshot: Some(files.bytes),
+            },
+            assets,
+            None,
+        );
+        self.status = status;
+        Ok(())
+    }
+
+    fn commit_scenario_start(&mut self, loaded: Loaded, assets: String, focus: Option<Entity>) {
         self.report_return = None;
         self.reset_notices();
-        self.loaded = Some(Loaded {
-            resources,
-            atlas,
-            session,
-            identity,
-            scenario_snapshot: Some(files.bytes),
-        });
+        self.loaded = Some(loaded);
         self.assets = assets;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
         self.city_panel_page = 0;
         self.editing.clear();
-        self.active = None;
+        self.active = focus;
         self.city = None;
         self.refresh();
-        self.schedule_unit(None, true);
+        self.schedule_unit(None, focus.is_none());
         self.center();
-        self.status = format!(
-            "Experimental scenario: {} as the {}. Not faithful scenario play; see the gaps shown before starting.",
-            choice.path, civ.name
-        );
-        Ok(())
     }
 
     /// Restore the replacement before committing assets or selection. The
@@ -459,6 +543,11 @@ impl Client {
                         Some("45"),
                         Some("profile"),
                         Some(ScenarioInitializer::SAVED_NAVAL_ALLOCATION_V27_PROFILE)
+                    ) | (
+                        Some("initializer"),
+                        Some("49"),
+                        Some("profile"),
+                        Some(ScenarioInitializer::PREPARED_CLASSIC_ORIGINAL_PROFILE)
                     )
                 )
             });
@@ -562,7 +651,7 @@ impl Client {
             Modal::Scenarios | Modal::OriginalSaves => {
                 let pages = self.scenarios.len().div_ceil(SCENARIO_ROWS).max(1);
                 let mode = if matches!(modal, Modal::OriginalSaves) {
-                    "read-only compatibility checks"
+                    "checked Original save entry"
                 } else {
                     "experimental: gaps are listed before starting"
                 };
@@ -578,7 +667,7 @@ impl Client {
                     style::TEXT_DIM,
                 ));
             }
-            Modal::OriginalSaveReport { path, lines } => {
+            Modal::OriginalSaveReport { path, lines, .. } => {
                 draws.push(text(212., 150., path, style::TYPE_BODY, style::TEXT_BRIGHT));
                 let mut y = 198.;
                 for paragraph in lines {

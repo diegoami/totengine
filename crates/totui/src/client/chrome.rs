@@ -199,7 +199,7 @@ impl Client {
                 item("New game…", "", Action::NewGame),
                 item("Open scenario…", "", Action::Scenarios),
                 item(
-                    "Inspect ToT save / scenario…",
+                    "Open ToT save / scenario…",
                     "",
                     Action::InspectOriginalSaves,
                 ),

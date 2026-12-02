@@ -114,5 +114,6 @@ move, completes the following round under that engine opponent policy,
 and compares replayed checkpoints and observations at both boundaries.
 It checks that the saved projection remains in use at each step of the
 tested round. The checkpoint uses the separate
-`prepared-classic-original-v1` profile. The Original inspector remains
-a read-only check, pending the broader continuation and client-entry work.
+`prepared-classic-original-v1` profile. The checked Original entry on
+both clients uses this checkpoint identity and the immutable capture.
+The profile's verified replay covers the first engine-policy round.

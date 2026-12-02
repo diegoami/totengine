@@ -1558,6 +1558,14 @@ Slot 44 stays at (13,49), spends its six remaining thirds and increments
 its attempt byte. The stack at (15,49), the human’s 60 explored tiles,
 and CRT `589267e1` remain intact.
 
-`totctl prepare-original-replay` writes schema 99. Both clients
+### Turn-62 annual movement refresh
+
+Schema 100 stages the [annual movement resets](evidence/import-turn62-annual.json).
+The callback clears twelve spent bytes and the two attempt counters from
+the turn-61 refusals. It preserves the 45-slot extent, map, memories,
+city records and 60 explored tiles. Native takes one CRT draw to
+`11aa2b20`; engine event evaluation adds another draw to `7ffc9d63`.
+
+`totctl prepare-original-replay` writes schema 100. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -1299,6 +1299,12 @@ spends slot 44’s six remaining thirds and increments its attempt byte.
 Schema 99 keeps the mover and destination stack in place and preserves
 the 60 explored tiles and CRT.
 
+[Draft #589](https://github.com/diegoami/totengine/pull/589) stages the
+second refusal. The [turn-62 annual callback](evidence/import-turn62-annual.json)
+clears twelve spent bytes and the two attempt counters. Schema 100 stages
+the resets with all 60 explored tiles and keeps the selected view into
+turn 62. The next measured fallback is civ 2’s move of slot 23 to (60,38).
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

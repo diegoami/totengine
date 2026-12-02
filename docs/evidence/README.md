@@ -6787,3 +6787,16 @@ unit write, observation call, and focus handoff.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn57_opening_check.py --out /tmp/import-turn57-opening.json
 ```
+
+### Turn-57 westward field-stack transfer
+
+[import-turn57-civ7-west.json](import-turn57-civ7-west.json) prepares the
+Original westward move from the schema-70 project-9, all-Skip continuation.
+Slot 7 moves from behind slot 42 at (11,49) to the head over slot 33 at
+(9,49), writes six movement thirds, and keeps its existing order byte.
+Both tiles stay occupied. The callback preserves the 60 explored tiles,
+city and civilization records, memory, and CRT `792c6113`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn57_civ7_west_check.py --out /tmp/import-turn57-civ7-west.json
+```

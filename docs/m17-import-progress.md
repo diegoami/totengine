@@ -1131,6 +1131,12 @@ combinations. Schema 70 retains the visible fleet and all 60 explored
 tiles, stages the observed unit writes, and restores the same focus
 from the checkpoint after research.
 
+[Draft #548](https://github.com/diegoami/totengine/pull/548) stages the
+opening. After the all-Skip path, the [prepared westward move](evidence/import-turn57-civ7-west.json)
+relinks both civ-7 stacks with the same 60-tile view and CRT. Schema 71
+stages the transfer, with slot 7 spending six thirds to join slot 33
+and slot 42 staying at (11,49).
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

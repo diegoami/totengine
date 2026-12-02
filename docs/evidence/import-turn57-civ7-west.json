@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 57,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "6ac0b2edbb6c85b016f208f6773362550ebcc0d364316eccfba1487f623e0250",
+    "city_records_sha256": "8f32d40ea4b2d45a42d20bf23582cae17ffc908839b863d0378eea32ea70f62c",
+    "tile_fields_sha256": "093d93d26e767a62b65bfd343bdd5705332c54297835b2de5fb07018e5263fb1",
+    "memory_sha256": "4ed483938a7351e5e896962039041edcbda542636b00b277bc88e6e7e2d87035"
+  },
+  "callback": {
+    "mover": 7,
+    "origin_stack_mate": 42,
+    "resident": 33,
+    "direction": 5,
+    "return": 1,
+    "unit_changes": [
+      [
+        7,
+        0,
+        11,
+        9
+      ],
+      [
+        7,
+        10,
+        0,
+        6
+      ],
+      [
+        7,
+        13,
+        4,
+        5
+      ],
+      [
+        7,
+        26,
+        42,
+        255
+      ],
+      [
+        7,
+        27,
+        0,
+        255
+      ],
+      [
+        7,
+        28,
+        255,
+        33
+      ],
+      [
+        7,
+        29,
+        255,
+        0
+      ],
+      [
+        33,
+        26,
+        255,
+        7
+      ],
+      [
+        33,
+        27,
+        255,
+        0
+      ],
+      [
+        42,
+        28,
+        7,
+        255
+      ],
+      [
+        42,
+        29,
+        0,
+        255
+      ]
+    ],
+    "tile_changes": [],
+    "cache_changes": [],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 2032951571,
+    "crt_after": 2032951571,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        7,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure slot 7's turn-57 westward field-stack move.\n\nPrepare the Original move callback from the schema-70 all-Skip replay\nat the move from (11,49) to (9,49). The engine supplies preceding\norders and the selected project."
+}

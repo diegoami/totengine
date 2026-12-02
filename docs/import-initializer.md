@@ -1193,6 +1193,16 @@ three thirds before the selector reopens them. With no deferred
 units, Wait keeps slot 6 ready and Skip leaves the ready list empty.
 The checked surface, memories and CRT survive all tested chains.
 
-`totctl prepare-original-replay` writes schema 56. Both clients
+### Turn-54 civ-5 founding
+
+Schema 57 stages [the measured founding at (33,47)](evidence/import-turn54-civ5-founding.json).
+After the human skips all five units and ends the turn, civ 5 consumes
+slot 32 and founds hidden city 15. The callback changes the city bit in
+all seven memories, sets site-owner bits, and clears three fertility bits.
+The saved human projection retains 60 explored tiles and the CRT stays
+at `fff93677`. The hidden city fields use the same engine normalization
+as earlier founding cases.
+
+`totctl prepare-original-replay` writes schema 57. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

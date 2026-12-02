@@ -1034,6 +1034,14 @@ orders on slots 18, 9 and 6 across all 32 input prefixes. Schema 56
 retains 60 explored tiles and restores the resulting selection
 and memories, including the final selector reset.
 
+[Draft #533](https://github.com/diegoami/totengine/pull/533) stages those
+inputs in schema 56. After the five-Skip route and End Turn, the engine
+keeps the saved projection through four civ-5 moves. The [prepared
+founding callback](evidence/import-turn54-civ5-founding.json) consumes
+slot 32 at (33,47), creates city 15, and updates all seven memories
+while retaining 60 explored tiles. Schema 57 stages the measured
+founder and map effects with the same hidden-city normalization.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

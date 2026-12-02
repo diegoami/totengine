@@ -6586,3 +6586,18 @@ and makes the separate post-Skip selector writes visible. The
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_remaining_inputs_check.py --out /tmp/import-turn54-remaining-inputs.json
 cmp docs/evidence/import-turn54-remaining-inputs.json /tmp/import-turn54-remaining-inputs.json
 ```
+
+### Turn-54 civ-5 founding
+
+The [native founding probe](import-turn54-civ5-founding.json) starts
+from the schema-56 five-Skip replay after End Turn and the first four
+civ-5 moves. The prepared callback consumes slot 32, founds city 15 at
+(33,47), and sets the city bit in all seven memories. The human retains
+60 explored tiles and the CRT stays at `fff93677`. The replay applies
+the witnessed map and founder effects and derives the hidden city's
+runtime fields from engine construction.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_civ5_founding_check.py --out /tmp/import-turn54-civ5-founding.json
+cmp docs/evidence/import-turn54-civ5-founding.json /tmp/import-turn54-civ5-founding.json
+```

@@ -7226,3 +7226,16 @@ the 60 explored tiles, and CRT `7ffc9d63` remain.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_civ7_followon_check.py --out /tmp/import-turn62-civ7-followon.json
 ```
+
+### Turn-62 civ-7 eastward stack transfer
+
+[import-turn62-civ7-east.json](import-turn62-civ7-east.json) measures
+the Original callback from the schema-105 export after the westward refusal
+and the engine’s subsequent order for slot 42. Slot 44 spends six thirds
+to leave slot 7 at (13,49) and heads the stack above slot 33 at (15,49).
+Both tiles stay occupied. All visibility memories, the 60 explored tiles,
+and CRT `7ffc9d63` remain.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_civ7_east_check.py --out /tmp/import-turn62-civ7-east.json
+```

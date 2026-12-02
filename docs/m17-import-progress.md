@@ -1281,6 +1281,12 @@ records three spent thirds at (37,49) before slot 43 joins slot 30
 at (39,49) for six more. Schema 96 stages the spent byte and one CRT
 draw while preserving the 60 explored tiles.
 
+[Draft #586](https://github.com/diegoami/totengine/pull/586) stages the
+civ-5 movement pair. The [prepared civ-7 refusal](evidence/import-turn61-civ7-west.json)
+spends slot 7’s three remaining movement thirds, increments its attempt
+byte, and clears its order. Schema 97 keeps the mover and destination
+stack in place, with the same 60 explored tiles and CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

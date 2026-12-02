@@ -1537,6 +1537,13 @@ thirds to head the stack over slot 30 at (39,49). Only the second move
 draws CRT, from `4b4284f6` to `589267e1`. Both moves keep all 60 explored
 tiles and update only civ 5’s local occupancy memory.
 
-`totctl prepare-original-replay` writes schema 96. Both clients
+### Turn-61 civ-7 westward refusal
+
+Schema 97 stages the [westward refusal](evidence/import-turn61-civ7-west.json).
+Slot 7 stays at (15,49), spends its three remaining thirds, increments
+its attempt byte and clears its order. The stack at (13,49), the human’s
+60 explored tiles and CRT `589267e1` remain intact.
+
+`totctl prepare-original-replay` writes schema 97. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

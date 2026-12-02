@@ -843,13 +843,13 @@ impl HumanSession {
         let recipe = self.initializer()?.knowledge_recipe;
         let (prior_slots, (id, x, y, kind), directions, witnessed_next): (&[usize], _, &[u8], _) =
             match (self.game.world.turn, actor.slot, recipe) {
-                (57 | 58 | 59, 18, _) if self.turn57_opening() || self.turn58_or_59_opening() => {
+                (57..=59, 18, _) if self.turn57_opening() || self.turn58_or_59_opening() => {
                     (&[26, 36], (34, 50, 8, 3), &[255], 9)
                 }
-                (57 | 58 | 59, 9, _) if self.turn57_opening() || self.turn58_or_59_opening() => {
+                (57..=59, 9, _) if self.turn57_opening() || self.turn58_or_59_opening() => {
                     (&[26, 36, 18], (10, 61, 5, 4), &[255], 6)
                 }
-                (57 | 58 | 59, 6, _) if self.turn57_opening() || self.turn58_or_59_opening() => {
+                (57..=59, 6, _) if self.turn57_opening() || self.turn58_or_59_opening() => {
                     (&[26, 36, 18, 9], (7, 63, 5, 0), &[255], 6)
                 }
                 (

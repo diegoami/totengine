@@ -1062,6 +1062,13 @@ continue through slots 18, 9, and 6 across all 32 Wait/Skip prefixes.
 Schema 60 keeps the saved view and restores the resulting focus,
 including the final selector reset.
 
+[Draft #538](https://github.com/diegoami/totengine/pull/538) stages
+those inputs in schema 60. After the five-Skip route and End Turn,
+the next measured boundary is [civ 7’s southward arrival](evidence/import-turn55-civ7-arrival.json).
+Slot 42 moves from (9,45) to (9,47) and joins slot 33’s stack. Schema
+61 preserves the road at the vacated plot while clearing the unit bit,
+and keeps the 60-tile human view.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

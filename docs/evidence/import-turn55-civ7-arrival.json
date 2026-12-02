@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 55,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "fded463874b1aac9cd3bd800add785e3649bdcd52849497d96213021d94f8b68",
+    "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+    "tile_fields_sha256": "c379533572e878a128665595b7f5c2b891c7989a3d2b6a1916f3349642d742be",
+    "memory_sha256": "14d5fed69c8d20aba1347a68eb942541bd94942e41bb2e58c8dcea39105f9c77"
+  },
+  "southward_order": {
+    "mover": 42,
+    "resident": 33,
+    "direction": 3,
+    "return": 1,
+    "unit_changes": [
+      [
+        33,
+        26,
+        255,
+        42
+      ],
+      [
+        33,
+        27,
+        255,
+        0
+      ],
+      [
+        42,
+        2,
+        45,
+        47
+      ],
+      [
+        42,
+        10,
+        0,
+        3
+      ],
+      [
+        42,
+        13,
+        5,
+        3
+      ],
+      [
+        42,
+        28,
+        255,
+        33
+      ],
+      [
+        42,
+        29,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        10825,
+        17,
+        16
+      ]
+    ],
+    "cache_changes": [
+      [
+        7,
+        1804,
+        17,
+        16
+      ]
+    ],
+    "civ_record_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "viewer_memory_unchanged": true,
+    "city_records_unchanged": true,
+    "crt_before": 2284769449,
+    "crt_after": 2284769449,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        42,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure slot 42\u2019s turn-55 southward arrival into civ 7\u2019s stack.\n\nPrepare the Original move callback from the schema-60 all-Skip\nreplay immediately before the move from (9,45) to (9,47). The\nengine supplies the preceding opponent orders."
+}

@@ -158,6 +158,7 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
             ),
             53 => matches!(
                 recipe,
@@ -176,6 +177,7 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
             ),
             54 => matches!(
                 recipe,
@@ -185,11 +187,13 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
             ),
             55 => matches!(
                 recipe,
                 ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
             ),
             _ => false,
         };
@@ -352,6 +356,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                 )
             })
             || world.combat_rng.state() != 0xb48cb101
@@ -486,6 +491,7 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
             ) =>
             {
                 255
@@ -498,6 +504,7 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
             ) =>
             {
                 255
@@ -506,6 +513,7 @@ impl HumanSession {
                 recipe,
                 ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
             ) =>
             {
                 255
@@ -542,6 +550,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                     ) =>
                 {
                     let prior = &saved.units[26];
@@ -599,7 +608,12 @@ impl HumanSession {
         let recipe = self.initializer()?.knowledge_recipe;
         let (prior_slots, (id, x, y, kind), directions, witnessed_next): (&[usize], _, &[u8], _) =
             match (self.game.world.turn, actor.slot, recipe) {
-                (55, 18, ScenarioKnowledgeRecipe::SavedNavalAllocationV40)
+                (
+                    55,
+                    18,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
+                )
                 | (
                     54,
                     18,
@@ -607,9 +621,15 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36], (34, 50, 8, 3), &[255], 9),
-                (55, 9, ScenarioKnowledgeRecipe::SavedNavalAllocationV40)
+                (
+                    55,
+                    9,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
+                )
                 | (
                     54,
                     9,
@@ -617,9 +637,15 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36, 18], (10, 61, 5, 4), &[255], 6),
-                (55, 6, ScenarioKnowledgeRecipe::SavedNavalAllocationV40)
+                (
+                    55,
+                    6,
+                    ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
+                )
                 | (
                     54,
                     6,
@@ -627,7 +653,8 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36, 18, 9], (7, 63, 5, 0), &[255], 6),
                 (
                     53,
@@ -642,7 +669,8 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36, 18, 9], (7, 63, 5, 0), &[255], 6),
                 (
                     53,
@@ -658,7 +686,8 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36, 18], (10, 61, 5, 4), &[255], 6),
                 (
                     53,
@@ -675,7 +704,8 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36], (34, 50, 8, 3), &[255], 9),
                 (
                     52,
@@ -700,7 +730,8 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36], (34, 50, 8, 3), &[6], 9),
                 (
                     52,
@@ -724,7 +755,8 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36, 18], (10, 61, 5, 4), &[7], 6),
                 (
                     52,
@@ -747,7 +779,8 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
                 ) => (&[26, 36, 18, 9], (7, 63, 5, 0), &[1, 255], 6),
                 _ => return None,
             };
@@ -900,6 +933,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
         ) {
             return None;
         }
@@ -955,6 +989,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                 ) && matches!(request.command, Command::Wait { .. })
                     && self.saved_order_focus() == Some(actor) =>
             {
@@ -1021,6 +1056,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
         ) {
             return None;
         }
@@ -1559,7 +1595,8 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV37
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
-                | ScenarioKnowledgeRecipe::SavedNavalAllocationV40,
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
             ) => 54,
             Some(
                 ScenarioKnowledgeRecipe::SavedNavalAllocationV24
@@ -1595,6 +1632,7 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
             )
         });
         let (observed, city, tile) = crate::scenario::opponent_founding::stage(
@@ -1710,6 +1748,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                 )
             ) {
                 CombatContext::Turn52
@@ -1745,6 +1784,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                 )
             ) {
                 CombatContext::Turn51
@@ -1772,7 +1812,9 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if matches!(recipe, Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV38 | ScenarioKnowledgeRecipe::SavedNavalAllocationV39 | ScenarioKnowledgeRecipe::SavedNavalAllocationV40)) {
+                if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV41) {
+                    crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn55Arrival
+                } else if matches!(recipe, Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV38 | ScenarioKnowledgeRecipe::SavedNavalAllocationV39 | ScenarioKnowledgeRecipe::SavedNavalAllocationV40)) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn54Arrival
                 } else if matches!(recipe, Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV33 | ScenarioKnowledgeRecipe::SavedNavalAllocationV34 | ScenarioKnowledgeRecipe::SavedNavalAllocationV35 | ScenarioKnowledgeRecipe::SavedNavalAllocationV36 | ScenarioKnowledgeRecipe::SavedNavalAllocationV37)) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn54Entry
@@ -1813,6 +1855,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                     )
                 ) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn51Civ7Retries

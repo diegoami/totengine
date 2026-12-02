@@ -425,6 +425,14 @@ enum Action {
     End,
     Wait,
     Skip,
+    /// Fortify the active unit (`F`; #561).
+    Fortify,
+    /// Sleep (sentry) the active unit (`S`; #561).
+    Sentry,
+    /// Ask to disband the active unit (`Shift+D`; #561).
+    Disband,
+    /// Make the active unit's city its home (`H`; #561).
+    HomeCity,
     Center,
     Zoom(f64),
     /// Standard zoom, centred (Shift+Z).
@@ -932,7 +940,12 @@ impl Client {
         }
         self.refresh();
         match command {
-            Command::Move { unit, .. } | Command::Wait { unit } | Command::Skip { unit } => {
+            Command::Move { unit, .. }
+            | Command::Wait { unit }
+            | Command::Skip { unit }
+            | Command::Fortify { unit }
+            | Command::Sentry { unit }
+            | Command::Disband { unit } => {
                 if let Some(focus) = self
                     .loaded
                     .as_ref()
@@ -1316,7 +1329,13 @@ impl Client {
                 "7" => self.step(-1, -1),
                 "8" => self.step(0, -2),
                 "9" => self.step(1, -1),
-                "f" | "r" | "m" | "o" | "e" | "s" | "l" => {
+                // F is Fortify, except for settlers, whose F builds a fortress
+                // (Menu.txt lists Build Fortress first; #560).
+                "f" if !self.active_is_settler() => self.action(Action::Fortify),
+                "s" => self.action(Action::Sentry),
+                "h" => self.action(Action::HomeCity),
+                "Shift+d" => self.action(Action::Disband),
+                "f" | "r" | "m" | "o" | "e" | "l" => {
                     Err("That original unit order is not implemented in this client yet.".into())
                 }
                 _ => Ok(()),
@@ -1917,6 +1936,45 @@ impl Client {
                     unit: self.active.ok_or("Select an own unit first")?,
                 })?;
             }
+            Action::Fortify => {
+                self.order(Command::Fortify {
+                    unit: self.active.ok_or("Select an own unit first")?,
+                })?;
+            }
+            Action::Sentry => {
+                self.order(Command::Sentry {
+                    unit: self.active.ok_or("Select an own unit first")?,
+                })?;
+            }
+            Action::Disband => {
+                let unit = self.active.ok_or("Select an own unit first")?;
+                let v = self.view().ok_or("Start a game first")?;
+                let name = v
+                    .observation
+                    .units
+                    .iter()
+                    .find(|u| u.index == unit.slot)
+                    .and_then(|u| {
+                        let l = self.loaded.as_ref()?;
+                        l.resources
+                            .rules
+                            .unit_names()
+                            .get(usize::from(u.type_id))
+                            .map(|n| n.to_string())
+                    })
+                    .unwrap_or_else(|| "this unit".into());
+                // The original asks first (Game.txt @DISBAND, 0x547d6b).
+                self.open(Modal::Confirm {
+                    command: Command::Disband { unit },
+                    revision: v.revision,
+                    label: format!("Really disband {name}?"),
+                });
+            }
+            Action::HomeCity => {
+                self.order(Command::SetHomeCity {
+                    unit: self.active.ok_or("Select an own unit first")?,
+                })?;
+            }
             Action::Center => self.center(),
             Action::ZoomReset => {
                 self.zoom = 1.;
@@ -1979,6 +2037,17 @@ impl Client {
                 if !v.units.contains(&unit) {
                     return Err("Unit selection changed".into());
                 }
+                let standing = v
+                    .observation
+                    .unit_orders
+                    .iter()
+                    .any(|&(i, o)| i == unit.slot && !engine::unit_orders::awaits_orders(o));
+                if standing && v.phase == Phase::Human && v.decision.is_none() {
+                    // Choosing the unit to act is the original's "Clear
+                    // orders." (Unit Information choice 1).
+                    self.order(Command::ClearOrders { unit })?;
+                }
+                let v = self.view().ok_or("Start a game first")?;
                 let u = v
                     .observation
                     .units
@@ -2002,6 +2071,20 @@ impl Client {
             }
         }
         Ok(())
+    }
+    /// Whether the active unit has the settler role (Rules role 5), whose
+    /// F key means Build Fortress rather than Fortify.
+    fn active_is_settler(&self) -> bool {
+        let (Some(loaded), Some(active)) = (self.loaded.as_ref(), self.active) else {
+            return false;
+        };
+        let v = loaded.session.view();
+        v.observation
+            .units
+            .iter()
+            .find(|u| u.index == active.slot)
+            .and_then(|u| loaded.resources.rules.unit_role(usize::from(u.type_id)))
+            == Some(5)
     }
     fn step(&mut self, dx: i32, dy: i32) -> Result<(), String> {
         let v = self.view().ok_or("Start a game first")?;

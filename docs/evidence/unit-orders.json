@@ -1,0 +1,25 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "fortify": "0x54895b",
+    "sentry": "0x548a6e",
+    "dispatch": "0x4a399a",
+    "disband": "0x547c1d",
+    "home": "0x54884e"
+  },
+  "replacement_callees": {
+    "0x467d19": "tile redraw (UI)",
+    "0x4ede27": "unit panel refresh (UI)",
+    "0x41b190": "CANTDO message box; its call is the refusal",
+    "0x436000": "dialog; key recorded, DISBAND answers Yes",
+    "0x41f4b8": "unit picture loader (UI)",
+    "0x411c50": "city-window query: no window (-1)",
+    "0x4ee094": "city-window refresh (UI)",
+    "0x467c89": "map area redraw after the removal (UI)",
+    "0x56c376": "unit removal; its call is recorded",
+    "0x4a3a6f": "go-home goto (#562); its call is recorded"
+  },
+  "cases": 2100,
+  "vectors_sha256": "a5722f2e1d4a9d3a812e4638dc132d769f8149f10eb81fe74e123d3224c267cc",
+  "scope": "Original human Fortify/Sleep commands and the per-unit order dispatch (#561).\n\nExecutes unpatched civ2.bak routines under Unicorn on synthetic contexts:\n\n* 0x54895b, the human Fortify command on the active unit (0x60764e);\n* 0x548a6e, the human Sleep (sentry) command on the active unit;\n* 0x4a399a, the per-unit standing-order dispatch the human unit loop\n  (0x473127) calls, for human-owned units with orders 0xff, 1, 2 and 3;\n* 0x547c1d, the human Disband command (Shift+D), answering \"Yes\";\n* 0x54884e, the human Set Home City command (H).\n\nOriginal callees execute unchanged: tile terrain/improvement/owner readers\n(0x5700ff, 0x570f15, 0x570169), the city/airbase tests (0x57042e, 0x5704a5),\nthe stack counter (0x56b64b), sentry (0x5692f7), spend-all-movement\n(0x56cddc) and the movement allowance (0x568da2). Replaced callees (declared\nin the report) are UI only: the tile redraw 0x467d19, the unit-panel refresh\n0x4ede27 (thiscall, four arguments) and the message box 0x41b190, whose call\nis recorded as the refusal. Disband and Home City also replace the dialog\n0x436000 (its message key is recorded; DISBAND answers 1 = \"Yes\"), the unit\npicture loader 0x41f4b8, the city-window query 0x411c50 (no open city\nwindow: -1), the city-window refresh 0x4ee094, the map redraw 0x467c89 and the unit removal 0x56c376\nand \"go home\" goto 0x4a3a6f, whose calls are recorded: the engine keeps its\nown decoded removal and goto is #562.\n\nEach case is one single-unit stack on a 20x20 map. Inputs vary terrain\n(land/ocean) at the unit and its neighbours, the improvement byte (none,\ncity, fortress, airbase, road), the tile owner nibble, the unit domain,\nthe type flags (coast-bound 0x20, missile 0x1000) and its spent movement."
+}

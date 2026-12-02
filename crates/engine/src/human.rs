@@ -162,6 +162,26 @@ pub enum Command {
     Wait {
         unit: Entity,
     },
+    /// Fortify (`F`), [`crate::unit_orders`].
+    Fortify {
+        unit: Entity,
+    },
+    /// Sleep (`S`), [`crate::unit_orders`].
+    Sentry {
+        unit: Entity,
+    },
+    /// "Clear orders.": wake a unit with a standing order.
+    ClearOrders {
+        unit: Entity,
+    },
+    /// Disband (`Shift+D`), sent after the player confirms.
+    Disband {
+        unit: Entity,
+    },
+    /// Set Home City (`H`) in the city the unit stands in.
+    SetHomeCity {
+        unit: Entity,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1431,6 +1451,9 @@ impl HumanSession {
         if !resumed {
             // A resumed turn skips the turn-start step (0x474b62..0x474b78).
             session.begin_human_turn();
+        } else {
+            // ...including the owner's order pass: the saved orders stand.
+            session.game.world.mark_turn_begun(session.human);
         }
         session.require_research();
         Ok(session)
@@ -1886,7 +1909,13 @@ impl HumanSession {
     /// at the first turn counter that is a multiple of four, or at once with the
     /// Statue of Liberty.
     fn begin_human_turn(&mut self) {
-        if self.phase() != Phase::Human || self.decision.is_some() {
+        if self.phase() != Phase::Human {
+            return;
+        }
+        // The owner's turn-start order pass (`unit_orders`): Fortifying
+        // units are Fortified before the human sees the turn.
+        self.game.world.begin_civ_turn(self.human);
+        if self.decision.is_some() {
             return;
         }
         if self
@@ -2058,6 +2087,26 @@ impl HumanSession {
             (None, Command::Skip { unit }) => {
                 self.unit(unit)?;
                 Some(Order::SkipUnit { unit: unit.slot })
+            }
+            (None, Command::Fortify { unit }) => {
+                self.unit(unit)?;
+                Some(Order::Fortify { unit: unit.slot })
+            }
+            (None, Command::Sentry { unit }) => {
+                self.unit(unit)?;
+                Some(Order::Sentry { unit: unit.slot })
+            }
+            (None, Command::ClearOrders { unit }) => {
+                self.unit(unit)?;
+                Some(Order::ClearOrders { unit: unit.slot })
+            }
+            (None, Command::Disband { unit }) => {
+                self.unit(unit)?;
+                Some(Order::Disband { unit: unit.slot })
+            }
+            (None, Command::SetHomeCity { unit }) => {
+                self.unit(unit)?;
+                Some(Order::SetHomeCity { unit: unit.slot })
             }
             (None, Command::Occupy { unit, city }) => {
                 self.unit(unit)?;
@@ -2257,6 +2306,7 @@ impl HumanSession {
                 self.run_staged_city_pass(self.cursor);
                 self.staged_round.as_mut().unwrap().pending_city_pass = false;
             } else if let Some(mut player) = self.game.players[self.cursor as usize].take() {
+                self.game.world.begin_civ_turn(self.cursor);
                 let obs =
                     self.game
                         .world

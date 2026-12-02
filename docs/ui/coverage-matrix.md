@@ -46,7 +46,7 @@ screens:
 | Area | Rows | Issue |
 | --- | --- | --- |
 | Terrain improvement | `ORDERS/Build Road`, `ORDERS/Build Irrigation`, `ORDERS/Build Mines`, `ORDERS/Transform to ...`, `ORDERS/Clean Up Pollution` | [#560](https://github.com/diegoami/totengine/issues/560) |
-| Standing orders | `ORDERS/Fortify`, `ORDERS/Sleep`, `ORDERS/Disband`, `ORDERS/Set Home City` | [#561](https://github.com/diegoami/totengine/issues/561) |
+| Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
 | Multi-turn movement | `ORDERS/Go To` | [#562](https://github.com/diegoami/totengine/issues/562) |
 | Crossing water | `ORDERS/Unload`, sea cargo (Mechanics) | [#563](https://github.com/diegoami/totengine/issues/563) |
 | World topology | map wrap (Mechanics) | [#565](https://github.com/diegoami/totengine/issues/565) |
@@ -127,17 +127,20 @@ city picker is absent.
 | `ORDERS/Paradrop` | p | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Airlift` | l | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Teleport` | | missing | — | U27 (Move To Another World) | — | [#331](https://github.com/diegoami/totengine/issues/331) |
-| `ORDERS/Set Home City` | h | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
-| `ORDERS/Fortify` | f | missing | — (combat reads the byte) | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
-| `ORDERS/Sleep` | s | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
-| `ORDERS/Disband` | Shift+D | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Set Home City` | h | partial | `Order::SetHomeCity` | evidence §Standing unit orders | open | [#562](https://github.com/diegoami/totengine/issues/562) |
+| `ORDERS/Fortify` | f | done | `Order::Fortify` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Sleep` | s | done | `Order::Sentry` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Disband` | Shift+D | done | `Order::Disband` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Activate Unit` | a | done | client selection | U30 | open | |
 | `ORDERS/Wait` | w | done | `engine::human` wait | U30 | open | |
 | `ORDERS/Skip Turn` | SPACE | done | `Order::SkipUnit` | U30 | v0.13 | |
 | `ORDERS/End Player Turn` | Ctrl+N | done | `Order::EndTurn` | Menu only | v0.12 | |
 
-The F, R, M, O, E, S and L keys answer "That original unit order is not
-implemented in this client yet." (`crates/totui/src/client/mod.rs`).
+Set Home City is partial: in a city it rehomes; outside one the original's
+goto home is #562. F fortifies and S sleeps the active unit; for a Settlers-role unit F stays
+the unimplemented Build Fortress (see `original-controls.md`). R, M, O, E, L
+and a Settlers unit's F answer "That original unit order is not implemented
+in this client yet." (`crates/totui/src/client/mod.rs`).
 
 ### Advisors
 

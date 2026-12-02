@@ -114,6 +114,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
             Keycode::Z => return Some("Shift+z".into()),
             Keycode::T => return Some("Shift+t".into()),
             Keycode::R => return Some("Shift+r".into()),
+            Keycode::D => return Some("Shift+d".into()),
             _ => (),
         }
     }
@@ -163,6 +164,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
         Keycode::W => "w",
         Keycode::S => "s",
         Keycode::L => "l",
+        Keycode::H => "h",
         Keycode::Num1 | Keycode::Kp1 => "1",
         Keycode::Num2 | Keycode::Kp2 => "2",
         Keycode::Num3 | Keycode::Kp3 => "3",
@@ -1069,6 +1071,8 @@ mod tests {
         assert_eq!(key(Keycode::Z, true, false).as_deref(), Some("Shift+z"));
         assert_eq!(key(Keycode::T, true, false).as_deref(), Some("Shift+t"));
         assert_eq!(key(Keycode::R, true, false).as_deref(), Some("Shift+r"));
+        assert_eq!(key(Keycode::D, true, false).as_deref(), Some("Shift+d"));
+        assert_eq!(key(Keycode::H, false, false).as_deref(), Some("h"));
         assert_eq!(key(Keycode::F6, false, false).as_deref(), Some("F6"));
         for (k, want) in [
             (Keycode::F1, "F1"),

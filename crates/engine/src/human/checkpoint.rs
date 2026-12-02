@@ -264,6 +264,11 @@ impl Command {
                 format!("specialist {} {} {}", city.slot, city.id, slot)
             }
             Self::Skip { unit } => format!("skip {} {}", unit.slot, unit.id),
+            Self::Fortify { unit } => format!("fortify {} {}", unit.slot, unit.id),
+            Self::Sentry { unit } => format!("sentry {} {}", unit.slot, unit.id),
+            Self::ClearOrders { unit } => format!("clear-orders {} {}", unit.slot, unit.id),
+            Self::Disband { unit } => format!("disband {} {}", unit.slot, unit.id),
+            Self::SetHomeCity { unit } => format!("home-city {} {}", unit.slot, unit.id),
             Self::Wait { unit } => format!("wait {} {}", unit.slot, unit.id),
             Self::Move { unit, to } => format!("move {} {} {} {}", unit.slot, unit.id, to.0, to.1),
             Self::Occupy { unit, city } => {
@@ -327,6 +332,36 @@ impl Command {
                 reply: TalksReply::from_token(reply)?,
             }),
             ["skip", slot, id] => Some(Self::Skip {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+            }),
+            ["fortify", slot, id] => Some(Self::Fortify {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+            }),
+            ["sentry", slot, id] => Some(Self::Sentry {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+            }),
+            ["clear-orders", slot, id] => Some(Self::ClearOrders {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+            }),
+            ["disband", slot, id] => Some(Self::Disband {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+            }),
+            ["home-city", slot, id] => Some(Self::SetHomeCity {
                 unit: Entity {
                     slot: slot.parse().ok()?,
                     id: id.parse().ok()?,

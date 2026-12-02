@@ -277,6 +277,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         rng: crate::rng::Lcg64::new(config.gameplay_seed),
         combat_rng: CrtRand::new(config.gameplay_seed),
         rng_seed: config.gameplay_seed as u64,
+        turn_begun: 0,
     };
     world.refresh_city_statistics();
     world.refresh_power();

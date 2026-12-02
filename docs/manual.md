@@ -134,13 +134,30 @@ On wide windows the messages join as their own column:
   resolve.
 - With one of your units selected in **Moving**, the info panel shows the
   original's unit block: its icon with a health bar, **Moves:** to its
-  right, the order (NONE, Fortifying, Fortified or Go To), your unit's
+  right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
   nationality, and its name with the terrain it stands on. The **Loc:**
   line is a **Viewing** detail, so **V** shows it; the end-of-turn prompt
   does not share that line.
 - **A** activates the inspected unit or opens a chooser for a stack.
   **W** waits (cycles to your other ready units), **Space** skips the
   active unit's remaining moves, **C** centers the map on it.
+- **F** fortifies the active unit: it shows **Fortifying** this turn and
+  **Fortified** from your next turn, and its moves are spent. Ships at sea
+  cannot fortify; air units only in a city or on an airbase. A Settlers
+  unit's **F** is the original's *Build Fortress*, which is not available
+  yet, so fortify a Settlers unit from **Orders > Fortify**.
+- **S** puts the active unit to sleep (**Sentry**) without spending its
+  moves. Air units sleep only in a city (or at sea with a carrier), and a
+  unit that must stay near the coast needs land nearby.
+- **H** makes the city the unit stands in its home city (a Caravan keeps
+  the home it already has). Outside a city the original sends the unit home;
+  that goto is not available yet.
+- **Shift+D** disbands the active unit after asking *Really disband …?*. In
+  a city, half the unit's cost goes into the city's production box.
+- Fortified and sleeping units no longer come up for orders. Choosing one
+  (click it, or **A** at its tile) clears its order, as the original's
+  *Clear orders*, and makes it ready to move. A sleeping unit also wakes
+  by itself when an enemy unit comes next to it.
 - When your units have all moved, the prompt offers **End turn**
   (**Ctrl+N**). Ending the turn is always explicit; your opponents then
   play in bounded steps and control returns to you.
@@ -255,8 +272,9 @@ missing or partial:
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization
   respawn; full diplomacy and negotiations.
-- Some unit orders (fortify **F**, roads **R**, sleep) and fuller
-  original workflows for research and city screens.
+- Some unit orders (roads **R**, irrigation, mines, go to, going home with
+  **H** outside a city, pillage) and fuller original workflows for research
+  and city screens.
 - Native victory handling; the original AI's plans for opponents.
 
 A required but unsupported phase stops with a clear message and can

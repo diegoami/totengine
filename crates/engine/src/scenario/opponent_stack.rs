@@ -152,6 +152,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn61Civ7East,
     StockRemoteNavalTurn61Civ7FollowOn,
     StockRemoteNavalTurn62Civ2Arrival,
+    StockRemoteNavalTurn62Civ5Arrival,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -166,7 +167,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn62_civ2_arrival = mode == StackMovement::StockRemoteNavalTurn62Civ2Arrival;
+    let allow_turn62_civ5_arrival = mode == StackMovement::StockRemoteNavalTurn62Civ5Arrival;
+    let allow_turn62_civ2_arrival =
+        allow_turn62_civ5_arrival || mode == StackMovement::StockRemoteNavalTurn62Civ2Arrival;
     let allow_turn61_civ7_follow_on =
         allow_turn62_civ2_arrival || mode == StackMovement::StockRemoteNavalTurn61Civ7FollowOn;
     let allow_turn61_civ7_east =
@@ -1219,29 +1222,45 @@ pub(crate) fn stage(
             ));
         }
     }
-    // The turn-61 approach must record its spent thirds before the eastward
-    // stack arrival uses the partial-movement roll.
+    // Carry the approach's spent thirds into slot 43's following stack arrival.
     let turn61_approach = allow_turn61_civ5_arrival
         && (world.turn, civ, slot, origin, to) == (61, 5, 43, (35, 49), (37, 49));
     let turn61_eastward_join = allow_turn61_civ5_arrival
         && (world.turn, civ, slot, origin, to) == (61, 5, 43, (37, 49), (39, 49));
-    if turn61_approach || turn61_eastward_join {
+    let turn62_approach = allow_turn62_civ5_arrival
+        && (world.turn, civ, slot, origin, to) == (62, 5, 43, (39, 49), (41, 49));
+    let turn62_northeastward_join = allow_turn62_civ5_arrival
+        && (world.turn, civ, slot, origin, to) == (62, 5, 43, (41, 49), (42, 48));
+    let slot43_approach = turn61_approach || turn62_approach;
+    let slot43_arrival = turn61_eastward_join || turn62_northeastward_join;
+    if slot43_approach || slot43_arrival {
         let map = &saved.maps[0];
         let offset = 4 * saved.map_header.surface();
         let mover_fields = if turn61_approach {
             [64, 0, 15, 5, 0, 0, 0, 5]
+        } else if turn62_approach {
+            [64, 0, 15, 5, 0, 0, 0, 1]
         } else {
             [64, 0, 15, 5, 3, 0, 0, 1]
         };
+        let crt = if world.turn == 61 {
+            0x4b4284f6
+        } else {
+            0x7ffc9d63
+        };
         let (from_fields, to_fields, to_memory) = if turn61_approach {
             ([7, 1, 160, 2, 32, 80], [6, 0, 0, 2, 32, 80], 0)
-        } else {
+        } else if turn62_approach {
+            ([7, 1, 0, 2, 32, 80], [6, 0, 0, 2, 32, 80], 0)
+        } else if turn61_eastward_join {
             ([6, 1, 0, 2, 32, 80], [7, 1, 0, 2, 32, 80], 1)
+        } else {
+            ([6, 1, 0, 2, 32, 80], [6, 1, 0, 2, 36, 80], 1)
         };
         if world.human_mask != 16
-            || world.combat_rng.state() != 0x4b4284f6
+            || world.combat_rng.state() != crt
             || (unit.id, unit.type_id, unit.orders) != (68, 15, 255)
-            || unit.moves_left != if turn61_approach { 6 } else { 3 }
+            || unit.moves_left != if slot43_approach { 6 } else { 3 }
             || record.raw[6..14] != mover_fields
             || record.orders() != 255
             || record.raw[16] != 0
@@ -1256,21 +1275,24 @@ pub(crate) fn stage(
             || map.tile_fields[6 * from..6 * from + 6] != from_fields
             || map.tile_fields[6 * dest..6 * dest + 6] != to_fields
             || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, to_memory)
-            || (turn61_approach && !members.is_empty())
-            || (turn61_eastward_join
+            || (slot43_approach && !members.is_empty())
+            || (slot43_arrival
                 && (members != [30]
                     || saved.units.get(30).is_none_or(|resident| {
                         (resident.id(), resident.owner(), resident.x(), resident.y())
-                            != (40, 5, 39, 49)
+                            != (40, 5, to.0, to.1)
                             || resident.raw[6..14] != [64, 4, 15, 5, 3, 0, 3, 3]
                             || resident.orders() != 255
                             || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
                     })))
         {
-            return Err("saved turn-61 civ-5 movement is outside the checked context".into());
+            return Err(format!(
+                "saved turn-{} civ-5 movement is outside the checked context",
+                world.turn
+            ));
         }
     }
-    let civ5_terrain_approach = southward_approach || turn61_approach;
+    let civ5_terrain_approach = southward_approach || slot43_approach;
     // import-turn58-civ2-arrival.json records this full-budget northward join.
     let turn58_arrival = allow_turn58_arrival
         && (world.turn, civ, slot, origin, to) == (58, 2, 32, (62, 36), (62, 34));
@@ -1432,7 +1454,7 @@ pub(crate) fn stage(
     }
     let checked_stack_arrival = turn60_westward_join
         || turn62_civ2_arrival
-        || turn61_eastward_join
+        || slot43_arrival
         || turn61_east_transfer
         || civ7_eastward_join
         || turn58_civ7_arrival
@@ -2241,6 +2263,11 @@ pub(crate) fn stage(
                 || world.combat_rng.draws() != draws + 1
                 || world.combat_rng.state() != 0x589267e1
                 || world.units[slot].moves_left != 0)
+        || turn62_northeastward_join
+            && (!result.moved
+                || result.cost_thirds != 3
+                || world.combat_rng.draws() != draws
+                || world.units[slot].moves_left != 0)
     {
         return Err(format!(
             "saved turn-{} civ-5 movement differed from the witness",
@@ -2409,7 +2436,7 @@ pub(crate) fn stage(
     if turn55_arrival || turn56_south || turn58_civ7_arrival {
         updated.units[slot].raw[13] = 3;
     }
-    if civ5_approach {
+    if civ5_approach || turn62_northeastward_join {
         updated.units[slot].raw[13] = 0;
     }
     if overspent_stack_join {

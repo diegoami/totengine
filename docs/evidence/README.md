@@ -6923,3 +6923,17 @@ explored tiles, map and visibility bytes, and CRT `dc9d6c79`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_opening_check.py --out /tmp/import-turn59-opening.json
 ```
+
+### Turn-59 civ-5 approach and movement exhaustion
+
+[import-turn59-civ5-movement.json](import-turn59-civ5-movement.json)
+executes both Original movement callbacks in one prepared context
+from schema 81. Slot 30 heads south to (37,49), spending three
+thirds and transferring civ 5’s occupancy memory. Its westward
+attempt draws once from CRT `dc9d6c79` to `80897d58` and spends the
+remaining three thirds while staying at (37,49). Both callbacks
+retain 60 explored tiles.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_civ5_movement_check.py --out /tmp/import-turn59-civ5-movement.json
+```

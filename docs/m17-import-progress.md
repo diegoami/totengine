@@ -1311,6 +1311,12 @@ moves slot 23 above slot 25 for nine movement thirds. Schema 101 stages
 the packed links and vacated tile’s occupancy change with the same
 60 explored tiles and CRT.
 
+[Draft #591](https://github.com/diegoami/totengine/pull/591) stages the
+join. The [prepared human opening](evidence/import-turn62-opening.json)
+starts at slot 26 from (52,8). Schema 102 stages the selector and
+first-pass Wait/Skip orders through the five units with all 60 explored
+tiles and the same CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

@@ -7178,3 +7178,15 @@ civ-2 memory occupancy writes. All 60 explored tiles and CRT
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_civ2_arrival_check.py --out /tmp/import-turn62-civ2-arrival.json
 ```
+
+### Turn-62 human opening
+
+[import-turn62-opening.json](import-turn62-opening.json) measures the
+prepared Original selector from the schema-101 export after the civ-2
+pass. It covers 2,000 surface anchors and all 32 five-order Wait/Skip
+combinations. Focus from (52,8) starts in slot 26 with 60 explored tiles
+and CRT `7ffc9d63`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_opening_check.py --out /tmp/import-turn62-opening.json
+```

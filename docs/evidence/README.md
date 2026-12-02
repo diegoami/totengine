@@ -7301,3 +7301,15 @@ remain intact.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_civ6_entry_check.py --out /tmp/import-turn63-civ6-entry.json
 ```
+
+### Turn-63 civ-6 founding
+
+[import-turn63-civ6-founding.json](import-turn63-civ6-founding.json)
+measures the prepared Original callback after the schema-111 city entry
+and intervening civ-6 orders. Slot 40 founds city 20 at (38,12). The report
+records the packed unit, map, memory and civ record changes. The human
+view retains all 60 explored tiles and CRT `62b6c5e4`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_civ6_founding_check.py --out /tmp/import-turn63-civ6-founding.json
+```

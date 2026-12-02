@@ -1371,6 +1371,11 @@ spends three thirds to move slot 5 into city 18. Schema 111 stages
 the attribute and occupancy changes with all 60 explored tiles and the
 same CRT.
 
+[Draft #601](https://github.com/diegoami/totengine/pull/601) stages the
+city entry. The [prepared founding](evidence/import-turn63-civ6-founding.json)
+sets city 20 at (38,12) and retires slot 40. Schema 112 keeps the city
+outside the human view and preserves the 60 explored tiles and CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

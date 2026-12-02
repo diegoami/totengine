@@ -1399,6 +1399,15 @@ memories, city records, or 45-slot unit extent. The 60 explored tiles
 remain. Native takes one CRT draw to `4d14236e`. Engine event evaluation
 takes one additional draw to `dc9d6c79` at the civ-1 checkpoint.
 
-`totctl prepare-original-replay` writes schema 79. Both clients
+### Turn-59 civ-2 founding
+
+Schema 80 stages the [founding at (62,36)](evidence/import-turn59-civ2-founding.json).
+Slot 39 is consumed and city slot 17 becomes civ 2’s fifth city.
+The callback marks the city in all seven memories, claims the eight
+measured site bytes, and preserves the 60 explored tiles and CRT
+`dc9d6c79`. The stage stores the engine’s identity, label, and
+production for the hidden city.
+
+`totctl prepare-original-replay` writes schema 80. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

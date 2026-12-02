@@ -144,6 +144,17 @@ pub(crate) fn stage(
             extra_site_offsets: &[(-1, -3), (1, -3), (-2, -2), (0, -2)],
             fertility_offsets: &[(1, -5), (0, -2), (0, 0)],
         },
+        // import-turn59-civ2-founding.json records the fifth civ-2 city.
+        (59, 2, 39, 0xdc9d6c79) if latest_witnessed_turn >= 59 => FoundingCase {
+            city: 17,
+            site: (62, 36),
+            tile_fields: [8, 1, 0, 2, 4, 32],
+            orders: 255,
+            starting_cities: 4,
+            deleted_at: -300,
+            extra_site_offsets: &[],
+            fertility_offsets: &[],
+        },
         _ => return None,
     };
     if saved.cities.len() != case.city
@@ -159,6 +170,7 @@ pub(crate) fn stage(
     let turn52 = world.turn == 52;
     let turn54 = world.turn == 54;
     let turn57 = world.turn == 57;
+    let turn59 = world.turn == 59;
     if turn54 {
         let expected = match civ {
             2 => (57, [0, 0, 0, 2, 0, 0, 0, 0]),
@@ -184,6 +196,7 @@ pub(crate) fn stage(
                 || raw.raw[6..14] != [192, 10, 0, 6, 0, 0, 0, 1]
                 || saved.maps[0].tile_fields[4886] != 192)
         || turn57 && (founder.id != 58 || raw.raw[6..14] != [0, 0, 0, 7, 0, 0, 0, 0])
+        || turn59 && (founder.id != 67 || raw.raw[6..14] != [0, 0, 0, 2, 0, 0, 0, 0])
         || (raw.x(), raw.y(), raw.owner(), raw.type_id(), raw.orders())
             != (case.site.0, case.site.1, civ, 0, case.orders)
         || (raw.map_id(), raw.stack_prev(), raw.stack_next()) != (0, -1, -1)
@@ -226,7 +239,7 @@ pub(crate) fn stage(
     let deleted = case.deleted_at.to_le_bytes();
     updated.units[unit].raw[0..2].copy_from_slice(&deleted);
     updated.units[unit].raw[2..4].copy_from_slice(&deleted);
-    if turn51 || turn52 || turn54 || turn57 {
+    if turn51 || turn52 || turn54 || turn57 || turn59 {
         updated.units[unit].raw[4..6].copy_from_slice(&deleted);
     }
     updated.units[unit].raw[30..34].fill(0);

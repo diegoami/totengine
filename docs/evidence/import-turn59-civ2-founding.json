@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 59,
+    "active_civ": 2,
+    "human": 4,
+    "unit_records_sha256": "2ebf3861c4b07bec7905fad42b44f3275db31cf6b56104de15fbed465e0cd060",
+    "city_records_sha256": "e02688ed9f8bc272b5333a12563a00c5cd15065a87bc95b36a6a78f291c02292",
+    "tile_fields_sha256": "ce794ff80e249c64263e8d23d64a2b87d02ef8210d8f9c9a9d36abab4c28d28b",
+    "memory_sha256": "14f57adaba619171d0624b4beb580be80574dfaef821f633d331f316b74c0bc4"
+  },
+  "founding": {
+    "turn": 59,
+    "founder": 39,
+    "location": [
+      62,
+      36
+    ],
+    "city_slot": 17,
+    "city_owner": 2,
+    "city_size": 1,
+    "city_flags": 2176,
+    "native_build": 0,
+    "native_worked": 0,
+    "native_city_id": 3,
+    "name_sha256": "348260ed7e9266777cc0c720fd0ec7a6fd93707e25d70739633d182427792842",
+    "unit_extent": [
+      45,
+      45
+    ],
+    "founder_deleted_coordinates": [
+      -300,
+      -300
+    ],
+    "crt_state": 3701304441,
+    "explored_tiles": 60,
+    "map_changes": [
+      [
+        8582,
+        0,
+        64
+      ],
+      [
+        8822,
+        0,
+        64
+      ],
+      [
+        8827,
+        1,
+        2
+      ],
+      [
+        8828,
+        0,
+        64
+      ],
+      [
+        9056,
+        0,
+        64
+      ],
+      [
+        9062,
+        0,
+        64
+      ],
+      [
+        9302,
+        0,
+        64
+      ],
+      [
+        9308,
+        0,
+        64
+      ],
+      [
+        9548,
+        0,
+        64
+      ]
+    ],
+    "memory_changes": [
+      [
+        1,
+        1471,
+        0,
+        2
+      ],
+      [
+        2,
+        1471,
+        1,
+        2
+      ],
+      [
+        3,
+        1471,
+        0,
+        2
+      ],
+      [
+        4,
+        1471,
+        0,
+        2
+      ],
+      [
+        5,
+        1471,
+        0,
+        2
+      ],
+      [
+        6,
+        1471,
+        0,
+        2
+      ],
+      [
+        7,
+        1471,
+        0,
+        2
+      ]
+    ],
+    "founder_changes": [
+      [
+        0,
+        62,
+        212
+      ],
+      [
+        1,
+        0,
+        254
+      ],
+      [
+        2,
+        36,
+        212
+      ],
+      [
+        3,
+        0,
+        254
+      ],
+      [
+        4,
+        0,
+        212
+      ],
+      [
+        5,
+        0,
+        254
+      ],
+      [
+        30,
+        67,
+        0
+      ]
+    ],
+    "civ_record_changes": [
+      [
+        2,
+        22,
+        31,
+        59
+      ],
+      [
+        2,
+        112,
+        4,
+        5
+      ],
+      [
+        2,
+        224,
+        1,
+        0
+      ],
+      [
+        2,
+        384,
+        1,
+        2
+      ]
+    ],
+    "name_rows_read": 1,
+    "host_calls": {
+      "GetCurrentDirectoryA": 2,
+      "SetCurrentDirectoryA": 2,
+      "SetEnvironmentVariableA": 2
+    }
+  },
+  "scope": "Measure the founding at (62,36) from the schema-79 replay.\n\nThe engine supplies the position after the annual refresh and the first\nfour civ-2 moves. Execute the prepared Original founding callback with\nslot 39. Native scheduling and the choice of order are outside the probe."
+}

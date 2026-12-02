@@ -1124,6 +1124,13 @@ then reach the original city return after the same pollution draw.
 Schema 69 stages that draw at successful selection and restores
 the selected project with the same saved view.
 
+[Draft #547](https://github.com/diegoami/totengine/pull/547) stages the
+discovery and chooser. The [prepared turn-57 opening probe](evidence/import-turn57-opening.json)
+measures the selector after project 9 and all 32 first-pass Wait/Skip
+combinations. Schema 70 retains the visible fleet and all 60 explored
+tiles, stages the observed unit writes, and restores the same focus
+from the checkpoint after research.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

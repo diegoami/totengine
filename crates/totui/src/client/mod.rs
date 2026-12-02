@@ -943,7 +943,17 @@ impl Client {
                 self.schedule_unit(Some(unit), false);
             }
             Command::Occupy { unit, .. } => self.schedule_unit(Some(unit), false),
-            Command::Research { .. } | Command::NameCity { .. } | Command::CancelFound { .. } => {
+            Command::Research { .. } => {
+                let focus = self
+                    .loaded
+                    .as_ref()
+                    .and_then(|loaded| loaded.session.saved_order_focus());
+                if let Some(unit) = focus {
+                    self.active = Some(unit);
+                }
+                self.schedule_unit(None, focus.is_none());
+            }
+            Command::NameCity { .. } | Command::CancelFound { .. } => {
                 self.schedule_unit(None, true);
             }
             Command::EndTurn => self.moving = false,

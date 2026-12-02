@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 62,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "83772bcece464d738ced884c7033889f9dc15960beceec1a64d4f704c6b5c10a",
+    "city_records_sha256": "aae9c83ddd9407b1dc102307b9b0b3b58931c3752a8f3c393a05533b1475e333",
+    "tile_fields_sha256": "a0f3f4310ba51cf2a763cbf203a46a6b5feb9e68d3842790bfcde124342bda20",
+    "memory_sha256": "dcafce9ac10a3aaec3b360a87d8dda2274fcf55ed2a4fb7869c739eee4885d42"
+  },
+  "westward_order": {
+    "mover": 33,
+    "direction": 5,
+    "return": 0,
+    "unit_changes": [
+      [
+        33,
+        10,
+        0,
+        3
+      ],
+      [
+        33,
+        16,
+        0,
+        1
+      ]
+    ],
+    "tile_changes": [],
+    "cache_changes": [],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 2147261795,
+    "crt_after": 2147261795,
+    "crt_draws": [],
+    "observation_calls": [],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": []
+  },
+  "scope": "Measure the prepared Original civ-7 westward refusal on turn 62.\n\nThe schema-104 replay supplies the state just before the order for\nslot 33. Native scheduling and the preceding engine-policy orders are outside\nthe probe."
+}

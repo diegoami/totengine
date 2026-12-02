@@ -7139,3 +7139,16 @@ explored tiles, and CRT `589267e1` remain.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ7_east_check.py --out /tmp/import-turn61-civ7-east.json
 ```
+
+### Turn-61 civ-7 eastward refusal
+
+[import-turn61-civ7-followon.json](import-turn61-civ7-followon.json)
+measures the prepared Original callback from the schema-98 export after
+the eastward transfer and the engine’s subsequent order for slot 42.
+Slot 44 spends six thirds and increments its attempt byte while staying
+at (13,49). Both stacks, the map and memories, the 60 explored tiles,
+and CRT `589267e1` remain.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ7_followon_check.py --out /tmp/import-turn61-civ7-followon.json
+```

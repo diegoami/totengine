@@ -1551,6 +1551,13 @@ Slot 33 spends six thirds to leave slot 44 at (13,49) and heads the
 stack above slot 7 at (15,49). Both tiles stay occupied. The map,
 visibility memories, 60 explored tiles, and CRT `589267e1` remain.
 
-`totctl prepare-original-replay` writes schema 98. Both clients
+### Turn-61 civ-7 eastward refusal
+
+Schema 99 stages the [eastward refusal](evidence/import-turn61-civ7-followon.json).
+Slot 44 stays at (13,49), spends its six remaining thirds and increments
+its attempt byte. The stack at (15,49), the human’s 60 explored tiles,
+and CRT `589267e1` remain intact.
+
+`totctl prepare-original-replay` writes schema 99. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

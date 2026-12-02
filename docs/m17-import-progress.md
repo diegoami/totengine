@@ -1293,6 +1293,12 @@ then moves slot 33 from slot 44’s stack to the head of slot 7’s stack.
 Schema 98 stages the six-third move and packed links. Both occupied
 bits, the 60 explored tiles, and CRT remain.
 
+[Draft #588](https://github.com/diegoami/totengine/pull/588) stages the
+transfer. The [prepared follow-on refusal](evidence/import-turn61-civ7-followon.json)
+spends slot 44’s six remaining thirds and increments its attempt byte.
+Schema 99 keeps the mover and destination stack in place and preserves
+the 60 explored tiles and CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

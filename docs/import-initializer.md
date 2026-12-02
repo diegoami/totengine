@@ -1676,6 +1676,14 @@ as turn 63 over all 2,000 surface anchors. The first pass follows slots
 26, 36, 18, 9 and 6. The checks cover all 32 Wait/Skip combinations while
 retaining all 60 explored tiles and CRT `7d62bba2`.
 
-`totctl prepare-original-replay` writes schema 114. Both clients
+### Turn-64 civ-5 approach and northeastward exhaustion
+
+Schema 115 stages the [approach and exhausted order](evidence/import-turn64-civ5-arrival.json).
+Slot 43 spends three thirds going from (44,46) to (44,44). The attempt
+to join slot 30 at (45,43) spends the remaining three thirds and leaves
+both stacks in place. It takes one CRT draw to `f4bb73dd`. The two
+orders preserve all 60 explored tiles.
+
+`totctl prepare-original-replay` writes schema 115. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -150,6 +150,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn61Civ5Arrival,
     StockRemoteNavalTurn61Civ7West,
     StockRemoteNavalTurn61Civ7East,
+    StockRemoteNavalTurn61Civ7FollowOn,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -164,7 +165,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn61_civ7_east = mode == StackMovement::StockRemoteNavalTurn61Civ7East;
+    let allow_turn61_civ7_follow_on = mode == StackMovement::StockRemoteNavalTurn61Civ7FollowOn;
+    let allow_turn61_civ7_east =
+        allow_turn61_civ7_follow_on || mode == StackMovement::StockRemoteNavalTurn61Civ7East;
     let allow_turn61_civ7_west =
         allow_turn61_civ7_east || mode == StackMovement::StockRemoteNavalTurn61Civ7West;
     let allow_turn61_civ5_arrival =
@@ -1018,6 +1021,64 @@ pub(crate) fn stage(
         {
             return Err("saved turn-61 eastward transfer is outside the checked context".into());
         }
+    }
+    // The follow-on refuses slot 44's entry into the new two-unit stack
+    // and exhausts its six-thirds budget without observing either tile.
+    if allow_turn61_civ7_follow_on
+        && (world.turn, civ, slot, origin, to) == (61, 7, 44, (13, 49), (15, 49))
+    {
+        let map = &saved.maps[0];
+        let offset = 6 * saved.map_header.surface();
+        if source != [slot]
+            || members != [33, 7]
+            || city.is_some()
+            || origin_city.is_some()
+            || world.human_mask != 16
+            || world.combat_rng.state() != 0x589267e1
+            || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (69, 15, 6, 255)
+            || record.raw[6..14] != [64, 0, 15, 7, 0, 0, 0, 1]
+            || record.raw[16] != 0
+            || record.orders() != 255
+            || (record.stack_prev(), record.stack_next()) != (-1, -1)
+            || saved.units.get(33).is_none_or(|resident| {
+                (
+                    resident.id(),
+                    resident.owner(),
+                    resident.x(),
+                    resident.y(),
+                    resident.orders(),
+                ) != (50, 7, 15, 49, 255)
+                    || resident.raw[6..14] != [64, 8, 3, 7, 6, 0, 0, 1]
+                    || (resident.stack_prev(), resident.stack_next()) != (-1, 7)
+            })
+            || saved.units.get(7).is_none_or(|resident| {
+                (
+                    resident.id(),
+                    resident.owner(),
+                    resident.x(),
+                    resident.y(),
+                    resident.orders(),
+                ) != (13, 7, 15, 49, 255)
+                    || resident.raw[6..14] != [64, 4, 2, 7, 3, 0, 0, 5]
+                    || resident.raw[16] != 1
+                    || (resident.stack_prev(), resident.stack_next()) != (33, -1)
+            })
+            || world.map.road[from]
+            || world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || map.tile_fields[6 * from..6 * from + 6] != [7, 1, 0, 2, 128, 112]
+            || map.tile_fields[6 * dest..6 * dest + 6] != [7, 1, 224, 2, 128, 112]
+            || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, 1)
+        {
+            return Err("saved turn-61 eastward refusal is outside the checked context".into());
+        }
+        let mut refused = saved.clone();
+        world.units[slot].moves_left = 0;
+        let raw = &mut refused.units[slot].raw;
+        raw[10] = 6;
+        raw[16] = 1;
+        return Ok((refused, OrderResult::Rejected("eastward move refused")));
     }
     // The prepared two-order probe records a three-third city departure
     // followed by a failed partial-movement roll toward the field stack.

@@ -6999,3 +6999,17 @@ explored tiles, map and visibility bytes, and CRT `8ac1430d`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_opening_check.py --out /tmp/import-turn60-opening.json
 ```
+
+### Turn-60 civ-5 approach and westward stack join
+
+[import-turn60-civ5-movement.json](import-turn60-civ5-movement.json)
+executes both Original movement callbacks in one prepared context
+from schema 87. Slot 43 heads south to (37,49), spending three
+thirds and transferring civ 5’s occupancy memory. Its westward
+attempt takes one CRT draw from `8ac1430d` to `7ed9499c`, charges six
+more thirds and joins above slot 30 at (35,49). Both callbacks
+retain the 60 explored tiles.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_civ5_movement_check.py --out /tmp/import-turn60-civ5-movement.json
+```

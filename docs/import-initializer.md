@@ -1566,6 +1566,13 @@ the turn-61 refusals. It preserves the 45-slot extent, map, memories,
 city records and 60 explored tiles. Native takes one CRT draw to
 `11aa2b20`; engine event evaluation adds another draw to `7ffc9d63`.
 
-`totctl prepare-original-replay` writes schema 100. Both clients
+### Turn-62 civ-2 southwestward stack arrival
+
+Schema 101 stages the [southwestward arrival](evidence/import-turn62-civ2-arrival.json).
+Slot 23 spends nine thirds to head the stack over slot 25 at (60,38).
+The vacated tile at (61,37) loses its occupied bit in the map and civ 2’s
+memory. The 60 explored tiles and CRT `7ffc9d63` remain intact.
+
+`totctl prepare-original-replay` writes schema 101. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 62,
+    "active_civ": 2,
+    "human": 4,
+    "unit_records_sha256": "06a41829eceb5569b35c0e2ac72da6f03f0c86d008bc92d356d27012d676cbbe",
+    "city_records_sha256": "795222265b05e99524cfa58b9e641b75b0e3fca9f5475ef7f8946bb1c8582db7",
+    "tile_fields_sha256": "23bc81baa36791c5292fe171b1c4595f23a345bcac2bc7df48e9a64a9caa47bd",
+    "memory_sha256": "a5c81b30c8d09d1968d753cee4201c92a9fdd75c29dad41e0bb2cbad10310b4d"
+  },
+  "southwestward_order": {
+    "mover": 23,
+    "direction": 4,
+    "return": 1,
+    "unit_changes": [
+      [
+        23,
+        0,
+        61,
+        60
+      ],
+      [
+        23,
+        2,
+        37,
+        38
+      ],
+      [
+        23,
+        6,
+        0,
+        64
+      ],
+      [
+        23,
+        10,
+        0,
+        9
+      ],
+      [
+        23,
+        13,
+        5,
+        4
+      ],
+      [
+        23,
+        28,
+        255,
+        25
+      ],
+      [
+        23,
+        29,
+        255,
+        0
+      ],
+      [
+        25,
+        26,
+        255,
+        23
+      ],
+      [
+        25,
+        27,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        9061,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        2,
+        1510,
+        1,
+        0
+      ]
+    ],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 2147261795,
+    "crt_after": 2147261795,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        23,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure the prepared Original civ-2 southwestward arrival on turn 62.\n\nThe schema-100 replay supplies the state just before the order for slot 23.\nNative scheduling and the preceding engine-policy orders are outside the probe."
+}

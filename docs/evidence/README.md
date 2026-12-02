@@ -6528,3 +6528,20 @@ call and the human retains 60 explored tiles.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_civ7_west_check.py --out /tmp/import-turn53-civ7-west.json
 cmp docs/evidence/import-turn53-civ7-west.json /tmp/import-turn53-civ7-west.json
 ```
+
+### Turn-54 movement refresh and civ-2 city entry
+
+The [prepared annual and city-entry probe](import-turn54-round-close.json)
+compares the schema-52 and 53 annual states and supplies the latter's
+projection for civ 2's eastward move. The native annual update clears
+eight spent bytes without changing the map memories. The engine's
+annual-only CRT matches the native draw, and the engine's event
+evaluation consumes an additional draw. In the later city entry, slot
+27 spends three thirds, sets its done bit and clears its fortified bit.
+The native callback touches two tile records and two civ-2 memory bytes.
+Both callbacks retain the human's 60 explored tiles.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_round_close_check.py --out /tmp/import-turn54-round-close.json
+cmp docs/evidence/import-turn54-round-close.json /tmp/import-turn54-round-close.json
+```

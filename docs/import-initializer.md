@@ -1642,6 +1642,14 @@ more to head the stack over slot 30 at (44,46). The vacated tiles lose
 their occupied bits in the map and civ 5’s memory. Both moves preserve
 the 60 explored tiles and CRT `62b6c5e4`.
 
-`totctl prepare-original-replay` writes schema 110. Both clients
+### Turn-63 civ-6 northward city entry
+
+Schema 111 stages the [northward entry](evidence/import-turn63-civ6-entry.json).
+Slot 5 spends three thirds going from (21,13) to the empty city at
+(21,11). It clears its low attribute bit. The two occupancy changes
+reach only civ 6's memory. The 60 explored tiles and CRT `62b6c5e4`
+remain intact.
+
+`totctl prepare-original-replay` writes schema 111. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

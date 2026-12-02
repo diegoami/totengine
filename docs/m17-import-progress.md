@@ -1365,6 +1365,12 @@ records three spent thirds on the approach and three more on the join.
 Schema 110 carries that budget into the stack arrival at (44,46)
 while preserving all 60 explored tiles and CRT.
 
+[Draft #600](https://github.com/diegoami/totengine/pull/600) stages the pair.
+The [prepared northward entry](evidence/import-turn63-civ6-entry.json)
+spends three thirds to move slot 5 into city 18. Schema 111 stages
+the attribute and occupancy changes with all 60 explored tiles and the
+same CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

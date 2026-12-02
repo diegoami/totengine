@@ -7288,3 +7288,16 @@ above slot 30. Both moves keep the 60 explored tiles and CRT `62b6c5e4`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_civ5_arrival_check.py --out /tmp/import-turn63-civ5-arrival.json
 ```
+
+### Turn-63 civ-6 northward city entry
+
+[import-turn63-civ6-entry.json](import-turn63-civ6-entry.json) measures
+the Original callback from the schema-110 export after the civ-5 pass.
+Slot 5 spends three thirds to enter city 18 at (21,11). The report records
+the cleared attribute and the source and city occupancy writes in the
+map and civ 6’s memory. The 60 explored tiles and CRT `62b6c5e4`
+remain intact.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_civ6_entry_check.py --out /tmp/import-turn63-civ6-entry.json
+```

@@ -1570,6 +1570,24 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the turn-56 visible naval arrival and annual refresh.
+    pub fn scenario_initialized_saved_naval_allocation_v43(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV43,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1728,6 +1746,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV42
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV43
                 )
             })
     }
@@ -2722,13 +2741,20 @@ impl HumanSession {
         .then_some(self.human);
         let mut kept_view = false;
         let mut observed_arrival = None;
+        let mut arrival_view = None;
+        let watches_turn56 = self.game.world.turn == 55
+            && self.initializer().is_some_and(|initializer| {
+                initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV43
+            });
         let watched = matches!(
             self.knowledge_recipe,
             ScenarioKnowledgeRecipe::SavedNavalArrivalV1
                 | ScenarioKnowledgeRecipe::SavedRemoteNavalStackV1
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV1
         ) && self.game.world.turn == 47;
-        let saved = watched.then(|| self.saved_move_state.clone()).flatten();
+        let saved = (watched || watches_turn56)
+            .then(|| self.saved_move_state.clone())
+            .flatten();
         let human = self.human;
         let variable_slots =
             self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1;
@@ -2737,6 +2763,21 @@ impl HumanSession {
                 let (summary, kept) =
                     game.close_staged_turn(saved_viewer, |before, world, arrivals| {
                         observed_arrival = saved.as_ref().and_then(|save| {
+                            if watches_turn56 {
+                                let (observed, projection) =
+                                    crate::scenario::opponent_stack::stage_turn56_naval_arrival(
+                                        save, before, world, human, arrivals,
+                                    )?;
+                                let view =
+                                    Self::prepare_saved_view(world, human, projection).ok()?;
+                                let tile = world.map.stored_index(60, 6)?;
+                                world.map.owner[tile] = 0;
+                                crate::scenario::snapshot::apply_saved_observation(
+                                    world, &observed,
+                                );
+                                arrival_view = Some(view);
+                                return Some(observed);
+                            }
                             crate::scenario::opponent_stack::stage_naval_arrival(
                                 save,
                                 before,
@@ -2758,6 +2799,9 @@ impl HumanSession {
             if let Some(saved) = observed_arrival {
                 self.saved_move_state = Some(saved);
             }
+            if let Some(view) = arrival_view {
+                self.set_saved_view(view);
+            }
             // The native annual update clears the spent and attempt
             // bytes of every live unit at the witnessed boundaries.
             let turn = self.game.world.turn;
@@ -2769,6 +2813,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV42
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV43
                     )
                 });
             let refreshes_turn54 = turn == 54
@@ -2785,6 +2830,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV42
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV43
                     )
                 });
             let refreshes_turn53 = turn == 53
@@ -2808,10 +2854,12 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV42
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV43
                     )
                 });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
-                && (refreshes_turn55
+                && (watches_turn56
+                    || refreshes_turn55
                     || refreshes_turn54
                     || refreshes_turn53
                     || turn == 50
@@ -2845,6 +2893,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV42
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV43
                             )
                         }))
             {

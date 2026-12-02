@@ -1250,6 +1250,17 @@ Slot 33 remains at the origin and slot 42 joins ahead of slot 7.
 Both tiles retain their occupancy bits and the human projection
 retains 60 explored tiles.
 
-`totctl prepare-original-replay` writes schema 62. Both clients
+### Turn-56 annual update and visible naval arrival
+
+Schema 63 stages the eight spent-byte resets and the [visible naval arrival](evidence/import-turn56-annual.json).
+The native probe restores the pinned save’s landmass table, and the
+arrival occupies (60,6) with type 32 leading types 4 and 46. The three
+units become visible on an already explored tile. City records and
+map memories stay steady, and the human retains 60 explored tiles.
+The engine keeps its deterministic IDs for the three reused unit
+slots. The native annual update advances the CRT by four draws to
+`27a2f00c`. Engine event evaluation takes one more draw, to `a124fe9f`.
+
+`totctl prepare-original-replay` writes schema 63. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

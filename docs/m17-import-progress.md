@@ -1075,6 +1075,14 @@ rolls once and enters (9,49), with slot 33 staying at the origin.
 Schema 62 stages the six-third expenditure, the new stack links,
 and the CRT draw while keeping the 60-tile view.
 
+[Draft #540](https://github.com/diegoami/totengine/pull/540) stages
+the second southward move. The [turn-56 annual probe](evidence/import-turn56-annual.json)
+reuses three dead slots for a barbarian naval stack at (60,6) when
+the preparation includes the pinned save’s landmass table. Eight
+spent bytes reset. The three units appear on an already explored plot,
+with the human’s 60 known tiles and map memories intact. Schema 63
+stages the observed projection using the engine’s replay identities.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

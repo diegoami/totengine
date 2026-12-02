@@ -1901,3 +1901,128 @@ pub(crate) fn stage_naval_arrival(
     super::snapshot::apply_saved_observation(world, &observed);
     Some(observed)
 }
+
+/// Reconstruct the visible naval arrival measured at the turn-56 round close.
+pub(crate) fn stage_turn56_naval_arrival(
+    saved: &SaveFile,
+    before: &WorldState,
+    world: &WorldState,
+    viewer: u8,
+    arrivals: &[usize],
+) -> Option<(SaveFile, crate::saved_knowledge::SavedMapKnowledge)> {
+    use crate::saved_knowledge::SavedMapKnowledge;
+
+    let location = (60, 6);
+    let records = [
+        (4, 63, 46, 3, 16, false, 2),
+        (14, 64, 4, 3, 17, false, 1),
+        (15, 65, 32, 255, 17, true, 0),
+    ];
+    if (before.turn, world.turn, viewer) != (55, 56, 4)
+        || (before.combat_rng.state(), world.combat_rng.state()) != (0x490210c8, 0xa124fe9f)
+        || world.combat_rng.draws() != before.combat_rng.draws() + 5
+        || arrivals != [4, 14, 15]
+        || saved.units.len() != 43
+        || before.units.len() != saved.units.len()
+        || world.units.len() != before.units.len()
+        || world
+            .units
+            .iter()
+            .zip(&before.units)
+            .enumerate()
+            .any(|(slot, (new, old))| {
+                if arrivals.contains(&slot) {
+                    old.id != 0
+                } else {
+                    old != new
+                }
+            })
+    {
+        return None;
+    }
+
+    let prior = SavedMapKnowledge::read(saved, viewer).ok()?;
+    let tile = world.map.stored_index(location.0, location.1)?;
+    let fields = &saved.maps[0].tile_fields;
+    let revealed_to_barbarians = [190, 229, 230, 269, 270, 271, 309, 310, 350];
+    if tile != 270
+        || prior.tiles.get(tile)?.is_none()
+        || fields[6 * tile..6 * tile + 6] != [10, 0, 0, 1, 16, 240]
+        || revealed_to_barbarians
+            .iter()
+            .any(|&i| fields[6 * i + 4] != 16)
+        || (
+            saved.units[9].id(),
+            saved.units[9].owner(),
+            saved.units[9].visibility(),
+        ) != (10, viewer, 0)
+    {
+        return None;
+    }
+
+    let mut observed = saved.clone();
+    for (slot, id, kind, orders, visibility, veteran, stack_pos) in records {
+        let unit = &world.units[slot];
+        if observed.units[slot].id() != 0 {
+            return None;
+        }
+        let raw = &mut observed.units[slot].raw;
+        if (unit.id, unit.x, unit.y, unit.type_id, unit.orders)
+            != (id, location.0, location.1, kind, orders)
+            || (
+                unit.owner,
+                unit.home,
+                unit.damage,
+                unit.is_leader,
+                unit.veteran,
+                unit.stack_pos,
+            ) != (0, 255, 0, false, veteran, stack_pos)
+        {
+            return None;
+        }
+        // The native allocator assigns fresh IDs in its prepared process.
+        // Keep the checkpoint's deterministic identities in those four bytes.
+        *raw = [0; 40];
+        raw[0..2].copy_from_slice(&unit.x.to_le_bytes());
+        raw[2..4].copy_from_slice(&unit.y.to_le_bytes());
+        raw[6..8].copy_from_slice(&(u16::from(veteran) << 13).to_le_bytes());
+        raw[8] = kind;
+        raw[11] = visibility;
+        raw[13] = 255;
+        raw[14] = 88;
+        raw[17] = orders;
+        raw[18] = 255;
+        raw[19] = if kind == 46 { 255 } else { 0 };
+        raw[20..24].fill(255);
+        raw[24..26].fill(255);
+        raw[30..34].copy_from_slice(&unit.id.to_le_bytes());
+        raw[34] = 2;
+        raw[36] = 2;
+    }
+    link_stack(&mut observed, world, &[15, 14, 4]).ok()?;
+    observed.units[9].raw[11] |= 1;
+    let fields = &mut observed.maps[0].tile_fields;
+    fields[6 * tile + 1] = 1;
+    fields[6 * tile + 5] = 0;
+    for tile in revealed_to_barbarians {
+        fields[6 * tile + 4] |= 1;
+    }
+    let projection = SavedMapKnowledge::read(&observed, viewer).ok()?;
+    if prior.tiles != projection.tiles
+        || prior.cities != projection.cities
+        || !projection
+            .units
+            .iter()
+            .filter(|unit| !arrivals.contains(&unit.slot))
+            .eq(&prior.units)
+        || projection
+            .units
+            .iter()
+            .filter(|unit| arrivals.contains(&unit.slot))
+            .count()
+            != 3
+    {
+        return None;
+    }
+    Some((observed, projection))
+}

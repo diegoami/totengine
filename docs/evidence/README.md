@@ -7101,3 +7101,16 @@ view retains 60 explored tiles and CRT `4b4284f6`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ5_founding_check.py --out /tmp/import-turn61-civ5-founding.json
 ```
+
+### Turn-61 civ-5 eastward stack arrival
+
+[import-turn61-civ5-arrival.json](import-turn61-civ5-arrival.json)
+measures two consecutive Original movement callbacks from the schema-95
+export. The approach from (35,49) to (37,49) spends three thirds.
+The partial-budget join at (39,49) spends six more and places slot 43
+above slot 30. The join consumes one CRT draw to `589267e1`; both moves
+keep the 60 explored tiles.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ5_arrival_check.py --out /tmp/import-turn61-civ5-arrival.json
+```

@@ -6850,3 +6850,15 @@ The old tile’s occupied bit and civ 2’s memory clear. The view retains
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_civ2_arrival_check.py --out /tmp/import-turn58-civ2-arrival.json
 ```
+
+### Turn-58 human opening
+
+[import-turn58-opening.json](import-turn58-opening.json) measures
+the Original selector and all 32 five-order Wait/Skip combinations
+with the records prepared from schema 75. The raster covers 2,000
+anchors and picks slot 26 at (52,8). Both callbacks retain the 60
+explored tiles, map and visibility bytes, and CRT `57d2c7c7`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_opening_check.py --out /tmp/import-turn58-opening.json
+```

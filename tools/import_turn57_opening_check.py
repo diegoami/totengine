@@ -30,7 +30,7 @@ from totctl import parse_rules
 def run_case(orders, *, home, binary, path, rules, names, state, annual):
     def probe(original, viewer, city_region):
         area, caches, units, cities = install_civ7_boundary(
-            original, viewer, city_region, rules, names, state, active_civ=4, turn=57)
+            original, viewer, city_region, rules, names, state, active_civ=4, turn=state["turn"])
         regions = [(CIV, STRIDE * 8), (UNIT_RECORDS, len(units)), (city_region[0], len(cities))]
         before = capture(original, caches, area)
         original.write(ACTIVE_SLOT, -1, "<h")

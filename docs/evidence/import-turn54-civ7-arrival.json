@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 54,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "4be658d491e2b978fba8f3193538d6b18e2a35eb382da0f3eebc554cfd8caccd",
+    "city_records_sha256": "514cf434c242b79f753b9a3fcc3aa2393bbf6ee0dca1fb4b2bdadb7b2ac31195",
+    "tile_fields_sha256": "0b1736d159e4bef280406ac5554cc1cbdd85a42522a3f8d22a39b0e435b2c797",
+    "memory_sha256": "e56a455d997c61fb57747499c35b2c9adce80c23a4d00421cb2dc114c565c77b"
+  },
+  "westward_order": {
+    "mover": 42,
+    "resident": 33,
+    "direction": 5,
+    "return": 1,
+    "unit_changes": [
+      [
+        33,
+        26,
+        255,
+        42
+      ],
+      [
+        33,
+        27,
+        255,
+        0
+      ],
+      [
+        42,
+        0,
+        11,
+        9
+      ],
+      [
+        42,
+        10,
+        0,
+        6
+      ],
+      [
+        42,
+        13,
+        4,
+        5
+      ],
+      [
+        42,
+        28,
+        255,
+        33
+      ],
+      [
+        42,
+        29,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        10831,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        7,
+        1805,
+        1,
+        0
+      ]
+    ],
+    "civ_record_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "viewer_memory_unchanged": true,
+    "city_records_unchanged": true,
+    "crt_before": 4294522487,
+    "crt_after": 4294522487,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        42,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure turn-54 civ-7 slot 42\u2019s westward stack arrival.\n\nStart with the prepared schema-57 all-Skip continuation after civ 5\u2019s\nfounding and the preceding opponent orders. The native move callback\nreceives the selected mover and direction. Scheduling and choice of\nthe order are outside the probe."
+}

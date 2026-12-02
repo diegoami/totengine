@@ -1203,6 +1203,15 @@ The saved human projection retains 60 explored tiles and the CRT stays
 at `fff93677`. The hidden city fields use the same engine normalization
 as earlier founding cases.
 
-`totctl prepare-original-replay` writes schema 57. Both clients
+### Turn-54 civ-7 westward arrival
+
+Schema 58 stages [slot 42’s westward arrival](evidence/import-turn54-civ7-arrival.json)
+from (11,45) to (9,45) after the five-Skip route. Slot 42 spends
+six thirds, changes direction to west and joins ahead of slot 33.
+The vacated plot loses its unit bit in the map record and in civ 7’s
+memory. The saved human projection retains 60 explored tiles and the
+CRT is steady at `fff93677`.
+
+`totctl prepare-original-replay` writes schema 58. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -1042,6 +1042,12 @@ slot 32 at (33,47), creates city 15, and updates all seven memories
 while retaining 60 explored tiles. Schema 57 stages the measured
 founder and map effects with the same hidden-city normalization.
 
+[Draft #534](https://github.com/diegoami/totengine/pull/534) stages that
+founding in schema 57. Later in the same round, civ 7’s slot 42 steps
+west from (11,45) onto slot 33 at (9,45). The [prepared move callback](evidence/import-turn54-civ7-arrival.json)
+links the stack, spends six thirds, and clears the vacated plot’s unit
+bit. Schema 58 stages the move and retains the 60-tile human view.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 56,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "362aff7ec2cb4d1492d6731e334d288b67bbca69d13b0eb0fc2b1985d06502a9",
+    "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+    "tile_fields_sha256": "a865e06e6cd028cc1da7866c5bdc075cd31b37ae26aae99814717499a222be11",
+    "memory_sha256": "9053286a6ec9ba7cf3c9950dd1cd135837c8bb055deafdcf1c15af5973e599d4"
+  },
+  "northward_order": {
+    "mover": 28,
+    "city": 12,
+    "direction": 7,
+    "return": 1,
+    "unit_changes": [
+      [
+        28,
+        2,
+        48,
+        46
+      ],
+      [
+        28,
+        10,
+        0,
+        3
+      ],
+      [
+        28,
+        13,
+        5,
+        7
+      ]
+    ],
+    "tile_changes": [
+      [
+        11089,
+        2,
+        3
+      ],
+      [
+        11569,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        7,
+        1848,
+        2,
+        3
+      ],
+      [
+        7,
+        1928,
+        1,
+        0
+      ]
+    ],
+    "civ_record_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "viewer_memory_unchanged": true,
+    "city_records_unchanged": true,
+    "crt_before": 3963018982,
+    "crt_after": 3963018982,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        28,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure slot 28\u2019s turn-56 northward move into city 12.\n\nPrepare the Original move callback from the schema-64 all-Skip\nreplay before slot 28 enters (16,46) from (16,48). The engine\nsupplies the preceding opponent orders."
+}

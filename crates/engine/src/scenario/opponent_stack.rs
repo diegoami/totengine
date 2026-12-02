@@ -131,6 +131,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn54Arrival,
     StockRemoteNavalTurn55Arrival,
     StockRemoteNavalTurn55SecondSouth,
+    StockRemoteNavalTurn56CityEntry,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -145,7 +146,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn55_second_south = mode == StackMovement::StockRemoteNavalTurn55SecondSouth;
+    let allow_turn56_city_entry = mode == StackMovement::StockRemoteNavalTurn56CityEntry;
+    let allow_turn55_second_south =
+        allow_turn56_city_entry || mode == StackMovement::StockRemoteNavalTurn55SecondSouth;
     let allow_turn55_arrival =
         allow_turn55_second_south || mode == StackMovement::StockRemoteNavalTurn55Arrival;
     let allow_turn54_arrival =
@@ -814,6 +817,24 @@ pub(crate) fn stage(
         && saved.maps[0].tile_fields[6 * dest..6 * dest + 6] == [2, 2, 64, 2, 4, 37]
         && saved.maps[0].visibility[saved.map_header.surface() + from] == 1
         && saved.maps[0].visibility[saved.map_header.surface() + dest] == 2;
+    let turn56_city_entry = allow_turn56_city_entry
+        && (world.turn, civ, slot, origin, to, world.combat_rng.state())
+            == (56, 7, 28, (16, 48), (16, 46), 0xec36dee6)
+        && world.human_mask == 16
+        && source == [slot]
+        && members.is_empty()
+        && friendly_city(city)
+        && origin_city.is_none()
+        && world.city_at(to.0, to.1) == Some(12)
+        && city.is_some_and(|city| (city.city_id, city.size) == (14, 1))
+        && (unit.id, unit.type_id, unit.moves_left, unit.orders) == (38, 2, 3, 1)
+        && record.raw[6..14] == [64, 0, 2, 7, 0, 0, 0, 5]
+        && record.raw[16] == 0
+        && (record.stack_prev(), record.stack_next()) == (-1, -1)
+        && saved.maps[0].tile_fields[6 * from..6 * from + 6] == [6, 1, 224, 2, 160, 112]
+        && saved.maps[0].tile_fields[6 * dest..6 * dest + 6] == [2, 2, 224, 2, 128, 117]
+        && saved.maps[0].visibility[6 * saved.map_header.surface() + from] == 1
+        && saved.maps[0].visibility[6 * saved.map_header.surface() + dest] == 2;
     // The measured turn-49 refusal of civ 5's fortified unit ordered into
     // its own empty city 9: native marks the unit done and records the
     // attempt without spending movement or touching the tile.
@@ -901,7 +922,12 @@ pub(crate) fn stage(
         return Ok((refused, OrderResult::Rejected("fortified opponent move")));
     }
     if members.is_empty() {
-        if city.is_some() && !own_empty_city_entry && !refreshed_city_entry && !turn54_city_entry {
+        if city.is_some()
+            && !own_empty_city_entry
+            && !refreshed_city_entry
+            && !turn54_city_entry
+            && !turn56_city_entry
+        {
             return Err(
                 "saved opponent step into an empty city is outside the checked context".into(),
             );
@@ -1201,6 +1227,7 @@ pub(crate) fn stage(
         || own_empty_city_entry
         || refreshed_city_entry
         || turn54_city_entry
+        || turn56_city_entry
         || road_approach
         || road_exhaustion
         || later_road_arrival
@@ -1260,6 +1287,11 @@ pub(crate) fn stage(
         && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
     {
         return Err("saved turn-54 city entry differed from the witness".into());
+    }
+    if turn56_city_entry
+        && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
+    {
+        return Err("saved turn-56 city entry differed from the witness".into());
     }
     if road_approach
         && (!result.moved || result.cost_thirds != 1 || world.combat_rng.draws() != draws)
@@ -1432,6 +1464,9 @@ pub(crate) fn stage(
         updated.units[slot].raw[7] = 0;
         updated.units[slot].raw[13] = 1;
     }
+    if turn56_city_entry {
+        updated.units[slot].raw[13] = 7;
+    }
     if road_approach || turn52_arrival || turn53_arrival {
         updated.units[slot].raw[13] = 4;
     }
@@ -1485,6 +1520,7 @@ pub(crate) fn stage(
     let observation_input = overspent_patch.as_ref().unwrap_or(&updated);
     let checked_local_observation = refreshed_city_entry
         || turn54_city_entry
+        || turn56_city_entry
         || road_approach
         || later_road_arrival
         || civ5_approach
@@ -1536,7 +1572,7 @@ pub(crate) fn stage(
         if civ5_approach {
             updated.maps[0].visibility[offset + from] = 0;
             updated.maps[0].visibility[offset + dest] = 1;
-        } else if turn54_city_entry {
+        } else if turn54_city_entry || turn56_city_entry {
             updated.maps[0].visibility[offset + from] = 0;
             updated.maps[0].visibility[offset + dest] = 3;
         } else if later_road_arrival {

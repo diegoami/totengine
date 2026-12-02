@@ -125,6 +125,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn51Civ7FollowUp,
     StockRemoteNavalTurn51Civ7Retries,
     StockRemoteNavalTurn52Arrival,
+    StockRemoteNavalTurn53Arrival,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -139,7 +140,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn52_arrival = mode == StackMovement::StockRemoteNavalTurn52Arrival;
+    let allow_turn53_arrival = mode == StackMovement::StockRemoteNavalTurn53Arrival;
+    let allow_turn52_arrival =
+        allow_turn53_arrival || mode == StackMovement::StockRemoteNavalTurn52Arrival;
     let allow_turn51_civ7_retries =
         allow_turn52_arrival || mode == StackMovement::StockRemoteNavalTurn51Civ7Retries;
     let allow_turn51_civ7_follow_up =
@@ -504,6 +507,44 @@ pub(crate) fn stage(
             return Err("saved turn-52 stack arrival is outside the checked context".into());
         }
     }
+    // import-turn53-civ7-arrival.json records the next southwest stack arrival.
+    let turn53_arrival = allow_turn53_arrival
+        && (world.turn, civ, slot, origin, to) == (53, 7, 42, (12, 44), (11, 45));
+    if turn53_arrival {
+        let area = saved.map_header.surface();
+        let map = &saved.maps[0];
+        if source != [slot]
+            || members != [33]
+            || city.is_some()
+            || origin_city.is_some()
+            || world.human_mask != 16
+            || world.combat_rng.state() != 0xada7307a
+            || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (60, 15, 6, 255)
+            || record.raw[6..14] != [64, 0, 15, 7, 0, 0, 0, 4]
+            || record.raw[16] != 0
+            || (record.stack_prev(), record.stack_next()) != (-1, -1)
+            || saved.units.get(33).is_none_or(|resident| {
+                let engine = &world.units[33];
+                (engine.id, engine.owner, engine.type_id, engine.moves_left) != (50, 7, 3, 0)
+                    || (resident.id(), resident.x(), resident.y()) != (50, 11, 45)
+                    || resident.raw[6..14] != [64, 8, 3, 7, 3, 0, 0, 4]
+                    || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
+            })
+            || world.map.road[from]
+            || world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || map.tile_fields[6 * from..6 * from + 6] != [4, 1, 224, 2, 128, 112]
+            || map.tile_fields[6 * dest..6 * dest + 6] != [1, 1, 224, 2, 128, 119]
+            || (
+                map.visibility[6 * area + from],
+                map.visibility[6 * area + dest],
+            ) != (1, 1)
+        {
+            return Err("saved turn-53 stack arrival is outside the checked context".into());
+        }
+    }
+    let civ7_arrival = turn52_arrival || turn53_arrival;
     // The measured turn-48 approach: one member of a two-unit field pair
     // enters the civ's own size-one city while the settler stays behind
     // (docs/evidence/import-opponent-empty-city.json).
@@ -965,7 +1006,7 @@ pub(crate) fn stage(
         || road_approach
         || road_exhaustion
         || later_road_arrival
-        || turn52_arrival
+        || civ7_arrival
         || civ5_approach
         || civ5_exhaustion
         || trade_contact_move
@@ -977,7 +1018,7 @@ pub(crate) fn stage(
         && !road_stack_arrival
         && !road_exhaustion
         && !later_road_arrival
-        && !turn52_arrival
+        && !civ7_arrival
         && !civ5_exhaustion
         || city_transfer && attack.is_none()
     {
@@ -1040,6 +1081,14 @@ pub(crate) fn stage(
     {
         return Err("saved turn-52 stack arrival differed from the witness".into());
     }
+    if turn53_arrival
+        && (!result.moved
+            || result.cost_thirds != 3
+            || world.combat_rng.draws() != draws
+            || world.units[slot].moves_left != 3)
+    {
+        return Err("saved turn-53 stack arrival differed from the witness".into());
+    }
     if civ5_approach
         && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
         || civ5_exhaustion
@@ -1087,7 +1136,7 @@ pub(crate) fn stage(
         || overspent_stack_join
         || road_stack_arrival
         || later_road_arrival
-        || turn52_arrival
+        || civ7_arrival
         || city_transfer && attack.is_some_and(|value| value != 0)
     {
         members.insert(0, slot);
@@ -1153,7 +1202,7 @@ pub(crate) fn stage(
         updated.units[slot].raw[7] = 0;
         updated.units[slot].raw[13] = 3;
     }
-    if road_approach || turn52_arrival {
+    if road_approach || civ7_arrival {
         updated.units[slot].raw[13] = 4;
     }
     if later_road_arrival {
@@ -1205,7 +1254,7 @@ pub(crate) fn stage(
         || road_approach
         || later_road_arrival
         || civ5_approach
-        || turn52_arrival;
+        || civ7_arrival;
     let observed = if checked_local_observation {
         unit_observation_with_remote_barbarians(observation_input, rules, slot)
     } else if matches!(
@@ -1253,7 +1302,7 @@ pub(crate) fn stage(
         if civ5_approach {
             updated.maps[0].visibility[offset + from] = 0;
             updated.maps[0].visibility[offset + dest] = 1;
-        } else if later_road_arrival {
+        } else if later_road_arrival || turn53_arrival {
             updated.maps[0].visibility[offset + from] = 0;
         } else if turn52_arrival {
             updated.maps[0].visibility[offset + from] = 20;

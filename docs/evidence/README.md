@@ -6501,3 +6501,16 @@ Skip, and the mixed Wait/Skip prefixes that reopen deferred units.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_slot6_check.py --out /tmp/import-turn53-slot6.json
 cmp docs/evidence/import-turn53-slot6.json /tmp/import-turn53-slot6.json
 ```
+
+### Turn-53 civ-7 southwest arrival
+
+The [native stack probe](import-turn53-civ7-arrival.json) uses the
+schema-48 boundary on the all-Skip route. Native slot 42 moves southwest,
+becomes the stack head ahead of slot 33, and spends three thirds. The
+vacated tile and civ 7's memory lose their unit bit. The human projection,
+city records and CRT remain stable at this boundary.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_civ7_arrival_check.py --out /tmp/import-turn53-civ7-arrival.json
+cmp docs/evidence/import-turn53-civ7-arrival.json /tmp/import-turn53-civ7-arrival.json
+```

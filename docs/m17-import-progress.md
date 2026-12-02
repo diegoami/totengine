@@ -991,6 +991,13 @@ Skip selector retain the saved map and CRT. On the all-Skip path the
 human runs out of ready units. On prefixes with deferred units the
 selector reopens them and restores the resulting focus on checkpoint load.
 
+[Draft #524](https://github.com/diegoami/totengine/pull/524) ends the
+human's all-Skip path at schema 48. The next witnessed boundary is civ
+7's sixth order. Its slot 42 joins slot 33 at (11,45), spending three
+thirds and clearing the vacated unit bit. The prepared native callback
+retains 60 explored tiles and draws no CRT. Schema 50 stages those
+effects from the same before-state.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

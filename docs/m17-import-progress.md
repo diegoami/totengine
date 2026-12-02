@@ -6,6 +6,209 @@ and the frozen [classic-surface-032-v1 contract](scenario-entry-contract.md).
 The first positive candidate is the pinned `Original/Ph_Auto2.SAV`; an
 independently admitted SCN context is separate. No profile is admitted yet.
 
+
+## Owner pause at Turn 65 (2026-12-02)
+
+Per-turn Milestone 17 staging is paused by owner decision. The direction is
+under discussion in [#570](https://github.com/diegoami/totengine/issues/570). Resume per-turn staging only
+on explicit owner instruction. [Candidate general rules and evidence](https://github.com/diegoami/totengine/issues/570#issuecomment-7356697385)
+are listed on the issue for discussion.
+
+### Last staged and witnessed boundary
+
+Turn 65 is the end of staging. The top draft is [#608](https://github.com/diegoami/totengine/pull/608) at
+`4a023c02c7be060b68fd056dfeaddb2bea6b63e3` (schema 118), stacked on the
+[annual refresh](https://github.com/diegoami/totengine/blob/4a023c02c7be060b68fd056dfeaddb2bea6b63e3/docs/evidence/import-turn65-annual.json) and
+[opening focus and 32 Wait/Skip cases](https://github.com/diegoami/totengine/blob/4a023c02c7be060b68fd056dfeaddb2bea6b63e3/docs/evidence/import-turn65-opening.json).
+The last prepared native witness covers civ 5 slot 30's two moves
+(45,43) → (46,42) → (47,41). Each spends three thirds, and the second puts
+slot 30 above slot 10. The selected view retains 60 explored tiles and
+CRT `50c31f06`. [Turn 65 civ-5 report](https://github.com/diegoami/totengine/blob/4a023c02c7be060b68fd056dfeaddb2bea6b63e3/docs/evidence/import-turn65-civ5-arrival.json)
+
+The installed all-Skip continuation on that head reaches the Turn 66
+human opening with all 60 explored tiles. This measures the engine
+continuation. Native actions after the two measured civ-5 moves,
+including the rest of civ 5's pass, civs 6 and 7, the Turn 66 annual
+callback and the Turn 66 opening, remain unwitnessed. The queued Turn 66
+export and native probe were stopped before either produced an export
+or a report. The unpublished local worktree was left in place.
+
+The separate checked-entry candidate [#528](https://github.com/diegoami/totengine/pull/528) at
+`1e927d4535149d0b2b2ecaa08406bc7dc456434d` still requires independent
+review of phase, knowledge continuation and normalization under
+`classic-surface-032-v1`. Profile admission, owner acceptance on both
+clients, and the focus-stealing Windows input check remain open.
+Broader SCN, map and extension profiles and original-AI behavior have
+their own evidence boundaries.
+
+### Verification at the pause
+
+The installed replay, native report reproduction, formatting, strict
+Clippy and hosted Rust workspace, autoplay, Python probe toolchain and
+GitGuardian checks passed for [#606](https://github.com/diegoami/totengine/pull/606), [#607](https://github.com/diegoami/totengine/pull/607) and [#608](https://github.com/diegoami/totengine/pull/608).
+The opening replay covers all 32 Wait/Skip combinations and checkpoint
+determinism. The movement replay covers the packed unit and occupancy
+changes, checkpoint determinism and the follow-on engine continuation.
+
+Older hosted check exceptions are recorded in the affected PR bodies.
+[#595](https://github.com/diegoami/totengine/pull/595),
+[#596](https://github.com/diegoami/totengine/pull/596),
+[#597](https://github.com/diegoami/totengine/pull/597) and
+[#598](https://github.com/diegoami/totengine/pull/598) have passing
+GitGuardian results and exact-head generated autoplay reruns
+([#595](https://github.com/diegoami/totengine/actions/runs/46956324595),
+[#596](https://github.com/diegoami/totengine/actions/runs/46956336663),
+[#597](https://github.com/diegoami/totengine/actions/runs/46956346164),
+[#598](https://github.com/diegoami/totengine/actions/runs/46956357990)).
+Their hosted Rust workspace and Python probe toolchain did not start.
+Those jobs have no manual dispatch. GitHub reported that some triggering
+events were lost and could not be replayed automatically.
+[GitHub incident](https://www.githubstatus.com/api/v2/incidents/unresolved.json)
+
+[#600](https://github.com/diegoami/totengine/pull/600) has passing hosted
+Rust, autoplay and Python jobs. Its GitGuardian check suite is queued
+with no check run attached at the pause.
+
+### Open stack from base to tip
+
+Each base is listed before its children. The base column records GitHub's
+current target, including the branch points for the prepared-entry review
+and diagnostics.
+
+| Draft PR | Base PR or branch | Exact head | Slice |
+| --- | --- | --- | --- |
+| [#466](https://github.com/diegoami/totengine/pull/466) | `m17-civ5-turn50` | `eb7a6a1306510e32417c6d52dc3b3db8d1d7bece` | Measure civ 5's turn-50 city entry from the linked replay stack |
+| [#467](https://github.com/diegoami/totengine/pull/467) | [#466](https://github.com/diegoami/totengine/pull/466) | `996d4e1c8725f6e59caeb8eb074dd5e3c7a0a4a9` | Retain saved knowledge through civ 5’s linked city entry |
+| [#468](https://github.com/diegoami/totengine/pull/468) | [#467](https://github.com/diegoami/totengine/pull/467) | `e76dd45c23ba9569ef27da0a0cae8faf8e5ca741` | Measure civ 7’s turn-50 road step and exhausted stack attempt |
+| [#469](https://github.com/diegoami/totengine/pull/469) | [#468](https://github.com/diegoami/totengine/pull/468) | `386e59605992ab5a88cdfc57c7dd54d366199554` | Retain the saved view through civ 7’s turn-50 road exhaustion |
+| [#470](https://github.com/diegoami/totengine/pull/470) | [#469](https://github.com/diegoami/totengine/pull/469) | `611a534be4178fd375e4c24bfe0de839888520c7` | Measure civ 7’s later stack arrival from off-road |
+| [#471](https://github.com/diegoami/totengine/pull/471) | [#470](https://github.com/diegoami/totengine/pull/470) | `4f11d72a141d4a352102f0622a8d7d48e01c2a61` | Retain saved knowledge through civ 7’s off-road stack arrival |
+| [#472](https://github.com/diegoami/totengine/pull/472) | [#471](https://github.com/diegoami/totengine/pull/471) | `98f8add6082f992f1d62a0e56654b1862a9522b3` | Measure the first turn-51 refusal after native movement refresh |
+| [#473](https://github.com/diegoami/totengine/pull/473) | [#472](https://github.com/diegoami/totengine/pull/472) | `12eb1a925ee7c3491abcf7a6157b8cbe7e8776de` | Preserve saved knowledge through the first turn-51 refusal |
+| [#474](https://github.com/diegoami/totengine/pull/474) | [#473](https://github.com/diegoami/totengine/pull/473) | `87a0270b283ce88d4ac9a35a6bad8386881602ea` | Measure civ 2’s turn-51 eastward retry exhaustion |
+| [#475](https://github.com/diegoami/totengine/pull/475) | [#474](https://github.com/diegoami/totengine/pull/474) | `e2be6386d69c2314374f56c6e9ce39fc0ed1b647` | Carry the saved view through turn-51 retry exhaustion |
+| [#476](https://github.com/diegoami/totengine/pull/476) | [#475](https://github.com/diegoami/totengine/pull/475) | `c86c5f6150b3a7b11fdb28febd479972ad6260ea` | Measure the turn-51 human input poll and first Wait |
+| [#477](https://github.com/diegoami/totengine/pull/477) | [#476](https://github.com/diegoami/totengine/pull/476) | `10beb276fc0b43d6ad46830841611a26f71f98fd` | Replay the witnessed first human Wait on turn 51 |
+| [#478](https://github.com/diegoami/totengine/pull/478) | [#477](https://github.com/diegoami/totengine/pull/477) | `6138a035d2f2d4dfe6722bc685e5c69be0d3c996` | Measure the recurring turn-51 human Wait cycle |
+| [#479](https://github.com/diegoami/totengine/pull/479) | [#478](https://github.com/diegoami/totengine/pull/478) | `f1158e93d7eb553a4aedf41681ffb7ec79252e64` | Replay the checked turn-51 human Wait cycle |
+| [#480](https://github.com/diegoami/totengine/pull/480) | [#479](https://github.com/diegoami/totengine/pull/479) | `877b77bb2caeb2891125b755a26dbbb5d98d8ec0` | Measure turn-51 Skip before and after the first Wait |
+| [#481](https://github.com/diegoami/totengine/pull/481) | [#480](https://github.com/diegoami/totengine/pull/480) | `7dbc3a4d5db8729310e1ced5521dca87cd017a67` | Replay the two witnessed human Skip orders on turn 51 |
+| [#482](https://github.com/diegoami/totengine/pull/482) | [#481](https://github.com/diegoami/totengine/pull/481) | `247b0b1d99d7c18889610e79ca75e1a7e32f2275` | Verify the turn-51 human northwest city departure |
+| [#483](https://github.com/diegoami/totengine/pull/483) | [#482](https://github.com/diegoami/totengine/pull/482) | `63f7f2389345b15aca621f2d63a0de87cca9ff82` | Verify turn-51 new sight and measure the field-stack boundary |
+| [#484](https://github.com/diegoami/totengine/pull/484) | [#483](https://github.com/diegoami/totengine/pull/483) | `e0cb463489ef63df67fe2c7944031d8538e6f6e6` | Replay the witnessed turn-51 city-to-field stack arrival |
+| [#485](https://github.com/diegoami/totengine/pull/485) | [#484](https://github.com/diegoami/totengine/pull/484) | `5c276bb541a44f4e38f2de83da1ff8c460d3d263` | Measure civ 5’s turn-51 exhaustion from the 60-tile boundary |
+| [#486](https://github.com/diegoami/totengine/pull/486) | [#485](https://github.com/diegoami/totengine/pull/485) | `aea589c8a8fa94088596a708053f46356c9bfe29` | Retain the turn-51 saved view through civ 5’s exhaustion |
+| [#487](https://github.com/diegoami/totengine/pull/487) | [#486](https://github.com/diegoami/totengine/pull/486) | `95ded7f24d990ecc692b01df931212436ea3eebc` | Measure the first turn-51 civ-5 combat after exhaustion |
+| [#488](https://github.com/diegoami/totengine/pull/488) | [#487](https://github.com/diegoami/totengine/pull/487) | `178a420b4392dbf0cea4afe0807de26e35b3fce9` | Retain the turn-51 saved view through civ 5’s witnessed attack |
+| [#489](https://github.com/diegoami/totengine/pull/489) | [#488](https://github.com/diegoami/totengine/pull/488) | `6ba27a9792f368a887aac2ef84f394e765490d78` | Measure civ 7’s turn-51 founding from the 60-tile boundary |
+| [#490](https://github.com/diegoami/totengine/pull/490) | [#489](https://github.com/diegoami/totengine/pull/489) | `ce08196fe2d21b69ca930d76e7cebb486e2e6eaf` | Preserve the saved view through civ 7’s turn-51 founding |
+| [#491](https://github.com/diegoami/totengine/pull/491) | [#490](https://github.com/diegoami/totengine/pull/490) | `abb7087faf056c08d73f3891a28907a86d0ba300` | Measure civ 7’s turn-51 slot-33 stack refusal |
+| [#492](https://github.com/diegoami/totengine/pull/492) | [#491](https://github.com/diegoami/totengine/pull/491) | `0fc634be9a1d62c04ce818b9f6ddc94dcafdc377` | Preserve the saved view through civ 7’s turn-51 stack refusal |
+| [#493](https://github.com/diegoami/totengine/pull/493) | [#492](https://github.com/diegoami/totengine/pull/492) | `fdfeb3ed1107bc5e6387c870373df3f0b330a670` | Measure civ 7’s turn-51 slot-42 stack refusal |
+| [#494](https://github.com/diegoami/totengine/pull/494) | [#493](https://github.com/diegoami/totengine/pull/493) | `5979cf410535bb1389f2e6df582b38b25efd6578` | Preserve the saved view through civ 7’s slot-42 refusal |
+| [#495](https://github.com/diegoami/totengine/pull/495) | [#494](https://github.com/diegoami/totengine/pull/494) | `4760ffc3fe3607255fd56cc52c4efc514e4c29f8` | Preserve the saved view through civ 7’s retries and human turn 52 |
+| [#496](https://github.com/diegoami/totengine/pull/496) | [#495](https://github.com/diegoami/totengine/pull/495) | `7da71d3a1d9e584b08f383655e80b28693bdd72e` | Refresh saved movement at the turn-51 annual boundary |
+| [#497](https://github.com/diegoami/totengine/pull/497) | [#496](https://github.com/diegoami/totengine/pull/496) | `df2065d6b9aac90266655ad28a2004b549e82c12` | Separate city production from civ 2’s turn-52 AI planning |
+| [#504](https://github.com/diegoami/totengine/pull/504) | [#497](https://github.com/diegoami/totengine/pull/497) | `e1a1a2dae7e1498510a7ee013dcb8e734058be05` | Stage turn-52 field-stack focus, Wait and Skip |
+| [#505](https://github.com/diegoami/totengine/pull/505) | [#504](https://github.com/diegoami/totengine/pull/504) | `89e50236179987172901839efa263ec8d9d4991a` | Stage slot 36’s turn-52 Wait and Skip |
+| [#506](https://github.com/diegoami/totengine/pull/506) | [#505](https://github.com/diegoami/totengine/pull/505) | `05c4c2e53dc2b4768825b1b0081f450c30f8f826` | Stage slot 18’s turn-52 Wait and Skip |
+| [#507](https://github.com/diegoami/totengine/pull/507) | [#506](https://github.com/diegoami/totengine/pull/506) | `74c2cb249755d3ac5c29fd2931e39cfde1f29d46` | Stage slot 9’s turn-52 Wait and Skip |
+| [#508](https://github.com/diegoami/totengine/pull/508) | `main` | `164207fcb950a071794669c5b1cca96a142f7432` | Cover turn-52 client input and schema-38 behavior |
+| [#509](https://github.com/diegoami/totengine/pull/509) | [#508](https://github.com/diegoami/totengine/pull/508) | `57788029b83859ba7c4988f4ac705dd2c9d5870f` | Measure turn-52 slot-6 input and selector resets |
+| [#510](https://github.com/diegoami/totengine/pull/510) | [#509](https://github.com/diegoami/totengine/pull/509) | `2e67c385a5f4aaa083883c317970a7e2032e72f4` | Stage slot 6’s turn-52 Wait and Skip resets |
+| [#511](https://github.com/diegoami/totengine/pull/511) | [#510](https://github.com/diegoami/totengine/pull/510) | `fb866a9c9aecd2c339afa7995ca30f9b1476a262` | Preserve the saved view through civ 5’s turn-52 combat |
+| [#512](https://github.com/diegoami/totengine/pull/512) | [#511](https://github.com/diegoami/totengine/pull/511) | `dc8d11d6242a958f3ffa26bff2fa46137bff12b5` | Preserve the saved view through civ 6’s turn-52 founding |
+| [#513](https://github.com/diegoami/totengine/pull/513) | [#512](https://github.com/diegoami/totengine/pull/512) | `8bd27c6ce94c986a12322a41afc71a4d60029b6b` | Preserve the saved view through civ 7’s turn-52 stack arrival |
+| [#515](https://github.com/diegoami/totengine/pull/515) | [#513](https://github.com/diegoami/totengine/pull/513) | `82453c3edabd133434ae9ab39ec25474b4935827` | Refresh saved movement and select opening focus on turn 53 |
+| [#516](https://github.com/diegoami/totengine/pull/516) | [#515](https://github.com/diegoami/totengine/pull/515) | `249a508f598e25bccab35d8e6921a75a87fb34c8` | Stage Wait and Skip on the turn-53 field stack |
+| [#517](https://github.com/diegoami/totengine/pull/517) | [#516](https://github.com/diegoami/totengine/pull/516) | `9a40ec041cf60c4e79b7eb322dfbf907e3cb86e3` | Stage Wait and Skip for slot 18 on turn 53 |
+| [#518](https://github.com/diegoami/totengine/pull/518) | [#516](https://github.com/diegoami/totengine/pull/516) | `6d277426fc08db663b9a2e822e8ea2f7cde2fc5f` | Prepare a checked temporary world from saved live records |
+| [#519](https://github.com/diegoami/totengine/pull/519) | [#518](https://github.com/diegoami/totengine/pull/518) | `50358997242aea228d45f2c1b28b44f37e8b0ad3` | Bind saved-human knowledge to the checked temporary world |
+| [#520](https://github.com/diegoami/totengine/pull/520) | [#519](https://github.com/diegoami/totengine/pull/519) | `0e2ebb7a8212af69a1cf5547b606b89eaece3ba6` | Check saved human input readiness on the normalized session |
+| [#521](https://github.com/diegoami/totengine/pull/521) | [#517](https://github.com/diegoami/totengine/pull/517) | `34cba42e950c5a483451670c0de54089d5d674f0` | Stage Wait and Skip for slot 9 on turn 53 |
+| [#522](https://github.com/diegoami/totengine/pull/522) | [#520](https://github.com/diegoami/totengine/pull/520) | `32d27998c794ee5b4700e88566cf5213f66267d8` | Submit the witnessed first move through the normalized session |
+| [#523](https://github.com/diegoami/totengine/pull/523) | [#522](https://github.com/diegoami/totengine/pull/522) | `084e63a123727db162cb8fea97f4cefd12ada4cb` | Bind the prepared Classic checkpoint and test bounded continuation |
+| [#524](https://github.com/diegoami/totengine/pull/524) | [#521](https://github.com/diegoami/totengine/pull/521) | `9c069f7d7707fbda9d9cd4f83ab3a21a56ba9ec4` | Stage the last turn-53 input and selector reset |
+| [#525](https://github.com/diegoami/totengine/pull/525) | [#523](https://github.com/diegoami/totengine/pull/523) | `4fd5fa3c87f0bb8cf0b600f02bc499630069a5ec` | Open the checked Original save atomically in both clients |
+| [#526](https://github.com/diegoami/totengine/pull/526) | [#524](https://github.com/diegoami/totengine/pull/524) | `5362445131c23a23119863d1b2e889349d158f54` | Preserve the saved view through civ 7’s turn-53 stack arrival |
+| [#527](https://github.com/diegoami/totengine/pull/527) | [#526](https://github.com/diegoami/totengine/pull/526) | `91fd2753e55c3ed67b708d2e82db9b3dbdd10ee2` | Review the prepared Classic entry with the checked turn-53 replay |
+| [#528](https://github.com/diegoami/totengine/pull/528) | [#527](https://github.com/diegoami/totengine/pull/527) | `1e927d4535149d0b2b2ecaa08406bc7dc456434d` | Use the witnessed turn-53 continuation for prepared Classic entry |
+| [#529](https://github.com/diegoami/totengine/pull/529) | [#526](https://github.com/diegoami/totengine/pull/526) | `37de237c90bbe0f9beadb1c2c8fed8976ee5cbaf` | Stage the turn-53 civ-7 westward movement exhaustion |
+| [#530](https://github.com/diegoami/totengine/pull/530) | [#529](https://github.com/diegoami/totengine/pull/529) | `001a02b902c40cd38c6f3124fd5c0e722430a40e` | Stage the turn-54 movement refresh and civ-2 city entry |
+| [#531](https://github.com/diegoami/totengine/pull/531) | [#530](https://github.com/diegoami/totengine/pull/530) | `12062965d93afcc8633eea2fdfe4859c54f47ff4` | Stage civ 2’s hidden founding on turn 54 |
+| [#532](https://github.com/diegoami/totengine/pull/532) | [#531](https://github.com/diegoami/totengine/pull/531) | `98e24e15019378298883b0a0a62dc2bf9d5a6dbd` | Stage the turn-54 opening focus and first field inputs |
+| [#533](https://github.com/diegoami/totengine/pull/533) | [#532](https://github.com/diegoami/totengine/pull/532) | `e5ed81d42a82c04c47c46c41f3ff3dd3061cb367` | Stage the remaining turn-54 inputs and selector reset |
+| [#534](https://github.com/diegoami/totengine/pull/534) | [#533](https://github.com/diegoami/totengine/pull/533) | `91f1c1a26c24f8dac72a9c7248616f8ff5046a7f` | Stage checked turn-54 civ-5 founding |
+| [#535](https://github.com/diegoami/totengine/pull/535) | [#534](https://github.com/diegoami/totengine/pull/534) | `93c64026a9a20e5f0e9308f0585a09250793868c` | Stage checked turn-54 civ-7 westward arrival |
+| [#536](https://github.com/diegoami/totengine/pull/536) | [#528](https://github.com/diegoami/totengine/pull/528) | `284d45da75176cc19e0b83d61de474d69538f43c` | Explain unsupported scenarios in checked entry |
+| [#537](https://github.com/diegoami/totengine/pull/537) | [#535](https://github.com/diegoami/totengine/pull/535) | `57481e583da15c90ffc9ae88648fe811b9b8adb3` | Stage checked turn-55 annual update and opening orders |
+| [#538](https://github.com/diegoami/totengine/pull/538) | [#537](https://github.com/diegoami/totengine/pull/537) | `b60b2a5208e8465306c6244533ef753a54ccf94f` | Stage checked turn-55 remaining orders and selector reset |
+| [#539](https://github.com/diegoami/totengine/pull/539) | [#538](https://github.com/diegoami/totengine/pull/538) | `9d35dc29b645c05f7074df2acf933ddec59f5d28` | Stage checked turn-55 civ-7 southward arrival |
+| [#540](https://github.com/diegoami/totengine/pull/540) | [#539](https://github.com/diegoami/totengine/pull/539) | `00151fbef7747fbe5c7228fe3865a5a82444274d` | Stage checked turn-55 partial move into the southern stack |
+| [#541](https://github.com/diegoami/totengine/pull/541) | [#540](https://github.com/diegoami/totengine/pull/540) | `a26805e30a2a9c169e5afbca13ec783c587c78b4` | Stage checked turn-56 visible naval arrival |
+| [#542](https://github.com/diegoami/totengine/pull/542) | [#541](https://github.com/diegoami/totengine/pull/541) | `01e4f44100e08ef37166bba9191e3606f4576816` | Stage checked turn-56 input chain and naval memory update |
+| [#543](https://github.com/diegoami/totengine/pull/543) | [#542](https://github.com/diegoami/totengine/pull/542) | `bc592084477428911fb603c59f0f524d4bffeaf3` | Stage checked turn-56 northward city entry |
+| [#544](https://github.com/diegoami/totengine/pull/544) | [#543](https://github.com/diegoami/totengine/pull/543) | `773bc0c5521aaf0c0923e77bf385a280b3289fd7` | Stage checked turn-56 southward stack arrival |
+| [#545](https://github.com/diegoami/totengine/pull/545) | [#544](https://github.com/diegoami/totengine/pull/544) | `c77bb03941145c2bfb44794f395789eea5618040` | Stage checked turn-56 eastward stack transfer |
+| [#546](https://github.com/diegoami/totengine/pull/546) | [#545](https://github.com/diegoami/totengine/pull/545) | `57d68b7199075f750cb85b2534f3861c6c9a638b` | Stage checked turn-57 annual movement refresh |
+| [#547](https://github.com/diegoami/totengine/pull/547) | [#546](https://github.com/diegoami/totengine/pull/546) | `8646d7d80cc8a1f4841c2733e3ba7c0e65d13d9a` | Stage checked turn-57 discovery and research continuation |
+| [#548](https://github.com/diegoami/totengine/pull/548) | [#547](https://github.com/diegoami/totengine/pull/547) | `6c9de19a45dd5ac43ed52213ba6f52b5b9583004` | Stage the checked turn-57 opening after research |
+| [#549](https://github.com/diegoami/totengine/pull/549) | [#548](https://github.com/diegoami/totengine/pull/548) | `d94eb56fbfd188a147fa01508ed2e22163676e9d` | Stage the checked turn-57 western stack transfer |
+| [#550](https://github.com/diegoami/totengine/pull/550) | [#549](https://github.com/diegoami/totengine/pull/549) | `edf7c271d988cdc61b6208d65e152a6df1733975` | Stage the checked turn-57 civ-7 founding |
+| [#551](https://github.com/diegoami/totengine/pull/551) | [#550](https://github.com/diegoami/totengine/pull/550) | `bf22a7f0e4e767bc4881ea2033af0db62abcbb3e` | Stage the checked turn-57 movement exhaustion |
+| [#552](https://github.com/diegoami/totengine/pull/552) | [#551](https://github.com/diegoami/totengine/pull/551) | `5fd9f28dd4dde09d81cab62d51fbc8d355710810` | Stage the checked turn-58 annual movement refresh |
+| [#553](https://github.com/diegoami/totengine/pull/553) | [#552](https://github.com/diegoami/totengine/pull/552) | `5ec16fd07f9672d82d15255e503187cb1555e4bd` | Stage the checked turn-58 civ-2 stack arrival |
+| [#554](https://github.com/diegoami/totengine/pull/554) | [#553](https://github.com/diegoami/totengine/pull/553) | `8854af5fb10bbe1442d3a2eed4fd8be1403e0f0d` | Stage the checked turn-58 human opening |
+| [#555](https://github.com/diegoami/totengine/pull/555) | [#554](https://github.com/diegoami/totengine/pull/554) | `fe6e155de3429f267f4a0a484afec38623cf4449` | Stage the checked turn-58 civ-5 city entry |
+| [#556](https://github.com/diegoami/totengine/pull/556) | [#555](https://github.com/diegoami/totengine/pull/555) | `2517edeec6c6db6c02c4d1acfeb0ed01db000dd6` | Stage the checked turn-58 civ-7 stack arrival |
+| [#557](https://github.com/diegoami/totengine/pull/557) | [#556](https://github.com/diegoami/totengine/pull/556) | `94f347b48fcbda99990074d8f7cbbcd8f60045a9` | Stage the checked turn-59 annual movement refresh |
+| [#558](https://github.com/diegoami/totengine/pull/558) | [#557](https://github.com/diegoami/totengine/pull/557) | `9e08115e83376cde141d47393527f59049c2c2ad` | Stage the checked turn-59 civ-2 founding |
+| [#571](https://github.com/diegoami/totengine/pull/571) | [#558](https://github.com/diegoami/totengine/pull/558) | `d3090b8d8a9d57ed80d948f6802ee568f2d6cb34` | Stage the checked turn-59 human opening |
+| [#572](https://github.com/diegoami/totengine/pull/572) | [#571](https://github.com/diegoami/totengine/pull/571) | `6d55a98b6ef9a5b8cea90b0838d2a2291da14632` | Stage the checked turn-59 civ-5 movement exhaustion |
+| [#573](https://github.com/diegoami/totengine/pull/573) | [#572](https://github.com/diegoami/totengine/pull/572) | `a25dc4eba0ca4879f8534ab94c8e3686d716023b` | Stage the checked turn-59 civ-6 founding |
+| [#574](https://github.com/diegoami/totengine/pull/574) | [#573](https://github.com/diegoami/totengine/pull/573) | `14c5f70686ff20ab8e0748ef4f80f528fdcce86f` | Stage the checked turn-59 civ-7 stack arrival |
+| [#575](https://github.com/diegoami/totengine/pull/575) | [#574](https://github.com/diegoami/totengine/pull/574) | `f7760c9cf577e225622812297fe8f48931a07c21` | Stage the checked turn-60 annual movement refresh |
+| [#576](https://github.com/diegoami/totengine/pull/576) | [#575](https://github.com/diegoami/totengine/pull/575) | `4f5fc197abb11f2310f7de2957f32c0935fe9312` | Stage the checked turn-60 civ-2 city entry |
+| [#577](https://github.com/diegoami/totengine/pull/577) | [#576](https://github.com/diegoami/totengine/pull/576) | `3102a89bd37a2a7f7dc88bd4ff2838d29fb1e776` | Stage the checked turn-60 human opening |
+| [#578](https://github.com/diegoami/totengine/pull/578) | [#577](https://github.com/diegoami/totengine/pull/577) | `a4160efa21816c3477036ffa78f7135a8b85f227` | Stage the checked turn-60 civ-5 westward join |
+| [#579](https://github.com/diegoami/totengine/pull/579) | [#578](https://github.com/diegoami/totengine/pull/578) | `06eb5bac32550b0d5796955921265a3abeec8ab5` | Stage the checked turn-60 civ-6 city entry |
+| [#580](https://github.com/diegoami/totengine/pull/580) | [#579](https://github.com/diegoami/totengine/pull/579) | `f1acca54378edc3a47f07ea71830deaf26179655` | Stage the checked turn-60 civ-7 city entry |
+| [#581](https://github.com/diegoami/totengine/pull/581) | [#580](https://github.com/diegoami/totengine/pull/580) | `cc28d6c88ff4f0ee76d6b05364768297b54ec681` | Stage the checked turn-60 civ-7 stack arrival |
+| [#582](https://github.com/diegoami/totengine/pull/582) | [#581](https://github.com/diegoami/totengine/pull/581) | `2b753d8f20f6dab33853adb9b7ba33fe0194bede` | Stage the checked turn-61 annual movement refresh |
+| [#583](https://github.com/diegoami/totengine/pull/583) | [#582](https://github.com/diegoami/totengine/pull/582) | `77ad81c5bb9c86c7aa62382577e4f3bdf9dcfddb` | Stage the checked turn-61 civ-2 city entry |
+| [#584](https://github.com/diegoami/totengine/pull/584) | [#583](https://github.com/diegoami/totengine/pull/583) | `30e84d1180b616f4dc775e6933dede1822f72e7a` | Stage the checked Turn 61 human opening |
+| [#585](https://github.com/diegoami/totengine/pull/585) | [#584](https://github.com/diegoami/totengine/pull/584) | `1451b64df939a0a2b03024ebfb0fc98e48277fb0` | Stage the checked Turn 61 civ-5 founding |
+| [#586](https://github.com/diegoami/totengine/pull/586) | [#585](https://github.com/diegoami/totengine/pull/585) | `0ed12db8841ca105f7386466782149c12b72aaf7` | Stage the checked Turn 61 civ-5 eastward join |
+| [#587](https://github.com/diegoami/totengine/pull/587) | [#586](https://github.com/diegoami/totengine/pull/586) | `12e7ff61a3edd8a6763b2298b91a75e3f133ea42` | Stage the checked Turn 61 civ-7 westward refusal |
+| [#588](https://github.com/diegoami/totengine/pull/588) | [#587](https://github.com/diegoami/totengine/pull/587) | `2087dda23508ce45891b4f5236f93110f1d52225` | Stage the checked Turn 61 civ-7 eastward transfer |
+| [#589](https://github.com/diegoami/totengine/pull/589) | [#588](https://github.com/diegoami/totengine/pull/588) | `5e10e44db07cb268b7833208565b743767febd59` | Stage the checked Turn 61 civ-7 eastward refusal |
+| [#590](https://github.com/diegoami/totengine/pull/590) | [#589](https://github.com/diegoami/totengine/pull/589) | `8a9d3b226e060521ead27dac0323ef48de79a233` | Stage the checked Turn 62 annual refresh |
+| [#591](https://github.com/diegoami/totengine/pull/591) | [#590](https://github.com/diegoami/totengine/pull/590) | `cb690260ef6647768167eea398e077cb7d12c0f3` | Stage the checked Turn 62 civ-2 southwestward stack arrival |
+| [#592](https://github.com/diegoami/totengine/pull/592) | [#591](https://github.com/diegoami/totengine/pull/591) | `3bae3779b96ddff79aa3a19403e22b36bff5c528` | Stage the checked Turn 62 human opening |
+| [#593](https://github.com/diegoami/totengine/pull/593) | [#592](https://github.com/diegoami/totengine/pull/592) | `aa2d1c1db1b6852be2c1a61416f8409854416860` | Stage the checked Turn 62 civ-5 northeastward join |
+| [#594](https://github.com/diegoami/totengine/pull/594) | [#593](https://github.com/diegoami/totengine/pull/593) | `bb4365a599832baf2145d15627542c1f8167ac2c` | Stage the checked Turn 62 civ-7 westward transfer |
+| [#595](https://github.com/diegoami/totengine/pull/595) | [#594](https://github.com/diegoami/totengine/pull/594) | `6a78c891e1846602d1fb5aa27b4afaed62818966` | Stage the checked Turn 62 civ-7 westward refusal |
+| [#596](https://github.com/diegoami/totengine/pull/596) | [#595](https://github.com/diegoami/totengine/pull/595) | `4a837cc4402cf4d7190b987b3e705a8ad7c77896` | Stage the checked Turn 62 civ-7 eastward transfer |
+| [#597](https://github.com/diegoami/totengine/pull/597) | [#596](https://github.com/diegoami/totengine/pull/596) | `4b4f449995ee3df70c69dfd98aa982dd7277a592` | Stage the checked Turn 63 annual refresh |
+| [#598](https://github.com/diegoami/totengine/pull/598) | [#597](https://github.com/diegoami/totengine/pull/597) | `0ed1c6449435d3b285125ed1c72440c0a47473b9` | Stage the checked Turn 63 civ-2 southward stack arrival |
+| [#599](https://github.com/diegoami/totengine/pull/599) | [#598](https://github.com/diegoami/totengine/pull/598) | `114664e5cd1cecd9b815b70f380d206f23fd7e1f` | Stage the checked Turn 63 human opening |
+| [#600](https://github.com/diegoami/totengine/pull/600) | [#599](https://github.com/diegoami/totengine/pull/599) | `557a87952e973189c6876f0eb98bb326c8492988` | Stage the checked Turn 63 civ-5 northward join |
+| [#601](https://github.com/diegoami/totengine/pull/601) | [#600](https://github.com/diegoami/totengine/pull/600) | `cabe9e60fb3d1d00acf5a766420430aa0cd26821` | Stage the checked Turn 63 civ-6 northward city entry |
+| [#602](https://github.com/diegoami/totengine/pull/602) | [#601](https://github.com/diegoami/totengine/pull/601) | `cca64984829ad889d0cdbb8c7dc485f9016cc164` | Stage the checked Turn 63 civ-6 founding |
+| [#603](https://github.com/diegoami/totengine/pull/603) | [#602](https://github.com/diegoami/totengine/pull/602) | `6616cab62a498477009bcef0ba3232975f94b5d9` | Stage the checked Turn 64 annual naval landing |
+| [#604](https://github.com/diegoami/totengine/pull/604) | [#603](https://github.com/diegoami/totengine/pull/603) | `6888b18457401c5475e7c90a087d1064d83a63cc` | Stage the checked Turn 64 human opening |
+| [#605](https://github.com/diegoami/totengine/pull/605) | [#604](https://github.com/diegoami/totengine/pull/604) | `bfb7e86149a0e5d9002f8893c6b674a6a1b314ab` | Stage the checked Turn 64 civ-5 northeastward exhaustion |
+| [#606](https://github.com/diegoami/totengine/pull/606) | [#605](https://github.com/diegoami/totengine/pull/605) | `f74f61f3e43a8933582e12ab28f389bf17824d79` | Stage the checked Turn 65 annual refresh |
+| [#607](https://github.com/diegoami/totengine/pull/607) | [#606](https://github.com/diegoami/totengine/pull/606) | `93d1a1c6b03edd90ac4367e38b05bf5e77cf6e39` | Stage the checked Turn 65 human opening |
+| [#608](https://github.com/diegoami/totengine/pull/608) | [#607](https://github.com/diegoami/totengine/pull/607) | `4a023c02c7be060b68fd056dfeaddb2bea6b63e3` | Stage the checked Turn 65 civ-5 northeastward join |
+
+Other open M17-related PRs against main:
+
+| PR | Base | Exact head | Slice |
+| --- | --- | --- | --- |
+| [#353](https://github.com/diegoami/totengine/pull/353) | `main` | `f056a65e61acb8690693e820a42ee891604356c6` | Handover: milestone 17 state, Windows build recipe, merge lessons |
+| [#377](https://github.com/diegoami/totengine/pull/377) | `main` | `5a85886c3009180722d6b4c70eb5839fc12161fb` | Finish Original SAV inspection and recovery follow-ups |
+
 The owner-approved #352 and #355–#358 merges are on main at `47b1f5b`.
 That tree matches independently reviewed #358 head `4860090`. #354's Original
 victory event was already merged. Independently reviewed #359 and #360 are

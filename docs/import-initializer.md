@@ -1351,6 +1351,14 @@ The next southward attempt toward the stack at (9,49) spends the
 remaining three and draws once to CRT `81a3878a`. Slot 44 stays at
 (9,47), both tiles stay occupied, and the 60 explored tiles remain.
 
-`totctl prepare-original-replay` writes schema 73. Both clients
+### Turn-58 annual movement refresh
+
+Schema 74 stages the [turn-58 spent-byte resets](evidence/import-turn58-annual.json).
+The annual callback clears eight spent bytes without changing the map,
+memories, city records, or 45-slot unit extent. The 60 explored tiles
+remain. Native takes one CRT draw to `81dab025`. Engine event evaluation
+takes one additional draw to `a1cf6254` at the civ-1 checkpoint.
+
+`totctl prepare-original-replay` writes schema 74. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

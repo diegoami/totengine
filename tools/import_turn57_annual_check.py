@@ -17,13 +17,12 @@ from unicorn.x86_const import UC_X86_REG_ESP
 from import_turn_start_refresh_check import DRAW
 
 from import_event_tail_check import digest
-from import_opponent_combat_view_check import run_attack
 from import_phase_check import CIV, STRIDE, read
 from import_round_close_check import ENTRY, prepare_round
 from import_turn50_civ5_pair_check import engine_boundary
 from import_turn51_civ7_stack_check import install_civ7_boundary
 from import_turn52_round_close_check import unit_changes
-from import_turn53_opening_check import boundary_identity, records
+from import_turn53_opening_check import boundary_identity
 from import_turn_start_refresh_check import capture, differences, run_hooked
 from import_unit_setup_check import UNIT_RECORDS
 from totctl import parse_rules, walk_save_bytes
@@ -33,9 +32,10 @@ def explored(data, viewer):
     return sum(bool(mask & (1 << viewer)) for mask in data["tiles"][4::6])
 
 
-def measure_annual(original, viewer, city_region, rules, names, state, landmass_table):
+def capture_annual(original, viewer, city_region, rules, names, state, landmass_table):
+    turn = state["turn"]
     area, caches, units, cities = install_civ7_boundary(
-        original, viewer, city_region, rules, names, state, active_civ=8, turn=56)
+        original, viewer, city_region, rules, names, state, active_civ=8, turn=turn)
     cpu = original.cpu
     original.write(0x607655, viewer, "<B")
     table_address = 0x61BCA8
@@ -62,17 +62,7 @@ def measure_annual(original, viewer, city_region, rules, names, state, landmass_
     after_count = read(original, 0x607666, "<h")
     extra_units = [list(cpu.mem_read(UNIT_RECORDS + 40 * i, 40))
                    for i in range(before_count, after_count)]
-    assert completed and not stopped and read(original, 0x607648, "<h") == 57
-    assert before_count == after_count == 44
-    assert (len(draws), after["crt"]) == (1, 0x6B691A11)
-    assert returns == {"0046ec27": 1}
-    assert changes == [[slot, 10, cost, 0] for slot, cost in [
-        (6, 3), (7, 6), (8, 7), (9, 3), (18, 3), (26, 3),
-        (28, 3), (33, 6), (35, 9), (36, 3), (42, 6),
-    ]]
-    assert before["tiles"] == after["tiles"] and before["caches"] == after["caches"]
-    assert explored(after, viewer) == 60
-    assert bytes(cpu.mem_read(city_region[0], len(cities))) == cities
+    assert completed and not stopped and read(original, 0x607648, "<h") == turn + 1
     return {
         "engine_boundary": boundary_identity(state),
         "native_unit_changes": changes, "native_unit_write_count": len(writes),
@@ -96,6 +86,21 @@ def measure_annual(original, viewer, city_region, rules, names, state, landmass_
         "surface_and_memories_unchanged": before["tiles"] == after["tiles"] and before["caches"] == after["caches"],
         "city_records_unchanged": bytes(cpu.mem_read(city_region[0], len(cities))) == cities,
     }
+
+
+def measure_annual(original, viewer, city_region, rules, names, state, landmass_table):
+    assert state["turn"] == 56
+    result = capture_annual(original, viewer, city_region, rules, names, state, landmass_table)
+    assert result["unit_extent"] == [44, 44]
+    assert (result["native_crt_draw_count"], result["native_crt_after"]) == (1, 0x6B691A11)
+    assert result["native_crt_return_addresses"] == {"0046ec27": 1}
+    assert result["native_unit_changes"] == [[slot, 10, cost, 0] for slot, cost in [
+        (6, 3), (7, 6), (8, 7), (9, 3), (18, 3), (26, 3),
+        (28, 3), (33, 6), (35, 9), (36, 3), (42, 6),
+    ]]
+    assert result["surface_and_memories_unchanged"] and result["city_records_unchanged"]
+    assert result["viewer_explored_tiles"] == 60
+    return result
 
 
 def main():

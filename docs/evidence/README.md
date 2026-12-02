@@ -6899,3 +6899,15 @@ tiles. The callback draws once to CRT `4d14236e`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_annual_check.py --out /tmp/import-turn59-annual.json
 ```
+
+### Turn-59 civ-2 founding at (62,36)
+
+[import-turn59-civ2-founding.json](import-turn59-civ2-founding.json)
+measures the prepared Original founding callback with slot 39 after
+the schema-79 reset and first four civ-2 moves. The callback consumes
+the refreshed settler and adds city slot 17. It records the site and
+seven city-memory writes, 60 explored tiles, and CRT `dc9d6c79`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_civ2_founding_check.py --out /tmp/import-turn59-civ2-founding.json
+```

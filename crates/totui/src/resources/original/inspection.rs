@@ -52,7 +52,7 @@ impl OriginalCapture {
             .and_then(|value| u8::try_from(value).ok())
             .ok_or("checked save has no human seat")?;
         let files = self.files();
-        let session = HumanSession::scenario_initialized_saved_naval_allocation_v63(
+        let session = HumanSession::scenario_initialized_saved_naval_allocation_v64(
             ScenarioInput {
                 path: &files.path,
                 snapshot: &files.bytes,

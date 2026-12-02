@@ -6950,3 +6950,15 @@ the site and seven city-memory writes, 60 explored tiles, and CRT
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_civ6_founding_check.py --out /tmp/import-turn59-civ6-founding.json
 ```
+
+### Turn-59 civ-7 eastward stack arrival
+
+[import-turn59-civ7-arrival.json](import-turn59-civ7-arrival.json) measures
+the Original callback prepared from schema 83. Slot 44 spends six
+thirds to head the stack over slot 33 at (11,49). The old occupied
+bit and civ 7’s memory of it clear. The selected view retains 60
+explored tiles and CRT `80897d58`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_civ7_arrival_check.py --out /tmp/import-turn59-civ7-arrival.json
+```

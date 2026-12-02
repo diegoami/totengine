@@ -1208,6 +1208,12 @@ consumes slot 3 and adds city 18 at (21,11). Schema 83 stages the
 measured occupancy, site and visibility memory writes, with all
 60 explored tiles and CRT unchanged.
 
+[Draft #573](https://github.com/diegoami/totengine/pull/573) stages the
+founding. The [prepared eastward join](evidence/import-turn59-civ7-arrival.json)
+moves slot 44 above slot 33 at (11,49) and clears the vacated tile’s
+occupancy mark and civ 7’s memory. Schema 84 stages these writes with
+the same 60 explored tiles and CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

@@ -7363,3 +7363,15 @@ draws once to CRT `4851f72c` from return address `0046ec27`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn65_annual_check.py --out /tmp/import-turn65-annual.json
 ```
+
+### Turn-65 human opening
+
+[import-turn65-opening.json](import-turn65-opening.json) measures the
+prepared Original selector from the schema-116 export after the annual
+refresh and the civ-2 pass. It covers 2,000 surface anchors and all 32
+five-order Wait/Skip combinations. Focus from (52,8) starts in slot 26
+with 60 explored tiles and CRT `50c31f06`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn65_opening_check.py --out /tmp/import-turn65-opening.json
+```

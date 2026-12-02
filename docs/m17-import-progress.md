@@ -1400,6 +1400,12 @@ The [Turn 65 annual callback](evidence/import-turn65-annual.json) clears
 eight spent bytes. Schema 116 stages the resets and preserves the 47-slot
 extent, map, cities and 60 explored tiles into the next human opening.
 
+[Draft #606](https://github.com/diegoami/totengine/pull/606) stages the
+refresh. The [prepared human opening](evidence/import-turn65-opening.json)
+starts at slot 26 from (52,8). Schema 117 stages the selector and
+first-pass Wait/Skip orders through the five units with all 60 explored
+tiles and the same CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

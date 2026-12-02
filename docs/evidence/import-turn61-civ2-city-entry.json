@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 61,
+    "active_civ": 2,
+    "human": 4,
+    "unit_records_sha256": "83859fccc327b5679662b548bdaf0edbaabafd0c76889701bf6f69d5042a263b",
+    "city_records_sha256": "e952c08658d9c53234d73196238486fcd85c578629992077af9e55db8ec15b35",
+    "tile_fields_sha256": "eecc011a3bfc26b3c402ad40e0c30a2ba5eabdbe8ac7687342a5a2e765d6b351",
+    "memory_sha256": "858d59fae28c3ab7c6a8e1163737692d4031fc039b904fc257b822ae483180f5"
+  },
+  "callback": {
+    "mover": 32,
+    "city": 17,
+    "direction": 3,
+    "return": 1,
+    "unit_changes": [
+      [
+        32,
+        2,
+        34,
+        36
+      ],
+      [
+        32,
+        10,
+        0,
+        6
+      ],
+      [
+        32,
+        13,
+        7,
+        3
+      ]
+    ],
+    "tile_changes": [
+      [
+        8347,
+        1,
+        0
+      ],
+      [
+        8827,
+        2,
+        3
+      ]
+    ],
+    "cache_changes": [
+      [
+        2,
+        1391,
+        1,
+        0
+      ],
+      [
+        2,
+        1471,
+        2,
+        3
+      ]
+    ],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 1262650614,
+    "crt_after": 1262650614,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        32,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure civ 2\u2019s southward entry into city 17 from the schema-92 replay.\n\nPrepare the Original after the annual reset and the preceding\nengine-policy orders. Execute the supplied move from (62,34) to\n(62,36). Native scheduling remains outside this callback."
+}

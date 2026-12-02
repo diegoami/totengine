@@ -579,10 +579,7 @@ impl crate::WorldState {
     /// tile and spends one movement point (oracle: moves spent 0 → 15).
     pub fn attack(&mut self, rules: &Rules, attacker_idx: usize, x: u16, y: u16) -> Option<Battle> {
         let att = self.units.get(attacker_idx)?.clone();
-        if att.id == 0
-            || att.moves_left == 0
-            || !crate::movement::is_adjacent((att.x, att.y), (x, y))
-        {
+        if att.id == 0 || att.moves_left == 0 || !self.adjacent((att.x, att.y), (x, y)) {
             return None;
         }
         let at = att.type_id as usize;

@@ -2123,7 +2123,10 @@ impl Client {
                     })
                 })
                 .ok_or("Inspect a tile first")?;
-            let (x, y) = (i32::from(origin.0) + dx, i32::from(origin.1) + dy);
+            let (x, y) = (
+                v.observation.wrap_x(i32::from(origin.0) + dx),
+                i32::from(origin.1) + dy,
+            );
             if x < 0 || y < 0 || x >= i32::from(v.observation.w2) || y >= i32::from(v.observation.h)
             {
                 return Err("Inspection cursor reached the map edge".into());
@@ -2148,9 +2151,14 @@ impl Client {
             .iter()
             .find(|u| u.index == active.slot)
             .ok_or("Unit disappeared")?;
-        let (x, y) = (i32::from(u.x) + dx, i32::from(u.y) + dy);
+        // Across the seam on a wrapping world (#565); a flat world's edge
+        // stays closed.
+        let (x, y) = (
+            v.observation.wrap_x(i32::from(u.x) + dx),
+            i32::from(u.y) + dy,
+        );
         if x < 0 || y < 0 || x >= i32::from(v.observation.w2) || y >= i32::from(v.observation.h) {
-            return Err("Map edge movement is unsupported here".into());
+            return Err("The map edge blocks this move.".into());
         }
         self.move_to((x as u16, y as u16))
     }
@@ -2272,12 +2280,19 @@ impl Client {
                 continue;
             }
             let col = ((logical.0 - f64::from(row & 1)) / 2.).round() as i32 * 2 + (row & 1);
-            if col < 0 || col >= i32::from(v.observation.w2) {
+            let w2 = i32::from(v.observation.w2);
+            // On a wrapping world a click on a seam copy names the real tile.
+            let tile_col = if v.observation.wraps {
+                col.rem_euclid(w2)
+            } else {
+                col
+            };
+            if tile_col < 0 || tile_col >= w2 {
                 continue;
             }
             let distance = (logical.0 - f64::from(col)).abs() + (logical.1 - f64::from(row)).abs();
             if distance <= 1.0 && best.is_none_or(|(_, _, d)| distance < d) {
-                best = Some((col as u16, row as u16, distance));
+                best = Some((tile_col as u16, row as u16, distance));
             }
         }
         if let Some(u) = self.hit_unit(&v, x, y) {
@@ -3447,160 +3462,171 @@ impl Client {
             let Some(tile) = tile else { continue };
             let y = (i / (usize::from(o.w2) / 2)) as u16;
             let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
-            let (px, py) = point(x, y);
-            if !(mx + 32. * self.zoom..mx + mw - 32. * self.zoom).contains(&px)
-                || !(my + 48. * self.zoom..my + mh - 16. * self.zoom).contains(&py)
-            {
-                continue;
-            }
-            let variant = u32::from((x / 2 + y) % 3);
-            draws.push(Draw::Sprite {
-                x: px - 32. * self.zoom,
-                y: py - 16. * self.zoom,
-                w: 64. * self.zoom,
-                h: 32. * self.zoom,
-                sprite: format!("terrain-{}-{variant}", tile.terrain),
-            });
-            if let Some(name) = match tile.terrain {
-                3 => Some("forest"),
-                4 => Some("hills"),
-                5 => Some("mountains"),
-                _ => None,
-            } {
+            let (px0, py) = point(x, y);
+            for px in self.copies(o, px0) {
+                if !(mx + 32. * self.zoom..mx + mw - 32. * self.zoom).contains(&px)
+                    || !(my + 48. * self.zoom..my + mh - 16. * self.zoom).contains(&py)
+                {
+                    continue;
+                }
+                let variant = u32::from((x / 2 + y) % 3);
                 draws.push(Draw::Sprite {
                     x: px - 32. * self.zoom,
                     y: py - 16. * self.zoom,
                     w: 64. * self.zoom,
                     h: 32. * self.zoom,
-                    sprite: format!("{name}-{}", (x / 2 + y) % 8),
+                    sprite: format!("terrain-{}-{variant}", tile.terrain),
                 });
-            }
-            if tile.river {
-                draws.push(Draw::Line {
-                    x: px - 12. * self.zoom,
-                    y: py,
-                    x2: px + 12. * self.zoom,
-                    y2: py,
-                    color: style::LINK.into(),
-                    width: 2. * self.zoom,
-                });
-            }
-            if tile.road || tile.rail {
-                draws.push(Draw::Line {
-                    x: px - 8. * self.zoom,
-                    y: py + 3. * self.zoom,
-                    x2: px + 8. * self.zoom,
-                    y2: py + 3. * self.zoom,
-                    color: if tile.rail { "#deded0" } else { "#ba9b6e" }.into(),
-                    width: if tile.rail { 3. } else { 2. } * self.zoom,
-                });
-            }
-            // Terrain improvements (#560), drawn as provisional markers in
-            // the style of the road line; the original's Terrain1 overlays
-            // are a separate look-and-layout follow-up.
-            let imp = o.improvements.get(i).copied().unwrap_or(0);
-            let z = self.zoom;
-            let mark = |dx: f64, dy: f64, w: f64, h: f64, color: &str| Draw::Rect {
-                x: px + dx * z,
-                y: py + dy * z,
-                w: w * z,
-                h: h * z,
-                color: color.into(),
-            };
-            match imp & 0x0c {
-                0x04 | 0x0c => {
-                    let color = if imp & 0x0c == 0x0c {
-                        "#c9a64a"
-                    } else {
-                        "#5f9fd6"
-                    };
-                    for k in 0..3 {
-                        draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
-                    }
+                if let Some(name) = match tile.terrain {
+                    3 => Some("forest"),
+                    4 => Some("hills"),
+                    5 => Some("mountains"),
+                    _ => None,
+                } {
+                    draws.push(Draw::Sprite {
+                        x: px - 32. * self.zoom,
+                        y: py - 16. * self.zoom,
+                        w: 64. * self.zoom,
+                        h: 32. * self.zoom,
+                        sprite: format!("{name}-{}", (x / 2 + y) % 8),
+                    });
                 }
-                0x08 => draws.push(mark(-3., -8., 6., 5., "#3b3127")),
-                _ => {}
-            }
-            if imp & 0x02 == 0 && imp & 0x40 != 0 {
-                let color = if imp & 0x42 == 0x42 {
-                    "#b8c4cc"
-                } else {
-                    "#8b7d62"
+                if tile.river {
+                    draws.push(Draw::Line {
+                        x: px - 12. * self.zoom,
+                        y: py,
+                        x2: px + 12. * self.zoom,
+                        y2: py,
+                        color: style::LINK.into(),
+                        width: 2. * self.zoom,
+                    });
+                }
+                if tile.road || tile.rail {
+                    draws.push(Draw::Line {
+                        x: px - 8. * self.zoom,
+                        y: py + 3. * self.zoom,
+                        x2: px + 8. * self.zoom,
+                        y2: py + 3. * self.zoom,
+                        color: if tile.rail { "#deded0" } else { "#ba9b6e" }.into(),
+                        width: if tile.rail { 3. } else { 2. } * self.zoom,
+                    });
+                }
+                // Terrain improvements (#560), drawn as provisional markers in
+                // the style of the road line; the original's Terrain1 overlays
+                // are a separate look-and-layout follow-up.
+                let imp = o.improvements.get(i).copied().unwrap_or(0);
+                let z = self.zoom;
+                let mark = |dx: f64, dy: f64, w: f64, h: f64, color: &str| Draw::Rect {
+                    x: px + dx * z,
+                    y: py + dy * z,
+                    w: w * z,
+                    h: h * z,
+                    color: color.into(),
                 };
-                draws.push(mark(-12., 6., 24., 1.5, color));
-            }
-            if imp & 0x82 == 0x80 {
-                draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
+                match imp & 0x0c {
+                    0x04 | 0x0c => {
+                        let color = if imp & 0x0c == 0x0c {
+                            "#c9a64a"
+                        } else {
+                            "#5f9fd6"
+                        };
+                        for k in 0..3 {
+                            draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
+                        }
+                    }
+                    0x08 => draws.push(mark(-3., -8., 6., 5., "#3b3127")),
+                    _ => {}
+                }
+                if imp & 0x02 == 0 && imp & 0x40 != 0 {
+                    let color = if imp & 0x42 == 0x42 {
+                        "#b8c4cc"
+                    } else {
+                        "#8b7d62"
+                    };
+                    draws.push(mark(-12., 6., 24., 1.5, color));
+                }
+                if imp & 0x82 == 0x80 {
+                    draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
+                }
             }
         }
         for c in &o.cities {
-            let (px, py) = point(c.x, c.y);
-            if !self.in_view(px, py) {
-                continue;
+            let (px0, py) = point(c.x, c.y);
+            for px in self.copies(o, px0) {
+                if !self.in_view(px, py) {
+                    continue;
+                }
+                draws.push(Draw::Sprite {
+                    x: px - 32. * self.zoom,
+                    y: py - 34. * self.zoom,
+                    w: 64. * self.zoom,
+                    h: 48. * self.zoom,
+                    sprite: format!("city-{}", u8::from(c.size > 4)),
+                });
+                draws.push(rect(px - 5., py - 30., 10., 8., color(c.owner)));
+                draws.push(text(
+                    px - 30.,
+                    py + 20.,
+                    &c.name,
+                    style::TYPE_SMALL,
+                    color(c.owner),
+                ));
             }
-            draws.push(Draw::Sprite {
-                x: px - 32. * self.zoom,
-                y: py - 34. * self.zoom,
-                w: 64. * self.zoom,
-                h: 48. * self.zoom,
-                sprite: format!("city-{}", u8::from(c.size > 4)),
-            });
-            draws.push(rect(px - 5., py - 30., 10., 8., color(c.owner)));
-            draws.push(text(
-                px - 30.,
-                py + 20.,
-                &c.name,
-                style::TYPE_SMALL,
-                color(c.owner),
-            ));
         }
         for u in self.display_units(v) {
-            let (px, py) = point(u.x, u.y);
-            if !self.in_view(px, py) {
-                continue;
-            }
-            let selected = self.active.is_some_and(|e| e.slot == u.index);
-            draws.push(Draw::UnitSprite {
-                x: px - 32. * self.zoom,
-                y: py - 48. * self.zoom,
-                w: 64. * self.zoom,
-                h: 64. * self.zoom,
-                sprite: format!("unit-{}", u.type_id),
-                unit: u.index,
-                own: u.owner == o.civ,
-                selected,
-                moves_left: u.moves_left,
-                blink: selected
-                    && self.moving
-                    && u.moves_left > 0
-                    && self.focused
-                    && self.modal.is_none()
-                    && v.phase == Phase::Human
-                    && v.decision.is_none(),
-            });
-            draws.push(rect(px - 4., py - 45., 9., 10., color(u.owner)));
-            if let Some((_, hp, max)) = v.unit_health.iter().find(|(slot, _, _)| *slot == u.index) {
-                let ratio = f64::from(*hp) / f64::from((*max).max(1));
-                draws.push(rect(px - 18., py - 52., 36., 4., "#322a25"));
-                draws.push(rect(
-                    px - 18.,
-                    py - 52.,
-                    36. * ratio,
-                    4.,
-                    if ratio > 0.6 {
-                        style::MOVE_OK
-                    } else if ratio > 0.3 {
-                        style::MOVE_SOME
-                    } else {
-                        style::MOVE_NONE
-                    },
-                ));
+            let (px0, py) = point(u.x, u.y);
+            for px in self.copies(o, px0) {
+                if !self.in_view(px, py) {
+                    continue;
+                }
+                let selected = self.active.is_some_and(|e| e.slot == u.index);
+                draws.push(Draw::UnitSprite {
+                    x: px - 32. * self.zoom,
+                    y: py - 48. * self.zoom,
+                    w: 64. * self.zoom,
+                    h: 64. * self.zoom,
+                    sprite: format!("unit-{}", u.type_id),
+                    unit: u.index,
+                    own: u.owner == o.civ,
+                    selected,
+                    moves_left: u.moves_left,
+                    blink: selected
+                        && self.moving
+                        && u.moves_left > 0
+                        && self.focused
+                        && self.modal.is_none()
+                        && v.phase == Phase::Human
+                        && v.decision.is_none(),
+                });
+                draws.push(rect(px - 4., py - 45., 9., 10., color(u.owner)));
+                if let Some((_, hp, max)) =
+                    v.unit_health.iter().find(|(slot, _, _)| *slot == u.index)
+                {
+                    let ratio = f64::from(*hp) / f64::from((*max).max(1));
+                    draws.push(rect(px - 18., py - 52., 36., 4., "#322a25"));
+                    draws.push(rect(
+                        px - 18.,
+                        py - 52.,
+                        36. * ratio,
+                        4.,
+                        if ratio > 0.6 {
+                            style::MOVE_OK
+                        } else if ratio > 0.3 {
+                            style::MOVE_SOME
+                        } else {
+                            style::MOVE_NONE
+                        },
+                    ));
+                }
             }
         }
         let cursor = if self.moving { None } else { self.inspect };
         if let Some((x, y)) = cursor {
-            let (px, py) = point(x, y);
-            if self.in_view(px, py) {
+            let (px0, py) = point(x, y);
+            for px in self.copies(o, px0) {
+                if !self.in_view(px, py) {
+                    continue;
+                }
                 draws.push(Draw::Cursor {
                     x: px,
                     y: py,
@@ -3615,6 +3641,17 @@ impl Client {
                     blink: self.focused && self.modal.is_none() && v.phase == Phase::Human,
                 });
             }
+        }
+    }
+
+    /// Screen x positions of a map point at `px` (#565): itself, and on a
+    /// wrapping world one world width to each side, so the seam joins.
+    pub(super) fn copies(&self, o: &engine::player::Observation, px: f64) -> Vec<f64> {
+        if o.wraps {
+            let width = f64::from(o.w2) * 32. * self.zoom;
+            vec![px - width, px, px + width]
+        } else {
+            vec![px]
         }
     }
 }

@@ -103,7 +103,7 @@ impl WorldState {
         {
             return Err("not an occupation unit");
         }
-        if u.moves_left == 0 || !crate::movement::is_adjacent((u.x, u.y), (c.x, c.y)) {
+        if u.moves_left == 0 || !self.adjacent((u.x, u.y), (c.x, c.y)) {
             return Err("city not reachable");
         }
         if self

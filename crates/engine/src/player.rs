@@ -417,6 +417,23 @@ pub struct TileView {
     pub rail: bool,
 }
 
+impl Observation {
+    /// The original's x correction `0x566ae2` for this observation's world:
+    /// one step past either edge comes back by the width when it wraps.
+    pub fn wrap_x(&self, x: i32) -> i32 {
+        let w2 = i32::from(self.w2);
+        if !self.wraps {
+            x
+        } else if x < 0 {
+            x + w2
+        } else if x >= w2 {
+            x - w2
+        } else {
+            x
+        }
+    }
+}
+
 /// What civ `civ` knows at the moment of the call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Observation {
@@ -449,6 +466,8 @@ pub struct Observation {
     /// Kept out of [`TileView`] so checkpoint knowledge fingerprints stay
     /// unchanged (#560).
     pub improvements: Vec<u8>,
+    /// Whether the world wraps east-west (game-flags `0x8000` clear; #565).
+    pub wraps: bool,
     pub units: Vec<UnitView>,
     /// The civ's own visible units' order bytes (0xff none, 1 fortifying,
     /// 2 fortified; other values are not decoded), keyed by unit slot.
@@ -721,6 +740,7 @@ impl WorldState {
                     }
                 })
                 .collect(),
+            wraps: self.wraps(),
             units,
             unit_orders,
             civ_names: {
@@ -965,7 +985,7 @@ impl WorldState {
                 if u.moves_left == 0 {
                     return OrderResult::Rejected("no moves left");
                 }
-                if !crate::movement::is_adjacent((u.x, u.y), to) {
+                if !self.adjacent((u.x, u.y), to) {
                     return OrderResult::Rejected("not adjacent");
                 }
                 let out = match events {

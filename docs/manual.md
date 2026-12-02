@@ -170,6 +170,9 @@ On wide windows the messages join as their own column:
   (**Ctrl+N**). Ending the turn is always explicit; your opponents then
   play in bounded steps and control returns to you.
 - **Z / X** zoom out/in, **Shift+Z** restores the standard zoom.
+- The world wraps east to west, as in the original: units, the viewing
+  cursor and the map scroll across the edge. A scenario saved as a flat
+  world keeps its edges closed.
 
 ### Cities
 
@@ -275,7 +278,7 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Sea, air and carrying units; map-edge wrapping moves.
+- Sea, air and carrying units.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization

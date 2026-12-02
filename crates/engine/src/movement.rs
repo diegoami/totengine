@@ -50,7 +50,8 @@ pub const OCEAN_TERRAIN: u8 = 10;
 /// Neighbouring tiles on the logical diamond grid (x + y is even for every
 /// tile): the 8 offsets (±1, ±1), (±2, 0), (0, ±2). Oracle battles used
 /// three of them: NE (21,31)→(22,30), N (21,31)→(21,29), E (24,34)→(26,34).
-/// East-west map wrap is not modelled: a step across the seam is refused.
+/// This is the plain grid test; on a world that wraps east-west use
+/// [`WorldState::adjacent`], which also joins the seam.
 pub fn is_adjacent(a: (u16, u16), b: (u16, u16)) -> bool {
     let dx = (a.0 as i32 - b.0 as i32).abs();
     let dy = (a.1 as i32 - b.1 as i32).abs();
@@ -94,7 +95,59 @@ pub fn movement_allowance(c: &MovementInput) -> u32 {
     value
 }
 
+/// Game-flags word bit `0x8000` (`0x607638`): the world does not wrap.
+pub const GAME_FLAG_FLAT: u16 = 0x8000;
+
+const NEIGHBOURS: [(i32, i32); 8] = [
+    (1, -1),
+    (2, 0),
+    (1, 1),
+    (0, 2),
+    (-1, 1),
+    (-2, 0),
+    (-1, -1),
+    (0, -2),
+];
+
 impl WorldState {
+    /// Whether the world wraps east-west (the game-flags flat bit is clear).
+    pub fn wraps(&self) -> bool {
+        self.game_flags & GAME_FLAG_FLAT == 0
+    }
+
+    /// The original's x correction `0x566ae2`: on a wrapping world one step
+    /// past either edge comes back by the logical width; a flat world leaves
+    /// `x` alone (callers then reject it as off the map).
+    pub fn wrap_x(&self, x: i32) -> i32 {
+        let w2 = 2 * self.map.stored_w as i32;
+        if !self.wraps() {
+            x
+        } else if x < 0 {
+            x + w2
+        } else if x >= w2 {
+            x - w2
+        } else {
+            x
+        }
+    }
+
+    /// The tile `(dx, dy)` away from `(x, y)`, through the seam on a wrapping
+    /// world, or `None` off the map.
+    pub fn offset_tile(&self, x: u16, y: u16, dx: i32, dy: i32) -> Option<(u16, u16)> {
+        let nx = self.wrap_x(i32::from(x) + dx);
+        let ny = i32::from(y) + dy;
+        let (nx, ny) = (u16::try_from(nx).ok()?, u16::try_from(ny).ok()?);
+        self.map.stored_index(nx, ny).map(|_| (nx, ny))
+    }
+
+    /// Whether `b` is one of `a`'s eight neighbours, across the seam on a
+    /// wrapping world (#565).
+    pub fn adjacent(&self, a: (u16, u16), b: (u16, u16)) -> bool {
+        NEIGHBOURS
+            .iter()
+            .any(|&(dx, dy)| self.offset_tile(a.0, a.1, dx, dy) == Some(b))
+    }
+
     pub fn movement_allowance(&self, rules: &Rules, type_id: usize, owner: u8, damage: u8) -> u32 {
         let domain = rules.unit_domain(type_id).unwrap_or(0);
         movement_allowance(&MovementInput {
@@ -160,7 +213,7 @@ impl WorldState {
         };
         // one step per request: the destination must be a neighbour
         // (reviewer finding #62 — no teleporting moves or attacks)
-        if unit.id == 0 || !is_adjacent((unit.x, unit.y), (x, y)) || unit.moves_left == 0 {
+        if unit.id == 0 || !self.adjacent((unit.x, unit.y), (x, y)) || unit.moves_left == 0 {
             return none;
         }
         let owner = unit.owner;
@@ -259,18 +312,51 @@ impl WorldState {
         }
     }
 
-    /// True when (x, y) is adjacent ([`is_adjacent`]) to any unit of
+    /// True when (x, y) is adjacent ([`WorldState::adjacent`]) to any unit of
     /// another civilization. `owner` 0 (barbarians) is hostile to everyone;
     /// everyone is hostile to owner 0.
     fn is_zoc(&self, _rules: &Rules, owner: u8, x: u16, y: u16) -> bool {
         self.units
             .iter()
-            .any(|u| u.id != 0 && u.owner != owner && is_adjacent((u.x, u.y), (x, y)))
+            .any(|u| u.id != 0 && u.owner != owner && self.adjacent((u.x, u.y), (x, y)))
     }
 }
 
 #[cfg(test)]
 mod tests {
+    /// #565: the native x correction 0x566ae2 joins the seam on a wrapping
+    /// world and leaves a flat world's edges closed.
+    #[test]
+    fn adjacency_and_moves_cross_the_seam_only_on_wrapping_worlds() {
+        let mut w = world_with_map();
+        let w2 = 2 * w.map.stored_w as i32;
+        assert_eq!((w.wrap_x(-1), w.wrap_x(w2), w.wrap_x(3)), (w2 - 1, 0, 3));
+        assert!(w.wraps());
+        let east = (w2 as u16 - 1, 1);
+        assert!(w.adjacent((0, 0), east), "diagonal across the seam");
+        assert!(w.adjacent((1, 1), (w2 as u16 - 1, 1)), "two columns across");
+        assert!(
+            !is_adjacent((0, 0), east),
+            "the plain grid test stays closed"
+        );
+        // A knight walks east off the map onto column 0 of the same world.
+        let rules = tot_kit::parse_rules(rules_text());
+        w.start_turn(&rules);
+        (w.units[0].x, w.units[0].y) = (w2 as u16 - 1, 1);
+        w.units[2].id = 0; // no enemy ZOC in the way
+        let out = w.move_unit(&rules, 0, 0, 2);
+        assert!(out.moved, "{out:?}");
+        assert_eq!((w.units[0].x, w.units[0].y), (0, 2));
+        w.game_flags |= GAME_FLAG_FLAT;
+        assert!(!w.wraps());
+        assert!(!w.adjacent((0, 0), east));
+        assert_eq!(w.offset_tile(0, 0, -1, 1), None);
+        assert!(
+            !w.move_unit(&rules, 0, w2 as u16 - 1, 1).moved,
+            "a flat edge is closed"
+        );
+    }
+
     use super::*;
     use crate::rng::Lcg64;
     use crate::Unit;

@@ -265,11 +265,9 @@ impl WorldState {
             stack.carrier |= f & FLAG_CARRIER != 0;
             stack.submarine |= f & FLAG_SUBMARINE != 0;
         }
+        // The native loop wraps x through 0x566ae2 (#565).
         let land_near = NEIGHBOURS_AND_SELF.map(|(dx, dy)| {
-            let (nx, ny) = (i32::from(x) + dx, i32::from(y) + dy);
-            u16::try_from(nx)
-                .ok()
-                .zip(u16::try_from(ny).ok())
+            self.offset_tile(x, y, dx, dy)
                 .and_then(|(nx, ny)| self.order_tile(nx, ny))
                 .is_some_and(|t| !t.ocean)
         });
@@ -398,8 +396,8 @@ impl WorldState {
             if k == 20 {
                 continue;
             }
-            let (nx, ny) = (i32::from(sx) + dx, i32::from(sy) + dy);
-            let (Ok(nx), Ok(ny)) = (u16::try_from(nx), u16::try_from(ny)) else {
+            // `saved_knowledge::nearby` wraps x once, as 0x566ae2 does.
+            let Some((nx, ny)) = self.offset_tile(sx, sy, *dx, *dy) else {
                 continue;
             };
             let Some(tile) = self.order_tile(nx, ny) else {

@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **East-west map wrap** (#565, both clients): units move, attack and capture
+  across the seam, zones of control reach across it, and the map draws both
+  edges side by side; a flat world (game-flags `0x8000`) keeps its edges
+  closed. From the native x correction `0x566ae2`. The sentry, wake and
+  irrigation-water neighbour tests wrap too.
+
 - **Settlers and Engineers terrain work** (#560, both clients): **R** road and
   railroad, **I** irrigation and farmland, **M** mine, **O** transform, **E**
   airbase, **F** fortress (Settlers) and **P** pollution clean-up (Settlers),

@@ -49,7 +49,7 @@ screens:
 | Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
 | Multi-turn movement | `ORDERS/Go To` | [#562](https://github.com/diegoami/totengine/issues/562) |
 | Crossing water | `ORDERS/Unload`, sea cargo (Mechanics) | [#563](https://github.com/diegoami/totengine/issues/563) |
-| World topology | map wrap (Mechanics) | [#565](https://github.com/diegoami/totengine/issues/565) |
+| World topology | map wrap done; path preview and AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
 | Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
 
 ## Menu entries (`Menu.txt`)
@@ -251,7 +251,7 @@ so keep them current by hand.
 
 | Key | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- |
-| `MECH/Map wrap east-west` | missing | `movement::is_adjacent` refuses the seam | — | — | [#565](https://github.com/diegoami/totengine/issues/565) |
+| `MECH/Map wrap east-west` | done | `WorldState::adjacent`/`wrap_x` (`0x566ae2`); clients draw seam copies | evidence §East-west map wrap | open | [#565](https://github.com/diegoami/totengine/issues/565) |
 | `MECH/Sea cargo` | missing | — (`turn.rs`: "sea cargo … remain separate") | — | — | [#563](https://github.com/diegoami/totengine/issues/563) |
 | `MECH/Air fuel and range` | missing | — | — | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `MECH/Caravan routes and wonder help` | missing | `engine::trade_routes` (income only) | evidence §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |

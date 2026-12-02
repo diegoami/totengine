@@ -156,6 +156,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn62Civ7West,
     StockRemoteNavalTurn62Civ7FollowOn,
     StockRemoteNavalTurn62Civ7East,
+    StockRemoteNavalTurn63Civ2Arrival,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -170,7 +171,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn62_civ7_east = mode == StackMovement::StockRemoteNavalTurn62Civ7East;
+    let allow_turn63_civ2_arrival = mode == StackMovement::StockRemoteNavalTurn63Civ2Arrival;
+    let allow_turn62_civ7_east =
+        allow_turn63_civ2_arrival || mode == StackMovement::StockRemoteNavalTurn62Civ7East;
     let allow_turn62_civ7_follow_on =
         allow_turn62_civ7_east || mode == StackMovement::StockRemoteNavalTurn62Civ7FollowOn;
     let allow_turn62_civ7_west =
@@ -1553,20 +1556,38 @@ pub(crate) fn stage(
             ));
         }
     }
-    // Slot 23 enters the friendly field stack at full budget and spends nine thirds.
+    // Slot 23 joins slot 25 at full budget from the southwestward and southward routes.
     let turn62_civ2_arrival = allow_turn62_civ2_arrival
         && (world.turn, civ, slot, origin, to) == (62, 2, 23, (61, 37), (60, 38));
-    if turn62_civ2_arrival {
+    let turn63_civ2_arrival = allow_turn63_civ2_arrival
+        && (world.turn, civ, slot, origin, to) == (63, 2, 23, (60, 38), (60, 40));
+    let slot23_arrival = turn62_civ2_arrival || turn63_civ2_arrival;
+    if slot23_arrival {
         let map = &saved.maps[0];
         let offset = saved.map_header.surface();
+        let (crt, mover_fields, to_fields, to_memory) = if turn62_civ2_arrival {
+            (
+                0x7ffc9d63,
+                [0, 4, 3, 2, 0, 0, 0, 5],
+                [5, 1, 64, 2, 4, 32],
+                1,
+            )
+        } else {
+            (
+                0x62b6c5e4,
+                [64, 4, 3, 2, 0, 0, 0, 4],
+                [3, 17, 64, 2, 4, 32],
+                17,
+            )
+        };
         if source != [slot]
             || members != [25]
             || city.is_some()
             || origin_city.is_some()
             || world.human_mask != 16
-            || world.combat_rng.state() != 0x7ffc9d63
+            || world.combat_rng.state() != crt
             || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (32, 3, 3, 12)
-            || record.raw[6..14] != [0, 4, 3, 2, 0, 0, 0, 5]
+            || record.raw[6..14] != mover_fields
             || record.raw[16] != 0
             || record.orders() != 12
             || (record.stack_prev(), record.stack_next()) != (-1, -1)
@@ -1577,23 +1598,26 @@ pub(crate) fn stage(
                     resident.x(),
                     resident.y(),
                     resident.orders(),
-                ) != (35, 2, 60, 38, 12)
+                ) != (35, 2, to.0, to.1, 12)
                     || resident.raw[6..14] != [0, 12, 2, 2, 0, 0, 0, 3]
                     || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
             })
             || world.map.road[from]
-            || world.map.road[dest]
+            || world.map.road[dest] != turn63_civ2_arrival
             || world.map.rail[from]
             || world.map.rail[dest]
             || map.tile_fields[6 * from..6 * from + 6] != [5, 1, 64, 2, 4, 32]
-            || map.tile_fields[6 * dest..6 * dest + 6] != [5, 1, 64, 2, 4, 32]
-            || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, 1)
+            || map.tile_fields[6 * dest..6 * dest + 6] != to_fields
+            || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, to_memory)
         {
-            return Err("saved turn-62 civ-2 arrival is outside the checked context".into());
+            return Err(format!(
+                "saved turn-{} civ-2 arrival is outside the checked context",
+                world.turn
+            ));
         }
     }
     let checked_stack_arrival = turn60_westward_join
-        || turn62_civ2_arrival
+        || slot23_arrival
         || turn62_civ7_transfer
         || slot43_arrival
         || turn61_east_transfer
@@ -2305,13 +2329,16 @@ pub(crate) fn stage(
     {
         return Err("saved turn-50 road arrival differed from the witness".into());
     }
-    if turn62_civ2_arrival
+    if slot23_arrival
         && (!result.moved
-            || result.cost_thirds != 9
+            || result.cost_thirds != if turn62_civ2_arrival { 9 } else { 6 }
             || world.combat_rng.draws() != draws
             || world.units[slot].moves_left != 0)
     {
-        return Err("saved turn-62 civ-2 arrival differed from the witness".into());
+        return Err(format!(
+            "saved turn-{} civ-2 arrival differed from the witness",
+            world.turn
+        ));
     }
     if turn52_arrival
         && (!result.moved
@@ -2555,7 +2582,7 @@ pub(crate) fn stage(
         updated.units[slot].raw[7] &= !1;
         updated.units[slot].raw[13] = if turn60_civ6_city_entry { 3 } else { 1 };
     }
-    if turn61_civ2_city_entry {
+    if turn61_civ2_city_entry || turn63_civ2_arrival {
         updated.units[slot].raw[13] = 3;
     }
     if turn58_city_entry {

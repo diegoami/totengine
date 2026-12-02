@@ -2600,7 +2600,7 @@ impl HumanSession {
                 civ,
                 unit,
                 to,
-                if matches!(recipe, Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV58 | ScenarioKnowledgeRecipe::SavedNavalAllocationV59)) {
+                if matches!(recipe, Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV58 | ScenarioKnowledgeRecipe::SavedNavalAllocationV59 | ScenarioKnowledgeRecipe::SavedNavalAllocationV60)) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn58Civ7Arrival
                 } else if recipe == Some(ScenarioKnowledgeRecipe::SavedNavalAllocationV57) {
                     crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn58CityEntry

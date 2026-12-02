@@ -1589,6 +1589,13 @@ more to head the stack over slot 30 at (42,48). The vacated tiles lose
 their occupied bits in the map and civ 5’s memory. Both moves preserve
 the 60 explored tiles and CRT `7ffc9d63`.
 
-`totctl prepare-original-replay` writes schema 103. Both clients
+### Turn-62 civ-7 westward stack transfer
+
+Schema 104 stages the [westward transfer](evidence/import-turn62-civ7-west.json).
+Slot 7 spends six thirds to leave slot 33 at (15,49) and heads the stack
+above slot 44 at (13,49). Both tiles stay occupied. The map, visibility
+memories, 60 explored tiles and CRT `7ffc9d63` remain intact.
+
+`totctl prepare-original-replay` writes schema 104. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

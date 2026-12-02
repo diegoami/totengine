@@ -1323,6 +1323,12 @@ records three spent thirds on the approach and three more on the join.
 Schema 103 carries that budget into the stack arrival at (42,48)
 while preserving all 60 explored tiles and CRT.
 
+[Draft #593](https://github.com/diegoami/totengine/pull/593) stages the pair.
+The [prepared westward transfer](evidence/import-turn62-civ7-west.json)
+moves slot 7 from slot 33’s stack to the head of slot 44’s stack.
+Schema 104 stages the six-third move and packed links. Both occupied
+bits, the 60 explored tiles, and CRT remain.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

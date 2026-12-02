@@ -3091,9 +3091,7 @@ staged-round-test
             assert_eq!(restored.view(), probe.view());
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
             assert_eq!(restored.saved_order_focus(), focus);
-            if matches!(schema, 48 | 50 | 52..=58)
-                && skips == (1 << order_count) - 1
-            {
+            if matches!(schema, 48 | 50 | 52..=58) && skips == (1 << order_count) - 1 {
                 check_turn53_civ7_arrival(restored, restore, schema);
                 return;
             }

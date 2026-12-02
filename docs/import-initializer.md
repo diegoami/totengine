@@ -1325,6 +1325,15 @@ The last order clears earlier deferrals and selects the next ready
 unit when one exists. The shared client uses the checked focus after
 research and restores it from the private checkpoint.
 
-`totctl prepare-original-replay` writes schema 70. Both clients
+### Turn-57 westward field-stack transfer
+
+Schema 71 stages [civ 7’s westward move](evidence/import-turn57-civ7-west.json)
+from (11,49) to (9,49) after project 9 and the all-Skip path.
+Slot 7 leaves slot 42 at the origin and becomes head over slot 33.
+The prepared callback spends six movement thirds at a full starting
+budget, retains order 28, and keeps both tiles occupied. The 60 explored
+tiles, memory, city records and CRT `792c6113` are unchanged.
+
+`totctl prepare-original-replay` writes schema 71. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -1376,6 +1376,13 @@ city entry. The [prepared founding](evidence/import-turn63-civ6-founding.json)
 sets city 20 at (38,12) and retires slot 40. Schema 112 keeps the city
 outside the human view and preserves the 60 explored tiles and CRT.
 
+[Draft #602](https://github.com/diegoami/totengine/pull/602) stages the
+founding. The [Turn 64 annual landing](evidence/import-turn64-annual.json)
+matches the engine's site, unit types, slot allocation, stack order and
+four annual CRT draws. Schema 113 carries the native visibility and
+occupancy writes into the saved projection and clears the spent bytes.
+The three arrivals stay outside the human view.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

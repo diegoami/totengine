@@ -1657,6 +1657,17 @@ Slot 40 is retired and city 20 occupies the site. The callback changes
 site marks, fertility, and the city memory byte. The city stays outside
 the human view. The 60 explored tiles and CRT `62b6c5e4` remain.
 
-`totctl prepare-original-replay` writes schema 112. Both clients
+### Turn-64 annual naval landing
+
+Schema 113 stages the [hidden landing and movement reset](evidence/import-turn64-annual.json).
+The annual callback lands three barbarians at (9,9), reuses slot 40
+and extends the unit table to 47 slots. It clears eleven spent bytes.
+The packed stack runs from slot 46 to slot 45 to slot 40. Native uses
+IDs 2–4 in the prepared process, and the engine keeps its deterministic
+IDs 74–76. Native and the engine annual phase take four CRT draws to
+`6d69450b`. Engine event evaluation adds a draw to `7d62bba2`.
+The site stays outside the human view, which retains 60 explored tiles.
+
+`totctl prepare-original-replay` writes schema 113. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

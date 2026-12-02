@@ -7313,3 +7313,17 @@ view retains all 60 explored tiles and CRT `62b6c5e4`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_civ6_founding_check.py --out /tmp/import-turn63-civ6-founding.json
 ```
+
+### Turn-64 annual naval landing
+
+[import-turn64-annual.json](import-turn64-annual.json) prepares the Original
+callback from the schema-112 export with the pinned landmass table. It
+lands three units at (9,9), reuses slot 40 and extends the table to 47
+slots. The report records eleven spent-byte resets and the map and unit
+writes. The native and engine annual CRT states end at `6d69450b` after
+four draws. The engine's event evaluation adds a fifth draw. Native
+retains 60 explored tiles, and the schema-112 fallback displays 61.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn64_annual_check.py --out /tmp/import-turn64-annual.json
+```

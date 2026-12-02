@@ -1,0 +1,493 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 63,
+    "active_civ": 8,
+    "human": 4,
+    "unit_records_sha256": "ae7085b592b574ab53b0dd1597b1ab58bd2ec8c44daf29b9b3609426b5f5b4bc",
+    "city_records_sha256": "22b2738374463943b9fa215817c48e43f11b0a549d17a57c875b239e731ad06a",
+    "tile_fields_sha256": "b4eb59f12a98afc5702d856d98819339b9bc9e7e466dad3604922fdad5ced91a",
+    "memory_sha256": "b80502b9a194c43d68362b963d5fd768c636ce67034b1cd10a782ed2060488f0"
+  },
+  "native_unit_changes": [
+    [
+      5,
+      10,
+      3,
+      0
+    ],
+    [
+      6,
+      10,
+      3,
+      0
+    ],
+    [
+      9,
+      10,
+      3,
+      0
+    ],
+    [
+      18,
+      10,
+      3,
+      0
+    ],
+    [
+      23,
+      10,
+      6,
+      0
+    ],
+    [
+      26,
+      10,
+      3,
+      0
+    ],
+    [
+      30,
+      10,
+      3,
+      0
+    ],
+    [
+      33,
+      10,
+      6,
+      0
+    ],
+    [
+      36,
+      10,
+      3,
+      0
+    ],
+    [
+      39,
+      10,
+      3,
+      0
+    ],
+    [
+      40,
+      0,
+      68,
+      9
+    ],
+    [
+      40,
+      1,
+      253,
+      0
+    ],
+    [
+      40,
+      2,
+      68,
+      9
+    ],
+    [
+      40,
+      3,
+      253,
+      0
+    ],
+    [
+      40,
+      4,
+      68,
+      0
+    ],
+    [
+      40,
+      5,
+      253,
+      0
+    ],
+    [
+      40,
+      8,
+      0,
+      46
+    ],
+    [
+      40,
+      9,
+      6,
+      0
+    ],
+    [
+      40,
+      13,
+      0,
+      255
+    ],
+    [
+      40,
+      14,
+      0,
+      88
+    ],
+    [
+      40,
+      17,
+      255,
+      3
+    ],
+    [
+      40,
+      18,
+      4,
+      255
+    ],
+    [
+      40,
+      20,
+      0,
+      255
+    ],
+    [
+      40,
+      21,
+      0,
+      255
+    ],
+    [
+      40,
+      22,
+      0,
+      255
+    ],
+    [
+      40,
+      23,
+      0,
+      255
+    ],
+    [
+      40,
+      24,
+      0,
+      255
+    ],
+    [
+      40,
+      25,
+      0,
+      255
+    ],
+    [
+      40,
+      26,
+      255,
+      45
+    ],
+    [
+      40,
+      27,
+      255,
+      0
+    ],
+    [
+      40,
+      30,
+      0,
+      2
+    ],
+    [
+      40,
+      34,
+      0,
+      2
+    ],
+    [
+      40,
+      36,
+      0,
+      2
+    ],
+    [
+      43,
+      10,
+      6,
+      0
+    ]
+  ],
+  "native_unit_write_count": 152,
+  "native_crt_draw_count": 4,
+  "native_crt_return_addresses": {
+    "0046e801": 1,
+    "0046e831": 1,
+    "0046eb7b": 1,
+    "0046ec27": 1
+  },
+  "native_crt_draws_sha256": "e327c76d644587b33429f774de3d9d8843a6d968171cfbd432d1755ac7c99c5a",
+  "native_crt_after": 1835615499,
+  "unit_extent": [
+    45,
+    47
+  ],
+  "prepared_landmass_sha256": "84ff92691f909a05b224e1c56abb4864f01b4f8e3c854e4bb4c7baf1d3f6d652",
+  "captured_landmass_sha256": "d8b7b1680b790ecc8f755f50ebf582ce55a1d2d0639fe46b38b4bea99d378158",
+  "changed_landmass_words": 7,
+  "extra_units": [
+    [
+      9,
+      0,
+      9,
+      0,
+      0,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      1,
+      0,
+      255,
+      88,
+      0,
+      0,
+      3,
+      255,
+      0,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      46,
+      0,
+      40,
+      0,
+      3,
+      0,
+      0,
+      0,
+      2,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    [
+      9,
+      0,
+      9,
+      0,
+      0,
+      0,
+      0,
+      32,
+      32,
+      0,
+      0,
+      1,
+      0,
+      255,
+      88,
+      0,
+      0,
+      255,
+      255,
+      0,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      45,
+      0,
+      4,
+      0,
+      0,
+      0,
+      2,
+      0,
+      2,
+      0,
+      0,
+      0
+    ]
+  ],
+  "tile_changes": [
+    [
+      1708,
+      0,
+      1
+    ],
+    [
+      1948,
+      0,
+      1
+    ],
+    [
+      1954,
+      0,
+      1
+    ],
+    [
+      2182,
+      0,
+      1
+    ],
+    [
+      2185,
+      0,
+      1
+    ],
+    [
+      2188,
+      0,
+      1
+    ],
+    [
+      2189,
+      240,
+      0
+    ],
+    [
+      2194,
+      0,
+      1
+    ],
+    [
+      2428,
+      0,
+      1
+    ],
+    [
+      2434,
+      0,
+      1
+    ],
+    [
+      2668,
+      0,
+      1
+    ]
+  ],
+  "cache_changes": [],
+  "civ_record_changes": [
+    [
+      0,
+      110,
+      0,
+      2
+    ],
+    [
+      0,
+      228,
+      0,
+      1
+    ],
+    [
+      0,
+      256,
+      0,
+      1
+    ],
+    [
+      0,
+      270,
+      0,
+      1
+    ],
+    [
+      4,
+      2816,
+      63,
+      245
+    ],
+    [
+      4,
+      2817,
+      250,
+      253
+    ],
+    [
+      4,
+      2818,
+      148,
+      74
+    ],
+    [
+      4,
+      2819,
+      248,
+      252
+    ]
+  ],
+  "viewer_explored_tiles": 60,
+  "surface_and_memories_unchanged": false,
+  "city_records_unchanged": true,
+  "engine": {
+    "annual_draws": 4,
+    "annual_crt": 1835615499,
+    "arrivals": [
+      [
+        40,
+        74,
+        46,
+        9,
+        9,
+        3,
+        255,
+        0,
+        0,
+        2
+      ],
+      [
+        45,
+        75,
+        4,
+        9,
+        9,
+        3,
+        255,
+        0,
+        0,
+        1
+      ],
+      [
+        46,
+        76,
+        32,
+        9,
+        9,
+        255,
+        255,
+        0,
+        1,
+        0
+      ]
+    ],
+    "unit_extent": 47,
+    "full_draws": 5,
+    "full_crt": 2103622562,
+    "saved_projection": false,
+    "explored_tiles": 61
+  },
+  "scope": "Measure the transition from turn 63 to turn 64 on the checked replay.\n\nThe schema-112 all-Skip continuation supplies the boundary before the\nannual update. Prepare the Original callback with that state and the\nlandmass table from the pinned save."
+}

@@ -3234,3 +3234,104 @@ pub(crate) fn stage_turn56_naval_arrival(
     }
     Some((observed, projection))
 }
+
+/// Reconstruct the hidden three-unit landing measured at the turn-64 round close.
+pub(crate) fn stage_turn64_naval_arrival(
+    saved: &SaveFile,
+    before: &WorldState,
+    world: &mut WorldState,
+    viewer: u8,
+    arrivals: &[usize],
+) -> Option<SaveFile> {
+    use crate::saved_knowledge::SavedMapKnowledge;
+
+    let location = (9, 9);
+    let records = [
+        (40, 74, 46, 3, 0, false, 2),
+        (45, 75, 4, 3, 1, false, 1),
+        (46, 76, 32, 255, 1, true, 0),
+    ];
+    if (before.turn, world.turn, viewer, before.human_mask) != (63, 64, 4, 16)
+        || (before.combat_rng.state(), world.combat_rng.state()) != (0xb63edd17, 0x7d62bba2)
+        || world.combat_rng.draws() != before.combat_rng.draws() + 5
+        || arrivals != [40, 45, 46]
+        || saved.units.len() != 45
+        || before.units.len() != 45
+        || world.units.len() != 47
+        || world.units.iter().enumerate().any(|(slot, new)| {
+            let old = before.units.get(slot);
+            if arrivals.contains(&slot) {
+                old.is_some_and(|unit| unit.id != 0)
+            } else {
+                old != Some(new)
+            }
+        })
+    {
+        return None;
+    }
+
+    let prior = SavedMapKnowledge::read(saved, viewer).ok()?;
+    let tile = world.map.stored_index(location.0, location.1)?;
+    let fields = &saved.maps[0].tile_fields;
+    let revealed_to_barbarians = [284, 324, 325, 363, 364, 365, 404, 405, 444];
+    if tile != 364
+        || prior.tiles.get(tile)?.is_some()
+        || fields[6 * tile..6 * tile + 6] != [10, 0, 0, 1, 0, 240]
+        || revealed_to_barbarians
+            .iter()
+            .any(|&i| fields[6 * i + 4] != 0)
+    {
+        return None;
+    }
+
+    let mut observed = saved.clone();
+    observed
+        .units
+        .resize_with(world.units.len(), || UnitRecord { raw: [0; 40] });
+    for (slot, id, kind, orders, visibility, veteran, stack_pos) in records {
+        let unit = &world.units[slot];
+        if observed.units[slot].id() != 0
+            || (unit.id, unit.x, unit.y, unit.type_id, unit.orders)
+                != (id, location.0, location.1, kind, orders)
+            || (
+                unit.owner,
+                unit.home,
+                unit.damage,
+                unit.is_leader,
+                unit.veteran,
+                unit.stack_pos,
+            ) != (0, 255, 0, false, veteran, stack_pos)
+        {
+            return None;
+        }
+        let raw = &mut observed.units[slot].raw;
+        *raw = [0; 40];
+        raw[0..2].copy_from_slice(&unit.x.to_le_bytes());
+        raw[2..4].copy_from_slice(&unit.y.to_le_bytes());
+        raw[6..8].copy_from_slice(&(u16::from(veteran) << 13).to_le_bytes());
+        raw[8] = kind;
+        raw[11] = visibility;
+        raw[13] = 255;
+        raw[14] = 88;
+        raw[17] = orders;
+        raw[18] = 255;
+        raw[20..26].fill(255);
+        // Keep the checkpoint's deterministic identities in the native ID field.
+        raw[30..34].copy_from_slice(&unit.id.to_le_bytes());
+        raw[34] = 2;
+        raw[36] = 2;
+    }
+    link_stack(&mut observed, world, &[46, 45, 40]).ok()?;
+    let fields = &mut observed.maps[0].tile_fields;
+    fields[6 * tile + 1] = 1;
+    fields[6 * tile + 5] = 0;
+    for tile in revealed_to_barbarians {
+        fields[6 * tile + 4] |= 1;
+    }
+    if SavedMapKnowledge::read(&observed, viewer).ok()? != prior {
+        return None;
+    }
+    world.map.owner[tile] = 0;
+    super::snapshot::apply_saved_observation(world, &observed);
+    Some(observed)
+}

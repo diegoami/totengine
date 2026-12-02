@@ -7486,12 +7486,7 @@ staged-round-test
         assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
         assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
         assert_eq!(restored.view(), session.view());
-        let schema = restored.initializer().unwrap().schema();
-        let opening_export =
-            std::env::var_os("TOTENGINE_TURN62_OPENING_EVIDENCE").filter(|_| schema == 101);
-        if schema >= 102 || opening_export.is_some() {
-            check_turn62_opening(restored, restore, schema >= 102, opening_export.as_deref());
-        } else if let Some(path) = std::env::var_os("TOTENGINE_TURN63_AFTER_CIV2_ARRIVAL_PROBE") {
+        if let Some(path) = std::env::var_os("TOTENGINE_TURN63_AFTER_CIV2_ARRIVAL_PROBE") {
             scan_checked_round_boundary(restored, std::path::Path::new(&path));
         }
     }

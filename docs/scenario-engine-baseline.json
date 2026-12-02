@@ -23,7 +23,7 @@
     "crates/engine/src/saved_knowledge/update.rs": "7b74559db29710704412d8f0f9dc71b98c71b0a8dee1fbb84b460b84d2aecbfa",
     "crates/engine/src/saved_knowledge/city_memory.rs": "82951cf9147f2e61397150f4c1d471ca5d152d3fd6a28eee7422bd8791319efe",
     "crates/engine/src/human/saved_view.rs": "64a3f28f42fc64355ec700b3be812f9d53333438bc4f2948680cbdf33f69fb11",
-    "crates/engine/src/human/staged_round.rs": "d264750617bded300c0df3b3fe0121aef718fa866f4aa1c21e3fa0f492607f45",
+    "crates/engine/src/human/staged_round.rs": "1732f24ff29234847c447d9c0919a30bb2570f0f95c044db1027eda26bbaf04c",
     "crates/totui/src/resources/original.rs": "0f443050b8d3394e04d1504270010ace3383a89194d53d47caea632cd09d0611",
     "crates/engine/src/scenario/phase.rs": "f919b6adeab6b2beed51bca5bf57de45387d65351bb779938595d68ce5bde9c9",
     "crates/engine/src/scenario/snapshot.rs": "32b25e73b9e6f9f5bc38da988bd65b61436643f61e1e8337e68151230a77dc01",

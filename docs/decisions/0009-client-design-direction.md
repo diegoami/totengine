@@ -93,6 +93,10 @@ font. Change it toward the original without asking for permission.
 
 ## Visible gaps (from the committed screenshots, 2026-11-27)
 
+The complete, checked inventory of original features and their status is the
+[coverage matrix](../ui/coverage-matrix.md) (#559); this section keeps the
+look-and-layout notes.
+
 These differences between `docs/manual/screenshots/original/` and
 `docs/manual/screenshots/` are a starting list, not an exhaustive audit.
 

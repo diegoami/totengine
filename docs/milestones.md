@@ -49,7 +49,7 @@ of complete client delivery after the listed UI slices.
 3. Diplomacy (18) and reports/help (19) are bounded first slices. Advanced orders,
    remaining native screens, sound, sea/air/cargo, endgame, Lua and multiple-map
    behavior still require separately scoped packages and mechanics evidence.
-   The original feature/coverage matrix, not completing this list, determines
+   The original [feature/coverage matrix](ui/coverage-matrix.md), not completing this list, determines
    whether #21/#94/#125 can close.
 4. Queues (23) and rally points (24) are optional reviewed settings. They need
    actual production/routing actions and persistence; they do not replace

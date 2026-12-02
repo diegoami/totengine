@@ -1692,6 +1692,14 @@ unit extent, city records, map, visibility memories or 60 explored
 tiles. Native takes one CRT draw to `4851f72c`. Engine event
 evaluation adds one draw to `d25c693f`.
 
-`totctl prepare-original-replay` writes schema 116. Both clients
+### Turn-65 human opening
+
+Schema 117 stages the [human focus and first-pass orders](evidence/import-turn65-opening.json).
+The selector starts at slot 26 from anchor (52,8), with the same results
+as turn 64 over all 2,000 surface anchors. The first pass follows slots
+26, 36, 18, 9 and 6. The checks cover all 32 Wait/Skip combinations while
+retaining all 60 explored tiles and CRT `50c31f06`.
+
+`totctl prepare-original-replay` writes schema 117. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

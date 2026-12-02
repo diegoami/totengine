@@ -1506,6 +1506,14 @@ memories, city records, or 45-slot unit extent. The 60 explored tiles
 remain. Native takes one CRT draw to `17fc31ef`. Engine event evaluation
 takes one additional draw to `4b4284f6` at the civ-1 checkpoint.
 
-`totctl prepare-original-replay` writes schema 92. Both clients
+### Turn-61 civ-2 city entry
+
+Schema 93 stages the [entry into city 17](evidence/import-turn61-civ2-city-entry.json).
+Slot 32 spends six movement thirds to go from (62,34) to (62,36).
+The callback clears the vacated tile’s occupancy mark and sets the
+city’s occupied bit in the map and civ 2’s memory. The 60 explored
+tiles and CRT `4b4284f6` remain.
+
+`totctl prepare-original-replay` writes schema 93. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -7063,3 +7063,16 @@ tiles. The callback draws once to CRT `17fc31ef`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_annual_check.py --out /tmp/import-turn61-annual.json
 ```
+
+### Turn-61 civ-2 entry into city 17
+
+[import-turn61-civ2-city-entry.json](import-turn61-civ2-city-entry.json)
+measures the Original callback after the schema-92 refresh and the
+preceding civ-2 orders. Slot 32 spends six thirds to enter city 17
+from (62,34). The report records both occupancy and civ-2 memory
+writes. The selected view retains 60 explored tiles and CRT
+`4b4284f6`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ2_city_entry_check.py --out /tmp/import-turn61-civ2-city-entry.json
+```

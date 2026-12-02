@@ -5985,6 +5985,10 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.inspect, Some((52, 8)));
     assert!(c.moving);
 
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-53-opening");
+    key(&mut c, "Enter");
+
     key(&mut c, "w");
     assert_eq!(c.status, "waited");
     assert_eq!(c.active.map(|actor| actor.slot), Some(36));
@@ -6012,6 +6016,48 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     assert_eq!(c.checkpoint().as_deref(), Some(after_field_inputs.as_str()));
     assert_eq!(c.view().unwrap().observation, observation);
     assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+    assert!(c.moving);
+
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-53-opening");
+    key(&mut c, "Enter");
+    c.action(Action::Unit(field_unit)).unwrap();
+    for slot in [26, 36, 18, 9, 6] {
+        assert_eq!(c.active.map(|actor| actor.slot), Some(slot));
+        key(&mut c, " ");
+        assert_eq!(c.status, "skipped");
+    }
+    c.action(Action::Unit(field_unit)).unwrap();
+    assert_eq!(c.inspect, Some((52, 8)));
+    c.action(Action::End).unwrap();
+    for _ in 0..64 {
+        if c.view().unwrap().phase == Phase::Human {
+            break;
+        }
+        input(&mut c, Input::Tick);
+    }
+    let turn54 = c.view().unwrap();
+    assert_eq!((turn54.phase, turn54.observation.turn), (Phase::Human, 54));
+    assert!(turn54.decision.is_none());
+    assert_eq!(turn54.observation.seen, turn53.observation.seen);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
+    assert!(c.moving);
+    key(&mut c, "w");
+    assert_eq!(c.status, "waited");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(36));
+    key(&mut c, " ");
+    assert_eq!(c.status, "skipped");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(18));
+    let after_turn54_input = c.checkpoint().unwrap();
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "turn-54-field-stack");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "turn-54-field-stack");
+    key(&mut c, "Enter");
+    assert_eq!(c.checkpoint().as_deref(), Some(after_turn54_input.as_str()));
+    assert_eq!(c.view().unwrap().observation.seen, turn54.observation.seen);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(18));
     assert!(c.moving);
 
     let before = c.checkpoint().unwrap();

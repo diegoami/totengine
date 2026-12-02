@@ -1176,6 +1176,14 @@ continues to normalize the hidden city's identity, name, flags,
 production and worked tiles from its city construction. The human
 retains 60 explored tiles and the CRT stays at `fff93677`.
 
-`totctl prepare-original-replay` writes schema 54. Both clients
+### Human turn-54 focus and field stack
+
+Schema 55 stages the [native selector and first two field inputs](evidence/import-turn54-opening.json).
+The selector matches the prepared native raster over 2,000 map anchors.
+It selects slot 26 at (52,8). Both Wait and Skip select slot 36,
+and either of its two measured orders selects slot 18. The four
+prefixes retain the 60-tile view, memories and CRT through restore.
+
+`totctl prepare-original-replay` writes schema 55. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

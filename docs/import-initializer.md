@@ -1367,6 +1367,14 @@ heads the stack above slot 39, and clears the old occupied bit and
 civ 2’s memory of it. The prepared callback preserves the 60 explored
 tiles and CRT `57d2c7c7`.
 
-`totctl prepare-original-replay` writes schema 75. Both clients
+### Turn-58 human opening
+
+Schema 76 stages the [human opening](evidence/import-turn58-opening.json)
+after project 9 and the preceding engine-policy orders. The native
+selector focuses slot 26 from (52,8). The five ready slots are 26, 36,
+18, 9 and 6. The first-pass Wait/Skip combinations preserve the 60
+explored tiles, map and visibility records, and CRT `57d2c7c7`.
+
+`totctl prepare-original-replay` writes schema 76. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

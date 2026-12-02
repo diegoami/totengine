@@ -1225,6 +1225,12 @@ moves slot 8 into city 14 at (58,32) for three movement thirds.
 Schema 86 stages the occupancy and civ-2 memory writes, with the
 60 explored tiles and CRT unchanged.
 
+[Draft #576](https://github.com/diegoami/totengine/pull/576) stages the
+city entry. The [prepared turn-60 opening](evidence/import-turn60-opening.json)
+measures the selector from 2,000 map anchors and all 32 first-pass
+Wait/Skip combinations. Schema 87 retains the 60-tile view and
+the observed focus handoffs on the project-9 path.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

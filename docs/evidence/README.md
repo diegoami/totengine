@@ -6987,3 +6987,15 @@ and CRT `f888b692`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_civ2_city_entry_check.py --out /tmp/import-turn60-civ2-city-entry.json
 ```
+
+### Turn-60 human opening
+
+[import-turn60-opening.json](import-turn60-opening.json) measures
+the Original selector and all 32 five-order Wait/Skip combinations
+with the records prepared from schema 86. The raster covers 2,000
+anchors and picks slot 26 at (52,8). Both callbacks retain the 60
+explored tiles, map and visibility bytes, and CRT `8ac1430d`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_opening_check.py --out /tmp/import-turn60-opening.json
+```

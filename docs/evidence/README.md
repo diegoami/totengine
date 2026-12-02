@@ -6601,3 +6601,17 @@ runtime fields from engine construction.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_civ5_founding_check.py --out /tmp/import-turn54-civ5-founding.json
 cmp docs/evidence/import-turn54-civ5-founding.json /tmp/import-turn54-civ5-founding.json
 ```
+
+### Turn-54 civ-7 westward arrival
+
+The [native arrival probe](import-turn54-civ7-arrival.json) installs
+the schema-57 boundary before slot 42 steps west. Slot 42 enters
+(9,45), ahead of slot 33, and spends all six thirds. The native
+callback changes the origin’s unit bit in the tile record and civ 7’s
+memory. All 60 human explored tiles remain, along with the human
+memory and CRT.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_civ7_arrival_check.py --out /tmp/import-turn54-civ7-arrival.json
+cmp docs/evidence/import-turn54-civ7-arrival.json /tmp/import-turn54-civ7-arrival.json
+```

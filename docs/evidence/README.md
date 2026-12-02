@@ -6657,3 +6657,17 @@ bit remains, along with all 60 explored human tiles and the CRT.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn55_civ7_arrival_check.py --out /tmp/import-turn55-civ7-arrival.json
 cmp docs/evidence/import-turn55-civ7-arrival.json /tmp/import-turn55-civ7-arrival.json
 ```
+
+### Turn-55 civ-7 second southward move
+
+The [native move probe](import-turn55-civ7-second-south.json)
+installs the schema-61 boundary before slot 42 leaves (9,47).
+A single CRT draw admits the six-third move to (9,49). Slot 33
+stays at the origin, while slot 42 joins ahead of slot 7.
+Both plot records and all memories remain steady. The human
+retains 60 explored tiles.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn55_civ7_second_south_check.py --out /tmp/import-turn55-civ7-second-south.json
+cmp docs/evidence/import-turn55-civ7-second-south.json /tmp/import-turn55-civ7-second-south.json
+```

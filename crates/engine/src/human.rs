@@ -1444,6 +1444,24 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the remaining human turn-54 inputs.
+    pub fn scenario_initialized_saved_naval_allocation_v36(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV36,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1595,6 +1613,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV33
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV34
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV35
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV36
                 )
             })
     }
@@ -2635,6 +2654,7 @@ impl HumanSession {
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV33
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV34
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV35
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV36
                     )
                 });
             let refreshes_turn53 = turn == 53
@@ -2651,6 +2671,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV33
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV34
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV35
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV36
                     )
                 });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
@@ -2680,6 +2701,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV33
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV34
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV35
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV36
                             )
                         }))
             {

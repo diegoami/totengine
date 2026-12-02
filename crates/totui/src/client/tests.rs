@@ -6048,6 +6048,15 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     key(&mut c, " ");
     assert_eq!(c.status, "skipped");
     assert_eq!(c.active.map(|actor| actor.slot), Some(18));
+    key(&mut c, "w");
+    assert_eq!(c.status, "waited");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(9));
+    key(&mut c, " ");
+    assert_eq!(c.status, "skipped");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(6));
+    key(&mut c, "w");
+    assert_eq!(c.status, "waited");
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
     let after_turn54_input = c.checkpoint().unwrap();
     key(&mut c, "Ctrl+s");
     edit(&mut c, "turn-54-field-stack");
@@ -6057,7 +6066,7 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     key(&mut c, "Enter");
     assert_eq!(c.checkpoint().as_deref(), Some(after_turn54_input.as_str()));
     assert_eq!(c.view().unwrap().observation.seen, turn54.observation.seen);
-    assert_eq!(c.active.map(|actor| actor.slot), Some(18));
+    assert_eq!(c.active.map(|actor| actor.slot), Some(26));
     assert!(c.moving);
 
     let before = c.checkpoint().unwrap();

@@ -2896,7 +2896,7 @@ staged-round-test
 
     fn check_turn53_opening(mut session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
         let schema = session.initializer().unwrap().schema();
-        let refreshes = matches!(schema, 44..=48 | 50 | 52 | 53 | 54 | 55);
+        let refreshes = matches!(schema, 44..=48 | 50 | 52 | 53 | 54 | 55 | 56);
         assert!(refreshes || schema == 43);
         assert_eq!(session.advance(1), 1);
         assert_eq!(session.cursor, 8);
@@ -3020,11 +3020,11 @@ staged-round-test
             45 => 2,
             46 => 3,
             47 => 4,
-            48 | 50 | 52 | 53 | 54 | 55 => 5,
+            48 | 50 | 52 | 53 | 54 | 55 | 56 => 5,
             _ => unreachable!("checked turn-53 input schema"),
         };
         let mut endpoints = Vec::new();
-        let first = if matches!(schema, 50 | 52 | 53 | 54 | 55) {
+        let first = if matches!(schema, 50 | 52 | 53 | 54 | 55 | 56) {
             (1 << order_count) - 1
         } else {
             0
@@ -3091,7 +3091,8 @@ staged-round-test
             assert_eq!(restored.view(), probe.view());
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
             assert_eq!(restored.saved_order_focus(), focus);
-            if matches!(schema, 48 | 50 | 52 | 53 | 54 | 55) && skips == (1 << order_count) - 1 {
+            if matches!(schema, 48 | 50 | 52 | 53 | 54 | 55 | 56) && skips == (1 << order_count) - 1
+            {
                 check_turn53_civ7_arrival(restored, restore, schema);
                 return;
             }
@@ -3452,7 +3453,7 @@ staged-round-test
         assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
         assert_eq!(restored.view(), session.view());
         let export = std::env::var_os("TOTENGINE_TURN54_OPENING_EVIDENCE");
-        let stages_input = restored.initializer().unwrap().schema() == 55;
+        let stages_input = restored.initializer().unwrap().schema() >= 55;
         if stages_input || export.is_some() {
             check_turn54_opening(restored, restore, stages_input, export);
         }
@@ -3498,17 +3499,25 @@ staged-round-test
         }
         assert_eq!(raster, 0xe25712065c3cbbaa);
 
+        let follow_on = session.initializer().unwrap().schema() == 56;
+        let route = [(26, 36), (36, 18), (18, 9), (9, 6), (6, 6)];
+        let order_count = if follow_on { route.len() } else { 2 };
         let crt = session.game.world.combat_rng.clone();
         let initial = session.saved_move_state.unwrap();
-        for skips in 0..4 {
+        let followup = std::env::var_os("TOTENGINE_TURN54_END_PROBE").filter(|_| follow_on);
+        let all_skip = (1 << order_count) - 1;
+        let first = if followup.is_some() { all_skip } else { 0 };
+        for skips in first..=all_skip {
             let mut probe = restore(&checkpoint);
             let mut expected = initial.clone();
             let mut observation = view.observation.clone();
-            let mut actor = probe.saved_initial_focus(anchor).unwrap();
-            for (index, (slot, next_slot)) in [(26, 36), (36, 18)].into_iter().enumerate() {
+            let mut focus = probe.saved_initial_focus(anchor);
+            for (index, &(slot, next_slot)) in route[..order_count].iter().enumerate() {
+                let actor = focus.unwrap();
                 assert_eq!(actor.slot, slot);
                 assert!(probe.can_wait_in_saved_view(actor));
-                let (command, result) = if skips & (1 << index) == 0 {
+                let skip = skips & (1 << index) != 0;
+                let (command, result) = if !skip {
                     expected.units[slot].raw[7] |= 0x40;
                     (Command::Wait { unit: actor }, OrderResult::Waited)
                 } else {
@@ -3520,6 +3529,21 @@ staged-round-test
                         .unwrap()
                         .moves_left = 0;
                     (Command::Skip { unit: actor }, OrderResult::Skipped)
+                };
+                let next_focus = if slot == 6 {
+                    let deferred = [(9, 3), (26, 0), (36, 1), (18, 2)]
+                        .into_iter()
+                        .find(|&(_, bit)| skips & (1 << bit) == 0)
+                        .map(|(slot, _)| slot);
+                    for previous in [9, 26, 36, 18] {
+                        expected.units[previous].raw[7] &= !0x40;
+                    }
+                    if !skip && deferred.is_none() {
+                        expected.units[6].raw[7] &= !0x40;
+                    }
+                    deferred.or_else(|| (!skip).then_some(6))
+                } else {
+                    Some(next_slot)
                 };
                 let response = probe
                     .submit(Request {
@@ -3534,16 +3558,60 @@ staged-round-test
                 assert_eq!(probe.saved_move_state.as_ref(), Some(&expected));
                 assert_eq!(probe.view().observation, observation);
                 assert_eq!(probe.game.world.combat_rng, crt);
-                actor = probe.saved_order_focus().unwrap();
-                assert_eq!(actor.slot, next_slot);
-                let after = probe.checkpoint(TURN50_DEPS);
-                let restored = restore(&after);
-                assert_eq!(restored.checkpoint(TURN50_DEPS), after);
-                assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
-                assert_eq!(restored.view().observation, observation);
-                assert_eq!(restored.saved_order_focus(), Some(actor));
+                focus = probe.saved_order_focus();
+                assert_eq!(focus.map(|unit| unit.slot), next_focus);
+                if !follow_on || index + 1 == order_count {
+                    let after = probe.checkpoint(TURN50_DEPS);
+                    let restored = restore(&after);
+                    assert_eq!(restored.checkpoint(TURN50_DEPS), after);
+                    assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+                    assert_eq!(restored.view().observation, observation);
+                    assert_eq!(restored.saved_order_focus(), focus);
+                }
+            }
+            if let Some(path) = &followup {
+                check_turn54_end_boundary(probe, path);
             }
         }
+    }
+
+    fn check_turn54_end_boundary(mut session: HumanSession, path: &std::ffi::OsStr) {
+        let path = std::path::Path::new(path);
+        assert!(session.saved_order_focus().is_none());
+        session
+            .submit(Request {
+                civ: session.human,
+                revision: session.revision,
+                id: session.next_request_id().unwrap(),
+                command: Command::EndTurn,
+            })
+            .unwrap();
+        for step in 0..(7 * ACTION_CAP + 8) {
+            let prior = turn51_boundary_json(&session);
+            let log_start = session.game.log().len();
+            let cursor = session.cursor;
+            let turn = session.game.world.turn;
+            assert_eq!(session.advance(1), 1);
+            let retained = session.saved_move_state.is_some();
+            let seen = session.view().observation.seen.iter().flatten().count();
+            eprintln!(
+                "{step:03} turn {turn} civ {cursor} retained={retained} explored={seen} {:?}",
+                &session.game.log()[log_start..]
+            );
+            if !retained {
+                std::fs::write(path.join("first-fallback-before.json"), prior).unwrap();
+                return;
+            }
+            if session.phase() == Phase::Human {
+                std::fs::write(
+                    path.join("human-opening.json"),
+                    turn51_boundary_json(&session),
+                )
+                .unwrap();
+                return;
+            }
+        }
+        panic!("no turn-54 end boundary reached");
     }
 
     fn check_turn52_civ6_founding(
@@ -3660,6 +3728,7 @@ staged-round-test
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV33
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV34
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV35
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV36
                 )
             })
         {
@@ -3754,6 +3823,7 @@ staged-round-test
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV33
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV34
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV35
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV36
                     )
                 })
             {
@@ -3810,6 +3880,7 @@ staged-round-test
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV33
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV34
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV35
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV36
         );
         let stages_founding52 =
             stages_arrival52 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV24;
@@ -3847,7 +3918,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV35 {
+        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV36 {
+            56
+        } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV35 {
             55
         } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV34 {
             54
@@ -5204,6 +5277,11 @@ staged-round-test
     #[test]
     fn installed_turn54_opening_and_stack_input_keep_saved_observation() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV35);
+    }
+
+    #[test]
+    fn installed_turn54_remaining_inputs_keep_saved_observation() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV36);
     }
 
     #[test]

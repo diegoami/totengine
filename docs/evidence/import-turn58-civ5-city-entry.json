@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 58,
+    "active_civ": 5,
+    "human": 4,
+    "unit_records_sha256": "db2b93fee2140adc27d5ed1c3dc75a1a70245a53256b6cb6782af861a012f6ae",
+    "city_records_sha256": "3269dd8b9e5b7b20f4fa8e3e76c647581ee9fbceecb3fafb2cf54df1b76129e4",
+    "tile_fields_sha256": "5a90d831a345ad47a2577ea9f11427e528564f677f61a244d39e3b44bc746158",
+    "memory_sha256": "8d1548d41f6b8554c079598bc4f351291818f53383b128fc235a2a98a4108176"
+  },
+  "callback": {
+    "mover": 20,
+    "city": 15,
+    "direction": 0,
+    "return": 1,
+    "unit_changes": [
+      [
+        20,
+        0,
+        32,
+        33
+      ],
+      [
+        20,
+        2,
+        48,
+        47
+      ],
+      [
+        20,
+        10,
+        0,
+        3
+      ],
+      [
+        20,
+        13,
+        7,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        11377,
+        2,
+        3
+      ],
+      [
+        11617,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        5,
+        1896,
+        2,
+        3
+      ],
+      [
+        5,
+        1936,
+        1,
+        0
+      ]
+    ],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 1473431495,
+    "crt_after": 1473431495,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        20,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure civ 5\u2019s northeast entry into city 15 from the schema-76 replay.\n\nPrepare the Original after the human all-Skip path and the first two\nengine-policy moves. Execute the supplied third order at (32,48).\nNative scheduling remains outside this callback."
+}

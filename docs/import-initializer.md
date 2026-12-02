@@ -1375,6 +1375,14 @@ selector focuses slot 26 from (52,8). The five ready slots are 26, 36,
 18, 9 and 6. The first-pass Wait/Skip combinations preserve the 60
 explored tiles, map and visibility records, and CRT `57d2c7c7`.
 
-`totctl prepare-original-replay` writes schema 76. Both clients
+### Turn-58 civ-5 city entry
+
+Schema 77 stages the [entry into city 15](evidence/import-turn58-civ5-city-entry.json).
+Slot 20 spends three movement thirds to go from (32,48) to (33,47).
+The callback clears the vacated tile’s occupancy mark and sets the
+city’s occupied bit in the map and civ 5’s memory. The 60 explored
+tiles and CRT `57d2c7c7` remain.
+
+`totctl prepare-original-replay` writes schema 77. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

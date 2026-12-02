@@ -7214,3 +7214,15 @@ memories, the 60 explored tiles, and CRT `7ffc9d63` remain intact.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_civ7_west_check.py --out /tmp/import-turn62-civ7-west.json
 ```
+
+### Turn-62 civ-7 westward refusal
+
+[import-turn62-civ7-followon.json](import-turn62-civ7-followon.json)
+measures the prepared Original callback from the schema-104 export after
+the westward transfer. Slot 33 spends three thirds and increments its
+attempt byte while staying at (15,49). Both stacks, the map and memories,
+the 60 explored tiles, and CRT `7ffc9d63` remain.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_civ7_followon_check.py --out /tmp/import-turn62-civ7-followon.json
+```

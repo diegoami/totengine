@@ -7114,3 +7114,15 @@ keep the 60 explored tiles.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ5_arrival_check.py --out /tmp/import-turn61-civ5-arrival.json
 ```
+
+### Turn-61 civ-7 westward refusal
+
+[import-turn61-civ7-west.json](import-turn61-civ7-west.json) prepares
+the Original callback from the schema-96 export before slot 7 tries
+to move west. The callback refuses, writes three spent thirds, advances
+the attempt byte, and clears the order. The map, memories, city records,
+60 explored tiles, and CRT `589267e1` remain.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ7_west_check.py --out /tmp/import-turn61-civ7-west.json
+```

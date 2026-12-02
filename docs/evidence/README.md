@@ -6559,3 +6559,16 @@ effects and normalizes the hidden city through engine construction.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_civ2_founding_check.py --out /tmp/import-turn54-civ2-founding.json
 cmp docs/evidence/import-turn54-civ2-founding.json /tmp/import-turn54-civ2-founding.json
 ```
+
+### Human turn-54 focus and field stack
+
+The [native opening probe](import-turn54-opening.json) installs the
+schema-54 human opening after civ 2’s founding. It checks all 2,000
+anchors and four Wait and Skip combinations for slots 26 and 36.
+The prepared callbacks preserve the 60 explored tiles, all seven
+memories and the CRT.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_opening_check.py --out /tmp/import-turn54-opening.json
+cmp docs/evidence/import-turn54-opening.json /tmp/import-turn54-opening.json
+```

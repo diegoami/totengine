@@ -1020,6 +1020,13 @@ sets the city bit in all seven memories and retains the 60-tile
 projection. Schema 54 stages those changes and keeps the existing
 hidden-city normalization.
 
+[Draft #531](https://github.com/diegoami/totengine/pull/531) stages the
+turn-54 founding in schema 54. The replay then reaches the human with
+60 explored tiles and no pending choice. The [prepared native
+selector and field-input probe](evidence/import-turn54-opening.json)
+show slot 26 at (52,8), followed by slots 36 and 18 on all four
+two-order prefixes. Schema 55 stages that focus and both inputs.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

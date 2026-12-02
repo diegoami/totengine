@@ -84,9 +84,9 @@ def measure_annual(original, viewer, city_region, rules, names, baseline, staged
     }
 
 
-def measure_focus(original, viewer, city_region, rules, names, state):
+def measure_focus(original, viewer, city_region, rules, names, state, *, turn=53):
     area, caches, units, cities = install_civ7_boundary(
-        original, viewer, city_region, rules, names, state, active_civ=4, turn=53)
+        original, viewer, city_region, rules, names, state, active_civ=4, turn=turn)
     original.write(ACTIVE_SLOT, -1, "<h")
     before = capture(original, caches, area)
 

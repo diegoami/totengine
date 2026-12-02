@@ -25,9 +25,9 @@ from import_unit_setup_check import ACTIVE_SLOT, UNIT_RECORDS
 from totctl import parse_rules
 
 
-def measure(original, viewer, city_region, rules, names, state, orders):
+def measure(original, viewer, city_region, rules, names, state, orders, *, turn=53):
     area, caches, units, cities = install_civ7_boundary(
-        original, viewer, city_region, rules, names, state, active_civ=4, turn=53)
+        original, viewer, city_region, rules, names, state, active_civ=4, turn=turn)
     original.write(ACTIVE_SLOT, -1, "<h")
     original.write(0x5F46FC, 52, "<h")
     original.write(0x5F46F8, 8, "<h")

@@ -1634,6 +1634,14 @@ as turn 62 over all 2,000 surface anchors. The first pass follows slots
 26, 36, 18, 9 and 6. The checks cover all 32 Wait/Skip combinations while
 retaining 60 explored tiles and CRT `62b6c5e4`.
 
-`totctl prepare-original-replay` writes schema 109. Both clients
+### Turn-63 civ-5 northward stack arrival
+
+Schema 110 stages the [approach and northward join](evidence/import-turn63-civ5-arrival.json).
+Slot 43 spends three thirds moving from (42,48) to (44,48), then three
+more to head the stack over slot 30 at (44,46). The vacated tiles lose
+their occupied bits in the map and civ 5’s memory. Both moves preserve
+the 60 explored tiles and CRT `62b6c5e4`.
+
+`totctl prepare-original-replay` writes schema 110. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -1132,6 +1132,15 @@ Schema 47 (`experimental-saved-naval-allocation-v29`) applies the
 across the eight preceding input sequences. Both select slot 6 and
 retain the saved view, CRT, and checkpoint replay.
 
-`totctl prepare-original-replay` writes schema 47. Both clients
+### Turn-53 slot 6 selector reset
+
+Schema 48 stages the [last ready unit's Wait and Skip](evidence/import-turn53-slot6.json)
+across all sixteen preceding input prefixes. Wait resets the deferred
+units during its callback. Skip spends three thirds, then the separate
+selector resets the deferred units. If every preceding unit skipped,
+Wait leaves slot 6 active and Skip exhausts the selection. The tested
+paths retain the 60-tile view, memories and CRT.
+
+`totctl prepare-original-replay` writes schema 48. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

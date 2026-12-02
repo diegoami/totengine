@@ -6488,3 +6488,16 @@ the 60 explored tiles, all seven memories and the CRT.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_slot18_check.py --slot9 --out /tmp/import-turn53-slot9.json
 cmp docs/evidence/import-turn53-slot9.json /tmp/import-turn53-slot9.json
 ```
+
+### Turn-53 slot 6 selector reset
+
+The [slot-6 probe](import-turn53-slot6.json) installs each schema-47
+projection after slots 26, 36, 18 and 9 have acted. It records unit
+bytes at both the callback and selector boundaries. The 32 cases
+include a complete Skip prefix with no unit remaining after the last
+Skip, and the mixed Wait/Skip prefixes that reopen deferred units.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_slot6_check.py --out /tmp/import-turn53-slot6.json
+cmp docs/evidence/import-turn53-slot6.json /tmp/import-turn53-slot6.json
+```

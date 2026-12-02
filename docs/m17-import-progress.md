@@ -1143,6 +1143,13 @@ transfer. The following two moves retain the saved view, then the
 consumes slot 40 and adds city 16 at (22,48). Schema 72 preserves
 the measured map and memory writes and retains all 60 explored tiles.
 
+[Draft #550](https://github.com/diegoami/totengine/pull/550) stages the
+founding. The [prepared two-order probe](evidence/import-turn57-civ7-reinforcement.json)
+shows that slot 44 first leaves city 7 for (9,47) at a cost of
+three thirds. The subsequent attempt to join slot 7 at (9,49)
+exhausts the remaining budget without relocating after one CRT draw.
+Schema 73 stages both records and preserves the 60-tile view.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

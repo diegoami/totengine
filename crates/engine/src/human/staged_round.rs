@@ -2896,7 +2896,7 @@ staged-round-test
 
     fn check_turn53_opening(mut session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
         let schema = session.initializer().unwrap().schema();
-        let refreshes = matches!(schema, 44..=48 | 50 | 52..=72);
+        let refreshes = matches!(schema, 44..=48 | 50 | 52..=73);
         assert!(refreshes || schema == 43);
         assert_eq!(session.advance(1), 1);
         assert_eq!(session.cursor, 8);
@@ -3020,11 +3020,11 @@ staged-round-test
             45 => 2,
             46 => 3,
             47 => 4,
-            48 | 50 | 52..=72 => 5,
+            48 | 50 | 52..=73 => 5,
             _ => unreachable!("checked turn-53 input schema"),
         };
         let mut endpoints = Vec::new();
-        let first = if matches!(schema, 50 | 52..=72) {
+        let first = if matches!(schema, 50 | 52..=73) {
             (1 << order_count) - 1
         } else {
             0
@@ -3091,7 +3091,7 @@ staged-round-test
             assert_eq!(restored.view(), probe.view());
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
             assert_eq!(restored.saved_order_focus(), focus);
-            if matches!(schema, 48 | 50 | 52..=72) && skips == (1 << order_count) - 1 {
+            if matches!(schema, 48 | 50 | 52..=73) && skips == (1 << order_count) - 1 {
                 check_turn53_civ7_arrival(restored, restore, schema);
                 return;
             }
@@ -4862,7 +4862,94 @@ staged-round-test
         assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
         assert!(restored.saved_move_state.as_ref() == Some(&expected));
         assert_eq!(restored.view(), session.view());
-        if let Some(path) = std::env::var_os("TOTENGINE_TURN57_AFTER_FOUNDING_PROBE") {
+        let schema = restored.initializer().unwrap().schema();
+        let reinforcement_export =
+            std::env::var_os("TOTENGINE_TURN57_REINFORCEMENT_APPROACH_EVIDENCE")
+                .filter(|_| schema == 72);
+        if schema >= 73 || reinforcement_export.is_some() {
+            check_turn57_reinforcement(
+                restored,
+                restore,
+                schema >= 73,
+                reinforcement_export.as_deref(),
+            );
+        } else if let Some(path) = std::env::var_os("TOTENGINE_TURN57_AFTER_FOUNDING_PROBE") {
+            scan_checked_round_boundary(restored, std::path::Path::new(&path));
+        }
+    }
+
+    fn check_turn57_reinforcement(
+        mut session: HumanSession,
+        restore: &impl Fn(&str) -> HumanSession,
+        stages_reinforcement: bool,
+        export: Option<&std::ffi::OsStr>,
+    ) {
+        let start = session.game.log().len();
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            &session.game.log()[start..],
+            "T 57 C 7 move 42 13 49 = moved\n"
+        );
+        let before = session.view().observation;
+        assert_eq!(before.seen.iter().flatten().count(), 60);
+        let mut expected = session.saved_move_state.clone().unwrap();
+        let crt = session.game.world.combat_rng.clone();
+        let original = &session.game.world.units[44];
+        assert_eq!((original.x, original.y, original.moves_left), (8, 46, 6));
+        if let Some(path) = export {
+            std::fs::write(path, turn51_boundary_json(&session)).unwrap();
+        }
+        let start = session.game.log().len();
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            &session.game.log()[start..],
+            "T 57 C 7 move 44 9 47 = moved\n"
+        );
+        let mover = &session.game.world.units[44];
+        assert_eq!((mover.x, mover.y, mover.moves_left), (9, 47, 3));
+        if stages_reinforcement {
+            expected.units[29].raw[26..28].copy_from_slice(&(-1i16).to_le_bytes());
+            let record = &mut expected.units[44].raw;
+            record[0] = 9;
+            record[2] = 47;
+            record[6] = 64;
+            record[10] = 3;
+            record[13] = 2;
+            record[28..30].copy_from_slice(&(-1i16).to_le_bytes());
+            expected.maps[0].tile_fields[11305] = 1;
+            expected.maps[0].visibility[13884] = 1;
+            assert_eq!(session.saved_move_state.as_ref(), Some(&expected));
+            assert_eq!(session.game.world.combat_rng, crt);
+            assert_eq!(session.view().observation, before);
+        }
+        let start = session.game.log().len();
+        assert_eq!(session.advance(1), 1);
+        if !stages_reinforcement {
+            assert_eq!(
+                &session.game.log()[start..],
+                "T 57 C 7 move 44 9 49 = moved\n"
+            );
+            assert!(session.saved_move_state.is_none());
+            assert_eq!(session.view().observation.seen.iter().flatten().count(), 61);
+            return;
+        }
+        assert_eq!(
+            &session.game.log()[start..],
+            "T 57 C 7 move 44 9 49 = movement exhausted\n"
+        );
+        expected.units[44].raw[10] = 6;
+        assert_eq!(session.saved_move_state.as_ref(), Some(&expected));
+        assert_eq!(session.game.world.combat_rng.state(), 0x81a3878a);
+        assert_eq!(session.game.world.combat_rng.draws(), crt.draws() + 1);
+        assert_eq!(session.view().observation, before);
+        let mover = &session.game.world.units[44];
+        assert_eq!((mover.x, mover.y, mover.moves_left), (9, 47, 0));
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let restored = restore(&checkpoint);
+        assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+        assert!(restored.saved_move_state.as_ref() == Some(&expected));
+        assert_eq!(restored.view(), session.view());
+        if let Some(path) = std::env::var_os("TOTENGINE_TURN57_AFTER_REINFORCEMENT_PROBE") {
             scan_checked_round_boundary(restored, std::path::Path::new(&path));
         }
     }
@@ -5044,6 +5131,7 @@ staged-round-test
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV50
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV51
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV52
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV53
                 )
             })
         {
@@ -5155,6 +5243,7 @@ staged-round-test
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV50
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV51
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV52
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV53
                     )
                 })
             {
@@ -5240,6 +5329,7 @@ staged-round-test
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV50
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV51
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV52
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV53
         );
         let stages_founding52 =
             stages_arrival52 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV24;
@@ -5277,7 +5367,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV52 {
+        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV53 {
+            73
+        } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV52 {
             72
         } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV51 {
             71
@@ -6753,6 +6845,11 @@ staged-round-test
     #[test]
     fn installed_turn57_civ7_founding_keeps_saved_observation() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV52);
+    }
+
+    #[test]
+    fn installed_turn57_civ7_reinforcement_keeps_saved_observation() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV53);
     }
 
     #[test]

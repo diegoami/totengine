@@ -6671,3 +6671,19 @@ retains 60 explored tiles.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn55_civ7_second_south_check.py --out /tmp/import-turn55-civ7-second-south.json
 cmp docs/evidence/import-turn55-civ7-second-south.json /tmp/import-turn55-civ7-second-south.json
 ```
+
+### Turn-56 annual update and visible naval arrival
+
+The [native annual probe](import-turn56-annual.json) installs the
+prepared schema-62 round close twice, with quiet arrival notifications
+in both cases. The unpopulated landmass table leads to 1,001 pairs
+of landing-site draws without an arrival. Restoring the pinned save’s
+table admits the three-unit arrival at (60,6) after four CRT draws.
+The three units are visible to the human, whose explored count stays
+at 60. The report retains the map and native unit byte changes.
+The engine uses its deterministic unit IDs in the reused slots.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_annual_check.py --out /tmp/import-turn56-annual.json
+cmp docs/evidence/import-turn56-annual.json /tmp/import-turn56-annual.json
+```

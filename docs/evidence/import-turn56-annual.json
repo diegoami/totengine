@@ -1,0 +1,789 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "prepared_control": {
+    "engine_boundary": {
+      "turn": 55,
+      "active_civ": 8,
+      "human": 4,
+      "unit_records_sha256": "b9f8a4d2d5a5e36d75c937786faf4cf72491cede27493534abe7f44e45da8b67",
+      "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+      "tile_fields_sha256": "961da83496a5a995dbe2e3f7a45998a0dc745631372b542ad503e17a70fbbdc7",
+      "memory_sha256": "f755d9f9a7ca616fbcc125b7cc09c9dfef9c9589c4e030c8fa3cafd12ca8174e"
+    },
+    "native_unit_changes": [
+      [
+        6,
+        10,
+        3,
+        0
+      ],
+      [
+        9,
+        10,
+        3,
+        0
+      ],
+      [
+        10,
+        10,
+        3,
+        0
+      ],
+      [
+        18,
+        10,
+        3,
+        0
+      ],
+      [
+        26,
+        10,
+        3,
+        0
+      ],
+      [
+        33,
+        10,
+        3,
+        0
+      ],
+      [
+        36,
+        10,
+        3,
+        0
+      ],
+      [
+        42,
+        10,
+        9,
+        0
+      ]
+    ],
+    "native_unit_write_count": 136,
+    "native_crt_draw_count": 2002,
+    "native_crt_return_addresses": {
+      "0046e801": 1001,
+      "0046e831": 1001
+    },
+    "native_crt_draws_sha256": "8b4976d34daff16c9ef51cd9d70317866ff722e1724520d963ae4bc393fd5c8e",
+    "native_crt_after": 1962095186,
+    "unit_extent": [
+      43,
+      43
+    ],
+    "prepared_landmass_sha256": "84ff92691f909a05b224e1c56abb4864f01b4f8e3c854e4bb4c7baf1d3f6d652",
+    "captured_landmass_sha256": "d8b7b1680b790ecc8f755f50ebf582ce55a1d2d0639fe46b38b4bea99d378158",
+    "changed_landmass_words": 7,
+    "arrivals": [],
+    "extra_units": [],
+    "tile_changes": [],
+    "cache_changes": [],
+    "civ_record_changes": [
+      [
+        4,
+        2816,
+        63,
+        151
+      ],
+      [
+        4,
+        2817,
+        250,
+        252
+      ],
+      [
+        4,
+        2818,
+        148,
+        236
+      ],
+      [
+        4,
+        2819,
+        248,
+        250
+      ]
+    ],
+    "viewer_explored_tiles": 60,
+    "surface_and_memories_unchanged": true,
+    "city_records_unchanged": true
+  },
+  "captured_table": {
+    "engine_boundary": {
+      "turn": 55,
+      "active_civ": 8,
+      "human": 4,
+      "unit_records_sha256": "b9f8a4d2d5a5e36d75c937786faf4cf72491cede27493534abe7f44e45da8b67",
+      "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+      "tile_fields_sha256": "961da83496a5a995dbe2e3f7a45998a0dc745631372b542ad503e17a70fbbdc7",
+      "memory_sha256": "f755d9f9a7ca616fbcc125b7cc09c9dfef9c9589c4e030c8fa3cafd12ca8174e"
+    },
+    "native_unit_changes": [
+      [
+        4,
+        0,
+        224,
+        60
+      ],
+      [
+        4,
+        1,
+        252,
+        0
+      ],
+      [
+        4,
+        2,
+        224,
+        6
+      ],
+      [
+        4,
+        3,
+        252,
+        0
+      ],
+      [
+        4,
+        4,
+        224,
+        0
+      ],
+      [
+        4,
+        5,
+        252,
+        0
+      ],
+      [
+        4,
+        7,
+        2,
+        0
+      ],
+      [
+        4,
+        8,
+        0,
+        46
+      ],
+      [
+        4,
+        9,
+        7,
+        0
+      ],
+      [
+        4,
+        11,
+        0,
+        16
+      ],
+      [
+        4,
+        13,
+        1,
+        255
+      ],
+      [
+        4,
+        14,
+        63,
+        88
+      ],
+      [
+        4,
+        15,
+        2,
+        0
+      ],
+      [
+        4,
+        17,
+        6,
+        3
+      ],
+      [
+        4,
+        20,
+        11,
+        255
+      ],
+      [
+        4,
+        21,
+        0,
+        255
+      ],
+      [
+        4,
+        22,
+        45,
+        255
+      ],
+      [
+        4,
+        23,
+        0,
+        255
+      ],
+      [
+        4,
+        26,
+        255,
+        14
+      ],
+      [
+        4,
+        27,
+        255,
+        0
+      ],
+      [
+        4,
+        30,
+        0,
+        2
+      ],
+      [
+        6,
+        10,
+        3,
+        0
+      ],
+      [
+        9,
+        10,
+        3,
+        0
+      ],
+      [
+        9,
+        11,
+        0,
+        1
+      ],
+      [
+        10,
+        10,
+        3,
+        0
+      ],
+      [
+        14,
+        0,
+        68,
+        60
+      ],
+      [
+        14,
+        1,
+        253,
+        0
+      ],
+      [
+        14,
+        2,
+        68,
+        6
+      ],
+      [
+        14,
+        3,
+        253,
+        0
+      ],
+      [
+        14,
+        4,
+        68,
+        0
+      ],
+      [
+        14,
+        5,
+        253,
+        0
+      ],
+      [
+        14,
+        6,
+        192,
+        0
+      ],
+      [
+        14,
+        7,
+        10,
+        0
+      ],
+      [
+        14,
+        8,
+        0,
+        4
+      ],
+      [
+        14,
+        9,
+        6,
+        0
+      ],
+      [
+        14,
+        11,
+        0,
+        17
+      ],
+      [
+        14,
+        13,
+        1,
+        255
+      ],
+      [
+        14,
+        14,
+        49,
+        88
+      ],
+      [
+        14,
+        17,
+        255,
+        3
+      ],
+      [
+        14,
+        18,
+        1,
+        255
+      ],
+      [
+        14,
+        20,
+        25,
+        255
+      ],
+      [
+        14,
+        21,
+        0,
+        255
+      ],
+      [
+        14,
+        22,
+        9,
+        255
+      ],
+      [
+        14,
+        23,
+        0,
+        255
+      ],
+      [
+        14,
+        26,
+        255,
+        15
+      ],
+      [
+        14,
+        27,
+        255,
+        0
+      ],
+      [
+        14,
+        28,
+        255,
+        4
+      ],
+      [
+        14,
+        29,
+        255,
+        0
+      ],
+      [
+        14,
+        30,
+        0,
+        3
+      ],
+      [
+        15,
+        0,
+        68,
+        60
+      ],
+      [
+        15,
+        1,
+        253,
+        0
+      ],
+      [
+        15,
+        2,
+        68,
+        6
+      ],
+      [
+        15,
+        3,
+        253,
+        0
+      ],
+      [
+        15,
+        4,
+        68,
+        0
+      ],
+      [
+        15,
+        5,
+        253,
+        0
+      ],
+      [
+        15,
+        6,
+        64,
+        0
+      ],
+      [
+        15,
+        7,
+        4,
+        32
+      ],
+      [
+        15,
+        8,
+        2,
+        32
+      ],
+      [
+        15,
+        9,
+        6,
+        0
+      ],
+      [
+        15,
+        11,
+        32,
+        17
+      ],
+      [
+        15,
+        12,
+        10,
+        0
+      ],
+      [
+        15,
+        13,
+        2,
+        255
+      ],
+      [
+        15,
+        14,
+        57,
+        88
+      ],
+      [
+        15,
+        18,
+        4,
+        255
+      ],
+      [
+        15,
+        20,
+        51,
+        255
+      ],
+      [
+        15,
+        21,
+        0,
+        255
+      ],
+      [
+        15,
+        22,
+        29,
+        255
+      ],
+      [
+        15,
+        23,
+        0,
+        255
+      ],
+      [
+        15,
+        28,
+        255,
+        14
+      ],
+      [
+        15,
+        29,
+        255,
+        0
+      ],
+      [
+        15,
+        30,
+        0,
+        4
+      ],
+      [
+        15,
+        34,
+        1,
+        2
+      ],
+      [
+        15,
+        36,
+        3,
+        2
+      ],
+      [
+        18,
+        10,
+        3,
+        0
+      ],
+      [
+        26,
+        10,
+        3,
+        0
+      ],
+      [
+        33,
+        10,
+        3,
+        0
+      ],
+      [
+        36,
+        10,
+        3,
+        0
+      ],
+      [
+        42,
+        10,
+        9,
+        0
+      ]
+    ],
+    "native_unit_write_count": 269,
+    "native_crt_draw_count": 4,
+    "native_crt_return_addresses": {
+      "0046e801": 1,
+      "0046e831": 1,
+      "0046eb7b": 1,
+      "0046ec27": 1
+    },
+    "native_crt_draws_sha256": "dfe47808f817161d0c57a2f9bc2d2ed65f5fb8651ec34ecf9a6c91e80aebf576",
+    "native_crt_after": 664989708,
+    "unit_extent": [
+      43,
+      43
+    ],
+    "prepared_landmass_sha256": "84ff92691f909a05b224e1c56abb4864f01b4f8e3c854e4bb4c7baf1d3f6d652",
+    "captured_landmass_sha256": "d8b7b1680b790ecc8f755f50ebf582ce55a1d2d0639fe46b38b4bea99d378158",
+    "changed_landmass_words": 7,
+    "arrivals": [
+      {
+        "slot": 4,
+        "native_id": 2,
+        "position": [
+          60,
+          6
+        ],
+        "type": 46,
+        "owner": 0,
+        "visibility": 16,
+        "orders": 3,
+        "veteran": false,
+        "links": [
+          14,
+          -1
+        ]
+      },
+      {
+        "slot": 14,
+        "native_id": 3,
+        "position": [
+          60,
+          6
+        ],
+        "type": 4,
+        "owner": 0,
+        "visibility": 17,
+        "orders": 3,
+        "veteran": false,
+        "links": [
+          15,
+          4
+        ]
+      },
+      {
+        "slot": 15,
+        "native_id": 4,
+        "position": [
+          60,
+          6
+        ],
+        "type": 32,
+        "owner": 0,
+        "visibility": 17,
+        "orders": 255,
+        "veteran": true,
+        "links": [
+          -1,
+          14
+        ]
+      }
+    ],
+    "extra_units": [],
+    "tile_changes": [
+      [
+        1144,
+        16,
+        17
+      ],
+      [
+        1378,
+        16,
+        17
+      ],
+      [
+        1384,
+        16,
+        17
+      ],
+      [
+        1618,
+        16,
+        17
+      ],
+      [
+        1621,
+        0,
+        1
+      ],
+      [
+        1624,
+        16,
+        17
+      ],
+      [
+        1625,
+        240,
+        0
+      ],
+      [
+        1630,
+        16,
+        17
+      ],
+      [
+        1858,
+        16,
+        17
+      ],
+      [
+        1864,
+        16,
+        17
+      ],
+      [
+        2104,
+        16,
+        17
+      ]
+    ],
+    "cache_changes": [],
+    "civ_record_changes": [
+      [
+        0,
+        110,
+        0,
+        2
+      ],
+      [
+        0,
+        228,
+        0,
+        1
+      ],
+      [
+        0,
+        256,
+        0,
+        1
+      ],
+      [
+        0,
+        270,
+        0,
+        1
+      ],
+      [
+        4,
+        2816,
+        63,
+        151
+      ],
+      [
+        4,
+        2817,
+        250,
+        252
+      ],
+      [
+        4,
+        2818,
+        148,
+        236
+      ],
+      [
+        4,
+        2819,
+        248,
+        250
+      ]
+    ],
+    "viewer_explored_tiles": 60,
+    "surface_and_memories_unchanged": false,
+    "city_records_unchanged": true
+  },
+  "scope": "Measure the prepared Original turn-56 annual update and naval arrival.\n\nReplay schema 62 to the round-close boundary. Run the native callback\nwith the ordinary preparation and with the pinned save\u2019s landmass table\nrestored. Quiet arrival notifications apply to both cases."
+}

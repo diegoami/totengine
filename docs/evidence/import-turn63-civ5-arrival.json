@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 63,
+    "active_civ": 5,
+    "human": 4,
+    "unit_records_sha256": "e25c1604a985f160cd583618e804da83505f84666ede344aeaefd028ebb44d4e",
+    "city_records_sha256": "aae9c83ddd9407b1dc102307b9b0b3b58931c3752a8f3c393a05533b1475e333",
+    "tile_fields_sha256": "99ad49543a54b3e75ffe2f5650dde3afd3a088dffb07465e19850ae976c06fe1",
+    "memory_sha256": "20b848a1bae10f71afce4b67128b74cd7bbe2397e89d36d866935b3211cc4523"
+  },
+  "approach": {
+    "mover": 43,
+    "direction": 1,
+    "return": 1,
+    "unit_changes": [
+      [
+        43,
+        0,
+        42,
+        44
+      ],
+      [
+        43,
+        10,
+        0,
+        3
+      ],
+      [
+        43,
+        13,
+        0,
+        1
+      ]
+    ],
+    "tile_changes": [
+      [
+        11647,
+        1,
+        0
+      ],
+      [
+        11653,
+        0,
+        1
+      ]
+    ],
+    "cache_changes": [
+      [
+        5,
+        1941,
+        1,
+        0
+      ],
+      [
+        5,
+        1942,
+        0,
+        1
+      ]
+    ],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 1656145380,
+    "crt_after": 1656145380,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        43,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "northward_order": {
+    "mover": 43,
+    "direction": 7,
+    "return": 1,
+    "unit_changes": [
+      [
+        30,
+        26,
+        255,
+        43
+      ],
+      [
+        30,
+        27,
+        255,
+        0
+      ],
+      [
+        43,
+        2,
+        48,
+        46
+      ],
+      [
+        43,
+        10,
+        3,
+        6
+      ],
+      [
+        43,
+        13,
+        1,
+        7
+      ],
+      [
+        43,
+        28,
+        255,
+        30
+      ],
+      [
+        43,
+        29,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        11653,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        5,
+        1942,
+        1,
+        0
+      ]
+    ],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 1656145380,
+    "crt_after": 1656145380,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        43,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure slot 43\u2019s approach and successful northward join on turn 63.\n\nThe schema-109 replay supplies the state just before the two supplied\nmoves. Execute them consecutively so the approach's three spent thirds\ncarry into the northward join. Native scheduling stays outside the probe."
+}

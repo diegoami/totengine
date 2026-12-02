@@ -1271,6 +1271,14 @@ at (60,6), if it was previously clear. The callback keeps the 60
 explored tiles, visible units and CRT intact. All 32 order chains
 restore the same packed state and focus.
 
-`totctl prepare-original-replay` writes schema 64. Both clients
+### Turn-56 civ-7 northward city entry
+
+Schema 65 stages [slot 28’s northward move](evidence/import-turn56-civ7-city-entry.json)
+from (16,48) to its own city 12 at (16,46). The native callback spends
+three thirds and changes the occupancy bits in both tile records and
+civ 7’s memory. The human projection still has 60 explored tiles, and
+its memory, visible units and the CRT stay steady.
+
+`totctl prepare-original-replay` writes schema 65. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

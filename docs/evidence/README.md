@@ -6701,3 +6701,16 @@ keep the current map, the other memories, and the CRT steady.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_human_inputs_check.py --out /tmp/import-turn56-human-inputs.json
 cmp docs/evidence/import-turn56-human-inputs.json /tmp/import-turn56-human-inputs.json
 ```
+
+### Turn-56 civ-7 northward city entry
+
+The [native move probe](import-turn56-civ7-city-entry.json) prepares
+the schema-64 all-Skip boundary before slot 28 enters city 12 from
+(16,48). The move takes three thirds and changes the two tile
+occupancy bytes and their civ-7 memory bytes. The human retains
+60 explored tiles, and the CRT and city records stay steady.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_civ7_city_entry_check.py --out /tmp/import-turn56-civ7-city-entry.json
+cmp docs/evidence/import-turn56-civ7-city-entry.json /tmp/import-turn56-civ7-city-entry.json
+```

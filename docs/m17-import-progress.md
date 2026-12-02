@@ -1090,6 +1090,12 @@ The first observation of the naval stack from slot 9 writes the human
 occupancy memory at (60,6). Schema 64 stages that exact write and
 replays the selector reset with all 60 explored tiles.
 
+[Draft #542](https://github.com/diegoami/totengine/pull/542) stages
+the full turn-56 input chain. The [next civ-7 city entry](evidence/import-turn56-civ7-city-entry.json)
+moves slot 28 from (16,48) into city 12 at (16,46). Schema 65 stages
+its three-third expenditure and local occupancy writes while
+retaining the human’s 60 explored tiles and visible naval units.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

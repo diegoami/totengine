@@ -446,6 +446,52 @@ impl HumanSession {
         policy: crate::campaign::AiPolicy,
         seed: u64,
     ) -> Result<HumanView, String> {
+        Ok(Self::prepare_checked_saved_human_entry(input, policy, seed)?.view())
+    }
+
+    /// Probe one accepted land move on a temporary session. The caller can
+    /// compare the resulting packed map and projection with the native input.
+    pub fn inspect_checked_saved_human_move(
+        input: ScenarioInput<'_>,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        slot: usize,
+        to: (u16, u16),
+    ) -> Result<crate::scenario::snapshot::SavedLandStep, String> {
+        let mut session = Self::prepare_checked_saved_human_entry(input, policy, seed)?;
+        let unit = session
+            .view()
+            .units
+            .into_iter()
+            .find(|unit| unit.slot == slot)
+            .ok_or("prepared move requires a live owned unit")?;
+        let result = session.submit(Request {
+            civ: session.human,
+            revision: session.revision,
+            id: session.next_request_id()?,
+            command: Command::Move { unit, to },
+        })?;
+        if result.result != Some(OrderResult::Moved) {
+            return Err("prepared move did not reach its destination".into());
+        }
+        let mut saved = session
+            .saved_move_state
+            .ok_or("prepared move lost the saved knowledge projection")?;
+        let view = crate::saved_knowledge::SavedMapKnowledge::read(&saved, session.human)?;
+        let moved = &session.game.world.units[slot];
+        Ok(crate::scenario::snapshot::SavedLandStep {
+            map: saved.maps.remove(0),
+            view,
+            position: (moved.x, moved.y),
+            moves_left: moved.moves_left,
+        })
+    }
+
+    fn prepare_checked_saved_human_entry(
+        input: ScenarioInput<'_>,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+    ) -> Result<Self, String> {
         let ScenarioInput {
             path,
             snapshot,
@@ -468,7 +514,7 @@ impl HumanSession {
         });
         let game =
             Game::scenario_human_from_world(path, snapshot, seed, rules, events, human, world);
-        let session = Self::with_game(
+        let mut session = Self::with_game(
             game,
             origin,
             human,
@@ -477,10 +523,11 @@ impl HumanSession {
             1..=7,
             InitialKnowledge::Saved(
                 projection,
-                ScenarioKnowledgeRecipe::SavedInitialStagedRoundV1,
+                ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1,
             ),
         )?;
-        Ok(session.view())
+        session.saved_move_state = Some(checked.save().clone());
+        Ok(session)
     }
 
     /// Explicit legacy experimental session with a schema-1 initializer and

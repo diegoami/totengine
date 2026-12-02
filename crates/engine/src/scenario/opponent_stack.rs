@@ -126,6 +126,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn51Civ7Retries,
     StockRemoteNavalTurn52Arrival,
     StockRemoteNavalTurn53Arrival,
+    StockRemoteNavalTurn53West,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -140,7 +141,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn53_arrival = mode == StackMovement::StockRemoteNavalTurn53Arrival;
+    let allow_turn53_west = mode == StackMovement::StockRemoteNavalTurn53West;
+    let allow_turn53_arrival =
+        allow_turn53_west || mode == StackMovement::StockRemoteNavalTurn53Arrival;
     let allow_turn52_arrival =
         allow_turn53_arrival || mode == StackMovement::StockRemoteNavalTurn52Arrival;
     let allow_turn51_civ7_retries =
@@ -203,6 +206,60 @@ pub(crate) fn stage(
         .map
         .stored_index(to.0, to.1)
         .ok_or("saved stack destination missing")?;
+    if allow_turn53_west && (world.turn, civ, slot, origin, to) == (53, 7, 42, (11, 45), (9, 45)) {
+        let map = &saved.maps[0];
+        let offset = 6 * saved.map_header.surface();
+        if source != [42, 33]
+            || members != [7]
+            || city.is_some()
+            || origin_city.is_some()
+            || world.human_mask != 16
+            || world.combat_rng.state() != 0xada7307a
+            || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (60, 15, 3, 255)
+            || record.raw[6..14] != [64, 0, 15, 7, 3, 0, 0, 4]
+            || record.raw[16] != 0
+            || (record.stack_prev(), record.stack_next()) != (-1, 33)
+            || saved.units.get(33).is_none_or(|resident| {
+                (resident.id(), resident.owner(), resident.x(), resident.y()) != (50, 7, 11, 45)
+                    || resident.raw[6..14] != [64, 8, 3, 7, 3, 0, 0, 4]
+                    || (resident.stack_prev(), resident.stack_next()) != (42, -1)
+            })
+            || saved.units.get(7).is_none_or(|resident| {
+                (resident.id(), resident.owner(), resident.x(), resident.y()) != (13, 7, 9, 45)
+                    || resident.raw[6..14] != [64, 4, 2, 7, 6, 0, 0, 4]
+                    || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
+            })
+            || world.map.road[from]
+            || !world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || map.tile_fields[6 * from..6 * from + 6] != [1, 1, 224, 2, 128, 119]
+            || map.tile_fields[6 * dest..6 * dest + 6] != [3, 17, 224, 2, 128, 112]
+            || (map.visibility[offset + from], map.visibility[offset + dest]) != (1, 17)
+        {
+            return Err("saved turn-53 westward exhaustion is outside the checked context".into());
+        }
+        let draws = world.combat_rng.draws();
+        let route = Some(MovementRoute {
+            road: false,
+            rail: false,
+        });
+        let result = world.move_unit_with_routes(rules, slot, to.0, to.1, route, true);
+        if result.moved
+            || result.cost_thirds != 3
+            || result.battle.is_some()
+            || result.hut
+            || result.zoc_ended
+            || world.units[slot].moves_left != 0
+            || world.combat_rng.draws() != draws + 1
+            || world.combat_rng.state() != 0xf17f7555
+        {
+            return Err("saved turn-53 westward exhaustion differs from the witness".into());
+        }
+        let mut updated = saved.clone();
+        updated.units[slot].raw[10] = 6;
+        return Ok((updated, OrderResult::MovementExhausted));
+    }
     // The prepared native retries wrap slot 33's attempt byte every 20
     // refusals. The engine's existing opponent action cap ends the pass.
     let first_civ7_refusal = allow_turn51_civ7 && slot == 33;

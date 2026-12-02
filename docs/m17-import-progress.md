@@ -998,6 +998,13 @@ thirds and clearing the vacated unit bit. The prepared native callback
 retains 60 explored tiles and draws no CRT. Schema 50 stages those
 effects from the same before-state.
 
+[Draft #526](https://github.com/diegoami/totengine/pull/526) stages that
+arrival in schema 50. The following order heads west toward (9,45).
+The [native callback](evidence/import-turn53-civ7-west.json) consumes
+slot 42's remaining movement in place. It changes only spent byte 10
+in the unit table and draws the CRT once. Schema 52 stages that
+exhaustion and retains the 60-tile view.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

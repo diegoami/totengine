@@ -7252,3 +7252,15 @@ return addresses `0046ec27` and `0046ed0a`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_annual_check.py --out /tmp/import-turn63-annual.json
 ```
+
+### Turn-63 civ-2 southward stack arrival
+
+[import-turn63-civ2-arrival.json](import-turn63-civ2-arrival.json)
+measures the prepared Original callback from the refreshed schema-107
+export. Slot 23 goes from (60,38) to (60,40) for six movement thirds and
+heads the stack above slot 25. The report records the map and civ-2
+memory occupancy writes. All 60 explored tiles and CRT `62b6c5e4` remain.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_civ2_arrival_check.py --out /tmp/import-turn63-civ2-arrival.json
+```

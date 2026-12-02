@@ -1096,6 +1096,12 @@ moves slot 28 from (16,48) into city 12 at (16,46). Schema 65 stages
 its three-third expenditure and local occupancy writes while
 retaining the human’s 60 explored tiles and visible naval units.
 
+[Draft #543](https://github.com/diegoami/totengine/pull/543) stages
+the northward city entry. The [subsequent southward move](evidence/import-turn56-civ7-south.json)
+joins slot 33 to slot 42 at (9,49). Schema 66 stages the six-third
+expenditure, stack links, and vacated tile while keeping the
+human’s 60-tile view and the same CRT state.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

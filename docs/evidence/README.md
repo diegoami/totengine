@@ -6773,3 +6773,17 @@ tail. They reach the same pollution draw as the quiet city return.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn57_human_discovery_check.py --out /tmp/import-turn57-human-discovery.json
 cmp docs/evidence/import-turn57-human-discovery.json /tmp/import-turn57-human-discovery.json
 ```
+
+### Turn-57 opening after choosing project 9
+
+[import-turn57-opening.json](import-turn57-opening.json) measures the
+prepared native selector and the first five Wait/Skip orders after
+selecting project 9. The schema-69 replay supplies the prepared records.
+The selector raster covers 2,000 map anchors and picks slot 26 from
+(52,8). All 32 order combinations keep 60 explored tiles, unchanged
+map and memory bytes, and CRT `792c6113`. The report records each
+unit write, observation call, and focus handoff.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn57_opening_check.py --out /tmp/import-turn57-opening.json
+```

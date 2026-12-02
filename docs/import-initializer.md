@@ -1315,6 +1315,16 @@ stay steady at chooser entry. Each accepted project resumes the
 witnessed city tail, which takes one pollution draw. Checkpoints
 restore exactly on both sides of the choice.
 
-`totctl prepare-original-replay` writes schema 69. Both clients
+### Turn-57 opening after research
+
+Schema 70 stages the [opening after choosing project 9](evidence/import-turn57-opening.json).
+From (52,8), the selector focuses slot 26. The five ready slots are
+26, 36, 18, 9 and 6. Every first-pass Wait/Skip combination retains
+the 60 explored tiles, all tile and memory bytes, and CRT `792c6113`.
+The last order clears earlier deferrals and selects the next ready
+unit when one exists. The shared client uses the checked focus after
+research and restores it from the private checkpoint.
+
+`totctl prepare-original-replay` writes schema 70. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

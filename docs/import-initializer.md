@@ -1287,6 +1287,13 @@ six thirds and joins ahead of slot 42. The origin occupancy bit
 clears in the map and civ 7’s memory. The human projection retains
 all 60 explored tiles, and the CRT stays at `ec36dee6`.
 
-`totctl prepare-original-replay` writes schema 66. Both clients
+### Turn-56 civ-7 eastward stack transfer
+
+Schema 67 stages [slot 42’s eastward move](evidence/import-turn56-civ7-east.json)
+from (9,49) to (11,49). It spends six thirds and joins ahead of slot 7.
+Slot 33 remains at the origin, preserving both plots’ occupancy and
+memory. The human retains 60 explored tiles and the CRT stays steady.
+
+`totctl prepare-original-replay` writes schema 67. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

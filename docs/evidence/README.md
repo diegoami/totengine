@@ -6728,3 +6728,17 @@ human retains 60 explored tiles.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_civ7_south_check.py --out /tmp/import-turn56-civ7-south.json
 cmp docs/evidence/import-turn56-civ7-south.json /tmp/import-turn56-civ7-south.json
 ```
+
+### Turn-56 civ-7 eastward stack transfer
+
+The [native move probe](import-turn56-civ7-east.json) prepares the
+schema-66 all-Skip boundary before slot 42 moves east to (11,49).
+The callback spends six thirds and links slot 42 ahead of slot 7.
+Slot 33 remains at the origin. Both plots and their memories retain
+the same occupancy, their city and civ records stay steady, and the
+human retains 60 explored tiles.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_civ7_east_check.py --out /tmp/import-turn56-civ7-east.json
+cmp docs/evidence/import-turn56-civ7-east.json /tmp/import-turn56-civ7-east.json
+```

@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 53,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "ddb5eb50248115350c726d05d463a10e26ab21b2dbb3463a094eaa6e6adeb544",
+    "city_records_sha256": "18d5f6bd37068acd3f8d0c002fac6e9a2e3a29c873b5f4104a0c7525edbe74d0",
+    "tile_fields_sha256": "d3e19f3dd8e6541aef00f50dbf78d7711bf83366f7c17fbc95127ef2ad6c56ea",
+    "memory_sha256": "a488cef0b45597641cb8c8ffe7e2053bd56cb340bfd2f755aa270a32a9c8c2e9"
+  },
+  "westward_order": {
+    "mover": 42,
+    "resident": 7,
+    "direction": 5,
+    "return": 1,
+    "unit_changes": [
+      [
+        42,
+        10,
+        3,
+        6
+      ]
+    ],
+    "tile_changes": [],
+    "cache_changes": [],
+    "civ_record_changes": [],
+    "viewer_tiles": 60,
+    "viewer_memory_unchanged": true,
+    "city_records_unchanged": true,
+    "crt_before": 2913415290,
+    "crt_after": 4051662165,
+    "crt_draws": [
+      2913415290
+    ],
+    "observation_calls": [],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": []
+  },
+  "scope": "Measure the next westward order from the checked turn-53 civ-7 stack.\n\nUse the schema-50 saved projection before slot 42's prepared westward\norder, after its southwest arrival. Measure the spent byte and CRT,\nwith native scheduling outside this probe."
+}

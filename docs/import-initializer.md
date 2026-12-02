@@ -1149,6 +1149,14 @@ from (12,44) to (11,45). Slot 42 spends three thirds, stays on direction
 and in civ 7's memory. The saved projection retains 60 explored tiles
 and the CRT remains steady. Schema 48 falls back at this move.
 
-`totctl prepare-original-replay` writes schema 50. Both clients
+### Turn-53 civ-7 westward exhaustion
+
+Schema 52 stages the [next westward order](evidence/import-turn53-civ7-west.json).
+Native slot 42 spends its remaining three thirds at (11,45). It keeps its
+stack links and direction, and the callback draws the CRT once to
+`f17f7555`. The human's 60-tile projection and all map memories remain
+in place. Schema 50 falls back when the engine moves slot 42 west.
+
+`totctl prepare-original-replay` writes schema 52. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

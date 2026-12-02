@@ -1370,6 +1370,25 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the turn-53 civ-7
+    /// westward movement exhaustion.
+    pub fn scenario_initialized_saved_naval_allocation_v32(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV32,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1517,6 +1536,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV31
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV32
                 )
             })
     }
@@ -2560,6 +2580,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV31
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV32
                     )
                 });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
@@ -2584,6 +2605,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV31
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV32
                             )
                         }))
             {

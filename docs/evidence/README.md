@@ -6514,3 +6514,17 @@ city records and CRT remain stable at this boundary.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_civ7_arrival_check.py --out /tmp/import-turn53-civ7-arrival.json
 cmp docs/evidence/import-turn53-civ7-arrival.json /tmp/import-turn53-civ7-arrival.json
 ```
+
+### Turn-53 civ-7 westward exhaustion
+
+The [native westward probe](import-turn53-civ7-west.json) uses the
+schema-50 projection just after slot 42 joins slot 33. Native
+direction 5 consumes the remaining three thirds in place and leaves
+the stack, city, tile and memory records intact. The CRT advances
+once from `ada7307a` to `f17f7555`. The callback makes no observation
+call and the human retains 60 explored tiles.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn53_civ7_west_check.py --out /tmp/import-turn53-civ7-west.json
+cmp docs/evidence/import-turn53-civ7-west.json /tmp/import-turn53-civ7-west.json
+```

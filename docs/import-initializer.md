@@ -1167,6 +1167,15 @@ slot 27 enters city 11 at (66,36), clears its fortified bit and spends
 three thirds. The native changes are local to the unit, two tiles and
 civ 2's memory. The human projection stays at 60 explored tiles.
 
-`totctl prepare-original-replay` writes schema 53. Both clients
+### Turn-54 civ-2 founding
+
+Schema 54 stages [the measured founding at (58,32)](evidence/import-turn54-civ2-founding.json).
+Civ 2 consumes slot 39, founds city 14 and updates the plot's occupancy
+and memory along with the observed site and fertility bytes. The engine
+continues to normalize the hidden city's identity, name, flags,
+production and worked tiles from its city construction. The human
+retains 60 explored tiles and the CRT stays at `fff93677`.
+
+`totctl prepare-original-replay` writes schema 54. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

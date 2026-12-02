@@ -6545,3 +6545,17 @@ Both callbacks retain the human's 60 explored tiles.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_round_close_check.py --out /tmp/import-turn54-round-close.json
 cmp docs/evidence/import-turn54-round-close.json /tmp/import-turn54-round-close.json
 ```
+
+### Turn-54 civ-2 founding
+
+The [native founding probe](import-turn54-civ2-founding.json) supplies
+the schema-53 state after slot 27 enters city 11. The prepared callback
+consumes slot 39, founds city 14 at (58,32), and changes the city bit in
+all seven memories. The human retains 60 explored tiles and the CRT
+stays at `fff93677`. The replay applies the witnessed map and founder
+effects and normalizes the hidden city through engine construction.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn54_civ2_founding_check.py --out /tmp/import-turn54-civ2-founding.json
+cmp docs/evidence/import-turn54-civ2-founding.json /tmp/import-turn54-civ2-founding.json
+```

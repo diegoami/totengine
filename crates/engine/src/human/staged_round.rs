@@ -130,6 +130,97 @@ mod tests {
     }
 
     #[test]
+    fn installed_prepared_classic_initializer_replays_through_first_full_round() {
+        let Some((snapshot, rules, events)) = installed_original() else {
+            return;
+        };
+        let deps = "totengine-scenario-dependencies 1\nprepared-original-test\n";
+        let input = |bytes| ScenarioInput {
+            path: "Original/Ph_Auto2.SAV",
+            snapshot: bytes,
+            rules: rules.clone(),
+            events: Some(events.clone()),
+        };
+        let mut bad = snapshot.clone();
+        bad.push(0);
+        assert!(
+            HumanSession::scenario_initialized_prepared_classic_original(input(&bad), deps)
+                .is_err()
+        );
+        let mut wrong_rules = input(&snapshot);
+        wrong_rules.rules = tot_kit::parse_rules("");
+        assert!(
+            HumanSession::scenario_initialized_prepared_classic_original(wrong_rules, deps)
+                .is_err()
+        );
+        let mut wrong_events = input(&snapshot);
+        wrong_events.events = Some(crate::events::EventEngine::new(
+            tot_kit::parse_events("@BEGINEVENTS\n@ENDEVENTS\n").unwrap(),
+        ));
+        assert!(
+            HumanSession::scenario_initialized_prepared_classic_original(wrong_events, deps)
+                .is_err()
+        );
+        let mut session =
+            HumanSession::scenario_initialized_prepared_classic_original(input(&snapshot), deps)
+                .unwrap();
+        let init = session.initializer().unwrap();
+        assert_eq!(init.schema(), 49);
+        assert_eq!(init.initial_world, 0xb84d873f21cf7af8);
+        assert_eq!(init.initial_rng_draws, [0, 0]);
+        let restore = |checkpoint: &str| {
+            HumanSession::restore_with(
+                rules.clone(),
+                deps,
+                checkpoint,
+                Some((&snapshot, Some(events.clone()))),
+            )
+            .unwrap()
+        };
+        let send = |session: &mut HumanSession, command| {
+            session
+                .submit(Request {
+                    civ: 4,
+                    revision: session.revision,
+                    id: session.next_request_id().unwrap(),
+                    command,
+                })
+                .unwrap()
+        };
+        let start = session.view();
+        assert_eq!(start.phase, Phase::Human);
+        assert!(start.decision.is_none());
+        assert_eq!(start.observation.seen.iter().flatten().count(), 59);
+        let unit = *start.units.iter().find(|unit| unit.slot == 6).unwrap();
+        let result = send(&mut session, Command::Move { unit, to: (62, 4) });
+        assert_eq!(result.result, Some(OrderResult::Moved));
+        let moved = session.view();
+        assert!(moved.observation.seen[111].is_some());
+        assert!(moved.observation.seen[507].is_none());
+        let checkpoint = session.checkpoint(deps);
+        let mut replayed = restore(&checkpoint);
+        assert_eq!(replayed.checkpoint(deps), checkpoint);
+        assert_eq!(replayed.view(), moved);
+
+        for pass in [&mut session, &mut replayed] {
+            send(pass, Command::EndTurn);
+            for _ in 0..(7 * ACTION_CAP + 8) {
+                if pass.phase() != Phase::Opponents {
+                    break;
+                }
+                assert_eq!(pass.advance(1), 1);
+                assert!(pass.saved_move_state.is_some());
+            }
+            assert_eq!(pass.phase(), Phase::Human);
+            assert_eq!(pass.view().observation.turn, start.observation.turn + 1);
+        }
+        let continued = session.checkpoint(deps);
+        assert_eq!(replayed.checkpoint(deps), continued);
+        assert_eq!(restore(&continued).view(), session.view());
+        assert_eq!(restore(&continued).checkpoint(deps), continued);
+    }
+
+    #[test]
     fn installed_turn_48_with_alternate_naval_slots_keeps_research_and_fog() {
         let Some((snapshot, rules, events)) = installed_original() else {
             return;

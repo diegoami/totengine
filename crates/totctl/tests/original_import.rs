@@ -364,6 +364,15 @@ fn installed_save_reports_checked_records_phase_and_view() {
             "checkpoint_replays": true,
         })
     );
+    assert_eq!(
+        report["prepared_classic_checkpoint"],
+        json!({
+            "verified": true,
+            "initializer_schema": 49,
+            "profile": "prepared-classic-original-v1",
+            "initial_checkpoint_replays": true,
+        })
+    );
     assert_eq!(report["playable_import"], false);
     assert_eq!(
         report["saved_opponent_combat_check"],

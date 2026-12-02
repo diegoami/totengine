@@ -99,3 +99,20 @@ human session's ordinary request path. It compares the accepted result,
 movement budget, packed surface and all seven memory arrays with the
 prepared native callback. A move whose saved projection is lost fails
 this comparison. The inspection discards its temporary session.
+
+## Prepared Classic checkpoint and bounded continuation
+
+Schema 49 binds the measured stock candidate to the checked world,
+stored projection, quiet human input, pristine event state, and
+`builtin-1` with seed 7. The engine requires the measured save and the
+normalized Rules and Events identities. The Original inspector uses
+its immutable dependency capture and verifies that the prepared
+checkpoint reconstructs the same normalized world and player view.
+
+The installed engine regression accepts the witnessed northwest first
+move, completes the following round under that engine opponent policy,
+and compares replayed checkpoints and observations at both boundaries.
+It checks that the saved projection remains in use at each step of the
+tested round. The checkpoint uses the separate
+`prepared-classic-original-v1` profile. The Original inspector remains
+a read-only check, pending the broader continuation and client-entry work.

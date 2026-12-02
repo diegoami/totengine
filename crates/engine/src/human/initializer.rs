@@ -66,6 +66,7 @@ pub enum ScenarioKnowledgeRecipe {
     SavedNavalAllocationV25,
     SavedNavalAllocationV26,
     SavedNavalAllocationV27,
+    PreparedClassicOriginalV1,
 }
 
 impl ScenarioKnowledgeRecipe {
@@ -271,6 +272,8 @@ impl ScenarioInitializer {
         "experimental-saved-opponent-founding-v1";
     pub const SAVED_OPPONENT_ZONE_PROFILE: &'static str = "experimental-saved-opponent-zone-v1";
 
+    pub const PREPARED_CLASSIC_ORIGINAL_PROFILE: &'static str = "prepared-classic-original-v1";
+
     pub fn schema(&self) -> u8 {
         match self.knowledge_recipe {
             ScenarioKnowledgeRecipe::EngineSightV1 => 1,
@@ -318,6 +321,7 @@ impl ScenarioInitializer {
             ScenarioKnowledgeRecipe::SavedNavalAllocationV25 => 43,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV26 => 44,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV27 => 45,
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 => 49,
         }
     }
     pub fn profile(&self) -> &'static str {
@@ -430,6 +434,9 @@ impl ScenarioInitializer {
             }
             ScenarioKnowledgeRecipe::SavedNavalAllocationV27 => {
                 Self::SAVED_NAVAL_ALLOCATION_V27_PROFILE
+            }
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 => {
+                Self::PREPARED_CLASSIC_ORIGINAL_PROFILE
             }
         }
     }
@@ -711,7 +718,18 @@ impl ScenarioInitializer {
                 Self::SAVED_NAVAL_ALLOCATION_V27_PROFILE,
                 "saved-naval-allocation-then-engine-v27",
             ),
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 => (
+                49,
+                Self::PREPARED_CLASSIC_ORIGINAL_PROFILE,
+                "checked-saved-human-continuation-v1",
+            ),
         };
+        let movement =
+            if self.knowledge_recipe == ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 {
+                "checked-live-stack-and-saved-thirds-v1"
+            } else {
+                movement
+            };
         format!(
             "initializer {schema} profile {profile} source {} {} {:016x} mode {mode} saved {} {} {} {} human {} phase {:?} cursor {} policy {} seed {} movement {movement} knowledge {knowledge} world {:016x} memory {:016x} choice {:016x} events {:016x} {:016x} rng {:08x} {} {:08x} {} dependencies {} {:016x} {}",
             crate::scenario::hex(self.source.path.as_bytes()), self.source.len,
@@ -949,6 +967,11 @@ impl ScenarioInitializer {
             Self::SAVED_NAVAL_ALLOCATION_V27_PROFILE
         )) {
             Ok(ScenarioKnowledgeRecipe::SavedNavalAllocationV27)
+        } else if line.starts_with(&format!(
+            "initializer 49 profile {} ",
+            Self::PREPARED_CLASSIC_ORIGINAL_PROFILE
+        )) {
+            Ok(ScenarioKnowledgeRecipe::PreparedClassicOriginalV1)
         } else {
             Err("unsupported scenario initializer version or profile".into())
         }

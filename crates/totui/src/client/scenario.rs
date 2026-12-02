@@ -99,8 +99,12 @@ impl Client {
 
     pub(super) fn inspect_original_save(&mut self, path: &str) -> Result<(), String> {
         let home = self.scenario_home()?.to_path_buf();
-        let report = OriginalCapture::capture(&home, path)
-            .and_then(|capture| Ok((capture.inspect_save()?, capture.identity().to_owned())));
+        let report = OriginalCapture::capture(&home, path).and_then(|capture| {
+            Ok((
+                capture.inspect_prepared_entry()?,
+                capture.identity().to_owned(),
+            ))
+        });
         let mut opening = None;
         let lines = match report {
             Ok((report, identity)) => {
@@ -191,7 +195,7 @@ impl Client {
             .ok_or("The checked viewport is unavailable")?;
         let (resources, files, identity) = capture.into_checkpoint_inputs();
         let atlas = Atlas::load(&resources)?;
-        let session = HumanSession::scenario_initialized_prepared_classic_original(
+        let session = HumanSession::scenario_initialized_prepared_classic_original_v2(
             engine::human::ScenarioInput {
                 path: &files.path,
                 snapshot: &files.bytes,
@@ -568,6 +572,11 @@ impl Client {
                         Some("49"),
                         Some("profile"),
                         Some(ScenarioInitializer::PREPARED_CLASSIC_ORIGINAL_PROFILE)
+                    ) | (
+                        Some("initializer"),
+                        Some("51"),
+                        Some("profile"),
+                        Some(ScenarioInitializer::PREPARED_CLASSIC_ORIGINAL_V2_PROFILE)
                     )
                 )
             });

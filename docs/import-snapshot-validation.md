@@ -117,3 +117,15 @@ tested round. The checkpoint uses the separate
 `prepared-classic-original-v1` profile. The checked Original entry on
 both clients uses this checkpoint identity and the immutable capture.
 The profile's verified replay covers the first engine-policy round.
+
+Schema 51 keeps the normalized entry state and selects the measured
+schema-50 runtime kernels for its continuation. Its separate
+`prepared-classic-original-v2` identity leaves schema-49 checkpoint
+reconstruction available. The installed route reaches the turn-53
+civ-7 arrival on the normalized save and restores the same view at
+that boundary. The open flow in both clients selects schema 51.
+
+The interactive preview runs the same capture, saved viewport,
+pending-choice, event, first-order and checkpoint predicates used
+for opening. The CLI inspector runs the additional historical replay
+comparisons for diagnosable evidence.

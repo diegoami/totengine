@@ -1488,6 +1488,23 @@ impl HumanSession {
         )
     }
 
+    /// Reconstruct the prepared stock candidate with the turn-53 continuation.
+    /// Adapters must verify the private capture and native entry evidence
+    /// before making a playable entry available.
+    pub fn scenario_initialized_prepared_classic_original_v2(
+        input: ScenarioInput<'_>,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            4,
+            crate::campaign::AiPolicy::BuiltIn1,
+            7,
+            dependencies,
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV2,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1518,7 +1535,11 @@ impl HumanSession {
             .events
             .as_ref()
             .map_or(0, crate::events::EventEngine::initializer_fingerprint);
-        if recipe == ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 {
+        if matches!(
+            recipe,
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV1
+                | ScenarioKnowledgeRecipe::PreparedClassicOriginalV2
+        ) {
             if (human, policy, seed) != (4, crate::campaign::AiPolicy::BuiltIn1, 7)
                 || input.path != "Original/Ph_Auto2.SAV"
                 || crate::player::fnv64(input.snapshot) != 0x0d8e264d74369c1f
@@ -1648,7 +1669,7 @@ impl HumanSession {
         self.game.world.turn == 51
             && self.initializer().is_some_and(|initializer| {
                 matches!(
-                    initializer.knowledge_recipe,
+                    initializer.knowledge_recipe.continuation_recipe(),
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV5
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV6
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV7
@@ -2712,7 +2733,7 @@ impl HumanSession {
             let refreshes_turn53 = turn == 53
                 && self.initializer().is_some_and(|initializer| {
                     matches!(
-                        initializer.knowledge_recipe,
+                        initializer.knowledge_recipe.continuation_recipe(),
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
@@ -2727,7 +2748,7 @@ impl HumanSession {
                     || turn == 52
                         && self.initializer().is_some_and(|initializer| {
                             matches!(
-                                initializer.knowledge_recipe,
+                                initializer.knowledge_recipe.continuation_recipe(),
                                 ScenarioKnowledgeRecipe::SavedNavalAllocationV17
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV18
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV19

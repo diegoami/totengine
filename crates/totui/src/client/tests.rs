@@ -6228,7 +6228,7 @@ fn installed_checked_original_entry_is_atomic_and_restores_private_capture() {
     let opened = c.checkpoint().unwrap();
     assert!(opened
         .lines()
-        .any(|line| line.starts_with("initializer 49 profile prepared-classic-original-v1 ")));
+        .any(|line| line.starts_with("initializer 51 profile prepared-classic-original-v2 ")));
     let view = c.view().unwrap();
     assert_eq!(
         (view.phase, view.observation.turn, view.observation.civ),
@@ -6238,6 +6238,21 @@ fn installed_checked_original_entry_is_atomic_and_restores_private_capture() {
     assert_eq!(view.observation.seen.iter().flatten().count(), 59);
     assert_eq!(c.active.map(|actor| actor.slot), Some(9));
     assert_eq!(c.inspect, Some((61, 5)));
+
+    let capture = crate::resources::original::OriginalCapture::capture(home.path(), path).unwrap();
+    let files = capture.files();
+    let legacy = HumanSession::scenario_initialized_prepared_classic_original(
+        engine::human::ScenarioInput {
+            path: &files.path,
+            snapshot: &files.bytes,
+            rules: capture.resources().rules.clone(),
+            events: files.events.clone().map(engine::events::EventEngine::new),
+        },
+        capture.identity(),
+    )
+    .unwrap()
+    .checkpoint(capture.identity());
+    storage::save_scenario(&c.saves, "prepared-v1", &legacy, &files.bytes).unwrap();
 
     key(&mut c, "Ctrl+s");
     edit(&mut c, "checked-original");
@@ -6249,6 +6264,17 @@ fn installed_checked_original_entry_is_atomic_and_restores_private_capture() {
     assert_eq!(
         c.checkpoint().as_deref(),
         Some(opened.as_str()),
+        "{}",
+        c.status
+    );
+    assert_eq!(c.view().unwrap(), view);
+    assert_eq!(c.active.map(|actor| actor.slot), Some(9));
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "prepared-v1");
+    key(&mut c, "Enter");
+    assert_eq!(
+        c.checkpoint().as_deref(),
+        Some(legacy.as_str()),
         "{}",
         c.status
     );

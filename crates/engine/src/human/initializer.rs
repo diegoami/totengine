@@ -71,6 +71,7 @@ pub enum ScenarioKnowledgeRecipe {
     SavedNavalAllocationV30,
     SavedNavalAllocationV31,
     PreparedClassicOriginalV1,
+    PreparedClassicOriginalV2,
 }
 
 impl ScenarioKnowledgeRecipe {
@@ -108,6 +109,15 @@ impl ScenarioKnowledgeRecipe {
             | Self::SavedNavalAllocationV29
             | Self::SavedNavalAllocationV30
             | Self::SavedNavalAllocationV31 => Self::SavedNavalAllocationV1,
+            recipe => recipe,
+        }
+    }
+
+    /// The prepared profile reuses the measured runtime kernels with its own
+    /// normalized world and checkpoint identity.
+    pub(super) fn continuation_recipe(self) -> Self {
+        match self {
+            Self::PreparedClassicOriginalV2 => Self::SavedNavalAllocationV31,
             recipe => recipe,
         }
     }
@@ -293,6 +303,7 @@ impl ScenarioInitializer {
     pub const SAVED_OPPONENT_ZONE_PROFILE: &'static str = "experimental-saved-opponent-zone-v1";
 
     pub const PREPARED_CLASSIC_ORIGINAL_PROFILE: &'static str = "prepared-classic-original-v1";
+    pub const PREPARED_CLASSIC_ORIGINAL_V2_PROFILE: &'static str = "prepared-classic-original-v2";
 
     pub fn schema(&self) -> u8 {
         match self.knowledge_recipe {
@@ -346,6 +357,7 @@ impl ScenarioInitializer {
             ScenarioKnowledgeRecipe::SavedNavalAllocationV30 => 48,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV31 => 50,
             ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 => 49,
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV2 => 51,
         }
     }
     pub fn profile(&self) -> &'static str {
@@ -473,6 +485,9 @@ impl ScenarioInitializer {
             }
             ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 => {
                 Self::PREPARED_CLASSIC_ORIGINAL_PROFILE
+            }
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV2 => {
+                Self::PREPARED_CLASSIC_ORIGINAL_V2_PROFILE
             }
         }
     }
@@ -779,13 +794,21 @@ impl ScenarioInitializer {
                 Self::PREPARED_CLASSIC_ORIGINAL_PROFILE,
                 "checked-saved-human-continuation-v1",
             ),
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV2 => (
+                51,
+                Self::PREPARED_CLASSIC_ORIGINAL_V2_PROFILE,
+                "checked-saved-human-continuation-v2",
+            ),
         };
-        let movement =
-            if self.knowledge_recipe == ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 {
-                "checked-live-stack-and-saved-thirds-v1"
-            } else {
-                movement
-            };
+        let movement = if matches!(
+            self.knowledge_recipe,
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV1
+                | ScenarioKnowledgeRecipe::PreparedClassicOriginalV2
+        ) {
+            "checked-live-stack-and-saved-thirds-v1"
+        } else {
+            movement
+        };
         format!(
             "initializer {schema} profile {profile} source {} {} {:016x} mode {mode} saved {} {} {} {} human {} phase {:?} cursor {} policy {} seed {} movement {movement} knowledge {knowledge} world {:016x} memory {:016x} choice {:016x} events {:016x} {:016x} rng {:08x} {} {:08x} {} dependencies {} {:016x} {}",
             crate::scenario::hex(self.source.path.as_bytes()), self.source.len,
@@ -1048,6 +1071,11 @@ impl ScenarioInitializer {
             Self::PREPARED_CLASSIC_ORIGINAL_PROFILE
         )) {
             Ok(ScenarioKnowledgeRecipe::PreparedClassicOriginalV1)
+        } else if line.starts_with(&format!(
+            "initializer 51 profile {} ",
+            Self::PREPARED_CLASSIC_ORIGINAL_V2_PROFILE
+        )) {
+            Ok(ScenarioKnowledgeRecipe::PreparedClassicOriginalV2)
         } else {
             Err("unsupported scenario initializer version or profile".into())
         }

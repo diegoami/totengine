@@ -378,7 +378,7 @@ pub(super) fn check_prepared_classic_checkpoint(
     let resources = capture.identity();
     let rules = &capture.resources().rules;
     let events = files.events.clone().map(EventEngine::new);
-    let session = HumanSession::scenario_initialized_prepared_classic_original(
+    let session = HumanSession::scenario_initialized_prepared_classic_original_v2(
         ScenarioInput {
             path: &files.path,
             snapshot: &files.bytes,

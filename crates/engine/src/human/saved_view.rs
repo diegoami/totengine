@@ -131,7 +131,7 @@ impl HumanSession {
     }
 
     fn checked_field_mate(&self, saved: &tot_kit::SaveFile, slot: usize) -> Option<usize> {
-        let recipe = self.initializer()?.knowledge_recipe;
+        let recipe = self.initializer()?.knowledge_recipe.continuation_recipe();
         let eligible_turn = match self.game.world.turn {
             52 => matches!(
                 recipe,
@@ -288,7 +288,7 @@ impl HumanSession {
         if (world.turn, self.human, slot, to) != (51, 4, 36, (52, 8))
             || self.initializer().is_none_or(|initializer| {
                 !matches!(
-                    initializer.knowledge_recipe,
+                    initializer.knowledge_recipe.continuation_recipe(),
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV12
@@ -426,7 +426,7 @@ impl HumanSession {
     // The prepared input probes cover slot 26's first order, then either
     // order on slot 36 after slot 26's Wait or Skip.
     fn checked_field_stack_order(&self, actor: Entity) -> Option<(usize, usize)> {
-        let recipe = self.initializer()?.knowledge_recipe;
+        let recipe = self.initializer()?.knowledge_recipe.continuation_recipe();
         let direction = match self.game.world.turn {
             52 => 6,
             53 if matches!(
@@ -517,7 +517,7 @@ impl HumanSession {
         if self.human != 4 {
             return None;
         }
-        let recipe = self.initializer()?.knowledge_recipe;
+        let recipe = self.initializer()?.knowledge_recipe.continuation_recipe();
         let (prior_slots, (id, x, y, kind), directions, witnessed_next): (&[usize], _, &[u8], _) =
             match (self.game.world.turn, actor.slot, recipe) {
                 (
@@ -700,7 +700,7 @@ impl HumanSession {
     }
 
     fn turn51_wait_plan(&self, actor: Entity) -> Option<(usize, bool)> {
-        let recipe = self.initializer()?.knowledge_recipe;
+        let recipe = self.initializer()?.knowledge_recipe.continuation_recipe();
         if !matches!(
             recipe,
             ScenarioKnowledgeRecipe::SavedNavalAllocationV7
@@ -807,7 +807,7 @@ impl HumanSession {
 
     fn turn51_skip_next(&self, slot: usize) -> Option<usize> {
         if !matches!(
-            self.initializer()?.knowledge_recipe,
+            self.initializer()?.knowledge_recipe.continuation_recipe(),
             ScenarioKnowledgeRecipe::SavedNavalAllocationV9
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV10
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV11
@@ -1369,7 +1369,7 @@ impl HumanSession {
             unit,
             self.initializer().is_some_and(|initializer| {
                 matches!(
-                    initializer.knowledge_recipe,
+                    initializer.knowledge_recipe.continuation_recipe(),
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV13
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV14
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV15
@@ -1393,7 +1393,7 @@ impl HumanSession {
             }),
             self.initializer().is_some_and(|initializer| {
                 matches!(
-                    initializer.knowledge_recipe,
+                    initializer.knowledge_recipe.continuation_recipe(),
                     ScenarioKnowledgeRecipe::SavedNavalAllocationV24
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV25
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
@@ -1484,7 +1484,7 @@ impl HumanSession {
         let city_before = world.city_at(to.0, to.1);
         let recipe = self
             .initializer()
-            .map(|initializer| initializer.knowledge_recipe);
+            .map(|initializer| initializer.knowledge_recipe.continuation_recipe());
         let (observed, result) = if is_combat {
             events = self.game.events.clone();
             use crate::scenario::opponent_combat::CombatContext;

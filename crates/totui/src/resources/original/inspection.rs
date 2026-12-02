@@ -77,6 +77,18 @@ impl OriginalCapture {
 
     /// Check the captured save and report the supported inspection results.
     pub fn inspect_save(&self) -> Result<Value, String> {
+        self.inspect_save_with_replay_checks(true)
+    }
+
+    /// Check the predicates used by the interactive prepared-entry preview.
+    pub(crate) fn inspect_prepared_entry(&self) -> Result<Value, String> {
+        self.inspect_save_with_replay_checks(false)
+    }
+
+    fn inspect_save_with_replay_checks(
+        &self,
+        include_replay_checks: bool,
+    ) -> Result<Value, String> {
         let files = self.files();
         let rules = &self.resources().rules;
         let source_sha256 = sha256(&files.bytes);
@@ -135,6 +147,43 @@ impl OriginalCapture {
         } else {
             Value::Null
         };
+        let land_step = if trace["matches_fixture"] == true {
+            compare_land_step(
+                &snapshot,
+                self,
+                &trace["first_orders"]["cases"]["move_northwest"],
+            )?
+        } else {
+            Value::Null
+        };
+        let prepared_checkpoint = if event_initialization["verified"] == true
+            && pending["verified"] == true
+            && land_step["matches"] == true
+        {
+            staged_round::check_prepared_classic_checkpoint(self, world.checksum())
+                .unwrap_or_else(|reason| json!({"verified": false, "reason": reason}))
+        } else {
+            Value::Null
+        };
+        let saved_phase = json!({
+            "boundary": "human-preparation", "human_civ": human, "turn": save.turn,
+        });
+        let saved_view = json!({
+            "explored_tiles": view.tiles.iter().flatten().count(),
+            "units": view.units.len(),
+            "cities": view.cities.len(),
+            "engine_sight_additions": engine_sight_additions,
+        });
+        if !include_replay_checks {
+            return Ok(json!({
+                "saved_phase": saved_phase,
+                "saved_view": saved_view,
+                "saved_event_initialization": event_initialization,
+                "saved_pending_choice_check": pending,
+                "saved_viewport_check": viewport,
+                "prepared_classic_checkpoint": prepared_checkpoint,
+            }));
+        }
         let wait = if viewport["verified"] == true {
             staged_round::check_saved_wait(self, human, &trace["saved_wait"])
                 .unwrap_or_else(|reason| json!({"verified": false, "reason": reason}))
@@ -176,15 +225,6 @@ impl OriginalCapture {
         } else {
             Value::Null
         };
-        let land_step = if trace["matches_fixture"] == true {
-            compare_land_step(
-                &snapshot,
-                self,
-                &trace["first_orders"]["cases"]["move_northwest"],
-            )?
-        } else {
-            Value::Null
-        };
         let staged = if trace["matches_fixture"] == true {
             staged_round::check(self, human)
                 .unwrap_or_else(|reason| json!({"verified": false, "reason": reason}))
@@ -215,15 +255,6 @@ impl OriginalCapture {
         };
         let opponent_combat = if opponent_stack["verified"] == true {
             staged_round::check_saved_opponent_combat(self, human, &trace)
-                .unwrap_or_else(|reason| json!({"verified": false, "reason": reason}))
-        } else {
-            Value::Null
-        };
-        let prepared_checkpoint = if event_initialization["verified"] == true
-            && pending["verified"] == true
-            && land_step["matches"] == true
-        {
-            staged_round::check_prepared_classic_checkpoint(self, world.checksum())
                 .unwrap_or_else(|reason| json!({"verified": false, "reason": reason}))
         } else {
             Value::Null
@@ -270,17 +301,8 @@ impl OriginalCapture {
             "event_trailer": tail,
             "victory_event": victory,
             "saved_event_initialization": event_initialization,
-            "saved_phase": {
-                "boundary": "human-preparation",
-                "human_civ": human,
-                "turn": save.turn
-            },
-            "saved_view": {
-                "explored_tiles": view.tiles.iter().flatten().count(),
-                "units": view.units.len(),
-                "cities": view.cities.len(),
-                "engine_sight_additions": engine_sight_additions
-            },
+            "saved_phase": saved_phase,
+            "saved_view": saved_view,
             "playable_import": false
         }))
     }

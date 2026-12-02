@@ -7152,3 +7152,16 @@ and CRT `589267e1` remain.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_civ7_followon_check.py --out /tmp/import-turn61-civ7-followon.json
 ```
+
+### Turn-62 annual movement refresh
+
+[import-turn62-annual.json](import-turn62-annual.json) prepares the Original
+callback at the schema-99 boundary with the pinned landmass table. It
+clears twelve spent bytes and two attempt counters and preserves the
+45-slot extent, city records, surface, visibility memories and
+60 explored tiles. The callback draws once to CRT `11aa2b20`.
+The report also records the native landmass and civ record writes.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_annual_check.py --out /tmp/import-turn62-annual.json
+```

@@ -1055,6 +1055,13 @@ nine spent resets, the opening selector across the whole surface, and
 the first two Wait/Skip orders in all four combinations. Schema 59
 stages these effects and retains the 60-tile human view.
 
+[Draft #537](https://github.com/diegoami/totengine/pull/537) stages
+the turn-55 reset and first two opening orders in schema 59. The
+[prepared remaining orders](evidence/import-turn55-remaining-inputs.json)
+continue through slots 18, 9, and 6 across all 32 Wait/Skip prefixes.
+Schema 60 keeps the saved view and restores the resulting focus,
+including the final selector reset.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

@@ -6631,3 +6631,16 @@ through slots 26 and 36.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn55_opening_check.py --out /tmp/import-turn55-opening.json
 cmp docs/evidence/import-turn55-opening.json /tmp/import-turn55-opening.json
 ```
+
+### Human turn-55 remaining orders and selector reset
+
+The [native follow-on probe](import-turn55-remaining-inputs.json)
+installs the schema-59 human opening and executes all five inputs
+in each of the 32 Wait/Skip cases. The report distinguishes changes
+inside the native callbacks from the separate selector invoked after
+Skip. The saved human view, map memories and CRT remain steady.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn55_remaining_inputs_check.py --out /tmp/import-turn55-remaining-inputs.json
+cmp docs/evidence/import-turn55-remaining-inputs.json /tmp/import-turn55-remaining-inputs.json
+```

@@ -1433,6 +1433,14 @@ site bytes, and preserves the 60 explored tiles and CRT `80897d58`.
 The stage stores the engine’s identity, label, and production for
 the hidden city.
 
-`totctl prepare-original-replay` writes schema 83. Both clients
+### Turn-59 civ-7 eastward stack arrival
+
+Schema 84 stages the [eastward join](evidence/import-turn59-civ7-arrival.json).
+Slot 44 spends six thirds to go from (9,49) to (11,49), where it heads
+the stack above slot 33. The old tile’s occupied bit and civ 7’s
+memory of it clear. The callback preserves the 60 explored tiles
+and CRT `80897d58`.
+
+`totctl prepare-original-replay` writes schema 84. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

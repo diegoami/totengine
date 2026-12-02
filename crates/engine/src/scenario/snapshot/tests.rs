@@ -103,6 +103,9 @@ fn prepares_live_stack_and_spent_movement_without_following_dead_links() {
         (37, 0)
     );
 
+    let error = CheckedSnapshot::prepare_saved_human(&bytes, &rules, 37).unwrap_err();
+    assert!(error.contains("own live entities"), "{error}");
+
     bytes[681] = 2;
     let error = CheckedSnapshot::prepare_human_world(&bytes, &rules, 37).unwrap_err();
     assert!(error.contains("live active civilization"), "{error}");

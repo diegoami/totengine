@@ -1,9 +1,7 @@
 //! Checks and report for one immutable capture of Original save inputs.
 
 use super::{sha256, OriginalCapture};
-use engine::{
-    rng::GameRng, saved_knowledge::SavedMapKnowledge, scenario::snapshot::CheckedSnapshot,
-};
+use engine::{rng::GameRng, scenario::snapshot::CheckedSnapshot};
 use serde_json::{json, Value};
 
 mod event_tail;
@@ -87,11 +85,11 @@ impl OriginalCapture {
                 .ok_or("reference Rules.txt bytes are unavailable")?,
         );
         let seed = 7;
-        let (snapshot, world) = CheckedSnapshot::prepare_human_world(&files.bytes, rules, seed)?;
+        let (snapshot, world, view) =
+            CheckedSnapshot::prepare_saved_human(&files.bytes, rules, seed)?;
         let save = snapshot.save();
         let human = save.player_civ;
-        let view =
-            SavedMapKnowledge::read(save, human).map_err(|error| format!("saved view: {error}"))?;
+        let engine_sight_additions = view.engine_sight_additions(&world)?;
         // The snapshot checker has already verified the city table ends within
         // these captured bytes.
         let tail_start = files.bytes.len() - snapshot.trailing_bytes();
@@ -270,7 +268,8 @@ impl OriginalCapture {
             "saved_view": {
                 "explored_tiles": view.tiles.iter().flatten().count(),
                 "units": view.units.len(),
-                "cities": view.cities.len()
+                "cities": view.cities.len(),
+                "engine_sight_additions": engine_sight_additions
             },
             "playable_import": false
         }))

@@ -282,6 +282,7 @@ fn installed_save_reports_checked_records_phase_and_view() {
     assert_eq!(report["saved_view"]["explored_tiles"], 59);
     assert_eq!(report["saved_view"]["units"], 4);
     assert_eq!(report["saved_view"]["cities"], 1);
+    assert_eq!(report["saved_view"]["engine_sight_additions"], json!([507]));
     assert_eq!(report["victory_event"]["matches"], true);
     assert_eq!(
         report["victory_event"]["saved_state"],
@@ -487,6 +488,8 @@ fn installed_native_first_move_matches_saved_knowledge_kernel() {
     assert_eq!(measured.position, destination);
     assert_eq!(measured.moves_left, 0);
     assert_eq!(measured.view.tiles.iter().flatten().count(), 60);
+    assert!(measured.view.tiles[111].is_some());
+    assert!(measured.view.tiles[507].is_none());
     assert_eq!((save.units[slot].x(), save.units[slot].y()), old);
     let delta = |before: &[u8], after: &[u8]| {
         before

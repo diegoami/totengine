@@ -52,7 +52,7 @@ fn installed_prepare_original_replay_writes_loadable_private_checkpoint() {
         .lines()
         .nth(5)
         .unwrap()
-        .starts_with("initializer 91 profile experimental-saved-naval-allocation-v71 "));
+        .starts_with("initializer 92 profile experimental-saved-naval-allocation-v72 "));
     let capture = OriginalCapture::capture(Path::new(&home), source).unwrap();
     assert_eq!(
         HumanSession::checkpoint_scenario(&checkpoint).unwrap().path,

@@ -1498,6 +1498,14 @@ the stack above slot 33. The old tile’s occupied bit and civ 7’s
 memory of it clear. The callback preserves the 60 explored tiles
 and CRT `7ed9499c`.
 
-`totctl prepare-original-replay` writes schema 91. Both clients
+### Turn-61 annual movement refresh
+
+Schema 92 stages the [turn-61 spent-byte resets](evidence/import-turn61-annual.json).
+The annual callback clears thirteen spent bytes without changing the map,
+memories, city records, or 45-slot unit extent. The 60 explored tiles
+remain. Native takes one CRT draw to `17fc31ef`. Engine event evaluation
+takes one additional draw to `4b4284f6` at the civ-1 checkpoint.
+
+`totctl prepare-original-replay` writes schema 92. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

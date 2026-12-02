@@ -1279,6 +1279,14 @@ three thirds and changes the occupancy bits in both tile records and
 civ 7’s memory. The human projection still has 60 explored tiles, and
 its memory, visible units and the CRT stay steady.
 
-`totctl prepare-original-replay` writes schema 65. Both clients
+### Turn-56 civ-7 southward stack arrival
+
+Schema 66 stages [slot 33’s southward move](evidence/import-turn56-civ7-south.json)
+from (9,47) to (9,49). At a full starting budget, the unit spends
+six thirds and joins ahead of slot 42. The origin occupancy bit
+clears in the map and civ 7’s memory. The human projection retains
+all 60 explored tiles, and the CRT stays at `ec36dee6`.
+
+`totctl prepare-original-replay` writes schema 66. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -132,6 +132,7 @@ pub(crate) enum StackMovement {
     StockRemoteNavalTurn55Arrival,
     StockRemoteNavalTurn55SecondSouth,
     StockRemoteNavalTurn56CityEntry,
+    StockRemoteNavalTurn56South,
 }
 
 /// Execute ordinary land movement and update the affected stack links.
@@ -146,7 +147,9 @@ pub(crate) fn stage(
     to: (u16, u16),
     mode: StackMovement,
 ) -> Result<(SaveFile, OrderResult), String> {
-    let allow_turn56_city_entry = mode == StackMovement::StockRemoteNavalTurn56CityEntry;
+    let allow_turn56_south = mode == StackMovement::StockRemoteNavalTurn56South;
+    let allow_turn56_city_entry =
+        allow_turn56_south || mode == StackMovement::StockRemoteNavalTurn56CityEntry;
     let allow_turn55_second_south =
         allow_turn56_city_entry || mode == StackMovement::StockRemoteNavalTurn55SecondSouth;
     let allow_turn55_arrival =
@@ -725,8 +728,50 @@ pub(crate) fn stage(
             );
         }
     }
-    let civ7_arrival =
-        turn52_arrival || turn53_arrival || turn54_arrival || turn55_arrival || turn55_second_south;
+    // import-turn56-civ7-south.json records the six-third move at a full
+    // starting budget. The native partial-movement roll is bypassed.
+    let turn56_south =
+        allow_turn56_south && (world.turn, civ, slot, origin, to) == (56, 7, 33, (9, 47), (9, 49));
+    if turn56_south {
+        let area = saved.map_header.surface();
+        let map = &saved.maps[0];
+        if source != [slot]
+            || members != [42]
+            || city.is_some()
+            || origin_city.is_some()
+            || world.human_mask != 16
+            || world.combat_rng.state() != 0xec36dee6
+            || (unit.id, unit.type_id, unit.moves_left, unit.orders) != (50, 3, 3, 255)
+            || record.raw[6..14] != [64, 8, 3, 7, 0, 0, 0, 4]
+            || record.raw[16] != 0
+            || (record.stack_prev(), record.stack_next()) != (-1, -1)
+            || saved.units.get(42).is_none_or(|resident| {
+                let engine = &world.units[42];
+                (engine.id, engine.owner, engine.type_id, engine.orders) != (60, 7, 15, 255)
+                    || (resident.id(), resident.x(), resident.y()) != (60, 9, 49)
+                    || resident.raw[6..14] != [64, 0, 15, 7, 0, 0, 0, 3]
+                    || (resident.stack_prev(), resident.stack_next()) != (-1, -1)
+            })
+            || world.map.road[from]
+            || world.map.road[dest]
+            || world.map.rail[from]
+            || world.map.rail[dest]
+            || map.tile_fields[6 * from..6 * from + 6] != [1, 1, 224, 2, 128, 115]
+            || map.tile_fields[6 * dest..6 * dest + 6] != [7, 1, 224, 2, 128, 112]
+            || (
+                map.visibility[6 * area + from],
+                map.visibility[6 * area + dest],
+            ) != (1, 1)
+        {
+            return Err("saved turn-56 southward move is outside the checked context".into());
+        }
+    }
+    let civ7_arrival = turn52_arrival
+        || turn53_arrival
+        || turn54_arrival
+        || turn55_arrival
+        || turn55_second_south
+        || turn56_south;
     // The measured turn-48 approach: one member of a two-unit field pair
     // enters the civ's own size-one city while the settler stays behind
     // (docs/evidence/import-opponent-empty-city.json).
@@ -1346,6 +1391,14 @@ pub(crate) fn stage(
     {
         return Err("saved turn-55 second southward move differed from the witness".into());
     }
+    if turn56_south
+        && (!result.moved
+            || result.cost_thirds != 6
+            || world.combat_rng.draws() != draws
+            || world.units[slot].moves_left != 0)
+    {
+        return Err("saved turn-56 southward move differed from the witness".into());
+    }
     if civ5_approach
         && (!result.moved || result.cost_thirds != 3 || world.combat_rng.draws() != draws)
         || civ5_exhaustion
@@ -1473,7 +1526,7 @@ pub(crate) fn stage(
     if later_road_arrival || turn54_arrival {
         updated.units[slot].raw[13] = 5;
     }
-    if turn55_arrival {
+    if turn55_arrival || turn56_south {
         updated.units[slot].raw[13] = 3;
     }
     if civ5_approach {

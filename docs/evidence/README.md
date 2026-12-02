@@ -6714,3 +6714,17 @@ occupancy bytes and their civ-7 memory bytes. The human retains
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_civ7_city_entry_check.py --out /tmp/import-turn56-civ7-city-entry.json
 cmp docs/evidence/import-turn56-civ7-city-entry.json /tmp/import-turn56-civ7-city-entry.json
 ```
+
+### Turn-56 civ-7 southward stack arrival
+
+The [native move probe](import-turn56-civ7-south.json) prepares
+the schema-65 all-Skip boundary before slot 33 joins slot 42
+at (9,49). The full-budget move consumes six thirds and leaves
+the CRT steady. Slot 33 leads the resulting stack. The origin’s
+unit bit clears in the map and in civ 7’s memory, and the
+human retains 60 explored tiles.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn56_civ7_south_check.py --out /tmp/import-turn56-civ7-south.json
+cmp docs/evidence/import-turn56-civ7-south.json /tmp/import-turn56-civ7-south.json
+```

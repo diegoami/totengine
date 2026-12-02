@@ -1,0 +1,327 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 61,
+    "active_civ": 5,
+    "human": 4,
+    "unit_records_sha256": "4c193a10fa1f98da90dd92e264774543dabab7bd3c0e00ad5e8d6800ac36f177",
+    "city_records_sha256": "e952c08658d9c53234d73196238486fcd85c578629992077af9e55db8ec15b35",
+    "tile_fields_sha256": "a712c0c51d7d8ca02e508db86bdb0ca16439c1b3e4a65a07e363779b4a64311e",
+    "memory_sha256": "493944818703e43cf4ac136821042b500d51cce73548ce6e6bf7ead9301ff6b8"
+  },
+  "founding": {
+    "turn": 61,
+    "founder": 0,
+    "location": [
+      44,
+      32
+    ],
+    "city_slot": 19,
+    "city_owner": 5,
+    "city_size": 1,
+    "city_flags": 2176,
+    "native_build": 0,
+    "native_worked": 0,
+    "native_city_id": 3,
+    "name_sha256": "c3a4f5e3e0070f22f391e236caea98044acb748f03383dfcfe6f869f60800b5d",
+    "unit_extent": [
+      45,
+      45
+    ],
+    "founder_deleted_coordinates": [
+      -600,
+      -600
+    ],
+    "crt_state": 1262650614,
+    "explored_tiles": 60,
+    "map_changes": [
+      [
+        6611,
+        104,
+        96
+      ],
+      [
+        6617,
+        248,
+        240
+      ],
+      [
+        6857,
+        88,
+        80
+      ],
+      [
+        6863,
+        91,
+        83
+      ],
+      [
+        7088,
+        0,
+        160
+      ],
+      [
+        7091,
+        40,
+        32
+      ],
+      [
+        7094,
+        0,
+        160
+      ],
+      [
+        7097,
+        104,
+        96
+      ],
+      [
+        7103,
+        88,
+        80
+      ],
+      [
+        7328,
+        0,
+        160
+      ],
+      [
+        7334,
+        0,
+        160
+      ],
+      [
+        7340,
+        0,
+        160
+      ],
+      [
+        7343,
+        88,
+        80
+      ],
+      [
+        7349,
+        248,
+        240
+      ],
+      [
+        7559,
+        43,
+        35
+      ],
+      [
+        7562,
+        0,
+        160
+      ],
+      [
+        7568,
+        0,
+        160
+      ],
+      [
+        7574,
+        0,
+        160
+      ],
+      [
+        7580,
+        0,
+        160
+      ],
+      [
+        7583,
+        88,
+        80
+      ],
+      [
+        7589,
+        104,
+        96
+      ],
+      [
+        7808,
+        0,
+        160
+      ],
+      [
+        7813,
+        1,
+        2
+      ],
+      [
+        7814,
+        0,
+        160
+      ],
+      [
+        7820,
+        0,
+        160
+      ],
+      [
+        7823,
+        88,
+        80
+      ],
+      [
+        8042,
+        0,
+        160
+      ],
+      [
+        8048,
+        0,
+        160
+      ],
+      [
+        8054,
+        0,
+        160
+      ],
+      [
+        8060,
+        0,
+        160
+      ],
+      [
+        8063,
+        88,
+        80
+      ],
+      [
+        8300,
+        0,
+        160
+      ]
+    ],
+    "memory_changes": [
+      [
+        1,
+        1302,
+        0,
+        2
+      ],
+      [
+        2,
+        1302,
+        0,
+        2
+      ],
+      [
+        3,
+        1302,
+        0,
+        2
+      ],
+      [
+        4,
+        1302,
+        0,
+        2
+      ],
+      [
+        5,
+        1302,
+        1,
+        2
+      ],
+      [
+        6,
+        1302,
+        0,
+        2
+      ],
+      [
+        7,
+        1302,
+        0,
+        2
+      ]
+    ],
+    "founder_changes": [
+      [
+        0,
+        44,
+        168
+      ],
+      [
+        1,
+        0,
+        253
+      ],
+      [
+        2,
+        32,
+        168
+      ],
+      [
+        3,
+        0,
+        253
+      ],
+      [
+        4,
+        0,
+        168
+      ],
+      [
+        5,
+        0,
+        253
+      ],
+      [
+        30,
+        61,
+        0
+      ]
+    ],
+    "civ_record_changes": [
+      [
+        5,
+        22,
+        47,
+        61
+      ],
+      [
+        5,
+        112,
+        4,
+        5
+      ],
+      [
+        5,
+        224,
+        1,
+        0
+      ],
+      [
+        5,
+        384,
+        2,
+        3
+      ]
+    ],
+    "name_rows_read": 2,
+    "host_calls": {
+      "GetCurrentDirectoryA": 2,
+      "SetCurrentDirectoryA": 2,
+      "SetEnvironmentVariableA": 2
+    }
+  },
+  "scope": "Measure the prepared Original civ-5 founding on turn 61.\n\nThe schema-94 replay supplies the position after the five human Skips,\nEnd Turn, and civ 5's turn start. Execute the prepared native callback\nfor slot 0. Native scheduling and choice of order are outside the probe."
+}

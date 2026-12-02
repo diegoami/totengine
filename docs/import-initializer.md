@@ -1522,6 +1522,13 @@ as turn 60 over all 2,000 surface anchors. The first pass follows slots
 26, 36, 18, 9 and 6. The callback and checkpoint tests cover all 32 Wait/Skip
 combinations while retaining 60 explored tiles and CRT `4b4284f6`.
 
-`totctl prepare-original-replay` writes schema 94. Both clients
+### Turn-61 civ-5 founding
+
+Schema 95 stages the [founding at (44,32)](evidence/import-turn61-civ5-founding.json).
+Slot 0 is retired and city 19 occupies the site. The callback changes
+site marks, fertility, and the city memory byte. The city stays outside
+the human view. The 60 explored tiles and CRT `4b4284f6` remain.
+
+`totctl prepare-original-replay` writes schema 95. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

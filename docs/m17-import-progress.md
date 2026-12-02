@@ -1270,6 +1270,10 @@ Schema 93 stages the occupancy and civ-2 memory writes, with the
 civ-2 city entry. The [prepared human opening](evidence/import-turn61-opening.json)
 supports schema 94, which keeps the 60 explored tiles through the
 first-pass Wait/Skip orders. Focus starts at slot 26 from (52,8).
+[Draft #584](https://github.com/diegoami/totengine/pull/584) stages the
+opening. After five Skips and End Turn, the [prepared civ-5 founding](evidence/import-turn61-civ5-founding.json)
+sets city 19 at (44,32). Schema 95 keeps that city outside the human
+view and preserves the 60 explored tiles and CRT.
 
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked

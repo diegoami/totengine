@@ -7264,3 +7264,15 @@ memory occupancy writes. All 60 explored tiles and CRT `62b6c5e4` remain.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_civ2_arrival_check.py --out /tmp/import-turn63-civ2-arrival.json
 ```
+
+### Turn-63 human opening
+
+[import-turn63-opening.json](import-turn63-opening.json) measures the
+prepared Original selector from the schema-108 export after the civ-2
+pass. It covers 2,000 surface anchors and all 32 five-order Wait/Skip
+combinations. Focus from (52,8) starts in slot 26 with 60 explored tiles
+and CRT `62b6c5e4`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn63_opening_check.py --out /tmp/import-turn63-opening.json
+```

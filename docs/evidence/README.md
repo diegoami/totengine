@@ -6887,3 +6887,15 @@ occupied bit and civ 7’s memory of it clear. The selected view retains
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_civ7_arrival_check.py --out /tmp/import-turn58-civ7-arrival.json
 ```
+
+### Turn-59 annual movement refresh
+
+[import-turn59-annual.json](import-turn59-annual.json) prepares the Original
+callback at the schema-78 boundary with the pinned landmass table. It
+clears ten spent bytes and retains the 45-slot extent, city records,
+surface, and visibility memories. The selected view keeps 60 explored
+tiles. The callback draws once to CRT `4d14236e`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_annual_check.py --out /tmp/import-turn59-annual.json
+```

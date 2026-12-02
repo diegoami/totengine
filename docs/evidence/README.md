@@ -6911,3 +6911,15 @@ seven city-memory writes, 60 explored tiles, and CRT `dc9d6c79`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_civ2_founding_check.py --out /tmp/import-turn59-civ2-founding.json
 ```
+
+### Turn-59 human opening
+
+[import-turn59-opening.json](import-turn59-opening.json) measures
+the Original selector and all 32 five-order Wait/Skip combinations
+with the records prepared from schema 80. The raster covers 2,000
+anchors and picks slot 26 at (52,8). Both callbacks retain the 60
+explored tiles, map and visibility bytes, and CRT `dc9d6c79`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn59_opening_check.py --out /tmp/import-turn59-opening.json
+```

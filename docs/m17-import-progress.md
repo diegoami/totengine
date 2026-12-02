@@ -1190,6 +1190,12 @@ consumes slot 39 and adds city 17 at (62,36) after the annual reset.
 Schema 80 stages the measured site, occupancy and visibility memory
 writes and preserves all 60 explored tiles.
 
+[Draft #558](https://github.com/diegoami/totengine/pull/558) stages the
+founding. The [prepared turn-59 opening](evidence/import-turn59-opening.json)
+measures the selector from 2,000 map anchors and all 32 first-pass
+Wait/Skip combinations. Schema 81 retains the 60-tile view and
+the observed focus handoffs on the project-9 path.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

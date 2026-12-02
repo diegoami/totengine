@@ -7051,3 +7051,15 @@ explored tiles and CRT `7ed9499c`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_civ7_arrival_check.py --out /tmp/import-turn60-civ7-arrival.json
 ```
+
+### Turn-61 annual movement refresh
+
+[import-turn61-annual.json](import-turn61-annual.json) prepares the Original
+callback at the schema-91 boundary with the pinned landmass table. It
+clears thirteen spent bytes and retains the 45-slot extent, city records,
+surface, and visibility memories. The selected view keeps 60 explored
+tiles. The callback draws once to CRT `17fc31ef`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn61_annual_check.py --out /tmp/import-turn61-annual.json
+```

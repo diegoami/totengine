@@ -1254,6 +1254,12 @@ moves slot 44 above slot 33 at (13,49) and clears the vacated tile’s
 occupancy mark and civ 7’s memory. Schema 91 stages these writes with
 the same 60 explored tiles and CRT.
 
+[Draft #581](https://github.com/diegoami/totengine/pull/581) stages the
+join. The [turn-61 annual callback](evidence/import-turn61-annual.json)
+clears thirteen spent bytes and retains the 60 explored tiles and
+visibility memories. The next measured fallback is civ 2’s move of
+slot 32 into city 17 at (62,36).
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

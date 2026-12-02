@@ -7202,3 +7202,15 @@ above slot 30. Both moves keep the 60 explored tiles and CRT `7ffc9d63`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_civ5_arrival_check.py --out /tmp/import-turn62-civ5-arrival.json
 ```
+
+### Turn-62 civ-7 westward stack transfer
+
+[import-turn62-civ7-west.json](import-turn62-civ7-west.json) measures
+the Original callback from the schema-103 export after the civ-6 pass.
+Slot 7 spends six thirds to leave slot 33 at (15,49) and heads the
+stack above slot 44 at (13,49). Both tiles stay occupied. All visibility
+memories, the 60 explored tiles, and CRT `7ffc9d63` remain intact.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn62_civ7_west_check.py --out /tmp/import-turn62-civ7-west.json
+```

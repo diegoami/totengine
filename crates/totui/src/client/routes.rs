@@ -915,6 +915,8 @@ const HELP: [&[(&str, &str)]; 2] = [
         ("f", "Fortify"),
         ("s", "Sleep until woken"),
         ("h", "Home city: the city here"),
+        ("r i m o", "Road, irrigate, mine, transform"),
+        ("e / p", "Airbase / clean pollution"),
         ("Shift+D", "Disband (asks first)"),
         ("a", "Activate unit at cursor"),
         ("c", "Center on unit"),

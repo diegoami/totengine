@@ -62,11 +62,12 @@ fortress construction. An unsupported action must not be reassigned to an
 unrelated command merely because its original action is not implemented.
 
 Since #561 F fortifies and S sleeps the active unit, decoded from the native
-human commands (evidence §Standing unit orders). F stays the unimplemented
-Build Fortress for units with the Settlers role: `Menu.txt` lists Build
-Fortress before Fortify under the same key, and which item the original's
-menu enables for a Settlers unit is not decoded. Orders > Fortify works for
-every unit.
+human commands (evidence §Standing unit orders). Since #560 a Settlers-role
+unit's F is Build Fortress and its P is Clean Up Pollution (`Menu.txt` lists
+both before Fortify/Paradrop under the same keys), and R, I, M, O and E start
+the other terrain jobs (evidence §Settlers and Engineers terrain work).
+Orders > Fortify still fortifies every unit; Paradrop (P for other units)
+and Airlift (L) remain unimplemented.
 
 [Discovery U30](discovery.md) already observes V, keypad movement, A with stack
 selection, entry into Moving, W/Space and Z against the original UI. This is

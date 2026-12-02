@@ -165,6 +165,8 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
         Keycode::S => "s",
         Keycode::L => "l",
         Keycode::H => "h",
+        Keycode::I => "i",
+        Keycode::P => "p",
         Keycode::Num1 | Keycode::Kp1 => "1",
         Keycode::Num2 | Keycode::Kp2 => "2",
         Keycode::Num3 | Keycode::Kp3 => "3",

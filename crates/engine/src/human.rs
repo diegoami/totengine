@@ -182,6 +182,11 @@ pub enum Command {
     SetHomeCity {
         unit: Entity,
     },
+    /// A Settlers/Engineers terrain job ([`crate::terrain_work`]).
+    TerrainJob {
+        unit: Entity,
+        job: u8,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1541,6 +1546,15 @@ impl HumanSession {
                 .world
                 .observe(&self.game.rules, self.human, self.last_human.clone());
         observation.seen = self.known_tiles.clone();
+        for (i, known) in self.known_tiles.iter().enumerate() {
+            if let Some(cell) = observation.improvements.get_mut(i) {
+                *cell = if known.is_some() {
+                    self.game.world.map.improvements[i]
+                } else {
+                    0
+                };
+            }
+        }
         if let Some(initial) = &self.saved_initial {
             observation.units = initial.units.clone();
         }
@@ -1914,7 +1928,7 @@ impl HumanSession {
         }
         // The owner's turn-start order pass (`unit_orders`): Fortifying
         // units are Fortified before the human sees the turn.
-        self.game.world.begin_civ_turn(self.human);
+        self.game.world.begin_civ_turn(&self.game.rules, self.human);
         if self.decision.is_some() {
             return;
         }
@@ -2107,6 +2121,13 @@ impl HumanSession {
             (None, Command::SetHomeCity { unit }) => {
                 self.unit(unit)?;
                 Some(Order::SetHomeCity { unit: unit.slot })
+            }
+            (None, Command::TerrainJob { unit, job }) => {
+                self.unit(unit)?;
+                Some(Order::TerrainJob {
+                    unit: unit.slot,
+                    job,
+                })
             }
             (None, Command::Occupy { unit, city }) => {
                 self.unit(unit)?;
@@ -2306,7 +2327,9 @@ impl HumanSession {
                 self.run_staged_city_pass(self.cursor);
                 self.staged_round.as_mut().unwrap().pending_city_pass = false;
             } else if let Some(mut player) = self.game.players[self.cursor as usize].take() {
-                self.game.world.begin_civ_turn(self.cursor);
+                self.game
+                    .world
+                    .begin_civ_turn(&self.game.rules, self.cursor);
                 let obs =
                     self.game
                         .world

@@ -1060,12 +1060,22 @@ fn standing_orders_leave_the_rotation_and_clear_on_activation() {
     assert_eq!(orders(&c), Some(NONE), "activation clears the order");
     assert!(c.moving && c.active == Some(unit));
     if settler {
-        // A settler's F is Build Fortress (#560), never reassigned.
+        // A Settlers unit's F is Build Fortress (#560), which needs
+        // Construction; Orders > Fortify still fortifies it.
         let before = c.checkpoint().unwrap();
         let err = c.key("f").unwrap_err();
-        assert!(err.contains("not implemented"), "{err}");
+        assert!(err.contains("Construction"), "{err}");
         assert_eq!(c.checkpoint().unwrap(), before);
-        button(&mut c, "Fortify");
+        // The menu now also lists Build Fortress, so pick Fortify exactly.
+        let (m, row) = (0..chrome::MENUS.len())
+            .find_map(|m| {
+                c.menu_items(m)
+                    .iter()
+                    .position(|i| i.label == "Fortify")
+                    .map(|row| (m, row))
+            })
+            .unwrap();
+        menu_entry(&mut c, m, row);
     } else {
         key(&mut c, "f");
     }
@@ -1138,6 +1148,79 @@ fn disband_asks_first_and_home_city_needs_a_city() {
     key(&mut c, "Enter");
     assert!(c.status.starts_with("disbanded"), "{}", c.status);
     assert!(!c.view().unwrap().units.contains(&unit));
+}
+
+/// #560: a Settlers unit's terrain job from the original keys, out of the
+/// rotation while it works, completed by later turn starts, visible in the
+/// observation's improvement byte and kept across a checkpoint reload.
+#[test]
+fn settlers_terrain_job_completes_over_turns_in_both_clients() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let unit = c.active.expect("a ready unit");
+    assert!(
+        c.active_is_settler(),
+        "a generated start begins with Settlers"
+    );
+    let at = |c: &Client| {
+        let v = c.view().unwrap();
+        let u = v
+            .observation
+            .units
+            .iter()
+            .find(|u| u.index == unit.slot)
+            .unwrap();
+        usize::from(u.y) * (usize::from(v.observation.w2) / 2) + usize::from(u.x) / 2
+    };
+    let orders = |c: &Client| {
+        c.view()
+            .unwrap()
+            .observation
+            .unit_orders
+            .iter()
+            .find(|&&(i, _)| i == unit.slot)
+            .map(|&(_, o)| o)
+    };
+    let tile = at(&c);
+    let before = c.view().unwrap().observation.improvements[tile];
+    // Whichever of road, mine or irrigation the start tile allows.
+    let (job, bit) = [("r", 5u8, 0x10u8), ("m", 7, 0x08), ("i", 6, 0x04)]
+        .into_iter()
+        .find_map(|(key, job, bit)| c.key(key).ok().map(|_| (job, bit)))
+        .expect("some terrain job is legal on the start tile");
+    assert_eq!(c.status, "job-started");
+    if orders(&c) == Some(job) {
+        assert!(
+            !(c.moving && c.active == Some(unit)),
+            "a working unit leaves the rotation"
+        );
+    }
+    for _ in 0..25 {
+        if orders(&c) != Some(job) {
+            break;
+        }
+        key(&mut c, "Ctrl+n");
+        if matches!(c.modal, Some(Modal::Confirm { .. })) {
+            key(&mut c, "Enter");
+        }
+        ready(&mut c);
+        research(&mut c);
+    }
+    assert_eq!(
+        orders(&c),
+        Some(engine::unit_orders::NONE),
+        "the job completes"
+    );
+    let after = c.view().unwrap().observation.improvements[tile];
+    assert_eq!(after & bit, bit, "{before:#x} -> {after:#x}");
+    let l = c.loaded.as_ref().unwrap();
+    let text = l.session.checkpoint(&l.identity);
+    storage::save(&c.saves, "worked", &text).unwrap();
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "worked");
+    key(&mut c, "Enter");
+    assert_eq!(c.view().unwrap().observation.improvements[tile], after);
 }
 
 /// Recorded UI input from a generated Original game; no injected world state.
@@ -1600,12 +1683,12 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     let mut c = f.client();
     start(&mut c);
     let before = c.checkpoint().unwrap();
-    // S (Sleep) and a non-Settlers F (Fortify) are implemented (#561) and
-    // covered by `standing_orders_leave_the_rotation_and_clear_on_activation`;
-    // a Settlers unit's F stays the reserved Build Fortress.
-    let mut reserved = vec!["r", "m", "o", "e", "l"];
-    if c.active_is_settler() {
-        reserved.push("f");
+    // S, F, R, I, M, O, E and a Settlers unit's P are implemented (#560,
+    // #561) and covered by their own route tests; Airlift (L) and a
+    // non-Settlers unit's Paradrop (P) stay reserved.
+    let mut reserved = vec!["l"];
+    if !c.active_is_settler() {
+        reserved.push("p");
     }
     for reserved in reserved {
         key(&mut c, reserved);
@@ -4817,7 +4900,22 @@ fn order_names_claim_only_the_measured_bytes() {
     // Native goto wake clears orders whose low nibble is 12.
     assert_eq!(chrome::order_text(12), "Go To");
     assert_eq!(chrome::order_text(0x1c), "Go To");
-    assert_eq!(chrome::order_text(5), "\u{2014}");
+    // Decoded since #561/#560 (evidence §Standing unit orders, §Settlers and
+    // Engineers terrain work): sentry and the terrain jobs 4..10.
+    for (byte, name) in [
+        (3, "Sentry"),
+        (4, "Fortress"),
+        (5, "Road"),
+        (6, "Irrigation"),
+        (7, "Mine"),
+        (8, "Transform"),
+        (9, "Pollution"),
+        (10, "Airbase"),
+    ] {
+        assert_eq!(chrome::order_text(byte), name);
+    }
+    // Bytes nobody has decoded still show a dash.
+    assert_eq!(chrome::order_text(13), "\u{2014}");
 }
 
 #[test]

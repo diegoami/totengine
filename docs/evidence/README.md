@@ -6420,3 +6420,71 @@ CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
 python3 tools/unit_orders_check.py --report docs/evidence/unit-orders.json \
   --vectors docs/evidence/unit-orders-vectors.txt
 ```
+
+## Settlers and Engineers terrain work (#560)
+
+[`terrain-work.json`](terrain-work.json) and
+[`terrain-work-vectors.txt`](terrain-work-vectors.txt) retain 1,680 contexts
+executed from unpatched `civ2.bak` under Unicorn by
+`tools/terrain_work_check.py` (byte-identical reruns). The probe writes the
+terrain table `0x5d11f0` from the installed Original `Rules.txt` in the
+original loader's layout (`0x4141f4`): move cost `+0`, transform `+5`,
+irrigation/mine results `+6/+7` (`0x4904f4`: "no" -1, "yes" -2, otherwise
+the executable's built-in abbreviations at `0x5d11e8`), turns `+0xa/+0xb`.
+The derived numeric table and @COSMIC row 12 (`0x5f5ec4`, "Base time for
+engineers to transform terrain") head the vectors file; an install-backed
+test checks that the engine's own reading of Original `Rules.txt` gives the
+same table. Original callees run unchanged (tile writer `0x570f40`, terrain
+change `0x571096`, water source `0x547f75`, advance test `0x49c820`, the
+owner-memory update `0x57027a`); only UI calls are replaced, with message
+keys and requested advances recorded (report lists each one).
+
+- **Job command** `0x548073(job)` (1,120 `job` vectors): Settlers role (5)
+  only (`ONLYSETTLERS`). Airbase (10): Radio (`0x42`); refused in a city, on
+  a fortress or at sea (`CANTIMPROVE`), on an airbase (`ALREADYAIR`), on
+  pollution (`POLLUTED`). Fortress (4): Construction (`0x12`); refused in a
+  city, at sea, on an airbase or a fortress (`CANTIMPROVE`; the fortress
+  test at `0x5483ec` precedes `ALREADYFORT`). Road (5): refused in a city or
+  at sea; a river needs Bridge Building (7); `ALREADYROAD` on railroad; a
+  road needs Railroad (`0x43`) to upgrade. Irrigation/mine (6/7): a terrain
+  result changes the terrain without further checks; "no" and cities are
+  refused; a mine refuses an existing mine (`ALREADYMINING`); irrigation
+  needs water on a diagonal neighbour or here (ocean, river or irrigation;
+  `NOWATER`), refuses farmland (`ALREADYFARMLAND`) and needs Refrigeration
+  (`0x46`) to make farmland (`FARMLAND`). Transform (8): refused at sea; only
+  Engineers (`ENGINEERS`). Pollution (9): needs pollution (`NOPOLLUTION`).
+  An accepted command performs the first turn of work at once (`0x4a2560`).
+- **Job progress** `0x4a2560(unit, job)` (560 `work` vectors), run by the
+  owner's order dispatch `0x4a399a` for orders 4..11: the unit takes over the
+  work counter (`+0x0f`) of the first other Settlers-role unit in its stack on
+  the same job, then adds 1, or 2 for Engineers (type id 1, or @UNITS_ADVANCED
+  G `0x20`). Needed turns (`0x4a26fd`): fortress `move/2 + 3`; road
+  `(road ? 4 : 2) * move + (river ? 2 : 0)`; irrigation/mine the row's turns;
+  transform `move * row12`; pollution and airbase 4. On completion every
+  Settlers-role unit on that job in the stack returns to no orders and work 0,
+  and the tile changes (`0x4a2ecf`): fortress sets `0x40` and clears `0x02`
+  outside a city; road sets `0x10`, or with a road (or a city) sets `0x30`
+  when Railroad is known; irrigation/mine either change the terrain (then
+  drop irrigation/mine the new terrain cannot hold) or, in place, irrigation
+  turns irrigation into farmland with Refrigeration, otherwise replaces a mine
+  with irrigation, and a mine replaces irrigation; transform changes the
+  terrain with the same clean-up; pollution clears `0x80`; airbase sets
+  `0x42` outside a city. Work cases use Settlers-role units and tiles the
+  command could accept (a forced ocean transform ORs the -1 result into the
+  terrain byte, a state no human command reaches).
+
+`engine::terrain_work` re-derives these rules; its tests replay every
+vector. Jobs run in `WorldState::begin_civ_turn`, the owner's turn-start
+pass (`unit_orders`), in slot order. Engine limits: the teleporter job (11)
+needs multiple maps (#331); the global pollution counter `0x607662` that
+clean-up decrements is not modelled; only the owner's remembered tile is
+updated (`0x57027a`), as natively; Automate Settler and AI terrain work are
+not included. Clients draw provisional improvement markers; the original's
+Terrain1 overlay cells (irrigation, farmland and mining at column 7, rows
+3–5 of the 65×33 grid) are a look-and-layout follow-up.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
+python3 tools/terrain_work_check.py --report docs/evidence/terrain-work.json \
+  --vectors docs/evidence/terrain-work-vectors.txt
+```

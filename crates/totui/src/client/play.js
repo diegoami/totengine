@@ -406,7 +406,7 @@ addEventListener("keydown", (e) => {
        "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "+", "-", "=",
        "Ctrl+s", "Ctrl+l", "Ctrl+n", "Shift+z", "Shift+t", "Shift+r", "Shift+d",
        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11"].includes(key) ||
-      (!editing && /^[abvcwzxfhremosl123456789?]$/.test(key))) {
+      (!editing && /^[abvcwzxfhiprmeosl123456789?]$/.test(key))) {
     e.preventDefault();
     send({ type: "key", key });
   }

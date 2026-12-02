@@ -73,6 +73,14 @@ pub(super) fn order_text(orders: u8) -> &'static str {
         // Orders 3 is the sentry the native wake 0x41f63d clears; the panel
         // word is ours (Labels.txt's Civilopedia concept title).
         3 => "Sentry",
+        // Terrain jobs (#560); the panel words are ours.
+        4 => "Fortress",
+        5 => "Road",
+        6 => "Irrigation",
+        7 => "Mine",
+        8 => "Transform",
+        9 => "Pollution",
+        10 => "Airbase",
         order if order & 0x0f == 12 => "Go To",
         _ => "\u{2014}",
     }
@@ -242,6 +250,13 @@ impl Client {
             3 => vec![
                 // Menu.txt @ORDERS order, for the entries the client has.
                 order("Found city", "B", Action::Found, true),
+                order("Build Road", "R", Action::Job(5), true),
+                order("Build Irrigation", "I", Action::Job(6), true),
+                order("Build Mines", "M", Action::Job(7), true),
+                order("Transform", "O", Action::Job(8), true),
+                order("Build Airbase", "E", Action::Job(10), true),
+                order("Build Fortress", "F", Action::Job(4), true),
+                order("Clean Up Pollution", "P", Action::Job(9), true),
                 order("Set Home City", "H", Action::HomeCity, true),
                 order("Fortify", "F", Action::Fortify, true),
                 order("Sleep", "S", Action::Sentry, true),

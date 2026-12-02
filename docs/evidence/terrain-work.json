@@ -1,0 +1,24 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "rules_sha256": "e9e8e3d6fed299328fc3f1cf813bd22b8553e5d9a73f1c5b44c0fb71fcbac6f2",
+  "routines": {
+    "job_command": "0x548073",
+    "job_progress": "0x4a2560"
+  },
+  "replacement_callees": {
+    "0x41b190": "message box (key recorded)",
+    "0x436000": "dialog (key recorded, answers 0)",
+    "0x4a2510": "advance-required message (key and advance recorded)",
+    "0x467d19": "tile redraw (UI)",
+    "0x467c89": "area redraw (UI)",
+    "0x4ede27": "unit panel refresh (UI)",
+    "0x4ee10a": "city window refresh (UI)",
+    "0x40cf90": "message (key recorded)",
+    "0x435fd0": "message (key recorded)",
+    "0x5346be": "city redraw (UI)",
+    "0x45711a": "debug logger"
+  },
+  "cases": 1680,
+  "vectors_sha256": "933b4c97b7554254339c2ac217b1c5d9da8ac2799e20c3fadfca2beb060ccea1",
+  "scope": "Original Settlers/Engineers terrain work (#560): the human job command and\nthe per-turn job progress, executed from unpatched civ2.bak under Unicorn.\n\n* ``job`` cases run 0x548073(job), the human command for jobs 4..10 (fortress,\n  road/railroad, irrigation, mine, transform, pollution, airbase) on the\n  active unit, and record the refusal (message key), the orders and work\n  counter it leaves and the tile it leaves (the command performs the first\n  turn of work itself through 0x4a2560).\n* ``work`` cases call 0x4a2560(unit, job), the per-turn progress the owner's\n  order dispatch 0x4a399a routes orders 4..11 to, once per turn until the\n  job completes (orders none), and record the turns and the final tile.\n  Two-unit stacks check that units on the same job pool their work.\n\nThe terrain table 0x5d11f0 is written from the installed Original Rules.txt\nin the original loader's layout (0x414229..0x414466). Original callees run\nunchanged, including the tile writer 0x570f40, the terrain change 0x571096,\nthe water-source test 0x547f75 and the advance test 0x49c820. Replaced callees\nare UI only (declared in the report): message boxes 0x41b190/0x436000 (key\nrecorded), the advance-required message 0x4a2510 (advance recorded), tile and\narea redraws 0x467d19/0x467c89, unit-panel and city-window refreshes\n0x4ede27/0x4ee10a, the messages 0x40cf90/0x435fd0 (key recorded), the city\nredraw 0x5346be and the debug logger 0x45711a. Work cases use Settlers-role\nunits only: the command refuses others (ONLYSETTLERS), and completion clears\nonly role-5 units, so another unit's job would never end. The teleporter job 11 (multiple maps, #331) is excluded."
+}

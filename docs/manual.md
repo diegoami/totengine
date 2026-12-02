@@ -143,9 +143,17 @@ On wide windows the messages join as their own column:
   active unit's remaining moves, **C** centers the map on it.
 - **F** fortifies the active unit: it shows **Fortifying** this turn and
   **Fortified** from your next turn, and its moves are spent. Ships at sea
-  cannot fortify; air units only in a city or on an airbase. A Settlers
-  unit's **F** is the original's *Build Fortress*, which is not available
-  yet, so fortify a Settlers unit from **Orders > Fortify**.
+  cannot fortify; air units only in a city or on an airbase. For Settlers
+  and Engineers **F** is *Build Fortress*; fortify them from
+  **Orders > Fortify**.
+- Settlers and Engineers improve terrain: **R** road (railroad on an
+  existing road, with Railroad), **I** irrigation (farmland on irrigated
+  land, with Refrigeration), **M** mine, **O** transform (Engineers only),
+  **E** airbase, **F** fortress, **P** clean up pollution. The work starts at
+  once and continues at the start of your next turns; Engineers work twice
+  as fast, and Settlers on the same tile and job pool their work. The game
+  refuses with the original's reasons (a needed advance, no water nearby,
+  nothing to improve).
 - **S** puts the active unit to sleep (**Sentry**) without spending its
   moves. Air units sleep only in a city (or at sea with a carrier), and a
   unit that must stay near the coast needs land nearby.
@@ -272,9 +280,10 @@ missing or partial:
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization
   respawn; full diplomacy and negotiations.
-- Some unit orders (roads **R**, irrigation, mines, go to, going home with
-  **H** outside a city, pillage) and fuller original workflows for research
-  and city screens.
+- Some unit orders (go to, going home with **H** outside a city, pillage,
+  automated settlers, airlift and paradrop) and fuller original workflows
+  for research and city screens. Terrain improvements show as simple marks
+  on the map, not yet the original's overlay pictures.
 - Native victory handling; the original AI's plans for opponents.
 
 A required but unsupported phase stops with a clear message and can

@@ -45,7 +45,7 @@ screens:
 
 | Area | Rows | Issue |
 | --- | --- | --- |
-| Terrain improvement | `ORDERS/Build Road`, `ORDERS/Build Irrigation`, `ORDERS/Build Mines`, `ORDERS/Transform to ...`, `ORDERS/Clean Up Pollution` | [#560](https://github.com/diegoami/totengine/issues/560) |
+| Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, original overlay sprites (road, irrigation, mine, fortress and pollution jobs done) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
 | Multi-turn movement | `ORDERS/Go To` | [#562](https://github.com/diegoami/totengine/issues/562) |
 | Crossing water | `ORDERS/Unload`, sea cargo (Mechanics) | [#563](https://github.com/diegoami/totengine/issues/563) |
@@ -112,15 +112,15 @@ city picker is absent.
 | Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- | --- |
 | `ORDERS/Build New City` | b | done | `Order::FoundNamedCity` | U16 | v0.12 | |
-| `ORDERS/Build Road` | r | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
-| `ORDERS/Build Irrigation` | i | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
-| `ORDERS/Build Mines` | m | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
-| `ORDERS/Transform to ...` | o | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
-| `ORDERS/Build Airbase` | e | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Road` | r | done | `Order::TerrainJob` (5) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Irrigation` | i | done | `Order::TerrainJob` (6) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Mines` | m | done | `Order::TerrainJob` (7) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Transform to ...` | o | done | `Order::TerrainJob` (8) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Airbase` | e | done | `Order::TerrainJob` (10) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Build Teleporter` | q | missing | — | Menu only; multiple maps | — | [#331](https://github.com/diegoami/totengine/issues/331) |
-| `ORDERS/Build Fortress` | f | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Build Fortress` | f | done | `Order::TerrainJob` (4) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Automate Settler` | k | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
-| `ORDERS/Clean Up Pollution` | p | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `ORDERS/Clean Up Pollution` | p | done | `Order::TerrainJob` (9) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Pillage` | Shift+P | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Unload` | u | missing | — | Menu only | — | [#563](https://github.com/diegoami/totengine/issues/563) |
 | `ORDERS/Go To` | g | missing | — (`paths.rs` preview only) | Menu only | — | [#562](https://github.com/diegoami/totengine/issues/562) |
@@ -137,10 +137,11 @@ city picker is absent.
 | `ORDERS/End Player Turn` | Ctrl+N | done | `Order::EndTurn` | Menu only | v0.12 | |
 
 Set Home City is partial: in a city it rehomes; outside one the original's
-goto home is #562. F fortifies and S sleeps the active unit; for a Settlers-role unit F stays
-the unimplemented Build Fortress (see `original-controls.md`). R, M, O, E, L
-and a Settlers unit's F answer "That original unit order is not implemented
-in this client yet." (`crates/totui/src/client/mod.rs`).
+goto home is #562. F fortifies and S sleeps the active unit; for a Settlers-role unit F is
+Build Fortress and P is Clean Up Pollution (see `original-controls.md`). R, I,
+M, O and E start terrain jobs. L and a non-Settlers unit's P answer "That
+original unit order is not implemented in this client yet."
+(`crates/totui/src/client/mod.rs`).
 
 ### Advisors
 
@@ -255,7 +256,7 @@ so keep them current by hand.
 | `MECH/Air fuel and range` | missing | — | — | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `MECH/Caravan routes and wonder help` | missing | `engine::trade_routes` (income only) | evidence §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |
 | `MECH/Diplomat and spy missions` | missing | — | U26 limits | — | [#566](https://github.com/diegoami/totengine/issues/566) |
-| `MECH/Pollution and global warming` | missing | — (`turn.rs`) | — | — | [#560](https://github.com/diegoami/totengine/issues/560) |
+| `MECH/Pollution and global warming` | partial | clean-up in `engine::terrain_work`; generation and warming missing (`turn.rs`) | evidence §Settlers and Engineers terrain work | — | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `MECH/Barbarians` | partial | `engine::barbarians` | evidence §Round-end barbarian arrival phase | — | [#23](https://github.com/diegoami/totengine/issues/23) |
 | `MECH/Treaties and AI diplomacy` | partial | `engine::human::diplomacy` | U26 | open | [#96](https://github.com/diegoami/totengine/issues/96) |
 

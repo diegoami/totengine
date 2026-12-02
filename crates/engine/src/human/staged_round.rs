@@ -2896,7 +2896,7 @@ staged-round-test
 
     fn check_turn53_opening(mut session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
         let schema = session.initializer().unwrap().schema();
-        let refreshes = matches!(schema, 44..=46);
+        let refreshes = matches!(schema, 44..=47);
         assert!(refreshes || schema == 43);
         assert_eq!(session.advance(1), 1);
         assert_eq!(session.cursor, 8);
@@ -2996,23 +2996,26 @@ staged-round-test
             .unwrap();
         }
         if schema >= 45 {
-            check_turn53_field_inputs(restored, restore, schema == 46);
+            check_turn53_field_inputs(restored, restore, schema);
         }
     }
 
     fn check_turn53_field_inputs(
         session: HumanSession,
         restore: &impl Fn(&str) -> HumanSession,
-        stages_slot18: bool,
+        schema: u8,
     ) {
         let checkpoint = session.checkpoint(TURN50_DEPS);
         let before = session.view().observation;
         let crt = session.game.world.combat_rng.clone();
         let initial = session.saved_move_state.unwrap();
-        let export =
-            std::env::var_os("TOTENGINE_TURN53_SLOT18_EVIDENCE").filter(|_| !stages_slot18);
-        let route = [(26, 36), (36, 18), (18, 9)];
-        let order_count = if stages_slot18 { 3 } else { 2 };
+        let export = match schema {
+            45 => std::env::var_os("TOTENGINE_TURN53_SLOT18_EVIDENCE"),
+            46 => std::env::var_os("TOTENGINE_TURN53_SLOT9_EVIDENCE"),
+            _ => None,
+        };
+        let route = [(26, 36), (36, 18), (18, 9), (9, 6)];
+        let order_count = usize::from(schema - 43);
         let mut endpoints = Vec::new();
         for skips in 0..(1 << order_count) {
             let mut probe = restore(&checkpoint);
@@ -3059,7 +3062,7 @@ staged-round-test
             assert_eq!(restored.view(), probe.view());
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
             assert_eq!(restored.saved_order_focus(), Some(actor));
-            if !stages_slot18 {
+            if schema == 45 {
                 assert_eq!(restored.can_wait_in_saved_view(actor), skips == 3);
             }
             if export.is_some() {
@@ -3182,6 +3185,7 @@ staged-round-test
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
                 )
             })
         {
@@ -3269,6 +3273,7 @@ staged-round-test
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
                     )
                 })
             {
@@ -3318,6 +3323,7 @@ staged-round-test
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV26
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
         );
         let stages_founding52 =
             stages_arrival52 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV24;
@@ -3355,7 +3361,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV28 {
+        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV29 {
+            47
+        } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV28 {
             46
         } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV27 {
             45
@@ -4663,6 +4671,11 @@ staged-round-test
     #[test]
     fn installed_turn53_slot18_wait_and_skip() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV28);
+    }
+
+    #[test]
+    fn installed_turn53_slot9_wait_and_skip() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV29);
     }
 
     #[test]

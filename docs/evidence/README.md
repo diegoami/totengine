@@ -6755,3 +6755,21 @@ additional draw at the same round close.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn57_annual_check.py --out /tmp/import-turn57-annual.json
 cmp docs/evidence/import-turn57-annual.json /tmp/import-turn57-annual.json
 ```
+
+### Turn-57 human discovery and research choice
+
+The [native city and chooser probe](import-turn57-human-discovery.json)
+uses the schema-68 city context with explicit economy normalization.
+It prepares the city pass with quiet notifications and reenables
+interactive research at accumulation for the chooser case. The latter
+skips the discovery notice and optional Civilopedia presentation.
+Both cases compute one beaker and grant advance 1. They record the
+same food, tile-owner and unit-attribute writes. The chooser entry
+retains the original CRT. A further five cases supply the project
+write and return value for each legal choice and execute the original
+tail. They reach the same pollution draw as the quiet city return.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn57_human_discovery_check.py --out /tmp/import-turn57-human-discovery.json
+cmp docs/evidence/import-turn57-human-discovery.json /tmp/import-turn57-human-discovery.json
+```

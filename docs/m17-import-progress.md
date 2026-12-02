@@ -1102,6 +1102,12 @@ joins slot 33 to slot 42 at (9,49). Schema 66 stages the six-third
 expenditure, stack links, and vacated tile while keeping the
 human’s 60-tile view and the same CRT state.
 
+[Draft #544](https://github.com/diegoami/totengine/pull/544) stages
+the southward stack arrival. The [subsequent eastward transfer](evidence/import-turn56-civ7-east.json)
+moves slot 42 from (9,49) to (11,49), leaving slot 33 at the origin
+and joining ahead of slot 7. Schema 67 stages the six-third expenditure
+and both stack links while retaining the human’s saved view.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

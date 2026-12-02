@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 56,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "fecad2f1cb5f808f0163ea0d2281e8609dbc86d2994a8b12543f90d36d55a014",
+    "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+    "tile_fields_sha256": "8d74e75eb66d996a6f0442ce39d955817d040c857c3a7a053b469dbdd037287a",
+    "memory_sha256": "ff5c5e39e6f87d247080d041d5165caa4affc5dda16f6cf8973941b5b8657c36"
+  },
+  "eastward_order": {
+    "mover": 42,
+    "resident": 7,
+    "direction": 1,
+    "return": 1,
+    "unit_changes": [
+      [
+        7,
+        26,
+        255,
+        42
+      ],
+      [
+        7,
+        27,
+        255,
+        0
+      ],
+      [
+        33,
+        28,
+        42,
+        255
+      ],
+      [
+        33,
+        29,
+        0,
+        255
+      ],
+      [
+        42,
+        0,
+        9,
+        11
+      ],
+      [
+        42,
+        10,
+        0,
+        6
+      ],
+      [
+        42,
+        13,
+        3,
+        1
+      ],
+      [
+        42,
+        26,
+        33,
+        255
+      ],
+      [
+        42,
+        27,
+        0,
+        255
+      ],
+      [
+        42,
+        28,
+        255,
+        7
+      ],
+      [
+        42,
+        29,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [],
+    "cache_changes": [],
+    "civ_record_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "viewer_memory_unchanged": true,
+    "city_records_unchanged": true,
+    "crt_before": 3963018982,
+    "crt_after": 3963018982,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        42,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure slot 42\u2019s turn-56 eastward field-stack move.\n\nPrepare the Original move callback from the schema-66 all-Skip\nreplay before slot 42 leaves the stack at (9,49) for (11,49).\nThe engine supplies the preceding opponent orders."
+}

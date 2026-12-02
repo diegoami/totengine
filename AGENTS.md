@@ -92,6 +92,16 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### Current work (2026-12-02)
+
+**Milestone 17 turn staging is paused at Turn 65 by owner decision.**
+The direction is under discussion in
+[#570](https://github.com/diegoami/totengine/issues/570). Resume per-turn
+staging or native probes for new boundaries only on explicit owner
+instruction. The [pause record](docs/m17-import-progress.md#owner-pause-at-turn-65-2026-12-02)
+lists the open drafts and exact heads. The top draft is #608 at
+`4a023c02c7be060b68fd056dfeaddb2bea6b63e3`.
+
 ### v0.22.0 release (2026-11-30)
 
 **v0.22.0 is RELEASED** at exactly reviewed SHA

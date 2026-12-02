@@ -315,6 +315,14 @@ pub fn saved_view_blocker(
         Ok(p) => p,
         Err(e) => return Some(e),
     };
+    check_saved_own_entities(sav, &projection).err()
+}
+
+fn check_saved_own_entities(
+    sav: &tot_kit::SaveFile,
+    projection: &crate::saved_knowledge::SavedMapKnowledge,
+) -> Result<(), String> {
+    let human = projection.civ;
     let own_units = sav
         .units
         .iter()
@@ -333,11 +341,11 @@ pub fn saved_view_blocker(
             .count()
             != own_cities
     {
-        return Some(
+        return Err(
             "stored map knowledge does not show all of the player's own live entities".into(),
         );
     }
-    None
+    Ok(())
 }
 
 /// Inspect scenario bytes for experimental entry. `events` is the parsed

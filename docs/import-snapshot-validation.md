@@ -71,3 +71,15 @@ cmp docs/evidence/import-checked-human-world.json /tmp/import-checked-human-worl
 This measurement covers the normalized world. Binding events, pending choice,
 saved-human knowledge and the temporary world into an admitted initializer
 remains separate from this inspection path.
+
+## Saved-human entry projection
+
+The checked preparation now builds the world and the saved-human
+projection from one set of validated records. It rejects a projection
+that omits a live unit or city owned by the saved human. The first-move
+comparison starts from that same normalization. The pinned Original
+still projects 59 tiles, slots 6, 9, 18 and 26, and one city. The
+inspector reports that eager engine sight would add stored tile 507
+at (54,12). The prepared entry leaves that tile unexplored. The native
+northwest first order instead adds stored tile 111 at (62,2). The
+normalized first-move comparison checks both tiles.

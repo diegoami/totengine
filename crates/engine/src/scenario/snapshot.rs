@@ -64,15 +64,7 @@ impl CheckedSnapshot {
         let save = &self.save;
         let player = save.player_civ;
         super::phase::saved_human_entry(save, rules, player)?;
-        let unit = save
-            .units
-            .get(slot)
-            .filter(|u| u.id() != 0)
-            .ok_or("saved land step requires a live unit")?;
-        let mut world = crate::boot(save, 0);
-        let allowance =
-            world.movement_allowance(rules, usize::from(unit.type_id()), player, unit.damage());
-        world.units[slot].moves_left = allowance.saturating_sub(u32::from(unit.moves_spent()));
+        let mut world = self.normalized_world(rules, 0);
         let mut observed = stage_saved_land_move(
             save,
             rules,
@@ -104,10 +96,31 @@ impl CheckedSnapshot {
         let saved = checked.save();
         super::phase::saved_human_entry(saved, rules, saved.player_civ)?;
 
+        let world = checked.normalized_world(rules, seed);
+        Ok((checked, world))
+    }
+
+    /// Build the world and player projection from the same checked records.
+    /// The caller can install the projection without computing fresh sight.
+    pub fn prepare_saved_human(
+        bytes: &[u8],
+        rules: &Rules,
+        seed: u64,
+    ) -> Result<(Self, crate::WorldState, SavedMapKnowledge), String> {
+        let (snapshot, world) = Self::prepare_human_world(bytes, rules, seed)?;
+        let saved = snapshot.save();
+        let projection = SavedMapKnowledge::read(saved, saved.player_civ)
+            .map_err(|error| format!("saved view: {error}"))?;
+        super::check_saved_own_entities(saved, &projection)?;
+        Ok((snapshot, world, projection))
+    }
+
+    fn normalized_world(&self, rules: &Rules, seed: u64) -> crate::WorldState {
+        let saved = self.save();
         let units = saved
             .units
             .iter()
-            .zip(&checked.stack_positions)
+            .zip(&self.stack_positions)
             .map(|(raw, position)| {
                 let mut unit = crate::unit_from(raw);
                 unit.stack_pos = position.unwrap_or(0);
@@ -115,8 +128,7 @@ impl CheckedSnapshot {
             })
             .collect();
         let mut world = crate::boot_with_units(saved, seed, units);
-        for (slot, (raw, position)) in saved.units.iter().zip(&checked.stack_positions).enumerate()
-        {
+        for (slot, (raw, position)) in saved.units.iter().zip(&self.stack_positions).enumerate() {
             if position.is_some() {
                 let unit = &world.units[slot];
                 let allowance = world.movement_allowance(
@@ -129,7 +141,7 @@ impl CheckedSnapshot {
                     allowance.saturating_sub(u32::from(raw.moves_spent()));
             }
         }
-        Ok((checked, world))
+        world
     }
 
     /// Validate engine preparation bounds, not universal original-game

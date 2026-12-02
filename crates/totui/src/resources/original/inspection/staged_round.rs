@@ -387,20 +387,18 @@ pub(super) fn check_pending_choice(
         return Err("prepared resume did not reach quiet human input".into());
     }
     let files = capture.files();
-    let session = HumanSession::scenario_initialized_saved_opponent_combat(
+    let view = HumanSession::inspect_checked_saved_human_entry(
         ScenarioInput {
             path: &files.path,
             snapshot: &files.bytes,
             rules: capture.resources().rules.clone(),
             events: files.events.clone().map(EventEngine::new),
         },
-        human,
         AiPolicy::BuiltIn1,
         7,
-        capture.identity(),
     )?;
-    let view = session.view();
     if view.phase != Phase::Human
+        || view.observation.civ != human
         || view.decision.is_some()
         || view.observation.research.target.is_some()
         || view.observation.research.free_advances != 0

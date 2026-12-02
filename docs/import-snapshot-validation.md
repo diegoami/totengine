@@ -83,3 +83,13 @@ inspector reports that eager engine sight would add stored tile 507
 at (54,12). The prepared entry leaves that tile unexplored. The native
 northwest first order instead adds stored tile 111 at (62,2). The
 normalized first-move comparison checks both tiles.
+
+## Prepared human input boundary
+
+The Original inspector now checks the witnessed pending-choice boundary
+against a temporary session constructed from the normalized world and
+stored projection. It uses the engine's declared opponent policy and seed
+and reaches human input before any turn or event executes. The pinned
+snapshot enters with no required decision, matching the native input poll.
+The older experimental recipe that derives an initial Research choice
+remains checkpoint-compatible.

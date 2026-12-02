@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 53,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "2eaa28966947e5ae0214f720fe6bd303159c66208a9f8d70c3e61dc4533a2236",
+    "city_records_sha256": "18d5f6bd37068acd3f8d0c002fac6e9a2e3a29c873b5f4104a0c7525edbe74d0",
+    "tile_fields_sha256": "658ecd1ed0650c25179763bd0ca0e4a935e9ae9237521a382e7944fc24b982af",
+    "memory_sha256": "97d4545071136c0f3c2f938558e15146c1db3814b873dfc2a0c6365c8d38c8aa"
+  },
+  "arrival": {
+    "mover": 42,
+    "resident": 33,
+    "direction": 4,
+    "return": 1,
+    "unit_changes": [
+      [
+        33,
+        26,
+        255,
+        42
+      ],
+      [
+        33,
+        27,
+        255,
+        0
+      ],
+      [
+        42,
+        0,
+        12,
+        11
+      ],
+      [
+        42,
+        2,
+        44,
+        45
+      ],
+      [
+        42,
+        10,
+        0,
+        3
+      ],
+      [
+        42,
+        28,
+        255,
+        33
+      ],
+      [
+        42,
+        29,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        10597,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        7,
+        1766,
+        1,
+        0
+      ]
+    ],
+    "civ_record_changes": [],
+    "viewer_tiles": 60,
+    "viewer_memory_unchanged": true,
+    "city_records_unchanged": true,
+    "crt_before": 2913415290,
+    "crt_after": 2913415290,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        42,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure the turn-53 civ-7 slot-42 arrival on the checked all-Skip path.\n\nUse the schema-48 projection immediately before the prepared southwest\nmove into slot 33. Native scheduling and order selection are outside this\nprobe."
+}

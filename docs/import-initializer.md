@@ -1141,6 +1141,14 @@ selector resets the deferred units. If every preceding unit skipped,
 Wait leaves slot 6 active and Skip exhausts the selection. The tested
 paths retain the 60-tile view, memories and CRT.
 
-`totctl prepare-original-replay` writes schema 48. Both clients
+### Turn-53 civ-7 southwest arrival
+
+Schema 50 stages [the measured slot-42 arrival](evidence/import-turn53-civ7-arrival.json)
+from (12,44) to (11,45). Slot 42 spends three thirds, stays on direction
+4 and joins ahead of slot 33. The unit bit clears on the vacated tile
+and in civ 7's memory. The saved projection retains 60 explored tiles
+and the CRT remains steady. Schema 48 falls back at this move.
+
+`totctl prepare-original-replay` writes schema 50. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

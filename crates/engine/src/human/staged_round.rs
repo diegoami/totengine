@@ -2896,7 +2896,7 @@ staged-round-test
 
     fn check_turn53_opening(mut session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
         let schema = session.initializer().unwrap().schema();
-        let refreshes = matches!(schema, 44..=48);
+        let refreshes = matches!(schema, 44..=48 | 50);
         assert!(refreshes || schema == 43);
         assert_eq!(session.advance(1), 1);
         assert_eq!(session.cursor, 8);
@@ -3016,7 +3016,13 @@ staged-round-test
             _ => None,
         };
         let route = [(26, 36), (36, 18), (18, 9), (9, 6), (6, 6)];
-        let order_count = usize::from(schema - 43);
+        let order_count = match schema {
+            45 => 2,
+            46 => 3,
+            47 => 4,
+            48 | 50 => 5,
+            _ => unreachable!("checked turn-53 input schema"),
+        };
         let mut endpoints = Vec::new();
         for skips in 0..(1 << order_count) {
             let mut probe = restore(&checkpoint);
@@ -3080,6 +3086,10 @@ staged-round-test
             assert_eq!(restored.view(), probe.view());
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
             assert_eq!(restored.saved_order_focus(), focus);
+            if matches!(schema, 48 | 50) && skips == (1 << order_count) - 1 {
+                check_turn53_civ7_arrival(restored, restore, schema == 50);
+                return;
+            }
             if schema == 45 {
                 assert_eq!(restored.can_wait_in_saved_view(focus.unwrap()), skips == 3);
             }
@@ -3094,6 +3104,87 @@ staged-round-test
         if let Some(path) = export {
             std::fs::write(path, format!("{{{}}}\n", endpoints.join(","))).unwrap();
         }
+    }
+
+    fn check_turn53_civ7_arrival(
+        mut session: HumanSession,
+        restore: &impl Fn(&str) -> HumanSession,
+        stages_arrival: bool,
+    ) {
+        session
+            .submit(Request {
+                civ: session.human,
+                revision: session.revision,
+                id: session.next_request_id().unwrap(),
+                command: Command::EndTurn,
+            })
+            .unwrap();
+        for _ in 0..23 {
+            assert_eq!(session.advance(1), 1);
+            assert!(session.saved_move_state.is_some());
+        }
+        assert_eq!((session.game.world.turn, session.cursor), (53, 7));
+        let before = session.view().observation;
+        let mut expected = session.saved_move_state.clone().unwrap();
+        let crt = session.game.world.combat_rng.clone();
+        let log_start = session.game.log().len();
+        if !stages_arrival {
+            if let Some(path) = std::env::var_os("TOTENGINE_TURN53_OPPONENT_BOUNDARY") {
+                std::fs::write(path, turn51_boundary_json(&session)).unwrap();
+            }
+        } else {
+            crate::scenario::opponent_stack::stage(
+                &expected,
+                &session.game.rules,
+                &mut session.game.world.clone(),
+                7,
+                42,
+                (11, 45),
+                crate::scenario::opponent_stack::StackMovement::StockRemoteNavalTurn53Arrival,
+            )
+            .unwrap();
+        }
+        assert_eq!(session.advance(1), 1);
+        assert_eq!(
+            &session.game.log()[log_start..],
+            "T 53 C 7 move 42 11 45 = moved\n"
+        );
+        if !stages_arrival {
+            assert!(session.saved_move_state.is_none());
+            assert_eq!(session.view().observation.seen.iter().flatten().count(), 61);
+            return;
+        }
+        let mover = &session.game.world.units[42];
+        let resident = &session.game.world.units[33];
+        assert_eq!(
+            (mover.x, mover.y, mover.moves_left, mover.stack_pos),
+            (11, 45, 3, 0)
+        );
+        assert_eq!(
+            (
+                resident.x,
+                resident.y,
+                resident.moves_left,
+                resident.stack_pos
+            ),
+            (11, 45, 0, 1)
+        );
+        expected.units[33].raw[26..28].copy_from_slice(&[42, 0]);
+        expected.units[42].raw[0] = 11;
+        expected.units[42].raw[2] = 45;
+        expected.units[42].raw[10] = 3;
+        expected.units[42].raw[28..30].copy_from_slice(&[33, 0]);
+        expected.maps[0].tile_fields[10597] = 0;
+        let area = expected.map_header.surface();
+        expected.maps[0].visibility[6 * area + 1766] = 0;
+        assert_eq!(session.saved_move_state.as_ref(), Some(&expected));
+        assert_eq!(session.game.world.combat_rng, crt);
+        assert_eq!(session.view().observation, before);
+        let checkpoint = session.checkpoint(TURN50_DEPS);
+        let restored = restore(&checkpoint);
+        assert_eq!(restored.checkpoint(TURN50_DEPS), checkpoint);
+        assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
+        assert_eq!(restored.view(), session.view());
     }
 
     fn check_turn52_civ6_founding(
@@ -3205,6 +3296,7 @@ staged-round-test
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV31
                 )
             })
         {
@@ -3294,6 +3386,7 @@ staged-round-test
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV31
                     )
                 })
             {
@@ -3345,6 +3438,7 @@ staged-round-test
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV31
         );
         let stages_founding52 =
             stages_arrival52 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV24;
@@ -3382,7 +3476,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV30 {
+        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV31 {
+            50
+        } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV30 {
             48
         } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV29 {
             47
@@ -4704,6 +4800,11 @@ staged-round-test
     #[test]
     fn installed_turn53_slot6_wait_skip_and_selector_reset() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV30);
+    }
+
+    #[test]
+    fn installed_turn53_civ7_arrival_keeps_saved_observation() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV31);
     }
 
     #[test]

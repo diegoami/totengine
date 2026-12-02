@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 54,
+    "active_civ": 2,
+    "human": 4,
+    "unit_records_sha256": "cc110629025ab61a89d355b93feb90802cbb0b794260031d8300aa5efc256224",
+    "city_records_sha256": "18d5f6bd37068acd3f8d0c002fac6e9a2e3a29c873b5f4104a0c7525edbe74d0",
+    "tile_fields_sha256": "5de9dbbe0fc20d9a975d32bbe72431a022a4c0b7dec12a1ab1acd9b094bf5e1f",
+    "memory_sha256": "ff45a2fb27e17a287d6f086f5e7f0792a78bdd9a71f15054552fbc0008f7d671"
+  },
+  "founding": {
+    "turn": 54,
+    "founder": 39,
+    "location": [
+      58,
+      32
+    ],
+    "city_slot": 14,
+    "city_owner": 2,
+    "city_size": 1,
+    "city_flags": 2176,
+    "native_build": 0,
+    "native_worked": 0,
+    "native_city_id": 3,
+    "name_sha256": "348260ed7e9266777cc0c720fd0ec7a6fd93707e25d70739633d182427792842",
+    "unit_extent": [
+      43,
+      43
+    ],
+    "founder_deleted_coordinates": [
+      -300,
+      -300
+    ],
+    "crt_state": 4294522487,
+    "explored_tiles": 60,
+    "map_changes": [
+      [
+        7130,
+        0,
+        64
+      ],
+      [
+        7136,
+        0,
+        64
+      ],
+      [
+        7370,
+        0,
+        64
+      ],
+      [
+        7376,
+        0,
+        64
+      ],
+      [
+        7604,
+        0,
+        64
+      ],
+      [
+        7610,
+        0,
+        64
+      ],
+      [
+        7616,
+        0,
+        64
+      ],
+      [
+        7850,
+        0,
+        64
+      ],
+      [
+        7855,
+        1,
+        2
+      ],
+      [
+        7856,
+        0,
+        64
+      ],
+      [
+        8084,
+        0,
+        64
+      ],
+      [
+        8087,
+        254,
+        246
+      ],
+      [
+        8090,
+        0,
+        64
+      ],
+      [
+        8096,
+        0,
+        64
+      ],
+      [
+        8330,
+        0,
+        64
+      ],
+      [
+        8336,
+        0,
+        64
+      ],
+      [
+        8342,
+        0,
+        64
+      ],
+      [
+        8570,
+        0,
+        64
+      ],
+      [
+        8576,
+        0,
+        64
+      ],
+      [
+        8579,
+        43,
+        35
+      ]
+    ],
+    "memory_changes": [
+      [
+        1,
+        1309,
+        0,
+        2
+      ],
+      [
+        2,
+        1309,
+        1,
+        2
+      ],
+      [
+        3,
+        1309,
+        0,
+        2
+      ],
+      [
+        4,
+        1309,
+        0,
+        2
+      ],
+      [
+        5,
+        1309,
+        0,
+        2
+      ],
+      [
+        6,
+        1309,
+        0,
+        2
+      ],
+      [
+        7,
+        1309,
+        0,
+        2
+      ]
+    ],
+    "founder_changes": [
+      [
+        0,
+        58,
+        212
+      ],
+      [
+        1,
+        0,
+        254
+      ],
+      [
+        2,
+        32,
+        212
+      ],
+      [
+        3,
+        0,
+        254
+      ],
+      [
+        4,
+        0,
+        212
+      ],
+      [
+        5,
+        0,
+        254
+      ],
+      [
+        30,
+        57,
+        0
+      ]
+    ],
+    "civ_record_changes": [
+      [
+        2,
+        22,
+        31,
+        54
+      ],
+      [
+        2,
+        112,
+        3,
+        4
+      ],
+      [
+        2,
+        224,
+        1,
+        0
+      ],
+      [
+        2,
+        384,
+        1,
+        2
+      ]
+    ],
+    "name_rows_read": 1,
+    "host_calls": {
+      "GetCurrentDirectoryA": 2,
+      "SetCurrentDirectoryA": 2,
+      "SetEnvironmentVariableA": 2
+    }
+  },
+  "scope": "Measure civ 2\u2019s founding from the schema-53 turn-54 saved projection.\n\nSupply the replay state after the annual refresh and the measured city\nentry. Execute the prepared native founding callback for slot 39.\nNative turn scheduling and choice of the founding order remain outside\nthe prepared callback."
+}

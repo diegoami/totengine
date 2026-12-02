@@ -1013,6 +1013,13 @@ eight spent-byte resets and slot 27's eastward move into city 11.
 Schema 53 stages both changes with the human projection still at
 60 tiles.
 
+[Draft #530](https://github.com/diegoami/totengine/pull/530) stages the
+turn-54 entry. Next, civ 2 founds city 14 at (58,32) with slot 39.
+The [prepared native callback](evidence/import-turn54-civ2-founding.json)
+sets the city bit in all seven memories and retains the 60-tile
+projection. Schema 54 stages those changes and keeps the existing
+hidden-city normalization.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

@@ -9,12 +9,12 @@
     "crates/engine/src/events.rs": "07a4e57b0fbb1dd010f62369fcc8bc664b637166e765621bd6e2d66f66fe24e1",
     "crates/engine/src/effects.rs": "3bffaaf038de4f870a139038e22c5b148a25b58596bd74f9a2a304516b4b49e3",
     "crates/engine/src/turn.rs": "bc5e8dfd362752a0a154e01ea3ec4b4472cf0a4290b1612c573c4ce83a8d6b03",
-    "crates/engine/src/player.rs": "ede676aaa79ad1c8ab0ff5e4acf9fc68c81bbb9afc64731fc44a406e0d5297b4",
+    "crates/engine/src/player.rs": "22287da766a17bf6ecc1b05ce1d86c3714da5e4394ff4890f847e734b58d61e2",
     "crates/engine/src/human.rs": "80f57670964e19810a98c41ed0ae1facbafc4b8746cdeb163d4400b5a7bf56c9",
     "crates/engine/src/human/checkpoint.rs": "b178a8107f84c984d839c986872b6ed5b9226f9790228f7737465df30cbfbbf8",
     "crates/engine/src/lib.rs": "c4cbd62bccfaea910cc335795378209975a0421363e217c342ca924e973018e4",
     "crates/tot-kit/src/rules.rs": "966b7c0daaedbc51bd64899f708dbf030d7bf532390d74d6667e903635aae0a5",
-    "crates/totui/src/client/mod.rs": "b905c230d49491a555d897a940c62131d2e33c159f596041fc4241dd5a11a66a",
+    "crates/totui/src/client/mod.rs": "23cf93c7396b9c71d0d6ee41f2ce4cffb4cc145a63f185d794e772db8bdc242e",
     "crates/totui/src/resources.rs": "9209415b886285d8b330d2601c3d6f5a76a2456d487ad7e09f067b907b14c3f4",
     "crates/lua-host/src/lib.rs": "6b007b10ce03d7c0d713a45e53a8b89b89394a67b05873991ae23a41827cbbc8",
     "crates/engine/src/human/initializer.rs": "fa05e70f47fd60ea15ae7f8993abc715c5eb0cd054390537ce4a94504f1dedc0",
@@ -41,7 +41,7 @@
     "crates/totui/src/client/desktop.rs": "3132211e6fa7971f24c829c8c1f8ccceecf161453d96c6619dbd9286564af8d9",
     "crates/totui/src/client/play.js": "9ccf9621ace0d1e2222c38df3348e1b48785bb33e695c0bdc9703a747c2e9562",
     "crates/totui/src/client/pedia.rs": "daaeb8d7b9c34661a2f0cafa9fd0a030fae6bbfb22b897119fc16902c1feeb43",
-    "crates/engine/src/movement.rs": "83110ab2d523a73d4b509819e0955300e49ad8fee0e74cf64c92f42bb584168e",
+    "crates/engine/src/movement.rs": "b56409d62dbbe346129b42863788df54e1ca9bd478d77d914a1f1fce93abc5c3",
     "crates/engine/src/scenario/opponent_founding.rs": "69afcb5aaad0bd293f82b440a9fdbf59b856873d0d00120e399da20d08f1794a"
   },
   "triggers": {

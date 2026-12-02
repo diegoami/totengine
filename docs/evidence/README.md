@@ -6488,3 +6488,23 @@ CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
 python3 tools/terrain_work_check.py --report docs/evidence/terrain-work.json \
   --vectors docs/evidence/terrain-work-vectors.txt
 ```
+
+## East-west map wrap (#565)
+
+The original corrects x through `0x566ae2` (178 call sites in unpatched
+`civ2.bak`): when the game-flags word `0x607638` (save @652, the engine's
+`game_flags`) has bit `0x8000` clear, an x below 0 gains the logical width
+`0x6705a0` and an x at or past the width loses it, once; with `0x8000` set
+(a flat world) x is returned unchanged. The verified observation kernel
+`saved_knowledge::nearby` already applies this single correction, and the
+native neighbour loops of the sentry command (`0x548bcd`) and the
+irrigation water test (`0x547fac`) call `0x566ae2` too.
+
+`WorldState::wrap_x`, `offset_tile` and `adjacent` implement it. Movement,
+attacks, city occupation, order validation and ZOC use `adjacent`; the
+standing-order sentry test, the observation wake (#561) and the water
+source (#560) use `offset_tile`. Vision already measured distance with wrap
+(`sees_now`, `placement::diamond_distance`); that pre-existing code still
+assumes a wrapping world regardless of the flat bit. Generated games keep
+game flags `0x10`, so they wrap. Not changed: the opt-in path preview and
+the AI policies' own route choices do not plan across the seam.

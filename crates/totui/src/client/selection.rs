@@ -146,48 +146,52 @@ impl Client {
             .rev()
             .filter(|c| c.owner == v.observation.civ)
         {
-            let px = self.pan.0 + f64::from(c.x) * 32. * self.zoom;
+            let px0 = self.pan.0 + f64::from(c.x) * 32. * self.zoom;
             let py = self.pan.1 + f64::from(c.y) * 16. * self.zoom;
-            if !self.in_view(px, py) {
-                continue;
-            }
-            let sx = (x - (px - 32. * self.zoom)) / (64. * self.zoom);
-            let sy = (y - (py - 34. * self.zoom)) / (48. * self.zoom);
-            if !(0.0..1.0).contains(&sx) || !(0.0..1.0).contains(&sy) {
-                continue;
-            }
-            let sprite = self
-                .atlas()?
-                .sprites
-                .get(&format!("city-{}", u8::from(c.size > 4)))?;
-            let col = (sx * f64::from(sprite.w)) as usize;
-            let row = (sy * f64::from(sprite.h)) as usize;
-            if sprite.rgba[(row * sprite.w as usize + col) * 4 + 3] > 0 {
-                return Some(c);
+            for px in self.copies(&v.observation, px0) {
+                if !self.in_view(px, py) {
+                    continue;
+                }
+                let sx = (x - (px - 32. * self.zoom)) / (64. * self.zoom);
+                let sy = (y - (py - 34. * self.zoom)) / (48. * self.zoom);
+                if !(0.0..1.0).contains(&sx) || !(0.0..1.0).contains(&sy) {
+                    continue;
+                }
+                let sprite = self
+                    .atlas()?
+                    .sprites
+                    .get(&format!("city-{}", u8::from(c.size > 4)))?;
+                let col = (sx * f64::from(sprite.w)) as usize;
+                let row = (sy * f64::from(sprite.h)) as usize;
+                if sprite.rgba[(row * sprite.w as usize + col) * 4 + 3] > 0 {
+                    return Some(c);
+                }
             }
         }
         None
     }
     pub(super) fn hit_unit<'a>(&self, v: &'a HumanView, x: f64, y: f64) -> Option<&'a UnitView> {
         for u in self.display_units(v).into_iter().rev() {
-            let px = self.pan.0 + f64::from(u.x) * 32. * self.zoom;
+            let px0 = self.pan.0 + f64::from(u.x) * 32. * self.zoom;
             let py = self.pan.1 + f64::from(u.y) * 16. * self.zoom;
             // Match the exact culling and sprite rectangle used by map_draw.
-            if !self.in_view(px, py) {
-                continue;
-            }
-            let sx = (x - (px - 32. * self.zoom)) / (64. * self.zoom);
-            let sy = (y - (py - 48. * self.zoom)) / (64. * self.zoom);
-            if !(0.0..1.0).contains(&sx) || !(0.0..1.0).contains(&sy) {
-                continue;
-            }
-            let sprite = self.atlas()?.sprites.get(&format!("unit-{}", u.type_id))?;
-            let col = (sx * f64::from(sprite.w)) as usize;
-            let row = (sy * f64::from(sprite.h)) as usize;
-            // Use source alpha, not the current animated frame: a hidden blink
-            // never makes a unit disappear from pointer selection.
-            if sprite.rgba[(row * sprite.w as usize + col) * 4 + 3] > 0 {
-                return Some(u);
+            for px in self.copies(&v.observation, px0) {
+                if !self.in_view(px, py) {
+                    continue;
+                }
+                let sx = (x - (px - 32. * self.zoom)) / (64. * self.zoom);
+                let sy = (y - (py - 48. * self.zoom)) / (64. * self.zoom);
+                if !(0.0..1.0).contains(&sx) || !(0.0..1.0).contains(&sy) {
+                    continue;
+                }
+                let sprite = self.atlas()?.sprites.get(&format!("unit-{}", u.type_id))?;
+                let col = (sx * f64::from(sprite.w)) as usize;
+                let row = (sy * f64::from(sprite.h)) as usize;
+                // Use source alpha, not the current animated frame: a hidden blink
+                // never makes a unit disappear from pointer selection.
+                if sprite.rgba[(row * sprite.w as usize + col) * 4 + 3] > 0 {
+                    return Some(u);
+                }
             }
         }
         None

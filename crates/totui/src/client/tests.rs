@@ -1223,6 +1223,32 @@ fn settlers_terrain_job_completes_over_turns_in_both_clients() {
     assert_eq!(c.view().unwrap().observation.improvements[tile], after);
 }
 
+/// #565: a generated world wraps east-west; the Viewing cursor steps across
+/// the seam, a click on a seam copy names the real tile, and the map draws
+/// both edges' tiles next to each other.
+#[test]
+fn generated_worlds_wrap_at_the_seam() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let o = c.view().unwrap().observation.clone();
+    assert!(o.wraps, "generated games are not flat");
+    let w2 = o.w2;
+    key(&mut c, "v");
+    assert!(!c.moving);
+    c.inspect = Some((0, 2));
+    key(&mut c, "4");
+    assert_eq!(c.inspect, Some((w2 - 2, 2)), "{}", c.status);
+    key(&mut c, "6");
+    assert_eq!(c.inspect, Some((0, 2)));
+    assert_eq!(o.wrap_x(-1), i32::from(w2) - 1);
+    assert_eq!(o.wrap_x(i32::from(w2)), 0);
+    // Each map point has a copy one world width to each side.
+    let copies = c.copies(&o, 100.);
+    assert_eq!(copies.len(), 3);
+    assert!((copies[2] - copies[1] - f64::from(w2) * 32. * c.zoom).abs() < 1e-9);
+}
+
 /// Recorded UI input from a generated Original game; no injected world state.
 /// It is automation evidence, not owner-play acceptance.
 #[test]

@@ -375,11 +375,9 @@ impl WorldState {
     fn job_tile(&self, x: u16, y: u16) -> Option<JobTile> {
         let i = self.map.stored_index(x, y)?;
         let improvements = self.map.improvements[i];
-        let water = WATER.iter().any(|(dx, dy)| {
-            let (Ok(nx), Ok(ny)) = (
-                u16::try_from(i32::from(x) + dx),
-                u16::try_from(i32::from(y) + dy),
-            ) else {
+        // 0x547f75 wraps x through 0x566ae2 (#565).
+        let water = WATER.iter().any(|&(dx, dy)| {
+            let Some((nx, ny)) = self.offset_tile(x, y, dx, dy) else {
                 return false;
             };
             self.map.stored_index(nx, ny).is_some_and(|j| {

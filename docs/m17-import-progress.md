@@ -1083,6 +1083,13 @@ spent bytes reset. The three units appear on an already explored plot,
 with the human’s 60 known tiles and map memories intact. Schema 63
 stages the observed projection using the engine’s replay identities.
 
+[Draft #541](https://github.com/diegoami/totengine/pull/541) stages
+the annual arrival. The [turn-56 opening proof](evidence/import-turn56-human-inputs.json)
+checks the entire selector raster and the five-unit Wait/Skip chain.
+The first observation of the naval stack from slot 9 writes the human
+occupancy memory at (60,6). Schema 64 stages that exact write and
+replays the selector reset with all 60 explored tiles.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

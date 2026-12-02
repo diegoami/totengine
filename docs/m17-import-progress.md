@@ -1173,6 +1173,12 @@ moves slot 20 into city 15 at (33,47) for three movement thirds.
 Schema 77 stages the occupancy and civ-5 memory writes, with the
 60 explored tiles and CRT unchanged.
 
+[Draft #555](https://github.com/diegoami/totengine/pull/555) stages the
+city entry. The [prepared southward join](evidence/import-turn58-civ7-arrival.json)
+moves slot 44 above slot 33 and clears the vacated tile’s occupancy
+mark and civ 7’s memory. Schema 78 stages these writes with the same
+60 explored tiles and CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

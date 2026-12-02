@@ -6875,3 +6875,15 @@ tiles and CRT `57d2c7c7`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_civ5_city_entry_check.py --out /tmp/import-turn58-civ5-city-entry.json
 ```
+
+### Turn-58 civ-7 southward stack arrival
+
+[import-turn58-civ7-arrival.json](import-turn58-civ7-arrival.json) measures
+the Original callback prepared from schema 77. The refreshed slot 44
+spends six thirds to head the stack over slot 33 at (9,49). The old
+occupied bit and civ 7’s memory of it clear. The selected view retains
+60 explored tiles and CRT `57d2c7c7`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_civ7_arrival_check.py --out /tmp/import-turn58-civ7-arrival.json
+```

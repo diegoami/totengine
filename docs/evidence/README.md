@@ -7039,3 +7039,15 @@ view retains 60 explored tiles and CRT `7ed9499c`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_civ7_city_entry_check.py --out /tmp/import-turn60-civ7-city-entry.json
 ```
+
+### Turn-60 civ-7 eastward stack arrival
+
+[import-turn60-civ7-arrival.json](import-turn60-civ7-arrival.json) measures
+the Original callback prepared from schema 90. Slot 44 spends six
+thirds to head the stack over slot 33 at (13,49). The old occupied
+bit and civ 7’s memory of it clear. The selected view retains 60
+explored tiles and CRT `7ed9499c`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn60_civ7_arrival_check.py --out /tmp/import-turn60-civ7-arrival.json
+```

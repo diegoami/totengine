@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 60,
+    "active_civ": 7,
+    "human": 4,
+    "unit_records_sha256": "3c920dfc3b47e29b11aaf0df756734bbc30859f96183ba41e72f287c938d437c",
+    "city_records_sha256": "1d03d5896dffed8feed4842634c7455c2c26e0fc2d6b7f99d14a4e24f4fed401",
+    "tile_fields_sha256": "d4690aa9fec325d7e03424a056eab9d390b124bbe805cedac5409d6a0d0dea4a",
+    "memory_sha256": "023dcdb788b6e1b570f5dc470281ac57e7cd5762325689e053ab7774b85c8ad0"
+  },
+  "callback": {
+    "mover": 44,
+    "resident": 33,
+    "direction": 1,
+    "return": 1,
+    "unit_changes": [
+      [
+        33,
+        26,
+        255,
+        44
+      ],
+      [
+        33,
+        27,
+        255,
+        0
+      ],
+      [
+        44,
+        0,
+        11,
+        13
+      ],
+      [
+        44,
+        10,
+        0,
+        6
+      ],
+      [
+        44,
+        28,
+        255,
+        33
+      ],
+      [
+        44,
+        29,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        11791,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        7,
+        1965,
+        1,
+        0
+      ]
+    ],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 2128169372,
+    "crt_after": 2128169372,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        44,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure civ 7\u2019s eastward stack arrival from the schema-83 replay.\n\nInstall the prepared Original state after the preceding engine-policy\norders. Execute slot 44\u2019s supplied move from (11,49) to (13,49).\nNative scheduling remains outside this callback."
+}

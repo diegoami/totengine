@@ -33,9 +33,15 @@ pub fn unit_knowledge_after(
     rules: &Rules,
     scout_slot: usize,
 ) -> Result<SaveFile, String> {
-    observe(save, rules, scout_slot, true, false, false, |_, error| {
-        Err(error)
-    })
+    observe(
+        save,
+        rules,
+        scout_slot,
+        true,
+        false,
+        BarbarianSight::None,
+        |_, error| Err(error),
+    )
     .map_err(|e| e.to_string())
 }
 
@@ -102,7 +108,7 @@ pub fn unit_observation_after(
         scout_slot,
         false,
         active_contacts,
-        false,
+        BarbarianSight::None,
         |_, error| Err(error),
     )
 }
@@ -125,9 +131,15 @@ pub(crate) fn unit_observation_with_remote_barbarians(
     rules: &Rules,
     scout_slot: usize,
 ) -> Result<SaveFile, UnitObservationError> {
-    observe(save, rules, scout_slot, false, true, true, |_, error| {
-        Err(error)
-    })
+    observe(
+        save,
+        rules,
+        scout_slot,
+        false,
+        true,
+        BarbarianSight::Remote,
+        |_, error| Err(error),
+    )
 }
 
 pub(crate) fn unit_observation_with_contacts(
@@ -143,9 +155,90 @@ pub(crate) fn unit_observation_with_contacts(
         scout_slot,
         false,
         true,
-        allow_remote_barbarians,
+        if allow_remote_barbarians {
+            BarbarianSight::Remote
+        } else {
+            BarbarianSight::None
+        },
         contact,
     )
+}
+
+enum BarbarianSight {
+    None,
+    Remote,
+    Turn56Naval(usize),
+}
+
+/// Observe the known turn-56 naval stack during the checked opening chain.
+/// Observation from slot 9 remembers its occupancy.
+pub(crate) fn unit_observation_with_turn56_naval_stack(
+    save: &SaveFile,
+    rules: &Rules,
+    scout_slot: usize,
+) -> Result<SaveFile, UnitObservationError> {
+    let map = surface(save)?;
+    let area = save.map_header.surface();
+    let tile = save
+        .map_header
+        .stored_index(60, 6)
+        .ok_or("turn-56 naval tile missing")?;
+    let memory = 3 * area + tile;
+    let (id, x, y) = match scout_slot {
+        6 => (7, 63, 5),
+        9 => (10, 61, 5),
+        18 => (34, 50, 8),
+        26 => (42, 52, 8),
+        36 => (53, 52, 8),
+        _ => return Err("turn-56 naval scout is outside the checked chain".into()),
+    };
+    let scout = save
+        .units
+        .get(scout_slot)
+        .ok_or("turn-56 naval scout missing")?;
+    if (scout.id(), scout.owner(), scout.x(), scout.y()) != (id, 4, x, y)
+        || tile != 270
+        || map.tile_fields[6 * tile..6 * tile + 6] != [10, 1, 0, 1, 17, 0]
+        || map.visibility[memory] & !1 != 0
+        || [
+            (4, 63, 46, 16, 3),
+            (14, 64, 4, 17, 3),
+            (15, 65, 32, 17, 255),
+        ]
+        .iter()
+        .any(|&(slot, id, kind, mask, orders)| {
+            save.units.get(slot).is_none_or(|unit| {
+                (
+                    unit.id(),
+                    unit.owner(),
+                    unit.type_id(),
+                    unit.x(),
+                    unit.y(),
+                    unit.visibility(),
+                    unit.orders(),
+                ) != (id, 0, kind, 60, 6, mask, orders)
+            })
+        })
+    {
+        return Err("turn-56 naval observation is outside the checked context".into());
+    }
+    let observed = observe(
+        save,
+        rules,
+        scout_slot,
+        false,
+        true,
+        BarbarianSight::Turn56Naval(tile),
+        |_, error| Err(error),
+    )?;
+    let mut expected = save.clone();
+    if scout_slot == 9 {
+        expected.maps[0].visibility[memory] |= 1;
+    }
+    if observed != expected {
+        return Err("turn-56 naval observation differs from the native memory write".into());
+    }
+    Ok(observed)
 }
 
 fn observe(
@@ -154,7 +247,7 @@ fn observe(
     scout_slot: usize,
     strict: bool,
     active_contacts: bool,
-    allow_remote_barbarians: bool,
+    barbarians: BarbarianSight,
     mut encounter: impl FnMut(&mut SaveFile, UnitObservationError) -> Result<(), UnitObservationError>,
 ) -> Result<SaveFile, UnitObservationError> {
     let map = surface(save)?;
@@ -178,11 +271,18 @@ fn observe(
     let mut sights = vec![None; save.units.len()];
     for (slot, u) in save.units.iter().enumerate().filter(|(_, u)| u.id() != 0) {
         let tile = index(u.x(), u.y())?;
-        let remote_barbarian = allow_remote_barbarians
-            && u.owner() == 0
+        let checked_barbarian = u.owner() == 0
             && map.terrain(tile) == 10
-            && neighborhood.iter().all(|&(_, near)| near != tile);
-        if u.raw[4..6] != [0, 0] || (!(1..8).contains(&u.owner()) && !remote_barbarian) {
+            && match barbarians {
+                BarbarianSight::None => false,
+                BarbarianSight::Remote => neighborhood.iter().all(|&(_, near)| near != tile),
+                BarbarianSight::Turn56Naval(naval_tile) => {
+                    (tile == naval_tile && matches!(slot, 4 | 14 | 15))
+                        || (tile != naval_tile
+                            && neighborhood.iter().all(|&(_, near)| near != tile))
+                }
+            };
+        if u.raw[4..6] != [0, 0] || (!(1..8).contains(&u.owner()) && !checked_barbarian) {
             return Err("unit knowledge requires unflagged surface units from civs 1..7".into());
         }
         if strict && u.orders() != 255 {

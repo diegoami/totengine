@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "turn": 43,
+  "human_civ": 4,
+  "policy": "checked-saved-human-world-v1",
+  "live_units": 37,
+  "city_slots": 10,
+  "world_checksum": "b84d873f21cf7af8",
+  "legacy_world_checksum": "10b0ad237274f265",
+  "legacy_dead_slots_with_movement": [
+    [
+      34,
+      9
+    ]
+  ],
+  "rng_states": [
+    7,
+    7
+  ],
+  "rng_draws": [
+    0,
+    0
+  ],
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "inputs": [
+    {
+      "path": "Original/Rules.txt",
+      "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+    },
+    {
+      "path": "Original/Events.txt",
+      "sha256": "742d7475e6fe3431a4e4d08494455f4696b82cd3f53b2805c05eeb6ecc92f312"
+    }
+  ],
+  "method": "Compare the full prepared world to the independently measured legacy world after zeroing dead-slot movement and stack positions. The prepared world uses checked live links and subtracts stored spent thirds directly.",
+  "limits": "Temporary decoded world. Pending choice, event scheduling, saved-human knowledge continuation and runtime admission are outside this measurement."
+}

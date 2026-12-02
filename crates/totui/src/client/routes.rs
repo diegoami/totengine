@@ -297,6 +297,14 @@ impl Client {
             }
             Modal::Scenarios | Modal::OriginalSaves => Err("Choose a file from the list".into()),
             Modal::Talks => Err("Choose a conversation action".into()),
+            Modal::OriginalSaveReport {
+                path,
+                opening: Some(opening),
+                ..
+            } => {
+                self.start_prepared_original(path, opening)?;
+                Ok(Some(true))
+            }
             Modal::OriginalSaveReport { .. } => {
                 self.open_original_inspection(Modal::OriginalSaves);
                 Ok(Some(false))

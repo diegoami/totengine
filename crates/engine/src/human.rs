@@ -438,6 +438,107 @@ impl HumanSession {
         Self::with_game(game, origin, human, policy, seed, 1..=7, initial)
     }
 
+    /// Inspect input readiness using the checked normalized world and the
+    /// stored player projection. The temporary session never advances a
+    /// turn or evaluates an event.
+    pub fn inspect_checked_saved_human_entry(
+        input: ScenarioInput<'_>,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+    ) -> Result<HumanView, String> {
+        Ok(Self::prepare_checked_saved_human_entry(
+            input,
+            policy,
+            seed,
+            ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1,
+        )?
+        .view())
+    }
+
+    /// Probe one accepted land move on a temporary session. The caller can
+    /// compare the resulting packed map and projection with the native input.
+    pub fn inspect_checked_saved_human_move(
+        input: ScenarioInput<'_>,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        slot: usize,
+        to: (u16, u16),
+    ) -> Result<crate::scenario::snapshot::SavedLandStep, String> {
+        let mut session = Self::prepare_checked_saved_human_entry(
+            input,
+            policy,
+            seed,
+            ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1,
+        )?;
+        let unit = session
+            .view()
+            .units
+            .into_iter()
+            .find(|unit| unit.slot == slot)
+            .ok_or("prepared move requires a live owned unit")?;
+        let result = session.submit(Request {
+            civ: session.human,
+            revision: session.revision,
+            id: session.next_request_id()?,
+            command: Command::Move { unit, to },
+        })?;
+        if result.result != Some(OrderResult::Moved) {
+            return Err("prepared move did not reach its destination".into());
+        }
+        let mut saved = session
+            .saved_move_state
+            .ok_or("prepared move lost the saved knowledge projection")?;
+        let view = crate::saved_knowledge::SavedMapKnowledge::read(&saved, session.human)?;
+        let moved = &session.game.world.units[slot];
+        Ok(crate::scenario::snapshot::SavedLandStep {
+            map: saved.maps.remove(0),
+            view,
+            position: (moved.x, moved.y),
+            moves_left: moved.moves_left,
+        })
+    }
+
+    fn prepare_checked_saved_human_entry(
+        input: ScenarioInput<'_>,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        continuation: ScenarioKnowledgeRecipe,
+    ) -> Result<Self, String> {
+        let ScenarioInput {
+            path,
+            snapshot,
+            rules,
+            events,
+        } = input;
+        if path.is_empty() || path.len() > 1024 || snapshot.len() > 16 * 1024 * 1024 {
+            return Err("unsupported scenario path or snapshot size".into());
+        }
+        let (checked, world, projection) =
+            crate::scenario::snapshot::CheckedSnapshot::prepare_saved_human(
+                snapshot, &rules, seed,
+            )?;
+        let human = projection.civ;
+        let origin = Origin::Scenario(ScenarioOrigin {
+            path: path.to_owned(),
+            len: checked.source_length(),
+            fingerprint: checked.source_fingerprint(),
+            seed,
+        });
+        let game =
+            Game::scenario_human_from_world(path, snapshot, seed, rules, events, human, world);
+        let mut session = Self::with_game(
+            game,
+            origin,
+            human,
+            policy,
+            seed,
+            1..=7,
+            InitialKnowledge::Saved(projection, continuation),
+        )?;
+        session.saved_move_state = Some(checked.save().clone());
+        Ok(session)
+    }
+
     /// Explicit legacy experimental session with a schema-1 initializer and
     /// format-3 checkpoints. This records a reconstruction policy; it grants
     /// no faithful native-import admission. Dependencies must describe the
@@ -1370,6 +1471,23 @@ impl HumanSession {
         )
     }
 
+    /// Reconstruct the measured stock candidate with checked initialization.
+    /// Adapters must verify the private capture and native entry evidence
+    /// before making a playable entry available.
+    pub fn scenario_initialized_prepared_classic_original(
+        input: ScenarioInput<'_>,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            4,
+            crate::campaign::AiPolicy::BuiltIn1,
+            7,
+            dependencies,
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV1,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1400,6 +1518,47 @@ impl HumanSession {
             .events
             .as_ref()
             .map_or(0, crate::events::EventEngine::initializer_fingerprint);
+        if recipe == ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 {
+            if (human, policy, seed) != (4, crate::campaign::AiPolicy::BuiltIn1, 7)
+                || input.path != "Original/Ph_Auto2.SAV"
+                || crate::player::fnv64(input.snapshot) != 0x0d8e264d74369c1f
+                || input.events.is_none()
+            {
+                return Err("prepared classic initializer needs the measured Original capture and engine policy".into());
+            }
+            if crate::player::fnv64(tot_kit::emit_rules(&input.rules).as_bytes())
+                != 0xa6b7bda46a093ab8
+                || input_events != 0x47df9a3ecafb63c4
+            {
+                return Err(
+                    "prepared classic initializer needs the measured Original Rules and Events"
+                        .into(),
+                );
+            }
+            let mut session = Self::prepare_checked_saved_human_entry(
+                input,
+                policy,
+                seed,
+                ScenarioKnowledgeRecipe::SavedNavalAllocationV1,
+            )?;
+            if session.decision.is_some() {
+                return Err(
+                    "prepared classic initializer needs the measured quiet input boundary".into(),
+                );
+            }
+            let saved = session
+                .saved_move_state
+                .as_ref()
+                .ok_or("prepared classic initializer lost its saved projection")?;
+            session.initializer = Some(ScenarioInitializer::capture(
+                &session,
+                saved,
+                dependencies,
+                input_events,
+                recipe,
+            ));
+            return Ok(session);
+        }
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
         let base_recipe = recipe.base_recipe();
         if matches!(

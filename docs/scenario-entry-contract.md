@@ -107,6 +107,16 @@ contract. Incomplete dependency closure remains a blocker, not a heuristic pass.
    replacing a session; cancellation resumes the original phase without another
    EndTurn. A queued click/key cannot target newly imported units or choices.
 
+The prepared Classic candidate uses the shared **Open ToT save / scenario**
+route for the exact stock Original capture. The report offers **Open checked
+save** when the saved viewport, pending-choice boundary, event state and
+prepared checkpoint are verified. It displays the selected engine opponent
+policy, seed and presentation omissions. The confirmed action reconstructs
+the capture, compares its identity with the preview, and validates the
+temporary session and atlas before replacing the current game. The prepared
+profile retains its separate checkpoint identity while the
+`classic-surface-032-v1` admission decision remains under review.
+
 Use original controls and actual standalone desktop/browser resource selection,
 focus and error behavior. These are future routes, not simulated acceptance.
 After implementation, the owner checks both new routes; existing v0.16 acceptance

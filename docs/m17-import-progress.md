@@ -998,11 +998,26 @@ thirds and clearing the vacated unit bit. The prepared native callback
 retains 60 explored tiles and draws no CRT. Schema 50 stages those
 effects from the same before-state.
 
-Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
-resource/record/phase predicates, including any unresolved pending-choice
-context. Declare and measure normalization without waiving unknown native
-fog/pending-state requirements; do not silently reuse either experimental
-recipe. Then implement #198's separate atomic entry and both-client acceptance.
+### Prepared Classic entry review
+
+[Draft #525](https://github.com/diegoami/totengine/pull/525) at
+`4fd5fa3c87f0bb8cf0b600f02bc499630069a5ec` opens the pinned stock
+Original save from a checked preview in both clients. Its schema-49
+initializer binds the checked world, saved human projection, quiet
+input boundary and pristine victory event state to builtin-1 and seed
+7. The measured first legal northwest move keeps the saved projection,
+and a full engine-policy round restores the same checkpoint and view.
+Headless Chromium and Linux SDL reach human turn 44 through Wait and
+End Turn, save and reload, and produce the same checkpoint SHA-256
+`17319c708689d3773e3739a4d5b689fc215791bf133d3543ffb95ab3565e9073`.
+
+The cumulative review branch combines this prepared Classic route
+with [draft #526](https://github.com/diegoami/totengine/pull/526) at
+`5362445131c23a23119863d1b2e889349d158f54`. Separate checkpoint
+identities preserve the prepared entry and the experimental
+turn-53 replay. The formal `classic-surface-032-v1` admission decision
+and the owner walk-through remain review gates. The first engine
+round is the verified prepared-route continuation.
 
 The contract explicitly selects an **engine** opponent/configuration/seed
 policy and does not claim original AI mission/cache/shared-RNG continuation.

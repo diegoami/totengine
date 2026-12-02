@@ -464,6 +464,23 @@ fn installed_original_saved_view_matches_the_pinned_reader_projection() {
         (saved.player_civ, saved.active_civ, saved.human_mask),
         (4, 4, 16)
     );
+    let prepared = HumanSession::inspect_checked_saved_human_entry(
+        ScenarioInput {
+            path: "Original/Ph_Auto2.SAV",
+            snapshot: &save,
+            rules: rules.clone(),
+            events: Some(EventEngine::new(event_file.clone())),
+        },
+        AiPolicy::BuiltIn1,
+        7,
+    )
+    .unwrap();
+    assert_eq!(
+        (prepared.phase, prepared.observation.civ, prepared.revision),
+        (Phase::Human, 4, 0)
+    );
+    assert!(prepared.decision.is_none());
+    assert_eq!(prepared.observation.research.progress, 0);
     let make = || {
         HumanSession::scenario_initialized_current(
             ScenarioInput {
@@ -517,6 +534,7 @@ fn installed_original_saved_view_matches_the_pinned_reader_projection() {
             .collect::<Vec<_>>(),
         [(5, 2)]
     );
+    assert_eq!(prepared.observation, initial.observation);
     let extra = 27 + 12 * s.game.world.map.stored_w;
     assert!(initial.observation.seen[extra].is_none());
     let mut expected = crate::boot(&saved, 7);
@@ -754,6 +772,52 @@ fn installed_snapshot_records_and_normalization_are_measured() {
     );
     let first = s.checkpoint(DEPS);
     assert!(matches!(s.decision, Some(Decision::Research { .. })));
+    let (prepared, prepared_world) =
+        crate::scenario::snapshot::CheckedSnapshot::prepare_human_world(&bytes, &rules, 7).unwrap();
+    assert_eq!(prepared.save(), saved);
+    let mut expected = actual.clone();
+    let mut dead_slots_with_movement = Vec::new();
+    for (slot, unit) in expected.units.iter_mut().enumerate() {
+        if unit.id == 0 {
+            if unit.moves_left != 0 {
+                dead_slots_with_movement.push((slot, unit.moves_left));
+            }
+            unit.moves_left = 0;
+            unit.stack_pos = 0;
+        }
+    }
+    assert_eq!(expected.checksum(), prepared_world.checksum());
+    assert_eq!(format!("{expected:?}"), format!("{prepared_world:?}"));
+    if let Ok(path) = std::env::var("TOTENGINE_PREPARED_WORLD_EVIDENCE") {
+        std::fs::write(
+            path,
+            format!(
+                concat!(
+                    "{{\"schema\":1,\"turn\":{},\"human_civ\":{},",
+                    "\"policy\":\"checked-saved-human-world-v1\",",
+                    "\"live_units\":{},\"city_slots\":{},",
+                    "\"world_checksum\":\"{:016x}\",\"legacy_world_checksum\":\"{:016x}\",",
+                    "\"legacy_dead_slots_with_movement\":{:?},",
+                    "\"rng_states\":[{},{}],\"rng_draws\":[{},{}]}}\n",
+                ),
+                saved.turn,
+                saved.player_civ,
+                prepared.stack_positions().iter().flatten().count(),
+                saved.cities.len(),
+                prepared_world.checksum(),
+                actual.checksum(),
+                dead_slots_with_movement
+                    .iter()
+                    .map(|&(slot, moves)| [slot as u32, moves])
+                    .collect::<Vec<_>>(),
+                prepared_world.rng.state(),
+                prepared_world.combat_rng.state(),
+                prepared_world.rng.draws(),
+                prepared_world.combat_rng.draws(),
+            ),
+        )
+        .unwrap();
+    }
     if let Ok(path) = std::env::var("TOTENGINE_SNAPSHOT_EVIDENCE") {
         std::fs::write(path, format!(
             "{{\n  \"schema\": 1,\n  \"record_check\": \"classic-snapshot-records-v1\",\n  \"runtime_admitted\": false,\n  \"source_length\": {},\n  \"source_fnv64\": \"{:016x}\",\n  \"trailing_bytes_unchecked\": {},\n  \"unit_slots\": {},\n  \"live_units\": {},\n  \"city_slots\": {},\n  \"live_cities\": {},\n  \"stack_positions\": {:?},\n  \"unit_rows_columns\": [\"slot\", \"identity\", \"owner\", \"spent\", \"allowance\", \"remaining\"],\n  \"unit_rows\": [{}],\n  \"initial_world\": \"{:016x}\",\n  \"boot_world\": \"{:016x}\",\n  \"initial_checkpoint_fnv64\": \"{:016x}\",\n  \"rng_states\": [7, 7],\n  \"rng_draws\": [0, 0],\n  \"only_world_difference_from_boot\": \"movement\",\n  \"required_choice\": \"engine-derived Research; native timing unverified\"\n}}\n",

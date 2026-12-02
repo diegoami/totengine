@@ -524,6 +524,11 @@ impl Client {
                         Some("60"),
                         Some("profile"),
                         Some(ScenarioInitializer::SAVED_NAVAL_ALLOCATION_V40_PROFILE)
+                    ) | (
+                        Some("initializer"),
+                        Some("61"),
+                        Some("profile"),
+                        Some(ScenarioInitializer::SAVED_NAVAL_ALLOCATION_V41_PROFILE)
                     )
                 )
             });

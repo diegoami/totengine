@@ -6644,3 +6644,16 @@ Skip. The saved human view, map memories and CRT remain steady.
 CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn55_remaining_inputs_check.py --out /tmp/import-turn55-remaining-inputs.json
 cmp docs/evidence/import-turn55-remaining-inputs.json /tmp/import-turn55-remaining-inputs.json
 ```
+
+### Turn-55 civ-7 southward arrival
+
+The [native arrival probe](import-turn55-civ7-arrival.json) installs
+the schema-60 boundary before slot 42 steps south to join slot 33.
+Slot 42 spends three thirds and leads the new stack. The origin’s
+unit bit clears in the map record and in civ 7’s memory. Its road
+bit remains, along with all 60 explored human tiles and the CRT.
+
+```sh
+CIVTOT_HOME=... PYTHONPATH=/path/to/unicorn:tools python3 tools/import_turn55_civ7_arrival_check.py --out /tmp/import-turn55-civ7-arrival.json
+cmp docs/evidence/import-turn55-civ7-arrival.json /tmp/import-turn55-civ7-arrival.json
+```

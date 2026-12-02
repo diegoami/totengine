@@ -1534,6 +1534,24 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through civ 7’s turn-55 southward stack arrival.
+    pub fn scenario_initialized_saved_naval_allocation_v41(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV41,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1690,6 +1708,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                 )
             })
     }
@@ -2729,6 +2748,7 @@ impl HumanSession {
                         initializer.knowledge_recipe,
                         ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                     )
                 });
             let refreshes_turn54 = turn == 54
@@ -2743,6 +2763,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                     )
                 });
             let refreshes_turn53 = turn == 53
@@ -2764,6 +2785,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                     )
                 });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
@@ -2799,6 +2821,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV38
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV39
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV40
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV41
                             )
                         }))
             {

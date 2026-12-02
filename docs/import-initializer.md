@@ -1232,6 +1232,14 @@ deferred units in the witnessed order. With no deferred units, Wait
 keeps slot 6 ready and Skip leaves the ready list empty. The human
 view, saved memories and CRT remain steady across all 32 prefixes.
 
-`totctl prepare-original-replay` writes schema 60. Both clients
+### Turn-55 civ-7 southward arrival
+
+Schema 61 stages the [southward arrival](evidence/import-turn55-civ7-arrival.json)
+from (9,45) to (9,47). Slot 42 spends three thirds, writes direction 3
+and joins ahead of slot 33. At the vacated plot, the map record and
+civ 7’s memory clear the unit bit and retain the road bit. The human
+projection retains 60 explored tiles and the CRT stays at `882ed0a9`.
+
+`totctl prepare-original-replay` writes schema 61. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

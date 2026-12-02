@@ -1115,6 +1115,15 @@ memories, and city records. Schema 68 stages that refresh. Later
 in the following human city pass, the engine completes advance 1
 at the science threshold and reaches a new pending-choice boundary.
 
+[Draft #546](https://github.com/diegoami/totengine/pull/546) stages
+the annual refresh. The [prepared discovery and chooser probe](evidence/import-turn57-human-discovery.json)
+matches the one-beaker grant of advance 1 and the five project choices.
+Schema 69 retains the saved view, updates the city and worked tile,
+and restores the pending decision. All five supplied project choices
+then reach the original city return after the same pollution draw.
+Schema 69 stages that draw at successful selection and restores
+the selected project with the same saved view.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

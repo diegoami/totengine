@@ -1303,6 +1303,18 @@ The engine’s event evaluation takes one additional draw to
 `f70ad490`. The round-close checkpoint restores the same view and
 packed records.
 
-`totctl prepare-original-replay` writes schema 68. Both clients
+### Turn-57 human discovery and research choice
+
+Schema 69 stages the [human city pass to the pending research choice](evidence/import-turn57-human-discovery.json).
+City 5 supplies one beaker to complete advance 1. The native chooser
+opens with advances 9, 12, 36, 46 and 88 available. Its city record
+gains two food, and the worked tile at (55,11) acquires owner 4.
+The city pass also sets the measured attribute bit on slots 26 and
+36. Unit identities, map memories, the 60 explored tiles and the CRT
+stay steady at chooser entry. Each accepted project resumes the
+witnessed city tail, which takes one pollution draw. Checkpoints
+restore exactly on both sides of the choice.
+
+`totctl prepare-original-replay` writes schema 69. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

@@ -1,0 +1,709 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_schema_68": {
+    "choices": [
+      9,
+      12,
+      36,
+      46,
+      88
+    ],
+    "explored_tiles": 61,
+    "unit_extent": 44,
+    "crt": 4144682128,
+    "worked_tile_owner": 15
+  },
+  "chooser_entry": {
+    "unit_extent": [
+      44,
+      44
+    ],
+    "new_units": [],
+    "engine_boundary": {
+      "turn": 57,
+      "active_civ": 4,
+      "human": 4,
+      "unit_records_sha256": "75d37684bfed0250f1d2c13692b0c39b24384465045664765444d9ec8be9b572",
+      "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+      "tile_fields_sha256": "4d39ec622d01dd7e249154ad87a6a7e5c90bce8e81ab51673f6d8f7e3604408c",
+      "memory_sha256": "7a07ab53da2eec7d2f039a4fcc79436ba795c76c046a173a607f9609d8547405"
+    },
+    "normalized_city_sha256": "6f97b2e9cad1cfb0bb5a45134f9b20f13573df97164e3167e297889757b6ae8b",
+    "native_city_science": {
+      "city_slot": 5,
+      "computed_science": 1,
+      "accumulation": {
+        "civ": 4,
+        "points": 1
+      },
+      "before": {
+        "target": 1,
+        "progress": 9,
+        "acquired": 1
+      },
+      "after": {
+        "target": -1,
+        "progress": 0,
+        "acquired": 2
+      },
+      "stop": "004a1436",
+      "boundary": "choose-project",
+      "substitutes": [
+        "00411c50",
+        "00467c89",
+        "004a16f3..004a1829"
+      ],
+      "calls": {
+        "004a145e": 1,
+        "0049dedf": 1
+      },
+      "host": {
+        "SetRect": 105
+      },
+      "draws": [],
+      "candidates": [
+        9,
+        12,
+        36,
+        46,
+        88
+      ]
+    },
+    "city_changes": [
+      [
+        28,
+        18,
+        20
+      ]
+    ],
+    "techs_changes": [
+      [
+        0,
+        0,
+        2
+      ]
+    ],
+    "unit_changes": [
+      [
+        26,
+        7,
+        0,
+        4
+      ],
+      [
+        36,
+        7,
+        0,
+        4
+      ]
+    ],
+    "tile_changes": [
+      [
+        2807,
+        240,
+        64
+      ]
+    ],
+    "cache_changes": [],
+    "crt": [
+      4144682128,
+      4144682128
+    ]
+  },
+  "quiet_city_return": {
+    "unit_extent": [
+      44,
+      44
+    ],
+    "new_units": [],
+    "engine_boundary": {
+      "turn": 57,
+      "active_civ": 4,
+      "human": 4,
+      "unit_records_sha256": "75d37684bfed0250f1d2c13692b0c39b24384465045664765444d9ec8be9b572",
+      "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+      "tile_fields_sha256": "4d39ec622d01dd7e249154ad87a6a7e5c90bce8e81ab51673f6d8f7e3604408c",
+      "memory_sha256": "7a07ab53da2eec7d2f039a4fcc79436ba795c76c046a173a607f9609d8547405"
+    },
+    "normalized_city_sha256": "6f97b2e9cad1cfb0bb5a45134f9b20f13573df97164e3167e297889757b6ae8b",
+    "native_city_science": {
+      "city_slot": 5,
+      "computed_science": 1,
+      "accumulation": {
+        "civ": 4,
+        "points": 1
+      },
+      "before": {
+        "target": 1,
+        "progress": 9,
+        "acquired": 1
+      },
+      "after": {
+        "target": -1,
+        "progress": 0,
+        "acquired": 2
+      },
+      "stop": "00100000",
+      "boundary": "city-return",
+      "substitutes": [
+        "00411c50",
+        "00467c89"
+      ],
+      "calls": {
+        "004a145e": 1,
+        "0049dedf": 1
+      },
+      "host": {
+        "SetRect": 162
+      },
+      "draws": [
+        [
+          "004ca240",
+          "f70ad490"
+        ]
+      ],
+      "candidates": null
+    },
+    "city_changes": [
+      [
+        28,
+        18,
+        20
+      ]
+    ],
+    "techs_changes": [
+      [
+        0,
+        0,
+        2
+      ]
+    ],
+    "unit_changes": [
+      [
+        26,
+        7,
+        0,
+        4
+      ],
+      [
+        36,
+        7,
+        0,
+        4
+      ]
+    ],
+    "tile_changes": [
+      [
+        2807,
+        240,
+        64
+      ]
+    ],
+    "cache_changes": [],
+    "crt": [
+      4144682128,
+      2032951571
+    ]
+  },
+  "after_project_choices": {
+    "9": {
+      "unit_extent": [
+        44,
+        44
+      ],
+      "new_units": [],
+      "engine_boundary": {
+        "turn": 57,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "75d37684bfed0250f1d2c13692b0c39b24384465045664765444d9ec8be9b572",
+        "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+        "tile_fields_sha256": "4d39ec622d01dd7e249154ad87a6a7e5c90bce8e81ab51673f6d8f7e3604408c",
+        "memory_sha256": "7a07ab53da2eec7d2f039a4fcc79436ba795c76c046a173a607f9609d8547405"
+      },
+      "normalized_city_sha256": "6f97b2e9cad1cfb0bb5a45134f9b20f13573df97164e3167e297889757b6ae8b",
+      "native_city_science": {
+        "city_slot": 5,
+        "computed_science": 1,
+        "accumulation": {
+          "civ": 4,
+          "points": 1
+        },
+        "before": {
+          "target": 1,
+          "progress": 9,
+          "acquired": 1
+        },
+        "after": {
+          "target": 9,
+          "progress": 0,
+          "acquired": 2
+        },
+        "stop": "00100000",
+        "boundary": "city-return",
+        "substitutes": [
+          "00411c50",
+          "00467c89",
+          "004a16f3..004a1829",
+          "004a1436 project 9"
+        ],
+        "calls": {
+          "004a145e": 1,
+          "0049dedf": 1
+        },
+        "host": {
+          "SetRect": 162
+        },
+        "draws": [
+          [
+            "004ca240",
+            "f70ad490"
+          ]
+        ],
+        "candidates": null
+      },
+      "city_changes": [
+        [
+          28,
+          18,
+          20
+        ]
+      ],
+      "techs_changes": [
+        [
+          0,
+          0,
+          2
+        ]
+      ],
+      "unit_changes": [
+        [
+          26,
+          7,
+          0,
+          4
+        ],
+        [
+          36,
+          7,
+          0,
+          4
+        ]
+      ],
+      "tile_changes": [
+        [
+          2807,
+          240,
+          64
+        ]
+      ],
+      "cache_changes": [],
+      "crt": [
+        4144682128,
+        2032951571
+      ]
+    },
+    "12": {
+      "unit_extent": [
+        44,
+        44
+      ],
+      "new_units": [],
+      "engine_boundary": {
+        "turn": 57,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "75d37684bfed0250f1d2c13692b0c39b24384465045664765444d9ec8be9b572",
+        "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+        "tile_fields_sha256": "4d39ec622d01dd7e249154ad87a6a7e5c90bce8e81ab51673f6d8f7e3604408c",
+        "memory_sha256": "7a07ab53da2eec7d2f039a4fcc79436ba795c76c046a173a607f9609d8547405"
+      },
+      "normalized_city_sha256": "6f97b2e9cad1cfb0bb5a45134f9b20f13573df97164e3167e297889757b6ae8b",
+      "native_city_science": {
+        "city_slot": 5,
+        "computed_science": 1,
+        "accumulation": {
+          "civ": 4,
+          "points": 1
+        },
+        "before": {
+          "target": 1,
+          "progress": 9,
+          "acquired": 1
+        },
+        "after": {
+          "target": 12,
+          "progress": 0,
+          "acquired": 2
+        },
+        "stop": "00100000",
+        "boundary": "city-return",
+        "substitutes": [
+          "00411c50",
+          "00467c89",
+          "004a16f3..004a1829",
+          "004a1436 project 12"
+        ],
+        "calls": {
+          "004a145e": 1,
+          "0049dedf": 1
+        },
+        "host": {
+          "SetRect": 162
+        },
+        "draws": [
+          [
+            "004ca240",
+            "f70ad490"
+          ]
+        ],
+        "candidates": null
+      },
+      "city_changes": [
+        [
+          28,
+          18,
+          20
+        ]
+      ],
+      "techs_changes": [
+        [
+          0,
+          0,
+          2
+        ]
+      ],
+      "unit_changes": [
+        [
+          26,
+          7,
+          0,
+          4
+        ],
+        [
+          36,
+          7,
+          0,
+          4
+        ]
+      ],
+      "tile_changes": [
+        [
+          2807,
+          240,
+          64
+        ]
+      ],
+      "cache_changes": [],
+      "crt": [
+        4144682128,
+        2032951571
+      ]
+    },
+    "36": {
+      "unit_extent": [
+        44,
+        44
+      ],
+      "new_units": [],
+      "engine_boundary": {
+        "turn": 57,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "75d37684bfed0250f1d2c13692b0c39b24384465045664765444d9ec8be9b572",
+        "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+        "tile_fields_sha256": "4d39ec622d01dd7e249154ad87a6a7e5c90bce8e81ab51673f6d8f7e3604408c",
+        "memory_sha256": "7a07ab53da2eec7d2f039a4fcc79436ba795c76c046a173a607f9609d8547405"
+      },
+      "normalized_city_sha256": "6f97b2e9cad1cfb0bb5a45134f9b20f13573df97164e3167e297889757b6ae8b",
+      "native_city_science": {
+        "city_slot": 5,
+        "computed_science": 1,
+        "accumulation": {
+          "civ": 4,
+          "points": 1
+        },
+        "before": {
+          "target": 1,
+          "progress": 9,
+          "acquired": 1
+        },
+        "after": {
+          "target": 36,
+          "progress": 0,
+          "acquired": 2
+        },
+        "stop": "00100000",
+        "boundary": "city-return",
+        "substitutes": [
+          "00411c50",
+          "00467c89",
+          "004a16f3..004a1829",
+          "004a1436 project 36"
+        ],
+        "calls": {
+          "004a145e": 1,
+          "0049dedf": 1
+        },
+        "host": {
+          "SetRect": 162
+        },
+        "draws": [
+          [
+            "004ca240",
+            "f70ad490"
+          ]
+        ],
+        "candidates": null
+      },
+      "city_changes": [
+        [
+          28,
+          18,
+          20
+        ]
+      ],
+      "techs_changes": [
+        [
+          0,
+          0,
+          2
+        ]
+      ],
+      "unit_changes": [
+        [
+          26,
+          7,
+          0,
+          4
+        ],
+        [
+          36,
+          7,
+          0,
+          4
+        ]
+      ],
+      "tile_changes": [
+        [
+          2807,
+          240,
+          64
+        ]
+      ],
+      "cache_changes": [],
+      "crt": [
+        4144682128,
+        2032951571
+      ]
+    },
+    "46": {
+      "unit_extent": [
+        44,
+        44
+      ],
+      "new_units": [],
+      "engine_boundary": {
+        "turn": 57,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "75d37684bfed0250f1d2c13692b0c39b24384465045664765444d9ec8be9b572",
+        "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+        "tile_fields_sha256": "4d39ec622d01dd7e249154ad87a6a7e5c90bce8e81ab51673f6d8f7e3604408c",
+        "memory_sha256": "7a07ab53da2eec7d2f039a4fcc79436ba795c76c046a173a607f9609d8547405"
+      },
+      "normalized_city_sha256": "6f97b2e9cad1cfb0bb5a45134f9b20f13573df97164e3167e297889757b6ae8b",
+      "native_city_science": {
+        "city_slot": 5,
+        "computed_science": 1,
+        "accumulation": {
+          "civ": 4,
+          "points": 1
+        },
+        "before": {
+          "target": 1,
+          "progress": 9,
+          "acquired": 1
+        },
+        "after": {
+          "target": 46,
+          "progress": 0,
+          "acquired": 2
+        },
+        "stop": "00100000",
+        "boundary": "city-return",
+        "substitutes": [
+          "00411c50",
+          "00467c89",
+          "004a16f3..004a1829",
+          "004a1436 project 46"
+        ],
+        "calls": {
+          "004a145e": 1,
+          "0049dedf": 1
+        },
+        "host": {
+          "SetRect": 162
+        },
+        "draws": [
+          [
+            "004ca240",
+            "f70ad490"
+          ]
+        ],
+        "candidates": null
+      },
+      "city_changes": [
+        [
+          28,
+          18,
+          20
+        ]
+      ],
+      "techs_changes": [
+        [
+          0,
+          0,
+          2
+        ]
+      ],
+      "unit_changes": [
+        [
+          26,
+          7,
+          0,
+          4
+        ],
+        [
+          36,
+          7,
+          0,
+          4
+        ]
+      ],
+      "tile_changes": [
+        [
+          2807,
+          240,
+          64
+        ]
+      ],
+      "cache_changes": [],
+      "crt": [
+        4144682128,
+        2032951571
+      ]
+    },
+    "88": {
+      "unit_extent": [
+        44,
+        44
+      ],
+      "new_units": [],
+      "engine_boundary": {
+        "turn": 57,
+        "active_civ": 4,
+        "human": 4,
+        "unit_records_sha256": "75d37684bfed0250f1d2c13692b0c39b24384465045664765444d9ec8be9b572",
+        "city_records_sha256": "53aaab403b2e8de4e810217936d6762f78c8d8f8bffb5ab04456720ea29b5150",
+        "tile_fields_sha256": "4d39ec622d01dd7e249154ad87a6a7e5c90bce8e81ab51673f6d8f7e3604408c",
+        "memory_sha256": "7a07ab53da2eec7d2f039a4fcc79436ba795c76c046a173a607f9609d8547405"
+      },
+      "normalized_city_sha256": "6f97b2e9cad1cfb0bb5a45134f9b20f13573df97164e3167e297889757b6ae8b",
+      "native_city_science": {
+        "city_slot": 5,
+        "computed_science": 1,
+        "accumulation": {
+          "civ": 4,
+          "points": 1
+        },
+        "before": {
+          "target": 1,
+          "progress": 9,
+          "acquired": 1
+        },
+        "after": {
+          "target": 88,
+          "progress": 0,
+          "acquired": 2
+        },
+        "stop": "00100000",
+        "boundary": "city-return",
+        "substitutes": [
+          "00411c50",
+          "00467c89",
+          "004a16f3..004a1829",
+          "004a1436 project 88"
+        ],
+        "calls": {
+          "004a145e": 1,
+          "0049dedf": 1
+        },
+        "host": {
+          "SetRect": 162
+        },
+        "draws": [
+          [
+            "004ca240",
+            "f70ad490"
+          ]
+        ],
+        "candidates": null
+      },
+      "city_changes": [
+        [
+          28,
+          18,
+          20
+        ]
+      ],
+      "techs_changes": [
+        [
+          0,
+          0,
+          2
+        ]
+      ],
+      "unit_changes": [
+        [
+          26,
+          7,
+          0,
+          4
+        ],
+        [
+          36,
+          7,
+          0,
+          4
+        ]
+      ],
+      "tile_changes": [
+        [
+          2807,
+          240,
+          64
+        ]
+      ],
+      "cache_changes": [],
+      "crt": [
+        4144682128,
+        2032951571
+      ]
+    }
+  },
+  "scope": "Measure the prepared Original turn-57 discovery and chooser entry.\n\nThe engine supplies the schema-68 city context. Quiet city notifications\nare used until either the city returns or the interactive research\nboundary is reached. The chooser probe reenables its gate at accumulation\nand skips the discovery notice and optional Civilopedia presentation.\nNative science, research grant, and chooser entry execute. The tail\ncontrols supply the project write and return value for each legal\nchoice, then execute the remainder of the Original city pass."
+}

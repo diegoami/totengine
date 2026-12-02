@@ -219,6 +219,15 @@ impl OriginalCapture {
         } else {
             Value::Null
         };
+        let prepared_checkpoint = if event_initialization["verified"] == true
+            && pending["verified"] == true
+            && land_step["matches"] == true
+        {
+            staged_round::check_prepared_classic_checkpoint(self, world.checksum())
+                .unwrap_or_else(|reason| json!({"verified": false, "reason": reason}))
+        } else {
+            Value::Null
+        };
         Ok(json!({
             "schema": 2,
             "source": {
@@ -230,6 +239,7 @@ impl OriginalCapture {
             "dependency_set": OriginalCapture::SET,
             "native_resume_trace": trace,
             "saved_land_step": land_step,
+            "prepared_classic_checkpoint": prepared_checkpoint,
             "saved_viewport_check": viewport,
             "saved_pending_choice_check": pending,
             "saved_wait_check": wait,

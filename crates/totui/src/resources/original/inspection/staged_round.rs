@@ -370,6 +370,47 @@ pub(super) fn check_saved_opponent_stack(
     }))
 }
 
+pub(super) fn check_prepared_classic_checkpoint(
+    capture: &OriginalCapture,
+    normalized_world: u64,
+) -> Result<Value, String> {
+    let files = capture.files();
+    let resources = capture.identity();
+    let rules = &capture.resources().rules;
+    let events = files.events.clone().map(EventEngine::new);
+    let session = HumanSession::scenario_initialized_prepared_classic_original(
+        ScenarioInput {
+            path: &files.path,
+            snapshot: &files.bytes,
+            rules: rules.clone(),
+            events: events.clone(),
+        },
+        resources,
+    )?;
+    let initializer = session
+        .initializer()
+        .ok_or("prepared classic checkpoint needs an initializer")?;
+    if initializer.initial_world != normalized_world {
+        return Err("prepared classic checkpoint differs from the checked normalized world".into());
+    }
+    let checkpoint = session.checkpoint(resources);
+    let restored = HumanSession::restore_with(
+        rules.clone(),
+        resources,
+        &checkpoint,
+        Some((&files.bytes, events)),
+    )?;
+    if restored.checkpoint(resources) != checkpoint || restored.view() != session.view() {
+        return Err("prepared classic checkpoint did not reproduce its initial state".into());
+    }
+    Ok(json!({
+        "verified": true,
+        "initializer_schema": initializer.schema(),
+        "profile": initializer.profile(),
+        "initial_checkpoint_replays": true,
+    }))
+}
+
 pub(super) fn check_pending_choice(
     capture: &OriginalCapture,
     human: u8,

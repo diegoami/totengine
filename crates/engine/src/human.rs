@@ -446,7 +446,13 @@ impl HumanSession {
         policy: crate::campaign::AiPolicy,
         seed: u64,
     ) -> Result<HumanView, String> {
-        Ok(Self::prepare_checked_saved_human_entry(input, policy, seed)?.view())
+        Ok(Self::prepare_checked_saved_human_entry(
+            input,
+            policy,
+            seed,
+            ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1,
+        )?
+        .view())
     }
 
     /// Probe one accepted land move on a temporary session. The caller can
@@ -458,7 +464,12 @@ impl HumanSession {
         slot: usize,
         to: (u16, u16),
     ) -> Result<crate::scenario::snapshot::SavedLandStep, String> {
-        let mut session = Self::prepare_checked_saved_human_entry(input, policy, seed)?;
+        let mut session = Self::prepare_checked_saved_human_entry(
+            input,
+            policy,
+            seed,
+            ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1,
+        )?;
         let unit = session
             .view()
             .units
@@ -491,6 +502,7 @@ impl HumanSession {
         input: ScenarioInput<'_>,
         policy: crate::campaign::AiPolicy,
         seed: u64,
+        continuation: ScenarioKnowledgeRecipe,
     ) -> Result<Self, String> {
         let ScenarioInput {
             path,
@@ -521,10 +533,7 @@ impl HumanSession {
             policy,
             seed,
             1..=7,
-            InitialKnowledge::Saved(
-                projection,
-                ScenarioKnowledgeRecipe::SavedMovementStagedRoundV1,
-            ),
+            InitialKnowledge::Saved(projection, continuation),
         )?;
         session.saved_move_state = Some(checked.save().clone());
         Ok(session)
@@ -1386,6 +1395,23 @@ impl HumanSession {
         )
     }
 
+    /// Reconstruct the measured stock candidate with checked initialization.
+    /// Adapters must verify the private capture and native entry evidence
+    /// before making a playable entry available.
+    pub fn scenario_initialized_prepared_classic_original(
+        input: ScenarioInput<'_>,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            4,
+            crate::campaign::AiPolicy::BuiltIn1,
+            7,
+            dependencies,
+            ScenarioKnowledgeRecipe::PreparedClassicOriginalV1,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1416,6 +1442,47 @@ impl HumanSession {
             .events
             .as_ref()
             .map_or(0, crate::events::EventEngine::initializer_fingerprint);
+        if recipe == ScenarioKnowledgeRecipe::PreparedClassicOriginalV1 {
+            if (human, policy, seed) != (4, crate::campaign::AiPolicy::BuiltIn1, 7)
+                || input.path != "Original/Ph_Auto2.SAV"
+                || crate::player::fnv64(input.snapshot) != 0x0d8e264d74369c1f
+                || input.events.is_none()
+            {
+                return Err("prepared classic initializer needs the measured Original capture and engine policy".into());
+            }
+            if crate::player::fnv64(tot_kit::emit_rules(&input.rules).as_bytes())
+                != 0xa6b7bda46a093ab8
+                || input_events != 0x47df9a3ecafb63c4
+            {
+                return Err(
+                    "prepared classic initializer needs the measured Original Rules and Events"
+                        .into(),
+                );
+            }
+            let mut session = Self::prepare_checked_saved_human_entry(
+                input,
+                policy,
+                seed,
+                ScenarioKnowledgeRecipe::SavedNavalAllocationV1,
+            )?;
+            if session.decision.is_some() {
+                return Err(
+                    "prepared classic initializer needs the measured quiet input boundary".into(),
+                );
+            }
+            let saved = session
+                .saved_move_state
+                .as_ref()
+                .ok_or("prepared classic initializer lost its saved projection")?;
+            session.initializer = Some(ScenarioInitializer::capture(
+                &session,
+                saved,
+                dependencies,
+                input_events,
+                recipe,
+            ));
+            return Ok(session);
+        }
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
         let base_recipe = recipe.base_recipe();
         if matches!(

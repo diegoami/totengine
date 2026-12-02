@@ -1224,6 +1224,14 @@ Both Wait and Skip pass from slot 26 to slot 36 and from slot 36 to
 slot 18. The four prefixes preserve the human view, stored memories,
 and checkpoint restore.
 
-`totctl prepare-original-replay` writes schema 59. Both clients
+### Human turn-55 remaining orders and selector reset
+
+Schema 60 stages the [remaining turn-55 Wait and Skip orders](evidence/import-turn55-remaining-inputs.json).
+Focus proceeds through slots 18, 9 and 6. The final selector reopens
+deferred units in the witnessed order. With no deferred units, Wait
+keeps slot 6 ready and Skip leaves the ready list empty. The human
+view, saved memories and CRT remain steady across all 32 prefixes.
+
+`totctl prepare-original-replay` writes schema 60. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

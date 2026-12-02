@@ -1408,6 +1408,14 @@ measured site bytes, and preserves the 60 explored tiles and CRT
 `dc9d6c79`. The stage stores the engine’s identity, label, and
 production for the hidden city.
 
-`totctl prepare-original-replay` writes schema 80. Both clients
+### Turn-59 human opening
+
+Schema 81 stages the [human opening](evidence/import-turn59-opening.json)
+after project 9 and the preceding engine-policy orders. The native
+selector focuses slot 26 from (52,8). The five ready slots are 26, 36,
+18, 9 and 6. The first-pass Wait/Skip combinations preserve the 60
+explored tiles, map and visibility records, and CRT `dc9d6c79`.
+
+`totctl prepare-original-replay` writes schema 81. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

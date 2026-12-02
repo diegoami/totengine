@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 58,
+    "active_civ": 2,
+    "human": 4,
+    "unit_records_sha256": "ebc4264dcf4d88998c3509e5c35e6cb3cb1e72867957dfb3f63b5b5fbf90e3fa",
+    "city_records_sha256": "3269dd8b9e5b7b20f4fa8e3e76c647581ee9fbceecb3fafb2cf54df1b76129e4",
+    "tile_fields_sha256": "4ffc0561e161ee027c58c04902b050f0a07342fa31ba76d7c5d642e38d158ade",
+    "memory_sha256": "7ef3fbff161dead1b3650d88aa4a124507496ea2f3e293a48c993cda54ef46fc"
+  },
+  "callback": {
+    "mover": 32,
+    "resident": 39,
+    "direction": 7,
+    "return": 1,
+    "unit_changes": [
+      [
+        32,
+        2,
+        36,
+        34
+      ],
+      [
+        32,
+        6,
+        0,
+        64
+      ],
+      [
+        32,
+        10,
+        0,
+        6
+      ],
+      [
+        32,
+        13,
+        0,
+        7
+      ],
+      [
+        32,
+        28,
+        255,
+        39
+      ],
+      [
+        32,
+        29,
+        255,
+        0
+      ],
+      [
+        39,
+        26,
+        255,
+        32
+      ],
+      [
+        39,
+        27,
+        255,
+        0
+      ]
+    ],
+    "tile_changes": [
+      [
+        8827,
+        1,
+        0
+      ]
+    ],
+    "cache_changes": [
+      [
+        2,
+        1471,
+        1,
+        0
+      ]
+    ],
+    "civ_record_changes": [],
+    "city_changes": [],
+    "viewer_tiles": [
+      60,
+      60
+    ],
+    "crt_before": 1473431495,
+    "crt_after": 1473431495,
+    "crt_draws": [],
+    "observation_calls": [
+      [
+        32,
+        1
+      ]
+    ],
+    "host_substitutes": [
+      "PeekMessageA"
+    ],
+    "display_substitutes": [
+      "00467d19"
+    ]
+  },
+  "scope": "Measure civ 2\u2019s northward stack arrival from the schema-74 replay.\n\nInstall the prepared Original state after the annual refresh and the\nfirst four civ-2 movement orders. Execute the fifth supplied order.\nNative scheduling remains outside this callback."
+}

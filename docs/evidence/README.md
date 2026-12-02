@@ -6838,3 +6838,15 @@ The callback draws once to CRT `81dab025`.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_annual_check.py --out /tmp/import-turn58-annual.json
 ```
+
+### Turn-58 civ-2 northward stack arrival
+
+[import-turn58-civ2-arrival.json](import-turn58-civ2-arrival.json) prepares
+the Original callback from the schema-74 replay. Slot 32 spends six movement
+thirds to go from (62,36) to (62,34), where it heads the stack over slot 39.
+The old tile’s occupied bit and civ 2’s memory clear. The view retains
+60 explored tiles and CRT `57d2c7c7`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn58_civ2_arrival_check.py --out /tmp/import-turn58-civ2-arrival.json
+```

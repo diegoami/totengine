@@ -1156,6 +1156,12 @@ clears eight spent bytes. Schema 74 preserves its 45-slot extent,
 city records, visibility memories and 60 explored tiles. The next
 measured fallback is civ 2’s move of slot 32 to the stack at (62,34).
 
+[Draft #552](https://github.com/diegoami/totengine/pull/552) stages the
+refresh. The [prepared northward join](evidence/import-turn58-civ2-arrival.json)
+moves slot 32 above slot 39, clears the vacated tile’s occupancy mark
+and civ 2’s memory, and preserves the 60 explored tiles. Schema 75
+stages these writes without a CRT draw.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

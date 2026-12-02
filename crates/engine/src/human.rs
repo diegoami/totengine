@@ -187,6 +187,11 @@ pub enum Command {
         unit: Entity,
         job: u8,
     },
+    /// Go To a destination over several turns ([`crate::goto`]).
+    GoTo {
+        unit: Entity,
+        to: (u16, u16),
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2121,6 +2126,13 @@ impl HumanSession {
             (None, Command::SetHomeCity { unit }) => {
                 self.unit(unit)?;
                 Some(Order::SetHomeCity { unit: unit.slot })
+            }
+            (None, Command::GoTo { unit, to }) => {
+                self.unit(unit)?;
+                Some(Order::GoTo {
+                    unit: unit.slot,
+                    to,
+                })
             }
             (None, Command::TerrainJob { unit, job }) => {
                 self.unit(unit)?;

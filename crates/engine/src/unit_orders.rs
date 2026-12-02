@@ -120,7 +120,9 @@ pub fn begin_turn_orders(orders: u8) -> u8 {
 /// standing order. Fortifying/Fortified/Sentry units are skipped by the
 /// unit rotation, as the native loop reports "no activity" for them.
 pub fn awaits_orders(orders: u8) -> bool {
-    !matches!(orders, FORTIFYING | FORTIFIED | SENTRY) && !crate::terrain_work::is_job(orders)
+    !matches!(orders, FORTIFYING | FORTIFIED | SENTRY)
+        && !crate::terrain_work::is_job(orders)
+        && !crate::goto::is_goto(orders)
 }
 
 /// The city box shields Disband adds on a city tile (`0x547dcb`): the unit
@@ -359,6 +361,11 @@ impl WorldState {
             let orders = u.orders;
             if crate::terrain_work::is_job(orders) {
                 self.work_terrain_job(rules, i, orders);
+            } else if crate::goto::is_goto(orders) {
+                // Go To steps for human-owned units (`goto`, engine scope).
+                if self.human_mask & (1 << civ) != 0 {
+                    self.advance_goto(rules, i);
+                }
             } else {
                 self.units[i].orders = begin_turn_orders(orders);
             }

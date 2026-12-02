@@ -159,6 +159,11 @@ pub enum Order {
         unit: usize,
         job: u8,
     },
+    /// Go To a destination over several turns ([`crate::goto`]).
+    GoTo {
+        unit: usize,
+        to: (u16, u16),
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -199,6 +204,8 @@ pub enum OrderResult {
     HomeCitySet(usize),
     /// A terrain job was started (and may already be complete).
     JobStarted,
+    /// A Go To was set (the unit may already have arrived).
+    GoToSet,
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -237,6 +244,7 @@ impl fmt::Display for Order {
             Order::Disband { unit } => write!(f, "disband {unit}"),
             Order::SetHomeCity { unit } => write!(f, "home-city {unit}"),
             Order::TerrainJob { unit, job } => write!(f, "job {unit} {job}"),
+            Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
         }
     }
 }
@@ -269,6 +277,7 @@ impl fmt::Display for OrderResult {
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
+            OrderResult::GoToSet => write!(f, "goto-set"),
             OrderResult::Waited => write!(f, "waited"),
             OrderResult::CitizensSet => write!(f, "citizens-set"),
             OrderResult::Rejected(why) => write!(f, "rejected {}", why.replace(' ', "_")),
@@ -356,6 +365,10 @@ impl Order {
             ["job", u, j] => Some(Order::TerrainJob {
                 unit: u.parse().ok()?,
                 job: j.parse().ok()?,
+            }),
+            ["goto", u, x, y] => Some(Order::GoTo {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
             }),
             _ => None,
         }
@@ -804,6 +817,19 @@ impl WorldState {
             },
             Order::SetHomeCity { unit } => match self.rehome_unit(rules, civ, unit) {
                 Ok(city) => OrderResult::HomeCitySet(city),
+                // Outside a city the original sends the unit home with a goto
+                // (0x54884e -> 0x4a3a6f; `goto` route policy).
+                Err("not in a city") => match self.home_city_tile(unit) {
+                    Some(home) => match self.start_goto(rules, civ, unit, home) {
+                        Ok(()) => OrderResult::GoToSet,
+                        Err(why) => OrderResult::Rejected(why),
+                    },
+                    None => OrderResult::Rejected("no home city"),
+                },
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::GoTo { unit, to } => match self.start_goto(rules, civ, unit, to) {
+                Ok(()) => OrderResult::GoToSet,
                 Err(why) => OrderResult::Rejected(why),
             },
             Order::TerrainJob { unit, job } => {

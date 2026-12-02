@@ -47,7 +47,7 @@ screens:
 | --- | --- | --- |
 | Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, original overlay sprites (road, irrigation, mine, fortress and pollution jobs done) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
-| Multi-turn movement | `ORDERS/Go To` | [#562](https://github.com/diegoami/totengine/issues/562) |
+| Multi-turn movement | `ORDERS/Go To` works; its route is engine policy until the native pathfinder is ported | [#562](https://github.com/diegoami/totengine/issues/562) |
 | Crossing water | `ORDERS/Unload`, sea cargo (Mechanics) | [#563](https://github.com/diegoami/totengine/issues/563) |
 | World topology | map wrap done; path preview and AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
 | Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
@@ -123,11 +123,11 @@ city picker is absent.
 | `ORDERS/Clean Up Pollution` | p | done | `Order::TerrainJob` (9) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Pillage` | Shift+P | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Unload` | u | missing | — | Menu only | — | [#563](https://github.com/diegoami/totengine/issues/563) |
-| `ORDERS/Go To` | g | missing | — (`paths.rs` preview only) | Menu only | — | [#562](https://github.com/diegoami/totengine/issues/562) |
+| `ORDERS/Go To` | g | partial | `Order::GoTo` (route: engine policy) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562) |
 | `ORDERS/Paradrop` | p | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Airlift` | l | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Teleport` | | missing | — | U27 (Move To Another World) | — | [#331](https://github.com/diegoami/totengine/issues/331) |
-| `ORDERS/Set Home City` | h | partial | `Order::SetHomeCity` | evidence §Standing unit orders | open | [#562](https://github.com/diegoami/totengine/issues/562) |
+| `ORDERS/Set Home City` | h | done | `Order::SetHomeCity` (outside a city: Go To home) | evidence §Standing unit orders, §Go To | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Fortify` | f | done | `Order::Fortify` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Sleep` | s | done | `Order::Sentry` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Disband` | Shift+D | done | `Order::Disband` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
@@ -136,8 +136,7 @@ city picker is absent.
 | `ORDERS/Skip Turn` | SPACE | done | `Order::SkipUnit` | U30 | v0.13 | |
 | `ORDERS/End Player Turn` | Ctrl+N | done | `Order::EndTurn` | Menu only | v0.12 | |
 
-Set Home City is partial: in a city it rehomes; outside one the original's
-goto home is #562. F fortifies and S sleeps the active unit; for a Settlers-role unit F is
+F fortifies and S sleeps the active unit; for a Settlers-role unit F is
 Build Fortress and P is Clean Up Pollution (see `original-controls.md`). R, I,
 M, O and E start terrain jobs. L and a non-Settlers unit's P answer "That
 original unit order is not implemented in this client yet."

@@ -4,10 +4,11 @@
 //! filtered view: tiles never seen are impassable, and only foreign units it
 //! can see block the way or exert zone of control. It mirrors the engine's
 //! step rules (`engine::movement::move_unit`): terrain, road and railroad cost
-//! of the tile entered, land/sea domains, no east-west wrap, "any movement left
-//! enters one tile", and zone of control ending the turn. It is an estimate:
-//! damage, expired wonders and anything unseen can change the real moves.
-//! Nothing here reaches the engine; there is no goto order yet.
+//! of the tile entered, land/sea domains, east-west wrap on wrapping worlds
+//! (#565), "any movement left enters one tile", and zone of control ending
+//! the turn. It is an estimate: damage, expired wonders and anything unseen
+//! can change the real moves. Nothing here reaches the engine; the Go To
+//! order (#562) plans its own route in `engine::goto`.
 use super::*;
 use engine::movement::{movement_allowance, MovementInput, OCEAN_TERRAIN};
 use engine::player::{Observation, UnitView};
@@ -53,7 +54,7 @@ fn neighbours(o: &Observation, x: u16, y: u16) -> impl Iterator<Item = (u16, u16
     ]
     .into_iter()
     .filter_map(move |(dx, dy): (i32, i32)| {
-        let (nx, ny) = (i32::from(x) + dx, i32::from(y) + dy);
+        let (nx, ny) = (o.wrap_x(i32::from(x) + dx), i32::from(y) + dy);
         (nx >= 0 && ny >= 0 && nx < i32::from(o.w2) && ny < i32::from(o.h))
             .then_some((nx as u16, ny as u16))
     })

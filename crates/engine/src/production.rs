@@ -230,6 +230,7 @@ impl WorldState {
                     orders: 0xff,
                     stack_pos: 0,
                     work: 0,
+                    goto: None,
                     home: idx as u8,
                     id: 0,
                 },

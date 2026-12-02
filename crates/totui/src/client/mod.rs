@@ -436,6 +436,8 @@ enum Action {
     /// A Settlers/Engineers terrain job (#560): 4 fortress, 5 road,
     /// 6 irrigation, 7 mine, 8 transform, 9 pollution, 10 airbase.
     Job(u8),
+    /// Pick a Go To destination for the active unit (`G`; #562).
+    GoTo,
     Center,
     Zoom(f64),
     /// Standard zoom, centred (Shift+Z).
@@ -554,6 +556,8 @@ pub struct Client {
     city_open: bool,
     city_tile: u8,
     pending_city_click: Option<CityClick>,
+    /// Go To destination picking (#562): the unit waiting for a map click.
+    goto_pick: Option<Entity>,
     city_panel: CityPanel,
     city_panel_page: usize,
     city_panel_sort: city_panels::CitySort,
@@ -643,6 +647,7 @@ impl Client {
             city_open: false,
             city_tile: 20,
             pending_city_click: None,
+            goto_pick: None,
             city_panel: CityPanel::Info,
             city_panel_page: 0,
             city_panel_sort: city_panels::CitySort::Listed,
@@ -949,7 +954,8 @@ impl Client {
             | Command::Fortify { unit }
             | Command::Sentry { unit }
             | Command::Disband { unit }
-            | Command::TerrainJob { unit, .. } => {
+            | Command::TerrainJob { unit, .. }
+            | Command::GoTo { unit, .. } => {
                 if let Some(focus) = self
                     .loaded
                     .as_ref()
@@ -1243,6 +1249,10 @@ impl Client {
             };
         }
         if key == "Escape" {
+            if self.goto_pick.take().is_some() {
+                self.status = "Go To cancelled.".into();
+                return Ok(());
+            }
             if self.modal.is_none() && self.city_open {
                 return self.action(Action::CloseCity);
             }
@@ -1349,6 +1359,7 @@ impl Client {
                 "o" => self.action(Action::Job(engine::terrain_work::TRANSFORM)),
                 "e" => self.action(Action::Job(engine::terrain_work::AIRBASE)),
                 "s" => self.action(Action::Sentry),
+                "g" => self.action(Action::GoTo),
                 "h" => self.action(Action::HomeCity),
                 "Shift+d" => self.action(Action::Disband),
                 "p" | "l" => {
@@ -1991,6 +2002,11 @@ impl Client {
                     unit: self.active.ok_or("Select an own unit first")?,
                 })?;
             }
+            Action::GoTo => {
+                let unit = self.active.ok_or("Select an own unit first")?;
+                self.goto_pick = Some(unit);
+                self.status = "Go To: click the destination tile (Esc cancels).".into();
+            }
             Action::Job(job) => {
                 self.order(Command::TerrainJob {
                     unit: self.active.ok_or("Select an own unit first")?,
@@ -2299,6 +2315,12 @@ impl Client {
             best = Some((u.x, u.y, 0.));
         } else if let Some(c) = self.hit_own_city(&v, x, y) {
             best = Some((c.x, c.y, 0.));
+        }
+        if let Some(unit) = self.goto_pick.take() {
+            // Go To pick (#562): the clicked tile is the destination.
+            let (x, y, _) = best.ok_or("Go To needs a tile on the map")?;
+            self.inspect = Some((x, y));
+            return self.order(Command::GoTo { unit, to: (x, y) });
         }
         if let Some((x, y, _)) = best {
             self.inspect = Some((x, y));

@@ -196,6 +196,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
             orders: 0xff,
             stack_pos: 0,
             work: 0,
+            goto: None,
             home: 0xff,
             id: units.len() as u32 + 1,
         });

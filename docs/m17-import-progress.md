@@ -1108,6 +1108,13 @@ moves slot 42 from (9,49) to (11,49), leaving slot 33 at the origin
 and joining ahead of slot 7. Schema 67 stages the six-third expenditure
 and both stack links while retaining the human’s saved view.
 
+[Draft #545](https://github.com/diegoami/totengine/pull/545) stages
+the eastward transfer. The [turn-57 annual probe](evidence/import-turn57-annual.json)
+clears eleven spent bytes with the same 60 explored tiles, map
+memories, and city records. Schema 68 stages that refresh. Later
+in the following human city pass, the engine completes advance 1
+at the science threshold and reaches a new pending-choice boundary.
+
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice
 context. Declare and measure normalization without waiving unknown native

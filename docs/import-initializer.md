@@ -1359,6 +1359,14 @@ memories, city records, or 45-slot unit extent. The 60 explored tiles
 remain. Native takes one CRT draw to `81dab025`. Engine event evaluation
 takes one additional draw to `a1cf6254` at the civ-1 checkpoint.
 
-`totctl prepare-original-replay` writes schema 74. Both clients
+### Turn-58 civ-2 northward stack arrival
+
+Schema 75 stages the [northward join](evidence/import-turn58-civ2-arrival.json).
+Slot 32 spends six movement thirds to go from (62,36) to (62,34),
+heads the stack above slot 39, and clears the old occupied bit and
+civ 2’s memory of it. The prepared callback preserves the 60 explored
+tiles and CRT `57d2c7c7`.
+
+`totctl prepare-original-replay` writes schema 75. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

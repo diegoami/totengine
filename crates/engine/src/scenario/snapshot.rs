@@ -410,6 +410,100 @@ pub(crate) fn stage_saved_unit_skip(
     Ok(observed)
 }
 
+/// Write the decoded economy fields needed for the prepared city-pass witness.
+pub(crate) fn write_city_economy(raw: &mut [u8; 92], city: &crate::City) {
+    raw[6..10].copy_from_slice(&city.flags.to_le_bytes());
+    raw[24..28].copy_from_slice(&city.specialists.to_le_bytes());
+    raw[28..30].copy_from_slice(&city.food_box.to_le_bytes());
+    raw[30..32].copy_from_slice(&city.shield_box.to_le_bytes());
+    raw[32..34].copy_from_slice(&city.route_trade.to_le_bytes());
+    raw[50..54].copy_from_slice(&city.worked.to_le_bytes());
+    raw[54..59].copy_from_slice(&city.buildings);
+    raw[59] = city.building as u8;
+    raw[76..78].copy_from_slice(&city.net_science.to_le_bytes());
+    raw[78..80].copy_from_slice(&city.net_taxes.to_le_bytes());
+    raw[80..82].copy_from_slice(&city.gross_trade.to_le_bytes());
+    raw[82..86].copy_from_slice(&[
+        city.gross_food,
+        city.gross_shields,
+        city.happy,
+        city.unhappy,
+    ]);
+}
+
+/// Match the turn-57 grant and worked-tile claim at the native chooser
+/// entry, before the remainder of the city callback can consume its CRT draw.
+pub(crate) fn stage_turn57_discovery(
+    before: &crate::WorldState,
+    world: &mut crate::WorldState,
+    observed: &mut SaveFile,
+    rules: &Rules,
+    summary: &crate::turn::TurnSummary,
+) -> Result<(), String> {
+    use tot_kit::ResearchState;
+
+    let old_research = ResearchState {
+        progress: 9,
+        target: 1,
+        acquired: 1,
+        ..Default::default()
+    };
+    let granted = ResearchState {
+        acquired: 2,
+        ..Default::default()
+    };
+    let mut techs = before.techs;
+    techs[4][0] |= 2;
+    let Some(old_city) = before.cities.get(5) else {
+        return Err("turn-57 discovery city is missing".into());
+    };
+    let city = &world.cities[5];
+    let tile = world.map.stored_index(55, 11);
+    if before.research[4] != old_research
+        || world.research[4] != granted
+        || world.techs != techs
+        || world.human_research_candidates(rules, 4) != [9, 12, 36, 46, 88]
+        || before.combat_rng.state() != 0xf70ad490
+        || world.combat_rng != before.combat_rng
+        || summary.city_accounts.len() != 1
+        || summary.city_accounts[0].0 != 5
+        || !summary.built.is_empty()
+        || world.units.len() != before.units.len()
+        || (old_city.owner, old_city.x, old_city.y, old_city.size) != (4, 53, 9, 3)
+        || (old_city.food_box, old_city.shield_box, old_city.net_science) != (18, 17, 1)
+        || (city.food_box, city.shield_box, city.net_science) != (20, 17, 1)
+        || tile != Some(467)
+        || before.map.owner.get(467) != Some(&15)
+        || observed.maps[0].tile_fields.get(2807) != Some(&240)
+        || [(26, 42), (36, 53)].iter().any(|&(slot, id)| {
+            observed.units.get(slot).is_none_or(|record| {
+                (
+                    record.id(),
+                    record.owner(),
+                    record.x(),
+                    record.y(),
+                    record.raw[7],
+                ) != (id, 4, 52, 8, 0)
+            })
+        })
+    {
+        return Err("turn-57 discovery differs from the native chooser boundary".into());
+    }
+    observed.research[4] = granted;
+    observed.techs[4] = world.techs[4];
+    // The prepared native city record already contains the old economy
+    // fields. Food is the only one of those fields written before choice.
+    let raw = &mut observed.cities[5].raw;
+    write_city_economy(raw, old_city);
+    raw[28..30].copy_from_slice(&city.food_box.to_le_bytes());
+    observed.maps[0].tile_fields[2807] = 64;
+    world.map.owner[467] = 4;
+    for slot in [26, 36] {
+        observed.units[slot].raw[7] = 4;
+    }
+    Ok(())
+}
+
 pub(crate) fn apply_saved_observation(world: &mut crate::WorldState, observed: &SaveFile) {
     let map = &observed.maps[0];
     for (tile, bytes) in map.tile_fields.as_chunks::<6>().0.iter().enumerate() {

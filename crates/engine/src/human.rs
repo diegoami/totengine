@@ -1678,6 +1678,24 @@ impl HumanSession {
         )
     }
 
+    /// Extend the experimental replay through the turn-57 human discovery and research choice.
+    pub fn scenario_initialized_saved_naval_allocation_v49(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+    ) -> Result<Self, String> {
+        Self::scenario_initialized_recipe(
+            input,
+            human,
+            policy,
+            seed,
+            dependencies,
+            ScenarioKnowledgeRecipe::SavedNavalAllocationV49,
+        )
+    }
+
     fn scenario_initialized_recipe(
         input: ScenarioInput<'_>,
         human: u8,
@@ -1842,6 +1860,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV46
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV47
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV48
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV49
                 )
             })
     }
@@ -2847,6 +2866,7 @@ impl HumanSession {
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV46
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV47
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV48
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV49
                 )
             });
         let watched = matches!(
@@ -2910,7 +2930,11 @@ impl HumanSession {
             let turn = self.game.world.turn;
             let refreshes_turn57 = turn == 57
                 && self.initializer().is_some_and(|initializer| {
-                    initializer.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV48
+                    matches!(
+                        initializer.knowledge_recipe,
+                        ScenarioKnowledgeRecipe::SavedNavalAllocationV48
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV49
+                    )
                 });
             let refreshes_turn55 = turn == 55
                 && self.initializer().is_some_and(|initializer| {
@@ -2926,6 +2950,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV46
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV47
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV48
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV49
                     )
                 });
             let refreshes_turn54 = turn == 54
@@ -2948,6 +2973,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV46
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV47
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV48
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV49
                     )
                 });
             let refreshes_turn53 = turn == 53
@@ -2977,6 +3003,7 @@ impl HumanSession {
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV46
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV47
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV48
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV49
                     )
                 });
             if self.knowledge_recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV1
@@ -3022,6 +3049,7 @@ impl HumanSession {
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV46
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV47
                                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV48
+                                    | ScenarioKnowledgeRecipe::SavedNavalAllocationV49
                             )
                         }))
             {

@@ -438,6 +438,51 @@ impl HumanSession {
         Self::with_game(game, origin, human, policy, seed, 1..=7, initial)
     }
 
+    /// Inspect input readiness using the checked normalized world and the
+    /// stored player projection. The temporary session never advances a
+    /// turn or evaluates an event.
+    pub fn inspect_checked_saved_human_entry(
+        input: ScenarioInput<'_>,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+    ) -> Result<HumanView, String> {
+        let ScenarioInput {
+            path,
+            snapshot,
+            rules,
+            events,
+        } = input;
+        if path.is_empty() || path.len() > 1024 || snapshot.len() > 16 * 1024 * 1024 {
+            return Err("unsupported scenario path or snapshot size".into());
+        }
+        let (checked, world, projection) =
+            crate::scenario::snapshot::CheckedSnapshot::prepare_saved_human(
+                snapshot, &rules, seed,
+            )?;
+        let human = projection.civ;
+        let origin = Origin::Scenario(ScenarioOrigin {
+            path: path.to_owned(),
+            len: checked.source_length(),
+            fingerprint: checked.source_fingerprint(),
+            seed,
+        });
+        let game =
+            Game::scenario_human_from_world(path, snapshot, seed, rules, events, human, world);
+        let session = Self::with_game(
+            game,
+            origin,
+            human,
+            policy,
+            seed,
+            1..=7,
+            InitialKnowledge::Saved(
+                projection,
+                ScenarioKnowledgeRecipe::SavedInitialStagedRoundV1,
+            ),
+        )?;
+        Ok(session.view())
+    }
+
     /// Explicit legacy experimental session with a schema-1 initializer and
     /// format-3 checkpoints. This records a reconstruction policy; it grants
     /// no faithful native-import admission. Dependencies must describe the

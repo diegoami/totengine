@@ -1090,6 +1090,21 @@ impl Game {
         if let Some(ev) = events.as_mut() {
             world.fire_event(&rules, ev, "SCENARIOLOADED", &crate::events::Ctx::default());
         }
+        Ok((
+            Self::scenario_human_from_world(path, save, seed, rules, events, human, world),
+            resumed,
+        ))
+    }
+
+    pub(crate) fn scenario_human_from_world(
+        path: &str,
+        save: &[u8],
+        seed: u64,
+        rules: Rules,
+        events: Option<EventEngine>,
+        human: u8,
+        world: WorldState,
+    ) -> Game {
         let canonical_rules = tot_kit::emit_rules(&rules);
         let log = format!(
             "totengine-human-scenario-orderlog 1\nscenario {} {} {:016x} seed {seed} human {human}\nrules {} {:016x} initial {:016x}\n",
@@ -1100,16 +1115,13 @@ impl Game {
             fnv64(canonical_rules.as_bytes()),
             world.checksum()
         );
-        Ok((
-            Game {
-                world,
-                rules,
-                events,
-                players: (0..8).map(|_| None).collect(),
-                log,
-            },
-            resumed,
-        ))
+        Game {
+            world,
+            rules,
+            events,
+            players: (0..8).map(|_| None).collect(),
+            log,
+        }
     }
 
     /// The order log so far.

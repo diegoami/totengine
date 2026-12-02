@@ -464,6 +464,23 @@ fn installed_original_saved_view_matches_the_pinned_reader_projection() {
         (saved.player_civ, saved.active_civ, saved.human_mask),
         (4, 4, 16)
     );
+    let prepared = HumanSession::inspect_checked_saved_human_entry(
+        ScenarioInput {
+            path: "Original/Ph_Auto2.SAV",
+            snapshot: &save,
+            rules: rules.clone(),
+            events: Some(EventEngine::new(event_file.clone())),
+        },
+        AiPolicy::BuiltIn1,
+        7,
+    )
+    .unwrap();
+    assert_eq!(
+        (prepared.phase, prepared.observation.civ, prepared.revision),
+        (Phase::Human, 4, 0)
+    );
+    assert!(prepared.decision.is_none());
+    assert_eq!(prepared.observation.research.progress, 0);
     let make = || {
         HumanSession::scenario_initialized_current(
             ScenarioInput {
@@ -517,6 +534,7 @@ fn installed_original_saved_view_matches_the_pinned_reader_projection() {
             .collect::<Vec<_>>(),
         [(5, 2)]
     );
+    assert_eq!(prepared.observation, initial.observation);
     let extra = 27 + 12 * s.game.world.map.stored_w;
     assert!(initial.observation.seen[extra].is_none());
     let mut expected = crate::boot(&saved, 7);

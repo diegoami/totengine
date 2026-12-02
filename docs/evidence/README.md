@@ -7351,3 +7351,15 @@ at its current tile. Both callbacks retain all 60 explored tiles.
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn64_civ5_arrival_check.py --out /tmp/import-turn64-civ5-arrival.json
 ```
+
+### Turn-65 annual movement refresh
+
+[import-turn65-annual.json](import-turn65-annual.json) prepares the Original
+callback from the schema-115 export with the pinned landmass table. It
+clears eight spent bytes while preserving the 47-slot extent, city
+records, surface, visibility memories and 60 explored tiles. The callback
+draws once to CRT `4851f72c` from return address `0046ec27`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/import_turn65_annual_check.py --out /tmp/import-turn65-annual.json
+```

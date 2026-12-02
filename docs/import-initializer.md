@@ -1684,6 +1684,14 @@ to join slot 30 at (45,43) spends the remaining three thirds and leaves
 both stacks in place. It takes one CRT draw to `f4bb73dd`. The two
 orders preserve all 60 explored tiles.
 
-`totctl prepare-original-replay` writes schema 115. Both clients
+### Turn-65 annual movement refresh
+
+Schema 116 stages the [annual movement resets](evidence/import-turn65-annual.json).
+The callback clears eight spent bytes without changing the 47-slot
+unit extent, city records, map, visibility memories or 60 explored
+tiles. Native takes one CRT draw to `4851f72c`. Engine event
+evaluation adds one draw to `d25c693f`.
+
+`totctl prepare-original-replay` writes schema 116. Both clients
 restore it and older supported schemas through the checked
 private-snapshot path. Faithful profile admission remains open.

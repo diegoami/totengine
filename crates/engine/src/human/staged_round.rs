@@ -2896,7 +2896,7 @@ staged-round-test
 
     fn check_turn53_opening(mut session: HumanSession, restore: &impl Fn(&str) -> HumanSession) {
         let schema = session.initializer().unwrap().schema();
-        let refreshes = matches!(schema, 44..=47);
+        let refreshes = matches!(schema, 44..=48);
         assert!(refreshes || schema == 43);
         assert_eq!(session.advance(1), 1);
         assert_eq!(session.cursor, 8);
@@ -3012,21 +3012,24 @@ staged-round-test
         let export = match schema {
             45 => std::env::var_os("TOTENGINE_TURN53_SLOT18_EVIDENCE"),
             46 => std::env::var_os("TOTENGINE_TURN53_SLOT9_EVIDENCE"),
+            47 => std::env::var_os("TOTENGINE_TURN53_SLOT6_EVIDENCE"),
             _ => None,
         };
-        let route = [(26, 36), (36, 18), (18, 9), (9, 6)];
+        let route = [(26, 36), (36, 18), (18, 9), (9, 6), (6, 6)];
         let order_count = usize::from(schema - 43);
         let mut endpoints = Vec::new();
         for skips in 0..(1 << order_count) {
             let mut probe = restore(&checkpoint);
             let mut expected = initial.clone();
             let mut view = before.clone();
-            let mut actor = probe.saved_initial_focus((52, 8)).unwrap();
+            let mut focus = probe.saved_initial_focus((52, 8));
             let mut orders = Vec::new();
             for (index, &(slot, next)) in route[..order_count].iter().enumerate() {
+                let actor = focus.unwrap();
                 assert_eq!(actor.slot, slot);
                 assert!(probe.can_wait_in_saved_view(actor));
-                let (command, result) = if skips & (1 << index) != 0 {
+                let skip = skips & (1 << index) != 0;
+                let (command, result) = if skip {
                     orders.push("skip");
                     expected.units[slot].raw[10] = 3;
                     view.units
@@ -3039,6 +3042,21 @@ staged-round-test
                     orders.push("wait");
                     expected.units[slot].raw[7] |= 0x40;
                     (Command::Wait { unit: actor }, OrderResult::Waited)
+                };
+                let next = if slot == 6 {
+                    let deferred = [(9, 3), (26, 0), (36, 1), (18, 2)]
+                        .into_iter()
+                        .find(|&(_, bit)| skips & (1 << bit) == 0)
+                        .map(|(slot, _)| slot);
+                    for previous in [9, 26, 36, 18] {
+                        expected.units[previous].raw[7] &= !0x40;
+                    }
+                    if !skip && deferred.is_none() {
+                        expected.units[6].raw[7] &= !0x40;
+                    }
+                    deferred.or_else(|| (!skip).then_some(6))
+                } else {
+                    Some(next)
                 };
                 let response = probe
                     .submit(Request {
@@ -3053,17 +3071,17 @@ staged-round-test
                 assert_eq!(probe.saved_move_state.as_ref(), Some(&expected));
                 assert_eq!(probe.view().observation, view);
                 assert_eq!(probe.game.world.combat_rng, crt);
-                actor = probe.saved_order_focus().unwrap();
-                assert_eq!(actor.slot, next);
+                focus = probe.saved_order_focus();
+                assert_eq!(focus.map(|unit| unit.slot), next);
             }
             let after = probe.checkpoint(TURN50_DEPS);
             let restored = restore(&after);
             assert_eq!(restored.checkpoint(TURN50_DEPS), after);
             assert_eq!(restored.view(), probe.view());
             assert_eq!(restored.saved_move_state.as_ref(), Some(&expected));
-            assert_eq!(restored.saved_order_focus(), Some(actor));
+            assert_eq!(restored.saved_order_focus(), focus);
             if schema == 45 {
-                assert_eq!(restored.can_wait_in_saved_view(actor), skips == 3);
+                assert_eq!(restored.can_wait_in_saved_view(focus.unwrap()), skips == 3);
             }
             if export.is_some() {
                 endpoints.push(format!(
@@ -3186,6 +3204,7 @@ staged-round-test
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                         | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
+                        | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
                 )
             })
         {
@@ -3274,6 +3293,7 @@ staged-round-test
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                             | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
+                            | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
                     )
                 })
             {
@@ -3324,6 +3344,7 @@ staged-round-test
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV27
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV28
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV29
+                | ScenarioKnowledgeRecipe::SavedNavalAllocationV30
         );
         let stages_founding52 =
             stages_arrival52 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV24;
@@ -3361,7 +3382,9 @@ staged-round-test
             stages_combat || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV11;
         let admits_arrival =
             stages_civ5 || recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV10;
-        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV29 {
+        let schema = if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV30 {
+            48
+        } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV29 {
             47
         } else if recipe == ScenarioKnowledgeRecipe::SavedNavalAllocationV28 {
             46
@@ -4676,6 +4699,11 @@ staged-round-test
     #[test]
     fn installed_turn53_slot9_wait_and_skip() {
         check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV29);
+    }
+
+    #[test]
+    fn installed_turn53_slot6_wait_skip_and_selector_reset() {
+        check_turn51_skip_and_moves(ScenarioKnowledgeRecipe::SavedNavalAllocationV30);
     }
 
     #[test]

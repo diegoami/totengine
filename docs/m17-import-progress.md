@@ -979,10 +979,17 @@ after all four field-stack prefixes. Wait sets the deferral bit and Skip
 sets spent byte 10 to three. Both lead to slot 9 and preserve the saved
 projection and CRT through checkpoint restore.
 
-Schema 47 stages [slot 9's turn-53 Wait and Skip](evidence/import-turn53-slot9.json)
+[Draft #521](https://github.com/diegoami/totengine/pull/521) at
+`34cba42e950c5a483451670c0de54089d5d674f0` stages [slot 9's turn-53 Wait and Skip](evidence/import-turn53-slot9.json)
 after the eight preceding input sequences. Both select slot 6. Wait sets
 the deferral bit and Skip spends three thirds, with the surface, memories,
 and CRT preserved.
+
+Schema 48 stages the [last slot-6 input and selector reset](evidence/import-turn53-slot6.json)
+for all sixteen prefixes. The Wait and Skip callbacks and the separate
+Skip selector retain the saved map and CRT. On the all-Skip path the
+human runs out of ready units. On prefixes with deferred units the
+selector reopens them and restores the resulting focus on checkpoint load.
 
 Next, satisfy the admitted **saved-human-view/continuation** recipe and stock
 resource/record/phase predicates, including any unresolved pending-choice

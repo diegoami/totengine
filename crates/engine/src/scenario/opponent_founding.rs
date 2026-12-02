@@ -42,6 +42,7 @@ pub(crate) fn stage(
     civ: u8,
     unit: usize,
     latest_witnessed_turn: i16,
+    allow_turn54_civ5: bool,
 ) -> Option<(SaveFile, usize, usize)> {
     let case = match (world.turn, civ, unit, world.combat_rng.state()) {
         (47, 5, 2, 0x3b0ca297) => FoundingCase {
@@ -121,6 +122,17 @@ pub(crate) fn stage(
             extra_site_offsets: &[(-1, -3), (1, -3), (-2, -2), (0, -2)],
             fertility_offsets: &[(-3, 1), (1, 3)],
         },
+        // import-turn54-civ5-founding.json records the hidden city after End Turn.
+        (54, 5, 32, 0xfff93677) if allow_turn54_civ5 => FoundingCase {
+            city: 15,
+            site: (33, 47),
+            tile_fields: [2, 1, 0, 2, 32, 89],
+            orders: 12,
+            starting_cities: 3,
+            deleted_at: -600,
+            extra_site_offsets: &[(-1, -3), (1, -3), (-2, -2), (0, -2)],
+            fertility_offsets: &[(-1, -1), (3, -1), (0, 0)],
+        },
         _ => return None,
     };
     if saved.cities.len() != case.city
@@ -135,6 +147,16 @@ pub(crate) fn stage(
     let turn51 = world.turn == 51;
     let turn52 = world.turn == 52;
     let turn54 = world.turn == 54;
+    if turn54 {
+        let expected = match civ {
+            2 => (57, [0, 0, 0, 2, 0, 0, 0, 0]),
+            5 => (46, [64, 8, 0, 5, 0, 0, 0, 5]),
+            _ => return None,
+        };
+        if (founder.id, &raw.raw[6..14]) != (expected.0, expected.1.as_slice()) {
+            return None;
+        }
+    }
     if (founder.x, founder.y) != case.site
         || (
             founder.owner,
@@ -149,7 +171,6 @@ pub(crate) fn stage(
             && (founder.id != 20
                 || raw.raw[6..14] != [192, 10, 0, 6, 0, 0, 0, 1]
                 || saved.maps[0].tile_fields[4886] != 192)
-        || turn54 && (founder.id != 57 || raw.raw[6..14] != [0, 0, 0, 2, 0, 0, 0, 0])
         || (raw.x(), raw.y(), raw.owner(), raw.type_id(), raw.orders())
             != (case.site.0, case.site.1, civ, 0, case.orders)
         || (raw.map_id(), raw.stack_prev(), raw.stack_next()) != (0, -1, -1)
@@ -211,8 +232,11 @@ pub(crate) fn stage(
             case.site.1.checked_add_signed(dy)?,
         )
     };
+    // The turn-54 civ-5 callback clips its site writes at the south edge.
     for &offset in SITE_OFFSETS.iter().chain(case.extra_site_offsets) {
-        let i = index(&world.map, offset)?;
+        let Some(i) = index(&world.map, offset) else {
+            continue;
+        };
         map.tile_fields[6 * i + 2] = (map.tile_fields[6 * i + 2] & 31) | (civ << 5);
         world.map.site_bits[i] = civ;
     }

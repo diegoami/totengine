@@ -1,0 +1,282 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 54,
+    "active_civ": 5,
+    "human": 4,
+    "unit_records_sha256": "f0d8a75d86ad75b86fc6a0122698ede05ba1b4370d22c8d0bca5ec8c6dec58c2",
+    "city_records_sha256": "1e3fb9063ef6b96a7cb4fcdcbab65153d53d334c55337794316c3ace02f36781",
+    "tile_fields_sha256": "ed5e5e4f354ffa3685efe7e119b29ccf1146e8ac0bc90c6e2566592007965049",
+    "memory_sha256": "161834e9ab35ae2d45f3f4e890c045c272bf45f5cf3f2b175a84b971105c7144"
+  },
+  "founding": {
+    "turn": 54,
+    "founder": 32,
+    "location": [
+      33,
+      47
+    ],
+    "city_slot": 15,
+    "city_owner": 5,
+    "city_size": 1,
+    "city_flags": 2176,
+    "native_build": 0,
+    "native_worked": 0,
+    "native_city_id": 3,
+    "name_sha256": "c3a4f5e3e0070f22f391e236caea98044acb748f03383dfcfe6f869f60800b5d",
+    "unit_extent": [
+      43,
+      43
+    ],
+    "founder_deleted_coordinates": [
+      -600,
+      -600
+    ],
+    "crt_state": 4294522487,
+    "explored_tiles": 60,
+    "map_changes": [
+      [
+        10658,
+        0,
+        160
+      ],
+      [
+        10664,
+        0,
+        160
+      ],
+      [
+        10892,
+        0,
+        160
+      ],
+      [
+        10898,
+        0,
+        160
+      ],
+      [
+        10904,
+        0,
+        160
+      ],
+      [
+        11132,
+        0,
+        160
+      ],
+      [
+        11138,
+        0,
+        160
+      ],
+      [
+        11141,
+        252,
+        244
+      ],
+      [
+        11144,
+        0,
+        160
+      ],
+      [
+        11150,
+        0,
+        160
+      ],
+      [
+        11153,
+        92,
+        84
+      ],
+      [
+        11372,
+        0,
+        160
+      ],
+      [
+        11377,
+        1,
+        2
+      ],
+      [
+        11378,
+        0,
+        160
+      ],
+      [
+        11381,
+        89,
+        81
+      ],
+      [
+        11384,
+        0,
+        160
+      ],
+      [
+        11612,
+        0,
+        160
+      ],
+      [
+        11618,
+        0,
+        160
+      ],
+      [
+        11624,
+        0,
+        160
+      ],
+      [
+        11630,
+        0,
+        160
+      ],
+      [
+        11852,
+        0,
+        160
+      ],
+      [
+        11858,
+        0,
+        160
+      ],
+      [
+        11864,
+        0,
+        160
+      ]
+    ],
+    "memory_changes": [
+      [
+        1,
+        1896,
+        0,
+        2
+      ],
+      [
+        2,
+        1896,
+        0,
+        2
+      ],
+      [
+        3,
+        1896,
+        0,
+        2
+      ],
+      [
+        4,
+        1896,
+        0,
+        2
+      ],
+      [
+        5,
+        1896,
+        1,
+        2
+      ],
+      [
+        6,
+        1896,
+        0,
+        2
+      ],
+      [
+        7,
+        1896,
+        0,
+        2
+      ]
+    ],
+    "founder_changes": [
+      [
+        0,
+        33,
+        168
+      ],
+      [
+        1,
+        0,
+        253
+      ],
+      [
+        2,
+        47,
+        168
+      ],
+      [
+        3,
+        0,
+        253
+      ],
+      [
+        4,
+        0,
+        168
+      ],
+      [
+        5,
+        0,
+        253
+      ],
+      [
+        30,
+        46,
+        0
+      ]
+    ],
+    "civ_record_changes": [
+      [
+        5,
+        22,
+        47,
+        54
+      ],
+      [
+        5,
+        112,
+        3,
+        4
+      ],
+      [
+        5,
+        224,
+        1,
+        0
+      ],
+      [
+        5,
+        384,
+        2,
+        3
+      ]
+    ],
+    "name_rows_read": 2,
+    "host_calls": {
+      "GetCurrentDirectoryA": 2,
+      "SetCurrentDirectoryA": 2,
+      "SetEnvironmentVariableA": 2
+    }
+  },
+  "scope": "Measure civ 5\u2019s founding from the schema-56 turn-54 saved projection.\n\nSupply the replay state after the human skips all five units, ends\nthe turn, and the engine plays civ 5\u2019s preceding four moves. Execute\nthe prepared native founding callback for slot 32.\nNative turn scheduling and choice of the founding order remain outside\nthe prepared callback."
+}

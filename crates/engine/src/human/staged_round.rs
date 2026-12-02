@@ -4993,6 +4993,18 @@ staged-round-test
     }
 
     fn check_turn51_skip_and_moves(recipe: ScenarioKnowledgeRecipe) {
+        // The long fixture retains packed snapshots across nested turns.
+        // Unoptimized builds can exceed the default test-thread stack.
+        let replay = std::thread::Builder::new()
+            .stack_size(8 * 1024 * 1024)
+            .spawn(move || run_turn51_skip_and_moves(recipe))
+            .expect("start checked replay test");
+        if let Err(panic) = replay.join() {
+            std::panic::resume_unwind(panic);
+        }
+    }
+
+    fn run_turn51_skip_and_moves(recipe: ScenarioKnowledgeRecipe) {
         let Some((snapshot, rules, events)) = installed_original() else {
             return;
         };

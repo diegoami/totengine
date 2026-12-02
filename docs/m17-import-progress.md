@@ -1406,6 +1406,12 @@ starts at slot 26 from (52,8). Schema 117 stages the selector and
 first-pass Wait/Skip orders through the five units with all 60 explored
 tiles and the same CRT.
 
+[Draft #607](https://github.com/diegoami/totengine/pull/607) stages the
+opening. The [prepared civ-5 movement pair](evidence/import-turn65-civ5-arrival.json)
+records three spent thirds on the approach and three more on the join.
+Schema 118 carries that budget into the stack arrival at (47,41)
+while preserving all 60 explored tiles and CRT.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

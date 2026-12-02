@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "rules": {
+    "path": "Original/Rules.txt",
+    "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  },
+  "city_names": {
+    "path": "Original/City.txt",
+    "sha256": "8155cce5e5771520feab366948c9d3ffaa34738ccc0b48a6ec09a73aba399c87"
+  },
+  "engine_boundary": {
+    "turn": 59,
+    "active_civ": 6,
+    "human": 4,
+    "unit_records_sha256": "f619de37f970e66a58af8670df42ad555729a07785dfa408146faa05e2a95a50",
+    "city_records_sha256": "df341cd23b8659bf9d9dee4dbdcb818f9527c64da5bf7d125b34a6ee8d2e6a44",
+    "tile_fields_sha256": "88c8659f9c16443a46dc42bea6c67a34f57545e1c3a8942af14808906d14b887",
+    "memory_sha256": "bafef16df0df32a90a546065814f5355639ca3069038fb003ec7e875ff4c1fa4"
+  },
+  "founding": {
+    "turn": 59,
+    "founder": 3,
+    "location": [
+      21,
+      11
+    ],
+    "city_slot": 18,
+    "city_owner": 6,
+    "city_size": 1,
+    "city_flags": 2176,
+    "native_build": 0,
+    "native_worked": 0,
+    "native_city_id": 3,
+    "name_sha256": "50ec69c8a73f7e52b032bb67c9c3047d63c006949cb93d1465d67e8a54021e0c",
+    "unit_extent": [
+      45,
+      45
+    ],
+    "founder_deleted_coordinates": [
+      -700,
+      -700
+    ],
+    "crt_state": 2156494168,
+    "explored_tiles": 60,
+    "map_changes": [
+      [
+        1988,
+        0,
+        192
+      ],
+      [
+        2228,
+        0,
+        192
+      ],
+      [
+        2468,
+        0,
+        192
+      ],
+      [
+        2474,
+        0,
+        192
+      ],
+      [
+        2701,
+        1,
+        2
+      ],
+      [
+        2702,
+        0,
+        192
+      ],
+      [
+        2708,
+        0,
+        192
+      ],
+      [
+        2936,
+        0,
+        192
+      ],
+      [
+        2942,
+        0,
+        192
+      ],
+      [
+        2948,
+        0,
+        192
+      ],
+      [
+        2954,
+        0,
+        192
+      ],
+      [
+        3176,
+        0,
+        192
+      ],
+      [
+        3182,
+        0,
+        192
+      ],
+      [
+        3188,
+        0,
+        192
+      ],
+      [
+        3422,
+        0,
+        192
+      ],
+      [
+        3428,
+        0,
+        192
+      ]
+    ],
+    "memory_changes": [
+      [
+        1,
+        450,
+        0,
+        2
+      ],
+      [
+        2,
+        450,
+        0,
+        2
+      ],
+      [
+        3,
+        450,
+        0,
+        2
+      ],
+      [
+        4,
+        450,
+        0,
+        2
+      ],
+      [
+        5,
+        450,
+        0,
+        2
+      ],
+      [
+        6,
+        450,
+        1,
+        2
+      ],
+      [
+        7,
+        450,
+        0,
+        2
+      ]
+    ],
+    "founder_changes": [
+      [
+        0,
+        21,
+        68
+      ],
+      [
+        1,
+        0,
+        253
+      ],
+      [
+        2,
+        11,
+        68
+      ],
+      [
+        3,
+        0,
+        253
+      ],
+      [
+        4,
+        0,
+        68
+      ],
+      [
+        5,
+        0,
+        253
+      ],
+      [
+        30,
+        62,
+        0
+      ]
+    ],
+    "civ_record_changes": [
+      [
+        6,
+        22,
+        47,
+        59
+      ],
+      [
+        6,
+        112,
+        4,
+        5
+      ],
+      [
+        6,
+        224,
+        1,
+        0
+      ],
+      [
+        6,
+        384,
+        2,
+        3
+      ]
+    ],
+    "name_rows_read": 2,
+    "host_calls": {
+      "GetCurrentDirectoryA": 2,
+      "SetCurrentDirectoryA": 2,
+      "SetEnvironmentVariableA": 2
+    }
+  },
+  "scope": "Measure the founding at (21,11) from the schema-82 replay.\n\nThe engine supplies the position after the preceding civ-5 orders and\nthe civ-6 city pass. Execute the prepared Original founding callback with\nslot 3. Native scheduling and the choice of order are outside the probe."
+}

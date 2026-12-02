@@ -1202,6 +1202,12 @@ attempt toward slot 41 exhausts the remaining movement without
 relocating after one CRT draw. Schema 82 stages both records and
 preserves the 60-tile view.
 
+[Draft #572](https://github.com/diegoami/totengine/pull/572) stages the
+movement pair. The [prepared founding callback](evidence/import-turn59-civ6-founding.json)
+consumes slot 3 and adds city 18 at (21,11). Schema 83 stages the
+measured occupancy, site and visibility memory writes, with all
+60 explored tiles and CRT unchanged.
+
 [Draft #528](https://github.com/diegoami/totengine/pull/528) at
 `1e927d4535149d0b2b2ecaa08406bc7dc456434d` contains the separate checked
 entry for the pinned Original save. The independent review must judge

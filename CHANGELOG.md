@@ -10,19 +10,23 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 The everyday unit orders of the original, on both clients, from native
 evidence: a feature coverage matrix checked against the install's `Menu.txt`,
 standing orders (fortify, sleep, clear, disband, home city), Settlers and
-Engineers terrain work, east-west map wrap and Go To. Each order was verified
-against routines executed from unpatched `civ2.bak`; the one engine-policy
-part (Go To's route choice) is labelled as such. Also included from `main`
+Engineers terrain work, east-west map wrap and Go To. Each order's rules come
+from routines executed from unpatched `civ2.bak` (the map wrap from the
+verified x correction); engine-policy parts (Go To's route choice and its
+refused-step handling) are labelled as such. Also included from `main`
 since v0.22.0: the Milestone 17 turn-51/52 staging slices and the project
 guide refresh (see the readiness record).
 
 - **Go To** (#562, both clients): **G** and a map click (Esc cancels) send a
   unit to a destination over several turns; H outside a city goes home the
-  same way. Orders `0x0c`, the saved destination fields, stepping at the
-  command and at the owner's turn starts, and clearing on arrival follow the
-  native command and dispatch; the route itself is engine policy (cheapest
-  route over explored tiles, wrap-aware) until the pathfinder `0x48e615` is
-  ported. MCP `goto`; the path preview now wraps too.
+  same way. Orders `0x0c`, the destination fields (kept after the order
+  ends), the dispatch of orders 12/`0x1c`, the step's orders rule and
+  clearing on arrival follow the native step `0x4a3369`, checked by 900
+  native contexts (`tools/goto_check.py`, evidence §Go To). The route itself
+  is engine policy (cheapest route over explored tiles, wrap-aware) until
+  the pathfinder `0x48e615` is ported. The original's G is a city list and
+  its tile Go To a map drag; the clients' G-then-click is the drag's effect
+  (#623). MCP `goto`; the path preview now wraps too.
 
 - **East-west map wrap** (#565, both clients): units move, attack and capture
   across the seam, zones of control reach across it, and the map draws both

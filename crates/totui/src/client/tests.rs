@@ -1279,20 +1279,37 @@ fn go_to_picks_a_destination_and_walks_over_turns() {
             .unwrap();
         (u.x, u.y)
     };
-    // A known land tile a few steps away.
-    let (ux, uy) = pos(&c);
-    let v = c.view().unwrap();
-    let o = &v.observation;
-    let mut known: Vec<((u16, u16), i32)> = (0..o.seen.len())
-        .filter_map(|i| {
-            let t = o.seen[i]?;
-            let y = (i / (usize::from(o.w2) / 2)) as u16;
-            let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
-            let d = (x as i32 - ux as i32).abs() + (y as i32 - uy as i32).abs();
-            (t.terrain != 10 && d > 0).then_some(((x, y), d))
-        })
-        .collect();
-    known.sort_by_key(|&(at, d)| (std::cmp::Reverse(d), at));
+    let known_land = |c: &Client| {
+        let (ux, uy) = pos(c);
+        let v = c.view().unwrap();
+        let o = &v.observation;
+        let mut known: Vec<((u16, u16), i32)> = (0..o.seen.len())
+            .filter_map(|i| {
+                let t = o.seen[i]?;
+                let y = (i / (usize::from(o.w2) / 2)) as u16;
+                let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
+                let d = (x as i32 - ux as i32).abs() + (y as i32 - uy as i32).abs();
+                (t.terrain != 10 && d > 0).then_some(((x, y), d))
+            })
+            .collect();
+        known.sort_by_key(|&(at, d)| (std::cmp::Reverse(d), at));
+        known
+    };
+    // The start shows only the unit's neighbours: step onto one and end the
+    // turn, so known land two steps away needs more than one turn.
+    let first = known_land(&c)
+        .iter()
+        .map(|&(at, _)| at)
+        .find(|&to| c.order(Command::Move { unit, to }).is_ok())
+        .expect("a neighbouring land tile");
+    assert_eq!(pos(&c), first);
+    key(&mut c, "Ctrl+n");
+    if matches!(c.modal, Some(Modal::Confirm { .. })) {
+        key(&mut c, "Enter");
+    }
+    ready(&mut c);
+    research(&mut c);
+    let known = known_land(&c);
     // The farthest known land tile with a known route.
     let target = known
         .iter()
@@ -1300,6 +1317,27 @@ fn go_to_picks_a_destination_and_walks_over_turns() {
         .find(|&to| c.order(Command::GoTo { unit, to }).is_ok())
         .expect("some known land tile has a route");
     assert_eq!(c.status, "goto-set");
+    let orders = |c: &Client| {
+        c.view()
+            .unwrap()
+            .observation
+            .unit_orders
+            .iter()
+            .find(|&&(i, _)| i == unit.slot)
+            .map(|&(_, o)| o)
+    };
+    // #621: a checkpoint taken part-way restores the Go To, which walks on.
+    assert_ne!(pos(&c), target, "the walk takes more than this turn");
+    assert_eq!(orders(&c), Some(engine::goto::GOTO), "still under way");
+    let before = c.checkpoint().unwrap();
+    let l = c.loaded.as_ref().unwrap();
+    let text = l.session.checkpoint(&l.identity);
+    storage::save(&c.saves, "under-way", &text).unwrap();
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "under-way");
+    key(&mut c, "Enter");
+    assert_eq!(c.checkpoint().unwrap(), before, "the reload is exact");
+    assert_eq!(orders(&c), Some(engine::goto::GOTO));
     for _ in 0..8 {
         if pos(&c) == target {
             break;
@@ -1312,16 +1350,8 @@ fn go_to_picks_a_destination_and_walks_over_turns() {
         research(&mut c);
     }
     assert_eq!(pos(&c), target, "the unit arrives");
-    let orders = c
-        .view()
-        .unwrap()
-        .observation
-        .unit_orders
-        .iter()
-        .find(|&&(i, _)| i == unit.slot)
-        .map(|&(_, o)| o);
     assert_eq!(
-        orders,
+        orders(&c),
         Some(engine::unit_orders::NONE),
         "arrival clears Go To"
     );

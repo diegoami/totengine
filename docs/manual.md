@@ -164,7 +164,9 @@ On wide windows the messages join as their own column:
   then at the start of your turns, leaves the unit rotation, never attacks
   on the way, and stops when it arrives, meets an enemy or finds no route.
   The route is this engine's choice over the land you have explored; the
-  original's pathfinder may pick a different way.
+  original's pathfinder may pick a different way. In the original, **G**
+  opens a list of cities to go to, and a tile is chosen by dragging the
+  unit; ToTEngine does not have those yet (#623).
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
   a city, half the unit's cost goes into the city's production box.
 - Fortified and sleeping units no longer come up for orders. Choosing one

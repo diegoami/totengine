@@ -6408,8 +6408,8 @@ commands on a synthetic world.
 Engine policy, not native evidence: the turn-start pass runs once per civ
 per round before the civ's first observation or order (a resumed save marks
 the human's turn as begun); the client sends *Clear orders* when the player
-explicitly chooses a unit with a standing order; F stays Build Fortress
-(unimplemented) for Settlers-role units. The native move routine
+explicitly chooses a unit with a standing order; for Settlers-role units F
+is Build Fortress (terrain job 4, §Settlers and Engineers terrain work). The native move routine
 `0x54c69b` writes the mover's own orders under conditions that are not
 decoded, so a move leaves the mover's orders unchanged. AI Fortifying units
 take the further AI branch of `0x4a2f99`, not modelled; engine AI policies
@@ -6506,27 +6506,78 @@ standing-order sentry test, the observation wake (#561) and the water
 source (#560) use `offset_tile`. Vision already measured distance with wrap
 (`sees_now`, `placement::diamond_distance`); that pre-existing code still
 assumes a wrapping world regardless of the flat bit. Generated games keep
-game flags `0x10`, so they wrap. Not changed: the opt-in path preview and
-the AI policies' own route choices do not plan across the seam.
+game flags `0x10`, so they wrap. The opt-in path preview wraps too
+(`totui::client::paths`, through `Observation::wrap_x`; its test routes
+round through the seam). Not changed: the AI policies' own route choices
+do not plan across the seam.
 
 ## Go To (#562)
 
-Native-derived: the human command `0x5493c7` (message key `GOTO`) writes
-orders `0x0c` and the destination at record `+0x14/+0x16`, then steps at
-once (`0x549b19`); the owner's order dispatch `0x4a399a` sends orders 12 and
-`0x1c` to `0x4a3369`, which asks the pathfinder `0x48e615` for a direction
-(0..7, 8 arrived, negative no route) and moves with `0x54c69b`, clearing the
-orders on arrival. Set Home City outside a city calls `0x4a3a6f` (go home).
-The goto wake `0x41f5e4` is ported with #561 (`wake_orders_after_move`).
+[`goto.json`](goto.json) and [`goto-vectors.txt`](goto-vectors.txt) retain
+900 contexts executed from unpatched `civ2.bak` under Unicorn by
+`tools/goto_check.py` (byte-identical reruns). Each context is a 20×20 map
+(wrapping, or flat with game flag `0x8000`) of land and ocean with optional
+roads, landmass/body numbers in tile byte +3, up to three foreign units and
+one unit of a random domain with a destination. The original pathfinder
+`0x48e615` and the adjacent-foreign-unit test `0x56b0d3` run unchanged.
+Replaced, and declared in the report: the unit move `0x54c69b` (the stub
+records the direction, applies it with the original direction tables when
+the case allows the move and returns 1, else 0), the G dialog object
+(listed cities recorded; it returns the case's choice) and UI/text helpers.
 
-`engine::goto` keeps those parts: orders `0x0c`, the destination fields
-(`Unit::goto`, read from saves), steps at the command and at the owner's
-turn-start pass, orders cleared on arrival, and H outside a city as a Go To
-to the home city. **The route is engine policy**: the first step of the
-cheapest route over tiles the owner has explored, costed like
-`move_unit` (terrain, roads, railroads, domain), around foreign units and
-through the seam on wrapping worlds. A Go To never attacks; it stops when
-no route remains or a step is refused. Engine scope: Go To runs for
-human-owned units; AI policies choose their own moves. Porting the
-pathfinder `0x48e615` (about 2,300 instructions, with seam, short-hop and
-air special cases) is open on #562.
+- **Step `0x4a3369`** (400 contexts, plus 200 map-drag and 100 dispatch
+  contexts that end in it). One pathfinder answer, one step per call. A
+  negative answer, which the pathfinder also gives when the unit already
+  stands on its destination (it never answered 8 here), writes orders
+  `0xff`. A refused move leaves the orders in this routine. A move clears
+  record attribute bit `0x80`. Arriving on the destination writes orders
+  `0xff` and sets `0x80` for orders `0x0c`, while the `0x1c` variant
+  keeps its orders. The destination words `+0x14/+0x16` are never
+  cleared. AI units also run the arrival branch's further checks (recorded,
+  outside engine scope).
+- **Dispatch `0x4a399a`.** Orders 12 and `0x1c` both reach `0x4a3369`, and
+  the dispatch reports 1.
+- **Map drag** (`0x40e83b..0x40e86f`, in the map-window click handler when
+  its cursor mode is `0x1fe`). Straight-line code writes the release tile
+  to `+0x14/+0x16` and orders `0x0c`, then calls `0x4a3369` once. The probe
+  reproduces those three writes and executes the step. The timer and
+  cursor-mode entry of the drag (`0x40de0d`/`0x40deb9`) is read from code
+  shape, not executed.
+- **G `0x5493c7`** (200 contexts; key `0x40f483`, Orders menu `0x4bd8d8`,
+  dialog key `GOTO`). G is a list of cities, not a tile pick. Choosing one
+  writes orders `0x0c` and that city's tile, with no move and no step;
+  cancelling changes nothing. Read from the disassembly, not yet
+  re-derived: the list holds the owner's cities, or all cities the owner
+  knows when there are none, filtered by the unit's domain. The listed city
+  indices of every context are recorded for that port (#623).
+- **Wake and go home.** The goto wake `0x41f5e4` is ported with #561
+  (`wake_orders_after_move`). Set Home City outside a city calls `0x4a3a6f`
+  (go home), recorded by the unit-orders probe (§Standing unit orders).
+
+The earlier prose in this section called `0x549b19` a step at once. It is
+the G dialog's destructor funclet. The immediate step belongs to the map
+drag.
+
+`engine::goto::step_orders` is the step's orders rule, and
+`native_go_to_vectors_match_step_orders` replays every vector. That test
+covers the orders after each step, the untouched destination words, the
+recorded attribute bit, the dispatch and the G command's writes. The
+engine keeps the destination after a Go To ends, like the record.
+
+**Engine policy, not native:**
+- **Route choice.** The engine takes the first step of the cheapest route
+  over tiles the owner has explored, costed like `move_unit` (terrain,
+  roads, railroads, domain). It routes around foreign units and through the
+  seam on wrapping worlds. A Go To never attacks.
+- **Refused step.** It clears the orders. `0x54c69b` writes orders `0xff`
+  on several of its own paths and is not executed here, so the native
+  result of a refused step is not claimed.
+- **Attribute bit `0x80`** is not modelled.
+- **Client bindings.** G picks a tile and steps at once, which is the map
+  drag's effect behind the original's G key. The original's G city list
+  and the drag gesture are #623.
+- **Scope.** Go To runs for human-owned units; AI policies choose their own
+  moves.
+
+Porting the pathfinder `0x48e615` is open on #562; its first-step answers
+for every context are in the vectors.

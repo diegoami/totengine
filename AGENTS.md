@@ -92,6 +92,37 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### v0.24.0 candidate (2026-12-03): ships
+
+**v0.24.0 is a CANDIDATE**, awaiting the owner-launched milestone review
+(the milestone issue, label `milestone`, holds the candidate SHA). Theme: ships,
+on both clients, from unpatched `civ2.bak`.
+
+- **Sea transport** (#628): boarding, carrying, landfall and Unload.
+- **Battles and losses** (#629): naval battles, stack kill, cargo lost
+  with its ship, battle firepower, the difficulty adjustment, Trireme loss,
+  and UNITKILLED once per reported death.
+- **Marines** (#630) attack from ships, and the map draws a stack's head.
+
+Evidence: `tools/sea_transport_check.py` (800 contexts) and
+`tools/unit_loss_check.py` (1,000), replayed by `engine::transport` and
+`engine::losses`. Readiness record: `docs/v0.24.0-readiness.md`.
+
+**Owner-visible change of an old rule.** The engine used to kill only a
+beaten defender, from a live FallRome battle. The reference install runs
+ToTPP with `[NoStackKills] Enabled=1`, while unpatched `civ2.bak` kills the
+stack. The engine now follows `civ2.bak`.
+`crates/engine/tests/combat_install.rs` asserts this and re-reads
+`TOTPP.ini`.
+
+From this commit on, `main` takes only fixes for the review's findings
+until the tag. Still open:
+
+- AI ferrying (#114);
+- #563's both-client acceptance by the owner;
+- the earlier next-work list below: air units #564, pathfinder #562, G
+  city list #623, pillage #561, overlay sprites #568 and #622.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

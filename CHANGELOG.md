@@ -5,6 +5,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+## [0.24.0] — Ships: sea transport, naval battles and unit losses
+
+Ships, on both clients, from routines executed in unpatched `civ2.bak`:
+boarding, carrying, landfall and Unload; naval battles; cargo lost with its
+ship; Trireme loss; and Marines attacking from ships. Executing the battle
+routine also corrected the engine's land combat to the unpatched original:
+stack kill (the old rule came from a ToTPP install with NoStackKills),
+battle firepower, the difficulty adjustment and one UNITKILLED per reported
+death. Also included: the v0.23.0 review follow-ups (#627). See the
+readiness record.
+
 - **Attacks from ships** (#563, both clients): only units with the
   amphibious flag (Marines) attack from a ship; any other is refused with
   the original's `AMPHIB` rule and woken. 200 more native contexts in

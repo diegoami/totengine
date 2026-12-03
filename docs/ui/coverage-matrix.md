@@ -48,7 +48,7 @@ screens:
 | Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, original overlay sprites (road, irrigation, mine, fortress and pollution jobs done) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
 | Multi-turn movement | `ORDERS/Go To` works (native step, dispatch and arrival); its route is engine policy until the native pathfinder is ported, and the original's G city list and map drag are not bound yet | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
-| Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval combat, cargo lost with its ship, Trireme loss and AI ferrying remain | [#563](https://github.com/diegoami/totengine/issues/563) |
+| Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval battles, cargo lost with its ship and Trireme loss work (`0x541425`); attacks by land units from ships and AI ferrying remain | [#563](https://github.com/diegoami/totengine/issues/563) |
 | World topology | map wrap done, path preview included; AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
 | Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
 
@@ -240,7 +240,7 @@ so keep them current by hand.
 | Key | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- |
 | `MAP-SCREEN/Top band frame` | done | client | U04; original-frame.md | open | [#568](https://github.com/diegoami/totengine/issues/568) |
-| `MAP-SCREEN/Move and attack` | done | `Order::Move` | U30; evidence §T1-6 combat | v0.12 | |
+| `MAP-SCREEN/Move and attack` | done | `Order::Move`; naval battles and stack kill (`0x541425`) | U30; evidence §T1-6 combat, §Unit losses | v0.12 | |
 | `MAP-SCREEN/Capture city` | partial | `Order::OccupyCity` | evidence §Military capture subkernels | v0.12 | [#113](https://github.com/diegoami/totengine/issues/113) |
 | `MAP-SCREEN/Stack activation chooser` | done | client selection | U30 | open | |
 | `MAP-SCREEN/Mouse movement preference` | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |
@@ -251,7 +251,7 @@ so keep them current by hand.
 | Key | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- |
 | `MECH/Map wrap east-west` | done | `WorldState::adjacent`/`wrap_x` (`0x566ae2`); clients draw seam copies | evidence §East-west map wrap | open | [#565](https://github.com/diegoami/totengine/issues/565) |
-| `MECH/Sea cargo` | partial | `engine::transport` (boarding, carrying, landfall: `0x54c69b`) | evidence §Sea transport | open | [#563](https://github.com/diegoami/totengine/issues/563) |
+| `MECH/Sea cargo` | partial | `engine::transport` (boarding, carrying, landfall: `0x54c69b`); `engine::losses` (cargo lost with its ship, Trireme loss) | evidence §Sea transport, §Unit losses | open | [#563](https://github.com/diegoami/totengine/issues/563) |
 | `MECH/Air fuel and range` | missing | — | — | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `MECH/Caravan routes and wonder help` | missing | `engine::trade_routes` (income only) | evidence §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |
 | `MECH/Diplomat and spy missions` | missing | — | U26 limits | — | [#566](https://github.com/diegoami/totengine/issues/566) |

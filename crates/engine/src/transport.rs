@@ -184,12 +184,7 @@ impl WorldState {
         self.place_at_head(&group, to);
         self.name_cargo(&cargo, ship);
         // The units left behind: ships first.
-        let left = self.tile_stack(from.0, from.1);
-        let (ships, others): (Vec<usize>, Vec<usize>) = left
-            .into_iter()
-            .partition(|&i| self.domain_of(rules, i) == 2);
-        let order: Vec<usize> = ships.into_iter().chain(others).collect();
-        self.number_stack(&order);
+        self.ships_first(rules, from);
         let owner = self.units[ship].owner;
         let city = self
             .city_at(to.0, to.1)
@@ -201,6 +196,17 @@ impl WorldState {
                 }
             }
         }
+    }
+
+    /// Re-order a tile's stack ships first, otherwise keeping its order, as
+    /// the original does where a ship leaves or dies.
+    pub(crate) fn ships_first(&mut self, rules: &Rules, (x, y): (u16, u16)) {
+        let (ships, others): (Vec<usize>, Vec<usize>) = self
+            .tile_stack(x, y)
+            .into_iter()
+            .partition(|&i| self.domain_of(rules, i) == 2);
+        let order: Vec<usize> = ships.into_iter().chain(others).collect();
+        self.number_stack(&order);
     }
 
     /// What steering `ship` onto land without a city at its neighbour

@@ -41,6 +41,9 @@ pub struct MoveOutcome {
     pub hut: bool,
     /// What the hut gave ([`WorldState::enter_hut`]; partly decoded, #79).
     pub hut_outcome: Option<crate::huts::HutOutcome>,
+    /// A Trireme lost at sea after this step or attack, with its cargo
+    /// (the ship first; [`crate::losses`]). Empty when nothing sank.
+    pub lost_at_sea: Vec<crate::Unit>,
 }
 
 /// Ocean terrain id in every Rules.txt observed (id 10 — the #44 lesson:
@@ -98,7 +101,7 @@ pub fn movement_allowance(c: &MovementInput) -> u32 {
 /// Game-flags word bit `0x8000` (`0x607638`): the world does not wrap.
 pub const GAME_FLAG_FLAT: u16 = 0x8000;
 
-const NEIGHBOURS: [(i32, i32); 8] = [
+pub(crate) const NEIGHBOURS: [(i32, i32); 8] = [
     (1, -1),
     (2, 0),
     (1, 1),
@@ -207,6 +210,7 @@ impl WorldState {
             battle: None,
             hut: false,
             hut_outcome: None,
+            lost_at_sea: Vec::new(),
         };
         let Some(unit) = self.units.get(unit_idx) else {
             return none;
@@ -222,8 +226,15 @@ impl WorldState {
             .iter()
             .any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner != owner)
         {
+            let battle = self.attack(rules, unit_idx, x, y);
+            let lost_at_sea = if battle.is_some() {
+                self.trireme_check(rules, unit_idx)
+            } else {
+                Vec::new()
+            };
             return MoveOutcome {
-                battle: self.attack(rules, unit_idx, x, y),
+                battle,
+                lost_at_sea,
                 ..none
             };
         }
@@ -316,6 +327,7 @@ impl WorldState {
         // (`unit_orders`). Visibility and contact stay with their own code.
         self.wake_orders_after_move(rules, unit_idx);
         let hut_outcome = hut.then(|| self.enter_hut(rules, unit_idx));
+        let lost_at_sea = self.trireme_check(rules, unit_idx);
         MoveOutcome {
             moved: true,
             cost_thirds: charge,
@@ -323,6 +335,7 @@ impl WorldState {
             battle: None,
             hut,
             hut_outcome,
+            lost_at_sea,
         }
     }
 

@@ -242,6 +242,12 @@ impl Rules {
         self.cosmic_row(2).unwrap_or(2)
     }
 
+    /// `@COSMIC` row 2 (zero-based 1): "1 in x chance Trireme lost"
+    /// (the original's byte `0x5f5eb9`, read by `0x54c69b`).
+    pub fn cosmic_trireme_loss_chance(&self) -> u32 {
+        self.cosmic_row(1).unwrap_or(2)
+    }
+
     /// `@COSMIC` row 4 (zero-based 3): base food-box rows. Original growth
     /// compares the starting signed box with `(size+1)*civilization_rows`;
     /// difficulty adjusts AI rows in `engine::growth::food_rows`.

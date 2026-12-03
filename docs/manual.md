@@ -175,8 +175,15 @@ On wide windows the messages join as their own column:
   **Make Landfall** sends the first unit able to move ashore. **U**
   (Unload) wakes everyone aboard and makes one of them the active unit, so
   you can walk it onto the shore. Ships entering your city wake the units
-  sleeping there. Sea battles and attacks from ships are not implemented
-  yet.
+  sleeping there.
+- Ships fight: steer one into enemy ships at sea, or into enemy units on
+  the shore, and confirm the attack. When a ship goes down its cargo goes
+  with it. A Trireme that ends its move away from land may sink with
+  everything on its tile; the game tells you. The Lighthouse keeps your
+  Triremes safe, and Seafaring and Navigation make losses rarer. Land units
+  cannot attack from a ship yet.
+- As in the original, a unit beaten outside a city, fortress or airbase
+  takes every unit on its square with it.
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
   a city, half the unit's cost goes into the city's production box.
 - Fortified and sleeping units no longer come up for orders. Choosing one
@@ -295,8 +302,8 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Air units; sea battles, attacks from ships and losing a ship's cargo with
-  it (ships can sail and carry units).
+- Air units; attacks by land units from ships; ferrying by the computer
+  players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization

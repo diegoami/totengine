@@ -30,6 +30,7 @@ pub mod growth;
 pub mod happiness;
 pub mod human;
 pub mod huts;
+pub mod losses;
 pub mod movement;
 pub mod newgame;
 pub mod observer;

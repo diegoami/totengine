@@ -80,11 +80,23 @@ fn oracle_battle_2_through_move_unit() {
     assert!(b.outcome.attacker_won);
     assert_eq!(w.combat_rng.state(), 0xa925_748c, "oracle CRT end state");
     assert_eq!(b.killed, expected_defender_after(&expected_defender));
-    // Only the defender dies; its stack-mate survives (oracle).
+    // The open-field defender takes its stack-mate with it, as unpatched
+    // civ2.bak does (#563, evidence §Unit losses). The live oracle kept 689
+    // alive because the reference install runs ToTPP's NoStackKills patch.
     assert_eq!(w.units.len(), before, "casualties retain stable unit slots");
     assert_eq!(w.units[510].id, 0);
+    assert_eq!(w.units[689].id, 0, "stack kill");
+    assert_eq!(b.also_killed.len(), 1);
     assert_eq!(w.units[legion].id, b.attacker.id);
-    assert_eq!(find(&w, 22, 30, 0).len(), 1);
+    assert!(find(&w, 22, 30, 0).is_empty());
+    let ini = String::from_utf8_lossy(&std::fs::read(home.join("TOTPP.ini")).unwrap_or_default())
+        .replace("\r\n", "\n");
+    if !ini.is_empty() {
+        assert!(
+            ini.contains("[NoStackKills]\nEnabled=1"),
+            "the oracle install disables stack kills"
+        );
+    }
     // The attacker keeps its tile, takes its damage, spends one point.
     let l = find(&w, 21, 31, 1)[0];
     assert_eq!(w.units[l].damage, 1);

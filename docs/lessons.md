@@ -357,3 +357,13 @@ names. Two rules follow for this repo:
   `scenario-preflight.png` differ legitimately on every run while every other
   capture matches byte for byte. Compare those two by content, and say so
   where the regeneration check is described.
+- **The browser real-input route needs a fresh save directory.**
+  `tools/check_client_browser.cjs` saves checkpoints under fixed names
+  ("research", "tenrounds"). Against a `totplay` whose save directory already
+  holds them, saving fails with "File exists". The route then never reaches
+  the F3 panel and stops with "F3 contact panel missing". That is how the
+  v0.23.0 round-two review saw it fail on both candidates. Start the host
+  with a private `TOTENGINE_SAVES` (and `CIVTOT_HOME` for the Original-rules
+  route), e.g.
+  `TOTENGINE_SAVES=$(mktemp -d) target/debug/totplay --no-open --port=8831`,
+  and never point it at the owner's saves.

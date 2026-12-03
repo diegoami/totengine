@@ -4684,15 +4684,17 @@ contract; original new-game initialization parity is not claimed.
 
 [generated-campaign-v1.json](generated-campaign-v1.json) records Rules hashes,
 setup and validation context. [The full authored-rules checkpoint golden](generated-campaign-v1.ctc)
-is regenerated for engine v0.21.0; only the exact-version header changes from
-the v0.16 fixture, with metadata hash/version refreshed. It still contains every
-order and round fingerprint for 100 rounds of AI v1, including
-the final fingerprint `b22e4340b6ab8bf6`. It reaches 20 cities, 27 population,
+contains every order and round fingerprint for 100 rounds of AI v1, with the
+final fingerprint `c58c699ec25f924a`. Sea transport (#563) changed only round
+fingerprints, from round 46: every order and result is the same, but a unit
+entering a tile now heads its stack (native `0x569856`), and stack positions are
+fingerprinted. Before that, the final fingerprint was `b22e4340b6ab8bf6`, and
+from v0.16 on only the version header had changed. It reaches 20 cities, 27 population,
 28 units and 35 acquired advances. [The authored trajectory](generated-authored-campaign.tsv)
 and [Original Rules trajectory](generated-standard-campaign.tsv) contain
 numeric-only round data. With the user's Original Rules, the same setup
 reaches 16 cities, 39 population, 53 units and 35 acquired advances, fingerprint
-`76814781c4e92589`. These trajectories compare two Rules inputs on our world;
+`05a0554914995ceb` (was `76814781c4e92589` before #563; the counts are unchanged). These trajectories compare two Rules inputs on our world;
 they are not comparisons against original-game AI.
 
 The authored test Rules are original project data with synthetic balance;
@@ -6587,3 +6589,107 @@ engine keeps the destination after a Go To ends, like the record.
 
 Porting the pathfinder `0x48e615` is open on #562; its first-step answers
 for every context are in the vectors.
+
+## Sea transport (#563)
+
+[`sea-transport.json`](sea-transport.json) and
+[`sea-transport-vectors.txt`](sea-transport-vectors.txt) retain 800 contexts
+executed from unpatched `civ2.bak` under Unicorn by
+`tools/sea_transport_check.py` (byte-identical reruns), 100 of each kind.
+Seven kinds run the unit move `0x54c69b(unit, direction, 3)`; flags 3 is
+what every native caller passes (keypad `0x40e946`/`0x4108e3`, Go To step
+`0x4a33e9`, stack move `0x40e39f`). The kinds:
+
+- board: a land unit steps onto ocean;
+- carry: a ship moves at sea with land units;
+- depart: a ship leaves its own city;
+- arrive: a ship enters its own city;
+- unload: a land unit steps from ocean to land;
+- beach: a ship is steered onto land without a city;
+- walk: a land-to-land control.
+
+The eighth kind runs the Unload command `0x549b3d` on the active unit.
+
+Each context is one human civilization's units (land units of 1–3 moves,
+ships of holds 0–4) on a 20×20 wrapping map, with land only within 4 tiles
+of the mover and no foreign units. Units are placed with the original
+placement routine `0x569856`, so the tile stacks (record `+0x1a/+0x1c`) are
+the original's. The cargo word `+0x14` of land units is randomized among
+-1, the ships on the tile and other slots.
+
+Original callees run unchanged, including:
+
+- the stack walkers `0x56909a`/`0x568fdf`;
+- the capacity counter `0x56b64b`;
+- the stack checker `0x568860`;
+- the ship move `0x5373eb`, the stack move `0x569f41` and the can-move test `0x56c960`.
+
+Replaced, and declared in the report:
+
+- the CRT `rand` `0x5b11d0`, which returns the case's value; draws are counted;
+- the message box `0x40cf90`, with its key recorded;
+- the choice dialog `0x436000`, with its key recorded; it returns the case's choice;
+- unit activation `0x472ada`, with the active slot recorded;
+- UI, animation, network and debug-log helpers.
+
+The Rules.txt terrain move column is written into `0x5d11f0`.
+
+What the original does, and what `engine::transport` implements:
+
+- **Stacks.** A unit entering a tile goes to the head of its stack. This
+  holds for plain land moves too (the `walk` kind), through `0x569856` and
+  `0x569113`. A ship enters with its cargo as one group, ship first. The
+  units a departing ship leaves behind are re-ordered ships first,
+  otherwise in order.
+- **Room.** A land unit may step onto ocean only when the own ships there
+  hold more than the land units already there (holds summed).
+- **Boarding.** The unit spends all its movement. Its carrier is the
+  first ship in the stack with a hold, and the carrier's orders are
+  cleared. The carrier then gathers cargo where it lies, as a moving ship
+  does: each gathered unit, the boarding unit first, gets orders 3 (sentry)
+  and `+0x14` set to the carrier's slot.
+- **Cargo selection.** A ship takes land units in stack order, up to its
+  hold.
+  - It takes first the sentried units whose `+0x14` names it, then every
+    other eligible unit.
+  - A sentried unit naming another unit is never taken.
+  - At sea, any other land unit is eligible. In port, only sentried ones
+    are.
+- **Carrying.** Cargo moves without spending movement and is sentried and
+  named. A ship pays one movement point per step, in port too. A human
+  ship with a hold entering its own city wakes every sentried unit there.
+- **Landfall.** A ship steered onto land without a city looks for the
+  first land unit in its stack that is not sentried for another unit and
+  has a full move left.
+  - If there is one, the game asks `LANDFALL` ("Stay With Ships" / "Make
+    Landfall"). On Make Landfall, that unit's orders are cleared and it
+    makes an ordinary land move.
+  - If some unit qualified but lacked the move, the game says `NOLANDFALL`.
+  - Otherwise nothing is said. The ship never moves.
+- **Unloading** from a ship onto land is an ordinary land move, with the
+  usual partial-move roll for land units only (`0x54eb47`).
+- **Unload `0x549b3d`** sets ship attribute `0x4000`. It wakes every
+  sentried land unit in the stack, whatever its carrier, and activates the
+  last of them that can still move.
+
+`engine::transport::tests::native_sea_transport_vectors` replays every
+context through `move_unit_with_routes` (with the roll, its `rand`
+reproduced exactly), the landfall pair and `unload_stack`. It compares:
+
+- the result and what is offered;
+- every unit's position, orders and movement;
+- the carrier of every sentried unit;
+- both tile stacks in order.
+
+Record attribute bits `0x40`, `0x1000` and `0x4000` are recorded, not
+modelled. `settlers_ferried_by_trireme_found_a_city_on_another_landmass`
+plays the issue's route with the Original rules and replays its order log
+to the same checksum.
+
+**Not covered here:**
+
+- naval combat and cargo lost with its ship;
+- Trireme loss at sea (`@TRIREME`);
+- attacks from ships (refused by both clients);
+- AI ferrying;
+- cargo counts on the map.

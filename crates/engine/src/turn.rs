@@ -4,8 +4,9 @@
 //!
 //! Civ scheduling (0..7, after player orders), initial transient city context,
 //! and turn-event dispatch are engine policy. This is not a complete original
-//! round/PRNG replay: non-surface maps, sea cargo, pollution/settler-job planning
-//! and the original AI's build choices remain separate.
+//! round/PRNG replay: non-surface maps, cargo loss and Trireme loss at sea,
+//! pollution/settler-job planning and the original AI's build choices remain
+//! separate (boarding and carrying are `crate::transport`).
 
 use tot_kit::Rules;
 

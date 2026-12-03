@@ -232,12 +232,16 @@ impl WorldState {
             return none; // outside the decodable grid
         };
         let is_ocean = dest_terrain == OCEAN_TERRAIN;
-        // Domain gating: sea units need ocean, land units need land.
-        // (Cities are land for this purpose and handled by city logic
-        // later; air units ignore terrain.)
+        // Domain gating (#563, `0x54c69b`): a ship enters ocean or its own
+        // city (landfall is [`WorldState::landfall`]); a land unit enters an
+        // ocean tile only to board an own ship with room.
+        let own_city = self
+            .city_at(x, y)
+            .is_some_and(|c| self.cities[c].owner == u16::from(owner));
+        let boarding = domain == 0 && is_ocean;
         match domain {
-            2 if !is_ocean => return none,
-            0 if is_ocean => return none,
+            2 if !is_ocean && !own_city => return none,
+            0 if is_ocean && self.cargo_room(rules, owner, x, y) <= 0 => return none,
             _ => {}
         }
         let Some(dest_idx) = self.map.stored_index(x, y) else {
@@ -252,7 +256,10 @@ impl WorldState {
             road: self.map.road[dest_idx],
             rail: self.map.rail[dest_idx],
         });
-        if route.rail {
+        if domain == 2 {
+            // A ship always pays one movement point, in port too.
+            cost = 3;
+        } else if route.rail {
             cost = 0;
         } else if route.road {
             // road multiplier: M road tiles per movement point
@@ -265,7 +272,8 @@ impl WorldState {
         let dest_zoc = self.is_zoc(rules, unit.owner, x, y);
         let zoc_ended = origin_zoc && dest_zoc;
         let remaining = unit.moves_left;
-        if partial_movement_roll {
+        // The partial-move roll is for land units only (`0x54eb47`).
+        if partial_movement_roll && domain == 0 {
             let allowance =
                 self.movement_allowance(rules, usize::from(unit.type_id), owner, unit.damage);
             if !zoc_ended
@@ -285,17 +293,23 @@ impl WorldState {
         } else {
             cost.min(remaining)
         };
-        let Some(unit) = self.units.get_mut(unit_idx) else {
-            return none;
-        };
-        unit.x = x;
-        unit.y = y;
+        // Entering a tile puts the unit (with a ship, its cargo) at the head
+        // of the stack there (#563).
+        if domain == 2 {
+            self.sail(rules, unit_idx, (x, y));
+        } else {
+            self.place_at_head(&[unit_idx], (x, y));
+        }
+        let unit = &mut self.units[unit_idx];
         let civ = unit.owner;
         unit.moves_left = if zoc_ended {
             0
         } else {
             unit.moves_left.saturating_sub(charge)
         };
+        if boarding {
+            self.board(rules, unit_idx, (x, y));
+        }
         let hut = self.map.hut_at(x, y);
         self.map.owner[dest_idx] = civ & 0x0F;
         // Arrival observation's order writes: nearby sentries/goto units wake
@@ -520,6 +534,7 @@ mod tests {
                     stack_pos: 0,
                     work: 0,
                     goto: None,
+                    carrier: None,
                     home: 0xff,
                     id: 1,
                 },
@@ -536,6 +551,7 @@ mod tests {
                     stack_pos: 0,
                     work: 0,
                     goto: None,
+                    carrier: None,
                     home: 0xff,
                     id: 1,
                 },
@@ -552,6 +568,7 @@ mod tests {
                     stack_pos: 0,
                     work: 0,
                     goto: None,
+                    carrier: None,
                     home: 0xff,
                     id: 1,
                 },
@@ -652,12 +669,30 @@ mod tests {
     #[test]
     fn domain_gating() {
         let rules = tot_kit::parse_rules(rules_text());
+        // Without a ship, a land unit at (3,1) cannot step onto ocean (2,0).
         let mut w = world_with_map();
         w.start_turn(&rules);
-        // land unit at (3,1) onto ocean (2,0), NW: refused
         w.units[0].x = 3;
+        w.units[1].id = 0;
         assert!(!w.move_unit(&rules, 0, 2, 0).moved);
-        // sea unit (2,0) onto land (4,0), E: refused
+        // With the own Trireme (hold 2) there it boards (#563): sentried,
+        // carried by the Trireme, its movement spent; the Trireme is woken.
+        let mut w = world_with_map();
+        w.start_turn(&rules);
+        w.units[0].x = 3;
+        w.units[1].orders = crate::unit_orders::SENTRY;
+        assert!(w.move_unit(&rules, 0, 2, 0).moved);
+        let knight = &w.units[0];
+        assert_eq!((knight.x, knight.y), (2, 0));
+        assert_eq!(knight.orders, crate::unit_orders::SENTRY);
+        assert_eq!((knight.carrier, knight.moves_left), (Some(1), 0));
+        assert_eq!(w.units[1].orders, crate::unit_orders::NONE);
+        assert_eq!(
+            w.tile_stack(2, 0),
+            vec![0, 1],
+            "the newcomer heads the stack"
+        );
+        // A ship cannot steer onto land without a city: (2,0) -> (4,0).
         assert!(!w.move_unit(&rules, 1, 4, 0).moved);
     }
 

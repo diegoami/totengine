@@ -167,6 +167,16 @@ On wide windows the messages join as their own column:
   original's pathfinder may pick a different way. In the original, **G**
   opens a list of cities to go to, and a tile is chosen by dragging the
   unit; ToTEngine does not have those yet (#623).
+- Ships carry land units. Step a land unit onto your ship's tile to board:
+  it sleeps aboard and its moves are spent, and the ship refuses it when
+  full. Moving the ship takes its cargo along; leaving a city, it takes
+  only the units sleeping there. Steer the ship onto land to disembark: the
+  game asks *Shall we disembark, Sire, and leave the ships behind?* and
+  **Make Landfall** sends the first unit able to move ashore. **U**
+  (Unload) wakes everyone aboard and makes one of them the active unit, so
+  you can walk it onto the shore. Ships entering your city wake the units
+  sleeping there. Sea battles and attacks from ships are not implemented
+  yet.
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
   a city, half the unit's cost goes into the city's production box.
 - Fortified and sleeping units no longer come up for orders. Choosing one
@@ -285,7 +295,8 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Sea, air and carrying units.
+- Air units; sea battles, attacks from ships and losing a ship's cargo with
+  it (ships can sail and carry units).
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization

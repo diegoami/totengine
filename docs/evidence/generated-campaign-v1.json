@@ -14,10 +14,10 @@
   },
   "golden": {
     "file": "generated-campaign-v1.ctc",
-    "sha256": "07e7755a9e3659a1d564e70ce364f6a3db7a1239502883c01bc574d103dafa01",
+    "sha256": "de7501db753a1110af37c8f514e4ab8b5788c96cbad832c53839b9ff81535c6a",
     "engine_version": "0.23.0",
     "kind": "engine replay checkpoint, not native SAV",
-    "refresh": "v0.23 candidate rederived the authored 100-round campaign. Only the engine version header differs from v0.22 (and earlier releases); all remaining bytes and the b22e4340b6ab8bf6 fingerprint are unchanged. Historical initialization/results remain below."
+    "refresh": "v0.23 candidate line, rederived for sea transport (#563): every order and result of the authored 100-round campaign is unchanged. Round fingerprints from round 46 change because a unit entering a tile now goes to the head of its stack (native 0x569856), and stack positions are fingerprinted. Final fingerprint c58c699ec25f924a (was b22e4340b6ab8bf6). The trajectories keep every count; only fingerprints change."
   },
   "authored_100_round_result": {
     "round": "100",
@@ -27,7 +27,7 @@
     "advances": "35",
     "improvements": "35",
     "treasury": "1320",
-    "fingerprint": "b22e4340b6ab8bf6"
+    "fingerprint": "c58c699ec25f924a"
   },
   "original_rules_100_round_result": {
     "round": "100",
@@ -37,7 +37,7 @@
     "advances": "35",
     "improvements": "19",
     "treasury": "965",
-    "fingerprint": "76814781c4e92589"
+    "fingerprint": "05a0554914995ceb"
   },
   "validation": [
     "32 authored-rules seeds, 100 rounds each, uninterrupted == restored at 37 + 63 more; independent order replay agrees",
@@ -51,5 +51,5 @@
     "No native game save loading/import or original victory-rule claim."
   ],
   "engine_version": "0.23.0",
-  "refresh": "v0.23 candidate rederived the authored 100-round campaign. Only the engine version header differs from v0.22 (and the earlier releases); all remaining bytes and the b22e4340b6ab8bf6 fingerprint are unchanged. Historical initialization/results remain below."
+  "refresh": "v0.23 candidate line, rederived for sea transport (#563): every order and result of the authored 100-round campaign is unchanged. Round fingerprints from round 46 change because a unit entering a tile now goes to the head of its stack (native 0x569856), and stack positions are fingerprinted. Final fingerprint c58c699ec25f924a (was b22e4340b6ab8bf6). The trajectories keep every count; only fingerprints change."
 }

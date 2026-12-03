@@ -262,6 +262,7 @@ impl WorldState {
                             stack_pos: 0,
                             work: 0,
                             goto: None,
+                            carrier: None,
                             home: home_city,
                             id: 0,
                         },

@@ -30,6 +30,10 @@
 //!   every unit on its tile, other ships and their cargo included
 //!   (`0x56c376`). The local player is told (`TRIREME`).
 //!
+//! * **Attacks from ships.** A land unit at sea attacks a foreign neighbour
+//!   only with the amphibious flag (`0x4`, Marines); any other is refused
+//!   with `AMPHIB`, spending nothing; its orders are cleared.
+//!
 //! Ships lost in port, and cargo on land, are outside the vectors.
 
 use tot_kit::Rules;
@@ -38,11 +42,24 @@ use crate::WorldState;
 
 /// The Trireme flag (Rules unit flags bit 5, type record `+4 & 0x20`).
 pub const FLAG_TRIREME: u32 = 1 << 5;
+/// "Can make amphibious assaults" (Rules unit flags bit 2, `+4 & 0x4`).
+pub const FLAG_AMPHIBIOUS: u32 = 1 << 2;
 const LIGHTHOUSE: usize = 3;
 const SEAFARING: usize = 75;
 const NAVIGATION: usize = 57;
 
 impl WorldState {
+    /// True when `unit`, a land unit at sea, may not attack a foreign
+    /// neighbour: only amphibious units fight from a ship (`AMPHIB`). The
+    /// order is refused and nothing changes.
+    pub fn attack_from_ship_refused(&self, rules: &Rules, unit: usize) -> bool {
+        let u = &self.units[unit];
+        let t = usize::from(u.type_id);
+        rules.unit_domain(t) == Some(0)
+            && self.map.terrain_at(u.x, u.y) == Some(crate::movement::OCEAN_TERRAIN)
+            && rules.unit_flags(t).unwrap_or(0) & FLAG_AMPHIBIOUS == 0
+    }
+
     /// True when a defender beaten on (x, y) takes the whole stack with it.
     pub fn stack_dies(&self, x: u16, y: u16) -> bool {
         if self.city_at(x, y).is_some() {
@@ -157,7 +174,7 @@ mod tests {
     /// A probe unit type: (id, domain, moves, attack, defense, hp, firepower,
     /// hold, flags).
     type ProbeType = (u8, u8, u8, u8, u8, u8, u8, u8, u32);
-    const TYPES: [ProbeType; 8] = [
+    const TYPES: [ProbeType; 9] = [
         (20, 0, 1, 1, 1, 1, 1, 0, 0),
         (21, 0, 1, 4, 2, 1, 1, 0, 0),
         (22, 0, 2, 2, 3, 2, 1, 0, 0),
@@ -166,6 +183,7 @@ mod tests {
         (31, 2, 4, 4, 2, 2, 1, 3, 0),
         (32, 2, 5, 6, 4, 3, 2, 0, 0),
         (33, 2, 3, 2, 2, 1, 1, 4, 0x20),
+        (24, 0, 1, 4, 2, 1, 1, 0, 0x4),
     ];
     const MOVE_COST: [u8; 11] = [1, 1, 1, 2, 2, 3, 1, 2, 2, 2, 1];
     const DEFENSE: [u8; 11] = [2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2];
@@ -321,6 +339,15 @@ mod tests {
                     w.units[s].stack_pos = pos as u16;
                 }
             }
+            let refused = w.attack_from_ship_refused(&rules, mover)
+                && w.units
+                    .iter()
+                    .any(|u| u.id != 0 && (u.x, u.y) == (dx, dy) && u.owner != mover_owner);
+            assert_eq!(
+                refused,
+                f[13].split('+').any(|p| p == "AMPHIB"),
+                "AMPHIB: {line}"
+            );
             let out = w.move_unit_with_routes(&rules, mover, dx, dy, None, true);
             let told = f[13].split('+').any(|p| p == "TRIREME");
             assert_eq!(
@@ -367,7 +394,7 @@ mod tests {
             assert_eq!(stack(dx, dy), list(f[18]), "dest stack: {line}");
             *checked.entry(kind.to_string()).or_default() += 1;
         }
-        assert_eq!(checked.values().sum::<usize>(), 800, "{checked:?}");
+        assert_eq!(checked.values().sum::<usize>(), 1000, "{checked:?}");
     }
 
     /// #563 acceptance at engine level, Original rules: a Trireme carrying

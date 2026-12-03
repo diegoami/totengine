@@ -117,13 +117,22 @@ impl Client {
 
     /// Draw exactly one unit per occupied tile. The selected member wins; the
     /// active stack is on top. The reverse of this same order is used for hits.
+    /// One unit per tile: the active unit where it stands, else the head of
+    /// the tile's stack (#563: a ship is drawn above its cargo).
     pub(super) fn display_units<'a>(&self, v: &'a HumanView) -> Vec<&'a UnitView> {
+        let place = |u: &UnitView| {
+            v.unit_stack
+                .iter()
+                .find(|(slot, _)| *slot == u.index)
+                .map_or(u16::MAX, |&(_, pos)| pos)
+        };
+        let active = |u: &UnitView| self.active.is_some_and(|e| e.slot == u.index);
         let mut tiles = BTreeMap::new();
         for u in &v.observation.units {
             let key = (u.y, u.x);
             if tiles
                 .get(&key)
-                .is_none_or(|old: &&UnitView| !self.active.is_some_and(|e| e.slot == old.index))
+                .is_none_or(|old: &&UnitView| !active(old) && (active(u) || place(u) < place(old)))
             {
                 tiles.insert(key, u);
             }

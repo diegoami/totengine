@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Attacks from ships** (#563, both clients): only units with the
+  amphibious flag (Marines) attack from a ship; any other is refused with
+  the original's `AMPHIB` rule and woken. 200 more native contexts in
+  `tools/unit_loss_check.py` (now 1,000; the first 800 unchanged).
+- **Stacks on the map** (#563, both clients): the stack's head is drawn
+  (the active unit stays on top), so a ship shows above its cargo. The human
+  view carries each visible unit's stack place (`HumanView::unit_stack`).
 - **Unit losses and naval battles** (#563, both clients). From 800 native
   contexts of the move `0x54c69b` reaching the battle `0x541425`, run with
   the real CRT generator (`tools/unit_loss_check.py`, evidence §Unit
@@ -30,8 +37,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   - **UNITKILLED** fires once per death the original reports: every unit of
     a stack kill, head first, and a sunk attacker's cargo before the ship.
   The 100-round campaign golden and scenario baselines are refreshed for
-  the new battle rules. Still missing for #563: attacks from ships by land
-  units, AI ferrying and cargo counts on the map.
+  the new battle rules.
 - **Sea transport** (#563, both clients): land units board an own ship
   with room by stepping onto its tile; ships carry them, enter their own
   cities, and offer **landfall** when steered onto land ("Stay With Ships"

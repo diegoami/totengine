@@ -6699,7 +6699,7 @@ to the same checksum.
 ## Unit losses (#563)
 
 [`unit-loss.json`](unit-loss.json) and
-[`unit-loss-vectors.txt`](unit-loss-vectors.txt) retain 800 contexts
+[`unit-loss-vectors.txt`](unit-loss-vectors.txt) retain 1,000 contexts
 executed from unpatched `civ2.bak` under Unicorn by
 `tools/unit_loss_check.py` (byte-identical reruns), 200 of each kind. Each
 runs the unit move `0x54c69b(unit, direction, 3)`, which reaches the battle
@@ -6713,7 +6713,11 @@ routine `0x541425` when the destination holds foreign units. The kinds:
 - trireme: a ship, usually with the Trireme flag (`0x20`), steps from ocean
   to ocean, perhaps with cargo and another own ship (with cargo) waiting at
   the destination; the Lighthouse, Seafaring, Navigation and the `@COSMIC`
-  chance vary.
+  chance vary;
+- amphibious: a land unit aboard a ship at sea attacks land units on an
+  adjacent land tile, with or without the amphibious flag (`0x4`). These
+  200 come last, from their own random stream, so the first 800 stay
+  byte-identical to the vectors of #629.
 
 The CRT `rand` `0x5b11d0` is replaced by the CRT recurrence itself, from
 the case's seed, so every round and roll draws what the original would; the
@@ -6761,6 +6765,11 @@ What the original does, and what the engine implements (`engine::losses`,
   human defender at difficulty 0–1, doubled for a human attacker at
   difficulty 0. The diplomacy branches before it (`0x542155`, `0x542203`)
   need a treaty and are not modelled.
+- **Attacks from ships.** A land unit at sea that attacks a foreign
+  neighbour without the amphibious flag gets `AMPHIB` and nothing else
+  happens, except that its orders are cleared (a sentried unit is woken).
+  With the flag (Marines) it fights as on land. The engine refuses the order
+  as "ground units must land before attacking".
 - **Trireme loss** (`0x55053d`). For the local player's unit (`0x67a6e0`;
   the engine's one human) whose type has the Trireme flag, with no
   movement left after a move or after an attack it won, unless its civ owns
@@ -6771,12 +6780,17 @@ What the original does, and what the engine implements (`engine::losses`,
   unit on its tile, other ships and their cargo included (`0x56c376` ->
   `0x56b9a4(ship, 0, 0)`). The local player gets `TRIREME`.
 
-The engine test `losses::tests::native_unit_loss_vectors` replays all 800:
+The engine test `losses::tests::native_unit_loss_vectors` replays all 1,000:
 who lives, where, orders, movement left, damage, veteran status, both tile
 stacks, CRT draws and end state, the UNITKILLED reports in order and the
 `TRIREME` notice. Six deliberate breakages (fortress protection, the
 Seafaring minimum, ship-versus-land firepower, the Chieftain doubling, the
 Trireme's whole-tile loss, waking leftover cargo) each fail it. Outside
 the vectors: cities (defender bonuses, capture), ships lost in port, air
-units, attacks by land units from ships, ToTPP's patched behaviours and the
-AI's own move rules.
+units, ToTPP's patched behaviours and the AI's own move rules.
+
+**Drawing a stack.** The original's tile lookup `0x5691ed` returns the head
+of the stack found on a tile (`0x56909a`), and the tile drawing `0x4683f8`
+calls it. This is read from the disassembly, not executed. Both clients
+draw the stack's head (the active unit stays on top), so a ship is drawn
+above its cargo.

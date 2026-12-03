@@ -226,6 +226,12 @@ impl WorldState {
             .iter()
             .any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner != owner)
         {
+            if self.attack_from_ship_refused(rules, unit_idx) {
+                // `AMPHIB` (#563): refused, but the unit is woken.
+                self.units[unit_idx].orders = crate::unit_orders::NONE;
+                self.units[unit_idx].carrier = None;
+                return none;
+            }
             let battle = self.attack(rules, unit_idx, x, y);
             let lost_at_sea = if battle.is_some() {
                 self.trireme_check(rules, unit_idx)

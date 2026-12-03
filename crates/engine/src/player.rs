@@ -1073,6 +1073,7 @@ impl WorldState {
                 if !self.adjacent((u.x, u.y), to) {
                     return OrderResult::Rejected("not adjacent");
                 }
+
                 let out = match events {
                     Some(ev) => self.move_unit_with_events(rules, ev, unit, to.0, to.1).0,
                     None => self.move_unit(rules, unit, to.0, to.1),
@@ -1082,6 +1083,16 @@ impl WorldState {
                     return OrderResult::LostAtSea {
                         after_attack: out.battle.is_some(),
                     };
+                }
+                let amphib = !out.moved
+                    && out.battle.is_none()
+                    && self.attack_from_ship_refused(rules, unit)
+                    && self
+                        .units
+                        .iter()
+                        .any(|o| o.id != 0 && (o.x, o.y) == to && o.owner != civ);
+                if amphib {
+                    return OrderResult::Rejected("ground units must land before attacking");
                 }
                 match (out.moved, &out.battle) {
                     (_, Some(b)) => OrderResult::Attacked {

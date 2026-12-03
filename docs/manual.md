@@ -180,8 +180,9 @@ On wide windows the messages join as their own column:
   the shore, and confirm the attack. When a ship goes down its cargo goes
   with it. A Trireme that ends its move away from land may sink with
   everything on its tile; the game tells you. The Lighthouse keeps your
-  Triremes safe, and Seafaring and Navigation make losses rarer. Land units
-  cannot attack from a ship yet.
+  Triremes safe, and Seafaring and Navigation make losses rarer. Only
+  Marines can attack from a ship; other units must land first. A ship is
+  drawn above the units it carries.
 - As in the original, a unit beaten outside a city, fortress or airbase
   takes every unit on its square with it.
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
@@ -302,8 +303,7 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Air units; attacks by land units from ships; ferrying by the computer
-  players.
+- Air units; ferrying by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization

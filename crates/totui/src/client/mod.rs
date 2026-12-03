@@ -2312,8 +2312,22 @@ impl Client {
         {
             return Err("Battles with air units are not implemented yet (#564).".into());
         }
-        if enemy && aboard && !ship {
-            return Err("Attacks from ships are not implemented yet (#563).".into());
+        let amphibious = self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .resources
+            .rules
+            .unit_flags(u.type_id as usize)
+            .unwrap_or(0)
+            & engine::losses::FLAG_AMPHIBIOUS
+            != 0;
+        if enemy && aboard && !ship && !amphibious {
+            // Game.txt @AMPHIB, in our words.
+            return Err(
+                "Ground units must be put ashore before they fight; only Marines attack from a ship."
+                    .into(),
+            );
         }
         if ship && city.is_some() {
             // Game.txt @OCCUPY.

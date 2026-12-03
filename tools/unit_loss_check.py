@@ -24,7 +24,10 @@ moving unit; the difficulty varies and civ 2 is sometimes human too:
             or not (civ 2), it may own the Lighthouse (wonder 3) and know
             Seafaring (75) and Navigation (57), and @COSMIC's "1 in x chance
             Trireme lost" varies; another ship of its civ may wait at the
-            destination with cargo of its own.
+            destination with cargo of its own;
+* amphibious - a civ 1 land unit aboard a ship at sea attacks civ 2 land
+            units on an adjacent land tile, with or without the amphibious
+            flag (0x4); generated after the others from its own stream.
 
 Units are placed with the original placement routine 0x569856, so the tile
 stacks are the original's. Their last direction (+0x0d) is -1, so the AI's
@@ -61,6 +64,7 @@ TECHS, CIV_STRIDE = 0x5F6900, 3348
 TRIREME_CHANCE = 0x5F5EB9
 LIGHTHOUSE, SEAFARING, NAVIGATION = 3, 75, 57
 TRIREME_FLAG = 0x20
+AMPHIBIOUS_FLAG = 0x4
 # @TERRAIN defence column of the Original rules (Desert .. Ocean), in halves.
 DEFENSE = (2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2)
 # Probe unit types: id -> (domain, moves, attack, defense, hit points, firepower, hold, flags).
@@ -73,11 +77,15 @@ UNIT_TYPES = {
     31: (2, 4, 4, 2, 2, 1, 3, 0),
     32: (2, 5, 6, 4, 3, 2, 0, 0),
     33: (2, 3, 2, 2, 1, 1, 4, TRIREME_FLAG),
+    24: (0, 1, 4, 2, 1, 1, 0, AMPHIBIOUS_FLAG),
 }
-LAND = [t for t, v in UNIT_TYPES.items() if v[0] == 0]
+LAND = [t for t, v in UNIT_TYPES.items() if v[0] == 0 and not v[7] & AMPHIBIOUS_FLAG]
 SHIPS = [t for t, v in UNIT_TYPES.items() if v[0] == 2]
 TRIREMES = [t for t in SHIPS if UNIT_TYPES[t][7] & TRIREME_FLAG]
 KINDS = ("sea", "shore", "land", "trireme")
+# Generated after the first four kinds, from its own stream, so their
+# contexts stay byte-identical.
+AMPHIBIOUS_CASES, AMPHIBIOUS_SEED = 200, 5631
 IMPROVEMENTS = (0x00, 0x00, 0x40, 0x42, 0x10)
 POPUP2 = 0x435FD0
 UNITKILLED, EVENTS_ON = 0x4D32F7, 0x5D0A0C
@@ -142,7 +150,7 @@ def random_case(rng, kind):
     for t in sea.window(origin):
         terrain[t] = rng.randrange(10) if rng.random() < density else OCEAN
     origin_land = kind == "land"
-    dest_land = kind in ("shore", "land")
+    dest_land = kind in ("shore", "land", "amphibious")
     terrain[origin] = rng.choice((0, 1, 2, 3, 6)) if origin_land else OCEAN
     terrain[dest] = rng.choice((0, 1, 2, 3, 6)) if dest_land else OCEAN
     units = []
@@ -160,7 +168,23 @@ def random_case(rng, kind):
             "humans": rng.choice((1 << LOCAL, 1 << LOCAL, 1 << LOCAL | 1 << ENEMY)),
             "seed": rng.getrandbits(32), "improvement": 0, "chance": 2,
             "local": LOCAL, "lighthouse": 0, "techs": 0, "dest_owner": 15}
-    if kind == "trireme":
+    if kind == "amphibious":
+        # A civ 1 land unit aboard a ship at sea attacks civ 2 land units on
+        # an adjacent land tile; it may have the amphibious flag (0x4).
+        ship = unit(rng.choice([t for t in SHIPS if UNIT_TYPES[t][6] > 0]), LOCAL, origin)
+        attacker_type = rng.choice((24, 24, 21, 23, 20))
+        moves = 3 * UNIT_TYPES[attacker_type][1]
+        mover = unit(attacker_type, LOCAL, origin, rng.choice((3, 0xFF)), ship["slot"],
+                     rng.choice((0, 0, rng.randrange(moves))))
+        units.remove(mover)
+        units.insert(0, mover)
+        for _ in range(rng.randrange(UNIT_TYPES[ship["type"]][6])):
+            unit(rng.choice(LAND + [24]), LOCAL, origin, 3, ship["slot"])
+        for _ in range(rng.choice((1, 1, 2, 3))):
+            unit(rng.choice(LAND), ENEMY, dest, rng.choice((0xFF, 0xFF, 1, 2)))
+        case["improvement"] = rng.choice(IMPROVEMENTS)
+        case["dest_owner"] = rng.choice((15, ENEMY))
+    elif kind == "trireme":
         owner = rng.choice((LOCAL, LOCAL, LOCAL, ENEMY))
         typ = rng.choice(TRIREMES * 4 + [31])
         moves = 3 * UNIT_TYPES[typ][1]
@@ -323,7 +347,21 @@ def run(binary, count):
         outcome = {"result": result, "popups": o.popups, "draws": o.draws, "seed": o.seed,
                    "units": after, "origin": sea.stack(o, mover["at"]), "dest": sea.stack(o, dest)}
         lines.append(encode(case, before, outcome))
+    rng = random.Random(AMPHIBIOUS_SEED)
+    for _ in range(AMPHIBIOUS_CASES):
+        lines.append(run_case(o, random_case(rng, "amphibious")))
     return lines
+
+
+def run_case(o, case):
+    dest = setup(o, case)
+    mover = case["units"][0]
+    before = {"origin": sea.stack(o, mover["at"]), "dest": sea.stack(o, dest)}
+    result = o.call(sea.MOVE, mover["slot"], case["direction"], 3)
+    after = {u["slot"]: unit_state(o, u["slot"]) for u in case["units"]}
+    outcome = {"result": result, "popups": o.popups, "draws": o.draws, "seed": o.seed,
+               "units": after, "origin": sea.stack(o, mover["at"]), "dest": sea.stack(o, dest)}
+    return encode(case, before, outcome)
 
 
 def joined(values):
@@ -361,7 +399,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--report", type=Path, help="JSON summary")
     parser.add_argument("--vectors", type=Path, help="one case per line")
-    parser.add_argument("--cases", type=int, default=800, help="contexts, 200 per kind")
+    parser.add_argument("--cases", type=int, default=800,
+                        help="contexts of the first four kinds, 200 each (200 amphibious follow)")
     args = parser.parse_args()
     home = os.environ.get("CIVTOT_HOME")
     if not home:
@@ -391,7 +430,7 @@ def main():
                 "0x58fa3b/0x58fa59/0x58fa88": "debug log"}.items()},
         },
         "cases": len(lines),
-        "kinds": {k: sum(1 for l in lines if l.startswith(k + " ")) for k in KINDS},
+        "kinds": {k: sum(1 for l in lines if l.startswith(k + " ")) for k in (*KINDS, "amphibious")},
         "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),
         "scope": __doc__.strip(),
     }

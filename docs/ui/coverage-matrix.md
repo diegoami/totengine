@@ -48,7 +48,7 @@ screens:
 | Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, original overlay sprites (road, irrigation, mine, fortress and pollution jobs done) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
 | Multi-turn movement | `ORDERS/Go To` works (native step, dispatch and arrival); its route is engine policy until the native pathfinder is ported, and the original's G city list and map drag are not bound yet | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
-| Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval battles, cargo lost with its ship and Trireme loss work (`0x541425`); attacks by land units from ships and AI ferrying remain | [#563](https://github.com/diegoami/totengine/issues/563) |
+| Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval battles, cargo lost with its ship, Trireme loss and Marines attacking from ships work (`0x541425`); AI ferrying remains | [#563](https://github.com/diegoami/totengine/issues/563) |
 | World topology | map wrap done, path preview included; AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
 | Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
 

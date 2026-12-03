@@ -256,6 +256,10 @@ pub struct HumanView {
     pub production_choices: Vec<(Entity, Vec<i8>)>,
     /// (visible unit slot, current HP, maximum HP), filtered before transport.
     pub unit_health: Vec<(usize, u32, u32)>,
+    /// (visible unit slot, its place in its tile's stack, 0 = head): the
+    /// engine keeps the original's stack order (#563); the map draws the
+    /// head, as the original's tile lookup `0x5691ed` returns it.
+    pub unit_stack: Vec<(usize, u16)>,
     pub city_citizens: Vec<crate::citizens::CityCitizens>,
     pub city_info: Vec<crate::city_info::CityInfo>,
     pub city_production: Vec<crate::city_production::CityProductionView>,
@@ -1676,6 +1680,11 @@ impl HumanSession {
                         max,
                     )
                 })
+                .collect(),
+            unit_stack: observation
+                .units
+                .iter()
+                .map(|u| (u.index, self.game.world.units[u.index].stack_pos))
                 .collect(),
             revision: self.revision,
             phase: self.phase(),

@@ -192,6 +192,17 @@ pub enum Command {
         unit: Entity,
         to: (u16, u16),
     },
+    /// Unload (`U`): wake the sentried cargo in the unit's stack
+    /// ([`crate::transport`]).
+    Unload {
+        unit: Entity,
+    },
+    /// "Make Landfall" after the player chose it: the ship's landfall unit
+    /// steps ashore ([`crate::transport`]).
+    Landfall {
+        unit: Entity,
+        to: (u16, u16),
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1516,6 +1527,33 @@ impl HumanSession {
             .preview_sale(&self.game.rules, self.human, city.slot, improvement)
     }
 
+    /// What steering an own ship onto the land neighbour `to` without an own
+    /// city would offer (#563, [`crate::transport::Landfall`]). Reads only
+    /// the player's own units.
+    pub fn preview_landfall(
+        &self,
+        ship: Entity,
+        to: (u16, u16),
+    ) -> Result<crate::transport::Landfall, &'static str> {
+        self.unit(ship)?;
+        let w = &self.game.world;
+        let u = &w.units[ship.slot];
+        if self.game.rules.unit_domain(usize::from(u.type_id)) != Some(2) {
+            return Err("not a ship");
+        }
+        let land = w
+            .map
+            .terrain_at(to.0, to.1)
+            .is_some_and(|t| t != crate::movement::OCEAN_TERRAIN);
+        let own_city = w.cities.iter().any(|c| {
+            c.city_id != 0 && c.map_id == 0 && (c.x, c.y) == to && c.owner == u16::from(self.human)
+        });
+        if !land || own_city || !w.adjacent((u.x, u.y), to) {
+            return Err("not a landfall tile");
+        }
+        Ok(w.landfall(&self.game.rules, ship.slot))
+    }
+
     pub fn preview_production(
         &self,
         city: Entity,
@@ -2130,6 +2168,17 @@ impl HumanSession {
             (None, Command::GoTo { unit, to }) => {
                 self.unit(unit)?;
                 Some(Order::GoTo {
+                    unit: unit.slot,
+                    to,
+                })
+            }
+            (None, Command::Unload { unit }) => {
+                self.unit(unit)?;
+                Some(Order::Unload { unit: unit.slot })
+            }
+            (None, Command::Landfall { unit, to }) => {
+                self.unit(unit)?;
+                Some(Order::Landfall {
                     unit: unit.slot,
                     to,
                 })

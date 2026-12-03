@@ -164,6 +164,17 @@ pub enum Order {
         unit: usize,
         to: (u16, u16),
     },
+    /// Unload (`U`, `0x549b3d`): wake the sentried land units in the stack
+    /// ([`crate::transport`]).
+    Unload {
+        unit: usize,
+    },
+    /// "Make Landfall": the ship's landfall unit steps ashore to `to`
+    /// ([`crate::transport`]).
+    Landfall {
+        unit: usize,
+        to: (u16, u16),
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -206,6 +217,8 @@ pub enum OrderResult {
     JobStarted,
     /// A Go To was set (the unit may already have arrived).
     GoToSet,
+    /// Unload woke the cargo; the unit to activate, if one can move.
+    Unloaded(Option<usize>),
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -245,6 +258,8 @@ impl fmt::Display for Order {
             Order::SetHomeCity { unit } => write!(f, "home-city {unit}"),
             Order::TerrainJob { unit, job } => write!(f, "job {unit} {job}"),
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
+            Order::Unload { unit } => write!(f, "unload {unit}"),
+            Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
         }
     }
 }
@@ -278,6 +293,8 @@ impl fmt::Display for OrderResult {
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
             OrderResult::GoToSet => write!(f, "goto-set"),
+            OrderResult::Unloaded(Some(unit)) => write!(f, "unloaded {unit}"),
+            OrderResult::Unloaded(None) => write!(f, "unloaded -"),
             OrderResult::Waited => write!(f, "waited"),
             OrderResult::CitizensSet => write!(f, "citizens-set"),
             OrderResult::Rejected(why) => write!(f, "rejected {}", why.replace(' ', "_")),
@@ -286,7 +303,7 @@ impl fmt::Display for OrderResult {
 }
 
 impl Order {
-    fn parse(s: &str) -> Option<Order> {
+    pub(crate) fn parse(s: &str) -> Option<Order> {
         let f: Vec<&str> = s.split_whitespace().collect();
         match f.as_slice() {
             ["move", u, x, y] => Some(Order::Move {
@@ -365,6 +382,13 @@ impl Order {
             ["job", u, j] => Some(Order::TerrainJob {
                 unit: u.parse().ok()?,
                 job: j.parse().ok()?,
+            }),
+            ["unload", u] => Some(Order::Unload {
+                unit: u.parse().ok()?,
+            }),
+            ["landfall", u, x, y] => Some(Order::Landfall {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
             }),
             ["goto", u, x, y] => Some(Order::GoTo {
                 unit: u.parse().ok()?,
@@ -832,6 +856,29 @@ impl WorldState {
                 Ok(()) => OrderResult::GoToSet,
                 Err(why) => OrderResult::Rejected(why),
             },
+            Order::Unload { unit } => match self.units.get(unit) {
+                Some(u) if u.id != 0 && u.owner == civ => {
+                    OrderResult::Unloaded(self.unload_stack(rules, unit))
+                }
+                _ => OrderResult::Rejected("not your unit"),
+            },
+            Order::Landfall { unit, to } => {
+                match self.units.get(unit) {
+                    Some(u) if u.id != 0 && u.owner == civ => {}
+                    _ => return OrderResult::Rejected("not your unit"),
+                }
+                match self.make_landfall(rules, unit, to.0, to.1, false) {
+                    Some(out) => {
+                        self.reveal(civ);
+                        if out.moved {
+                            OrderResult::Moved
+                        } else {
+                            OrderResult::Rejected("move refused")
+                        }
+                    }
+                    None => OrderResult::Rejected("no unit can make landfall"),
+                }
+            }
             Order::TerrainJob { unit, job } => {
                 match self.start_terrain_job(rules, civ, unit, job) {
                     Ok(()) => OrderResult::JobStarted,

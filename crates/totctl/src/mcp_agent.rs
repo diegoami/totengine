@@ -692,6 +692,15 @@ enum CommandArg {
         unit: EntityArg,
         to: (u16, u16),
     },
+    /// Unload: wake the sentried cargo in the unit's stack (#563).
+    Unload {
+        unit: EntityArg,
+    },
+    /// Make Landfall: the ship's landfall unit steps ashore to `to` (#563).
+    Landfall {
+        unit: EntityArg,
+        to: (u16, u16),
+    },
     Found {
         unit: EntityArg,
     },
@@ -808,6 +817,11 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             job,
         },
         CommandArg::Goto { unit, to } => Command::GoTo {
+            unit: unit.into(),
+            to,
+        },
+        CommandArg::Unload { unit } => Command::Unload { unit: unit.into() },
+        CommandArg::Landfall { unit, to } => Command::Landfall {
             unit: unit.into(),
             to,
         },

@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Sea transport** (#563, both clients): land units board an own ship
+  with room by stepping onto its tile; ships carry them, enter their own
+  cities, and offer **landfall** when steered onto land ("Stay With Ships"
+  / "Make Landfall"). **U** (Unload) wakes the cargo and activates one
+  unit. From 800 native contexts of the move `0x54c69b` and the Unload
+  command `0x549b3d` (`tools/sea_transport_check.py`, evidence §Sea
+  transport), replayed by `engine::transport`. Covered: room, carrier and
+  cargo selection, the cargo word `+0x14`, stack order, and wakes on
+  arrival in port. Entering a tile now puts a unit at the head of its stack
+  (native, also for land moves). Ships pay one movement point per step and
+  skip the partial-move roll. MCP `unload` and `landfall`. Still missing:
+  naval combat and cargo lost with its ship, Trireme loss, attacks from
+  ships, AI ferrying and cargo counts on the map.
 - **Go To evidence correction.** `tools/goto_check.py` wrote the G city
   list's city owner at record `+8`. The native owner byte is `+0x0a`, read
   by the list filter at `0x5495a2`. So every v0.23.0 G context took the "no

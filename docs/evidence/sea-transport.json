@@ -1,0 +1,30 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x54c69b (flags 3)",
+  "placement": "0x569856",
+  "replacement_callees": {
+    "0x5b11d0": "CRT rand: returns the case's value; draws counted",
+    "0x40cf90": "message box: key recorded, returns 0",
+    "0x436000": "choice dialog (LANDFALL...): key recorded, returns the case's choice",
+    "0x4029f0": "message pump (UI)",
+    "0x41f704": "unit move animation (UI)",
+    "0x41f4b8": "unit picture (UI)",
+    "0x467d19": "tile redraw (UI)",
+    "0x4ede27": "unit panel refresh (UI)",
+    "0x45711a": "multiplayer message (network)",
+    "0x58fa3b/0x58fa59/0x58fa88": "debug log"
+  },
+  "cases": 800,
+  "kinds": {
+    "board": 100,
+    "carry": 100,
+    "depart": 100,
+    "arrive": 100,
+    "unload": 100,
+    "beach": 100,
+    "walk": 100,
+    "unload-command": 100
+  },
+  "vectors_sha256": "7231463afb113cc9c3551a4a60b7161a4c256630acee2a3482fef6c36b5b7c74",
+  "scope": "Original sea transport: boarding, carrying and unloading (#563).\n\nExecutes the unpatched civ2.bak unit move 0x54c69b(unit, direction, 3) under\nUnicorn on synthetic contexts. Every native caller passes flags 3: the\nkeypad keys (0x40e946, 0x4108e3), the Go To step (0x4a33e9) and the stack\nmove (0x40e39f). Each context is one human civilization's units on a 20x20\nwrapping map whose land lies within 4 tiles of the moving unit, with no\nforeign units, so no combat:\n\n* board  - a land unit steps from land onto an ocean tile;\n* carry  - a ship steps from ocean to ocean with land units on its tile;\n* depart - a ship steps out of its own city onto ocean;\n* arrive - a ship steps from ocean into its own city;\n* unload - a land unit steps from an ocean tile onto land;\n* beach  - a ship steps onto land without a city;\n* walk   - a land unit steps from land to land (control).\n\nUnits are placed with the original placement routine 0x569856, in the\ncase's order, so the tile stacks (record +0x1a/+0x1c) are the original's.\nOriginal callees execute unchanged, including the stack walkers 0x56909a/\n0x568fdf, the capacity counter 0x56b64b, the stack checker 0x568860, the\nship move 0x5373eb and the stack move 0x569f41. Replaced callees (declared\nin the report): the CRT rand 0x5b11d0 (returns the case's value, draws\ncounted), the message box 0x40cf90 (key recorded, returns 0) and UI,\nanimation, network and debug-log helpers that write no game state.\n\nThe terrain move costs (table 0x5d11f0, filled by the Rules.txt loader at\nstart-up) are written from the Original rules' @TERRAIN move column."
+}

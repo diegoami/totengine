@@ -47,6 +47,7 @@ pub mod statistics;
 pub mod support;
 pub mod terrain_work;
 pub mod trade_routes;
+pub mod transport;
 pub mod treasury;
 pub mod turn;
 pub mod unit_orders;
@@ -94,9 +95,9 @@ pub struct Unit {
     pub damage: u8,
     pub orders: u8,
     /// Position in its tile's stack list (from the save's +0x1a/+0x1c
-    /// links; 0 = head). Defender ties go to the highest position. Units
-    /// the engine moves keep their position — the original's insertion
-    /// point on entering a tile is not decoded.
+    /// links; 0 = head). Defender ties go to the highest position. A unit
+    /// entering a tile goes to the head of its stack, a ship with its cargo
+    /// behind it (`transport`, #563; native `0x569856`).
     pub stack_pos: u16,
     /// Turns of terrain work done on the current job, record +0x0f
     /// (`terrain_work`, `0x4a2560`). Not part of round checksums.
@@ -104,6 +105,10 @@ pub struct Unit {
     /// Go To destination, record +0x14/+0x16 (`goto`, #562); `None` when the
     /// record holds -1. Not part of round checksums.
     pub goto: Option<(u16, u16)>,
+    /// The carrying ship of sentried cargo: record +0x14 while the orders
+    /// are 3 (`transport`, #563). `None` when the word holds -1. Not part of
+    /// round checksums.
+    pub carrier: Option<u16>,
     /// Home city index (record u8@18; 0xff = none). Supported settlers eat
     /// from their home city (evidence §T1-4 growth replay).
     pub home: u8,
@@ -462,6 +467,12 @@ fn goto_target(r: &UnitRecord) -> Option<(u16, u16)> {
     (x >= 0 && y >= 0).then_some((x as u16, y as u16))
 }
 
+/// Record +0x14 of a sentried unit names its carrying ship (#563).
+fn carrier_word(r: &UnitRecord) -> Option<u16> {
+    let word = i16::from_le_bytes([r.raw[20], r.raw[21]]);
+    (r.orders() == crate::unit_orders::SENTRY && word >= 0).then_some(word as u16)
+}
+
 fn unit_from(r: &UnitRecord) -> Unit {
     // Units on maps other than 0 are dead slots in this map-0 engine (#331).
     let id = if r.map_id() == 0 { r.id() } else { 0 };
@@ -479,6 +490,7 @@ fn unit_from(r: &UnitRecord) -> Unit {
         // Settler work done on the current job, record +0x0f (`terrain_work`).
         work: r.raw[15],
         goto: goto_target(r),
+        carrier: carrier_word(r),
         home: r.home(),
         id,
     }

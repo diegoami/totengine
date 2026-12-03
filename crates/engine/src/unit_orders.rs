@@ -276,6 +276,10 @@ impl WorldState {
         if !sentry_allowed(tile, domain, flags, stack, land_near) {
             return Err("cannot sleep here");
         }
+        // 0x5692f7: word +0x14 (here the carrier) is reset unless asleep.
+        if self.units[unit].orders != SENTRY {
+            self.units[unit].carrier = None;
+        }
         self.units[unit].orders = SENTRY;
         Ok(())
     }

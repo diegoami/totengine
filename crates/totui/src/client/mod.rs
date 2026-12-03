@@ -438,6 +438,8 @@ enum Action {
     Job(u8),
     /// Pick a Go To destination for the active unit (`G`; #562).
     GoTo,
+    /// Wake the sentried cargo in the active unit's stack (`U`; #563).
+    Unload,
     Center,
     Zoom(f64),
     /// Standard zoom, centred (Shift+Z).
@@ -940,6 +942,7 @@ impl Client {
             id: loaded.session.next_request_id()?,
             command,
         })?;
+        let outcome = result.result.clone();
         self.status = result
             .result
             .map_or_else(|| "Decision ready".into(), |r| r.to_string());
@@ -965,7 +968,21 @@ impl Client {
                 }
                 self.schedule_unit(Some(unit), false);
             }
-            Command::Occupy { unit, .. } => self.schedule_unit(Some(unit), false),
+            Command::Occupy { unit, .. } | Command::Landfall { unit, .. } => {
+                self.schedule_unit(Some(unit), false)
+            }
+            // The original makes the last woken unit that can move active.
+            Command::Unload { unit } => {
+                if let Some(engine::player::OrderResult::Unloaded(Some(slot))) = outcome {
+                    if let Some(e) = self
+                        .view()
+                        .and_then(|v| v.units.iter().copied().find(|e| e.slot == slot))
+                    {
+                        self.active = Some(e);
+                    }
+                }
+                self.schedule_unit(Some(unit), false);
+            }
             Command::Research { .. } | Command::NameCity { .. } | Command::CancelFound { .. } => {
                 self.schedule_unit(None, true);
             }
@@ -1360,6 +1377,7 @@ impl Client {
                 "e" => self.action(Action::Job(engine::terrain_work::AIRBASE)),
                 "s" => self.action(Action::Sentry),
                 "g" => self.action(Action::GoTo),
+                "u" => self.action(Action::Unload),
                 "h" => self.action(Action::HomeCity),
                 "Shift+d" => self.action(Action::Disband),
                 "p" | "l" => {
@@ -2002,6 +2020,11 @@ impl Client {
                     unit: self.active.ok_or("Select an own unit first")?,
                 })?;
             }
+            Action::Unload => {
+                self.order(Command::Unload {
+                    unit: self.active.ok_or("Select an own unit first")?,
+                })?;
+            }
             Action::GoTo => {
                 let unit = self.active.ok_or("Select an own unit first")?;
                 self.goto_pick = Some(unit);
@@ -2187,17 +2210,54 @@ impl Client {
             .iter()
             .find(|u| u.index == unit.slot)
             .ok_or("Selected unit disappeared")?;
-        if self
+        let domain = self
             .loaded
             .as_ref()
             .unwrap()
             .resources
             .rules
-            .unit_domain(u.type_id as usize)
-            != Some(0)
-        {
-            return Err("Sea, air and cargo orders are outside this first playable slice".into());
+            .unit_domain(u.type_id as usize);
+        if domain == Some(1) {
+            return Err("Air unit orders are not implemented yet (#564).".into());
         }
+        let ship = domain == Some(2);
+        if ship {
+            // Steering a ship onto land without an own city (#563).
+            let offer = self
+                .loaded
+                .as_ref()
+                .unwrap()
+                .session
+                .preview_landfall(unit, to);
+            match offer {
+                Ok(engine::transport::Landfall::Unit(_)) => {
+                    // Game.txt @LANDFALL: Stay With Ships / Make Landfall.
+                    self.open(Modal::Confirm {
+                        command: Command::Landfall { unit, to },
+                        revision: v.revision,
+                        label: "Shall we disembark, Sire, and leave the ships behind?".into(),
+                    });
+                    return Ok(());
+                }
+                Ok(engine::transport::Landfall::NoMovesLeft) => {
+                    return Err(
+                        "Our ship cannot enter a land square, and all of the ground \
+                                units on board have already moved this turn."
+                            .into(),
+                    );
+                }
+                Ok(engine::transport::Landfall::Nobody) => {
+                    return Err("A ship cannot enter a land square.".into());
+                }
+                Err(_) => {}
+            }
+        }
+        let aboard = v
+            .observation
+            .seen
+            .get(usize::from(u.y) * usize::from(v.observation.w2 / 2) + usize::from(u.x / 2))
+            .and_then(|t| t.as_ref())
+            .is_some_and(|t| t.terrain & 0x0f == engine::movement::OCEAN_TERRAIN);
         let city = v
             .observation
             .cities
@@ -2226,6 +2286,15 @@ impl Client {
             return Err(
                 "Naval, air and cargo battles are outside this first playable slice".into(),
             );
+        }
+        if enemy && (ship || aboard) {
+            return Err(
+                "Naval battles and attacks from ships are not implemented yet (#563).".into(),
+            );
+        }
+        if ship && city.is_some() {
+            // Game.txt @OCCUPY.
+            return Err("Only ground units may occupy an enemy city.".into());
         }
         let capture = city
             .filter(|_| !enemy)
@@ -2705,6 +2774,11 @@ impl Client {
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
                         Modal::ScenarioStart(_) => "Start experimental game [Enter]",
+                        // Game.txt @LANDFALL's choices (#563).
+                        Modal::Confirm {
+                            command: Command::Landfall { .. },
+                            ..
+                        } => "Make Landfall [Enter]",
                         _ => "Accept [Enter]",
                     }
                     .into(),
@@ -2719,6 +2793,10 @@ impl Client {
                     240.,
                     40.,
                     match modal {
+                        Modal::Confirm {
+                            command: Command::Landfall { .. },
+                            ..
+                        } => "Stay With Ships [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
                         Modal::Revolution => "Cancel [Esc]",

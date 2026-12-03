@@ -48,7 +48,7 @@ screens:
 | Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, original overlay sprites (road, irrigation, mine, fortress and pollution jobs done) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
 | Multi-turn movement | `ORDERS/Go To` works (native step, dispatch and arrival); its route is engine policy until the native pathfinder is ported, and the original's G city list and map drag are not bound yet | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
-| Crossing water | `ORDERS/Unload`, sea cargo (Mechanics) | [#563](https://github.com/diegoami/totengine/issues/563) |
+| Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval combat, cargo lost with its ship, Trireme loss and AI ferrying remain | [#563](https://github.com/diegoami/totengine/issues/563) |
 | World topology | map wrap done, path preview included; AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
 | Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
 
@@ -122,7 +122,7 @@ city picker is absent.
 | `ORDERS/Automate Settler` | k | missing | — | Menu only | — | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Clean Up Pollution` | p | done | `Order::TerrainJob` (9) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Pillage` | Shift+P | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
-| `ORDERS/Unload` | u | missing | — | Menu only | — | [#563](https://github.com/diegoami/totengine/issues/563) |
+| `ORDERS/Unload` | u | done | `Order::Unload` (`0x549b3d`) | evidence §Sea transport | open | [#563](https://github.com/diegoami/totengine/issues/563) |
 | `ORDERS/Go To` | g | partial | `Order::GoTo` (route: engine policy; G picks a tile, the original's G lists cities) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | `ORDERS/Paradrop` | p | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Airlift` | l | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
@@ -251,7 +251,7 @@ so keep them current by hand.
 | Key | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- |
 | `MECH/Map wrap east-west` | done | `WorldState::adjacent`/`wrap_x` (`0x566ae2`); clients draw seam copies | evidence §East-west map wrap | open | [#565](https://github.com/diegoami/totengine/issues/565) |
-| `MECH/Sea cargo` | missing | — (`turn.rs`: "sea cargo … remain separate") | — | — | [#563](https://github.com/diegoami/totengine/issues/563) |
+| `MECH/Sea cargo` | partial | `engine::transport` (boarding, carrying, landfall: `0x54c69b`) | evidence §Sea transport | open | [#563](https://github.com/diegoami/totengine/issues/563) |
 | `MECH/Air fuel and range` | missing | — | — | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `MECH/Caravan routes and wonder help` | missing | `engine::trade_routes` (income only) | evidence §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |
 | `MECH/Diplomat and spy missions` | missing | — | U26 limits | — | [#566](https://github.com/diegoami/totengine/issues/566) |

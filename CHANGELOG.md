@@ -5,6 +5,18 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Go To evidence correction.** `tools/goto_check.py` wrote the G city
+  list's city owner at record `+8`. The native owner byte is `+0x0a`, read
+  by the list filter at `0x5495a2`. So every v0.23.0 G context took the "no
+  own cities" branch, and the recorded lists did not reflect the case's
+  owners. The 200 G contexts are regenerated. G's writes (orders `0x0c` and
+  the chosen city's tile) are unchanged. `goto.json` now lists `0x56b0d3`
+  as executed and watched, not replaced (#625). The step, drag and dispatch
+  vectors are byte-identical.
+- **Terrain-work test** (#626): the `work` vectors now run through the
+  production `work_terrain_job`, so the Engineers' rate, pooling and
+  completion are checked on the shipped path.
+
 ## [0.23.0] — Core play loop: unit orders, terrain work, map wrap and Go To
 
 The everyday unit orders of the original, on both clients, from native

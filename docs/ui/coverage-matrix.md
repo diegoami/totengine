@@ -47,9 +47,9 @@ screens:
 | --- | --- | --- |
 | Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, original overlay sprites (road, irrigation, mine, fortress and pollution jobs done) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
-| Multi-turn movement | `ORDERS/Go To` works; its route is engine policy until the native pathfinder is ported | [#562](https://github.com/diegoami/totengine/issues/562) |
+| Multi-turn movement | `ORDERS/Go To` works (native step, dispatch and arrival); its route is engine policy until the native pathfinder is ported, and the original's G city list and map drag are not bound yet | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | Crossing water | `ORDERS/Unload`, sea cargo (Mechanics) | [#563](https://github.com/diegoami/totengine/issues/563) |
-| World topology | map wrap done; path preview and AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
+| World topology | map wrap done, path preview included; AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
 | Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
 
 ## Menu entries (`Menu.txt`)
@@ -123,7 +123,7 @@ city picker is absent.
 | `ORDERS/Clean Up Pollution` | p | done | `Order::TerrainJob` (9) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Pillage` | Shift+P | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Unload` | u | missing | — | Menu only | — | [#563](https://github.com/diegoami/totengine/issues/563) |
-| `ORDERS/Go To` | g | partial | `Order::GoTo` (route: engine policy) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562) |
+| `ORDERS/Go To` | g | partial | `Order::GoTo` (route: engine policy; G picks a tile, the original's G lists cities) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | `ORDERS/Paradrop` | p | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Airlift` | l | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Teleport` | | missing | — | U27 (Move To Another World) | — | [#331](https://github.com/diegoami/totengine/issues/331) |

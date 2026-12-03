@@ -1,19 +1,31 @@
 //! Go To (#562): a standing order that walks a unit to a destination over
 //! several turns.
 //!
-//! Native-verified parts: Go To orders are `0x0c` (the human command
-//! `0x5493c7` writes it with the destination at record `+0x14/+0x16`), the
-//! owner's order dispatch `0x4a399a` advances them through `0x4a3369`, which
-//! clears the orders on arrival, and the goto wake `0x41f5e4` (ported in
-//! `unit_orders`) stops a unit that meets a foreign one.
+//! Native-verified (`tools/goto_check.py`, `docs/evidence/goto-vectors.txt`,
+//! evidence §Go To): Go To orders are `0x0c`, with the destination at record
+//! `+0x14/+0x16`. The original sets them two ways: its map drag (in the
+//! map-window click handler, `0x40e83b`) writes the dragged-to tile and then
+//! takes one step at once through `0x4a3369`; its **G** command `0x5493c7`
+//! lists cities and writes the chosen one's tile without stepping. The
+//! owner's order dispatch `0x4a399a` sends orders 12 and `0x1c` to
+//! `0x4a3369`, which takes one step per call: no route (the pathfinder's
+//! negative answer, also given at the destination itself) clears the
+//! orders, a move onto the destination clears `0x0c` orders but keeps the
+//! `0x1c` variant, and the destination words are never cleared
+//! ([`step_orders`]). The goto wake `0x41f5e4` (ported in `unit_orders`)
+//! stops a unit that meets a foreign one.
 //!
 //! **Engine policy, not native:** which way the unit walks. The original
 //! asks its pathfinder `0x48e615` for each step; this module takes the first
 //! step of the cheapest route over the tiles the owner has explored, with
 //! the movement rules of [`WorldState::move_unit`] (terrain, roads and
 //! railroads, domain), around foreign units, through the seam on wrapping
-//! worlds. A Go To unit never attacks; it stops when no route remains or a
-//! step is refused. Porting `0x48e615` is a follow-up on #562.
+//! worlds. A Go To unit never attacks. A refused step clears the orders:
+//! `0x4a3369` itself keeps them, but the native move routine `0x54c69b`
+//! (not executed by the probe) writes orders `0xff` on several of its own
+//! paths, so the native result of a refused step is not claimed. The record
+//! attribute bit `0x80` that `0x4a3369` clears on each move and sets on
+//! arrival is not modelled. Porting `0x48e615` is a follow-up on #562.
 //!
 //! Engine scope: Go To runs for human-owned units. The AI policies choose
 //! their own moves, and Go To bytes saved on AI units are left to them.
@@ -29,6 +41,28 @@ use crate::WorldState;
 
 /// Go To orders (`0x0c`; the low nibble 12 also marks the `0x1c` variant).
 pub const GOTO: u8 = 0x0c;
+
+/// What one Go To step did, as `0x4a3369` sees it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StepOutcome {
+    /// The pathfinder found no route (it answers so at the destination too).
+    NoRoute,
+    /// The move routine refused the step.
+    Refused,
+    /// The unit moved; `arrived` when it now stands on the destination.
+    Moved { arrived: bool },
+}
+
+/// The orders after one native Go To step (`0x4a3369`): no route clears
+/// them, arriving clears `0x0c` but keeps the `0x1c` variant, anything else
+/// keeps them. The destination words are left as they are.
+pub fn step_orders(orders: u8, outcome: StepOutcome) -> u8 {
+    match outcome {
+        StepOutcome::NoRoute => NONE,
+        StepOutcome::Moved { arrived: true } if orders & 0x10 == 0 => NONE,
+        _ => orders,
+    }
+}
 
 /// Whether these orders are a Go To.
 pub fn is_goto(orders: u8) -> bool {
@@ -146,8 +180,9 @@ impl WorldState {
         None
     }
 
-    /// The human Go To command: set the destination and orders, then walk
-    /// while movement lasts (the native command steps at once, `0x549b19`).
+    /// The human Go To command: set the destination and orders, then step
+    /// while movement lasts (the original's map drag steps at once through
+    /// `0x4a3369`).
     pub fn start_goto(
         &mut self,
         rules: &Rules,
@@ -176,7 +211,9 @@ impl WorldState {
         Ok(())
     }
 
-    /// Walk a Go To unit while it has movement (`0x4a3369` per step).
+    /// Walk a Go To unit while it has movement, one `0x4a3369` step at a
+    /// time ([`step_orders`]); a refused step clears the orders (engine
+    /// policy, see the module notes).
     pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) {
         let civ = self.units[unit].owner;
         while let Some(u) = self.units.get(unit).filter(|u| u.id != 0) {
@@ -187,22 +224,27 @@ impl WorldState {
                 self.units[unit].orders = NONE;
                 break;
             };
-            if (u.x, u.y) == target {
-                self.finish_goto(unit);
-                break;
-            }
-            let Some((x, y)) = self.goto_step(rules, unit, target) else {
-                self.finish_goto(unit);
+            let step = if (u.x, u.y) == target {
+                None
+            } else {
+                self.goto_step(rules, unit, target)
+            };
+            let Some((x, y)) = step else {
+                self.units[unit].orders = step_orders(u.orders, StepOutcome::NoRoute);
                 break;
             };
             let out = self.move_unit(rules, unit, x, y);
             self.reveal(civ);
             if !out.moved {
-                self.finish_goto(unit);
+                self.units[unit].orders = NONE;
                 break;
             }
-            if self.units[unit].id != 0 && (self.units[unit].x, self.units[unit].y) == target {
-                self.finish_goto(unit);
+            let Some(u) = self.units.get_mut(unit).filter(|u| u.id != 0) else {
+                break;
+            };
+            let arrived = (u.x, u.y) == target;
+            u.orders = step_orders(u.orders, StepOutcome::Moved { arrived });
+            if arrived {
                 break;
             }
         }
@@ -215,12 +257,6 @@ impl WorldState {
             .get(home)
             .filter(|c| c.city_id != 0)
             .map(|c| (c.x, c.y))
-    }
-
-    fn finish_goto(&mut self, unit: usize) {
-        let u = &mut self.units[unit];
-        u.orders = NONE;
-        u.goto = None;
     }
 }
 
@@ -302,7 +338,8 @@ mod tests {
             w.begin_civ_turn(&rules, 1);
             assert_eq!((w.units[0].x, w.units[0].y), expect);
         }
-        assert_eq!((w.units[0].orders, w.units[0].goto), (NONE, None));
+        // 0x4a3369 clears the orders on arrival and leaves the destination.
+        assert_eq!((w.units[0].orders, w.units[0].goto), (NONE, Some((8, 2))));
     }
 
     #[test]
@@ -328,5 +365,84 @@ mod tests {
         w.map.visible[i] = 0xff;
         assert_eq!(w.start_goto(&rules, 1, 0, (8, 2)), Err("no known route"));
         assert_eq!(w.units[0].orders, NONE);
+    }
+
+    /// Every native Go To vector (`tools/goto_check.py`): the orders after
+    /// each `0x4a3369` step, the untouched destination words, the attribute
+    /// bit `0x80` (recorded, not modelled), the dispatch of orders 12 and
+    /// `0x1c`, and the G city list's writes.
+    #[test]
+    fn native_go_to_vectors_match_step_orders() {
+        let text = include_str!("../../../docs/evidence/goto-vectors.txt");
+        let num = |s: &str| s.parse::<i32>().unwrap();
+        let mut seen = [0usize; 6];
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split(' ').collect();
+            let (kind, to, o) = (f[0], f[3], &f[17..]);
+            if kind == "city" {
+                assert_eq!(o.len(), 7, "{line}");
+                let cities: Vec<&str> = f[16].split('+').collect();
+                // The G command never moves or steps.
+                assert_eq!((o[5], o[6]), ("0", "0"), "{line}");
+                let chosen = num(o[4]);
+                let dest = format!("{},{}", o[1], o[2]);
+                if chosen >= 0 {
+                    let city: Vec<&str> = cities[chosen as usize].split(',').collect();
+                    assert_eq!(num(o[0]), i32::from(GOTO), "{line}");
+                    assert_eq!(dest, format!("{},{}", city[0], city[1]), "{line}");
+                    seen[4] += 1;
+                } else {
+                    assert_eq!((o[0], dest.as_str()), (f[8], to), "{line}");
+                    seen[5] += 1;
+                }
+                continue;
+            }
+            assert_eq!(o.len(), 13, "{line}");
+            // The map drag writes orders 0x0c before its one step.
+            let orders = if kind == "drag" {
+                GOTO
+            } else {
+                num(f[8]) as u8
+            };
+            let answer = num(o[8].split('+').next().unwrap());
+            assert_ne!(
+                answer, 8,
+                "the pathfinder answers no route at the destination"
+            );
+            let arrived = format!("{},{}", o[2], o[3]) == to;
+            let outcome = if answer < 0 {
+                StepOutcome::NoRoute
+            } else if f[13] == "0" {
+                StepOutcome::Refused
+            } else {
+                StepOutcome::Moved { arrived }
+            };
+            assert_eq!(num(o[0]) as u8, step_orders(orders, outcome), "{line}");
+            assert_eq!(format!("{},{}", o[6], o[7]), to, "{line}");
+            let attr = num(f[11]);
+            let want_attr = match outcome {
+                StepOutcome::Moved { arrived } => {
+                    attr & !0x80
+                        | if arrived && orders & 0x10 == 0 {
+                            0x80
+                        } else {
+                            0
+                        }
+                }
+                _ => attr,
+            };
+            assert_eq!(num(o[1]), want_attr, "{line}");
+            if kind == "dispatch" {
+                assert!(is_goto(orders));
+                assert_eq!((o[11], o[12]), ("1", "1"), "{line}");
+            }
+            seen[match outcome {
+                StepOutcome::NoRoute => 0,
+                StepOutcome::Refused => 1,
+                StepOutcome::Moved { arrived: false } => 2,
+                StepOutcome::Moved { arrived: true } => 3,
+            }] += 1;
+        }
+        assert!(seen.iter().all(|&n| n >= 10), "{seen:?}");
     }
 }

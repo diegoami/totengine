@@ -92,21 +92,30 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
-### Current work (2026-12-03): v0.23.0 candidate — core play loop
+### v0.23.0 release (2026-12-03) and next work
+
+**v0.23.0 is RELEASED** at exactly reviewed SHA
+`69057f2fb8d2946829db85b6ca4545cf2a56cde5` (MiniMax-M3 AGREE on #617,
+round two). Round one's MUST-FIX #618 was fixed by #624: the Go To claims
+now rest on 900 native contexts (`tools/goto_check.py`). That PR also
+corrected the old prose, since `0x5493c7` is G's city list and the immediate
+step belongs to the map drag. Theme: the core play loop on both clients,
+verified against native `civ2.bak` routines. It covers the coverage matrix
+(#611), standing orders (#612), Settlers/Engineers terrain work (#613),
+east-west map wrap (#614) and Go To (#615). Go To's route choice and
+refused-step handling are labelled engine policy. This is a source release.
+Readiness: `docs/v0.23.0-readiness.md`. Keep the tag at the exact reviewed
+SHA. #560/#565 are closed. #561 stays open for pillage and #562 for the
+pathfinder `0x48e615` port.
 
 The owner redirected work from Milestone 17 per-turn staging (paused at Turn
-65, #570) to the playable client's missing gameplay. The stacked PRs
-#611 → #612 → #613 → #614 → #615 → this candidate add the coverage matrix
-(#559), standing orders (#561), terrain work (#560), map wrap (#565) and Go
-To (#562) on both clients, each verified against native `civ2.bak` routines
-(`tools/unit_orders_check.py`, `tools/terrain_work_check.py`); Go To's route
-choice is labelled engine policy. Readiness: `docs/v0.23.0-readiness.md`.
-The owner launches the milestone review. Next after the release: sea
-transport and cargo (#563; Unload `0x549b3d` decoded on the issue), then air
-units (#564), the Go To pathfinder port (#562), AI use of the new orders,
-pillage and the original overlay sprites (#568). The coverage matrix
-(`docs/ui/coverage-matrix.md`) is the live list; update it in every PR that
-changes a row.
+65, #570) to the playable client's missing gameplay. Next: sea transport and
+cargo (#563; Unload `0x549b3d` decoded on the issue), then air units (#564),
+the Go To pathfinder port (#562), the original's G city list and map drag
+(#623), AI use of the new orders, pillage (#561) and the original overlay
+sprites (#568). Open review follow-ups: #622, #625 and #626 (the last two are
+fixed by the post-release PR). The coverage matrix (`docs/ui/coverage-matrix.md`)
+is the live list; update it in every PR that changes a row.
 
 ### v0.22.0 release (2026-11-30)
 

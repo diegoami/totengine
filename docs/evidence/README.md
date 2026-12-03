@@ -6554,6 +6554,12 @@ the case allows the move and returns 1, else 0), the G dialog object
   (`wake_orders_after_move`). Set Home City outside a city calls `0x4a3a6f`
   (go home), recorded by the unit-orders probe (§Standing unit orders).
 
+Until the post-v0.23.0 fix, the probe wrote each city's owner at record
+`+8`. The native owner byte is `+0x0a` (read by the list filter at
+`0x5495a2`), so the released G contexts all took the "no own cities"
+branch. The regenerated vectors place the owner correctly. G's writes were
+unaffected.
+
 The earlier prose in this section called `0x549b19` a step at once. It is
 the G dialog's destructor funclet. The immediate step belongs to the map
 drag.

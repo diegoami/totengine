@@ -322,7 +322,7 @@ def setup(o, case, cities=()):
     for i, city in enumerate(cities):
         rec = bytearray(92)
         struct.pack_into("<hhh", rec, 0, city["x"], city["y"], 0)
-        rec[8] = city["owner"]
+        rec[0x0A] = city["owner"]  # +0x0a, read by the list filter at 0x5495a2
         rec[0x0F + case["owner"]] = city["known"]
         struct.pack_into("<I", rec, 0x56, 900 + i)
         o.cpu.mem_write(CITIES + 92 * i, bytes(rec))
@@ -429,7 +429,6 @@ def main():
         "replacement_callees": {
             "0x54c69b": "unit move: direction recorded; applied with the original direction "
                         "tables and wrap when the case allows, returning 1, else 0",
-            "0x56b0d3": "AI continuation test: recorded, returns the case's value",
             "0x557b4b/0x40cf20/0x559254/0x409580/0x55822a": "G dialog object: listed city "
                         "indices recorded; run returns the case's choice or -1",
             "0x41f4b8": "unit picture (UI)", "0x467d19": "tile redraw (UI)",
@@ -437,6 +436,10 @@ def main():
             "0x4094d0/0x4094f0/0x40cdf0/0x40ce50/0x40ce70/0x40ce90/0x40cec0/0x409520":
                 "dialog text helpers (UI)",
             "0x43002e": "city improvement test: none",
+        },
+        "watched_callees": {
+            "0x56b0d3": "adjacent-foreign-unit test: executed unchanged; whether it was "
+                        "called is recorded",
         },
         "cases": len(lines),
         "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),

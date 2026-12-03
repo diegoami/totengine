@@ -688,51 +688,111 @@ mod tests {
         assert_eq!(checked, 7 * 160);
     }
 
+    /// Rules text giving the probe's terrain table (from the vectors'
+    /// header) and its four unit types: 0 Settlers, 1 Engineers (type id 1),
+    /// 2 a non-settler, 3 Settlers role with @UNITS_ADVANCED G `0x20`.
+    fn probe_rules() -> Rules {
+        let word = |v: i8| match v {
+            -1 => "no".to_string(),
+            -2 => "yes".to_string(),
+            t => ABBREVIATIONS[t as usize].to_string(),
+        };
+        let mut text = String::from("@COSMIC\n3\n2\n2\n10\n10\n1\n2\n7\n14\n8\n12\n10\n20\n\n");
+        text += "@UNITS\n\
+                 Settlers,nil,0,1,0,0,1,1,1,3,0,5,nil,000000000000000\n\
+                 Engineers,nil,0,1,0,0,1,1,1,3,0,5,nil,000000000000000\n\
+                 Warriors,nil,0,1,0,1,1,1,1,1,0,1,nil,000000000000000\n\
+                 Workers,nil,0,1,0,0,1,1,1,3,0,5,nil,000000000000000\n\n";
+        text += "@UNITS_ADVANCED\n";
+        for flags in ["00000000", "00000000", "00000000", "00100000"] {
+            text += &format!("11111111,0,0,0,0,0,{flags}\n");
+        }
+        text += "\n@TERRAIN\n";
+        for (k, r) in rows().iter().enumerate() {
+            text += &format!(
+                "{},{},1,0,0,0,{},1,{},0,{},1,{},0,{},no\n",
+                ABBREVIATIONS[k],
+                r.move_cost,
+                word(r.results[0]),
+                r.turns[0],
+                word(r.results[1]),
+                r.turns[1],
+                word(r.transform),
+            );
+        }
+        tot_kit::parse_rules(&text)
+    }
+
+    /// Every native `work` vector replayed through the production per-turn
+    /// path `work_terrain_job` (`0x4a2560`), with the vector's unit types,
+    /// orders, counters, tile and advances placed in a world. The tile's
+    /// water test is not set up: neither the turns nor the completion read it.
     #[test]
     fn job_progress_matches_native_turns_and_completion() {
-        let rows = rows();
+        let rules = probe_rules();
+        assert_eq!(terrain_rows(&rules), rows());
+        for (k, expected) in [(0u8, false), (1, true), (2, false), (3, true)] {
+            assert_eq!(Worker::of(&rules, k).engineer, expected, "type {k}");
+            assert_eq!(Worker::of(&rules, k).settler, k != 2, "type {k}");
+        }
+        let (x, y) = (2u16, 2u16);
         let mut checked = 0;
+        let mut engineer_cases = 0;
         for line in vectors().iter().filter(|l| l.starts_with("work ")) {
             let c = Case {
                 f: line.split_whitespace().collect(),
             };
             let job = c.n(1) as u8;
-            let t = tile(&c);
-            let advances = c.list(7);
-            let knows = |a: u8| advances.contains(&i64::from(a));
             let units = c.list(8);
-            let orders = c.list(9);
-            let counters = c.list(10);
             let (turns, terrain, imp) = (c.n(11), c.n(12), c.n(13));
-            // Simulate 0x4a2560 on slot 0 each turn, with an optional partner.
-            let needed = job_turns(job, t, &rows, 20);
-            let mut work: Vec<i64> = counters.clone();
-            let mut ords: Vec<i64> = orders.clone();
-            let mut n = 0;
-            while ords[0] == i64::from(job) && n < 80 {
-                if units.len() > 1 && worker(units[1]).settler && ords[1] == i64::from(job) {
-                    work[0] += work[1];
-                    work[1] = 0;
-                }
-                work[0] += if worker(units[0]).engineer { 2 } else { 1 };
-                n += 1;
-                if work[0] >= i64::from(needed) {
-                    for k in 0..units.len() {
-                        if worker(units[k]).settler && ords[k] == i64::from(job) {
-                            work[k] = 0;
-                            ords[k] = 255;
-                        }
-                    }
+            let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+            let i = w.map.stored_index(x, y).unwrap();
+            w.map.terrain[i] = c.n(2) as u8;
+            w.map.river[i] = c.n(3) != 0;
+            w.map.improvements[i] = c.n(4) as u8;
+            w.map.owner[i] = 1;
+            w.techs[1] = [0; 13];
+            for a in c.list(7) {
+                w.techs[1][a as usize / 8] |= 1 << (a % 8);
+            }
+            assert_eq!(w.units.len(), 2);
+            for (k, u) in w.units.iter_mut().enumerate() {
+                if let Some(&type_id) = units.get(k) {
+                    (u.x, u.y, u.owner, u.type_id) = (x, y, 1, type_id as u8);
+                    u.orders = c.list(9)[k] as u8;
+                    u.work = c.list(10)[k] as u8;
+                    u.stack_pos = k as u16;
+                } else {
+                    // A lone worker: the second slot stands elsewhere.
+                    (u.x, u.y) = (0, 0);
                 }
             }
+            if Worker::of(&rules, w.units[0].type_id).engineer {
+                engineer_cases += 1;
+            }
+            let mut n = 0;
+            while w.units[0].orders == job && n < 80 {
+                w.work_terrain_job(&rules, 0, job);
+                n += 1;
+            }
             assert_eq!(n, turns, "{line}");
-            let (nt, ni) = job_completion(job, t, &rows, knows);
-            assert_eq!((terrain as u8 & 0x0f, imp as u8), (nt, ni), "{line}");
-            assert_eq!(terrain as u8 & 0x80, u8::from(t.river) << 7, "{line}");
-            assert_eq!(c.list(14), ords, "{line}");
+            assert_eq!(
+                (w.map.terrain[i] & 0x0f, w.map.improvements[i]),
+                (terrain as u8 & 0x0f, imp as u8),
+                "{line}"
+            );
+            assert_eq!(w.map.river[i], terrain as u8 & 0x80 != 0, "{line}");
+            let slots = 0..units.len();
+            let orders: Vec<i64> = slots
+                .clone()
+                .map(|k| i64::from(w.units[k].orders))
+                .collect();
+            let work: Vec<i64> = slots.map(|k| i64::from(w.units[k].work)).collect();
+            assert_eq!(c.list(14), orders, "{line}");
             assert_eq!(c.list(15), work, "{line}");
             checked += 1;
         }
         assert_eq!(checked, 7 * 80);
+        assert!(engineer_cases >= 100, "{engineer_cases} Engineers cases");
     }
 }

@@ -5,6 +5,33 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Unit losses and naval battles** (#563, both clients). From 800 native
+  contexts of the move `0x54c69b` reaching the battle `0x541425`, run with
+  the real CRT generator (`tools/unit_loss_check.py`, evidence §Unit
+  losses), replayed by `engine::losses` and `WorldState::attack`:
+  - **Stack kill.** A defender beaten outside a city, fortress or owned
+    airbase takes every unit on its tile with it, as unpatched `civ2.bak`
+    does. The engine used to kill only the defender, after a live FallRome
+    battle on the reference install, which runs ToTPP's NoStackKills patch.
+  - **Ships.** Ships attack ships (with their cargo) and land units on the
+    shore, in both clients. A ship that loses an attack takes its cargo
+    down; units sentried for it that did not fit are woken.
+  - **Firepower** as the battle routine sets it: 1 on both sides when a
+    ship attacks a land unit; 1 for a Submarine-flagged defender; a ship
+    defending in port fights at 1 while its attacker's doubles.
+  - **Difficulty.** A civilized attacker's strength is halved against a
+    human defender at difficulty 0–1 and doubled for a human attacker at
+    difficulty 0 (`0x5424da`).
+  - **Trireme loss.** A Trireme of the human player that ends a move or a
+    won attack with no movement left, away from land and without the
+    Lighthouse, sinks on a 1-in-x roll (`@COSMIC`, doubled by Seafaring and
+    by Navigation), with everything on its tile. Both clients say so;
+    the order result is `lost-at-sea`.
+  - **UNITKILLED** fires once per death the original reports: every unit of
+    a stack kill, head first, and a sunk attacker's cargo before the ship.
+  The 100-round campaign golden and scenario baselines are refreshed for
+  the new battle rules. Still missing for #563: attacks from ships by land
+  units, AI ferrying and cargo counts on the map.
 - **Sea transport** (#563, both clients): land units board an own ship
   with room by stepping onto its tile; ships carry them, enter their own
   cities, and offer **landfall** when steered onto land ("Stay With Ships"
@@ -15,9 +42,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   cargo selection, the cargo word `+0x14`, stack order, and wakes on
   arrival in port. Entering a tile now puts a unit at the head of its stack
   (native, also for land moves). Ships pay one movement point per step and
-  skip the partial-move roll. MCP `unload` and `landfall`. Still missing:
-  naval combat and cargo lost with its ship, Trireme loss, attacks from
-  ships, AI ferrying and cargo counts on the map.
+  skip the partial-move roll. MCP `unload` and `landfall`.
 - **Go To evidence correction.** `tools/goto_check.py` wrote the G city
   list's city owner at record `+8`. The native owner byte is `+0x0a`, read
   by the list filter at `0x5495a2`. So every v0.23.0 G context took the "no

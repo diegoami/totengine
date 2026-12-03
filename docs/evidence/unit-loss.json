@@ -1,0 +1,34 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x54c69b (flags 3), reaching the battle 0x541425",
+  "placement": "0x569856",
+  "replacement_callees": {
+    "0x5b11d0": "CRT rand: the CRT recurrence from the case's seed; draws counted",
+    "0x40cf90": "message box: key recorded, returns 0",
+    "0x435fd0": "message box (TRIREME ...): key recorded, returns 0",
+    "0x556837": "casualty report: recorded as 'casualty'",
+    "0x4d32f7": "UNITKILLED event check (events on, 0x5d0a0c = 1): recorded as UNITKILLED:type:killer civ:owner civ, returns 0",
+    "0x436000": "choice dialog: key recorded, returns 0",
+    "0x40cfe0/0x40d510/0x40d0ed/0x40d00e": "battle animation (UI); the frame query returns -1",
+    "0x691abc": "timeGetTime import: advances 0x100 per call",
+    "0x467c89": "tile redraw (UI)",
+    "0x490851": "sound",
+    "0x41b190": "debug text",
+    "0x4029f0": "message pump (UI)",
+    "0x41f704": "unit move animation (UI)",
+    "0x41f4b8": "unit picture (UI)",
+    "0x467d19": "tile redraw (UI)",
+    "0x4ede27": "unit panel refresh (UI)",
+    "0x45711a": "multiplayer message (network)",
+    "0x58fa3b/0x58fa59/0x58fa88": "debug log"
+  },
+  "cases": 800,
+  "kinds": {
+    "sea": 200,
+    "shore": 200,
+    "land": 200,
+    "trireme": 200
+  },
+  "vectors_sha256": "72a6c201b479c169a413a603c5a560ec5bfa98ac2092acee660f03e58b836c44",
+  "scope": "Original unit losses: battles at sea and on land, and Triremes lost at sea (#563).\n\nExecutes the unpatched civ2.bak unit move 0x54c69b(unit, direction, 3) under\nUnicorn on synthetic contexts, with the original battle routine 0x541425\nreached through it. The Original rules' terrain move and defence columns are\nwritten into the terrain table 0x5d11f0 (+0, +1), as the Rules.txt loader\ndoes; game flag 0x10 is set as in every real game (without it the hit-point\nhelper 0x568d3e clears damage and a battle stops after one round). The CRT rand 0x5b11d0 is replaced by the CRT recurrence\nitself (x = x*214013 + 2531011, return (x >> 16) & 0x7fff) from the case's\nseed, so every combat round and loss roll draws what the original would.\nEach context is a 20x20 wrapping map whose land lies within 4 tiles of the\nmoving unit; the difficulty varies and civ 2 is sometimes human too:\n\n* sea     - a civ 1 ship, perhaps with cargo and another civ 1 ship beside\n            it, attacks civ 2 ships and their cargo on an adjacent ocean tile;\n* shore   - the same attackers against civ 2 land units on an adjacent land\n            tile;\n* land    - a civ 1 land unit attacks civ 2 land units on an adjacent land\n            tile, which may hold a fortress (0x40), an airbase (0x42) or a\n            road (0x10) and be owned by either civ or none;\n* trireme - a ship, usually with the Trireme flag, steps from ocean to\n            ocean, perhaps with cargo; its owner is the local player (civ 1)\n            or not (civ 2), it may own the Lighthouse (wonder 3) and know\n            Seafaring (75) and Navigation (57), and @COSMIC's \"1 in x chance\n            Trireme lost\" varies; another ship of its civ may wait at the\n            destination with cargo of its own.\n\nUnits are placed with the original placement routine 0x569856, so the tile\nstacks are the original's. Their last direction (+0x0d) is -1, so the AI's\nrule against stepping straight back (0x54ee56) never applies. Original callees execute unchanged, including the\ndefender choice 0x53fa30, the stack kill 0x53fef0, the single kill 0x53fd49,\nthe unit deletions 0x56a8c2/0x56c376 and the cargo walk 0x56b9a4. Replaced\ncallees (declared in the report): the CRT rand, the message boxes 0x40cf90\nand 0x435fd0 (key recorded), the casualty report 0x556837 and the UNITKILLED\nevent check 0x4d32f7 (both recorded; events are switched on) and UI,\nanimation, sound, network and debug-log helpers that write no game state."
+}

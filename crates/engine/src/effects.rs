@@ -134,8 +134,8 @@ impl WorldState {
     }
 
     /// [`WorldState::move_unit`] plus the event hook: when the move was an
-    /// attack, the kill fires UNITKILLED (context from
-    /// [`crate::combat::Battle::unitkilled_ctx`]) and its effects are
+    /// attack, each reported death fires UNITKILLED (contexts from
+    /// [`crate::combat::Battle::unitkilled_ctxs`]) and its effects are
     /// applied.
     pub fn move_unit_with_events(
         &mut self,
@@ -146,11 +146,14 @@ impl WorldState {
         y: u16,
     ) -> (crate::movement::MoveOutcome, Vec<(Effect, Applied)>) {
         let out = self.move_unit(rules, unit_idx, x, y);
+        // One UNITKILLED per death the original reports (#563: a stack kill
+        // raises one for every unit on the tile, head first).
         let fired = match &out.battle {
-            Some(b) => {
-                let ctx = b.unitkilled_ctx(self, rules);
-                self.fire_event(rules, events, "UNITKILLED", &ctx)
-            }
+            Some(b) => b
+                .unitkilled_ctxs(self, rules)
+                .into_iter()
+                .flat_map(|ctx| self.fire_event(rules, events, "UNITKILLED", &ctx))
+                .collect(),
             None => Vec::new(),
         };
         (out, fired)

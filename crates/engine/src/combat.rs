@@ -118,6 +118,10 @@ pub struct AttackContext {
     /// defended tile is a city with a Palace (improvement 1).
     pub defender_human: bool,
     pub difficulty: i32,
+    /// The attacker's civ is human (`0x60765b`): with a civilized attacker
+    /// the original halves the attack on a human defender at difficulty 0–1
+    /// and doubles a human's attack at difficulty 0 (`0x5424da`, #563).
+    pub attacker_human: bool,
     pub defender_city_count: i32,
     pub defender_city_has_palace: bool,
     /// The defended tile holds a city (`0x65b470 >= 0`).
@@ -125,7 +129,9 @@ pub struct AttackContext {
 }
 
 /// Final attack strength and whether the defender-favouring re-roll is on.
-/// Mirrors VA 0x541590..0x541d82 for land combat. Integer rounding is the
+/// Mirrors VA 0x541590..0x541d82 for land combat, then the difficulty
+/// adjustment at 0x5424da (the diplomacy branches between, 0x542155 and
+/// 0x542203, are not modelled). Integer rounding is the
 /// original's (`/2`, `/4` truncate toward zero on non-negative values).
 pub fn attack_in_context(base: i32, ctx: &AttackContext) -> (i32, bool) {
     let mut a = base;
@@ -159,7 +165,42 @@ pub fn attack_in_context(base: i32, ctx: &AttackContext) -> (i32, bool) {
     if ctx.defender_barbarian && ctx.attacker_great_wall {
         a <<= 1;
     }
+    if !ctx.attacker_barbarian {
+        if ctx.difficulty <= 1 && ctx.defender_human {
+            a >>= 1;
+        }
+        if ctx.difficulty == 0 && ctx.attacker_human {
+            a <<= 1;
+        }
+    }
     (a, reroll)
+}
+
+/// The Submarine flag (Rules unit flags bit 3, type record `+4 & 0x8`).
+pub const FLAG_SUBMARINE: u32 = 1 << 3;
+
+/// Firepower overrides of the battle routine (`0x541a44`..`0x541be4`, #563):
+/// a ship attacking a land unit fights at firepower 1 on both sides; a
+/// Submarine-flagged defender defends at 1; a ship defending on land (in
+/// port) against a non-ship defends at 1 while the attacker's is doubled.
+pub fn battle_firepower(
+    (attack, defense): (i32, i32),
+    (attacker_domain, defender_domain): (u8, u8),
+    defender_flags: u32,
+    defender_on_land: bool,
+) -> (i32, i32) {
+    let (mut fa, mut fd) = (attack, defense);
+    if attacker_domain == DOMAIN_SEA && defender_domain == DOMAIN_LAND {
+        (fa, fd) = (1, 1);
+    }
+    if defender_flags & FLAG_SUBMARINE != 0 {
+        fd = 1;
+    }
+    if defender_domain == DOMAIN_SEA && defender_on_land && attacker_domain != DOMAIN_SEA {
+        fd = 1;
+        fa <<= 1;
+    }
+    (fa, fd)
 }
 
 /// Unit domain (Rules @UNITS column 3; unit type +9).
@@ -420,6 +461,14 @@ pub struct Battle {
     pub outcome: Outcome,
     /// The unit that died (a copy of its last state).
     pub killed: crate::Unit,
+    /// Units that died with it, in the order removed: a beaten defender's
+    /// stack ([`WorldState::stack_dies`]) or a sunk ship's cargo
+    /// ([`crate::losses`]).
+    pub also_killed: Vec<crate::Unit>,
+    /// The units whose death raises UNITKILLED, in the original's order
+    /// (`0x53fd49` -> `0x4d32f7`): a stack-killed tile head first, or the
+    /// loser after its cargo (last selected first).
+    pub kill_events: Vec<crate::Unit>,
 }
 
 impl Battle {
@@ -430,18 +479,40 @@ impl Battle {
     /// unit's Rules name. (`Defender Only` is not modelled; FallRome does
     /// not use it.)
     pub fn unitkilled_ctx(&self, w: &crate::WorldState, rules: &Rules) -> crate::events::Ctx {
-        let winner = if self.outcome.attacker_won {
-            &self.attacker
+        self.unitkilled_ctx_for(w, rules, &self.killed)
+    }
+
+    /// UNITKILLED contexts for every death that raises one
+    /// ([`Battle::kill_events`]), in order.
+    pub fn unitkilled_ctxs(&self, w: &crate::WorldState, rules: &Rules) -> Vec<crate::events::Ctx> {
+        self.kill_events
+            .iter()
+            .map(|u| self.unitkilled_ctx_for(w, rules, u))
+            .collect()
+    }
+
+    /// The civ that won the battle.
+    pub fn winner_owner(&self) -> u8 {
+        if self.outcome.attacker_won {
+            self.attacker.owner
         } else {
-            &self.defender
-        };
+            self.defender.owner
+        }
+    }
+
+    fn unitkilled_ctx_for(
+        &self,
+        w: &crate::WorldState,
+        rules: &Rules,
+        killed: &crate::Unit,
+    ) -> crate::events::Ctx {
         crate::events::Ctx {
             unit: rules
                 .unit_names()
-                .get(self.killed.type_id as usize)
+                .get(killed.type_id as usize)
                 .map(|s| s.to_string()),
-            attacker: Some(w.civ_name(winner.owner)),
-            defender: Some(w.civ_name(self.killed.owner)),
+            attacker: Some(w.civ_name(self.winner_owner())),
+            defender: Some(w.civ_name(killed.owner)),
             ..Default::default()
         }
     }
@@ -574,9 +645,11 @@ impl crate::WorldState {
     /// attack, or the unit cannot attack (no
     /// movement, attack factor 0 — the latter is an engine rule, not
     /// decoded). The loser leaves a reusable dead slot; all other indices stay
-    /// stable; only the defender dies, its stack-mates survive (observed
-    /// in all FallRome battles, open field). The attacker stays on its
-    /// tile and spends one movement point (oracle: moves spent 0 → 15).
+    /// stable. A beaten defender outside a city, fortress or owned airbase
+    /// takes its stack with it, as unpatched `civ2.bak` does (#563,
+    /// [`crate::losses`]); the live FallRome battle observed under ToTPP
+    /// kept a stack-mate alive. The attacker stays on its tile and spends
+    /// one movement point (oracle: moves spent 0 → 15).
     pub fn attack(&mut self, rules: &Rules, attacker_idx: usize, x: u16, y: u16) -> Option<Battle> {
         let att = self.units.get(attacker_idx)?.clone();
         if att.id == 0 || att.moves_left == 0 || !self.adjacent((att.x, att.y), (x, y)) {
@@ -609,6 +682,7 @@ impl crate::WorldState {
             attacker_great_wall: self.has_active_wonder(rules, att.owner, 6),
             defender_great_wall: self.has_active_wonder(rules, def.owner, 6),
             defender_human: self.human_mask & (1 << (def.owner & 7)) != 0,
+            attacker_human: self.human_mask & (1 << (att.owner & 7)) != 0,
             difficulty: self.difficulty as i32,
             defender_city_count: civ_cities,
             defender_city_has_palace: self
@@ -638,7 +712,16 @@ impl crate::WorldState {
             damage: u.damage as i32,
             wonder7: self.has_active_wonder(rules, u.owner, 7),
         };
-        let (fa, fd) = (fighter(&att, a), fighter(&def, d));
+        let (mut fa, mut fd) = (fighter(&att, a), fighter(&def, d));
+        (fa.firepower, fd.firepower) = battle_firepower(
+            (fa.firepower, fd.firepower),
+            (
+                rules.unit_domain(at).unwrap_or(0),
+                rules.unit_domain(def.type_id as usize).unwrap_or(0),
+            ),
+            rules.unit_flags(def.type_id as usize).unwrap_or(0),
+            self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN),
+        );
         let o = resolve(&mut self.combat_rng, fa, fd, reroll);
         let one_shot = |u: &crate::Unit| {
             rules.unit_flags(u.type_id as usize).unwrap_or(0) & FLAG_ONE_SHOT != 0
@@ -671,7 +754,38 @@ impl crate::WorldState {
             self.units[winner].veteran = true;
         }
         let killed = self.units[loser].clone();
+        // `0x544698`: a beaten defender outside a city, fortress or owned
+        // airbase takes its whole stack (`0x53fef0`), head first; otherwise
+        // the loser dies alone (`0x53fd49`), a ship at sea with its cargo.
+        let stack_kill = loser == def_idx && self.stack_dies(x, y);
+        let others: Vec<usize> = if stack_kill {
+            self.tile_stack(x, y)
+                .into_iter()
+                .filter(|&i| i != loser)
+                .collect()
+        } else {
+            self.dies_with(rules, loser)
+        };
+        let kill_events: Vec<crate::Unit> = if stack_kill {
+            self.tile_stack(x, y)
+                .into_iter()
+                .map(|i| self.units[i].clone())
+                .collect()
+        } else {
+            // A sunk ship's cargo goes first, last selected first.
+            others
+                .iter()
+                .rev()
+                .map(|&i| self.units[i].clone())
+                .chain(std::iter::once(killed.clone()))
+                .collect()
+        };
         self.remove_land_unit(loser);
+        let also_killed = self.kill_units(&others);
+        if rules.unit_domain(killed.type_id as usize) == Some(DOMAIN_SEA) {
+            self.release_cargo(loser, (killed.x, killed.y));
+            self.ships_first(rules, (killed.x, killed.y));
+        }
         let removed_coordinate = if loser == attacker_idx {
             -200_i16
         } else {
@@ -686,6 +800,8 @@ impl crate::WorldState {
             defense: d,
             outcome: o,
             killed,
+            also_killed,
+            kill_events,
         })
     }
 }
@@ -871,6 +987,7 @@ mod tests {
             attacker_great_wall: true,
             defender_great_wall: false,
             defender_human: false,
+            attacker_human: false,
             difficulty: 0,
             defender_city_count: 0,
             defender_city_has_palace: false,

@@ -2777,7 +2777,9 @@ fixed in both walkers — §Record framing FIXED, which also covers cities):
 - **Damage = true@12** (totctl u8@18), HP = Rules `h`·10. Dead units get
   x/y/z = −200 (killed attacker) or −100 (killed defender) and id 0. A lost
   defence killed **only the defender**; its stack-mates survived (FallRome,
-  open field).
+  open field). *Corrected 2026-12-03 (#563, §Unit losses):* that is ToTPP's
+  NoStackKills patch, enabled in the reference install's `TOTPP.ini`.
+  Unpatched `civ2.bak` kills the whole stack there.
 - attr bit `0x0100` is set on fortified/sentried units and keeps them out of
   the `W` rotation; orders `0xff` none / `1` fortifying / `2` fortified.
 
@@ -6693,3 +6695,88 @@ to the same checksum.
 - attacks from ships (refused by both clients);
 - AI ferrying;
 - cargo counts on the map.
+
+## Unit losses (#563)
+
+[`unit-loss.json`](unit-loss.json) and
+[`unit-loss-vectors.txt`](unit-loss-vectors.txt) retain 800 contexts
+executed from unpatched `civ2.bak` under Unicorn by
+`tools/unit_loss_check.py` (byte-identical reruns), 200 of each kind. Each
+runs the unit move `0x54c69b(unit, direction, 3)`, which reaches the battle
+routine `0x541425` when the destination holds foreign units. The kinds:
+
+- sea: a civ 1 ship, perhaps with cargo and a second civ 1 ship beside it,
+  attacks civ 2 ships and their cargo at sea;
+- shore: the same attackers against civ 2 land units on land;
+- land: a land unit attacks a land stack on a tile that may hold a fortress
+  (`0x40`), an airbase (`0x42`) or a road, owned by either civ or none;
+- trireme: a ship, usually with the Trireme flag (`0x20`), steps from ocean
+  to ocean, perhaps with cargo and another own ship (with cargo) waiting at
+  the destination; the Lighthouse, Seafaring, Navigation and the `@COSMIC`
+  chance vary.
+
+The CRT `rand` `0x5b11d0` is replaced by the CRT recurrence itself, from
+the case's seed, so every round and roll draws what the original would; the
+draw count and end state are recorded. Difficulty (0–5) varies and civ 2 is
+sometimes human. Game flag `0x10` is set as in every real game: without it
+the hit-point helper `0x568d3e` clears damage and a battle stops after one
+round. The Original terrain move and defence columns are written into
+`0x5d11f0` (`+0`, `+1`, as the Rules loader does), the destination's tile
+owner after placement (placement claims the tile), and each unit's last
+direction (`+0x0d`) is -1 so the AI's no-reversal rule (`0x54ee56`: an AI
+unit stepping straight back, outside the air and in a stack of at most two,
+ends its move) never applies. Original callees run unchanged, among them
+the defender choice `0x53fa30`, the stack kill `0x53fef0`, the single kill
+`0x53fd49`, the deletions `0x56a8c2`/`0x56c376` and the cargo walk
+`0x56b9a4`. Replaced and declared: the message boxes `0x40cf90`/`0x435fd0`
+(keys recorded), the casualty report `0x556837` and the UNITKILLED check
+`0x4d32f7` (both recorded; events are on), and UI, animation, sound,
+network and debug helpers.
+
+What the original does, and what the engine implements (`engine::losses`,
+`WorldState::attack`, `attack_in_context`, `battle_firepower`):
+
+- **Stack kill** (`0x544698`). A defender beaten on a tile without a city,
+  a fortress (`& 0x42 == 0x40`) or an owned airbase (`== 0x42` with a tile
+  owner) dies with every unit on the tile, head of the stack first
+  (`0x53fef0`). Otherwise only the loser dies (`0x53fd49`). The reference
+  install's ToTPP has `[NoStackKills] Enabled=1` (its `TOTPP.txt` lists
+  "Configurable stack kills"), which is why the live FallRome battle kept a
+  stack-mate; `crates/engine/tests/combat_install.rs` asserts the engine's
+  stack kill and re-reads that setting.
+- **Sunk ships.** An attacking ship that loses dies with its cargo, the
+  land units it would carry if it sailed on (cargo selection as in §Sea
+  transport). Other ships, and units sentried for them, survive. Units
+  still sentried for the sunk ship beyond its hold are woken (orders
+  `0xff`), and the tile's stack is re-ordered ships first.
+- **UNITKILLED.** `0x53fd49` calls the event check `0x4d32f7(type, killer
+  civ, owner civ)` (trigger 1, with "Defender Only" against the current
+  player) when events are on (`0x5d0a0c`). So a stack kill raises one per
+  unit, head first, and a sunk attacker raises one for each cargo unit
+  (last selected first) and then itself. A Trireme lost at sea raises none.
+- **Firepower** (`0x541a44`..`0x541be4`). A ship attacking a land unit:
+  both 1. A Submarine-flagged defender (`0x8`): 1. A ship defending on land
+  (in port) against a non-ship: it fights at 1 and the attacker's doubles.
+- **Difficulty** (`0x5424da`). With a civilized attacker: halved against a
+  human defender at difficulty 0–1, doubled for a human attacker at
+  difficulty 0. The diplomacy branches before it (`0x542155`, `0x542203`)
+  need a treaty and are not modelled.
+- **Trireme loss** (`0x55053d`). For the local player's unit (`0x67a6e0`;
+  the engine's one human) whose type has the Trireme flag, with no
+  movement left after a move or after an attack it won, unless its civ owns
+  an active Lighthouse (wonder 3): chance = `@COSMIC` row 2 (`0x5f5eb9`),
+  `max(2c, 2)` with Seafaring (75), doubled again with Navigation (57).
+  With a chance above 1 it draws `rand() % chance`; otherwise the roll is
+  0. A roll of 0 sinks it unless a neighbour is land, and with it every
+  unit on its tile, other ships and their cargo included (`0x56c376` ->
+  `0x56b9a4(ship, 0, 0)`). The local player gets `TRIREME`.
+
+The engine test `losses::tests::native_unit_loss_vectors` replays all 800:
+who lives, where, orders, movement left, damage, veteran status, both tile
+stacks, CRT draws and end state, the UNITKILLED reports in order and the
+`TRIREME` notice. Six deliberate breakages (fortress protection, the
+Seafaring minimum, ship-versus-land firepower, the Chieftain doubling, the
+Trireme's whole-tile loss, waking leftover cargo) each fail it. Outside
+the vectors: cities (defender bonuses, capture), ships lost in port, air
+units, attacks by land units from ships, ToTPP's patched behaviours and the
+AI's own move rules.

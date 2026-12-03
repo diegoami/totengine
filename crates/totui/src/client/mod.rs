@@ -946,6 +946,16 @@ impl Client {
         self.status = result
             .result
             .map_or_else(|| "Decision ready".into(), |r| r.to_string());
+        if let Some(engine::player::OrderResult::LostAtSea { .. }) = outcome {
+            // The original's TRIREME notice (#563), in our words.
+            self.open(Modal::Notice {
+                title: "Triremes",
+                lines: vec![
+                    "Our ship has been lost at sea, with all aboard.".into(),
+                    "A Trireme can sink when it ends its move away from land.".into(),
+                ],
+            });
+        }
         if command == Command::EndTurn {
             self.advancing = true;
         }
@@ -2280,17 +2290,30 @@ impl Client {
                         .resources
                         .rules
                         .unit_domain(u.type_id as usize)
-                        != Some(0)
+                        // A ship may attack ships and their cargo (#563); air
+                        // battles wait for #564.
+                        != Some(if ship { 2 } else { 0 })
                 })
+            && !(ship
+                && !v
+                    .observation
+                    .units
+                    .iter()
+                    .filter(|u| u.x == to.0 && u.y == to.1 && u.owner != v.observation.civ)
+                    .any(|u| {
+                        self.loaded
+                            .as_ref()
+                            .unwrap()
+                            .resources
+                            .rules
+                            .unit_domain(u.type_id as usize)
+                            == Some(1)
+                    }))
         {
-            return Err(
-                "Naval, air and cargo battles are outside this first playable slice".into(),
-            );
+            return Err("Battles with air units are not implemented yet (#564).".into());
         }
-        if enemy && (ship || aboard) {
-            return Err(
-                "Naval battles and attacks from ships are not implemented yet (#563).".into(),
-            );
+        if enemy && aboard && !ship {
+            return Err("Attacks from ships are not implemented yet (#563).".into());
         }
         if ship && city.is_some() {
             // Game.txt @OCCUPY.
@@ -2307,7 +2330,9 @@ impl Client {
             self.open(Modal::Confirm {
                 command,
                 revision: v.revision,
-                label: if enemy {
+                label: if enemy && ship {
+                    "Confirm naval attack?"
+                } else if enemy {
                     "Confirm supported ground attack?"
                 } else if capture.is_some() {
                     "Confirm capture of the undefended city?"

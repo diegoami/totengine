@@ -219,6 +219,11 @@ pub enum OrderResult {
     GoToSet,
     /// Unload woke the cargo; the unit to activate, if one can move.
     Unloaded(Option<usize>),
+    /// The unit, a Trireme, was lost at sea with its cargo after this move
+    /// (or after an attack it won) (#563, [`crate::losses`]).
+    LostAtSea {
+        after_attack: bool,
+    },
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -295,6 +300,13 @@ impl fmt::Display for OrderResult {
             OrderResult::GoToSet => write!(f, "goto-set"),
             OrderResult::Unloaded(Some(unit)) => write!(f, "unloaded {unit}"),
             OrderResult::Unloaded(None) => write!(f, "unloaded -"),
+            OrderResult::LostAtSea { after_attack } => {
+                write!(
+                    f,
+                    "lost-at-sea{}",
+                    if *after_attack { " after-attack" } else { "" }
+                )
+            }
             OrderResult::Waited => write!(f, "waited"),
             OrderResult::CitizensSet => write!(f, "citizens-set"),
             OrderResult::Rejected(why) => write!(f, "rejected {}", why.replace(' ', "_")),
@@ -1066,6 +1078,11 @@ impl WorldState {
                     None => self.move_unit(rules, unit, to.0, to.1),
                 };
                 self.reveal(civ);
+                if !out.lost_at_sea.is_empty() {
+                    return OrderResult::LostAtSea {
+                        after_attack: out.battle.is_some(),
+                    };
+                }
                 match (out.moved, &out.battle) {
                     (_, Some(b)) => OrderResult::Attacked {
                         won: b.outcome.attacker_won,

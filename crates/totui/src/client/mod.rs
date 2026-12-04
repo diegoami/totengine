@@ -956,6 +956,17 @@ impl Client {
                 ],
             });
         }
+        if let Some(engine::player::OrderResult::OutOfFuel { .. }) = outcome {
+            // The original's FUEL notice (#564), in our words.
+            self.open(Modal::Notice {
+                title: "Fuel",
+                lines: vec![
+                    "Our aircraft has run out of fuel and crashed.".into(),
+                    "Aircraft must land in a city, on an airbase or on a Carrier".into(),
+                    "before their range runs out.".into(),
+                ],
+            });
+        }
         if command == Command::EndTurn {
             self.advancing = true;
         }
@@ -2227,10 +2238,8 @@ impl Client {
             .resources
             .rules
             .unit_domain(u.type_id as usize);
-        if domain == Some(1) {
-            return Err("Air unit orders are not implemented yet (#564).".into());
-        }
         let ship = domain == Some(2);
+        let air = domain == Some(1);
         if ship {
             // Steering a ship onto land without an own city (#563).
             let offer = self
@@ -2278,39 +2287,15 @@ impl Client {
             .units
             .iter()
             .any(|u| u.x == to.0 && u.y == to.1 && u.owner != v.observation.civ);
-        if enemy
-            && v.observation
-                .units
-                .iter()
-                .filter(|u| u.x == to.0 && u.y == to.1 && u.owner != v.observation.civ)
-                .any(|u| {
-                    self.loaded
-                        .as_ref()
-                        .unwrap()
-                        .resources
-                        .rules
-                        .unit_domain(u.type_id as usize)
-                        // A ship may attack ships and their cargo (#563); air
-                        // battles wait for #564.
-                        != Some(if ship { 2 } else { 0 })
-                })
-            && !(ship
-                && !v
-                    .observation
-                    .units
-                    .iter()
-                    .filter(|u| u.x == to.0 && u.y == to.1 && u.owner != v.observation.civ)
-                    .any(|u| {
-                        self.loaded
-                            .as_ref()
-                            .unwrap()
-                            .resources
-                            .rules
-                            .unit_domain(u.type_id as usize)
-                            == Some(1)
-                    }))
-        {
-            return Err("Battles with air units are not implemented yet (#564).".into());
+        let ocean = v
+            .observation
+            .seen
+            .get(usize::from(to.1) * usize::from(v.observation.w2 / 2) + usize::from(to.0 / 2))
+            .and_then(|t| t.as_ref())
+            .is_some_and(|t| t.terrain & 0x0f == engine::movement::OCEAN_TERRAIN);
+        if enemy && ocean && domain == Some(0) {
+            // The original refuses this without a message (#564).
+            return Err("Ground units cannot attack at sea.".into());
         }
         let amphibious = self
             .loaded
@@ -2329,8 +2314,8 @@ impl Client {
                     .into(),
             );
         }
-        if ship && city.is_some() && !enemy {
-            // Game.txt @OCCUPY; a defended city is attacked (#635).
+        if (ship || air) && city.is_some() && !enemy {
+            // Game.txt @OCCUPY; a defended city is attacked (#635, #564).
             return Err("Only ground units may occupy an enemy city.".into());
         }
         let capture = city
@@ -2346,6 +2331,8 @@ impl Client {
                 revision: v.revision,
                 label: if enemy && ship {
                     "Confirm naval attack?"
+                } else if enemy && air {
+                    "Confirm air attack?"
                 } else if enemy {
                     "Confirm supported ground attack?"
                 } else if capture.is_some() {

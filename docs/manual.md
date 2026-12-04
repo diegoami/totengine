@@ -186,6 +186,17 @@ On wide windows the messages join as their own column:
   Triremes safe, and Seafaring and Navigation make losses rarer. Only
   Marines can attack from a ship; other units must land first. A ship is
   drawn above the units it carries.
+- Aircraft fly over land and sea for one movement point a step and ignore
+  enemy units' zones of control. An aircraft that ends its move, or skips
+  its turn, in a city, on an airbase or on your Carrier refuels and is done
+  for the turn. Elsewhere, each turn it ends with no moves left counts
+  against its range: a Fighter or a missile must be back by the end of the
+  turn it set out, a Bomber by the end of the next one, or it runs out of
+  fuel and crashes (the game tells you). Helicopters need no fuel. A
+  Carrier takes every aircraft on its square along, a Submarine its
+  missiles. Only Fighters attack Bombers in the open; a missile is used up
+  by its attack, and aircraft cannot take an undefended city. Moving onto
+  an enemy unit asks *Confirm air attack?*.
 - As in the original, a unit beaten outside a city, fortress or airbase
   takes every unit on its square with it.
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
@@ -306,7 +317,8 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Air units; ferrying by the computer players.
+- Helicopters losing strength away from cities, airlift and paradrop, and
+  fuel shown on the unit panel; ferrying by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization

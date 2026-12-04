@@ -252,7 +252,7 @@ so keep them current by hand.
 | --- | --- | --- | --- | --- | --- |
 | `MECH/Map wrap east-west` | done | `WorldState::adjacent`/`wrap_x` (`0x566ae2`); clients draw seam copies | evidence §East-west map wrap | open | [#565](https://github.com/diegoami/totengine/issues/565) |
 | `MECH/Sea cargo` | partial | `engine::transport` (boarding, carrying, landfall: `0x54c69b`); `engine::losses` (cargo lost with its ship, Trireme loss) | evidence §Sea transport, §Unit losses | open | [#563](https://github.com/diegoami/totengine/issues/563) |
-| `MECH/Air fuel and range` | missing | — | — | — | [#564](https://github.com/diegoami/totengine/issues/564) |
+| `MECH/Air fuel and range` | partial | `engine::air` (one-point steps, turns aloft, refuelling, crashes, `FIGHTER`/`OCCUPY`, missiles, Carriers: `0x54c69b`); helicopter attrition, airlift, paradrop missing | evidence §Air units | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `MECH/Caravan routes and wonder help` | missing | `engine::trade_routes` (income only) | evidence §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |
 | `MECH/Diplomat and spy missions` | missing | — | U26 limits | — | [#566](https://github.com/diegoami/totengine/issues/566) |
 | `MECH/Pollution and global warming` | partial | clean-up in `engine::terrain_work`; generation and warming missing (`turn.rs`) | evidence §Settlers and Engineers terrain work | — | [#560](https://github.com/diegoami/totengine/issues/560) |

@@ -8,6 +8,10 @@ description = "world state model + deterministic turn kernel (T1-2)"
 [dependencies]
 tot-kit = { path = "../tot-kit" }
 
+[features]
+# Test-only world edits on a human session; only dev-dependencies enable it.
+test-hooks = []
+
 [lints.rust]
 unsafe_code = "forbid"
 

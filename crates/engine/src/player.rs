@@ -1073,6 +1073,19 @@ impl WorldState {
                 if !self.adjacent((u.x, u.y), to) {
                     return OrderResult::Rejected("not adjacent");
                 }
+                // A unit never just walks into an undefended enemy city: the
+                // capture is `OccupyCity`, which the clients and MCP `occupy`
+                // send (#640). A defended city is an attack, as before.
+                let foreign_city = self
+                    .city_at(to.0, to.1)
+                    .is_some_and(|c| (self.cities[c].owner & 0x0F) as u8 != civ);
+                let defended = self
+                    .units
+                    .iter()
+                    .any(|o| o.id != 0 && (o.x, o.y) == to && o.owner != civ);
+                if foreign_city && !defended {
+                    return OrderResult::Rejected("undefended enemy city: occupy it instead");
+                }
 
                 let out = match events {
                     Some(ev) => self.move_unit_with_events(rules, ev, unit, to.0, to.1).0,
@@ -1668,6 +1681,20 @@ Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
         ).unwrap())
         };
         let mut game = Game::new("occupation", &raw, 17, rules.clone(), Some(events())).unwrap();
+        // #640: a plain move never enters the undefended enemy city.
+        let before = game.world.checksum();
+        assert_eq!(
+            game.submit(
+                1,
+                Order::Move {
+                    unit: 0,
+                    to: (4, 0)
+                }
+            ),
+            OrderResult::Rejected("undefended enemy city: occupy it instead")
+        );
+        assert_eq!(game.world.checksum(), before);
+        assert_eq!(game.world.units[0].x, 2);
         assert_eq!(
             game.submit(1, Order::OccupyCity { unit: 0, city: 0 }),
             OrderResult::Occupied {

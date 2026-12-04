@@ -1520,6 +1520,19 @@ impl HumanSession {
         view
     }
 
+    /// Tests only (feature `test-hooks`, which only dev-dependencies enable):
+    /// edit the world in place, then refresh the human's sight and the view
+    /// as an accepted order does. The edit is not an order, so a checkpoint
+    /// taken afterwards does not replay it.
+    #[cfg(feature = "test-hooks")]
+    #[doc(hidden)]
+    pub fn edit_world_for_tests(&mut self, edit: impl FnOnce(&mut crate::WorldState, &Rules)) {
+        edit(&mut self.game.world, &self.game.rules);
+        self.game.world.reveal(self.human);
+        self.remember();
+        self.revision += 1;
+    }
+
     pub fn preview_sale(
         &self,
         city: Entity,

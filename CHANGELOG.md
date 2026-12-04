@@ -5,6 +5,21 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A plain move never enters an undefended enemy city** (#640). `Order::Move`
+  (and MCP `move`) onto a foreign city with no defenders is refused with
+  "undefended enemy city: occupy it instead"; the capture is `occupy`, which
+  both clients already send. Before, the unit walked in, the city kept its
+  owner and the tile owner flipped. A defended city is still an attack.
+  Whether the original captures when a land unit enters such a city is not
+  probed; the engine keeps capture an explicit order.
+- **Client tests for ships** (#637): a loaded ship steered onto empty land
+  offers landfall (Stay With Ships sends nothing; Make Landfall lands one
+  unit), U makes the woken cargo active, an enemy ship asks for a naval
+  attack, the map draws a ship above its cargo, and a lost Trireme opens the
+  notice. They run on the fixture rules with one unbuildable placeholder
+  unit turned into a ship, through a test-only world hook (engine feature
+  `test-hooks`, enabled only by `totui`'s dev-dependencies).
+
 ## [0.24.0] — Ships: sea transport, naval battles and unit losses
 
 Ships, on both clients, from routines executed in unpatched `civ2.bak`:

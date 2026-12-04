@@ -7140,3 +7140,263 @@ fn loaded_modal_uses_the_stone_frame() {
         Draw::Rect { x, y, color, .. } if *x == 180. && *y == 105. && color == style::GOLD
     )));
 }
+
+/// Ships for the client tests (#637): the fixture rules' unbuildable `Unit 3`
+/// becomes a ship holding two, and `Unit 4` a one-move Trireme. A generated
+/// game never builds either, so nothing else in the run changes.
+fn ship_fixture() -> Fixture {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap();
+    let rules = rules
+        .replace(
+            "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+            "Unit 3, nil, 2, 3., 0, 1a, 2d, 1h, 1f, 2, 2, 0, no, 000000000000000",
+        )
+        .replace(
+            "Unit 4, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+            "Unit 4, nil, 2, 1., 0, 1a, 1d, 1h, 1f, 2, 2, 0, no, 000000000100000",
+        );
+    fs::write(&path, rules).unwrap();
+    f
+}
+
+/// A unit for [`sea_scene`]: type, owner (`None`: the human), tile offset
+/// from the patch's centre, and whether it is aboard the scene's first unit.
+type SceneUnit = (u8, Option<u8>, (i32, i32), bool);
+
+/// A patch of open ocean far from every unit and city, with `land` turned to
+/// grassland, and `units` put on it in order. Returns the patch's centre and
+/// the new units' entities.
+fn sea_scene(
+    c: &mut Client,
+    land: &[(i32, i32)],
+    units: &[SceneUnit],
+) -> ((u16, u16), Vec<Entity>) {
+    let human = c.view().unwrap().observation.civ;
+    let mut placed = Vec::new();
+    let mut centre = (0, 0);
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let (wd, ht) = (w.map.stored_w as i32 * 2, w.map.stored_h as i32);
+            let far = |x: i32, y: i32| {
+                w.units
+                    .iter()
+                    .filter(|u| u.id != 0)
+                    .map(|u| (u.x, u.y))
+                    .chain(
+                        w.cities
+                            .iter()
+                            .filter(|c| c.city_id != 0)
+                            .map(|c| (c.x, c.y)),
+                    )
+                    .all(|(ux, uy)| {
+                        (i32::from(ux) - x).abs() > 14 || (i32::from(uy) - y).abs() > 10
+                    })
+            };
+            let (cx, cy) = (8..ht - 8)
+                .flat_map(|y| (10..wd - 10).map(move |x| (x, y)))
+                .find(|&(x, y)| (x + y) % 2 == 0 && far(x, y))
+                .expect("an empty patch of map");
+            centre = (cx as u16, cy as u16);
+            let tile = |(dx, dy): (i32, i32)| ((cx + dx) as u16, (cy + dy) as u16);
+            for dy in -5..=5 {
+                for dx in -8..=8 {
+                    if let Some(i) = w.map.stored_index(tile((dx, dy)).0, tile((dx, dy)).1) {
+                        w.map.terrain[i] = engine::movement::OCEAN_TERRAIN;
+                    }
+                }
+            }
+            for &at in land {
+                let (x, y) = tile(at);
+                let i = w.map.stored_index(x, y).unwrap();
+                w.map.terrain[i] = 2; // Grassland
+                w.map.owner[i] = human; // no hut
+            }
+            let template = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            let first = w.units.len();
+            for &(type_id, owner, at, aboard) in units {
+                let owner = owner.unwrap_or(human);
+                let (x, y) = tile(at);
+                let mut u = template.clone();
+                u.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+                (u.type_id, u.owner, u.x, u.y) = (type_id, owner, x, y);
+                (u.damage, u.veteran, u.goto, u.is_leader) = (0, false, None, false);
+                u.stack_pos = w.tile_stack(x, y).len() as u16;
+                u.moves_left = w.movement_allowance(rules, usize::from(type_id), owner, 0);
+                (u.orders, u.carrier) = if aboard {
+                    (engine::unit_orders::SENTRY, Some(first as u16))
+                } else {
+                    (engine::unit_orders::NONE, None)
+                };
+                placed.push(Entity {
+                    slot: w.units.len(),
+                    id: u.id,
+                });
+                w.units.push(u);
+            }
+        });
+    c.refresh();
+    (centre, placed)
+}
+
+fn unit_tile(c: &Client, e: Entity) -> Option<(u16, u16)> {
+    c.view()
+        .unwrap()
+        .observation
+        .units
+        .iter()
+        .find(|u| u.index == e.slot)
+        .map(|u| (u.x, u.y))
+}
+
+/// #637: the ship paths of the shared client. A loaded ship steered onto
+/// empty land offers landfall (cancel is inert, accept lands one unit);
+/// U wakes the cargo and makes it active; steering onto an enemy ship asks
+/// for a naval attack; the map draws a stack's head, the ship.
+#[test]
+fn ships_land_unload_and_attack_through_the_shared_ui() {
+    use engine::player::OrderResult;
+    let f = ship_fixture();
+    let mut c = f.client();
+    start(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let enemy = if human == 1 { 2 } else { 1 };
+    let (at, units) = sea_scene(
+        &mut c,
+        &[(2, 0)],
+        &[
+            (3, None, (0, 0), false),
+            (2, None, (0, 0), true),
+            (2, None, (0, 0), true),
+            (3, Some(enemy), (-2, 0), false),
+        ],
+    );
+    let [ship, first, second, foe] = units[..] else {
+        unreachable!()
+    };
+    let (shore, west) = ((at.0 + 2, at.1), (at.0 - 2, at.1));
+    assert_eq!(unit_tile(&c, foe), Some(west), "the enemy ship is in sight");
+
+    // The ship is drawn above its cargo; an active cargo unit is drawn instead.
+    c.active = None;
+    let v = c.view().unwrap();
+    let head = |c: &Client| {
+        c.display_units(&v)
+            .into_iter()
+            .find(|u| (u.x, u.y) == at)
+            .unwrap()
+            .index
+    };
+    assert_eq!(head(&c), ship.slot);
+    c.active = Some(first);
+    assert_eq!(head(&c), first.slot);
+
+    c.active = Some(ship);
+    c.moving = true;
+    let before = c.checkpoint();
+    key(&mut c, "6");
+    match &c.modal {
+        Some(Modal::Confirm { command, label, .. }) => {
+            assert_eq!(
+                *command,
+                Command::Landfall {
+                    unit: ship,
+                    to: shore
+                }
+            );
+            assert_eq!(
+                label,
+                "Shall we disembark, Sire, and leave the ships behind?"
+            );
+        }
+        _ => panic!("a loaded ship at the shore offers landfall: {}", c.status),
+    }
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none());
+    assert_eq!(c.checkpoint(), before, "Stay With Ships sends nothing");
+    assert_eq!(unit_tile(&c, first), Some(at));
+
+    key(&mut c, "6");
+    key(&mut c, "Enter");
+    let ashore: Vec<_> = [first, second]
+        .into_iter()
+        .filter(|&e| unit_tile(&c, e) == Some(shore))
+        .collect();
+    assert_eq!(ashore.len(), 1, "one unit steps ashore: {}", c.status);
+    assert_eq!(unit_tile(&c, ship), Some(at), "the ship stays at sea");
+    let aboard = if ashore[0] == first { second } else { first };
+
+    c.active = Some(ship);
+    c.moving = true;
+    key(&mut c, "u");
+    assert_eq!(
+        c.view().unwrap().observation.last_result,
+        Some(OrderResult::Unloaded(Some(aboard.slot)))
+    );
+    assert_eq!(c.active, Some(aboard), "the woken cargo becomes active");
+
+    c.active = Some(ship);
+    c.moving = true;
+    key(&mut c, "4");
+    match &c.modal {
+        Some(Modal::Confirm { command, label, .. }) => {
+            assert_eq!(
+                *command,
+                Command::Move {
+                    unit: ship,
+                    to: west
+                }
+            );
+            assert_eq!(label, "Confirm naval attack?");
+        }
+        _ => panic!("an enemy ship is attacked after confirmation: {}", c.status),
+    }
+    key(&mut c, "Enter");
+    assert!(
+        matches!(
+            c.view().unwrap().observation.last_result,
+            Some(OrderResult::Attacked { .. })
+        ),
+        "{}",
+        c.status
+    );
+}
+
+/// #637: a Trireme that spends its last move in open ocean and sinks opens
+/// the client's Trireme notice.
+#[test]
+fn a_trireme_lost_at_sea_opens_the_notice() {
+    let f = ship_fixture();
+    let mut c = f.client();
+    start(&mut c);
+    let (_, units) = sea_scene(&mut c, &[], &[(4, None, (0, 0), false)]);
+    let trireme = units[0];
+    // The next CRT draw is even: with the fixture's chance 2 the roll is 0.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| w.combat_rng = engine::combat::CrtRand::new(0));
+    c.active = Some(trireme);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(
+            c.view().unwrap().observation.last_result,
+            Some(engine::player::OrderResult::LostAtSea {
+                after_attack: false
+            })
+        ),
+        "{}",
+        c.status
+    );
+    assert_eq!(unit_tile(&c, trireme), None, "the Trireme is gone");
+    match &c.modal {
+        Some(Modal::Notice { title, .. }) => assert_eq!(*title, "Triremes"),
+        _ => panic!("the Trireme notice opens: {}", c.status),
+    }
+}

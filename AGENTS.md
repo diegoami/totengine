@@ -92,11 +92,11 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
-### v0.24.0 candidate (2026-12-03): ships
+### v0.24.0 release (2026-12-04): ships, and next work
 
-**v0.24.0 is a CANDIDATE**, awaiting the owner-launched milestone review
-(the milestone issue, label `milestone`, holds the candidate SHA). Theme: ships,
-on both clients, from unpatched `civ2.bak`.
+**v0.24.0 is RELEASED** at exactly reviewed SHA
+`3ef9fa3a4a073cacb4d61502e3cfa9470c4f9339` (DeepSeek V4.1 Flash AGREE on
+#632, round two). Theme: ships, on both clients, from unpatched `civ2.bak`.
 
 - **Sea transport** (#628): boarding, carrying, landfall and Unload.
 - **Battles and losses** (#629): naval battles, stack kill, cargo lost
@@ -104,29 +104,32 @@ on both clients, from unpatched `civ2.bak`.
   and UNITKILLED once per reported death.
 - **Marines** (#630) attack from ships, and the map draws a stack's head.
 
-**Review round 1 (#632): BLOCK** on #633 (Trireme sank in its own city) and
-#634 (landfall dialog ahead of the attack). Both fixed with 300 native
-coast contexts, with #635/#636/#638; #637 stays open as a follow-up. The
-candidate moves to the review-fix merge; the owner launches the re-review.
+Round one BLOCKed on #633 (a Trireme sank in its own city) and #634 (the
+landfall dialog came before the attack). #639 fixed both, backed by 300
+native coast contexts, and also fixed #635, #636 and #638. This is a source
+release. Readiness: `docs/v0.24.0-readiness.md`. Keep the tag at the exact
+reviewed SHA.
 
 Evidence: `tools/sea_transport_check.py` (800 contexts) and
 `tools/unit_loss_check.py` (1,300), replayed by `engine::transport` and
-`engine::losses`. Readiness record: `docs/v0.24.0-readiness.md`.
+`engine::losses`.
 
 **Owner-visible change of an old rule.** The engine used to kill only a
 beaten defender, from a live FallRome battle. The reference install runs
 ToTPP with `[NoStackKills] Enabled=1`, while unpatched `civ2.bak` kills the
-stack. The engine now follows `civ2.bak`.
-`crates/engine/tests/combat_install.rs` asserts this and re-reads
+stack. The engine now follows `civ2.bak`, and the reviewer accepted this.
+`crates/engine/tests/combat_install.rs` asserts the rule and re-reads
 `TOTPP.ini`.
 
-From this commit on, `main` takes only fixes for the review's findings
-until the tag. Still open:
+Still open:
 
+- review follow-ups #637 (no client test or real-input route moves a ship)
+  and #640 (a pre-existing gap: `Order::Move` lets a land unit into an
+  undefended enemy city without capturing it, reachable through MCP `move`);
 - AI ferrying (#114);
 - #563's both-client acceptance by the owner;
-- the earlier next-work list below: air units #564, pathfinder #562, G
-  city list #623, pillage #561, overlay sprites #568 and #622.
+- next work: air units #564, pathfinder #562, G city list #623, pillage
+  #561, overlay sprites #568 and #622.
 
 ### v0.23.0 release (2026-12-03) and next work
 

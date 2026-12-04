@@ -2329,8 +2329,8 @@ impl Client {
                     .into(),
             );
         }
-        if ship && city.is_some() {
-            // Game.txt @OCCUPY.
+        if ship && city.is_some() && !enemy {
+            // Game.txt @OCCUPY; a defended city is attacked (#635).
             return Err("Only ground units may occupy an enemy city.".into());
         }
         let capture = city

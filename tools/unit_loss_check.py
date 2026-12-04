@@ -27,7 +27,12 @@ moving unit; the difficulty varies and civ 2 is sometimes human too:
             destination with cargo of its own;
 * amphibious - a civ 1 land unit aboard a ship at sea attacks civ 2 land
             units on an adjacent land tile, with or without the amphibious
-            flag (0x4); generated after the others from its own stream.
+            flag (0x4); generated after the others from its own stream;
+* coast   - a civ 1 ship, perhaps loaded and perhaps a Trireme spending its
+            last move, is steered onto an adjacent land tile that is empty,
+            holds civ 1 or civ 2 units, or holds a city of civ 1 or civ 2
+            (with or without defenders), sometimes on a one-tile island; the
+            LANDFALL choice is answered either way; from its own stream too.
 
 Units are placed with the original placement routine 0x569856, so the tile
 stacks are the original's. Their last direction (+0x0d) is -1, so the AI's
@@ -86,6 +91,10 @@ KINDS = ("sea", "shore", "land", "trireme")
 # Generated after the first four kinds, from its own stream, so their
 # contexts stay byte-identical.
 AMPHIBIOUS_CASES, AMPHIBIOUS_SEED = 200, 5631
+COAST_CASES, COAST_SEED = 300, 5632
+COAST_VARIANTS = ("empty", "own units", "enemy units", "own city", "own city", "enemy city",
+                  "enemy city defended")
+CITY_SLOT = 1  # city record of the coast kind (record 0 holds the Lighthouse)
 IMPROVEMENTS = (0x00, 0x00, 0x40, 0x42, 0x10)
 POPUP2 = 0x435FD0
 UNITKILLED, EVENTS_ON = 0x4D32F7, 0x5D0A0C
@@ -128,6 +137,15 @@ class Original(sea.Original):
         self.popups.append(bytes(cpu.mem_read(key, 32)).split(b"\0")[0].decode("latin1"))
         self._return(cpu, 0)
 
+    def _choose(self, cpu, _address, _size, _):
+        # The case's choice answers the landfall dialogs only; every other
+        # choice (FATIGUE, PROMOTED ...) gets 0, as in the first kinds.
+        key = struct.unpack("<I", cpu.mem_read(cpu.reg_read(self.sp) + 4, 4))[0]
+        name = bytes(cpu.mem_read(key, 32)).split(b"\0")[0].decode("latin1")
+        answer = self.choice if name in ("LANDFALL", "NOLANDFALL") else 0
+        self.popups.append(f"{name}={answer}")
+        self._return(cpu, answer)
+
     def _unitkilled(self, cpu, _address, _size, _):
         esp = cpu.reg_read(self.sp)
         typ, killer, owner = struct.unpack("<iii", cpu.mem_read(esp + 4, 12))
@@ -150,7 +168,7 @@ def random_case(rng, kind):
     for t in sea.window(origin):
         terrain[t] = rng.randrange(10) if rng.random() < density else OCEAN
     origin_land = kind == "land"
-    dest_land = kind in ("shore", "land", "amphibious")
+    dest_land = kind in ("shore", "land", "amphibious", "coast")
     terrain[origin] = rng.choice((0, 1, 2, 3, 6)) if origin_land else OCEAN
     terrain[dest] = rng.choice((0, 1, 2, 3, 6)) if dest_land else OCEAN
     units = []
@@ -168,7 +186,37 @@ def random_case(rng, kind):
             "humans": rng.choice((1 << LOCAL, 1 << LOCAL, 1 << LOCAL | 1 << ENEMY)),
             "seed": rng.getrandbits(32), "improvement": 0, "chance": 2,
             "local": LOCAL, "lighthouse": 0, "techs": 0, "dest_owner": 15}
-    if kind == "amphibious":
+    if kind == "coast":
+        variant = rng.choice(COAST_VARIANTS)
+        if rng.random() < 0.3:
+            # A one-tile island: every neighbour of the destination is ocean.
+            for d in range(8):
+                terrain[(dest[0] + DX[d], dest[1] + DY[d])] = OCEAN
+        typ = rng.choice(SHIPS + TRIREMES * 2)
+        moves = 3 * UNIT_TYPES[typ][1]
+        mover = unit(typ, LOCAL, origin,
+                     spent=rng.choice((0, moves - 3, moves - 3, rng.randrange(moves))))
+        for _ in range(rng.randrange(UNIT_TYPES[typ][6] + 1)):
+            cargo_type = rng.choice(LAND + [24])
+            unit(cargo_type, LOCAL, origin, rng.choice((3, 3, 3, 0xFF)),
+                 rng.choice((mover["slot"], mover["slot"], -1)),
+                 rng.choice((0, 0, 0, rng.randrange(3 * UNIT_TYPES[cargo_type][1]))))
+        city_owner = {"own city": LOCAL, "enemy city": ENEMY,
+                      "enemy city defended": ENEMY}.get(variant, -1)
+        occupants = {"own units": LOCAL, "enemy units": ENEMY,
+                     "enemy city defended": ENEMY}.get(variant)
+        if variant == "own city" and rng.random() < 0.5:
+            occupants = LOCAL
+        if occupants is not None:
+            for _ in range(rng.choice((1, 1, 2, 3))):
+                unit(rng.choice(LAND), occupants, dest, rng.choice((0xFF, 0xFF, 1, 2)))
+        case["city_owner"] = city_owner
+        case["landfall_choice"] = rng.randrange(2)
+        case["chance"] = rng.choice((1, 2, 2, 3))
+        case["improvement"] = rng.choice((0, 0, 0x10))
+        # A city's tile belongs to its civ.
+        case["dest_owner"] = city_owner if city_owner >= 0 else rng.choice((15, LOCAL, ENEMY))
+    elif kind == "amphibious":
         # A civ 1 land unit aboard a ship at sea attacks civ 2 land units on
         # an adjacent land tile; it may have the amphibious flag (0x4).
         ship = unit(rng.choice([t for t in SHIPS if UNIT_TYPES[t][6] > 0]), LOCAL, origin)
@@ -269,9 +317,20 @@ def setup(o, case):
     mover = case["units"][0]
     dest = (mover["at"][0] + DX[case["direction"]], mover["at"][1] + DY[case["direction"]])
     tiles[sea.stored(*dest) * 6 + 1] |= case["improvement"]
+    city_owner = case.get("city_owner", -1)
+    if city_owner >= 0:
+        tiles[sea.stored(*dest) * 6 + 1] |= 0x02
     o.cpu.mem_write(sea.TILE_BASE, bytes(tiles))
     o.cpu.mem_write(sea.CITIES, bytes(92 * 8))
     o.w(sea.CITY_COUNT, 8, "<h")
+    if city_owner >= 0:
+        rec = bytearray(92)
+        struct.pack_into("<hhh", rec, 0, *dest, 0)
+        rec[0x0A], rec[0x0B] = city_owner, 3
+        rec[0x0F + city_owner] = 1
+        struct.pack_into("<I", rec, 0x56, 901)
+        o.cpu.mem_write(sea.CITIES + 92 * CITY_SLOT, bytes(rec))
+    o.choice = case.get("landfall_choice", 0)
     owner = case.get("owner_civ", LOCAL)
     if case["lighthouse"]:
         # The Lighthouse in a city of the mover's owner, far from the action.
@@ -350,6 +409,9 @@ def run(binary, count):
     rng = random.Random(AMPHIBIOUS_SEED)
     for _ in range(AMPHIBIOUS_CASES):
         lines.append(run_case(o, random_case(rng, "amphibious")))
+    rng = random.Random(COAST_SEED)
+    for _ in range(COAST_CASES):
+        lines.append(run_case(o, random_case(rng, "coast")))
     return lines
 
 
@@ -361,6 +423,10 @@ def run_case(o, case):
     after = {u["slot"]: unit_state(o, u["slot"]) for u in case["units"]}
     outcome = {"result": result, "popups": o.popups, "draws": o.draws, "seed": o.seed,
                "units": after, "origin": sea.stack(o, mover["at"]), "dest": sea.stack(o, dest)}
+    if "city_owner" in case:
+        rec = sea.CITIES + 92 * CITY_SLOT
+        outcome["city"] = (o.r(rec + 0x0A, "<b"), o.r(rec + 0x0B, "<B")) \
+            if case["city_owner"] >= 0 else None
     return encode(case, before, outcome)
 
 
@@ -374,20 +440,26 @@ def encode(case, before, outcome):
     units = joined(f"{u['slot']},{u['type']},{u['owner']},{u['at'][0]},{u['at'][1]},"
                    f"{u['orders']},{u['spent']},{u['word14']},{u['veteran']}" for u in case["units"])
     after = joined(",".join(map(str, (s, *state))) for s, state in sorted(outcome["units"].items()))
+    dest = f"{case['improvement']},{case['dest_owner']}"
+    tail = []
+    if "city_owner" in case:
+        dest += f",{case['city_owner']},{case['landfall_choice']}"
+        city = outcome.get("city")
+        tail = [f"{city[0]},{city[1]}" if city else "-"]
     return " ".join(map(str, [
-        case["kind"], terrain, f"{case['improvement']},{case['dest_owner']}", mover["slot"], case["direction"], case["seed"],
+        case["kind"], terrain, dest, mover["slot"], case["direction"], case["seed"],
         case["chance"], case["lighthouse"], f"{case['techs']},{case['difficulty']},{case['humans']}", units,
         joined(before["origin"]), joined(before["dest"]),
         outcome["result"], joined(outcome["popups"]), outcome["draws"], outcome["seed"], after,
-        joined(outcome["origin"]), joined(outcome["dest"])]))
+        joined(outcome["origin"]), joined(outcome["dest"]), *tail]))
 
 
 HEADER = (
     "# kind terrain(the mover's 9x9 window, on-map tiles row-major, 'o' ocean; ocean elsewhere) "
-    "dest_improvement,dest_owner(15 none) mover direction crt_seed trireme_chance lighthouse techs(1 Seafaring, 2 Navigation),difficulty,human_mask "
+    "dest_improvement,dest_owner(15 none)[,city_owner(-1 none),landfall_choice: coast] mover direction crt_seed trireme_chance lighthouse techs(1 Seafaring, 2 Navigation),difficulty,human_mask "
     "units(slot,type,owner,x,y,orders,spent,word14,veteran; mover first) origin_stack dest_stack "
     "-> result popups rand_draws crt_after units_after(slot,alive[,x,y,orders,spent,damage,veteran]) "
-    "origin_stack dest_stack\n"
+    "origin_stack dest_stack [city_owner,size after, '-' none: coast]\n"
     "# civ 1 is the local human player; civ 2 an AI unless human_mask says so; game flags 0x10. types: "
     + " ".join(f"{t}:domain{d},moves{m},a{a},d{df},h{h},f{f},hold{hd},flags{fl:#x}"
                for t, (d, m, a, df, h, f, hd, fl) in UNIT_TYPES.items())
@@ -400,7 +472,7 @@ def main():
     parser.add_argument("--report", type=Path, help="JSON summary")
     parser.add_argument("--vectors", type=Path, help="one case per line")
     parser.add_argument("--cases", type=int, default=800,
-                        help="contexts of the first four kinds, 200 each (200 amphibious follow)")
+                        help="contexts of the first four kinds, 200 each (200 amphibious and 300 coast follow)")
     args = parser.parse_args()
     home = os.environ.get("CIVTOT_HOME")
     if not home:
@@ -419,7 +491,8 @@ def main():
             "0x556837": "casualty report: recorded as 'casualty'",
             "0x4d32f7": "UNITKILLED event check (events on, 0x5d0a0c = 1): recorded as "
                         "UNITKILLED:type:killer civ:owner civ, returns 0",
-            "0x436000": "choice dialog: key recorded, returns 0",
+            "0x436000": "choice dialog: key recorded; LANDFALL/NOLANDFALL return the case's "
+                        "landfall choice (always 0 but in the coast kind), every other key 0",
             "0x40cfe0/0x40d510/0x40d0ed/0x40d00e": "battle animation (UI); the frame query returns -1",
             "0x691abc": "timeGetTime import: advances 0x100 per call",
             "0x467c89": "tile redraw (UI)", "0x490851": "sound", "0x41b190": "debug text",
@@ -430,7 +503,7 @@ def main():
                 "0x58fa3b/0x58fa59/0x58fa88": "debug log"}.items()},
         },
         "cases": len(lines),
-        "kinds": {k: sum(1 for l in lines if l.startswith(k + " ")) for k in (*KINDS, "amphibious")},
+        "kinds": {k: sum(1 for l in lines if l.startswith(k + " ")) for k in (*KINDS, "amphibious", "coast")},
         "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),
         "scope": __doc__.strip(),
     }

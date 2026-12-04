@@ -25,7 +25,7 @@ pub(crate) struct MovementRoute {
 }
 
 /// Outcome of a single [`WorldState::move_unit`] attempt.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MoveOutcome {
     pub moved: bool,
     /// Cost charged, in thirds of a movement point. A checked native

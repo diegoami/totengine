@@ -175,11 +175,14 @@ On wide windows the messages join as their own column:
   **Make Landfall** sends the first unit able to move ashore. **U**
   (Unload) wakes everyone aboard and makes one of them the active unit, so
   you can walk it onto the shore. Ships entering your city wake the units
-  sleeping there.
-- Ships fight: steer one into enemy ships at sea, or into enemy units on
-  the shore, and confirm the attack. When a ship goes down its cargo goes
-  with it. A Trireme that ends its move away from land may sink with
-  everything on its tile; the game tells you. The Lighthouse keeps your
+  sleeping there. Landfall is only offered on land with no city and no
+  enemy units.
+- Ships fight: steer one into enemy ships at sea, into enemy units on the
+  shore or into an enemy city's defenders, and confirm the attack, whether
+  or not it carries units. A ship cannot take an undefended city. When a
+  ship goes down its cargo goes with it. A Trireme that ends its move at
+  sea with no land next to it may sink with everything on its tile; the
+  game tells you. In port it is safe. The Lighthouse keeps your
   Triremes safe, and Seafaring and Navigation make losses rarer. Only
   Marines can attack from a ship; other units must land first. A ship is
   drawn above the units it carries.

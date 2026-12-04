@@ -1545,17 +1545,8 @@ impl HumanSession {
         if self.game.rules.unit_domain(usize::from(u.type_id)) != Some(2) {
             return Err("not a ship");
         }
-        let land = w
-            .map
-            .terrain_at(to.0, to.1)
-            .is_some_and(|t| t != crate::movement::OCEAN_TERRAIN);
-        let own_city = w.cities.iter().any(|c| {
-            c.city_id != 0 && c.map_id == 0 && (c.x, c.y) == to && c.owner == u16::from(self.human)
-        });
-        if !land || own_city || !w.adjacent((u.x, u.y), to) {
-            return Err("not a landfall tile");
-        }
-        Ok(w.landfall(&self.game.rules, ship.slot))
+        w.landfall_at(&self.game.rules, ship.slot, to)
+            .ok_or("not a landfall tile")
     }
 
     pub fn preview_production(

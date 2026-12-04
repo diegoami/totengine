@@ -24,11 +24,12 @@
 //! * **Carrying.** Cargo moves with the ship without spending movement and
 //!   is sentried and named; a ship always pays one movement point. A ship
 //!   with a hold entering its own city wakes every sentried unit there.
-//! * **Landfall.** A ship steered onto land without a city offers to land
-//!   the first land unit in its stack that is not sentried for another ship
-//!   and has a full move left (`LANDFALL`); with none, `NOLANDFALL` when
-//!   some unit only lacked the move. That unit's orders are cleared and it
-//!   makes an ordinary land move.
+//! * **Landfall.** A ship steered onto land without a city and without
+//!   foreign units (the move attacks those, or meets a city first) offers
+//!   to land the first land unit in its stack that is not sentried for
+//!   another ship and has a full move left (`LANDFALL`); with none,
+//!   `NOLANDFALL` when some unit only lacked the move. That unit's orders
+//!   are cleared and it makes an ordinary land move.
 //! * **Unload** (`0x549b3d`) wakes every sentried land unit in the stack and
 //!   makes the last of them that can still move the active unit.
 //!
@@ -234,9 +235,35 @@ impl WorldState {
         }
     }
 
+    /// What steering `ship` to `(x, y)` offers, or `None` when that move is
+    /// not a landfall (`0x54c69b`): `ship` must be a live ship and `(x, y)`
+    /// an adjacent land tile with no city of any civ and no foreign unit.
+    /// Foreign units there are attacked and a city is entered or refused
+    /// (`OCCUPY`) by the ordinary move instead.
+    pub fn landfall_at(&self, rules: &Rules, ship: usize, (x, y): (u16, u16)) -> Option<Landfall> {
+        let s = self.units.get(ship).filter(|u| u.id != 0)?;
+        let land = self
+            .map
+            .terrain_at(x, y)
+            .is_some_and(|t| t != crate::movement::OCEAN_TERRAIN);
+        let foreign = self
+            .units
+            .iter()
+            .any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner != s.owner);
+        if self.domain_of(rules, ship) != 2
+            || !land
+            || foreign
+            || self.city_at(x, y).is_some()
+            || !self.adjacent((s.x, s.y), (x, y))
+        {
+            return None;
+        }
+        Some(self.landfall(rules, ship))
+    }
+
     /// "Make Landfall": the [`Landfall::Unit`] of `ship` makes an ordinary
-    /// land move to `(x, y)`, a neighbour without an own city, with its
-    /// orders cleared first. `None` when there is no such unit or tile.
+    /// land move to `(x, y)`, a landfall tile ([`Self::landfall_at`]), with
+    /// its orders cleared first. `None` when there is no such unit or tile.
     pub fn make_landfall(
         &mut self,
         rules: &Rules,
@@ -245,21 +272,9 @@ impl WorldState {
         y: u16,
         roll: bool,
     ) -> Option<crate::movement::MoveOutcome> {
-        let Landfall::Unit(unit) = self.landfall(rules, ship) else {
+        let Some(Landfall::Unit(unit)) = self.landfall_at(rules, ship, (x, y)) else {
             return None;
         };
-        let (sx, sy) = (self.units[ship].x, self.units[ship].y);
-        let land = self
-            .map
-            .terrain_at(x, y)
-            .is_some_and(|t| t != crate::movement::OCEAN_TERRAIN);
-        let owner = self.units[ship].owner;
-        let own_city = self
-            .city_at(x, y)
-            .is_some_and(|c| self.cities[c].owner == u16::from(owner));
-        if !land || own_city || !self.adjacent((sx, sy), (x, y)) {
-            return None;
-        }
         self.units[unit].orders = NONE;
         Some(self.move_unit_with_routes(rules, unit, x, y, None, roll))
     }

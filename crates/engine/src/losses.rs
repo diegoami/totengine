@@ -147,13 +147,18 @@ impl WorldState {
             return Vec::new();
         }
         let (x, y) = (self.units[unit].x, self.units[unit].y);
-        let land_near = crate::movement::NEIGHBOURS.iter().any(|&(dx, dy)| {
-            self.offset_tile(x, y, dx, dy).is_some_and(|(nx, ny)| {
-                self.map
-                    .terrain_at(nx, ny)
-                    .is_some_and(|t| t != crate::movement::OCEAN_TERRAIN)
-            })
-        });
+        // Nine offsets (`0x5d1600`/`0x5d1610`): the eight neighbours and the
+        // ship's own tile, so a ship in port (a city is land) stays afloat.
+        let land_near = crate::movement::NEIGHBOURS
+            .iter()
+            .chain(&[(0, 0)])
+            .any(|&(dx, dy)| {
+                self.offset_tile(x, y, dx, dy).is_some_and(|(nx, ny)| {
+                    self.map
+                        .terrain_at(nx, ny)
+                        .is_some_and(|t| t != crate::movement::OCEAN_TERRAIN)
+                })
+            });
         if land_near {
             return Vec::new();
         }
@@ -269,12 +274,13 @@ mod tests {
             }
             let direction: usize = f[4].parse().unwrap();
             let (dx, dy) = ((mx + DX[direction]) as u16, (my + DY[direction]) as u16);
-            let improvement: Vec<u8> = f[2].split(',').map(|v| v.parse().unwrap()).collect();
+            // `improvement,owner` and, for the coast kind, `,city owner,landfall choice`.
+            let improvement: Vec<i32> = f[2].split(',').map(|v| v.parse().unwrap()).collect();
             let mut improvements = vec![0u8; n];
             let mut owner = vec![15u8; n];
             let dest = (dy as usize) * 10 + dx as usize / 2;
-            improvements[dest] = improvement[0];
-            owner[dest] = improvement[1];
+            improvements[dest] = improvement[0] as u8;
+            owner[dest] = improvement[1] as u8;
             w.map = crate::MapState {
                 stored_w: 10,
                 stored_h: 20,
@@ -308,12 +314,21 @@ mod tests {
             w.cities.clear();
             w.wonders.iter_mut().for_each(|c| *c = -1);
             if f[7] == "1" {
-                let mut city = template;
+                let mut city = template.clone();
                 (city.x, city.y, city.owner, city.map_id, city.city_id) =
                     (0, 0, u16::from(mover_owner), 0, 900);
-                w.cities.push(city);
+                w.cities.push(city.clone());
                 w.wonders[3] = 0;
             }
+            let city_owner = improvement.get(2).copied().unwrap_or(-1);
+            if city_owner >= 0 {
+                let mut city = w.cities.first().cloned().unwrap_or(template.clone());
+                (city.x, city.y, city.owner, city.map_id, city.city_id) =
+                    (dx, dy, city_owner as u16, 0, 901);
+                city.size = 3;
+                w.cities.push(city);
+            }
+            let landfall_choice = improvement.get(3) == Some(&1);
             let mut unit = w.units[0].clone();
             unit.id = 0;
             w.units = vec![unit; 16];
@@ -348,7 +363,38 @@ mod tests {
                 f[13].split('+').any(|p| p == "AMPHIB"),
                 "AMPHIB: {line}"
             );
-            let out = w.move_unit_with_routes(&rules, mover, dx, dy, None, true);
+            // The move routine first attacks foreign units and meets cities;
+            // only then does a ship steered onto land offer landfall (#634).
+            let popups: Vec<&str> = f[13].split('+').collect();
+            let offered = popups
+                .iter()
+                .find(|p| p.starts_with("LANDFALL=") || p.starts_with("NOLANDFALL="))
+                .copied();
+            let landfall = w.landfall_at(&rules, mover, (dx, dy));
+            let c = u8::from(landfall_choice);
+            let expected = match landfall {
+                Some(crate::transport::Landfall::Unit(_)) => Some(format!("LANDFALL={c}")),
+                Some(crate::transport::Landfall::NoMovesLeft) => Some(format!("NOLANDFALL={c}")),
+                _ => None,
+            };
+            assert_eq!(offered.map(str::to_string), expected, "landfall: {line}");
+            let out = match landfall {
+                Some(crate::transport::Landfall::Unit(_)) if landfall_choice => w
+                    .make_landfall(&rules, mover, dx, dy, true)
+                    .expect("landfall"),
+                Some(_) => crate::movement::MoveOutcome::default(),
+                None => w.move_unit_with_routes(&rules, mover, dx, dy, None, true),
+            };
+            let enemy_city = city_owner >= 0 && city_owner != i32::from(mover_owner);
+            let defended = w
+                .units
+                .iter()
+                .any(|u| u.id != 0 && (u.x, u.y) == (dx, dy) && u.owner != mover_owner);
+            assert_eq!(
+                popups.contains(&"OCCUPY"),
+                enemy_city && !defended && out.battle.is_none(),
+                "OCCUPY: {line}"
+            );
             let told = f[13].split('+').any(|p| p == "TRIREME");
             assert_eq!(
                 !out.lost_at_sea.is_empty() && mover_owner == 1,
@@ -392,39 +438,35 @@ mod tests {
             let stack = |x, y| w.tile_stack(x, y);
             assert_eq!(stack(ox, oy), list(f[17]), "origin stack: {line}");
             assert_eq!(stack(dx, dy), list(f[18]), "dest stack: {line}");
+            if let Some(after) = f.get(19) {
+                let city = w
+                    .city_at(dx, dy)
+                    .map(|c| format!("{},{}", w.cities[c].owner, w.cities[c].size));
+                assert_eq!(city.as_deref().unwrap_or("-"), *after, "city: {line}");
+            }
             *checked.entry(kind.to_string()).or_default() += 1;
         }
-        assert_eq!(checked.values().sum::<usize>(), 1000, "{checked:?}");
+        assert_eq!(checked.values().sum::<usize>(), 1300, "{checked:?}");
     }
 
-    /// #563 acceptance at engine level, Original rules: a Trireme carrying
-    /// Settlers spends its last move in open ocean, the roll comes up 0 and
-    /// both are lost; the order result says so and the log replays.
-    #[test]
-    fn trireme_with_settlers_lost_in_open_ocean_replays() {
-        use crate::player::{Order, OrderResult};
-        let Some(home) = std::env::var_os("CIVTOT_HOME") else {
-            return;
-        };
+    /// The Original rules, and a world of ocean with a strip of land at
+    /// x < 2 and `land` tiles, holding civ 1's (human) Trireme at (8, 10)
+    /// with Settlers sentried aboard and nothing else. `None` without
+    /// `CIVTOT_HOME`.
+    fn original_sea(land: &[(u16, u16)]) -> Option<(Rules, crate::WorldState)> {
+        let home = std::env::var_os("CIVTOT_HOME")?;
         let rules = tot_kit::parse_rules(&tot_kit::latin1(
             &std::fs::read(std::path::Path::new(&home).join("Original/Rules.txt")).unwrap(),
         ));
         assert_eq!(rules.cosmic_trireme_loss_chance(), 2);
-        let id = |name: &str| {
-            rules
-                .unit_names()
-                .iter()
-                .position(|n| n.trim() == name)
-                .unwrap() as u8
-        };
         let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let n = 200;
-        // Ocean everywhere but a strip of land at x < 2.
-        let x_of = |i: usize| 2 * (i % 10) + (i / 10) % 2;
+        let x_of = |i: usize| (2 * (i % 10) + (i / 10) % 2) as u16;
+        let is_land = |i: usize| x_of(i) < 2 || land.contains(&(x_of(i), (i / 10) as u16));
         w.map = crate::MapState {
             stored_w: 10,
             stored_h: 20,
-            terrain: (0..n).map(|i| if x_of(i) < 2 { 2 } else { 10 }).collect(),
+            terrain: (0..n).map(|i| if is_land(i) { 2 } else { 10 }).collect(),
             landmass: vec![1; n],
             landmass_values: vec![100; 2 * n],
             site_bits: vec![0; n],
@@ -444,7 +486,8 @@ mod tests {
         w.wonders = [-1; 28];
         w.techs = [[0; 13]; 8];
         let mut trireme = w.units[0].clone();
-        (trireme.type_id, trireme.owner, trireme.x, trireme.y) = (id("Trireme"), 1, 8, 10);
+        (trireme.type_id, trireme.owner, trireme.x, trireme.y) =
+            (type_id(&rules, "Trireme"), 1, 8, 10);
         (
             trireme.orders,
             trireme.carrier,
@@ -452,11 +495,56 @@ mod tests {
             trireme.stack_pos,
         ) = (crate::unit_orders::NONE, None, None, 0);
         let mut settlers = trireme.clone();
-        (settlers.type_id, settlers.id, settlers.stack_pos) = (id("Settlers"), trireme.id + 1, 1);
+        (settlers.type_id, settlers.id, settlers.stack_pos) =
+            (type_id(&rules, "Settlers"), trireme.id + 1, 1);
         (settlers.orders, settlers.carrier) = (crate::unit_orders::SENTRY, Some(0));
         w.units = vec![trireme, settlers];
         w.human_mask = 1 << 1;
         w.start_turn(&rules);
+        Some((rules, w))
+    }
+
+    fn type_id(rules: &Rules, name: &str) -> u8 {
+        rules
+            .unit_names()
+            .iter()
+            .position(|n| n.trim() == name)
+            .unwrap() as u8
+    }
+
+    /// A city of `owner` at `(x, y)`, reusing a cleared record.
+    fn add_city(w: &mut crate::WorldState, owner: u16, (x, y): (u16, u16)) -> usize {
+        let mut city = w.cities[0].clone();
+        (city.x, city.y, city.owner, city.map_id, city.city_id) = (x, y, owner, 0, 900 + x as u32);
+        w.cities.push(city);
+        w.cities.len() - 1
+    }
+
+    /// A unit of `type_name` for `owner` at `(x, y)`, last in its stack.
+    fn add_unit(
+        w: &mut crate::WorldState,
+        rules: &Rules,
+        type_name: &str,
+        owner: u8,
+        at: (u16, u16),
+    ) {
+        let mut u = w.units[1].clone();
+        (u.type_id, u.owner, u.id) = (type_id(rules, type_name), owner, 500 + w.units.len() as u32);
+        (u.x, u.y, u.orders, u.carrier) = (at.0, at.1, crate::unit_orders::NONE, None);
+        u.stack_pos = w.tile_stack(at.0, at.1).len() as u16;
+        u.moves_left = w.movement_allowance(rules, usize::from(u.type_id), owner, 0);
+        w.units.push(u);
+    }
+
+    /// #563 acceptance at engine level, Original rules: a Trireme carrying
+    /// Settlers spends its last move in open ocean, the roll comes up 0 and
+    /// both are lost; the order result says so and the log replays.
+    #[test]
+    fn trireme_with_settlers_lost_in_open_ocean_replays() {
+        use crate::player::{Order, OrderResult};
+        let Some((rules, mut w)) = original_sea(&[]) else {
+            return;
+        };
         // The next CRT draw is even: rand() % 2 == 0 sinks the Trireme.
         w.combat_rng = CrtRand::new(0);
         let initial = w.clone();
@@ -490,5 +578,109 @@ mod tests {
             replay.apply_order(&rules, None, 1, parsed);
         }
         assert_eq!(replay.checksum(), w.checksum());
+    }
+
+    /// #633: the original's land test (`0x55053d`) covers the ship's own
+    /// tile, so a Trireme ending its move in its own city on a one-tile
+    /// island takes the roll and stays afloat, with the city's units.
+    #[test]
+    fn trireme_entering_its_own_island_city_stays_afloat() {
+        use crate::player::{Order, OrderResult};
+        let Some((rules, mut w)) = original_sea(&[(14, 10)]) else {
+            return;
+        };
+        add_city(&mut w, 1, (14, 10));
+        add_unit(&mut w, &rules, "Warriors", 1, (14, 10));
+        w.combat_rng = CrtRand::new(0); // the roll that sinks it at sea
+        let results: Vec<_> = [10, 12, 14]
+            .map(|x| {
+                w.apply_order(
+                    &rules,
+                    None,
+                    1,
+                    Order::Move {
+                        unit: 0,
+                        to: (x, 10),
+                    },
+                )
+            })
+            .into();
+        assert_eq!(
+            results,
+            vec![OrderResult::Moved, OrderResult::Moved, OrderResult::Moved]
+        );
+        assert_eq!(w.combat_rng.draws(), 1, "the roll is taken, as natively");
+        assert!(w.units.iter().all(|u| u.id != 0), "nothing sinks in port");
+        assert_eq!((w.units[0].x, w.units[0].y), (14, 10));
+    }
+
+    /// #634: a ship steered onto land offers landfall only where the move
+    /// meets no foreign unit and no city. A loaded ship attacks shore units,
+    /// is refused at an undefended enemy city, and cannot land its cargo on
+    /// either; only a ship can make landfall.
+    #[test]
+    fn loaded_ship_attacks_the_shore_and_lands_only_on_empty_land() {
+        use crate::player::{Order, OrderResult};
+        use crate::transport::Landfall;
+        let Some((rules, mut w)) = original_sea(&[(10, 8), (10, 12), (9, 11)]) else {
+            return;
+        };
+        w.units[0].x = 10;
+        w.units[1].x = 10;
+        add_unit(&mut w, &rules, "Warriors", 2, (10, 8));
+        let city = add_city(&mut w, 2, (10, 12));
+        let tile = w.map.stored_index(10, 12).unwrap();
+        w.map.owner[tile] = 2;
+        assert_eq!(w.landfall_at(&rules, 0, (10, 8)), None, "enemy units");
+        assert_eq!(w.landfall_at(&rules, 0, (10, 12)), None, "enemy city");
+        assert_eq!(w.landfall_at(&rules, 0, (9, 11)), Some(Landfall::Unit(1)));
+        assert_eq!(w.landfall_at(&rules, 1, (9, 11)), None, "not a ship");
+        for to in [(10, 8), (10, 12)] {
+            assert_eq!(
+                w.apply_order(&rules, None, 1, Order::Landfall { unit: 0, to }),
+                OrderResult::Rejected("no unit can make landfall")
+            );
+        }
+        assert_eq!(
+            w.apply_order(
+                &rules,
+                None,
+                1,
+                Order::Landfall {
+                    unit: 1,
+                    to: (9, 11)
+                }
+            ),
+            OrderResult::Rejected("no unit can make landfall"),
+            "the cargo is not a ship"
+        );
+        // The undefended enemy city refuses the ship (`OCCUPY`).
+        let before = w.checksum();
+        let refused = w.apply_order(
+            &rules,
+            None,
+            1,
+            Order::Move {
+                unit: 0,
+                to: (10, 12),
+            },
+        );
+        assert!(matches!(refused, OrderResult::Rejected(_)), "{refused:?}");
+        assert_eq!(w.checksum(), before);
+        assert_eq!((w.cities[city].owner, w.map.owner[tile]), (2, 2));
+        // The shore units are attacked.
+        let attacked = w.apply_order(
+            &rules,
+            None,
+            1,
+            Order::Move {
+                unit: 0,
+                to: (10, 8),
+            },
+        );
+        assert!(
+            matches!(attacked, OrderResult::Attacked { .. }),
+            "{attacked:?}"
+        );
     }
 }

@@ -104,8 +104,13 @@ on both clients, from unpatched `civ2.bak`.
   and UNITKILLED once per reported death.
 - **Marines** (#630) attack from ships, and the map draws a stack's head.
 
+**Review round 1 (#632): BLOCK** on #633 (Trireme sank in its own city) and
+#634 (landfall dialog ahead of the attack). Both fixed with 300 native
+coast contexts, with #635/#636/#638; #637 stays open as a follow-up. The
+candidate moves to the review-fix merge; the owner launches the re-review.
+
 Evidence: `tools/sea_transport_check.py` (800 contexts) and
-`tools/unit_loss_check.py` (1,000), replayed by `engine::transport` and
+`tools/unit_loss_check.py` (1,300), replayed by `engine::transport` and
 `engine::losses`. Readiness record: `docs/v0.24.0-readiness.md`.
 
 **Owner-visible change of an old rule.** The engine used to kill only a

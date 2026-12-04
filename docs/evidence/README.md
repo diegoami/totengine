@@ -2796,8 +2796,10 @@ tile px 64×32).
 
 **Still open for T1-6**: the special cases listed as not implemented;
 fortress/walls/palace/SDI need tile and city improvements in the world
-state; wonder obsolescence needs per-civ techs; the engine's
-stack-insertion point for moved units; `Defender Only`.
+state; wonder obsolescence needs per-civ techs; `Defender Only`. (The
+stack-insertion point for moved units was open here until v0.24.0:
+entering a tile puts a unit at the head of the stack, native-checked in
+§Sea transport, #638.)
 
 ### T1-6 combat: still OPEN, and what has been ruled out (2026-11-03 night) — SUPERSEDED
 
@@ -6660,9 +6662,11 @@ What the original does, and what `engine::transport` implements:
 - **Carrying.** Cargo moves without spending movement and is sentried and
   named. A ship pays one movement point per step, in port too. A human
   ship with a hold entering its own city wakes every sentried unit there.
-- **Landfall.** A ship steered onto land without a city looks for the
-  first land unit in its stack that is not sentried for another unit and
-  has a full move left.
+- **Landfall.** A ship steered onto land without a city and without
+  foreign units looks for the first land unit in its stack that is not
+  sentried for another unit and has a full move left. (The move attacks
+  foreign units first and meets a city before it ever offers landfall;
+  §Unit losses, kind coast.)
   - If there is one, the game asks `LANDFALL` ("Stay With Ships" / "Make
     Landfall"). On Make Landfall, that unit's orders are cleared and it
     makes an ordinary land move.
@@ -6699,9 +6703,10 @@ to the same checksum.
 ## Unit losses (#563)
 
 [`unit-loss.json`](unit-loss.json) and
-[`unit-loss-vectors.txt`](unit-loss-vectors.txt) retain 1,000 contexts
+[`unit-loss-vectors.txt`](unit-loss-vectors.txt) retain 1,300 contexts
 executed from unpatched `civ2.bak` under Unicorn by
-`tools/unit_loss_check.py` (byte-identical reruns), 200 of each kind. Each
+`tools/unit_loss_check.py` (byte-identical reruns): 200 of each of the
+first five kinds and 300 coast contexts. Each
 runs the unit move `0x54c69b(unit, direction, 3)`, which reaches the battle
 routine `0x541425` when the destination holds foreign units. The kinds:
 
@@ -6716,8 +6721,17 @@ routine `0x541425` when the destination holds foreign units. The kinds:
   chance vary;
 - amphibious: a land unit aboard a ship at sea attacks land units on an
   adjacent land tile, with or without the amphibious flag (`0x4`). These
-  200 come last, from their own random stream, so the first 800 stay
-  byte-identical to the vectors of #629.
+  200 come after the first four kinds, from their own random stream, so
+  the first 800 stay byte-identical to the vectors of #629;
+- coast (v0.24.0 review, #633/#634/#635): a civ 1 ship, perhaps loaded
+  and perhaps a Trireme spending its last move, is steered onto an
+  adjacent land tile that is empty, holds civ 1 or civ 2 units, or holds a
+  size-3 city of civ 1 or civ 2 (record `0x5fd150`, tile bit `0x02`, the
+  tile owned by the city's civ) with or without defenders; in a third of
+  them the destination is a one-tile island. The `LANDFALL`/`NOLANDFALL`
+  choice (`0x436000`) is answered either way; every other choice dialog
+  gets 0 as in the other kinds. These 300 come last, from a third stream,
+  so the first 1,000 lines are unchanged.
 
 The CRT `rand` `0x5b11d0` is replaced by the CRT recurrence itself, from
 the case's seed, so every round and roll draws what the original would; the
@@ -6759,8 +6773,12 @@ What the original does, and what the engine implements (`engine::losses`,
   unit, head first, and a sunk attacker raises one for each cargo unit
   (last selected first) and then itself. A Trireme lost at sea raises none.
 - **Firepower** (`0x541a44`..`0x541be4`). A ship attacking a land unit:
-  both 1. A Submarine-flagged defender (`0x8`): 1. A ship defending on land
-  (in port) against a non-ship: it fights at 1 and the attacker's doubles.
+  both 1; this rule is pinned by the vectors' draws (sea, shore and coast
+  kinds). Read from the same disassembly and implemented, but **not
+  exercised by any vector** (#636): a Submarine-flagged defender (`0x8`)
+  fights at 1, since no probe type has the flag; and a ship defending on
+  land (in port) against a non-ship fights at 1 while the attacker's
+  doubles, since no context puts a defending ship on land.
 - **Difficulty** (`0x5424da`). With a civilized attacker: halved against a
   human defender at difficulty 0–1, doubled for a human attacker at
   difficulty 0. The diplomacy branches before it (`0x542155`, `0x542203`)
@@ -6770,24 +6788,46 @@ What the original does, and what the engine implements (`engine::losses`,
   happens, except that its orders are cleared (a sentried unit is woken).
   With the flag (Marines) it fights as on land. The engine refuses the order
   as "ground units must land before attacking".
+- **A ship steered onto land** (kind coast). The move routine attacks
+  foreign units first, so a loaded ship fights shore units exactly as an
+  empty one does, and a ship attacks the defenders of an enemy city. A
+  ship entering its own city sails in. An undefended enemy city refuses it
+  with `OCCUPY` and nothing happens. Only land with no city and no foreign
+  unit offers `LANDFALL` (or `NOLANDFALL`), own units there or not. The
+  battles at a size-3 city without improvements draw as elsewhere and leave
+  the city's owner and size unchanged; city improvements, larger cities and
+  capture are not covered. The engine's `WorldState::landfall_at` holds
+  this precondition; `make_landfall`, `HumanSession::preview_landfall` and
+  so the clients' landfall dialog go through it, and only a ship can make
+  landfall.
 - **Trireme loss** (`0x55053d`). For the local player's unit (`0x67a6e0`;
   the engine's one human) whose type has the Trireme flag, with no
   movement left after a move or after an attack it won, unless its civ owns
   an active Lighthouse (wonder 3): chance = `@COSMIC` row 2 (`0x5f5eb9`),
   `max(2c, 2)` with Seafaring (75), doubled again with Navigation (57).
   With a chance above 1 it draws `rand() % chance`; otherwise the roll is
-  0. A roll of 0 sinks it unless a neighbour is land, and with it every
-  unit on its tile, other ships and their cargo included (`0x56c376` ->
-  `0x56b9a4(ship, 0, 0)`). The local player gets `TRIREME`.
+  0. A roll of 0 sinks it unless land is found among nine offsets
+  (`0x5d1600`/`0x5d1610`, read from `civ2.bak`): the eight neighbours and,
+  ninth, `(0, 0)`, the ship's own tile. A ship in port is on land (a city),
+  so it takes the roll and stays afloat (kind coast: every Trireme ending
+  its move in its own city, on one-tile islands too). Otherwise it sinks
+  with every unit on its tile, other ships and their cargo included
+  (`0x56c376` -> `0x56b9a4(ship, 0, 0)`). The local player gets `TRIREME`.
 
-The engine test `losses::tests::native_unit_loss_vectors` replays all 1,000:
+The engine test `losses::tests::native_unit_loss_vectors` replays all 1,300:
 who lives, where, orders, movement left, damage, veteran status, both tile
-stacks, CRT draws and end state, the UNITKILLED reports in order and the
-`TRIREME` notice. Six deliberate breakages (fortress protection, the
-Seafaring minimum, ship-versus-land firepower, the Chieftain doubling, the
-Trireme's whole-tile loss, waking leftover cargo) each fail it. Outside
-the vectors: cities (defender bonuses, capture), ships lost in port, air
-units, ToTPP's patched behaviours and the AI's own move rules.
+stacks, CRT draws and end state, the UNITKILLED reports in order, the
+`TRIREME` notice and, for kind coast, the landfall offer, `OCCUPY` and the
+city's owner and size afterwards. Six deliberate breakages (fortress
+protection, the Seafaring minimum, ship-versus-land firepower, the
+Chieftain doubling, the Trireme's whole-tile loss, waking leftover cargo)
+each fail it, and so do the v0.24.0 review fixes undone one at a time (the
+own-tile land test, and the foreign-unit, city and ship conditions of
+`landfall_at`). Original-rules tests: `trireme_entering_its_own_island_city_stays_afloat`
+and `loaded_ship_attacks_the_shore_and_lands_only_on_empty_land`. Outside
+the vectors: city defence improvements, larger cities and capture in naval
+contexts, ships defending in port, Submarines, air units, ToTPP's patched
+behaviours and the AI's own move rules.
 
 **Drawing a stack.** The original's tile lookup `0x5691ed` returns the head
 of the stack found on a tile (`0x56909a`), and the tile drawing `0x4683f8`

@@ -19,7 +19,19 @@ readiness record.
 - **Attacks from ships** (#563, both clients): only units with the
   amphibious flag (Marines) attack from a ship; any other is refused with
   the original's `AMPHIB` rule and woken. 200 more native contexts in
-  `tools/unit_loss_check.py` (now 1,000; the first 800 unchanged).
+  `tools/unit_loss_check.py` (now 1,300 with the coast kind below; the
+  first 800 unchanged).
+- **Ships steered onto land** (v0.24.0 review, #633/#634/#635, both
+  clients). 300 native contexts of the coast kind (evidence §Unit losses):
+  - A ship, loaded or not, attacks foreign units on the shore; landfall is
+    offered only on land with no city and no foreign unit. Before this fix
+    a loaded ship's landfall dialog hid the attack, and Make Landfall could
+    put its cargo into an undefended enemy city without capturing it.
+  - A ship attacks the defenders of an enemy city; an undefended one still
+    refuses it (`OCCUPY`).
+  - Only a ship can make landfall (the `landfall` order and MCP command).
+  - A Trireme ending its move in port no longer sinks: the original's land
+    test covers the ship's own tile, and a city is land.
 - **Stacks on the map** (#563, both clients): the stack's head is drawn
   (the active unit stays on top), so a ship shows above its cargo. The human
   view carries each visible unit's stack place (`HumanView::unit_stack`).
@@ -35,14 +47,15 @@ readiness record.
     shore, in both clients. A ship that loses an attack takes its cargo
     down; units sentried for it that did not fit are woken.
   - **Firepower** as the battle routine sets it: 1 on both sides when a
-    ship attacks a land unit; 1 for a Submarine-flagged defender; a ship
-    defending in port fights at 1 while its attacker's doubles.
+    ship attacks a land unit (native-checked); read from the same code but
+    not exercised by the vectors, 1 for a Submarine-flagged defender, and a
+    ship defending in port fights at 1 while its attacker's doubles.
   - **Difficulty.** A civilized attacker's strength is halved against a
     human defender at difficulty 0–1 and doubled for a human attacker at
     difficulty 0 (`0x5424da`).
   - **Trireme loss.** A Trireme of the human player that ends a move or a
-    won attack with no movement left, away from land and without the
-    Lighthouse, sinks on a 1-in-x roll (`@COSMIC`, doubled by Seafaring and
+    won attack with no movement left, at sea with no land next to it (a
+    ship in port is safe) and without the Lighthouse, sinks on a 1-in-x roll (`@COSMIC`, doubled by Seafaring and
     by Navigation), with everything on its tile. Both clients say so;
     the order result is `lost-at-sea`.
   - **UNITKILLED** fires once per death the original reports: every unit of

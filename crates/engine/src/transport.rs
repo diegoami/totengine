@@ -74,7 +74,7 @@ impl WorldState {
         stack
     }
 
-    fn number_stack(&mut self, stack: &[usize]) {
+    pub(crate) fn number_stack(&mut self, stack: &[usize]) {
         for (pos, &i) in stack.iter().enumerate() {
             self.units[i].stack_pos = pos as u16;
         }
@@ -181,7 +181,18 @@ impl WorldState {
             .terrain_at(from.0, from.1)
             .is_some_and(|t| t != crate::movement::OCEAN_TERRAIN);
         let cargo = self.select_cargo(rules, ship, from_land);
-        let group: Vec<usize> = std::iter::once(ship).chain(cargo.iter().copied()).collect();
+        // A Carrier's air units, a Submarine's missiles (#564).
+        let aircraft = self.air_cargo(rules, ship);
+        for &i in &aircraft {
+            // Sentried aircraft stay sentried; any other order is cleared.
+            if self.units[i].orders != SENTRY {
+                self.units[i].orders = NONE;
+            }
+        }
+        let group: Vec<usize> = std::iter::once(ship)
+            .chain(cargo.iter().copied())
+            .chain(aircraft)
+            .collect();
         self.place_at_head(&group, to);
         self.name_cargo(&cargo, ship);
         // The units left behind: ships first.

@@ -5,6 +5,21 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Air units fly, refuel and crash** (#564), on both clients, from the
+  unpatched original's move routine (`tools/air_units_check.py`, 1,000
+  native contexts replayed by `air::tests::native_air_unit_vectors`).
+  Aircraft pay one movement point a step and ignore zones of control. A
+  city, an owned airbase or a Carrier refuels them and ends their move;
+  elsewhere a turn ended with no moves left counts against the range, and
+  at the range they crash with a notice (`OrderResult::OutOfFuel`, log
+  token `out-of-fuel`). Skip Turn takes the same check. A surviving
+  attacker of range other than 1 spends its movement; a missile is used up
+  by its attack. Only Fighters attack Bombers in the open (`FIGHTER`);
+  aircraft do not take undefended cities (`OCCUPY`). A Carrier sails with
+  the aircraft on its square, a Submarine with its missiles. A land unit
+  no longer attacks units at sea. Helicopter attrition and capture,
+  airlift, paradrop and a fuel display are still to come.
+
 - **A plain move never enters an undefended enemy city** (#640). `Order::Move`
   (and MCP `move`) onto a foreign city with no defenders is refused with
   "undefended enemy city: occupy it instead"; the capture is `occupy`, which

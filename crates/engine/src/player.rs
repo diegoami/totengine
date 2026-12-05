@@ -224,6 +224,11 @@ pub enum OrderResult {
     LostAtSea {
         after_attack: bool,
     },
+    /// The unit, an air unit, ran out of fuel and crashed after this move,
+    /// attack or Skip Turn (#564, [`crate::air`]).
+    OutOfFuel {
+        after_attack: bool,
+    },
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -304,6 +309,13 @@ impl fmt::Display for OrderResult {
                 write!(
                     f,
                     "lost-at-sea{}",
+                    if *after_attack { " after-attack" } else { "" }
+                )
+            }
+            OrderResult::OutOfFuel { after_attack } => {
+                write!(
+                    f,
+                    "out-of-fuel{}",
                     if *after_attack { " after-attack" } else { "" }
                 )
             }
@@ -916,14 +928,20 @@ impl WorldState {
                 OrderResult::TurnEnded
             }
             Order::SkipUnit { unit } => {
-                let Some(u) = self
+                if !self
                     .units
-                    .get_mut(unit)
-                    .filter(|u| u.id != 0 && u.owner == civ)
-                else {
+                    .get(unit)
+                    .is_some_and(|u| u.id != 0 && u.owner == civ)
+                {
                     return OrderResult::Rejected("not your unit");
-                };
-                u.moves_left = 0;
+                }
+                // Skip Turn is the move in place: an air unit takes its fuel
+                // check (#564).
+                if self.skip_turn(rules, unit) == Some(crate::air::Landing::Crashed) {
+                    return OrderResult::OutOfFuel {
+                        after_attack: false,
+                    };
+                }
                 OrderResult::Skipped
             }
             Order::SetResearch { advance } => {
@@ -1083,8 +1101,16 @@ impl WorldState {
                     .units
                     .iter()
                     .any(|o| o.id != 0 && (o.x, o.y) == to && o.owner != civ);
+                if foreign_city && !defended && self.air_refuses_city(rules, unit, to.0, to.1) {
+                    // The original's OCCUPY (#564).
+                    return OrderResult::Rejected("only ground units may occupy an enemy city");
+                }
                 if foreign_city && !defended {
                     return OrderResult::Rejected("undefended enemy city: occupy it instead");
+                }
+                if defended && self.air_attack_refused(rules, unit, to.0, to.1) {
+                    // The original's FIGHTER (#564).
+                    return OrderResult::Rejected("only Fighters may attack enemy air units");
                 }
 
                 let out = match events {
@@ -1094,6 +1120,11 @@ impl WorldState {
                 self.reveal(civ);
                 if !out.lost_at_sea.is_empty() {
                     return OrderResult::LostAtSea {
+                        after_attack: out.battle.is_some(),
+                    };
+                }
+                if out.landing == Some(crate::air::Landing::Crashed) {
+                    return OrderResult::OutOfFuel {
                         after_attack: out.battle.is_some(),
                     };
                 }

@@ -1,0 +1,19 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x54c69b (flags 3; direction -1 is Skip Turn 0x547530), reaching the battle 0x541425",
+  "placement": "0x569856",
+  "replacement_callees": {
+    "as tools/unit_loss_check.py": "CRT rand, message boxes, casualty report, UNITKILLED check, choice dialog, animation, sound, UI, network, debug",
+    "0x434d81": "AI city alert (an AI civ's cities in the attacked region, 0x4357ec): recorded as ALERT:city:code, returns 0"
+  },
+  "cases": 1000,
+  "kinds": {
+    "fly": 200,
+    "skip": 200,
+    "attack": 200,
+    "ground": 200,
+    "carrier": 200
+  },
+  "vectors_sha256": "3ae483566d3ce3146eafe2e8ffa2f1e5a40cff8ef91f4403831e4291201aab15",
+  "scope": "Original air units: movement, fuel, crashes, refuelling and attacks (#564).\n\nExecutes the unpatched civ2.bak unit move 0x54c69b(unit, direction, 3) under\nUnicorn on synthetic contexts, as tools/unit_loss_check.py does for ships and\nbattles (same map, terrain tables, game flag 0x10, CRT recurrence and replaced\ncallees). Air units keep a turns-aloft counter in unit byte +0x0f (the byte\nsettlers use for terrain work); the type's range is type byte +0x0b. The\ncontexts are:\n\n* fly     - an air unit of civ 1 (Fighter, Bomber, Helicopter, missile or\n            Stealth-like probe types, perhaps damaged, with any counter up to\n            its range) steps onto an adjacent tile: land or ocean, empty or\n            holding a city of civ 1, an airbase (any owner), a fortress or a\n            road, or civ 1 ships (a Carrier, a Submarine, another ship), land\n            units or air units; enemy land units may stand next to the origin\n            and the destination (zones of control);\n* skip    - the same unit is moved in place (direction -1: Skip Turn,\n            0x547530) on such a tile;\n* attack  - the air unit attacks civ 2 land, sea or air units on an adjacent\n            tile (in the open, in a city of civ 2, on an airbase), or flies\n            at an undefended city of civ 2 (not a helicopter: one captures\n            the city, branch 0x54e6e8, outside this probe), perhaps after\n            having moved and with any counter;\n* ground  - a civ 1 land unit or ship steps onto a tile that holds only\n            civ 2 air units (perhaps with ground units);\n* carrier - a civ 1 Carrier or Submarine, with civ 1 air units on its tile\n            under various orders, sails one step.\n\nEvery unit is seen by every civ (unit byte +0x0b = 0xff): the original\nsilently stops a human's move onto a lone enemy Submarine it has not seen\n(0x54d4df), a visibility rule this probe leaves out. Replaced callees are\nthose of tools/unit_loss_check.py and the AI city alert (declared in the\nreport). The probe types mirror the Original rules' air rows; the vectors\nhold synthetic maps and numbers only."
+}

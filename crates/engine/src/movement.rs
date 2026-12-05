@@ -44,6 +44,9 @@ pub struct MoveOutcome {
     /// A Trireme lost at sea after this step or attack, with its cargo
     /// (the ship first; [`crate::losses`]). Empty when nothing sank.
     pub lost_at_sea: Vec<crate::Unit>,
+    /// An air unit's fuel check after this step or attack (#564,
+    /// [`crate::air`]); `None` for other units, or when nothing happened.
+    pub landing: Option<crate::air::Landing>,
 }
 
 /// Ocean terrain id in every Rules.txt observed (id 10 — the #44 lesson:
@@ -211,6 +214,7 @@ impl WorldState {
             hut: false,
             hut_outcome: None,
             lost_at_sea: Vec::new(),
+            landing: None,
         };
         let Some(unit) = self.units.get(unit_idx) else {
             return none;
@@ -232,8 +236,24 @@ impl WorldState {
                 self.units[unit_idx].carrier = None;
                 return none;
             }
+            // A land unit does not attack onto the ocean (no message; seen
+            // with ships and aircraft there, #564).
+            if rules.unit_domain(usize::from(unit.type_id)).unwrap_or(0) == 0
+                && self.map.terrain_at(x, y) == Some(OCEAN_TERRAIN)
+            {
+                return none;
+            }
+            if self.air_attack_refused(rules, unit_idx, x, y) {
+                return none; // `FIGHTER` (#564)
+            }
             let battle = self.attack(rules, unit_idx, x, y);
+            let mut landing = None;
             let lost_at_sea = if battle.is_some() {
+                // A surviving air attacker: its charge, a missile spent, and
+                // the fuel check on its own tile (#564).
+                if self.units[unit_idx].id != 0 && !self.after_air_attack(rules, unit_idx) {
+                    landing = self.air_landing(rules, unit_idx, true);
+                }
                 self.trireme_check(rules, unit_idx)
             } else {
                 Vec::new()
@@ -241,8 +261,12 @@ impl WorldState {
             return MoveOutcome {
                 battle,
                 lost_at_sea,
+                landing,
                 ..none
             };
+        }
+        if self.air_refuses_city(rules, unit_idx, x, y) {
+            return none; // `OCCUPY` (#564)
         }
         let domain = rules.unit_domain(unit.type_id as usize).unwrap_or(0);
         let Some(dest_terrain) = self.map.terrain_at(x, y) else {
@@ -273,8 +297,9 @@ impl WorldState {
             road: self.map.road[dest_idx],
             rail: self.map.rail[dest_idx],
         });
-        if domain == 2 {
-            // A ship always pays one movement point, in port too.
+        if domain == 2 || domain == crate::air::DOMAIN_AIR {
+            // A ship or an air unit always pays one movement point, a ship
+            // in port too.
             cost = 3;
         } else if route.rail {
             cost = 0;
@@ -285,9 +310,10 @@ impl WorldState {
         }
         // ZOC: leaving an enemy-adjacent tile into another enemy-adjacent
         // tile consumes all remaining movement (classic Civ2).
+        // Air units ignore zones of control (#564).
         let origin_zoc = self.is_zoc(rules, unit.owner, unit.x, unit.y);
         let dest_zoc = self.is_zoc(rules, unit.owner, x, y);
-        let zoc_ended = origin_zoc && dest_zoc;
+        let zoc_ended = origin_zoc && dest_zoc && domain != crate::air::DOMAIN_AIR;
         let remaining = unit.moves_left;
         // The partial-move roll is for land units only (`0x54eb47`).
         if partial_movement_roll && domain == 0 {
@@ -334,6 +360,7 @@ impl WorldState {
         self.wake_orders_after_move(rules, unit_idx);
         let hut_outcome = hut.then(|| self.enter_hut(rules, unit_idx));
         let lost_at_sea = self.trireme_check(rules, unit_idx);
+        let landing = self.air_landing(rules, unit_idx, false);
         MoveOutcome {
             moved: true,
             cost_thirds: charge,
@@ -342,6 +369,7 @@ impl WorldState {
             hut,
             hut_outcome,
             lost_at_sea,
+            landing,
         }
     }
 

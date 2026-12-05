@@ -9,6 +9,7 @@
 
 pub mod ai;
 pub mod ai_research;
+pub mod air;
 mod allocation;
 pub mod barbarians;
 pub mod calendar;

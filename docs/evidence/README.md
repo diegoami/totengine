@@ -6834,3 +6834,102 @@ of the stack found on a tile (`0x56909a`), and the tile drawing `0x4683f8`
 calls it. This is read from the disassembly, not executed. Both clients
 draw the stack's head (the active unit stays on top), so a ship is drawn
 above its cargo.
+
+## Air units (#564)
+
+[`air-units.json`](air-units.json) and
+[`air-units-vectors.txt`](air-units-vectors.txt) retain 1,000 contexts
+executed from unpatched `civ2.bak` under Unicorn by
+`tools/air_units_check.py` (byte-identical reruns), 200 of each kind. Each
+runs the unit move `0x54c69b(unit, direction, 3)` on the synthetic map of
+§Unit losses; direction -1 is Skip Turn (`0x547530` calls the move routine
+in place). The probe types mirror the Original rules' air rows (Fighter,
+Bomber, Helicopter, Stealth Fighter, Cruise Missile, a range-4 aircraft),
+the Carrier (flag `0x80`, hold 0) and the Submarine (flag `0x08`). The
+kinds:
+
+- fly: an aircraft of civ 1, perhaps damaged, with any count of turns
+  aloft up to its range, steps onto land or ocean that is empty or holds a
+  city of civ 1, an airbase, a fortress, a road, civ 1 ships (a Carrier, a
+  Submarine, another ship), land units or aircraft; enemy land units may
+  stand next to the origin and the destination;
+- skip: the same aircraft skips its turn on such a tile;
+- attack: it attacks civ 2 land, sea or air units (in the open, in a city,
+  on an airbase), or flies at an undefended city of civ 2;
+- ground: a civ 1 land unit or ship steps onto a tile holding civ 2
+  aircraft, perhaps with ground units or ships;
+- carrier: a civ 1 Carrier or Submarine sails one step with civ 1
+  aircraft (and sometimes land units) on its tile under various orders.
+
+Turns aloft are unit byte `+0x0f`, the byte settlers use for terrain work;
+the range is type byte `+0x0b` (the `@UNITS` range column). What the
+original does:
+
+- **Moving.** An aircraft pays one movement point per step on any terrain
+  and ignores zones of control. The spent byte may overshoot the allowance
+  (`+3` per step).
+- **Landing and refuelling** (`0x550186`..`0x5503a5`, after every step,
+  attack and Skip Turn). The unit's own tile refuels it when it holds a
+  city (`0x57042e`), an owned airbase (`0x5704a5` returns the airbase tile's
+  owner, -1 for none) or, in its stack, a unit with the Carrier flag; a
+  missile (flag `0x1000`) also refuels with a Submarine. Refuelling resets
+  the count, ends the unit's movement (`0x56cddc` sets the spent byte to
+  the allowance) and puts the unit at the bottom of its stack
+  (`0x569cd5(unit, 1)`). The exception: a range-1 unit that has just
+  attacked and has movement left does not refuel.
+- **Crashing** (`0x5503aa`). Otherwise an aircraft with a range and no
+  movement left adds a turn aloft; when the count reaches its range it is
+  deleted (`0x56a8c2`, no UNITKILLED) and the local player sees `FUEL`. A
+  Fighter (range 1) must therefore end every turn in a safe place and a
+  Bomber (range 2) every second one. A helicopter (range 0) never counts.
+  Skip Turn spends the unit's movement, so it takes the same check: an
+  aircraft that skips in the field counts a turn.
+- **Attacking** (`0x54502c`). An attacker of range other than 1 that
+  survives spends all its movement; a missile is deleted by its own attack
+  (`0x5451d4`). The fuel check then runs on the attacker's tile.
+- **`FIGHTER`** (`0x54d6f1`). An attack on a tile with no city and no
+  owned airbase is refused when the tile holds an aircraft of range above
+  1 (`0x56b64b` mode 7) and no Carrier (mode 9) and the attacker lacks the
+  attack-air flag (`0x10`). Fighters, missiles and helicopters can be
+  attacked from the ground; Bombers only in a city, on an airbase or with
+  a Carrier.
+- **`OCCUPY`** (branch `0x54e6e8`). An aircraft of range above 0 does not
+  enter an undefended foreign city. A helicopter (range 0) takes the land
+  units' path, which captures the city (`0x53c765`); the probe leaves that
+  out.
+- **Carriers** (`0x54c69b` with a ship). A Carrier sails with every
+  aircraft of its owner on its tile, whatever its orders or movement; a
+  Submarine only with the missiles. Sentried aircraft stay sentried; any
+  other order is cleared. Land units on a Carrier's tile stay behind.
+- **Land onto ocean.** A land unit stepping onto an ocean tile that holds
+  foreign units (ships or aircraft) does nothing, with no message.
+
+The engine test `air::tests::native_air_unit_vectors` replays all 1,000:
+who lives, where, orders, movement left, damage and turns aloft; both tile
+stacks; CRT draws and end state; the UNITKILLED reports in order; and the
+`FUEL` (162 contexts), `FIGHTER` (77) and `OCCUPY` (24) messages. Thirteen
+deliberate breakages each fail it: Carrier refuelling, the crash
+threshold, the airbase owner, refuelling to the bottom of the stack, the
+attack charge, the spent missile, the `FIGHTER` refusal, the Carrier's
+aircraft, the one-point step, zones of control, the range-1 attack
+exception, the land-onto-ocean refusal and the cleared cargo orders.
+Original-rules tests: `fighter_out_of_range_crashes_and_replays`,
+`bomber_returns_home_or_runs_out_on_its_second_turn` and
+`fighter_on_a_carrier_refuels_and_sails_with_it`.
+
+Declared limits of the probe and the engine:
+
+- Every probe unit is seen by every civ (byte `+0x0b` = `0xff`). The
+  original silently stops a human's move onto a lone enemy Submarine it has
+  not seen (`0x54d4df`); the engine does not model that.
+- The destination's owner is recorded but not compared: the engine claims
+  every tile a unit enters; the original's placement (`0x569113`) does not
+  always. The engine's Skip Turn claims an unowned tile for an aircraft
+  (every native skip did), so that an airbase there counts as owned.
+- The AI attacker's advance into an emptied tile, which also counts a turn
+  aloft (`0x545125`), is not reached (civ 1 is always human).
+- An AI civ's cities react to an attack in their region (`0x4357ec` calls
+  `0x434d81(city, 0x63)`); the probe replaces that call and records it as
+  `ALERT:city:code`.
+- Helicopter attrition at turn start (`0x471cdf`), helicopter capture,
+  airlift, paradrop and nuclear attacks are not covered here.

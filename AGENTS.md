@@ -123,13 +123,30 @@ stack. The engine now follows `civ2.bak`, and the reviewer accepted this.
 
 Still open:
 
-- review follow-ups #637 (no client test or real-input route moves a ship)
-  and #640 (a pre-existing gap: `Order::Move` lets a land unit into an
-  undefended enemy city without capturing it, reachable through MCP `move`);
 - AI ferrying (#114);
 - #563's both-client acceptance by the owner;
-- next work: air units #564, pathfinder #562, G city list #623, pillage
-  #561, overlay sprites #568 and #622.
+- next work: pathfinder #562, G city list #623, pillage #561, overlay
+  sprites #568 and #622.
+
+Review follow-ups #637 and #640 were fixed by #642 (merged at `0e0ac91`).
+
+**Air units #564 are in progress, as the v0.25.0 theme.** The first slice
+(branch `air-units`) ports flying, turns aloft, refuelling, crashes, the
+`FIGHTER`/`OCCUPY` refusals, missiles and Carriers from the move routine
+`0x54c69b`: `engine::air`, `tools/air_units_check.py` (1,000 contexts),
+evidence §Air units. Still to do, with their native leads:
+- helicopter attrition: `0x471cdf` takes a tenth of a range-0 aircraft's
+  hit points at turn start outside a city, only when bit `0x40` of its
+  flags word `+0x06` (set by a move) is set; the engine does not keep that
+  word yet;
+- helicopter capture of an undefended city (branch `0x54e6e8` to the
+  capture routine `0x53c765`); `OccupyCity` admits land units only;
+- Airlift (`0x54a474`) and Paradrop (`0x549316`);
+- fuel on the unit panel and a low-fuel warning on both clients;
+- the Go To pathfinder's fuel budget for aircraft (`0x4a3a6f`).
+Found on the way: a human's move onto a lone enemy Submarine it has not
+seen stops silently (`0x54d4df`, unit byte `+0x0b` seen mask); the engine
+does not model it.
 
 ### v0.23.0 release (2026-12-03) and next work
 

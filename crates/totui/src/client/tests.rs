@@ -7400,3 +7400,39 @@ fn a_trireme_lost_at_sea_opens_the_notice() {
         _ => panic!("the Trireme notice opens: {}", c.status),
     }
 }
+
+/// #564: an aircraft that spends its last move away from a city, airbase or
+/// Carrier crashes, and the client opens its fuel notice. The fixture's
+/// unbuildable `Unit 3` becomes a one-move aircraft of range 1.
+#[test]
+fn an_aircraft_out_of_fuel_opens_the_notice() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 1, 1., 1, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    let (_, units) = sea_scene(&mut c, &[], &[(3, None, (0, 0), false)]);
+    let plane = units[0];
+    c.active = Some(plane);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(
+            c.view().unwrap().observation.last_result,
+            Some(engine::player::OrderResult::OutOfFuel {
+                after_attack: false
+            })
+        ),
+        "{}",
+        c.status
+    );
+    assert_eq!(unit_tile(&c, plane), None, "the aircraft is gone");
+    match &c.modal {
+        Some(Modal::Notice { title, .. }) => assert_eq!(*title, "Fuel"),
+        _ => panic!("the fuel notice opens: {}", c.status),
+    }
+}

@@ -139,11 +139,16 @@ unit pass `0x471cdf`: healing for every unit and helicopter attrition,
 with the record's "tried to move" flag `0x40` as `Unit::moved`
 (`engine::upkeep`,
 `tools/unit_upkeep_check.py`, evidence §Turn-start unit upkeep), merged
-by #644 at `3206d98`. The third (branch `air-helicopter-capture`) lets
-helicopters occupy cities like land units, refuses ships with `OCCUPY`
-and wakes refused units, and clears a capturer's damage
-(`tools/helicopter_capture_check.py`, evidence §Taking an undefended
-city). Still to do, with their native leads:
+by #644 at `3206d98`. The third lets helicopters occupy cities like land
+units, refuses ships with `OCCUPY` and wakes refused units, and clears a
+capturer's damage (`tools/helicopter_capture_check.py`, evidence §Taking
+an undefended city), merged by #645 at `15a5860` (tree == CI-passed head
+`c9c9afd`). Next slice: Airlift and Paradrop, on a fresh branch from main
+(worktree `review-tmp/totengine-air-units` may be reused). Probes chain
+`sea_transport_check` → `unit_loss_check.Original` →
+`air_units_check.Original`; Unicorn and `civ2.bak` are needed only to
+regenerate evidence, never to build or test. Still to do, with their
+native leads:
 - Airlift (`0x54a474`) and Paradrop (`0x549316`);
 - fuel on the unit panel and a low-fuel warning on both clients;
 - the Go To pathfinder's fuel budget for aircraft (`0x4a3a6f`).

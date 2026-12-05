@@ -6931,5 +6931,68 @@ Declared limits of the probe and the engine:
 - An AI civ's cities react to an attack in their region (`0x4357ec` calls
   `0x434d81(city, 0x63)`); the probe replaces that call and records it as
   `ALERT:city:code`.
-- Helicopter attrition at turn start (`0x471cdf`), helicopter capture,
-  airlift, paradrop and nuclear attacks are not covered here.
+- Helicopter attrition at turn start is §Turn-start unit upkeep below.
+  Helicopter capture, airlift, paradrop and nuclear attacks are not
+  covered here.
+
+## Turn-start unit upkeep (#564)
+
+[`unit-upkeep.json`](unit-upkeep.json) and
+[`unit-upkeep-vectors.txt`](unit-upkeep-vectors.txt) retain 1,000 contexts
+executed from unpatched `civ2.bak` under Unicorn by
+`tools/unit_upkeep_check.py` (byte-identical reruns). Each runs the per-civ
+unit pass `0x471cdf(civ)` for civ 1 or 2 on a 20x20 map holding 4 to 12
+units of civs 1 and 2 (land, ships, aircraft of range 0, 1 and 2, and
+types with `@UNITS_ADVANCED` flag `0x04`), on land or ocean, with flags
+`0x40`/`0x10`/`0x2000`, damage and orders (none, sentry, fortified,
+fortifying, a terrain job) drawn at random, near or on up to four cities
+of either civ with any of Barracks, Airport and Port Facility, on tiles
+with no improvement, a fortress, an airbase or a road owned by nobody,
+the barbarians, civ 1 or civ 2. Every tile without a unit or a city is
+unimproved ocean. 1,794 units heal, 283 lose hit points and 123 wake up.
+`upkeep::tests::native_unit_upkeep_vectors` replays every context.
+
+The pass is reached from a civ's turn start `0x4725c8`, just before the
+civ's city pass `0x4709d1`. For each live unit of the civ, in slot order
+(`+0x1e` non-zero, owner byte `+0x09`), it clears flags `0x40` and `0x10`
+(`and 0xffaf`). Flag `0x40` means the unit tried to move: the move
+routine sets it on entry for every direction but Skip Turn (`0x54cbfe`; its
+twin `0x572190` likewise), and only the allied-city rest in the move
+routine (`0x54d2b4`) and this pass clear it; no other code writes the bit.
+Then:
+
+- **Attrition.** If the flag was set, a unit of an air type (domain 1) of
+  range 0, on a tile whose improvements `& 0x82` are not `0x02` (no city),
+  whose type byte `+0x24` (`@UNITS_ADVANCED` flags, `0x413a5d`) lacks
+  `0x04`, gets damage `0x566a30(damage + hp/10, 0, hp - 1)`, where `hp`
+  is type byte `+0x0e` (`0x568d14`, h·10) and `0x566a30(v, lo, hi)` is
+  `min(max(v, lo), hi)`. Nothing else happens to a unit that moved.
+- **Healing.** A unit that did not move and is damaged heals by
+  `amount`, computed as follows. `amount` = 1, +1 on a fortress
+  (improvements `& 0x42 == 0x40`). The nearest city is `0x42ffcc(x, y,
+  map, civ, landmass, -1)` (`0x435dd0`): among the civ's live cities on
+  the map, the last slot at the least `0x566dad` distance; its landmass
+  argument never filters, because `0x5701fc` returns the same landmass
+  byte on land and -1 at sea. The distance used is then `0x566c40`
+  (wrapped Manhattan / 2), 9999 without a city. Within distance 3 a land
+  unit gets +1, and +1 more if that city has Barracks (improvement 2,
+  `0x43002e`). At distance 0, with the building for the unit's domain
+  (Barracks, Airport 32, Port Facility 34) the amount doubles and is marked
+  complete; at distance 0 it doubles again. Then `amount *= hp / 10`. A
+  complete amount, or an air unit on an airbase whose owner (`0x5704a5`) is
+  above 0 (not the barbarians, not unowned), heals all damage. Damage
+  drops by `min(damage, amount)`.
+- **Waking.** A unit healed to 0 damage under orders 3 (sentry) gets
+  orders `0xff`, unless it is a land unit on an ocean tile (`0x57012c`:
+  terrain 10), i.e. aboard a ship.
+
+The pass also redraws visible tiles (`0x467d19`, replaced) and shows a
+progress display when `0x607652` is 3 or more (`0x468ade`, unreached).
+Not covered: the move routine's allied-city rest (`0x54d1ca`..`0x54d2bd`:
+a non-air unit or a helicopter moving at a city of another civ with
+which its civ's treaty flags have `0x08` heals a tenth of its hit points,
+twice that with the building for its domain, spends its movement and
+clears flag `0x40`; read from the disassembly, not executed), since the engine has no alliances in
+movement yet. The engine sets `Unit::moved` whenever a move reaches its
+move routine; orders the engine refuses before that (in the player layer)
+do not set it, while the original's in-routine refusals do.

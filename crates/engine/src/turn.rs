@@ -100,7 +100,8 @@ impl WorldState {
         sum
     }
 
-    /// City processing for one civ in descending slot order (0x470aa5..0x470b69).
+    /// The civ's unit upkeep ([`crate::upkeep`]), then city processing for
+    /// it in descending slot order (0x470aa5..0x470b69).
     /// The caller owns the scheduling boundary and carries food-route state
     /// across calls when they belong to the same pass.
     pub(crate) fn run_civ_city_phases(
@@ -110,6 +111,9 @@ impl WorldState {
         food_routes: &mut crate::city_phase::FoodRouteState,
         sum: &mut TurnSummary,
     ) {
+        // The civ's turn start (`0x4725c8`) runs its unit upkeep (`0x471cdf`)
+        // just before the city pass (`0x4709d1`).
+        self.unit_upkeep(rules, civ);
         for k in (0..self.cities.len()).rev() {
             if self.cities[k].owner & 15 != u16::from(civ) {
                 continue;

@@ -5,6 +5,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Helicopters take cities** (#564), on both clients: an air unit of range
+  0 occupies an undefended enemy city like a land unit (`occupy`; the
+  clients ask *Confirm capture of the undefended city?*). Ships are now
+  refused like other aircraft ("only ground units may occupy an enemy
+  city"), and that refusal wakes the unit, as the original's does. A unit
+  that takes a city enters with its damage cleared and, since the original
+  keeps movement spent, with the movement its damage had cut. From the
+  unpatched move routine with the capture routine `0x53c765` replaced
+  (`tools/helicopter_capture_check.py`, 500 native contexts replayed by
+  `air::tests::native_helicopter_capture_vectors`).
 - **Units heal, and helicopters wear down** (#564), from the unpatched
   original's turn-start unit pass `0x471cdf` (`tools/unit_upkeep_check.py`,
   1,000 native contexts replayed by
@@ -28,10 +38,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   token `out-of-fuel`). Skip Turn takes the same check. A surviving
   attacker of range other than 1 spends its movement; a missile is used up
   by its attack. Only Fighters attack Bombers in the open (`FIGHTER`);
-  aircraft do not take undefended cities (`OCCUPY`). A Carrier sails with
+  fixed-wing aircraft do not take undefended cities (`OCCUPY`). A Carrier sails with
   the aircraft on its square, a Submarine with its missiles. A land unit
-  no longer attacks units at sea. Helicopter capture, airlift, paradrop
-  and a fuel display are still to come.
+  no longer attacks units at sea. Airlift, paradrop and a fuel display are
+  still to come.
 
 - **A plain move never enters an undefended enemy city** (#640). `Order::Move`
   (and MCP `move`) onto a foreign city with no defenders is refused with

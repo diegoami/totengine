@@ -7436,3 +7436,97 @@ fn an_aircraft_out_of_fuel_opens_the_notice() {
         _ => panic!("the fuel notice opens: {}", c.status),
     }
 }
+
+/// #564: a helicopter (an air unit of range 0, here the fixture's `Unit 3`)
+/// beside an undefended enemy city asks to capture it, as a land unit does,
+/// and takes it; a fixed-wing aircraft (`Unit 4`, range 1) is refused with
+/// the original's OCCUPY and stays put.
+#[test]
+fn a_helicopter_captures_an_undefended_city_but_a_fighter_may_not() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path)
+        .unwrap()
+        .replace(
+            "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+            "Unit 3, nil, 1, 2., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        )
+        .replace(
+            "Unit 4, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+            "Unit 4, nil, 1, 2., 1, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        );
+    fs::write(&path, rules).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let enemy = if human == 1 { 2 } else { 1 };
+    let (at, units) = sea_scene(
+        &mut c,
+        &[(2, 0)],
+        &[(4, None, (0, 0), false), (3, None, (0, 0), false)],
+    );
+    let city_at = (at.0 + 2, at.1);
+    // The enemy founds the city with Settlers, used up by the founding.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, enemy);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("the enemy founds a city");
+            w.units[slot].id = 0;
+            w.cities[city].size = 3; // a size-1 city would be destroyed
+        });
+    c.refresh();
+    assert!(c
+        .view()
+        .unwrap()
+        .observation
+        .cities
+        .iter()
+        .any(|c| (c.x, c.y) == city_at && c.owner == enemy));
+    let (fighter, helicopter) = (units[0], units[1]);
+    c.active = Some(fighter);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(c.modal.is_none(), "no capture is offered");
+    assert_eq!(c.status, "Only ground units may occupy an enemy city.");
+    assert_eq!(unit_tile(&c, fighter), Some(at));
+    c.active = Some(helicopter);
+    c.moving = true;
+    key(&mut c, "6");
+    match &c.modal {
+        Some(Modal::Confirm { command, label, .. }) => {
+            assert!(matches!(command, Command::Occupy { .. }), "{command:?}");
+            assert_eq!(label, "Confirm capture of the undefended city?");
+        }
+        _ => panic!("the helicopter offers the capture: {}", c.status),
+    }
+    key(&mut c, "Enter");
+    assert!(
+        matches!(
+            c.view().unwrap().observation.last_result,
+            Some(engine::player::OrderResult::Occupied { razed: false, .. })
+        ),
+        "{}",
+        c.status
+    );
+    assert_eq!(unit_tile(&c, helicopter), Some(city_at));
+    let owner = c
+        .view()
+        .unwrap()
+        .observation
+        .cities
+        .iter()
+        .find(|c| (c.x, c.y) == city_at)
+        .map(|c| c.owner);
+    assert_eq!(owner, Some(human));
+}

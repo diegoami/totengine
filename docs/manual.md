@@ -195,7 +195,8 @@ On wide windows the messages join as their own column:
   fuel and crashes (the game tells you). Helicopters need no fuel. A
   Carrier takes every aircraft on its square along, a Submarine its
   missiles. Only Fighters attack Bombers in the open; a missile is used up
-  by its attack, and aircraft cannot take an undefended city. Moving onto
+  by its attack. Only Helicopters, like land units, can take an
+  undefended city; other aircraft and ships cannot. Moving onto
   an enemy unit asks *Confirm air attack?*.
 - Damaged units heal at the start of your turn if they did not move the
   turn before: a little anywhere, more on a fortress or near your cities,
@@ -324,8 +325,8 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Helicopters taking cities, airlift and paradrop, and fuel shown on the
-  unit panel; ferrying by the computer players.
+- Airlift and paradrop, and fuel shown on the unit panel; ferrying by the
+  computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization

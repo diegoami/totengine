@@ -6895,8 +6895,8 @@ original does:
   a Carrier.
 - **`OCCUPY`** (branch `0x54e6e8`). An aircraft of range above 0 does not
   enter an undefended foreign city. A helicopter (range 0) takes the land
-  units' path, which captures the city (`0x53c765`); the probe leaves that
-  out.
+  units' path, which captures the city (`0x53c765`); see §Taking an
+  undefended city.
 - **Carriers** (`0x54c69b` with a ship). A Carrier sails with every
   aircraft of its owner on its tile, whatever its orders or movement; a
   Submarine only with the missiles. Sentried aircraft stay sentried; any
@@ -6996,3 +6996,42 @@ clears flag `0x40`; read from the disassembly, not executed), since the engine h
 movement yet. The engine sets `Unit::moved` whenever a move reaches its
 move routine; orders the engine refuses before that (in the player layer)
 do not set it, while the original's in-routine refusals do.
+
+## Taking an undefended city (#564)
+
+[`helicopter-capture.json`](helicopter-capture.json) and
+[`helicopter-capture-vectors.txt`](helicopter-capture-vectors.txt) retain
+500 contexts executed from unpatched `civ2.bak` under Unicorn by
+`tools/helicopter_capture_check.py` (byte-identical reruns), on the harness
+and line format of §Air units. In each, a civ 1 unit steps from an
+adjacent tile into a city of civ 2 that no unit defends: 100 land units,
+200 helicopters (air, range 0), 100 other aircraft (range 1, 2 or 4) and
+100 ships, perhaps damaged, veteran or part-way through their movement,
+always with movement left. The capture routine `0x53c765(city, civ, mode)`
+is replaced: the probe records its arguments and the mover's state at the
+call, and returns without capturing.
+`air::tests::native_helicopter_capture_vectors` replays every context
+through the engine's occupation move (`WorldState::occupation_entry`,
+with the partial-move roll) or, for refused units, the move routine.
+
+- **Who may enter** (branch `0x54e6e8`). A land unit, or an air unit of
+  range 0, takes the land path; any other unit with an attack below 99 is
+  refused with `OCCUPY` (99 and above lead to the nuclear path, not probed).
+  All 200 helicopters reach the capture call; 82 land units do and 18 fail
+  their partial-move roll; every other aircraft and every ship gets
+  `OCCUPY`.
+- **The refusal wakes the unit.** The move routine's common refusal exit
+  (`0x550dd7`, then `0x550e90`) sets the mover's orders to `0xff`; refused
+  sentried or fortified aircraft and ships come out with no orders.
+- **Entering.** The unit moves into the city (`0x569f41`), then, just
+  before the capture call (`0x54fe75`), its damage byte is set to 0 for
+  every capturer; the call is `0x53c765(city, civ, 0)`. Because the
+  original keeps movement *spent*, a damaged land unit's movement allowance
+  grows back with the damage cleared: a unit whose allowance damage had cut
+  to 3 and that paid 6 to enter has 6 - 6 = 0 left, one that paid 3 has 3.
+  A helicopter refuels in the city after the call (§Air units), ending its
+  movement.
+
+What the capture routine does to the city is the engine's existing,
+partly native kernels (`engine::capture`, `capture-kernels.json`), not this
+probe; the probe also does not follow the move routine past a real capture.

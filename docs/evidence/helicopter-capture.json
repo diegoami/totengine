@@ -1,0 +1,23 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x54c69b (flags 3) into an undefended city of another civ",
+  "replacement_callees": {
+    "as tools/air_units_check.py": "its harness's replacements",
+    "0x53c765": "city capture: records CAPTURE:city:civ:mode and the mover's state, returns 0 without capturing"
+  },
+  "cases": 500,
+  "kinds": {
+    "land": 100,
+    "helicopter": 200,
+    "aircraft": 100,
+    "ship": 100
+  },
+  "captures": {
+    "land": 82,
+    "helicopter": 200,
+    "aircraft": 0,
+    "ship": 0
+  },
+  "vectors_sha256": "26356d25be196f70e5fd2608b27bc98915bb36c4032a2614b83253b6ce64db42",
+  "scope": "Original moves into an undefended enemy city: who captures it (#564).\n\nExecutes the unpatched civ2.bak unit move 0x54c69b(unit, direction, 3) under\nUnicorn, on the harness and synthetic map of tools/air_units_check.py, for a\nciv 1 unit stepping from an adjacent tile into a city of civ 2 that no unit\ndefends. The mover is a land unit, a helicopter-like air unit (range 0),\nanother air unit (range 1, 2 or 4) or a ship (from the ocean), perhaps\ndamaged, veteran or part-way through its movement, always with movement\nleft (a damaged ship has not moved yet).\n\nThe capture routine 0x53c765(city, civ, mode) is replaced: the probe records\nits arguments and the mover's state at the call (CAPTURE), and returns\nwithout capturing. The rest of the move routine runs unmodified: branch\n0x54e6e8 sends land units and range-0 air units down the land path, any\nother unit is refused (OCCUPY for attack values below 99); the unit enters\nthe city (0x569f41) and its damage byte is set to 0 (0x54fe75) just before\nthe capture call. Everything after the capture routine, which the original\nwould run on a captured city, is outside this probe. The vectors hold\nsynthetic maps and numbers only."
+}

@@ -63,6 +63,17 @@ pub fn remaining_population(c: PopulationInput, rng: &mut CrtRand) -> u16 {
     c.size.saturating_sub(u16::from(lose))
 }
 
+/// A unit that has entered a foreign city, before the capture.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct OccupationEntry {
+    city: usize,
+    owner: u8,
+    old_owner: u8,
+    size: u16,
+    recapture: bool,
+    known_to: u8,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Occupation {
     pub city: usize,
@@ -73,15 +84,33 @@ pub struct Occupation {
 }
 
 impl WorldState {
-    /// Occupy an adjacent undefended surface city with a land combat unit.
-    /// Validation precedes movement and all RNG/state changes. The explicit
-    /// order preserves the meaning of pre-v0.10 `move` logs.
+    /// Occupy an adjacent undefended surface city with a land combat unit or
+    /// a helicopter (an air unit of range 0: branch `0x54e6e8` sends it down
+    /// the land path, #564). Validation precedes movement and all RNG/state
+    /// changes. The explicit order preserves the meaning of pre-v0.10 `move`
+    /// logs.
     pub fn occupy_city(
         &mut self,
         rules: &Rules,
         unit: usize,
         city: usize,
     ) -> Result<Occupation, &'static str> {
+        let entry = self.occupation_entry(rules, unit, city, false)?;
+        Ok(self.capture_city(rules, entry))
+    }
+
+    /// The occupation's move into the city, up to the original's call of the
+    /// capture routine `0x53c765`: validation, the move, and the unit's
+    /// damage cleared (`0x54fe75`). With `roll`, a land unit short of
+    /// movement takes the original's partial-move roll (the native replays;
+    /// a failed roll is `Err` after the draw).
+    pub(crate) fn occupation_entry(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        city: usize,
+        roll: bool,
+    ) -> Result<OccupationEntry, &'static str> {
         let u = self
             .units
             .get(unit)
@@ -97,7 +126,13 @@ impl WorldState {
         if !(1..8).contains(&owner) || old_owner >= 8 || old_owner == owner {
             return Err("not a foreign city");
         }
-        if rules.unit_domain(u.type_id as usize) != Some(0)
+        let t = u.type_id as usize;
+        let ground = match rules.unit_domain(t) {
+            Some(0) => true,
+            Some(crate::air::DOMAIN_AIR) => rules.unit_range(t) == Some(0),
+            _ => false,
+        };
+        if !ground
             || rules.unit_attack(u.type_id as usize).unwrap_or(0) == 0
             || rules.unit_role(u.type_id as usize).is_none_or(|r| r > 1)
         {
@@ -120,9 +155,50 @@ impl WorldState {
         if self.map.terrain_at(x, y).is_none_or(|t| t == 10) {
             return Err("city terrain refused");
         }
-        if !self.move_unit(rules, unit, x, y).moved {
+        let (t, damage) = (usize::from(u.type_id), u.damage);
+        let damaged = self.movement_allowance(rules, t, owner, damage);
+        let spent_before = damaged.saturating_sub(u.moves_left);
+        let out = self.move_unit_with_routes(rules, unit, x, y, None, roll);
+        if !out.moved {
             return Err("occupation move refused");
         }
+        // The unit enters with its damage cleared, just before the capture
+        // routine (`0x54fe75`). The original keeps movement spent (which may
+        // overshoot the allowance), so movement the damage had cut comes
+        // back; damage does not cut an air unit's movement. A move ended by
+        // a zone of control or a refuelling spent the whole allowance.
+        let ended = out.zoc_ended || out.landing == Some(crate::air::Landing::Refuelled);
+        let spent = if ended {
+            damaged
+        } else {
+            spent_before + out.cost_thirds
+        };
+        let left = self
+            .movement_allowance(rules, t, owner, 0)
+            .saturating_sub(spent);
+        let u = &mut self.units[unit];
+        (u.damage, u.moves_left) = (0, left);
+        Ok(OccupationEntry {
+            city,
+            owner,
+            old_owner,
+            size,
+            recapture,
+            known_to,
+        })
+    }
+
+    /// The capture after [`Self::occupation_entry`]: loot, buildings,
+    /// population and the change of owner (the native kernels above).
+    fn capture_city(&mut self, rules: &Rules, entry: OccupationEntry) -> Occupation {
+        let OccupationEntry {
+            city,
+            owner,
+            old_owner,
+            size,
+            recapture,
+            known_to,
+        } = entry;
         let plunder = loot(
             size,
             self.treasury[old_owner as usize],
@@ -168,13 +244,13 @@ impl WorldState {
             self.upgrade_obsolete_units(rules, owner);
         }
         self.refresh_city_statistics();
-        Ok(Occupation {
+        Occupation {
             city,
             old_owner,
             new_owner: owner,
             razed,
             plunder,
-        })
+        }
     }
 }
 

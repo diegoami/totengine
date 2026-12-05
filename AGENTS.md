@@ -134,14 +134,16 @@ Review follow-ups #637 and #640 were fixed by #642 (merged at `0e0ac91`).
 (#643, merged at `5bfcdd8`) ports flying, turns aloft, refuelling,
 crashes, the `FIGHTER`/`OCCUPY` refusals, missiles and Carriers from the
 move routine `0x54c69b`: `engine::air`, `tools/air_units_check.py` (1,000
-contexts), evidence §Air units. The second slice (branch
-`air-helicopters`) ports the turn-start unit pass `0x471cdf`: healing for
-every unit and helicopter attrition, with the record's "tried to move"
-flag `0x40` as `Unit::moved` (`engine::upkeep`,
-`tools/unit_upkeep_check.py`, evidence §Turn-start unit upkeep). Still to
-do, with their native leads:
-- helicopter capture of an undefended city (branch `0x54e6e8` to the
-  capture routine `0x53c765`); `OccupyCity` admits land units only;
+contexts), evidence §Air units. The second slice ports the turn-start
+unit pass `0x471cdf`: healing for every unit and helicopter attrition,
+with the record's "tried to move" flag `0x40` as `Unit::moved`
+(`engine::upkeep`,
+`tools/unit_upkeep_check.py`, evidence §Turn-start unit upkeep), merged
+by #644 at `3206d98`. The third (branch `air-helicopter-capture`) lets
+helicopters occupy cities like land units, refuses ships with `OCCUPY`
+and wakes refused units, and clears a capturer's damage
+(`tools/helicopter_capture_check.py`, evidence §Taking an undefended
+city). Still to do, with their native leads:
 - Airlift (`0x54a474`) and Paradrop (`0x549316`);
 - fuel on the unit panel and a low-fuel warning on both clients;
 - the Go To pathfinder's fuel budget for aircraft (`0x4a3a6f`).
@@ -149,7 +151,10 @@ Found on the way: a human's move onto a lone enemy Submarine it has not
 seen stops silently (`0x54d4df`, unit byte `+0x0b` seen mask); the engine
 does not model it. Nor the move routine's rest in an allied city
 (`0x54d1ca`..`0x54d2bd`: heals, spends the movement, clears flag `0x40`),
-which needs alliances in movement.
+which needs alliances in movement. Every refusal through the move
+routine's common exit (`0x550dd7` → `0x550e90`) wakes the unit; the engine
+does so for `OCCUPY` and `AMPHIB`, while `FIGHTER` and the other refusals
+have only been probed with units under no orders.
 
 ### v0.23.0 release (2026-12-03) and next work
 

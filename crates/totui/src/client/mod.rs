@@ -2240,6 +2240,18 @@ impl Client {
             .unit_domain(u.type_id as usize);
         let ship = domain == Some(2);
         let air = domain == Some(1);
+        // A range-0 aircraft (a helicopter) takes cities like a land unit
+        // (branch 0x54e6e8, #564).
+        let fixed_wing = air
+            && self
+                .loaded
+                .as_ref()
+                .unwrap()
+                .resources
+                .rules
+                .unit_range(u.type_id as usize)
+                .unwrap_or(0)
+                != 0;
         if ship {
             // Steering a ship onto land without an own city (#563).
             let offer = self
@@ -2314,7 +2326,7 @@ impl Client {
                     .into(),
             );
         }
-        if (ship || air) && city.is_some() && !enemy {
+        if (ship || fixed_wing) && city.is_some() && !enemy {
             // Game.txt @OCCUPY; a defended city is attacked (#635, #564).
             return Err("Only ground units may occupy an enemy city.".into());
         }

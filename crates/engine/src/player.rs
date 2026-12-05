@@ -1101,7 +1101,7 @@ impl WorldState {
                     .units
                     .iter()
                     .any(|o| o.id != 0 && (o.x, o.y) == to && o.owner != civ);
-                if foreign_city && !defended && self.air_refuses_city(rules, unit, to.0, to.1) {
+                if foreign_city && !defended && self.occupy_refused(rules, unit, to.0, to.1) {
                     // The original's OCCUPY (#564).
                     return OrderResult::Rejected("only ground units may occupy an enemy city");
                 }

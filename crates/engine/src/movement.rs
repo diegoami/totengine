@@ -270,8 +270,10 @@ impl WorldState {
                 ..none
             };
         }
-        if self.air_refuses_city(rules, unit_idx, x, y) {
-            return none; // `OCCUPY` (#564)
+        if self.occupy_refused(rules, unit_idx, x, y) {
+            // `OCCUPY` (#564); the refusal exit wakes the unit (`0x550e90`).
+            self.units[unit_idx].orders = crate::unit_orders::NONE;
+            return none;
         }
         let domain = rules.unit_domain(unit.type_id as usize).unwrap_or(0);
         let Some(dest_terrain) = self.map.terrain_at(x, y) else {

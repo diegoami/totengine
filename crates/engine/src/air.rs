@@ -190,12 +190,15 @@ impl WorldState {
         false
     }
 
-    /// A fixed-wing air unit (range above 0) refuses to enter a foreign
-    /// city (`OCCUPY`, `0x54e6e8`); a helicopter would capture it.
-    pub fn air_refuses_city(&self, rules: &Rules, unit: usize, x: u16, y: u16) -> bool {
+    /// A ship or a fixed-wing air unit (range above 0) refuses to enter a
+    /// foreign city (`OCCUPY`, branch `0x54e6e8`); land units and
+    /// helicopters (range 0) capture it. The original sends units with an
+    /// attack of 99 or more down its nuclear path instead, which the engine
+    /// does not have.
+    pub fn occupy_refused(&self, rules: &Rules, unit: usize, x: u16, y: u16) -> bool {
         let owner = self.units[unit].owner;
-        self.is_air(rules, unit)
-            && self.air_range(rules, unit) > 0
+        let domain = rules.unit_domain(usize::from(self.units[unit].type_id));
+        (domain == Some(2) || (domain == Some(DOMAIN_AIR) && self.air_range(rules, unit) > 0))
             && self
                 .city_at(x, y)
                 .is_some_and(|c| (self.cities[c].owner & 0x0F) as u8 != owner)
@@ -288,6 +291,171 @@ mod tests {
             .collect()
     }
 
+    /// A probe context of `tools/air_units_check.py`, whose line format
+    /// `tools/helicopter_capture_check.py` shares.
+    struct Probe {
+        w: crate::WorldState,
+        mover: usize,
+        direction: i32,
+        origin: (u16, u16),
+        dest: (u16, u16),
+    }
+
+    fn probe_world(base: &crate::WorldState, rules: &Rules, f: &[&str]) -> Probe {
+        let mut w = base.clone();
+        let n = 200;
+        let units = records(f[8]);
+        let (mx, my) = (units[0][3] as i32, units[0][4] as i32);
+        let mut terrain = vec![OCEAN_TERRAIN; n];
+        let window = (my - 4..=my + 4)
+            .flat_map(|y| (mx - 4..=mx + 4).map(move |x| (x, y)))
+            .filter(|(x, y)| (x + y) % 2 == 0);
+        for ((x, y), c) in window.zip(f[2].chars()) {
+            terrain[(y * 10 + x / 2) as usize] = if c == 'o' { 10 } else { c as u8 - b'0' };
+        }
+        let direction: i32 = f[5].parse().unwrap();
+        let (dx, dy) = if direction < 0 {
+            (mx as u16, my as u16)
+        } else {
+            let d = direction as usize;
+            ((mx + DX[d]) as u16, (my + DY[d]) as u16)
+        };
+        // origin_improvement,origin_city,dest_improvement,dest_city_owner,dest_owner
+        let tiles: Vec<i32> = f[3].split(',').map(|v| v.parse().unwrap()).collect();
+        let index = |x: u16, y: u16| (y as usize) * 10 + x as usize / 2;
+        let (origin, dest) = (index(mx as u16, my as u16), index(dx, dy));
+        let mut improvements = vec![0u8; n];
+        let mut owner = vec![15u8; n];
+        improvements[origin] |= tiles[0] as u8;
+        improvements[dest] |= tiles[2] as u8;
+        // The probe's placement (`0x569856`) claims each unit's tile; then
+        // the destination's owner is written.
+        for &s in &list(f[9])
+            .into_iter()
+            .chain(list(f[10]))
+            .collect::<Vec<_>>()
+        {
+            let r = units.iter().find(|r| r[0] as usize == s).unwrap();
+            owner[index(r[3] as u16, r[4] as u16)] = r[2] as u8;
+        }
+        owner[dest] = tiles[4] as u8;
+        let mut cities = Vec::new();
+        if tiles[1] == 1 {
+            cities.push(((mx as u16, my as u16), 1u16));
+        }
+        if tiles[3] >= 0 && !(direction < 0 && tiles[1] == 1) {
+            cities.push(((dx, dy), tiles[3] as u16));
+        }
+        for &((x, y), _) in &cities {
+            improvements[index(x, y)] |= 0x02;
+        }
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass: vec![1; n],
+            landmass_values: vec![100; 2 * n],
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        let setting: Vec<u8> = f[7].split(',').map(|v| v.parse().unwrap()).collect();
+        (w.difficulty, w.human_mask, w.game_flags) = (setting[0], setting[1], 0x10);
+        w.techs = [[0; 13]; 8];
+        let template = w.cities[0].clone();
+        w.cities.clear();
+        w.wonders.iter_mut().for_each(|c| *c = -1);
+        for (i, &((x, y), civ)) in cities.iter().enumerate() {
+            let mut city = template.clone();
+            (city.x, city.y, city.owner, city.map_id, city.city_id) =
+                (x, y, civ, 0, 901 + i as u32);
+            city.size = 3;
+            w.cities.push(city);
+        }
+        let mut unit = w.units[0].clone();
+        unit.id = 0;
+        w.units = vec![unit; 16];
+        let mover = f[4].parse::<usize>().unwrap();
+        w.combat_rng = CrtRand::new(f[6].parse().unwrap());
+        for r in &units {
+            let u = &mut w.units[r[0] as usize];
+            (u.type_id, u.owner, u.id) = (r[1] as u8, r[2] as u8, 100 + r[0] as u32);
+            (u.x, u.y, u.orders) = (r[3] as u16, r[4] as u16, r[5] as u8);
+            (u.goto, u.damage, u.work) = (None, r[7] as u8, r[8] as u8);
+            (u.veteran, u.carrier, u.home) = (r[9] == 1, None, 255);
+            u.moved = false;
+        }
+        for r in &units {
+            let i = r[0] as usize;
+            let (t, o, d) = (
+                usize::from(w.units[i].type_id),
+                w.units[i].owner,
+                w.units[i].damage,
+            );
+            w.units[i].moves_left = w
+                .movement_allowance(rules, t, o, d)
+                .saturating_sub(r[6] as u32);
+        }
+        for stack in [list(f[9]), list(f[10])] {
+            for (pos, &s) in stack.iter().enumerate() {
+                w.units[s].stack_pos = pos as u16;
+            }
+        }
+        Probe {
+            w,
+            mover,
+            direction,
+            origin: (mx as u16, my as u16),
+            dest: (dx, dy),
+        }
+    }
+
+    /// The probe's end state: each unit's life, tile, orders, movement,
+    /// damage, turns aloft and "tried to move" flag, and both tile stacks.
+    fn check_after(
+        w: &crate::WorldState,
+        rules: &Rules,
+        f: &[&str],
+        (ox, oy): (u16, u16),
+        (dx, dy): (u16, u16),
+        line: &str,
+    ) {
+        for r in records(f[15]) {
+            let (s, u) = (r[0] as usize, &w.units[r[0] as usize]);
+            assert_eq!(i64::from(u.id != 0), r[1], "{s} alive: {line}");
+            if r[1] == 0 {
+                continue;
+            }
+            // Movement left (the original's spent byte may overshoot the
+            // allowance; the engine's counter stops at zero).
+            let left = w
+                .movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage)
+                .saturating_sub(r[5] as u32);
+            assert_eq!(
+                (i64::from(u.x), i64::from(u.y), i64::from(u.orders)),
+                (r[2], r[3], r[4]),
+                "{s} at/orders: {line}"
+            );
+            assert_eq!(u.moves_left, left, "{s} movement: {line}");
+            assert_eq!(i64::from(u.damage), r[6], "{s} damage: {line}");
+            assert_eq!(i64::from(u.work as i8), r[7], "{s} turns aloft: {line}");
+            // Flag 0x40 (`upkeep`): set by every step or attack the
+            // move routine sees, not by Skip Turn.
+            assert_eq!(i64::from(u.moved), r[8], "{s} moved: {line}");
+        }
+        assert_eq!(w.tile_stack(ox, oy), list(f[16]), "origin stack: {line}");
+        assert_eq!(w.tile_stack(dx, dy), list(f[17]), "dest stack: {line}");
+    }
+
     /// Every native vector of `0x54c69b` with air units (#564), replayed
     /// through `move_unit_with_routes` (a step or an attack) or
     /// [`WorldState::skip_turn`] (direction -1): who lives, where, with
@@ -308,114 +476,14 @@ mod tests {
         {
             let f: Vec<&str> = line.split_whitespace().collect();
             let kind = f[0];
-            let mut w = base.clone();
-            let n = 200;
-            let units = records(f[8]);
-            let (mx, my) = (units[0][3] as i32, units[0][4] as i32);
-            let mut terrain = vec![OCEAN_TERRAIN; n];
-            let window = (my - 4..=my + 4)
-                .flat_map(|y| (mx - 4..=mx + 4).map(move |x| (x, y)))
-                .filter(|(x, y)| (x + y) % 2 == 0);
-            for ((x, y), c) in window.zip(f[2].chars()) {
-                terrain[(y * 10 + x / 2) as usize] = if c == 'o' { 10 } else { c as u8 - b'0' };
-            }
-            let direction: i32 = f[5].parse().unwrap();
-            let (dx, dy) = if direction < 0 {
-                (mx as u16, my as u16)
-            } else {
-                let d = direction as usize;
-                ((mx + DX[d]) as u16, (my + DY[d]) as u16)
-            };
-            // origin_improvement,origin_city,dest_improvement,dest_city_owner,dest_owner
-            let tiles: Vec<i32> = f[3].split(',').map(|v| v.parse().unwrap()).collect();
-            let index = |x: u16, y: u16| (y as usize) * 10 + x as usize / 2;
-            let (origin, dest) = (index(mx as u16, my as u16), index(dx, dy));
-            let mut improvements = vec![0u8; n];
-            let mut owner = vec![15u8; n];
-            improvements[origin] |= tiles[0] as u8;
-            improvements[dest] |= tiles[2] as u8;
-            // The probe's placement (`0x569856`) claims each unit's tile; then
-            // the destination's owner is written.
-            for &s in &list(f[9])
-                .into_iter()
-                .chain(list(f[10]))
-                .collect::<Vec<_>>()
-            {
-                let r = units.iter().find(|r| r[0] as usize == s).unwrap();
-                owner[index(r[3] as u16, r[4] as u16)] = r[2] as u8;
-            }
-            owner[dest] = tiles[4] as u8;
-            let mut cities = Vec::new();
-            if tiles[1] == 1 {
-                cities.push(((mx as u16, my as u16), 1u16));
-            }
-            if tiles[3] >= 0 && !(direction < 0 && tiles[1] == 1) {
-                cities.push(((dx, dy), tiles[3] as u16));
-            }
-            for &((x, y), _) in &cities {
-                improvements[index(x, y)] |= 0x02;
-            }
-            w.map = crate::MapState {
-                stored_w: 10,
-                stored_h: 20,
-                terrain,
-                landmass: vec![1; n],
-                landmass_values: vec![100; 2 * n],
-                site_bits: vec![0; n],
-                fertility: vec![0; n],
-                special: vec![false; n],
-                river: vec![false; n],
-                road: vec![false; n],
-                rail: vec![false; n],
-                improvements,
-                visible: vec![0; n],
-                known_improvements: std::array::from_fn(|_| vec![0; n]),
-                owner,
-                resource_seed: 0,
-                huts_enabled: false,
-            };
-            let setting: Vec<u8> = f[7].split(',').map(|v| v.parse().unwrap()).collect();
-            (w.difficulty, w.human_mask, w.game_flags) = (setting[0], setting[1], 0x10);
-            w.techs = [[0; 13]; 8];
-            let template = w.cities[0].clone();
-            w.cities.clear();
-            w.wonders.iter_mut().for_each(|c| *c = -1);
-            for (i, &((x, y), civ)) in cities.iter().enumerate() {
-                let mut city = template.clone();
-                (city.x, city.y, city.owner, city.map_id, city.city_id) =
-                    (x, y, civ, 0, 901 + i as u32);
-                city.size = 3;
-                w.cities.push(city);
-            }
-            let mut unit = w.units[0].clone();
-            unit.id = 0;
-            w.units = vec![unit; 16];
-            let mover = f[4].parse::<usize>().unwrap();
-            w.combat_rng = CrtRand::new(f[6].parse().unwrap());
-            for r in &units {
-                let u = &mut w.units[r[0] as usize];
-                (u.type_id, u.owner, u.id) = (r[1] as u8, r[2] as u8, 100 + r[0] as u32);
-                (u.x, u.y, u.orders) = (r[3] as u16, r[4] as u16, r[5] as u8);
-                (u.goto, u.damage, u.work) = (None, r[7] as u8, r[8] as u8);
-                (u.veteran, u.carrier, u.home) = (r[9] == 1, None, 255);
-                u.moved = false;
-            }
-            for r in &units {
-                let i = r[0] as usize;
-                let (t, o, d) = (
-                    usize::from(w.units[i].type_id),
-                    w.units[i].owner,
-                    w.units[i].damage,
-                );
-                w.units[i].moves_left = w
-                    .movement_allowance(&rules, t, o, d)
-                    .saturating_sub(r[6] as u32);
-            }
-            for stack in [list(f[9]), list(f[10])] {
-                for (pos, &s) in stack.iter().enumerate() {
-                    w.units[s].stack_pos = pos as u16;
-                }
-            }
+            let Probe {
+                mut w,
+                mover,
+                direction,
+                origin: (mx, my),
+                dest: (dx, dy),
+            } = probe_world(&base, &rules, &f);
+            let (mx, my) = (i32::from(mx), i32::from(my));
             let popups: Vec<&str> = f[12].split('+').collect();
             let enemy = w
                 .units
@@ -432,7 +500,7 @@ mod tests {
                 .units
                 .iter()
                 .any(|u| u.id != 0 && (u.x, u.y) == (dx, dy) && u.owner != w.units[mover].owner);
-            let occupy = direction >= 0 && !defended && w.air_refuses_city(&rules, mover, dx, dy);
+            let occupy = direction >= 0 && !defended && w.occupy_refused(&rules, mover, dx, dy);
             assert_eq!(occupy, popups.contains(&"OCCUPY"), "OCCUPY: {line}");
             let (landing, battle) = if direction < 0 {
                 (w.skip_turn(&rules, mover), None)
@@ -459,35 +527,85 @@ mod tests {
             assert_eq!(reported, native, "UNITKILLED: {line}");
             assert_eq!(w.combat_rng.draws().to_string(), f[13], "draws: {line}");
             assert_eq!(w.combat_rng.state().to_string(), f[14], "CRT state: {line}");
-            for r in records(f[15]) {
-                let (s, u) = (r[0] as usize, &w.units[r[0] as usize]);
-                assert_eq!(i64::from(u.id != 0), r[1], "{s} alive: {line}");
-                if r[1] == 0 {
-                    continue;
-                }
-                // Movement left (the original's spent byte may overshoot the
-                // allowance; the engine's counter stops at zero).
-                let left = w
-                    .movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage)
-                    .saturating_sub(r[5] as u32);
-                assert_eq!(
-                    (i64::from(u.x), i64::from(u.y), i64::from(u.orders)),
-                    (r[2], r[3], r[4]),
-                    "{s} at/orders: {line}"
-                );
-                assert_eq!(u.moves_left, left, "{s} movement: {line}");
-                assert_eq!(i64::from(u.damage), r[6], "{s} damage: {line}");
-                assert_eq!(i64::from(u.work as i8), r[7], "{s} turns aloft: {line}");
-                // Flag 0x40 (`upkeep`): set by every step or attack the
-                // move routine sees, not by Skip Turn.
-                assert_eq!(i64::from(u.moved), r[8], "{s} moved: {line}");
-            }
-            let (ox, oy) = (mx as u16, my as u16);
-            assert_eq!(w.tile_stack(ox, oy), list(f[16]), "origin stack: {line}");
-            assert_eq!(w.tile_stack(dx, dy), list(f[17]), "dest stack: {line}");
+            check_after(&w, &rules, &f, (mx as u16, my as u16), (dx, dy), line);
             *checked.entry(kind.to_string()).or_default() += 1;
         }
         assert_eq!(checked.values().sum::<usize>(), 1000, "{checked:?}");
+    }
+
+    /// Every native vector of `tools/helicopter_capture_check.py` (#564): a
+    /// civ 1 unit steps into an undefended city of civ 2. Land units and
+    /// helicopters (range 0) enter through
+    /// [`WorldState::occupation_entry`] (with the partial-move roll): the
+    /// original reaches its capture routine (replaced by the probe) with
+    /// the unit in the city and its damage cleared, and the engine agrees
+    /// on who enters, the CRT draws and every unit's end state. Other air
+    /// units and ships are refused (`OCCUPY`); the engine refuses them as
+    /// occupation units and, through the move routine, as the original
+    /// does.
+    #[test]
+    fn native_helicopter_capture_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let mut seen = std::collections::BTreeMap::<(String, bool), usize>::new();
+        for line in include_str!("../../../docs/evidence/helicopter-capture-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let Probe {
+                mut w,
+                mover,
+                origin,
+                dest,
+                ..
+            } = probe_world(&base, &rules, &f);
+            let city = w.city_at(dest.0, dest.1).expect("the probe's city");
+            let popups: Vec<&str> = f[12].split('+').collect();
+            let capture = popups.iter().find_map(|p| p.strip_prefix("CAPTURE:"));
+            let entry = w.occupation_entry(&rules, mover, city, true);
+            match capture {
+                Some(call) => {
+                    // city slot (the probe's first city is slot 1), civ, mode,
+                    // then x,y,orders,spent,damage,counter,moved at the call.
+                    let call: Vec<&str> = call.splitn(4, ':').collect();
+                    assert_eq!(&call[..3], ["1", "1", "0"], "{line}");
+                    let at: Vec<i64> = call[3].split(',').map(|v| v.parse().unwrap()).collect();
+                    assert_eq!(
+                        (at[0], at[1], at[4]),
+                        (i64::from(dest.0), i64::from(dest.1), 0)
+                    );
+                    assert!(entry.is_ok(), "{entry:?}: {line}");
+                }
+                None if popups.contains(&"OCCUPY") => {
+                    assert_eq!(entry.err(), Some("not an occupation unit"), "{line}");
+                    let out = w.move_unit_with_routes(&rules, mover, dest.0, dest.1, None, true);
+                    assert!(!out.moved, "{line}");
+                }
+                None => {
+                    assert_eq!(f[12], "-", "{line}");
+                    assert_eq!(entry.err(), Some("occupation move refused"), "{line}");
+                }
+            }
+            assert_eq!(w.combat_rng.draws().to_string(), f[13], "draws: {line}");
+            assert_eq!(w.combat_rng.state().to_string(), f[14], "CRT state: {line}");
+            check_after(&w, &rules, &f, origin, dest, line);
+            *seen
+                .entry((f[0].to_string(), capture.is_some()))
+                .or_default() += 1;
+        }
+        let count = |k: &str, c: bool| seen.get(&(k.to_string(), c)).copied().unwrap_or(0);
+        assert_eq!(
+            [
+                count("helicopter", true),
+                count("land", true),
+                count("land", false),
+                count("aircraft", false),
+                count("ship", false),
+            ],
+            [200, 82, 18, 100, 100],
+            "{seen:?}"
+        );
     }
 
     fn type_id(rules: &Rules, name: &str) -> u8 {
@@ -690,6 +808,78 @@ mod tests {
             OrderResult::Skipped
         );
         assert_eq!((w.units[0].id != 0, w.units[0].work), (true, 0));
+    }
+
+    /// #564 at engine level, Original rules: a Helicopter takes an
+    /// undefended city of civ 2 with `occupy`, as a land unit does (a plain
+    /// move is refused and a Fighter may not), refuels there, and the order
+    /// log replays; damaged Musketeers that take another city come out with
+    /// their damage cleared (`0x54fe75`).
+    #[test]
+    fn a_helicopter_takes_an_undefended_city_and_the_log_replays() {
+        use crate::player::{Order, OrderResult};
+        let Some((rules, mut w)) = original_air("Helicopter") else {
+            return;
+        };
+        for (k, x) in [6u16, 2].into_iter().enumerate() {
+            let mut city = w.cities[0].clone();
+            (city.x, city.owner, city.city_id, city.size) = (x, 2, 901 + k as u32, 3);
+            city.original_owner = 2;
+            w.cities.push(city);
+        }
+        let mut musketeers = w.units[0].clone();
+        (musketeers.type_id, musketeers.id, musketeers.damage) =
+            (type_id(&rules, "Musketeers"), w.units[0].id + 1, 15);
+        let mut fighter = w.units[0].clone();
+        (fighter.type_id, fighter.id) = (type_id(&rules, "Fighter"), w.units[0].id + 2);
+        w.units.extend([musketeers, fighter]);
+        w.start_turn(&rules);
+        let initial = w.clone();
+        let orders = [
+            Order::Move {
+                unit: 2,
+                to: (6, 10),
+            },
+            Order::Move {
+                unit: 0,
+                to: (6, 10),
+            },
+            Order::OccupyCity { unit: 0, city: 1 },
+            Order::OccupyCity { unit: 1, city: 2 },
+        ];
+        let results: Vec<_> = orders
+            .iter()
+            .map(|&order| w.apply_order(&rules, None, 1, order))
+            .collect();
+        assert_eq!(
+            results,
+            vec![
+                OrderResult::Rejected("only ground units may occupy an enemy city"),
+                OrderResult::Rejected("undefended enemy city: occupy it instead"),
+                OrderResult::Occupied {
+                    city: 1,
+                    razed: false
+                },
+                OrderResult::Occupied {
+                    city: 2,
+                    razed: false
+                },
+            ]
+        );
+        assert_eq!((w.cities[1].owner, w.cities[2].owner), (1, 1));
+        let heli = &w.units[0];
+        assert_eq!(
+            (heli.x, heli.y, heli.moves_left),
+            (6, 10, 0),
+            "in the city, refuelled"
+        );
+        assert_eq!((w.units[1].x, w.units[1].damage), (2, 0), "damage cleared");
+        let mut replay = initial;
+        for order in &orders {
+            let parsed = Order::parse(&order.to_string()).unwrap();
+            replay.apply_order(&rules, None, 1, parsed);
+        }
+        assert_eq!(replay.checksum(), w.checksum());
     }
 
     /// #564 at engine level, Original rules, through `run_turn`: a

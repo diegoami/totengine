@@ -246,6 +246,7 @@ impl WorldState {
                 orders: 0xff,
                 stack_pos: 0,
                 work: 0,
+                moved: false,
                 goto: None,
                 carrier: None,
                 home: 0xff,

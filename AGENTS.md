@@ -131,14 +131,15 @@ Still open:
 Review follow-ups #637 and #640 were fixed by #642 (merged at `0e0ac91`).
 
 **Air units #564 are in progress, as the v0.25.0 theme.** The first slice
-(branch `air-units`) ports flying, turns aloft, refuelling, crashes, the
-`FIGHTER`/`OCCUPY` refusals, missiles and Carriers from the move routine
-`0x54c69b`: `engine::air`, `tools/air_units_check.py` (1,000 contexts),
-evidence §Air units. Still to do, with their native leads:
-- helicopter attrition: `0x471cdf` takes a tenth of a range-0 aircraft's
-  hit points at turn start outside a city, only when bit `0x40` of its
-  flags word `+0x06` (set by a move) is set; the engine does not keep that
-  word yet;
+(#643, merged at `5bfcdd8`) ports flying, turns aloft, refuelling,
+crashes, the `FIGHTER`/`OCCUPY` refusals, missiles and Carriers from the
+move routine `0x54c69b`: `engine::air`, `tools/air_units_check.py` (1,000
+contexts), evidence §Air units. The second slice (branch
+`air-helicopters`) ports the turn-start unit pass `0x471cdf`: healing for
+every unit and helicopter attrition, with the record's "tried to move"
+flag `0x40` as `Unit::moved` (`engine::upkeep`,
+`tools/unit_upkeep_check.py`, evidence §Turn-start unit upkeep). Still to
+do, with their native leads:
 - helicopter capture of an undefended city (branch `0x54e6e8` to the
   capture routine `0x53c765`); `OccupyCity` admits land units only;
 - Airlift (`0x54a474`) and Paradrop (`0x549316`);
@@ -146,7 +147,9 @@ evidence §Air units. Still to do, with their native leads:
 - the Go To pathfinder's fuel budget for aircraft (`0x4a3a6f`).
 Found on the way: a human's move onto a lone enemy Submarine it has not
 seen stops silently (`0x54d4df`, unit byte `+0x0b` seen mask); the engine
-does not model it.
+does not model it. Nor the move routine's rest in an allied city
+(`0x54d1ca`..`0x54d2bd`: heals, spends the movement, clears flag `0x40`),
+which needs alliances in movement.
 
 ### v0.23.0 release (2026-12-03) and next work
 

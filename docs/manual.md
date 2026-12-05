@@ -197,6 +197,13 @@ On wide windows the messages join as their own column:
   missiles. Only Fighters attack Bombers in the open; a missile is used up
   by its attack, and aircraft cannot take an undefended city. Moving onto
   an enemy unit asks *Confirm air attack?*.
+- Damaged units heal at the start of your turn if they did not move the
+  turn before: a little anywhere, more on a fortress or near your cities,
+  twice as much in a city, and completely in a city with Barracks (land
+  units), an Airport (aircraft) or a Port Facility (ships), or for aircraft
+  on an airbase. A sleeping unit wakes up once healed, unless it is aboard
+  a ship. A helicopter that moved loses a tenth of its strength each turn
+  it spends away from a city, but never its last hit point.
 - As in the original, a unit beaten outside a city, fortress or airbase
   takes every unit on its square with it.
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
@@ -317,8 +324,8 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Helicopters losing strength away from cities, airlift and paradrop, and
-  fuel shown on the unit panel; ferrying by the computer players.
+- Helicopters taking cities, airlift and paradrop, and fuel shown on the
+  unit panel; ferrying by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization

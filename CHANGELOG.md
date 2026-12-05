@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Units heal, and helicopters wear down** (#564), from the unpatched
+  original's turn-start unit pass `0x471cdf` (`tools/unit_upkeep_check.py`,
+  1,000 native contexts replayed by
+  `upkeep::tests::native_unit_upkeep_vectors`). Each civ's turn start, just
+  before its cities, a damaged unit that did not try to move last turn
+  heals: a tenth of its hit points, more on a fortress, near or in its
+  civ's cities and with Barracks, and completely in a city with the
+  building for its domain (Barracks, Airport, Port Facility) or, for
+  aircraft, on an owned airbase. A sentried unit healed to full wakes up
+  unless it is aboard a ship. A helicopter that moved loses a tenth of its
+  hit points outside a city, never its last one. Units carry the record's
+  "tried to move" flag (`Unit::moved`, `0x40`), read from saves and set by
+  every move attempt. Before, damage never healed.
 - **Air units fly, refuel and crash** (#564), on both clients, from the
   unpatched original's move routine (`tools/air_units_check.py`, 1,000
   native contexts replayed by `air::tests::native_air_unit_vectors`).
@@ -17,8 +30,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   by its attack. Only Fighters attack Bombers in the open (`FIGHTER`);
   aircraft do not take undefended cities (`OCCUPY`). A Carrier sails with
   the aircraft on its square, a Submarine with its missiles. A land unit
-  no longer attacks units at sea. Helicopter attrition and capture,
-  airlift, paradrop and a fuel display are still to come.
+  no longer attacks units at sea. Helicopter capture, airlift, paradrop
+  and a fuel display are still to come.
 
 - **A plain move never enters an undefended enemy city** (#640). `Order::Move`
   (and MCP `move`) onto a foreign city with no defenders is refused with

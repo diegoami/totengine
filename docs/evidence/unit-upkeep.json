@@ -1,0 +1,15 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x471cdf(civ), called by the civ turn start 0x4725c8 before 0x4709d1",
+  "replacement_callees": {
+    "0x467d19": "tile redraw (UI)",
+    "0x468ade": "progress display (UI), unreached: 0x607652 is 0",
+    "as tools/unit_loss_check.py": "the rest of that harness's replacements, unreached"
+  },
+  "cases": 1000,
+  "units_healed": 1794,
+  "units_worn": 283,
+  "units_woken": 123,
+  "vectors_sha256": "0dd129494aae26adc6dab1a4b5dda34643149eff4d8f909cff0152ba1e5444e6",
+  "scope": "Original turn-start unit upkeep: healing and helicopter attrition (#564).\n\nExecutes the unpatched civ2.bak per-civ unit pass 0x471cdf(civ) under\nUnicorn on synthetic contexts (the harness of tools/sea_transport_check.py\nand tools/unit_loss_check.py). 0x4725c8, a civ's turn start, calls it just\nbefore the civ's city pass 0x4709d1. For every live unit of the civ the pass\nclears flag bits 0x40 (the unit tried to move this turn: the move routine\n0x54c69b sets it for every direction but Skip Turn) and 0x10, then:\n\n* a unit that moved, of a range-0 air type (a helicopter) without @UNITS_\n  ADVANCED flag 0x04, outside a city tile (improvements & 0x82 == 0x02),\n  loses a tenth of its hit points (damage clamped to hit points - 1);\n* a damaged unit that did not move heals; the amount depends on the\n  nearest city of its civ (0x42ffcc: the last city slot at the least\n  0x566dad distance, then 0x566c40 distance), a fortress, Barracks, an\n  Airport or a Port Facility there, and airbases;\n* a unit healed to full under orders 3 (sentry) wakes up, except a land\n  unit on an ocean tile (aboard a ship).\n\nThe contexts put units of civs 1 and 2 of every domain on land and ocean,\nmoved or not, damaged or not, under several orders, near or on cities of\nboth civs with any of those buildings, on fortresses, airbases (various\ntile owners) and roads. Replaced callees: the tile redraw 0x467d19 (UI)\nand, for completeness, the progress display 0x468ade, which the pass\nreaches only when 0x607652 is 3 or more (0 here). The probe types are\nsynthetic; the vectors hold synthetic maps and numbers only."
+}

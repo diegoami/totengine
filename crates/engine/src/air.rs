@@ -293,7 +293,8 @@ mod tests {
     /// [`WorldState::skip_turn`] (direction -1): who lives, where, with
     /// what orders, movement, damage and turns aloft; both tile stacks; the
     /// CRT draws and end state; the UNITKILLED reports in order; and the
-    /// `FUEL`, `FIGHTER` and `OCCUPY` messages. The destination tile's
+    /// `FUEL`, `FIGHTER` and `OCCUPY` messages; and the "tried to move"
+    /// flag ([`crate::Unit::moved`]). The destination tile's
     /// owner is recorded but not compared: the engine claims every tile a
     /// unit enters, for every domain, which the original does not always do.
     #[test]
@@ -397,6 +398,7 @@ mod tests {
                 (u.x, u.y, u.orders) = (r[3] as u16, r[4] as u16, r[5] as u8);
                 (u.goto, u.damage, u.work) = (None, r[7] as u8, r[8] as u8);
                 (u.veteran, u.carrier, u.home) = (r[9] == 1, None, 255);
+                u.moved = false;
             }
             for r in &units {
                 let i = r[0] as usize;
@@ -476,6 +478,9 @@ mod tests {
                 assert_eq!(u.moves_left, left, "{s} movement: {line}");
                 assert_eq!(i64::from(u.damage), r[6], "{s} damage: {line}");
                 assert_eq!(i64::from(u.work as i8), r[7], "{s} turns aloft: {line}");
+                // Flag 0x40 (`upkeep`): set by every step or attack the
+                // move routine sees, not by Skip Turn.
+                assert_eq!(i64::from(u.moved), r[8], "{s} moved: {line}");
             }
             let (ox, oy) = (mx as u16, my as u16);
             assert_eq!(w.tile_stack(ox, oy), list(f[16]), "origin stack: {line}");
@@ -685,5 +690,41 @@ mod tests {
             OrderResult::Skipped
         );
         assert_eq!((w.units[0].id != 0, w.units[0].work), (true, 0));
+    }
+
+    /// #564 at engine level, Original rules, through `run_turn`: a
+    /// Helicopter that moved loses a tenth of its hit points at its civ's
+    /// next turn start, while Musketeers (20 hit points, 15 damage) that
+    /// stayed put heal: (1 + 1 near their city + 1 for its Barracks) times
+    /// 2 two tiles away, completely (and awake) in the city.
+    #[test]
+    fn helicopters_wear_down_and_units_heal_at_turn_start() {
+        use crate::player::OrderResult;
+        let Some((rules, mut w)) = original_air("Helicopter") else {
+            return;
+        };
+        let musketeers = type_id(&rules, "Musketeers");
+        w.cities[0].buildings[crate::upkeep::BARRACKS >> 3] |= 1 << (crate::upkeep::BARRACKS & 7);
+        for (k, (x, orders)) in [(8, crate::unit_orders::NONE), (4, 3)]
+            .into_iter()
+            .enumerate()
+        {
+            let mut u = w.units[0].clone();
+            (u.type_id, u.x, u.id, u.damage, u.orders) =
+                (musketeers, x, w.units[0].id + 1 + k as u32, 15, orders);
+            w.units.push(u);
+        }
+        w.start_turn(&rules);
+        let mut log = Vec::new();
+        assert_eq!(
+            fly(&mut w, &rules, &mut log, 0, [(6, 10)]),
+            vec![OrderResult::Moved]
+        );
+        assert!(w.units[0].moved && !w.units[1].moved);
+        w.run_turn(&rules, None);
+        let state = |u: &crate::Unit| (u.moved, u.damage, u.orders);
+        assert_eq!(state(&w.units[0]), (false, 2, crate::unit_orders::NONE));
+        assert_eq!(state(&w.units[1]), (false, 9, crate::unit_orders::NONE));
+        assert_eq!(state(&w.units[2]), (false, 0, crate::unit_orders::NONE));
     }
 }

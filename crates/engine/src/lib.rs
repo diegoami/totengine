@@ -53,6 +53,7 @@ pub mod transport;
 pub mod treasury;
 pub mod turn;
 pub mod unit_orders;
+pub mod upkeep;
 pub mod wonders;
 pub mod workers;
 pub mod worldgen;
@@ -104,6 +105,11 @@ pub struct Unit {
     /// Turns of terrain work done on the current job, record +0x0f
     /// (`terrain_work`, `0x4a2560`). Not part of round checksums.
     pub work: u8,
+    /// The unit tried to move this turn: record flag `0x40`, set by the move
+    /// routine (`0x54c69b`, every direction but Skip Turn) and cleared by
+    /// the owner's turn-start upkeep (`0x471cdf`, [`crate::upkeep`]). Not
+    /// part of round checksums.
+    pub moved: bool,
     /// Go To destination, record +0x14/+0x16 (`goto`, #562); `None` when the
     /// record holds -1. Not part of round checksums.
     pub goto: Option<(u16, u16)>,
@@ -491,6 +497,7 @@ fn unit_from(r: &UnitRecord) -> Unit {
         stack_pos: 0,
         // Settler work done on the current job, record +0x0f (`terrain_work`).
         work: r.raw[15],
+        moved: r.attr() & crate::upkeep::MOVED != 0,
         goto: goto_target(r),
         carrier: carrier_word(r),
         home: r.home(),

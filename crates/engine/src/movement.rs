@@ -225,6 +225,11 @@ impl WorldState {
             return none;
         }
         let owner = unit.owner;
+        // The move routine marks every attempt that reaches it, refused or
+        // not (`0x54cbfe`); the owner's next turn-start upkeep reads and
+        // clears the mark.
+        self.units[unit_idx].moved = true;
+        let unit = &self.units[unit_idx];
         if self
             .units
             .iter()
@@ -580,6 +585,7 @@ mod tests {
                     orders: 0xff,
                     stack_pos: 0,
                     work: 0,
+                    moved: false,
                     goto: None,
                     carrier: None,
                     home: 0xff,
@@ -597,6 +603,7 @@ mod tests {
                     orders: 0xff,
                     stack_pos: 0,
                     work: 0,
+                    moved: false,
                     goto: None,
                     carrier: None,
                     home: 0xff,
@@ -614,6 +621,7 @@ mod tests {
                     orders: 0xff,
                     stack_pos: 0,
                     work: 0,
+                    moved: false,
                     goto: None,
                     carrier: None,
                     home: 0xff,

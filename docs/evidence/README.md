@@ -7250,10 +7250,9 @@ fortress mask) each fail it.
   is of the block, not of the whole routine. The dropped flag `0x10` is left
   clear in the contexts: the executor does not read it (only the command
   does), and a unit that has dropped is either away from its city or, having
-  taken one, out of movement. The nuke-aftermath helper `0x540f35` (called by
-  the battle routine `0x541425` for AI civs) is not ported: it paradrops
-  an own paratrooper from a city or airbase within range into the nuked
-  city, else sends nearby land units Go To with mission `0x4b`.
+  taken one, out of movement. The helper `0x540f35` (called by the battle
+  routine `0x541425` for AI civs) is covered by the next sections' probe,
+  §Reinforcement.
 - **Engine policy for the built-in AI** (`BuiltInAi`, decision 0003: it sees
   only its own observation). It cannot see treaties, other civs' hidden
   units or an own-unit-adjacency beyond what it observes, so it applies the
@@ -7335,3 +7334,53 @@ fail it, and `the_vectors_pin_every_rule` shows every input moves a result.
   are not shown. Not ported: the call sites in the move, attack and Go To
   routines (the engine's movement ignores treaties), so only a Paradrop
   can meet the check.
+
+## Reinforcement (#564)
+
+`tools/reinforce_check.py` executes the unpatched `civ2.bak` routine
+`0x540f35(civ, x, y)` under Unicorn on synthetic contexts (the 20x20
+wrapping map of `tools/airlift_paradrop_check.py`); 2,000 contexts in
+`reinforce-vectors.txt`, summary in `reinforce.json`, replayed by
+`reinforce::tests::native_reinforcement_vectors` with 23 effective mutations
+killed (every comparison, constant and branch of the port).
+
+- **Who calls it.** The battle routine `0x541425` calls `0x540f35` twice,
+  both times for an AI attacker's civ, with the tile the attack took or
+  cleared. The first name for it, the nuke-aftermath helper, was too narrow:
+  every such attack reaches it.
+- **First pass, one paratrooper.** The first live unit of the civ (slot order,
+  current map) whose type has the paratrooper flag (type byte `+5` bit 0),
+  that stands on a tile whose flag byte `+1` has `& 0xC2 == 2` and an owner
+  (`0x57042e`: a city tile that is neither an airbase nor polluted), has
+  spent no movement (`0x568f99` and its allowance `0x568da2`) or has the
+  record flag `0x100`, has not dropped this turn (record flag `0x10`) and is
+  within the paradrop range (`@COSMIC` row 19, byte `0x5f5ecb`; the distance
+  `0x566c40`) of the tile, is dropped there with the executor `0x4a9014`, and
+  the routine ends. The flag `0x100` is set by the unit AI at `0x506c4a` for
+  a unit with orders 1 or 2 (the only writer found); the engine does not keep
+  it and takes it as an input.
+- **Second pass, Go To.** With no paratrooper, every live unit of the civ, or
+  of an ally (the civ's diplomacy word for the owner `& 8`; the owner not
+  human and not the owner of the tile, `0x570169`), whose type has domain 0
+  (type byte `+9`) and an attack strength (`+0x0c`, a signed byte, nonzero),
+  that has movement left, is not a role-1 unit (`+0x12`) on a city tile
+  (`0x57042e` >= 0), lies at most 6 tiles from the tile and on its landmass
+  (`0x5701d1`, tile byte `+3`), asks the pathfinder `0x48c9c5(x, y, budget)`
+  with budget twice the movement left (the globals `0x5d5850`, `0x5d5848`,
+  `0x628bc0` and `0x628bc4` hold the unit's civ and type and the tile). An
+  answer above 0 and not 8 writes orders `0x0c`, destination `+0x14/+0x16`
+  and the AI mission byte `+0x0e` = `0x4b`; any other answer leaves the unit.
+  The calls are in slot order, and the native vectors record each one's
+  arguments and globals: the engine replay answers the same list and
+  compares every call.
+- **Replaced callees.** The pathfinder `0x48c9c5` (not ported, the sibling
+  of #562's `0x48e615`: the probe returns a per-case answer, including 0, -1
+  and 8) and the paradrop executor `0x4a9014` (recorded; its own probe is
+  `tools/airlift_paradrop_check.py`).
+- **Engine.** `WorldState::reinforcement` is the omniscient port, taking the
+  pathfinder as a closure; `reinforcement_route` is the engine's stand-in
+  (policy: a first step of `goto_step` means a route) and
+  `order_reinforcements` writes the Go To orders (the mission byte is not
+  kept). Nothing in the engine's battle calls it yet: that waits for the
+  full-AI work, with the pathfinder.
+

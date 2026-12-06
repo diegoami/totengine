@@ -153,8 +153,18 @@ policy: a human drop onto a treaty city is refused (the incident check
 `sea_transport_check` → `unit_loss_check.Original` →
 `air_units_check.Original`; Unicorn and `civ2.bak` are needed only to
 regenerate evidence, never to build or test. Still to do, with their
-native leads:
-- the nuke-aftermath reinforcement `0x540f35`.
+native leads: none outstanding beyond the pathfinder (#562) and the treaty
+call sites below.
+The ninth slice ports the post-victory reinforcement `0x540f35`
+(`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
+§Reinforcement). It is not only a nuke's aftermath: the battle routine
+`0x541425` calls it after every AI attack. One paratrooper in a city in range
+drops; with none, the civ's (and its non-human allies') land units within 6
+tiles on the landmass get Go To when the pathfinder `0x48c9c5` finds a route.
+`WorldState::reinforcement` is the omniscient port with the pathfinder as a
+closure (`reinforcement_route` is the engine stand-in); the engine's battle
+does not call it yet. The record flag `0x100` (AI bookkeeping, `0x506c4a`) is a
+closure input, not a unit field.
 The eighth slice ports the diplomatic-incident check `0x53aede` and the senate
 `0x5250c8` (`engine::incident`, `tools/incident_check.py`, 3,000 contexts,
 evidence §Incident check). A human Paradrop onto a treaty city asks first on

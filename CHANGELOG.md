@@ -5,6 +5,18 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The post-victory reinforcement** (#564), from the original's `0x540f35`
+  (`tools/reinforce_check.py`, 2,000 native contexts replayed by
+  `reinforce::tests::native_reinforcement_vectors`): after an AI civ's attack
+  the original drops one of its paratroopers on the tile (from a city within
+  range) or, with none, sends its land units nearby (and its allies'
+  non-human ones) Go To the tile when its pathfinder finds a route. This is
+  not only a nuke's aftermath: the battle routine calls it after every such
+  attack. `WorldState::reinforcement` is the omniscient port; nothing calls
+  it from the engine's battle yet (full-AI gate), and the pathfinder
+  `0x48c9c5` is not ported (answered by the native vectors; a
+  `goto_step`-based stand-in is the engine policy).
+
 - **The diplomatic-incident check** (#564), from the original's `0x53aede`
   and the senate `0x5250c8` (`tools/incident_check.py`, 3,000 native
   contexts replayed by `incident::tests::native_incident_vectors`): a
@@ -28,7 +40,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   may refuse a drop. The original AI never uses Airlift: only the human
   command reaches its executor. `WorldState::ai_paradrop_target` is the
   omniscient port of the block; what precedes the block in `0x50ee31` and
-  the nuke-aftermath helper `0x540f35` are not covered.
+  the post-victory reinforcement `0x540f35` (next entry up) are not covered by it.
 
 - **Go home and the aircraft's fuel budget** (#564, #562), on both clients,
   from the original's go-home routine `0x4a3a6f`

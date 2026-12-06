@@ -150,7 +150,7 @@ impl WorldState {
     }
 
     /// Whether the unit has spent no movement (record byte `+0x0a` is 0).
-    fn unmoved(&self, rules: &Rules, unit: usize) -> bool {
+    pub(crate) fn unmoved(&self, rules: &Rules, unit: usize) -> bool {
         let u = &self.units[unit];
         u.moves_left >= self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage)
     }

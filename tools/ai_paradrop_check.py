@@ -5,7 +5,7 @@ The unpatched civ2.bak never uses Airlift in its AI (only the human command
 0x54a474 calls the executor 0x4a8e2c; the AI's city-building and transport
 code never reaches it), and calls the Paradrop executor 0x4a9014 from two
 places: the paratrooper branch of the unit AI 0x50ee31, executed here, and
-the nuke-aftermath helper 0x540f35 (not covered). This probe runs the
+the post-victory reinforcement 0x540f35 (tools/reinforce_check.py). This probe runs the
 paratrooper branch, the block 0x5115e7..0x511aa5 of 0x50ee31, from a manual
 frame on the harness and 20x20 wrapping map of tools/airlift_paradrop_check.py:
 

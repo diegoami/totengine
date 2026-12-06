@@ -1,0 +1,20 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x540f35 (reinforcement; called twice by the battle routine 0x541425), 0x57042e/0x570169/0x5701d1 (tile accessors), 0x568f99/0x568da2 (Moves left), 0x566c40 (distance)",
+  "replacement_callees": {
+    "0x48c9c5": "the pathfinder, not ported: returns the case's answer to each call in order, records its arguments and the globals 0x5d5850/0x5d5848/0x628bc0/0x628bc4",
+    "0x4a9014": "the paradrop executor: recorded (its own probe: tools/airlift_paradrop_check.py)",
+    "UI": "as tools/airlift_paradrop_check.py"
+  },
+  "cases": 2000,
+  "drops": 277,
+  "go_to_orders_cases": 369,
+  "pathfinder_answers": {
+    "-1": 87,
+    "0": 186,
+    "8": 190,
+    "route": 429
+  },
+  "vectors_sha256": "e5ebe86bf4607e5c514a2484a0f60d68ecc37ebb0298ad8739a3456667c0c877",
+  "scope": "The original's post-victory reinforcement (#564, ninth slice).\n\nExecutes the unpatched civ2.bak routine 0x540f35(civ, x, y) under Unicorn on\nsynthetic contexts, on the harness and 20x20 wrapping map of\ntools/airlift_paradrop_check.py. The routine is called twice by the battle\nroutine 0x541425 (not only after a nuke): at the end of the attack of an AI\nciv's unit, at the tile `(x, y)` that attack took or cleared, the attacker's\nciv `civ` calls its units up:\n\n* first pass, the paratroopers: the first live unit of `civ` on the current\n  map (slot order) whose type has the paratrooper flag (type byte +5 bit 0),\n  standing on a tile whose flag byte +1 has `& 0xC2 == 2` that has an owner\n  (0x57042e), that has spent no movement or has the record flag 0x100 set,\n  that has not dropped this turn (record flag 0x10) and is within the\n  paradrop range (@COSMIC row 19) of `(x, y)` drops there with the executor\n  0x4a9014(unit, x, y) and the routine ends: one drop, nothing else;\n* second pass, with no such paratrooper: every live unit on the current map\n  that belongs to `civ`, or to an ally of `civ` (word & 8 of `civ`'s diplomacy\n  row, owner not human, owner not the owner of the tile at `(x, y)`, 0x570169),\n  and whose type is a land type (type byte +9 = 0) with an attack strength\n  (+0x0c) and a Moves left (0x568f99) that is not 0, that is not a role 1\n  unit (+0x12) standing on a city tile (0x57042e >= 0), at most 6 tiles from\n  `(x, y)` (0x566c40) and on its landmass (0x5701d1), asks the pathfinder\n  0x48c9c5(unit x, unit y, 2 * Moves left) for a route to `(x, y)` (the globals\n  0x5d5850, 0x5d5848, 0x628bc0 and 0x628bc4 hold the unit's civ and type and\n  the target); an answer above 0 and not 8 gives the unit the Go To order:\n  orders (+0x11) 0x0c, destination (+0x14, +0x16) `(x, y)` and mission byte\n  (+0x0e) 0x4b. Other answers leave the unit alone.\n\nOriginal callees execute unchanged: the loops, the tile accessors 0x57042e,\n0x570169 and 0x5701d1, the unit's Moves left 0x568f99 with its allowance\n0x568da2 and the distance 0x566c40. Replaced callees (declared in the report):\nthe pathfinder 0x48c9c5 (not ported: it returns the case's answer to each call\nin order and records its arguments and the four globals), the paradrop\nexecutor 0x4a9014 (recorded; tools/airlift_paradrop_check.py runs it) and the\nharness's UI/animation stubs. The vectors hold synthetic maps and numbers\nonly."
+}

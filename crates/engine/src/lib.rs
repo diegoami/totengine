@@ -43,6 +43,7 @@ pub mod player;
 pub mod power;
 pub mod production;
 pub mod rates;
+pub mod reinforce;
 pub mod removal;
 pub mod research;
 pub mod rng;

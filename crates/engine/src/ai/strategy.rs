@@ -6,6 +6,71 @@ use crate::player::{Observation, Order, UnitView};
 use std::collections::VecDeque;
 
 impl BuiltInAi {
+    /// Paradrop, as far as an observation shows it (engine policy, after the
+    /// original's block `0x5115e7`, `WorldState::ai_paradrop_target`): a
+    /// paratrooper in a city of its civ drops once a turn on the first visible
+    /// foreign city within the paradrop range that shows no units, unless one
+    /// of this civ's units stands next to it (the original gives such a city
+    /// up). Treaties and hidden units are unseen: like the rest of this
+    /// policy, every foreign civ is a target, and the engine refuses a drop a
+    /// treaty or a hidden unit forbids.
+    pub(super) fn paradrop_order(&mut self, obs: &Observation) -> Option<Order> {
+        if self.paradrop_range <= 0 {
+            return None;
+        }
+        self.paradrop_tried.retain(|&(_, turn)| turn == obs.turn);
+        let w2 = i32::from(obs.w2);
+        let air = |a: (u16, u16), b: (u16, u16)| {
+            let mut dx = (i32::from(a.0) - i32::from(b.0)).abs();
+            if obs.wraps && w2 / 2 < dx {
+                dx = w2 - dx;
+            }
+            (dx + (i32::from(a.1) - i32::from(b.1)).abs()) >> 1
+        };
+        for u in obs.units.iter().filter(|u| {
+            u.owner == obs.civ
+                && u.moves_left > 0
+                && self.paratroopers.get(usize::from(u.type_id)) == Some(&true)
+        }) {
+            let from = (u.x, u.y);
+            if self.paradrop_tried.contains(&(u.index, obs.turn))
+                || !obs
+                    .cities
+                    .iter()
+                    .any(|c| c.owner == obs.civ && (c.x, c.y) == from)
+            {
+                continue;
+            }
+            for city in obs.cities.iter().filter(|c| c.owner != obs.civ) {
+                let at = (city.x, city.y);
+                if air(from, at) > self.paradrop_range || obs.units.iter().any(|o| (o.x, o.y) == at)
+                {
+                    continue;
+                }
+                let own_next_door = NEIGHBOURS.iter().any(|&(dx, dy)| {
+                    let x = i32::from(at.0) + dx;
+                    let x = if obs.wraps { x.rem_euclid(w2) } else { x };
+                    let y = i32::from(at.1) + dy;
+                    (0..w2).contains(&x)
+                        && (0..i32::from(obs.h)).contains(&y)
+                        && air(from, (x as u16, y as u16)) <= self.paradrop_range
+                        && obs.units.iter().any(|o| {
+                            o.owner == obs.civ && (i32::from(o.x), i32::from(o.y)) == (x, y)
+                        })
+                });
+                if own_next_door {
+                    continue;
+                }
+                self.paradrop_tried.push((u.index, obs.turn));
+                return Some(Order::Paradrop {
+                    unit: u.index,
+                    to: at,
+                });
+            }
+        }
+        None
+    }
+
     pub(super) fn is_garrison(&self, obs: &Observation, unit: &UnitView) -> bool {
         if !obs
             .cities

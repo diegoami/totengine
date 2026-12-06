@@ -38,6 +38,29 @@
 //! destination's stack. For each interceptor counted one CRT draw `% 6` is
 //! taken, and the first draw of 0 shoots the unit down (`0x56a8c2`, silently,
 //! no UNITKILLED).
+//!
+//! # The AI's use (seventh slice, `tools/ai_paradrop_check.py`)
+//!
+//! No AI routine calls Airlift: only the human command `0x54a474` reaches
+//! the airlift executor `0x4a8e2c`. The unit AI `0x50ee31` calls the paradrop
+//! executor for a paratrooper standing in a city of its civ (the nearest own
+//! city, `0x42fffc`, at distance 0) that has spent no movement and is not
+//! under Go To orders (`0x0c`): [`WorldState::ai_paradrop_target`]. It takes
+//! the first live city, in slot order, of another civ at war with the
+//! unit's (diplomacy word `& 0x2000`), within the paradrop range and with no
+//! units on its tile, then scores the ten landing tiles around it
+//! ([`LANDING`], the city tile twice) and drops on the best: a tile off the
+//! map, not landable for the type or beyond the range is skipped, a tile
+//! held by a unit of the dropper's own civ gives the city up, any other
+//! occupied tile is skipped, and a free tile scores 500 for the city tile's
+//! second entry, 50 for a fortress without a city, three times the terrain's
+//! defence and its distance. Only this block of the routine is verified; the
+//! executor's own refusals are ignored by the AI.
+//!
+//! Engine policy (not the original's): the per-map landing table `0x66f8c6`
+//! is read as "ocean is not landable" unless the unit type's `@UNITS_ADVANCED`
+//! flag `0x10` is set, and a tile's occupant is the owner nibble of a tile
+//! whose occupied bit is set, as `0x57054f` reads it.
 
 use crate::capture::Occupation;
 use crate::WorldState;
@@ -57,7 +80,23 @@ const ROLE_FIGHTER: u8 = 3;
 const WAR: u32 = 0x2000;
 const TREATY: u32 = 0x0E;
 /// `@COSMIC` row 19: the maximum paradrop range.
-const COSMIC_PARADROP_RANGE: usize = 19;
+pub(crate) const COSMIC_PARADROP_RANGE: usize = 19;
+/// `@UNITS_ADVANCED` flag `0x10` (type byte `+0x24`): lands anywhere (`0x57073a`).
+const ADVANCED_LANDS_ANYWHERE: u8 = 0x10;
+/// The AI's landing offsets around a target city (`0x5d1600`/`0x5d1610`),
+/// scanned from the last entry to the first; entries 8 and 9 are the city tile.
+pub const LANDING: [(i32, i32); 10] = [
+    (1, -1),
+    (2, 0),
+    (1, 1),
+    (0, 2),
+    (-1, 1),
+    (-2, 0),
+    (-1, -1),
+    (0, -2),
+    (0, 0),
+    (0, 0),
+];
 const OCEAN: u8 = 10;
 /// Tile flag byte bits: units on the tile, a city, pollution.
 const OCCUPIED: u8 = 0x01;
@@ -102,6 +141,84 @@ impl WorldState {
     fn unmoved(&self, rules: &Rules, unit: usize) -> bool {
         let u = &self.units[unit];
         u.moves_left >= self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage)
+    }
+
+    /// `0x57054f`: the owner nibble of a tile that holds units, else none.
+    fn tile_occupant(&self, x: u16, y: u16) -> Option<u8> {
+        let i = self.map.stored_index(x, y)?;
+        (self.map.improvements[i] & OCCUPIED != 0).then(|| self.map.owner[i] & 0x0F)
+    }
+
+    /// Where the original AI's paratrooper branch (`0x50ee31`, block
+    /// `0x5115e7`) drops `unit`, if it drops at all.
+    pub fn ai_paradrop_target(&self, rules: &Rules, unit: usize) -> Option<(u16, u16)> {
+        let u = self.units.get(unit).filter(|u| u.id != 0)?;
+        if rules.unit_flags(usize::from(u.type_id)).unwrap_or(0) & FLAG_PARATROOPER == 0 {
+            return None;
+        }
+        let civ = u.owner;
+        let from = (u.x, u.y);
+        let home = self.cities.iter().any(|c| {
+            c.city_id != 0 && c.map_id == 0 && (c.x, c.y) == from && (c.owner & 0x0F) as u8 == civ
+        });
+        if !home || !self.unmoved(rules, unit) || u.orders == crate::goto::GOTO {
+            return None;
+        }
+        let range = self.paradrop_range(rules);
+        for city in &self.cities {
+            let owner = (city.owner & 0x0F) as u8;
+            if city.city_id == 0 || city.map_id != 0 || owner == civ || !self.at_war(civ, owner) {
+                continue;
+            }
+            let at = (city.x, city.y);
+            if self.air_distance(from, at) > range || self.tile_occupant(at.0, at.1).is_some() {
+                continue;
+            }
+            if let Some(to) = self.ai_landing(rules, unit, at, range) {
+                return Some(to);
+            }
+        }
+        None
+    }
+
+    /// The best landing tile around the city at `city`, or none when a tile
+    /// of the dropper's own civ gives it up or nothing is landable.
+    fn ai_landing(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        city: (u16, u16),
+        range: i32,
+    ) -> Option<(u16, u16)> {
+        let u = &self.units[unit];
+        let anywhere =
+            rules.unit_advanced_flags(usize::from(u.type_id)) & ADVANCED_LANDS_ANYWHERE != 0;
+        let (mut best, mut pick) = (0, None);
+        for (index, &(dx, dy)) in LANDING.iter().enumerate().rev() {
+            let Some(to) = self.offset_tile(city.0, city.1, dx, dy) else {
+                continue;
+            };
+            let i = self.map.stored_index(to.0, to.1)?;
+            let terrain = self.map.terrain[i] & 0x0F;
+            if !(anywhere || terrain != OCEAN) || self.air_distance((u.x, u.y), to) > range {
+                continue;
+            }
+            match self.tile_occupant(to.0, to.1) {
+                Some(o) if o == u.owner => return None,
+                Some(_) => continue,
+                None => {}
+            }
+            let mut score = if index == 8 { 500 } else { 0 };
+            if self.map.improvements[i] & 0x42 == 0x40 {
+                score += 50;
+            }
+            score += 3 * rules.terrain_defense(usize::from(terrain)).unwrap_or(0) as i32
+                + self.air_distance((u.x, u.y), to);
+            if score > best {
+                (best, pick) = (score, Some(to));
+            }
+        }
+        pick
     }
 
     /// The tile's owner nibble `0x570169`; a city's tile belongs to the
@@ -398,6 +515,12 @@ mod tests {
 
     /// The probe's rules, with the paradrop range as `@COSMIC` row 19.
     fn rules(range: u32) -> Rules {
+        rules_with(range, [1; 11], 0)
+    }
+
+    /// The same with the terrain defence bytes and the paratrooper type's
+    /// `@UNITS_ADVANCED` flags (type byte `+0x24`).
+    fn rules_with(range: u32, defense: [u32; 11], para_flags: u8) -> Rules {
         let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n2 ; Trireme\n");
         for row in 2..19 {
             text += &format!("0 ; row {row}\n");
@@ -420,8 +543,15 @@ mod tests {
             );
         }
         text += "\n@TERRAIN\n";
-        for cost in MOVE_COST {
-            text += &format!("T,{cost},1,0,0,0,no,0,0,0,no,0,0,0,no,no\n");
+        for (cost, def) in MOVE_COST.iter().zip(defense) {
+            text += &format!("T,{cost},{def},0,0,0,no,0,0,0,no,0,0,0,no,no\n");
+        }
+        if para_flags != 0 {
+            text += "\n@UNITS_ADVANCED\n";
+            for id in 0..50u8 {
+                let flags = if id == 23 { para_flags } else { 0 };
+                text += &format!("11111111,nil,nil,nil,nil,0,{flags:08b}\n");
+            }
         }
         tot_kit::parse_rules(&text)
     }
@@ -867,6 +997,92 @@ mod tests {
         );
     }
 
+    /// The native AI paratrooper block `0x5115e7` of `0x50ee31`
+    /// (`docs/evidence/ai-paradrop-vectors.txt`): the drop it chooses, the
+    /// executor's effects, and the nearest own city's distance 0.
+    #[test]
+    fn native_ai_paradrop_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        // The probe's terrain defence bytes (`tools/unit_loss_check.py`).
+        const DEFENSE: [u32; 11] = [2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2];
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/ai-paradrop-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            assert_eq!(f.len(), 24, "{line}");
+            let type_flag = numbers(f[22])[0] as u8;
+            let rules = rules_with(numbers(f[6])[3] as u32, DEFENSE, type_flag);
+            let mut p = probe_world(&base, &rules, &f);
+            for t in list(f[23]) {
+                let v = numbers(&t.replace(':', ","));
+                p.w.map.improvements[index(v[0] as u16, v[1] as u16)] |= v[2] as u8;
+            }
+            let mover = p.mover;
+            let got = p.w.ai_paradrop_target(&rules, mover);
+            let (kind, rest) = f[20].split_once(':').unwrap();
+            let want = (kind == "drop").then(|| {
+                let t = numbers(rest);
+                (t[0] as u16, t[1] as u16)
+            });
+            assert_eq!(got, want, "{line}");
+            // The native block's other exits: the unit is not at home (the
+            // nearest own city is not at distance 0), or is no paratrooper.
+            let home = p.w.cities.iter().any(|c| {
+                c.city_id != 0
+                    && (c.x, c.y) == (p.w.units[mover].x, p.w.units[mover].y)
+                    && c.owner == u16::from(p.w.units[mover].owner)
+            });
+            assert_eq!(home, f[21] == "0", "home: {line}");
+            let fate = match rest {
+                "not-home" | "not-paratrooper" | "list-end" => rest.to_string(),
+                _ => "drop".into(),
+            };
+            let draws = f[13];
+            if let Some(to) = got {
+                let landed = p.w.paradrop_landing(&rules, mover, to);
+                assert_eq!(landed.is_ok(), draws != "0", "{landed:?}: {line}");
+                let capture = popups(&f).iter().find_map(|p| p.strip_prefix("CAPTURE:"));
+                let native = capture.map(|c| {
+                    let c: Vec<usize> = c.split(':').map(|v| v.parse().unwrap()).collect();
+                    (c[0], c[1] as u8)
+                });
+                if let Ok(city) = landed {
+                    let civ = p.w.units[mover].owner;
+                    assert_eq!(city.map(|c| (c, civ)), native, "{line}");
+                    let on_city = p.w.city_at(to.0, to.1).is_some();
+                    *seen
+                        .entry(if on_city { "drop-city" } else { "drop-tile" }.into())
+                        .or_default() += 1;
+                } else {
+                    *seen.entry("drop-refused".into()).or_default() += 1;
+                }
+            }
+            assert_eq!(p.w.combat_rng.draws().to_string(), draws, "draws: {line}");
+            assert_eq!(p.w.combat_rng.state().to_string(), f[14], "CRT: {line}");
+            check_after(&p, &rules, &f, line);
+            *seen.entry(fate).or_default() += 1;
+            *seen.entry(format!("flag{type_flag}")).or_default() += 1;
+        }
+        let count = |k: &str| seen.get(k).copied().unwrap_or(0);
+        assert_eq!(
+            [
+                "drop",
+                "drop-city",
+                "drop-tile",
+                "drop-refused",
+                "list-end",
+                "not-home",
+                "not-paratrooper",
+                "flag16",
+            ]
+            .map(count),
+            [312, 204, 63, 45, 988, 96, 104, 302],
+            "{seen:?}"
+        );
+    }
+
     /// #564 at engine level, Original rules: Paratroopers in a city drop
     /// into an empty enemy city, take it, and cannot drop again this turn;
     /// the log replays and the turn-start upkeep clears the flag.
@@ -938,6 +1154,76 @@ mod tests {
         assert_eq!(replay.checksum(), w.checksum());
         w.unit_upkeep(&rules, 1);
         assert!(!w.units[0].paradropped && !w.units[1].paradropped);
+    }
+
+    /// The built-in AI's observation-limited paradrop (engine policy): a
+    /// paratrooper in its own city drops once a turn on a visible, empty
+    /// foreign city in range, and gives up a city when its own unit stands
+    /// next to it.
+    #[test]
+    fn builtin_ai_paradrops_on_an_empty_visible_city_once_a_turn() {
+        use crate::air::tests::{original_air, type_id};
+        use crate::player::{Order, OrderResult, Player};
+        let Some((rules, mut w)) = original_air("Paratroopers") else {
+            return;
+        };
+        let mut city = w.cities[0].clone();
+        (city.x, city.y, city.owner, city.city_id, city.size) = (8, 10, 2, 901, 3);
+        city.original_owner = 2;
+        w.cities.push(city);
+        for (x, y) in [(4, 10), (8, 10)] {
+            let i = w.map.stored_index(x, y).unwrap();
+            w.map.improvements[i] |= CITY;
+        }
+        w.human_mask = 0;
+        w.start_turn(&rules);
+        // A neighbour of the target held by an own unit: the city is given up.
+        let mut guard = w.units[0].clone();
+        (guard.type_id, guard.id, guard.x, guard.y) = (type_id(&rules, "Musketeers"), 77, 9, 11);
+        let mut blocked = w.clone();
+        blocked.units.push(guard);
+        let act = |w: &mut crate::WorldState, ai: &mut crate::ai::BuiltInAi| {
+            let mut last = None;
+            for _ in 0..4 {
+                let order = ai.act(&w.observe(&rules, 1, last.take()));
+                if !matches!(order, Order::SetResearch { .. }) {
+                    return order;
+                }
+                last = Some(w.apply_order(&rules, None, 1, order));
+            }
+            panic!("research never settled");
+        };
+        let mut ai = crate::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
+        assert_eq!(
+            act(&mut blocked.clone(), &mut ai),
+            act(
+                &mut blocked.clone(),
+                &mut crate::ai::BuiltInAi::new(&rules, 7, 1).unwrap()
+            ),
+            "deterministic"
+        );
+        assert!(
+            !matches!(act(&mut blocked, &mut ai), Order::Paradrop { .. }),
+            "an own unit next to the city gives it up"
+        );
+        let mut ai = crate::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
+        let order = act(&mut w, &mut ai);
+        assert_eq!(
+            order,
+            Order::Paradrop {
+                unit: 0,
+                to: (8, 10)
+            }
+        );
+        assert_eq!(
+            w.apply_order(&rules, None, 1, order),
+            OrderResult::Occupied {
+                city: 1,
+                razed: false
+            }
+        );
+        // The same unit is not offered another drop this turn.
+        assert!(!matches!(act(&mut w, &mut ai), Order::Paradrop { .. }));
     }
 
     /// An Airlift between two own Airport cities, once per city and turn,

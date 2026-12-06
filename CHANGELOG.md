@@ -5,6 +5,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **AI Paradrop** (#564), from the original's unit AI `0x50ee31`
+  (`tools/ai_paradrop_check.py`, 1,500 native contexts replayed by
+  `airdrop::tests::native_ai_paradrop_vectors`): the built-in AI's
+  paratroopers now drop on empty enemy cities in range, once a turn, as
+  the original's block does (an own unit next to the city gives it up). It
+  works from what it sees (no treaties, no hidden units), so the engine
+  may refuse a drop. The original AI never uses Airlift: only the human
+  command reaches its executor. `WorldState::ai_paradrop_target` is the
+  omniscient port of the block; what precedes the block in `0x50ee31` and
+  the nuke-aftermath helper `0x540f35` are not covered.
+
 - **Go home and the aircraft's fuel budget** (#564, #562), on both clients,
   from the original's go-home routine `0x4a3a6f`
   (`tools/go_home_check.py`, 1,000 native contexts replayed by

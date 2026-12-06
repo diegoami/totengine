@@ -7182,3 +7182,87 @@ occupied-airbase and ocean skips, the human test of the gate) each fail it.
 - **Engine policy.** The engine runs the routine for the human command
   only; the AI policies make their own choices. The result of a human
   command with no refuge in reach is the silent `no-refuge`.
+
+## AI Paradrop (#564)
+
+[`ai-paradrop.json`](ai-paradrop.json) and
+[`ai-paradrop-vectors.txt`](ai-paradrop-vectors.txt) retain 1,500 contexts
+executed from unpatched `civ2.bak` under Unicorn by
+`tools/ai_paradrop_check.py` (byte-identical reruns), on the harness of
+§Airlift and Paradrop. The probe enters the paratrooper block `0x5115e7` of
+the unit AI `0x50ee31` at its first instruction, from a frame it builds (the
+unit's slot, civ and position, and the nearest own city's distance, from the
+original's `0x42fffc` run natively); the block, its helpers and the paradrop
+executor `0x4a9014` run unchanged, up to the block's four exits. Exits over
+the 1,500 contexts: 312 drops, 988 reached the end of the city list without
+one, 96 not at home (`0x511ae4`), 104 no paratrooper (`0x511bc6`). Of the
+drops 204 land on the target city, 63 on another tile, and 45 are refused by
+the executor, which the AI ignores. The contexts vary the dropper (a
+paratrooper or not; in a city of its civ or elsewhere; spent movement; Go To
+orders; type byte `+0x24` bit `0x10`; AI civ, human mask), up to four cities
+of the other civs and its own (war word `0x2000`, peace, cease-fire, with
+treaty bits beside war; empty, held by foreign units), units of the dropper's
+or another civ around the cities, ocean cities, fortress and airbase tiles
+(flags `0x40`, `0x42`) around them, the paradrop range and wrapping.
+`airdrop::tests::native_ai_paradrop_vectors` compares each line with
+`WorldState::ai_paradrop_target` (the drop or the exit, the distance 0 test,
+the executor's effects through the §Airlift and Paradrop checks and its CRT
+draws); eleven deliberate breakages (the war test, the range of the city
+and of the tiles, the empty-city test, the Go To orders test, the unmoved
+test, the own-unit give-up, the ocean test of the type, the scan order, the
+tie rule, the scores of the defence, the distance and the city tile, the
+fortress mask) each fail it.
+
+- **The AI never airlifts.** The airlift executor `0x4a8e2c` has a single
+  caller, the human Airlift command `0x54a474`; no routine of the unit,
+  city or transport AI reaches either. The Paradrop executor `0x4a9014` has
+  three callers: the human click handler `0x40e8aa`, the paratrooper branch
+  of `0x50ee31` (this section) and `0x540f35` (below).
+- **The block.** A paratrooper (type flag byte `+5` bit 0) of an AI civ that
+  stands in a city of its civ (the nearest own city, `0x42fffc`, at
+  distance 0), has spent no movement (record `+0x0a`) and has orders other
+  than `0x0c` (Go To) takes the first live city, in slot order, on the
+  current map, of a civ other than its own whose diplomacy word for the
+  unit's civ has `0x2000`, within the paradrop range (`@COSMIC` row 19,
+  byte `0x5f5ecb`; the distance `0x566c40`) and whose tile holds no units
+  (`0x57054f` below 0). It then scans the ten offsets of `0x5d1600`/
+  `0x5d1610` around the city, index 9 down to 0 (`(1,-1) (2,0) (1,1) (0,2)
+  (-1,1) (-2,0) (-1,-1) (0,-2) (0,0) (0,0)`: the neighbours, then the city
+  tile twice): a tile off the map, not landable for the type (`0x57073a`:
+  type byte `+0x24` bit `0x10`, or the per-map table `0x66f8c6` not -2 for
+  the terrain; the probe marks ocean -2) or farther than the range is
+  skipped; a tile with units of the dropper's own civ **gives the city up**
+  (the block goes on to the next city); a tile with other units is skipped;
+  a free tile scores 500 for index 8, 50 for a fortress without a city
+  (flags `& 0x42 == 0x40`), three times the terrain's defence byte and its
+  distance, and the strictly highest score wins (so the first in the scan
+  among equals). The best tile is dropped on; with none, the next city
+  follows, and the end of the list leaves the block.
+- **What follows from it.** The city tile scores 500 and nothing else comes
+  near 75, so an empty enemy city that can be landed on is always dropped on
+  itself, and the neighbours matter only as a veto (own units next door)
+  and, for a city on ocean for the type, as the landing tile. The 500 and the
+  50 are therefore only pinned to "larger than any other score": breakages to
+  400 and to 40 are equivalent and survive.
+- **Not covered.** What precedes the block in `0x50ee31` (earlier branches
+  that might send the unit elsewhere first) is not run, so the verification
+  is of the block, not of the whole routine. The dropped flag `0x10` is left
+  clear in the contexts: the executor does not read it (only the command
+  does), and a unit that has dropped is either away from its city or, having
+  taken one, out of movement. The nuke-aftermath helper `0x540f35` (called by
+  the battle routine `0x541425` for AI civs) is not ported: it paradrops
+  an own paratrooper from a city or airbase within range into the nuked
+  city, else sends nearby land units Go To with mission `0x4b`.
+- **Engine policy for the built-in AI** (`BuiltInAi`, decision 0003: it sees
+  only its own observation). It cannot see treaties, other civs' hidden
+  units or an own-unit-adjacency beyond what it observes, so it applies the
+  block's rules to the visible world, as it does elsewhere: every foreign
+  civ is a target; a visible unit on the city or an own unit on a
+  neighbour within range keeps the drop away; a paratrooper in its own city
+  with movement left tries once per turn on the first visible foreign city
+  within range. The engine refuses what a treaty or a hidden unit forbids,
+  as for a human. `engine::airdrop::ai_paradrop_target` is the omniscient
+  port, for tests and for a future full-AI port; no policy calls it yet.
+  The `airdrop::tests::builtin_ai_paradrops_on_an_empty_visible_city_once_a_turn`
+  and `builtin_paratrooper_drops_once_on_a_visible_empty_city_in_range`
+  tests pin the policy.

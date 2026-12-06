@@ -329,3 +329,76 @@ fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker
     assert_eq!((w.units[0].x, w.units[0].y), (8, 4));
     assert_eq!((w.city_counts[1], w.city_counts[2]), (1, 0));
 }
+
+/// The built-in AI's observation-limited paradrop (engine policy, after the
+/// original's block `0x5115e7`; `docs/evidence/README.md` §AI Paradrop).
+#[test]
+fn builtin_paratrooper_drops_once_on_a_visible_empty_city_in_range() {
+    use engine::player::{CityView, Order, UnitView};
+    let (mut rules, mut obs) = tactical_observation();
+    rules.sections.get_mut("UNITS").unwrap().rows[1][13] = "000000100000000".into();
+    rules.sections.get_mut("COSMIC").unwrap().rows[19][0] = "2".into();
+    let city = |index, owner, x| CityView {
+        index,
+        name: format!("City {index}"),
+        owner,
+        x,
+        y: 4,
+        size: 1,
+        building: None,
+        shield_box: None,
+        output: None,
+    };
+    let unit = |index, owner, x, y| UnitView {
+        index,
+        type_id: 1,
+        owner,
+        x,
+        y,
+        moves_left: if owner == 1 { 3 } else { 0 },
+        veteran: false,
+    };
+    obs.cities = vec![city(0, 1, 4), city(1, 2, 12), city(2, 2, 8)];
+    let mut ai = engine::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
+    // The first foreign city is out of range (3 across the seam > 2), the second is
+    // taken.
+    let drop = Order::Paradrop {
+        unit: 0,
+        to: (8, 4),
+    };
+    assert_eq!(ai.act(&obs), drop);
+    // One attempt per unit and turn, whatever came of it.
+    assert_ne!(ai.act(&obs), drop);
+    obs.turn += 1;
+    assert_eq!(ai.act(&obs), drop);
+    // A visible unit on the city, an own unit next to it, or a unit that is
+    // no paratrooper, keep the drop away.
+    let mut held = obs.clone();
+    held.turn += 1;
+    held.units.push(unit(1, 2, 8, 4));
+    let mut ai = engine::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
+    assert_ne!(ai.act(&held), drop);
+    let mut next_door = obs.clone();
+    next_door.turn += 1;
+    next_door.units.push(unit(1, 1, 7, 5));
+    let mut ai = engine::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
+    assert_ne!(ai.act(&next_door), drop);
+    // ... but a neighbour beyond the paradrop range is not looked at.
+    let mut far = obs.clone();
+    far.turn += 1;
+    far.units.push(unit(1, 1, 9, 5));
+    let mut ai = engine::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
+    assert_eq!(ai.act(&far), drop);
+    let mut plain = obs.clone();
+    plain.turn += 1;
+    plain.units[0].type_id = 0;
+    let mut ai = engine::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
+    assert_ne!(ai.act(&plain), drop);
+    // Not in a city of its own civ.
+    let mut away = obs.clone();
+    away.turn += 1;
+    away.units[0].x = 6;
+    away.units[0].y = 4;
+    let mut ai = engine::ai::BuiltInAi::new(&rules, 7, 1).unwrap();
+    assert_ne!(ai.act(&away), drop);
+}

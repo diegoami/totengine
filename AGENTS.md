@@ -154,7 +154,14 @@ policy: a human drop onto a treaty city is refused (the incident check
 `air_units_check.Original`; Unicorn and `civ2.bak` are needed only to
 regenerate evidence, never to build or test. Still to do, with their
 native leads:
-- AI use of Airlift and Paradrop, and the incident-check port.
+- the incident-check port, the nuke-aftermath reinforcement `0x540f35`.
+The seventh slice decodes the original AI's use (`tools/ai_paradrop_check.py`,
+1,500 contexts, evidence §AI Paradrop): the AI never airlifts (only the human
+command reaches `0x4a8e2c`); its paratroopers drop from `0x50ee31` block
+`0x5115e7` on the first empty enemy city in range, an own unit next to the
+city vetoing it (`WorldState::ai_paradrop_target`; the block only, not what
+precedes it in the routine). `BuiltInAi` uses an observation-limited version
+(engine policy, once a turn per unit).
 The sixth slice ports go-home `0x4a3a6f` (`engine::go_home`,
 `tools/go_home_check.py`, 1,000 contexts, evidence §Go home). Set Home City
 outside a city does not send the unit to its home city, as the engine did: it

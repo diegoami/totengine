@@ -1138,6 +1138,7 @@ impl Client {
             | Command::Fortify { unit }
             | Command::Sentry { unit }
             | Command::Disband { unit }
+            | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
             | Command::Paradrop { unit, .. }
             | Command::Airlift { unit, .. }

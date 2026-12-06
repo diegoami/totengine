@@ -6390,8 +6390,8 @@ movement allowance `0x568da2`. Only the UI calls are replaced: tile redraw
 - **Set Home City** (human command `0x54884e`): on a city tile the unit's
   home `+0x12` becomes that city, except a Caravan-role unit (role 7) that
   already has a home, which gets `CARAVANHOME` and keeps it. Off a city the
-  command calls `0x4a3a6f` (go home); since #562 the engine sends the unit
-  home by Go To. 300 vectors. The Unit Information choices 5 (home), 7 (disband in city, the
+  command calls `0x4a3a6f` (go home), which the engine ports since the sixth
+  air slice (§Go home). 300 vectors. The Unit Information choices 5 (home), 7 (disband in city, the
   same refund) and 8/9 (activate: orders `0xff`) agree.
 - **Clear orders**: Labels.txt lines 98–102 are the Unit Information
   (`UNITOPTIONS`) choices "No changes.", "Clear orders.", "Sleep / Board next
@@ -6558,7 +6558,8 @@ the case allows the move and returns 1, else 0), the G dialog object
   indices of every context are recorded for that port (#623).
 - **Wake and go home.** The goto wake `0x41f5e4` is ported with #561
   (`wake_orders_after_move`). Set Home City outside a city calls `0x4a3a6f`
-  (go home), recorded by the unit-orders probe (§Standing unit orders).
+  (go home), recorded by the unit-orders probe (§Standing unit orders) and
+  executed by `tools/go_home_check.py` (§Go home).
 
 Until the post-v0.23.0 fix, the probe wrote each city's owner at record
 `+8`. The native owner byte is `+0x0a` (read by the list filter at
@@ -6585,6 +6586,8 @@ engine keeps the destination after a Go To ends, like the record.
   on several of its own paths and is not executed here, so the native
   result of a refused step is not claimed.
 - **Attribute bit `0x80`** is not modelled.
+- **Aircraft.** No fuel limit: the pathfinder and the Go To step read no
+  range. The only fuel budget is go-home's (§Go home).
 - **Client bindings.** G picks a tile and steps at once, which is the map
   drag's effect behind the original's G key. The original's G city list
   and the drag gesture are #623.
@@ -7120,3 +7123,62 @@ breakages each fail it.
   spaceship's.
 - **Not in the original.** No low-fuel warning exists in the routines read:
   the only fuel message is `FUEL` at the crash.
+
+## Go home (#564, #562)
+
+[`go-home.json`](go-home.json) and [`go-home-vectors.txt`](go-home-vectors.txt)
+retain 1,000 contexts executed from unpatched `civ2.bak` under Unicorn by
+`tools/go_home_check.py` (byte-identical reruns), on the harness of §Air
+units. The probe runs `0x4a3a6f(unit)` itself, with every helper it calls
+unchanged (the wrapped distance `0x566c40`, tile readers `0x5700ff`,
+`0x570f15`, `0x570169`, `0x5701d1`, the airbase test `0x5704a5`, the
+allowance `0x568da2` and the moves left `0x568f99`); a counter on Skip Turn
+`0x56cddc` tells a skip from no action. The contexts are a 20x20 map, wrapping
+or flat, with several landmasses and ocean bodies, cities of two civs (some
+dead slots), airbases and fortresses (occupied or not, of any owner), other
+units (Carriers, Submarines, air units) and a unit of any probe type, with
+damage, spent movement and turns aloft; the human mask is 0, 2, 4 or 6.
+`go_home::tests::native_go_home_vectors` compares every line with
+`WorldState::go_home` (the result, the orders, the destination and whether
+the unit's movement ended); eleven deliberate breakages (the fuel budget up
+and down a tile, the `>` of the gate, the `+ 1` on the turns aloft, the
+landmass filter, the three tie rules, the missile/Submarine pairing, the
+occupied-airbase and ocean skips, the human test of the gate) each fail it.
+
+- **Who calls it.** The human Set Home City command `0x54884e`: with a city
+  on the unit's tile it sets the home city; otherwise it calls `0x4a3a6f`.
+  Ten AI call sites do too (`0x50bb58`..`0x50fc2a`). The routine never reads
+  the unit's home city: before this slice the engine sent the unit to its
+  home city by its own route policy, which the original does not do.
+- **The refuge.** The nearest city of the unit's civ (strictly nearer
+  wins, so the lowest slot among equals); a land unit (type domain 0) counts
+  only cities on its own landmass (tile byte `+3`), any other unit every
+  city. An air unit (domain 1) also counts the nearest of its civ's units that
+  carry air units (type flag `0x80`, or, when the unit is a missile (`0x1000`),
+  a Submarine (flag `0x08`)), anywhere on the map and itself included, and the
+  nearest airbase among 45 offsets (table `0x5d1620`/`0x5d1650`, the unit's
+  own tile among them) that is not ocean, has an owner (`0x5704a5`) and is
+  not occupied by another civ (`0x57054f`: the tile owner nibble when the
+  tile's occupied bit is set). The city wins ties, then the airbase over the
+  carrier, each only when strictly nearer.
+- **On an airbase.** An air unit that already stands on an owned airbase
+  (any owner) does nothing, or, for a civ that is not human (mask `0x60765b`),
+  ends its movement (`0x56cddc`).
+- **The fuel budget.** For a human civ's unit whose type has a range
+  (type byte `+0x0b` not 0), the distance to the refuge must not exceed
+  `((range - (turns aloft + 1)) * allowance + moves left) / divisor`, with
+  the turns aloft unit byte `+0x0f` read as a signed byte and C integer
+  division. It is the figure of §Unit panel fuel. Otherwise the routine
+  returns: no order, no message. An AI civ's unit is not checked.
+- **The result.** A refuge on the unit's own tile ends its movement
+  (`0x56cddc`). Any other refuge becomes Go To orders (`+0x11` = `0x0c`) with
+  the tile at `+0x14/+0x16`; **no step is taken**, unlike the map drag's
+  `0x4a3369`: the unit leaves with the owner's next order pass.
+- **Go To has no fuel budget of its own.** No instruction between `0x48e615`
+  (the pathfinder) and `0x4a3a6e`, which holds the Go To step `0x4a3369` and
+  the order dispatch `0x4a399a`, reads the type's range (`0x5f470b`): the only
+  range check on this path is the one above. The engine's Go To route
+  policy (§Go To) is unchanged and does not limit aircraft.
+- **Engine policy.** The engine runs the routine for the human command
+  only; the AI policies make their own choices. The result of a human
+  command with no refuge in reach is the silent `no-refuge`.

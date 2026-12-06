@@ -154,8 +154,16 @@ policy: a human drop onto a treaty city is refused (the incident check
 `air_units_check.Original`; Unicorn and `civ2.bak` are needed only to
 regenerate evidence, never to build or test. Still to do, with their
 native leads:
-- AI use of Airlift and Paradrop, and the incident-check port;
-- the Go To pathfinder's fuel budget for aircraft (`0x4a3a6f`).
+- AI use of Airlift and Paradrop, and the incident-check port.
+The sixth slice ports go-home `0x4a3a6f` (`engine::go_home`,
+`tools/go_home_check.py`, 1,000 contexts, evidence §Go home). Set Home City
+outside a city does not send the unit to its home city, as the engine did: it
+orders the nearest own city (landmass-bound for land units), and for aircraft
+the nearest airbase or Carrier (a missile, a Submarine), but only within the
+fuel figure of the panel for a human's unit; otherwise nothing happens,
+silently. It sets Go To orders and takes no step. The "Go To fuel budget"
+item turned out to be this routine: nothing in the native pathfinder or Go To
+step reads the range, so Go To itself has no fuel limit.
 The fifth slice put the original's fuel figure on the Moving Units panel
 (`Moves: 8 (16)`, panel redraw `0x533329`; `tools/unit_fuel_panel_check.py`,
 1,000 contexts, evidence §Unit panel fuel). The original has no low-fuel

@@ -127,7 +127,7 @@ city picker is absent.
 | `ORDERS/Paradrop` | p | done | `Order::Paradrop` (`0x549316`, `0x4a9014`; a human drop onto a treaty city is refused, engine policy) | evidence §Airlift and Paradrop | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Airlift` | l | done | `Order::Airlift` (`0x54a474`, `0x4a8e2c`) | evidence §Airlift and Paradrop | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Teleport` | | missing | — | U27 (Move To Another World) | — | [#331](https://github.com/diegoami/totengine/issues/331) |
-| `ORDERS/Set Home City` | h | done | `Order::SetHomeCity` (outside a city: Go To home) | evidence §Standing unit orders, §Go To | open | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `ORDERS/Set Home City` | h | done | `Order::SetHomeCity` (outside a city: go home `0x4a3a6f`, the nearest refuge within fuel range) | evidence §Standing unit orders, §Go home | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Fortify` | f | done | `Order::Fortify` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Sleep` | s | done | `Order::Sentry` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Disband` | Shift+D | done | `Order::Disband` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |

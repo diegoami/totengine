@@ -27,6 +27,9 @@
 //! attribute bit `0x80` that `0x4a3369` clears on each move and sets on
 //! arrival is not modelled. Porting `0x48e615` is a follow-up on #562.
 //!
+//! The original's go-home routine `0x4a3a6f` (Set Home City outside a city)
+//! writes the same orders for the nearest refuge: [`crate::go_home`].
+//!
 //! Engine scope: Go To runs for human-owned units. The AI policies choose
 //! their own moves, and Go To bytes saved on AI units are left to them.
 
@@ -248,15 +251,6 @@ impl WorldState {
                 break;
             }
         }
-    }
-
-    /// The tile of `unit`'s live home city.
-    pub(crate) fn home_city_tile(&self, unit: usize) -> Option<(u16, u16)> {
-        let home = usize::from(self.units.get(unit)?.home);
-        self.cities
-            .get(home)
-            .filter(|c| c.city_id != 0)
-            .map(|c| (c.x, c.y))
     }
 }
 

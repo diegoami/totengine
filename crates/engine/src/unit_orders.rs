@@ -23,8 +23,8 @@
 //!   then the unit is removed;
 //! * the human Set Home City command `0x54884e`: on a city tile the unit's
 //!   home becomes that city, except a Caravan-role unit (role 7) that already
-//!   has a home (`CARAVANHOME`). Outside a city the original sends the unit
-//!   home with a goto (`0x4a3a6f`, #562), which this module refuses.
+//!   has a home (`CARAVANHOME`). Outside a city the original runs go-home
+//!   `0x4a3a6f` ([`crate::go_home`]), which this module leaves to it.
 //!
 //! The wake after a move ports the order writes of the native observation
 //! loops `0x41f8a7..0x4205a7` (sentry wake `0x41f63d`, goto wake `0x41f5e4`),

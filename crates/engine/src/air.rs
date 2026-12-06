@@ -269,7 +269,7 @@ pub(crate) mod tests {
     const MOVE_COST: [u32; 11] = [1, 1, 1, 2, 2, 3, 1, 2, 2, 2, 1];
     const DEFENSE: [u32; 11] = [2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2];
 
-    fn rules() -> Rules {
+    pub(crate) fn rules() -> Rules {
         let mut text = String::from(
             "@COSMIC\n3 ; Road movement multiplier\n2 ; 1 in x chance Trireme lost\n\n@UNITS\n",
         );

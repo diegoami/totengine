@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Go home and the aircraft's fuel budget** (#564, #562), on both clients,
+  from the original's go-home routine `0x4a3a6f`
+  (`tools/go_home_check.py`, 1,000 native contexts replayed by
+  `go_home::tests::native_go_home_vectors`). **H** outside a city no longer
+  sends the unit to its home city: it goes to the nearest city of yours
+  (on its landmass, for a land unit); an aircraft also considers the
+  nearest airbase and Carrier (a missile, a Submarine), and a human's
+  aircraft only goes when its fuel reaches (the figure the unit panel
+  shows). Otherwise nothing happens, silently, as in the original; a
+  refuge on the unit's own tile ends its movement. The orders take effect
+  at the next order pass (no step is taken at once). Go To itself has no
+  fuel limit in the original (nothing in its pathfinder reads the range).
+
 - **Fuel on the unit panel** (#564), on both clients, from the original's
   panel redraw `0x533329` (`tools/unit_fuel_panel_check.py`, 1,000 native
   contexts replayed by `air::tests::native_unit_fuel_panel_vectors`): the

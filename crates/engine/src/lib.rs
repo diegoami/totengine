@@ -26,6 +26,7 @@ pub mod effects;
 pub mod events;
 pub mod finance;
 pub mod founding;
+pub mod go_home;
 pub mod goto;
 pub mod government;
 pub mod growth;

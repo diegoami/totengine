@@ -16,6 +16,7 @@ use std::fmt;
 use tot_kit::Rules;
 
 use crate::events::EventEngine;
+use crate::go_home::GoHome;
 use crate::placement::diamond_distance;
 use crate::rng::{GameRng, Lcg64};
 use crate::yields::{CityOutput, RADIUS_DX, RADIUS_DY};
@@ -231,6 +232,9 @@ pub enum OrderResult {
     JobStarted,
     /// A Go To was set (the unit may already have arrived).
     GoToSet,
+    /// Go home found no refuge in reach and changed nothing, as the
+    /// original, which says nothing either (`0x4a3a6f`).
+    NoRefuge,
     /// Unload woke the cargo; the unit to activate, if one can move.
     Unloaded(Option<usize>),
     /// The unit, a Trireme, was lost at sea with its cargo after this move
@@ -327,6 +331,7 @@ impl fmt::Display for OrderResult {
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
             OrderResult::GoToSet => write!(f, "goto-set"),
+            OrderResult::NoRefuge => write!(f, "no-refuge"),
             OrderResult::Unloaded(Some(unit)) => write!(f, "unloaded {unit}"),
             OrderResult::Unloaded(None) => write!(f, "unloaded -"),
             OrderResult::LostAtSea { after_attack } => {
@@ -905,14 +910,12 @@ impl WorldState {
             },
             Order::SetHomeCity { unit } => match self.rehome_unit(rules, civ, unit) {
                 Ok(city) => OrderResult::HomeCitySet(city),
-                // Outside a city the original sends the unit home with a goto
-                // (0x54884e -> 0x4a3a6f; `goto` route policy).
-                Err("not in a city") => match self.home_city_tile(unit) {
-                    Some(home) => match self.start_goto(rules, civ, unit, home) {
-                        Ok(()) => OrderResult::GoToSet,
-                        Err(why) => OrderResult::Rejected(why),
-                    },
-                    None => OrderResult::Rejected("no home city"),
+                // Outside a city the original runs go-home `0x4a3a6f`: the
+                // nearest refuge, not the home city ([`crate::go_home`]).
+                Err("not in a city") => match self.go_home(rules, unit) {
+                    GoHome::Going(_) => OrderResult::GoToSet,
+                    GoHome::Skipped => OrderResult::Skipped,
+                    GoHome::Nothing => OrderResult::NoRefuge,
                 },
                 Err(why) => OrderResult::Rejected(why),
             },

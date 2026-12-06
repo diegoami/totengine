@@ -158,7 +158,10 @@ On wide windows the messages join as their own column:
   moves. Air units sleep only in a city (or at sea with a carrier), and a
   unit that must stay near the coast needs land nearby.
 - **H** makes the city the unit stands in its home city (a Caravan keeps
-  the home it already has). Outside a city it sends the unit home by Go To.
+  the home it already has). Outside a city it sends the unit to the
+  nearest city of yours instead (on its landmass, for a land unit), and an
+  aircraft also to the nearest airbase or Carrier, but only when its fuel
+  lasts that far; otherwise nothing happens, as in the original.
 - **G** then a click on the map sends the active unit there over as many
   turns as it takes (**Esc** cancels picking). The unit walks at once and
   then at the start of your turns, leaves the unit rotation, never attacks

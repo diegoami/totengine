@@ -1,0 +1,13 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x4a3a6f (go home)",
+  "replacement_callees": {
+    "none": "the routine and its helpers run unchanged; the harness's replacements of tools/air_units_check.py stay in place"
+  },
+  "cases": 1000,
+  "go_to": 465,
+  "skipped": 70,
+  "no_order": 465,
+  "vectors_sha256": "afb08dc7e5f4c7946624c1b49135253bf3b069be4e80ea5432875ed806e38c5a",
+  "scope": "Original \"go home\": the unit's nearest refuge and an aircraft's fuel budget (#564, #562).\n\nExecutes the unpatched civ2.bak routine 0x4a3a6f(unit) under Unicorn, on the\nharness of tools/air_units_check.py (same tile and unit records, terrain,\ntype table, movement allowance 0x568da2). The human Set Home City command\n0x54884e calls it when the unit is not in a city (the AI calls it from ten\nplaces, 0x50bb58..0x50fc2a); it never looks at the unit's home city. It\nchooses a refuge and either gives the unit a Go To order there or ends its\nmovement:\n\n* the nearest city of the unit's civ, by the wrapped distance 0x566c40, ties\n  to the lowest city slot; a land unit (type domain 0) only considers cities\n  on its own landmass (tile byte +3, 0x5701d1), any other unit any city;\n* an air unit (domain 1) also considers the nearest of its civ's units that\n  carries air units (type flag 0x80, or, for a missile (flag 0x1000), a\n  Submarine (flag 0x08)), anywhere on the map and itself included, and the\n  nearest airbase among the 45 tiles of the table 0x5d1620/0x5d1650 around it\n  (not ocean, with an owner (0x5704a5), not occupied by another civ (0x57054f));\n* the refuge is the city, then the airbase if strictly nearer, then the\n  carrier if strictly nearer still. An air unit that already stands on an\n  owned airbase does nothing, or, for a civ that is not human (0x60765b),\n  ends its movement (Skip Turn 0x56cddc);\n* for a human civ's unit of range 1 or more, the refuge must be within\n  ((range - (turns aloft + 1)) * allowance (0x568da2) + moves left (0x568f99))\n  / 3 tiles of it, or nothing happens (the figure the unit panel shows as\n  fuel);\n* a refuge on the unit's own tile ends its movement; otherwise the unit gets\n  orders 0x0c (Go To) with the refuge at record +0x14/+0x16 and no step is\n  taken here.\n\nContexts: any probe unit type of civ 1 or 2 (land, ship, Fighter, Bomber,\nHelicopter, Stealth, missile, a range-4 type) anywhere on a 20x20 map, wrapping\nor flat, with cities, airbases (occupied or not, any owner), other units\n(carriers, submarines, air units) and several landmasses; the human mask is\n0, 2, 4 or 6. The vectors hold synthetic maps and numbers only."
+}

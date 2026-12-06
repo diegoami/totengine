@@ -1142,10 +1142,12 @@ fn disband_asks_first_and_home_city_needs_a_city() {
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
     assert_eq!(c.checkpoint().unwrap(), before, "cancel is inert");
-    // Outside a city H sends the unit home by Go To (#562); the starting
-    // Settlers have no home city.
-    assert_eq!(c.key("h").unwrap_err(), "no home city");
-    assert_eq!(c.checkpoint().unwrap(), before, "a refused order is inert");
+    // Outside a city H runs the original's go-home (`0x4a3a6f`, #564): the
+    // nearest own city on the unit's landmass. A new game has none, and the
+    // original then does nothing, silently.
+    c.key("h").unwrap();
+    assert_eq!(c.status, "no-refuge");
+    assert_eq!(c.active, Some(unit), "the unit is still the active one");
     key(&mut c, "Shift+d");
     key(&mut c, "Enter");
     assert!(c.status.starts_with("disbanded"), "{}", c.status);
@@ -7713,4 +7715,70 @@ fn the_panel_shows_an_aircrafts_fuel() {
     c.refresh();
     let line = moves_line(&c).expect("a moves line");
     assert!(!line.contains('('), "{line}");
+}
+
+/// #564 (go home, evidence §Go home): H outside a city sends the unit to the
+/// nearest own city, not its home city; an aircraft out of fuel range for it
+/// gets no order, as in the original, which says nothing.
+#[test]
+fn set_home_city_outside_a_city_goes_to_the_nearest_refuge() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 1, 1., 30, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let (_, units) = sea_scene(&mut c, &[], &[(3, None, (0, 0), false)]);
+    let plane = units[0];
+    c.active = Some(plane);
+    c.moving = true;
+    // The nearest city of the plane's civ, and the plane's orders.
+    let mut nearest = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let me = w.units[plane.slot].owner;
+            let here = (w.units[plane.slot].x, w.units[plane.slot].y);
+            nearest = w
+                .cities
+                .iter()
+                .filter(|c| c.city_id != 0 && (c.owner & 0x0F) as u8 == me)
+                .map(|c| (w.air_distance(here, (c.x, c.y)), (c.x, c.y)))
+                .min_by_key(|&(d, _)| d);
+            // Far out of fuel range: the second turn aloft with one move left.
+            w.units[plane.slot].work = 29;
+        });
+    let (distance, city) = nearest.expect("an own city");
+    assert!(distance > 1, "{distance}");
+    c.refresh();
+    c.key("h").unwrap();
+    assert_eq!(c.status, "no-refuge");
+    let mut state = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            state = Some((w.units[plane.slot].orders, w.units[plane.slot].goto));
+            // With fuel to spare the same command orders it there.
+            w.units[plane.slot].work = 0;
+        });
+    assert_eq!(state, Some((engine::unit_orders::NONE, None)));
+    c.refresh();
+    c.key("h").unwrap();
+    assert_eq!(c.status, "goto-set");
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            state = Some((w.units[plane.slot].orders, w.units[plane.slot].goto));
+        });
+    assert_eq!(state, Some((engine::goto::GOTO, Some(city))));
 }

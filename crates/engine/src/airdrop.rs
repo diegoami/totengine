@@ -94,7 +94,7 @@ impl WorldState {
         self.diplomacy[usize::from(a & 7)][usize::from(b & 7)] & WAR != 0
     }
 
-    fn is_human(&self, civ: u8) -> bool {
+    pub(crate) fn is_human(&self, civ: u8) -> bool {
         self.human_mask & (1 << (civ & 7)) != 0
     }
 

@@ -20,6 +20,15 @@ pub(super) fn moves_text(thirds: u32) -> String {
     }
 }
 
+/// The figure the original's panel appends to `Moves:` for a unit whose type
+/// has a range (#564): ` (N)`, N the whole moves it can still fly before its
+/// fuel runs out. Empty for every other unit.
+pub(super) fn fuel_text(fuel: &[(usize, i32)], unit: usize) -> String {
+    fuel.iter()
+        .find(|(slot, _)| *slot == unit)
+        .map_or_else(String::new, |(_, n)| format!(" ({n})"))
+}
+
 impl Client {
     pub(super) fn tip_lines(&self, v: &HumanView, x: u16, y: u16) -> Option<Vec<String>> {
         let o = &v.observation;

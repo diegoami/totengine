@@ -7672,3 +7672,45 @@ fn paradrop_and_airlift_follow_the_original_dialogs() {
         _ => panic!("the lift refusal opens: {}", c.status),
     }
 }
+
+/// #564: the Moving Units panel writes ` (N)` after `Moves:` for a unit whose
+/// type has a range, as the original's redraw `0x533329` does (evidence
+/// §Unit panel fuel): the whole moves it can still fly. The fixture's
+/// unbuildable `Unit 3` becomes an aircraft of range 2 and one move.
+#[test]
+fn the_panel_shows_an_aircrafts_fuel() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 1, 1., 2, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    let (_, units) = sea_scene(&mut c, &[(0, 0)], &[(3, None, (0, 0), false)]);
+    let plane = units[0];
+    let moves_line = |c: &Client| -> Option<String> {
+        c.frame().draws.into_iter().find_map(|d| match d {
+            Draw::Text { text, .. } if text.starts_with("Moves: ") => Some(text),
+            _ => None,
+        })
+    };
+    c.active = Some(plane);
+    c.moving = true;
+    assert_eq!(moves_line(&c).as_deref(), Some("Moves: 1 (2)"));
+    // One turn aloft: the second turn's worth is all that is left.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| w.units[plane.slot].work = 1);
+    c.refresh();
+    assert_eq!(moves_line(&c).as_deref(), Some("Moves: 1 (1)"));
+    // A land unit has no range and no figure.
+    let land = c.view().unwrap().units[0];
+    c.active = Some(land);
+    c.refresh();
+    let line = moves_line(&c).expect("a moves line");
+    assert!(!line.contains('('), "{line}");
+}

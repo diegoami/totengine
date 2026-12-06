@@ -209,7 +209,9 @@ On wide windows the messages join as their own column:
   for the turn. Elsewhere, each turn it ends with no moves left counts
   against its range: a Fighter or a missile must be back by the end of the
   turn it set out, a Bomber by the end of the next one, or it runs out of
-  fuel and crashes (the game tells you). Helicopters need no fuel. A
+  fuel and crashes (the game tells you). The Moving Units panel shows
+  how far it can still fly: `Moves: 8 (16)` means 8 moves left this turn and
+  16 before its fuel runs out. Helicopters need no fuel. A
   Carrier takes every aircraft on its square along, a Submarine its
   missiles. Only Fighters attack Bombers in the open; a missile is used up
   by its attack. Only Helicopters, like land units, can take an
@@ -342,8 +344,7 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Fuel shown on the unit panel and a low-fuel warning; ferrying, airlift
-  and paradrop by the computer players.
+- Ferrying, airlift and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization

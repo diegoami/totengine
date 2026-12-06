@@ -1035,7 +1035,11 @@ impl Client {
             draws.push(text(
                 x + 46.,
                 y + 40.,
-                &format!("Moves: {}", tips::moves_text(u.moves_left)),
+                &format!(
+                    "Moves: {}{}",
+                    tips::moves_text(u.moves_left),
+                    tips::fuel_text(&v.unit_fuel, u.index)
+                ),
                 style::TYPE_SMALL,
                 style::TEXT_BRIGHT,
             ));
@@ -1120,7 +1124,11 @@ impl Client {
                 draws.push(text(
                     x + 200.,
                     y + 58.,
-                    &format!("Moves {}{health}", tips::moves_text(u.moves_left)),
+                    &format!(
+                        "Moves {}{}{health}",
+                        tips::moves_text(u.moves_left),
+                        tips::fuel_text(&v.unit_fuel, u.index)
+                    ),
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));

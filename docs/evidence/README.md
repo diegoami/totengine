@@ -7085,3 +7085,38 @@ message keys; the 20 branches of the vectors are pinned by count.
   incident check's reply and the treaty-breaking effects are not ported.
   The Airlift order's `risk` flag is the player's yes to `ENEMYFIGHTERS`; an
   unconfirmed lift with interceptors is refused.
+
+## Unit panel fuel (#564)
+
+[`unit-fuel-panel.json`](unit-fuel-panel.json) and
+[`unit-fuel-panel-vectors.txt`](unit-fuel-panel-vectors.txt) retain 1,000
+contexts executed from unpatched `civ2.bak` under Unicorn by
+`tools/unit_fuel_panel_check.py` (byte-identical reruns), on the harness of
+§Air units. The probe runs the info panel's redraw `0x533329` in the Moving
+Units mode (mode word `0x67a6e8` = 1) with an active unit, replaces the text
+append helpers (`0x4094d0` clear, `0x409520` label, `0x40ce10` `:`,
+`0x40cdf0` space, `0x40ce50`/`0x40ce70` parentheses, `0x40cec0` number,
+`0x5b1230` strcat) and the layout/drawing helpers by recorders or zero
+stubs, and stops at the first drawn text, the Moves line. Probe unit types
+of every domain and range (0, 1, 2 and 4), damaged, part-way through their
+movement and with any turns aloft up to and a little past their range.
+`air::tests::native_unit_fuel_panel_vectors` compares every line with
+`WorldState::unit_fuel` and the engine's moves text; three deliberate
+breakages each fail it.
+
+- **The line.** Label 12 (`Labels.txt`, "Moves"), `: `, the whole moves
+  `(allowance - spent) / 3`, and, when the remainder is not 0, a space,
+  the remainder, `/` and the divisor byte `0x5f5eb8` (3 in the probe).
+  The original therefore writes "0 1/3" where our tooltips and the
+  viewing panel write "1/3" (`tips::moves_text`); the Moving Units panel
+  keeps the existing form.
+- **The fuel figure.** When the unit type's range (type byte `+0x0b`) is 1
+  or more, a space, `(`, `((range - turns aloft) * allowance - spent) /
+  divisor` and `)` follow, with the turns aloft unit byte `+0x0f`, the
+  allowance `0x568da2` and the spent movement unit byte `+0x0a`; C integer
+  division, so a unit past its range shows a negative figure. A unit with
+  no range (land units, most ships, helicopters) shows no figure. There is
+  no "Fuel" word on the panel: the Labels entry of that name is the
+  spaceship's.
+- **Not in the original.** No low-fuel warning exists in the routines read:
+  the only fuel message is `FUEL` at the crash.

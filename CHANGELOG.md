@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Fuel on the unit panel** (#564), on both clients, from the original's
+  panel redraw `0x533329` (`tools/unit_fuel_panel_check.py`, 1,000 native
+  contexts replayed by `air::tests::native_unit_fuel_panel_vectors`): the
+  Moving Units panel writes ` (N)` after `Moves:` for a unit whose type has
+  a range, N the whole moves it can still fly before its fuel runs out
+  (`Moves: 8 (16)`). Land units, most ships and helicopters show none.
 - **Airlift and Paradrop** (#564), on both clients, from the unpatched
   original's commands `0x54a474`/`0x4a8e2c` and `0x549316`/`0x4a9014`
   (`tools/airlift_paradrop_check.py`, 2,000 native contexts replayed by

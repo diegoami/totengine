@@ -64,6 +64,24 @@ impl WorldState {
             .unwrap_or(0)
     }
 
+    /// The figure the original's panel writes after `Moves:` for a unit whose
+    /// type has a range of 1 or more (`0x533329`, `tools/unit_fuel_panel_check.py`):
+    /// `((range - turns aloft) * allowance - spent) / 3`, in whole moves,
+    /// truncated toward zero (it goes negative for a unit past its range).
+    /// `None` for a unit without a range: land units, most ships and
+    /// helicopters.
+    pub fn unit_fuel(&self, rules: &Rules, unit: usize) -> Option<i32> {
+        let u = self.units.get(unit).filter(|u| u.id != 0)?;
+        let range = i64::from(self.air_range(rules, unit));
+        if range < 1 {
+            return None;
+        }
+        let allowance =
+            i64::from(self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage));
+        let spent = allowance - i64::from(u.moves_left);
+        Some((((range - i64::from(u.work)) * allowance - spent) / 3) as i32)
+    }
+
     pub fn is_air(&self, rules: &Rules, unit: usize) -> bool {
         rules.unit_domain(usize::from(self.units[unit].type_id)) == Some(DOMAIN_AIR)
     }
@@ -606,6 +624,65 @@ pub(crate) mod tests {
             [200, 82, 18, 100, 100],
             "{seen:?}"
         );
+    }
+
+    /// The panel's fuel figure against the original's redraw `0x533329`
+    /// (`tools/unit_fuel_panel_check.py`, 1,000 contexts): its text ends in
+    /// ` (N)` exactly for the types with a range, and N is
+    /// [`WorldState::unit_fuel`]. The Moves figure before it is checked
+    /// too: whole moves and the fraction of thirds.
+    #[test]
+    fn native_unit_fuel_panel_vectors() {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let template = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+        w.units.clear();
+        let (mut with, mut without, mut negative) = (0, 0, 0);
+        for line in include_str!("../../../docs/evidence/unit-fuel-panel-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let n = |i: usize| -> i64 { f[i].parse().unwrap() };
+            let mut u = template.clone();
+            u.type_id = n(0) as u8;
+            u.owner = n(1) as u8;
+            u.damage = n(3) as u8;
+            u.work = n(4) as u8;
+            let allowance = w.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
+            u.moves_left = allowance.saturating_sub(n(2) as u32);
+            w.units = vec![u];
+            // "L12:" then the whole moves, perhaps " fraction/3", perhaps " (fuel)".
+            let text = f[7..].join(" ");
+            let text = text.strip_prefix("L12:").expect(line);
+            let (moves, fuel) = match text.split_once(" (") {
+                Some((m, f)) => (m, Some(f.strip_suffix(')').expect(line))),
+                None => (text, None),
+            };
+            let whole = i64::from(w.units[0].moves_left / 3);
+            let third = i64::from(w.units[0].moves_left % 3);
+            let expected = if third == 0 {
+                whole.to_string()
+            } else {
+                format!("{whole} {third}/3")
+            };
+            // Land and sea units' allowance depends on damage the native
+            // way only when the engine's flags agree; the air types' does not.
+            if n(6) >= 1 {
+                assert_eq!(moves, expected, "{line}");
+            }
+            match (fuel, w.unit_fuel(&rules, 0)) {
+                (Some(native), Some(ours)) => {
+                    assert_eq!(ours.to_string(), native, "{line}");
+                    with += 1;
+                    negative += usize::from(ours < 0);
+                }
+                (None, None) => without += 1,
+                other => panic!("{other:?}: {line}"),
+            }
+            assert_eq!(fuel.is_some(), n(6) >= 1, "{line}");
+        }
+        assert_eq!((with, without, negative), (388, 612, 105));
     }
 
     pub(crate) fn type_id(rules: &Rules, name: &str) -> u8 {

@@ -280,6 +280,9 @@ pub struct HumanView {
     pub production_choices: Vec<(Entity, Vec<i8>)>,
     /// (visible unit slot, current HP, maximum HP), filtered before transport.
     pub unit_health: Vec<(usize, u32, u32)>,
+    /// (own unit slot, the panel's fuel figure) for own units whose type has
+    /// a range (#564, [`crate::WorldState::unit_fuel`]).
+    pub unit_fuel: Vec<(usize, i32)>,
     /// (visible unit slot, its place in its tile's stack, 0 = head): the
     /// engine keeps the original's stack order (#563); the map draws the
     /// head, as the original's tile lookup `0x5691ed` returns it.
@@ -1736,6 +1739,17 @@ impl HumanSession {
                         max.saturating_sub(u32::from(self.game.world.units[u.index].damage)),
                         max,
                     )
+                })
+                .collect(),
+            unit_fuel: observation
+                .units
+                .iter()
+                .filter(|u| u.owner == self.human)
+                .filter_map(|u| {
+                    self.game
+                        .world
+                        .unit_fuel(&self.game.rules, u.index)
+                        .map(|fuel| (u.index, fuel))
                 })
                 .collect(),
             unit_stack: observation

@@ -155,8 +155,13 @@ policy: a human drop onto a treaty city is refused (the incident check
 regenerate evidence, never to build or test. Still to do, with their
 native leads:
 - AI use of Airlift and Paradrop, and the incident-check port;
-- fuel on the unit panel and a low-fuel warning on both clients;
 - the Go To pathfinder's fuel budget for aircraft (`0x4a3a6f`).
+The fifth slice put the original's fuel figure on the Moving Units panel
+(`Moves: 8 (16)`, panel redraw `0x533329`; `tools/unit_fuel_panel_check.py`,
+1,000 contexts, evidence §Unit panel fuel). The original has no low-fuel
+warning (only `FUEL` at the crash), so none was added; one would be an
+opt-in QoL decision. Found on the way: the original writes the Moves
+fraction as `0 1/3` where `tips::moves_text` writes `1/3`.
 Found on the way: a human's move onto a lone enemy Submarine it has not
 seen stops silently (`0x54d4df`, unit byte `+0x0b` seen mask); the engine
 does not model it. Nor the move routine's rest in an allied city

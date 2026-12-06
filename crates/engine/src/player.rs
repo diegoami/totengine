@@ -175,6 +175,20 @@ pub enum Order {
         unit: usize,
         to: (u16, u16),
     },
+    /// Paradrop (`P`, `0x549316` then `0x4a9014`): a paratrooper in a city or
+    /// on an airbase lands on `to` ([`crate::airdrop`]).
+    Paradrop {
+        unit: usize,
+        to: (u16, u16),
+    },
+    /// Airlift (`L`, `0x54a474`): a land unit in a city with an Airport goes
+    /// to another of the civ's Airport cities. `risk` is the player's yes to
+    /// the `ENEMYFIGHTERS` question ([`crate::airdrop`]).
+    Airlift {
+        unit: usize,
+        city: usize,
+        risk: bool,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -229,6 +243,12 @@ pub enum OrderResult {
     OutOfFuel {
         after_attack: bool,
     },
+    /// The paratrooper landed (a captured city is [`OrderResult::Occupied`]).
+    Paradropped,
+    /// The unit was airlifted to the chosen city.
+    Airlifted,
+    /// An interceptor shot the airlifted unit down on its arrival.
+    ShotDown,
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -270,6 +290,10 @@ impl fmt::Display for Order {
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
+            Order::Paradrop { unit, to } => write!(f, "paradrop {unit} {} {}", to.0, to.1),
+            Order::Airlift { unit, city, risk } => {
+                write!(f, "airlift {unit} {city} {}", u8::from(*risk))
+            }
         }
     }
 }
@@ -319,6 +343,9 @@ impl fmt::Display for OrderResult {
                     if *after_attack { " after-attack" } else { "" }
                 )
             }
+            OrderResult::Paradropped => write!(f, "paradropped"),
+            OrderResult::Airlifted => write!(f, "airlifted"),
+            OrderResult::ShotDown => write!(f, "shot-down"),
             OrderResult::Waited => write!(f, "waited"),
             OrderResult::CitizensSet => write!(f, "citizens-set"),
             OrderResult::Rejected(why) => write!(f, "rejected {}", why.replace(' ', "_")),
@@ -417,6 +444,19 @@ impl Order {
             ["goto", u, x, y] => Some(Order::GoTo {
                 unit: u.parse().ok()?,
                 to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["paradrop", u, x, y] => Some(Order::Paradrop {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["airlift", u, c, r] => Some(Order::Airlift {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                risk: match *r {
+                    "0" => false,
+                    "1" => true,
+                    _ => return None,
+                },
             }),
             _ => None,
         }
@@ -901,6 +941,55 @@ impl WorldState {
                         }
                     }
                     None => OrderResult::Rejected("no unit can make landfall"),
+                }
+            }
+            Order::Paradrop { unit, to } => {
+                match self.units.get(unit) {
+                    Some(u) if u.id != 0 && u.owner == civ => {}
+                    _ => return OrderResult::Rejected("not your unit"),
+                }
+                let target_city = self.city_at(to.0, to.1);
+                let name = target_city.map(|c| self.cities[c].name.clone());
+                match self.paradrop(rules, unit, to) {
+                    Ok(drop) => {
+                        self.reveal(civ);
+                        match drop.captured {
+                            Some(out) => {
+                                if !out.razed {
+                                    if let Some(events) = events {
+                                        let ctx = crate::events::Ctx {
+                                            city: name,
+                                            attacker: Some(self.civ_name(out.new_owner).to_owned()),
+                                            defender: Some(self.civ_name(out.old_owner).to_owned()),
+                                            turn: Some(self.turn as i32),
+                                            ..Default::default()
+                                        };
+                                        self.fire_event(rules, events, "CITYTAKEN", &ctx);
+                                    }
+                                }
+                                OrderResult::Occupied {
+                                    city: out.city,
+                                    razed: out.razed,
+                                }
+                            }
+                            None => OrderResult::Paradropped,
+                        }
+                    }
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::Airlift { unit, city, risk } => {
+                match self.units.get(unit) {
+                    Some(u) if u.id != 0 && u.owner == civ => {}
+                    _ => return OrderResult::Rejected("not your unit"),
+                }
+                match self.airlift(rules, unit, city, risk) {
+                    Ok(crate::airdrop::Airlifted::Arrived) => {
+                        self.reveal(civ);
+                        OrderResult::Airlifted
+                    }
+                    Ok(crate::airdrop::Airlifted::ShotDown) => OrderResult::ShotDown,
+                    Err(why) => OrderResult::Rejected(why),
                 }
             }
             Order::TerrainJob { unit, job } => {

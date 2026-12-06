@@ -343,6 +343,11 @@ enum Modal {
         at: (u16, u16),
         units: Vec<Entity>,
     },
+    /// The Airlift destination list (`L`; Game.txt @AIRLIFTSELECT, #564).
+    Airlift {
+        unit: Entity,
+        offers: Vec<engine::human::AirliftOffer>,
+    },
     Confirm {
         command: Command,
         revision: u64,
@@ -438,6 +443,10 @@ enum Action {
     Job(u8),
     /// Pick a Go To destination for the active unit (`G`; #562).
     GoTo,
+    /// Pick a Paradrop target for the active paratrooper (`P`; #564).
+    Paradrop,
+    /// List the Airlift destinations for the active unit (`L`; #564).
+    Airlift,
     /// Wake the sentried cargo in the active unit's stack (`U`; #563).
     Unload,
     Center,
@@ -560,6 +569,8 @@ pub struct Client {
     pending_city_click: Option<CityClick>,
     /// Go To destination picking (#562): the unit waiting for a map click.
     goto_pick: Option<Entity>,
+    /// The paratrooper waiting for its drop target (`P`; #564).
+    paradrop_pick: Option<Entity>,
     city_panel: CityPanel,
     city_panel_page: usize,
     city_panel_sort: city_panels::CitySort,
@@ -650,6 +661,7 @@ impl Client {
             city_tile: 20,
             pending_city_click: None,
             goto_pick: None,
+            paradrop_pick: None,
             city_panel: CityPanel::Info,
             city_panel_page: 0,
             city_panel_sort: city_panels::CitySort::Listed,
@@ -933,15 +945,139 @@ impl Client {
             }
         }
     }
+    /// The Paradrop refusals Game.txt explains (@PARADROPRULES1/2), in a
+    /// notice; anything else is a status line (#564).
+    fn paradrop_refusal(&mut self, reason: &str) -> Result<(), String> {
+        let lines = match reason {
+            "a paratrooper must be unmoved to drop" => [
+                "This paratrooper has already moved this turn.",
+                "A paratrooper can only paradrop at the beginning",
+                "of its turn.",
+            ],
+            "paratroopers drop from a city or airbase" => [
+                "This paratrooper is not in a city or airbase square.",
+                "In order to make paradrops, a paratroop unit must",
+                "begin its turn on a friendly city or airbase.",
+            ],
+            other => return Err(other.into()),
+        };
+        self.open(Modal::Notice {
+            title: "Civ Rules: Paradrops",
+            lines: lines.iter().map(|l| (*l).into()).collect(),
+        });
+        Ok(())
+    }
+    /// A refused paradrop target: Game.txt @PARADROPTARGET / @PARADROPTARGET1
+    /// explain the ocean and the range, in a notice (#564).
+    fn paradrop_target_refusal(&mut self, reason: &str) {
+        let first = match reason {
+            "paratroopers cannot land on the ocean" => "That is an ocean square.",
+            "beyond the paradrop range" => "That square is out of range.",
+            _ => return,
+        };
+        self.open(Modal::Notice {
+            title: "Civ Rules: Paradrops",
+            lines: vec![
+                first.into(),
+                "Paradrops may only target unoccupied (or friendly-occupied)".into(),
+                "land squares within range of the paradropping unit.".into(),
+            ],
+        });
+    }
+    /// The Airlift refusals Game.txt explains (@NOAIRPORT, @NOAIRPORT2,
+    /// @ALREADYAIRLIFT, @LIFTSHIP, @LIFTPLANE), in a notice (#564).
+    fn airlift_refusal(
+        &mut self,
+        reason: &str,
+        offer: Option<engine::human::AirliftOffer>,
+    ) -> Result<(), String> {
+        let (title, lines): (&'static str, Vec<String>) = match reason {
+            "the city has no airport" => (
+                "Civ Rules: Airlifts",
+                vec![
+                    "Units may only be airlifted between".into(),
+                    "cities with airports.".into(),
+                ],
+            ),
+            "no other city has an airport" => (
+                "Civ Rules: Airlifts",
+                vec![
+                    "None of your other cities have airports!".into(),
+                    "Units may only be airlifted between".into(),
+                    "cities with airports.".into(),
+                ],
+            ),
+            "ships cannot be airlifted" => (
+                "Civ Rules: Airlifts",
+                vec!["Ships cannot be airlifted, silly.".into()],
+            ),
+            "aircraft cannot be airlifted" => (
+                "Civ Rules: Airlifts",
+                vec![
+                    "Air units cannot be airlifted by transport craft.  They".into(),
+                    "must relocate under their own power.".into(),
+                ],
+            ),
+            "the city has already airlifted this turn" | "airlifted" => {
+                let name = self.airlift_city_name(offer);
+                (
+                    "Civ Rules: Airlifts",
+                    vec![
+                        format!("The city of {name} has already conducted"),
+                        "an airlift operation this turn.  Only one".into(),
+                        "unit may be lifted into or out of a city in".into(),
+                        "a single turn.".into(),
+                    ],
+                )
+            }
+            other => return Err(other.into()),
+        };
+        self.modal = None;
+        self.open(Modal::Notice { title, lines });
+        Ok(())
+    }
+    /// The destination's name when `offer` names one, else the active
+    /// unit's own city (the source of a refused lift).
+    fn airlift_city_name(&self, offer: Option<engine::human::AirliftOffer>) -> String {
+        let Some(v) = self.view() else {
+            return String::new();
+        };
+        let at = match offer {
+            Some(o) => v.observation.cities.iter().find(|c| c.index == o.city.slot),
+            None => self.active.and_then(|a| {
+                let u = v.observation.units.iter().find(|u| u.index == a.slot)?;
+                v.observation
+                    .cities
+                    .iter()
+                    .find(|c| (c.x, c.y) == (u.x, u.y))
+            }),
+        };
+        at.map(|c| c.name.clone()).unwrap_or_default()
+    }
     fn order(&mut self, command: Command) -> Result<(), String> {
+        // The source city's name for the airlift notice, before the unit moves.
+        let airlift_from = if matches!(command, Command::Airlift { .. }) {
+            Some(self.airlift_city_name(None))
+        } else {
+            None
+        };
         let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
         let v = loaded.session.view();
-        let result = loaded.session.submit(Request {
+        let submitted = loaded.session.submit(Request {
             civ: v.observation.civ,
             revision: v.revision,
             id: loaded.session.next_request_id()?,
             command,
-        })?;
+        });
+        let result = match submitted {
+            Ok(result) => result,
+            Err(error) => {
+                if matches!(command, Command::Paradrop { .. }) {
+                    self.paradrop_target_refusal(error);
+                }
+                return Err(error.to_string());
+            }
+        };
         let outcome = result.result.clone();
         self.status = result
             .result
@@ -954,6 +1090,30 @@ impl Client {
                     "Our ship has been lost at sea, with all aboard.".into(),
                     "A Trireme can sink when it ends its move away from land.".into(),
                 ],
+            });
+        }
+        if let (Some(engine::player::OrderResult::Airlifted), Command::Airlift { city, .. }) =
+            (&outcome, &command)
+        {
+            // Game.txt @AIRLIFT, in our words.
+            let to = self.airlift_city_name(Some(engine::human::AirliftOffer {
+                city: *city,
+                interceptors: 0,
+                airlifted: false,
+            }));
+            self.open(Modal::Notice {
+                title: "Defense Minister",
+                lines: vec![format!(
+                    "Airlift from {} to {to} successful!",
+                    airlift_from.unwrap_or_default()
+                )],
+            });
+        }
+        if let Some(engine::player::OrderResult::ShotDown) = outcome {
+            // Game.txt @SHOTDOWN, in our words.
+            self.open(Modal::Notice {
+                title: "Defense Minister",
+                lines: vec!["Enemy fighters have shot down our airlift!".into()],
             });
         }
         if let Some(engine::player::OrderResult::OutOfFuel { .. }) = outcome {
@@ -979,6 +1139,8 @@ impl Client {
             | Command::Sentry { unit }
             | Command::Disband { unit }
             | Command::TerrainJob { unit, .. }
+            | Command::Paradrop { unit, .. }
+            | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
                 if let Some(focus) = self
                     .loaded
@@ -1291,6 +1453,10 @@ impl Client {
                 self.status = "Go To cancelled.".into();
                 return Ok(());
             }
+            if self.paradrop_pick.take().is_some() {
+                self.status = "Paradrop cancelled.".into();
+                return Ok(());
+            }
             if self.modal.is_none() && self.city_open {
                 return self.action(Action::CloseCity);
             }
@@ -1401,9 +1567,8 @@ impl Client {
                 "u" => self.action(Action::Unload),
                 "h" => self.action(Action::HomeCity),
                 "Shift+d" => self.action(Action::Disband),
-                "p" | "l" => {
-                    Err("That original unit order is not implemented in this client yet.".into())
-                }
+                "p" => self.action(Action::Paradrop),
+                "l" => self.action(Action::Airlift),
                 _ => Ok(()),
             }
         }
@@ -1823,6 +1988,41 @@ impl Client {
                             .ok_or("Unit selection changed")?;
                         self.action(Action::Unit(entity))?;
                     }
+                    Modal::Airlift { unit, offers } => {
+                        let slot = self.choice.ok_or("Choose a destination city explicitly")?;
+                        let offer = offers
+                            .iter()
+                            .find(|o| o.city.slot as i32 == slot)
+                            .copied()
+                            .ok_or("Airlift destination changed")?;
+                        if offer.airlifted {
+                            return self.airlift_refusal("airlifted", Some(offer));
+                        }
+                        let revision = self.view().ok_or("No running game")?.revision;
+                        if offer.interceptors > 0 {
+                            // Game.txt @ENEMYFIGHTERS: Cancel airlift / Proceed.
+                            self.open(Modal::Confirm {
+                                command: Command::Airlift {
+                                    unit,
+                                    city: offer.city,
+                                    risk: true,
+                                },
+                                revision,
+                                label: "Enemy fighters are based near our cities. They could \
+                                        intercept our air transport mission!"
+                                    .into(),
+                            });
+                            return Ok(());
+                        }
+                        self.modal = None;
+                        self.order(Command::Airlift {
+                            unit,
+                            city: offer.city,
+                            risk: false,
+                        })?;
+                        // The report the order opened stays up.
+                        return Ok(());
+                    }
                     Modal::Production { city } => {
                         let item = self.choice.ok_or("Select a production item explicitly")? as i8;
                         let quote = self
@@ -1846,7 +2046,15 @@ impl Client {
                         if self.view().is_none_or(|v| v.revision != revision) {
                             return Err("The game changed; inspect the action again".into());
                         }
+                        let airlift = matches!(command, Command::Airlift { .. });
+                        if airlift {
+                            self.modal = None;
+                        }
                         self.order(command)?;
+                        if airlift {
+                            // The Defense Minister's report stays up.
+                            return Ok(());
+                        }
                     }
                     Modal::Save => {
                         let l = self.loaded.as_ref().ok_or("Start a game first")?;
@@ -2050,6 +2258,41 @@ impl Client {
                 let unit = self.active.ok_or("Select an own unit first")?;
                 self.goto_pick = Some(unit);
                 self.status = "Go To: click the destination tile (Esc cancels).".into();
+            }
+            Action::Paradrop => {
+                let unit = self.active.ok_or("Select an own unit first")?;
+                let preview = self
+                    .loaded
+                    .as_ref()
+                    .ok_or("Start a game first")?
+                    .session
+                    .preview_paradrop(unit);
+                match preview {
+                    Ok(range) => {
+                        self.paradrop_pick = Some(unit);
+                        self.status = format!(
+                            "Paradrop: click an empty land tile within {range} squares (Esc cancels)."
+                        );
+                    }
+                    Err(reason) => return self.paradrop_refusal(reason),
+                }
+            }
+            Action::Airlift => {
+                let unit = self.active.ok_or("Select an own unit first")?;
+                let preview = self
+                    .loaded
+                    .as_ref()
+                    .ok_or("Start a game first")?
+                    .session
+                    .preview_airlift(unit);
+                match preview {
+                    Ok(offers) => {
+                        self.choice = None;
+                        self.page = 0;
+                        self.open(Modal::Airlift { unit, offers });
+                    }
+                    Err(reason) => return self.airlift_refusal(reason, None),
+                }
             }
             Action::Job(job) => {
                 self.order(Command::TerrainJob {
@@ -2423,6 +2666,12 @@ impl Client {
         } else if let Some(c) = self.hit_own_city(&v, x, y) {
             best = Some((c.x, c.y, 0.));
         }
+        if let Some(unit) = self.paradrop_pick.take() {
+            // Paradrop pick (#564): the clicked tile is the landing target.
+            let (x, y, _) = best.ok_or("Paradrop needs a tile on the map")?;
+            self.inspect = Some((x, y));
+            return self.order(Command::Paradrop { unit, to: (x, y) });
+        }
         if let Some(unit) = self.goto_pick.take() {
             // Go To pick (#562): the clicked tile is the destination.
             let (x, y, _) = best.ok_or("Go To needs a tile on the map")?;
@@ -2542,6 +2791,25 @@ impl Client {
                             u.moves_left
                         ),
                     )
+                })
+                .collect(),
+            Some(Modal::Airlift { offers, .. }) => offers
+                .iter()
+                .map(|o| {
+                    let name = v
+                        .observation
+                        .cities
+                        .iter()
+                        .find(|c| c.index == o.city.slot)
+                        .map_or_else(|| format!("City {}", o.city.slot), |c| c.name.clone());
+                    let note = if o.airlifted {
+                        " · already airlifted this turn"
+                    } else if o.interceptors > 0 {
+                        " · enemy fighters near"
+                    } else {
+                        ""
+                    };
+                    (o.city.slot as i32, format!("{name}{note}"))
                 })
                 .collect(),
             Some(Modal::Production { city }) => v
@@ -2677,6 +2945,7 @@ impl Client {
                 | Modal::Government { .. }
                 | Modal::Production { .. }
                 | Modal::Units { .. }
+                | Modal::Airlift { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
                     // Page buttons only when the list is longer than a page (#284).
@@ -2817,6 +3086,11 @@ impl Client {
                             command: Command::Landfall { .. },
                             ..
                         } => "Make Landfall [Enter]",
+                        // Game.txt @ENEMYFIGHTERS' choices (#564).
+                        Modal::Confirm {
+                            command: Command::Airlift { .. },
+                            ..
+                        } => "Proceed [Enter]",
                         _ => "Accept [Enter]",
                     }
                     .into(),
@@ -2835,6 +3109,10 @@ impl Client {
                             command: Command::Landfall { .. },
                             ..
                         } => "Stay With Ships [Esc]",
+                        Modal::Confirm {
+                            command: Command::Airlift { .. },
+                            ..
+                        } => "Cancel airlift [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
                         Modal::Revolution => "Cancel [Esc]",
@@ -3183,6 +3461,7 @@ impl Client {
                     Modal::Purchase { .. } => "Confirm purchase",
                     Modal::Sale { .. } => "Confirm improvement sale",
                     Modal::Units { .. } => "Activate a unit",
+                    Modal::Airlift { .. } => "Select Target City For Airlift",
                     Modal::Confirm { label, .. } => label,
                     Modal::Save => "Save engine checkpoint (new name)",
                     Modal::Load => "Load engine checkpoint (same resources)",
@@ -3345,6 +3624,7 @@ impl Client {
                 Modal::Research
                     | Modal::Production { .. }
                     | Modal::Units { .. }
+                    | Modal::Airlift { .. }
                     | Modal::Improvements { .. }
             ) {
                 draws.push(text(

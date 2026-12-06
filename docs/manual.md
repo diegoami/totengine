@@ -167,6 +167,23 @@ On wide windows the messages join as their own column:
   original's pathfinder may pick a different way. In the original, **G**
   opens a list of cities to go to, and a tile is chosen by dragging the
   unit; ToTEngine does not have those yet (#623).
+- **P** (Orders > Paradrop) drops a paratrooper that has not moved this turn
+  and stands in a city or on an airbase: click an empty land tile (or one
+  holding only your units) within the Rules' paradrop range, and it lands
+  there with its turn spent; **Esc** cancels. Landing on an empty enemy
+  city takes it. The game explains a refusal: the unit has moved, it is
+  not in a city or on an airbase, the target is ocean or out of range. A
+  drop onto a city of a civ you hold a treaty with is refused here; the
+  original asks about the diplomatic incident. A Settlers unit's **P**
+  still cleans up pollution.
+- **L** (Orders > Airlift) lists your other cities with an Airport and
+  moves the active land unit to the one you pick, spending its turn. Each
+  city can send or receive one unit per turn (*the city has already
+  conducted an airlift operation this turn*), ships and aircraft cannot be
+  lifted, and the unit's own city needs an Airport. If enemy Fighters at
+  war with you are within reach of either city, the game warns that they
+  could intercept; **Proceed** takes the risk and the unit may be shot
+  down.
 - Ships carry land units. Step a land unit onto your ship's tile to board:
   it sleeps aboard and its moves are spent, and the ship refuses it when
   full. Moving the ship takes its cargo along; leaving a city, it takes
@@ -325,13 +342,13 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Airlift and paradrop, and fuel shown on the unit panel; ferrying by the
-  computer players.
+- Fuel shown on the unit panel and a low-fuel warning; ferrying, airlift
+  and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization
   respawn; full diplomacy and negotiations.
-- Some unit orders (pillage, automated settlers, airlift and paradrop) and fuller original workflows
+- Some unit orders (pillage, automated settlers) and fuller original workflows
   for research and city screens. Terrain improvements show as simple marks
   on the map, not yet the original's overlay pictures.
 - Native victory handling; the original AI's plans for opponents.

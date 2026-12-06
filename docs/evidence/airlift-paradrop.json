@@ -1,0 +1,23 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x549316 (Paradrop command), 0x4a9014 (paradrop), 0x54a474 (Airlift command), 0x4a8e2c (airlift)",
+  "replacement_callees": {
+    "as tools/air_units_check.py": "its harness's replacements",
+    "0x53c765": "city capture: recorded as CAPTURE:city:civ:mode, returns 0",
+    "0x40e148": "target mode: recorded as MODE",
+    "0x53aede": "diplomatic incident check: the case's verdict, recorded",
+    "0x435fd0": "confirmation dialog: the case's answer, recorded as key=answer",
+    "0x409580": "airlift list box: the case's pick, recorded as PICK",
+    "0x559254": "list box item: recorded as ADD:city",
+    "0x411c20, 0x4a9a60": "message boxes: key recorded",
+    "UI": "0x40d7e7 0x4f0910 0x5373eb 0x5346be 0x40cef0 0x557b4b 0x40cf20 0x55822a"
+  },
+  "cases": 2000,
+  "kinds": {
+    "drop-cmd": 400,
+    "drop": 800,
+    "lift": 800
+  },
+  "vectors_sha256": "295ad0c81a7d46e4f0657926c8e64fbd723d701f72e7f2458d33c64e31de7a8f",
+  "scope": "Original Airlift and Paradrop commands (#564, fourth slice).\n\nExecutes the unpatched civ2.bak routines under Unicorn on synthetic contexts,\non the harness and 20x20 wrapping map of tools/air_units_check.py:\n\n* drop-cmd - the Paradrop command 0x549316 (key P of a unit with type flag\n             0x100): the active paratrooper must be unmoved (movement spent\n             0, record flag 0x10 clear) and stand on a tile whose flag byte\n             +1 has `& 0x82 == 2` (a city or an airbase); otherwise it shows\n             PARADROPRULES1/2. A success enters the target mode (0x40e148,\n             recorded as MODE);\n* drop     - the Paradrop executor 0x4a9014(unit, x, y), called by the click\n             handler 0x40e8aa on a target tile: ocean, a tile occupied by\n             another civ's units, a tile beyond the Rules' paradrop range\n             (@COSMIC row 19, byte 0x5f5ecb), a city of a civ the dropper\n             holds a treaty with, an empty city of an enemy, or a plain land\n             tile, for a human or an AI dropper;\n* lift     - the Airlift command 0x54a474 (key L) with the airlift execution\n             0x4a8e2c, for a land unit, a ship or an air unit in a city with\n             or without an Airport, among the dropper's other cities, with\n             enemy fighters (AI role 3, at war with the civ) in range.\n\nOriginal callees execute unchanged: the stack walkers and placement\n(0x569afe, 0x569f41, 0x56c174, 0x56adfe, 0x569856), the city lookups\n0x42fe9b/0x43002e, the distance 0x566c40, the movement allowance 0x568da2,\nthe tile accessors and the unit kill 0x56a8c2. Replaced callees (declared in\nthe report): the CRT rand (the case's seed, draws counted), message boxes and\ndialogs (recorded by key; the listbox 0x409580 answers with the case's pick,\nthe ENEMYFIGHTERS confirmation 0x435fd0 with the case's answer, the\ndiplomatic-incident check 0x53aede with the case's verdict), the city\ncapture 0x53c765 (recorded, returns 0), the target mode 0x40e148 (recorded)\nand UI, animation, sound, network and debug helpers that write no game\nstate. The vectors hold synthetic maps and numbers only."
+}

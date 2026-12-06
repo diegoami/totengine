@@ -223,7 +223,7 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::combat::CrtRand;
     use crate::movement::OCEAN_TERRAIN;
@@ -608,7 +608,7 @@ mod tests {
         );
     }
 
-    fn type_id(rules: &Rules, name: &str) -> u8 {
+    pub(crate) fn type_id(rules: &Rules, name: &str) -> u8 {
         rules
             .unit_names()
             .iter()
@@ -619,7 +619,7 @@ mod tests {
     /// The Original rules and a 40x20 world, land west of x = 12 and ocean
     /// east of it, with a city of civ 1 (human) at (4, 10) holding one unit
     /// of `first`. `None` without `CIVTOT_HOME`.
-    fn original_air(first: &str) -> Option<(Rules, crate::WorldState)> {
+    pub(crate) fn original_air(first: &str) -> Option<(Rules, crate::WorldState)> {
         let home = std::env::var_os("CIVTOT_HOME")?;
         let rules = tot_kit::parse_rules(&tot_kit::latin1(
             &std::fs::read(std::path::Path::new(&home).join("Original/Rules.txt")).unwrap(),

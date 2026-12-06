@@ -275,6 +275,17 @@ impl Command {
             Self::Landfall { unit, to } => {
                 format!("landfall {} {} {} {}", unit.slot, unit.id, to.0, to.1)
             }
+            Self::Paradrop { unit, to } => {
+                format!("paradrop {} {} {} {}", unit.slot, unit.id, to.0, to.1)
+            }
+            Self::Airlift { unit, city, risk } => format!(
+                "airlift {} {} {} {} {}",
+                unit.slot,
+                unit.id,
+                city.slot,
+                city.id,
+                u8::from(risk)
+            ),
             Self::Wait { unit } => format!("wait {} {}", unit.slot, unit.id),
             Self::Move { unit, to } => format!("move {} {} {} {}", unit.slot, unit.id, to.0, to.1),
             Self::Occupy { unit, city } => {
@@ -392,6 +403,28 @@ impl Command {
                     id: id.parse().ok()?,
                 },
                 to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["paradrop", slot, id, x, y] => Some(Self::Paradrop {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["airlift", slot, id, city_slot, city_id, risk] => Some(Self::Airlift {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city_slot.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
+                risk: match *risk {
+                    "0" => false,
+                    "1" => true,
+                    _ => return None,
+                },
             }),
             ["job", slot, id, job] => Some(Self::TerrainJob {
                 unit: Entity {

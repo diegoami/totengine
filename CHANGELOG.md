@@ -5,6 +5,18 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Airlift and Paradrop** (#564), on both clients, from the unpatched
+  original's commands `0x54a474`/`0x4a8e2c` and `0x549316`/`0x4a9014`
+  (`tools/airlift_paradrop_check.py`, 2,000 native contexts replayed by
+  `airdrop::tests::native_airlift_paradrop_vectors`). **P** (Orders >
+  Paradrop) drops an unmoved paratrooper standing in a city or on an
+  airbase onto an empty land tile within the Rules' range, taking an empty
+  enemy city; **L** (Orders > Airlift) lists the other cities with an
+  Airport and moves the unit there, once per city per turn, with the
+  original's refusals and the *enemy fighters may intercept* question. The
+  unit-record flag `0x10` (dropped) and the city flag `0x10000`
+  (airlifted) are tracked and cleared each turn. A human drop onto a city
+  under treaty is refused (engine policy; the incident check is not ported).
 - **Helicopters take cities** (#564), on both clients: an air unit of range
   0 occupies an undefended enemy city like a land unit (`occupy`; the
   clients ask *Confirm capture of the undefended city?*). Ships are now

@@ -203,6 +203,30 @@ pub enum Command {
         unit: Entity,
         to: (u16, u16),
     },
+    /// Paradrop (`P`) onto `to` after the player picked the tile
+    /// ([`crate::airdrop`]).
+    Paradrop {
+        unit: Entity,
+        to: (u16, u16),
+    },
+    /// Airlift (`L`) to the picked own city; `risk` answers
+    /// `ENEMYFIGHTERS` ([`crate::airdrop`]).
+    Airlift {
+        unit: Entity,
+        city: Entity,
+        risk: bool,
+    },
+}
+
+/// One destination Airlift offers: the city, how many interceptors the
+/// airlift would meet (`ENEMYFIGHTERS` is asked when above zero) and whether
+/// the city has already airlifted this turn (`ALREADYAIRLIFT` after the
+/// pick).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AirliftOffer {
+    pub city: Entity,
+    pub interceptors: u32,
+    pub airlifted: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1562,6 +1586,35 @@ impl HumanSession {
             .ok_or("not a landfall tile")
     }
 
+    /// Whether the Paradrop command (`P`) would enter its target mode for
+    /// the own paratrooper `unit` (`PARADROPRULES1/2` otherwise), and the
+    /// range a target may lie within (#564, [`crate::airdrop`]).
+    pub fn preview_paradrop(&self, unit: Entity) -> Result<i32, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        w.paradrop_ready(&self.game.rules, unit.slot)?;
+        Ok(w.paradrop_range(&self.game.rules))
+    }
+
+    /// The destinations the Airlift command (`L`) lists for the own unit
+    /// `unit`, or the refusal it shows (#564, [`crate::airdrop`]).
+    pub fn preview_airlift(&self, unit: Entity) -> Result<Vec<AirliftOffer>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let rules = &self.game.rules;
+        Ok(w.airlift_destinations(rules, unit.slot)?
+            .into_iter()
+            .map(|c| AirliftOffer {
+                city: Entity {
+                    slot: c,
+                    id: w.cities[c].city_id,
+                },
+                interceptors: w.airlift_interceptors(rules, unit.slot, c),
+                airlifted: w.cities[c].flags & crate::airdrop::CITY_AIRLIFTED != 0,
+            })
+            .collect())
+    }
+
     pub fn preview_production(
         &self,
         city: Entity,
@@ -2194,6 +2247,22 @@ impl HumanSession {
                 Some(Order::Landfall {
                     unit: unit.slot,
                     to,
+                })
+            }
+            (None, Command::Paradrop { unit, to }) => {
+                self.unit(unit)?;
+                Some(Order::Paradrop {
+                    unit: unit.slot,
+                    to,
+                })
+            }
+            (None, Command::Airlift { unit, city, risk }) => {
+                self.unit(unit)?;
+                self.city(city, true)?;
+                Some(Order::Airlift {
+                    unit: unit.slot,
+                    city: city.slot,
+                    risk,
                 })
             }
             (None, Command::TerrainJob { unit, job }) => {

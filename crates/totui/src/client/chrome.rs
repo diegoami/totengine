@@ -259,6 +259,8 @@ impl Client {
                 order("Clean Up Pollution", "P", Action::Job(9), true),
                 order("Unload", "U", Action::Unload, true),
                 order("Go To", "G", Action::GoTo, true),
+                order("Paradrop", "P", Action::Paradrop, true),
+                order("Airlift", "L", Action::Airlift, true),
                 order("Set Home City", "H", Action::HomeCity, true),
                 order("Fortify", "F", Action::Fortify, true),
                 order("Sleep", "S", Action::Sentry, true),

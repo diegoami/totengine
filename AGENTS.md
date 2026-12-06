@@ -143,13 +143,18 @@ by #644 at `3206d98`. The third lets helicopters occupy cities like land
 units, refuses ships with `OCCUPY` and wakes refused units, and clears a
 capturer's damage (`tools/helicopter_capture_check.py`, evidence §Taking
 an undefended city), merged by #645 at `15a5860` (tree == CI-passed head
-`c9c9afd`). Next slice: Airlift and Paradrop, on a fresh branch from main
-(worktree `review-tmp/totengine-air-units` may be reused). Probes chain
+`c9c9afd`). The fourth slice ports Airlift (`0x54a474`/`0x4a8e2c`) and
+Paradrop (`0x549316`/`0x4a9014`) on both clients: `engine::airdrop`,
+`tools/airlift_paradrop_check.py` (2,000 contexts), evidence §Airlift and
+Paradrop; the unit record's "dropped" flag `0x10` is `Unit::paradropped` and
+the city's "airlifted" flag `0x10000` is cleared each city pass. Engine
+policy: a human drop onto a treaty city is refused (the incident check
+`0x53aede` and its treaty-breaking effects are not ported). Probes chain
 `sea_transport_check` → `unit_loss_check.Original` →
 `air_units_check.Original`; Unicorn and `civ2.bak` are needed only to
 regenerate evidence, never to build or test. Still to do, with their
 native leads:
-- Airlift (`0x54a474`) and Paradrop (`0x549316`);
+- AI use of Airlift and Paradrop, and the incident-check port;
 - fuel on the unit panel and a low-fuel warning on both clients;
 - the Go To pathfinder's fuel budget for aircraft (`0x4a3a6f`).
 Found on the way: a human's move onto a lone enemy Submarine it has not

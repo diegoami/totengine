@@ -4,7 +4,9 @@
 //!
 //! A civ's turn start (`0x4725c8`) runs the pass just before the civ's city
 //! pass. For every live unit of the civ, in slot order, it clears the
-//! record's "tried to move" flag ([`crate::Unit::moved`], `0x40`) and then:
+//! record's "tried to move" flag ([`crate::Unit::moved`], `0x40`) and its
+//! "dropped this turn" flag ([`crate::Unit::paradropped`], `0x10`, #564), and
+//! then:
 //!
 //! * a unit that moved, of a range-0 air type (a helicopter) without
 //!   `@UNITS_ADVANCED` flag `0x04`, outside a city loses a tenth of its hit
@@ -82,6 +84,8 @@ impl WorldState {
             }
             let (t, x, y) = (usize::from(u.type_id), u.x, u.y);
             let moved = std::mem::take(&mut self.units[i].moved);
+            // The same `and 0xffaf` clears the paradrop flag `0x10` too.
+            self.units[i].paradropped = false;
             let domain = rules.unit_domain(t).unwrap_or(0);
             // `0x568d14`: the type's hit points byte (h·10), sign-extended.
             let hp = i32::from((rules.unit_hits(t).unwrap_or(1) * 10) as u8 as i8);

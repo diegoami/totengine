@@ -7035,3 +7035,53 @@ with the partial-move roll) or, for refused units, the move routine.
 What the capture routine does to the city is the engine's existing,
 partly native kernels (`engine::capture`, `capture-kernels.json`), not this
 probe; the probe also does not follow the move routine past a real capture.
+
+## Airlift and Paradrop (#564)
+
+[`airlift-paradrop.json`](airlift-paradrop.json) and
+[`airlift-paradrop-vectors.txt`](airlift-paradrop-vectors.txt) retain 2,000
+contexts executed from unpatched `civ2.bak` under Unicorn by
+`tools/airlift_paradrop_check.py` (byte-identical reruns, seed 5645), on the
+harness and line format of §Air units: 400 Paradrop commands (`0x549316`),
+800 paradrop executions (`0x4a9014`) and 800 Airlift commands (`0x54a474`,
+execution `0x4a8e2c`). Original callees run unchanged; replaced ones are
+declared in the report (the CRT `rand`, whose draws are counted, dialogs and
+message boxes, the target mode, the diplomatic-incident check `0x53aede` and
+the capture routine `0x53c765`, which is recorded). The engine replays every
+context in `airdrop::tests::native_airlift_paradrop_vectors`, comparing the
+draws and generator state, the unit, city, tile and stack end states and the
+message keys; the 20 branches of the vectors are pinned by count.
+
+- **Paradrop command.** A unit with `@UNITS` flag `0x100` must have spent no
+  movement and not have dropped this turn (record flag `0x10`, cleared by the
+  turn-start unit pass), else `PARADROPRULES1`; it must stand on a tile whose
+  flag byte `+1` has `& 0x82 == 2` (a city or an airbase that is not
+  polluted tile fails the mask), else `PARADROPRULES2`.
+- **Paradrop target.** Ocean (`PARADROPTARGET`), a tile held by another civ's
+  units, and a tile farther than `@COSMIC` row 19 (10 in Original; byte
+  `0x5f5ecb`) by the distance `0x566c40` (wrapped Manhattan / 2,
+  `PARADROPTARGET1`) are refused with no effect. A city of a civ the dropper
+  holds a treaty with (any of word bits `0x0e`) asks the incident check for
+  a human and, for an AI unit, spends all its movement and refuses. A
+  landing clears the unit's orders and carrier, puts it at the head of the
+  target's stack, marks the tile occupied and owned, and sets flag `0x10`.
+  One CRT draw is taken per neighbour of the target on the map (the landing
+  animation's direction). An empty enemy city is then captured: an AI unit
+  spends its movement, every unit's damage is cleared, and `0x53c765(city,
+  civ, 0)` runs.
+- **Airlift.** Ships (`LIFTSHIP`) and aircraft (`LIFTPLANE`) are refused. The
+  city needs an Airport (improvement 32; `NOAIRPORT`, or `NOAIRPORT2` when
+  no other city has one) and must not have lifted this turn (city flag
+  `0x10000`, `ALREADYAIRLIFT`, cleared by the owner's city pass
+  `0x4709d1`). The destinations are the civ's other cities with an Airport;
+  a destination that has already lifted is refused after the pick. Enemy
+  Fighters (AI role 3, at war) whose movement points reach either city
+  count one each, a veteran two; with any, the original asks
+  `ENEMYFIGHTERS`. A lift flags both cities, spends the unit's movement,
+  clears its orders and puts it at the head of the destination stack. Each
+  interceptor draws one CRT value `% 6`; the first 0 shoots the unit down
+  (`SHOTDOWN`, `0x56a8c2`, silently: no UNITKILLED).
+- **Engine policy.** A human drop onto a treaty city is refused: the
+  incident check's reply and the treaty-breaking effects are not ported.
+  The Airlift order's `risk` flag is the player's yes to `ENEMYFIGHTERS`; an
+  unconfirmed lift with interceptors is refused.

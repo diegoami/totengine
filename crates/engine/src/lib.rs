@@ -10,6 +10,7 @@
 pub mod ai;
 pub mod ai_research;
 pub mod air;
+pub mod airdrop;
 mod allocation;
 pub mod barbarians;
 pub mod calendar;
@@ -110,6 +111,11 @@ pub struct Unit {
     /// the owner's turn-start upkeep (`0x471cdf`, [`crate::upkeep`]). Not
     /// part of round checksums.
     pub moved: bool,
+    /// The unit paradropped this turn: record flag `0x10`, set by the
+    /// paradrop executor (`0x4a9014`) and cleared with [`Self::moved`] by
+    /// the owner's turn-start upkeep (`0x471cdf`); it bars a second drop
+    /// (`airdrop`, #564). Not part of round checksums.
+    pub paradropped: bool,
     /// Go To destination, record +0x14/+0x16 (`goto`, #562); `None` when the
     /// record holds -1. Not part of round checksums.
     pub goto: Option<(u16, u16)>,
@@ -498,6 +504,7 @@ fn unit_from(r: &UnitRecord) -> Unit {
         // Settler work done on the current job, record +0x0f (`terrain_work`).
         work: r.raw[15],
         moved: r.attr() & crate::upkeep::MOVED != 0,
+        paradropped: r.attr() & crate::airdrop::PARADROPPED != 0,
         goto: goto_target(r),
         carrier: carrier_word(r),
         home: r.home(),

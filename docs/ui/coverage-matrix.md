@@ -124,8 +124,8 @@ city picker is absent.
 | `ORDERS/Pillage` | Shift+P | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Unload` | u | done | `Order::Unload` (`0x549b3d`) | evidence §Sea transport | open | [#563](https://github.com/diegoami/totengine/issues/563) |
 | `ORDERS/Go To` | g | partial | `Order::GoTo` (route: engine policy; G picks a tile, the original's G lists cities) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
-| `ORDERS/Paradrop` | p | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
-| `ORDERS/Airlift` | l | missing | — | Menu only | — | [#564](https://github.com/diegoami/totengine/issues/564) |
+| `ORDERS/Paradrop` | p | done | `Order::Paradrop` (`0x549316`, `0x4a9014`; a human drop onto a treaty city is refused, engine policy) | evidence §Airlift and Paradrop | open | [#564](https://github.com/diegoami/totengine/issues/564) |
+| `ORDERS/Airlift` | l | done | `Order::Airlift` (`0x54a474`, `0x4a8e2c`) | evidence §Airlift and Paradrop | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Teleport` | | missing | — | U27 (Move To Another World) | — | [#331](https://github.com/diegoami/totengine/issues/331) |
 | `ORDERS/Set Home City` | h | done | `Order::SetHomeCity` (outside a city: Go To home) | evidence §Standing unit orders, §Go To | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Fortify` | f | done | `Order::Fortify` | evidence §Standing unit orders | open | [#561](https://github.com/diegoami/totengine/issues/561) |
@@ -252,7 +252,7 @@ so keep them current by hand.
 | --- | --- | --- | --- | --- | --- |
 | `MECH/Map wrap east-west` | done | `WorldState::adjacent`/`wrap_x` (`0x566ae2`); clients draw seam copies | evidence §East-west map wrap | open | [#565](https://github.com/diegoami/totengine/issues/565) |
 | `MECH/Sea cargo` | partial | `engine::transport` (boarding, carrying, landfall: `0x54c69b`); `engine::losses` (cargo lost with its ship, Trireme loss) | evidence §Sea transport, §Unit losses | open | [#563](https://github.com/diegoami/totengine/issues/563) |
-| `MECH/Air fuel and range` | partial | `engine::air` (one-point steps, turns aloft, refuelling, crashes, `FIGHTER`/`OCCUPY`, missiles, Carriers: `0x54c69b`); helicopter attrition in `engine::upkeep` (`0x471cdf`); helicopter capture in `engine::capture` (`0x54e6e8`); airlift, paradrop, fuel display missing | evidence §Air units, §Turn-start unit upkeep, §Taking an undefended city | open | [#564](https://github.com/diegoami/totengine/issues/564) |
+| `MECH/Air fuel and range` | partial | `engine::air` (one-point steps, turns aloft, refuelling, crashes, `FIGHTER`/`OCCUPY`, missiles, Carriers: `0x54c69b`); helicopter attrition in `engine::upkeep` (`0x471cdf`); helicopter capture in `engine::capture` (`0x54e6e8`); airlift and paradrop in `engine::airdrop` (`0x54a474`, `0x549316`); fuel display and the Go To fuel budget missing | evidence §Air units, §Turn-start unit upkeep, §Taking an undefended city, §Airlift and Paradrop | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `MECH/Unit healing` | done | `engine::upkeep` (turn-start pass `0x471cdf`: fortress, nearest city, Barracks/Airport/Port Facility, airbases, sentries waking); resting in an allied city (`0x54d1ca`) missing | evidence §Turn-start unit upkeep | — | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `MECH/Caravan routes and wonder help` | missing | `engine::trade_routes` (income only) | evidence §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |
 | `MECH/Diplomat and spy missions` | missing | — | U26 limits | — | [#566](https://github.com/diegoami/totengine/issues/566) |

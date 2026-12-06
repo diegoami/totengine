@@ -1817,21 +1817,18 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     let mut c = f.client();
     start(&mut c);
     let before = c.checkpoint().unwrap();
-    // S, F, R, I, M, O, E and a Settlers unit's P are implemented (#560,
-    // #561) and covered by their own route tests; Airlift (L) and a
-    // non-Settlers unit's Paradrop (P) stay reserved.
-    let mut reserved = vec!["l"];
+    // S, F, R, I, M, O, E, a Settlers unit's P, Airlift (L) and a
+    // non-Settlers unit's Paradrop (P) are implemented (#560, #561, #564)
+    // and covered by their own route tests; only refusals are checked here.
+    key(&mut c, "l");
+    assert!(c.paradrop_pick.is_none());
+    c.modal = None;
     if !c.active_is_settler() {
-        reserved.push("p");
+        key(&mut c, "p");
+        assert!(c.paradrop_pick.is_none(), "an ordinary unit cannot drop");
+        assert!(c.modal.is_none());
     }
-    for reserved in reserved {
-        key(&mut c, reserved);
-        assert!(
-            c.modal.is_none(),
-            "{reserved} must not open an unrelated action"
-        );
-        assert_eq!(c.checkpoint().unwrap(), before);
-    }
+    assert_eq!(c.checkpoint().unwrap(), before);
     let v = c.view().unwrap();
     let entity = c.active.unwrap();
     let u = v
@@ -7529,4 +7526,149 @@ fn a_helicopter_captures_an_undefended_city_but_a_fighter_may_not() {
         .find(|c| (c.x, c.y) == city_at)
         .map(|c| c.owner);
     assert_eq!(owner, Some(human));
+}
+
+/// #564: P and L through the shared client. The fixture's unbuildable
+/// `Unit 3` becomes a paratrooper; a moved one gets the original's rules
+/// notice, an unmoved one in a city picks a target and drops (an ocean or
+/// distant target is explained), and L lists the cities with airports,
+/// explains the refusals and airlifts the unit once per city per turn.
+#[test]
+fn paradrop_and_airlift_follow_the_original_dialogs() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000100000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut rules = tot_kit::parse_rules(&fs::read_to_string(&path).unwrap());
+    let cosmic = rules.sections.get_mut("COSMIC").unwrap();
+    cosmic.rows[19] = vec!["4".into()];
+    cosmic.raw_lines[19] = "4 ; authored paradrop range".into();
+    fs::write(&path, tot_kit::emit_rules(&rules)).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    // A patch of ocean with land at (0,0), (2,0), (4,0) and (8,0); cities on
+    // the first two, each with an Airport; the paratrooper in the first.
+    let (centre, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (2, 0), (4, 0)],
+        &[(3, None, (0, 0), false), (3, None, (0, 0), false)],
+    );
+    let (trooper, lifted, (cx, cy)) = (units[0], units[1], centre);
+    let human = c.view().unwrap().observation.civ;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let template = w.cities.iter().find(|c| c.city_id != 0).unwrap().clone();
+            for (n, dx) in [0i32, 2].into_iter().enumerate() {
+                let mut city = template.clone();
+                (city.x, city.y, city.owner) = ((i32::from(cx) + dx) as u16, cy, human as _);
+                city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1 + n as u32;
+                city.flags &= !engine::airdrop::CITY_AIRLIFTED;
+                city.buildings[engine::upkeep::AIRPORT / 8] |= 1 << (engine::upkeep::AIRPORT % 8);
+                let i = w.map.stored_index(city.x, city.y).unwrap();
+                w.map.improvements[i] |= 0x02;
+                w.cities.push(city);
+            }
+        });
+    c.active = Some(trooper);
+    c.moving = true;
+    // Paradrop: a moved paratrooper gets PARADROPRULES1.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.units[trooper.slot].moves_left = 0;
+        });
+    key(&mut c, "p");
+    match &c.modal {
+        Some(Modal::Notice { title, lines }) => {
+            assert_eq!(*title, "Civ Rules: Paradrops");
+            assert!(lines[0].contains("already moved"), "{lines:?}");
+        }
+        _ => panic!("the paradrop rules open: {}", c.status),
+    }
+    key(&mut c, "Escape");
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            w.units[trooper.slot].moves_left = w.movement_allowance(rules, 3, human, 0);
+        });
+    // An unmoved paratrooper picks a target; Escape cancels the pick.
+    c.active = Some(trooper);
+    key(&mut c, "p");
+    assert_eq!(c.paradrop_pick, Some(trooper), "{}", c.status);
+    key(&mut c, "Escape");
+    assert!(c.paradrop_pick.is_none());
+    // Airlift: the lift is listed, with the other airport only.
+    c.active = Some(trooper);
+    key(&mut c, "l");
+    assert!(
+        matches!(c.modal, Some(Modal::Airlift { .. })),
+        "{}",
+        c.status
+    );
+    assert_eq!(c.current_choices().len(), 1);
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none());
+    // An ocean target is explained and costs nothing.
+    c.active = Some(trooper);
+    key(&mut c, "p");
+    let r = c.order(Command::Paradrop {
+        unit: trooper,
+        to: (cx + 2, cy + 4),
+    });
+    assert!(r.is_err(), "{r:?}");
+    assert!(
+        matches!(&c.modal, Some(Modal::Notice { lines, .. }) if lines[0].contains("ocean")),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    // A land target in range: the drop happens.
+    c.paradrop_pick = None;
+    c.order(Command::Paradrop {
+        unit: trooper,
+        to: (cx + 4, cy),
+    })
+    .unwrap();
+    assert_eq!(unit_tile(&c, trooper), Some((cx + 4, cy)), "{}", c.status);
+    // The dropped unit has used its turn: P is refused now.
+    c.active = Some(trooper);
+    key(&mut c, "p");
+    assert!(matches!(c.modal, Some(Modal::Notice { .. })));
+    key(&mut c, "Escape");
+    // The other paratrooper is airlifted to the second airport: choose it
+    // from the list, accept, read the Defense Minister's report.
+    c.active = Some(lifted);
+    key(&mut c, "l");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    match &c.modal {
+        Some(Modal::Notice { title, lines }) => {
+            assert_eq!(*title, "Defense Minister");
+            assert!(lines[0].contains("successful"), "{lines:?}");
+        }
+        _ => panic!("the airlift report opens: {}", c.status),
+    }
+    assert_eq!(unit_tile(&c, lifted), Some((cx + 2, cy)), "{}", c.status);
+    key(&mut c, "Escape");
+    // Both cities have airlifted: the unit may not be lifted again.
+    c.active = Some(lifted);
+    key(&mut c, "l");
+    match &c.modal {
+        Some(Modal::Notice { title, lines }) => {
+            assert_eq!(*title, "Civ Rules: Airlifts");
+            assert!(lines[0].contains("has already conducted"), "{lines:?}");
+        }
+        _ => panic!("the lift refusal opens: {}", c.status),
+    }
 }

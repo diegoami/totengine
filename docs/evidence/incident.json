@@ -1,0 +1,24 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x53aede (incident check), 0x5250c8 (senate), 0x444a61/0x444a28/0x4449b0 (active wonder), 0x49c820 (knowledge), 0x566a30 (clamp)",
+  "replacement_callees": {
+    "0x40cf90": "message box: key recorded; ANNOY* questions get the case's answer",
+    "0x47a074, 0x40cfc0, 0x40cef0": "name helpers and string slot: return 0",
+    "UI": "as tools/sea_transport_check.py"
+  },
+  "cases": 3000,
+  "dialogs": {
+    "-": 1121,
+    "ALLOWAGGRESSOR": 263,
+    "ALLOWHAWKS": 59,
+    "ALLOWUN": 113,
+    "ANNOY": 10,
+    "ANNOYALLIED": 356,
+    "ANNOYCEASE": 404,
+    "ANNOYPEACE": 961,
+    "ANNOYVASSAL": 148,
+    "OVERRULE": 275
+  },
+  "vectors_sha256": "ddbc267ebbd3ce8c2d3b36d5535f71e3d6362688627af40c0a711077125b7954",
+  "scope": "The original's diplomatic-incident check (#564, eighth slice).\n\nExecutes the unpatched civ2.bak routine 0x53aede(a, b, mask) and the senate\ntest 0x5250c8(a, b) it calls, under Unicorn on synthetic contexts, on the\nharness of tools/sea_transport_check.py. The routine is asked by every act of\nwar the original lets a civ `a` commit against a civ `b` (a Paradrop on a\ncity, a move or attack on a unit or city, Go To); every caller passes mask\n0xE. It answers 1 when the act must not go on and 0 when it may, and shows\ndialogs on the way:\n\n* `a` at war with `b` (diplomacy byte +1 of the pair & 0x20), no treaty bit of\n  the mask in the word, or `b` dead (alive mask 0x60765a): nothing is asked, 0;\n* an alliance (word & 8): ANNOYALLIED is shown and the act is refused, 1;\n* otherwise ANNOYPEACE (word & 4), ANNOYVASSAL (cease-fire with the vassal\n  bit 0x40000) or ANNOYCEASE (word & 2), or ANNOY (a bit of the mask that is\n  none of these) asks whether to go on; any answer but 1 refuses, 1;\n* when going on, the senate 0x5250c8: a government below Republic (5) has\n  none; the scenario flags (0x607640 & 0x80 with 0x5f5e50 & 1) switch it off;\n  otherwise a threshold is 25 if `b`'s word towards `a` has bit 0x1000, 50 if\n  `a` owns an active United Nations (wonder 24), then plus 15 per point of\n  `b`'s reputation (byte +38), clamped to 0..75; `a`'s byte +30 (a per-turn\n  rand() % 100 roll, written by 0x529453..0x5294e7) below the threshold\n  lets the act go on; otherwise a Democracy (6) always overrules and a\n  Republic (5) overrules when the civ's flag word has bit 4. An overrule shows\n  OVERRULE and answers 1;\n* with no overrule, a government of Republic or more shows ALLOWUN when `b`\n  owns an active United Nations, else ALLOWAGGRESSOR when `b`'s word towards\n  `a` has bit 0x1000 or `b`'s reputation is not 0, else ALLOWHAWKS, and\n  answers 0. A lesser government shows nothing and answers 0.\n\nThe check writes no state: its effects (the loss of reputation, MAKEAGGRESSION\n0x53ac50 and the broken treaties) are the capture routine's and the battle\nroutine's, not this one's. Original callees execute unchanged: the senate, the\nwonder helpers 0x444a61/0x444a28/0x4449b0, the knowledge test 0x49c820 and the\nclamp 0x566a30. Replaced callees (declared in the report): the message box\n0x40cf90 (key recorded; the ANNOY* questions get the case's answer, the other\nboxes 0), the name helpers 0x47a074/0x40cfc0 and the string slot 0x40cef0. The\nvectors hold synthetic numbers only."
+}

@@ -177,10 +177,13 @@ pub enum Order {
         to: (u16, u16),
     },
     /// Paradrop (`P`, `0x549316` then `0x4a9014`): a paratrooper in a city or
-    /// on an airbase lands on `to` ([`crate::airdrop`]).
+    /// on an airbase lands on `to` ([`crate::airdrop`]). `sure` is the
+    /// player's yes to the diplomatic-incident question a city under treaty
+    /// raises ([`crate::incident`]).
     Paradrop {
         unit: usize,
         to: (u16, u16),
+        sure: bool,
     },
     /// Airlift (`L`, `0x54a474`): a land unit in a city with an Airport goes
     /// to another of the civ's Airport cities. `risk` is the player's yes to
@@ -294,7 +297,13 @@ impl fmt::Display for Order {
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
-            Order::Paradrop { unit, to } => write!(f, "paradrop {unit} {} {}", to.0, to.1),
+            Order::Paradrop { unit, to, sure } => {
+                write!(f, "paradrop {unit} {} {}", to.0, to.1)?;
+                if *sure {
+                    write!(f, " 1")?;
+                }
+                Ok(())
+            }
             Order::Airlift { unit, city, risk } => {
                 write!(f, "airlift {unit} {city} {}", u8::from(*risk))
             }
@@ -453,6 +462,12 @@ impl Order {
             ["paradrop", u, x, y] => Some(Order::Paradrop {
                 unit: u.parse().ok()?,
                 to: (x.parse().ok()?, y.parse().ok()?),
+                sure: false,
+            }),
+            ["paradrop", u, x, y, "1"] => Some(Order::Paradrop {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
+                sure: true,
             }),
             ["airlift", u, c, r] => Some(Order::Airlift {
                 unit: u.parse().ok()?,
@@ -946,14 +961,14 @@ impl WorldState {
                     None => OrderResult::Rejected("no unit can make landfall"),
                 }
             }
-            Order::Paradrop { unit, to } => {
+            Order::Paradrop { unit, to, sure } => {
                 match self.units.get(unit) {
                     Some(u) if u.id != 0 && u.owner == civ => {}
                     _ => return OrderResult::Rejected("not your unit"),
                 }
                 let target_city = self.city_at(to.0, to.1);
                 let name = target_city.map(|c| self.cities[c].name.clone());
-                match self.paradrop(rules, unit, to) {
+                match self.paradrop(rules, unit, to, sure) {
                     Ok(drop) => {
                         self.reveal(civ);
                         match drop.captured {

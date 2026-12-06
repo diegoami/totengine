@@ -967,9 +967,71 @@ impl Client {
         });
         Ok(())
     }
+    /// Paradrop onto `to`: a city under treaty first asks the player the
+    /// diplomatic-incident question (the original's @ANNOY dialogs, in our
+    /// words), and the order carries the answer (#564, `engine::incident`).
+    fn paradrop_to(&mut self, unit: Entity, to: (u16, u16)) -> Result<(), String> {
+        let gate = self
+            .loaded
+            .as_ref()
+            .ok_or("Start a game first")?
+            .session
+            .preview_incident(unit, to)?;
+        if let Some(engine::incident::Gate::Ask(key)) = gate {
+            let revision = self.view().ok_or("No running game")?.revision;
+            let label = match key {
+                "ANNOYPEACE" => {
+                    "We have a peace treaty with them. Dropping on their city \
+                                 would break it. Go on?"
+                }
+                "ANNOYVASSAL" => {
+                    "They are our vassal state. Dropping on their city would \
+                                  end that arrangement. Go on?"
+                }
+                "ANNOYCEASE" => {
+                    "We have a cease-fire with them. Dropping on their city \
+                                 would end it. Go on?"
+                }
+                _ => "Dropping on their city would be an act of aggression. Go on?",
+            };
+            self.open(Modal::Confirm {
+                command: Command::Paradrop {
+                    unit,
+                    to,
+                    sure: true,
+                },
+                revision,
+                label: label.into(),
+            });
+            return Ok(());
+        }
+        self.order(Command::Paradrop {
+            unit,
+            to,
+            sure: false,
+        })
+    }
     /// A refused paradrop target: Game.txt @PARADROPTARGET / @PARADROPTARGET1
     /// explain the ocean and the range, in a notice (#564).
     fn paradrop_target_refusal(&mut self, reason: &str) {
+        let incident = match reason {
+            "an ally's city cannot be dropped on" => Some((
+                "That city belongs to an ally.",
+                "We will not make war on an ally.",
+            )),
+            "the senate overrules the drop" => Some((
+                "The Senate overrules the drop.",
+                "It will not go to war against that civilization.",
+            )),
+            _ => None,
+        };
+        if let Some((first, second)) = incident {
+            self.open(Modal::Notice {
+                title: "Diplomatic incident",
+                lines: vec![first.into(), second.into()],
+            });
+            return;
+        }
         let first = match reason {
             "paratroopers cannot land on the ocean" => "That is an ocean square.",
             "beyond the paradrop range" => "That square is out of range.",
@@ -2671,7 +2733,7 @@ impl Client {
             // Paradrop pick (#564): the clicked tile is the landing target.
             let (x, y, _) = best.ok_or("Paradrop needs a tile on the map")?;
             self.inspect = Some((x, y));
-            return self.order(Command::Paradrop { unit, to: (x, y) });
+            return self.paradrop_to(unit, (x, y));
         }
         if let Some(unit) = self.goto_pick.take() {
             // Go To pick (#562): the clicked tile is the destination.
@@ -3089,7 +3151,7 @@ impl Client {
                         } => "Make Landfall [Enter]",
                         // Game.txt @ENEMYFIGHTERS' choices (#564).
                         Modal::Confirm {
-                            command: Command::Airlift { .. },
+                            command: Command::Airlift { .. } | Command::Paradrop { .. },
                             ..
                         } => "Proceed [Enter]",
                         _ => "Accept [Enter]",
@@ -3114,6 +3176,10 @@ impl Client {
                             command: Command::Airlift { .. },
                             ..
                         } => "Cancel airlift [Esc]",
+                        Modal::Confirm {
+                            command: Command::Paradrop { .. },
+                            ..
+                        } => "Cancel drop [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
                         Modal::Revolution => "Cancel [Esc]",

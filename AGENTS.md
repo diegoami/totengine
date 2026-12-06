@@ -154,7 +154,17 @@ policy: a human drop onto a treaty city is refused (the incident check
 `air_units_check.Original`; Unicorn and `civ2.bak` are needed only to
 regenerate evidence, never to build or test. Still to do, with their
 native leads:
-- the incident-check port, the nuke-aftermath reinforcement `0x540f35`.
+- the nuke-aftermath reinforcement `0x540f35`.
+The eighth slice ports the diplomatic-incident check `0x53aede` and the senate
+`0x5250c8` (`engine::incident`, `tools/incident_check.py`, 3,000 contexts,
+evidence §Incident check). A human Paradrop onto a treaty city asks first on
+both clients (the order's `sure` flag, like Airlift's `risk`), an alliance is
+refused, the senate may overrule, and the capture now begins with
+MAKEAGGRESSION as in the original. The senate's per-turn roll (civ byte +30,
+`rand() % 100`) is an engine stand-in (`WorldState::senate_roll`). The check's
+other call sites (move, attack, Go To: `0x54e8e6`, `0x549094`, `0x4a368c`) are
+not ported because the engine's movement ignores treaties, and neither are
+the treaty-break consequences `0x44af04`.
 The seventh slice decodes the original AI's use (`tools/ai_paradrop_check.py`,
 1,500 contexts, evidence §AI Paradrop): the AI never airlifts (only the human
 command reaches `0x4a8e2c`); its paratroopers drop from `0x50ee31` block

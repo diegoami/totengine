@@ -222,6 +222,10 @@ impl WorldState {
             recapture,
             known_to,
         } = entry;
+        // The capture routine's first act (`0x53c765`, mode below 2):
+        // MAKEAGGRESSION of the conqueror against the old owner. Its
+        // treaty-break consequences `0x44af04` are not modelled.
+        self.make_aggression(owner, old_owner);
         let plunder = loot(
             size,
             self.treasury[old_owner as usize],

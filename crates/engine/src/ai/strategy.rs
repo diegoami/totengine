@@ -65,6 +65,7 @@ impl BuiltInAi {
                 return Some(Order::Paradrop {
                     unit: u.index,
                     to: at,
+                    sure: false,
                 });
             }
         }

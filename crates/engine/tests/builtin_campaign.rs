@@ -365,6 +365,7 @@ fn builtin_paratrooper_drops_once_on_a_visible_empty_city_in_range() {
     let drop = Order::Paradrop {
         unit: 0,
         to: (8, 4),
+        sure: false,
     };
     assert_eq!(ai.act(&obs), drop);
     // One attempt per unit and turn, whatever came of it.

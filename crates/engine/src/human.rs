@@ -204,10 +204,12 @@ pub enum Command {
         to: (u16, u16),
     },
     /// Paradrop (`P`) onto `to` after the player picked the tile
-    /// ([`crate::airdrop`]).
+    /// ([`crate::airdrop`]); `sure` answers the incident question a city
+    /// under treaty raises ([`crate::incident`], [`HumanSession::preview_incident`]).
     Paradrop {
         unit: Entity,
         to: (u16, u16),
+        sure: bool,
     },
     /// Airlift (`L`) to the picked own city; `risk` answers
     /// `ENEMYFIGHTERS` ([`crate::airdrop`]).
@@ -1599,6 +1601,21 @@ impl HumanSession {
         Ok(w.paradrop_range(&self.game.rules))
     }
 
+    /// What the diplomatic-incident check asks before the own paratrooper
+    /// `unit` drops on `to` (#564, [`crate::incident`]): `None` when the target
+    /// is no city under treaty.
+    pub fn preview_incident(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<crate::incident::Gate>, &'static str> {
+        self.unit(unit)?;
+        Ok(self
+            .game
+            .world
+            .paradrop_incident(&self.game.rules, unit.slot, to))
+    }
+
     /// The destinations the Airlift command (`L`) lists for the own unit
     /// `unit`, or the refusal it shows (#564, [`crate::airdrop`]).
     pub fn preview_airlift(&self, unit: Entity) -> Result<Vec<AirliftOffer>, &'static str> {
@@ -2263,11 +2280,12 @@ impl HumanSession {
                     to,
                 })
             }
-            (None, Command::Paradrop { unit, to }) => {
+            (None, Command::Paradrop { unit, to, sure }) => {
                 self.unit(unit)?;
                 Some(Order::Paradrop {
                     unit: unit.slot,
                     to,
+                    sure,
                 })
             }
             (None, Command::Airlift { unit, city, risk }) => {

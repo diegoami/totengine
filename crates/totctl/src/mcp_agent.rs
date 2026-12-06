@@ -702,10 +702,13 @@ enum CommandArg {
         to: (u16, u16),
     },
     /// Paradrop a paratrooper standing in a city or on an airbase onto `to`
-    /// (#564).
+    /// (#564); `sure` answers the diplomatic-incident question a city under
+    /// treaty raises.
     Paradrop {
         unit: EntityArg,
         to: (u16, u16),
+        #[serde(default)]
+        sure: bool,
     },
     /// Airlift a land unit from a city with an Airport to another own city
     /// with one; `risk` answers the enemy-fighters question (#564).
@@ -839,9 +842,10 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             unit: unit.into(),
             to,
         },
-        CommandArg::Paradrop { unit, to } => Command::Paradrop {
+        CommandArg::Paradrop { unit, to, sure } => Command::Paradrop {
             unit: unit.into(),
             to,
+            sure,
         },
         CommandArg::Airlift { unit, city, risk } => Command::Airlift {
             unit: unit.into(),

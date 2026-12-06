@@ -7627,6 +7627,7 @@ fn paradrop_and_airlift_follow_the_original_dialogs() {
     let r = c.order(Command::Paradrop {
         unit: trooper,
         to: (cx + 2, cy + 4),
+        sure: false,
     });
     assert!(r.is_err(), "{r:?}");
     assert!(
@@ -7640,6 +7641,7 @@ fn paradrop_and_airlift_follow_the_original_dialogs() {
     c.order(Command::Paradrop {
         unit: trooper,
         to: (cx + 4, cy),
+        sure: false,
     })
     .unwrap();
     assert_eq!(unit_tile(&c, trooper), Some((cx + 4, cy)), "{}", c.status);
@@ -7673,6 +7675,106 @@ fn paradrop_and_airlift_follow_the_original_dialogs() {
         }
         _ => panic!("the lift refusal opens: {}", c.status),
     }
+}
+
+/// #564, eighth slice: a Paradrop onto a city of a civ the player holds a
+/// treaty with asks the incident question first, in both clients' shared
+/// route; Proceed carries the answer in the order, an alliance is refused
+/// with a notice, and the capture breaks the treaty (`engine::incident`).
+#[test]
+fn a_paradrop_on_a_city_under_treaty_asks_the_incident_question() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000100000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut rules = tot_kit::parse_rules(&fs::read_to_string(&path).unwrap());
+    let cosmic = rules.sections.get_mut("COSMIC").unwrap();
+    cosmic.rows[19] = vec!["4".into()];
+    cosmic.raw_lines[19] = "4 ; authored paradrop range".into();
+    fs::write(&path, tot_kit::emit_rules(&rules)).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let (centre, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (4, 0)],
+        &[(3, None, (0, 0), false), (3, None, (0, 0), false)],
+    );
+    let (trooper, spare, (cx, cy)) = (units[0], units[1], centre);
+    let human = c.view().unwrap().observation.civ;
+    let other = if human == 2 { 3 } else { 2 };
+    let treaty = |c: &mut Client, word: u32| {
+        c.loaded
+            .as_mut()
+            .unwrap()
+            .session
+            .edit_world_for_tests(move |w, _| {
+                w.ai_state.alive_mask |= 1 << other;
+                w.governments[usize::from(human)] = 1;
+                w.diplomacy[usize::from(human)][other] = word | 1;
+                w.diplomacy[other][usize::from(human)] = word | 1;
+            });
+    };
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let template = w.cities.iter().find(|c| c.city_id != 0).unwrap().clone();
+            for (n, (dx, owner)) in [(0i32, human as u16), (4, other as u16)]
+                .into_iter()
+                .enumerate()
+            {
+                let mut city = template.clone();
+                (city.x, city.y, city.owner) = ((i32::from(cx) + dx) as u16, cy, owner);
+                city.original_owner = owner as _;
+                city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1 + n as u32;
+                let i = w.map.stored_index(city.x, city.y).unwrap();
+                w.map.improvements[i] |= 0x02;
+                w.cities.push(city);
+            }
+        });
+    let target = (cx + 4, cy);
+    // An alliance is refused with a notice, whatever the player says.
+    treaty(&mut c, 8);
+    c.active = Some(trooper);
+    assert!(c.paradrop_to(trooper, target).is_err());
+    assert!(
+        matches!(&c.modal, Some(Modal::Notice { title, .. }) if *title == "Diplomatic incident"),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    assert_eq!(unit_tile(&c, trooper), Some((cx, cy)));
+    // Peace: the question comes first, Escape drops nothing.
+    treaty(&mut c, 4);
+    c.paradrop_to(trooper, target).unwrap();
+    assert!(
+        matches!(
+            &c.modal,
+            Some(Modal::Confirm { command: Command::Paradrop { sure: true, .. }, label, .. })
+                if label.contains("peace treaty")
+        ),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    assert_eq!(unit_tile(&c, trooper), Some((cx, cy)), "nothing dropped");
+    // Proceed drops, takes the empty city and breaks the peace.
+    c.paradrop_to(trooper, target).unwrap();
+    key(&mut c, "Enter");
+    assert_eq!(unit_tile(&c, trooper), Some(target), "{}", c.status);
+    let mut word = 0;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| word = w.diplomacy[usize::from(human)][other]);
+    assert_eq!(word & 0xE, 0, "the peace is broken: {word:#x}");
+    let _ = spare;
 }
 
 /// #564: the Moving Units panel writes ` (N)` after `Moves:` for a unit whose

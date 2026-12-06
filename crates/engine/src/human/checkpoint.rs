@@ -275,8 +275,12 @@ impl Command {
             Self::Landfall { unit, to } => {
                 format!("landfall {} {} {} {}", unit.slot, unit.id, to.0, to.1)
             }
-            Self::Paradrop { unit, to } => {
-                format!("paradrop {} {} {} {}", unit.slot, unit.id, to.0, to.1)
+            Self::Paradrop { unit, to, sure } => {
+                let mut text = format!("paradrop {} {} {} {}", unit.slot, unit.id, to.0, to.1);
+                if sure {
+                    text.push_str(" 1");
+                }
+                text
             }
             Self::Airlift { unit, city, risk } => format!(
                 "airlift {} {} {} {} {}",
@@ -410,6 +414,15 @@ impl Command {
                     id: id.parse().ok()?,
                 },
                 to: (x.parse().ok()?, y.parse().ok()?),
+                sure: false,
+            }),
+            ["paradrop", slot, id, x, y, "1"] => Some(Self::Paradrop {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                to: (x.parse().ok()?, y.parse().ok()?),
+                sure: true,
             }),
             ["airlift", slot, id, city_slot, city_id, risk] => Some(Self::Airlift {
                 unit: Entity {

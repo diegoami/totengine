@@ -7084,10 +7084,11 @@ message keys; the 20 branches of the vectors are pinned by count.
   clears its orders and puts it at the head of the destination stack. Each
   interceptor draws one CRT value `% 6`; the first 0 shoots the unit down
   (`SHOTDOWN`, `0x56a8c2`, silently: no UNITKILLED).
-- **Engine policy.** A human drop onto a treaty city is refused: the
-  incident check's reply and the treaty-breaking effects are not ported.
-  The Airlift order's `risk` flag is the player's yes to `ENEMYFIGHTERS`; an
-  unconfirmed lift with interceptors is refused.
+- **Engine policy.** The incident check's verdict is stubbed in these
+  contexts (the case's verdict); the check itself is §Incident check, which
+  the engine's human drop now runs (the vectors replay with the verdict
+  given). The Airlift order's `risk` flag is the player's yes to
+  `ENEMYFIGHTERS`; an unconfirmed lift with interceptors is refused.
 
 ## Unit panel fuel (#564)
 
@@ -7266,3 +7267,71 @@ fortress mask) each fail it.
   The `airdrop::tests::builtin_ai_paradrops_on_an_empty_visible_city_once_a_turn`
   and `builtin_paratrooper_drops_once_on_a_visible_empty_city_in_range`
   tests pin the policy.
+
+## Incident check (#564)
+
+[`incident.json`](incident.json) and
+[`incident-vectors.txt`](incident-vectors.txt) retain 3,000 contexts executed
+from unpatched `civ2.bak` under Unicorn by `tools/incident_check.py`
+(byte-identical reruns), on the harness of §Sea transport: the routine
+`0x53aede(a, b, mask)` runs unchanged with the senate `0x5250c8`, the wonder
+helpers `0x444a61/0x444a28/0x4449b0`, the knowledge test `0x49c820` and the
+clamp `0x566a30`. Replaced callees (declared in the report): the message box
+`0x40cf90` (the key is recorded; the `ANNOY*` questions get the case's
+answer), the name helpers `0x47a074/0x40cfc0` and the string slot `0x40cef0`.
+The contexts vary the two diplomacy words (war `0x2000`, cease-fire,
+peace, alliance, the vassal bit `0x40000`, the `0x1000` bit, others), the mask
+(`0xE`, the only value any caller passes, and eight others), the alive mask,
+the government of `a` (0..6), `b`'s reputation (0..200), `a`'s roll (the
+boundaries of the threshold included), its flags word, the scenario flags
+(`0x607640 & 0x80` with `0x5f5e50 & 1`), the United Nations (none, owned by
+`a`, by `b` or by a third civ, expired or not) and the answer. Verdicts:
+1,122 refused, 1,878 let go on; dialogs shown: `ANNOYALLIED` 356,
+`ANNOYPEACE` 961, `ANNOYCEASE` 404, `ANNOYVASSAL` 148, `ANNOY` 10,
+`OVERRULE` 275, `ALLOWUN` 113, `ALLOWAGGRESSOR` 263, `ALLOWHAWKS` 59, none in
+1,121. `incident::tests::native_incident_vectors` compares each line with
+`incident::check`; ten deliberate breakages (each of the senate's constants
+25, 50, 15 and 75, the Democracy and Republic tests, the roll comparison,
+the United Nations owner test, the reputation test and the mask test) each
+fail it, and `the_vectors_pin_every_rule` shows every input moves a result.
+
+- **The check.** Answers 1 to refuse and 0 to let the act go on. `a` at war
+  with `b` (byte `+1` of its word of `b` `& 0x20`), no bit of the mask in
+  the word or `b` not alive: 0, nothing shown. An alliance (`& 8`): shows
+  `ANNOYALLIED` and refuses, whatever the answer. Else the question
+  `ANNOYPEACE` (`& 4`), `ANNOYVASSAL` (`& 2` with `0x40000`), `ANNOYCEASE`
+  (`& 2`) or `ANNOY` asks; any answer but yes refuses. After a yes the senate
+  `0x5250c8(a, b)`: none below Republic (5), none when `0x607640 & 0x80` and
+  `0x5f5e50 & 1`; a threshold of 25 when `b`'s word of `a` has `0x1000`, set
+  to 50 (not added) when `a` owns the active United Nations (wonder 24),
+  plus 15 per point of `b`'s reputation (byte `+38`), clamped to 0..75;
+  `a`'s roll (byte `+30`) below it lets the act go on, else a Democracy (6)
+  overrules and a Republic overrules when the civ's flags word `& 4`.
+  `OVERRULE` is shown and it refuses. Without an overrule a Republic or
+  better is shown why: `ALLOWUN` when `b` owns the active United Nations, else
+  `ALLOWAGGRESSOR` when `b`'s word of `a` has `0x1000` or its reputation is
+  not 0, else `ALLOWHAWKS`; it lets the act go on.
+- **It writes nothing.** The treaty is broken afterwards: the capture routine
+  `0x53c765` begins, for a mode below 2, with MAKEAGGRESSION `0x53ac50(
+  conqueror, old owner)` (§MAKEAGGRESSION); a battle does the same. Every
+  caller passes mask `0xE`: the Paradrop executor `0x4a9014` (`0x4a9207`,
+  human only; an AI unit spends its movement and refuses), and the move,
+  attack and Go To routines (`0x54e8e6`, `0x549094`, `0x4a368c`).
+- **The roll.** Civ byte `+30` is `rand() % 100`, written for every civ but 0
+  at the start of its turn (`0x5294ca..0x5294e7`, the CRT generator that
+  combat also uses). The engine does not hold it and drawing it would move
+  every later combat roll, so `WorldState::senate_roll` is engine policy: a
+  hash of the turn, the civ and the game's seed word, uniform in 0..100 and
+  fixed within a turn.
+- **Engine.** `engine::incident` ports the check as a pure function of the
+  words it reads (`incident::Parties`). A human `Paradrop` order carries
+  `sure`, the answer to the question, as Airlift carries `risk`; without it a
+  treaty city is refused, with it the check runs; both clients ask the
+  question first (`HumanSession::preview_incident`, a Proceed/Cancel
+  confirmation in our words) and show a notice for an alliance or an
+  overrule. The capture (`capture_city`) now begins with MAKEAGGRESSION, as
+  the native routine does for every mode-0 capture; its treaty-break
+  consequences `0x44af04` are still not modelled. The `ALLOW*` explanations
+  are not shown. Not ported: the call sites in the move, attack and Go To
+  routines (the engine's movement ignores treaties), so only a Paradrop
+  can meet the check.

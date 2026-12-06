@@ -176,9 +176,10 @@ On wide windows the messages join as their own column:
   there with its turn spent; **Esc** cancels. Landing on an empty enemy
   city takes it. The game explains a refusal: the unit has moved, it is
   not in a city or on an airbase, the target is ocean or out of range. A
-  drop onto a city of a civ you hold a treaty with is refused here; the
-  original asks about the diplomatic incident. A Settlers unit's **P**
-  still cleans up pollution.
+  drop onto a city of a civ you hold a treaty with first asks whether to
+  go on (a cease-fire, a peace or a vassal); an alliance is refused, and a
+  Republic or Democracy's senate may overrule the drop. Taking the city
+  breaks the treaty. A Settlers unit's **P** still cleans up pollution.
 - **L** (Orders > Airlift) lists your other cities with an Airport and
   moves the active land unit to the one you pick, spending its turn. Each
   city can send or receive one unit per turn (*the city has already

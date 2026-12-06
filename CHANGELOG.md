@@ -5,6 +5,20 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The diplomatic-incident check** (#564), from the original's `0x53aede`
+  and the senate `0x5250c8` (`tools/incident_check.py`, 3,000 native
+  contexts replayed by `incident::tests::native_incident_vectors`): a
+  Paradrop onto an empty city of a civ you hold a treaty with now asks
+  first, on both clients (a cease-fire, peace or vassal question; an alliance
+  is refused outright), and a Republic or Democracy's senate may overrule the
+  drop, as the original's does. Taking the city breaks the treaty
+  (MAKEAGGRESSION now begins every capture, as in the original). The
+  order's `sure` flag records the answer (old logs replay as before). The
+  senate's per-turn roll is an engine stand-in (the original draws it from
+  the combat generator). Not ported: the check's call sites in the move,
+  attack and Go To routines (the engine's movement ignores treaties) and
+  the treaty-break consequences `0x44af04`.
+
 - **AI Paradrop** (#564), from the original's unit AI `0x50ee31`
   (`tools/ai_paradrop_check.py`, 1,500 native contexts replayed by
   `airdrop::tests::native_ai_paradrop_vectors`): the built-in AI's

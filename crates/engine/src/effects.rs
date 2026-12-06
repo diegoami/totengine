@@ -446,7 +446,7 @@ impl WorldState {
     /// MAKEAGGRESSION (`0x53ac50`). Returns whether the original would
     /// also call its treaty-break consequences (`0x44af04`, not modelled):
     /// `whom` held a 0x6 treaty with `who` and either side is human.
-    fn make_aggression(&mut self, who: u8, whom: u8) -> bool {
+    pub(crate) fn make_aggression(&mut self, who: u8, whom: u8) -> bool {
         let (a, b) = (who as usize, whom as usize);
         self.treaty_clear(who, whom, 0x60);
         let consequences =

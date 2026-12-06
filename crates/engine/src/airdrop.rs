@@ -21,8 +21,10 @@
 //! then taken: an AI unit spends its movement, every unit's damage is
 //! cleared, and the capture routine `0x53c765` (mode 0) runs.
 //!
-//! The incident check's reply and the treaty it breaks are not ported: the
-//! engine refuses a human drop onto a city under treaty.
+//! The incident check ([`crate::incident`], eighth slice) asks the human
+//! first (`sure` on the order), then lets the senate overrule; a drop that
+//! passes lands, and taking the empty city breaks the treaty
+//! (MAKEAGGRESSION, in the capture). The AI never asks.
 //!
 //! # Airlift (`L`, `0x54a474`, then `0x4a8e2c`)
 //!
@@ -76,6 +78,16 @@ pub const CITY_AIRLIFTED: u32 = 0x10000;
 pub const AIRPORT: usize = crate::upkeep::AIRPORT;
 /// `@UNITS` AI role of Fighters, the interceptors Airlift fears.
 const ROLE_FIGHTER: u8 = 3;
+/// How a human's drop onto a city under treaty passes the incident check.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Treaty {
+    /// Ask [`crate::incident`], the player having answered as given.
+    Answer(bool),
+    /// The check's verdict is given (the probe's stand-in): refused or not.
+    #[cfg(test)]
+    Verdict(bool),
+}
+
 /// Diplomacy word bits: war, and every treaty (cease-fire, peace, alliance).
 const WAR: u32 = 0x2000;
 const TREATY: u32 = 0x0E;
@@ -284,10 +296,31 @@ impl WorldState {
         rules: &Rules,
         unit: usize,
         to: (u16, u16),
+        sure: bool,
     ) -> Result<Paradrop, &'static str> {
-        let city = self.paradrop_landing(rules, unit, to)?;
+        let city = self.paradrop_landing(rules, unit, to, Treaty::Answer(sure))?;
         let captured = city.map(|city| self.paradrop_capture(rules, unit, city));
         Ok(Paradrop { captured })
+    }
+
+    /// What the incident check asks before `unit` drops on `to`: the target
+    /// is a city of another civ the dropper holds a treaty with, and the
+    /// dropper is a human's (`0x4a91b4..0x4a9207`).
+    pub fn paradrop_incident(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        to: (u16, u16),
+    ) -> Option<crate::incident::Gate> {
+        let civ = self.units.get(unit)?.owner;
+        self.city_at(to.0, to.1)?;
+        let owner = self.tile_owner(to.0, to.1).filter(|&o| o != civ)?;
+        if self.diplomacy[usize::from(civ & 7)][usize::from(owner & 7)] & TREATY == 0
+            || !self.is_human(civ)
+        {
+            return None;
+        }
+        Some(self.incident_gate(rules, civ, owner))
     }
 
     /// Everything of [`Self::paradrop`] short of the capture routine
@@ -297,6 +330,7 @@ impl WorldState {
         rules: &Rules,
         unit: usize,
         to: (u16, u16),
+        treaty: Treaty,
     ) -> Result<Option<usize>, &'static str> {
         self.paradrop_ready(rules, unit)?;
         let (civ, from) = (
@@ -328,10 +362,27 @@ impl WorldState {
                     if !self.is_human(civ) {
                         // `0x56cddc`: the unit's movement is spent.
                         self.units[unit].moves_left = 0;
+                        return Err("a treaty forbids dropping on that city");
                     }
-                    // A human unit would ask the incident check `0x53aede`
-                    // (engine policy: refuse).
-                    return Err("a treaty forbids dropping on that city");
+                    // A human unit asks the incident check `0x53aede`.
+                    let refused = match treaty {
+                        #[cfg(test)]
+                        Treaty::Verdict(refused) => refused,
+                        Treaty::Answer(sure) => {
+                            let check = self.incident_check(rules, civ, o, sure);
+                            if check.refused {
+                                return Err(match check.dialogs.last().copied() {
+                                    Some("ANNOYALLIED") => "an ally's city cannot be dropped on",
+                                    Some("OVERRULE") => "the senate overrules the drop",
+                                    _ => "a treaty forbids dropping on that city",
+                                });
+                            }
+                            false
+                        }
+                    };
+                    if refused {
+                        return Err("a treaty forbids dropping on that city");
+                    }
                 }
             }
         }
@@ -803,7 +854,7 @@ mod tests {
             let mut p = probe_world(&base, &rules, &f);
             let pops = popups(&f);
             let has = |key: &str| pops.iter().any(|p| p.starts_with(key));
-            let [_verdict, answer, _index] = numbers(f[7])[..] else {
+            let [verdict, answer, _index] = numbers(f[7])[..] else {
                 panic!("{line}")
             };
             // The list box returns the city; -1 is a cancel.
@@ -829,20 +880,22 @@ mod tests {
                 }
                 "drop" => {
                     let to = p.target;
-                    let landed = p.w.paradrop_landing(&rules, mover, to);
+                    // The probe stubs the incident check with the case's verdict
+                    // (1 refuses), which the engine is given the same way:
+                    // [`crate::incident`] is replayed by its own vectors.
+                    let refused = verdict == 1;
+                    let landed =
+                        p.w.paradrop_landing(&rules, mover, to, Treaty::Verdict(refused));
                     let capture = pops.iter().find_map(|p| p.strip_prefix("CAPTURE:"));
                     let incident = pops.iter().find(|p| p.starts_with("INCIDENT"));
-                    if incident.is_some_and(|i| i.ends_with("=0")) {
-                        // The original's incident check let the drop go on; the
-                        // engine refuses a human drop onto a city under treaty.
-                        assert_eq!(
-                            landed,
-                            Err("a treaty forbids dropping on that city"),
-                            "{line}"
-                        );
-                        assert!(!p.w.units[mover].paradropped, "{line}");
-                        *seen.entry("drop-incident-policy").or_default() += 1;
-                        continue;
+                    if incident.is_some() {
+                        *seen
+                            .entry(if refused {
+                                "drop-incident-refused"
+                            } else {
+                                "drop-incident-passed"
+                            })
+                            .or_default() += 1;
                     }
                     // A refusal takes no draw; a landing takes one per
                     // neighbour of the target on the map.
@@ -985,14 +1038,15 @@ mod tests {
                 "drop-refused",
                 "drop-ai-refused",
                 "drop-captured",
-                "drop-incident-policy",
+                "drop-incident-refused",
+                "drop-incident-passed",
                 "lift",
                 "lift-arrived",
                 "lift-declined",
                 "lift-shot-down",
             ]
             .map(|k| seen.get(k).copied().unwrap_or(0)),
-            [400, 373, 401, 88, 104, 26, 800, 183, 20, 11],
+            [400, 399, 401, 88, 130, 19, 26, 800, 183, 20, 11],
             "{seen:?}"
         );
     }
@@ -1041,7 +1095,8 @@ mod tests {
             };
             let draws = f[13];
             if let Some(to) = got {
-                let landed = p.w.paradrop_landing(&rules, mover, to);
+                let landed =
+                    p.w.paradrop_landing(&rules, mover, to, Treaty::Verdict(true));
                 assert_eq!(landed.is_ok(), draws != "0", "{landed:?}: {line}");
                 let capture = popups(&f).iter().find_map(|p| p.strip_prefix("CAPTURE:"));
                 let native = capture.map(|c| {
@@ -1110,18 +1165,22 @@ mod tests {
             Order::Paradrop {
                 unit: 0,
                 to: (20, 10),
+                sure: false,
             },
             Order::Paradrop {
                 unit: 0,
                 to: (6, 8),
+                sure: false,
             },
             Order::Paradrop {
                 unit: 1,
                 to: (8, 10),
+                sure: false,
             },
             Order::Paradrop {
                 unit: 1,
                 to: (6, 10),
+                sure: false,
             },
         ];
         let results: Vec<_> = orders
@@ -1154,6 +1213,91 @@ mod tests {
         assert_eq!(replay.checksum(), w.checksum());
         w.unit_upkeep(&rules, 1);
         assert!(!w.units[0].paradropped && !w.units[1].paradropped);
+    }
+
+    /// The incident check ([`crate::incident`]) at engine level: a human drop
+    /// onto an empty city under treaty needs the player's yes, can be
+    /// refused for an alliance or by the senate, and, once taken, breaks the
+    /// treaty (MAKEAGGRESSION in the capture).
+    #[test]
+    fn a_human_drop_on_a_city_under_treaty_runs_the_incident_check() {
+        use crate::air::tests::{original_air, type_id};
+        use crate::player::{Order, OrderResult};
+        let Some((rules, mut base)) = original_air("Paratroopers") else {
+            return;
+        };
+        let mut city = base.cities[0].clone();
+        (city.x, city.y, city.owner, city.city_id, city.size) = (8, 10, 2, 901, 3);
+        city.original_owner = 2;
+        base.cities.push(city);
+        for (x, y) in [(4, 10), (8, 10)] {
+            let i = base.map.stored_index(x, y).unwrap();
+            base.map.improvements[i] |= CITY;
+        }
+        let mut second = base.units[0].clone();
+        (second.type_id, second.id) = (type_id(&rules, "Paratroopers"), base.units[0].id + 1);
+        base.units.push(second);
+        base.start_turn(&rules);
+        base.ai_state.alive_mask |= 0b110;
+        let drop = |sure| Order::Paradrop {
+            unit: 1,
+            to: (8, 10),
+            sure,
+        };
+        let world = |word: u32, government: u8, reputation: u8| {
+            let mut w = base.clone();
+            (w.diplomacy[1][2], w.diplomacy[2][1]) = (word | 1, word | 1);
+            w.governments[1] = government;
+            w.ai_state.reputation[2] = reputation;
+            w
+        };
+        // Unasked, a treaty refuses; asked, a Despotism has no senate.
+        let mut w = world(4, 1, 0);
+        assert_eq!(
+            w.apply_order(&rules, None, 1, drop(false)),
+            OrderResult::Rejected("a treaty forbids dropping on that city")
+        );
+        assert!(!w.units[1].paradropped);
+        let mut again = w.clone();
+        assert_eq!(
+            again.apply_order(&rules, None, 1, drop(true)),
+            OrderResult::Occupied {
+                city: 1,
+                razed: false
+            }
+        );
+        assert_eq!(again.cities[1].owner, 1);
+        assert_eq!(again.diplomacy[1][2] & 0xE, 0, "the peace is broken");
+        assert_ne!(again.diplomacy[1][2] & 0x2000, 0, "and the civs are at war");
+        // The log token keeps the answer.
+        let order = drop(true);
+        assert_eq!(Order::parse(&order.to_string()), Some(order));
+        assert_eq!(Order::parse("paradrop 1 8 10"), Some(drop(false)));
+        // An alliance is refused whatever the player says.
+        let mut w = world(8, 1, 0);
+        assert_eq!(
+            w.apply_order(&rules, None, 1, drop(true)),
+            OrderResult::Rejected("an ally's city cannot be dropped on")
+        );
+        // A Democracy's senate overrules an unprovoked drop outright (the
+        // threshold is 0), but a civ of bad reputation (75) lets it go on
+        // on most turns.
+        let mut w = world(4, 6, 0);
+        assert_eq!(
+            w.apply_order(&rules, None, 1, drop(true)),
+            OrderResult::Rejected("the senate overrules the drop")
+        );
+        let mut outcomes = [0, 0];
+        for turn in 0..60 {
+            let mut w = world(4, 6, 5);
+            w.turn = turn;
+            let roll = w.senate_roll(1);
+            let result = w.apply_order(&rules, None, 1, drop(true));
+            let overruled = result == OrderResult::Rejected("the senate overrules the drop");
+            assert_eq!(overruled, roll >= 75, "turn {turn} roll {roll}: {result:?}");
+            outcomes[usize::from(overruled)] += 1;
+        }
+        assert!(outcomes[0] > 20 && outcomes[1] > 3, "{outcomes:?}");
     }
 
     /// The built-in AI's observation-limited paradrop (engine policy): a
@@ -1212,7 +1356,8 @@ mod tests {
             order,
             Order::Paradrop {
                 unit: 0,
-                to: (8, 10)
+                to: (8, 10),
+                sure: false
             }
         );
         assert_eq!(

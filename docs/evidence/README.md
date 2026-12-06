@@ -7373,14 +7373,106 @@ killed (every comparison, constant and branch of the port).
   The calls are in slot order, and the native vectors record each one's
   arguments and globals: the engine replay answers the same list and
   compares every call.
-- **Replaced callees.** The pathfinder `0x48c9c5` (not ported, the sibling
-  of #562's `0x48e615`: the probe returns a per-case answer, including 0, -1
-  and 8) and the paradrop executor `0x4a9014` (recorded; its own probe is
+- **Replaced callees.** The pathfinder `0x48c9c5` (the probe returns a
+  per-case answer, including 0, -1 and 8; the search itself is ported in the
+  tenth slice, §Pathfinder) and the paradrop executor `0x4a9014` (recorded; its own probe is
   `tools/airlift_paradrop_check.py`).
 - **Engine.** `WorldState::reinforcement` is the omniscient port, taking the
-  pathfinder as a closure; `reinforcement_route` is the engine's stand-in
-  (policy: a first step of `goto_step` means a route) and
+  pathfinder as a closure; `reinforcement_search` answers it with the ported
+  search (§Pathfinder) and
   `order_reinforcements` writes the Go To orders (the mission byte is not
   kept). Nothing in the engine's battle calls it yet: that waits for the
   full-AI work, with the pathfinder.
 
+
+## Pathfinder (#562, #564)
+
+`tools/pathfinder_check.py` executes the unpatched `civ2.bak` search
+`0x48c9c5(x, y, budget)` under Unicorn on synthetic contexts (the 20x20
+wrapping map of `tools/airlift_paradrop_check.py`); 800 contexts and 1,566
+searches in `pathfinder-vectors.txt`, summary in `pathfinder.json`, replayed by
+`pathfinder::tests::native_pathfinder_vectors`: the answer, whether it
+flooded, and the cost map's non-zero cell count and CRC after every call, with
+80 of 81 mutations killed (every comparison, constant and branch of the port;
+the survivor is the queue-full exit below). Every tile accessor, wrap and distance helper, stack walker and the CRT
+`memset` run unchanged; only the debug drawing at the end is off
+(`0x5d5858` is 0). The routine's frame is cleared before each call (a local
+it can read before it sets it is otherwise a stale value). Two contexts in
+eight are stress maps (roads, rails and rivers on every tile and a start the
+flood cannot enter, so that it queues tiles again and again; ten searches
+wrap the 0x900-entry ring), two in eight crowds (own stacks round the
+start, foreign and allied stacks beside them, for the own-tile charge), one in
+eight a duel (a six-tile land of two equal routes, so that only the exact
+own-tile, resource and treaty charges decide the first step); a query may name
+a different destination than the one before it, the cache carried between
+calls.
+
+This is the search under the Go To step finder `0x48e615`, the AI's route
+tests and the reinforcement `0x540f35`. The caller leaves the unit type
+(`0x5d5848`), its civ (`0x5d5850`, -1 for none), the destination
+(`0x628bc0`/`c4`) and two flag words (`0x5d584c`, `0x5d5854`) in globals.
+
+- **It floods from the destination.** A 48 x 48 dword cost map
+  (`0x66d4b0`; the cell of a tile `(rx, ry)` away from the destination is
+  `a = (rx + ry) >> 1`, `b = rx - a`, at `(b + 24) * 48 + a + 24`; tiles
+  have even parity, which with the window below keeps every cell inside),
+  a first-in first-out ring queue of 0x900 entries (`0x628be8`, `0x62afe8`).
+  The destination costs 1; a neighbour costs the popped cell's cost plus the
+  step cost, and a cell is queued again whenever its cost improves. An entry
+  costlier than the budget is popped and not expanded; popping the start
+  shrinks the budget to the start's cost and does not expand it; the flood
+  ends when the queue is empty, when the head wraps to 0 (after 2,304 pops)
+  or when the tail meets the head. A neighbour is skipped when
+  `((|dx| + |dy|) & ~1) >= 0x30` from the destination, when off the map
+  (`0x4030f0`), when not landable (`0x57073a`), when its domain is not the
+  unit's (ocean against a sea type) unless it is the start or the
+  destination, and, for a sea unit that starts on land, when its landmass is
+  `& 0x3f == 0x3f` or its word `+4` (`0x61bcac`) is 1.
+- **The cost map is cached.** `0x62d3ec`/`0x628bd8` hold the destination of
+  the last flood. A call for the same destination whose start cell is already
+  non-zero skips the flood, whatever the budget, the unit type or the civ
+  of the flood that filled the map, and runs the first-step choice when the
+  budget is above 0 (the final budget reads 0). A call for another
+  destination, or for a start the map does not reach, floods again.
+- **The step cost.** With `0x5d584c` the step costs 1; else 1 when the popped
+  tile and the next are rail or cities; else 4 for a type with flag `0x200`
+  (type byte `+5` bit 1); else 4 when both are road or cities; else the call
+  fails when `0x5d5854` is set; else 4 for a diagonal river step (river on both
+  tiles, one tile apart in x, one in y); else `mult << 2` for a slow type (the
+  type's move byte `+0x0a`, the rules' move times `mult`, at most `mult`)
+  and `terrain cost * mult << 2` for the others, `mult` being the road
+  multiplier byte `0x5f5eb8`. A type with flag `0x20` (`+4`) pays another
+  `mult << 2` to enter a resource tile. Before the step: a tile held by
+  another civ (`0x570599`: the city's owner, else the units') is closed to a
+  unit with a civ; a tile held by the unit's own civ, not human, whose flag
+  byte `& 0x43 == 1` (units, no city, no fortress) and that has a foreign
+  non-allied neighbour (`0x56b0d3`) costs 16 for each unit of the same role
+  stacked on it (`0x56b92f`; 8 in the first-step choice); a tile of another
+  civ at peace with the unit's civ (`0x5705e9`: site bits `>> 5` of byte `+2`,
+  the diplomacy word's peace bit 4 and not its alliance bit 8; never for civ 0
+  or -1) costs `mult << 2` to a role under 5.
+- **The first step.** When the flood left the budget below the argument, each
+  of the start's eight neighbours (the same window, map, landable and domain
+  rules) with a cost above 0 and below the start's is a candidate; its total
+  is its cost plus the step cost from the start (the facts of the start tile
+  stand in for the popped tile's); the least total wins, a tie going to the
+  neighbour nearer to the destination (`0x566dad`; the routine compares the
+  best with itself, so a tie always reaches the distance test). With the
+  `0x5d584c` flag the total is the cost plus 1 and none of the charges apply
+  (the routine jumps past them), where the flood adds the resource charge.
+  The answer is the direction `0..7` of `0x5d1600`/`0x5d1610` or -1; no
+  direction 8 is ever produced, so the reinforcement's test `> 0 && != 8` is
+  just `> 0` (direction 0, the north-east step, never sends a unit).
+- **Engine.** `WorldState::route_search(rules, &mut PathCache, &Route)`
+  answers `RouteAnswer { direction, flooded }`; the cache is the caller's
+  (`PathCache::default()` is a fresh map). `WorldState::reinforcement_search`
+  asks it for a [`RouteQuery`] of the reinforcement. Policies: ocean is
+  landable only for a type with the advanced flag `0x10` (the per-map
+  table `0x66f8c6` has only the ocean's `-2` in the probe); a tile outside
+  the 48 x 48 map reads 0 (the original reads memory; unreachable at even
+  parity); a civ of -1 holds no tile in the first-step choice (the stale
+  local, above); the debug drawing is not ported.
+- **Not covered.** The queue's full exit (the tail meeting the head) is not
+  reached by any search (the most any pops is 2,304: the ring's size). The Go
+  To step finder `0x48e615` that wraps this routine for the human's Go To and
+  the AI is not ported: `goto_step` stays the engine's policy for Go To.

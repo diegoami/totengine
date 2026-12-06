@@ -1,0 +1,27 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x48c9c5 (route search), tile accessors, wrap/distance helpers, stack walkers, CRT memset",
+  "replacement_callees": {
+    "UI": "as tools/airlift_paradrop_check.py; the debug drawing at the end of the search is off (0x5d5858 = 0)"
+  },
+  "cases": 800,
+  "queries": 1566,
+  "floods": 1383,
+  "cache_hits": 183,
+  "ring_wraps": 11,
+  "queue_full": 0,
+  "most_pops": 2304,
+  "answers": {
+    "-1": 782,
+    "0": 179,
+    "1": 120,
+    "2": 131,
+    "3": 100,
+    "4": 42,
+    "5": 98,
+    "6": 39,
+    "7": 75
+  },
+  "vectors_sha256": "f41d44ed2f314bed8c5e656c9e6ccb7aa922e4ecf3073bdbb66ef34a3bbebc59",
+  "scope": "The original's route search 0x48c9c5 (#562, tenth slice).\n\nExecutes the unpatched civ2.bak routine 0x48c9c5(x, y, budget) under Unicorn on\nsynthetic contexts, on the harness and 20x20 wrapping map of\ntools/airlift_paradrop_check.py. It is the original's pathfinder proper: the Go\nTo step finder 0x48e615 and the reinforcement 0x540f35 (and the AI) call it with\nthe unit's type (0x5d5848), its civ (0x5d5850, -1 for none), the destination\n(0x628bc0, 0x628bc4) and the flag words 0x5d584c and 0x5d5854 in globals, and\nthe start `(x, y)` and a cost budget in the arguments. It answers the\ndirection 0..7 (the offset tables 0x5d1600/0x5d1610) of the best first step\nfrom the start, or -1.\n\nThe search floods outward from the **destination** over a 48 x 48 cost map\n(0x66d4b0, one dword a cell, the cell of a tile `(rx, ry)` away from the\ndestination being `a = (rx + ry) >> 1`, `b = rx - a`, at `(b + 24) * 48 + a + 24`),\nwith a first-in first-out ring queue of 0x900 entries (0x628be8/0x62afe8). The\ncost of the destination is 1; a step adds the step cost and a cell is\nre-queued whenever its cost improves. Entries costlier than the budget are\nnot expanded; popping the start shrinks the budget to its cost and does not\nexpand it; the flood ends when the queue is empty, when head wraps to 0, or\nwhen the tail meets the head. The cost map and its destination are **cached**\n(0x62d3ec, 0x628bd8): a call for the same destination whose start already has\na cost does not search again, whatever the budget, the unit type or the civ\nof the earlier flood. The first step is the neighbour of the start with a\ncost below the start's, minimising its cost plus the step cost from the start,\nties going to the nearer one to the destination (0x566dad). With the 0x5d584c\nflag a step costs 1: in the flood the resource, own-tile and treaty charges\nstill follow, in the first-step choice nothing does. The routine's frame is\ncleared before each call (a local it can read before setting, the holder with\na civ of -1, would otherwise be a stale value of the last call).\n\nThe probe runs one to three queries on the same destination in a context (the\nsecond and third can be cache hits) and records, for each, the answer, whether\nthe routine flooded and the cost map's non-zero cell count and CRC.\n\nOriginal callees execute unchanged: the tile accessors (0x56fff0, 0x570f15,\n0x5700ff, 0x57024c, 0x57042e, 0x57054f, 0x570169, 0x570599, 0x5705e9, 0x57012c,\n0x57073a, 0x5701d1), the wrap and distance helpers (0x566ae2, 0x566b9e,\n0x566d26, 0x566dad), the stack walkers (0x5691ed, 0x56909a, 0x568fdf, 0x56b92f,\n0x56b0d3) and the CRT memset. Replaced callees (declared in the report): none\nof the search's own; the debug map drawing at its end is off (0x5d5858 is 0).\nThe vectors hold synthetic maps and numbers only."
+}

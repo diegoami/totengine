@@ -153,8 +153,20 @@ policy: a human drop onto a treaty city is refused (the incident check
 `sea_transport_check` → `unit_loss_check.Original` →
 `air_units_check.Original`; Unicorn and `civ2.bak` are needed only to
 regenerate evidence, never to build or test. Still to do, with their
-native leads: none outstanding beyond the pathfinder (#562) and the treaty
-call sites below.
+native leads: none outstanding beyond the Go To step finder `0x48e615` (#562)
+and the treaty call sites below.
+The tenth slice ports the route search `0x48c9c5` (`engine::pathfinder`,
+`tools/pathfinder_check.py`, 800 contexts and 1,566 searches, evidence
+§Pathfinder). It floods from the destination over a 48 x 48 cost map with a
+FIFO ring queue, and the cost map is **cached** between calls (a call for the
+same destination whose start already has a cost floods nothing, whatever the
+budget, type or civ): `WorldState::route_search` takes the caller's
+`PathCache`. The first-step answer is the direction 0..7 or -1; the
+reinforcement's `> 0 && != 8` is just `> 0` (the search never says 8, and
+direction 0 never sends a unit, a native quirk). `reinforcement_search`
+replaces the old `goto_step` stand-in. The Go To step finder `0x48e615` (the
+human's Go To, the AI) is **not** ported: `goto_step` stays the engine's
+policy for Go To, and the search is not yet called by it.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine
@@ -162,7 +174,7 @@ The ninth slice ports the post-victory reinforcement `0x540f35`
 drops; with none, the civ's (and its non-human allies') land units within 6
 tiles on the landmass get Go To when the pathfinder `0x48c9c5` finds a route.
 `WorldState::reinforcement` is the omniscient port with the pathfinder as a
-closure (`reinforcement_route` is the engine stand-in); the engine's battle
+closure (the tenth slice's `reinforcement_search` is the native answer); the engine's battle
 does not call it yet. The record flag `0x100` (AI bookkeeping, `0x506c4a`) is a
 closure input, not a unit field.
 The eighth slice ports the diplomatic-incident check `0x53aede` and the senate

@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The original's route search** (#562, #564), ported from `0x48c9c5`
+  (`tools/pathfinder_check.py`, 800 native contexts and 1,566 searches
+  replayed by `pathfinder::tests::native_pathfinder_vectors`: the answer,
+  whether it flooded and the cost map after every call). The search floods
+  from the destination over a 48 x 48 cost map and answers the direction of
+  the best first step; its cost map is cached between calls, so a second call
+  for the same destination whose start was reached floods nothing, whatever its
+  budget, unit type or civ. `WorldState::route_search` takes the caller's
+  `PathCache`; the post-victory reinforcement now asks it
+  (`reinforcement_search`) instead of the `goto_step` stand-in. The Go To step
+  finder `0x48e615` is not ported, so the human's Go To and the AI keep the
+  engine's own route policy.
+
 - **The post-victory reinforcement** (#564), from the original's `0x540f35`
   (`tools/reinforce_check.py`, 2,000 native contexts replayed by
   `reinforce::tests::native_reinforcement_vectors`): after an AI civ's attack
@@ -14,8 +27,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   not only a nuke's aftermath: the battle routine calls it after every such
   attack. `WorldState::reinforcement` is the omniscient port; nothing calls
   it from the engine's battle yet (full-AI gate), and the pathfinder
-  `0x48c9c5` is not ported (answered by the native vectors; a
-  `goto_step`-based stand-in is the engine policy).
+  `0x48c9c5` is ported by the next entry up.
 
 - **The diplomatic-incident check** (#564), from the original's `0x53aede`
   and the senate `0x5250c8` (`tools/incident_check.py`, 3,000 native

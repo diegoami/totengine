@@ -28,14 +28,15 @@
 //!    orders `0x0c` (Go To), destination the tile, and the mission byte
 //!    `0x4b` ([`MISSION`], an AI byte the engine does not keep).
 //!
-//! Verified: 2,000 native contexts. The pathfinder `0x48c9c5` is **not
-//! ported** (it is #562's `0x48e615` sibling): the native probe answers each
-//! call from the case, and [`WorldState::reinforcement`] takes the answer
-//! from a closure that is handed the same arguments. The engine policy for
-//! the live answer is [`WorldState::reinforcement_route`]: a first step of
-//! [`WorldState::goto_step`] means a route (1), none means no route (-1);
-//! the budget is not used. Nothing calls this module from the battle yet:
-//! the engine's combat does not call up reinforcements, and the full-AI gate
+//! Verified: 2,000 native contexts. The pathfinder `0x48c9c5` is replaced in
+//! those probes: the native vectors answer each call from the case, and
+//! [`WorldState::reinforcement`] takes the answer from a closure that is handed
+//! the same arguments. The live answer is [`WorldState::reinforcement_search`],
+//! the port of the search itself ([`crate::pathfinder`], tenth slice; the
+//! search is verified on its own native vectors). Its direction 0 never sends a
+//! unit and its cost map is cached across the calls of a pass, so the order of
+//! the units matters. Nothing calls this module from the battle yet: the
+//! engine's combat does not call up reinforcements, and the full-AI gate
 //! (AGENTS.md) keeps this behind the playable clients.
 
 use crate::airdrop::FLAG_PARATROOPER;
@@ -48,7 +49,8 @@ pub const RADIUS: i32 = 6;
 /// The AI mission byte `0x4b` the routine writes to record `+0x0e`.
 pub const MISSION: u8 = 0x4b;
 /// The pathfinder's answer that does not send the unit (besides the
-/// negative and zero ones): `0x48c9c5` returns 8 for a route it refuses.
+/// negative and zero ones): the routine tests for 8, which the search never
+/// returns (its directions are 0 to 7).
 pub const NO_ORDER: i32 = 8;
 
 /// What the engine asks of the pathfinder `0x48c9c5` for one unit.
@@ -164,15 +166,28 @@ impl WorldState {
         Reinforcement::GoTo(sent)
     }
 
-    /// The engine's stand-in for the pathfinder's answer (policy, not the
-    /// original's): 1 when [`WorldState::goto_step`] finds a first step, -1
-    /// when it finds none.
-    pub fn reinforcement_route(&self, rules: &Rules, q: &RouteQuery) -> i32 {
-        if self.goto_step(rules, q.unit, q.to).is_some() {
-            1
-        } else {
-            -1
-        }
+    /// The pathfinder's answer for one candidate: the original's search
+    /// `0x48c9c5` ([`WorldState::route_search`]) with the flag globals
+    /// `0x5d584c` and `0x5d5854` clear, as the routine leaves them. `cache` is
+    /// the search's persistent cost map; pass the same one for every candidate
+    /// of a pass, and across passes, as the original does (its answers depend
+    /// on the call order through it).
+    pub fn reinforcement_search(
+        &self,
+        rules: &Rules,
+        cache: &mut crate::pathfinder::PathCache,
+        q: &RouteQuery,
+    ) -> i32 {
+        let route = crate::pathfinder::Route {
+            type_id: q.type_id,
+            civ: Some(q.civ),
+            from: q.from,
+            to: q.to,
+            budget: i32::try_from(q.budget).unwrap_or(i32::MAX),
+            by_steps: false,
+            roads_only: false,
+        };
+        self.route_search(rules, cache, &route).direction
     }
 
     /// Give the units the Go To order the routine writes: orders `0x0c` and

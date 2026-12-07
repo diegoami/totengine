@@ -180,7 +180,9 @@ canvas.addEventListener("mousemove", (e) => {
   restartHover();
 });
 canvas.addEventListener("mouseleave", () => { hover = null; restartHover(); drawCanvas(); });
-canvas.addEventListener("mousedown", restartHover);
+// A left press with Shift held becomes a map drag when released (#623).
+let shiftAtPress = false;
+canvas.addEventListener("mousedown", (e) => { shiftAtPress = e.button === 0 && e.shiftKey; restartHover(); });
 addEventListener("keydown", restartHover, true);
 canvas.addEventListener("wheel", restartHover, { passive: true });
 // Animation only redraws the canvas. No input, network, DOM editing or game tick.
@@ -355,7 +357,10 @@ async function send(input, requestId = id()) {
 canvas.addEventListener("click", (e) => {
   const r = canvas.getBoundingClientRect();
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
-  if (e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick)) {
+  if (shiftAtPress) {
+    shiftAtPress = false;
+    send({type:"drag", x, y});
+  } else if (e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick)) {
     send({type:"double_click", x, y, first_click:lastClick});
   } else {
     lastClick = id();

@@ -186,9 +186,17 @@ The thirteenth step ports **G's city list** `0x5493c7` (`engine::goto_list`,
 clients (`Modal::GoTo`, "Select Destination for ...", the original's "All
 Players" toggle): owner's cities, else known ones, filtered by domain (landmass,
 fuel, shared water). G no longer waits for a click; the list's "Pick on map"
-button is an opt-in stand-in until the original's **map drag** (cursor mode
-`0x1fe`, `0x40e83b`) is bound, which is the remaining part of #623. Not ported:
-the Settlers pollution count in the list text.
+button is an opt-in stand-in. Not ported: the Settlers pollution count in the
+list text.
+The fourteenth step binds the original's **map drag** (cursor mode `0x1fe`,
+release `0x40e83b`) on both clients as **Shift + drag** (`Input::Drag`; the
+browser sends it from the click after a Shift press, SDL from the button-up).
+Decoded from `0x40deb9` (left press, only in Moving Units mode `[0x67a6e8]==1`:
+Shift via `GetKeyState(0x10)` enters at once, else a 400 ms timer `0x40de0d`
+does) and the click handler `0x40e3b6`. The **hold-400 ms route is not bound**:
+the clients act on a press, and deferring every map click to its release is a
+separate decision. Outside Moving Units mode or off the map a drag is a click.
+Entry code is read, not executed; the release writes are the probe's.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

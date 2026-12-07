@@ -914,7 +914,7 @@ const HELP: [&[(&str, &str)]; 2] = [
         ("Space", "Skip this unit"),
         ("f", "Fortify"),
         ("s", "Sleep until woken"),
-        ("g", "Go To: then click the destination"),
+        ("g", "Go To: pick a city"),
         ("h", "Home city: the city here"),
         ("r i m o", "Road, irrigate, mine, transform"),
         ("e / p", "Airbase / clean pollution"),
@@ -953,6 +953,9 @@ const HELP: [&[(&str, &str)]; 2] = [
         ("Tab", "Move button focus"),
         ("F10", "Menu bar (arrows, Enter)"),
         ("?", "This help (our addition)"),
+        ("", ""),
+        ("Mouse", ""),
+        ("Shift+drag", "Go To the released tile"),
     ],
 ];
 

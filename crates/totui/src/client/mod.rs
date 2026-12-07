@@ -83,6 +83,17 @@ pub enum Input {
         y: f64,
         first_click: u64,
     },
+    /// The left button pressed with Shift held and released over a logical
+    /// position: the original's map drag (cursor mode `0x1fe`, release
+    /// handler `0x40e83b`). In Moving Units mode with a unit selected it is a
+    /// Go To to the released tile with one step at once; anywhere else it is
+    /// an ordinary click at the release position. The original also enters
+    /// the drag after a 400 ms hold; the clients act on a press at once, so
+    /// only the Shift route is bound.
+    Drag {
+        x: f64,
+        y: f64,
+    },
     Key {
         key: String,
     },
@@ -1319,6 +1330,7 @@ impl Client {
     }
 
     fn handle(&mut self, input: Input, id: u64) -> Result<(), String> {
+        let drag = matches!(input, Input::Drag { .. });
         match input {
             Input::Focus { focused } => {
                 self.focused = focused;
@@ -1375,7 +1387,7 @@ impl Client {
                 }
                 Ok(())
             }
-            Input::Click { x, y } => {
+            Input::Click { x, y } | Input::Drag { x, y } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
                 }
@@ -1421,7 +1433,7 @@ impl Client {
                     }
                 }
                 if self.modal.is_none() && self.loaded.is_some() && self.on_map(x, y) {
-                    self.map_click(x, y, id)
+                    self.map_click(x, y, id, drag)
                 } else if self.view().is_some_and(|v| v.decision.is_some()) {
                     // A click that lands on nothing while a required choice is
                     // pending gets the same visible reason the keys give
@@ -2755,7 +2767,7 @@ impl Client {
             _ => false,
         }
     }
-    fn map_click(&mut self, x: f64, y: f64, id: u64) -> Result<(), String> {
+    fn map_click(&mut self, x: f64, y: f64, id: u64, drag: bool) -> Result<(), String> {
         let v = self.view().ok_or("Start a game first")?;
         let pointer = (x, y);
         let logical = (
@@ -2799,6 +2811,17 @@ impl Client {
             let (x, y, _) = best.ok_or("Go To needs a tile on the map")?;
             self.inspect = Some((x, y));
             return self.order(Command::GoTo { unit, to: (x, y) });
+        }
+        if drag && self.moving {
+            if let Some(unit) = self.active {
+                // The original's map drag (`0x40e83b`): the released tile is
+                // the destination, with one step at once. No target check
+                // beyond the map: the step finder answers for an unreachable
+                // one by clearing the orders.
+                let (x, y, _) = best.ok_or("Go To needs a tile on the map")?;
+                self.inspect = Some((x, y));
+                return self.order(Command::GoTo { unit, to: (x, y) });
+            }
         }
         if let Some((x, y, _)) = best {
             self.inspect = Some((x, y));

@@ -1365,6 +1365,141 @@ fn go_to_picks_a_destination_and_walks_over_turns() {
     );
 }
 
+/// #623: the original's map drag (Shift held at the left press, released
+/// over a tile) is a Go To to the released tile with one step at once. Outside
+/// Moving Units mode, or off the map, it is an ordinary click at the release.
+#[test]
+fn shift_drag_sends_the_selected_unit_to_the_released_tile() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let unit = c.active.expect("a ready unit");
+    let pos = |c: &Client| {
+        let v = c.view().unwrap();
+        let u = v
+            .observation
+            .units
+            .iter()
+            .find(|u| u.index == unit.slot)
+            .unwrap();
+        (u.x, u.y)
+    };
+    let orders = |c: &Client| {
+        c.view()
+            .unwrap()
+            .observation
+            .unit_orders
+            .iter()
+            .find(|&&(i, _)| i == unit.slot)
+            .map(|&(_, o)| o)
+    };
+    let known_land = |c: &Client| {
+        let (ux, uy) = pos(c);
+        let v = c.view().unwrap();
+        let o = &v.observation;
+        let mut known: Vec<((u16, u16), i32)> = (0..o.seen.len())
+            .filter_map(|i| {
+                let t = o.seen[i]?;
+                let y = (i / (usize::from(o.w2) / 2)) as u16;
+                let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
+                let d = (x as i32 - ux as i32).abs() + (y as i32 - uy as i32).abs();
+                (t.terrain != 10 && d > 0).then_some(((x, y), d))
+            })
+            .collect();
+        known.sort_by_key(|&(at, d)| (std::cmp::Reverse(d), at));
+        known
+    };
+    // The pixel that centres tile `at` on the map anchor.
+    let pixel = |c: &mut Client, at: (u16, u16)| {
+        let (ax, ay) = c.anchor();
+        c.pan = (
+            ax - f64::from(at.0) * 32. * c.zoom,
+            ay - f64::from(at.1) * 16. * c.zoom,
+        );
+        (ax, ay)
+    };
+    // Reveal land more than one step away: step onto a neighbour, next turn.
+    let first = known_land(&c)
+        .iter()
+        .map(|&(at, _)| at)
+        .find(|&to| c.order(Command::Move { unit, to }).is_ok())
+        .expect("a neighbouring land tile");
+    assert_eq!(pos(&c), first);
+    key(&mut c, "Ctrl+n");
+    if matches!(c.modal, Some(Modal::Confirm { .. })) {
+        key(&mut c, "Enter");
+    }
+    ready(&mut c);
+    research(&mut c);
+    assert_eq!(c.active, Some(unit));
+    let start_at = pos(&c);
+    let targets: Vec<(u16, u16)> = known_land(&c).iter().map(|&(at, _)| at).collect();
+    let far = *targets.first().expect("known land");
+
+    // Viewing mode: a drag is a plain click (it inspects the tile).
+    c.moving = false;
+    let (px, py) = pixel(&mut c, far);
+    let id = c.receipts.len() as u64 + 1;
+    c.input(c.revision, id, Input::Drag { x: px, y: py })
+        .unwrap();
+    assert_eq!(c.inspect, Some(far), "{}", c.status);
+    assert_eq!(pos(&c), start_at);
+    assert_ne!(orders(&c), Some(engine::goto::GOTO));
+
+    // Off the map a drag is a click on whatever it lands on: a menu title.
+    let title = c
+        .buttons()
+        .into_iter()
+        .find(|b| matches!(b.action, Action::Menu(_)))
+        .expect("a menu title");
+    let id = c.receipts.len() as u64 + 1;
+    c.input(
+        c.revision,
+        id,
+        Input::Drag {
+            x: title.x + 3.,
+            y: title.y + 3.,
+        },
+    )
+    .unwrap();
+    assert!(c.menu.is_some(), "a drag released on a menu title opens it");
+    key(&mut c, "Escape");
+    assert!(c.menu.is_none());
+
+    // Moving mode: the released tile is the destination, with one step now.
+    c.moving = true;
+    let mut sent = None;
+    for &at in &targets {
+        let (px, py) = pixel(&mut c, at);
+        let id = c.receipts.len() as u64 + 1;
+        if c.input(c.revision, id, Input::Drag { x: px, y: py })
+            .is_ok()
+            && c.status == "goto-set"
+        {
+            sent = Some(at);
+            break;
+        }
+        c.moving = true;
+    }
+    let target = sent.expect("some known land tile has a route");
+    assert_ne!(pos(&c), start_at, "the drag steps at once");
+    assert_ne!(pos(&c), target, "the walk takes more than this turn");
+    assert_eq!(orders(&c), Some(engine::goto::GOTO), "still under way");
+    assert_eq!(c.inspect, Some(target));
+    for _ in 0..8 {
+        if pos(&c) == target {
+            break;
+        }
+        key(&mut c, "Ctrl+n");
+        if matches!(c.modal, Some(Modal::Confirm { .. })) {
+            key(&mut c, "Enter");
+        }
+        ready(&mut c);
+        research(&mut c);
+    }
+    assert_eq!(pos(&c), target, "the unit arrives");
+}
+
 /// Recorded UI input from a generated Original game; no injected world state.
 /// It is automation evidence, not owner-play acceptance.
 #[test]

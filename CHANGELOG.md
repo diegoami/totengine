@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Shift + drag on the map is the original's map drag** (#623, #562), bound on
+  both clients. With a unit selected in Moving Units mode, hold Shift, press on
+  the map and release over a tile: the unit gets a Go To to that tile and takes
+  its first step at once, like the original's release handler (`0x40e83b`:
+  destination words, orders `0x0c`, one `0x4a3369`; replayed by
+  `goto_check.py`'s map-drag contexts). A new shared input `Input::Drag`
+  carries it (browser: Shift at the press, sent on release; SDL: sent on the
+  button-up). Outside Moving Units mode, or off the map, a drag is an ordinary
+  click at the release point. The original also starts a drag after the left
+  button has been held for 400 ms (timer `0x40de0d`); that route is **not
+  bound**, because the clients act on a press at once and deferring every map
+  click to its release would change their timing. The list's "Pick on map"
+  button stays as an opt-in stand-in.
 - **G is the original's city list** (#623, #562), ported from `0x5493c7`
   (`tools/goto_check.py`, 400 new `list` contexts beside the 200 `city` ones,
   replayed by `goto_list::tests::native_g_list_vectors`, 13 of 13 mutations of

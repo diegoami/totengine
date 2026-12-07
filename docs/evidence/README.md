@@ -6546,9 +6546,19 @@ the case allows the move and returns 1, else 0), the G dialog object
 - **Map drag** (`0x40e83b..0x40e86f`, in the map-window click handler when
   its cursor mode is `0x1fe`). Straight-line code writes the release tile
   to `+0x14/+0x16` and orders `0x0c`, then calls `0x4a3369` once. The probe
-  reproduces those three writes and executes the step. The timer and
-  cursor-mode entry of the drag (`0x40de0d`/`0x40deb9`) is read from code
-  shape, not executed.
+  reproduces those three writes and executes the step. The entry of the
+  drag is read from the disassembly, not executed. The left-press handler
+  `0x40deb9` does nothing unless the game is in Moving Units mode
+  (`[0x67a6e8] == 1`) and the previous map event was not a release or double
+  click (`0x40e10c`); then, with Shift down (`GetKeyState(0x10)`), it enters
+  mode `0x1fe` at once, and otherwise arms a 400 ms timer (`0x190`) whose
+  callback `0x40de0d` enters it. The release handler `0x40dffc` cancels the
+  timer and the click handler `0x40e3b6` (arguments: x, y, 0 for the left
+  button) takes the release tile and, in mode `0x1fe`, runs the three writes
+  and the step for the active unit `[0x60764e]` with no further check: the
+  step finder answers for an unreachable tile. A release off the map
+  (`0x4030f0` false) does nothing. Both clients bind the Shift route
+  (`Input::Drag`); the 400 ms hold route is not bound.
 - **G `0x5493c7`** (600 contexts: 200 `city` and 400 `list`; key `0x40f483`,
   Orders menu `0x4bd8d8`, dialog key `GOTO`, title "Select Destination for
   %STRING0", one button "All Players"). G is a list of cities, not a tile
@@ -6609,8 +6619,9 @@ engine keeps the destination after a Go To ends, like the record.
 - **Client bindings.** **G** opens the city list on both clients (shared
   modal; accepting sends the unit with the same command as the map drag, which
   steps at once, where the original steps at the unit's next dispatch, right
-  after in play). The list's "Pick on map" button is an opt-in stand-in for
-  the original's map drag, which is not bound yet (#623).
+  after in play). The map drag is bound as Shift + drag on both clients (`Input::Drag`: the same command, so the same one step at once, the release
+  tile as destination). The list's "Pick on map" button stays as an opt-in
+  stand-in.
 - **Scope.** Go To runs for human-owned units; AI policies choose their own
   moves.
 

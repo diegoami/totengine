@@ -278,6 +278,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // SDL2 0.38 wheel events carry no position; the last motion event's
     // position is already on the logical stage (#292), so remember it.
     let mut pointer = (0i32, 0i32);
+    // The map drag (#623): Shift down at the left press makes the press and
+    // its release one `Input::Drag` at the release position.
+    let mut shift_held = false;
+    let mut drag_started = false;
     // Map tooltips (#284) show once the pointer has rested this long; any
     // click or key restarts the wait, so a tip never hides what was clicked.
     let mut rested_since = Instant::now();
@@ -347,6 +351,21 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     }
                 }
             }
+            match &event {
+                Event::KeyDown {
+                    keycode: Some(Keycode::LShift | Keycode::RShift),
+                    ..
+                } => shift_held = true,
+                Event::KeyUp {
+                    keycode: Some(Keycode::LShift | Keycode::RShift),
+                    ..
+                }
+                | Event::Window {
+                    win_event: WindowEvent::FocusLost,
+                    ..
+                } => shift_held = false,
+                _ => (),
+            }
             let mut revision = batch_revision;
             let input = match event {
                 Event::Quit { .. }
@@ -374,7 +393,26 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     // (scale, letterbox and high-DPI). Mapping them again
                     // double-scaled every click at non-1x sizes (#292).
                     pointer = (x, y);
-                    Some(pointer_input(&client, x, y, clicks))
+                    if shift_held {
+                        drag_started = true;
+                        None
+                    } else {
+                        drag_started = false;
+                        Some(pointer_input(&client, x, y, clicks))
+                    }
+                }
+                Event::MouseButtonUp {
+                    x,
+                    y,
+                    mouse_btn: sdl2::mouse::MouseButton::Left,
+                    ..
+                } if drag_started => {
+                    drag_started = false;
+                    pointer = (x, y);
+                    Some(Input::Drag {
+                        x: f64::from(x),
+                        y: f64::from(y),
+                    })
                 }
                 Event::MouseMotion { x, y, .. } => {
                     if (x, y) != pointer {

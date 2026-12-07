@@ -166,8 +166,11 @@ On wide windows the messages join as their own column:
   for ..."): your cities the unit can reach, or the cities you know when it
   has none; **All Players** shows every known city. Choose one and the unit
   goes there over as many turns as it takes. (**Pick on map** in the list lets
-  you click a tile instead, until the original's drag is added; **Esc**
-  cancels.) The unit walks at once and then at the start of your turns, leaves
+  you click a tile instead; **Esc** cancels.) With a unit selected, **hold
+  Shift and drag** on the map: press anywhere, release over the destination
+  tile, and the unit goes there, taking its first step at once. (The original
+  also starts the drag after holding the button for a moment; here it needs
+  Shift.) The unit walks at once and then at the start of your turns, leaves
   the unit rotation, never attacks on the way, and stops when it arrives, meets
   an enemy or finds no route.
   The way is the original's own step finder: a route search over the real

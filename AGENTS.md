@@ -218,12 +218,12 @@ alone; which neighbours connect is a presentation rule, not decoded), and
 irrigation, farmland, mine and pollution, and the sixteen `Terrain2` river
 cells (picked by diagonal river/ocean neighbours, as the sheet's legend shows),
 and the ocean's coastline (four 32 x 16 diamonds per water tile, one of eight
-pictures each by the three neighbours beside it, from the legend's glyphs; river
-mouths not used).
+pictures each by the three neighbours beside it, from the legend's glyphs) and
+the four river mouths (placement a presentation rule).
 Fortress and airbase pictures are not
 identified on the sheet and keep provisional marks, as does the Open demo
 (selected by the atlas lacking `road-0`). Open candidates after it: the AI's use
-of the pillage worker, treaty-aware movement call sites, river mouths,
+of the pillage worker, treaty-aware movement call sites,
 fortress/airbase pictures.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence

@@ -4274,6 +4274,17 @@ impl Client {
                         });
                     }
                 }
+                if tile.terrain == 10 && original_art {
+                    for k in river_mouths(grid, &o.seen, i32::from(x), i32::from(y)) {
+                        draws.push(Draw::Sprite {
+                            x: px - 32. * self.zoom,
+                            y: py - 16. * self.zoom,
+                            w: 64. * self.zoom,
+                            h: 32. * self.zoom,
+                            sprite: format!("mouth-{k}"),
+                        });
+                    }
+                }
                 if let Some(name) = match tile.terrain {
                     3 => Some("forest"),
                     4 => Some("hills"),
@@ -4561,6 +4572,39 @@ fn coast_cells(
         }
     }
     cells
+}
+
+/// The river mouths drawn on the ocean tile `(x, y)` (#568): one per diagonal
+/// neighbour (0 NE, 1 SE, 2 SW, 3 NW, the order of `Terrain2`'s four mouth
+/// pictures) that is a river on land, where the river runs into the sea.
+/// Placement is presentation policy; the pictures' directions are measured.
+fn river_mouths(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    x: i32,
+    y: i32,
+) -> Vec<usize> {
+    let columns = usize::from(w2) / 2;
+    let mut mouths = Vec::new();
+    for (k, (dx, dy)) in [(1, -1), (1, 1), (-1, 1), (-1, -1)].iter().enumerate() {
+        let mut nx = x + dx;
+        if wraps {
+            nx = nx.rem_euclid(i32::from(w2));
+        }
+        let ny = y + dy;
+        if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
+            continue;
+        }
+        let river = seen
+            .get(ny as usize * columns + nx as usize / 2)
+            .copied()
+            .flatten()
+            .is_some_and(|n| n.river && n.terrain != 10);
+        if river {
+            mouths.push(k);
+        }
+    }
+    mouths
 }
 
 /// The river picture for tile `(x, y)` (#568): `Terrain2`'s sixteen river

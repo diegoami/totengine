@@ -1713,7 +1713,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        143 + resources.rules.unit_names().len().min(80)
+        147 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -8521,5 +8521,61 @@ fn installed_coast_pictures_match_the_sheets_legend_markers() {
                 "legend {name}{v} reads {mask} from {glyphs} glyphs"
             );
         }
+    }
+}
+
+#[test]
+fn river_mouths_open_toward_land_rivers_beside_the_sea() {
+    use engine::player::TileView;
+    let sea = TileView {
+        terrain: 10,
+        river: false,
+        special: false,
+        road: false,
+        rail: false,
+    };
+    let land = TileView { terrain: 2, ..sea };
+    let river = TileView {
+        river: true,
+        ..land
+    };
+    let at = |x: usize, y: usize| y * 10 + x / 2;
+    let mut seen: Vec<Option<TileView>> = vec![Some(sea); 60];
+    let grid = (20u16, 6u16, false);
+    assert!(river_mouths(grid, &seen, 4, 2).is_empty());
+    seen[at(5, 1)] = Some(river); // NE
+    seen[at(3, 3)] = Some(river); // SW
+    seen[at(3, 1)] = Some(land); // NW without a river
+    assert_eq!(river_mouths(grid, &seen, 4, 2), [0, 2]);
+    // A river flag on an ocean tile is not a mouth.
+    seen[at(5, 3)] = Some(TileView { river: true, ..sea });
+    assert_eq!(river_mouths(grid, &seen, 4, 2), [0, 2]);
+}
+
+#[test]
+fn installed_river_mouths_open_toward_their_corners() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    let atlas = Atlas::load(&resources).unwrap();
+    for (k, (dx, dy)) in [(1., -1.), (1., 1.), (-1., 1.), (-1., -1.)]
+        .iter()
+        .enumerate()
+    {
+        let s = &atlas.sprites[&format!("mouth-{k}")];
+        let (mut n, mut sx, mut sy) = (0.0, 0.0, 0.0);
+        for (i, p) in s.rgba.as_chunks::<4>().0.iter().enumerate() {
+            if p[3] != 0 {
+                n += 1.0;
+                sx += (i as u32 % s.w) as f64 + 0.5;
+                sy += (i as u32 / s.w) as f64 + 0.5;
+            }
+        }
+        let (cx, cy) = (sx / n - 32., sy / n - 16.);
+        assert!(
+            cx * dx > 5. && cy * dy > 0.5,
+            "mouth-{k} points to ({cx}, {cy})"
+        );
     }
 }

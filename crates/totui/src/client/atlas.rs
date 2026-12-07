@@ -108,6 +108,25 @@ impl Atlas {
                 },
             )?;
         }
+        // The four river mouths (`Terrain2`, row y = 331, cells 1 to 4 of the
+        // sheet's "River Mouths" label): the river entering the ocean tile
+        // toward NE, SE, SW and NW, measured by their pictures' centroids.
+        for index in 0..4 {
+            add(
+                format!("mouth-{index}"),
+                "terrain2",
+                Rect {
+                    x: 1 + index * 65,
+                    y: 331,
+                    w: 64,
+                    h: 32,
+                },
+                Mask {
+                    diamond: true,
+                    ..Default::default()
+                },
+            )?;
+        }
         // Ocean's coastline (#568): each water tile is four 32 x 16 diamonds
         // (up, down, left, right), each one of eight pictures chosen by the
         // three land/water neighbours beside it (see `coast_cells`). Cells

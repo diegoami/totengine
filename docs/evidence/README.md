@@ -7691,7 +7691,7 @@ piece 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW and 8 N (about +/-6 to 16 px on the
 signed axes and under 3 px off axis, for both rows). The Rust test
 `installed_road_pieces_point_where_the_sheet_order_says` re-derives this from
 the shared atlas, and `client-atlas-v3.json` pins every crop's size, opaque
-pixel count and RGBA hash (70 new crops; the 153 of `client-atlas-v2.json`
+pixel count and RGBA hash (74 new crops; the 153 of `client-atlas-v2.json`
 are byte-identical in it). No pixels are committed.
 
 Rivers are the sixteen cells of `Terrain2` rows 2 and 3 (`x = 1 + 65 * (i % 8)`,
@@ -7713,7 +7713,11 @@ NW, N, NE as bits 0, 1, 2, down SE, S, SW, left SW, W, NW, right NE, E, SE, and
 `installed_coast_pictures_match_the_sheets_legend_markers` re-derives all 32
 cells from the legend glyphs. Treating an unseen neighbour as water, and a
 seen non-ocean neighbour as land, is presentation policy; the river-mouth
-cells (four, labelled "River Mouths") are not used.
+cells (four, labelled "River Mouths", `Terrain2` row `y = 331`, `x = 1 + 65 * i`)
+point toward NE, SE, SW and NW (measured centroids, the same bit order as the
+coast; `installed_river_mouths_open_toward_their_corners`) and are drawn on an
+ocean tile for each diagonal neighbour that is a river on land; that placement
+is presentation policy.
 
 Not established: the original's rule for which neighbours a road connects to.
 The clients draw a piece per neighbouring road, railroad or city (a railroad

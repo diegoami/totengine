@@ -471,6 +471,34 @@
       "width": 64
     },
     {
+      "height": 32,
+      "name": "mouth-0",
+      "nontransparent": 255,
+      "rgba_fnv64": "6a1d3dd7e52cfa20",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mouth-1",
+      "nontransparent": 241,
+      "rgba_fnv64": "80808c0424e9caa4",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mouth-2",
+      "nontransparent": 256,
+      "rgba_fnv64": "5fd3137b35c4115c",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "mouth-3",
+      "nontransparent": 269,
+      "rgba_fnv64": "3b1dde5046457ee1",
+      "width": 64
+    },
+    {
       "height": 110,
       "name": "panel",
       "nontransparent": 12100,

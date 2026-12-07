@@ -45,7 +45,7 @@ screens:
 
 | Area | Rows | Issue |
 | --- | --- | --- |
-| Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, fortress and airbase pictures (road, irrigation, mine, fortress and pollution jobs done; their original overlay pictures the river cells and the coastline are drawn, the road connections by a presentation rule) | [#560](https://github.com/diegoami/totengine/issues/560) |
+| Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, fortress and airbase pictures (road, irrigation, mine, fortress and pollution jobs done; their original overlay pictures the river cells, river mouths and the coastline are drawn, the road connections by a presentation rule) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (done, partial: see its row); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
 | Multi-turn movement | `ORDERS/Go To` works (native step, dispatch, arrival, the step finder `0x48e615` without its coarse-region fallback, and G's city list `0x5493c7` on both clients); the original's map drag is bound as Shift + drag on both clients (its 400 ms hold route is not; the list's "Pick on map" is an opt-in stand-in) | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval battles, cargo lost with its ship, Trireme loss and Marines attacking from ships work (`0x541425`); AI ferrying remains | [#563](https://github.com/diegoami/totengine/issues/563) |

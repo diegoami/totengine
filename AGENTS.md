@@ -211,6 +211,15 @@ base probe harness's diplomacy-table clear runs 0x18 bytes into city slot 0, and
 unit placement overwrites the tile owner nibble set earlier; the new probe
 fixes both. Open candidates after it: overlay sprites #568/#622, the AI's use
 of the pillage worker, treaty-aware movement call sites.
+The sixteenth step draws the original's **improvement pictures** (#560/#568) on
+both clients from `Terrain1` (crops in `atlas.rs`, evidence README §Improvement
+overlays, `client-atlas-v3.json`): road/rail pieces by neighbour (hub when
+alone; which neighbours connect is a presentation rule, not decoded), and
+irrigation, farmland, mine and pollution. Fortress and airbase pictures are not
+identified on the sheet and keep provisional marks, as does the Open demo
+(selected by the atlas lacking `road-0`). Open candidates after it: the AI's use
+of the pillage worker, treaty-aware movement call sites, the original's
+Terrain2 river/coast pieces, fortress/airbase pictures.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

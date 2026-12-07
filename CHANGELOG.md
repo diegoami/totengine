@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The map draws the original's terrain-improvement pictures** (#560/#568,
+  both clients with the original sheets). Roads and railroads use the
+  `Terrain1` Roads and RRs rows (a hub and eight direction pieces, one per
+  connected neighbour; a neighbouring road, railroad or city connects, a
+  railroad draws rail toward railroads and cities), and irrigation, farmland,
+  mines and pollution their `Terrain1` pictures. Which neighbours connect is a
+  presentation rule, not decoded from the original's draw routine; the crops
+  and the piece directions are measured (`client-atlas-v3.json`, 22 new
+  crops, the earlier 153 unchanged; test
+  `installed_road_pieces_point_where_the_sheet_order_says`). Fortresses and
+  airbases (no identified picture) and the Open demo keep the provisional
+  marks.
+
 - **Pillage (Shift+P, Orders > Pillage) is the original's** (#561), ported from
   the command `0x548c61` and the worker `0x4a35da` it ends in
   (`tools/pillage_check.py`, 2,400 native contexts, replayed by

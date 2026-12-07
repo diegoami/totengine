@@ -65,6 +65,52 @@ impl Atlas {
                 )?;
             }
         }
+        // The original's terrain-improvement overlays (#560/#568), measured
+        // from the `Terrain1` sheet's grid (cell pitch 65 x 33, offset 1,1;
+        // `docs/evidence/README.md` §Improvement overlays): the Roads and RRs
+        // rows hold a hub (piece 0) and eight direction pieces (1 NE, 2 E,
+        // 3 SE, 4 S, 5 SW, 6 W, 7 NW, 8 N), and the right column holds the
+        // irrigation, farmland, mine and pollution pictures. Their magenta
+        // key and the cell corners are transparent.
+        for (prefix, y) in [("road", 364), ("rail", 397)] {
+            for piece in 0..9 {
+                add(
+                    format!("{prefix}-{piece}"),
+                    "terrain1",
+                    Rect {
+                        x: 1 + piece * 65,
+                        y,
+                        w: 64,
+                        h: 32,
+                    },
+                    Mask {
+                        diamond: true,
+                        ..Default::default()
+                    },
+                )?;
+            }
+        }
+        for (name, y) in [
+            ("irrigation", 100),
+            ("farmland", 133),
+            ("mine", 166),
+            ("pollution", 199),
+        ] {
+            add(
+                name.into(),
+                "terrain1",
+                Rect {
+                    x: 456,
+                    y,
+                    w: 64,
+                    h: 32,
+                },
+                Mask {
+                    diamond: true,
+                    ..Default::default()
+                },
+            )?;
+        }
         for id in 0..resources.rules.unit_names().len().min(80) as u32 {
             add(
                 format!("unit-{id}"),

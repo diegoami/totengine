@@ -7674,3 +7674,33 @@ slot 0.
   and a unit's placement claims its tile for its civ after the setup wrote the
   tile's owner, so the probe writes the owner nibble last. Before that fix the
   tile owner had no effect on the vectors.
+
+## Improvement overlays (#560/#568)
+
+The original's terrain-improvement pictures are crops of the `Terrain1` sheet
+(640 x 480 palette, grid lines every 65 x 33 pixels, cells at offset 1,1, magenta
+`255,0,255` the transparent key): rows `y = 364` (Roads) and `y = 397` (RRs) hold
+nine 64 x 32 cells at `x = 1 + 65 * piece`, and the right column `x = 456`
+holds Irrigation (`y = 100`), Farmland (`133`), Mining (`166`) and Pollution
+(`199`), each labelled on the sheet. Rendered and read directly from
+`civ2.bak`'s `Terrain1.gif` (the same file as the installed bitmap).
+
+Piece order was measured, not assumed: the centroid of each piece's drawn
+pixels lies at the hub (piece 0, within 3 px of the cell centre) or toward
+piece 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW and 8 N (about +/-6 to 16 px on the
+signed axes and under 3 px off axis, for both rows). The Rust test
+`installed_road_pieces_point_where_the_sheet_order_says` re-derives this from
+the shared atlas, and `client-atlas-v3.json` pins every crop's size, opaque
+pixel count and RGBA hash (22 new crops; the 153 of `client-atlas-v2.json`
+are byte-identical in it). No pixels are committed.
+
+Not established: the original's rule for which neighbours a road connects to.
+The clients draw a piece per neighbouring road, railroad or city (a railroad
+draws its rail piece toward railroads and cities, the road piece toward other
+roads) and the hub for an isolated tile; that is presentation policy
+(`totui::client` `road_pieces`, install-free test
+`roads_connect_to_neighbouring_roads_and_cities_with_the_original_pieces`).
+The unlabelled cells beside the sheet's `Dither`/`Mouse`/`Blank` row (a tower,
+three coloured dots) were not identified as the fortress or airbase picture,
+so those two keep the provisional marks. Draw order is also policy: the land
+improvement, then roads and railroads, then pollution on top.

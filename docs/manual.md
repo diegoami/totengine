@@ -377,8 +377,9 @@ missing or partial:
 - Capital relocation, civil war, technology plunder, civilization
   respawn; full diplomacy and negotiations.
 - Some unit orders (automated settlers) and fuller original workflows
-  for research and city screens. Terrain improvements show as simple marks
-  on the map, not yet the original's overlay pictures.
+  for research and city screens. Fortresses and airbases still show as simple
+  marks on the map, not yet the original's pictures; with the Open demo
+  every terrain improvement does.
 - Native victory handling; the original AI's plans for opponents.
 
 A required but unsupported phase stops with a clear message and can

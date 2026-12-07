@@ -1704,7 +1704,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v2.json"
+        "../../../../docs/evidence/client-atlas-v3.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1713,7 +1713,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        73 + resources.rules.unit_names().len().min(80)
+        95 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -8211,4 +8211,90 @@ fn g_lists_the_reachable_cities_and_goes_to_the_chosen_one() {
     key(&mut c, "g");
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
+}
+
+#[test]
+fn roads_connect_to_neighbouring_roads_and_cities_with_the_original_pieces() {
+    use engine::player::TileView;
+    let road = TileView {
+        terrain: 2,
+        river: false,
+        special: false,
+        road: true,
+        rail: false,
+    };
+    let rail = TileView { rail: true, ..road };
+    let none = TileView {
+        road: false,
+        ..road
+    };
+    // A 10-column (w2 = 20), 6-row world; stored tile (x, y) is at index
+    // y * 10 + x / 2.
+    let mut seen: Vec<Option<TileView>> = vec![None; 60];
+    for y in 0..6 {
+        for x in (y % 2..20).step_by(2) {
+            seen[y * 10 + x / 2] = Some(none);
+        }
+    }
+    let o = (20u16, 6u16, false);
+    let set = |seen: &mut Vec<Option<TileView>>, x: usize, y: usize, t: TileView| {
+        seen[y * 10 + x / 2] = Some(t);
+    };
+    let cities = std::collections::BTreeSet::from([(6, 2)]);
+    set(&mut seen, 4, 2, road);
+    // Alone: the hub.
+    assert_eq!(
+        road_pieces(o, &seen, &std::collections::BTreeSet::new(), 4, 2, &road),
+        ["road-0"]
+    );
+    // The city two columns east is an E neighbour.
+    assert_eq!(road_pieces(o, &seen, &cities, 4, 2, &road), ["road-2"]);
+    set(&mut seen, 5, 1, road);
+    set(&mut seen, 3, 3, rail);
+    let p = road_pieces(o, &seen, &cities, 4, 2, &road);
+    assert_eq!(p, ["road-1", "road-2", "road-5"]);
+    // A railroad draws rail toward railroads and the road piece elsewhere.
+    let p = road_pieces(o, &seen, &cities, 4, 2, &rail);
+    assert_eq!(p, ["road-1", "rail-2", "rail-5"]);
+    // A city tile draws nothing, and an edge neighbour that does not exist
+    // is skipped without panicking.
+    assert!(road_pieces(o, &seen, &cities, 6, 2, &road).is_empty());
+    set(&mut seen, 0, 0, road);
+    assert_eq!(road_pieces(o, &seen, &cities, 0, 0, &road), ["road-0"]);
+}
+
+#[test]
+fn installed_road_pieces_point_where_the_sheet_order_says() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    let atlas = Atlas::load(&resources).unwrap();
+    let centroid = |name: &str| {
+        let s = &atlas.sprites[name];
+        let (mut n, mut sx, mut sy) = (0.0, 0.0, 0.0);
+        for (i, p) in s.rgba.as_chunks::<4>().0.iter().enumerate() {
+            if p[3] != 0 {
+                n += 1.0;
+                sx += (i as u32 % s.w) as f64 + 0.5;
+                sy += (i as u32 / s.w) as f64 + 0.5;
+            }
+        }
+        assert!(n > 0.0, "{name} is empty");
+        (sx / n - f64::from(s.w) / 2.0, sy / n - f64::from(s.h) / 2.0)
+    };
+    for prefix in ["road", "rail"] {
+        for (k, (dx, dy)) in ROAD_PIECES.iter().enumerate() {
+            let (cx, cy) = centroid(&format!("{prefix}-{}", k + 1));
+            for (c, d) in [(cx, dx), (cy, dy)] {
+                if *d == 0 {
+                    assert!(c.abs() < 3., "{prefix}-{} off axis: {c}", k + 1);
+                } else {
+                    assert!(c * f64::from(*d) > 2., "{prefix}-{} wrong way: {c}", k + 1);
+                }
+            }
+        }
+        let (cx, cy) = centroid(&format!("{prefix}-0"));
+        assert!(cx.abs() < 3. && cy.abs() < 3., "{prefix} hub is off centre");
+    }
 }

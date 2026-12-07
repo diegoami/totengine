@@ -4230,6 +4230,15 @@ impl Client {
                 self.pan.1 + f64::from(y) * 16. * self.zoom,
             )
         };
+        let grid = (o.w2, o.h, o.wraps);
+        let original_art = self
+            .atlas()
+            .is_some_and(|atlas| atlas.sprites.contains_key("road-0"));
+        let city_tiles: std::collections::BTreeSet<(i32, i32)> = o
+            .cities
+            .iter()
+            .map(|c| (i32::from(c.x), i32::from(c.y)))
+            .collect();
         for (i, tile) in o.seen.iter().enumerate() {
             let Some(tile) = tile else { continue };
             let y = (i / (usize::from(o.w2) / 2)) as u16;
@@ -4273,7 +4282,36 @@ impl Client {
                         width: 2. * self.zoom,
                     });
                 }
-                if tile.road || tile.rail {
+                let imp = o.improvements.get(i).copied().unwrap_or(0);
+                let (fx, fy, fw, fh) = (
+                    px - 32. * self.zoom,
+                    py - 16. * self.zoom,
+                    64. * self.zoom,
+                    32. * self.zoom,
+                );
+                let overlay = |sprite: String| Draw::Sprite {
+                    x: fx,
+                    y: fy,
+                    w: fw,
+                    h: fh,
+                    sprite,
+                };
+                if original_art {
+                    // The original's own pictures (#560/#568): the land
+                    // improvement first, then the road or railroad pieces
+                    // over it, pollution on top.
+                    match imp & 0x0c {
+                        0x04 => draws.push(overlay("irrigation".into())),
+                        0x0c => draws.push(overlay("farmland".into())),
+                        0x08 => draws.push(overlay("mine".into())),
+                        _ => {}
+                    }
+                    for name in
+                        road_pieces(grid, &o.seen, &city_tiles, i32::from(x), i32::from(y), tile)
+                    {
+                        draws.push(overlay(name));
+                    }
+                } else if tile.road || tile.rail {
                     draws.push(Draw::Line {
                         x: px - 8. * self.zoom,
                         y: py + 3. * self.zoom,
@@ -4283,10 +4321,9 @@ impl Client {
                         width: if tile.rail { 3. } else { 2. } * self.zoom,
                     });
                 }
-                // Terrain improvements (#560), drawn as provisional markers in
-                // the style of the road line; the original's Terrain1 overlays
-                // are a separate look-and-layout follow-up.
-                let imp = o.improvements.get(i).copied().unwrap_or(0);
+                // Without the original's sheets (the Open demo) the
+                // improvements stay provisional marks; fortress and airbase
+                // have no identified original picture and always do.
                 let z = self.zoom;
                 let mark = |dx: f64, dy: f64, w: f64, h: f64, color: &str| Draw::Rect {
                     x: px + dx * z,
@@ -4295,19 +4332,21 @@ impl Client {
                     h: h * z,
                     color: color.into(),
                 };
-                match imp & 0x0c {
-                    0x04 | 0x0c => {
-                        let color = if imp & 0x0c == 0x0c {
-                            "#c9a64a"
-                        } else {
-                            "#5f9fd6"
-                        };
-                        for k in 0..3 {
-                            draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
+                if !original_art {
+                    match imp & 0x0c {
+                        0x04 | 0x0c => {
+                            let color = if imp & 0x0c == 0x0c {
+                                "#c9a64a"
+                            } else {
+                                "#5f9fd6"
+                            };
+                            for k in 0..3 {
+                                draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
+                            }
                         }
+                        0x08 => draws.push(mark(-3., -8., 6., 5., "#3b3127")),
+                        _ => {}
                     }
-                    0x08 => draws.push(mark(-3., -8., 6., 5., "#3b3127")),
-                    _ => {}
                 }
                 if imp & 0x02 == 0 && imp & 0x40 != 0 {
                     let color = if imp & 0x42 == 0x42 {
@@ -4318,7 +4357,11 @@ impl Client {
                     draws.push(mark(-12., 6., 24., 1.5, color));
                 }
                 if imp & 0x82 == 0x80 {
-                    draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
+                    if original_art {
+                        draws.push(overlay("pollution".into()));
+                    } else {
+                        draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
+                    }
                 }
             }
         }
@@ -4428,6 +4471,68 @@ impl Client {
     }
 }
 /// Moves draws right by `dx` (#321: centring 1024-wide screens).
+/// The original's road pieces on `Terrain1` (#568), in sheet order: pieces 1..8
+/// point NE, E, SE, S, SW, W, NW, N (measured, evidence README §Improvement
+/// overlays); piece 0 is the hub. Offsets are in this client's stored tile
+/// coordinates, where a full tile east is two columns.
+const ROAD_PIECES: [(i32, i32); 8] = [
+    (1, -1),
+    (2, 0),
+    (1, 1),
+    (0, 2),
+    (-1, 1),
+    (-2, 0),
+    (-1, -1),
+    (0, -2),
+];
+
+/// Sprite names for the road and railroad drawn on tile `(x, y)`: a piece per
+/// neighbour it connects to, the hub when it connects to none. A neighbour
+/// connects by a road or railroad, or is a city; a railroad draws its own
+/// piece toward railroads and cities and the road piece toward the rest.
+/// This connection rule is presentation policy (the sheet's pieces are
+/// measured, the original's draw routine is not decoded). A city tile draws
+/// nothing: the city covers it.
+fn road_pieces(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    cities: &std::collections::BTreeSet<(i32, i32)>,
+    x: i32,
+    y: i32,
+    tile: &engine::player::TileView,
+) -> Vec<String> {
+    if !(tile.road || tile.rail) || cities.contains(&(x, y)) {
+        return Vec::new();
+    }
+    let columns = usize::from(w2) / 2;
+    let mut pieces = Vec::new();
+    for (k, (dx, dy)) in ROAD_PIECES.iter().enumerate() {
+        let mut nx = x + dx;
+        if wraps {
+            nx = nx.rem_euclid(i32::from(w2));
+        }
+        let ny = y + dy;
+        if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
+            continue;
+        }
+        let city = cities.contains(&(nx, ny));
+        let neighbour = seen
+            .get(ny as usize * columns + nx as usize / 2)
+            .copied()
+            .flatten();
+        let (road, rail) = neighbour.map_or((false, false), |n| (n.road || n.rail, n.rail));
+        if tile.rail && (rail || city) {
+            pieces.push(format!("rail-{}", k + 1));
+        } else if road || rail || city {
+            pieces.push(format!("road-{}", k + 1));
+        }
+    }
+    if pieces.is_empty() {
+        pieces.push(format!("{}-0", if tile.rail { "rail" } else { "road" }));
+    }
+    pieces
+}
+
 fn shift(draws: &mut [Draw], dx: f64) {
     if dx == 0. {
         return;

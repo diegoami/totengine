@@ -166,8 +166,10 @@ On wide windows the messages join as their own column:
   turns as it takes (**Esc** cancels picking). The unit walks at once and
   then at the start of your turns, leaves the unit rotation, never attacks
   on the way, and stops when it arrives, meets an enemy or finds no route.
-  The route is this engine's choice over the land you have explored; the
-  original's pathfinder may pick a different way. In the original, **G**
+  The way is the original's own step finder: a route search over the real
+  map (not only the land you have explored) for a destination within 23
+  steps, otherwise a greedy walk towards it, which can end in a refusal
+  when the unit cannot go on. In the original, **G**
   opens a list of cities to go to, and a tile is chosen by dragging the
   unit; ToTEngine does not have those yet (#623).
 - **P** (Orders > Paradrop) drops a paratrooper that has not moved this turn

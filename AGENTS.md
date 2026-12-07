@@ -175,6 +175,12 @@ spending the movement. The **coarse-region fallback `0x48dd22`** (region maps
 `0x48dbe4` under it) is **not ported**; the probe leaves those maps empty. The
 record's `+0x0d` (the AI planner's last direction) and flag `0x8000` are
 request inputs.
+The twelfth step **wires the finder into the human's Go To** (`engine::goto`),
+replacing the engine's Dijkstra `goto_step` (a behaviour change, in CHANGELOG):
+the route reads the true map, not the explored tiles; kept as engine policy are
+the refusal of a step onto a foreign unit (never an attack), the one-walk cost
+map and the walk's own last direction. The clients' path preview is a separate
+planner and still reads explored tiles.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

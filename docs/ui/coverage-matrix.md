@@ -47,7 +47,7 @@ screens:
 | --- | --- | --- |
 | Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, original overlay sprites (road, irrigation, mine, fortress and pollution jobs done) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (needs #560); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
-| Multi-turn movement | `ORDERS/Go To` works (native step, dispatch and arrival); its route is engine policy until the native pathfinder is ported, and the original's G city list and map drag are not bound yet | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
+| Multi-turn movement | `ORDERS/Go To` works (native step, dispatch, arrival and the step finder `0x48e615`; the finder's coarse-region fallback is not ported); the original's G city list and map drag are not bound yet | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval battles, cargo lost with its ship, Trireme loss and Marines attacking from ships work (`0x541425`); AI ferrying remains | [#563](https://github.com/diegoami/totengine/issues/563) |
 | World topology | map wrap done, path preview included; AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
 | Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
@@ -123,7 +123,7 @@ city picker is absent.
 | `ORDERS/Clean Up Pollution` | p | done | `Order::TerrainJob` (9) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Pillage` | Shift+P | missing | — | Menu only | — | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Unload` | u | done | `Order::Unload` (`0x549b3d`) | evidence §Sea transport | open | [#563](https://github.com/diegoami/totengine/issues/563) |
-| `ORDERS/Go To` | g | partial | `Order::GoTo` (route: engine policy; G picks a tile, the original's G lists cities) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
+| `ORDERS/Go To` | g | partial | `Order::GoTo` (route: `engine::step_finder`, except its coarse-region fallback; G picks a tile, the original's G lists cities) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | `ORDERS/Paradrop` | p | done | `Order::Paradrop` (`0x549316`, `0x4a9014`; a human drop onto a treaty city asks the incident check `0x53aede` (`engine::incident`, the senate's roll is engine policy), and taking it breaks the treaty; the built-in AI drops on empty visible enemy cities, engine policy after `0x5115e7`) | evidence §Airlift and Paradrop, §AI Paradrop, §Incident check | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Airlift` | l | done | `Order::Airlift` (`0x54a474`, `0x4a8e2c`) | evidence §Airlift and Paradrop | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Teleport` | | missing | — | U27 (Move To Another World) | — | [#331](https://github.com/diegoami/totengine/issues/331) |

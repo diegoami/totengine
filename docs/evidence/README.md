@@ -7555,6 +7555,13 @@ planner (`0x50a87f`, which stores each answer in the unit's `+0x0d`).
   tile facts come from the real world: the original reads the live map for
   its own map index (`0x6762f8`). The record's `+0x0d` and flag `0x8000` are
   request inputs because the engine keeps neither.
+- **Wired into Go To.** The human's Go To (`goto::advance_goto`,
+  `start_goto`) takes every step from this routine: the request's civ is -1 for
+  the `0x1c` variant and the owner otherwise (`0x4a3369`), `spent` is movement
+  below the allowance, `last_direction` is the previous step of the same walk
+  and flag `0x8000` is never set. Engine policy on top: the cost map lives for
+  one walk, a step onto a foreign unit is refused (the search does not treat one
+  as a wall and a Go To never attacks), and a refused move clears the orders.
 - **Not covered.** The coarse-region fallback `0x48dd22` (and `0x48e33b`,
   `0x48e297`, `0x48dbe4` under it) is not ported: the region maps it reads are
   built by code the engine has no counterpart of, and the 20x20 probe world

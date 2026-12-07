@@ -5,6 +5,20 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The human's Go To uses the original's step finder** (#562). **Behaviour
+  change.** `goto::advance_goto` and `start_goto` ask `step_finder` for every
+  step and the engine's own Dijkstra route (`goto_step`, which read only the
+  tiles the owner had explored and walked around foreign units) is gone. As in
+  the original the finder reads the true map, so a Go To can head through
+  ground the player has not seen, plans only 23 steps ahead with the route
+  search and otherwise walks greedily; a unit it cannot move on is refused
+  ("no known route") instead of being routed over explored land only. Kept
+  as engine policy: a step onto a foreign unit is refused and clears the
+  orders (a Go To never attacks), a refused move clears the orders, the cost
+  map lives for one walk (the original keeps one for the whole game), and the
+  finder's last direction is the previous step of the same walk. The path
+  preview on the clients is its own planner and is unchanged.
+
 - **The original's Go To step finder** (#562, #564), ported from `0x48e615`
   (`tools/gotostep_check.py`, 800 native contexts and 2,355 queries replayed by
   `step_finder::tests::native_step_finder_vectors`: the answer and the
@@ -15,8 +29,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   of the way, zones of control, own cities, rails, roads and rivers), giving up
   by clearing the orders and spending the movement. The coarse-region
   fallback `0x48dd22` is not ported (its region maps have no engine
-  counterpart; the probe runs it on empty maps) and the human's Go To does not
-  call the finder yet: `goto_step` stays the engine's route policy.
+  counterpart; the probe runs it on empty maps). The human's Go To now calls
+  it (next entry).
 
 - **The original's route search** (#562, #564), ported from `0x48c9c5`
   (`tools/pathfinder_check.py`, 800 native contexts and 1,566 searches
@@ -27,9 +41,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   for the same destination whose start was reached floods nothing, whatever its
   budget, unit type or civ. `WorldState::route_search` takes the caller's
   `PathCache`; the post-victory reinforcement now asks it
-  (`reinforcement_search`) instead of the `goto_step` stand-in. The Go To step
-  finder `0x48e615` is not ported, so the human's Go To and the AI keep the
-  engine's own route policy.
+  (`reinforcement_search`) instead of the `goto_step` stand-in.
 
 - **The post-victory reinforcement** (#564), from the original's `0x540f35`
   (`tools/reinforce_check.py`, 2,000 native contexts replayed by

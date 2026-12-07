@@ -15,17 +15,23 @@
 //! ([`step_orders`]). The goto wake `0x41f5e4` (ported in `unit_orders`)
 //! stops a unit that meets a foreign one.
 //!
-//! **Engine policy, not native:** which way the unit walks. The original
-//! asks its pathfinder `0x48e615` for each step; this module takes the first
-//! step of the cheapest route over the tiles the owner has explored, with
-//! the movement rules of [`WorldState::move_unit`] (terrain, roads and
-//! railroads, domain), around foreign units, through the seam on wrapping
-//! worlds. A Go To unit never attacks. A refused step clears the orders:
-//! `0x4a3369` itself keeps them, but the native move routine `0x54c69b`
-//! (not executed by the probe) writes orders `0xff` on several of its own
-//! paths, so the native result of a refused step is not claimed. The record
-//! attribute bit `0x80` that `0x4a3369` clears on each move and sets on
-//! arrival is not modelled. Porting `0x48e615` is a follow-up on #562.
+//! Which way the unit walks is the original's step finder `0x48e615`
+//! ([`crate::step_finder`], 800 native contexts): the route search over the
+//! live map within 23 steps, else a greedy choice. Like the original it reads
+//! the true map, not the owner's explored tiles, so a Go To can head through
+//! ground the player has not seen; the move then reveals it. A Go To unit
+//! never attacks: the search does not treat a foreign unit as a wall, so a
+//! step onto one is refused and clears the orders (engine policy). **Engine policy, not native:** the search's cost map lives
+//! only for one walk ([`PathCache`] per [`WorldState::advance_goto`] call, the
+//! original keeps one for the whole game); the finder's `last direction`
+//! input is the previous step of the same walk (the engine keeps no record
+//! `+0x0d`), and record flag `0x8000` is never set. A refused step clears the
+//! orders: `0x4a3369` itself keeps them, but the native move routine
+//! `0x54c69b` (not executed by the probe) writes orders `0xff` on several of
+//! its own paths, so the native result of a refused step is not claimed. The
+//! record attribute bit `0x80` that `0x4a3369` clears on each move and sets
+//! on arrival is not modelled. The finder's coarse-region fallback `0x48dd22`
+//! is not ported.
 //!
 //! The original's go-home routine `0x4a3a6f` (Set Home City outside a city)
 //! writes the same orders for the nearest refuge: [`crate::go_home`].
@@ -33,12 +39,11 @@
 //! Engine scope: Go To runs for human-owned units. The AI policies choose
 //! their own moves, and Go To bytes saved on AI units are left to them.
 
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
-
 use tot_kit::Rules;
 
-use crate::movement::OCEAN_TERRAIN;
+use crate::movement::NEIGHBOURS;
+use crate::pathfinder::PathCache;
+use crate::step_finder::StepRequest;
 use crate::unit_orders::NONE;
 use crate::WorldState;
 
@@ -72,115 +77,40 @@ pub fn is_goto(orders: u8) -> bool {
     orders & 0x0f == 12
 }
 
-const NEIGHBOURS: [(i32, i32); 8] = [
-    (1, -1),
-    (2, 0),
-    (1, 1),
-    (0, 2),
-    (-1, 1),
-    (-2, 0),
-    (-1, -1),
-    (0, -2),
-];
-
 impl WorldState {
-    fn logical(&self, i: usize) -> (u16, u16) {
-        let w = self.map.stored_w;
-        let y = (i / w) as u16;
-        (((i % w) * 2) as u16 + (y & 1), y)
-    }
-
-    /// The cost in thirds of entering stored tile `to` for a unit of
-    /// `domain` owned by `civ`, or `None` when the route may not enter it.
-    fn route_cost(
-        &self,
+    /// The next Go To step for `unit` through the original's step finder: the
+    /// tile it names, with the finder's changes to the unit (orders cleared,
+    /// movement spent) applied when it gives up. `last` is the previous
+    /// direction of this walk. `None` when there is no step.
+    fn finder_step(
+        &mut self,
         rules: &Rules,
-        civ: u8,
-        domain: u8,
-        to: usize,
-        target: usize,
-    ) -> Option<u32> {
-        if self.map.visible.get(to).is_none_or(|v| v & (1 << civ) == 0) {
-            return None;
-        }
-        let (x, y) = self.logical(to);
-        let foreign = self
-            .units
-            .iter()
-            .any(|u| u.id != 0 && u.owner != civ && (u.x, u.y) == (x, y));
-        if foreign {
-            return None;
-        }
-        let terrain = self.map.terrain[to] & 0x0f;
-        let ocean = terrain == OCEAN_TERRAIN;
-        let own_city = self.map.improvements[to] & 0xc2 == 0x02 && self.map.owner[to] == civ;
-        match domain {
-            0 if ocean => return None,
-            2 if !ocean && !(own_city || to == target) => return None,
-            _ => {}
-        }
-        if self.map.rail[to] {
-            return Some(0);
-        }
-        if self.map.road[to] {
-            let mult = rules.road_multiplier().unwrap_or(3).max(1);
-            return Some((3 / mult).max(1));
-        }
-        Some(
-            3 * rules
-                .terrain_move_cost(usize::from(terrain))
-                .unwrap_or(1)
-                .max(1),
-        )
-    }
-
-    /// The first step of the cheapest known route from `unit` to `target`
-    /// (engine policy; see the module documentation).
-    pub fn goto_step(&self, rules: &Rules, unit: usize, target: (u16, u16)) -> Option<(u16, u16)> {
+        cache: &mut PathCache,
+        unit: usize,
+        last: Option<u8>,
+    ) -> Option<(u16, u16, u8)> {
         let u = self.units.get(unit).filter(|u| u.id != 0)?;
-        let (civ, domain) = (
-            u.owner,
-            rules.unit_domain(usize::from(u.type_id)).unwrap_or(0),
-        );
-        let origin = self.map.stored_index(u.x, u.y)?;
-        let goal = self.map.stored_index(target.0, target.1)?;
-        if origin == goal {
+        let allowance = self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage);
+        let req = StepRequest {
+            // 0x4a3369: the civ is -1 for the 0x1c variant, else the owner.
+            civ: (u.orders & 0x10 == 0).then_some(u.owner),
+            last_direction: last,
+            spent: u.moves_left < allowance,
+            flag_8000: false,
+        };
+        let (x, y) = (u.x, u.y);
+        let answer = self.step_finder(rules, cache, unit, &req);
+        if answer.direction < 0 {
+            let u = &mut self.units[unit];
+            u.orders = step_orders(u.orders, StepOutcome::NoRoute);
+            if answer.spend_movement {
+                u.moves_left = 0;
+            }
             return None;
         }
-        let n = self.map.terrain.len();
-        let mut best = vec![u32::MAX; n];
-        let mut first: Vec<Option<usize>> = vec![None; n];
-        let mut heap = BinaryHeap::new();
-        best[origin] = 0;
-        heap.push(Reverse((0u32, origin)));
-        while let Some(Reverse((cost, at))) = heap.pop() {
-            if cost > best[at] {
-                continue;
-            }
-            if at == goal {
-                return first[at].map(|i| self.logical(i));
-            }
-            let (x, y) = self.logical(at);
-            for &(dx, dy) in &NEIGHBOURS {
-                let Some((nx, ny)) = self.offset_tile(x, y, dx, dy) else {
-                    continue;
-                };
-                let next = self
-                    .map
-                    .stored_index(nx, ny)
-                    .expect("offset tiles are on the map");
-                let Some(step) = self.route_cost(rules, civ, domain, next, goal) else {
-                    continue;
-                };
-                let total = cost + step;
-                if total < best[next] {
-                    best[next] = total;
-                    first[next] = Some(first[at].unwrap_or(next));
-                    heap.push(Reverse((total, next)));
-                }
-            }
-        }
-        None
+        let (dx, dy) = NEIGHBOURS[answer.direction as usize];
+        let (nx, ny) = self.offset_tile(x, y, dx, dy)?;
+        Some((nx, ny, answer.direction as u8))
     }
 
     /// The human Go To command: set the destination and orders, then step
@@ -204,12 +134,19 @@ impl WorldState {
         if (u.x, u.y) == to {
             return Err("already there");
         }
-        if self.goto_step(rules, unit, to).is_none() {
+        // Ask the finder first: a route it cannot give, or gives up on, leaves
+        // the unit as it was.
+        let u = &mut self.units[unit];
+        let saved = (u.orders, u.goto, u.moves_left);
+        (u.orders, u.goto) = (GOTO, Some(to));
+        if self
+            .finder_step(rules, &mut PathCache::default(), unit, None)
+            .is_none()
+        {
+            let u = &mut self.units[unit];
+            (u.orders, u.goto, u.moves_left) = saved;
             return Err("no known route");
         }
-        let u = &mut self.units[unit];
-        u.orders = GOTO;
-        u.goto = Some(to);
         self.advance_goto(rules, unit);
         Ok(())
     }
@@ -219,6 +156,8 @@ impl WorldState {
     /// policy, see the module notes).
     pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) {
         let civ = self.units[unit].owner;
+        let mut cache = PathCache::default();
+        let mut last = None;
         while let Some(u) = self.units.get(unit).filter(|u| u.id != 0) {
             if !is_goto(u.orders) || u.moves_left == 0 {
                 break;
@@ -227,21 +166,26 @@ impl WorldState {
                 self.units[unit].orders = NONE;
                 break;
             };
-            let step = if (u.x, u.y) == target {
-                None
-            } else {
-                self.goto_step(rules, unit, target)
-            };
-            let Some((x, y)) = step else {
-                self.units[unit].orders = step_orders(u.orders, StepOutcome::NoRoute);
+            let Some((x, y, direction)) = self.finder_step(rules, &mut cache, unit, last) else {
                 break;
             };
+            // The search does not treat a foreign unit as a wall, and a Go To
+            // never attacks: a step onto one is refused (engine policy).
+            if self
+                .units
+                .iter()
+                .any(|o| o.id != 0 && o.owner != civ && (o.x, o.y) == (x, y))
+            {
+                self.units[unit].orders = NONE;
+                break;
+            }
             let out = self.move_unit(rules, unit, x, y);
             self.reveal(civ);
             if !out.moved {
                 self.units[unit].orders = NONE;
                 break;
             }
+            last = Some(direction);
             let Some(u) = self.units.get_mut(unit).filter(|u| u.id != 0) else {
                 break;
             };
@@ -336,29 +280,72 @@ mod tests {
         assert_eq!((w.units[0].orders, w.units[0].goto), (NONE, Some((8, 2))));
     }
 
+    /// The first tile the finder names for unit 0 toward `target`.
+    fn first_step(w: &mut WorldState, rules: &Rules, target: (u16, u16)) -> Option<(u16, u16)> {
+        let u = &mut w.units[0];
+        (u.orders, u.goto) = (GOTO, Some(target));
+        let step = w.finder_step(rules, &mut PathCache::default(), 0, None);
+        step.map(|(x, y, _)| (x, y))
+    }
+
     #[test]
-    fn go_to_routes_across_the_seam_and_around_foreign_units() {
+    fn go_to_routes_across_the_seam() {
         let rules = rules();
         let mut w = world((2, 2));
         // The short way to column 14 runs west through the seam.
-        assert_eq!(w.goto_step(&rules, 0, (14, 2)), Some((0, 2)));
+        assert_eq!(first_step(&mut w, &rules, (14, 2)), Some((0, 2)));
         w.game_flags |= crate::movement::GAME_FLAG_FLAT;
-        assert_eq!(w.goto_step(&rules, 0, (14, 2)), Some((4, 2)));
+        assert_eq!(first_step(&mut w, &rules, (14, 2)), Some((4, 2)));
         w.game_flags &= !crate::movement::GAME_FLAG_FLAT;
-        // A foreign unit on the straight line is walked around, never attacked.
+    }
+
+    /// The search does not treat a foreign unit as a wall, so a Go To step
+    /// onto one is refused (never an attack) and the orders are cleared.
+    #[test]
+    fn go_to_never_attacks_a_foreign_unit() {
+        let rules = rules();
+        let mut w = world((2, 2));
         let enemy = &mut w.units[1];
         (enemy.id, enemy.owner, enemy.type_id, enemy.x, enemy.y) = (10, 2, 1, 4, 2);
-        let step = w.goto_step(&rules, 0, (6, 2)).unwrap();
-        assert_ne!(step, (4, 2));
-        // Unexplored tiles are unknown to the route.
+        w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
+        assert_eq!((w.units[0].x, w.units[0].y), (2, 2));
+        assert_eq!(w.units[0].orders, NONE);
+        assert_eq!((w.units[1].id, w.units[1].damage), (10, 0));
+    }
+
+    /// The original's finder reads the true map, not the owner's explored
+    /// tiles (a behaviour change from the old engine route): a Go To heads
+    /// through ground the player has not seen.
+    #[test]
+    fn go_to_does_not_need_explored_ground() {
+        let rules = rules();
         let mut w = world((2, 2));
-        let i = w.map.stored_index(4, 2).unwrap();
         w.map.visible.fill(0);
         let origin = w.map.stored_index(2, 2).unwrap();
         w.map.visible[origin] = 0xff;
-        w.map.visible[i] = 0xff;
+        w.start_goto(&rules, 1, 0, (8, 2)).unwrap();
+        assert_eq!((w.units[0].x, w.units[0].y), (4, 2));
+        assert_eq!(w.units[0].orders, GOTO);
+    }
+
+    /// No route and no greedy neighbour: the finder gives up. A human's unit
+    /// keeps its movement (`0x48e615` spends it only for the AI or flag
+    /// `0x8000`), the command is refused and the unit is left as it was.
+    #[test]
+    fn go_to_refuses_an_unreachable_destination() {
+        let rules = rules();
+        let mut w = world((2, 2));
+        let (a, b) = (
+            w.map.stored_index(2, 2).unwrap(),
+            w.map.stored_index(8, 2).unwrap(),
+        );
+        w.map.terrain.fill(crate::movement::OCEAN_TERRAIN);
+        (w.map.terrain[a], w.map.terrain[b]) = (2, 2);
+        let before = (w.units[0].orders, w.units[0].goto, w.units[0].moves_left);
         assert_eq!(w.start_goto(&rules, 1, 0, (8, 2)), Err("no known route"));
-        assert_eq!(w.units[0].orders, NONE);
+        let u = &w.units[0];
+        assert_eq!((u.orders, u.goto, u.moves_left), before);
+        assert_eq!((u.x, u.y), (2, 2));
     }
 
     /// Every native Go To vector (`tools/goto_check.py`): the orders after

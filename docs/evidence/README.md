@@ -7691,8 +7691,16 @@ piece 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW and 8 N (about +/-6 to 16 px on the
 signed axes and under 3 px off axis, for both rows). The Rust test
 `installed_road_pieces_point_where_the_sheet_order_says` re-derives this from
 the shared atlas, and `client-atlas-v3.json` pins every crop's size, opaque
-pixel count and RGBA hash (22 new crops; the 153 of `client-atlas-v2.json`
+pixel count and RGBA hash (38 new crops; the 153 of `client-atlas-v2.json`
 are byte-identical in it). No pixels are committed.
+
+Rivers are the sixteen cells of `Terrain2` rows 2 and 3 (`x = 1 + 65 * (i % 8)`,
+`y = 1 + 33 * (2 + i / 8)`). Rows 0 and 1 of that sheet are the "tile
+connections" legend: sixteen diamonds with green lines toward the corners a
+river cell connects to, and cell `i` marks exactly the corners of bit pattern
+`i` (bit 0 NE, 1 SE, 2 SW, 3 NW); `installed_river_cells_are_indexed_by_the_sheets_connection_diagrams`
+re-derives that for all sixteen. Cell 0 is the lake. Which neighbours count
+(a river or ocean on that diagonal) is presentation policy, like the roads'.
 
 Not established: the original's rule for which neighbours a road connects to.
 The clients draw a piece per neighbouring road, railroad or city (a railroad

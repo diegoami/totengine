@@ -90,6 +90,24 @@ impl Atlas {
                 )?;
             }
         }
+        // The sixteen river cells of `Terrain2` (rows 2 and 3), indexed by
+        // the diagonal neighbours they connect to (see `river_piece`).
+        for index in 0..16 {
+            add(
+                format!("river-{index}"),
+                "terrain2",
+                Rect {
+                    x: 1 + (index % 8) * 65,
+                    y: 1 + (2 + index / 8) * 33,
+                    w: 64,
+                    h: 32,
+                },
+                Mask {
+                    diamond: true,
+                    ..Default::default()
+                },
+            )?;
+        }
         for (name, y) in [
             ("irrigation", 100),
             ("farmland", 133),

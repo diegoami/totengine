@@ -10,9 +10,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   `Terrain1` Roads and RRs rows (a hub and eight direction pieces, one per
   connected neighbour; a neighbouring road, railroad or city connects, a
   railroad draws rail toward railroads and cities), and irrigation, farmland,
-  mines and pollution their `Terrain1` pictures. Which neighbours connect is a
+  mines and pollution their `Terrain1` pictures, and rivers the sixteen
+  `Terrain2` river cells (chosen by which diagonal neighbours hold a river or
+  ocean, indexed as the sheet's "tile connections" diagrams show). Which neighbours connect is a
   presentation rule, not decoded from the original's draw routine; the crops
-  and the piece directions are measured (`client-atlas-v3.json`, 22 new
+  and the piece directions are measured (`client-atlas-v3.json`, 38 new
   crops, the earlier 153 unchanged; test
   `installed_road_pieces_point_where_the_sheet_order_says`). Fortresses and
   airbases (no identified picture) and the Open demo keep the provisional

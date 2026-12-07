@@ -1713,7 +1713,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        95 + resources.rules.unit_names().len().min(80)
+        111 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -8296,5 +8296,90 @@ fn installed_road_pieces_point_where_the_sheet_order_says() {
         }
         let (cx, cy) = centroid(&format!("{prefix}-0"));
         assert!(cx.abs() < 3. && cy.abs() < 3., "{prefix} hub is off centre");
+    }
+}
+
+#[test]
+fn rivers_pick_the_cell_of_their_diagonal_connections() {
+    use engine::player::TileView;
+    let land = TileView {
+        terrain: 2,
+        river: false,
+        special: false,
+        road: false,
+        rail: false,
+    };
+    let river = TileView {
+        river: true,
+        ..land
+    };
+    let sea = TileView {
+        terrain: 10,
+        ..land
+    };
+    let mut seen: Vec<Option<TileView>> = vec![Some(land); 60];
+    let at = |x: usize, y: usize| y * 10 + x / 2;
+    let grid = (20u16, 6u16, false);
+    seen[at(4, 2)] = Some(river);
+    // Alone: the lake cell.
+    assert_eq!(river_piece(grid, &seen, 4, 2), 0);
+    seen[at(5, 1)] = Some(river); // NE
+    assert_eq!(river_piece(grid, &seen, 4, 2), 1);
+    seen[at(3, 3)] = Some(sea); // SW
+    assert_eq!(river_piece(grid, &seen, 4, 2), 1 | 4);
+    seen[at(5, 3)] = Some(river); // SE
+    seen[at(3, 1)] = Some(river); // NW
+    assert_eq!(river_piece(grid, &seen, 4, 2), 15);
+    // Edges are skipped and a wrapping world reaches the other side.
+    seen[at(18, 2)] = Some(river);
+    assert_eq!(river_piece(grid, &seen, 0, 0), 0);
+    seen[at(19, 1)] = Some(river);
+    assert_eq!(river_piece((20, 6, true), &seen, 0, 2), 8);
+    assert_eq!(river_piece((20, 6, false), &seen, 0, 2), 0);
+}
+
+#[test]
+fn installed_river_cells_are_indexed_by_the_sheets_connection_diagrams() {
+    use crate::resources::{Mask, Rect};
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    // `Terrain2`'s "tile connections" diagrams (rows 0 and 1) draw green
+    // lines toward the corners a river cell connects to: bit 0 NE, 1 SE,
+    // 2 SW, 3 NW, in cell order.
+    for index in 0..16u32 {
+        let cell = resources
+            .crop(
+                "terrain2",
+                Rect {
+                    x: 1 + (index % 8) * 65,
+                    y: 1 + (index / 8) * 33,
+                    w: 64,
+                    h: 32,
+                },
+                Mask::default(),
+            )
+            .unwrap();
+        let mut counts = [0u32; 4];
+        for (x, y, p) in cell.enumerate_pixels() {
+            if p[3] != 0 && p.0[..3] == [0, 255, 0] {
+                let (dx, dy) = (f64::from(x) + 0.5 - 32., f64::from(y) + 0.5 - 16.);
+                if dx.abs() < 3. && dy.abs() < 2. {
+                    continue;
+                }
+                counts[match (dx > 0., dy < 0.) {
+                    (true, true) => 0,
+                    (true, false) => 1,
+                    (false, false) => 2,
+                    (false, true) => 3,
+                }] += 1;
+            }
+        }
+        let mask = counts
+            .iter()
+            .enumerate()
+            .fold(0, |m, (bit, n)| if *n > 2 { m | 1 << bit } else { m });
+        assert_eq!(mask, index, "diagram {index} marks {counts:?}");
     }
 }

@@ -4272,7 +4272,18 @@ impl Client {
                         sprite: format!("{name}-{}", (x / 2 + y) % 8),
                     });
                 }
-                if tile.river {
+                if tile.river && original_art {
+                    draws.push(Draw::Sprite {
+                        x: px - 32. * self.zoom,
+                        y: py - 16. * self.zoom,
+                        w: 64. * self.zoom,
+                        h: 32. * self.zoom,
+                        sprite: format!(
+                            "river-{}",
+                            river_piece(grid, &o.seen, i32::from(x), i32::from(y))
+                        ),
+                    });
+                } else if tile.river {
                     draws.push(Draw::Line {
                         x: px - 12. * self.zoom,
                         y: py,
@@ -4485,6 +4496,39 @@ const ROAD_PIECES: [(i32, i32); 8] = [
     (-1, -1),
     (0, -2),
 ];
+
+/// The river picture for tile `(x, y)` (#568): `Terrain2`'s sixteen river
+/// cells are indexed by the diagonal neighbours the river runs into, bit 0 NE,
+/// bit 1 SE, bit 2 SW, bit 3 NW (measured from the sheet's "tile connections"
+/// diagrams, evidence README §Improvement overlays); a neighbour counts when
+/// it has a river or is ocean. That connection rule is presentation policy.
+fn river_piece(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    x: i32,
+    y: i32,
+) -> usize {
+    let columns = usize::from(w2) / 2;
+    let mut mask = 0;
+    for (bit, (dx, dy)) in [(1, -1), (1, 1), (-1, 1), (-1, -1)].iter().enumerate() {
+        let mut nx = x + dx;
+        if wraps {
+            nx = nx.rem_euclid(i32::from(w2));
+        }
+        let ny = y + dy;
+        if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
+            continue;
+        }
+        let neighbour = seen
+            .get(ny as usize * columns + nx as usize / 2)
+            .copied()
+            .flatten();
+        if neighbour.is_some_and(|n| n.river || n.terrain == 10) {
+            mask |= 1 << bit;
+        }
+    }
+    mask
+}
 
 /// Sprite names for the road and railroad drawn on tile `(x, y)`: a piece per
 /// neighbour it connects to, the hub when it connects to none. A neighbour

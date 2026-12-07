@@ -374,6 +374,118 @@
     },
     {
       "height": 32,
+      "name": "river-0",
+      "nontransparent": 695,
+      "rgba_fnv64": "8bf68c80be2f16c6",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-1",
+      "nontransparent": 492,
+      "rgba_fnv64": "53386f92dc86fbbb",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-10",
+      "nontransparent": 531,
+      "rgba_fnv64": "f43a31e0e07179c7",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-11",
+      "nontransparent": 572,
+      "rgba_fnv64": "cbd892b78f769dcf",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-12",
+      "nontransparent": 427,
+      "rgba_fnv64": "03ae41c1eba47944",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-13",
+      "nontransparent": 524,
+      "rgba_fnv64": "3c377fe288710b03",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-14",
+      "nontransparent": 723,
+      "rgba_fnv64": "9e3ae38a2e99753f",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-15",
+      "nontransparent": 748,
+      "rgba_fnv64": "fec33513112533aa",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-2",
+      "nontransparent": 539,
+      "rgba_fnv64": "8b80b92cc69fdc01",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-3",
+      "nontransparent": 446,
+      "rgba_fnv64": "2108730b6c6ded04",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-4",
+      "nontransparent": 563,
+      "rgba_fnv64": "1163c3aafe7f769f",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-5",
+      "nontransparent": 571,
+      "rgba_fnv64": "c942c5b0a6e42b88",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-6",
+      "nontransparent": 588,
+      "rgba_fnv64": "2df1a4162dc48114",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-7",
+      "nontransparent": 633,
+      "rgba_fnv64": "b7aef8a91006bbde",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-8",
+      "nontransparent": 490,
+      "rgba_fnv64": "7e2c377bcac85cf3",
+      "width": 64
+    },
+    {
+      "height": 32,
+      "name": "river-9",
+      "nontransparent": 651,
+      "rgba_fnv64": "cba637cd6d194d0e",
+      "width": 64
+    },
+    {
+      "height": 32,
       "name": "road-0",
       "nontransparent": 113,
       "rgba_fnv64": "f47bf8bc0246c79c",

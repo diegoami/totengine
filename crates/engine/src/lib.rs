@@ -51,6 +51,7 @@ pub mod rng;
 pub mod saved_knowledge;
 pub mod scenario;
 pub mod statistics;
+pub mod step_finder;
 pub mod support;
 pub mod terrain_work;
 pub mod trade_routes;

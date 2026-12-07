@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The original's Go To step finder** (#562, #564), ported from `0x48e615`
+  (`tools/gotostep_check.py`, 800 native contexts and 2,355 queries replayed by
+  `step_finder::tests::native_step_finder_vectors`: the answer and the
+  changes to the unit). `WorldState::step_finder` answers the direction of the
+  next step for the unit's destination: the direction by signs for an adjacent
+  destination, the route search `0x48c9c5` within 23 steps, else the greedy
+  choice among the eight neighbours (scores from the straightness of the rest
+  of the way, zones of control, own cities, rails, roads and rivers), giving up
+  by clearing the orders and spending the movement. The coarse-region
+  fallback `0x48dd22` is not ported (its region maps have no engine
+  counterpart; the probe runs it on empty maps) and the human's Go To does not
+  call the finder yet: `goto_step` stays the engine's route policy.
+
 - **The original's route search** (#562, #564), ported from `0x48c9c5`
   (`tools/pathfinder_check.py`, 800 native contexts and 1,566 searches
   replayed by `pathfinder::tests::native_pathfinder_vectors`: the answer,

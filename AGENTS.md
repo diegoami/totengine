@@ -153,8 +153,8 @@ policy: a human drop onto a treaty city is refused (the incident check
 `sea_transport_check` → `unit_loss_check.Original` →
 `air_units_check.Original`; Unicorn and `civ2.bak` are needed only to
 regenerate evidence, never to build or test. Still to do, with their
-native leads: none outstanding beyond the Go To step finder `0x48e615` (#562)
-and the treaty call sites below.
+native leads: none outstanding beyond the coarse-region fallback of the Go To
+step finder (below) and the treaty call sites.
 The tenth slice ports the route search `0x48c9c5` (`engine::pathfinder`,
 `tools/pathfinder_check.py`, 800 contexts and 1,566 searches, evidence
 §Pathfinder). It floods from the destination over a 48 x 48 cost map with a
@@ -164,9 +164,17 @@ budget, type or civ): `WorldState::route_search` takes the caller's
 `PathCache`. The first-step answer is the direction 0..7 or -1; the
 reinforcement's `> 0 && != 8` is just `> 0` (the search never says 8, and
 direction 0 never sends a unit, a native quirk). `reinforcement_search`
-replaces the old `goto_step` stand-in. The Go To step finder `0x48e615` (the
-human's Go To, the AI) is **not** ported: `goto_step` stays the engine's
-policy for Go To, and the search is not yet called by it.
+replaces the old `goto_step` stand-in.
+The eleventh slice ports the Go To step finder `0x48e615` (`engine::step_finder`,
+`tools/gotostep_check.py`, 800 contexts and 2,355 queries, evidence §Go To step
+finder): the direction by signs for an adjacent destination, the route search
+within 23 steps, else a greedy choice among the neighbours (straightness,
+zones of control, rails, roads, rivers), giving up by clearing the orders and
+spending the movement. The **coarse-region fallback `0x48dd22`** (region maps
+`0x5deaf0`/`0x5deaf4` that the engine does not build; `0x48e33b`, `0x48e297`,
+`0x48dbe4` under it) is **not ported**; the probe leaves those maps empty. The
+record's `+0x0d` (the AI planner's last direction) and flag `0x8000` are
+request inputs.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

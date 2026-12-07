@@ -212,18 +212,18 @@ impl WorldState {
     }
 
     /// `0x4030f0` and the stored index: the tile on the map.
-    fn index(&self, x: i32, y: i32) -> Option<usize> {
+    pub(crate) fn index(&self, x: i32, y: i32) -> Option<usize> {
         let (x, y) = (u16::try_from(x).ok()?, u16::try_from(y).ok()?);
         self.map.stored_index(x, y)
     }
 
     /// The map's logical width, `0x6705a0`.
-    fn logical_width(&self) -> i32 {
+    pub(crate) fn logical_width(&self) -> i32 {
         2 * self.map.stored_w as i32
     }
 
     /// `0x566b9e`: the distance in x, the short way round on a wrapping world.
-    fn x_distance(&self, a: i32, b: i32) -> i32 {
+    pub(crate) fn x_distance(&self, a: i32, b: i32) -> i32 {
         let d = (a - b).abs();
         let w = self.logical_width();
         if self.wraps() && w >> 1 < d {
@@ -604,7 +604,7 @@ impl Search<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// The probe's base unit types (`tools/air_units_check.py`): id, domain,
@@ -623,7 +623,7 @@ mod tests {
     /// The terrain move costs of the native default table (`0x5d11f0`).
     const MOVE_COST: [u32; 11] = [1, 1, 1, 2, 2, 3, 1, 2, 2, 2, 1];
 
-    fn numbers(field: &str) -> Vec<i64> {
+    pub(crate) fn numbers(field: &str) -> Vec<i64> {
         field
             .split(',')
             .map(|v| match v.strip_prefix("0x") {
@@ -633,7 +633,7 @@ mod tests {
             .collect()
     }
 
-    fn list(field: &str) -> Vec<&str> {
+    pub(crate) fn list(field: &str) -> Vec<&str> {
         if field == "-" {
             Vec::new()
         } else {
@@ -657,7 +657,7 @@ mod tests {
     }
 
     /// The case's rules: types as probed, the native terrain costs.
-    fn rules(types: &[&str]) -> Rules {
+    pub(crate) fn rules(types: &[&str]) -> Rules {
         let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
         let mut advanced = String::from("@UNITS_ADVANCED\n");
         for id in 0..50u8 {
@@ -691,11 +691,11 @@ mod tests {
     }
 
     /// The vector's `-` stands for a missing move byte: parse it as -1.
-    fn type_field(t: &str) -> String {
+    pub(crate) fn type_field(t: &str) -> String {
         t.replace(",-,", ",-1,")
     }
 
-    fn world(base: &WorldState, f: &[&str]) -> WorldState {
+    pub(crate) fn world(base: &WorldState, f: &[&str]) -> WorldState {
         let n = 200;
         let h = numbers(f[1]);
         let tiles = f[5].as_bytes();

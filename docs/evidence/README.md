@@ -7474,5 +7474,98 @@ tests and the reinforcement `0x540f35`. The caller leaves the unit type
   local, above); the debug drawing is not ported.
 - **Not covered.** The queue's full exit (the tail meeting the head) is not
   reached by any search (the most any pops is 2,304: the ring's size). The Go
-  To step finder `0x48e615` that wraps this routine for the human's Go To and
-  the AI is not ported: `goto_step` stays the engine's policy for Go To.
+  To step finder `0x48e615` that wraps this routine is the next section.
+
+
+## Go To step finder (#562, #564)
+
+`tools/gotostep_check.py` executes the unpatched `civ2.bak` routine
+`0x48e615(unit)` under Unicorn on the same synthetic 20x20 wrapping contexts
+(`gotostep-vectors.txt`, summary in `gotostep.json`), replayed by
+`step_finder::tests::native_step_finder_vectors`: the answer and the three
+changes it makes to the unit, for 800 contexts and 2,355 queries (`-1` and every
+direction occur), with 48 of 55 mutations killed (the seven survivors cannot
+change an answer, below). Every callee runs unchanged: the route search `0x48c9c5`,
+the tile accessors, the wrap and distance helpers, the zone-of-control test
+`0x56b307`/`0x56b1d3`, the movement allowance `0x568da2`, spend-all-movement
+`0x56cddc` and the coarse-region fallback `0x48dd22`, run on empty region
+maps. The probe clears the stack below the routine before each call, because
+the search it calls reads a local before setting it when its civ is -1 (the
+port treats that as holding no tile, as in §Pathfinder). The contexts are: mixed
+worlds (blobs, or dense land with rivers, roads, rails, cities and owners),
+island crowds with ocean goals (where a land unit's search finds no route and the
+greedy choice decides), coasts (a sea unit beside an own city, the goal
+inland), seams (units on the edge columns, the goal one step away across
+it), zones of control (an enemy beside the start and the straight step; start
+or step a city; every treaty word) and air units among cities. Each query sets
+the unit's destination, the civ word, `+0x0d`, the movement spent, the flag
+`0x8000` and orders `0x0c`; the answer, the orders, whether the movement spent
+changed and the flag afterwards are compared.
+
+This is the routine behind the human's Go To step (`0x4a3369`, which leaves
+the civ of the search in `0x5d5850`: the owner, or -1 for orders with bit
+`0x10`; the counting-steps and roads-only flags are 0) and the AI's move
+planner (`0x50a87f`, which stores each answer in the unit's `+0x0d`).
+
+- **Order of business.** A destination off the map or on the unit's own tile
+  answers -1 and changes nothing. The x offset is corrected through the seam
+  at the edge columns (`width - 2 <= goal x` with unit x at most 1, and the
+  mirror). A destination one step away (`0x566c40`, half the sum of the
+  offsets, at most 1) answers the direction whose offset has the signs of
+  `(dx, dy)` (`0x48c880`). An air unit skips the search; any other unit asks
+  `0x48c9c5` with budget 999 when the destination is under 23 steps away and
+  answers a direction of 0 or more. Otherwise, or when the search fails,
+  `0x48dd22` looks for a waypoint through coarse 4x4 region maps
+  (`0x5deaf0` land, `0x5deaf4` sea, `0x5deaf8` scratch) and then the search is
+  asked again with budget `0x3e6` when the waypoint is near; with empty
+  region maps it answers 0 and leaves the destination alone. The last step is
+  a greedy choice among the eight neighbours.
+- **The greedy choice.** The score of a neighbour is
+  `((straight << 2) + |rest dx| + |rest dy| + cost) << 2`, plus 1 when it
+  holds units and `straight` is not 0; the lowest wins, the first on a tie, and
+  the best starts at 9999. `straight` is `2 * long - (half - short + 1)` of
+  the offset left after the step (`half` is half the sum of the offsets'
+  absolute values, `long` and `short` the larger and smaller of them; the
+  offset to the goal is corrected through the seam first), and a human's
+  unit skips a neighbour whose `straight` exceeds the current tile's. A
+  neighbour is refused when off the map; for an air unit when it is a known
+  city (flag byte `& 0x42 == 0x42` with an owner nibble) other than the
+  destination; when the units on it belong to another civ; when it is not of
+  the unit's kind (ocean for a sea unit, land otherwise: air units take any)
+  and not the destination city of the unit's own civ; and when the unit starts
+  in a zone of control and the step enters one. A zone of control
+  (`0x56b307`) is a tile, not a city, with a neighbour of the same kind of
+  terrain holding units of a civ that is not the unit's civ and whose
+  diplomacy word lacks the alliance bit `8`; a type with flag `+4 & 2` ignores
+  it. The cost of a land unit's step: 1 along rail (the unit's tile and the
+  step's), 4 along road, 4 along a river for a diagonal step, else the
+  terrain's move cost times the road multiplier times 4 when the unit's
+  movement allowance (`0x568da2`) exceeds the multiplier, else the multiplier
+  times 4; a sea or air unit pays the multiplier times 4.
+- **Giving up.** When the answer is the reverse (`^ 4`) of the unit's `+0x0d` for a
+  non-air unit that has spent movement, or no neighbour was found (the answer
+  8), the routine returns -1 and clears the orders (`+0x11 = 0xff`); a
+  human's unit then also spends its movement (`0x56cddc`) and clears the flag
+  `0x8000` only when that flag is set, any other civ's unit always spends.
+  A destination reached by the offsets (impossible after the first tests)
+  clears the orders and spends the movement unconditionally.
+- **Engine.** `WorldState::step_finder(rules, &mut PathCache, unit,
+  &StepRequest { civ, last_direction, spent, flag_8000 })` answers a
+  `StepAnswer { direction, clear_orders, spend_movement, clear_flag }`. The
+  tile facts come from the real world: the original reads the live map for
+  its own map index (`0x6762f8`). The record's `+0x0d` and flag `0x8000` are
+  request inputs because the engine keeps neither.
+- **Not covered.** The coarse-region fallback `0x48dd22` (and `0x48e33b`,
+  `0x48e297`, `0x48dbe4` under it) is not ported: the region maps it reads are
+  built by code the engine has no counterpart of, and the 20x20 probe world
+  cannot make a destination 23 steps away. A far destination goes straight to
+  the greedy choice. Mutations that cannot change an answer are: the
+  direction table's sign pairs are unique (so the last match is the only
+  match), the cost of a sea or air step is the same for every neighbour, the
+  score's scale does not change an order, the `straight != 0` guard of the
+  +1 (a neighbour with `straight` 0 is the goal itself, which the adjacent
+  case answers first), the river step's y test (a diagonal river step has
+  x distance 1 only on a diagonal), and the destination test of an own city
+  (the goal is never a neighbour in the greedy choice, so the clause never
+  holds).
+

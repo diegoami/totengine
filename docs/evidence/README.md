@@ -7691,7 +7691,7 @@ piece 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW and 8 N (about +/-6 to 16 px on the
 signed axes and under 3 px off axis, for both rows). The Rust test
 `installed_road_pieces_point_where_the_sheet_order_says` re-derives this from
 the shared atlas, and `client-atlas-v3.json` pins every crop's size, opaque
-pixel count and RGBA hash (38 new crops; the 153 of `client-atlas-v2.json`
+pixel count and RGBA hash (70 new crops; the 153 of `client-atlas-v2.json`
 are byte-identical in it). No pixels are committed.
 
 Rivers are the sixteen cells of `Terrain2` rows 2 and 3 (`x = 1 + 65 * (i % 8)`,
@@ -7701,6 +7701,19 @@ river cell connects to, and cell `i` marks exactly the corners of bit pattern
 `i` (bit 0 NE, 1 SE, 2 SW, 3 NW); `installed_river_cells_are_indexed_by_the_sheets_connection_diagrams`
 re-derives that for all sixteen. Cell 0 is the lake. Which neighbours count
 (a river or ocean on that diagonal) is presentation policy, like the roads'.
+
+Coastlines are the lower block of `Terrain2`: an ocean tile is four 32 x 16
+diamonds (up at (16,0), down at (16,16), left at (0,8), right at (32,8) of the
+tile; they tile the 64 x 32 diamond exactly), each one of eight pictures.
+Variant `v` sits at columns `2v` and `2v+1` (pitch 33), the up, down and left
+pictures in rows 3, 4 and 5 (`y = 378 + 17 * row`) and right in row 5's second
+column; the three legend rows above them carry a dark `l` (land) or green `w`
+(water) glyph per neighbour. The glyph positions give the bit order: up reads
+NW, N, NE as bits 0, 1, 2, down SE, S, SW, left SW, W, NW, right NE, E, SE, and
+`installed_coast_pictures_match_the_sheets_legend_markers` re-derives all 32
+cells from the legend glyphs. Treating an unseen neighbour as water, and a
+seen non-ocean neighbour as land, is presentation policy; the river-mouth
+cells (four, labelled "River Mouths") are not used.
 
 Not established: the original's rule for which neighbours a road connects to.
 The clients draw a piece per neighbouring road, railroad or city (a railroad

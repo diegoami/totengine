@@ -1713,7 +1713,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        111 + resources.rules.unit_names().len().min(80)
+        143 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -8381,5 +8381,145 @@ fn installed_river_cells_are_indexed_by_the_sheets_connection_diagrams() {
             .enumerate()
             .fold(0, |m, (bit, n)| if *n > 2 { m | 1 << bit } else { m });
         assert_eq!(mask, index, "diagram {index} marks {counts:?}");
+    }
+}
+
+#[test]
+fn coastlines_read_the_three_neighbours_beside_each_diamond() {
+    use engine::player::TileView;
+    let sea = TileView {
+        terrain: 10,
+        river: false,
+        special: false,
+        road: false,
+        rail: false,
+    };
+    let land = TileView { terrain: 2, ..sea };
+    let at = |x: usize, y: usize| y * 10 + x / 2;
+    let mut seen: Vec<Option<TileView>> = vec![Some(sea); 60];
+    let grid = (20u16, 6u16, false);
+    assert_eq!(coast_cells(grid, &seen, 4, 2), [0, 0, 0, 0]);
+    // Land to the north touches up's middle and nothing else of the tile.
+    seen[at(4, 0)] = Some(land);
+    assert_eq!(coast_cells(grid, &seen, 4, 2), [2, 0, 0, 0]);
+    // North-east: up's third bit, right's first bit.
+    seen[at(5, 1)] = Some(land);
+    assert_eq!(coast_cells(grid, &seen, 4, 2), [2 | 4, 0, 0, 1]);
+    // East and south-east: right's second and third bits, down's first.
+    seen[at(6, 2)] = Some(land);
+    seen[at(5, 3)] = Some(land);
+    assert_eq!(coast_cells(grid, &seen, 4, 2), [2 | 4, 1, 0, 1 | 2 | 4]);
+    // An unseen neighbour reads as water and an edge is skipped.
+    seen[at(5, 3)] = None;
+    assert_eq!(coast_cells(grid, &seen, 4, 2)[3], 1 | 2);
+    assert_eq!(coast_cells(grid, &seen, 0, 0), [0, 0, 0, 0]);
+}
+
+#[test]
+fn installed_coast_pictures_match_the_sheets_legend_markers() {
+    use crate::resources::{Mask, Rect};
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    // The legend (rows 0-2 of the block) marks land with a dark `l` glyph and
+    // water with a green `w`; the pictures are the same layout three rows
+    // below. Read each legend cell's land glyphs and rebuild the bit pattern
+    // the port's neighbour table assigns.
+    for (name, row, extra) in [("u", 0u32, 0u32), ("d", 1, 0), ("l", 2, 0), ("r", 2, 1)] {
+        for v in 0..8u32 {
+            let cell = resources
+                .crop(
+                    "terrain2",
+                    Rect {
+                        x: 1 + (2 * v + extra) * 33,
+                        y: 378 + row * 17,
+                        w: 32,
+                        h: 16,
+                    },
+                    Mask::default(),
+                )
+                .unwrap();
+            let land = |p: &image::Rgba<u8>| {
+                let [r, g, b, a] = p.0;
+                a != 0
+                    && [r, g, b] != [0, 255, 0]
+                    && !(r == g && g == b && (128..=140).contains(&r))
+            };
+            // Connected glyphs (8-neighbourhood).
+            let mut seen = [[false; 32]; 16];
+            let mut mask = 0u32;
+            let mut glyphs = 0;
+            for y in 0..16u32 {
+                for x in 0..32u32 {
+                    if seen[y as usize][x as usize] || !land(cell.get_pixel(x, y)) {
+                        continue;
+                    }
+                    let (mut n, mut sx, mut sy) = (0.0, 0.0, 0.0);
+                    let mut stack = vec![(x, y)];
+                    seen[y as usize][x as usize] = true;
+                    while let Some((cx, cy)) = stack.pop() {
+                        n += 1.0;
+                        sx += f64::from(cx) + 0.5;
+                        sy += f64::from(cy) + 0.5;
+                        for (dx, dy) in [
+                            (-1i32, -1i32),
+                            (0, -1),
+                            (1, -1),
+                            (-1, 0),
+                            (1, 0),
+                            (-1, 1),
+                            (0, 1),
+                            (1, 1),
+                        ] {
+                            let (nx, ny) = (cx as i32 + dx, cy as i32 + dy);
+                            if (0..32).contains(&nx)
+                                && (0..16).contains(&ny)
+                                && !seen[ny as usize][nx as usize]
+                                && land(cell.get_pixel(nx as u32, ny as u32))
+                            {
+                                seen[ny as usize][nx as usize] = true;
+                                stack.push((nx as u32, ny as u32));
+                            }
+                        }
+                    }
+                    let (cx, cy) = (sx / n, sy / n);
+                    glyphs += 1;
+                    let bit = match name {
+                        "u" => [(10.7, 0), (21.3, 1)]
+                            .iter()
+                            .find(|(l, _)| cx < *l)
+                            .map_or(2, |(_, b)| *b),
+                        "d" => [(10.7, 2), (21.3, 1)]
+                            .iter()
+                            .find(|(l, _)| cx < *l)
+                            .map_or(0, |(_, b)| *b),
+                        "l" => {
+                            if cx < 5. {
+                                1
+                            } else if cy < 6.5 {
+                                2
+                            } else {
+                                0
+                            }
+                        }
+                        _ => {
+                            if cx > 25. {
+                                1
+                            } else if cy < 6. {
+                                0
+                            } else {
+                                2
+                            }
+                        }
+                    };
+                    mask |= 1 << bit;
+                }
+            }
+            assert_eq!(
+                mask, v,
+                "legend {name}{v} reads {mask} from {glyphs} glyphs"
+            );
+        }
     }
 }

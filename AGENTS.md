@@ -216,12 +216,15 @@ both clients from `Terrain1` (crops in `atlas.rs`, evidence README §Improvement
 overlays, `client-atlas-v3.json`): road/rail pieces by neighbour (hub when
 alone; which neighbours connect is a presentation rule, not decoded), and
 irrigation, farmland, mine and pollution, and the sixteen `Terrain2` river
-cells (picked by diagonal river/ocean neighbours, as the sheet's legend shows).
+cells (picked by diagonal river/ocean neighbours, as the sheet's legend shows),
+and the ocean's coastline (four 32 x 16 diamonds per water tile, one of eight
+pictures each by the three neighbours beside it, from the legend's glyphs; river
+mouths not used).
 Fortress and airbase pictures are not
 identified on the sheet and keep provisional marks, as does the Open demo
 (selected by the atlas lacking `road-0`). Open candidates after it: the AI's use
-of the pillage worker, treaty-aware movement call sites, the original's
-coast pieces, fortress/airbase pictures.
+of the pillage worker, treaty-aware movement call sites, river mouths,
+fortress/airbase pictures.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

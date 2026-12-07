@@ -108,6 +108,30 @@ impl Atlas {
                 },
             )?;
         }
+        // Ocean's coastline (#568): each water tile is four 32 x 16 diamonds
+        // (up, down, left, right), each one of eight pictures chosen by the
+        // three land/water neighbours beside it (see `coast_cells`). Cells
+        // sit in `Terrain2`'s lower block, variant `v` at columns 2v and 2v+1
+        // (pitch 33) and the up, down and left pictures in rows 3, 4 and 5
+        // (pitch 17, from y = 378); right is row 5's second column.
+        for (pos, row, extra) in [("u", 3, 0), ("d", 4, 0), ("l", 5, 0), ("r", 5, 1)] {
+            for v in 0..8 {
+                add(
+                    format!("coast-{pos}-{v}"),
+                    "terrain2",
+                    Rect {
+                        x: 1 + (2 * v + extra) * 33,
+                        y: 378 + row * 17,
+                        w: 32,
+                        h: 16,
+                    },
+                    Mask {
+                        diamond: true,
+                        ..Default::default()
+                    },
+                )?;
+            }
+        }
         for (name, y) in [
             ("irrigation", 100),
             ("farmland", 133),

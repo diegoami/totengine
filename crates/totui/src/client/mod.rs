@@ -4258,6 +4258,22 @@ impl Client {
                     h: 32. * self.zoom,
                     sprite: format!("terrain-{}-{variant}", tile.terrain),
                 });
+                if tile.terrain == 10 && original_art {
+                    for (k, (variant, (ox, oy))) in
+                        coast_cells(grid, &o.seen, i32::from(x), i32::from(y))
+                            .into_iter()
+                            .zip(COAST_PLACES)
+                            .enumerate()
+                    {
+                        draws.push(Draw::Sprite {
+                            x: px + (ox - 32.) * self.zoom,
+                            y: py + (oy - 16.) * self.zoom,
+                            w: 32. * self.zoom,
+                            h: 16. * self.zoom,
+                            sprite: format!("coast-{}-{variant}", ["u", "d", "l", "r"][k]),
+                        });
+                    }
+                }
                 if let Some(name) = match tile.terrain {
                     3 => Some("forest"),
                     4 => Some("hills"),
@@ -4496,6 +4512,56 @@ const ROAD_PIECES: [(i32, i32); 8] = [
     (-1, -1),
     (0, -2),
 ];
+
+/// Where each of an ocean tile's four coast diamonds (up, down, left, right)
+/// sits in the 64 x 32 tile.
+const COAST_PLACES: [(f64, f64); 4] = [(16., 0.), (16., 16.), (0., 8.), (32., 8.)];
+
+/// The neighbours (stored offsets) whose land sets bits 0, 1 and 2 of each
+/// coast diamond's picture index, in the order up, down, left, right. Measured
+/// from the markers of `Terrain2`'s coastline legend (evidence README
+/// §Improvement overlays): up reads NW, N, NE; down SE, S, SW; left SW, W, NW;
+/// right NE, E, SE.
+const COAST_NEIGHBOURS: [[(i32, i32); 3]; 4] = [
+    [(-1, -1), (0, -2), (1, -1)],
+    [(1, 1), (0, 2), (-1, 1)],
+    [(-1, 1), (-2, 0), (-1, -1)],
+    [(1, -1), (2, 0), (1, 1)],
+];
+
+/// The picture index (0..8) of each coast diamond of the ocean tile `(x, y)`:
+/// a neighbour is land when it is seen and not ocean. Presentation policy for
+/// unseen neighbours (taken as water).
+fn coast_cells(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    x: i32,
+    y: i32,
+) -> [usize; 4] {
+    let columns = usize::from(w2) / 2;
+    let mut cells = [0; 4];
+    for (cell, neighbours) in cells.iter_mut().zip(COAST_NEIGHBOURS) {
+        for (bit, (dx, dy)) in neighbours.iter().enumerate() {
+            let mut nx = x + dx;
+            if wraps {
+                nx = nx.rem_euclid(i32::from(w2));
+            }
+            let ny = y + dy;
+            if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
+                continue;
+            }
+            let land = seen
+                .get(ny as usize * columns + nx as usize / 2)
+                .copied()
+                .flatten()
+                .is_some_and(|n| n.terrain != 10);
+            if land {
+                *cell |= 1 << bit;
+            }
+        }
+    }
+    cells
+}
 
 /// The river picture for tile `(x, y)` (#568): `Terrain2`'s sixteen river
 /// cells are indexed by the diagonal neighbours the river runs into, bit 0 NE,

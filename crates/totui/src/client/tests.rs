@@ -7918,6 +7918,122 @@ fn a_paradrop_on_a_city_under_treaty_asks_the_incident_question() {
     let _ = spare;
 }
 
+/// #561: Shift+P (Orders > Pillage) refuses a tile with nothing to destroy
+/// with the original's CANTDO box, destroys the one thing a tile holds at once,
+/// and asks what to destroy from two things up; near another civ's city under
+/// treaty the incident question comes first and the pillage makes war.
+#[test]
+fn pillage_follows_the_original_menu_and_dialogs() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let (centre, units) = sea_scene(&mut c, &[(0, 0)], &[(3, None, (0, 0), false)]);
+    let (soldier, (cx, cy)) = (units[0], centre);
+    let human = c.view().unwrap().observation.civ;
+    let other = if human == 2 { 3 } else { 2 };
+    let set = |c: &mut Client, impr: u8| {
+        c.loaded
+            .as_mut()
+            .unwrap()
+            .session
+            .edit_world_for_tests(move |w, _| {
+                let i = w.map.stored_index(cx, cy).unwrap();
+                (w.map.improvements[i], w.map.owner[i]) = (impr, 15);
+            });
+    };
+    let tile = |c: &mut Client| {
+        let mut impr = 0;
+        c.loaded
+            .as_mut()
+            .unwrap()
+            .session
+            .edit_world_for_tests(|w, _| {
+                impr = w.map.improvements[w.map.stored_index(cx, cy).unwrap()];
+            });
+        impr
+    };
+    // Nothing to destroy: the CANTDO box.
+    set(&mut c, 0x01);
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    assert!(
+        matches!(&c.modal, Some(Modal::Notice { title, lines })
+            if *title == "Civ Rules: Orders" && lines[0].contains("cannot be performed")),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    // One thing: destroyed at once, whatever the picker would offer.
+    set(&mut c, 0x11);
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert_eq!(tile(&mut c) & 0x10, 0, "the road is gone");
+    // Two things: the menu, in the original's order; the pick decides.
+    set(&mut c, 0x15);
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    assert!(
+        matches!(&c.modal, Some(Modal::Pillage { .. })),
+        "{}",
+        c.status
+    );
+    let rows: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(rows, ["Irrigation", "Road"]);
+    key(&mut c, "Escape");
+    assert_eq!(tile(&mut c), 0x15, "Escape destroys nothing");
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    c.choice = Some(0x10);
+    key(&mut c, "Enter");
+    assert_eq!(tile(&mut c), 0x05, "only the road went: {}", c.status);
+    // Near another civ's city under peace, the incident question comes first.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.ai_state.alive_mask |= 1 << other;
+            w.governments[usize::from(human)] = 1;
+            w.diplomacy[usize::from(human)][other] = 4;
+            w.diplomacy[other][usize::from(human)] = 4;
+            let mut city = w.cities.iter().find(|c| c.city_id != 0).unwrap().clone();
+            (city.x, city.y, city.owner) = (cx + 2, cy, other as u16);
+            city.original_owner = other as _;
+            city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1;
+            let i = w.map.stored_index(city.x, city.y).unwrap();
+            w.map.improvements[i] |= 0x02;
+            w.cities.push(city);
+        });
+    set(&mut c, 0x11);
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    assert!(
+        matches!(
+            &c.modal,
+            Some(Modal::Confirm { command: Command::Pillage { sure: true, .. }, label, .. })
+                if label.contains("peace treaty")
+        ),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    assert_eq!(tile(&mut c), 0x11, "nothing destroyed");
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    key(&mut c, "Enter");
+    assert_eq!(tile(&mut c) & 0x10, 0, "{}", c.status);
+    let mut word = 0;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| word = w.diplomacy[usize::from(human)][other]);
+    assert_eq!(word & 0xE, 0, "the peace is broken: {word:#x}");
+    assert_ne!(word & 0x2000, 0, "and the civs are at war: {word:#x}");
+}
+
 /// #564: the Moving Units panel writes ` (N)` after `Moves:` for a unit whose
 /// type has a range, as the original's redraw `0x533329` does (evidence
 /// §Unit panel fuel): the whole moves it can still fly. The fixture's

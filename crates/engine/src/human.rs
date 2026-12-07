@@ -211,6 +211,14 @@ pub enum Command {
         to: (u16, u16),
         sure: bool,
     },
+    /// Pillage (`Shift+P`, [`crate::pillage`]): `choice` is the menu entry
+    /// picked (0 when the tile offers fewer than two), `sure` answers the
+    /// incident question ([`HumanSession::preview_pillage`]).
+    Pillage {
+        unit: Entity,
+        choice: u8,
+        sure: bool,
+    },
     /// Airlift (`L`) to the picked own city; `risk` answers
     /// `ENEMYFIGHTERS` ([`crate::airdrop`]).
     Airlift {
@@ -218,6 +226,17 @@ pub enum Command {
         city: Entity,
         risk: bool,
     },
+}
+
+/// What the Pillage command asks before it acts ([`HumanSession::preview_pillage`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PillagePreview {
+    /// What the tile holds, in the original's menu order; a pick is asked
+    /// for from two entries up (`crate::pillage::menu`).
+    pub entries: Vec<u8>,
+    /// The incident check's first question, when the nearest city is another
+    /// civ's and the civ is a human's.
+    pub gate: Option<crate::incident::Gate>,
 }
 
 /// One destination Airlift offers: the city, how many interceptors the
@@ -1631,6 +1650,19 @@ impl HumanSession {
             .paradrop_incident(&self.game.rules, unit.slot, to))
     }
 
+    /// What the Pillage command (`Shift+P`) offers the own unit `unit`
+    /// (#561, [`crate::pillage`]): the refusal it shows, or the menu entries
+    /// (a pick is asked for from two entries up) and the incident gate.
+    pub fn preview_pillage(&self, unit: Entity) -> Result<PillagePreview, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let rules = &self.game.rules;
+        Ok(PillagePreview {
+            entries: w.pillage_menu(rules, unit.slot)?,
+            gate: w.pillage_incident(rules, unit.slot),
+        })
+    }
+
     /// The destinations the Airlift command (`L`) lists for the own unit
     /// `unit`, or the refusal it shows (#564, [`crate::airdrop`]).
     pub fn preview_airlift(&self, unit: Entity) -> Result<Vec<AirliftOffer>, &'static str> {
@@ -2326,6 +2358,14 @@ impl HumanSession {
                 Some(Order::Paradrop {
                     unit: unit.slot,
                     to,
+                    sure,
+                })
+            }
+            (None, Command::Pillage { unit, choice, sure }) => {
+                self.unit(unit)?;
+                Some(Order::Pillage {
+                    unit: unit.slot,
+                    choice,
                     sure,
                 })
             }

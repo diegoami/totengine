@@ -282,6 +282,13 @@ impl Command {
                 }
                 text
             }
+            Self::Pillage { unit, choice, sure } => {
+                let mut text = format!("pillage {} {} {choice}", unit.slot, unit.id);
+                if sure {
+                    text.push_str(" 1");
+                }
+                text
+            }
             Self::Airlift { unit, city, risk } => format!(
                 "airlift {} {} {} {} {}",
                 unit.slot,
@@ -424,6 +431,22 @@ impl Command {
                 to: (x.parse().ok()?, y.parse().ok()?),
                 sure: true,
             }),
+            ["pillage", slot, id, choice] => Some(Self::Pillage {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                choice: choice.parse().ok()?,
+                sure: false,
+            }),
+            ["pillage", slot, id, choice, "1"] => Some(Self::Pillage {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                choice: choice.parse().ok()?,
+                sure: true,
+            }),
             ["airlift", slot, id, city_slot, city_id, risk] => Some(Self::Airlift {
                 unit: Entity {
                     slot: slot.parse().ok()?,
@@ -555,5 +578,29 @@ impl Command {
             ["end"] => Some(Self::EndTurn),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod pillage_text_tests {
+    use super::*;
+
+    #[test]
+    fn pillage_commands_round_trip_through_the_checkpoint_text() {
+        let unit = Entity { slot: 7, id: 42 };
+        for (choice, sure) in [(0, false), (0x10, false), (0x0C, true), (0x82, true)] {
+            let command = Command::Pillage { unit, choice, sure };
+            let text = command.encode();
+            assert_eq!(Command::decode(&text), Some(command), "{text}");
+        }
+        assert_eq!(
+            Command::Pillage {
+                unit,
+                choice: 0x42,
+                sure: true
+            }
+            .encode(),
+            "pillage 7 42 66 1"
+        );
     }
 }

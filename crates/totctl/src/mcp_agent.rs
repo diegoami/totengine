@@ -710,6 +710,18 @@ enum CommandArg {
         #[serde(default)]
         sure: bool,
     },
+    /// Pillage: a land unit destroys an improvement of its tile (#561).
+    /// `choice` is the menu id picked when the tile offers two or more
+    /// (0x0c farmland, 4 irrigation, 8 mine, 0x42 airbase, 0x82 transporter,
+    /// 0x40 fortress, 0x20 railroad, 0x10 road), else 0; `sure` answers the
+    /// diplomatic-incident question a city of another civ under treaty raises.
+    Pillage {
+        unit: EntityArg,
+        #[serde(default)]
+        choice: u8,
+        #[serde(default)]
+        sure: bool,
+    },
     /// Airlift a land unit from a city with an Airport to another own city
     /// with one; `risk` answers the enemy-fighters question (#564).
     Airlift {
@@ -845,6 +857,11 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
         CommandArg::Paradrop { unit, to, sure } => Command::Paradrop {
             unit: unit.into(),
             to,
+            sure,
+        },
+        CommandArg::Pillage { unit, choice, sure } => Command::Pillage {
+            unit: unit.into(),
+            choice,
             sure,
         },
         CommandArg::Airlift { unit, city, risk } => Command::Airlift {

@@ -257,6 +257,7 @@ impl Client {
                 order("Build Airbase", "E", Action::Job(10), true),
                 order("Build Fortress", "F", Action::Job(4), true),
                 order("Clean Up Pollution", "P", Action::Job(9), true),
+                order("Pillage", "Shift+P", Action::Pillage, true),
                 order("Unload", "U", Action::Unload, true),
                 order("Go To", "G", Action::GoTo, true),
                 order("Paradrop", "P", Action::Paradrop, true),

@@ -7607,3 +7607,70 @@ planner (`0x50a87f`, which stores each answer in the unit's `+0x0d`).
   (the goal is never a neighbour in the greedy choice, so the clause never
   holds).
 
+## Pillage (#561)
+
+`tools/pillage_check.py` executes the unpatched `civ2.bak` command `0x548c61`
+(Shift+P, Orders > Pillage) and the worker `0x4a35da(unit, choice)` under
+Unicorn on the synthetic 20x20 wrapping contexts (`pillage-vectors.txt`,
+summary in `pillage.json`), replayed by `pillage::tests::native_pillage_vectors`:
+2,400 contexts, 1,800 through the command and 600 straight into the worker,
+with 25 of 25 mutations of the port killed (the civ 0 mutant by its own test).
+Every callee runs unchanged except the ones named below: the tile and city
+accessors, the nearest-city search `0x435dd0`, the tile writer `0x570f40`, the
+remembered-tile writer `0x571819` (through `0x57027a`), the treaty helper
+`0x4545d2` and the movement routine `0x568da2`. The probe replaces the message
+boxes (`0x41b190`, recorded at the two call sites of the CANTDO key), the
+incident check `0x53aede` (recorded, answers the case's verdict), the treaty
+break consequences `0x44af04` and the AI note `0x4796d0` (recorded), the menu
+text loader and line reader and the list box `0x409580` (it answers the case's
+pick: an entry id, or -1 for a cancel). The contexts vary the unit (Partisans,
+a type with attack 0, land units, a ship, an aircraft), the tile's improvement
+byte (28 hand-picked states and random bytes), the tile's owner nibble (a city
+tile 7% of the time), 0 to 4 cities, the treaty words, the human mask, the
+verdict and the pick; 15% of the cases with a city put the first one in city
+slot 0.
+
+- **The command.** The unit type's attack strength 0, and then its domain not
+  land (`0x5f4709`), end it without a word. The tile bits then give a city
+  (`(b & 0xc2) == 2` with a tile owner, `0x57042e`: the CANTDO box, the key at
+  `0x5dd080`) or nothing to destroy (no transporter with an owner, `0x5704fa`,
+  and `(b & 0x5c) == 0`: the key at `0x5dd088`). The menu is filled from the
+  byte, in this order: farmland (`(b & 0xc) == 0xc`, id `0xc`), irrigation (`4`),
+  mine (`8`), airbase (`(b & 0x42) == 0x42`, id `0x42`), transporter
+  (`(b & 0x82) == 0x82`, id `0x82`), fortress (`(b & 0x42) == 0x40`, id `0x40`),
+  railroad (`b & 0x20`, id `0x20`) or else road (`b & 0x10`, id `0x10`). The ids
+  are tile masks. With fewer than two entries the choice stays 0 and the worker
+  picks; with two or more the list box asks (`0x409580`) and a cancel ends the
+  command with nothing changed. The command then asks the incident check
+  `0x53aede(civ, owner, 0xe)` when the nearest city (`0x42fffc`) has a slot
+  **above 0** and another owner (slot 0 is skipped: the test is `> 0`), ends if it
+  refuses, and calls the treaty-break consequences `0x44af04(civ, owner, -1)`
+  when the civs are not at war (`word & 0x2000`). Then the worker.
+- **The worker.** A civ in the human mask whose nearest city (`>= 0`: slot 0
+  counts here) is another civ's asks the incident check again, so a human with a
+  nearby foreign city is asked twice; a refusal ends it with nothing spent.
+  A choice above 0 clears those bits of the improvement byte (`0x570f40`).
+  Without one: Partisans (type 9) with a road clear the railroad, or else the
+  road; otherwise `b & 0xc` clears the mine (8), or else irrigation (4);
+  `b & 0x40` clears `0x42`; `(b & 0x82) == 0x82` takes the transporter routine
+  `0x572e57` (it clears `0x82` here and on the other map, which the engine does
+  not have); `b & 0x20` clears the railroad; otherwise the road bit, even when
+  there is none. With a city (nearest, slot 0 included) the pillager's civ and
+  the city's owner remember the tile as it now is (`0x57027a`: the byte is
+  written whole to that civ's remembered buffer, civ 0 has none), the two civs
+  get `0x4545d2(civ, owner, 0x2000)` (war, both directions; the same civ does
+  too) and, for another owner, the AI note `0x4796d0`. The unit's whole movement
+  is spent (`0x56cddc`); orders and every other field are left alone.
+- **Engine.** `engine::pillage` (`menu`, `auto_mask`, `pillage_menu`,
+  `pillage_incident`, `pillage`) and `Order::Pillage`/`Command::Pillage`. The
+  engine asks the incident check once, as it has one answer from the player (the
+  original asks twice with the same arguments, so a refusal ends the same way).
+  `Pillaged` reports the treaty-break call and the AI note, which are not
+  ported. Both clients bind Shift+P and the Orders menu entry; the menu is a
+  list dialog ("What should we destroy?", Game.txt `@PILLAGEWHAT`).
+- **Harness findings.** The base probe harness clears 8 x 3348 bytes of
+  diplomacy words from `0x5f68c8`, which ends 0x18 bytes into city slot 0 (the
+  game's tables do not overlap), so the new probe writes slot 0's record again;
+  and a unit's placement claims its tile for its civ after the setup wrote the
+  tile's owner, so the probe writes the owner nibble last. Before that fix the
+  tile owner had no effect on the vectors.

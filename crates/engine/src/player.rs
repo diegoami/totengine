@@ -185,6 +185,16 @@ pub enum Order {
         to: (u16, u16),
         sure: bool,
     },
+    /// Pillage (`Shift+P`, `0x548c61` then `0x4a35da`): the land unit destroys
+    /// an improvement of its tile ([`crate::pillage`]). `choice` is the menu
+    /// entry picked when the tile offers two or more (0 lets the worker
+    /// choose), `sure` the player's yes to the incident question a city of
+    /// another civ under treaty raises ([`crate::incident`]).
+    Pillage {
+        unit: usize,
+        choice: u8,
+        sure: bool,
+    },
     /// Airlift (`L`, `0x54a474`): a land unit in a city with an Airport goes
     /// to another of the civ's Airport cities. `risk` is the player's yes to
     /// the `ENEMYFIGHTERS` question ([`crate::airdrop`]).
@@ -252,6 +262,8 @@ pub enum OrderResult {
     },
     /// The paratrooper landed (a captured city is [`OrderResult::Occupied`]).
     Paradropped,
+    /// The unit destroyed an improvement of its tile.
+    Pillaged,
     /// The unit was airlifted to the chosen city.
     Airlifted,
     /// An interceptor shot the airlifted unit down on its arrival.
@@ -299,6 +311,13 @@ impl fmt::Display for Order {
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
             Order::Paradrop { unit, to, sure } => {
                 write!(f, "paradrop {unit} {} {}", to.0, to.1)?;
+                if *sure {
+                    write!(f, " 1")?;
+                }
+                Ok(())
+            }
+            Order::Pillage { unit, choice, sure } => {
+                write!(f, "pillage {unit} {choice}")?;
                 if *sure {
                     write!(f, " 1")?;
                 }
@@ -358,6 +377,7 @@ impl fmt::Display for OrderResult {
                 )
             }
             OrderResult::Paradropped => write!(f, "paradropped"),
+            OrderResult::Pillaged => write!(f, "pillaged"),
             OrderResult::Airlifted => write!(f, "airlifted"),
             OrderResult::ShotDown => write!(f, "shot-down"),
             OrderResult::Waited => write!(f, "waited"),
@@ -467,6 +487,16 @@ impl Order {
             ["paradrop", u, x, y, "1"] => Some(Order::Paradrop {
                 unit: u.parse().ok()?,
                 to: (x.parse().ok()?, y.parse().ok()?),
+                sure: true,
+            }),
+            ["pillage", u, c] => Some(Order::Pillage {
+                unit: u.parse().ok()?,
+                choice: c.parse().ok()?,
+                sure: false,
+            }),
+            ["pillage", u, c, "1"] => Some(Order::Pillage {
+                unit: u.parse().ok()?,
+                choice: c.parse().ok()?,
                 sure: true,
             }),
             ["airlift", u, c, r] => Some(Order::Airlift {
@@ -993,6 +1023,16 @@ impl WorldState {
                             None => OrderResult::Paradropped,
                         }
                     }
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::Pillage { unit, choice, sure } => {
+                match self.units.get(unit) {
+                    Some(u) if u.id != 0 && u.owner == civ => {}
+                    _ => return OrderResult::Rejected("not your unit"),
+                }
+                match self.pillage(rules, unit, choice, sure) {
+                    Ok(_) => OrderResult::Pillaged,
                     Err(why) => OrderResult::Rejected(why),
                 }
             }
@@ -1786,6 +1826,27 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
 Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
 @IMPROVE\nNothing, 0, 0, nil\nPalace, 10, 0, nil\nBarracks, 4, 1, nil\n\
 @TERRAIN\nDesert, 1, 2, 0, 1, 0\nPlains, 1, 2, 1, 1, 0\nGrassland, 1, 2, 2, 0, 0\n";
+
+    #[test]
+    fn pillage_orders_round_trip_through_the_order_log_text() {
+        for (choice, sure) in [(0, false), (0x20, false), (0x42, true)] {
+            let order = Order::Pillage {
+                unit: 3,
+                choice,
+                sure,
+            };
+            assert_eq!(Order::parse(&order.to_string()), Some(order));
+        }
+        assert_eq!(
+            Order::Pillage {
+                unit: 3,
+                choice: 8,
+                sure: true
+            }
+            .to_string(),
+            "pillage 3 8 1"
+        );
+    }
 
     fn game(seed: u64) -> Game {
         let rules = tot_kit::parse_rules(RULES);

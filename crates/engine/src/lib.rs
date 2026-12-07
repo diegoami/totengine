@@ -40,6 +40,7 @@ pub mod movement;
 pub mod newgame;
 pub mod observer;
 pub mod pathfinder;
+pub mod pillage;
 pub mod placement;
 pub mod player;
 pub mod power;

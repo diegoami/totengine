@@ -176,8 +176,23 @@ On wide windows the messages join as their own column:
   The way is the original's own step finder: a route search over the real
   map (not only the land you have explored) for a destination within 23
   steps, otherwise a greedy walk towards it, which can end in a refusal
-  when the unit cannot go on. In the original a tile is
-  chosen by dragging the unit; ToTEngine does not have that yet (#623).
+  when the unit cannot go on.
+- **Shift+P** (Orders > Pillage) makes the active land unit destroy
+  something on its tile, and spends all its movement. A unit with no attack
+  strength, a ship or an aircraft cannot (nothing happens, as in the
+  original); a city square, or a square with nothing to destroy, gets the
+  original's "That function cannot be performed here." With one thing to
+  destroy the unit does it at once, choosing for itself when a tile holds
+  more than it lists (a mine before irrigation, a fortress with its airbase,
+  the railroad before the road; Partisans take only a road or railroad when
+  there is one). With two or more it asks "What should we destroy?" first:
+  farmland, irrigation, mine, airbase, transporter, fortress, railroad or
+  road; **Esc** destroys nothing and costs nothing. Next to another
+  civilization's city, the civ whose city is nearest remembers the damage
+  and the two civs are at war. A civ you hold a treaty with first asks
+  whether to go on, as for Paradrop (an alliance is refused, a senate may
+  overrule it). Not copied: the original asks that question twice, and
+  breaking a treaty has none of its further consequences yet.
 - **P** (Orders > Paradrop) drops a paratrooper that has not moved this turn
   and stands in a city or on an airbase: click an empty land tile (or one
   holding only your units) within the Rules' paradrop range, and it lands
@@ -361,7 +376,7 @@ missing or partial:
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization
   respawn; full diplomacy and negotiations.
-- Some unit orders (pillage, automated settlers) and fuller original workflows
+- Some unit orders (automated settlers) and fuller original workflows
   for research and city screens. Terrain improvements show as simple marks
   on the map, not yet the original's overlay pictures.
 - Native victory handling; the original AI's plans for opponents.

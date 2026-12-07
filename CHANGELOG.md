@@ -5,6 +5,27 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Pillage (Shift+P, Orders > Pillage) is the original's** (#561), ported from
+  the command `0x548c61` and the worker `0x4a35da` it ends in
+  (`tools/pillage_check.py`, 2,400 native contexts, replayed by
+  `engine::pillage::tests::native_pillage_vectors`, 25 of 25 mutations
+  killed). A land unit with attack strength destroys one thing on its tile and
+  spends all its movement; a city square or a square with nothing to destroy
+  shows the CANTDO box; from two things up the original's "What should we
+  destroy?" menu (farmland, irrigation, mine, airbase, transporter, fortress,
+  railroad, road) lets the player pick, otherwise the worker picks (Partisans
+  only a road or railroad). Next to another civ's city the pillager's and the
+  owner's remembered tile are refreshed and the two civs go to war
+  (`0x4545d2`); a human first answers the diplomatic-incident question
+  (`engine::incident`), once where the original asks it twice. New
+  `Order::Pillage`/`Command::Pillage` (checkpoint text `pillage`, MCP command
+  `pillage`), on both clients. Not ported: the treaty-break consequences
+  `0x44af04`, the AI's note of the act `0x4796d0`, the other-map end of a
+  transporter and the AI's own use of the worker. Found on the way: the base
+  probe harness clears 0x18 bytes of city slot 0 with its diplomacy table
+  (fixed in the new probe; slot-0 cities are now covered), and the unit
+  placement claims a tile for its civ after the tile's owner is written.
+
 - **Shift + drag on the map is the original's map drag** (#623, #562), bound on
   both clients. With a unit selected in Moving Units mode, hold Shift, press on
   the map and release over a tile: the unit gets a Go To to that tile and takes

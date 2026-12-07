@@ -197,6 +197,20 @@ does) and the click handler `0x40e3b6`. The **hold-400 ms route is not bound**:
 the clients act on a press, and deferring every map click to its release is a
 separate decision. Outside Moving Units mode or off the map a drag is a click.
 Entry code is read, not executed; the release writes are the probe's.
+The fifteenth step ports **Pillage** #561 (the command `0x548c61`, Shift+P, and
+the worker `0x4a35da`: `engine::pillage`, `tools/pillage_check.py`, 2,400
+contexts, evidence §Pillage) on both clients: the pick menu "What should we
+destroy?" from two things up, the original's auto choice otherwise (Partisans
+only road/rail), the remembered-tile refresh and war with the nearest city's
+owner, all movement spent. The incident check is asked once where the original
+asks it twice (command, then worker); not ported are the treaty-break
+consequences `0x44af04`, the AI note `0x4796d0`, the other-map end of a
+transporter (`0x572e57`) and the AI's own use. The command skips a city in slot
+0 (`> 0`) and the worker does not (`>= 0`), ported as is. Found on the way: the
+base probe harness's diplomacy-table clear runs 0x18 bytes into city slot 0, and
+unit placement overwrites the tile owner nibble set earlier; the new probe
+fixes both. Open candidates after it: overlay sprites #568/#622, the AI's use
+of the pillage worker, treaty-aware movement call sites.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

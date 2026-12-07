@@ -364,6 +364,14 @@ enum Modal {
         unit: Entity,
         list: engine::human::GotoList,
     },
+    /// The Pillage menu (`Shift+P`; Game.txt @PILLAGEWHAT, native `0x548c61`,
+    /// #561): what to destroy when the tile holds two or more things. `gate`
+    /// is the incident check's first question for the pick.
+    Pillage {
+        unit: Entity,
+        entries: Vec<u8>,
+        gate: Option<engine::incident::Gate>,
+    },
     Confirm {
         command: Command,
         revision: u64,
@@ -382,6 +390,19 @@ enum Modal {
         path: String,
         lines: Vec<String>,
     },
+}
+/// The Pillage menu's words (Game.txt @PILLAGEMENU), by menu id.
+fn pillage_label(entry: u8) -> &'static str {
+    match entry {
+        engine::pillage::FARMLAND => "Farmland",
+        engine::pillage::IRRIGATION => "Irrigation",
+        engine::pillage::MINE => "Mine",
+        engine::pillage::AIRBASE => "Airbase",
+        engine::pillage::TRANSPORTER => "Transporter",
+        engine::pillage::FORTRESS => "Fortress",
+        engine::pillage::RAILROAD => "Railroad",
+        _ => "Road",
+    }
 }
 #[derive(Clone)]
 enum Action {
@@ -461,6 +482,8 @@ enum Action {
     GoTo,
     /// Pick a Paradrop target for the active paratrooper (`P`; #564).
     Paradrop,
+    /// Pillage the active land unit's tile (`Shift+P`; #561).
+    Pillage,
     /// List the Airlift destinations for the active unit (`L`; #564).
     Airlift,
     /// The Go To list's "All Players" button: every known city (#623).
@@ -966,6 +989,84 @@ impl Client {
             }
         }
     }
+    /// The Pillage command's refusals: a city tile and a tile with nothing
+    /// to destroy show the original's CANTDO box; the rest is silent there
+    /// and a status line here (#561).
+    fn pillage_refusal(&mut self, reason: &str) -> Result<(), String> {
+        match reason {
+            "a city cannot be pillaged" | "nothing here can be pillaged" => {
+                self.open(Modal::Notice {
+                    title: "Civ Rules: Orders",
+                    lines: vec!["That function cannot be performed here.".into()],
+                });
+                Ok(())
+            }
+            other => Err(other.into()),
+        }
+    }
+    /// Pillage with the menu `choice` (0 when the tile offers fewer than
+    /// two things): a city of another civ under treaty first asks the
+    /// diplomatic-incident question, and the order carries the answer
+    /// (#561, `engine::incident`).
+    fn pillage_go(
+        &mut self,
+        unit: Entity,
+        choice: u8,
+        gate: Option<engine::incident::Gate>,
+    ) -> Result<(), String> {
+        if let Some(engine::incident::Gate::Ask(key)) = gate {
+            let revision = self.view().ok_or("No running game")?.revision;
+            let label = match key {
+                "ANNOYPEACE" => {
+                    "We have a peace treaty with them. Pillaging near their city \
+                     would break it. Go on?"
+                }
+                "ANNOYVASSAL" => {
+                    "They are our vassal state. Pillaging near their city would \
+                     end that arrangement. Go on?"
+                }
+                "ANNOYCEASE" => {
+                    "We have a cease-fire with them. Pillaging near their city \
+                     would end it. Go on?"
+                }
+                _ => "Pillaging near their city would be an act of aggression. Go on?",
+            };
+            self.open(Modal::Confirm {
+                command: Command::Pillage {
+                    unit,
+                    choice,
+                    sure: true,
+                },
+                revision,
+                label: label.into(),
+            });
+            return Ok(());
+        }
+        self.order(Command::Pillage {
+            unit,
+            choice,
+            sure: false,
+        })
+    }
+    /// A refused pillage: the ally and the senate explain themselves in a
+    /// notice, as for Paradrop (#561).
+    fn pillage_order_refusal(&mut self, reason: &str) {
+        let (first, second) = match reason {
+            "an ally's land cannot be pillaged" => (
+                "That land belongs to an ally.",
+                "We will not make war on an ally.",
+            ),
+            "the senate overrules the pillage" => (
+                "The Senate overrules the pillage.",
+                "It will not go to war against that civilization.",
+            ),
+            _ => return,
+        };
+        self.open(Modal::Notice {
+            title: "Diplomatic incident",
+            lines: vec![first.into(), second.into()],
+        });
+    }
     /// The Paradrop refusals Game.txt explains (@PARADROPRULES1/2), in a
     /// notice; anything else is a status line (#564).
     fn paradrop_refusal(&mut self, reason: &str) -> Result<(), String> {
@@ -1158,6 +1259,9 @@ impl Client {
                 if matches!(command, Command::Paradrop { .. }) {
                     self.paradrop_target_refusal(error);
                 }
+                if matches!(command, Command::Pillage { .. }) {
+                    self.pillage_order_refusal(error);
+                }
                 return Err(error.to_string());
             }
         };
@@ -1224,6 +1328,7 @@ impl Client {
             | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
             | Command::Paradrop { unit, .. }
+            | Command::Pillage { unit, .. }
             | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
                 if let Some(focus) = self
@@ -1652,6 +1757,7 @@ impl Client {
                 "u" => self.action(Action::Unload),
                 "h" => self.action(Action::HomeCity),
                 "Shift+d" => self.action(Action::Disband),
+                "Shift+p" => self.action(Action::Pillage),
                 "p" => self.action(Action::Paradrop),
                 "l" => self.action(Action::Airlift),
                 _ => Ok(()),
@@ -2108,6 +2214,21 @@ impl Client {
                         // The report the order opened stays up.
                         return Ok(());
                     }
+                    Modal::Pillage {
+                        unit,
+                        entries,
+                        gate,
+                    } => {
+                        let id = self.choice.ok_or("Choose what to destroy explicitly")?;
+                        let entry = entries
+                            .iter()
+                            .copied()
+                            .find(|&e| i32::from(e) == id)
+                            .ok_or("Pillage choice changed")?;
+                        self.modal = None;
+                        // The incident question, if any, stays up.
+                        return self.pillage_go(unit, entry, gate);
+                    }
                     Modal::GoTo { unit, list } => {
                         let slot = self.choice.ok_or("Choose a destination city explicitly")?;
                         let offer = list
@@ -2409,6 +2530,28 @@ impl Client {
                         );
                     }
                     Err(reason) => return self.paradrop_refusal(reason),
+                }
+            }
+            Action::Pillage => {
+                let unit = self.active.ok_or("Select an own unit first")?;
+                let preview = self
+                    .loaded
+                    .as_ref()
+                    .ok_or("Start a game first")?
+                    .session
+                    .preview_pillage(unit);
+                match preview {
+                    Ok(p) if p.entries.len() >= 2 => {
+                        self.choice = None;
+                        self.page = 0;
+                        self.open(Modal::Pillage {
+                            unit,
+                            entries: p.entries,
+                            gate: p.gate,
+                        });
+                    }
+                    Ok(p) => return self.pillage_go(unit, 0, p.gate),
+                    Err(reason) => return self.pillage_refusal(reason),
                 }
             }
             Action::Airlift => {
@@ -2938,6 +3081,10 @@ impl Client {
                     )
                 })
                 .collect(),
+            Some(Modal::Pillage { entries, .. }) => entries
+                .iter()
+                .map(|&e| (i32::from(e), pillage_label(e).to_string()))
+                .collect(),
             Some(Modal::GoTo { list, .. }) => list
                 .offers
                 .iter()
@@ -3105,6 +3252,7 @@ impl Client {
                 | Modal::Units { .. }
                 | Modal::Airlift { .. }
                 | Modal::GoTo { .. }
+                | Modal::Pillage { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
                     // Page buttons only when the list is longer than a page (#284).
@@ -3264,7 +3412,10 @@ impl Client {
                         } => "Make Landfall [Enter]",
                         // Game.txt @ENEMYFIGHTERS' choices (#564).
                         Modal::Confirm {
-                            command: Command::Airlift { .. } | Command::Paradrop { .. },
+                            command:
+                                Command::Airlift { .. }
+                                | Command::Paradrop { .. }
+                                | Command::Pillage { .. },
                             ..
                         } => "Proceed [Enter]",
                         _ => "Accept [Enter]",
@@ -3293,6 +3444,10 @@ impl Client {
                             command: Command::Paradrop { .. },
                             ..
                         } => "Cancel drop [Esc]",
+                        Modal::Confirm {
+                            command: Command::Pillage { .. },
+                            ..
+                        } => "Cancel pillage [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
                         Modal::Revolution => "Cancel [Esc]",
@@ -3657,6 +3812,8 @@ impl Client {
                     Modal::Units { .. } => "Activate a unit",
                     Modal::Airlift { .. } => "Select Target City For Airlift",
                     Modal::GoTo { .. } => "Select Destination",
+                    // Game.txt @PILLAGEWHAT.
+                    Modal::Pillage { .. } => "What should we destroy?",
                     Modal::Confirm { label, .. } => label,
                     Modal::Save => "Save engine checkpoint (new name)",
                     Modal::Load => "Load engine checkpoint (same resources)",
@@ -3821,6 +3978,7 @@ impl Client {
                     | Modal::Units { .. }
                     | Modal::Airlift { .. }
                     | Modal::GoTo { .. }
+                    | Modal::Pillage { .. }
                     | Modal::Improvements { .. }
             ) {
                 draws.push(text(

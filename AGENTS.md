@@ -181,6 +181,14 @@ the route reads the true map, not the explored tiles; kept as engine policy are
 the refusal of a step onto a foreign unit (never an attack), the one-walk cost
 map and the walk's own last direction. The clients' path preview is a separate
 planner and still reads explored tiles.
+The thirteenth step ports **G's city list** `0x5493c7` (`engine::goto_list`,
+`tools/goto_check.py` `list` contexts, evidence §Go To) and binds it on both
+clients (`Modal::GoTo`, "Select Destination for ...", the original's "All
+Players" toggle): owner's cities, else known ones, filtered by domain (landmass,
+fuel, shared water). G no longer waits for a click; the list's "Pick on map"
+button is an opt-in stand-in until the original's **map drag** (cursor mode
+`0x1fe`, `0x40e83b`) is bound, which is the remaining part of #623. Not ported:
+the Settlers pollution count in the list text.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

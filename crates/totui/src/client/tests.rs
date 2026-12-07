@@ -1253,8 +1253,9 @@ fn generated_worlds_wrap_at_the_seam() {
     assert!((copies[2] - copies[1] - f64::from(w2) * 32. * c.zoom).abs() < 1e-9);
 }
 
-/// #562: G then a click sets a Go To; Esc cancels picking; the unit walks
-/// there over turns and leaves the rotation while it does.
+/// #562: a Go To to a tile (the opt-in pick, or the original's map drag
+/// later) walks the unit there over turns and leaves the rotation while it
+/// does; G with no city to list is inert.
 #[test]
 fn go_to_picks_a_destination_and_walks_over_turns() {
     let f = Fixture::new();
@@ -1262,8 +1263,13 @@ fn go_to_picks_a_destination_and_walks_over_turns() {
     start(&mut c);
     let unit = c.active.expect("a ready unit");
     let before = c.checkpoint().unwrap();
+    // G is the original's city list; with no city to list it says so (the
+    // original cancels silently) and changes nothing.
     key(&mut c, "g");
-    assert!(c.goto_pick.is_some());
+    assert!(c.modal.is_none() && c.goto_pick.is_none(), "{}", c.status);
+    assert_eq!(c.status, "No city for this unit to go to.");
+    // The opt-in tile pick (the list's "Pick on map") still cancels cleanly.
+    c.goto_pick = Some(unit);
     key(&mut c, "Escape");
     assert!(c.goto_pick.is_none());
     assert_eq!(
@@ -7883,4 +7889,75 @@ fn set_home_city_outside_a_city_goes_to_the_nearest_refuge() {
             state = Some((w.units[plane.slot].orders, w.units[plane.slot].goto));
         });
     assert_eq!(state, Some((engine::goto::GOTO, Some(city))));
+}
+
+/// #623: G lists the cities the unit can go to, as `0x5493c7` does: the
+/// owner's cities on its landmass first, "All Players" adds the known foreign
+/// ones, and accepting one sends the unit there.
+#[test]
+fn g_lists_the_reachable_cities_and_goes_to_the_chosen_one() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let (centre, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (2, 0), (4, 0), (6, 0)],
+        &[(0, None, (0, 0), false)],
+    );
+    let (unit, (cx, cy)) = (units[0], centre);
+    let human = c.view().unwrap().observation.civ;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let template = w.cities.iter().find(|c| c.city_id != 0).unwrap().clone();
+            // The scene turned ocean into land without renumbering: one landmass.
+            for dx in [0i32, 2, 4, 6] {
+                let i = w.map.stored_index((i32::from(cx) + dx) as u16, cy).unwrap();
+                w.map.landmass[i] = 250;
+            }
+            // Own cities at (2,0) and (6,0), a known foreign city at (4,0).
+            for (n, (dx, owner)) in [(2i32, human), (6, human), (4, 5)].into_iter().enumerate() {
+                let mut city = template.clone();
+                (city.x, city.y, city.owner) = ((i32::from(cx) + dx) as u16, cy, owner as _);
+                city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1 + n as u32;
+                city.known_sizes = [0; 8];
+                city.known_sizes[usize::from(human)] = 3;
+                let i = w.map.stored_index(city.x, city.y).unwrap();
+                w.map.improvements[i] |= 0x02;
+                w.cities.push(city);
+            }
+        });
+    c.active = Some(unit);
+    key(&mut c, "g");
+    assert!(matches!(c.modal, Some(Modal::GoTo { .. })), "{}", c.status);
+    // Athena is on another landmass and the foreign city waits for All Players.
+    assert_eq!(c.current_choices().len(), 2, "{:?}", c.current_choices());
+    button(&mut c, "○ All Players");
+    assert_eq!(c.current_choices().len(), 3, "{:?}", c.current_choices());
+    button(&mut c, "● All Players");
+    assert_eq!(c.current_choices().len(), 2);
+    // Accept the second: the unit starts walking and leaves the rotation.
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert_eq!(c.status, "goto-set");
+    assert_eq!(unit_tile(&c, unit), Some((cx + 2, cy)), "one step at once");
+    let orders = c
+        .view()
+        .unwrap()
+        .observation
+        .unit_orders
+        .iter()
+        .find(|&&(i, _)| i == unit.slot)
+        .map(|&(_, o)| o);
+    assert_eq!(orders, Some(engine::goto::GOTO));
+    // Esc leaves the list without a command.
+    c.active = Some(unit);
+    key(&mut c, "g");
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none());
 }

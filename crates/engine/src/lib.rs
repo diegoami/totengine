@@ -28,6 +28,7 @@ pub mod finance;
 pub mod founding;
 pub mod go_home;
 pub mod goto;
+pub mod goto_list;
 pub mod government;
 pub mod growth;
 pub mod happiness;

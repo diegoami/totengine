@@ -33,6 +33,8 @@
 //! on arrival is not modelled. The finder's coarse-region fallback `0x48dd22`
 //! is not ported.
 //!
+//! The G command's list of cities is [`crate::goto_list`].
+//!
 //! The original's go-home routine `0x4a3a6f` (Set Home City outside a city)
 //! writes the same orders for the nearest refuge: [`crate::go_home`].
 //!
@@ -360,6 +362,9 @@ mod tests {
         for line in text.lines().filter(|l| !l.starts_with('#')) {
             let f: Vec<&str> = line.split(' ').collect();
             let (kind, to, o) = (f[0], f[3], &f[17..]);
+            if kind == "list" {
+                continue; // replayed by goto_list::tests::native_g_list_vectors
+            }
             if kind == "city" {
                 assert_eq!(o.len(), 7, "{line}");
                 let cities: Vec<&str> = f[16].split('+').collect();

@@ -231,6 +231,21 @@ pub struct AirliftOffer {
     pub airlifted: bool,
 }
 
+/// One city the G list offers (`0x5493c7`, #623): the city and its tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GotoOffer {
+    pub city: Entity,
+    pub at: (u16, u16),
+}
+
+/// The G command's list for a unit: the offers in list order and whether
+/// "All Players" is set (the owner had no listed city, or asked for it).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GotoList {
+    pub offers: Vec<GotoOffer>,
+    pub show_all: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Request {
     pub civ: u8,
@@ -1633,6 +1648,32 @@ impl HumanSession {
                 airlifted: w.cities[c].flags & crate::airdrop::CITY_AIRLIFTED != 0,
             })
             .collect())
+    }
+
+    /// The cities the G command lists for the own unit `unit` (#623,
+    /// [`crate::goto_list`]); `show_all` is the dialog's "All Players" button.
+    pub fn preview_goto_cities(
+        &self,
+        unit: Entity,
+        show_all: bool,
+    ) -> Result<GotoList, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let list = w.goto_city_list(&self.game.rules, unit.slot, show_all);
+        Ok(GotoList {
+            offers: list
+                .cities
+                .into_iter()
+                .map(|c| GotoOffer {
+                    city: Entity {
+                        slot: c,
+                        id: w.cities[c].city_id,
+                    },
+                    at: (w.cities[c].x, w.cities[c].y),
+                })
+                .collect(),
+            show_all: list.show_all,
+        })
     }
 
     pub fn preview_production(

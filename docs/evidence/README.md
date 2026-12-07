@@ -6549,13 +6549,31 @@ the case allows the move and returns 1, else 0), the G dialog object
   reproduces those three writes and executes the step. The timer and
   cursor-mode entry of the drag (`0x40de0d`/`0x40deb9`) is read from code
   shape, not executed.
-- **G `0x5493c7`** (200 contexts; key `0x40f483`, Orders menu `0x4bd8d8`,
-  dialog key `GOTO`). G is a list of cities, not a tile pick. Choosing one
-  writes orders `0x0c` and that city's tile, with no move and no step;
-  cancelling changes nothing. Read from the disassembly, not yet
-  re-derived: the list holds the owner's cities, or all cities the owner
-  knows when there are none, filtered by the unit's domain. The listed city
-  indices of every context are recorded for that port (#623).
+- **G `0x5493c7`** (600 contexts: 200 `city` and 400 `list`; key `0x40f483`,
+  Orders menu `0x4bd8d8`, dialog key `GOTO`, title "Select Destination for
+  %STRING0", one button "All Players"). G is a list of cities, not a tile
+  pick. Choosing one writes orders `0x0c` and that city's tile, with no move
+  and no step; cancelling changes nothing. The list is one loop over the city
+  slots, run again with "All Players" set when the first run lists nothing:
+  a slot counts with its name word `+0x56` set on the current map; without
+  the toggle only the unit owner's (`+0x0a`); with it any city, but a foreign
+  one must be known to the owner (`+0x0f + owner`, or the debug flag
+  `0x607657`, not modelled). Then by the type's domain (native 0 land, 1 air,
+  2 sea): land needs the city on its landmass (tile byte `+3`); air with a
+  range needs the city within the fuel figure of the panel; sea on an ocean
+  tile needs a city that touches the unit's body of water (`0x4358f8`: one
+  of the city's eight neighbours is ocean with that number, which is never
+  255), in a port (`0x42fe9b`) a city touching a body the port touches
+  (`0x435ca5`). Settlers entries also count polluted tiles around the city
+  (`0x570f15`, flags `0x82 == 0x80`); that text is not ported. The 200 `city`
+  contexts predate the domain fix (their ships stand on land outside any
+  city, where the original reads the slot before slot 0) and only check the
+  writes; the 400 `list` contexts place ships on the water or in a coastal
+  port, aircraft anywhere with a range, fuel and spent movement, and number
+  the water 255 in 12 % of them. `engine::goto_list::goto_city_list` is the
+  port and `native_g_list_vectors` replays every `list` context (listed
+  slots), with all 13 mutations of the filter killed. A ship on land outside
+  any city lists nothing (engine policy, tested).
 - **Wake and go home.** The goto wake `0x41f5e4` is ported with #561
   (`wake_orders_after_move`). Set Home City outside a city calls `0x4a3a6f`
   (go home), recorded by the unit-orders probe (§Standing unit orders) and
@@ -6578,24 +6596,26 @@ recorded attribute bit, the dispatch and the G command's writes. The
 engine keeps the destination after a Go To ends, like the record.
 
 **Engine policy, not native:**
-- **Route choice.** The engine takes the first step of the cheapest route
-  over tiles the owner has explored, costed like `move_unit` (terrain,
-  roads, railroads, domain). It routes around foreign units and through the
-  seam on wrapping worlds. A Go To never attacks.
+- **Route choice.** Ported: every step is the original's step finder
+  (§Go To step finder, wired into `goto::advance_goto`; a behaviour change from
+  the old engine route over explored tiles). A Go To never attacks: the search
+  does not treat a foreign unit as a wall, so a step onto one is refused.
 - **Refused step.** It clears the orders. `0x54c69b` writes orders `0xff`
   on several of its own paths and is not executed here, so the native
   result of a refused step is not claimed.
 - **Attribute bit `0x80`** is not modelled.
 - **Aircraft.** No fuel limit: the pathfinder and the Go To step read no
   range. The only fuel budget is go-home's (§Go home).
-- **Client bindings.** G picks a tile and steps at once, which is the map
-  drag's effect behind the original's G key. The original's G city list
-  and the drag gesture are #623.
+- **Client bindings.** **G** opens the city list on both clients (shared
+  modal; accepting sends the unit with the same command as the map drag, which
+  steps at once, where the original steps at the unit's next dispatch, right
+  after in play). The list's "Pick on map" button is an opt-in stand-in for
+  the original's map drag, which is not bound yet (#623).
 - **Scope.** Go To runs for human-owned units; AI policies choose their own
   moves.
 
-Porting the pathfinder `0x48e615` is open on #562; its first-step answers
-for every context are in the vectors.
+The pathfinder `0x48e615` is ported (§Go To step finder); its first-step
+answers for every context are in the vectors.
 
 ## Sea transport (#563)
 

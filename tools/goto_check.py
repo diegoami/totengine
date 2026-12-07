@@ -253,6 +253,64 @@ def city_sites(rng, case):
     return cities
 
 
+def list_case(rng):
+    """A G context with every domain on a fitting tile (native domain codes: 0 land, 1 air,
+    2 sea): a ship on the water or in a coastal port, an aircraft anywhere with a range, a
+    fuel count and spent movement."""
+    case = random_case(rng, "city")
+    case["kind"] = "list"
+    flat, land = case["flat"], case["land"]
+    tiles = list(tiles_on_map())
+    ocean = [t for t in tiles if not land[t]]
+    dry = [t for t in tiles if land[t]]
+    coastal = [t for t in dry if any(not land[n] for n in neighbours(*t, flat))]
+    domain = rng.choice((0, 0, 1, 1, 2, 2, 2))
+    port = False
+    if domain == 2:
+        if ocean and (not coastal or rng.random() < 0.5):
+            at = rng.choice(ocean)
+        elif coastal:
+            at, port = rng.choice(coastal), True
+        else:
+            domain = 0
+    if domain == 1:
+        at = rng.choice(tiles)
+    if domain == 0:
+        if not dry:
+            land[tiles[0]] = True
+            dry = [tiles[0]]
+        at = rng.choice(dry)
+    case.update(domain=domain, at=at, foreign=[], port=port, orders=0xFF,
+                range=rng.choice((0, 1, 2, 3)) if domain == 1 else 0,
+                fuel=rng.randrange(0, 4) if domain == 1 else 0,
+                spent=rng.randrange(0, 10) if domain == 1 else rng.randrange(0, 3))
+    if rng.random() < 0.12:
+        case["vis"] = 255  # the unit byte +0x10 is unused by G: it flags 255-numbered water
+    return case
+
+
+def list_sites(rng, case):
+    """Cities for a list context: a port city under a ship that is on land, then up to seven
+    more on land tiles, leaning to the coast; owners 1 (the unit's), 2 and 3."""
+    flat, land = case["flat"], case["land"]
+    dry = [t for t in tiles_on_map() if land[t] and t != case["at"]]
+    coastal = [t for t in dry if any(not land[n] for n in neighbours(*t, flat))]
+    cities = []
+    if case["port"]:
+        cities.append({"x": case["at"][0], "y": case["at"][1], "owner": rng.choice((1, 1, 2)),
+                       "known": int(rng.random() < 0.7)})
+    for _ in range(rng.randrange(0, 8 - len(cities))):
+        pool = coastal if coastal and rng.random() < 0.6 else dry
+        if not pool:
+            break
+        t = rng.choice(pool)
+        if any((c["x"], c["y"]) == t for c in cities):
+            continue
+        cities.append({"x": t[0], "y": t[1], "owner": rng.choice((1, 1, 2, 3)),
+                       "known": int(rng.random() < 0.5)})
+    return cities
+
+
 def setup(o, case, cities=()):
     o.reset()
     flat = case["flat"]
@@ -268,6 +326,9 @@ def setup(o, case, cities=()):
     for civ in range(8):
         o.w(0x5DEAD0 + 4 * civ, HEAP + 0x400 * civ, "<I")
     number = bodies(case["land"], flat)
+    if case["kind"] == "list" and case["vis"] == 255:
+        # `0x4358f8` never matches a body numbered 255: number every water body so.
+        number = {t: (n if case["land"][t] else 255) for t, n in number.items()}
     tiles = bytearray((W // 2) * H * 6)
     for t in tiles_on_map():
         off = stored(*t) * 6
@@ -292,7 +353,7 @@ def setup(o, case, cities=()):
     struct.pack_into("<hh", unit, 0, ax, ay)
     struct.pack_into("<H", unit, 6, case["attr"])
     unit[8], unit[9], unit[10] = TYPE, case["owner"], case["spent"]
-    unit[0x0F] = 0
+    unit[0x0F] = case.get("fuel", 0)  # turns aloft, for aircraft
     unit[0x10] = case["vis"]
     unit[0x11] = case["orders"]
     unit[0x12] = 0xFF
@@ -384,6 +445,14 @@ def run(binary, cases):
         outcome = [after["orders"], *after["to"], joined(o.items), o.chosen,
                    int(MOVE in o.calls), int(STEP in o.calls)]
         lines.append(encode(case, outcome, cities))
+    # The list filter, with every domain on a fitting tile: fuel, then the listed slots.
+    for _ in range(cases):
+        case = list_case(rng)
+        cities = list_sites(rng, case)
+        setup(o, case, cities)
+        o.choice = 0.95
+        o.call(0x5493C7)
+        lines.append(encode(case, [case["fuel"], joined(o.items), o.chosen], cities))
     return lines
 
 
@@ -419,7 +488,9 @@ def main():
               "# step|drag|dispatch -> orders attr x y spent work goto_x goto_y "
               "pathfinder_results move_directions adjacent_test_called step_called "
               "dispatch_result\n"
-              "# city -> orders goto_x goto_y listed_city_indices choice move_called step_called")
+              "# city -> orders goto_x goto_y listed_city_indices choice move_called step_called\n"
+              "# list -> fuel listed_city_indices choice (domain 1 air, 2 sea; ships on water or in a "
+              "coastal port, aircraft anywhere; vis 255 numbers every body of water 255)")
     text = header + "\n" + "\n".join(lines) + "\n"
     report = {
         "binary_sha256": hashlib.sha256(binary).hexdigest(),

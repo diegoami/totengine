@@ -348,6 +348,11 @@ enum Modal {
         unit: Entity,
         offers: Vec<engine::human::AirliftOffer>,
     },
+    /// The Go To city list (`G`; Game.txt @GOTO, native `0x5493c7`, #623).
+    GoTo {
+        unit: Entity,
+        list: engine::human::GotoList,
+    },
     Confirm {
         command: Command,
         revision: u64,
@@ -447,6 +452,11 @@ enum Action {
     Paradrop,
     /// List the Airlift destinations for the active unit (`L`; #564).
     Airlift,
+    /// The Go To list's "All Players" button: every known city (#623).
+    GoToAll,
+    /// Leave the Go To list to click a destination tile instead (an opt-in
+    /// stand-in until the original's map drag is bound, #623).
+    GoToTile,
     /// Wake the sentried cargo in the active unit's stack (`U`; #563).
     Unload,
     Center,
@@ -2086,6 +2096,18 @@ impl Client {
                         // The report the order opened stays up.
                         return Ok(());
                     }
+                    Modal::GoTo { unit, list } => {
+                        let slot = self.choice.ok_or("Choose a destination city explicitly")?;
+                        let offer = list
+                            .offers
+                            .iter()
+                            .find(|o| o.city.slot as i32 == slot)
+                            .copied()
+                            .ok_or("Go To destination changed")?;
+                        self.modal = None;
+                        self.order(Command::GoTo { unit, to: offer.at })?;
+                        return Ok(());
+                    }
                     Modal::Production { city } => {
                         let item = self.choice.ok_or("Select a production item explicitly")? as i8;
                         let quote = self
@@ -2318,9 +2340,46 @@ impl Client {
                 })?;
             }
             Action::GoTo => {
+                // The original's G is a list of cities (`0x5493c7`, #623).
                 let unit = self.active.ok_or("Select an own unit first")?;
-                self.goto_pick = Some(unit);
-                self.status = "Go To: click the destination tile (Esc cancels).".into();
+                let list = self
+                    .loaded
+                    .as_ref()
+                    .ok_or("Start a game first")?
+                    .session
+                    .preview_goto_cities(unit, false)?;
+                if list.offers.is_empty() {
+                    // The original cancels silently with nothing to list.
+                    self.status = "No city for this unit to go to.".into();
+                    return Ok(());
+                }
+                self.choice = None;
+                self.page = 0;
+                self.open(Modal::GoTo { unit, list });
+            }
+            Action::GoToAll => {
+                if let Some(Modal::GoTo { unit, list }) = self.modal.clone() {
+                    let all = !list.show_all;
+                    let list = self
+                        .loaded
+                        .as_ref()
+                        .ok_or("No running game")?
+                        .session
+                        .preview_goto_cities(unit, all)?;
+                    self.choice = None;
+                    self.page = 0;
+                    if list.offers.is_empty() {
+                        self.status = "No city for this unit to go to.".into();
+                        return Ok(());
+                    }
+                    self.modal = Some(Modal::GoTo { unit, list });
+                }
+            }
+            Action::GoToTile => {
+                if let Some(Modal::GoTo { unit, .. }) = self.modal.take() {
+                    self.goto_pick = Some(unit);
+                    self.status = "Go To: click the destination tile (Esc cancels).".into();
+                }
             }
             Action::Paradrop => {
                 let unit = self.active.ok_or("Select an own unit first")?;
@@ -2856,6 +2915,19 @@ impl Client {
                     )
                 })
                 .collect(),
+            Some(Modal::GoTo { list, .. }) => list
+                .offers
+                .iter()
+                .map(|o| {
+                    let name = v
+                        .observation
+                        .cities
+                        .iter()
+                        .find(|c| c.index == o.city.slot)
+                        .map_or_else(|| format!("City {}", o.city.slot), |c| c.name.clone());
+                    (o.city.slot as i32, name)
+                })
+                .collect(),
             Some(Modal::Airlift { offers, .. }) => offers
                 .iter()
                 .map(|o| {
@@ -3009,6 +3081,7 @@ impl Client {
                 | Modal::Production { .. }
                 | Modal::Units { .. }
                 | Modal::Airlift { .. }
+                | Modal::GoTo { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
                     // Page buttons only when the list is longer than a page (#284).
@@ -3038,6 +3111,23 @@ impl Client {
                     if paged {
                         add(212., 529., 120., 28., "Previous".into(), Action::Page(-1));
                         add(352., 529., 120., 28., "Next page".into(), Action::Page(1));
+                    }
+                    if let Modal::GoTo { list, .. } = modal {
+                        // Game.txt @GOTO's one button, a toggle.
+                        let label = if list.show_all {
+                            "● All Players"
+                        } else {
+                            "○ All Players"
+                        };
+                        add(492., 529., 150., 28., label.into(), Action::GoToAll);
+                        add(
+                            652.,
+                            529.,
+                            160.,
+                            28.,
+                            "Pick on map".into(),
+                            Action::GoToTile,
+                        );
                     }
                 }
                 Modal::Load => {
@@ -3506,6 +3596,20 @@ impl Client {
             let title: String = match modal {
                 Modal::Science => dated("Science advisor"),
                 Modal::Report { .. } => dated("Reports"),
+                // Game.txt @GOTO: the title names the unit.
+                Modal::GoTo { unit, .. } => {
+                    let name = self
+                        .view()
+                        .and_then(|v| {
+                            v.observation
+                                .units
+                                .iter()
+                                .find(|u| u.index == unit.slot)
+                                .map(|u| self.item_name(u.type_id as i8))
+                        })
+                        .unwrap_or_else(|| "this unit".into());
+                    format!("Select Destination for {name}")
+                }
                 _ => match modal {
                     Modal::Name => "Name your city",
                     Modal::Research => "Choose research",
@@ -3529,6 +3633,7 @@ impl Client {
                     Modal::Sale { .. } => "Confirm improvement sale",
                     Modal::Units { .. } => "Activate a unit",
                     Modal::Airlift { .. } => "Select Target City For Airlift",
+                    Modal::GoTo { .. } => "Select Destination",
                     Modal::Confirm { label, .. } => label,
                     Modal::Save => "Save engine checkpoint (new name)",
                     Modal::Load => "Load engine checkpoint (same resources)",
@@ -3692,6 +3797,7 @@ impl Client {
                     | Modal::Production { .. }
                     | Modal::Units { .. }
                     | Modal::Airlift { .. }
+                    | Modal::GoTo { .. }
                     | Modal::Improvements { .. }
             ) {
                 draws.push(text(

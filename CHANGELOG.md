@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **G is the original's city list** (#623, #562), ported from `0x5493c7`
+  (`tools/goto_check.py`, 400 new `list` contexts beside the 200 `city` ones,
+  replayed by `goto_list::tests::native_g_list_vectors`, 13 of 13 mutations of
+  the filter killed). The Orders > Go To command and **G** on both clients open
+  "Select Destination for <unit>": the owner's cities the unit can reach, or
+  the known cities when it has none, with the original's "All Players"
+  toggle. Land units need the city on their landmass, aircraft the city
+  within their fuel, ships a city on the same water (or one the port they are
+  in touches). Choosing a city sends the unit there; **behaviour change:** G no
+  longer waits for a map click. Kept as an opt-in stand-in until the original's
+  map drag is bound, the list has a "Pick on map" button. Not ported: the
+  Settlers pollution count in the list text.
+
 - **The human's Go To uses the original's step finder** (#562). **Behaviour
   change.** `goto::advance_goto` and `start_goto` ask `step_finder` for every
   step and the engine's own Dijkstra route (`goto_step`, which read only the

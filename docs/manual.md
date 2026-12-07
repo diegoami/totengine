@@ -162,16 +162,19 @@ On wide windows the messages join as their own column:
   nearest city of yours instead (on its landmass, for a land unit), and an
   aircraft also to the nearest airbase or Carrier, but only when its fuel
   lasts that far; otherwise nothing happens, as in the original.
-- **G** then a click on the map sends the active unit there over as many
-  turns as it takes (**Esc** cancels picking). The unit walks at once and
-  then at the start of your turns, leaves the unit rotation, never attacks
-  on the way, and stops when it arrives, meets an enemy or finds no route.
+- **G** opens the original's list of cities to go to ("Select Destination
+  for ..."): your cities the unit can reach, or the cities you know when it
+  has none; **All Players** shows every known city. Choose one and the unit
+  goes there over as many turns as it takes. (**Pick on map** in the list lets
+  you click a tile instead, until the original's drag is added; **Esc**
+  cancels.) The unit walks at once and then at the start of your turns, leaves
+  the unit rotation, never attacks on the way, and stops when it arrives, meets
+  an enemy or finds no route.
   The way is the original's own step finder: a route search over the real
   map (not only the land you have explored) for a destination within 23
   steps, otherwise a greedy walk towards it, which can end in a refusal
-  when the unit cannot go on. In the original, **G**
-  opens a list of cities to go to, and a tile is chosen by dragging the
-  unit; ToTEngine does not have those yet (#623).
+  when the unit cannot go on. In the original a tile is
+  chosen by dragging the unit; ToTEngine does not have that yet (#623).
 - **P** (Orders > Paradrop) drops a paratrooper that has not moved this turn
   and stands in a city or on an airbase: click an empty land tile (or one
   holding only your units) within the Rules' paradrop range, and it lands

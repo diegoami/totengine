@@ -7682,8 +7682,12 @@ The original's terrain-improvement pictures are crops of the `Terrain1` sheet
 `255,0,255` the transparent key): rows `y = 364` (Roads) and `y = 397` (RRs) hold
 nine 64 x 32 cells at `x = 1 + 65 * piece`, and the right column `x = 456`
 holds Irrigation (`y = 100`), Farmland (`133`), Mining (`166`) and Pollution
-(`199`), each labelled on the sheet. Rendered and read directly from
-`civ2.bak`'s `Terrain1.gif` (the same file as the installed bitmap).
+(`199`), each labelled on the sheet. The clients' Original profile loads the
+install's `Original/Terrain1.BMP`, `Terrain2.bmp` and `Cities.bmp`; the root's
+`Terrain1.gif`, `Terrain2.gif` and `Cities.gif` are another rendition of the
+same grids (every pixel differs, the layout does not), which is where the cells
+were first read by eye. Every position below is therefore re-derived from the
+atlas built from the BMPs by the installed tests named with it.
 
 Piece order was measured, not assumed: the centroid of each piece's drawn
 pixels lies at the hub (piece 0, within 3 px of the cell centre) or toward
@@ -7725,10 +7729,20 @@ draws its rail piece toward railroads and cities, the road piece toward other
 roads) and the hub for an isolated tile; that is presentation policy
 (`totui::client` `road_pieces`, install-free test
 `roads_connect_to_neighbouring_roads_and_cities_with_the_original_pieces`).
-The unlabelled cells beside the sheet's `Dither`/`Mouse`/`Blank` row (a tower,
-three coloured dots) were not identified as the fortress or airbase picture,
-so those two keep the provisional marks. Draw order is also policy: the land
-improvement, then roads and railroads, then pollution on top.
+Draw order is also policy: the land improvement, then roads and railroads,
+then the fortress or airbase, then pollution on top.
+
+The fortress and airbase pictures are on `Cities`, not `Terrain1`: its last row
+is labelled FORTIFY (a marker for a fortified unit, not used), FORTRESS,
+AIRBASE and AIRBASE (the cell with an aircraft on it), 64 x 48 cells at
+`x = 143 + 65 * k` (k = 0..3), `y = 423` like the city pictures, the tile's
+diamond being their lower 32 rows. They are drawn on tiles whose improvement
+byte has `& 0xC2` of `0x40` (fortress) or `0x42` (airbase), the original's own
+test (a city is `0x02` with neither `0xC0` bit, `0x57042e`); the occupied
+airbase is drawn when an aircraft is in view on the tile. The earlier
+provisional marks tested `& 0x02 == 0` and so never drew an airbase.
+`installed_fortress_and_airbase_pictures_stand_on_the_tile` pins their size and
+that they stand on the diamond.
 
 ## Treaties in a step (#564)
 
@@ -7759,7 +7773,16 @@ it with mask `0xD` (peace, alliance and the contact bit, not the cease-fire)
 for every fight a human civ starts, refuses an alliance whatever the answer
 (`0x541eb6`), sets the word's `0x200` (`0x4545d2`) and, for every fight (human
 or not), calls MAKEAGGRESSION. The engine applies the check and
-MAKEAGGRESSION to a human's attacks only. A human's step into an allied
-guarded city is not an attack but a rest (`ALLIEDREPAIR`, `0x54d1ca`), not
-ported. The move's `[0x65b63c]` is its flags argument and `[0x65b640]` is 1
+MAKEAGGRESSION to a human's attacks only. A land unit's step onto a
+city of an ally (the mover's word of the city's owner has bit 8; guarded or
+not) is not an attack but a rest (`ALLIEDREPAIR`, `0x54d1ca..0x54d2bd`): the
+unit heals its type's hit points (the `0x568d14` byte over ten; doubled by
+Barracks, `0x43002e(city, 2)`), at most its damage (`0x566a30`), spends all its
+movement (`0x56cddc`), loses its "tried to move" flag `0x40` and its orders,
+and a human is told. 140 of the 1,500 contexts reach it (damaged and healthy
+units, with and without Barracks, orders and the flag set or not),
+replayed by the same test through `WorldState::allied_rest` and, for the order,
+the `Order::Move` arm (`OrderResult::Rested`). Helicopters (no building bonus)
+and ships (Port Facility `0x22`) have branches there that the vectors did not
+reach; they are read, not ported. The move's `[0x65b63c]` is its flags argument and `[0x65b640]` is 1
 when the mover's civ is the active civ (the human asked only then).

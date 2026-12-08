@@ -2804,6 +2804,18 @@ impl Client {
                 Err(_) => {}
             }
         }
+        // A step onto an ally's city is the original's rest there, no attack
+        // and no capture (#564): no confirmation either.
+        if self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_rest(unit, to)
+            .unwrap_or(false)
+        {
+            return self.order(Command::Move { unit, to });
+        }
         let aboard = v
             .observation
             .seen
@@ -4234,6 +4246,9 @@ impl Client {
     fn feedback(&self) -> String {
         match self.status.as_str() {
             "moved" => "Unit moved".into(),
+            s if s.starts_with("rested ") => {
+                "Our unit rests in the allied city: its movement is spent and it repairs.".into()
+            }
             "citizens-set" => "Citizen assignment updated immediately.".into(),
             "prod-set" => "Production changed".into(),
             "production-closed" => "Production workspace closed.".into(),
@@ -4270,6 +4285,18 @@ impl Client {
         let original_art = self
             .atlas()
             .is_some_and(|atlas| atlas.sprites.contains_key("road-0"));
+        // The tiles with an aircraft in view: an airbase shows it (#568).
+        let air_tiles: std::collections::BTreeSet<(u16, u16)> = self
+            .loaded
+            .as_ref()
+            .map(|l| {
+                o.units
+                    .iter()
+                    .filter(|u| l.resources.rules.unit_domain(usize::from(u.type_id)) == Some(1))
+                    .map(|u| (u.x, u.y))
+                    .collect()
+            })
+            .unwrap_or_default();
         let city_tiles: std::collections::BTreeSet<(i32, i32)> = o
             .cities
             .iter()
@@ -4422,8 +4449,25 @@ impl Client {
                         _ => {}
                     }
                 }
-                if imp & 0x02 == 0 && imp & 0x40 != 0 {
-                    let color = if imp & 0x42 == 0x42 {
+                // A fortress is tile bits 0x40, an airbase 0x42 (the city bit with
+                // it; a city is 0x02 with neither 0xC0 bit, `0x57042e`).
+                if original_art && matches!(imp & 0xC2, 0x40 | 0x42) {
+                    let name = if imp & 0xC2 == 0x40 {
+                        "fortress"
+                    } else if air_tiles.contains(&(x, y)) {
+                        "airbase-1"
+                    } else {
+                        "airbase-0"
+                    };
+                    draws.push(Draw::Sprite {
+                        x: fx,
+                        y: fy - 16. * z,
+                        w: fw,
+                        h: 48. * z,
+                        sprite: name.into(),
+                    });
+                } else if matches!(imp & 0xC2, 0x40 | 0x42) {
+                    let color = if imp & 0xC2 == 0x42 {
                         "#b8c4cc"
                     } else {
                         "#8b7d62"

@@ -1713,7 +1713,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        147 + resources.rules.unit_names().len().min(80)
+        150 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -8583,10 +8583,10 @@ fn installed_river_mouths_open_toward_their_corners() {
 /// #564: the diplomatic-incident question of a human's step. A land unit
 /// beside an undefended city of a civ it holds a peace treaty with is asked
 /// the original's question before the capture (ANNOYPEACE), and the capture
-/// then ends the treaty; beside an ally's city the step is refused with no
-/// question.
+/// then ends the treaty; beside an ally's city the step is the original's
+/// rest there, with no question.
 #[test]
-fn a_step_under_treaty_asks_the_incident_question_and_an_ally_is_refused() {
+fn a_step_under_treaty_asks_the_incident_question_and_an_ally_is_a_rest() {
     let f = Fixture::new();
     let mut c = f.client();
     start(&mut c);
@@ -8632,11 +8632,15 @@ fn a_step_under_treaty_asks_the_incident_question_and_an_ally_is_refused() {
     c.moving = true;
     key(&mut c, "6");
     assert!(c.modal.is_none(), "no question for an ally");
-    assert_eq!(
-        c.status,
-        "They are our allies. Taking their city is out of the question."
+    assert!(
+        matches!(
+            c.view().unwrap().observation.last_result,
+            Some(engine::player::OrderResult::Rested(_))
+        ),
+        "a step onto an ally's city is a rest: {}",
+        c.status
     );
-    assert_eq!(unit_tile(&c, unit), Some(at));
+    assert_eq!(unit_tile(&c, unit), Some(at), "the unit stays outside");
     // Peace: the question, then the capture.
     c.loaded
         .as_mut()
@@ -8644,6 +8648,8 @@ fn a_step_under_treaty_asks_the_incident_question_and_an_ally_is_refused() {
         .session
         .edit_world_for_tests(|w, _| {
             w.diplomacy[usize::from(human)][usize::from(enemy)] = 0x5;
+            // The rest spent the unit's movement.
+            w.units[unit.slot].moves_left = 3;
         });
     c.refresh();
     c.active = Some(unit);
@@ -8669,4 +8675,45 @@ fn a_step_under_treaty_asks_the_incident_question_and_an_ally_is_refused() {
         c.status
     );
     assert_eq!(unit_tile(&c, unit), Some(city_at));
+}
+
+#[test]
+fn installed_fortress_and_airbase_pictures_stand_on_the_tile() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    let atlas = Atlas::load(&resources).unwrap();
+    // The cells are 64 x 48 with the tile's diamond in the lower 32 rows (from
+    // row 16); a picture may rise above it (the airbase's buildings do) but
+    // stands on the diamond: its last drawn row lies in the diamond's lower half.
+    for name in ["fortress", "airbase-0", "airbase-1"] {
+        let s = &atlas.sprites[name];
+        assert_eq!((s.w, s.h), (64, 48), "{name}");
+        let rows: Vec<u32> = s
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p[3] != 0)
+            .map(|(i, _)| i as u32 / s.w)
+            .collect();
+        assert!(rows.len() > 80, "{name} is nearly empty");
+        assert!(
+            rows.iter().max().is_some_and(|y| (32..48).contains(y)),
+            "{name} does not stand on its tile"
+        );
+    }
+    // The occupied airbase draws more than the empty one (the aircraft).
+    let (a, b) = (&atlas.sprites["airbase-0"], &atlas.sprites["airbase-1"]);
+    let count = |s: &crate::client::atlas::Sprite| {
+        s.rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[3] != 0)
+            .count()
+    };
+    assert!(count(b) > count(a));
 }

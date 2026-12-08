@@ -29,9 +29,17 @@
 //!
 //! [`step_incident`]: WorldState::step_incident
 //!
-//! Not ported: the human's rest in an allied city (`ALLIEDREPAIR`, `0x54d1ca`),
-//! the AI's stop under a treaty, the treaty-break consequences `0x44af04` and
-//! the notices the battle sends the other humans.
+//! A step of a land unit onto a city of an ally (the mover's word of the
+//! city's owner has the alliance bit 8) is no move at all but a rest
+//! (`0x54d1ca..0x54d2bd`, [`WorldState::allied_rest`]): the unit heals its type's
+//! hit points (twice with Barracks), spends its movement, loses its orders and
+//! the "tried to move" flag, and the human is told (`ALLIEDREPAIR`). The
+//! probe's vectors reached it with land units only; the original's branches for
+//! helicopters (no building bonus) and ships (Port Facility) are read, not run,
+//! and not ported.
+//!
+//! Not ported: the AI's stop under a treaty, the treaty-break consequences
+//! `0x44af04` and the notices the battle sends the other humans.
 
 use crate::incident::{Gate, TREATY_MASK};
 use crate::WorldState;
@@ -65,7 +73,7 @@ impl WorldState {
     ) -> Option<StepIncident> {
         let u = self.units.get(unit).filter(|u| u.id != 0)?;
         let civ = u.owner;
-        if !self.is_human(civ) {
+        if !self.is_human(civ) || self.would_rest(rules, unit, to) {
             return None;
         }
         let defender = self
@@ -95,6 +103,44 @@ impl WorldState {
             mask,
             gate: self.incident_gate_mask(rules, civ, other, mask),
         })
+    }
+
+    /// Whether a step of `unit` onto `to` is a rest in an ally's city
+    /// (`0x54d1ca`, [`Self::allied_rest`]).
+    pub fn would_rest(&self, rules: &Rules, unit: usize, to: (u16, u16)) -> bool {
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return false;
+        };
+        let (civ, t) = (u.owner, usize::from(u.type_id));
+        rules.unit_domain(t) == Some(0)
+            && self.city_at(to.0, to.1).is_some()
+            && self
+                .tile_owner(to.0, to.1)
+                .filter(|&o| o != civ)
+                .is_some_and(|o| self.diplomacy[usize::from(civ & 7)][usize::from(o & 7)] & 8 != 0)
+    }
+
+    /// The rest in an ally's city (`0x54d1ca`): `Some(healed)` when a land unit's
+    /// step onto `to` is one, with its effects applied; `None` otherwise.
+    pub(crate) fn allied_rest(&mut self, rules: &Rules, unit: usize, to: (u16, u16)) -> Option<u8> {
+        if !self.would_rest(rules, unit, to) {
+            return None;
+        }
+        let city = self.city_at(to.0, to.1)?;
+        let t = usize::from(self.units[unit].type_id);
+        // `0x568d14` is the hit points byte (h x 10), `/ 10` the rating; a city
+        // with Barracks doubles it (`0x43002e(city, 2)`).
+        let mut heal = i32::from((rules.unit_hits(t).unwrap_or(1) * 10) as u8 as i8) / 10;
+        if self.cities[city].has_building(crate::upkeep::BARRACKS) {
+            heal <<= 1;
+        }
+        let u = &mut self.units[unit];
+        let heal = heal.max(0).min(i32::from(u.damage));
+        u.damage -= heal as u8;
+        u.moves_left = 0;
+        u.moved = false;
+        (u.orders, u.goto) = (crate::unit_orders::NONE, None);
+        Some(heal as u8)
     }
 
     /// The treaty part of a human's step onto `to`: the incident check's
@@ -137,7 +183,7 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::air::tests::{probe_world, rules};
+    use crate::air::tests::{probe_world, records, rules};
 
     /// `tools/treaty_move_check.py`: a unit of civ 1 steps from a tile onto a
     /// neighbour holding a city of civ 2 or 3 (empty or defended), a stack of
@@ -168,7 +214,7 @@ mod tests {
             let (mut w, mover, dest) = (probe.w, probe.mover, probe.dest);
             w.ai_state.alive_mask = 0xFF;
             w.diplomacy = [[0; 8]; 8];
-            for t in f[f.len() - 2].split('+').filter(|t| *t != "-") {
+            for t in f[f.len() - 3].split('+').filter(|t| *t != "-") {
                 let (pair, word) = t.split_once(':').unwrap();
                 let (a, b) = pair.split_once('>').unwrap();
                 w.diplomacy[a.parse::<usize>().unwrap()][b.parse::<usize>().unwrap()] =
@@ -183,15 +229,50 @@ mod tests {
                 *seen.entry("occupy refused".into()).or_default() += 1;
                 continue;
             }
+            if popups.contains(&"ALLIEDREPAIR") {
+                // The rest in an ally's city: heal, movement, orders.
+                let (buildings, tried) = f[f.len() - 1].split_once(',').unwrap();
+                let buildings = buildings.as_bytes();
+                w.units[mover].moved = tried == "1";
+                if let Some(c) = w.city_at(dest.0, dest.1) {
+                    let b = &mut w.cities[c].buildings;
+                    if buildings[0] == b'1' {
+                        b[crate::upkeep::BARRACKS >> 3] |= 1 << (crate::upkeep::BARRACKS & 7);
+                    }
+                    if buildings[1] == b'1' {
+                        let n = crate::upkeep::PORT_FACILITY;
+                        b[n >> 3] |= 1 << (n & 7);
+                    }
+                }
+                // The native step runs whatever movement the unit has left; the
+                // order's own "no moves left" check is not part of it.
+                assert!(w.allied_rest(&rules, mover, dest).is_some(), "{line}");
+                let after = records(f[15]);
+                let r = after.iter().find(|r| r[0] as usize == mover).unwrap();
+                let u = &w.units[mover];
+                let allowance =
+                    w.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
+                assert_eq!(
+                    (i64::from(u.x), i64::from(u.y), i64::from(u.orders)),
+                    (r[2], r[3], r[4]),
+                    "rest position/orders: {line}"
+                );
+                assert_eq!(i64::from(u.damage), r[6], "rest healing: {line}");
+                assert_eq!(u.moves_left, 0, "{line}");
+                assert!(r[5] as u32 >= allowance.min(3), "{line}");
+                assert_eq!(i64::from(u.moved), r[8], "moved flag: {line}");
+                *seen.entry("rest".into()).or_default() += 1;
+                continue;
+            }
             if popups
                 .iter()
-                .any(|p| ["ALLIEDREPAIR", "FIGHTER"].contains(p) || p.starts_with("FUEL"))
+                .any(|p| ["FIGHTER"].contains(p) || p.starts_with("FUEL"))
             {
                 continue;
             }
             let call = popups.iter().find_map(|p| p.strip_prefix("INCIDENT:"));
             let step = w.step_incident(&rules, mover, dest);
-            let flags_verdict: Vec<&str> = f[f.len() - 3].split(',').collect();
+            let flags_verdict: Vec<&str> = f[f.len() - 4].split(',').collect();
             let verdict = flags_verdict[1] == "1";
             match (call, step) {
                 (Some(call), Some(step)) => {
@@ -235,7 +316,8 @@ mod tests {
             seen["asked 0xd"] > 100
                 && seen["asked 0xe"] > 50
                 && seen["not asked"] > 100
-                && seen["occupy refused"] > 20,
+                && seen["occupy refused"] > 20
+                && seen["rest"] > 100,
             "{seen:?}"
         );
     }
@@ -258,6 +340,58 @@ mod tests {
         w.diplomacy[1][2] = word;
         w.diplomacy[2][1] = word;
         (w, rules, mover, dest)
+    }
+
+    /// A civ-1 land unit beside a city of civ 2 or 3 with an alliance (the
+    /// first native rest).
+    fn rest_world() -> (crate::WorldState, Rules, usize, (u16, u16)) {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let line = include_str!("../../../docs/evidence/treaty-move-vectors.txt")
+            .lines()
+            .find(|l| l.starts_with("step land-city") && l.contains("ALLIEDREPAIR"))
+            .unwrap();
+        let f: Vec<&str> = line.split_whitespace().collect();
+        let probe = probe_world(&base, &rules, &f);
+        let (mut w, mover, dest) = (probe.w, probe.mover, probe.dest);
+        w.ai_state.alive_mask = 0xFF;
+        w.diplomacy = [[0; 8]; 8];
+        let owner = w.cities[w.city_at(dest.0, dest.1).unwrap()].owner & 0x0F;
+        w.diplomacy[1][usize::from(owner)] = 8;
+        (w, rules, mover, dest)
+    }
+
+    #[test]
+    fn a_step_onto_an_allys_city_is_a_rest_through_the_order() {
+        use crate::player::{Order, OrderResult};
+        let (mut w, rules, mover, to) = rest_world();
+        w.units[mover].damage = 3;
+        w.units[mover].moves_left = 3;
+        w.units[mover].moved = true;
+        let from = (w.units[mover].x, w.units[mover].y);
+        let out = w.apply_order(&rules, None, 1, Order::Move { unit: mover, to });
+        assert!(matches!(out, OrderResult::Rested(_)), "{out:?}");
+        let u = &w.units[mover];
+        assert_eq!(
+            (u.moves_left, u.moved, u.orders),
+            (0, false, crate::unit_orders::NONE)
+        );
+        assert_eq!((u.x, u.y), from, "the unit stays where it was");
+    }
+
+    #[test]
+    fn only_land_units_rest_in_an_allys_city() {
+        let (w, rules, mover, dest) = rest_world();
+        assert!(
+            w.clone().allied_rest(&rules, mover, dest).is_some(),
+            "a land unit rests"
+        );
+        // A ship (type 30 of the probe's rules) and a fixed-wing aircraft do not.
+        for t in [30, 40] {
+            let mut w = w.clone();
+            w.units[mover].type_id = t;
+            assert_eq!(w.allied_rest(&rules, mover, dest), None, "type {t}");
+        }
     }
 
     #[test]

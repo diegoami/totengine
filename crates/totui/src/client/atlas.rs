@@ -108,6 +108,26 @@ impl Atlas {
                 },
             )?;
         }
+        // The fortress and the two airbase pictures of `Cities` (#568), labelled
+        // FORTRESS, AIRBASE and AIRBASE (with an aircraft) on the sheet's last
+        // row: 64 x 48 cells at x = 208, 273, 338 and y = 423 (the tile's
+        // diamond is the lower 32 rows), like the city pictures.
+        for (name, x) in [("fortress", 208), ("airbase-0", 273), ("airbase-1", 338)] {
+            add(
+                name.into(),
+                "cities",
+                Rect {
+                    x,
+                    y: 423,
+                    w: 64,
+                    h: 48,
+                },
+                Mask {
+                    matte: true,
+                    ..Default::default()
+                },
+            )?;
+        }
         // The four river mouths (`Terrain2`, row y = 331, cells 1 to 4 of the
         // sheet's "River Mouths" label): the river entering the ocean tile
         // toward NE, SE, SW and NW, measured by their pictures' centroids.

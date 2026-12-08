@@ -233,6 +233,9 @@ pub enum OrderResult {
         city: usize,
         razed: bool,
     },
+    /// A land unit's step onto an ally's city was a rest there: the damage
+    /// it healed ([`crate::treatymove`]).
+    Rested(u8),
     ProductionSet,
     ProductionContextClosed,
     ProductionBought,
@@ -354,6 +357,7 @@ impl fmt::Display for OrderResult {
             OrderResult::Occupied { city, razed } => {
                 write!(f, "occupied {city} {}", u8::from(*razed))
             }
+            OrderResult::Rested(healed) => write!(f, "rested {healed}"),
             OrderResult::ProductionSet => write!(f, "prod-set"),
             OrderResult::ProductionContextClosed => write!(f, "production-closed"),
             OrderResult::ProductionBought => write!(f, "production-bought"),
@@ -1267,6 +1271,10 @@ impl WorldState {
                 }
                 if !self.adjacent((u.x, u.y), to) {
                     return OrderResult::Rejected("not adjacent");
+                }
+                // A step onto an ally's city is a rest (`0x54d1ca`, #564).
+                if let Some(healed) = self.allied_rest(rules, unit, to) {
+                    return OrderResult::Rested(healed);
                 }
                 // A unit never just walks into an undefended enemy city: the
                 // capture is `OccupyCity`, which the clients and MCP `occupy`

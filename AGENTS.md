@@ -220,11 +220,10 @@ cells (picked by diagonal river/ocean neighbours, as the sheet's legend shows),
 and the ocean's coastline (four 32 x 16 diamonds per water tile, one of eight
 pictures each by the three neighbours beside it, from the legend's glyphs) and
 the four river mouths (placement a presentation rule).
-Fortress and airbase pictures are not
-identified on the sheet and keep provisional marks, as does the Open demo
-(selected by the atlas lacking `road-0`). Open candidates after it: the AI's use
-of the pillage worker, treaty-aware movement call sites,
-fortress/airbase pictures.
+The fortress and airbase pictures come from `Cities` (last row, labelled; tile
+byte `& 0xC2` = `0x40`/`0x42`). The Open demo keeps provisional marks (selected
+by the atlas lacking `road-0`). The clients load `Original/*.BMP`, not the
+root's differently drawn `*.gif`: measure on the BMPs.
 The seventeenth step (#564) puts **treaties in a human's step**
 (`engine::treatymove`, `tools/treaty_move_check.py`, 1,500 native contexts,
 evidence §Treaties in a step): the incident check asks before an attack on a
@@ -233,17 +232,17 @@ taking an undefended city under any treaty (`0xE`, the move's `0x54e8e6`);
 an alliance is refused, a human's every attack ends the treaties
 (MAKEAGGRESSION) and marks `0x200`. `Order::MoveSure`/`OccupySure`,
 `Command::MoveSure`/`OccupySure`, `Human::preview_step`, both clients' confirm
-dialog. AI attacks keep ignoring treaties (engine policy). Not ported: the rest
-in an allied city (`ALLIEDREPAIR`), the AI's stop under a treaty and the
-consequences `0x44af04`. Found on the way: `engine::incident`'s old claim that
+dialog. AI attacks keep ignoring treaties (engine policy). A land unit's step
+onto an ally's city is the original's rest (`allied_rest`, `OrderResult::Rested`,
+`ALLIEDREPAIR`; 140 native contexts). Not ported: the helicopter's and ship's
+rest branches, the AI's stop under a treaty and the consequences `0x44af04`. Found on the way: `engine::incident`'s old claim that
 every caller passes `0xE` was wrong (the battle passes `0xD`). Also decoded, not
 ported (AI work, gated): the original AI calls the pillage worker `0x4a35da`
 from two places, `0x50b4b7` (the neighbour-scoring routine `0x509a51`, when no
 good attack exists, standing outside a city near a human civ's city on a tile
 with irrigation/mine/fortress, or a road for Partisans) and `0x515cf5` (the
 unit AI `0x50ee31`, a richer block). Open candidates: the AI's pillage use
-(needs those routines' state), the rest in an allied city, fortress/airbase
-pictures.
+(needs those routines' state).
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine
@@ -288,9 +287,7 @@ opt-in QoL decision. Found on the way: the original writes the Moves
 fraction as `0 1/3` where `tips::moves_text` writes `1/3`.
 Found on the way: a human's move onto a lone enemy Submarine it has not
 seen stops silently (`0x54d4df`, unit byte `+0x0b` seen mask); the engine
-does not model it. Nor the move routine's rest in an allied city
-(`0x54d1ca`..`0x54d2bd`: heals, spends the movement, clears flag `0x40`),
-which needs alliances in movement. Every refusal through the move
+does not model it. Every refusal through the move
 routine's common exit (`0x550dd7` → `0x550e90`) wakes the unit; the engine
 does so for `OCCUPY` and `AMPHIB`, while `FIGHTER` and the other refusals
 have only been probed with units under no orders.

@@ -45,7 +45,7 @@ screens:
 
 | Area | Rows | Issue |
 | --- | --- | --- |
-| Terrain improvement | `ORDERS/Automate Settler`, AI terrain work, fortress and airbase pictures (road, irrigation, mine, fortress and pollution jobs done; their original overlay pictures the river cells, river mouths and the coastline are drawn, the road connections by a presentation rule) | [#560](https://github.com/diegoami/totengine/issues/560) |
+| Terrain improvement | `ORDERS/Automate Settler`, AI terrain work (road, irrigation, mine, fortress and pollution jobs done; their original overlay pictures, the fortress and airbase pictures, the river cells, river mouths and the coastline are drawn, the road connections by a presentation rule) | [#560](https://github.com/diegoami/totengine/issues/560) |
 | Standing orders | `ORDERS/Pillage` (done, partial: see its row); Fortify, Sleep, Disband and Set Home City in a city done | [#561](https://github.com/diegoami/totengine/issues/561) |
 | Multi-turn movement | `ORDERS/Go To` works (native step, dispatch, arrival, the step finder `0x48e615` without its coarse-region fallback, and G's city list `0x5493c7` on both clients); the original's map drag is bound as Shift + drag on both clients (its 400 ms hold route is not; the list's "Pick on map" is an opt-in stand-in) | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval battles, cargo lost with its ship, Trireme loss and Marines attacking from ships work (`0x541425`); AI ferrying remains | [#563](https://github.com/diegoami/totengine/issues/563) |
@@ -240,7 +240,7 @@ so keep them current by hand.
 | Key | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- |
 | `MAP-SCREEN/Top band frame` | done | client | U04; original-frame.md | open | [#568](https://github.com/diegoami/totengine/issues/568) |
-| `MAP-SCREEN/Move and attack` | done | `Order::Move`; naval battles and stack kill (`0x541425`); a human's attack on a civ under treaty and capture of its city ask the incident check `0x53aede` (masks `0xD`/`0xE`, `engine::treatymove`, `Order::MoveSure`/`OccupySure`), an alliance is refused, an attack ends the treaties (MAKEAGGRESSION); AI attacks keep ignoring treaties (engine policy); not ported: the rest in an allied city, the treaty-break consequences `0x44af04` | U30; evidence §T1-6 combat, §Unit losses | v0.12 | |
+| `MAP-SCREEN/Move and attack` | done | `Order::Move`; naval battles and stack kill (`0x541425`); a human's attack on a civ under treaty and capture of its city ask the incident check `0x53aede` (masks `0xD`/`0xE`, `engine::treatymove`, `Order::MoveSure`/`OccupySure`), an alliance is refused, an attack ends the treaties (MAKEAGGRESSION); AI attacks keep ignoring treaties (engine policy); a land unit's step onto an ally's city is the original's rest (`allied_rest`); not ported: the helicopter's and ship's rest branches, the treaty-break consequences `0x44af04` | U30; evidence §T1-6 combat, §Unit losses | v0.12 | |
 | `MAP-SCREEN/Capture city` | partial | `Order::OccupyCity` | evidence §Military capture subkernels | v0.12 | [#113](https://github.com/diegoami/totengine/issues/113) |
 | `MAP-SCREEN/Stack activation chooser` | done | client selection | U30 | open | |
 | `MAP-SCREEN/Mouse movement preference` | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |

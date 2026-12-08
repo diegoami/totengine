@@ -5,6 +5,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Fortresses and airbases are drawn with the original's pictures** (`Cities`
+  sheet, labelled FORTRESS and AIRBASE; the airbase shows its aircraft when one
+  is in view on it), found by the tile byte's `& 0xC2` as the original tests it.
+  This also fixes the provisional marks, which never drew an airbase.
+
 - **Treaties in a human's step and attack** (#564), from the move routine
   `0x54c69b` and battle `0x541425` run natively on 1,500 contexts
   (`tools/treaty_move_check.py`, replayed by
@@ -22,8 +27,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   incident check's callers are the move (`0x54e8e6`, mask `0xE`), the battle
   (`0x541e86`, mask `0xD`, not `0xE` as `engine::incident` said), Pillage
   (`0x549094`, `0x4a368c`) and Paradrop (`0x4a9207`); the original's battle
-  calls MAKEAGGRESSION for every fight. Not ported: the human's rest in an
-  allied city (`ALLIEDREPAIR`), the treaty-break consequences `0x44af04`.
+  calls MAKEAGGRESSION for every fight. A land unit's step onto
+  an ally's city is now the original's rest (`ALLIEDREPAIR`): it heals its
+  hit points (doubled by Barracks), spends its movement, and loses its orders
+  and its "tried to move" flag instead of attacking or capturing
+  (`OrderResult::Rested`). Not ported: the helicopter's and ship's branches of
+  that rest, the treaty-break consequences `0x44af04`.
 
 - **The map draws the original's terrain-improvement pictures** (#560/#568,
   both clients with the original sheets). Roads and railroads use the
@@ -41,9 +50,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   presentation rule, not decoded from the original's draw routine; the crops
   and the piece directions are measured (`client-atlas-v3.json`, 74 new
   crops, the earlier 153 unchanged; test
-  `installed_road_pieces_point_where_the_sheet_order_says`). Fortresses and
-  airbases (no identified picture) and the Open demo keep the provisional
-  marks.
+  `installed_road_pieces_point_where_the_sheet_order_says`). The Open demo keeps the
+  provisional marks.
 
 - **Pillage (Shift+P, Orders > Pillage) is the original's** (#561), ported from
   the command `0x548c61` and the worker `0x4a35da` it ends in

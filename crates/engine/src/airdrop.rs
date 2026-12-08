@@ -235,7 +235,7 @@ impl WorldState {
 
     /// The tile's owner nibble `0x570169`; a city's tile belongs to the
     /// city's owner.
-    fn tile_owner(&self, x: u16, y: u16) -> Option<u8> {
+    pub(crate) fn tile_owner(&self, x: u16, y: u16) -> Option<u8> {
         if let Some(c) = self.city_at(x, y) {
             return Some((self.cities[c].owner & 0x0F) as u8);
         }

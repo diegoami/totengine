@@ -13,11 +13,14 @@ a tile held by a foreign city. The contexts cover:
 * a unit of civ 1 (the local human), or of civ 2, steps onto a tile holding a
   city of civ 2 or 3, empty or defended by units of its owner, or onto a stack
   of civ 2 in the open, or an empty tile, or a city of its own civ;
-* land units, ships and air units;
+* land units, ships and air units, damaged or not, with the city holding Barracks and
+  a Port Facility or not;
 * treaty words (cease-fire, peace, alliance, war, vassal and the word's other
   bits) in both directions, the move's flags argument (bit 0 asks the player,
   bit 1 allows the battle), the human mask and the verdict.
 
+A step into a city of an ally (alliance bit 8 of the mover's word) is a rest, not a
+move (ALLIEDREPAIR 0x54d1ca..0x54d2bd): `engine::treatymove::allied_rest`.
 The result, the popups (INCIDENT:a:b:mask=verdict is the check), the units,
 the CRT draws and the tiles are the vectors; the battle 0x541425 runs
 natively up to the treaty word it sets before the dice (FIGHT:attacker civ:defender
@@ -42,6 +45,7 @@ import airlift_paradrop_check as ap  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
 
 FIGHT, AGGRESSION = 0x541EF8, 0x5424CC
+BARRACKS, PORT_FACILITY = 2, 34
 LOCAL, ENEMY, THIRD = 1, 2, 3
 DX, DY = sea.DX, sea.DY
 VARIANTS = ("city-empty", "city-empty", "city-guarded", "city-guarded", "stack", "empty", "own-city")
@@ -129,9 +133,10 @@ def random_case(rng, index):
     else:
         terrain[origin] = rng.randrange(10)
     moves = au.full_moves(typ)
+    hurt = 10 * au.UNIT_TYPES[typ][5]
     units = [{"type": typ, "owner": owner, "at": origin, "orders": rng.choice((0xFF, 0xFF, 3)),
               "spent": rng.choice((0, 0, 0, moves - 3, 1)) if moves > 3 else 0, "counter": 0,
-              "damage": 0, "veteran": int(rng.random() < 0.2)}]
+              "damage": rng.choice((0, 0, rng.randrange(hurt))), "veteran": int(rng.random() < 0.2)}]
     city_owner = -1
     if variant.startswith("city"):
         city_owner = other
@@ -158,6 +163,10 @@ def random_case(rng, index):
         "origin_improvement": 0, "origin_city": False, "seed": rng.randrange(1 << 31),
         "difficulty": rng.randrange(6), "humans": humans, "flags": 3,
         "verdict": rng.randrange(2),
+        # The destination city's Barracks (improvement 2) and Port Facility (34).
+        "buildings": (rng.random() < 0.4, rng.random() < 0.4),
+        # The mover's "tried to move" flag (unit flags 0x40), which the rest clears.
+        "tried": rng.random() < 0.3,
         "treaties": {(owner, other): rng.choice(WORDS_AB), (other, owner): rng.choice(WORDS_BA)},
     }
     order = list(range(len(units)))
@@ -178,7 +187,16 @@ def run_case(o, case):
         o.w(ap.TREATY + 3348 * a + 4 * b, word, "<I")
     o.w(ap.ALIVE_MASK, 0xFF, "<B")
     o.verdict = case["verdict"]
+    if case["city_owner"] >= 0:
+        record = sea.CITIES + 92 * au.CITY_SLOT
+        for building, present in zip((BARRACKS, PORT_FACILITY), case["buildings"]):
+            if present:
+                at = record + 0x36 + building // 8
+                o.w(at, o.r(at, "<B") | 1 << building % 8, "<B")
     mover = case["units"][0]
+    if case["tried"]:
+        base = au.UNITS + 40 * mover["slot"]
+        o.w(base + 6, o.r(base + 6, "<H") | 0x40, "<H")
     before = {"origin": sea.stack(o, mover["at"]), "dest": sea.stack(o, dest)}
     result = o.call(sea.MOVE, mover["slot"], case["direction"], case["flags"])
     after = {u["slot"]: au.unit_state(o, u["slot"]) for u in case["units"]}
@@ -188,12 +206,15 @@ def run_case(o, case):
         "owner": o.r(sea.TILE_BASE + sea.stored(*dest) * 6 + 5, "<B") >> 4})
     cities = {c: o.r(sea.CITIES + 92 * (au.CITY_SLOT + c) + 0x0A, "<B") for c in range(2)}
     treaties = "+".join(f"{a}>{b}:{w:#x}" for (a, b), w in sorted(case["treaties"].items()))
-    return f"{line} {case['flags']},{case['verdict']} {treaties} {cities[0]},{cities[1]}"
+    buildings = "".join(str(int(b)) for b in case["buildings"])
+    return (f"{line} {case['flags']},{case['verdict']} {treaties} {cities[0]},{cities[1]} "
+            f"{buildings},{int(case['tried'])}")
 
 
 HEADER = (
     au.HEADER.split("\n")[0].replace("# kind", "# kind", 1)
-    + " move_flags,verdict treaties(civ>civ:word) city_owner_after(slot 1, 2)\n"
+    + " move_flags,verdict treaties(civ>civ:word) city_owner_after(slot 1, 2) "
+    "destination_city_buildings(barracks,port facility),tried_to_move_flag_before\n"
     + "\n".join(au.HEADER.split("\n")[1:]))
 
 

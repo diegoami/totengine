@@ -2,6 +2,20 @@
   "resource_identity": "totengine-resources 1\nprofile original\ncities original/cities.bmp 614454 56382f8f81c42664\ncity original/city.bmp 960054 bf070eb4fa26ab6c\ndialog original/dialog.bmp 666382 e4126cd4ae8563bc\nicons original/icons.bmp 614454 6b986bdac4ac1b38\npeople original/people.bmp 614454 d8d82992adecf0cf\nrules original/rules.txt 46102 a9ef2d861874b2fa\nterrain1 original/terrain1.bmp 614454 a76ddcddb2df395b\nterrain2 original/terrain2.bmp 614454 a1c6e863af2b9bf2\nunits original/units.bmp 750134 679cf7982ee5f90c\n",
   "sprites": [
     {
+      "height": 48,
+      "name": "airbase-0",
+      "nontransparent": 829,
+      "rgba_fnv64": "16f6738a535a4214",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "airbase-1",
+      "nontransparent": 928,
+      "rgba_fnv64": "34d9ea2090f84e6c",
+      "width": 64
+    },
+    {
       "height": 110,
       "name": "band",
       "nontransparent": 12100,
@@ -342,6 +356,13 @@
       "name": "forest-7",
       "nontransparent": 1234,
       "rgba_fnv64": "10faf6cfce4ec6c8",
+      "width": 64
+    },
+    {
+      "height": 48,
+      "name": "fortress",
+      "nontransparent": 455,
+      "rgba_fnv64": "2c99d3c4578cf031",
       "width": 64
     },
     {

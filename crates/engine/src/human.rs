@@ -1661,6 +1661,13 @@ impl HumanSession {
             .paradrop_incident(&self.game.rules, unit.slot, to))
     }
 
+    /// Whether the own `unit`'s step onto `to` is a rest in an ally's city
+    /// (#564, [`crate::treatymove`]): the unit repairs there and does not move.
+    pub fn preview_rest(&self, unit: Entity, to: (u16, u16)) -> Result<bool, &'static str> {
+        self.unit(unit)?;
+        Ok(self.game.world.would_rest(&self.game.rules, unit.slot, to))
+    }
+
     /// What the incident check asks before the own `unit` steps onto `to`
     /// (#564, [`crate::treatymove`]): `None` when the step is no attack on
     /// another civ's units or capture of its city, or the unit may not make

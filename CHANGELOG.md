@@ -5,6 +5,26 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Treaties in a human's step and attack** (#564), from the move routine
+  `0x54c69b` and battle `0x541425` run natively on 1,500 contexts
+  (`tools/treaty_move_check.py`, replayed by
+  `engine::treatymove::tests::native_treaty_move_vectors`, 8 of 8 mutations
+  killed). Attacking a civ you hold a peace treaty or alliance with
+  (diplomatic-incident mask `0xD`), or taking its undefended city under any
+  treaty (`0xE`), asks the original's question on both clients first
+  (`ANNOYPEACE`/`ANNOYVASSAL`/`ANNOYCEASE`), an alliance is refused, and the
+  senate may overrule; every attack you make then ends the treaties
+  between the two civs (MAKEAGGRESSION `0x53ac50`) and marks the word
+  `0x200`. New `Order::MoveSure`/`OccupySure` and `Command::MoveSure`/
+  `OccupySure` (checkpoint text `move-sure`/`occupy-sure`, MCP `move`/`occupy`
+  with `sure`), preview `Human::preview_step`. AI attacks keep ignoring
+  treaties (engine policy: the campaigns do not change). Found on the way: the
+  incident check's callers are the move (`0x54e8e6`, mask `0xE`), the battle
+  (`0x541e86`, mask `0xD`, not `0xE` as `engine::incident` said), Pillage
+  (`0x549094`, `0x4a368c`) and Paradrop (`0x4a9207`); the original's battle
+  calls MAKEAGGRESSION for every fight. Not ported: the human's rest in an
+  allied city (`ALLIEDREPAIR`), the treaty-break consequences `0x44af04`.
+
 - **The map draws the original's terrain-improvement pictures** (#560/#568,
   both clients with the original sheets). Roads and railroads use the
   `Terrain1` Roads and RRs rows (a hub and eight direction pieces, one per

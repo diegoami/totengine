@@ -655,13 +655,20 @@ impl From<EntityArg> for Entity {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 enum CommandArg {
+    /// `sure` answers yes to the diplomatic-incident question an attack on a
+    /// civ under treaty raises (`preview_step`; #564).
     Move {
         unit: EntityArg,
         to: (u16, u16),
+        #[serde(default)]
+        sure: bool,
     },
+    /// `sure` answers that question for the capture of a city under treaty.
     Occupy {
         unit: EntityArg,
         city: EntityArg,
+        #[serde(default)]
+        sure: bool,
     },
     Skip {
         unit: EntityArg,
@@ -827,11 +834,35 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             })
         }
         CommandArg::CloseProduction { city } => Command::CloseProduction { city: city.into() },
-        CommandArg::Move { unit, to } => Command::Move {
+        CommandArg::Move {
+            unit,
+            to,
+            sure: false,
+        } => Command::Move {
             unit: unit.into(),
             to,
         },
-        CommandArg::Occupy { unit, city } => Command::Occupy {
+        CommandArg::Move {
+            unit,
+            to,
+            sure: true,
+        } => Command::MoveSure {
+            unit: unit.into(),
+            to,
+        },
+        CommandArg::Occupy {
+            unit,
+            city,
+            sure: false,
+        } => Command::Occupy {
+            unit: unit.into(),
+            city: city.into(),
+        },
+        CommandArg::Occupy {
+            unit,
+            city,
+            sure: true,
+        } => Command::OccupySure {
             unit: unit.into(),
             city: city.into(),
         },

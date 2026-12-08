@@ -98,6 +98,17 @@ pub enum Command {
         unit: Entity,
         city: Entity,
     },
+    /// [`Command::Move`] with the yes to the incident question a treaty
+    /// raises ([`Human::preview_step`], [`crate::treatymove`]).
+    MoveSure {
+        unit: Entity,
+        to: (u16, u16),
+    },
+    /// [`Command::Occupy`] with that yes.
+    OccupySure {
+        unit: Entity,
+        city: Entity,
+    },
     Production {
         city: Entity,
         item: i8,
@@ -1650,6 +1661,23 @@ impl HumanSession {
             .paradrop_incident(&self.game.rules, unit.slot, to))
     }
 
+    /// What the incident check asks before the own `unit` steps onto `to`
+    /// (#564, [`crate::treatymove`]): `None` when the step is no attack on
+    /// another civ's units or capture of its city, or the unit may not make
+    /// it; otherwise the civ and what the check would ask (a
+    /// [`crate::incident::Gate::Free`] still ends the treaties of an attack).
+    pub fn preview_step(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<crate::treatymove::StepIncident>, &'static str> {
+        self.unit(unit)?;
+        Ok(self
+            .game
+            .world
+            .step_incident(&self.game.rules, unit.slot, to))
+    }
+
     /// What the Pillage command (`Shift+P`) offers the own unit `unit`
     /// (#561, [`crate::pillage`]): the refusal it shows, or the menu entries
     /// (a pick is asked for from two entries up) and the incident gate.
@@ -2306,6 +2334,13 @@ impl HumanSession {
                     to,
                 })
             }
+            (None, Command::MoveSure { unit, to }) => {
+                self.unit(unit)?;
+                Some(Order::MoveSure {
+                    unit: unit.slot,
+                    to,
+                })
+            }
             (None, Command::Wait { unit }) => {
                 self.stage_saved_wait(unit)?;
                 waited = true;
@@ -2385,7 +2420,10 @@ impl HumanSession {
                     job,
                 })
             }
-            (None, Command::Occupy { unit, city }) => {
+            (
+                None,
+                command @ (Command::Occupy { unit, city } | Command::OccupySure { unit, city }),
+            ) => {
                 self.unit(unit)?;
                 // Unknown foreign entities cannot be probed through this API.
                 if !self
@@ -2398,9 +2436,16 @@ impl HumanSession {
                     return Err("city is not known");
                 }
                 self.city(city, false)?;
-                Some(Order::OccupyCity {
-                    unit: unit.slot,
-                    city: city.slot,
+                Some(if matches!(command, Command::OccupySure { .. }) {
+                    Order::OccupySure {
+                        unit: unit.slot,
+                        city: city.slot,
+                    }
+                } else {
+                    Order::OccupyCity {
+                        unit: unit.slot,
+                        city: city.slot,
+                    }
                 })
             }
             (None, Command::Worker { city, tile }) => {

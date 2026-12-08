@@ -80,6 +80,17 @@ pub enum Order {
         unit: usize,
         city: usize,
     },
+    /// [`Order::Move`] with the human's yes to the diplomatic-incident
+    /// question a treaty raises ([`crate::treatymove`]).
+    MoveSure {
+        unit: usize,
+        to: (u16, u16),
+    },
+    /// [`Order::OccupyCity`] with that yes.
+    OccupySure {
+        unit: usize,
+        city: usize,
+    },
     /// Set city `city`'s build item: unit type ≥ 0, improvement `-id` < 0.
     SetProduction {
         city: usize,
@@ -277,6 +288,8 @@ impl fmt::Display for Order {
         match self {
             Order::Move { unit, to } => write!(f, "move {unit} {} {}", to.0, to.1),
             Order::OccupyCity { unit, city } => write!(f, "occupy {unit} {city}"),
+            Order::MoveSure { unit, to } => write!(f, "move-sure {unit} {} {}", to.0, to.1),
+            Order::OccupySure { unit, city } => write!(f, "occupy-sure {unit} {city}"),
             Order::SetProduction { city, item } => write!(f, "prod {city} {item}"),
             Order::QuotedProduction { city, quote } => {
                 write!(f, "prod-quoted {city} {}", quote.encode())
@@ -396,6 +409,14 @@ impl Order {
                 to: (x.parse().ok()?, y.parse().ok()?),
             }),
             ["occupy", u, c] => Some(Order::OccupyCity {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+            }),
+            ["move-sure", u, x, y] => Some(Order::MoveSure {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["occupy-sure", u, c] => Some(Order::OccupySure {
                 unit: u.parse().ok()?,
                 city: c.parse().ok()?,
             }),
@@ -1152,13 +1173,21 @@ impl WorldState {
                     Err(why) => OrderResult::Rejected(why),
                 }
             }
-            Order::OccupyCity { unit, city } => {
+            Order::OccupyCity { unit, city } | Order::OccupySure { unit, city } => {
                 if self
                     .units
                     .get(unit)
                     .is_none_or(|u| u.id == 0 || u.owner != civ)
                 {
                     return OrderResult::Rejected("not your unit");
+                }
+                if let Some(c) = self.cities.get(city) {
+                    // A human's capture of a treaty civ's city asks the incident check (#564).
+                    let at = (c.x, c.y);
+                    let sure = matches!(order, Order::OccupySure { .. });
+                    if let Err(why) = self.step_treaty(rules, unit, at, sure) {
+                        return OrderResult::Rejected(why);
+                    }
                 }
                 let name = self.cities.get(city).map(|c| c.name.clone());
                 match self.occupy_city(rules, unit, city) {
@@ -1225,7 +1254,8 @@ impl WorldState {
                 self.cities[city].building = item;
                 OrderResult::ProductionSet
             }
-            Order::Move { unit, to } => {
+            Order::Move { unit, to } | Order::MoveSure { unit, to } => {
+                let sure = matches!(order, Order::MoveSure { .. });
                 let Some(u) = self.units.get(unit) else {
                     return OrderResult::Rejected("no such unit");
                 };
@@ -1258,6 +1288,10 @@ impl WorldState {
                 if defended && self.air_attack_refused(rules, unit, to.0, to.1) {
                     // The original's FIGHTER (#564).
                     return OrderResult::Rejected("only Fighters may attack enemy air units");
+                }
+                // A human's attack asks the incident check (#564).
+                if let Err(why) = self.step_treaty(rules, unit, to, sure) {
+                    return OrderResult::Rejected(why);
                 }
 
                 let out = match events {

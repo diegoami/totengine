@@ -295,14 +295,14 @@ pub(crate) mod tests {
         tot_kit::parse_rules(&text)
     }
 
-    fn list(field: &str) -> Vec<usize> {
+    pub(crate) fn list(field: &str) -> Vec<usize> {
         if field == "-" {
             return Vec::new();
         }
         field.split('+').map(|v| v.parse().unwrap()).collect()
     }
 
-    fn records(field: &str) -> Vec<Vec<i64>> {
+    pub(crate) fn records(field: &str) -> Vec<Vec<i64>> {
         field
             .split('+')
             .map(|r| r.split(',').map(|v| v.parse().unwrap()).collect())
@@ -311,15 +311,15 @@ pub(crate) mod tests {
 
     /// A probe context of `tools/air_units_check.py`, whose line format
     /// `tools/helicopter_capture_check.py` shares.
-    struct Probe {
-        w: crate::WorldState,
-        mover: usize,
-        direction: i32,
-        origin: (u16, u16),
-        dest: (u16, u16),
+    pub(crate) struct Probe {
+        pub(crate) w: crate::WorldState,
+        pub(crate) mover: usize,
+        pub(crate) direction: i32,
+        pub(crate) origin: (u16, u16),
+        pub(crate) dest: (u16, u16),
     }
 
-    fn probe_world(base: &crate::WorldState, rules: &Rules, f: &[&str]) -> Probe {
+    pub(crate) fn probe_world(base: &crate::WorldState, rules: &Rules, f: &[&str]) -> Probe {
         let mut w = base.clone();
         let n = 200;
         let units = records(f[8]);

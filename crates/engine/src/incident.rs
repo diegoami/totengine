@@ -3,8 +3,10 @@
 //!
 //! The original asks `0x53aede(a, b, mask)` before an act of war of civ `a`
 //! against civ `b` that a human player starts: the Paradrop executor
-//! `0x4a9014` onto a foreign city holding a treaty (mask `0xE`, the only mask
-//! any caller passes), and the move, attack and Go To routines. It answers
+//! `0x4a9014` onto a foreign city holding a treaty, the move routine's step
+//! onto an undefended foreign city (`0x54e8e6`), Pillage (`0x549094`,
+//! `0x4a368c`), all with mask `0xE`, and the battle `0x541425` (`0x541e86`)
+//! with mask `0xD` ([`crate::treatymove`]). It answers
 //! "refuse" or "go on" and shows dialogs on the way. It writes no state: the
 //! treaty is broken afterwards, by the capture routine (`0x53c765`, whose
 //! mode below 2 calls MAKEAGGRESSION `0x53ac50`, [`crate::effects`]) or the
@@ -41,14 +43,15 @@
 //! policy: a hash of the turn, the civ and the game's seed word, uniform in
 //! 0..100, the same for the whole turn.
 //!
-//! Not ported: the call sites in the move, attack and Go To routines (the
-//! engine's movement ignores treaties), and the treaty-breaking consequences
-//! `0x44af04` of MAKEAGGRESSION.
+//! The call sites of a human's step and attack are [`crate::treatymove`]'s.
+//! Not ported: Go To's (the worker's `0x4a368c` is Pillage's), and the
+//! treaty-breaking consequences `0x44af04` of MAKEAGGRESSION.
 
 use crate::WorldState;
 use tot_kit::Rules;
 
-/// The mask every caller of `0x53aede` passes: cease-fire, peace, alliance.
+/// The mask of every caller of `0x53aede` but the battle: cease-fire, peace,
+/// alliance.
 pub const TREATY_MASK: u32 = 0xE;
 const WAR: u32 = 0x2000;
 const ALLIANCE: u32 = 8;
@@ -223,12 +226,29 @@ impl WorldState {
 
     /// The check `0x53aede(a, b, TREATY_MASK)` for the player's `answer`.
     pub fn incident_check(&self, rules: &Rules, a: u8, b: u8, answer: bool) -> Incident {
-        check(&self.incident_parties(rules, a, b), TREATY_MASK, answer)
+        self.incident_check_mask(rules, a, b, TREATY_MASK, answer)
+    }
+
+    /// The check `0x53aede(a, b, mask)` for the player's `answer`.
+    pub fn incident_check_mask(
+        &self,
+        rules: &Rules,
+        a: u8,
+        b: u8,
+        mask: u32,
+        answer: bool,
+    ) -> Incident {
+        check(&self.incident_parties(rules, a, b), mask, answer)
     }
 
     /// What the check would ask `a` before an act against `b`.
     pub fn incident_gate(&self, rules: &Rules, a: u8, b: u8) -> Gate {
-        gate(&self.incident_parties(rules, a, b), TREATY_MASK)
+        self.incident_gate_mask(rules, a, b, TREATY_MASK)
+    }
+
+    /// What `0x53aede(a, b, mask)` would ask `a` before an act against `b`.
+    pub fn incident_gate_mask(&self, rules: &Rules, a: u8, b: u8, mask: u32) -> Gate {
+        gate(&self.incident_parties(rules, a, b), mask)
     }
 }
 

@@ -1320,6 +1320,7 @@ impl Client {
         self.refresh();
         match command {
             Command::Move { unit, .. }
+            | Command::MoveSure { unit, .. }
             | Command::Wait { unit }
             | Command::Skip { unit }
             | Command::Fortify { unit }
@@ -1340,9 +1341,9 @@ impl Client {
                 }
                 self.schedule_unit(Some(unit), false);
             }
-            Command::Occupy { unit, .. } | Command::Landfall { unit, .. } => {
-                self.schedule_unit(Some(unit), false)
-            }
+            Command::Occupy { unit, .. }
+            | Command::OccupySure { unit, .. }
+            | Command::Landfall { unit, .. } => self.schedule_unit(Some(unit), false),
             // The original makes the last woken unit that can move active.
             Command::Unload { unit } => {
                 if let Some(engine::player::OrderResult::Unloaded(Some(slot))) = outcome {
@@ -2853,26 +2854,61 @@ impl Client {
         let capture = city
             .filter(|_| !enemy)
             .and_then(|c| v.known_cities.iter().find(|e| e.slot == c.index));
-        let command = capture.map_or(Command::Move { unit, to }, |city| Command::Occupy {
+        let mut command = capture.map_or(Command::Move { unit, to }, |city| Command::Occupy {
             unit,
             city: *city,
         });
-        if enemy || capture.is_some() || self.enhancements.confirm_moves {
+        // The diplomatic-incident question a treaty with the civ raises (#564,
+        // `treatymove`): an alliance refuses, any other treaty asks.
+        let mut question = None;
+        let step = self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_step(unit, to)
+            .ok()
+            .flatten();
+        if let Some(step) = step {
+            let act = if step.mask == engine::treatymove::ATTACK_MASK {
+                "Attacking them"
+            } else {
+                "Taking their city"
+            };
+            match step.gate {
+                engine::incident::Gate::Refused(_) => {
+                    return Err(format!(
+                        "They are our allies. {act} is out of the question."
+                    ));
+                }
+                engine::incident::Gate::Ask(key) => {
+                    command = match command {
+                        Command::Occupy { unit, city } => Command::OccupySure { unit, city },
+                        _ => Command::MoveSure { unit, to },
+                    };
+                    question = Some(incident_question(key, act));
+                }
+                engine::incident::Gate::Free => {}
+            }
+        }
+        if enemy || capture.is_some() || question.is_some() || self.enhancements.confirm_moves {
             self.open(Modal::Confirm {
                 command,
                 revision: v.revision,
-                label: if enemy && ship {
-                    "Confirm naval attack?"
-                } else if enemy && air {
-                    "Confirm air attack?"
-                } else if enemy {
-                    "Confirm supported ground attack?"
-                } else if capture.is_some() {
-                    "Confirm capture of the undefended city?"
-                } else {
-                    "Confirm move?"
-                }
-                .into(),
+                label: question.unwrap_or_else(|| {
+                    if enemy && ship {
+                        "Confirm naval attack?"
+                    } else if enemy && air {
+                        "Confirm air attack?"
+                    } else if enemy {
+                        "Confirm supported ground attack?"
+                    } else if capture.is_some() {
+                        "Confirm capture of the undefended city?"
+                    } else {
+                        "Confirm move?"
+                    }
+                    .into()
+                }),
             });
             Ok(())
         } else {
@@ -3945,7 +3981,7 @@ impl Client {
             if matches!(
                 modal,
                 Modal::Confirm {
-                    command: Command::Occupy { .. },
+                    command: Command::Occupy { .. } | Command::OccupySure { .. },
                     ..
                 }
             ) {
@@ -4509,6 +4545,19 @@ impl Client {
     }
 }
 /// Moves draws right by `dx` (#321: centring 1024-wide screens).
+/// The diplomatic-incident question the original's check asks for `act` (a
+/// phrase starting a sentence), by its Game.txt key (#564).
+fn incident_question(key: &str, act: &str) -> String {
+    match key {
+        "ANNOYPEACE" => format!("We have a peace treaty with them. {act} would break it. Go on?"),
+        "ANNOYVASSAL" => {
+            format!("They are our vassal state. {act} would end that arrangement. Go on?")
+        }
+        "ANNOYCEASE" => format!("We have a cease-fire with them. {act} would end it. Go on?"),
+        _ => format!("{act} would be an act of aggression. Go on?"),
+    }
+}
+
 /// The original's road pieces on `Terrain1` (#568), in sheet order: pieces 1..8
 /// point NE, E, SE, S, SW, W, NW, N (measured, evidence README §Improvement
 /// overlays); piece 0 is the hub. Offsets are in this client's stored tile

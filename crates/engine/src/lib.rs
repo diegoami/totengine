@@ -59,6 +59,7 @@ pub mod terrain_work;
 pub mod trade_routes;
 pub mod transport;
 pub mod treasury;
+pub mod treatymove;
 pub mod turn;
 pub mod unit_orders;
 pub mod upkeep;

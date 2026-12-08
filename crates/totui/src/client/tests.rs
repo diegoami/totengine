@@ -8579,3 +8579,94 @@ fn installed_river_mouths_open_toward_their_corners() {
         );
     }
 }
+
+/// #564: the diplomatic-incident question of a human's step. A land unit
+/// beside an undefended city of a civ it holds a peace treaty with is asked
+/// the original's question before the capture (ANNOYPEACE), and the capture
+/// then ends the treaty; beside an ally's city the step is refused with no
+/// question.
+#[test]
+fn a_step_under_treaty_asks_the_incident_question_and_an_ally_is_refused() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let enemy = if human == 1 { 2 } else { 1 };
+    let (at, units) = sea_scene(&mut c, &[(2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, enemy);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("the enemy founds a city");
+            w.units[slot].id = 0;
+            w.cities[city].size = 3;
+            w.ai_state.alive_mask = 0xFF;
+            // Contact and a peace treaty both ways.
+            for (a, b) in [(human, enemy), (enemy, human)] {
+                w.diplomacy[usize::from(a)][usize::from(b)] = 0x5;
+            }
+        });
+    c.refresh();
+    let unit = units[0];
+    // An ally first: refused, no question.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.diplomacy[usize::from(human)][usize::from(enemy)] = 0xD;
+        });
+    c.refresh();
+    c.active = Some(unit);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(c.modal.is_none(), "no question for an ally");
+    assert_eq!(
+        c.status,
+        "They are our allies. Taking their city is out of the question."
+    );
+    assert_eq!(unit_tile(&c, unit), Some(at));
+    // Peace: the question, then the capture.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.diplomacy[usize::from(human)][usize::from(enemy)] = 0x5;
+        });
+    c.refresh();
+    c.active = Some(unit);
+    c.moving = true;
+    key(&mut c, "6");
+    match &c.modal {
+        Some(Modal::Confirm { command, label, .. }) => {
+            assert!(matches!(command, Command::OccupySure { .. }), "{command:?}");
+            assert_eq!(
+                label,
+                "We have a peace treaty with them. Taking their city would break it. Go on?"
+            );
+        }
+        _ => panic!("the treaty question opens: {}", c.status),
+    }
+    key(&mut c, "Enter");
+    assert!(
+        matches!(
+            c.view().unwrap().observation.last_result,
+            Some(engine::player::OrderResult::Occupied { razed: false, .. })
+        ),
+        "{}",
+        c.status
+    );
+    assert_eq!(unit_tile(&c, unit), Some(city_at));
+}

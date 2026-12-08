@@ -193,6 +193,15 @@ On wide windows the messages join as their own column:
   whether to go on, as for Paradrop (an alliance is refused, a senate may
   overrule it). Not copied: the original asks that question twice, and
   breaking a treaty has none of its further consequences yet.
+- Stepping against a civilization you hold a treaty with asks first, as for
+  Paradrop: an **attack** on its units (a peace or alliance; a cease-fire
+  asks nothing), or the **capture** of its undefended city (any treaty). A
+  peace treaty, a vassal state or a cease-fire asks whether to go on, an
+  alliance is refused and a Republic or Democracy's senate may overrule the
+  step. After a yes the capture breaks the treaty as before, and so does
+  every attack you make: the treaties between the two civs end, and with
+  contact they are at war. A computer player's attacks still ignore
+  treaties, and resting in an allied city is not copied.
 - **P** (Orders > Paradrop) drops a paratrooper that has not moved this turn
   and stands in a city or on an airbase: click an empty land tile (or one
   holding only your units) within the Rules' paradrop range, and it lands

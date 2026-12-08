@@ -240,7 +240,7 @@ so keep them current by hand.
 | Key | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- |
 | `MAP-SCREEN/Top band frame` | done | client | U04; original-frame.md | open | [#568](https://github.com/diegoami/totengine/issues/568) |
-| `MAP-SCREEN/Move and attack` | done | `Order::Move`; naval battles and stack kill (`0x541425`) | U30; evidence §T1-6 combat, §Unit losses | v0.12 | |
+| `MAP-SCREEN/Move and attack` | done | `Order::Move`; naval battles and stack kill (`0x541425`); a human's attack on a civ under treaty and capture of its city ask the incident check `0x53aede` (masks `0xD`/`0xE`, `engine::treatymove`, `Order::MoveSure`/`OccupySure`), an alliance is refused, an attack ends the treaties (MAKEAGGRESSION); AI attacks keep ignoring treaties (engine policy); not ported: the rest in an allied city, the treaty-break consequences `0x44af04` | U30; evidence §T1-6 combat, §Unit losses | v0.12 | |
 | `MAP-SCREEN/Capture city` | partial | `Order::OccupyCity` | evidence §Military capture subkernels | v0.12 | [#113](https://github.com/diegoami/totengine/issues/113) |
 | `MAP-SCREEN/Stack activation chooser` | done | client selection | U30 | open | |
 | `MAP-SCREEN/Mouse movement preference` | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |

@@ -302,6 +302,15 @@ impl Command {
             Self::Occupy { unit, city } => {
                 format!("occupy {} {} {} {}", unit.slot, unit.id, city.slot, city.id)
             }
+            Self::MoveSure { unit, to } => {
+                format!("move-sure {} {} {} {}", unit.slot, unit.id, to.0, to.1)
+            }
+            Self::OccupySure { unit, city } => {
+                format!(
+                    "occupy-sure {} {} {} {}",
+                    unit.slot, unit.id, city.slot, city.id
+                )
+            }
             Self::Production { city, item } => {
                 format!("production {} {} {item}", city.slot, city.id)
             }
@@ -481,6 +490,23 @@ impl Command {
                     id: id.parse().ok()?,
                 },
                 to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["move-sure", slot, id, x, y] => Some(Self::MoveSure {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["occupy-sure", slot, id, city, city_id] => Some(Self::OccupySure {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
             }),
             ["occupy", slot, id, city, city_id] => Some(Self::Occupy {
                 unit: Entity {

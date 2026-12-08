@@ -7729,3 +7729,37 @@ The unlabelled cells beside the sheet's `Dither`/`Mouse`/`Blank` row (a tower,
 three coloured dots) were not identified as the fortress or airbase picture,
 so those two keep the provisional marks. Draw order is also policy: the land
 improvement, then roads and railroads, then pollution on top.
+
+## Treaties in a step (#564)
+
+`tools/treaty_move_check.py` executes the unpatched `civ2.bak` move routine
+`0x54c69b(unit, direction, 3)` on the synthetic 20x20 wrapping contexts of
+`air_units_check.py` (`treaty-move-vectors.txt`, summary in `treaty-move.json`):
+1,500 steps of a unit of civ 1 (human or, in some contexts, not) onto a tile
+holding a city of civ 2 or 3 (empty or defended), a stack in the open, nothing,
+or a city of its own civ, with treaty words in both directions, replayed by
+`engine::treatymove::tests::native_treaty_move_vectors` (8 of 8 mutations of
+the port killed). The incident check `0x53aede` is replaced by a stub that
+records `INCIDENT:a:b:mask=verdict` and answers the verdict; the battle
+`0x541425` runs natively and the probe records `AGGRESSION:a:b` at its call of
+MAKEAGGRESSION `0x53ac50` (`0x5424cc`) and stops there, the dice being other
+probes' (`unit_loss_check.py`, `air_units_check.py`). Other replaced callees:
+the key-state import (no key down), the per-civ map windows' redraws
+(`0x466686`, `0x467850`), a sound (`0x45a815`) and the harness's. The move's
+flags are 3 only (the human's); other values run battle animations.
+
+Found: the incident check has five callers, `0x4a368c` (Pillage's worker),
+`0x4a9207` (Paradrop), `0x541e86` (the battle), `0x549094` (the Pillage
+command) and `0x54e8e6` (the move). The move asks it (mask `0xE`) only for a
+human's step onto an undefended foreign city when the mover's word of the
+owner has a bit of the mask and the type may take cities; a ship or aircraft
+is refused `OCCUPY` first; a non-human unit under a treaty stops there with its
+orders cleared (not ported: the engine's AI holds no treaties). The battle asks
+it with mask `0xD` (peace, alliance and the contact bit, not the cease-fire)
+for every fight a human civ starts, refuses an alliance whatever the answer
+(`0x541eb6`), sets the word's `0x200` (`0x4545d2`) and, for every fight (human
+or not), calls MAKEAGGRESSION. The engine applies the check and
+MAKEAGGRESSION to a human's attacks only. A human's step into an allied
+guarded city is not an attack but a rest (`ALLIEDREPAIR`, `0x54d1ca`), not
+ported. The move's `[0x65b63c]` is its flags argument and `[0x65b640]` is 1
+when the mover's civ is the active civ (the human asked only then).

@@ -5,6 +5,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The built-in AI harasses with Pillage near a human civ's city** (#561), after
+  the original AI's block `0x50b3ca` (`tools/ai_pillage_check.py`, 1,500 native
+  contexts, replayed by `pillage::tests::native_ai_pillage_vectors`, 8 of 8
+  mutations killed): a computer civ's land unit that can attack, has one move
+  or less left and stands outside a city on irrigation, a mine or a fortress (a
+  road for Partisans) with no enemy beside it, destroys it when a human civ's
+  city is the nearest it knows. `Observation` gains `human_mask`. Games with no
+  human civ (campaigns, headless runs) are unchanged. `WorldState::ai_pillage_block`
+  is the native block (stay / pillage / pass); the engine policy is the
+  observation-limited approximation of its best-score and nearest-city inputs.
+
 - **Fortresses and airbases are drawn with the original's pictures** (`Cities`
   sheet, labelled FORTRESS and AIRBASE; the airbase shows its aircraft when one
   is in view on it), found by the tile byte's `& 0xC2` as the original tests it.

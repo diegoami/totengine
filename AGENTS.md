@@ -253,8 +253,11 @@ ported (AI work, gated): the original AI calls the pillage worker `0x4a35da`
 from two places, `0x50b4b7` (the neighbour-scoring routine `0x509a51`, when no
 good attack exists, standing outside a city near a human civ's city on a tile
 with irrigation/mine/fortress, or a road for Partisans) and `0x515cf5` (the
-unit AI `0x50ee31`, a richer block). Open candidates: the AI's pillage use
-(needs those routines' state).
+unit AI `0x50ee31`, a richer block). The AI's first call, the block `0x50b3ca`, **is ported**
+(`WorldState::ai_pillage_block`, `tools/ai_pillage_check.py`, 1,500 contexts,
+evidence §AI pillage block; `BuiltInAi::pillage_order`, `Observation::human_mask`);
+the second (`0x515cf5` in `0x50ee31`) is not. Open candidates: the second AI
+pillage block, the treaty-break consequences `0x44af04`.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

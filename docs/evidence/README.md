@@ -7789,3 +7789,36 @@ them (none for aircraft, Port Facility `0x22` for ships) were never reached;
 the engine rests land units only and the same vectors check the others get
 the incident or refusal. The move's `[0x65b63c]` is its flags argument and `[0x65b640]` is 1
 when the mover's civ is the active civ (the human asked only then).
+
+## AI pillage block (#561)
+
+`tools/ai_pillage_check.py` executes the first of the original AI's two calls of
+the pillage worker, the block `0x50b3ca..0x50b4d5` of the unit AI's
+neighbour-scoring routine `0x509a51`, from a manual frame on the harness of
+`pillage_check.py` (`ai-pillage-vectors.txt`, summary in `ai-pillage.json`), 1,500
+contexts replayed by `pillage::tests::native_ai_pillage_vectors` (8 of 8
+mutations of `WorldState::ai_pillage_block` killed). The block is entered with
+the unit, its tile, the nearest city of any civ (`0x42fffc(x, y, -1, -1, -1)`),
+its type and the best neighbour's score in the locals it reads, so what precedes
+it in `0x509a51` (how the score and direction came about) is not covered.
+
+What it does: a **lone** unit (`0x56b64b(unit, 2)` counts the tile's stack) on a
+city tile (`0x57042e`: bits `& 0xC2 == 2` with an owner) and a best score below 99
+stays (exit `0x50b6ad`). Every other unit takes the open-ground checks, a city
+tile with companions included: a score of 99 or more leaves the block (exit
+`0x50b4d5`), as does more than one move left (`0x568f99(unit)`, the allowance
+less the spent byte, above the move unit `[0x5f5eb8]` = 3 thirds). Otherwise,
+when the nearest city of any civ belongs to a **human** civ (`[0x60765b]`) and the
+tile byte 1 has irrigation, a mine or a fortress (`& 0x4C`), or the unit is type 9
+(Partisans) and it has a road (`& 0x10`), the unit pillages: the worker
+`0x4a35da(unit, 0)` with its own pick (`pillage_work`, whose native end state the
+replay compares) and the unit's movement is spent `0x56cddc` (exit `0x50b6a8`). The
+worker does nothing on a city tile, so a companion-held city tile only loses
+the movement.
+
+The second call, in the unit AI `0x50ee31` (`0x515cf5`, a richer block with
+per-civ stats from `0x5f6e70`), is not run. `BuiltInAi` follows the block as far as
+its observation shows (`Observation::human_mask`, the visible improvements and
+cities): "no strong attack" is approximated by "no enemy unit adjacent" and "the
+nearest city" by the nearest known one; engine policy, which never fires in an
+all-AI game (no human civ).

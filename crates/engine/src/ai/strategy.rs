@@ -1,6 +1,7 @@
 //! Observation-only campaign movement. These are engine policies, not a port
 //! of the original unit-AI scoring. Paths use known land and cannot cross seams.
 use super::{BuiltInAi, NEIGHBOURS, ROLE_SETTLE};
+use crate::pillage::{ONE_MOVE, PARTISANS};
 use crate::placement::diamond_distance;
 use crate::player::{Observation, Order, UnitView};
 use std::collections::VecDeque;
@@ -65,6 +66,79 @@ impl BuiltInAi {
                 return Some(Order::Paradrop {
                     unit: u.index,
                     to: at,
+                    sure: false,
+                });
+            }
+        }
+        None
+    }
+
+    /// The original AI's pillage block (`0x509a51` block `0x50b3ca`,
+    /// `WorldState::ai_pillage_block`) as far as an observation shows it: a land
+    /// unit that can attack, with at most one move left, standing on
+    /// irrigation, a mine or a fortress (a road for Partisans) outside a city,
+    /// with no enemy beside it to attack and a human civ's city the nearest one
+    /// it knows, destroys it (the worker's own pick, no question: the AI's civ
+    /// is no human's). The original's "no neighbour scores 99 or more" is
+    /// approximated by "no enemy unit adjacent" (engine policy).
+    pub(super) fn pillage_order(&mut self, obs: &Observation) -> Option<Order> {
+        if obs.human_mask == 0 {
+            return None;
+        }
+        self.pillage_tried.retain(|&(_, turn)| turn == obs.turn);
+        let columns = usize::from(obs.w2) / 2;
+        let at = |x: u16, y: u16| usize::from(y) * columns + usize::from(x) / 2;
+        for u in obs
+            .units
+            .iter()
+            .filter(|u| u.owner == obs.civ && (1..=ONE_MOVE).contains(&u.moves_left))
+            .cloned()
+            .collect::<Vec<_>>()
+        {
+            let u = &u;
+            if self.pillage_tried.contains(&(u.index, obs.turn)) {
+                continue;
+            }
+            let Some(kind) = self.base.base.units.get(usize::from(u.type_id)) else {
+                continue;
+            };
+            let imp = obs.improvements.get(at(u.x, u.y)).copied().unwrap_or(0);
+            let city_here = obs.cities.iter().any(|c| (c.x, c.y) == (u.x, u.y));
+            if kind.attack <= 0
+                || kind.domain != 0
+                || city_here
+                || !(imp & 0x4C != 0 || (u.type_id == PARTISANS && imp & 0x10 != 0))
+            {
+                continue;
+            }
+            let enemy_beside = NEIGHBOURS.iter().any(|&(dx, dy)| {
+                obs.units.iter().any(|o| {
+                    o.owner != obs.civ
+                        && i32::from(o.x) == i32::from(u.x) + dx
+                        && i32::from(o.y) == i32::from(u.y) + dy
+                })
+            });
+            if enemy_beside {
+                continue;
+            }
+            // The nearest known city of any civ; a tie goes to the later one.
+            let w2 = i32::from(obs.w2);
+            let mut best: Option<(i32, u8)> = None;
+            for c in &obs.cities {
+                let mut dx = (i32::from(c.x) - i32::from(u.x)).abs();
+                if obs.wraps && w2 / 2 < dx {
+                    dx = w2 - dx;
+                }
+                let d = (dx + (i32::from(c.y) - i32::from(u.y)).abs()) >> 1;
+                if best.is_none_or(|(b, _)| d <= b) {
+                    best = Some((d, c.owner));
+                }
+            }
+            if best.is_some_and(|(_, owner)| obs.human_mask & (1 << (owner & 7)) != 0) {
+                self.pillage_tried.push((u.index, obs.turn));
+                return Some(Order::Pillage {
+                    unit: u.index,
+                    choice: 0,
                     sure: false,
                 });
             }

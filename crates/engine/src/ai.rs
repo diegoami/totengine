@@ -711,6 +711,9 @@ pub struct BuiltInAi {
     paratroopers: Vec<bool>,
     paradrop_range: i32,
     paradrop_tried: Vec<(usize, i16)>,
+    /// Units the pillage block already ordered this turn (a refused order
+    /// must not repeat).
+    pillage_tried: Vec<(usize, i16)>,
 }
 
 impl BuiltInAi {
@@ -776,6 +779,7 @@ impl BuiltInAi {
                     .unwrap_or(0) as u8,
             ),
             paradrop_tried: Vec::new(),
+            pillage_tried: Vec::new(),
             groups,
             leader_groups,
             rng: crate::combat::CrtRand::new(
@@ -871,6 +875,9 @@ impl Player for BuiltInAi {
             return order;
         }
         if let Some(order) = self.paradrop_order(obs) {
+            return order;
+        }
+        if let Some(order) = self.pillage_order(obs) {
             return order;
         }
         let order = self.base.act_with_research(obs, false);

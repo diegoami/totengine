@@ -39,7 +39,7 @@ pub const FORTRESS: u8 = 0x40;
 pub const RAILROAD: u8 = 0x20;
 pub const ROAD: u8 = 0x10;
 /// The Partisans' unit type id, which the worker's choice special-cases.
-const PARTISANS: u8 = 9;
+pub const PARTISANS: u8 = 9;
 /// The war bit of a diplomacy word.
 const WAR: u32 = 0x2000;
 const ROAD_BIT: u8 = 0x10;
@@ -98,6 +98,22 @@ pub fn auto_mask(type_id: u8, impr: u8) -> u8 {
     }
 }
 
+/// What the original AI's pillage block does with a unit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AiPillage {
+    /// The unit stays (exit `0x50b6ad`): the lone unit of a city.
+    Stay,
+    /// The unit pillages with the worker's own pick (exit `0x50b6a8`).
+    Pillage,
+    /// The routine goes on (`0x50b4d5`).
+    Pass,
+}
+
+/// The best neighbour score from which the block no longer pillages or stays.
+pub const AI_SCORE_LIMIT: i32 = 99;
+/// The move unit `[0x5f5eb8]`: the block pillages with this much movement or
+/// less left (thirds).
+pub const ONE_MOVE: u32 = 3;
 /// What a finished pillage leaves for the callers of the routines the engine
 /// does not port.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,6 +129,45 @@ pub struct Pillaged {
 }
 
 impl WorldState {
+    /// The original AI's pillage block (`0x509a51` block `0x50b3ca..0x50b4d5`,
+    /// [`AiPillage`]) for `unit` whose best neighbour scored `score`: a lone unit
+    /// on a city tile with a low score stays; any other unit with at most one
+    /// move left, a low score and a human civ's city nearest to it destroys
+    /// irrigation, a mine or a fortress it stands on (a road for Partisans) with
+    /// the worker's own pick ([`Self::pillage_work`], which does nothing on a
+    /// city tile).
+    pub fn ai_pillage_block(&self, unit: usize, score: i32) -> AiPillage {
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return AiPillage::Pass;
+        };
+        let Some(i) = self.map.stored_index(u.x, u.y) else {
+            return AiPillage::Pass;
+        };
+        let impr = self.map.improvements[i];
+        if impr & 0xC2 == 2
+            && self.pillage_tile_owner(i).is_some()
+            && score < AI_SCORE_LIMIT
+            // `0x56b64b(unit, 2)` counts the units of the tile's stack.
+            && self.tile_stack(u.x, u.y).len() <= 1
+        {
+            return AiPillage::Stay;
+        }
+        // Everything else, a city tile included, takes the checks of open ground.
+        // `0x568f99(unit) > [0x5f5eb8]`: more than one move left.
+        if score >= AI_SCORE_LIMIT || u.moves_left > ONE_MOVE {
+            return AiPillage::Pass;
+        }
+        let human_city = self
+            .pillage_city(u.x, u.y)
+            .is_some_and(|(_, owner)| self.is_human(owner));
+        let destroys = impr & 0x4C != 0 || (u.type_id == PARTISANS && impr & 0x10 != 0);
+        if human_city && destroys {
+            AiPillage::Pillage
+        } else {
+            AiPillage::Pass
+        }
+    }
+
     /// The nearest city's slot and owner, as the command and the worker read
     /// them (`0x42fffc`).
     fn pillage_city(&self, x: u16, y: u16) -> Option<(usize, u8)> {
@@ -375,6 +430,182 @@ mod tests {
         usize::from(y) * 10 + usize::from(x) / 2
     }
 
+    /// `tools/ai_pillage_check.py`: the AI's block `0x50b3ca` on 1,500 contexts
+    /// (unit types, tiles, nearest cities of any civ, human masks, best scores,
+    /// movement spent): the exit it takes, and after a pillage the worker's
+    /// native end state.
+    #[test]
+    fn native_ai_pillage_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/ai-pillage-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let (mut w, slot, here) = probe_world(&base, &f);
+            let score: i32 = f[f.len() - 4].parse().unwrap();
+            let exit = f[f.len() - 3];
+            // Companions of the unit's own civ on its tile (`0x56b64b` counts the stack).
+            let companions: usize = f[f.len() - 1].parse().unwrap();
+            for k in 0..companions {
+                let free = (0..w.units.len()).find(|&i| w.units[i].id == 0).unwrap();
+                let mut mate = w.units[slot].clone();
+                mate.id = 500 + k as u32;
+                mate.stack_pos = k as u16 + 1;
+                w.units[free] = mate;
+            }
+            let decision = w.ai_pillage_block(slot, score);
+            let want = match exit {
+                "stay" => AiPillage::Stay,
+                "pillaged" => AiPillage::Pillage,
+                "pass" => AiPillage::Pass,
+                other => panic!("{other}"),
+            };
+            assert_eq!(decision, want, "{line}");
+            if decision == AiPillage::Pillage {
+                let verdict = numbers(f[9])[0] != 0;
+                let done = w.pillage_work(&rules, slot, 0, Treaty::Verdict(verdict));
+                assert!(done.is_ok(), "{done:?}: {line}");
+                check_end_state(&w, &rules, &f, slot, here, line);
+            }
+            *seen.entry(exit.to_string()).or_default() += 1;
+        }
+        assert!(
+            seen["stay"] > 20 && seen["pillaged"] > 40 && seen["pass"] > 800,
+            "{seen:?}"
+        );
+    }
+
+    /// `BuiltInAi` pillages as the original AI's block does, as far as its
+    /// observation shows it: an AI unit with one move left on irrigation, a
+    /// human civ's city the nearest, orders Pillage once; with no human civ, an
+    /// enemy unit beside it or a city under it, it does not. Needs the
+    /// installed Rules.
+    #[test]
+    fn built_in_ai_pillages_near_a_human_civs_city() {
+        use crate::player::{Order, Player};
+        let Some((rules, mut w)) = crate::air::tests::original_air("Musketeers") else {
+            return;
+        };
+        // Civ 1 (the human) holds the city at (4, 10); civ 2's Musketeers
+        // stand on irrigated land at (8, 10), one move left.
+        let mut unit = w.units[0].clone();
+        (unit.owner, unit.id, unit.x, unit.y, unit.moves_left) = (2, 77, 8, 10, 3);
+        w.units.push(unit);
+        let mine = w.units.len() - 1;
+        let i = w.map.stored_index(8, 10).unwrap();
+        w.map.improvements[i] = 0x04;
+        w.map.owner[i] = 2;
+        w.start_turn(&rules);
+        w.units[mine].moves_left = 3;
+        let act = |w: &WorldState| {
+            let mut ai = crate::ai::BuiltInAi::new(&rules, 7, 2).unwrap();
+            let mut world = w.clone();
+            let mut last = None;
+            for _ in 0..6 {
+                let order = ai.act(&world.observe(&rules, 2, last.take()));
+                if !matches!(order, Order::SetResearch { .. }) {
+                    return order;
+                }
+                last = Some(world.apply_order(&rules, None, 2, order));
+            }
+            panic!("research never settled");
+        };
+        assert_eq!(
+            act(&w),
+            Order::Pillage {
+                unit: mine,
+                choice: 0,
+                sure: false
+            }
+        );
+        // The order is accepted: the irrigation goes and the movement is spent.
+        let mut done = w.clone();
+        let result = done.apply_order(&rules, None, 2, act(&w));
+        assert!(
+            matches!(result, crate::player::OrderResult::Pillaged),
+            "{result:?}"
+        );
+        assert_eq!(done.map.improvements[i] & 0x04, 0);
+        assert_eq!(done.units[mine].moves_left, 0);
+        let mut none = w.clone();
+        none.human_mask = 0;
+        assert!(!matches!(act(&none), Order::Pillage { .. }), "no human civ");
+        let mut busy = w.clone();
+        let mut foe = busy.units[0].clone();
+        (foe.id, foe.x, foe.y) = (900, 9, 11);
+        busy.units.push(foe);
+        assert!(
+            !matches!(act(&busy), Order::Pillage { .. }),
+            "an enemy beside the unit"
+        );
+        let mut inside = w.clone();
+        let mut city = inside.cities[0].clone();
+        (city.x, city.y, city.city_id, city.owner) = (8, 10, 901, 2);
+        inside.cities.push(city);
+        inside.map.improvements[i] |= 0x02;
+        assert!(
+            !matches!(act(&inside), Order::Pillage { .. }),
+            "a city tile cannot be pillaged"
+        );
+    }
+
+    /// The native end state of a pillage context: the unit, the tile, the
+    /// remembered bytes and the treaty words.
+    fn check_end_state(
+        w: &WorldState,
+        rules: &Rules,
+        f: &[&str],
+        slot: usize,
+        here: usize,
+        line: &str,
+    ) {
+        let unit_after = numbers(f[15]);
+        let u = &w.units[slot];
+        assert_eq!(i64::from(u.id != 0), unit_after[0], "alive: {line}");
+        let left = w
+            .movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage)
+            .saturating_sub(unit_after[4] as u32);
+        assert_eq!(
+            (i64::from(u.x), i64::from(u.y), i64::from(u.orders)),
+            (unit_after[1], unit_after[2], unit_after[3]),
+            "{line}"
+        );
+        assert_eq!(u.moves_left, left, "movement: {line}");
+        assert_eq!(
+            i64::from(w.map.improvements[here]),
+            number(f[16]),
+            "tile: {line}"
+        );
+        assert_eq!(w.map.road[here], w.map.improvements[here] & ROAD_BIT != 0);
+        assert_eq!(w.map.rail[here], w.map.improvements[here] & RAIL_BIT != 0);
+        let before = list(f[12]);
+        for (civ, want) in list(f[17]).iter().enumerate() {
+            let want = number(want);
+            if civ == 0 {
+                // Civ 0 has no memory: the original leaves it alone.
+                assert_eq!(want, number(before[0]), "civ 0 memory: {line}");
+                continue;
+            }
+            assert_eq!(
+                i64::from(w.map.known_improvements[civ - 1][here]),
+                want,
+                "civ {civ} memory: {line}"
+            );
+        }
+        for pair in f[18].split(',') {
+            let (key, word) = pair.split_once(':').unwrap();
+            let (a, b) = key.split_once('>').unwrap();
+            assert_eq!(
+                i64::from(w.diplomacy[a.parse::<usize>().unwrap()][b.parse::<usize>().unwrap()]),
+                number(word),
+                "word {key}: {line}"
+            );
+        }
+    }
+
     /// The engine world of one native context.
     fn probe_world(base: &WorldState, f: &[&str]) -> (WorldState, usize, usize) {
         let (x, y) = {
@@ -568,51 +799,7 @@ mod tests {
             } else {
                 Ok(w.pillage_work(&rules, slot, choice, Treaty::Verdict(verdict)))
             };
-            // The native end state.
-            let unit_after = numbers(f[15]);
-            let u = &w.units[slot];
-            assert_eq!(i64::from(u.id != 0), unit_after[0], "alive: {line}");
-            let left = w
-                .movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage)
-                .saturating_sub(unit_after[4] as u32);
-            assert_eq!(
-                (i64::from(u.x), i64::from(u.y), i64::from(u.orders)),
-                (unit_after[1], unit_after[2], unit_after[3]),
-                "{line}"
-            );
-            assert_eq!(u.moves_left, left, "movement: {line}");
-            assert_eq!(
-                i64::from(w.map.improvements[here]),
-                number(f[16]),
-                "tile: {line}"
-            );
-            assert_eq!(w.map.road[here], w.map.improvements[here] & ROAD_BIT != 0);
-            assert_eq!(w.map.rail[here], w.map.improvements[here] & RAIL_BIT != 0);
-            let before = list(f[12]);
-            for (civ, want) in list(f[17]).iter().enumerate() {
-                let want = number(want);
-                if civ == 0 {
-                    // Civ 0 has no memory: the original leaves it alone.
-                    assert_eq!(want, number(before[0]), "civ 0 memory: {line}");
-                    continue;
-                }
-                assert_eq!(
-                    i64::from(w.map.known_improvements[civ - 1][here]),
-                    want,
-                    "civ {civ} memory: {line}"
-                );
-            }
-            for pair in f[18].split(',') {
-                let (key, word) = pair.split_once(':').unwrap();
-                let (a, b) = key.split_once('>').unwrap();
-                assert_eq!(
-                    i64::from(
-                        w.diplomacy[a.parse::<usize>().unwrap()][b.parse::<usize>().unwrap()]
-                    ),
-                    number(word),
-                    "word {key}: {line}"
-                );
-            }
+            check_end_state(&w, &rules, &f, slot, here, line);
             // The incident verdict and the calls to routines not ported.
             match result {
                 Ok(Err(why)) => {

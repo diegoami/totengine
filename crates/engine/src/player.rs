@@ -644,6 +644,9 @@ pub struct Observation {
     pub improvements: Vec<u8>,
     /// Whether the world wraps east-west (game-flags `0x8000` clear; #565).
     pub wraps: bool,
+    /// The civs a human plays (`[0x60765b]`, public to every civ and read by
+    /// the original AI's pillage block, [`crate::pillage::AiPillage`]).
+    pub human_mask: u8,
     pub units: Vec<UnitView>,
     /// The civ's own visible units' order bytes (0xff none, 1 fortifying,
     /// 2 fortified; other values are not decoded), keyed by unit slot.
@@ -917,6 +920,7 @@ impl WorldState {
                 })
                 .collect(),
             wraps: self.wraps(),
+            human_mask: self.human_mask,
             units,
             unit_orders,
             civ_names: {

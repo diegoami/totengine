@@ -7782,7 +7782,10 @@ movement (`0x56cddc`), loses its "tried to move" flag `0x40` and its orders,
 and a human is told. 140 of the 1,500 contexts reach it (damaged and healthy
 units, with and without Barracks, orders and the flag set or not),
 replayed by the same test through `WorldState::allied_rest` and, for the order,
-the `Order::Move` arm (`OrderResult::Rested`). Helicopters (no building bonus)
-and ships (Port Facility `0x22`) have branches there that the vectors did not
-reach; they are read, not ported. The move's `[0x65b63c]` is its flags argument and `[0x65b640]` is 1
+the `Order::Move` arm (`OrderResult::Rested`). No aircraft or ship rested in any
+context: helicopters and ships beside an allied city took the incident check
+(mask `0xE` or `0xD`) or `OCCUPY` instead, so the rest's building bonuses for
+them (none for aircraft, Port Facility `0x22` for ships) were never reached;
+the engine rests land units only and the same vectors check the others get
+the incident or refusal. The move's `[0x65b63c]` is its flags argument and `[0x65b640]` is 1
 when the mover's civ is the active civ (the human asked only then).

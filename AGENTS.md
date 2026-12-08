@@ -234,8 +234,20 @@ an alliance is refused, a human's every attack ends the treaties
 `Command::MoveSure`/`OccupySure`, `Human::preview_step`, both clients' confirm
 dialog. AI attacks keep ignoring treaties (engine policy). A land unit's step
 onto an ally's city is the original's rest (`allied_rest`, `OrderResult::Rested`,
-`ALLIEDREPAIR`; 140 native contexts). Not ported: the helicopter's and ship's
-rest branches, the AI's stop under a treaty and the consequences `0x44af04`. Found on the way: `engine::incident`'s old claim that
+`ALLIEDREPAIR`; 140 native contexts; aircraft and ships never rested there).
+Not ported: the AI's stop under a treaty and the consequences `0x44af04`.
+Leads for `0x44af04(who, whom, third)` (read, not run; callers `0x53acd2`
+inside MAKEAGGRESSION, `0x5490e9`, `0x4a44e5`, `0x4a45b6` and eight more, `third`
+is -1 or `[0x5f4660]`): it bumps the per-pair counter byte `+0x5f68f0` and
+`who`'s reputation byte `+0x5f68c6` (the alliance case: +1 if difficulty > 0
+and `who` lacks wonder 20; a Fundamentalism-like government byte
+`[0x607772+who] == 7` with word `0x5f6910 > 4` adds one more), calls the
+attitude changer `0x447160(third, who, -25/-15/-5)` (`0x4546ae`/`0x4546dc`
+attitude get/set), sets the treaty word to war (`0x4545d2(who, whom, 0x2000)`)
+and, for a human `who`, bits `0x80800` with a turn stamp `[0x607648]`, then
+`0x44ab7d(whom, who)` (allies of `whom` join the war, with UI messages) and
+`0x454cc7` (clears alliances, with UI). The two cascades `0x44ab7d` and
+`0x454cc7` are UI-heavy; port the counters and attitudes first. Found on the way: `engine::incident`'s old claim that
 every caller passes `0xE` was wrong (the battle passes `0xD`). Also decoded, not
 ported (AI work, gated): the original AI calls the pillage worker `0x4a35da`
 from two places, `0x50b4b7` (the neighbour-scoring routine `0x509a51`, when no

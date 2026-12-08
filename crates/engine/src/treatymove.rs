@@ -34,9 +34,8 @@
 //! (`0x54d1ca..0x54d2bd`, [`WorldState::allied_rest`]): the unit heals its type's
 //! hit points (twice with Barracks), spends its movement, loses its orders and
 //! the "tried to move" flag, and the human is told (`ALLIEDREPAIR`). The
-//! probe's vectors reached it with land units only; the original's branches for
-//! helicopters (no building bonus) and ships (Port Facility) are read, not run,
-//! and not ported.
+//! probe's vectors reached it with land units only: helicopters and ships
+//! beside an ally's city took the incident check or `OCCUPY` instead.
 //!
 //! Not ported: the AI's stop under a treaty, the treaty-break consequences
 //! `0x44af04` and the notices the battle sends the other humans.

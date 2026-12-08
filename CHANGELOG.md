@@ -31,8 +31,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   an ally's city is now the original's rest (`ALLIEDREPAIR`): it heals its
   hit points (doubled by Barracks), spends its movement, and loses its orders
   and its "tried to move" flag instead of attacking or capturing
-  (`OrderResult::Rested`). Not ported: the helicopter's and ship's branches of
-  that rest, the treaty-break consequences `0x44af04`.
+  (`OrderResult::Rested`). Only land units rest (helicopters and ships beside an ally's
+  city took the incident or OCCUPY paths in every native context). Not
+  ported: the treaty-break consequences `0x44af04`.
 
 - **The map draws the original's terrain-improvement pictures** (#560/#568,
   both clients with the original sheets). Roads and railroads use the

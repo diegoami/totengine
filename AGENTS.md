@@ -277,6 +277,18 @@ read their supply/demand commodities from saves (`City::route_supply`/`route_dem
 not in the checksum), but the refresh `0x430232` (a 300-line map scan) is **not
 ported**, so founded cities have none; port it next if routes in generated games should
 mean something. Next in #566: the Diplomat family.
+Leads for the Diplomat family (read, not run): the move routine `0x54c69b` sends a role-6
+unit (`@UNITS` role 6) onto a city to `0x4a53ab(unit, city)` (call `0x54d0ef`, after the
+treaty call sites and the sound `0x45a815(0x14)`), and onto a tile without a city to
+`0x4a88c9(unit, dir, owner)` (call `0x54d115`; about 240 instructions: sabotage-style
+actions on units and tiles). `0x4a53ab` is the whole city mission menu and its effects,
+about 2,800 instructions to `0x4a7e57`, with sixteen text builders `0x40cef0`, fourteen
+menu items `0x559254`, eight `rand()` draws `0x5b11d0`, five tech tests `0x49c820`,
+eight improvement tests `0x43002e`, the treaty setter `0x4545d2` and the helpers
+`0x4a4bda`, `0x4a46c6`, `0x4a4c7f`, `0x47a074`. Port it by probing with the dialog stub of
+`tools/caravan_check.py` (item ids recorded, the pick answered) and add one mission at a
+time: Establish Embassy and Investigate City first (read-only views fit the filtered-view
+rules), then Steal Technology, Sabotage and Incite Revolt with their success rolls.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

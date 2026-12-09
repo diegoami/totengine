@@ -1,0 +1,18 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "caravan_menu": "0x54bf25",
+    "call_site": "0x54cf62 (move routine 0x54c69b)"
+  },
+  "replacement_callees": {
+    "0x557b4b/0x5590e8/0x5585f7/0x559254/0x409580/0x55822a": "menu dialog object (items recorded; run answers the case's pick or -1)",
+    "0x4338a8": "establish trade route (recorded)",
+    "0x56c652": "delete unit (recorded)",
+    "0x41b190": "message box (key recorded)",
+    "0x41b080": "number substitution (recorded)",
+    "text/picture/sound helpers": "UI"
+  },
+  "cases": 1500,
+  "vectors_sha256": "e1b312d981fdbfda7dab8127285b43a8ae6cfa1434cb8bc7221681c9ee4ee99a",
+  "scope": "Original Caravan arrival menu (#566): the routine 0x54bf25(unit, city) a Caravan\n(unit type role 7) enters when its move ends on a city (call site 0x54cf62 in the move\nroutine 0x54c69b), executed from the unpatched civ2.bak under Unicorn.\n\nThe routine decides which \"Caravan Options\" menu a human sees (\"Keep moving\", \"Establish\ntrade route\", \"Help build WONDER\": Labels.txt lines 178-180) and what each choice does:\n\n* choice 1 calls the route routine 0x4338a8(unit, city) and ends the move (returns 1);\n* choice 2 (Help Wonder; offered when the city builds a wonder, production item <= -0x28)\n  adds the unit type's cost x the shield row factor ([0x5f5ebc]) to the city's shield stock\n  (word +0x1e), tells the player how many shields the wonder still needs, flags the unit's\n  home city for a support refresh (+0x06 |= 0x20000), deletes the unit (0x56c652) and returns 1;\n* choice 0 or a cancelled box returns 0 and the unit moves on.\n\nWithout a menu (a computer civ, another active player, or a foreign city) the routine's\nown flag decides: it is cleared for a computer civ's caravan that is home in this city, for\na computer civ's caravan in an own city whose flag byte +0x07 has bit 2, and for a\nGo To (orders 0x0c) whose destination is not this city; a set flag takes choice 1.\n\nOriginal callees run unchanged: none (the routine is straight-line over the tables it\nreads). Replaced callees (declared in the report): the dialog object (0x557b4b, 0x5590e8,\n0x5585f7, 0x559254 records the item id, 0x409580 answers the case's pick or -1), text and\npicture helpers (UI), the route routine 0x4338a8 and the unit deletion 0x56c652 (recorded),\nthe message box 0x41b190 (its key recorded) and the number substitution 0x41b080\n(recorded). The vectors hold synthetic maps and numbers only."
+}

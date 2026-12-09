@@ -5,6 +5,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A Caravan entering its own city meets the Caravan Options menu, and Help build
+  wonder works** (#566), after the original's `0x54bf25` (`tools/caravan_check.py`,
+  1,500 native contexts, replayed by `caravan::tests::native_caravan_arrival_vectors`,
+  12 of 12 mutations killed). Stepping a Caravan or Freight onto one of your cities
+  offers "Keep moving" and, when the city builds a wonder, "Help build wonder": the
+  unit's cost in shields (times the shield-row factor, like Disband) goes into the
+  wonder's box, the client says how many shields are still needed and the unit is
+  used up. New `Order::HelpWonder`, `Command::HelpWonder` (checkpoint text
+  `help-wonder`, MCP `help_wonder`). Establish trade route, the delivery bonus and
+  the Go To arrival menu are not ported yet; the route item stays hidden.
+
 - **G's city list shows the original's item decoration** (#623), after the list
   routine `0x5493c7` (`tools/goto_check.py`, 400 `list` contexts, replayed by
   `goto_list::tests::native_g_list_vectors`, 4 of 4 mutations killed): for a

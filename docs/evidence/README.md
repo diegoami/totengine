@@ -7832,3 +7832,42 @@ its observation shows (`Observation::human_mask`, the visible improvements and
 cities): "no strong attack" is approximated by "no enemy unit adjacent" and "the
 nearest city" by the nearest known one; engine policy, which never fires in an
 all-AI game (no human civ).
+
+## Caravan arrival (#566)
+
+`tools/caravan_check.py` executes the Caravan Options routine `0x54bf25(unit, city)`
+from the unpatched `civ2.bak` (`caravan-vectors.txt`, summary in `caravan.json`), 1,500
+contexts replayed by `caravan::tests::native_caravan_arrival_vectors` (12 of 12
+mutations of `WorldState::caravan_arrival` and `caravan_help_wonder` killed). The move
+routine `0x54c69b` calls it at `0x54cf62` for a unit of role 7 whose step ends on a
+city (destination city slot `[ebp-0xdc]` >= 0), before the step, and a non-zero
+answer ends the move. The routine builds a flag (initially set) and clears it for a
+computer civ's caravan whose home is the city (`0x54bfb9`), for a computer civ's
+caravan in an own city whose flag byte `+0x07` has bit 2 (`0x54c009`), and, in an
+own city, for orders `0x0c` (Go To) with a destination that is not this city
+(`0x54c04a`). A human whose turn is on screen (`[0x67a6e0]` is the unit's civ), with
+the flag set, in an own city meets the menu (dialog key `CARAVANMENU`, Labels.txt
+"Keep moving." / "Establish trade route." / "Help build WONDER."): item 0 always,
+item 1 unless the city is the unit's home, item 2 when the city's production item
+(`+0x3b`, signed) is `<= -0x28`; with nothing but item 0 the box is not shown. Without
+a menu the flag is the answer: set takes the route routine `0x4338a8(unit, city)` and
+returns 1, clear returns 0. A choice of 1 calls the route routine and returns 1; 2 is
+Help Wonder (`0x54c3f6`): the city's shield box word `+0x1e` gains the type's cost
+(`+0x10`) times `[0x5f5ebc]` (@COSMIC row 4, the figure Disband uses), the message
+box `0x5dd24c` gets the added shields and what the wonder still needs (its
+improvement cost byte (table `0x5f6680`, stride 8, `+4`) times the same factor minus the
+new box, never below 0), the home city (when the unit has one) gets the refresh bit
+`0x20000`, and the unit is deleted (`0x56c652`), returning 1; a cancel or choice 0 returns
+0. A non-zero battle word `0x6031b8` returns 0 at once (not modelled). Not ported: the
+trade route itself `0x4338a8`, the home city's refresh bit (the engine recomputes
+support) and the menu on arrival of a Go To (`engine::goto` enters the city); the
+route item is listed by the engine as the original does and hidden by the clients
+until the route is ported. Both clients show the menu ("Caravan Options": Keep moving,
+Help build wonder) when a caravan steps onto an own city (`Modal::Caravan`,
+`Command::HelpWonder`).
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
+python3 tools/caravan_check.py --report docs/evidence/caravan.json \
+  --vectors docs/evidence/caravan-vectors.txt
+```

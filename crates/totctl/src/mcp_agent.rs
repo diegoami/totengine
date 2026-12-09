@@ -737,6 +737,11 @@ enum CommandArg {
         #[serde(default)]
         risk: bool,
     },
+    /// Help build a wonder with a caravan (the Caravan Options menu's third item).
+    HelpWonder {
+        unit: EntityArg,
+        city: EntityArg,
+    },
     Found {
         unit: EntityArg,
     },
@@ -899,6 +904,10 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             unit: unit.into(),
             city: city.into(),
             risk,
+        },
+        CommandArg::HelpWonder { unit, city } => Command::HelpWonder {
+            unit: unit.into(),
+            city: city.into(),
         },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {

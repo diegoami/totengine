@@ -289,6 +289,10 @@ impl Command {
                 }
                 text
             }
+            Self::HelpWonder { unit, city } => format!(
+                "help-wonder {} {} {} {}",
+                unit.slot, unit.id, city.slot, city.id
+            ),
             Self::Airlift { unit, city, risk } => format!(
                 "airlift {} {} {} {} {}",
                 unit.slot,
@@ -455,6 +459,16 @@ impl Command {
                 },
                 choice: choice.parse().ok()?,
                 sure: true,
+            }),
+            ["help-wonder", slot, id, city_slot, city_id] => Some(Self::HelpWonder {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city_slot.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
             }),
             ["airlift", slot, id, city_slot, city_id, risk] => Some(Self::Airlift {
                 unit: Entity {

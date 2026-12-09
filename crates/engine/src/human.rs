@@ -237,6 +237,11 @@ pub enum Command {
         city: Entity,
         risk: bool,
     },
+    /// Help build WONDER from the caravan menu ([`crate::caravan`]).
+    HelpWonder {
+        unit: Entity,
+        city: Entity,
+    },
 }
 
 /// What the Pillage command asks before it acts ([`HumanSession::preview_pillage`]).
@@ -1688,6 +1693,30 @@ impl HumanSession {
             .step_incident(&self.game.rules, unit.slot, to))
     }
 
+    /// The Caravan Options menu the own caravan `unit` would meet stepping
+    /// onto `to` ([`crate::caravan`]): the city and the item ids to offer
+    /// ("Keep moving" first), or `None` when no menu is shown.
+    pub fn preview_caravan(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<(Entity, Vec<u8>)>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        Ok(
+            w.human_caravan_menu(&self.game.rules, self.human, unit.slot, to)
+                .map(|(city, items)| {
+                    (
+                        Entity {
+                            slot: city,
+                            id: w.cities[city].city_id,
+                        },
+                        items,
+                    )
+                }),
+        )
+    }
+
     /// What the Pillage command (`Shift+P`) offers the own unit `unit`
     /// (#561, [`crate::pillage`]): the refusal it shows, or the menu entries
     /// (a pick is asked for from two entries up) and the incident gate.
@@ -2422,6 +2451,14 @@ impl HumanSession {
                     unit: unit.slot,
                     city: city.slot,
                     risk,
+                })
+            }
+            (None, Command::HelpWonder { unit, city }) => {
+                self.unit(unit)?;
+                self.city(city, true)?;
+                Some(Order::HelpWonder {
+                    unit: unit.slot,
+                    city: city.slot,
                 })
             }
             (None, Command::TerrainJob { unit, job }) => {

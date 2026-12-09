@@ -214,6 +214,12 @@ pub enum Order {
         city: usize,
         risk: bool,
     },
+    /// Help build WONDER: the caravan gives its shields to the wonder the
+    /// city builds ([`crate::caravan`], `0x54bf25`).
+    HelpWonder {
+        unit: usize,
+        city: usize,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -253,6 +259,8 @@ pub enum OrderResult {
     OrdersCleared,
     /// The unit was disbanded; shields added to a city on its tile.
     Disbanded(i32),
+    /// A caravan helped build a wonder: shields added, shields still needed.
+    WonderHelped(i32, i32),
     /// The unit's new home city.
     HomeCitySet(usize),
     /// A terrain job was started (and may already be complete).
@@ -342,6 +350,7 @@ impl fmt::Display for Order {
             Order::Airlift { unit, city, risk } => {
                 write!(f, "airlift {unit} {city} {}", u8::from(*risk))
             }
+            Order::HelpWonder { unit, city } => write!(f, "help-wonder {unit} {city}"),
         }
     }
 }
@@ -373,6 +382,7 @@ impl fmt::Display for OrderResult {
             OrderResult::Sentried => write!(f, "sentried"),
             OrderResult::OrdersCleared => write!(f, "orders-cleared"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
+            OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
             OrderResult::GoToSet => write!(f, "goto-set"),
@@ -523,6 +533,10 @@ impl Order {
                 unit: u.parse().ok()?,
                 choice: c.parse().ok()?,
                 sure: true,
+            }),
+            ["help-wonder", u, c] => Some(Order::HelpWonder {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
             }),
             ["airlift", u, c, r] => Some(Order::Airlift {
                 unit: u.parse().ok()?,
@@ -1076,6 +1090,12 @@ impl WorldState {
                         OrderResult::Airlifted
                     }
                     Ok(crate::airdrop::Airlifted::ShotDown) => OrderResult::ShotDown,
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::HelpWonder { unit, city } => {
+                match self.caravan_help_wonder(rules, civ, unit, city) {
+                    Ok(help) => OrderResult::WonderHelped(help.added, help.remaining),
                     Err(why) => OrderResult::Rejected(why),
                 }
             }

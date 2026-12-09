@@ -8231,6 +8231,125 @@ fn g_lists_the_reachable_cities_and_goes_to_the_chosen_one() {
     assert!(c.modal.is_none());
 }
 
+/// #566: a caravan stepping onto one of its own cities that builds a wonder meets
+/// the Caravan Options menu (`0x54bf25`): Keep moving enters the city, Help build
+/// wonder gives the unit's shields to the wonder and uses the unit up.
+#[test]
+fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
+    let f = Fixture::new();
+    // The fixture rules have no Caravan: make unit type 25 one (role 7).
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 7, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (2, 0)],
+        &[(3, None, (0, 0), false), (3, None, (0, 0), false)],
+    );
+    let city_at = (at.0 + 2, at.1);
+    let mut want = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let caravan = (0..64)
+                .find(|&t| rules.unit_role(t) == Some(engine::caravan::ROLE_CARAVAN))
+                .expect("the rules have a caravan");
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("the human founds a city");
+            w.units[slot].id = 0;
+            let first_wonder = 0x28 + 2;
+            w.cities[city].building = -(first_wonder as i8);
+            w.cities[city].shield_box = 7;
+            for unit in &units {
+                let u = &mut w.units[unit.slot];
+                u.type_id = caravan as u8;
+                u.home = 0xff;
+                u.moves_left = 3;
+            }
+            let rows = rules.cosmic_row(4).unwrap_or(10);
+            want = Some((city, rules.unit_cost(caravan).unwrap() * rows));
+        });
+    let (city, added) = want.unwrap();
+    c.refresh();
+    // Keep moving: the unit simply enters the city.
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    let Some(Modal::Caravan { items, .. }) = &c.modal else {
+        panic!(
+            "a caravan menu was expected: {:?} {}",
+            c.modal.is_some(),
+            c.status
+        );
+    };
+    assert_eq!(
+        items,
+        &[engine::caravan::KEEP_MOVING, engine::caravan::HELP_WONDER]
+    );
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(labels, ["Keep moving", "Help build wonder"]);
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert_eq!(
+        unit_tile(&c, units[0]),
+        Some(city_at),
+        "kept moving into the city"
+    );
+    // Help build wonder with the second caravan.
+    c.refresh();
+    c.active = Some(units[1]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Caravan { .. })),
+        "{}",
+        c.status
+    );
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("wonder-helped "), "{}", c.status);
+    assert!(
+        c.feedback().starts_with("The caravan adds"),
+        "{}",
+        c.feedback()
+    );
+    let mut after = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            after = Some((w.cities[city].shield_box, w.units[units[1].slot].id));
+        });
+    assert_eq!(
+        after,
+        Some((7 + added as u16, 0)),
+        "shields added, unit used up"
+    );
+}
+
 #[test]
 fn goto_rows_show_the_pollution_count_and_the_airport() {
     use engine::goto_list::CityMarks;

@@ -372,6 +372,15 @@ enum Modal {
         entries: Vec<u8>,
         gate: Option<engine::incident::Gate>,
     },
+    /// The Caravan Options menu (Game.txt @CARAVANMENU, native `0x54bf25`,
+    /// #566): a caravan about to step onto its own city. `items` are the
+    /// native item ids (0 keep moving, 2 help build wonder).
+    Caravan {
+        unit: Entity,
+        to: (u16, u16),
+        city: Entity,
+        items: Vec<u8>,
+    },
     Confirm {
         command: Command,
         revision: u64,
@@ -403,6 +412,14 @@ fn goto_label(name: &str, marks: engine::goto_list::CityMarks) -> String {
         label.push_str(" [Airport]");
     }
     label
+}
+/// The Caravan Options menu's words, by the native item id (`0x54bf25`).
+fn caravan_label(item: u8) -> &'static str {
+    match item {
+        engine::caravan::HELP_WONDER => "Help build wonder",
+        engine::caravan::ESTABLISH_ROUTE => "Establish trade route",
+        _ => "Keep moving",
+    }
 }
 /// The Pillage menu's words (Game.txt @PILLAGEMENU), by menu id.
 fn pillage_label(entry: u8) -> &'static str {
@@ -1342,6 +1359,7 @@ impl Client {
             | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
             | Command::Paradrop { unit, .. }
+            | Command::HelpWonder { unit, .. }
             | Command::Pillage { unit, .. }
             | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
@@ -2243,6 +2261,25 @@ impl Client {
                         // The incident question, if any, stays up.
                         return self.pillage_go(unit, entry, gate);
                     }
+                    Modal::Caravan {
+                        unit,
+                        to,
+                        city,
+                        items,
+                    } => {
+                        let id = self.choice.ok_or("Choose a caravan option explicitly")?;
+                        let item = items
+                            .iter()
+                            .copied()
+                            .find(|&i| i32::from(i) == id)
+                            .ok_or("Caravan option changed")?;
+                        self.modal = None;
+                        return self.order(if item == engine::caravan::HELP_WONDER {
+                            Command::HelpWonder { unit, city }
+                        } else {
+                            Command::Move { unit, to }
+                        });
+                    }
                     Modal::GoTo { unit, list } => {
                         let slot = self.choice.ok_or("Choose a destination city explicitly")?;
                         let offer = list
@@ -2829,6 +2866,27 @@ impl Client {
         {
             return self.order(Command::Move { unit, to });
         }
+        // A caravan stepping onto one of its own cities meets the Caravan
+        // Options menu before the step (#566, `caravan`).
+        if let Some((city, items)) = self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_caravan(unit, to)
+            .ok()
+            .flatten()
+        {
+            self.choice = None;
+            self.page = 0;
+            self.open(Modal::Caravan {
+                unit,
+                to,
+                city,
+                items,
+            });
+            return Ok(());
+        }
         let aboard = v
             .observation
             .seen
@@ -3142,6 +3200,10 @@ impl Client {
                     )
                 })
                 .collect(),
+            Some(Modal::Caravan { items, .. }) => items
+                .iter()
+                .map(|&i| (i32::from(i), caravan_label(i).to_string()))
+                .collect(),
             Some(Modal::Pillage { entries, .. }) => entries
                 .iter()
                 .map(|&e| (i32::from(e), pillage_label(e).to_string()))
@@ -3313,6 +3375,7 @@ impl Client {
                 | Modal::Units { .. }
                 | Modal::Airlift { .. }
                 | Modal::GoTo { .. }
+                | Modal::Caravan { .. }
                 | Modal::Pillage { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
@@ -3873,6 +3936,8 @@ impl Client {
                     Modal::Units { .. } => "Activate a unit",
                     Modal::Airlift { .. } => "Select Target City For Airlift",
                     Modal::GoTo { .. } => "Select Destination",
+                    // Game.txt @CARAVANMENU.
+                    Modal::Caravan { .. } => "Caravan Options",
                     // Game.txt @PILLAGEWHAT.
                     Modal::Pillage { .. } => "What should we destroy?",
                     Modal::Confirm { label, .. } => label,
@@ -4039,6 +4104,7 @@ impl Client {
                     | Modal::Units { .. }
                     | Modal::Airlift { .. }
                     | Modal::GoTo { .. }
+                    | Modal::Caravan { .. }
                     | Modal::Pillage { .. }
                     | Modal::Improvements { .. }
             ) {
@@ -4259,6 +4325,15 @@ impl Client {
     fn feedback(&self) -> String {
         match self.status.as_str() {
             "moved" => "Unit moved".into(),
+            s if s.starts_with("wonder-helped ") => {
+                let mut f = s.split_whitespace().skip(1);
+                let (added, left) = (f.next().unwrap_or("0"), f.next().unwrap_or("0"));
+                if left == "0" {
+                    format!("The caravan adds {added} shields: the wonder has all it needs.")
+                } else {
+                    format!("The caravan adds {added} shields; {left} more are needed.")
+                }
+            }
             s if s.starts_with("rested ") => {
                 "Our unit rests in the allied city: its movement is spent and it repairs.".into()
             }

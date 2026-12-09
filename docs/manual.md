@@ -193,6 +193,13 @@ On wide windows the messages join as their own column:
   whether to go on, as for Paradrop (an alliance is refused, a senate may
   overrule it). Not copied: the original asks that question twice, and
   breaking a treaty has none of its further consequences yet.
+- A **Caravan** or **Freight** stepping onto one of your own cities opens the
+  Caravan Options menu: **Keep moving** (the unit enters the city as any unit
+  does) and, when the city is building a wonder, **Help build wonder**. Help
+  build wonder puts the unit's shield cost into the wonder's box, says how many
+  shields the wonder still needs and uses the unit up. The original's third
+  item, Establish trade route, is not available yet, and a caravan sent by Go
+  To still enters the city without the menu.
 - Stepping against a civilization you hold a treaty with asks first, as for
   Paradrop: an **attack** on its units (a peace or alliance; a cease-fire
   asks nothing), or the **capture** of its undefended city (any treaty). A

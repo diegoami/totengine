@@ -223,7 +223,7 @@ impl WorldState {
         })
     }
 
-    fn live_unit(&self, civ: u8, unit: usize) -> Result<&crate::Unit, &'static str> {
+    pub(crate) fn live_unit(&self, civ: u8, unit: usize) -> Result<&crate::Unit, &'static str> {
         self.units
             .get(unit)
             .filter(|u| u.id != 0 && u.owner == civ)
@@ -286,7 +286,7 @@ impl WorldState {
 
     /// The live city on the unit's tile (`0x42fe9b`): a city tile with an
     /// owner and a city record at those coordinates.
-    fn city_on_tile(&self, x: u16, y: u16) -> Option<usize> {
+    pub(crate) fn city_on_tile(&self, x: u16, y: u16) -> Option<usize> {
         self.order_tile(x, y).filter(|t| t.city())?;
         self.city_at(x, y)
     }

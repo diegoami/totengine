@@ -260,6 +260,18 @@ unit AI `0x50ee31`, a richer block). The AI's first call, the block `0x50b3ca`, 
 evidence §AI pillage block; `BuiltInAi::pillage_order`, `Observation::human_mask`);
 the second (`0x515cf5` in `0x50ee31`) is not. Open candidates: the second AI
 pillage block, the treaty-break consequences `0x44af04`.
+The eighteenth step (#566) ports the **Caravan arrival menu** `0x54bf25` and Help
+Wonder (`engine::caravan`, `tools/caravan_check.py`, 1,500 native contexts,
+evidence §Caravan arrival): a role-7 unit stepping onto a city meets the menu
+(Keep moving / Establish trade route / Help build wonder; item 2 when the city
+builds a wonder, `<= -0x28`) before the step, for a human on their own city; a
+computer civ or a foreign city takes the routine's flag instead (route or
+move on). Help Wonder adds cost x `@COSMIC` row 4 to the shield box (as
+Disband's refund) and uses the unit up. `Order::HelpWonder`,
+`Command::HelpWonder`, `Modal::Caravan` on both clients. **Not ported:** Establish
+trade route `0x4338a8` (route slots, delivery bonus; hidden in the clients), the
+home city's refresh bit and the menu on arrival of a Go To. Next in #566: the
+route routine, then the Diplomat family.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

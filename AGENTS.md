@@ -186,8 +186,10 @@ The thirteenth step ports **G's city list** `0x5493c7` (`engine::goto_list`,
 clients (`Modal::GoTo`, "Select Destination for ...", the original's "All
 Players" toggle): owner's cities, else known ones, filtered by domain (landmass,
 fuel, shared water). G no longer waits for a click; the list's "Pick on map"
-button is an opt-in stand-in. Not ported: the Settlers pollution count in the
-list text.
+button is an opt-in stand-in. The list text's decoration is ported too
+(`goto_city_marks`, the twentieth step: a Settlers-role unit sees the count of
+polluted tiles around each city, any unit an Airport in an own city; the
+clients word it as "Name (3 polluted) [Airport]", the layout is presentation).
 The fourteenth step binds the original's **map drag** (cursor mode `0x1fe`,
 release `0x40e83b`) on both clients as **Shift + drag** (`Input::Drag`; the
 browser sends it from the click after a Shift press, SDL from the button-up).

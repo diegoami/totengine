@@ -266,6 +266,9 @@ pub struct AirliftOffer {
 pub struct GotoOffer {
     pub city: Entity,
     pub at: (u16, u16),
+    /// The item's decoration: polluted tiles around the city (Settlers
+    /// only) and an Airport in an own city ([`crate::goto_list::CityMarks`]).
+    pub marks: crate::goto_list::CityMarks,
 }
 
 /// The G command's list for a unit: the offers in list order and whether
@@ -1737,6 +1740,7 @@ impl HumanSession {
                         id: w.cities[c].city_id,
                     },
                     at: (w.cities[c].x, w.cities[c].y),
+                    marks: w.goto_city_marks(&self.game.rules, unit.slot, c),
                 })
                 .collect(),
             show_all: list.show_all,

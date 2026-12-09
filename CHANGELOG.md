@@ -5,6 +5,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **G's city list shows the original's item decoration** (#623), after the list
+  routine `0x5493c7` (`tools/goto_check.py`, 400 `list` contexts, replayed by
+  `goto_list::tests::native_g_list_vectors`, 4 of 4 mutations killed): for a
+  unit whose type has the Settlers role the count of polluted tiles in the
+  city's work area, and for any unit an Airport in a city of its own civ. Both
+  clients append it to the row ("Roma (3 polluted) [Airport]"); the wording is
+  the client's own. `GotoOffer` gains `marks`.
+
 - **The built-in AI harasses with Pillage near a human civ's city** (#561), after
   the original AI's block `0x50b3ca` (`tools/ai_pillage_check.py`, 1,500 native
   contexts, replayed by `pillage::tests::native_ai_pillage_vectors`, 8 of 8

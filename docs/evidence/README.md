@@ -6574,8 +6574,18 @@ the case allows the move and returns 1, else 0), the G dialog object
   tile needs a city that touches the unit's body of water (`0x4358f8`: one
   of the city's eight neighbours is ocean with that number, which is never
   255), in a port (`0x42fe9b`) a city touching a body the port touches
-  (`0x435ca5`). Settlers entries also count polluted tiles around the city
-  (`0x570f15`, flags `0x82 == 0x80`); that text is not ported. The 200 `city`
+  (`0x435ca5`). Each item also carries a decoration, recorded per listed
+  city by hooking `0x40cec0` and `0x40ce90`: when the active unit's type has
+  role 5 (Settlers, byte `+0x12`), the count of tiles among the twenty outer
+  work-area offsets (`0x5d1620`/`0x5d1650`, x wrapped by `0x566ae2`, bounds by
+  `0x4030f0`) whose flag byte (`0x570f15`) has `& 0x82 == 0x80`, emitted when
+  above zero; and, for a city whose owner byte `+0x0a` is the unit's owner with
+  an Airport (`0x43002e(city, 0x20)`), the marker string `[0x5f6780]`. The
+  `list` vectors' last field lists them per item (`3`, `2a`; map letters
+  `w`/`q`/`s` are polluted ocean/land/road land; city records gain an Airport
+  flag), replayed by `goto_city_marks` with 4 of 4 mutations killed (mask,
+  role, owner gate, offsets). The surrounding punctuation and the wording
+  are UI text helpers, not decoded; the clients use their own. The 200 `city`
   contexts predate the domain fix (their ships stand on land outside any
   city, where the original reads the slot before slot 0) and only check the
   writes; the 400 `list` contexts place ships on the water or in a coastal

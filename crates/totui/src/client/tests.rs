@@ -8176,6 +8176,12 @@ fn g_lists_the_reachable_cities_and_goes_to_the_chosen_one() {
                 city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1 + n as u32;
                 city.known_sizes = [0; 8];
                 city.known_sizes[usize::from(human)] = 3;
+                // The second own city has an Airport, the foreign one too (no marker).
+                city.buildings = [0; 5];
+                if n > 0 {
+                    city.buildings[engine::airdrop::AIRPORT / 8] |=
+                        1 << (engine::airdrop::AIRPORT % 8);
+                }
                 let i = w.map.stored_index(city.x, city.y).unwrap();
                 w.map.improvements[i] |= 0x02;
                 w.cities.push(city);
@@ -8186,8 +8192,20 @@ fn g_lists_the_reachable_cities_and_goes_to_the_chosen_one() {
     assert!(matches!(c.modal, Some(Modal::GoTo { .. })), "{}", c.status);
     // Athena is on another landmass and the foreign city waits for All Players.
     assert_eq!(c.current_choices().len(), 2, "{:?}", c.current_choices());
+    // The native item decoration: an own city's Airport (the unit is no Settlers).
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert!(
+        !labels[0].contains('[') && labels[1].ends_with(" [Airport]"),
+        "{labels:?}"
+    );
     button(&mut c, "○ All Players");
     assert_eq!(c.current_choices().len(), 3, "{:?}", c.current_choices());
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(
+        labels.iter().filter(|l| l.contains("[Airport]")).count(),
+        1,
+        "a foreign city's Airport is not shown: {labels:?}"
+    );
     button(&mut c, "● All Players");
     assert_eq!(c.current_choices().len(), 2);
     // Accept the second: the unit starts walking and leaves the rotation.
@@ -8211,6 +8229,18 @@ fn g_lists_the_reachable_cities_and_goes_to_the_chosen_one() {
     key(&mut c, "g");
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
+}
+
+#[test]
+fn goto_rows_show_the_pollution_count_and_the_airport() {
+    use engine::goto_list::CityMarks;
+    let none = CityMarks::default();
+    assert_eq!(goto_label("Roma", none), "Roma");
+    let marks = CityMarks {
+        polluted: 3,
+        airport: true,
+    };
+    assert_eq!(goto_label("Roma", marks), "Roma (3 polluted) [Airport]");
 }
 
 #[test]

@@ -22,9 +22,15 @@
 //!   with that body number, a number below 255); in a port it needs a city
 //!   that touches a body of water the port city touches (`0x435ca5`).
 //!
-//! Declared limits: the native list text (name, and for Settlers the count of
-//! polluted tiles around the city, `0x570f15` flags `0x82 == 0x80`) is not
-//! ported. A sea unit on land outside any city makes the original read the
+//! Each listed city also carries the native list item's decoration
+//! ([`CityMarks`], `0x549859..0x5499e8`): for a unit whose type has the
+//! Settlers role (5) the count of polluted tiles in the city's work area
+//! (the twenty outer squares of `0x5d1620`/`0x5d1650`, tile flags
+//! `& 0x82 == 0x80`), and, for a city of the unit's own civilization, a
+//! marker when it has an Airport. The wording and layout of the decoration
+//! are presentation; the clients' text is their own.
+//!
+//! Declared limits: a sea unit on land outside any city makes the original read the
 //! city slot before slot 0 (`0x435ca5` is given -1); the engine lists
 //! nothing for it. Slot order is the list order.
 
@@ -46,7 +52,53 @@ pub struct CityList {
     pub show_all: bool,
 }
 
+/// The decoration of one G list item (`0x5493c7`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CityMarks {
+    /// Polluted tiles in the city's work area; only counted for a unit with
+    /// the Settlers role (5), else 0.
+    pub polluted: u8,
+    /// An Airport in a city of the unit's own civilization.
+    pub airport: bool,
+}
+
+/// The AI role of Settlers-like unit types (`@UNITS` role 5).
+const ROLE_SETTLERS: u8 = 5;
+
 impl WorldState {
+    /// The decoration the G list shows for `city` when `unit` asks
+    /// (`0x549859..0x5499e8`; see the module notes).
+    pub fn goto_city_marks(&self, rules: &Rules, unit: usize, city: usize) -> CityMarks {
+        let (Some(u), Some(c)) = (
+            self.units.get(unit).filter(|u| u.id != 0),
+            self.cities.get(city),
+        ) else {
+            return CityMarks::default();
+        };
+        let mut marks = CityMarks::default();
+        if rules.unit_role(usize::from(u.type_id)) == Some(ROLE_SETTLERS) {
+            for k in 0..crate::yields::CENTRE {
+                let Some((x, y)) = self.offset_tile(
+                    c.x,
+                    c.y,
+                    crate::yields::RADIUS_DX[k],
+                    crate::yields::RADIUS_DY[k],
+                ) else {
+                    continue;
+                };
+                if self
+                    .map
+                    .stored_index(x, y)
+                    .is_some_and(|i| self.map.improvements[i] & 0x82 == 0x80)
+                {
+                    marks.polluted += 1;
+                }
+            }
+        }
+        marks.airport = c.owner as u8 == u.owner && c.has_building(crate::airdrop::AIRPORT);
+        marks
+    }
+
     /// The city slot at `(x, y)` when the tile shows a city (`0x42fe9b`).
     fn city_slot_at(&self, x: u16, y: u16) -> Option<usize> {
         let t = self.map.stored_index(x, y)?;
@@ -184,10 +236,10 @@ impl WorldState {
 mod tests {
     use super::*;
 
-    fn rules(domain: u8, moves: u8, range: u8) -> Rules {
+    fn rules(domain: u8, moves: u8, range: u8, role: u8) -> Rules {
         tot_kit::parse_rules(&format!(
             "@COSMIC\n3\n\n@UNITS\n\
-             Unit,nil,{domain},{moves},{range},1,1,1,1,1,0,1,nil,000000000000000\n\n"
+             Unit,nil,{domain},{moves},{range},1,1,1,1,1,0,{role},nil,000000000000000\n\n"
         ))
     }
 
@@ -244,6 +296,7 @@ mod tests {
         // [domain 0/1/2] x [no list, a list]
         let mut seen = [[0usize; 2]; 3];
         let (mut port_runs, mut numbered_255) = (0, 0);
+        let (mut settlers, mut polluted_items, mut airports) = (0, 0, 0);
         for line in include_str!("../../../docs/evidence/goto-vectors.txt")
             .lines()
             .filter(|l| l.starts_with("list "))
@@ -256,16 +309,21 @@ mod tests {
                 .split(',')
                 .map(|v| v.parse::<u16>().unwrap())
                 .collect::<Vec<_>>();
-            let rules = rules(domain, moves, range);
+            let role = num(f[12]) as u8;
+            let rules = rules(domain, moves, range, role);
             let mut w = base.clone();
             let n = 200;
             let mut terrain = vec![10u8; n];
             let mut land = vec![false; n];
+            let mut polluted = vec![false; n];
             for (y, row) in f[1].split('/').enumerate() {
                 for (k, c) in row.chars().enumerate() {
                     let i = y * 10 + k;
-                    land[i] = c != 'o';
+                    land[i] = !matches!(c, 'o' | 'w');
                     terrain[i] = if land[i] { 2 } else { 10 };
+                    if matches!(c, 'w' | 'q' | 's') {
+                        polluted[i] = true;
+                    }
                 }
             }
             let mut landmass = bodies(&land, flat);
@@ -278,7 +336,8 @@ mod tests {
                 }
                 numbered_255 += 1;
             }
-            let mut improvements = vec![0u8; n];
+            let mut improvements: Vec<u8> =
+                polluted.iter().map(|&p| if p { 0x80 } else { 0 }).collect();
             w.cities = (0..8)
                 .map(|_| {
                     let mut c = city_template.clone();
@@ -294,6 +353,11 @@ mod tests {
                     c.city_id = 901 + slot as u32;
                     c.known_sizes = [0; 8];
                     c.known_sizes[1] = p[3] as u8;
+                    c.buildings = [0; 5];
+                    if p[4] != 0 {
+                        c.buildings[crate::airdrop::AIRPORT / 8] |=
+                            1 << (crate::airdrop::AIRPORT % 8);
+                    }
                     improvements[p[1] as usize * 10 + p[0] as usize / 2] |= 0x02;
                 }
             }
@@ -336,6 +400,26 @@ mod tests {
             };
             let listed = w.goto_city_list(&rules, 0, false);
             assert_eq!(listed.cities, expected, "{line}");
+            // The decoration of each listed item (`pollution`, then `a` for an Airport).
+            let marks: Vec<String> = listed
+                .cities
+                .iter()
+                .map(|&c| {
+                    let m = w.goto_city_marks(&rules, 0, c);
+                    format!("{}{}", m.polluted, if m.airport { "a" } else { "" })
+                })
+                .collect();
+            let want_marks = if marks.is_empty() {
+                "-".to_string()
+            } else {
+                marks.join("+")
+            };
+            assert_eq!(want_marks, f[20], "{line}");
+            if role == 5 {
+                settlers += 1;
+                polluted_items += f[20].split('+').filter(|t| !t.starts_with('0')).count();
+            }
+            airports += f[20].matches('a').count();
             let tile = at[1] as usize * 10 + at[0] as usize / 2;
             if domain == 2 && w.map.terrain[tile] == 2 {
                 port_runs += 1;
@@ -353,6 +437,10 @@ mod tests {
         assert!(
             port_runs >= 20 && numbered_255 >= 20,
             "{port_runs} {numbered_255}"
+        );
+        assert!(
+            settlers >= 30 && polluted_items >= 30 && airports >= 30,
+            "{settlers} {polluted_items} {airports}"
         );
     }
 }

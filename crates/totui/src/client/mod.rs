@@ -391,6 +391,19 @@ enum Modal {
         lines: Vec<String>,
     },
 }
+/// A G list row: the city name and the native item's decoration
+/// (`0x5493c7`: the Settlers' polluted-tile count and the Airport marker);
+/// the wording is the client's own.
+fn goto_label(name: &str, marks: engine::goto_list::CityMarks) -> String {
+    let mut label = name.to_string();
+    if marks.polluted > 0 {
+        label.push_str(&format!(" ({} polluted)", marks.polluted));
+    }
+    if marks.airport {
+        label.push_str(" [Airport]");
+    }
+    label
+}
 /// The Pillage menu's words (Game.txt @PILLAGEMENU), by menu id.
 fn pillage_label(entry: u8) -> &'static str {
     match entry {
@@ -3143,7 +3156,7 @@ impl Client {
                         .iter()
                         .find(|c| c.index == o.city.slot)
                         .map_or_else(|| format!("City {}", o.city.slot), |c| c.name.clone());
-                    (o.city.slot as i32, name)
+                    (o.city.slot as i32, goto_label(&name, o.marks))
                 })
                 .collect(),
             Some(Modal::Airlift { offers, .. }) => offers

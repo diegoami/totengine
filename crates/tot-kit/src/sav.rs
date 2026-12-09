@@ -486,6 +486,15 @@ impl CityRecord {
     pub fn route_count(&self) -> i8 {
         self.raw[60] as i8
     }
+    /// The three commodities the city supplies (i8@61, `0x5fd18d`); a negative
+    /// entry is the commodity's number negated (`0x4338a8`).
+    pub fn route_supply(&self) -> [i8; 3] {
+        [self.raw[61] as i8, self.raw[62] as i8, self.raw[63] as i8]
+    }
+    /// The three commodities the city demands (i8@64, `0x5fd190`).
+    pub fn route_demand(&self) -> [i8; 3] {
+        [self.raw[64] as i8, self.raw[65] as i8, self.raw[66] as i8]
+    }
     /// Route commodity IDs (i8@67); negative entries contribute no arrows.
     pub fn route_commodities(&self) -> [i8; 3] {
         [self.raw[67] as i8, self.raw[68] as i8, self.raw[69] as i8]

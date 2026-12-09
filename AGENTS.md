@@ -268,10 +268,15 @@ builds a wonder, `<= -0x28`) before the step, for a human on their own city; a
 computer civ or a foreign city takes the routine's flag instead (route or
 move on). Help Wonder adds cost x `@COSMIC` row 4 to the shield box (as
 Disband's refund) and uses the unit up. `Order::HelpWonder`,
-`Command::HelpWonder`, `Modal::Caravan` on both clients. **Not ported:** Establish
-trade route `0x4338a8` (route slots, delivery bonus; hidden in the clients), the
-home city's refresh bit and the menu on arrival of a Go To. Next in #566: the
-route routine, then the Diplomat family.
+`Command::HelpWonder`, `Modal::Caravan` on both clients. **Not ported:** the home
+city's refresh bit and the menu on arrival of a Go To. The nineteenth step ports
+**Establish trade route** `0x4338a8` (`engine::trade_route`, `tools/trade_route_check.py`,
+1,500 contexts, evidence §Establish trade route): the one-time bonus, the slots
+(`0x433585`) and the destination's return route; `Order::EstablishRoute`; cities now
+read their supply/demand commodities from saves (`City::route_supply`/`route_demand`,
+not in the checksum), but the refresh `0x430232` (a 300-line map scan) is **not
+ported**, so founded cities have none; port it next if routes in generated games should
+mean something. Next in #566: the Diplomat family.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

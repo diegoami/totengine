@@ -7859,15 +7859,74 @@ improvement cost byte (table `0x5f6680`, stride 8, `+4`) times the same factor m
 new box, never below 0), the home city (when the unit has one) gets the refresh bit
 `0x20000`, and the unit is deleted (`0x56c652`), returning 1; a cancel or choice 0 returns
 0. A non-zero battle word `0x6031b8` returns 0 at once (not modelled). Not ported: the
-trade route itself `0x4338a8`, the home city's refresh bit (the engine recomputes
-support) and the menu on arrival of a Go To (`engine::goto` enters the city); the
-route item is listed by the engine as the original does and hidden by the clients
-until the route is ported. Both clients show the menu ("Caravan Options": Keep moving,
-Help build wonder) when a caravan steps onto an own city (`Modal::Caravan`,
-`Command::HelpWonder`).
+home city's refresh bit (the engine recomputes support) and the menu on arrival of a Go
+To (`engine::goto` enters the city). Both clients show the menu ("Caravan Options": Keep
+moving, Establish trade route, Help build wonder) when a caravan steps onto an own city
+(`Modal::Caravan`, `Command::HelpWonder`, `Command::EstablishRoute`; the route is
+the next section).
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
 python3 tools/caravan_check.py --report docs/evidence/caravan.json \
   --vectors docs/evidence/caravan-vectors.txt
+```
+
+## Establish trade route (#566)
+
+`tools/trade_route_check.py` executes the route routine `0x4338a8(unit, city)` that the
+Caravan Options menu's item 1 (and the no-menu flag) ends in, from the unpatched
+`civ2.bak` (`trade-route-delivery-vectors.txt`, summary in `trade-route-delivery.json`),
+1,500 contexts replayed by `trade_route::tests::native_trade_route_vectors` (17 of 17
+mutations of the formula and the slot logic killed). The two callees `0x433585` (add a
+route) and `0x433518` (write a slot) run unchanged, as do the distance `0x566dad`, the
+landmass reader `0x5701d1`, the clamp `0x566a30`, the CRT `rand()` `0x5b11d0` and the
+tech test `0x49c820`; the connection factor `0x471a13` and the research cost `0x4a1ae0`
+answer the case's number (each has its own probe), `0x43002e` answers the case's
+Airports and Superhighways and the refreshes, the attitude changer and the unit deletion
+are recorded.
+
+*The bonus.* With `h` the home city (the unit's home `+0x12`, else the nearest city of its
+civ `0x42fffc`) and `d` the destination: `v` = the distance `0x566dad(d, h)`; with game
+word `0x607640 & 4` `v = v * 4 / 5`, with `& 8` `v = (5v + (5v >> 31 & 3)) >> 2`; `v += 10`;
+`v = (h.trade + d.trade) * v / 24` (trade is the record word `+0x20`, the cached trade
+after the first corruption pass); doubled when the two tiles' landmass bytes differ,
+halved (`sar`) when `d` belongs to the unit's civ; type `0x31` (Freight) adds half again.
+With `conn` the connection factor, plus 1 (same landmass) or 2 for an Airport in both
+cities and 1 for each Superhighways, `v += (conn * v) >> 1`. The commodity `c` the
+caravan carries (record byte `+0x0f`, signed): `bonus` from the jump table `0x433c76`
+on `c - 3` (3 half, 4 none, 5 half, 6 none, 7 none, 8 half, 9 full, 10 half, 11 full,
+12 full, 13 full, 14 three halves, 15 double, anything else none); for each of the
+destination's three demands (`+0x40..`) equal to `c`, `v = 2v + bonus`. Before turn 200
+a civ with neither advance `0x26` nor `0x39` doubles it; advances `0x43` and `0x1e` each
+take a third off. The cap: `clamp(v, 0, clamp(2 * cost / 3, 200 + rand() % 10, 30000))`
+with `cost` = `0x4a1ae0(civ)`. A caravan with `c >= 0` pays `v` into the treasury and
+the research word (`+8` of the civ block), a food caravan (`c < 0`) adds
+`(size + 1) * rows / 2` to the destination's food box (`rows` = `0x6537e0`, the civ's food
+rows). Both civs' attitudes towards each other fall by 10 (`0x447160`, clamped 0..100).
+
+*The slots* (`0x433585(a, b, c)`). Record bytes: count `+0x3c`, supply `+0x3d..`, demand
+`+0x40..`, slot commodities `+0x43..`, slot partners (i16) `+0x46..`. An existing slot with
+the same partner and commodity keeps the route. With fewer than three, the next slot is
+filled. Otherwise each slot (a negative slot commodity with a negative new commodity ends
+the search) is valued by its partner's trade, raised by `(conn * value) >> 1` (`conn` =
+`0x471a13` of the two, at least 1 with an Airport in both) and halved for a same-owner
+partner; the lowest is replaced when `b`'s own trade is not below it. The commodity byte is
+clamped to -1..15. After the delivery, the destination gets the return route to `h` for the
+best of its three supplies: per supply, `rand() & 7` (plus 10 when the byte is not
+negative; a negative byte is negated), skipped when it equals the cargo, plus 10 for each of
+the home city's demands that match; ties go to the later supply. Always three `rand()`
+draws (a food caravan draws none).
+
+Not ported: the supply/demand refresh `0x430232` the original runs after every route
+(the engine has no commodity model: cities loaded from a save keep their supply and
+demand, founded cities have none, so the return route's commodity is only as good as
+that data), the city flag bit `0x20000` the slot writes set, and the messages and
+sounds. The unit AI's own caravans (no engine AI builds them) and Enter marketplace
+(a Caravan entering a foreign city without the menu) are not wired: the engine answers
+`Arrival::Route` for them but no order applies it.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
+python3 tools/trade_route_check.py --report docs/evidence/trade-route-delivery.json \
+  --vectors docs/evidence/trade-route-delivery-vectors.txt
 ```

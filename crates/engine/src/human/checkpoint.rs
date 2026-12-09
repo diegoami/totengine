@@ -289,6 +289,10 @@ impl Command {
                 }
                 text
             }
+            Self::EstablishRoute { unit, city } => format!(
+                "establish-route {} {} {} {}",
+                unit.slot, unit.id, city.slot, city.id
+            ),
             Self::HelpWonder { unit, city } => format!(
                 "help-wonder {} {} {} {}",
                 unit.slot, unit.id, city.slot, city.id
@@ -459,6 +463,16 @@ impl Command {
                 },
                 choice: choice.parse().ok()?,
                 sure: true,
+            }),
+            ["establish-route", slot, id, city_slot, city_id] => Some(Self::EstablishRoute {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city_slot.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
             }),
             ["help-wonder", slot, id, city_slot, city_id] => Some(Self::HelpWonder {
                 unit: Entity {

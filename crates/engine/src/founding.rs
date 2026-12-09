@@ -220,6 +220,8 @@ impl WorldState {
             route_count: 0,
             route_commodities: [-1; 3],
             route_partners: [-1; 3],
+            route_supply: [0; 3],
+            route_demand: [0; 3],
             food_box: 0,
             shield_box: 0,
             worked: 1 << CENTRE,

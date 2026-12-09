@@ -220,6 +220,12 @@ pub enum Order {
         unit: usize,
         city: usize,
     },
+    /// Establish trade route: the caravan delivers to the city
+    /// ([`crate::trade_route`], `0x4338a8`).
+    EstablishRoute {
+        unit: usize,
+        city: usize,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -261,6 +267,8 @@ pub enum OrderResult {
     Disbanded(i32),
     /// A caravan helped build a wonder: shields added, shields still needed.
     WonderHelped(i32, i32),
+    /// A caravan established a trade route: the delivery bonus paid.
+    RouteEstablished(i32),
     /// The unit's new home city.
     HomeCitySet(usize),
     /// A terrain job was started (and may already be complete).
@@ -351,6 +359,7 @@ impl fmt::Display for Order {
                 write!(f, "airlift {unit} {city} {}", u8::from(*risk))
             }
             Order::HelpWonder { unit, city } => write!(f, "help-wonder {unit} {city}"),
+            Order::EstablishRoute { unit, city } => write!(f, "establish-route {unit} {city}"),
         }
     }
 }
@@ -383,6 +392,7 @@ impl fmt::Display for OrderResult {
             OrderResult::OrdersCleared => write!(f, "orders-cleared"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
+            OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
             OrderResult::GoToSet => write!(f, "goto-set"),
@@ -535,6 +545,10 @@ impl Order {
                 sure: true,
             }),
             ["help-wonder", u, c] => Some(Order::HelpWonder {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+            }),
+            ["establish-route", u, c] => Some(Order::EstablishRoute {
                 unit: u.parse().ok()?,
                 city: c.parse().ok()?,
             }),
@@ -1096,6 +1110,12 @@ impl WorldState {
             Order::HelpWonder { unit, city } => {
                 match self.caravan_help_wonder(rules, civ, unit, city) {
                     Ok(help) => OrderResult::WonderHelped(help.added, help.remaining),
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::EstablishRoute { unit, city } => {
+                match self.establish_route(rules, civ, unit, city) {
+                    Ok(delivery) => OrderResult::RouteEstablished(delivery.revenue),
                     Err(why) => OrderResult::Rejected(why),
                 }
             }

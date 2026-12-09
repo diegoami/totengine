@@ -742,6 +742,11 @@ enum CommandArg {
         unit: EntityArg,
         city: EntityArg,
     },
+    /// Establish a trade route with a caravan (the Caravan Options menu's second item).
+    EstablishRoute {
+        unit: EntityArg,
+        city: EntityArg,
+    },
     Found {
         unit: EntityArg,
     },
@@ -906,6 +911,10 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             risk,
         },
         CommandArg::HelpWonder { unit, city } => Command::HelpWonder {
+            unit: unit.into(),
+            city: city.into(),
+        },
+        CommandArg::EstablishRoute { unit, city } => Command::EstablishRoute {
             unit: unit.into(),
             city: city.into(),
         },

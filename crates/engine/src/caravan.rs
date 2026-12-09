@@ -17,13 +17,10 @@
 //! Help Wonder adds the unit type's cost times the shield row factor
 //! (`0x5f5ebc`, @COSMIC row 4: the same figure as Disband's refund) to the
 //! city's shield box, tells how many shields the wonder still needs and
-//! removes the unit. Not ported: Establish trade route (`0x4338a8`, the
-//! delivery bonus and route slots; the route option is listed by
-//! [`WorldState::caravan_arrival`] as the original does, and
-//! [`WorldState::human_caravan_menu`] hides it until the route is ported), the
-//! support refresh flag `0x20000` the original sets on the home city (the
-//! engine recomputes support itself), and the menu on arrival of a Go To
-//! (the engine's Go To enters the city).
+//! removes the unit. Establish trade route (`0x4338a8`) is in
+//! [`crate::trade_route`]. Not ported: the support refresh flag `0x20000` the
+//! original sets on the home city (the engine recomputes support itself) and
+//! the menu on arrival of a Go To (the engine's Go To enters the city).
 
 use tot_kit::Rules;
 
@@ -116,9 +113,8 @@ impl WorldState {
     }
 
     /// The menu a human sees for the caravan `unit` about to step onto
-    /// `(x, y)`: the native items without Establish trade route (not
-    /// ported), or `None` when no menu is shown or nothing but "Keep
-    /// moving" would be on it.
+    /// `to`: the native items, or `None` when no menu is shown or nothing
+    /// but "Keep moving" would be on it.
     pub fn human_caravan_menu(
         &self,
         rules: &Rules,
@@ -130,10 +126,6 @@ impl WorldState {
         let Arrival::Menu(items) = self.caravan_arrival(rules, civ, unit, city) else {
             return None;
         };
-        let items: Vec<u8> = items
-            .into_iter()
-            .filter(|&i| i != ESTABLISH_ROUTE)
-            .collect();
         (items.len() > 1).then_some((city, items))
     }
 

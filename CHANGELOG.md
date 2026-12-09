@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Establish trade route works** (#566), after the original's `0x4338a8`
+  (`tools/trade_route_check.py`, 1,500 native contexts, replayed by
+  `trade_route::tests::native_trade_route_vectors`, 17 of 17 mutations killed). The
+  Caravan Options menu's second item delivers the caravan: the one-time bonus (distance,
+  both cities' trade, commodity and demand, techs, the research-cost cap and a roll) goes
+  into the treasury and the research box, both civs' attitudes fall by 10, and the route
+  is put into the slots of both cities, replacing the weakest when they are full; a food
+  caravan feeds the city instead. The destination also gets a return route for its best
+  supply. New `Order::EstablishRoute`, `Command::EstablishRoute` (checkpoint text
+  `establish-route`, MCP `establish_route`). Cities now carry their supply and demand
+  commodities (record @61..66, read from saves; not part of the checksum); the
+  supply/demand refresh `0x430232` is not ported, so founded cities have none.
+
 - **A Caravan entering its own city meets the Caravan Options menu, and Help build
   wonder works** (#566), after the original's `0x54bf25` (`tools/caravan_check.py`,
   1,500 native contexts, replayed by `caravan::tests::native_caravan_arrival_vectors`,

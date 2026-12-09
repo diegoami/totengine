@@ -22,7 +22,7 @@ test: rust
 	python3 -m unittest discover -s tools -p 'test_evidence_metadata.py'
 	python3 -m unittest discover -s tools -p 'test_coverage_matrix.py'
 	python3 tools/coverage_matrix_check.py
-	python3 -m py_compile tools/unit_orders_check.py tools/terrain_work_check.py tools/goto_check.py tools/sea_transport_check.py tools/unit_loss_check.py tools/air_units_check.py tools/unit_upkeep_check.py tools/helicopter_capture_check.py tools/airlift_paradrop_check.py tools/unit_fuel_panel_check.py tools/go_home_check.py tools/ai_paradrop_check.py tools/incident_check.py tools/reinforce_check.py tools/pathfinder_check.py tools/gotostep_check.py tools/pillage_check.py tools/treaty_move_check.py tools/ai_pillage_check.py tools/caravan_check.py
+	python3 -m py_compile tools/unit_orders_check.py tools/terrain_work_check.py tools/goto_check.py tools/sea_transport_check.py tools/unit_loss_check.py tools/air_units_check.py tools/unit_upkeep_check.py tools/helicopter_capture_check.py tools/airlift_paradrop_check.py tools/unit_fuel_panel_check.py tools/go_home_check.py tools/ai_paradrop_check.py tools/incident_check.py tools/reinforce_check.py tools/pathfinder_check.py tools/gotostep_check.py tools/pillage_check.py tools/treaty_move_check.py tools/ai_pillage_check.py tools/caravan_check.py tools/trade_route_check.py
 	python3 -m py_compile tools/scenario_inventory.py
 	python3 -m py_compile tools/diplomacy_peace_check.py
 	python3 -m py_compile tools/original_victory_check.py tools/check_victory_route.py tools/prepare_victory_input.py

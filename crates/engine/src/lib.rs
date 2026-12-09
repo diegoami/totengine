@@ -57,6 +57,7 @@ pub mod statistics;
 pub mod step_finder;
 pub mod support;
 pub mod terrain_work;
+pub mod trade_route;
 pub mod trade_routes;
 pub mod transport;
 pub mod treasury;
@@ -172,6 +173,11 @@ pub struct City {
     pub route_count: i8,
     pub route_commodities: [i8; 3],
     pub route_partners: [i16; 3],
+    /// Commodities the city supplies and demands (record @61..63 / @64..66,
+    /// refreshed natively by `0x430232`, not ported; zeros for founded
+    /// cities). Not part of the checksum. See [`crate::trade_route`].
+    pub route_supply: [i8; 3],
+    pub route_demand: [i8; 3],
     /// Raw food/shield box words (record +28/+30). Native food arithmetic
     /// interprets its word as signed i16, including next-turn starvation debt.
     pub food_box: u16,
@@ -545,6 +551,8 @@ fn city_from(r: &CityRecord) -> City {
         route_count: r.route_count(),
         route_commodities: r.route_commodities(),
         route_partners: r.route_partners(),
+        route_supply: r.route_supply(),
+        route_demand: r.route_demand(),
         food_box: r.food_box(),
         shield_box: r.shield_box(),
         worked: r.worked(),

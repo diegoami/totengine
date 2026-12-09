@@ -242,6 +242,12 @@ pub enum Command {
         unit: Entity,
         city: Entity,
     },
+    /// Establish trade route from the Caravan Options menu
+    /// ([`crate::trade_route`]).
+    EstablishRoute {
+        unit: Entity,
+        city: Entity,
+    },
 }
 
 /// What the Pillage command asks before it acts ([`HumanSession::preview_pillage`]).
@@ -2457,6 +2463,14 @@ impl HumanSession {
                 self.unit(unit)?;
                 self.city(city, true)?;
                 Some(Order::HelpWonder {
+                    unit: unit.slot,
+                    city: city.slot,
+                })
+            }
+            (None, Command::EstablishRoute { unit, city }) => {
+                self.unit(unit)?;
+                self.city(city, true)?;
+                Some(Order::EstablishRoute {
                     unit: unit.slot,
                     city: city.slot,
                 })

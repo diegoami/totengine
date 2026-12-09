@@ -8232,8 +8232,9 @@ fn g_lists_the_reachable_cities_and_goes_to_the_chosen_one() {
 }
 
 /// #566: a caravan stepping onto one of its own cities that builds a wonder meets
-/// the Caravan Options menu (`0x54bf25`): Keep moving enters the city, Help build
-/// wonder gives the unit's shields to the wonder and uses the unit up.
+/// the Caravan Options menu (`0x54bf25`): Keep moving enters the city, Establish
+/// trade route delivers and puts a route in the city, Help build wonder gives the
+/// unit's shields to the wonder; both use the unit up.
 #[test]
 fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
     let f = Fixture::new();
@@ -8249,11 +8250,16 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
     .unwrap();
     let mut c = f.client();
     start(&mut c);
+    founding(&mut c);
     let human = c.view().unwrap().observation.civ;
     let (at, units) = sea_scene(
         &mut c,
         &[(0, 0), (2, 0)],
-        &[(3, None, (0, 0), false), (3, None, (0, 0), false)],
+        &[
+            (3, None, (0, 0), false),
+            (3, None, (0, 0), false),
+            (3, None, (0, 0), false),
+        ],
     );
     let city_at = (at.0 + 2, at.1);
     let mut want = None;
@@ -8265,6 +8271,11 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
             let caravan = (0..64)
                 .find(|&t| rules.unit_role(t) == Some(engine::caravan::ROLE_CARAVAN))
                 .expect("the rules have a caravan");
+            let own_home = w
+                .cities
+                .iter()
+                .position(|c| c.city_id != 0 && c.owner == u16::from(human))
+                .expect("the human has a city");
             let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
             settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
             (settlers.type_id, settlers.owner) = (0, human);
@@ -8282,7 +8293,7 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
             for unit in &units {
                 let u = &mut w.units[unit.slot];
                 u.type_id = caravan as u8;
-                u.home = 0xff;
+                u.home = own_home as u8;
                 u.moves_left = 3;
             }
             let rows = rules.cosmic_row(4).unwrap_or(10);
@@ -8303,10 +8314,17 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
     };
     assert_eq!(
         items,
-        &[engine::caravan::KEEP_MOVING, engine::caravan::HELP_WONDER]
+        &[
+            engine::caravan::KEEP_MOVING,
+            engine::caravan::ESTABLISH_ROUTE,
+            engine::caravan::HELP_WONDER
+        ]
     );
     let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
-    assert_eq!(labels, ["Keep moving", "Help build wonder"]);
+    assert_eq!(
+        labels,
+        ["Keep moving", "Establish trade route", "Help build wonder"]
+    );
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
     assert!(c.modal.is_none(), "{}", c.status);
@@ -8315,7 +8333,7 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
         Some(city_at),
         "kept moving into the city"
     );
-    // Help build wonder with the second caravan.
+    // Establish trade route with the second caravan.
     c.refresh();
     c.active = Some(units[1]);
     c.moving = true;
@@ -8325,6 +8343,40 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
         "{}",
         c.status
     );
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("route-established "), "{}", c.status);
+    assert!(
+        c.feedback().starts_with("Trade route established"),
+        "{}",
+        c.feedback()
+    );
+    let mut routes = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            routes = Some((w.cities[city].route_count, w.units[units[1].slot].id));
+        });
+    assert_eq!(
+        routes,
+        Some((1, 0)),
+        "a route in the city, the unit used up"
+    );
+    // Help build wonder with the third caravan.
+    c.refresh();
+    c.active = Some(units[2]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Caravan { .. })),
+        "{}",
+        c.status
+    );
+    key(&mut c, "ArrowDown");
     key(&mut c, "ArrowDown");
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
@@ -8341,7 +8393,7 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
         .unwrap()
         .session
         .edit_world_for_tests(|w, _| {
-            after = Some((w.cities[city].shield_box, w.units[units[1].slot].id));
+            after = Some((w.cities[city].shield_box, w.units[units[2].slot].id));
         });
     assert_eq!(
         after,

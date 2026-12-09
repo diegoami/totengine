@@ -1360,6 +1360,7 @@ impl Client {
             | Command::TerrainJob { unit, .. }
             | Command::Paradrop { unit, .. }
             | Command::HelpWonder { unit, .. }
+            | Command::EstablishRoute { unit, .. }
             | Command::Pillage { unit, .. }
             | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
@@ -2274,10 +2275,12 @@ impl Client {
                             .find(|&i| i32::from(i) == id)
                             .ok_or("Caravan option changed")?;
                         self.modal = None;
-                        return self.order(if item == engine::caravan::HELP_WONDER {
-                            Command::HelpWonder { unit, city }
-                        } else {
-                            Command::Move { unit, to }
+                        return self.order(match item {
+                            engine::caravan::HELP_WONDER => Command::HelpWonder { unit, city },
+                            engine::caravan::ESTABLISH_ROUTE => {
+                                Command::EstablishRoute { unit, city }
+                            }
+                            _ => Command::Move { unit, to },
                         });
                     }
                     Modal::GoTo { unit, list } => {
@@ -4332,6 +4335,14 @@ impl Client {
                     format!("The caravan adds {added} shields: the wonder has all it needs.")
                 } else {
                     format!("The caravan adds {added} shields; {left} more are needed.")
+                }
+            }
+            s if s.starts_with("route-established ") => {
+                let gold = s.split_whitespace().nth(1).unwrap_or("0");
+                if gold == "0" {
+                    "Trade route established.".into()
+                } else {
+                    format!("Trade route established. Revenue: {gold} gold.")
                 }
             }
             s if s.starts_with("rested ") => {

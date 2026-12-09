@@ -197,9 +197,15 @@ On wide windows the messages join as their own column:
   Caravan Options menu: **Keep moving** (the unit enters the city as any unit
   does) and, when the city is building a wonder, **Help build wonder**. Help
   build wonder puts the unit's shield cost into the wonder's box, says how many
-  shields the wonder still needs and uses the unit up. The original's third
-  item, Establish trade route, is not available yet, and a caravan sent by Go
-  To still enters the city without the menu.
+  shields the wonder still needs and uses the unit up. **Establish trade
+  route** (offered unless the city is the caravan's home) pays the one-time
+  delivery bonus, from the distance, both cities' trade, the commodity carried
+  and your advances, into the treasury and the research box (a food caravan
+  feeds the city instead), puts the route in both cities (a city with three
+  routes drops its weakest for a better one) and uses the unit up. Cities
+  founded in this program have no supply and demand lists yet, so the bonus
+  has no demand match and the return route's commodity is not meaningful. A
+  caravan sent by Go To still enters the city without the menu.
 - Stepping against a civilization you hold a treaty with asks first, as for
   Paradrop: an **attack** on its units (a peace or alliance; a cease-fire
   asks nothing), or the **capture** of its undefended city (any treaty). A

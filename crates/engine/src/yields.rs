@@ -75,7 +75,7 @@ pub fn grassland_shield(x: i32, y: i32) -> bool {
 }
 
 impl WorldState {
-    fn civ_has_tech(&self, civ: u8, tech: usize) -> bool {
+    pub(crate) fn civ_has_tech(&self, civ: u8, tech: usize) -> bool {
         civ > 0
             && self
                 .techs

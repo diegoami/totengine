@@ -304,19 +304,32 @@ native stack slot; the engine starts at 0 (engine policy). The old lead's "gover
 word" `0x5f68ae` is the leader id (`ai_state.leader_ids`). Not shown in either client:
 the city window's supply/demand lines (`0x4c5fc4`/`0x4c6208`). Other readers, not
 ported: `0x4e5d1e`, `0x4e68b4`, helpers `0x430176`/`0x4301d4`, `0x421f5e`, `0x40d29f`.
-Next in #566: the Diplomat family.
-Leads for the Diplomat family (read, not run): the move routine `0x54c69b` sends a role-6
-unit (`@UNITS` role 6) onto a city to `0x4a53ab(unit, city)` (call `0x54d0ef`, after the
-treaty call sites and the sound `0x45a815(0x14)`), and onto a tile without a city to
-`0x4a88c9(unit, dir, owner)` (call `0x54d115`; about 240 instructions: sabotage-style
-actions on units and tiles). `0x4a53ab` is the whole city mission menu and its effects,
-about 2,800 instructions to `0x4a7e57`, with sixteen text builders `0x40cef0`, fourteen
-menu items `0x559254`, eight `rand()` draws `0x5b11d0`, five tech tests `0x49c820`,
-eight improvement tests `0x43002e`, the treaty setter `0x4545d2` and the helpers
-`0x4a4bda`, `0x4a46c6`, `0x4a4c7f`, `0x47a074`. Port it by probing with the dialog stub of
-`tools/caravan_check.py` (item ids recorded, the pick answered) and add one mission at a
-time: Establish Embassy and Investigate City first (read-only views fit the filtered-view
-rules), then Steal Technology, Sabotage and Incite Revolt with their success rolls.
+The twenty-fifth step begins **the Diplomat family** (#566): `engine::diplomat`,
+`tools/diplomat_check.py` (1,500 contexts of `0x4a53ab`, evidence §Diplomat missions;
+14/15 mutations killed, one equivalent). Ported: the move routine's gate (`0x54cf7c`: a
+land unit of role 6 stepping onto a city of another civ, after the Caravan check; the
+move ends there), the contact mark `0x4545d2(civ, owner, 1)`, the Spy Options menu
+(items 0..6 by Game.txt `@SPYOPTIONS`, item 6 greyed by a Palace or, in a Sci-fi or
+Fantasy game, by an unbribable defender of a barbarian city: `@UNITS_ADVANCED` field C,
+`Rules::unit_min_bribe`), the computer's choice `0x4a59d8` (CRT `rand() % 3` under treaty
+bit `0x10`; reads the target civ's word `+0x1c`, save `@36`, `ai_state.civ_word_1c`,
+meaning not decoded), and missions 0 Establish Embassy (`0x4a5bc7`, treaty bit `0x80` one
+way; a human's Spy spends one unit of movement, other units are used up) and 1
+Investigate City (`0x4a5d7c`, city flag `0x400000`; the handlers test the civ's human bit,
+not the turn on screen). `Order::DiplomatMission`, `Command::DiplomatMission`
+(checkpoint `diplomat-mission`), MCP `DiplomatMission`, `Human::preview_diplomat`,
+`Modal::Diplomat` on both clients. A human's `Order::Move` there is refused (pick a
+mission); a computer's runs its choice, and missions 2..6 are refused ("not available
+yet") with the contact marked. Not ported: missions 2..6 (`0x4a5f29` Steal Technology,
+`0x4a67b2` Industrial Sabotage, `0x4a7053` Poison Water, `0x4a7247` Plant Nuclear,
+`0x4a7596` Incite a Revolt; the table at `0x4a7e5e`), the Spy's escape `0x4a46c6`
+(rand draws, `0x42fffc` nearest city), the network item 7, the tile routine `0x4a88c9`
+(a step onto foreign units outside a city), the embassy report `0x426f3e` and the
+read-only city window `0x4eabed` (clients only say what happened), and the owner's
+ENEMYEMBASSY/ENEMYINVESTIGATE notices (`Outcome::owner_told`). A cancelled menu sends no
+order, so the contact mark the original makes before its menu is not made (engine
+policy). A Go To stops before a foreign city for a Diplomat (engine policy). Next: Steal
+Technology (`0x4a5f29`, about 600 instructions) with the same probe and the Spy escape.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

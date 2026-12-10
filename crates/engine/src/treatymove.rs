@@ -74,6 +74,7 @@ impl WorldState {
         let civ = u.owner;
         if !self.is_human(civ)
             || self.caravan_route_on_step(rules, unit, to).is_some()
+            || self.diplomat_target(rules, unit, to).is_some()
             || self.would_rest(rules, unit, to)
         {
             return None;

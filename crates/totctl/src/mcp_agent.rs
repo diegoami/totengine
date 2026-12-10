@@ -747,6 +747,13 @@ enum CommandArg {
         unit: EntityArg,
         city: EntityArg,
     },
+    /// A Diplomat or Spy's mission at the foreign city next to it (the Spy
+    /// Options menu: 0 Establish Embassy, 1 Investigate City).
+    DiplomatMission {
+        unit: EntityArg,
+        city: EntityArg,
+        mission: u8,
+    },
     Found {
         unit: EntityArg,
     },
@@ -917,6 +924,15 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
         CommandArg::EstablishRoute { unit, city } => Command::EstablishRoute {
             unit: unit.into(),
             city: city.into(),
+        },
+        CommandArg::DiplomatMission {
+            unit,
+            city,
+            mission,
+        } => Command::DiplomatMission {
+            unit: unit.into(),
+            city: city.into(),
+            mission,
         },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {

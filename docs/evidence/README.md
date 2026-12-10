@@ -8021,3 +8021,63 @@ CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
 python3 tools/supply_demand_check.py --report docs/evidence/supply-demand.json \
   --vectors docs/evidence/supply-demand-vectors.txt
 ```
+
+## Diplomat missions (#566)
+
+`tools/diplomat_check.py` executes the mission routine `0x4a53ab(unit, city)` from the
+unpatched `civ2.bak` (`diplomat-vectors.txt`, summary in `diplomat.json`): 1,500 contexts
+(1,067 with the human's menu, 433 computer choices; 170 embassies, 224 investigations, 8
+embassies turned investigations), replayed by `diplomat::tests::native_diplomat_vectors`
+(14 of 15 mutations of the menu, the choice and the two missions killed; the survivor,
+treaty bit `0x04` widened to `0x0c`, is equivalent because bit `0x08` forces Steal
+Technology afterwards). The move routine `0x54c69b` calls it at `0x54d0ef` for a land
+unit (`[ebp-0xe4]` = 0) of role 6 whose step ends on a city whose owner `[ebp-0x40]` is
+not the mover (`0x54cf7c`), after the Caravan check and before the allied rest and the
+attack and capture branches; the move ends after the call (`0x55107d`). Run unchanged:
+the treaty setter `0x4545d2`, the improvement test `0x43002e` and `0x4a46c6` (a
+Diplomat's branch); replaced: the dialog object, the wonder and advance tests, CRT
+`rand()` (answered from the case), the embassy report `0x426f3e`, the city window
+`0x4eabed`, the message box `0x40cf90` (key recorded) and the deletions
+`0x56a8c2`/`0x56c652` (recorded).
+
+* **Start** (`0x4a543c`): `0x4545d2(civ, owner, 1)`, contact both ways. A Spy is the
+  type `0x2f` exactly (`0x4a5453`).
+* **Menu** (`0x4a54b2`, a battle word `0x6031b8` of 0, the civ human and on screen
+  `[0x67a6e0]`): Game.txt `@SPYOPTIONS`. 0 Establish Embassy unless treaty bit `0x80`
+  (word `0x5f68c8 + civ*0xd14 + owner*4`) or wonder 24, the United Nations, for the civ
+  on screen (`0x444a61`); 1 Investigate City; 2 Steal Technology unless the city's flag
+  `0x08`, always for a Spy; 3 Industrial Sabotage; 4 Poison Water Supply for a Spy at a
+  city above size 1; 5 Plant Nuclear Device for a Spy of a civ with advances `0x49`
+  (Rocketry) and `0x3a` (Nuclear Fission) once wonder 23, the Manhattan Project, stands
+  (`0x444a28`); 6 Incite a Revolt, greyed (`0x558d3b`) at a city with improvement 1 (the
+  Palace) or at a barbarian city (owner 0) in a game of family `[0x607782]` != 0 holding
+  a live unit whose type word `+0x18` is -1 (`@UNITS_ADVANCED` field C, minimum bribe:
+  cannot be bribed); item 7 only in network games. A cancelled box returns.
+* **Computer choice** (`0x4a59d8`): 2; 4 when treaty bit `0x10`, then `rand() % 3 == 0`
+  (drawn only under that bit), for a Spy; 2 under bit `0x04`; 6 when difficulty
+  `[0x607658]` >= 4, or 3 with the target civ's word `+0x1c` (`0x5f68c4`, save `@36`)
+  above 5, the choice is 2, bits `0x2010` meet and the target's government (`+0x15`) is
+  not 6; 2 under bit `0x08`; for a Diplomat at a city with flag `0x08` and choice 2, 3,
+  or 0 under bits `0x0e`. The choice goes through the jump table `0x4a7e5e`.
+* **Establish Embassy** (`0x4a5bc7`): with bit `0x80` already set the choice becomes 1;
+  else the bit is set in the civ's word only; a human civ (mask `0x60765b`, not the turn
+  on screen) sees the report `0x426f3e`, its Spy's spent byte `+0x0a` gains 1 and its
+  Diplomat is deleted (`0x56a8c2`); a computer's unit is deleted (`0x56c652`). A human
+  owner gets ENEMYEMBASSY.
+* **Investigate City** (`0x4a5d7c`): a human civ sees the city window; its Spy gains 1
+  spent unless the city's flag `0x400000` is set, its Diplomat goes to `0x4a46c6(unit,
+  0, -1)`, which adds the one-move byte `[0x5f5eb8]` and deletes it; the city's flag
+  `0x400000` is set. A computer's unit is deleted, the flag left. A human owner gets
+  ENEMYINVESTIGATE.
+
+`WorldState::diplomat_target`, `diplomat_menu`, `diplomat_mission` and the computer path
+in `Order::Move` use them; the engine keeps movement in thirds, so one spent unit is one
+third (the probe's one-move byte is 3). Not ported: missions 2..6 (handlers `0x4a5f29`,
+`0x4a67b2`, `0x4a7053`, `0x4a7247`, `0x4a7596`), the Spy escape in `0x4a46c6` and the
+tile routine `0x4a88c9`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/diplomat_check.py --report docs/evidence/diplomat.json \
+  --vectors docs/evidence/diplomat-vectors.txt
+```

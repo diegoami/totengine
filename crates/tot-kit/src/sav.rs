@@ -640,6 +640,10 @@ pub struct SavedAiState {
     pub scenario_flags: Option<u16>,
     pub power_ranks: [u8; 8],
     pub power_reference: u8,
+    /// Civ word +0x1c (save @36, RAM 0x5f68c4): the computer's Diplomat choice
+    /// (`0x4a5a96`) reads it of the target civ at difficulty 3. Meaning not
+    /// decoded.
+    pub civ_word_1c: [i16; 8],
 }
 
 impl Default for SavedAiState {
@@ -656,6 +660,7 @@ impl Default for SavedAiState {
             scenario_flags: Some(0),
             power_ranks: [0; 8],
             power_reference: 0,
+            civ_word_1c: [0; 8],
         }
     }
 }
@@ -834,6 +839,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         ai_state.attitudes[c].copy_from_slice(&block[72..80]);
         ai_state.population[c] = i16::from_le_bytes([block[116], block[117]]);
         ai_state.leader_ids[c] = i16::from_le_bytes([block[14], block[15]]);
+        ai_state.civ_word_1c[c] = i16::from_le_bytes([block[36], block[37]]);
         ai_state.city_landmasses[c].copy_from_slice(&block[0x5d0..0x6d0]);
         ai_state.landmass_flags[c].copy_from_slice(&block[0x8d0..0x9d0]);
         governments[c] = block[29];

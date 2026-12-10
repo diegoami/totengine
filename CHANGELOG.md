@@ -5,6 +5,18 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Diplomats and Spies meet the Spy Options menu at a foreign city** (#566), after the
+  original's mission routine `0x4a53ab` (`tools/diplomat_check.py`, 1,500 native
+  contexts with the menu, its greyed item, the computer's choice and its draws, and the
+  first two missions' effects, replayed by `diplomat::tests::native_diplomat_vectors`;
+  14 of 15 mutations killed, the survivor equivalent). A land unit of role 6 stepping
+  onto another civ's city marks contact and, for a human, opens the menu
+  (`Modal::Diplomat` on both clients, `Order::DiplomatMission`); a computer civ chooses
+  its mission as the original does. **Establish Embassy** and **Investigate City** are
+  ported; the other missions are refused as not available yet, and the embassy report
+  and the investigated city's window are not shown. **Behaviour change:** a Diplomat
+  no longer attacks a foreign city.
+
 - **A caravan stepping onto a foreign city establishes the trade route at once**
   (#566), as the original's move routine does: it asks the Caravan Options routine
   `0x54bf25` for a land unit whose step ends on a city (`0x54cf62`) before its attack,

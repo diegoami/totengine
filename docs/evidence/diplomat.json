@@ -1,0 +1,29 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x4a53ab (Diplomat/Spy mission at a foreign city)",
+  "call_site": "0x54d0ef in the move routine 0x54c69b",
+  "executed_unchanged": [
+    "0x4545d2",
+    "0x43002e",
+    "0x4a46c6 (Diplomat branch)"
+  ],
+  "replaced": {
+    "0x557b4b/0x40cf20/0x5590e8/0x5590c4/0x559254/0x558d3b/0x409580/0x55822a": "menu dialog object (items and greyed items recorded, pick answered)",
+    "0x444a61/0x444a28/0x49c820": "wonder and advance tests answered from the case",
+    "0x5b11d0": "CRT rand() answered from the case's draws",
+    "0x426f3e/0x4eabed/0x40cf90/0x4f0910": "embassy report, city window, message box (key recorded), network message",
+    "0x56a8c2/0x56c652": "unit deletion (recorded)",
+    "other": "text, picture and sound helpers (UI)"
+  },
+  "summary": {
+    "cases": 1500,
+    "human_menu": 1067,
+    "embassy": 170,
+    "investigate": 224,
+    "redirected": 8,
+    "other_missions": 737,
+    "computer": 433
+  },
+  "vectors_sha256": "83a361b9af6208ff4d9c48b2b4e1de4a551e7a2e0f11be9e26029b22980924d8"
+}

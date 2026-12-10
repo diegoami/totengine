@@ -226,6 +226,13 @@ pub enum Order {
         unit: usize,
         city: usize,
     },
+    /// A Diplomat or Spy's mission at the foreign city next to it, from the
+    /// Spy Options menu ([`crate::diplomat`], `0x4a53ab`).
+    DiplomatMission {
+        unit: usize,
+        city: usize,
+        mission: u8,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -269,6 +276,12 @@ pub enum OrderResult {
     WonderHelped(i32, i32),
     /// A caravan established a trade route: the delivery bonus paid.
     RouteEstablished(i32),
+    /// A Diplomat mission was carried out: the mission ([`crate::diplomat`]) and
+    /// whether the unit was used up.
+    MissionDone {
+        mission: u8,
+        used_up: bool,
+    },
     /// The unit's new home city.
     HomeCitySet(usize),
     /// A terrain job was started (and may already be complete).
@@ -360,6 +373,11 @@ impl fmt::Display for Order {
             }
             Order::HelpWonder { unit, city } => write!(f, "help-wonder {unit} {city}"),
             Order::EstablishRoute { unit, city } => write!(f, "establish-route {unit} {city}"),
+            Order::DiplomatMission {
+                unit,
+                city,
+                mission,
+            } => write!(f, "diplomat-mission {unit} {city} {mission}"),
         }
     }
 }
@@ -393,6 +411,9 @@ impl fmt::Display for OrderResult {
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
+            OrderResult::MissionDone { mission, used_up } => {
+                write!(f, "mission-done {mission} {}", u8::from(*used_up))
+            }
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
             OrderResult::GoToSet => write!(f, "goto-set"),
@@ -551,6 +572,11 @@ impl Order {
             ["establish-route", u, c] => Some(Order::EstablishRoute {
                 unit: u.parse().ok()?,
                 city: c.parse().ok()?,
+            }),
+            ["diplomat-mission", u, c, m] => Some(Order::DiplomatMission {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                mission: m.parse().ok()?,
             }),
             ["airlift", u, c, r] => Some(Order::Airlift {
                 unit: u.parse().ok()?,
@@ -1113,6 +1139,17 @@ impl WorldState {
                     Err(why) => OrderResult::Rejected(why),
                 }
             }
+            Order::DiplomatMission {
+                unit,
+                city,
+                mission,
+            } => match self.diplomat_mission(rules, civ, unit, city, mission) {
+                Ok(out) => OrderResult::MissionDone {
+                    mission: out.mission,
+                    used_up: out.used_up,
+                },
+                Err(why) => OrderResult::Rejected(why),
+            },
             Order::EstablishRoute { unit, city } => {
                 match self.establish_route(rules, civ, unit, city) {
                     Ok(delivery) => OrderResult::RouteEstablished(delivery.revenue),
@@ -1321,6 +1358,22 @@ impl WorldState {
                 if let Some(city) = self.caravan_route_on_step(rules, unit, to) {
                     return match self.establish_route(rules, civ, unit, city) {
                         Ok(delivery) => OrderResult::RouteEstablished(delivery.revenue),
+                        Err(why) => OrderResult::Rejected(why),
+                    };
+                }
+                // A Diplomat's step onto a foreign city is a mission
+                // (`0x54d0ef`): the human picks it from the menu
+                // (`Order::DiplomatMission`), a computer civ chooses.
+                if let Some(city) = self.diplomat_target(rules, unit, to) {
+                    if self.is_human(civ) {
+                        return OrderResult::Rejected("choose a mission for the diplomat");
+                    }
+                    let mission = self.computer_diplomat_choice(unit, city);
+                    return match self.apply_diplomat_mission(unit, city, mission) {
+                        Ok(out) => OrderResult::MissionDone {
+                            mission: out.mission,
+                            used_up: out.used_up,
+                        },
                         Err(why) => OrderResult::Rejected(why),
                     };
                 }

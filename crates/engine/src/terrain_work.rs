@@ -395,7 +395,7 @@ impl WorldState {
         })
     }
 
-    fn knows_advance(&self, civ: u8, advance: u8) -> bool {
+    pub(crate) fn knows_advance(&self, civ: u8, advance: u8) -> bool {
         self.techs
             .get(usize::from(civ))
             .is_some_and(|bits| bits[usize::from(advance / 8)] & (1 << (advance % 8)) != 0)

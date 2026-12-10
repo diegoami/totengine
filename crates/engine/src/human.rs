@@ -248,6 +248,12 @@ pub enum Command {
         unit: Entity,
         city: Entity,
     },
+    /// A Diplomat mission from the Spy Options menu ([`crate::diplomat`]).
+    DiplomatMission {
+        unit: Entity,
+        city: Entity,
+        mission: u8,
+    },
 }
 
 /// A Caravan Options menu a Go To stopped at: the city, the item ids and
@@ -1743,6 +1749,23 @@ impl HumanSession {
             .is_some())
     }
 
+    /// The Spy Options menu the own Diplomat or Spy `unit` would meet stepping
+    /// onto `to` ([`crate::diplomat`]): the foreign city and the menu.
+    pub fn preview_diplomat(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<(Entity, crate::diplomat::Menu)>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let rules = &self.game.rules;
+        Ok(w.diplomat_target(rules, unit.slot, to).map(|city| {
+            let menu = w.diplomat_menu(rules, self.human, unit.slot, city);
+            let id = w.cities[city].city_id;
+            (Entity { slot: city, id }, menu)
+        }))
+    }
+
     /// The Caravan Options menu the own `unit`'s Go To stopped at
     /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
     pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {
@@ -2505,6 +2528,22 @@ impl HumanSession {
                 Some(Order::EstablishRoute {
                     unit: unit.slot,
                     city: city.slot,
+                })
+            }
+            (
+                None,
+                Command::DiplomatMission {
+                    unit,
+                    city,
+                    mission,
+                },
+            ) => {
+                self.unit(unit)?;
+                self.city(city, false)?;
+                Some(Order::DiplomatMission {
+                    unit: unit.slot,
+                    city: city.slot,
+                    mission,
                 })
             }
             (None, Command::TerrainJob { unit, job }) => {

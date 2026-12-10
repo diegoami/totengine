@@ -396,6 +396,17 @@ impl Rules {
             .unwrap_or(255)
     }
 
+    /// @UNITS_ADVANCED field C (index 2), the minimum bribe: 0 don't care, -1
+    /// cannot be bribed (Fantasy Rules.txt legend). The original loader stores
+    /// it at unit table +0x18 (`0x4139c2`) and defaults it to 0 (`0x413901`).
+    pub fn unit_min_bribe(&self, id: usize) -> i32 {
+        self.section("UNITS_ADVANCED")
+            .and_then(|s| s.rows.get(id))
+            .and_then(|r| r.get(2))
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(0)
+    }
+
     /// @UNITS_ADVANCED field G (index 6), binary general flags; `0x02` is
     /// "non-disbandable (human players only)". The original loader stores it
     /// at unit table +0x24 (`0x413a5d`) and defaults it to 0 (`0x413952`).

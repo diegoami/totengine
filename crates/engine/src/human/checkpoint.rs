@@ -293,6 +293,14 @@ impl Command {
                 "establish-route {} {} {} {}",
                 unit.slot, unit.id, city.slot, city.id
             ),
+            Self::DiplomatMission {
+                unit,
+                city,
+                mission,
+            } => format!(
+                "diplomat-mission {} {} {} {} {mission}",
+                unit.slot, unit.id, city.slot, city.id
+            ),
             Self::HelpWonder { unit, city } => format!(
                 "help-wonder {} {} {} {}",
                 unit.slot, unit.id, city.slot, city.id
@@ -464,6 +472,19 @@ impl Command {
                 choice: choice.parse().ok()?,
                 sure: true,
             }),
+            ["diplomat-mission", slot, id, city_slot, city_id, mission] => {
+                Some(Self::DiplomatMission {
+                    unit: Entity {
+                        slot: slot.parse().ok()?,
+                        id: id.parse().ok()?,
+                    },
+                    city: Entity {
+                        slot: city_slot.parse().ok()?,
+                        id: city_id.parse().ok()?,
+                    },
+                    mission: mission.parse().ok()?,
+                })
+            }
             ["establish-route", slot, id, city_slot, city_id] => Some(Self::EstablishRoute {
                 unit: Entity {
                     slot: slot.parse().ok()?,

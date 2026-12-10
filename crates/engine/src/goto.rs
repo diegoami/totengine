@@ -191,6 +191,13 @@ impl WorldState {
                 }
                 break;
             }
+            // 0x54d0ef: a Diplomat's step onto a foreign city is a mission;
+            // the walk stops before it, orders cleared (engine policy: the
+            // player picks the mission with the next step).
+            if self.diplomat_target(rules, unit, (x, y)).is_some() {
+                self.units[unit].orders = NONE;
+                break;
+            }
             // The search does not treat a foreign unit as a wall, and a Go To
             // never attacks: a step onto one is refused (engine policy).
             if self

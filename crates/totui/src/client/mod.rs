@@ -380,6 +380,15 @@ enum Modal {
         city: Entity,
         items: Vec<u8>,
     },
+    /// The Spy Options menu (Game.txt @SPYOPTIONS, native `0x4a53ab`, #566): a
+    /// Diplomat or Spy about to step onto a foreign city. `items` are the native
+    /// mission ids, `greyed` the ones shown but not available.
+    Diplomat {
+        unit: Entity,
+        city: Entity,
+        items: Vec<u8>,
+        greyed: Vec<u8>,
+    },
     Confirm {
         command: Command,
         revision: u64,
@@ -433,6 +442,18 @@ fn caravan_label(item: u8) -> &'static str {
         engine::caravan::HELP_WONDER => "Help build wonder",
         engine::caravan::ESTABLISH_ROUTE => "Establish trade route",
         _ => "Keep moving",
+    }
+}
+/// The Spy Options menu's words (Game.txt @SPYOPTIONS), by mission id.
+fn diplomat_label(mission: u8) -> &'static str {
+    match mission {
+        engine::diplomat::ESTABLISH_EMBASSY => "Establish Embassy",
+        engine::diplomat::INVESTIGATE_CITY => "Investigate City",
+        engine::diplomat::STEAL_TECHNOLOGY => "Steal Technology",
+        engine::diplomat::INDUSTRIAL_SABOTAGE => "Industrial Sabotage",
+        engine::diplomat::POISON_WATER => "Poison Water Supply",
+        engine::diplomat::PLANT_NUCLEAR => "Plant Nuclear Device",
+        _ => "Incite a Revolt",
     }
 }
 /// The Pillage menu's words (Game.txt @PILLAGEMENU), by menu id.
@@ -1375,6 +1396,7 @@ impl Client {
             | Command::Paradrop { unit, .. }
             | Command::HelpWonder { unit, .. }
             | Command::EstablishRoute { unit, .. }
+            | Command::DiplomatMission { unit, .. }
             | Command::Pillage { unit, .. }
             | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
@@ -2316,6 +2338,28 @@ impl Client {
                             _ => Command::Move { unit, to },
                         });
                     }
+                    Modal::Diplomat {
+                        unit,
+                        city,
+                        items,
+                        greyed,
+                    } => {
+                        let id = self.choice.ok_or("Choose a mission explicitly")?;
+                        let mission = items
+                            .iter()
+                            .copied()
+                            .find(|&i| i32::from(i) == id)
+                            .ok_or("Mission changed")?;
+                        if greyed.contains(&mission) {
+                            return Err("That mission is not available here.".into());
+                        }
+                        self.modal = None;
+                        return self.order(Command::DiplomatMission {
+                            unit,
+                            city,
+                            mission,
+                        });
+                    }
                     Modal::GoTo { unit, list } => {
                         let slot = self.choice.ok_or("Choose a destination city explicitly")?;
                         let offer = list
@@ -2935,6 +2979,27 @@ impl Client {
         {
             return self.order(Command::Move { unit, to });
         }
+        // A Diplomat or Spy stepping onto a foreign city meets the Spy Options
+        // menu instead of an attack (#566, `0x4a53ab`).
+        if let Some((city, menu)) = self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_diplomat(unit, to)
+            .ok()
+            .flatten()
+        {
+            self.choice = None;
+            self.page = 0;
+            self.open(Modal::Diplomat {
+                unit,
+                city,
+                items: menu.items,
+                greyed: menu.greyed,
+            });
+            return Ok(());
+        }
         let aboard = v
             .observation
             .seen
@@ -3263,6 +3328,18 @@ impl Client {
                 .iter()
                 .map(|&e| (i32::from(e), pillage_label(e).to_string()))
                 .collect(),
+            Some(Modal::Diplomat { items, greyed, .. }) => items
+                .iter()
+                .map(|&i| {
+                    let label = diplomat_label(i);
+                    let label = if greyed.contains(&i) {
+                        format!("{label} (not available)")
+                    } else {
+                        label.to_string()
+                    };
+                    (i32::from(i), label)
+                })
+                .collect(),
             Some(Modal::GoTo { list, .. }) => list
                 .offers
                 .iter()
@@ -3431,6 +3508,7 @@ impl Client {
                 | Modal::Airlift { .. }
                 | Modal::GoTo { .. }
                 | Modal::Caravan { .. }
+                | Modal::Diplomat { .. }
                 | Modal::Pillage { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
@@ -3993,6 +4071,8 @@ impl Client {
                     Modal::GoTo { .. } => "Select Destination",
                     // Game.txt @CARAVANMENU.
                     Modal::Caravan { .. } => "Caravan Options",
+                    // Game.txt @SPYMENU's title.
+                    Modal::Diplomat { .. } => "Spy Options",
                     // Game.txt @PILLAGEWHAT.
                     Modal::Pillage { .. } => "What should we destroy?",
                     Modal::Confirm { label, .. } => label,
@@ -4160,6 +4240,7 @@ impl Client {
                     | Modal::Airlift { .. }
                     | Modal::GoTo { .. }
                     | Modal::Caravan { .. }
+                    | Modal::Diplomat { .. }
                     | Modal::Pillage { .. }
                     | Modal::Improvements { .. }
             ) {
@@ -4395,6 +4476,21 @@ impl Client {
                     "Trade route established.".into()
                 } else {
                     format!("Trade route established. Revenue: {gold} gold.")
+                }
+            }
+            s if s.starts_with("mission-done ") => {
+                let mut f = s.split_whitespace().skip(1);
+                let mission = f.next().and_then(|m| m.parse().ok()).unwrap_or(0);
+                let used_up = f.next() == Some("1");
+                let what = if mission == engine::diplomat::ESTABLISH_EMBASSY {
+                    "Embassy established."
+                } else {
+                    "City investigated."
+                };
+                if used_up {
+                    format!("{what} Our unit is used up.")
+                } else {
+                    what.into()
                 }
             }
             s if s.starts_with("rested ") => {

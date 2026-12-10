@@ -23,6 +23,7 @@ pub mod city_phase;
 pub mod city_production;
 pub mod combat;
 pub mod connections;
+pub mod diplomat;
 pub mod effects;
 pub mod events;
 pub mod finance;

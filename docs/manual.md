@@ -218,6 +218,17 @@ On wide windows the messages join as their own column:
   establishes the trade route at once, as in the original, even when the city
   is defended (no attack and no treaty question) and also on a Go To's way.
   Computer players' caravans do the same, in their own cities too.
+- A **Diplomat** or **Spy** stepping onto another civilization's city opens the
+  **Spy Options** menu instead of attacking, as in the original: Establish
+  Embassy (not offered once you have one, or with the United Nations),
+  Investigate City, Steal Technology, Industrial Sabotage, Poison Water Supply
+  and Plant Nuclear Device (Spies only), and Incite a Revolt (greyed at a
+  capital). The first two work: an embassy is recorded and uses the Diplomat
+  up (a Spy spends a little movement and carries on); an investigation marks
+  the city and uses a Diplomat up (a Spy pays only the first time). The
+  investigated city's window is not shown yet, and the other missions answer
+  that they are not available yet. Meeting a civilization this way puts you in
+  contact.
 - Stepping against a civilization you hold a treaty with asks first, as for
   Paradrop: an **attack** on its units (a peace or alliance; a cease-fire
   asks nothing), or the **capture** of its undefended city (any treaty). A

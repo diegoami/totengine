@@ -277,9 +277,15 @@ city's refresh bit. The Go To arrival is wired since (twenty-first step, no new 
 the `0x54c04a` Go To branch is in the 1,500 vectors): `engine::goto` passes through
 cities on the way and stops before its destination city, orders cleared
 (`goto_caravan_gate`, `Human::preview_goto_gate`); the clients open the menu after the
-Go To command; a gate met at a turn start only wakes the unit (engine policy). Still not
-wired: `Arrival::Route` (a human or AI caravan stepping onto a foreign city takes the
-route at once natively; no step calls it). The nineteenth step ports
+Go To command; a gate met at a turn start only wakes the unit (engine policy). The
+twenty-fourth step wires `Arrival::Route` (no new probe: the move routine's order read
+from `0x54ccc6`..`0x54cf62`): a land caravan's step onto a city whose `0x54bf25` flag says
+route (a foreign city, or any city of a computer civ's caravan) establishes it at once in
+`Order::Move` (every civ) and in a Go To walk, before the attack, capture and allied-rest
+branches (`WorldState::caravan_route_on_step`, `Human::preview_caravan_route`; both
+clients send the step without a confirmation). Only the zone-of-control refusal of a step
+onto an empty tile (`0x54ccd3`) comes first, asked with the engine's zone test
+(`0x56b307` itself not ported). The nineteenth step ports
 **Establish trade route** `0x4338a8` (`engine::trade_route`, `tools/trade_route_check.py`,
 1,500 contexts, evidence §Establish trade route): the one-time bonus, the slots
 (`0x433585`) and the destination's return route; `Order::EstablishRoute`; cities now

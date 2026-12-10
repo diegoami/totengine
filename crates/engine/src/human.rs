@@ -1727,6 +1727,22 @@ impl HumanSession {
         )
     }
 
+    /// Whether the own caravan `unit` stepping onto `to` establishes a trade
+    /// route there at once, without a menu ([`crate::caravan`]: a foreign
+    /// city). The step is then no attack and no capture.
+    pub fn preview_caravan_route(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<bool, &'static str> {
+        self.unit(unit)?;
+        Ok(self
+            .game
+            .world
+            .caravan_route_on_step(&self.game.rules, unit.slot, to)
+            .is_some())
+    }
+
     /// The Caravan Options menu the own `unit`'s Go To stopped at
     /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
     pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {

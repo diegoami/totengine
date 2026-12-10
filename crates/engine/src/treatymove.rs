@@ -72,7 +72,10 @@ impl WorldState {
     ) -> Option<StepIncident> {
         let u = self.units.get(unit).filter(|u| u.id != 0)?;
         let civ = u.owner;
-        if !self.is_human(civ) || self.would_rest(rules, unit, to) {
+        if !self.is_human(civ)
+            || self.caravan_route_on_step(rules, unit, to).is_some()
+            || self.would_rest(rules, unit, to)
+        {
             return None;
         }
         let defender = self

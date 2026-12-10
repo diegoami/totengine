@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A caravan stepping onto a foreign city establishes the trade route at once**
+  (#566), as the original's move routine does: it asks the Caravan Options routine
+  `0x54bf25` for a land unit whose step ends on a city (`0x54cf62`) before its attack,
+  capture and allied-rest branches, and the routine's flag, without a menu, takes the
+  route for a foreign city or for a computer civ's caravan. `Order::Move` (every civ)
+  and the Go To walk now do so (`WorldState::caravan_route_on_step`); the step is no
+  attack and asks no treaty question, and both clients send it without a confirmation
+  (`Human::preview_caravan_route`). The zone-of-control refusal of a step onto an empty
+  tile (`0x54ccd3`) still comes first, asked with the engine's zone test. Read from the
+  disassembly; the arrival routine itself is the 1,500 native vectors of
+  §Caravan arrival. **Behaviour change:** a caravan no longer attacks a defended
+  foreign city or is refused at an undefended one.
+
 - **Cities supply and demand commodities** (#566), after the original's refresh
   `0x430232` (`tools/supply_demand_check.py`, 1,500 native contexts with both score
   arrays and the final bytes, replayed by

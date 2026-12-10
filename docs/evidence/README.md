@@ -7866,8 +7866,15 @@ on every step, a Go To meets the menu too: `engine::goto` passes through an own 
 that is not the destination (the `0x54c04a` branch, in these vectors) and stops before
 the destination city with the orders cleared (`WorldState::goto_caravan_gate`, after the
 Go To command both clients open the menu; a gate met at a later turn start only wakes the
-unit, engine policy). The automatic route of a step onto a foreign city (`Arrival::Route`)
-is not wired to any step yet. Both clients show the menu ("Caravan Options": Keep
+unit, engine policy). The automatic route (`Arrival::Route`) is wired to the step: the move
+routine reaches the call only for a land unit (`[ebp-0xe4]` = domain 0 at `0x54ccc6`),
+after the zone-of-control refusal of a step onto an empty tile (`0x54ccd3`..`0x54cdf4`:
+`0x56b307` at both ends, a land origin `[ebp-0x50]`, type flag `0x02` clear) and before
+the diplomat call `0x54d0ef`, the allied rest `0x54d1ca` and the attack and capture
+branches; for a foreign city whose owner is a human it first animates the step
+(`0x54ce29`..`0x54cf54`). `WorldState::caravan_route_on_step` asks it in `Order::Move`
+(every civ) and in the Go To walk (`engine::goto`), with the engine's zone test for the
+refusal; the clients send that step with no confirmation (`Human::preview_caravan_route`). Both clients show the menu ("Caravan Options": Keep
 moving, Establish trade route, Help build wonder) when a caravan steps onto an own city
 (`Modal::Caravan`, `Command::HelpWonder`, `Command::EstablishRoute`; the route is
 the next section).

@@ -20,7 +20,9 @@
 //! removes the unit. Establish trade route (`0x4338a8`) is in
 //! [`crate::trade_route`]. Not ported: the support refresh flag `0x20000` the
 //! original sets on the home city (the engine recomputes support itself). A Go
-//! To meets the menu at its destination ([`crate::goto`]).
+//! To meets the menu at its destination ([`crate::goto`]). A step whose answer
+//! is the route without a menu takes it at once, in a move order or a Go To,
+//! before any attack ([`WorldState::caravan_route_on_step`]).
 
 use tot_kit::Rules;
 
@@ -39,6 +41,8 @@ const FIRST_WONDER: i32 = 0x28;
 const GOTO_ORDERS: u8 = 0x0c;
 /// City flag byte `+0x07`, bit 2: the AI keeps its caravan out.
 const CITY_NO_CARAVAN: u32 = 0x0200;
+/// Unit type flag `0x02`: ignores zones of control.
+const IGNORES_ZOC: u32 = 0x02;
 
 /// What `0x54bf25` does when a caravan is about to enter a city.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,6 +114,40 @@ impl WorldState {
         } else {
             Arrival::Pass
         }
+    }
+
+    /// The city whose trade route the step of `unit` onto `to` establishes
+    /// at once, without a menu ([`Arrival::Route`]): the move routine
+    /// `0x54c69b` asks `0x54bf25` for a land unit (`0x54ccc6`) whose step
+    /// ends on a city, before its attack, capture and allied-rest branches,
+    /// for every civ, with the mover as the civ on screen. Before it comes
+    /// only the zone-of-control refusal of a step from land onto an empty
+    /// tile (`0x54ccd3`: both ends in a zone, the type without flag `0x02`),
+    /// asked here with the engine's own zone test.
+    pub fn caravan_route_on_step(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        to: (u16, u16),
+    ) -> Option<usize> {
+        let u = self.units.get(unit).filter(|u| u.id != 0)?;
+        let t = usize::from(u.type_id);
+        // The role is asked by `caravan_arrival`.
+        if rules.unit_domain(t).unwrap_or(0) != 0 {
+            return None;
+        }
+        let city = self.city_on_tile(to.0, to.1)?;
+        let empty = !self.units.iter().any(|o| o.id != 0 && (o.x, o.y) == to);
+        let from_land = self.map.terrain_at(u.x, u.y) != Some(crate::movement::OCEAN_TERRAIN);
+        if empty
+            && from_land
+            && rules.unit_flags(t).unwrap_or(0) & IGNORES_ZOC == 0
+            && self.is_zoc(rules, u.owner, u.x, u.y)
+            && self.is_zoc(rules, u.owner, to.0, to.1)
+        {
+            return None;
+        }
+        (self.caravan_arrival(rules, u.owner, unit, city) == Arrival::Route).then_some(city)
     }
 
     /// The menu a human sees for the caravan `unit` about to step onto

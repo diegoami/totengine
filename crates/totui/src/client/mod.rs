@@ -2923,6 +2923,18 @@ impl Client {
             });
             return Ok(());
         }
+        // A caravan stepping onto a foreign city establishes the trade route at
+        // once, before any attack (#566, `0x54cf62`): no confirmation.
+        if self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_caravan_route(unit, to)
+            .unwrap_or(false)
+        {
+            return self.order(Command::Move { unit, to });
+        }
         let aboard = v
             .observation
             .seen

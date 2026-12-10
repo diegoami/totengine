@@ -1316,6 +1316,14 @@ impl WorldState {
                 if !self.adjacent((u.x, u.y), to) {
                     return OrderResult::Rejected("not adjacent");
                 }
+                // A caravan's step onto a city that takes the route at once
+                // (`0x54cf62`, before the attack and rest branches, #566).
+                if let Some(city) = self.caravan_route_on_step(rules, unit, to) {
+                    return match self.establish_route(rules, civ, unit, city) {
+                        Ok(delivery) => OrderResult::RouteEstablished(delivery.revenue),
+                        Err(why) => OrderResult::Rejected(why),
+                    };
+                }
                 // A step onto an ally's city is a rest (`0x54d1ca`, #564).
                 if let Some(healed) = self.allied_rest(rules, unit, to) {
                     return OrderResult::Rested(healed);

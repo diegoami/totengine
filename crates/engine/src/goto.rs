@@ -182,6 +182,15 @@ impl WorldState {
             let Some((x, y, direction)) = self.finder_step(rules, &mut cache, unit, last) else {
                 break;
             };
+            // 0x54cf62: a caravan's step onto a city that takes the route at
+            // once (a foreign city, a computer civ's) ends the walk there,
+            // before any attack.
+            if let Some(city) = self.caravan_route_on_step(rules, unit, (x, y)) {
+                if self.establish_route(rules, civ, unit, city).is_err() {
+                    self.units[unit].orders = NONE;
+                }
+                break;
+            }
             // The search does not treat a foreign unit as a wall, and a Go To
             // never attacks: a step onto one is refused (engine policy).
             if self
@@ -378,6 +387,87 @@ mod tests {
         w.units[0].moves_left = 9;
         w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
         assert_eq!((w.units[0].x, w.units[0].y), (6, 2));
+    }
+
+    /// `0x54cf62` before the attack: a caravan stepping onto a foreign city
+    /// takes the route at once, defenders or not, and is used up; the walk
+    /// ends there and nothing is attacked (#566).
+    #[test]
+    fn go_to_caravan_takes_the_route_at_a_foreign_city() {
+        let rules = rules();
+        let mut w = caravan_world();
+        w.cities[2].owner = 2;
+        let d = &mut w.units[1];
+        (d.id, d.owner, d.type_id, d.x, d.y, d.damage) = (77, 2, 1, 6, 2, 0);
+        w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
+        assert_eq!(w.units[0].id, 0, "the caravan is used up");
+        assert_eq!((w.units[1].id, w.units[1].damage), (77, 0), "no battle");
+        assert!(
+            w.cities[0].route_partners.contains(&2),
+            "{:?}",
+            w.cities[0].route_partners
+        );
+    }
+
+    /// The move order asks the same check before its attack, rest and
+    /// capture branches, and the treaty preview asks nothing for it.
+    #[test]
+    fn caravan_step_onto_a_foreign_or_computer_city_establishes_the_route() {
+        use crate::player::{Order, OrderResult};
+        let rules = rules();
+        let mut w = caravan_world();
+        (w.units[0].x, w.units[0].y) = (4, 2);
+        w.cities[2].owner = 2;
+        let d = &mut w.units[1];
+        (d.id, d.owner, d.type_id, d.x, d.y) = (77, 2, 1, 6, 2);
+        w.diplomacy[1][2] |= 0x04; // peace: an attack would ask first
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (6, 2)), Some(2));
+        assert_eq!(w.step_incident(&rules, 0, (6, 2)), None);
+        let r = w.apply_order(
+            &rules,
+            None,
+            1,
+            Order::Move {
+                unit: 0,
+                to: (6, 2),
+            },
+        );
+        assert!(matches!(r, OrderResult::RouteEstablished(_)), "{r:?}");
+        assert_eq!((w.units[0].id, w.units[1].id), (0, 77));
+
+        // A human's own city: the menu, not the route; the step moves on.
+        let mut w = caravan_world();
+        (w.units[0].x, w.units[0].y) = (2, 2);
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (4, 2)), None);
+        // A computer civ's caravan routes into its own city.
+        w.human_mask = 0;
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (4, 2)), Some(1));
+        // Not a unit of another role.
+        w.units[0].type_id = 1;
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (4, 2)), None);
+    }
+
+    /// `0x54ccd3` comes first: a step from a zone of control onto an empty
+    /// city in another zone is refused before the caravan is asked.
+    #[test]
+    fn caravan_route_waits_for_the_zone_of_control_check() {
+        let rules = rules();
+        let mut w = caravan_world();
+        (w.units[0].x, w.units[0].y) = (4, 2);
+        w.cities[2].owner = 2;
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (6, 2)), Some(2));
+        // A zone at the start only is not enough.
+        let e = &mut w.units[1];
+        (e.id, e.owner, e.type_id, e.x, e.y) = (77, 2, 1, 2, 2);
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (6, 2)), Some(2));
+        (w.units[1].x, w.units[1].y) = (5, 3);
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (6, 2)), None);
+        // A defended city is not an empty tile: the check is skipped.
+        let extra = w.units[1].clone();
+        w.units.push(extra);
+        let d = &mut w.units[2];
+        (d.id, d.owner, d.type_id, d.x, d.y) = (78, 2, 1, 6, 2);
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (6, 2)), Some(2));
     }
 
     /// A gate met at a later turn start only wakes the unit (engine policy).

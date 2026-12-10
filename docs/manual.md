@@ -214,6 +214,10 @@ On wide windows the messages join as their own column:
   stops next to its destination city, where the same menu opens. If the walk
   reaches that point on a later turn, the caravan just waits there for you;
   step it into the city to get the menu.
+- A caravan stepping onto **another civilization's city** shows no menu: it
+  establishes the trade route at once, as in the original, even when the city
+  is defended (no attack and no treaty question) and also on a Go To's way.
+  Computer players' caravans do the same, in their own cities too.
 - Stepping against a civilization you hold a treaty with asks first, as for
   Paradrop: an **attack** on its units (a peace or alliance; a cease-fire
   asks nothing), or the **capture** of its undefended city (any treaty). A

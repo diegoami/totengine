@@ -383,7 +383,7 @@ impl WorldState {
     /// True when (x, y) is adjacent ([`WorldState::adjacent`]) to any unit of
     /// another civilization. `owner` 0 (barbarians) is hostile to everyone;
     /// everyone is hostile to owner 0.
-    fn is_zoc(&self, _rules: &Rules, owner: u8, x: u16, y: u16) -> bool {
+    pub(crate) fn is_zoc(&self, _rules: &Rules, owner: u8, x: u16, y: u16) -> bool {
         self.units
             .iter()
             .any(|u| u.id != 0 && u.owner != owner && self.adjacent((u.x, u.y), (x, y)))

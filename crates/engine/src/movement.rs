@@ -640,6 +640,7 @@ mod tests {
                 terrain,
                 landmass: vec![1; surface],
                 landmass_values: vec![100; 256],
+                landmass_sizes: Vec::new(),
                 site_bits: vec![0; surface],
                 fertility: vec![0; surface],
                 special: vec![false; surface],

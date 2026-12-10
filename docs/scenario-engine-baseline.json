@@ -12,7 +12,7 @@
     "crates/engine/src/player.rs": "fcde7e65491caa840733dcb14bc05a5b24b5f89f81620e74419c1a346422d82f",
     "crates/engine/src/human.rs": "eebf97048703607a3cc1ca2dd948cc357862818739abae2f7a7f95810c45a0c3",
     "crates/engine/src/human/checkpoint.rs": "a2bd7e0b007bf0ae30ed046d44b570e0dc4780827fe791acf116d08c1e219506",
-    "crates/engine/src/lib.rs": "dbb72d0a3f126f9da00d4752dd919a6881cb5ccf4ecef2d8a1d1ccacafe25057",
+    "crates/engine/src/lib.rs": "c79bcb32307e05d25b7cc24e3a6cd31823130ca1a4c83c13e6f02bf069d07efe",
     "crates/tot-kit/src/rules.rs": "4bcb4154b5d9af25d890148edc7ab2f399dc5f68292f4bbf167ae93725a9b339",
     "crates/totui/src/client/mod.rs": "fbfa483aa3cce76d00cb199df576b314334f178c84a633e29ddc1bf96e3521e0",
     "crates/totui/src/resources.rs": "9209415b886285d8b330d2601c3d6f5a76a2456d487ad7e09f067b907b14c3f4",
@@ -41,7 +41,7 @@
     "crates/totui/src/client/desktop.rs": "a849aa63c286f9405ca455fcd8ac3fc8897be3f727c61db1b48f80348c3317f5",
     "crates/totui/src/client/play.js": "3aaa923a5e6c6b683e348481094068f381d8ea1d20816ff966fbad6322bef052",
     "crates/totui/src/client/pedia.rs": "daaeb8d7b9c34661a2f0cafa9fd0a030fae6bbfb22b897119fc16902c1feeb43",
-    "crates/engine/src/movement.rs": "d420c896ec8927d40cfacff022e084280218813404ac1413d9c1b4dea8520b28",
+    "crates/engine/src/movement.rs": "4ada39231b1301919c2a055bb90dbf8dfb9fd610df3cffbefa9760277c5d3c7b",
     "crates/engine/src/scenario/opponent_founding.rs": "69afcb5aaad0bd293f82b440a9fdbf59b856873d0d00120e399da20d08f1794a"
   },
   "triggers": {

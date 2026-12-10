@@ -284,25 +284,21 @@ route at once natively; no step calls it). The nineteenth step ports
 1,500 contexts, evidence §Establish trade route): the one-time bonus, the slots
 (`0x433585`) and the destination's return route; `Order::EstablishRoute`; cities now
 read their supply/demand commodities from saves (`City::route_supply`/`route_demand`,
-not in the checksum), but the refresh `0x430232` (a 300-line map scan) is **not
-ported**, so founded cities have none; port it next if routes in generated games should
-mean something. Next in #566: the Diplomat family.
-Leads for the supply/demand refresh `0x430232(city)` (read in full, not ported; 2,094
-instructions to `0x43235d`, few callees and no UI, so a probe is easy; the work is the
-transcription): it runs only when city flag byte `+0x08 & 2`, the debug byte `0x607657` or
-`(turn + city slot) & 0xf == 0`, clears the city flag `0x20000`, then scans the 21 work-area
-squares (`0x5d1620`/`0x5d1650`, x wrapped `0x566ae2`, bounds `0x4030f0`) counting terrain
-types (`0x5700ff`, eleven counters), +3 for a special resource (`0x5707a6`), tiles with
-flag `0x80` and road bits `0x10` (`0x570f15`). From those counts, the city size, the
-civ's advance count (civ byte `+0x10` of the block at `0x5f68a8`), the civ's government word
-(`0x5f68ae`: values 9, 10, 11, 17 change scores), the landmass size table `0x61bca8` (stride
-40), 23 advance tests (`0x49c820`) and 15 improvement tests (`0x43002e`) it fills two
-16-entry score arrays, `0x5e6e50..` (commodities 0..15, first block) and `0x5e6f78..`
-(second block), by hand-tuned integer formulas (shifts, `sar` after sign fix, the clamp
-`0x566a30` and `0x566e7c`), then picks the three best of each for the city's supply
-(`+0x3d..`) and demand (`+0x40..`) bytes. Port it by running it natively with random tiles
-(like `tools/trade_route_check.py`) and recording both score arrays and the final bytes, then
-transcribe one commodity at a time against the recorded arrays.
+not in the checksum). The twenty-third step ports the **supply/demand refresh**
+`0x430232` (`engine::supply_demand`, `tools/supply_demand_check.py`, 1,500 contexts with
+both score arrays, evidence §Supply and demand; 11/12 mutations killed, one equivalent):
+called at founding (`0x43335a`, so founded cities have lists and no `0x20000`), in the
+city-totals pass (`0x4c46b7`, gated by the flag or `(turn + slot) & 15`) and after each
+route slot write (`0x433585` refreshes both cities; `set_route_slot` now sets `0x20000`;
+`apply_route` takes the refresh as a hook so the trade-route replay checks the recorded
+calls). The landmass size is the saved table word `+0`, kept in the new
+`MapState::landmass_sizes` because some scenario games carry 0 there and keep it; maps
+without a table count land tiles (engine policy). The road counter is an uninitialised
+native stack slot; the engine starts at 0 (engine policy). The old lead's "government
+word" `0x5f68ae` is the leader id (`ai_state.leader_ids`). Not shown in either client:
+the city window's supply/demand lines (`0x4c5fc4`/`0x4c6208`). Other readers, not
+ported: `0x4e5d1e`, `0x4e68b4`, helpers `0x430176`/`0x4301d4`, `0x421f5e`, `0x40d29f`.
+Next in #566: the Diplomat family.
 Leads for the Diplomat family (read, not run): the move routine `0x54c69b` sends a role-6
 unit (`@UNITS` role 6) onto a city to `0x4a53ab(unit, city)` (call `0x54d0ef`, after the
 treaty call sites and the sound `0x45a815(0x14)`), and onto a tile without a city to

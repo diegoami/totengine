@@ -728,6 +728,7 @@ pub(crate) mod tests {
             terrain,
             landmass,
             landmass_values: values,
+            landmass_sizes: Vec::new(),
             site_bits: site,
             fertility: vec![0; n],
             special,

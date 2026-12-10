@@ -14,10 +14,9 @@
 //!   when the partner's trade is not below its value; a second route follows for the best of
 //!   the destination's three supplies, chosen with three CRT `rand()` draws.
 //!
-//! Not ported: the supply/demand refresh `0x430232` the original runs after every route (the
-//! engine has no commodity model: cities loaded from a save keep their supply and demand,
-//! founded cities have none), the city flag bit `0x20000` those routines set, and the
-//! messages. The unit's commodity is its record byte `+0x0f` (`Unit::work`).
+//! Writing a slot sets the city's refresh flag `0x20000` and runs the supply/demand refresh
+//! `0x430232` ([`crate::supply_demand`]) on both cities, so the return route picks from the
+//! destination's refreshed supplies. Not ported: the messages. The unit's commodity is its record byte `+0x0f` (`Unit::work`).
 
 use tot_kit::Rules;
 
@@ -151,8 +150,16 @@ impl WorldState {
     }
 
     /// `0x433585(a, b, commodity)`: add the route `a -> b` to city `a`'s slots, keeping an
-    /// existing one. `connection` is `0x471a13(owner, from, to)`.
-    fn add_route(&mut self, a: usize, b: usize, commodity: i32, connection: &Connection) -> Slot {
+    /// existing one. `connection` is `0x471a13(owner, from, to)`; `refresh` is the
+    /// supply/demand refresh `0x430232`, run on `a` then `b` after a slot is written.
+    fn add_route(
+        &mut self,
+        a: usize,
+        b: usize,
+        commodity: i32,
+        connection: &Connection,
+        refresh: &Refresh,
+    ) -> Slot {
         let count = i32::from(self.cities[a].route_count);
         for i in 0..count.max(0) as usize {
             let c = &self.cities[a];
@@ -166,6 +173,8 @@ impl WorldState {
             let slot = count.max(0) as usize;
             self.cities[a].route_count += 1;
             self.set_route_slot(a, slot, b, commodity);
+            refresh(self, a);
+            refresh(self, b);
             return Slot::Filled;
         }
         let mut best = 9999;
@@ -201,14 +210,17 @@ impl WorldState {
             return Slot::Refused;
         }
         self.set_route_slot(a, weakest, b, commodity);
+        refresh(self, a);
+        refresh(self, b);
         Slot::Replaced
     }
 
-    /// `0x433518`: write one route slot.
+    /// `0x433518`: write one route slot and set the city's refresh flag `0x20000`.
     fn set_route_slot(&mut self, a: usize, slot: usize, b: usize, commodity: i32) {
         let c = &mut self.cities[a];
         c.route_partners[slot] = b as i16;
         c.route_commodities[slot] = commodity.clamp(-1, 15) as i8;
+        c.flags |= crate::founding::CITY_REFRESH;
     }
 
     /// The home city a caravan delivers from: its own, else the nearest city of its civ
@@ -245,8 +257,9 @@ impl WorldState {
         dest: usize,
         research_cost: i32,
         food_rows: i32,
-        connection: &Connection<'_>,
+        hooks: &RouteHooks<'_>,
     ) -> RouteDelivery {
+        let (connection, refresh) = (hooks.connection, hooks.refresh);
         let u = self.units[unit].clone();
         let civ = u.owner;
         let commodity = i32::from(u.work as i8);
@@ -280,10 +293,10 @@ impl WorldState {
             c.food_box = (i32::from(c.food_box as i16) + feast) as i16 as u16;
         }
         self.remove_land_unit(unit);
-        self.add_route(home, dest, commodity, connection);
+        self.add_route(home, dest, commodity, connection, refresh);
         if commodity >= 0 {
             let supply = self.pick_supply(home, dest, commodity);
-            self.add_route(dest, home, supply, connection);
+            self.add_route(dest, home, supply, connection, refresh);
         }
         RouteDelivery { revenue, home }
     }
@@ -321,6 +334,15 @@ impl WorldState {
 
 /// The connection factor `0x471a13(civ, from, to)`.
 pub(crate) type Connection<'a> = dyn Fn(&WorldState, u8, (u16, u16), (u16, u16)) -> i32 + 'a;
+/// The supply/demand refresh `0x430232(city)` ([`WorldState::refresh_supply_demand`]).
+pub(crate) type Refresh<'a> = dyn Fn(&mut WorldState, usize) + 'a;
+
+/// The two callees [`WorldState::apply_route`] takes from its caller: the connection factor
+/// and the supply/demand refresh.
+pub(crate) struct RouteHooks<'a> {
+    pub connection: &'a Connection<'a>,
+    pub refresh: &'a Refresh<'a>,
+}
 
 /// What an arrival delivered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -350,11 +372,19 @@ impl WorldState {
         }
         let research_cost = self.research_cost(rules, civ).unwrap_or(0);
         let rows = self.city_growth_context(rules, dest).map_or(10, |g| g.rows);
-        Ok(
-            self.apply_route(rules, unit, dest, research_cost, rows, &|w, civ, a, b| {
-                w.road_connection(rules, civ, a, b)
-            }),
-        )
+        Ok(self.apply_route(
+            rules,
+            unit,
+            dest,
+            research_cost,
+            rows,
+            &RouteHooks {
+                connection: &|w, civ, a, b| w.road_connection(rules, civ, a, b),
+                refresh: &|w, city| {
+                    w.refresh_supply_demand(rules, city);
+                },
+            },
+        ))
     }
 }
 
@@ -452,6 +482,7 @@ mod tests {
                 terrain: vec![2; n],
                 landmass,
                 landmass_values: vec![100; 2 * n],
+                landmass_sizes: Vec::new(),
                 site_bits: vec![0; n],
                 fertility: vec![0; n],
                 special: vec![false; n],
@@ -492,7 +523,16 @@ mod tests {
             u.work = commodity as u8;
             u.home = if has_home { 2 } else { 0xff };
             let fixed = |_: &WorldState, _: u8, _: (u16, u16), _: (u16, u16)| connection;
-            let delivery = w.apply_route(&rules, 5, 3, research_cost, feast, &fixed);
+            // The probe recorded the refreshes 0x430232 instead of running them.
+            let refreshed = std::cell::RefCell::new(Vec::new());
+            let record = |_: &mut WorldState, city: usize| {
+                refreshed.borrow_mut().push(format!("refresh:{city}"));
+            };
+            let hooks = RouteHooks {
+                connection: &fixed,
+                refresh: &record,
+            };
+            let delivery = w.apply_route(&rules, 5, 3, research_cost, feast, &hooks);
             // The native outcome.
             let events: Vec<&str> = f[arrow + 1].split('+').collect();
             let (treasury_after, bulbs_after) =
@@ -500,6 +540,16 @@ mod tests {
             assert_eq!(w.treasury[usize::from(civ)], treasury_after, "{line}");
             assert_eq!(w.research[usize::from(civ)].progress, bulbs_after, "{line}");
             assert!(events.contains(&"delete:5"), "{line}");
+            let native: Vec<&str> = events
+                .iter()
+                .copied()
+                .filter(|e| e.starts_with("refresh:"))
+                .collect();
+            assert_eq!(
+                *refreshed.borrow(),
+                native,
+                "the refresh calls, in order: {line}"
+            );
             assert_eq!(w.units[5].id, 0, "{line}");
             let mut attitudes = [[50i32; 8]; 8];
             for e in events.iter().filter(|e| e.starts_with("attitude:")) {
@@ -526,7 +576,8 @@ mod tests {
                     assert_eq!(i64::from(c.route_commodities[i]), commodities[i], "{line}");
                     assert_eq!(i64::from(c.route_partners[i]), partners[i], "{line}");
                 }
-                // The refresh bit 0x20000 the original sets is not modelled.
+                let flags = u32::from_str_radix(p[3].trim_start_matches("0x"), 16).unwrap();
+                assert_eq!(c.flags, flags, "the refresh flag: {line}");
                 assert_eq!(i64::from(c.food_box as i16), num(p[4]), "{line}");
             }
             assert_eq!(w.combat_rng.state(), num(f[arrow + 6]) as u32, "{line}");

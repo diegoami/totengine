@@ -55,6 +55,7 @@ pub mod saved_knowledge;
 pub mod scenario;
 pub mod statistics;
 pub mod step_finder;
+pub mod supply_demand;
 pub mod support;
 pub mod terrain_work;
 pub mod trade_route;
@@ -214,6 +215,11 @@ pub struct MapState {
     pub landmass: Vec<u8>,
     /// Original per-landmass word +4, used for sea-arrival admission.
     pub landmass_values: Vec<i16>,
+    /// Original per-landmass word +0 (table `0x61bca8`), the landmass's land tiles as the game
+    /// last counted them: a game keeps the saved numbers (scenario games carry zeros for some
+    /// landmasses). Empty when the map has no table: then [`WorldState::landmass_tiles`]
+    /// counts the live map.
+    pub landmass_sizes: Vec<i16>,
     pub site_bits: Vec<u8>,
     pub fertility: Vec<u8>,
     pub special: Vec<bool>,
@@ -444,6 +450,13 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
                 .0
                 .iter()
                 .map(|e| i16::from_le_bytes([e[4], e[5]]))
+                .collect(),
+            landmass_sizes: sav
+                .landmass_table
+                .as_chunks::<40>()
+                .0
+                .iter()
+                .map(|e| i16::from_le_bytes([e[0], e[1]]))
                 .collect(),
             site_bits: (0..surface).map(|t| m.site_bits(t)).collect(),
             fertility: (0..surface).map(|t| m.fertility(t)).collect(),

@@ -7924,11 +7924,11 @@ negative; a negative byte is negated), skipped when it equals the cargo, plus 10
 the home city's demands that match; ties go to the later supply. Always three `rand()`
 draws (a food caravan draws none).
 
-Not ported: the supply/demand refresh `0x430232` the original runs after every route
-(the engine has no commodity model: cities loaded from a save keep their supply and
-demand, founded cities have none, so the return route's commodity is only as good as
-that data), the city flag bit `0x20000` the slot writes set, and the messages and
-sounds. The unit AI's own caravans (no engine AI builds them) and Enter marketplace
+Writing a slot sets the city flag `0x20000` and runs the supply/demand refresh
+`0x430232` on `a`, then on `b` (both the fill and the replace paths; a kept or refused
+route runs none), so the return route picks from the destination's refreshed supplies
+(§Supply and demand). The replay checks the recorded refresh calls in order and the
+flag. Not ported: the messages and sounds. The unit AI's own caravans (no engine AI builds them) and Enter marketplace
 (a Caravan entering a foreign city without the menu) are not wired: the engine answers
 `Arrival::Route` for them but no order applies it.
 
@@ -7936,4 +7936,81 @@ sounds. The unit AI's own caravans (no engine AI builds them) and Enter marketpl
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
 python3 tools/trade_route_check.py --report docs/evidence/trade-route-delivery.json \
   --vectors docs/evidence/trade-route-delivery-vectors.txt
+```
+
+## Supply and demand (#566, task #22)
+
+`tools/supply_demand_check.py` executes the refresh `0x430232(city)` from the unpatched
+`civ2.bak` (`supply-demand-vectors.txt`, summary in `supply-demand.json`): 1,500 synthetic
+contexts, 1,046 past the gate, replayed by
+`supply_demand::tests::native_supply_demand_vectors` (both 16-entry score arrays before
+the cancel, the final six bytes and the flag; 11 of 12 mutations killed, the survivor is
+equivalent because the advance count is an unsigned byte). A transcription in Python also
+matched 20,000 further contexts on another seed (not kept). Callees run unchanged: the
+tile readers `0x56fff0`, `0x5700ff`, `0x5701d1`, `0x570f15`, the special-resource test
+`0x5707a6`, the bounds test `0x4030f0`, the x wrap `0x566ae2`, the clamp `0x566a30`, the
+shift `0x566e7c`, the sort `0x411d62`, the advance test `0x49c820` and the improvement test
+`0x43002e`. The wonder test `0x444a61(civ, 10)` answers the case's flag. The vectors keep
+only the 21 radius squares and the city's own landmass size.
+
+*Callers.* create_city `0x432810` (at `0x43335a`, after setting `0x20000`, so a founded
+city starts with its lists and without the flag), the city-totals pass `0x4c45ff` (at
+`0x4c46b7`, every city every turn, gated) and the route adder `0x433585` (`0x433670`/
+`0x43367c` and `0x43388a`/`0x433896`, after its slot writer `0x433518` set `0x20000`).
+
+*Gate.* City flag byte `+0x08 & 2` (dword bit `0x20000`), the debug byte `0x607657`, or
+`(turn + city slot) & 15 == 0`. When it runs it clears `0x20000`.
+
+*Counts.* Over the 21 radius squares (`0x5d1620`/`0x5d1650`, x wrapped unless the world is
+flat, off-map squares skipped): the terrain count (`0x5700ff`, 0..10), plus 3 for a special
+resource; rivers (byte +0 bit `0x80`); roads (byte +1 bit `0x10`). Glacier (7) is then added
+to tundra (6). The road counter is the stack slot `ebp-0x130`, which the routine never
+initialises: the original adds whatever its caller left there; the probe writes a known
+value, the engine starts at 0 (engine policy).
+
+*Other inputs.* `q = (size + 2) / 5`; `dy = y - H/2`, `dx = x - W/2` (W the doubled width),
+their absolute values and positive parts; the civ's advance count (civ byte `+0x10`, save
+`@24`), its leader id (civ word `+6`, save `@14`: leaders 9, 10, 11 and 17 change scores;
+the earlier lead called this the government word), the city tile's landmass byte and the
+landmass table `0x61bca8` word `+0` (its size), the byte `0x6076e0` (advance 14 known by
+anyone), advances `0x05 0x0a 0x10 0x16 0x17 0x25 0x27 0x30 0x3a 0x41 0x46`, improvements
+`0x05 0x09 0x0a 0x0b 0x0d 0x0f 0x11 0x12 0x13 0x14 0x15 0x19 0x1d`, and the city slot's bit
+1. The formulas are in `engine::supply_demand::scores`, in the routine's order (`/` is C
+division, `>>` is `sar`).
+
+*The landmass size.* Where an installed autosave's word `+0` is filled in, it is the
+landmass's land-tile count (ocean squares with the same byte are not counted): 6 autosaves,
+all their cities. Some landmasses carry 0, including FallRome's 5,688-tile main landmass
+with 128 cities (`Va_Auto.SAV`, `ORACLE1.SAV`) and four of Hannibal's; the game keeps
+reading those zeros. The engine therefore keeps the saved words
+(`MapState::landmass_sizes`) and counts land tiles only on a map without a table (a
+generated world, engine policy). `supply_demand::tests::landmass_sizes_match_installed_saves`
+checks both.
+
+*Choice.* For each commodity the larger of the two scores survives: when the demand score
+is above the supply score a positive supply score becomes 0, otherwise a positive demand
+score becomes 0. Both arrays are bubble sorted ascending together with their indices
+(`0x411d62`: restart after each strict swap, so stable), and the three highest
+non-negative entries become supply `+0x3d..` and demand `+0x40..`. Then a position hash:
+with at least 32 advances `s = (5y + 3x) % 9 + 5` and `d = (7y + 13x) % 9 + 5`, otherwise
+`% 14`; `d` equal to `s` becomes -2; each of the three picks equal to `s` (or `d`) makes it
+-2, and a pick of 14 or more sets a flag. A clashing `s` with no demand of 14+ becomes 15
+when the civ has `0x3a`; a non-negative `s` replaces the second demand. A clashing `d` with
+no supply of 14+ becomes 14 if the civ has `0x25`, otherwise -1; a non-negative `d`
+replaces the second supply. No context ran the pick below the array (it would read past
+it natively; the engine stops).
+
+*Carried.* For each of the city's routes with a commodity `c >= 0`, supplies equal to `c`
+are negated, and the partner's slot pointing back (the last one) gives a commodity whose
+equal demands are negated; so are supplies equal to the commodity of a live unit homed in
+the city with role 7 (byte `+0x0f`). Negating 0 leaves 0.
+
+Other readers of the bytes, not yet ported: the city window `0x4c5fc4`/`0x4c6208` (where
+the original lists supplies and demands; neither client shows them), `0x4e5d1e`,
+`0x4e68b4`, the helpers `0x430176`/`0x4301d4`, `0x421f5e` and `0x40d29f`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
+python3 tools/supply_demand_check.py --report docs/evidence/supply-demand.json \
+  --vectors docs/evidence/supply-demand-vectors.txt
 ```

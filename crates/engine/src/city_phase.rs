@@ -72,7 +72,9 @@ impl WorldState {
         city.net_taxes = finance.taxes as u16;
         city.happy = mood.happy as u8;
         city.unhappy = mood.unhappy as u8;
-        city.flags &= !crate::founding::CITY_REFRESH;
+        // The totals pass ends with the supply/demand refresh (0x4c46b7 -> 0x430232): due
+        // when the refresh flag is set or on the city's turn in sixteen; it clears the flag.
+        self.refresh_supply_demand(rules, index);
         Some(CityTotals {
             output,
             finance,

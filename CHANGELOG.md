@@ -5,6 +5,23 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Cities supply and demand commodities** (#566), after the original's refresh
+  `0x430232` (`tools/supply_demand_check.py`, 1,500 native contexts with both score
+  arrays and the final bytes, replayed by
+  `supply_demand::tests::native_supply_demand_vectors`; 11 of 12 mutations killed, the
+  survivor equivalent). `engine::supply_demand` counts the radius terrain, rivers, roads
+  and special resources, scores sixteen commodities each way, keeps the larger of each
+  pair, picks the top three, applies the position hash and negates what the city's
+  routes and its caravans already carry. It runs where the original calls it: at
+  founding (so founded cities now have lists and no pending refresh flag), in the
+  city-totals pass every turn (when the flag `0x20000` is set or on the city's turn in
+  sixteen) and after a route slot is written (both cities, before the return route
+  picks its commodity; the slot writer now sets `0x20000`). The landmass size comes from
+  the saved table word `+0` (`MapState::landmass_sizes`), which some scenario games
+  carry as 0; maps without a table count land tiles (engine policy). The road count
+  starts at 0, where the original reads an uninitialised stack slot (engine policy). Not
+  shown in either client's city window yet.
+
 - **Holding the left button for 400 ms on the map starts the map drag** (#623), as
   the original's left-press timer does (`0x40deb9` arms `0x190` ms, `0x40de0d`
   enters drag mode; read from the disassembly). Shift still starts it at once, and

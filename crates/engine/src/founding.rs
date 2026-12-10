@@ -5,9 +5,9 @@
 //! **Decoded from `0x432810`** (record offsets = RAM city table offsets):
 //! - x/y @0/@2, owner @10 and original owner @12 = the founder;
 //! - size 1, flags = [`CITY_REFRESH`] (`0x20000`), a transient
-//!   "refresh pending" bit: the city-totals pass (`0x4c45ff` → `0x430232`)
-//!   clears it, so no saved city carries it; the engine clears it in the
-//!   turn's production step;
+//!   "refresh pending" bit that create_city's own supply/demand refresh
+//!   (`0x43335a` → `0x430232`, [`crate::supply_demand`]) clears at once,
+//!   after filling the city's supply and demand lists;
 //! - flag `0x80` when a neighbour is ocean (`0x4332e0`). The original also
 //!   sets `0x200000` when a neighbouring water body is larger than one tile
 //!   (`0x4332c8`, via the landmass table); **not modelled** (the engine map
@@ -257,6 +257,9 @@ impl WorldState {
             self.map.improvements[i] |= 0x02;
             self.map.owner[i] = civ & 0x0F;
         }
+        // create_city ends with the supply/demand refresh (0x43335a), which clears the
+        // refresh flag it set.
+        self.refresh_supply_demand(rules, idx);
         // yields so the turn loop does not skip the young city
         let out = self.city_output(rules, idx);
         let c = &mut self.cities[idx];
@@ -398,13 +401,18 @@ Pikemen, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 1, Feu, 000000000000000\n\
             assert!(city.has_building(PALACE), "first city gets the Palace");
             let i = w.map.stored_index(6, 0).unwrap();
             assert!(w.map.improvements[i] & 0x02 != 0);
-            assert!(
-                city.flags & CITY_REFRESH != 0,
-                "created with refresh pending"
+            assert_eq!(
+                city.flags & CITY_REFRESH,
+                0,
+                "create_city's own supply/demand refresh clears it"
             );
-            // the turn's totals pass clears it, as 0x430232 does
+            assert!(
+                city.route_supply.iter().all(|&v| (0..16).contains(&v)),
+                "the refresh chose three supplies: {:?}",
+                city.route_supply
+            );
             w.run_turn(&rules, None);
-            assert_eq!(w.cities[c].flags & CITY_REFRESH, 0, "cleared by the turn");
+            assert_eq!(w.cities[c].flags & CITY_REFRESH, 0);
         }
     }
 }

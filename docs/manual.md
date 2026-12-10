@@ -203,9 +203,13 @@ On wide windows the messages join as their own column:
   delivery bonus, from the distance, both cities' trade, the commodity carried
   and your advances, into the treasury and the research box (a food caravan
   feeds the city instead), puts the route in both cities (a city with three
-  routes drops its weakest for a better one) and uses the unit up. Cities
-  founded in this program have no supply and demand lists yet, so the bonus
-  has no demand match and the return route's commodity is not meaningful. A
+  routes drops its weakest for a better one) and uses the unit up. Every city
+  supplies three commodities and demands three, chosen as the original does
+  from the land around it, its size and position and your advances: a new
+  city gets its lists when it is founded, and they are reviewed every sixteen
+  turns and whenever a route is added. A caravan carrying a commodity the
+  destination demands earns more, and the return route carries the best of the
+  destination's supplies. The city window does not list them yet. A
   caravan sent by **Go To** passes through your other cities on the way and
   stops next to its destination city, where the same menu opens. If the walk
   reaches that point on a later turn, the caravan just waits there for you;

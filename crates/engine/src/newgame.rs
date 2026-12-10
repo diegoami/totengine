@@ -210,6 +210,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         terrain: generated.terrain,
         landmass,
         landmass_values: values,
+        landmass_sizes: Vec::new(),
         site_bits: vec![0; n],
         fertility,
         special: vec![false; n],

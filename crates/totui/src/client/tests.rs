@@ -1368,6 +1368,21 @@ fn go_to_picks_a_destination_and_walks_over_turns() {
 /// #623: the original's map drag (Shift held at the left press, released
 /// over a tile) is a Go To to the released tile with one step at once. Outside
 /// Moving Units mode, or off the map, it is an ordinary click at the release.
+/// The original's left press (`0x40deb9`): Shift enters the map drag at once,
+/// otherwise a 400 ms hold does (timer `0x40de0d`), and never the second
+/// press of a double click.
+#[test]
+fn a_shift_press_or_a_400_ms_hold_is_the_map_drag() {
+    assert_eq!(MAP_DRAG_HOLD_MS, 400);
+    assert!(map_drag_press(true, 0, 1));
+    assert!(map_drag_press(false, 400, 1));
+    assert!(map_drag_press(false, 5_000, 0));
+    assert!(!map_drag_press(false, 399, 1));
+    assert!(!map_drag_press(false, 0, 1));
+    assert!(!map_drag_press(true, 900, 2));
+    assert!(!map_drag_press(false, 900, 2));
+}
+
 #[test]
 fn shift_drag_sends_the_selected_unit_to_the_released_tile() {
     let f = Fixture::new();
@@ -1465,6 +1480,17 @@ fn shift_drag_sends_the_selected_unit_to_the_released_tile() {
     assert!(c.menu.is_some(), "a drag released on a menu title opens it");
     key(&mut c, "Escape");
     assert!(c.menu.is_none());
+
+    // Moving mode, released on the unit's own tile: nowhere to walk, so a
+    // plain click (a slow click on the unit is no refused Go To).
+    c.moving = true;
+    let (px, py) = pixel(&mut c, start_at);
+    let id = c.receipts.len() as u64 + 1;
+    c.input(c.revision, id, Input::Drag { x: px, y: py })
+        .unwrap();
+    assert_eq!(pos(&c), start_at);
+    assert_ne!(orders(&c), Some(engine::goto::GOTO));
+    assert!(c.status.starts_with("Unit activated."), "{}", c.status);
 
     // Moving mode: the released tile is the destination, with one step now.
     c.moving = true;

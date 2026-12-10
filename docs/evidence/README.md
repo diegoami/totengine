@@ -6557,7 +6557,10 @@ the case allows the move and returns 1, else 0), the G dialog object
   and the step for the active unit `[0x60764e]` with no further check: the
   step finder answers for an unreachable tile. A release off the map
   (`0x4030f0` false) does nothing. Both clients bind the Shift route
-  (`Input::Drag`); the 400 ms hold route is not bound.
+  (`Input::Drag`) and the 400 ms hold route (`client::map_drag_press`,
+  decided on the release in both clients; the hold's figure is read from the
+  disassembly, not executed). A drag released on the unit's own tile stays a
+  click (engine policy).
 - **G `0x5493c7`** (600 contexts: 200 `city` and 400 `list`; key `0x40f483`,
   Orders menu `0x4bd8d8`, dialog key `GOTO`, title "Select Destination for
   %STRING0", one button "All Players"). G is a list of cities, not a tile
@@ -6628,7 +6631,7 @@ engine keeps the destination after a Go To ends, like the record.
 - **Client bindings.** **G** opens the city list on both clients (shared
   modal; accepting sends the unit with the same command as the map drag, which
   steps at once, where the original steps at the unit's next dispatch, right
-  after in play). The map drag is bound as Shift + drag on both clients (`Input::Drag`: the same command, so the same one step at once, the release
+  after in play). The map drag is bound as Shift + drag or a 400 ms hold on both clients (`Input::Drag`: the same command, so the same one step at once, the release
   tile as destination). The list's "Pick on map" button stays as an opt-in
   stand-in.
 - **Scope.** Go To runs for human-owned units; AI policies choose their own

@@ -191,13 +191,17 @@ button is an opt-in stand-in. The list text's decoration is ported too
 polluted tiles around each city, any unit an Airport in an own city; the
 clients word it as "Name (3 polluted) [Airport]", the layout is presentation).
 The fourteenth step binds the original's **map drag** (cursor mode `0x1fe`,
-release `0x40e83b`) on both clients as **Shift + drag** (`Input::Drag`; the
-browser sends it from the click after a Shift press, SDL from the button-up).
-Decoded from `0x40deb9` (left press, only in Moving Units mode `[0x67a6e8]==1`:
-Shift via `GetKeyState(0x10)` enters at once, else a 400 ms timer `0x40de0d`
-does) and the click handler `0x40e3b6`. The **hold-400 ms route is not bound**:
-the clients act on a press, and deferring every map click to its release is a
-separate decision. Outside Moving Units mode or off the map a drag is a click.
+release `0x40e83b`) on both clients (`Input::Drag`). Decoded from `0x40deb9`
+(left press, only in Moving Units mode `[0x67a6e8]==1`: Shift via
+`GetKeyState(0x10)` enters at once, else a 400 ms timer `0x40de0d` does) and
+the click handler `0x40e3b6`, which runs on the release. The **hold-400 ms
+route is bound too** (twenty-second step): `client::map_drag_press` (Shift, or
+held >= `MAP_DRAG_HOLD_MS`, never a double click's second press, `0x40e10c`)
+decides on the release in both clients; SDL now sends every left click on the
+button-up, as the browser's `click` event always did; `play.js` carries the
+same constant (a browser test checks it). A drag released on the unit's own
+tile stays a click (engine policy). Outside Moving Units mode or off the map a
+drag is a click.
 Entry code is read, not executed; the release writes are the probe's.
 The fifteenth step ports **Pillage** #561 (the command `0x548c61`, Shift+P, and
 the worker `0x4a35da`: `engine::pillage`, `tools/pillage_check.py`, 2,400

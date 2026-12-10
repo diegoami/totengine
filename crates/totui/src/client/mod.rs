@@ -83,13 +83,12 @@ pub enum Input {
         y: f64,
         first_click: u64,
     },
-    /// The left button pressed with Shift held and released over a logical
-    /// position: the original's map drag (cursor mode `0x1fe`, release
-    /// handler `0x40e83b`). In Moving Units mode with a unit selected it is a
-    /// Go To to the released tile with one step at once; anywhere else it is
-    /// an ordinary click at the release position. The original also enters
-    /// the drag after a 400 ms hold; the clients act on a press at once, so
-    /// only the Shift route is bound.
+    /// A left press that became the original's map drag (cursor mode
+    /// `0x1fe`, release handler `0x40e83b`; [`map_drag_press`]), released
+    /// over a logical position. In Moving Units mode with a unit selected it
+    /// is a Go To to the released tile with one step at once; anywhere else,
+    /// or on the unit's own tile, it is an ordinary click at the release
+    /// position.
     Drag {
         x: f64,
         y: f64,
@@ -414,6 +413,21 @@ fn goto_label(name: &str, marks: engine::goto_list::CityMarks) -> String {
     label
 }
 /// The Caravan Options menu's words, by the native item id (`0x54bf25`).
+/// How long the left button must be held on the map before the press is the
+/// map drag: the original's left-press handler `0x40deb9` arms a timer of
+/// `0x190` ms whose callback `0x40de0d` enters drag mode `0x1fe`. The browser
+/// script carries the same figure (`MAP_DRAG_HOLD_MS` in `play.js`).
+pub const MAP_DRAG_HOLD_MS: u64 = 400;
+
+/// Whether a left press released after `held_ms` is the map drag. `0x40deb9`
+/// enters it at once with Shift down (`GetKeyState(0x10)`), otherwise when the
+/// 400 ms timer fires before the release (`0x40dffc` cancels it); never for
+/// the second press of a double click (`0x40e10c`). Both clients decide on
+/// the release, where the original's click handler `0x40e3b6` runs.
+pub fn map_drag_press(shift: bool, held_ms: u64, clicks: u8) -> bool {
+    clicks <= 1 && (shift || held_ms >= MAP_DRAG_HOLD_MS)
+}
+
 fn caravan_label(item: u8) -> &'static str {
     match item {
         engine::caravan::HELP_WONDER => "Help build wonder",
@@ -3096,7 +3110,14 @@ impl Client {
             self.inspect = Some((x, y));
             return self.order(Command::GoTo { unit, to: (x, y) });
         }
-        if drag && self.moving {
+        // A drag released on the unit's own tile has nowhere to walk: it
+        // stays a click there (engine policy; the original's step finder
+        // answers no route and clears the orders).
+        let own_tile = self
+            .active
+            .and_then(|e| v.observation.units.iter().find(|u| u.index == e.slot))
+            .map(|u| (u.x, u.y));
+        if drag && self.moving && best.map(|(x, y, _)| (x, y)) != own_tile {
             if let Some(unit) = self.active {
                 // The original's map drag (`0x40e83b`): the released tile is
                 // the destination, with one step at once. No target check

@@ -305,4 +305,16 @@ mod tests {
         assert_eq!(client.human, 1);
         assert_eq!(client.revision, 1);
     }
+
+    /// The browser script holds the same map-drag hold as the shared rule.
+    #[test]
+    fn the_script_uses_the_shared_map_drag_hold() {
+        let line = format!(
+            "const MAP_DRAG_HOLD_MS = {};",
+            super::super::MAP_DRAG_HOLD_MS
+        );
+        assert!(SCRIPT.contains(&line), "{line}");
+        assert!(SCRIPT.contains("e.detail <= 1"));
+        assert!(SCRIPT.contains("press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS"));
+    }
 }

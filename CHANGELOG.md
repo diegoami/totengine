@@ -5,6 +5,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Holding the left button for 400 ms on the map starts the map drag** (#623), as
+  the original's left-press timer does (`0x40deb9` arms `0x190` ms, `0x40de0d`
+  enters drag mode; read from the disassembly). Shift still starts it at once, and
+  the second press of a double click never does. Both clients decide on the release
+  through the shared `client::map_drag_press` (`MAP_DRAG_HOLD_MS`, mirrored in
+  `play.js`). **Behaviour change:** the SDL client now acts on every left click when
+  the button comes up, like the original's click handler `0x40e3b6` and the browser.
+  A drag released on the unit's own tile stays a click. 9 of 10 mutations killed (the
+  survivor is equivalent in the test fixture).
+
 - **A Caravan's Go To meets the Caravan Options menu at its destination** (#566).
   The original's move routine asks `0x54bf25` on every step (`0x54cf62`), and its
   Go To branch (pass through an own city that is not the destination) is already in

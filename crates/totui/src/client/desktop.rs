@@ -1,5 +1,5 @@
 //! Native SDL presentation: direct calls to the shared controller; no HTTP.
-use super::{stage_width, Client, Draw, Input, HEIGHT, WIDTH};
+use super::{map_drag_press, stage_width, Client, Draw, Input, HEIGHT, WIDTH};
 use sdl2::{
     event::{Event, WindowEvent},
     keyboard::{Keycode, Mod},
@@ -279,10 +279,11 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // SDL2 0.38 wheel events carry no position; the last motion event's
     // position is already on the logical stage (#292), so remember it.
     let mut pointer = (0i32, 0i32);
-    // The map drag (#623): Shift down at the left press makes the press and
-    // its release one `Input::Drag` at the release position.
+    // A left press acts on its release, as the original's click handler
+    // `0x40e3b6` does; Shift down at the press or a 400 ms hold makes it the
+    // map drag (#623, `map_drag_press`). The press: when, Shift, clicks.
     let mut shift_held = false;
-    let mut drag_started = false;
+    let mut press: Option<(Instant, bool, u8)> = None;
     // Map tooltips (#284) show once the pointer has rested this long; any
     // click or key restarts the wait, so a tip never hides what was clicked.
     let mut rested_since = Instant::now();
@@ -394,27 +395,26 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     // (scale, letterbox and high-DPI). Mapping them again
                     // double-scaled every click at non-1x sizes (#292).
                     pointer = (x, y);
-                    if shift_held {
-                        drag_started = true;
-                        None
-                    } else {
-                        drag_started = false;
-                        Some(pointer_input(&client, x, y, clicks))
-                    }
+                    press = Some((Instant::now(), shift_held, clicks));
+                    None
                 }
                 Event::MouseButtonUp {
                     x,
                     y,
                     mouse_btn: sdl2::mouse::MouseButton::Left,
                     ..
-                } if drag_started => {
-                    drag_started = false;
+                } => press.take().map(|(at, shift, clicks)| {
                     pointer = (x, y);
-                    Some(Input::Drag {
-                        x: f64::from(x),
-                        y: f64::from(y),
-                    })
-                }
+                    let held = u64::try_from(at.elapsed().as_millis()).unwrap_or(u64::MAX);
+                    if map_drag_press(shift, held, clicks) {
+                        Input::Drag {
+                            x: f64::from(x),
+                            y: f64::from(y),
+                        }
+                    } else {
+                        pointer_input(&client, x, y, clicks)
+                    }
+                }),
                 Event::MouseMotion { x, y, .. } => {
                     if (x, y) != pointer {
                         rested_since = Instant::now();

@@ -6485,9 +6485,8 @@ pass (`unit_orders`), in slot order. Engine limits: the teleporter job (11)
 needs multiple maps (#331); the global pollution counter `0x607662` that
 clean-up decrements is not modelled; only the owner's remembered tile is
 updated (`0x57027a`), as natively; Automate Settler and AI terrain work are
-not included. Clients draw provisional improvement markers; the original's
-Terrain1 overlay cells (irrigation, farmland and mining at column 7, rows
-3–5 of the 65×33 grid) are a look-and-layout follow-up.
+not included. Clients draw the original's improvement pictures from
+`Terrain1` (§Improvement overlays).
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
@@ -7859,8 +7858,13 @@ improvement cost byte (table `0x5f6680`, stride 8, `+4`) times the same factor m
 new box, never below 0), the home city (when the unit has one) gets the refresh bit
 `0x20000`, and the unit is deleted (`0x56c652`), returning 1; a cancel or choice 0 returns
 0. A non-zero battle word `0x6031b8` returns 0 at once (not modelled). Not ported: the
-home city's refresh bit (the engine recomputes support) and the menu on arrival of a Go
-To (`engine::goto` enters the city). Both clients show the menu ("Caravan Options": Keep
+home city's refresh bit (the engine recomputes support). Because the move routine asks
+on every step, a Go To meets the menu too: `engine::goto` passes through an own city
+that is not the destination (the `0x54c04a` branch, in these vectors) and stops before
+the destination city with the orders cleared (`WorldState::goto_caravan_gate`, after the
+Go To command both clients open the menu; a gate met at a later turn start only wakes the
+unit, engine policy). The automatic route of a step onto a foreign city (`Arrival::Route`)
+is not wired to any step yet. Both clients show the menu ("Caravan Options": Keep
 moving, Establish trade route, Help build wonder) when a caravan steps onto an own city
 (`Modal::Caravan`, `Command::HelpWonder`, `Command::EstablishRoute`; the route is
 the next section).

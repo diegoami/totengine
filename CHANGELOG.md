@@ -5,6 +5,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A Caravan's Go To meets the Caravan Options menu at its destination** (#566).
+  The original's move routine asks `0x54bf25` on every step (`0x54cf62`), and its
+  Go To branch (pass through an own city that is not the destination) is already in
+  the 1,500 native caravan contexts. The engine's Go To now passes through cities on
+  the way and stops before the destination city with its orders cleared, and both
+  clients open the menu after the Go To command (`Human::preview_goto_gate`,
+  `WorldState::goto_caravan_gate`; 10 of 10 mutations killed). A gate met at a later
+  turn start only wakes the unit (engine policy); a Go To into a foreign city still
+  does not establish a route.
+
 - **Establish trade route works** (#566), after the original's `0x4338a8`
   (`tools/trade_route_check.py`, 1,500 native contexts, replayed by
   `trade_route::tests::native_trade_route_vectors`, 17 of 17 mutations killed). The

@@ -33,6 +33,17 @@
 //! on arrival is not modelled. The finder's coarse-region fallback `0x48dd22`
 //! is not ported.
 //!
+//! A caravan (role 7) whose step would enter its Go To city meets the
+//! Caravan Options menu first, as every step of the native move routine
+//! `0x54c69b` does (`0x54cf62`, [`crate::caravan`]; the routine's Go To
+//! branch is in the 1,500 native contexts): a city on the way that is not
+//! the destination is passed through, the destination stops the walk
+//! before the step with the orders cleared ([`WorldState::goto_caravan_gate`]),
+//! and the clients ask the menu. **Engine policy:** a walk that reaches the
+//! gate at a later turn start only wakes the unit, and the player's next
+//! step meets the same menu; a Go To into a foreign city does not establish
+//! the route the native flag would (no step onto a foreign city does yet).
+//!
 //! The G command's list of cities is [`crate::goto_list`].
 //!
 //! The original's go-home routine `0x4a3a6f` (Set Home City outside a city)
@@ -181,6 +192,13 @@ impl WorldState {
                 self.units[unit].orders = NONE;
                 break;
             }
+            // 0x54cf62: a caravan's step onto its Go To city meets the Caravan
+            // Options menu before the step. The walk stops at the gate and
+            // wakes the unit; the player's answer is the next command.
+            if self.human_caravan_menu(rules, civ, unit, (x, y)).is_some() {
+                self.units[unit].orders = NONE;
+                break;
+            }
             let out = self.move_unit(rules, unit, x, y);
             self.reveal(civ);
             if !out.moved {
@@ -198,6 +216,31 @@ impl WorldState {
             }
         }
     }
+
+    /// The Caravan Options menu a Go To walk of the own `unit` stopped at:
+    /// the unit stands next to its destination city with its orders
+    /// cleared, and the step would meet the menu. The city, its items and
+    /// the destination tile.
+    pub fn goto_caravan_gate(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+    ) -> Option<(usize, Vec<u8>, (u16, u16))> {
+        let u = self
+            .units
+            .get(unit)
+            .filter(|u| u.id != 0 && u.orders == NONE)?;
+        let to = u.goto?;
+        let next = NEIGHBOURS
+            .iter()
+            .any(|&(dx, dy)| self.offset_tile(u.x, u.y, dx, dy) == Some(to));
+        if !next {
+            return None;
+        }
+        let (city, items) = self.human_caravan_menu(rules, civ, unit, to)?;
+        Some((city, items, to))
+    }
 }
 
 #[cfg(test)]
@@ -209,7 +252,8 @@ mod tests {
             "@COSMIC\n3\n\n@UNITS\n\
              Settlers,nil,0,1,0,0,1,1,1,3,0,5,nil,000000000000000\n\
              Warriors,nil,0,1,0,1,1,1,1,1,0,1,nil,000000000000000\n\
-             Trireme,nil,2,3,0,1,1,1,1,4,2,4,nil,000000000000000\n\n\
+             Trireme,nil,2,3,0,1,1,1,1,4,2,4,nil,000000000000000\n\
+             Caravan,nil,0,3,0,0,1,1,1,5,0,7,nil,000000000000000\n\n\
              @TERRAIN\n\
              Desert,1,2,0,1,0,yes,1,5,5,yes,1,5,3,Pln,no\n\
              Plains,1,2,1,1,0,yes,1,5,1,For,0,15,0,Grs,no\n\
@@ -262,6 +306,94 @@ mod tests {
         let rules = rules();
         w.start_turn(&rules);
         w
+    }
+
+    /// Unit 0 becomes a Caravan (type 3) with its home in city slot 0, and
+    /// civ 1 owns a city in slot 1 at (4,2) building a road and a city in
+    /// slot 2 at (6,2) building the wonder `0x28`.
+    fn caravan_world() -> WorldState {
+        let mut w = world((2, 2));
+        w.units[0].type_id = 3;
+        w.units[0].home = 0;
+        w.units[0].moves_left = 9;
+        for c in &mut w.cities {
+            c.city_id = 0;
+        }
+        for (slot, x, building) in [(0usize, 10u16, 0i8), (1, 4, 0), (2, 6, -0x28)] {
+            let c = &mut w.cities[slot];
+            (c.city_id, c.owner, c.x, c.y, c.building) = (700 + slot as u32, 1, x, 2, building);
+            let i = w.map.stored_index(x, 2).unwrap();
+            (w.map.improvements[i], w.map.owner[i]) = (0x02, 1);
+        }
+        w
+    }
+
+    /// `0x54cf62` asks the Caravan Options routine on every step: a Go To
+    /// passes through an own city on the way and stops before its
+    /// destination city, orders cleared, where the menu is asked.
+    #[test]
+    fn go_to_caravan_stops_at_its_destination_city_menu() {
+        let rules = rules();
+        let mut w = caravan_world();
+        w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
+        let u = &w.units[0];
+        assert_eq!((u.x, u.y, u.orders, u.goto), (4, 2, NONE, Some((6, 2))));
+        assert!(u.moves_left > 0);
+        let menu = vec![
+            crate::caravan::KEEP_MOVING,
+            crate::caravan::ESTABLISH_ROUTE,
+            crate::caravan::HELP_WONDER,
+        ];
+        assert_eq!(w.goto_caravan_gate(&rules, 1, 0), Some((2, menu, (6, 2))));
+        // Not another civ's unit, and not a unit that still walks.
+        assert_eq!(w.goto_caravan_gate(&rules, 2, 0), None);
+        w.units[0].orders = GOTO;
+        assert_eq!(w.goto_caravan_gate(&rules, 1, 0), None);
+        // Not a unit that is not next to its destination.
+        w.units[0].orders = NONE;
+        w.units[0].x = 2;
+        assert_eq!(w.goto_caravan_gate(&rules, 1, 0), None);
+    }
+
+    /// Only "Keep moving" on the menu (the caravan's home city, no wonder):
+    /// no box, and the Go To enters the city.
+    #[test]
+    fn go_to_caravan_enters_a_city_with_nothing_to_offer() {
+        let rules = rules();
+        let mut w = caravan_world();
+        w.cities[2].building = 0;
+        w.units[0].home = 2;
+        w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
+        let u = &w.units[0];
+        assert_eq!((u.x, u.y, u.orders), (6, 2, NONE));
+        assert_eq!(w.goto_caravan_gate(&rules, 1, 0), None);
+    }
+
+    /// A unit of another role walks into its destination city.
+    #[test]
+    fn go_to_non_caravan_enters_its_destination_city() {
+        let rules = rules();
+        let mut w = caravan_world();
+        w.units[0].type_id = 1;
+        w.units[0].moves_left = 9;
+        w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
+        assert_eq!((w.units[0].x, w.units[0].y), (6, 2));
+    }
+
+    /// A gate met at a later turn start only wakes the unit (engine policy).
+    #[test]
+    fn go_to_caravan_wakes_at_the_gate_on_a_later_turn() {
+        let rules = rules();
+        let mut w = caravan_world();
+        w.units[0].moves_left = 3;
+        w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
+        assert_eq!((w.units[0].x, w.units[0].orders), (4, GOTO));
+        w.start_turn(&rules);
+        w.turn_begun = 0;
+        w.begin_civ_turn(&rules, 1);
+        let u = &w.units[0];
+        assert_eq!((u.x, u.y, u.orders), (4, 2, NONE));
+        assert!(w.goto_caravan_gate(&rules, 1, 0).is_some());
     }
 
     #[test]

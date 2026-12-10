@@ -269,7 +269,13 @@ computer civ or a foreign city takes the routine's flag instead (route or
 move on). Help Wonder adds cost x `@COSMIC` row 4 to the shield box (as
 Disband's refund) and uses the unit up. `Order::HelpWonder`,
 `Command::HelpWonder`, `Modal::Caravan` on both clients. **Not ported:** the home
-city's refresh bit and the menu on arrival of a Go To. The nineteenth step ports
+city's refresh bit. The Go To arrival is wired since (twenty-first step, no new probe:
+the `0x54c04a` Go To branch is in the 1,500 vectors): `engine::goto` passes through
+cities on the way and stops before its destination city, orders cleared
+(`goto_caravan_gate`, `Human::preview_goto_gate`); the clients open the menu after the
+Go To command; a gate met at a turn start only wakes the unit (engine policy). Still not
+wired: `Arrival::Route` (a human or AI caravan stepping onto a foreign city takes the
+route at once natively; no step calls it). The nineteenth step ports
 **Establish trade route** `0x4338a8` (`engine::trade_route`, `tools/trade_route_check.py`,
 1,500 contexts, evidence §Establish trade route): the one-time bonus, the slots
 (`0x433585`) and the destination's return route; `Order::EstablishRoute`; cities now

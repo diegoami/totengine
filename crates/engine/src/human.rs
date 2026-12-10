@@ -250,6 +250,10 @@ pub enum Command {
     },
 }
 
+/// A Caravan Options menu a Go To stopped at: the city, the item ids and
+/// the city's tile.
+pub type GotoGate = (Entity, Vec<u8>, (u16, u16));
+
 /// What the Pillage command asks before it acts ([`HumanSession::preview_pillage`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PillagePreview {
@@ -1721,6 +1725,18 @@ impl HumanSession {
                     )
                 }),
         )
+    }
+
+    /// The Caravan Options menu the own `unit`'s Go To stopped at
+    /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
+    pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        Ok(w.goto_caravan_gate(&self.game.rules, self.human, unit.slot)
+            .map(|(city, items, to)| {
+                let id = w.cities[city].city_id;
+                (Entity { slot: city, id }, items, to)
+            }))
     }
 
     /// What the Pillage command (`Shift+P`) offers the own unit `unit`

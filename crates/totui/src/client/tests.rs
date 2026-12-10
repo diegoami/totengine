@@ -8402,6 +8402,103 @@ fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
     );
 }
 
+/// #566: a caravan's Go To stops before its destination city and asks the
+/// Caravan Options menu there (the move routine asks it on every step); Help
+/// build wonder then uses the unit up.
+#[test]
+fn a_caravan_go_to_meets_the_caravan_menu_at_its_destination() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 7, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (2, 0)],
+        &[(3, None, (0, 0), false), (3, None, (0, 0), false)],
+    );
+    let city_at = (at.0 + 2, at.1);
+    let mut want = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let caravan = (0..64)
+                .find(|&t| rules.unit_role(t) == Some(engine::caravan::ROLE_CARAVAN))
+                .expect("the rules have a caravan");
+            let own_home = w
+                .cities
+                .iter()
+                .position(|c| c.city_id != 0 && c.owner == u16::from(human))
+                .expect("the human has a city");
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("the human founds a city");
+            w.units[slot].id = 0;
+            w.cities[city].building = -(0x28 + 2);
+            let u = &mut w.units[units[0].slot];
+            u.type_id = caravan as u8;
+            u.home = own_home as u8;
+            u.moves_left = 3;
+            want = Some(city);
+        });
+    let city = want.unwrap();
+    c.refresh();
+    c.active = Some(units[1]);
+    c.moving = true;
+    c.order(Command::GoTo {
+        unit: units[0],
+        to: city_at,
+    })
+    .unwrap();
+    let Some(Modal::Caravan { items, to, .. }) = &c.modal else {
+        panic!("a caravan menu was expected: {}", c.status);
+    };
+    assert_eq!(*to, city_at);
+    assert_eq!(
+        items,
+        &[
+            engine::caravan::KEEP_MOVING,
+            engine::caravan::ESTABLISH_ROUTE,
+            engine::caravan::HELP_WONDER
+        ]
+    );
+    assert_eq!(unit_tile(&c, units[0]), Some(at), "stopped at the gate");
+    assert_eq!(c.active, Some(units[0]));
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("wonder-helped "), "{}", c.status);
+    let mut gone = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            gone = Some(w.units[units[0].slot].id == 0 && w.cities[city].city_id != 0)
+        });
+    assert_eq!(gone, Some(true), "the unit is used up");
+}
+
 #[test]
 fn goto_rows_show_the_pollution_count_and_the_airport() {
     use engine::goto_list::CityMarks;

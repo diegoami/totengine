@@ -205,7 +205,10 @@ On wide windows the messages join as their own column:
   routes drops its weakest for a better one) and uses the unit up. Cities
   founded in this program have no supply and demand lists yet, so the bonus
   has no demand match and the return route's commodity is not meaningful. A
-  caravan sent by Go To still enters the city without the menu.
+  caravan sent by **Go To** passes through your other cities on the way and
+  stops next to its destination city, where the same menu opens. If the walk
+  reaches that point on a later turn, the caravan just waits there for you;
+  step it into the city to get the menu.
 - Stepping against a civilization you hold a treaty with asks first, as for
   Paradrop: an **attack** on its units (a peace or alliance; a cease-fire
   asks nothing), or the **capture** of its undefended city (any treaty). A

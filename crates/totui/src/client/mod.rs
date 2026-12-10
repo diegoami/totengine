@@ -1394,6 +1394,25 @@ impl Client {
             Command::EndTurn => self.moving = false,
             _ => (),
         }
+        // A caravan's Go To stops before its destination city's Caravan
+        // Options menu (#566, `goto`): ask it now.
+        if let Command::GoTo { unit, .. } = command {
+            let gate = self
+                .loaded
+                .as_ref()
+                .and_then(|loaded| loaded.session.preview_goto_gate(unit).ok().flatten());
+            if let Some((city, items, to)) = gate {
+                self.active = Some(unit);
+                self.choice = None;
+                self.page = 0;
+                self.open(Modal::Caravan {
+                    unit,
+                    to,
+                    city,
+                    items,
+                });
+            }
+        }
         self.required();
         Ok(())
     }

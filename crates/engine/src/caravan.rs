@@ -19,8 +19,8 @@
 //! city's shield box, tells how many shields the wonder still needs and
 //! removes the unit. Establish trade route (`0x4338a8`) is in
 //! [`crate::trade_route`]. Not ported: the support refresh flag `0x20000` the
-//! original sets on the home city (the engine recomputes support itself) and
-//! the menu on arrival of a Go To (the engine's Go To enters the city).
+//! original sets on the home city (the engine recomputes support itself). A Go
+//! To meets the menu at its destination ([`crate::goto`]).
 
 use tot_kit::Rules;
 

@@ -156,7 +156,7 @@ impl WorldState {
     }
 
     /// `0x57054f`: the owner nibble of a tile that holds units, else none.
-    fn tile_occupant(&self, x: u16, y: u16) -> Option<u8> {
+    pub(crate) fn tile_occupant(&self, x: u16, y: u16) -> Option<u8> {
         let i = self.map.stored_index(x, y)?;
         (self.map.improvements[i] & OCCUPIED != 0).then(|| self.map.owner[i] & 0x0F)
     }

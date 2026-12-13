@@ -366,7 +366,7 @@ mission above size 1 only, so size 1 comes from the computer's choice); `0x42fa9
 sets the thief's bit in the city's knowledge mask and copies the size to that civ's remembered
 size; the escape `0x4a46c6(unit, abs(rand()) & 1, victim)` takes **one extra draw as its mode**.
 No defender roll and no human gate. `Detail::Poisoned`. Not ported: the incident `0x4a411a`, the
-notices (`0x4f0910`, `0x45a4b0`). Next: Plant Nuclear `0x4a7247`, Incite a Revolt `0x4a7596`.
+notices (`0x4f0910`, `0x45a4b0`). Next: Plant Nuclear `0x4a7247`.
 Leads for them (read, not run): **Plant Nuclear** is a human-only, non-network mission (`[0x6031b8]
 == 0`), asks a yes/no box `0x40cf90`, runs the escape pre-check `0x4a4bda` three times (the
 second and third are repeats the engine's steal port already models as one) and the city's
@@ -392,6 +392,22 @@ human affordability/choice gates `0x4a7840..0x4a7aaf`, then the deduction
 (`0x5711c9`, `0x57027a`) before branching on the old and new owners.
 The price and transfer are disassembly leads and need native replay with
 world mutations captured before admission.
+
+The twenty-ninth step ports **Incite a Revolt** `0x4a7596` (`engine::incite`,
+`tools/incite_check.py`: the whole routine `0x4a53ab` again, 1,800 contexts plus 269 gold-boundary
+variants, evidence §Incite a Revolt; 27/27 mutations killed). The gates (Democracy ends it; a
+Palace within one tile ends it, a computer thief then steals technology), the price, the deal (a
+computer needs twice the price and no treaty bits `0xe`; a human's menu pays once or, under a
+treaty, twice), the payment, the civ word `+0x1c` += 2, the escape `0x4a46c6(unit, 0, 0)`, the
+incident `0x4a411a` for choice 1 (reported, not ported) and the transfer `0x4a4e19` (the 21 tiles
+shown and remembered, the victim's units on or beside the city changed over). `Order::InciteRevolt`
+/`Command::InciteRevolt` (checkpoint `incite-revolt`, MCP `InciteRevolt`), `Human::preview_incite`,
+`Modal::Incite` on both clients; the Spy menu's item 6 opens it. **Not ported, engine policy:** the
+capture dispatcher `0x53c765` (741 instructions: civil war, capital relocation, notices); the
+engine's city keeps size/buildings/production and changes owner, supported units of the victim are
+disbanded (`displace_city_units`), MAKEAGGRESSION runs for choice 1 as the dispatcher's first act.
+The per-type unit counts `0x5f6980` are not modelled. Open: the dispatcher's mode 1/2 effects need
+their own probe before the policy can be called faithful.
 
 Further disassembly leads. The nuclear caller's improvement-17 gate at
 `0x540b77` precedes the presentation call `0x540ded → 0x540633`. Probe the

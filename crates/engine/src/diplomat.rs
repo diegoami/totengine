@@ -205,6 +205,11 @@ pub enum Detail {
     /// Poison Water Supply (`0x4a7053`, [`crate::poison`]): the city shrank by one (or lost its
     /// food box, at size 1); the Spy `escaped` unless the unit is lost.
     Poisoned { escaped: bool },
+    /// Incite a Revolt (`0x4a7596`, [`crate::incite`]): the city changed hands for `paid` gold;
+    /// the thief `escaped` unless the unit is lost.
+    Incited { paid: i32, escaped: bool },
+    /// Incite a Revolt went no further than the gates: nothing happened.
+    IncitePrevented(crate::incite::Refusal),
 }
 
 /// The answers to the questions a mission asks a human (`0x41b190` INCIDENT, `0x411c20`
@@ -218,6 +223,9 @@ pub struct Answers {
     /// STEALSPECIFIC: 0 is a random technology, negative cancels, 1 (the Spy's technology
     /// list `0x53b26b`) is not ported.
     pub specific: i32,
+    /// The human's pick from Incite a Revolt's price menu: 1 pays, 2 pays twice (no
+    /// incident), anything else cancels ([`crate::incite`]).
+    pub incite: u8,
 }
 
 impl Answers {
@@ -226,6 +234,7 @@ impl Answers {
         incident: true,
         hard: true,
         specific: 0,
+        incite: 1,
     };
 }
 
@@ -242,7 +251,7 @@ impl WorldState {
         ((self.cities[city].owner & 0x0f) as u8 != u.owner).then_some(city)
     }
 
-    fn treaty_word(&self, a: u8, b: u8) -> u32 {
+    pub(crate) fn treaty_word(&self, a: u8, b: u8) -> u32 {
         self.diplomacy[usize::from(a & 7)][usize::from(b & 7)]
     }
 
@@ -331,6 +340,9 @@ impl WorldState {
         if !self.diplomat_menu(rules, civ, unit, city).offers(mission) {
             return Err("that mission is not on the menu");
         }
+        if mission == INCITE_REVOLT {
+            return Err("Incite a Revolt is paid for through its price menu");
+        }
         let (incident, hard) = self.steal_questions(civ, city);
         let asks = match mission {
             STEAL_TECHNOLOGY => incident || hard,
@@ -405,6 +417,9 @@ impl WorldState {
         }
         if mission == POISON_WATER {
             return self.poison_water(rules, unit, city, answers, rand);
+        }
+        if mission == INCITE_REVOLT {
+            return self.incite_revolt(rules, unit, city, answers, rand);
         }
         if mission > INVESTIGATE_CITY {
             return Err("that mission is not available yet");

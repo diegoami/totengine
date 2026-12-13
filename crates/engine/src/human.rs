@@ -256,6 +256,12 @@ pub enum Command {
         /// Yes to the questions Steal Technology asks (`WorldState::steal_questions`).
         sure: bool,
     },
+    /// Incite a Revolt from its price menu ([`crate::incite`]): 1 pays, 2 pays twice.
+    InciteRevolt {
+        unit: Entity,
+        city: Entity,
+        choice: u8,
+    },
 }
 
 /// A Caravan Options menu a Go To stopped at: the city, the item ids and
@@ -1781,6 +1787,18 @@ impl HumanSession {
         Ok(self.game.world.steal_questions(self.human, city.slot))
     }
 
+    /// The price menu Incite a Revolt shows the own `unit` at `city` ([`crate::incite`]): the
+    /// price and whether paying twice is offered, or why nothing is.
+    pub fn preview_incite(
+        &self,
+        unit: Entity,
+        city: Entity,
+    ) -> Result<Result<crate::incite::Quote, crate::incite::Refusal>, &'static str> {
+        self.unit(unit)?;
+        self.city(city, false)?;
+        Ok(self.game.world.incite_quote(unit.slot, city.slot))
+    }
+
     /// The Caravan Options menu the own `unit`'s Go To stopped at
     /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
     pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {
@@ -2561,6 +2579,15 @@ impl HumanSession {
                     city: city.slot,
                     mission,
                     sure,
+                })
+            }
+            (None, Command::InciteRevolt { unit, city, choice }) => {
+                self.unit(unit)?;
+                self.city(city, false)?;
+                Some(Order::InciteRevolt {
+                    unit: unit.slot,
+                    city: city.slot,
+                    choice,
                 })
             }
             (None, Command::TerrainJob { unit, job }) => {

@@ -8213,3 +8213,52 @@ CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
 python3 tools/poison_check.py --count 2000 --report docs/evidence/poison.json \
   --vectors docs/evidence/poison-vectors.txt
 ```
+
+## Incite a Revolt (#566)
+
+`tools/incite_check.py` runs the whole mission routine `0x4a53ab` from its first instruction
+(as §Poison Water Supply, reusing the steal probe's worlds and stubs), 1,800 random contexts
+plus 269 boundary variants (the thief's gold exactly at, and one short of, the price and its
+double), 1,015 reaching the handler. Run unchanged: `0x4a4d03` (palace distance), `0x4a4e19`'s
+tile and unit loops, `0x43002e`, `0x566dad`, `0x4030f0`, `0x566ae2`, `0x4a46c6`, `0x4a4c7f`, the
+computer's choice `0x4a59d8` and the Steal Technology handler (the fallback). Replaced: the price
+dialog and menu (`0x41b080`, `0x42f8d0`, the second `0x409580`: answered from the case), the tile
+queries `0x57054f`/`0x57042e`, the show/remember routines `0x5711c9`/`0x57027a` (recorded as a
+count and a checksum of the 21 tiles), `0x57145c`, the capture dispatcher `0x53c765` (recorded as
+`capture:city:civ:mode`, **not ported**), and the usual notices, questions and `rand()`.
+
+* **Gates** (`0x4a75b2`..`0x4a7673`): the victim's government byte 6 (Democracy) ends the mission
+  (a human gets the NOREVOLT box; a computer thief does not fall back). `0x4a4d03(victim, x, y)`
+  is the minimum `0x566dad` distance from the thief's tile to a victim city with a Palace, capped
+  at 16; at most 1 ends the mission for a human and sends a computer thief to Steal Technology.
+* **Price** (`0x4a7673`..`0x4a77e3`): government 3 caps the distance at 10, a Courthouse (id 7)
+  halves it; `((gold + 1000) / (distance + 3)) * signed size`, 30000 when negative; `/ 2` for city
+  flag `0x01`, for `0x57054f(city tile) < 0` (no unit on the tile, or no owner) and for a city
+  whose `+0x0c` is the thief; a Spy then pays `- price / 3` (veteran) or `- price / 6`.
+* **Deal** (`0x4a7840`..`0x4a7aaf`): a computer thief needs gold >= 2 x price, no treaty bits
+  `0x0e` and a non-negative double, else it steals technology; it pays once. A human with less
+  gold than the price is shown nothing to pick; otherwise the menu offers pay (1) and, under
+  treaty bits `0x0e` with price <= 15000 and gold >= 2 x price, pay twice (2).
+* **Effects** (`0x4a7ada`..`0x4a7bf1`): gold -= price x choice; the thief civ's word `+0x1c` += 2;
+  the escape `0x4a46c6(unit, 0, 0)`; choice 1 then calls the incident `0x4a411a(thief, victim)`
+  (reported, not ported), choice 2 sets treaty bit `0x10` of the victim toward the thief and the
+  city's former owner to the thief; `0x4a4e19(city, thief, choice)` follows.
+* **Transfer** `0x4a4e19`: the 21 tiles around the city (the work-area table, x wrapped unless
+  the map is flat, then a bounds check) are shown to and remembered by the thief; units of the
+  victim at distance 0 from the city, or at distance 1 off a city tile, change owner (home = the
+  city, movement restored, orders `0xff` unless 1 or 2, the tile's owner nibble set); then
+  `0x53c765(city, thief, choice)`, whose first act (MAKEAGGRESSION) is skipped from mode 2.
+
+`engine::incite` (`WorldState::incite_revolt`, `incite_quote`, `incite_order`) replays them
+(`native_incite_vectors`). Engine policy for the unported dispatcher: the city keeps size,
+buildings and production and changes owner; the victim's units it supported are disbanded as in
+a conquest. Mutations (27 of 27 killed): the Democracy and distance gates, the Communism cap,
+the Courthouse, each price term and halving, the Spy discounts, the affordability limits, the
+treaty test, the civ word, the escape mode, both choice-2 effects, the tile radius and bounds, the
+unit distance, the city-tile exclusion, orders and movement of transferred units.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/incite_check.py --count 1800 --report docs/evidence/incite.json \
+  --vectors docs/evidence/incite-vectors.txt
+```

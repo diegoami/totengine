@@ -214,6 +214,7 @@ mod tests {
                 incident: f[33] == "1",
                 hard: f[34] == "1",
                 specific: num(f[35]) as i32,
+                incite: 1,
             };
             w.treaty_set(civ, owner, 1);
             let result = w.run_mission(&rules, 0, 0, first, answers, &mut rand);

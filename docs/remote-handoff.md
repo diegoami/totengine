@@ -17,13 +17,29 @@ archive parts and credentials belong outside the checkout.
   with the `drive.file` scope. Reuse its dedicated OAuth client and the account
   that owns the folder. [rclone Google Drive setup](https://rclone.org/drive/#making-your-own-client-id)
 
-Install rclone in the cloud environment and inject the fixture-only rclone
-configuration as the secret `TOTENGINE_RCLONE_CONFIG`. Run from the checkout
-with a new destination outside it.
+For Claude Code on the web, edit your personal cloud environment and open
+**Environment variables**. Enter one quoted, multiline `.env` value using
+the full contents of the fixture-only rclone config. On the owner machine
+that file is `~/.config/rclone/totengine-drive.conf`.
+
+```dotenv
+TOTENGINE_RCLONE_CONFIG='<entire contents of the rclone config, including newlines>'
+```
+
+The value contains the Drive OAuth client and refresh token. Keep it in the
+personal environment editor. Claude's **Network secrets** are for proxy-injected
+request headers, while rclone reads this value inside the session to manage
+OAuth. Start a new session with the edited environment.
+[Claude Code environment variables](https://code.claude.com/docs/en/cloud-environments#set-environment-variables)
+
+Install rclone if needed. Run the restore after the cloud session starts, since
+its environment variables are loaded after the environment setup script. Start
+from `main` and choose a new destination outside the checkout.
+[Claude Code setup script timing](https://code.claude.com/docs/en/cloud-environments#script-requirements)
 
 ```bash
-export CIVTOT_HOME="$HOME/totengine-data/CIVTOT"
-bash tools/restore-private-fixtures.sh "${CIVTOT_HOME%/CIVTOT}"
+bash tools/restore-private-fixtures.sh "$HOME/totengine-data" &&
+    export CIVTOT_HOME="$HOME/totengine-data/CIVTOT"
 bash tools/golden.sh check
 python3 -m venv "$HOME/totengine-probes"
 "$HOME/totengine-probes/bin/python" -m pip install unicorn capstone
@@ -32,8 +48,9 @@ python3 -m venv "$HOME/totengine-probes"
 
 If `totengine-drive` is already configured, the same restore command uses the
 local configuration. Set `RCLONE_CONFIG` to the path of a separate fixture-only
-configuration when working on the owner machine. Transferred parts can also be restored offline by passing
-their containing directory as the second argument. Every route verifies the
+configuration when working on the owner machine. Transferred parts can also be
+restored offline by passing their containing directory as the second argument.
+Every route verifies the
 joined SHA-256 before extraction. Python dependencies are for regenerating
 native evidence. To check SDL code in a cloud box without SDL2, use
 `cargo check -p totui --features desktop`.

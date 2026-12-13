@@ -306,6 +306,10 @@ impl Command {
                 city.id,
                 if sure { " sure" } else { "" }
             ),
+            Self::InciteRevolt { unit, city, choice } => format!(
+                "incite-revolt {} {} {} {} {choice}",
+                unit.slot, unit.id, city.slot, city.id
+            ),
             Self::HelpWonder { unit, city } => format!(
                 "help-wonder {} {} {} {}",
                 unit.slot, unit.id, city.slot, city.id
@@ -496,6 +500,17 @@ impl Command {
                     sure,
                 })
             }
+            ["incite-revolt", slot, id, city_slot, city_id, choice] => Some(Self::InciteRevolt {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city_slot.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
+                choice: choice.parse().ok()?,
+            }),
             ["establish-route", slot, id, city_slot, city_id] => Some(Self::EstablishRoute {
                 unit: Entity {
                     slot: slot.parse().ok()?,

@@ -758,6 +758,13 @@ enum CommandArg {
         #[serde(default)]
         sure: bool,
     },
+    /// Incite a Revolt from its price menu: `choice` 1 pays the price, 2 pays twice (offered
+    /// under a treaty, avoids the incident).
+    InciteRevolt {
+        unit: EntityArg,
+        city: EntityArg,
+        choice: u8,
+    },
     Found {
         unit: EntityArg,
     },
@@ -939,6 +946,11 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             city: city.into(),
             mission,
             sure,
+        },
+        CommandArg::InciteRevolt { unit, city, choice } => Command::InciteRevolt {
+            unit: unit.into(),
+            city: city.into(),
+            choice,
         },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {

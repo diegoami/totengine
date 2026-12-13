@@ -223,7 +223,7 @@ On wide windows the messages join as their own column:
   Embassy (not offered once you have one, or with the United Nations),
   Investigate City, Steal Technology, Industrial Sabotage, Poison Water Supply
   and Plant Nuclear Device (Spies only), and Incite a Revolt (greyed at a
-  capital). Five work: an embassy is recorded and uses the Diplomat
+  capital). Six work: an embassy is recorded and uses the Diplomat
   up (a Spy spends a little movement and carries on); an investigation marks
   the city and uses a Diplomat up (a Spy pays only the first time); **Steal
   Technology** takes a random advance they have and you lack. Enemy Diplomats
@@ -235,8 +235,13 @@ On wide windows the messages join as their own column:
   city (a Spy always gets a random one for now), or
   wrecks its production, and ends like a theft: the Diplomat is used up, a Spy
   may escape. **Poison Water Supply** (Spies, at cities above size 1) shrinks the
-  city by one, with the same ending. The investigated city's window is not shown yet, and the
-  other missions answer that they are not available yet. Meeting a
+  city by one, with the same ending. **Incite a Revolt** shows the price (the victim's gold
+  over the distance to their capital, times the city's size, cheaper for a Spy and for a city in
+  disorder or empty or once yours) and, if you can pay, buys the city with the units on and
+  beside it; under a treaty a second line pays double to avoid the incident. A Democracy cannot
+  be incited, nor a city next to its capital. The incident's consequences and the capture's
+  side effects (civil war, plunder) are not simulated. The investigated city's window is not
+  shown yet, and Plant Nuclear Device answers that it is not available yet. Meeting a
   civilization this way puts you in contact.
 - Stepping against a civilization you hold a treaty with asks first, as for
   Paradrop: an **attack** on its units (a peace or alliance; a cease-fire

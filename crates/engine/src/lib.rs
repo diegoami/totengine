@@ -37,6 +37,7 @@ pub mod happiness;
 pub mod human;
 pub mod huts;
 pub mod incident;
+pub mod incite;
 pub mod losses;
 pub mod movement;
 pub mod newgame;

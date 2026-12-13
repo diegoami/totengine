@@ -5,6 +5,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Incite a Revolt** (#566), the sixth Spy Options mission, after the original's handler
+  `0x4a7596` with the palace distance `0x4a4d03` and the transfer `0x4a4e19`
+  (`tools/incite_check.py`: the whole mission routine, 1,800 native contexts plus 269 gold-boundary
+  variants, replayed by `incite::tests::native_incite_vectors`; 27 of 27 mutations killed). The
+  price is `(victim gold + 1000) / (distance to the victim's Palace + 3) * city size`, halved by
+  disorder, an empty city tile and a former city of the thief, and cut for a Spy; a Democracy
+  cannot be incited, a Palace within one tile refuses it, a computer thief that cannot pay twice
+  the price steals technology instead. Both clients show a price menu (pay, or pay twice under a
+  treaty to avoid the incident); the city and the victim's units on or beside it change hands.
+  New `Order::InciteRevolt`/`Command::InciteRevolt` (checkpoints, MCP). Engine policy: the
+  capture dispatcher `0x53c765` is not ported; the city keeps its size and buildings. Not ported:
+  the incident `0x4a411a`, the notices and the per-type unit counts.
+
 - **Poison Water Supply** (#566), the fifth Spy Options mission, after the original's handler
   `0x4a7053` (`tools/poison_check.py`: the whole mission routine, 2,000 native contexts, 520 in the
   handler, replayed by `poison::tests::native_poison_water_vectors`; 16 of 16 mutations killed). The

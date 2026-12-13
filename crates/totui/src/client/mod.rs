@@ -389,6 +389,14 @@ enum Modal {
         items: Vec<u8>,
         greyed: Vec<u8>,
     },
+    /// Incite a Revolt's price menu (native `0x4a78f0`, #566): pay the price, or twice
+    /// under a treaty (no incident).
+    Incite {
+        unit: Entity,
+        city: Entity,
+        price: i32,
+        twice: bool,
+    },
     Confirm {
         command: Command,
         revision: u64,
@@ -454,6 +462,17 @@ fn diplomat_label(mission: u8) -> &'static str {
         engine::diplomat::POISON_WATER => "Poison Water Supply",
         engine::diplomat::PLANT_NUCLEAR => "Plant Nuclear Device",
         _ => "Incite a Revolt",
+    }
+}
+/// Why Incite a Revolt shows no price menu.
+fn incite_refusal(why: engine::incite::Refusal) -> String {
+    use engine::incite::Refusal;
+    match why {
+        Refusal::Democracy => "A Democracy cannot be incited to revolt.".into(),
+        Refusal::TooClose => "The city is too close to its capital to be incited.".into(),
+        Refusal::Poor { price } => {
+            format!("Inciting this city costs {price} gold. We cannot pay that.")
+        }
     }
 }
 /// The Pillage menu's words (Game.txt @PILLAGEMENU), by menu id.
@@ -1397,6 +1416,7 @@ impl Client {
             | Command::HelpWonder { unit, .. }
             | Command::EstablishRoute { unit, .. }
             | Command::DiplomatMission { unit, .. }
+            | Command::InciteRevolt { unit, .. }
             | Command::Pillage { unit, .. }
             | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
@@ -2354,6 +2374,28 @@ impl Client {
                             return Err("That mission is not available here.".into());
                         }
                         self.modal = None;
+                        if mission == engine::diplomat::INCITE_REVOLT {
+                            let quote = self
+                                .loaded
+                                .as_ref()
+                                .ok_or("No running game")?
+                                .session
+                                .preview_incite(unit, city)?;
+                            return match quote {
+                                Ok(quote) => {
+                                    self.choice = None;
+                                    self.page = 0;
+                                    self.open(Modal::Incite {
+                                        unit,
+                                        city,
+                                        price: quote.price,
+                                        twice: quote.twice,
+                                    });
+                                    Ok(())
+                                }
+                                Err(why) => Err(incite_refusal(why)),
+                            };
+                        }
                         if matches!(
                             mission,
                             engine::diplomat::STEAL_TECHNOLOGY
@@ -2396,6 +2438,24 @@ impl Client {
                             city,
                             mission,
                             sure: false,
+                        });
+                    }
+                    Modal::Incite {
+                        unit,
+                        city,
+                        price,
+                        twice,
+                    } => {
+                        let pick = self.choice.ok_or("Choose how to pay explicitly")?;
+                        if pick != 1 && !(pick == 2 && twice) {
+                            return Err("That payment is not offered.".into());
+                        }
+                        let _ = price;
+                        self.modal = None;
+                        return self.order(Command::InciteRevolt {
+                            unit,
+                            city,
+                            choice: pick as u8,
                         });
                     }
                     Modal::GoTo { unit, list } => {
@@ -3366,6 +3426,19 @@ impl Client {
                 .iter()
                 .map(|&e| (i32::from(e), pillage_label(e).to_string()))
                 .collect(),
+            Some(Modal::Incite { price, twice, .. }) => {
+                let mut rows = vec![(1, format!("Incite a revolt for {price} gold"))];
+                if *twice {
+                    rows.push((
+                        2,
+                        format!(
+                            "Pay {} gold: no diplomatic incident",
+                            price.wrapping_add(*price)
+                        ),
+                    ));
+                }
+                rows
+            }
             Some(Modal::Diplomat { items, greyed, .. }) => items
                 .iter()
                 .map(|&i| {
@@ -3547,6 +3620,7 @@ impl Client {
                 | Modal::GoTo { .. }
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
+                | Modal::Incite { .. }
                 | Modal::Pillage { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
@@ -4111,6 +4185,7 @@ impl Client {
                     Modal::Caravan { .. } => "Caravan Options",
                     // Game.txt @SPYMENU's title.
                     Modal::Diplomat { .. } => "Spy Options",
+                    Modal::Incite { .. } => "Incite a Revolt",
                     // Game.txt @PILLAGEWHAT.
                     Modal::Pillage { .. } => "What should we destroy?",
                     Modal::Confirm { label, .. } => label,
@@ -4279,6 +4354,7 @@ impl Client {
                     | Modal::GoTo { .. }
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
+                    | Modal::Incite { .. }
                     | Modal::Pillage { .. }
                     | Modal::Improvements { .. }
             ) {
@@ -4521,6 +4597,21 @@ impl Client {
                 let mission = f.next().and_then(|m| m.parse().ok()).unwrap_or(0);
                 let used_up = f.next() == Some("1");
                 let detail: Vec<&str> = f.collect();
+                if mission == engine::diplomat::INCITE_REVOLT {
+                    return match detail.as_slice() {
+                        ["declined"] => "Incite a Revolt cancelled.".into(),
+                        ["incite-prevented", ..] => "Nothing came of the attempt.".into(),
+                        ["incited", paid, escaped] => {
+                            let what = format!("The city revolts and joins us for {paid} gold");
+                            if *escaped == "1" {
+                                format!("{what}. Our Spy escaped to the nearest city.")
+                            } else {
+                                format!("{what}. Our unit is lost.")
+                            }
+                        }
+                        _ => s.into(),
+                    };
+                }
                 if mission == engine::diplomat::POISON_WATER {
                     return match detail.as_slice() {
                         ["declined"] => "Poison Water Supply cancelled.".into(),

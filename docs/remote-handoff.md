@@ -143,8 +143,8 @@ saves. Automated results above cover individual routes and city effects.
 - Try treaty confirms on attacks, air-unit orders and sea transport (#563).
 
 Doable in a cloud session once section 1 is restored (in this order of value):
-1. **Incite a Revolt** `0x4a7596` (`engine::diplomat` mission 6): palace distance `0x4a4d03`,
-   the price and city/unit transfer; leads in `AGENTS.md` step 28.
+1. ~~Incite a Revolt~~ ported (`AGENTS.md` step 29); next its capture dispatcher `0x53c765`
+   (mode 1/2 effects) and the owner notices.
 2. **Nuclear detonation** `0x540a13` / `0x540633` (also the missile's nuclear path in
    `engine::air`), then **Plant Nuclear** `0x4a7247` on top of it.
 3. **Treaty-break consequences** `0x44af04(who, whom, third)` and the incident `0x4a411a`

@@ -237,6 +237,13 @@ pub enum Order {
         /// [`crate::WorldState::steal_questions`].
         sure: bool,
     },
+    /// Incite a Revolt, paid from its price menu ([`crate::incite`]): `choice` 1 pays the
+    /// price, 2 pays twice (offered under a treaty, avoids the incident).
+    InciteRevolt {
+        unit: usize,
+        city: usize,
+        choice: u8,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -390,6 +397,9 @@ impl fmt::Display for Order {
                 }
                 Ok(())
             }
+            Order::InciteRevolt { unit, city, choice } => {
+                write!(f, "incite-revolt {unit} {city} {choice}")
+            }
         }
     }
 }
@@ -443,6 +453,10 @@ impl fmt::Display for OrderResult {
                         write!(f, " sabotaged {target} {}", u8::from(*escaped))
                     }
                     Detail::Poisoned { escaped } => write!(f, " poisoned {}", u8::from(*escaped)),
+                    Detail::Incited { paid, escaped } => {
+                        write!(f, " incited {paid} {}", u8::from(*escaped))
+                    }
+                    Detail::IncitePrevented(why) => write!(f, " incite-prevented {why:?}"),
                 }
             }
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
@@ -609,6 +623,11 @@ impl Order {
                 city: c.parse().ok()?,
                 mission: m.parse().ok()?,
                 sure: false,
+            }),
+            ["incite-revolt", u, c, k] => Some(Order::InciteRevolt {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                choice: k.parse().ok()?,
             }),
             ["diplomat-mission", u, c, m, "sure"] => Some(Order::DiplomatMission {
                 unit: u.parse().ok()?,
@@ -1190,6 +1209,16 @@ impl WorldState {
                 },
                 Err(why) => OrderResult::Rejected(why),
             },
+            Order::InciteRevolt { unit, city, choice } => {
+                match self.incite_order(rules, civ, unit, city, choice) {
+                    Ok(out) => OrderResult::MissionDone {
+                        mission: out.mission,
+                        used_up: out.used_up,
+                        detail: out.detail,
+                    },
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
             Order::EstablishRoute { unit, city } => {
                 match self.establish_route(rules, civ, unit, city) {
                     Ok(delivery) => OrderResult::RouteEstablished(delivery.revenue),

@@ -4,83 +4,39 @@ Written 2026-12-13 at the end of the Diplomat-family sessions (steps 26-28 in `A
 The checkout can hold the restore instructions and archive checksum. The install,
 archive parts and credentials belong outside the checkout.
 
-## 1. The private fixture drive (Cloudflare R2)
+## 1. The private fixture drive (Google Drive through rclone)
 
-- Bucket `totengine-cloud`, prefix `fixtures/puma/435aa32bb936a00a/`, objects
-  `puma.tar.gz.part00` and `puma.tar.gz.part01` (concatenate, then `sha256sum` must give
-  `435aa32bb936a00ade2236c8f865b5d4571f9ab0f5edd08ee0098fb748ef28a7`). Cloudflare
-  listed the parts at 251,658,240 and 186,968,092 bytes, respectively. Allow 3 GiB
-  of free disk for downloads and staging.
-- The archive holds `CIVTOT/` (the install: `civ2.bak` unpatched, `civ2.exe` ToTPP-patched,
-  `TOTPP.ini`, `Original/`, `Scenario/`, saves) and `t14/bak.asm` (a 27 MB saved full listing of
-  `civ2.bak`, greppable; `tools/disasm.py` does the same on demand).
+- Google Drive folder `ToTEngine-fixtures/fixtures/puma/72a11a0502c16c4b/`.
+  The two files are `puma.tar.gz.part00` (262,144,000 bytes) and
+  `puma.tar.gz.part01` (188,860,948 bytes). Joined SHA-256
+  is `72a11a0502c16c4b49c7f63d6cc6eaa607b5ee88ea778701d39cd359f667f263`.
+  Allow 3 GiB of free disk for downloads and staging.
+- The archive holds `CIVTOT/` with both executables, `TOTPP.ini`, `Original/`,
+  `Scenario/` and saves, plus `t14/bak.asm` with the full unpatched disassembly.
+- The dedicated rclone remote is named `totengine-drive` and uses Google Drive
+  with the `drive.file` scope. Reuse its dedicated OAuth client and the account
+  that owns the folder. [rclone Google Drive setup](https://rclone.org/drive/#making-your-own-client-id)
 
-### Restore with rclone
-
-Use the `[totengine-r2]` Cloudflare S3 remote in the local rclone config, or inject
-the config text through the environment secret `TOTENGINE_RCLONE_CONFIG`. It
-needs the R2 S3 endpoint and S3 keys scoped to this bucket. Use Object Read for
-a restore and Object Read & Write for a fixture refresh. See
-[the rclone setup in the environment guide](environment.md#restoring-the-private-fixture-snapshot-in-codex-cloud).
+Install rclone in the cloud environment and inject the fixture-only rclone
+configuration as the secret `TOTENGINE_RCLONE_CONFIG`. Run from the checkout
+with a new destination outside it.
 
 ```bash
 export CIVTOT_HOME="$HOME/totengine-data/CIVTOT"
 bash tools/restore-private-fixtures.sh "${CIVTOT_HOME%/CIVTOT}"
-```
-
-### Restore with the cloud credential proxy
-
-The cloud environment described in this handoff injects a bearer credential
-for `api.cloudflare.com`. Use the Cloudflare REST API through that proxy with
-`curl`. This route needs neither rclone nor Wrangler. The rclone S3 remote
-uses a different endpoint and separate access keys.
-[Cloudflare R2 Get Object](https://developers.cloudflare.com/api/r2/objects/methods/get/)
-
-Run from the checkout. The destination must be new. With more than one visible
-Cloudflare account, supply the bucket's account ID through the private
-environment as `CLOUDFLARE_ACCOUNT_ID`.
-
-```bash
-export CIVTOT_HOME="$HOME/totengine-data/CIVTOT"
-(
-    set -euo pipefail
-    umask 077
-    api=https://api.cloudflare.com/client/v4
-    account=${CLOUDFLARE_ACCOUNT_ID:-}
-    if [[ -z "$account" ]]; then
-        account=$(curl -fsS "$api/accounts" | python3 -c '
-import json, sys
-response = json.load(sys.stdin)
-accounts = response.get("result") or []
-if not response.get("success") or len(accounts) != 1 or response.get("result_info", {}).get("total_count", 1) != 1:
-    sys.exit("Set CLOUDFLARE_ACCOUNT_ID privately to the account that owns totengine-cloud.")
-print(accounts[0]["id"])
-')
-    fi
-    parts=$(mktemp -d)
-    trap 'rm -rf -- "$parts"' EXIT
-    object_root="$api/accounts/$account/r2/buckets/totengine-cloud/objects"
-    for part in puma.tar.gz.part00 puma.tar.gz.part01; do
-        curl -fsS --retry 3 "$object_root/fixtures/puma/435aa32bb936a00a/$part" \
-            -o "$parts/$part"
-    done
-    bash tools/restore-private-fixtures.sh "${CIVTOT_HOME%/CIVTOT}" "$parts"
-)
-```
-
-Mounting or transferring the two parts privately also works. Pass their containing
-directory as the helper's second argument. Every route verifies the joined SHA-256
-before extraction. For fixture smoke tests, run these after a successful restore.
-
-```bash
 bash tools/golden.sh check
 python3 -m venv "$HOME/totengine-probes"
 "$HOME/totengine-probes/bin/python" -m pip install unicorn capstone
 "$HOME/totengine-probes/bin/python" tools/sabotage_check.py --count 50
 ```
 
-The Python dependencies are for regenerating native evidence. To check SDL code
-in a cloud box without the SDL2 library, use `cargo check -p totui --features desktop`.
+If `totengine-drive` is already configured, the same restore command uses the
+local configuration. Set `RCLONE_CONFIG` to the path of a separate fixture-only
+configuration when working on the owner machine. Transferred parts can also be restored offline by passing
+their containing directory as the second argument. Every route verifies the
+joined SHA-256 before extraction. Python dependencies are for regenerating
+native evidence. To check SDL code in a cloud box without SDL2, use
+`cargo check -p totui --features desktop`.
 
 ## 2. Per-slice workflow (unchanged; see `AGENTS.md` for the rules)
 
@@ -108,7 +64,7 @@ meanwhile). Commit, push to the session branch, open no PR and launch no review 
   rclone using a filesystem-backed test remote and again with local parts.
   The restored rclone tree and `t14/bak.asm` matched the local inputs byte for
   byte. All 27 goldens and the 50-case Sabotage smoke passed with the restored
-  `CIVTOT_HOME`. See section 4 for the published R2 snapshot check.
+  `CIVTOT_HOME`.
 - `make fmt clippy`, the full install-backed `make test` (637 Rust passed,
   14 ignored, 98 Python passed, 27 goldens), and
   `cargo test -p totui --features desktop` (141 passed, 12 ignored) passed.
@@ -184,25 +140,22 @@ Doable in a cloud session once section 1 is restored (in this order of value):
    lines `0x4c5fc4`/`0x4c6208`; the stale overlay follow-up line in `docs/evidence/README.md`
    near the Improvement overlays section.
 
-## 4. Fixture maintenance and remaining setup checks
+## 4. Fixture maintenance
 
-- The restore helper and environment instructions are on this handoff branch.
-  The helper uses rclone for direct bucket downloads and also accepts local parts,
-  including parts fetched with the credential proxy from section 1.
-- The owner-machine rclone config has a `totengine-r2` Cloudflare S3 remote
-  configured for the bucket's default jurisdiction. It was added with
-  `env_auth = true` and needs bucket-scoped S3 credentials. To store keys in
-  rclone locally, edit that remote with `rclone config`, set `env_auth` to
-  false and enter the Access Key ID and Secret Access Key from the Cloudflare
-  dashboard. The connected Cloudflare API listed both parts but lacked
-  account-token management access.
-- The published archive still needs a download, full hash check and byte
-  comparison of its `CIVTOT/` tree against the owner install. The proxy commands
-  in section 1 still need a run in the target cloud environment with its own
-  injected credential.
-- Only if the install differs, make a private archive containing `CIVTOT/` and
-  `t14/bak.asm`. Split into the same two numbered parts, use the first 16 hex
-  characters of the new archive's SHA-256 for its prefix, and upload with
-  `rclone copy --immutable` to that new prefix. Download both uploaded parts
-  again and verify the full SHA-256 before switching the script and section 1
-  to the new digest and prefix. Keep every existing object.
+- On 2026-12-13 both parts were uploaded to an owner-only Google Drive folder and
+  restored through rclone with the pinned SHA-256. The extracted `CIVTOT/`
+  tree and `t14/bak.asm` matched the local inputs byte for byte. All 27
+  goldens and the 50-case Sabotage smoke passed with the Drive-restored
+  `CIVTOT_HOME`.
+- Use the dedicated Google Drive remote for fixture copies. Its credential
+  belongs in the local rclone configuration or the cloud setup secret.
+  Use the fixture-only configuration as the cloud setup secret. For unattended
+  restores, Google Auth Platform must show `In production` for the external
+  OAuth app. Refresh tokens issued in Testing for this Drive scope expire after
+  seven days. [Google OAuth token expiration](https://developers.google.com/identity/protocols/oauth2#expiration)
+- Compare the restored files against the owner install before refreshing
+  the snapshot. If it differs, archive `CIVTOT/` and `t14/bak.asm` privately.
+  Split into two numbered parts, use the first 16 hex characters of the
+  archive SHA-256 for the directory, and upload with
+  `rclone copy --immutable`. Download and verify the full SHA-256 before
+  switching the restore helper and section 1 to the new digest and path.

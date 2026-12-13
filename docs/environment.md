@@ -143,15 +143,26 @@ checkout, run:
 bash tools/restore-private-fixtures.sh "$HOME/totengine-data" "$HOME/totengine-incoming"
 ```
 
-To download directly from R2, provide a setup variable named
-`TOTENGINE_RCLONE_CONFIG` containing an rclone configuration with a
-`[totengine-r2]` Cloudflare S3 remote, `no_check_bucket = true`, the bucket's
-S3 endpoint and credentials scoped to Object Read for the `totengine-cloud` bucket.
-Install rclone and run the helper with only the destination argument.
-The helper writes the injected configuration to a temporary file with owner-only
-permissions and removes it when finished. If the default rclone configuration
-already defines `totengine-r2`, run the same command without the setup variable.
-For the cloud credential proxy, see [the REST restore in the handoff](remote-handoff.md#restore-with-the-cloud-credential-proxy).
+To download through rclone, configure a Google Drive remote named
+`totengine-drive` for the private fixture folder. Use a dedicated Google OAuth
+client and the `drive.file` scope. The same OAuth client must be used to see
+files originally uploaded with this scope.
+[rclone Google Drive OAuth setup](https://rclone.org/drive/#making-your-own-client-id)
+
+On the owner machine, the dedicated configuration is stored separately from
+the regular rclone remotes. From the checkout, run:
+
+```bash
+RCLONE_CONFIG="$HOME/.config/rclone/totengine-drive.conf" \
+    bash tools/restore-private-fixtures.sh "$HOME/totengine-data"
+```
+
+In Codex Cloud, supply the fixture-only rclone configuration through the
+setup secret `TOTENGINE_RCLONE_CONFIG`. Install rclone and run the helper
+with only the destination argument. The helper uses a temporary configuration
+with owner-only permissions. An existing `totengine-drive` remote in rclone's
+default config also works. See [the fixture handoff](remote-handoff.md#1-the-private-fixture-drive-google-drive-through-rclone)
+for the current archive ID and smoke tests.
 
 Set the environment's persistent `CIVTOT_HOME` to the absolute path printed
 by the helper. Run `bash tools/golden.sh check` with that variable set and

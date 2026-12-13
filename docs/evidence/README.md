@@ -6390,8 +6390,8 @@ movement allowance `0x568da2`. Only the UI calls are replaced: tile redraw
 - **Set Home City** (human command `0x54884e`): on a city tile the unit's
   home `+0x12` becomes that city, except a Caravan-role unit (role 7) that
   already has a home, which gets `CARAVANHOME` and keeps it. Off a city the
-  command calls `0x4a3a6f` (go home); since #562 the engine sends the unit
-  home by Go To. 300 vectors. The Unit Information choices 5 (home), 7 (disband in city, the
+  command calls `0x4a3a6f` (go home), which the engine ports since the sixth
+  air slice (§Go home). 300 vectors. The Unit Information choices 5 (home), 7 (disband in city, the
   same refund) and 8/9 (activate: orders `0xff`) agree.
 - **Clear orders**: Labels.txt lines 98–102 are the Unit Information
   (`UNITOPTIONS`) choices "No changes.", "Clear orders.", "Sleep / Board next
@@ -6485,9 +6485,8 @@ pass (`unit_orders`), in slot order. Engine limits: the teleporter job (11)
 needs multiple maps (#331); the global pollution counter `0x607662` that
 clean-up decrements is not modelled; only the owner's remembered tile is
 updated (`0x57027a`), as natively; Automate Settler and AI terrain work are
-not included. Clients draw provisional improvement markers; the original's
-Terrain1 overlay cells (irrigation, farmland and mining at column 7, rows
-3–5 of the 65×33 grid) are a look-and-layout follow-up.
+not included. Clients draw the original's improvement pictures from
+`Terrain1` (§Improvement overlays).
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
@@ -6546,19 +6545,61 @@ the case allows the move and returns 1, else 0), the G dialog object
 - **Map drag** (`0x40e83b..0x40e86f`, in the map-window click handler when
   its cursor mode is `0x1fe`). Straight-line code writes the release tile
   to `+0x14/+0x16` and orders `0x0c`, then calls `0x4a3369` once. The probe
-  reproduces those three writes and executes the step. The timer and
-  cursor-mode entry of the drag (`0x40de0d`/`0x40deb9`) is read from code
-  shape, not executed.
-- **G `0x5493c7`** (200 contexts; key `0x40f483`, Orders menu `0x4bd8d8`,
-  dialog key `GOTO`). G is a list of cities, not a tile pick. Choosing one
-  writes orders `0x0c` and that city's tile, with no move and no step;
-  cancelling changes nothing. Read from the disassembly, not yet
-  re-derived: the list holds the owner's cities, or all cities the owner
-  knows when there are none, filtered by the unit's domain. The listed city
-  indices of every context are recorded for that port (#623).
+  reproduces those three writes and executes the step. The entry of the
+  drag is read from the disassembly, not executed. The left-press handler
+  `0x40deb9` does nothing unless the game is in Moving Units mode
+  (`[0x67a6e8] == 1`) and the previous map event was not a release or double
+  click (`0x40e10c`); then, with Shift down (`GetKeyState(0x10)`), it enters
+  mode `0x1fe` at once, and otherwise arms a 400 ms timer (`0x190`) whose
+  callback `0x40de0d` enters it. The release handler `0x40dffc` cancels the
+  timer and the click handler `0x40e3b6` (arguments: x, y, 0 for the left
+  button) takes the release tile and, in mode `0x1fe`, runs the three writes
+  and the step for the active unit `[0x60764e]` with no further check: the
+  step finder answers for an unreachable tile. A release off the map
+  (`0x4030f0` false) does nothing. Both clients bind the Shift route
+  (`Input::Drag`) and the 400 ms hold route (`client::map_drag_press`,
+  decided on the release in both clients; the hold's figure is read from the
+  disassembly, not executed). A drag released on the unit's own tile stays a
+  click (engine policy).
+- **G `0x5493c7`** (600 contexts: 200 `city` and 400 `list`; key `0x40f483`,
+  Orders menu `0x4bd8d8`, dialog key `GOTO`, title "Select Destination for
+  %STRING0", one button "All Players"). G is a list of cities, not a tile
+  pick. Choosing one writes orders `0x0c` and that city's tile, with no move
+  and no step; cancelling changes nothing. The list is one loop over the city
+  slots, run again with "All Players" set when the first run lists nothing:
+  a slot counts with its name word `+0x56` set on the current map; without
+  the toggle only the unit owner's (`+0x0a`); with it any city, but a foreign
+  one must be known to the owner (`+0x0f + owner`, or the debug flag
+  `0x607657`, not modelled). Then by the type's domain (native 0 land, 1 air,
+  2 sea): land needs the city on its landmass (tile byte `+3`); air with a
+  range needs the city within the fuel figure of the panel; sea on an ocean
+  tile needs a city that touches the unit's body of water (`0x4358f8`: one
+  of the city's eight neighbours is ocean with that number, which is never
+  255), in a port (`0x42fe9b`) a city touching a body the port touches
+  (`0x435ca5`). Each item also carries a decoration, recorded per listed
+  city by hooking `0x40cec0` and `0x40ce90`: when the active unit's type has
+  role 5 (Settlers, byte `+0x12`), the count of tiles among the twenty outer
+  work-area offsets (`0x5d1620`/`0x5d1650`, x wrapped by `0x566ae2`, bounds by
+  `0x4030f0`) whose flag byte (`0x570f15`) has `& 0x82 == 0x80`, emitted when
+  above zero; and, for a city whose owner byte `+0x0a` is the unit's owner with
+  an Airport (`0x43002e(city, 0x20)`), the marker string `[0x5f6780]`. The
+  `list` vectors' last field lists them per item (`3`, `2a`; map letters
+  `w`/`q`/`s` are polluted ocean/land/road land; city records gain an Airport
+  flag), replayed by `goto_city_marks` with 4 of 4 mutations killed (mask,
+  role, owner gate, offsets). The surrounding punctuation and the wording
+  are UI text helpers, not decoded; the clients use their own. The 200 `city`
+  contexts predate the domain fix (their ships stand on land outside any
+  city, where the original reads the slot before slot 0) and only check the
+  writes; the 400 `list` contexts place ships on the water or in a coastal
+  port, aircraft anywhere with a range, fuel and spent movement, and number
+  the water 255 in 12 % of them. `engine::goto_list::goto_city_list` is the
+  port and `native_g_list_vectors` replays every `list` context (listed
+  slots), with all 13 mutations of the filter killed. A ship on land outside
+  any city lists nothing (engine policy, tested).
 - **Wake and go home.** The goto wake `0x41f5e4` is ported with #561
   (`wake_orders_after_move`). Set Home City outside a city calls `0x4a3a6f`
-  (go home), recorded by the unit-orders probe (§Standing unit orders).
+  (go home), recorded by the unit-orders probe (§Standing unit orders) and
+  executed by `tools/go_home_check.py` (§Go home).
 
 Until the post-v0.23.0 fix, the probe wrote each city's owner at record
 `+8`. The native owner byte is `+0x0a` (read by the list filter at
@@ -6577,22 +6618,27 @@ recorded attribute bit, the dispatch and the G command's writes. The
 engine keeps the destination after a Go To ends, like the record.
 
 **Engine policy, not native:**
-- **Route choice.** The engine takes the first step of the cheapest route
-  over tiles the owner has explored, costed like `move_unit` (terrain,
-  roads, railroads, domain). It routes around foreign units and through the
-  seam on wrapping worlds. A Go To never attacks.
+- **Route choice.** Ported: every step is the original's step finder
+  (§Go To step finder, wired into `goto::advance_goto`; a behaviour change from
+  the old engine route over explored tiles). A Go To never attacks: the search
+  does not treat a foreign unit as a wall, so a step onto one is refused.
 - **Refused step.** It clears the orders. `0x54c69b` writes orders `0xff`
   on several of its own paths and is not executed here, so the native
   result of a refused step is not claimed.
 - **Attribute bit `0x80`** is not modelled.
-- **Client bindings.** G picks a tile and steps at once, which is the map
-  drag's effect behind the original's G key. The original's G city list
-  and the drag gesture are #623.
+- **Aircraft.** No fuel limit: the pathfinder and the Go To step read no
+  range. The only fuel budget is go-home's (§Go home).
+- **Client bindings.** **G** opens the city list on both clients (shared
+  modal; accepting sends the unit with the same command as the map drag, which
+  steps at once, where the original steps at the unit's next dispatch, right
+  after in play). The map drag is bound as Shift + drag or a 400 ms hold on both clients (`Input::Drag`: the same command, so the same one step at once, the release
+  tile as destination). The list's "Pick on map" button stays as an opt-in
+  stand-in.
 - **Scope.** Go To runs for human-owned units; AI policies choose their own
   moves.
 
-Porting the pathfinder `0x48e615` is open on #562; its first-step answers
-for every context are in the vectors.
+The pathfinder `0x48e615` is ported (§Go To step finder); its first-step
+answers for every context are in the vectors.
 
 ## Sea transport (#563)
 
@@ -7035,3 +7081,1135 @@ with the partial-move roll) or, for refused units, the move routine.
 What the capture routine does to the city is the engine's existing,
 partly native kernels (`engine::capture`, `capture-kernels.json`), not this
 probe; the probe also does not follow the move routine past a real capture.
+
+## Airlift and Paradrop (#564)
+
+[`airlift-paradrop.json`](airlift-paradrop.json) and
+[`airlift-paradrop-vectors.txt`](airlift-paradrop-vectors.txt) retain 2,000
+contexts executed from unpatched `civ2.bak` under Unicorn by
+`tools/airlift_paradrop_check.py` (byte-identical reruns, seed 5645), on the
+harness and line format of §Air units: 400 Paradrop commands (`0x549316`),
+800 paradrop executions (`0x4a9014`) and 800 Airlift commands (`0x54a474`,
+execution `0x4a8e2c`). Original callees run unchanged; replaced ones are
+declared in the report (the CRT `rand`, whose draws are counted, dialogs and
+message boxes, the target mode, the diplomatic-incident check `0x53aede` and
+the capture routine `0x53c765`, which is recorded). The engine replays every
+context in `airdrop::tests::native_airlift_paradrop_vectors`, comparing the
+draws and generator state, the unit, city, tile and stack end states and the
+message keys; the 20 branches of the vectors are pinned by count.
+
+- **Paradrop command.** A unit with `@UNITS` flag `0x100` must have spent no
+  movement and not have dropped this turn (record flag `0x10`, cleared by the
+  turn-start unit pass), else `PARADROPRULES1`; it must stand on a tile whose
+  flag byte `+1` has `& 0x82 == 2` (a city or an airbase that is not
+  polluted tile fails the mask), else `PARADROPRULES2`.
+- **Paradrop target.** Ocean (`PARADROPTARGET`), a tile held by another civ's
+  units, and a tile farther than `@COSMIC` row 19 (10 in Original; byte
+  `0x5f5ecb`) by the distance `0x566c40` (wrapped Manhattan / 2,
+  `PARADROPTARGET1`) are refused with no effect. A city of a civ the dropper
+  holds a treaty with (any of word bits `0x0e`) asks the incident check for
+  a human and, for an AI unit, spends all its movement and refuses. A
+  landing clears the unit's orders and carrier, puts it at the head of the
+  target's stack, marks the tile occupied and owned, and sets flag `0x10`.
+  One CRT draw is taken per neighbour of the target on the map (the landing
+  animation's direction). An empty enemy city is then captured: an AI unit
+  spends its movement, every unit's damage is cleared, and `0x53c765(city,
+  civ, 0)` runs.
+- **Airlift.** Ships (`LIFTSHIP`) and aircraft (`LIFTPLANE`) are refused. The
+  city needs an Airport (improvement 32; `NOAIRPORT`, or `NOAIRPORT2` when
+  no other city has one) and must not have lifted this turn (city flag
+  `0x10000`, `ALREADYAIRLIFT`, cleared by the owner's city pass
+  `0x4709d1`). The destinations are the civ's other cities with an Airport;
+  a destination that has already lifted is refused after the pick. Enemy
+  Fighters (AI role 3, at war) whose movement points reach either city
+  count one each, a veteran two; with any, the original asks
+  `ENEMYFIGHTERS`. A lift flags both cities, spends the unit's movement,
+  clears its orders and puts it at the head of the destination stack. Each
+  interceptor draws one CRT value `% 6`; the first 0 shoots the unit down
+  (`SHOTDOWN`, `0x56a8c2`, silently: no UNITKILLED).
+- **Engine policy.** The incident check's verdict is stubbed in these
+  contexts (the case's verdict); the check itself is §Incident check, which
+  the engine's human drop now runs (the vectors replay with the verdict
+  given). The Airlift order's `risk` flag is the player's yes to
+  `ENEMYFIGHTERS`; an unconfirmed lift with interceptors is refused.
+
+## Unit panel fuel (#564)
+
+[`unit-fuel-panel.json`](unit-fuel-panel.json) and
+[`unit-fuel-panel-vectors.txt`](unit-fuel-panel-vectors.txt) retain 1,000
+contexts executed from unpatched `civ2.bak` under Unicorn by
+`tools/unit_fuel_panel_check.py` (byte-identical reruns), on the harness of
+§Air units. The probe runs the info panel's redraw `0x533329` in the Moving
+Units mode (mode word `0x67a6e8` = 1) with an active unit, replaces the text
+append helpers (`0x4094d0` clear, `0x409520` label, `0x40ce10` `:`,
+`0x40cdf0` space, `0x40ce50`/`0x40ce70` parentheses, `0x40cec0` number,
+`0x5b1230` strcat) and the layout/drawing helpers by recorders or zero
+stubs, and stops at the first drawn text, the Moves line. Probe unit types
+of every domain and range (0, 1, 2 and 4), damaged, part-way through their
+movement and with any turns aloft up to and a little past their range.
+`air::tests::native_unit_fuel_panel_vectors` compares every line with
+`WorldState::unit_fuel` and the engine's moves text; three deliberate
+breakages each fail it.
+
+- **The line.** Label 12 (`Labels.txt`, "Moves"), `: `, the whole moves
+  `(allowance - spent) / 3`, and, when the remainder is not 0, a space,
+  the remainder, `/` and the divisor byte `0x5f5eb8` (3 in the probe).
+  The original therefore writes "0 1/3" where our tooltips and the
+  viewing panel write "1/3" (`tips::moves_text`); the Moving Units panel
+  keeps the existing form.
+- **The fuel figure.** When the unit type's range (type byte `+0x0b`) is 1
+  or more, a space, `(`, `((range - turns aloft) * allowance - spent) /
+  divisor` and `)` follow, with the turns aloft unit byte `+0x0f`, the
+  allowance `0x568da2` and the spent movement unit byte `+0x0a`; C integer
+  division, so a unit past its range shows a negative figure. A unit with
+  no range (land units, most ships, helicopters) shows no figure. There is
+  no "Fuel" word on the panel: the Labels entry of that name is the
+  spaceship's.
+- **Not in the original.** No low-fuel warning exists in the routines read:
+  the only fuel message is `FUEL` at the crash.
+
+## Go home (#564, #562)
+
+[`go-home.json`](go-home.json) and [`go-home-vectors.txt`](go-home-vectors.txt)
+retain 1,000 contexts executed from unpatched `civ2.bak` under Unicorn by
+`tools/go_home_check.py` (byte-identical reruns), on the harness of §Air
+units. The probe runs `0x4a3a6f(unit)` itself, with every helper it calls
+unchanged (the wrapped distance `0x566c40`, tile readers `0x5700ff`,
+`0x570f15`, `0x570169`, `0x5701d1`, the airbase test `0x5704a5`, the
+allowance `0x568da2` and the moves left `0x568f99`); a counter on Skip Turn
+`0x56cddc` tells a skip from no action. The contexts are a 20x20 map, wrapping
+or flat, with several landmasses and ocean bodies, cities of two civs (some
+dead slots), airbases and fortresses (occupied or not, of any owner), other
+units (Carriers, Submarines, air units) and a unit of any probe type, with
+damage, spent movement and turns aloft; the human mask is 0, 2, 4 or 6.
+`go_home::tests::native_go_home_vectors` compares every line with
+`WorldState::go_home` (the result, the orders, the destination and whether
+the unit's movement ended); eleven deliberate breakages (the fuel budget up
+and down a tile, the `>` of the gate, the `+ 1` on the turns aloft, the
+landmass filter, the three tie rules, the missile/Submarine pairing, the
+occupied-airbase and ocean skips, the human test of the gate) each fail it.
+
+- **Who calls it.** The human Set Home City command `0x54884e`: with a city
+  on the unit's tile it sets the home city; otherwise it calls `0x4a3a6f`.
+  Ten AI call sites do too (`0x50bb58`..`0x50fc2a`). The routine never reads
+  the unit's home city: before this slice the engine sent the unit to its
+  home city by its own route policy, which the original does not do.
+- **The refuge.** The nearest city of the unit's civ (strictly nearer
+  wins, so the lowest slot among equals); a land unit (type domain 0) counts
+  only cities on its own landmass (tile byte `+3`), any other unit every
+  city. An air unit (domain 1) also counts the nearest of its civ's units that
+  carry air units (type flag `0x80`, or, when the unit is a missile (`0x1000`),
+  a Submarine (flag `0x08`)), anywhere on the map and itself included, and the
+  nearest airbase among 45 offsets (table `0x5d1620`/`0x5d1650`, the unit's
+  own tile among them) that is not ocean, has an owner (`0x5704a5`) and is
+  not occupied by another civ (`0x57054f`: the tile owner nibble when the
+  tile's occupied bit is set). The city wins ties, then the airbase over the
+  carrier, each only when strictly nearer.
+- **On an airbase.** An air unit that already stands on an owned airbase
+  (any owner) does nothing, or, for a civ that is not human (mask `0x60765b`),
+  ends its movement (`0x56cddc`).
+- **The fuel budget.** For a human civ's unit whose type has a range
+  (type byte `+0x0b` not 0), the distance to the refuge must not exceed
+  `((range - (turns aloft + 1)) * allowance + moves left) / divisor`, with
+  the turns aloft unit byte `+0x0f` read as a signed byte and C integer
+  division. It is the figure of §Unit panel fuel. Otherwise the routine
+  returns: no order, no message. An AI civ's unit is not checked.
+- **The result.** A refuge on the unit's own tile ends its movement
+  (`0x56cddc`). Any other refuge becomes Go To orders (`+0x11` = `0x0c`) with
+  the tile at `+0x14/+0x16`; **no step is taken**, unlike the map drag's
+  `0x4a3369`: the unit leaves with the owner's next order pass.
+- **Go To has no fuel budget of its own.** No instruction between `0x48e615`
+  (the pathfinder) and `0x4a3a6e`, which holds the Go To step `0x4a3369` and
+  the order dispatch `0x4a399a`, reads the type's range (`0x5f470b`): the only
+  range check on this path is the one above. The engine's Go To route
+  policy (§Go To) is unchanged and does not limit aircraft.
+- **Engine policy.** The engine runs the routine for the human command
+  only; the AI policies make their own choices. The result of a human
+  command with no refuge in reach is the silent `no-refuge`.
+
+## AI Paradrop (#564)
+
+[`ai-paradrop.json`](ai-paradrop.json) and
+[`ai-paradrop-vectors.txt`](ai-paradrop-vectors.txt) retain 1,500 contexts
+executed from unpatched `civ2.bak` under Unicorn by
+`tools/ai_paradrop_check.py` (byte-identical reruns), on the harness of
+§Airlift and Paradrop. The probe enters the paratrooper block `0x5115e7` of
+the unit AI `0x50ee31` at its first instruction, from a frame it builds (the
+unit's slot, civ and position, and the nearest own city's distance, from the
+original's `0x42fffc` run natively); the block, its helpers and the paradrop
+executor `0x4a9014` run unchanged, up to the block's four exits. Exits over
+the 1,500 contexts: 312 drops, 988 reached the end of the city list without
+one, 96 not at home (`0x511ae4`), 104 no paratrooper (`0x511bc6`). Of the
+drops 204 land on the target city, 63 on another tile, and 45 are refused by
+the executor, which the AI ignores. The contexts vary the dropper (a
+paratrooper or not; in a city of its civ or elsewhere; spent movement; Go To
+orders; type byte `+0x24` bit `0x10`; AI civ, human mask), up to four cities
+of the other civs and its own (war word `0x2000`, peace, cease-fire, with
+treaty bits beside war; empty, held by foreign units), units of the dropper's
+or another civ around the cities, ocean cities, fortress and airbase tiles
+(flags `0x40`, `0x42`) around them, the paradrop range and wrapping.
+`airdrop::tests::native_ai_paradrop_vectors` compares each line with
+`WorldState::ai_paradrop_target` (the drop or the exit, the distance 0 test,
+the executor's effects through the §Airlift and Paradrop checks and its CRT
+draws); eleven deliberate breakages (the war test, the range of the city
+and of the tiles, the empty-city test, the Go To orders test, the unmoved
+test, the own-unit give-up, the ocean test of the type, the scan order, the
+tie rule, the scores of the defence, the distance and the city tile, the
+fortress mask) each fail it.
+
+- **The AI never airlifts.** The airlift executor `0x4a8e2c` has a single
+  caller, the human Airlift command `0x54a474`; no routine of the unit,
+  city or transport AI reaches either. The Paradrop executor `0x4a9014` has
+  three callers: the human click handler `0x40e8aa`, the paratrooper branch
+  of `0x50ee31` (this section) and `0x540f35` (below).
+- **The block.** A paratrooper (type flag byte `+5` bit 0) of an AI civ that
+  stands in a city of its civ (the nearest own city, `0x42fffc`, at
+  distance 0), has spent no movement (record `+0x0a`) and has orders other
+  than `0x0c` (Go To) takes the first live city, in slot order, on the
+  current map, of a civ other than its own whose diplomacy word for the
+  unit's civ has `0x2000`, within the paradrop range (`@COSMIC` row 19,
+  byte `0x5f5ecb`; the distance `0x566c40`) and whose tile holds no units
+  (`0x57054f` below 0). It then scans the ten offsets of `0x5d1600`/
+  `0x5d1610` around the city, index 9 down to 0 (`(1,-1) (2,0) (1,1) (0,2)
+  (-1,1) (-2,0) (-1,-1) (0,-2) (0,0) (0,0)`: the neighbours, then the city
+  tile twice): a tile off the map, not landable for the type (`0x57073a`:
+  type byte `+0x24` bit `0x10`, or the per-map table `0x66f8c6` not -2 for
+  the terrain; the probe marks ocean -2) or farther than the range is
+  skipped; a tile with units of the dropper's own civ **gives the city up**
+  (the block goes on to the next city); a tile with other units is skipped;
+  a free tile scores 500 for index 8, 50 for a fortress without a city
+  (flags `& 0x42 == 0x40`), three times the terrain's defence byte and its
+  distance, and the strictly highest score wins (so the first in the scan
+  among equals). The best tile is dropped on; with none, the next city
+  follows, and the end of the list leaves the block.
+- **What follows from it.** The city tile scores 500 and nothing else comes
+  near 75, so an empty enemy city that can be landed on is always dropped on
+  itself, and the neighbours matter only as a veto (own units next door)
+  and, for a city on ocean for the type, as the landing tile. The 500 and the
+  50 are therefore only pinned to "larger than any other score": breakages to
+  400 and to 40 are equivalent and survive.
+- **Not covered.** What precedes the block in `0x50ee31` (earlier branches
+  that might send the unit elsewhere first) is not run, so the verification
+  is of the block, not of the whole routine. The dropped flag `0x10` is left
+  clear in the contexts: the executor does not read it (only the command
+  does), and a unit that has dropped is either away from its city or, having
+  taken one, out of movement. The helper `0x540f35` (called by the battle
+  routine `0x541425` for AI civs) is covered by the next sections' probe,
+  §Reinforcement.
+- **Engine policy for the built-in AI** (`BuiltInAi`, decision 0003: it sees
+  only its own observation). It cannot see treaties, other civs' hidden
+  units or an own-unit-adjacency beyond what it observes, so it applies the
+  block's rules to the visible world, as it does elsewhere: every foreign
+  civ is a target; a visible unit on the city or an own unit on a
+  neighbour within range keeps the drop away; a paratrooper in its own city
+  with movement left tries once per turn on the first visible foreign city
+  within range. The engine refuses what a treaty or a hidden unit forbids,
+  as for a human. `engine::airdrop::ai_paradrop_target` is the omniscient
+  port, for tests and for a future full-AI port; no policy calls it yet.
+  The `airdrop::tests::builtin_ai_paradrops_on_an_empty_visible_city_once_a_turn`
+  and `builtin_paratrooper_drops_once_on_a_visible_empty_city_in_range`
+  tests pin the policy.
+
+## Incident check (#564)
+
+[`incident.json`](incident.json) and
+[`incident-vectors.txt`](incident-vectors.txt) retain 3,000 contexts executed
+from unpatched `civ2.bak` under Unicorn by `tools/incident_check.py`
+(byte-identical reruns), on the harness of §Sea transport: the routine
+`0x53aede(a, b, mask)` runs unchanged with the senate `0x5250c8`, the wonder
+helpers `0x444a61/0x444a28/0x4449b0`, the knowledge test `0x49c820` and the
+clamp `0x566a30`. Replaced callees (declared in the report): the message box
+`0x40cf90` (the key is recorded; the `ANNOY*` questions get the case's
+answer), the name helpers `0x47a074/0x40cfc0` and the string slot `0x40cef0`.
+The contexts vary the two diplomacy words (war `0x2000`, cease-fire,
+peace, alliance, the vassal bit `0x40000`, the `0x1000` bit, others), the mask
+(`0xE`, the only value any caller passes, and eight others), the alive mask,
+the government of `a` (0..6), `b`'s reputation (0..200), `a`'s roll (the
+boundaries of the threshold included), its flags word, the scenario flags
+(`0x607640 & 0x80` with `0x5f5e50 & 1`), the United Nations (none, owned by
+`a`, by `b` or by a third civ, expired or not) and the answer. Verdicts:
+1,122 refused, 1,878 let go on; dialogs shown: `ANNOYALLIED` 356,
+`ANNOYPEACE` 961, `ANNOYCEASE` 404, `ANNOYVASSAL` 148, `ANNOY` 10,
+`OVERRULE` 275, `ALLOWUN` 113, `ALLOWAGGRESSOR` 263, `ALLOWHAWKS` 59, none in
+1,121. `incident::tests::native_incident_vectors` compares each line with
+`incident::check`; ten deliberate breakages (each of the senate's constants
+25, 50, 15 and 75, the Democracy and Republic tests, the roll comparison,
+the United Nations owner test, the reputation test and the mask test) each
+fail it, and `the_vectors_pin_every_rule` shows every input moves a result.
+
+- **The check.** Answers 1 to refuse and 0 to let the act go on. `a` at war
+  with `b` (byte `+1` of its word of `b` `& 0x20`), no bit of the mask in
+  the word or `b` not alive: 0, nothing shown. An alliance (`& 8`): shows
+  `ANNOYALLIED` and refuses, whatever the answer. Else the question
+  `ANNOYPEACE` (`& 4`), `ANNOYVASSAL` (`& 2` with `0x40000`), `ANNOYCEASE`
+  (`& 2`) or `ANNOY` asks; any answer but yes refuses. After a yes the senate
+  `0x5250c8(a, b)`: none below Republic (5), none when `0x607640 & 0x80` and
+  `0x5f5e50 & 1`; a threshold of 25 when `b`'s word of `a` has `0x1000`, set
+  to 50 (not added) when `a` owns the active United Nations (wonder 24),
+  plus 15 per point of `b`'s reputation (byte `+38`), clamped to 0..75;
+  `a`'s roll (byte `+30`) below it lets the act go on, else a Democracy (6)
+  overrules and a Republic overrules when the civ's flags word `& 4`.
+  `OVERRULE` is shown and it refuses. Without an overrule a Republic or
+  better is shown why: `ALLOWUN` when `b` owns the active United Nations, else
+  `ALLOWAGGRESSOR` when `b`'s word of `a` has `0x1000` or its reputation is
+  not 0, else `ALLOWHAWKS`; it lets the act go on.
+- **It writes nothing.** The treaty is broken afterwards: the capture routine
+  `0x53c765` begins, for a mode below 2, with MAKEAGGRESSION `0x53ac50(
+  conqueror, old owner)` (§MAKEAGGRESSION); a battle does the same. Every
+  caller passes mask `0xE`: the Paradrop executor `0x4a9014` (`0x4a9207`,
+  human only; an AI unit spends its movement and refuses), and the move,
+  attack and Go To routines (`0x54e8e6`, `0x549094`, `0x4a368c`).
+- **The roll.** Civ byte `+30` is `rand() % 100`, written for every civ but 0
+  at the start of its turn (`0x5294ca..0x5294e7`, the CRT generator that
+  combat also uses). The engine does not hold it and drawing it would move
+  every later combat roll, so `WorldState::senate_roll` is engine policy: a
+  hash of the turn, the civ and the game's seed word, uniform in 0..100 and
+  fixed within a turn.
+- **Engine.** `engine::incident` ports the check as a pure function of the
+  words it reads (`incident::Parties`). A human `Paradrop` order carries
+  `sure`, the answer to the question, as Airlift carries `risk`; without it a
+  treaty city is refused, with it the check runs; both clients ask the
+  question first (`HumanSession::preview_incident`, a Proceed/Cancel
+  confirmation in our words) and show a notice for an alliance or an
+  overrule. The capture (`capture_city`) now begins with MAKEAGGRESSION, as
+  the native routine does for every mode-0 capture; its treaty-break
+  consequences `0x44af04` are still not modelled. The `ALLOW*` explanations
+  are not shown. Not ported: the call sites in the move, attack and Go To
+  routines (the engine's movement ignores treaties), so only a Paradrop
+  can meet the check.
+
+## Reinforcement (#564)
+
+`tools/reinforce_check.py` executes the unpatched `civ2.bak` routine
+`0x540f35(civ, x, y)` under Unicorn on synthetic contexts (the 20x20
+wrapping map of `tools/airlift_paradrop_check.py`); 2,000 contexts in
+`reinforce-vectors.txt`, summary in `reinforce.json`, replayed by
+`reinforce::tests::native_reinforcement_vectors` with 23 effective mutations
+killed (every comparison, constant and branch of the port).
+
+- **Who calls it.** The battle routine `0x541425` calls `0x540f35` twice,
+  both times for an AI attacker's civ, with the tile the attack took or
+  cleared. The first name for it, the nuke-aftermath helper, was too narrow:
+  every such attack reaches it.
+- **First pass, one paratrooper.** The first live unit of the civ (slot order,
+  current map) whose type has the paratrooper flag (type byte `+5` bit 0),
+  that stands on a tile whose flag byte `+1` has `& 0xC2 == 2` and an owner
+  (`0x57042e`: a city tile that is neither an airbase nor polluted), has
+  spent no movement (`0x568f99` and its allowance `0x568da2`) or has the
+  record flag `0x100`, has not dropped this turn (record flag `0x10`) and is
+  within the paradrop range (`@COSMIC` row 19, byte `0x5f5ecb`; the distance
+  `0x566c40`) of the tile, is dropped there with the executor `0x4a9014`, and
+  the routine ends. The flag `0x100` is set by the unit AI at `0x506c4a` for
+  a unit with orders 1 or 2 (the only writer found); the engine does not keep
+  it and takes it as an input.
+- **Second pass, Go To.** With no paratrooper, every live unit of the civ, or
+  of an ally (the civ's diplomacy word for the owner `& 8`; the owner not
+  human and not the owner of the tile, `0x570169`), whose type has domain 0
+  (type byte `+9`) and an attack strength (`+0x0c`, a signed byte, nonzero),
+  that has movement left, is not a role-1 unit (`+0x12`) on a city tile
+  (`0x57042e` >= 0), lies at most 6 tiles from the tile and on its landmass
+  (`0x5701d1`, tile byte `+3`), asks the pathfinder `0x48c9c5(x, y, budget)`
+  with budget twice the movement left (the globals `0x5d5850`, `0x5d5848`,
+  `0x628bc0` and `0x628bc4` hold the unit's civ and type and the tile). An
+  answer above 0 and not 8 writes orders `0x0c`, destination `+0x14/+0x16`
+  and the AI mission byte `+0x0e` = `0x4b`; any other answer leaves the unit.
+  The calls are in slot order, and the native vectors record each one's
+  arguments and globals: the engine replay answers the same list and
+  compares every call.
+- **Replaced callees.** The pathfinder `0x48c9c5` (the probe returns a
+  per-case answer, including 0, -1 and 8; the search itself is ported in the
+  tenth slice, §Pathfinder) and the paradrop executor `0x4a9014` (recorded; its own probe is
+  `tools/airlift_paradrop_check.py`).
+- **Engine.** `WorldState::reinforcement` is the omniscient port, taking the
+  pathfinder as a closure; `reinforcement_search` answers it with the ported
+  search (§Pathfinder) and
+  `order_reinforcements` writes the Go To orders (the mission byte is not
+  kept). Nothing in the engine's battle calls it yet: that waits for the
+  full-AI work, with the pathfinder.
+
+
+## Pathfinder (#562, #564)
+
+`tools/pathfinder_check.py` executes the unpatched `civ2.bak` search
+`0x48c9c5(x, y, budget)` under Unicorn on synthetic contexts (the 20x20
+wrapping map of `tools/airlift_paradrop_check.py`); 800 contexts and 1,566
+searches in `pathfinder-vectors.txt`, summary in `pathfinder.json`, replayed by
+`pathfinder::tests::native_pathfinder_vectors`: the answer, whether it
+flooded, and the cost map's non-zero cell count and CRC after every call, with
+80 of 81 mutations killed (every comparison, constant and branch of the port;
+the survivor is the queue-full exit below). Every tile accessor, wrap and distance helper, stack walker and the CRT
+`memset` run unchanged; only the debug drawing at the end is off
+(`0x5d5858` is 0). The routine's frame is cleared before each call (a local
+it can read before it sets it is otherwise a stale value). Two contexts in
+eight are stress maps (roads, rails and rivers on every tile and a start the
+flood cannot enter, so that it queues tiles again and again; ten searches
+wrap the 0x900-entry ring), two in eight crowds (own stacks round the
+start, foreign and allied stacks beside them, for the own-tile charge), one in
+eight a duel (a six-tile land of two equal routes, so that only the exact
+own-tile, resource and treaty charges decide the first step); a query may name
+a different destination than the one before it, the cache carried between
+calls.
+
+This is the search under the Go To step finder `0x48e615`, the AI's route
+tests and the reinforcement `0x540f35`. The caller leaves the unit type
+(`0x5d5848`), its civ (`0x5d5850`, -1 for none), the destination
+(`0x628bc0`/`c4`) and two flag words (`0x5d584c`, `0x5d5854`) in globals.
+
+- **It floods from the destination.** A 48 x 48 dword cost map
+  (`0x66d4b0`; the cell of a tile `(rx, ry)` away from the destination is
+  `a = (rx + ry) >> 1`, `b = rx - a`, at `(b + 24) * 48 + a + 24`; tiles
+  have even parity, which with the window below keeps every cell inside),
+  a first-in first-out ring queue of 0x900 entries (`0x628be8`, `0x62afe8`).
+  The destination costs 1; a neighbour costs the popped cell's cost plus the
+  step cost, and a cell is queued again whenever its cost improves. An entry
+  costlier than the budget is popped and not expanded; popping the start
+  shrinks the budget to the start's cost and does not expand it; the flood
+  ends when the queue is empty, when the head wraps to 0 (after 2,304 pops)
+  or when the tail meets the head. A neighbour is skipped when
+  `((|dx| + |dy|) & ~1) >= 0x30` from the destination, when off the map
+  (`0x4030f0`), when not landable (`0x57073a`), when its domain is not the
+  unit's (ocean against a sea type) unless it is the start or the
+  destination, and, for a sea unit that starts on land, when its landmass is
+  `& 0x3f == 0x3f` or its word `+4` (`0x61bcac`) is 1.
+- **The cost map is cached.** `0x62d3ec`/`0x628bd8` hold the destination of
+  the last flood. A call for the same destination whose start cell is already
+  non-zero skips the flood, whatever the budget, the unit type or the civ
+  of the flood that filled the map, and runs the first-step choice when the
+  budget is above 0 (the final budget reads 0). A call for another
+  destination, or for a start the map does not reach, floods again.
+- **The step cost.** With `0x5d584c` the step costs 1; else 1 when the popped
+  tile and the next are rail or cities; else 4 for a type with flag `0x200`
+  (type byte `+5` bit 1); else 4 when both are road or cities; else the call
+  fails when `0x5d5854` is set; else 4 for a diagonal river step (river on both
+  tiles, one tile apart in x, one in y); else `mult << 2` for a slow type (the
+  type's move byte `+0x0a`, the rules' move times `mult`, at most `mult`)
+  and `terrain cost * mult << 2` for the others, `mult` being the road
+  multiplier byte `0x5f5eb8`. A type with flag `0x20` (`+4`) pays another
+  `mult << 2` to enter a resource tile. Before the step: a tile held by
+  another civ (`0x570599`: the city's owner, else the units') is closed to a
+  unit with a civ; a tile held by the unit's own civ, not human, whose flag
+  byte `& 0x43 == 1` (units, no city, no fortress) and that has a foreign
+  non-allied neighbour (`0x56b0d3`) costs 16 for each unit of the same role
+  stacked on it (`0x56b92f`; 8 in the first-step choice); a tile of another
+  civ at peace with the unit's civ (`0x5705e9`: site bits `>> 5` of byte `+2`,
+  the diplomacy word's peace bit 4 and not its alliance bit 8; never for civ 0
+  or -1) costs `mult << 2` to a role under 5.
+- **The first step.** When the flood left the budget below the argument, each
+  of the start's eight neighbours (the same window, map, landable and domain
+  rules) with a cost above 0 and below the start's is a candidate; its total
+  is its cost plus the step cost from the start (the facts of the start tile
+  stand in for the popped tile's); the least total wins, a tie going to the
+  neighbour nearer to the destination (`0x566dad`; the routine compares the
+  best with itself, so a tie always reaches the distance test). With the
+  `0x5d584c` flag the total is the cost plus 1 and none of the charges apply
+  (the routine jumps past them), where the flood adds the resource charge.
+  The answer is the direction `0..7` of `0x5d1600`/`0x5d1610` or -1; no
+  direction 8 is ever produced, so the reinforcement's test `> 0 && != 8` is
+  just `> 0` (direction 0, the north-east step, never sends a unit).
+- **Engine.** `WorldState::route_search(rules, &mut PathCache, &Route)`
+  answers `RouteAnswer { direction, flooded }`; the cache is the caller's
+  (`PathCache::default()` is a fresh map). `WorldState::reinforcement_search`
+  asks it for a [`RouteQuery`] of the reinforcement. Policies: ocean is
+  landable only for a type with the advanced flag `0x10` (the per-map
+  table `0x66f8c6` has only the ocean's `-2` in the probe); a tile outside
+  the 48 x 48 map reads 0 (the original reads memory; unreachable at even
+  parity); a civ of -1 holds no tile in the first-step choice (the stale
+  local, above); the debug drawing is not ported.
+- **Not covered.** The queue's full exit (the tail meeting the head) is not
+  reached by any search (the most any pops is 2,304: the ring's size). The Go
+  To step finder `0x48e615` that wraps this routine is the next section.
+
+
+## Go To step finder (#562, #564)
+
+`tools/gotostep_check.py` executes the unpatched `civ2.bak` routine
+`0x48e615(unit)` under Unicorn on the same synthetic 20x20 wrapping contexts
+(`gotostep-vectors.txt`, summary in `gotostep.json`), replayed by
+`step_finder::tests::native_step_finder_vectors`: the answer and the three
+changes it makes to the unit, for 800 contexts and 2,355 queries (`-1` and every
+direction occur), with 48 of 55 mutations killed (the seven survivors cannot
+change an answer, below). Every callee runs unchanged: the route search `0x48c9c5`,
+the tile accessors, the wrap and distance helpers, the zone-of-control test
+`0x56b307`/`0x56b1d3`, the movement allowance `0x568da2`, spend-all-movement
+`0x56cddc` and the coarse-region fallback `0x48dd22`, run on empty region
+maps. The probe clears the stack below the routine before each call, because
+the search it calls reads a local before setting it when its civ is -1 (the
+port treats that as holding no tile, as in §Pathfinder). The contexts are: mixed
+worlds (blobs, or dense land with rivers, roads, rails, cities and owners),
+island crowds with ocean goals (where a land unit's search finds no route and the
+greedy choice decides), coasts (a sea unit beside an own city, the goal
+inland), seams (units on the edge columns, the goal one step away across
+it), zones of control (an enemy beside the start and the straight step; start
+or step a city; every treaty word) and air units among cities. Each query sets
+the unit's destination, the civ word, `+0x0d`, the movement spent, the flag
+`0x8000` and orders `0x0c`; the answer, the orders, whether the movement spent
+changed and the flag afterwards are compared.
+
+This is the routine behind the human's Go To step (`0x4a3369`, which leaves
+the civ of the search in `0x5d5850`: the owner, or -1 for orders with bit
+`0x10`; the counting-steps and roads-only flags are 0) and the AI's move
+planner (`0x50a87f`, which stores each answer in the unit's `+0x0d`).
+
+- **Order of business.** A destination off the map or on the unit's own tile
+  answers -1 and changes nothing. The x offset is corrected through the seam
+  at the edge columns (`width - 2 <= goal x` with unit x at most 1, and the
+  mirror). A destination one step away (`0x566c40`, half the sum of the
+  offsets, at most 1) answers the direction whose offset has the signs of
+  `(dx, dy)` (`0x48c880`). An air unit skips the search; any other unit asks
+  `0x48c9c5` with budget 999 when the destination is under 23 steps away and
+  answers a direction of 0 or more. Otherwise, or when the search fails,
+  `0x48dd22` looks for a waypoint through coarse 4x4 region maps
+  (`0x5deaf0` land, `0x5deaf4` sea, `0x5deaf8` scratch) and then the search is
+  asked again with budget `0x3e6` when the waypoint is near; with empty
+  region maps it answers 0 and leaves the destination alone. The last step is
+  a greedy choice among the eight neighbours.
+- **The greedy choice.** The score of a neighbour is
+  `((straight << 2) + |rest dx| + |rest dy| + cost) << 2`, plus 1 when it
+  holds units and `straight` is not 0; the lowest wins, the first on a tie, and
+  the best starts at 9999. `straight` is `2 * long - (half - short + 1)` of
+  the offset left after the step (`half` is half the sum of the offsets'
+  absolute values, `long` and `short` the larger and smaller of them; the
+  offset to the goal is corrected through the seam first), and a human's
+  unit skips a neighbour whose `straight` exceeds the current tile's. A
+  neighbour is refused when off the map; for an air unit when it is a known
+  city (flag byte `& 0x42 == 0x42` with an owner nibble) other than the
+  destination; when the units on it belong to another civ; when it is not of
+  the unit's kind (ocean for a sea unit, land otherwise: air units take any)
+  and not the destination city of the unit's own civ; and when the unit starts
+  in a zone of control and the step enters one. A zone of control
+  (`0x56b307`) is a tile, not a city, with a neighbour of the same kind of
+  terrain holding units of a civ that is not the unit's civ and whose
+  diplomacy word lacks the alliance bit `8`; a type with flag `+4 & 2` ignores
+  it. The cost of a land unit's step: 1 along rail (the unit's tile and the
+  step's), 4 along road, 4 along a river for a diagonal step, else the
+  terrain's move cost times the road multiplier times 4 when the unit's
+  movement allowance (`0x568da2`) exceeds the multiplier, else the multiplier
+  times 4; a sea or air unit pays the multiplier times 4.
+- **Giving up.** When the answer is the reverse (`^ 4`) of the unit's `+0x0d` for a
+  non-air unit that has spent movement, or no neighbour was found (the answer
+  8), the routine returns -1 and clears the orders (`+0x11 = 0xff`); a
+  human's unit then also spends its movement (`0x56cddc`) and clears the flag
+  `0x8000` only when that flag is set, any other civ's unit always spends.
+  A destination reached by the offsets (impossible after the first tests)
+  clears the orders and spends the movement unconditionally.
+- **Engine.** `WorldState::step_finder(rules, &mut PathCache, unit,
+  &StepRequest { civ, last_direction, spent, flag_8000 })` answers a
+  `StepAnswer { direction, clear_orders, spend_movement, clear_flag }`. The
+  tile facts come from the real world: the original reads the live map for
+  its own map index (`0x6762f8`). The record's `+0x0d` and flag `0x8000` are
+  request inputs because the engine keeps neither.
+- **Wired into Go To.** The human's Go To (`goto::advance_goto`,
+  `start_goto`) takes every step from this routine: the request's civ is -1 for
+  the `0x1c` variant and the owner otherwise (`0x4a3369`), `spent` is movement
+  below the allowance, `last_direction` is the previous step of the same walk
+  and flag `0x8000` is never set. Engine policy on top: the cost map lives for
+  one walk, a step onto a foreign unit is refused (the search does not treat one
+  as a wall and a Go To never attacks), and a refused move clears the orders.
+- **Not covered.** The coarse-region fallback `0x48dd22` (and `0x48e33b`,
+  `0x48e297`, `0x48dbe4` under it) is not ported: the region maps it reads are
+  built by code the engine has no counterpart of, and the 20x20 probe world
+  cannot make a destination 23 steps away. A far destination goes straight to
+  the greedy choice. Mutations that cannot change an answer are: the
+  direction table's sign pairs are unique (so the last match is the only
+  match), the cost of a sea or air step is the same for every neighbour, the
+  score's scale does not change an order, the `straight != 0` guard of the
+  +1 (a neighbour with `straight` 0 is the goal itself, which the adjacent
+  case answers first), the river step's y test (a diagonal river step has
+  x distance 1 only on a diagonal), and the destination test of an own city
+  (the goal is never a neighbour in the greedy choice, so the clause never
+  holds).
+
+## Pillage (#561)
+
+`tools/pillage_check.py` executes the unpatched `civ2.bak` command `0x548c61`
+(Shift+P, Orders > Pillage) and the worker `0x4a35da(unit, choice)` under
+Unicorn on the synthetic 20x20 wrapping contexts (`pillage-vectors.txt`,
+summary in `pillage.json`), replayed by `pillage::tests::native_pillage_vectors`:
+2,400 contexts, 1,800 through the command and 600 straight into the worker,
+with 25 of 25 mutations of the port killed (the civ 0 mutant by its own test).
+Every callee runs unchanged except the ones named below: the tile and city
+accessors, the nearest-city search `0x435dd0`, the tile writer `0x570f40`, the
+remembered-tile writer `0x571819` (through `0x57027a`), the treaty helper
+`0x4545d2` and the movement routine `0x568da2`. The probe replaces the message
+boxes (`0x41b190`, recorded at the two call sites of the CANTDO key), the
+incident check `0x53aede` (recorded, answers the case's verdict), the treaty
+break consequences `0x44af04` and the AI note `0x4796d0` (recorded), the menu
+text loader and line reader and the list box `0x409580` (it answers the case's
+pick: an entry id, or -1 for a cancel). The contexts vary the unit (Partisans,
+a type with attack 0, land units, a ship, an aircraft), the tile's improvement
+byte (28 hand-picked states and random bytes), the tile's owner nibble (a city
+tile 7% of the time), 0 to 4 cities, the treaty words, the human mask, the
+verdict and the pick; 15% of the cases with a city put the first one in city
+slot 0.
+
+- **The command.** The unit type's attack strength 0, and then its domain not
+  land (`0x5f4709`), end it without a word. The tile bits then give a city
+  (`(b & 0xc2) == 2` with a tile owner, `0x57042e`: the CANTDO box, the key at
+  `0x5dd080`) or nothing to destroy (no transporter with an owner, `0x5704fa`,
+  and `(b & 0x5c) == 0`: the key at `0x5dd088`). The menu is filled from the
+  byte, in this order: farmland (`(b & 0xc) == 0xc`, id `0xc`), irrigation (`4`),
+  mine (`8`), airbase (`(b & 0x42) == 0x42`, id `0x42`), transporter
+  (`(b & 0x82) == 0x82`, id `0x82`), fortress (`(b & 0x42) == 0x40`, id `0x40`),
+  railroad (`b & 0x20`, id `0x20`) or else road (`b & 0x10`, id `0x10`). The ids
+  are tile masks. With fewer than two entries the choice stays 0 and the worker
+  picks; with two or more the list box asks (`0x409580`) and a cancel ends the
+  command with nothing changed. The command then asks the incident check
+  `0x53aede(civ, owner, 0xe)` when the nearest city (`0x42fffc`) has a slot
+  **above 0** and another owner (slot 0 is skipped: the test is `> 0`), ends if it
+  refuses, and calls the treaty-break consequences `0x44af04(civ, owner, -1)`
+  when the civs are not at war (`word & 0x2000`). Then the worker.
+- **The worker.** A civ in the human mask whose nearest city (`>= 0`: slot 0
+  counts here) is another civ's asks the incident check again, so a human with a
+  nearby foreign city is asked twice; a refusal ends it with nothing spent.
+  A choice above 0 clears those bits of the improvement byte (`0x570f40`).
+  Without one: Partisans (type 9) with a road clear the railroad, or else the
+  road; otherwise `b & 0xc` clears the mine (8), or else irrigation (4);
+  `b & 0x40` clears `0x42`; `(b & 0x82) == 0x82` takes the transporter routine
+  `0x572e57` (it clears `0x82` here and on the other map, which the engine does
+  not have); `b & 0x20` clears the railroad; otherwise the road bit, even when
+  there is none. With a city (nearest, slot 0 included) the pillager's civ and
+  the city's owner remember the tile as it now is (`0x57027a`: the byte is
+  written whole to that civ's remembered buffer, civ 0 has none), the two civs
+  get `0x4545d2(civ, owner, 0x2000)` (war, both directions; the same civ does
+  too) and, for another owner, the AI note `0x4796d0`. The unit's whole movement
+  is spent (`0x56cddc`); orders and every other field are left alone.
+- **Engine.** `engine::pillage` (`menu`, `auto_mask`, `pillage_menu`,
+  `pillage_incident`, `pillage`) and `Order::Pillage`/`Command::Pillage`. The
+  engine asks the incident check once, as it has one answer from the player (the
+  original asks twice with the same arguments, so a refusal ends the same way).
+  `Pillaged` reports the treaty-break call and the AI note, which are not
+  ported. Both clients bind Shift+P and the Orders menu entry; the menu is a
+  list dialog ("What should we destroy?", Game.txt `@PILLAGEWHAT`).
+- **Harness findings.** The base probe harness clears 8 x 3348 bytes of
+  diplomacy words from `0x5f68c8`, which ends 0x18 bytes into city slot 0 (the
+  game's tables do not overlap), so the new probe writes slot 0's record again;
+  and a unit's placement claims its tile for its civ after the setup wrote the
+  tile's owner, so the probe writes the owner nibble last. Before that fix the
+  tile owner had no effect on the vectors.
+
+## Improvement overlays (#560/#568)
+
+The original's terrain-improvement pictures are crops of the `Terrain1` sheet
+(640 x 480 palette, grid lines every 65 x 33 pixels, cells at offset 1,1, magenta
+`255,0,255` the transparent key): rows `y = 364` (Roads) and `y = 397` (RRs) hold
+nine 64 x 32 cells at `x = 1 + 65 * piece`, and the right column `x = 456`
+holds Irrigation (`y = 100`), Farmland (`133`), Mining (`166`) and Pollution
+(`199`), each labelled on the sheet. The clients' Original profile loads the
+install's `Original/Terrain1.BMP`, `Terrain2.bmp` and `Cities.bmp`; the root's
+`Terrain1.gif`, `Terrain2.gif` and `Cities.gif` are another rendition of the
+same grids (every pixel differs, the layout does not), which is where the cells
+were first read by eye. Every position below is therefore re-derived from the
+atlas built from the BMPs by the installed tests named with it.
+
+Piece order was measured, not assumed: the centroid of each piece's drawn
+pixels lies at the hub (piece 0, within 3 px of the cell centre) or toward
+piece 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW and 8 N (about +/-6 to 16 px on the
+signed axes and under 3 px off axis, for both rows). The Rust test
+`installed_road_pieces_point_where_the_sheet_order_says` re-derives this from
+the shared atlas, and `client-atlas-v3.json` pins every crop's size, opaque
+pixel count and RGBA hash (74 new crops; the 153 of `client-atlas-v2.json`
+are byte-identical in it). No pixels are committed.
+
+Rivers are the sixteen cells of `Terrain2` rows 2 and 3 (`x = 1 + 65 * (i % 8)`,
+`y = 1 + 33 * (2 + i / 8)`). Rows 0 and 1 of that sheet are the "tile
+connections" legend: sixteen diamonds with green lines toward the corners a
+river cell connects to, and cell `i` marks exactly the corners of bit pattern
+`i` (bit 0 NE, 1 SE, 2 SW, 3 NW); `installed_river_cells_are_indexed_by_the_sheets_connection_diagrams`
+re-derives that for all sixteen. Cell 0 is the lake. Which neighbours count
+(a river or ocean on that diagonal) is presentation policy, like the roads'.
+
+Coastlines are the lower block of `Terrain2`: an ocean tile is four 32 x 16
+diamonds (up at (16,0), down at (16,16), left at (0,8), right at (32,8) of the
+tile; they tile the 64 x 32 diamond exactly), each one of eight pictures.
+Variant `v` sits at columns `2v` and `2v+1` (pitch 33), the up, down and left
+pictures in rows 3, 4 and 5 (`y = 378 + 17 * row`) and right in row 5's second
+column; the three legend rows above them carry a dark `l` (land) or green `w`
+(water) glyph per neighbour. The glyph positions give the bit order: up reads
+NW, N, NE as bits 0, 1, 2, down SE, S, SW, left SW, W, NW, right NE, E, SE, and
+`installed_coast_pictures_match_the_sheets_legend_markers` re-derives all 32
+cells from the legend glyphs. Treating an unseen neighbour as water, and a
+seen non-ocean neighbour as land, is presentation policy; the river-mouth
+cells (four, labelled "River Mouths", `Terrain2` row `y = 331`, `x = 1 + 65 * i`)
+point toward NE, SE, SW and NW (measured centroids, the same bit order as the
+coast; `installed_river_mouths_open_toward_their_corners`) and are drawn on an
+ocean tile for each diagonal neighbour that is a river on land; that placement
+is presentation policy.
+
+Not established: the original's rule for which neighbours a road connects to.
+The clients draw a piece per neighbouring road, railroad or city (a railroad
+draws its rail piece toward railroads and cities, the road piece toward other
+roads) and the hub for an isolated tile; that is presentation policy
+(`totui::client` `road_pieces`, install-free test
+`roads_connect_to_neighbouring_roads_and_cities_with_the_original_pieces`).
+Draw order is also policy: the land improvement, then roads and railroads,
+then the fortress or airbase, then pollution on top.
+
+The fortress and airbase pictures are on `Cities`, not `Terrain1`: its last row
+is labelled FORTIFY (a marker for a fortified unit, not used), FORTRESS,
+AIRBASE and AIRBASE (the cell with an aircraft on it), 64 x 48 cells at
+`x = 143 + 65 * k` (k = 0..3), `y = 423` like the city pictures, the tile's
+diamond being their lower 32 rows. They are drawn on tiles whose improvement
+byte has `& 0xC2` of `0x40` (fortress) or `0x42` (airbase), the original's own
+test (a city is `0x02` with neither `0xC0` bit, `0x57042e`); the occupied
+airbase is drawn when an aircraft is in view on the tile. The earlier
+provisional marks tested `& 0x02 == 0` and so never drew an airbase.
+`installed_fortress_and_airbase_pictures_stand_on_the_tile` pins their size and
+that they stand on the diamond.
+
+## Treaties in a step (#564)
+
+`tools/treaty_move_check.py` executes the unpatched `civ2.bak` move routine
+`0x54c69b(unit, direction, 3)` on the synthetic 20x20 wrapping contexts of
+`air_units_check.py` (`treaty-move-vectors.txt`, summary in `treaty-move.json`):
+1,500 steps of a unit of civ 1 (human or, in some contexts, not) onto a tile
+holding a city of civ 2 or 3 (empty or defended), a stack in the open, nothing,
+or a city of its own civ, with treaty words in both directions, replayed by
+`engine::treatymove::tests::native_treaty_move_vectors` (8 of 8 mutations of
+the port killed). The incident check `0x53aede` is replaced by a stub that
+records `INCIDENT:a:b:mask=verdict` and answers the verdict; the battle
+`0x541425` runs natively and the probe records `AGGRESSION:a:b` at its call of
+MAKEAGGRESSION `0x53ac50` (`0x5424cc`) and stops there, the dice being other
+probes' (`unit_loss_check.py`, `air_units_check.py`). Other replaced callees:
+the key-state import (no key down), the per-civ map windows' redraws
+(`0x466686`, `0x467850`), a sound (`0x45a815`) and the harness's. The move's
+flags are 3 only (the human's); other values run battle animations.
+
+Found: the incident check has five callers, `0x4a368c` (Pillage's worker),
+`0x4a9207` (Paradrop), `0x541e86` (the battle), `0x549094` (the Pillage
+command) and `0x54e8e6` (the move). The move asks it (mask `0xE`) only for a
+human's step onto an undefended foreign city when the mover's word of the
+owner has a bit of the mask and the type may take cities; a ship or aircraft
+is refused `OCCUPY` first; a non-human unit under a treaty stops there with its
+orders cleared (not ported: the engine's AI holds no treaties). The battle asks
+it with mask `0xD` (peace, alliance and the contact bit, not the cease-fire)
+for every fight a human civ starts, refuses an alliance whatever the answer
+(`0x541eb6`), sets the word's `0x200` (`0x4545d2`) and, for every fight (human
+or not), calls MAKEAGGRESSION. The engine applies the check and
+MAKEAGGRESSION to a human's attacks only. A land unit's step onto a
+city of an ally (the mover's word of the city's owner has bit 8; guarded or
+not) is not an attack but a rest (`ALLIEDREPAIR`, `0x54d1ca..0x54d2bd`): the
+unit heals its type's hit points (the `0x568d14` byte over ten; doubled by
+Barracks, `0x43002e(city, 2)`), at most its damage (`0x566a30`), spends all its
+movement (`0x56cddc`), loses its "tried to move" flag `0x40` and its orders,
+and a human is told. 140 of the 1,500 contexts reach it (damaged and healthy
+units, with and without Barracks, orders and the flag set or not),
+replayed by the same test through `WorldState::allied_rest` and, for the order,
+the `Order::Move` arm (`OrderResult::Rested`). No aircraft or ship rested in any
+context: helicopters and ships beside an allied city took the incident check
+(mask `0xE` or `0xD`) or `OCCUPY` instead, so the rest's building bonuses for
+them (none for aircraft, Port Facility `0x22` for ships) were never reached;
+the engine rests land units only and the same vectors check the others get
+the incident or refusal. The move's `[0x65b63c]` is its flags argument and `[0x65b640]` is 1
+when the mover's civ is the active civ (the human asked only then).
+
+## AI pillage block (#561)
+
+`tools/ai_pillage_check.py` executes the first of the original AI's two calls of
+the pillage worker, the block `0x50b3ca..0x50b4d5` of the unit AI's
+neighbour-scoring routine `0x509a51`, from a manual frame on the harness of
+`pillage_check.py` (`ai-pillage-vectors.txt`, summary in `ai-pillage.json`), 1,500
+contexts replayed by `pillage::tests::native_ai_pillage_vectors` (8 of 8
+mutations of `WorldState::ai_pillage_block` killed). The block is entered with
+the unit, its tile, the nearest city of any civ (`0x42fffc(x, y, -1, -1, -1)`),
+its type and the best neighbour's score in the locals it reads, so what precedes
+it in `0x509a51` (how the score and direction came about) is not covered.
+
+What it does: a **lone** unit (`0x56b64b(unit, 2)` counts the tile's stack) on a
+city tile (`0x57042e`: bits `& 0xC2 == 2` with an owner) and a best score below 99
+stays (exit `0x50b6ad`). Every other unit takes the open-ground checks, a city
+tile with companions included: a score of 99 or more leaves the block (exit
+`0x50b4d5`), as does more than one move left (`0x568f99(unit)`, the allowance
+less the spent byte, above the move unit `[0x5f5eb8]` = 3 thirds). Otherwise,
+when the nearest city of any civ belongs to a **human** civ (`[0x60765b]`) and the
+tile byte 1 has irrigation, a mine or a fortress (`& 0x4C`), or the unit is type 9
+(Partisans) and it has a road (`& 0x10`), the unit pillages: the worker
+`0x4a35da(unit, 0)` with its own pick (`pillage_work`, whose native end state the
+replay compares) and the unit's movement is spent `0x56cddc` (exit `0x50b6a8`). The
+worker does nothing on a city tile, so a companion-held city tile only loses
+the movement.
+
+The second call, in the unit AI `0x50ee31` (`0x515cf5`, a richer block with
+per-civ stats from `0x5f6e70`), is not run. `BuiltInAi` follows the block as far as
+its observation shows (`Observation::human_mask`, the visible improvements and
+cities): "no strong attack" is approximated by "no enemy unit adjacent" and "the
+nearest city" by the nearest known one; engine policy, which never fires in an
+all-AI game (no human civ).
+
+## Caravan arrival (#566)
+
+`tools/caravan_check.py` executes the Caravan Options routine `0x54bf25(unit, city)`
+from the unpatched `civ2.bak` (`caravan-vectors.txt`, summary in `caravan.json`), 1,500
+contexts replayed by `caravan::tests::native_caravan_arrival_vectors` (12 of 12
+mutations of `WorldState::caravan_arrival` and `caravan_help_wonder` killed). The move
+routine `0x54c69b` calls it at `0x54cf62` for a unit of role 7 whose step ends on a
+city (destination city slot `[ebp-0xdc]` >= 0), before the step, and a non-zero
+answer ends the move. The routine builds a flag (initially set) and clears it for a
+computer civ's caravan whose home is the city (`0x54bfb9`), for a computer civ's
+caravan in an own city whose flag byte `+0x07` has bit 2 (`0x54c009`), and, in an
+own city, for orders `0x0c` (Go To) with a destination that is not this city
+(`0x54c04a`). A human whose turn is on screen (`[0x67a6e0]` is the unit's civ), with
+the flag set, in an own city meets the menu (dialog key `CARAVANMENU`, Labels.txt
+"Keep moving." / "Establish trade route." / "Help build WONDER."): item 0 always,
+item 1 unless the city is the unit's home, item 2 when the city's production item
+(`+0x3b`, signed) is `<= -0x28`; with nothing but item 0 the box is not shown. Without
+a menu the flag is the answer: set takes the route routine `0x4338a8(unit, city)` and
+returns 1, clear returns 0. A choice of 1 calls the route routine and returns 1; 2 is
+Help Wonder (`0x54c3f6`): the city's shield box word `+0x1e` gains the type's cost
+(`+0x10`) times `[0x5f5ebc]` (@COSMIC row 4, the figure Disband uses), the message
+box `0x5dd24c` gets the added shields and what the wonder still needs (its
+improvement cost byte (table `0x5f6680`, stride 8, `+4`) times the same factor minus the
+new box, never below 0), the home city (when the unit has one) gets the refresh bit
+`0x20000`, and the unit is deleted (`0x56c652`), returning 1; a cancel or choice 0 returns
+0. A non-zero battle word `0x6031b8` returns 0 at once (not modelled). Not ported: the
+home city's refresh bit (the engine recomputes support). Because the move routine asks
+on every step, a Go To meets the menu too: `engine::goto` passes through an own city
+that is not the destination (the `0x54c04a` branch, in these vectors) and stops before
+the destination city with the orders cleared (`WorldState::goto_caravan_gate`, after the
+Go To command both clients open the menu; a gate met at a later turn start only wakes the
+unit, engine policy). The automatic route (`Arrival::Route`) is wired to the step: the move
+routine reaches the call only for a land unit (`[ebp-0xe4]` = domain 0 at `0x54ccc6`),
+after the zone-of-control refusal of a step onto an empty tile (`0x54ccd3`..`0x54cdf4`:
+`0x56b307` at both ends, a land origin `[ebp-0x50]`, type flag `0x02` clear) and before
+the diplomat call `0x54d0ef`, the allied rest `0x54d1ca` and the attack and capture
+branches; for a foreign city whose owner is a human it first animates the step
+(`0x54ce29`..`0x54cf54`). `WorldState::caravan_route_on_step` asks it in `Order::Move`
+(every civ) and in the Go To walk (`engine::goto`), with the engine's zone test for the
+refusal; the clients send that step with no confirmation (`Human::preview_caravan_route`). Both clients show the menu ("Caravan Options": Keep
+moving, Establish trade route, Help build wonder) when a caravan steps onto an own city
+(`Modal::Caravan`, `Command::HelpWonder`, `Command::EstablishRoute`; the route is
+the next section).
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
+python3 tools/caravan_check.py --report docs/evidence/caravan.json \
+  --vectors docs/evidence/caravan-vectors.txt
+```
+
+## Establish trade route (#566)
+
+`tools/trade_route_check.py` executes the route routine `0x4338a8(unit, city)` that the
+Caravan Options menu's item 1 (and the no-menu flag) ends in, from the unpatched
+`civ2.bak` (`trade-route-delivery-vectors.txt`, summary in `trade-route-delivery.json`),
+1,500 contexts replayed by `trade_route::tests::native_trade_route_vectors` (17 of 17
+mutations of the formula and the slot logic killed). The two callees `0x433585` (add a
+route) and `0x433518` (write a slot) run unchanged, as do the distance `0x566dad`, the
+landmass reader `0x5701d1`, the clamp `0x566a30`, the CRT `rand()` `0x5b11d0` and the
+tech test `0x49c820`; the connection factor `0x471a13` and the research cost `0x4a1ae0`
+answer the case's number (each has its own probe), `0x43002e` answers the case's
+Airports and Superhighways and the refreshes, the attitude changer and the unit deletion
+are recorded.
+
+*The bonus.* With `h` the home city (the unit's home `+0x12`, else the nearest city of its
+civ `0x42fffc`) and `d` the destination: `v` = the distance `0x566dad(d, h)`; with game
+word `0x607640 & 4` `v = v * 4 / 5`, with `& 8` `v = (5v + (5v >> 31 & 3)) >> 2`; `v += 10`;
+`v = (h.trade + d.trade) * v / 24` (trade is the record word `+0x20`, the cached trade
+after the first corruption pass); doubled when the two tiles' landmass bytes differ,
+halved (`sar`) when `d` belongs to the unit's civ; type `0x31` (Freight) adds half again.
+With `conn` the connection factor, plus 1 (same landmass) or 2 for an Airport in both
+cities and 1 for each Superhighways, `v += (conn * v) >> 1`. The commodity `c` the
+caravan carries (record byte `+0x0f`, signed): `bonus` from the jump table `0x433c76`
+on `c - 3` (3 half, 4 none, 5 half, 6 none, 7 none, 8 half, 9 full, 10 half, 11 full,
+12 full, 13 full, 14 three halves, 15 double, anything else none); for each of the
+destination's three demands (`+0x40..`) equal to `c`, `v = 2v + bonus`. Before turn 200
+a civ with neither advance `0x26` nor `0x39` doubles it; advances `0x43` and `0x1e` each
+take a third off. The cap: `clamp(v, 0, clamp(2 * cost / 3, 200 + rand() % 10, 30000))`
+with `cost` = `0x4a1ae0(civ)`. A caravan with `c >= 0` pays `v` into the treasury and
+the research word (`+8` of the civ block), a food caravan (`c < 0`) adds
+`(size + 1) * rows / 2` to the destination's food box (`rows` = `0x6537e0`, the civ's food
+rows). Both civs' attitudes towards each other fall by 10 (`0x447160`, clamped 0..100).
+
+*The slots* (`0x433585(a, b, c)`). Record bytes: count `+0x3c`, supply `+0x3d..`, demand
+`+0x40..`, slot commodities `+0x43..`, slot partners (i16) `+0x46..`. An existing slot with
+the same partner and commodity keeps the route. With fewer than three, the next slot is
+filled. Otherwise each slot (a negative slot commodity with a negative new commodity ends
+the search) is valued by its partner's trade, raised by `(conn * value) >> 1` (`conn` =
+`0x471a13` of the two, at least 1 with an Airport in both) and halved for a same-owner
+partner; the lowest is replaced when `b`'s own trade is not below it. The commodity byte is
+clamped to -1..15. After the delivery, the destination gets the return route to `h` for the
+best of its three supplies: per supply, `rand() & 7` (plus 10 when the byte is not
+negative; a negative byte is negated), skipped when it equals the cargo, plus 10 for each of
+the home city's demands that match; ties go to the later supply. Always three `rand()`
+draws (a food caravan draws none).
+
+Writing a slot sets the city flag `0x20000` and runs the supply/demand refresh
+`0x430232` on `a`, then on `b` (both the fill and the replace paths; a kept or refused
+route runs none), so the return route picks from the destination's refreshed supplies
+(§Supply and demand). The replay checks the recorded refresh calls in order and the
+flag. Not ported: the messages and sounds. The unit AI's own caravans (no engine AI builds them) and Enter marketplace
+(a Caravan entering a foreign city without the menu) are not wired: the engine answers
+`Arrival::Route` for them but no order applies it.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
+python3 tools/trade_route_check.py --report docs/evidence/trade-route-delivery.json \
+  --vectors docs/evidence/trade-route-delivery-vectors.txt
+```
+
+## Supply and demand (#566, task #22)
+
+`tools/supply_demand_check.py` executes the refresh `0x430232(city)` from the unpatched
+`civ2.bak` (`supply-demand-vectors.txt`, summary in `supply-demand.json`): 1,500 synthetic
+contexts, 1,046 past the gate, replayed by
+`supply_demand::tests::native_supply_demand_vectors` (both 16-entry score arrays before
+the cancel, the final six bytes and the flag; 11 of 12 mutations killed, the survivor is
+equivalent because the advance count is an unsigned byte). A transcription in Python also
+matched 20,000 further contexts on another seed (not kept). Callees run unchanged: the
+tile readers `0x56fff0`, `0x5700ff`, `0x5701d1`, `0x570f15`, the special-resource test
+`0x5707a6`, the bounds test `0x4030f0`, the x wrap `0x566ae2`, the clamp `0x566a30`, the
+shift `0x566e7c`, the sort `0x411d62`, the advance test `0x49c820` and the improvement test
+`0x43002e`. The wonder test `0x444a61(civ, 10)` answers the case's flag. The vectors keep
+only the 21 radius squares and the city's own landmass size.
+
+*Callers.* create_city `0x432810` (at `0x43335a`, after setting `0x20000`, so a founded
+city starts with its lists and without the flag), the city-totals pass `0x4c45ff` (at
+`0x4c46b7`, every city every turn, gated) and the route adder `0x433585` (`0x433670`/
+`0x43367c` and `0x43388a`/`0x433896`, after its slot writer `0x433518` set `0x20000`).
+
+*Gate.* City flag byte `+0x08 & 2` (dword bit `0x20000`), the debug byte `0x607657`, or
+`(turn + city slot) & 15 == 0`. When it runs it clears `0x20000`.
+
+*Counts.* Over the 21 radius squares (`0x5d1620`/`0x5d1650`, x wrapped unless the world is
+flat, off-map squares skipped): the terrain count (`0x5700ff`, 0..10), plus 3 for a special
+resource; rivers (byte +0 bit `0x80`); roads (byte +1 bit `0x10`). Glacier (7) is then added
+to tundra (6). The road counter is the stack slot `ebp-0x130`, which the routine never
+initialises: the original adds whatever its caller left there; the probe writes a known
+value, the engine starts at 0 (engine policy).
+
+*Other inputs.* `q = (size + 2) / 5`; `dy = y - H/2`, `dx = x - W/2` (W the doubled width),
+their absolute values and positive parts; the civ's advance count (civ byte `+0x10`, save
+`@24`), its leader id (civ word `+6`, save `@14`: leaders 9, 10, 11 and 17 change scores;
+the earlier lead called this the government word), the city tile's landmass byte and the
+landmass table `0x61bca8` word `+0` (its size), the byte `0x6076e0` (advance 14 known by
+anyone), advances `0x05 0x0a 0x10 0x16 0x17 0x25 0x27 0x30 0x3a 0x41 0x46`, improvements
+`0x05 0x09 0x0a 0x0b 0x0d 0x0f 0x11 0x12 0x13 0x14 0x15 0x19 0x1d`, and the city slot's bit
+1. The formulas are in `engine::supply_demand::scores`, in the routine's order (`/` is C
+division, `>>` is `sar`).
+
+*The landmass size.* Where an installed autosave's word `+0` is filled in, it is the
+landmass's land-tile count (ocean squares with the same byte are not counted): 6 autosaves,
+all their cities. Some landmasses carry 0, including FallRome's 5,688-tile main landmass
+with 128 cities (`Va_Auto.SAV`, `ORACLE1.SAV`) and four of Hannibal's; the game keeps
+reading those zeros. The engine therefore keeps the saved words
+(`MapState::landmass_sizes`) and counts land tiles only on a map without a table (a
+generated world, engine policy). `supply_demand::tests::landmass_sizes_match_installed_saves`
+checks both.
+
+*Choice.* For each commodity the larger of the two scores survives: when the demand score
+is above the supply score a positive supply score becomes 0, otherwise a positive demand
+score becomes 0. Both arrays are bubble sorted ascending together with their indices
+(`0x411d62`: restart after each strict swap, so stable), and the three highest
+non-negative entries become supply `+0x3d..` and demand `+0x40..`. Then a position hash:
+with at least 32 advances `s = (5y + 3x) % 9 + 5` and `d = (7y + 13x) % 9 + 5`, otherwise
+`% 14`; `d` equal to `s` becomes -2; each of the three picks equal to `s` (or `d`) makes it
+-2, and a pick of 14 or more sets a flag. A clashing `s` with no demand of 14+ becomes 15
+when the civ has `0x3a`; a non-negative `s` replaces the second demand. A clashing `d` with
+no supply of 14+ becomes 14 if the civ has `0x25`, otherwise -1; a non-negative `d`
+replaces the second supply. No context ran the pick below the array (it would read past
+it natively; the engine stops).
+
+*Carried.* For each of the city's routes with a commodity `c >= 0`, supplies equal to `c`
+are negated, and the partner's slot pointing back (the last one) gives a commodity whose
+equal demands are negated; so are supplies equal to the commodity of a live unit homed in
+the city with role 7 (byte `+0x0f`). Negating 0 leaves 0.
+
+Other readers of the bytes, not yet ported: the city window `0x4c5fc4`/`0x4c6208` (where
+the original lists supplies and demands; neither client shows them), `0x4e5d1e`,
+`0x4e68b4`, the helpers `0x430176`/`0x4301d4`, `0x421f5e` and `0x40d29f`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
+python3 tools/supply_demand_check.py --report docs/evidence/supply-demand.json \
+  --vectors docs/evidence/supply-demand-vectors.txt
+```
+
+## Diplomat missions (#566)
+
+`tools/diplomat_check.py` executes the mission routine `0x4a53ab(unit, city)` from the
+unpatched `civ2.bak` (`diplomat-vectors.txt`, summary in `diplomat.json`): 1,500 contexts
+(1,067 with the human's menu, 433 computer choices; 170 embassies, 224 investigations, 8
+embassies turned investigations), replayed by `diplomat::tests::native_diplomat_vectors`
+(14 of 15 mutations of the menu, the choice and the two missions killed; the survivor,
+treaty bit `0x04` widened to `0x0c`, is equivalent because bit `0x08` forces Steal
+Technology afterwards). The move routine `0x54c69b` calls it at `0x54d0ef` for a land
+unit (`[ebp-0xe4]` = 0) of role 6 whose step ends on a city whose owner `[ebp-0x40]` is
+not the mover (`0x54cf7c`), after the Caravan check and before the allied rest and the
+attack and capture branches; the move ends after the call (`0x55107d`). Run unchanged:
+the treaty setter `0x4545d2`, the improvement test `0x43002e` and `0x4a46c6` (a
+Diplomat's branch); replaced: the dialog object, the wonder and advance tests, CRT
+`rand()` (answered from the case), the embassy report `0x426f3e`, the city window
+`0x4eabed`, the message box `0x40cf90` (key recorded) and the deletions
+`0x56a8c2`/`0x56c652` (recorded).
+
+* **Start** (`0x4a543c`): `0x4545d2(civ, owner, 1)`, contact both ways. A Spy is the
+  type `0x2f` exactly (`0x4a5453`).
+* **Menu** (`0x4a54b2`, a battle word `0x6031b8` of 0, the civ human and on screen
+  `[0x67a6e0]`): Game.txt `@SPYOPTIONS`. 0 Establish Embassy unless treaty bit `0x80`
+  (word `0x5f68c8 + civ*0xd14 + owner*4`) or wonder 24, the United Nations, for the civ
+  on screen (`0x444a61`); 1 Investigate City; 2 Steal Technology unless the city's flag
+  `0x08`, always for a Spy; 3 Industrial Sabotage; 4 Poison Water Supply for a Spy at a
+  city above size 1; 5 Plant Nuclear Device for a Spy of a civ with advances `0x49`
+  (Rocketry) and `0x3a` (Nuclear Fission) once wonder 23, the Manhattan Project, stands
+  (`0x444a28`); 6 Incite a Revolt, greyed (`0x558d3b`) at a city with improvement 1 (the
+  Palace) or at a barbarian city (owner 0) in a game of family `[0x607782]` != 0 holding
+  a live unit whose type word `+0x18` is -1 (`@UNITS_ADVANCED` field C, minimum bribe:
+  cannot be bribed); item 7 only in network games. A cancelled box returns.
+* **Computer choice** (`0x4a59d8`): 2; 4 when treaty bit `0x10`, then `rand() % 3 == 0`
+  (drawn only under that bit), for a Spy; 2 under bit `0x04`; 6 when difficulty
+  `[0x607658]` >= 4, or 3 with the target civ's word `+0x1c` (`0x5f68c4`, save `@36`)
+  above 5, the choice is 2, bits `0x2010` meet and the target's government (`+0x15`) is
+  not 6; 2 under bit `0x08`; for a Diplomat at a city with flag `0x08` and choice 2, 3,
+  or 0 under bits `0x0e`. The choice goes through the jump table `0x4a7e5e`.
+* **Establish Embassy** (`0x4a5bc7`): with bit `0x80` already set the choice becomes 1;
+  else the bit is set in the civ's word only; a human civ (mask `0x60765b`, not the turn
+  on screen) sees the report `0x426f3e`, its Spy's spent byte `+0x0a` gains 1 and its
+  Diplomat is deleted (`0x56a8c2`); a computer's unit is deleted (`0x56c652`). A human
+  owner gets ENEMYEMBASSY.
+* **Investigate City** (`0x4a5d7c`): a human civ sees the city window; its Spy gains 1
+  spent unless the city's flag `0x400000` is set, its Diplomat goes to `0x4a46c6(unit,
+  0, -1)`, which adds the one-move byte `[0x5f5eb8]` and deletes it; the city's flag
+  `0x400000` is set. A computer's unit is deleted, the flag left. A human owner gets
+  ENEMYINVESTIGATE.
+
+`WorldState::diplomat_target`, `diplomat_menu`, `diplomat_mission` and the computer path
+in `Order::Move` use them; the engine keeps movement in thirds, so one spent unit is one
+third (the probe's one-move byte is 3). Not ported here: missions 5..6 (handlers
+`0x4a67b2`, `0x4a7053`, `0x4a7247`, `0x4a7596`) and the tile routine `0x4a88c9`;
+Steal Technology (mission 2) and the Spy escape `0x4a46c6` are §Steal Technology.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/diplomat_check.py --report docs/evidence/diplomat.json \
+  --vectors docs/evidence/diplomat-vectors.txt
+```
+
+## Steal Technology (#566)
+
+`tools/steal_tech_check.py` runs the whole mission routine `0x4a53ab(unit, city)` of the
+unpatched `civ2.bak` from its first instruction under Unicorn, for a human's menu pick of
+mission 2 or the computer's choice, in 2,000 synthetic contexts over 24 random worlds
+(the 100 advances' existence and leader groups, four leaders' flag strings). Unchanged
+native: `0x49c820`, `0x4a2111`, `0x55376f`, `0x4a4c7f`, `0x4a4bda`, `0x4a46c6`, the nearest
+city `0x42fffc`/`0x435dd0`/`0x566dad`, the tile's units `0x5691ed`/`0x568fdf`/`0x56909a`,
+the contact mark `0x4545d2` and the first two missions. Recorded or answered from the case:
+the questions `0x41b190` (INCIDENT), `0x411c20` (STEALHARD) and `0x41f290` (STEALSPECIFIC),
+the grant `0x49dedf`, the incident `0x4a411a`, the unit placement `0x569afe`, the
+exhaustion `0x56cddc`, the deletions `0x56a8c2`/`0x56c652`, CRT `rand()` `0x5b11d0`, and
+the UI. Outcome counts: 2,000 cases, 1,285 human, 642 thefts, 40 with nothing to steal
+(23 computer redirects), 113 foiled, 235 Spy escapes, 514 lost thieves ending in the
+incident routine.
+
+* **The question** `0x4a4c7f(thief, victim)`: a human civ with a treaty bit `0x0e` is asked
+  INCIDENT; anything but yes ends the mission before any draw.
+* **The search**: `start = rand() % 100`; rows `(start + i) % 100` for `i` in 0..100. A
+  row counts when it exists (not both prerequisite bytes -2), the victim knows it and
+  the thief does not (`0x49c820`: barbarians and advances 89 and 100+ are never known)
+  and `0x4a2111(thief, i)` is not 2, asked with the **loop counter** `i` (the leader's flag
+  of the group of `@CIVILIZE2` row `i`). The last such row is the candidate; while the
+  space race is on (`0x55376f`: game word bit `0x80` clear, and wonder 25 built or a human
+  civ knowing advance 76) the search stops at the first candidate that is a computer
+  thief's on difficulty < 2, one of the prerequisites of `@IMPROVE` rows 36..38
+  (`0x5f67a6/ae/b6`) or advance `0x20`. A rejected last candidate **still stands**.
+* **Nothing found**: a computer thief goes back to the dispatch (Establish Embassy under
+  treaty bits `0x0e`, else Industrial Sabotage); a human spends one move (`[0x5f5eb8]`) and
+  is told NOSTEAL.
+* **City flag `0x08`**: a human is asked STEALHARD; then the escape pre-check
+  `0x4a4bda` = `0x4a46c6(unit, -1, victim)`; a lost unit ends it (NAILED), else the mode
+  is 1. At a city not stolen from a human Spy is asked STEALSPECIFIC (negative cancels; 1
+  runs the same pre-check and opens the list `0x53b26b`; 0 steals at random).
+* **Defenders**: the whole stack on the city tile (a unit found by `0x5691ed`, then
+  `0x56909a` walks to the head along the links), each unit of role 6 rolls `rand() % 100`
+  below 20, a Spy 40, a veteran Spy 60 (the veteran bonus is the Spy's only). A hit:
+  the thief is exhausted (`0x56cddc`), **not deleted**, CURSES, no flag.
+* **The theft**: `0x49dedf(thief, advance, victim, 0, 0)`, city flag `0x08`, then
+  `0x4a46c6(unit, mode, victim)`: a mode of 0 or more spends one move; a non-Spy is
+  deleted; a Spy has n = 3 (mode -1) or 2, doubled when veteran, halved when mode > 0;
+  below 2 it becomes 2 on an even `rand()`; it survives when `rand() % n != 0` (n > 1)
+  and an own city exists (nearest, ties to the later slot), is placed there with no
+  movement left and, for mode >= 0, becomes a veteran. A lost unit with mode >= 0 and a
+  real victim calls the incident `0x4a411a` (not ported).
+
+`engine::steal` (`pick_advance`, `accepts_in_race`, `defender_chance`, `escape_survives`,
+`WorldState::steal_technology`) replays 1,283 contexts; the other cases choose another
+mission or stop at a handler not ported (missions 5..6 and the list `0x53b26b`, 48
+replayed up to the stop). Mutations (17 of 18 killed): group test by row, no
+last-candidate quirk, the 40/60 chances, the mode halving, the veteran doubling, the
+Apollo test, the difficulty bound, the unmarked city, the veteran flag, the redirect
+swapped, the tie rule, no move spent, the spaceship parts, reversed stack order and the two
+questions skipped. The survivor (the incident reported for the pre-check) is equivalent:
+the pre-check's incident is never read.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/steal_tech_check.py --count 2000 --report docs/evidence/steal-tech.json \
+  --vectors docs/evidence/steal-tech-vectors.txt
+```
+
+## Industrial Sabotage (#566)
+
+`tools/sabotage_check.py` runs the whole mission routine `0x4a53ab` from its first instruction
+(as §Steal Technology; its case generator, worlds and stubs are reused, plus the city's
+improvement bytes `+0x36` and shield box `+0x1e`), 2,000 contexts, 952 reaching the handler
+(six of them redirected from a computer thief's Steal Technology with nothing to steal). Run
+unchanged: `0x43002e`, `0x4300af`, `0x566e4f`, `0x4a4c7f`, `0x4a46c6`, the nearest city, the
+dispatch and the other missions. Recorded: the tile refresh `0x467d19`, the city window
+`0x4ee094`, the notice `0x490851`, the questions, the unit calls of §Steal Technology. The
+human Spy's improvement list (`0x40cf20`) stops the run (59 cases).
+
+* **Question** `0x4a4c7f`: as Steal Technology (a human under a treaty bit `0x0e`).
+* **Target**: `start = rand() % 40`, `idx = (i + start) % 40` for `i` in 0..40: the first
+  improvement the city has by `0x43002e` (ids 1..35 only; the bitmap's bits 36..39 are never
+  taken), skipping ids 0, 1 and 17. None leaves 0, the production.
+* **A human Spy with a target above 0** (not in a network game, `[0x6031b8] == 0`) is asked
+  `0x41f290`: negative ends the mission (nothing else happens), 1 opens the list, 0 goes on.
+* **Production roll**: with the shield box above 0, `n = 2`, +1 for a Spy, +1 for a veteran
+  (word `+6` bit `0x2000`), `rand() % n == 0` makes the target 0. Drawn even when the target was
+  already 0.
+* **Effect** (`0x4a6cc8`): **only when the thief's or the victim's civ is a human's** (mask
+  `0x60765b`); target 0 zeroes the shield box, else `0x4300af(city, id, 0)` clears the bitmap
+  bit. Between computer civs only the escape follows. No defender roll.
+* **Escape** `0x4a46c6(unit, 0, victim)`: §Steal Technology.
+
+`engine::sabotage` (`pick_target`, `production_modulus`, `WorldState::industrial_sabotage`) replays
+them. Mutations (16 of 16 killed): the skipped ids, the target range, the start modulus, the
+production count terms and test, the human gate (both variants), the Spy question's guard and
+cancel, the question, the bitmap bit, the shield box and the escape mode.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/sabotage_check.py --count 2000 --report docs/evidence/sabotage.json \
+  --vectors docs/evidence/sabotage-vectors.txt
+```
+
+## Poison Water Supply (#566)
+
+`tools/poison_check.py` runs the whole mission routine `0x4a53ab` from its first instruction
+(as §Industrial Sabotage, whose worlds, stubs and case generator it reuses, plus the city's size
+byte `+0x0b`, food box `+0x1c`, knowledge mask `+0x0e` and remembered sizes `+0x0f`..`+0x16`),
+2,000 contexts, 520 reaching the handler. Run unchanged: `0x42fa90`, `0x4a4c7f`, `0x4a4bda`,
+`0x4a46c6`, the nearest city, the menu and dispatch and the other missions. Recorded: the tile
+refresh `0x467d19`, the city window `0x4ee094`, the notices and messages (`0x4f0910`, `0x45a4b0`,
+`0x40cef0`, `0x40cf90`), the questions and unit calls of §Steal Technology.
+
+* **Question** `0x4a4c7f`: as Steal Technology (a human under a treaty bit `0x0e`).
+* **Effect**: the size byte, sign-extended, is decremented when above 1; otherwise (size 1, or a
+  byte of 128 and above) the food box word is cleared. There is no other test: no human gate
+  (unlike Industrial Sabotage), no defender roll, no check for a Spy. The menu offers the mission
+  to a Spy at a city above size 1 only, so size 1 is reached through the computer's choice
+  (treaty bit `0x10`, `rand() % 3 == 0`): 40 such cases.
+* **The thief's view** `0x42fa90(city, thief)`: sets the thief's bit in the knowledge mask and
+  copies the (new) size byte to that civ's remembered size.
+* **Escape**: `0x4a46c6(unit, mode, victim)` with `mode = abs(rand()) & 1`, one draw before the
+  escape's own, so a Spy's chance to get away depends on that draw's parity
+  (`engine::steal::escape_survives`).
+
+`engine::poison` (`WorldState::poison_water`) replays them (`native_poison_water_vectors`).
+Mutations (16 of 16 killed): the size threshold (both directions and signedness), the
+decrement, the food box (kept, or always cleared), the knowledge bit, size and slot, the mode
+draw (constant 0, no draw, inverted, -1), the question (skipped, or asked of computers too) and
+the escape's victim.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/poison_check.py --count 2000 --report docs/evidence/poison.json \
+  --vectors docs/evidence/poison-vectors.txt
+```

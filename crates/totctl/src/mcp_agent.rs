@@ -655,13 +655,20 @@ impl From<EntityArg> for Entity {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 enum CommandArg {
+    /// `sure` answers yes to the diplomatic-incident question an attack on a
+    /// civ under treaty raises (`preview_step`; #564).
     Move {
         unit: EntityArg,
         to: (u16, u16),
+        #[serde(default)]
+        sure: bool,
     },
+    /// `sure` answers that question for the capture of a city under treaty.
     Occupy {
         unit: EntityArg,
         city: EntityArg,
+        #[serde(default)]
+        sure: bool,
     },
     Skip {
         unit: EntityArg,
@@ -700,6 +707,56 @@ enum CommandArg {
     Landfall {
         unit: EntityArg,
         to: (u16, u16),
+    },
+    /// Paradrop a paratrooper standing in a city or on an airbase onto `to`
+    /// (#564); `sure` answers the diplomatic-incident question a city under
+    /// treaty raises.
+    Paradrop {
+        unit: EntityArg,
+        to: (u16, u16),
+        #[serde(default)]
+        sure: bool,
+    },
+    /// Pillage: a land unit destroys an improvement of its tile (#561).
+    /// `choice` is the menu id picked when the tile offers two or more
+    /// (0x0c farmland, 4 irrigation, 8 mine, 0x42 airbase, 0x82 transporter,
+    /// 0x40 fortress, 0x20 railroad, 0x10 road), else 0; `sure` answers the
+    /// diplomatic-incident question a city of another civ under treaty raises.
+    Pillage {
+        unit: EntityArg,
+        #[serde(default)]
+        choice: u8,
+        #[serde(default)]
+        sure: bool,
+    },
+    /// Airlift a land unit from a city with an Airport to another own city
+    /// with one; `risk` answers the enemy-fighters question (#564).
+    Airlift {
+        unit: EntityArg,
+        city: EntityArg,
+        #[serde(default)]
+        risk: bool,
+    },
+    /// Help build a wonder with a caravan (the Caravan Options menu's third item).
+    HelpWonder {
+        unit: EntityArg,
+        city: EntityArg,
+    },
+    /// Establish a trade route with a caravan (the Caravan Options menu's second item).
+    EstablishRoute {
+        unit: EntityArg,
+        city: EntityArg,
+    },
+    /// A Diplomat or Spy's mission at the foreign city next to it (the Spy
+    /// Options menu: 0 Establish Embassy, 1 Investigate City, 2 Steal Technology). `sure`
+    /// answers yes to the questions Steal Technology asks (an INCIDENT under a treaty,
+    /// STEALHARD at a city stolen from before).
+    DiplomatMission {
+        unit: EntityArg,
+        city: EntityArg,
+        mission: u8,
+        #[serde(default)]
+        sure: bool,
     },
     Found {
         unit: EntityArg,
@@ -798,11 +855,35 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             })
         }
         CommandArg::CloseProduction { city } => Command::CloseProduction { city: city.into() },
-        CommandArg::Move { unit, to } => Command::Move {
+        CommandArg::Move {
+            unit,
+            to,
+            sure: false,
+        } => Command::Move {
             unit: unit.into(),
             to,
         },
-        CommandArg::Occupy { unit, city } => Command::Occupy {
+        CommandArg::Move {
+            unit,
+            to,
+            sure: true,
+        } => Command::MoveSure {
+            unit: unit.into(),
+            to,
+        },
+        CommandArg::Occupy {
+            unit,
+            city,
+            sure: false,
+        } => Command::Occupy {
+            unit: unit.into(),
+            city: city.into(),
+        },
+        CommandArg::Occupy {
+            unit,
+            city,
+            sure: true,
+        } => Command::OccupySure {
             unit: unit.into(),
             city: city.into(),
         },
@@ -824,6 +905,40 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
         CommandArg::Landfall { unit, to } => Command::Landfall {
             unit: unit.into(),
             to,
+        },
+        CommandArg::Paradrop { unit, to, sure } => Command::Paradrop {
+            unit: unit.into(),
+            to,
+            sure,
+        },
+        CommandArg::Pillage { unit, choice, sure } => Command::Pillage {
+            unit: unit.into(),
+            choice,
+            sure,
+        },
+        CommandArg::Airlift { unit, city, risk } => Command::Airlift {
+            unit: unit.into(),
+            city: city.into(),
+            risk,
+        },
+        CommandArg::HelpWonder { unit, city } => Command::HelpWonder {
+            unit: unit.into(),
+            city: city.into(),
+        },
+        CommandArg::EstablishRoute { unit, city } => Command::EstablishRoute {
+            unit: unit.into(),
+            city: city.into(),
+        },
+        CommandArg::DiplomatMission {
+            unit,
+            city,
+            mission,
+            sure,
+        } => Command::DiplomatMission {
+            unit: unit.into(),
+            city: city.into(),
+            mission,
+            sure,
         },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {

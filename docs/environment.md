@@ -128,3 +128,45 @@ gcc -O2 -o xtool xtool.c -lX11 /usr/lib/x86_64-linux-gnu/libXtst.so.6
   X-level keys never reach the game's DirectDraw surface — use winject,
   no-WM focus handling, classic exe unusable headless) are in the oracle
   README, not here.
+
+## Restoring the private fixture snapshot in Codex Cloud
+
+The restore helper verifies the full archive SHA-256 and extracts the game
+install and saved disassembly outside the checkout. Allow about 3 GiB and
+choose a new destination directory.
+
+If SSH is available on the setup machine, transfer `puma.tar.gz.part00` and
+`puma.tar.gz.part01` to a private directory on that machine. From the
+checkout, run:
+
+```bash
+bash tools/restore-private-fixtures.sh "$HOME/totengine-data" "$HOME/totengine-incoming"
+```
+
+To download through rclone, configure a Google Drive remote named
+`totengine-drive` for the private fixture folder. Use a dedicated Google OAuth
+client and the `drive.file` scope. The same OAuth client must be used to see
+files originally uploaded with this scope.
+[rclone Google Drive OAuth setup](https://rclone.org/drive/#making-your-own-client-id)
+
+On the owner machine, the dedicated configuration is stored separately from
+the regular rclone remotes. From the checkout, run:
+
+```bash
+RCLONE_CONFIG="$HOME/.config/rclone/totengine-drive.conf" \
+    bash tools/restore-private-fixtures.sh "$HOME/totengine-data"
+```
+
+In Codex Cloud, supply the fixture-only rclone configuration through the
+setup secret `TOTENGINE_RCLONE_CONFIG`. Install rclone and run the helper
+with only the destination argument. The helper uses a temporary configuration
+with owner-only permissions. An existing `totengine-drive` remote in rclone's
+default config also works. See [the fixture handoff](remote-handoff.md#1-the-private-fixture-drive-google-drive-through-rclone)
+for the current archive ID and smoke tests.
+
+Set the environment's persistent `CIVTOT_HOME` to the absolute path printed
+by the helper. Run `bash tools/golden.sh check` with that variable set and
+verify the adjacent `t14/bak.asm` is present. Remove the transferred archive
+parts before publishing. In Codex Cloud, review **Who can use** and select
+**Only me** before publishing the prepared filesystem. Start a fresh task
+to verify that the fixtures and `CIVTOT_HOME` are available.

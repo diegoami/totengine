@@ -180,7 +180,15 @@ canvas.addEventListener("mousemove", (e) => {
   restartHover();
 });
 canvas.addEventListener("mouseleave", () => { hover = null; restartHover(); drawCanvas(); });
-canvas.addEventListener("mousedown", restartHover);
+// A left press becomes the map drag on release with Shift held at the press
+// or after a 400 ms hold, never as a double click's second press (#623;
+// the client's map_drag_press, the original's 0x40deb9 timer).
+const MAP_DRAG_HOLD_MS = 400;
+let dragPress = null;
+canvas.addEventListener("mousedown", (e) => {
+  dragPress = e.button === 0 && e.detail <= 1 ? { shift: e.shiftKey, at: performance.now() } : null;
+  restartHover();
+});
 addEventListener("keydown", restartHover, true);
 canvas.addEventListener("wheel", restartHover, { passive: true });
 // Animation only redraws the canvas. No input, network, DOM editing or game tick.
@@ -355,7 +363,11 @@ async function send(input, requestId = id()) {
 canvas.addEventListener("click", (e) => {
   const r = canvas.getBoundingClientRect();
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
-  if (e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick)) {
+  const press = dragPress;
+  dragPress = null;
+  if (press && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
+    send({type:"drag", x, y});
+  } else if (e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick)) {
     send({type:"double_click", x, y, first_click:lastClick});
   } else {
     lastClick = id();
@@ -399,12 +411,12 @@ addEventListener("keydown", (e) => {
   if (modified) {
     if (editing || !["s", "l", "n"].includes(key) || e.shiftKey) return;
     key = "Ctrl+" + key;
-  } else if (e.shiftKey && ["z", "t", "r", "d"].includes(key)) key = "Shift+" + key;
+  } else if (e.shiftKey && ["z", "t", "r", "d", "p"].includes(key)) key = "Shift+" + key;
   else if (e.shiftKey && /^[a-z]$/.test(key)) return;
   // "?" (Shift+/ on most layouts) opens the keyboard help (#284).
   if (["Enter", "Escape", "Tab", "ShiftTab", "ArrowLeft", "ArrowRight",
        "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "+", "-", "=",
-       "Ctrl+s", "Ctrl+l", "Ctrl+n", "Shift+z", "Shift+t", "Shift+r", "Shift+d",
+       "Ctrl+s", "Ctrl+l", "Ctrl+n", "Shift+z", "Shift+t", "Shift+r", "Shift+d", "Shift+p",
        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11"].includes(key) ||
       (!editing && /^[abvcwzxfghiprmeosl123456789?]$/.test(key))) {
     e.preventDefault();

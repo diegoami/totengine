@@ -83,6 +83,16 @@ pub enum Input {
         y: f64,
         first_click: u64,
     },
+    /// A left press that became the original's map drag (cursor mode
+    /// `0x1fe`, release handler `0x40e83b`; [`map_drag_press`]), released
+    /// over a logical position. In Moving Units mode with a unit selected it
+    /// is a Go To to the released tile with one step at once; anywhere else,
+    /// or on the unit's own tile, it is an ordinary click at the release
+    /// position.
+    Drag {
+        x: f64,
+        y: f64,
+    },
     Key {
         key: String,
     },
@@ -343,6 +353,42 @@ enum Modal {
         at: (u16, u16),
         units: Vec<Entity>,
     },
+    /// The Airlift destination list (`L`; Game.txt @AIRLIFTSELECT, #564).
+    Airlift {
+        unit: Entity,
+        offers: Vec<engine::human::AirliftOffer>,
+    },
+    /// The Go To city list (`G`; Game.txt @GOTO, native `0x5493c7`, #623).
+    GoTo {
+        unit: Entity,
+        list: engine::human::GotoList,
+    },
+    /// The Pillage menu (`Shift+P`; Game.txt @PILLAGEWHAT, native `0x548c61`,
+    /// #561): what to destroy when the tile holds two or more things. `gate`
+    /// is the incident check's first question for the pick.
+    Pillage {
+        unit: Entity,
+        entries: Vec<u8>,
+        gate: Option<engine::incident::Gate>,
+    },
+    /// The Caravan Options menu (Game.txt @CARAVANMENU, native `0x54bf25`,
+    /// #566): a caravan about to step onto its own city. `items` are the
+    /// native item ids (0 keep moving, 2 help build wonder).
+    Caravan {
+        unit: Entity,
+        to: (u16, u16),
+        city: Entity,
+        items: Vec<u8>,
+    },
+    /// The Spy Options menu (Game.txt @SPYOPTIONS, native `0x4a53ab`, #566): a
+    /// Diplomat or Spy about to step onto a foreign city. `items` are the native
+    /// mission ids, `greyed` the ones shown but not available.
+    Diplomat {
+        unit: Entity,
+        city: Entity,
+        items: Vec<u8>,
+        greyed: Vec<u8>,
+    },
     Confirm {
         command: Command,
         revision: u64,
@@ -361,6 +407,67 @@ enum Modal {
         path: String,
         lines: Vec<String>,
     },
+}
+/// A G list row: the city name and the native item's decoration
+/// (`0x5493c7`: the Settlers' polluted-tile count and the Airport marker);
+/// the wording is the client's own.
+fn goto_label(name: &str, marks: engine::goto_list::CityMarks) -> String {
+    let mut label = name.to_string();
+    if marks.polluted > 0 {
+        label.push_str(&format!(" ({} polluted)", marks.polluted));
+    }
+    if marks.airport {
+        label.push_str(" [Airport]");
+    }
+    label
+}
+/// The Caravan Options menu's words, by the native item id (`0x54bf25`).
+/// How long the left button must be held on the map before the press is the
+/// map drag: the original's left-press handler `0x40deb9` arms a timer of
+/// `0x190` ms whose callback `0x40de0d` enters drag mode `0x1fe`. The browser
+/// script carries the same figure (`MAP_DRAG_HOLD_MS` in `play.js`).
+pub const MAP_DRAG_HOLD_MS: u64 = 400;
+
+/// Whether a left press released after `held_ms` is the map drag. `0x40deb9`
+/// enters it at once with Shift down (`GetKeyState(0x10)`), otherwise when the
+/// 400 ms timer fires before the release (`0x40dffc` cancels it); never for
+/// the second press of a double click (`0x40e10c`). Both clients decide on
+/// the release, where the original's click handler `0x40e3b6` runs.
+pub fn map_drag_press(shift: bool, held_ms: u64, clicks: u8) -> bool {
+    clicks <= 1 && (shift || held_ms >= MAP_DRAG_HOLD_MS)
+}
+
+fn caravan_label(item: u8) -> &'static str {
+    match item {
+        engine::caravan::HELP_WONDER => "Help build wonder",
+        engine::caravan::ESTABLISH_ROUTE => "Establish trade route",
+        _ => "Keep moving",
+    }
+}
+/// The Spy Options menu's words (Game.txt @SPYOPTIONS), by mission id.
+fn diplomat_label(mission: u8) -> &'static str {
+    match mission {
+        engine::diplomat::ESTABLISH_EMBASSY => "Establish Embassy",
+        engine::diplomat::INVESTIGATE_CITY => "Investigate City",
+        engine::diplomat::STEAL_TECHNOLOGY => "Steal Technology",
+        engine::diplomat::INDUSTRIAL_SABOTAGE => "Industrial Sabotage",
+        engine::diplomat::POISON_WATER => "Poison Water Supply",
+        engine::diplomat::PLANT_NUCLEAR => "Plant Nuclear Device",
+        _ => "Incite a Revolt",
+    }
+}
+/// The Pillage menu's words (Game.txt @PILLAGEMENU), by menu id.
+fn pillage_label(entry: u8) -> &'static str {
+    match entry {
+        engine::pillage::FARMLAND => "Farmland",
+        engine::pillage::IRRIGATION => "Irrigation",
+        engine::pillage::MINE => "Mine",
+        engine::pillage::AIRBASE => "Airbase",
+        engine::pillage::TRANSPORTER => "Transporter",
+        engine::pillage::FORTRESS => "Fortress",
+        engine::pillage::RAILROAD => "Railroad",
+        _ => "Road",
+    }
 }
 #[derive(Clone)]
 enum Action {
@@ -438,6 +545,17 @@ enum Action {
     Job(u8),
     /// Pick a Go To destination for the active unit (`G`; #562).
     GoTo,
+    /// Pick a Paradrop target for the active paratrooper (`P`; #564).
+    Paradrop,
+    /// Pillage the active land unit's tile (`Shift+P`; #561).
+    Pillage,
+    /// List the Airlift destinations for the active unit (`L`; #564).
+    Airlift,
+    /// The Go To list's "All Players" button: every known city (#623).
+    GoToAll,
+    /// Leave the Go To list to click a destination tile instead (an opt-in
+    /// stand-in until the original's map drag is bound, #623).
+    GoToTile,
     /// Wake the sentried cargo in the active unit's stack (`U`; #563).
     Unload,
     Center,
@@ -560,6 +678,8 @@ pub struct Client {
     pending_city_click: Option<CityClick>,
     /// Go To destination picking (#562): the unit waiting for a map click.
     goto_pick: Option<Entity>,
+    /// The paratrooper waiting for its drop target (`P`; #564).
+    paradrop_pick: Option<Entity>,
     city_panel: CityPanel,
     city_panel_page: usize,
     city_panel_sort: city_panels::CitySort,
@@ -650,6 +770,7 @@ impl Client {
             city_tile: 20,
             pending_city_click: None,
             goto_pick: None,
+            paradrop_pick: None,
             city_panel: CityPanel::Info,
             city_panel_page: 0,
             city_panel_sort: city_panels::CitySort::Listed,
@@ -933,15 +1054,282 @@ impl Client {
             }
         }
     }
+    /// The Pillage command's refusals: a city tile and a tile with nothing
+    /// to destroy show the original's CANTDO box; the rest is silent there
+    /// and a status line here (#561).
+    fn pillage_refusal(&mut self, reason: &str) -> Result<(), String> {
+        match reason {
+            "a city cannot be pillaged" | "nothing here can be pillaged" => {
+                self.open(Modal::Notice {
+                    title: "Civ Rules: Orders",
+                    lines: vec!["That function cannot be performed here.".into()],
+                });
+                Ok(())
+            }
+            other => Err(other.into()),
+        }
+    }
+    /// Pillage with the menu `choice` (0 when the tile offers fewer than
+    /// two things): a city of another civ under treaty first asks the
+    /// diplomatic-incident question, and the order carries the answer
+    /// (#561, `engine::incident`).
+    fn pillage_go(
+        &mut self,
+        unit: Entity,
+        choice: u8,
+        gate: Option<engine::incident::Gate>,
+    ) -> Result<(), String> {
+        if let Some(engine::incident::Gate::Ask(key)) = gate {
+            let revision = self.view().ok_or("No running game")?.revision;
+            let label = match key {
+                "ANNOYPEACE" => {
+                    "We have a peace treaty with them. Pillaging near their city \
+                     would break it. Go on?"
+                }
+                "ANNOYVASSAL" => {
+                    "They are our vassal state. Pillaging near their city would \
+                     end that arrangement. Go on?"
+                }
+                "ANNOYCEASE" => {
+                    "We have a cease-fire with them. Pillaging near their city \
+                     would end it. Go on?"
+                }
+                _ => "Pillaging near their city would be an act of aggression. Go on?",
+            };
+            self.open(Modal::Confirm {
+                command: Command::Pillage {
+                    unit,
+                    choice,
+                    sure: true,
+                },
+                revision,
+                label: label.into(),
+            });
+            return Ok(());
+        }
+        self.order(Command::Pillage {
+            unit,
+            choice,
+            sure: false,
+        })
+    }
+    /// A refused pillage: the ally and the senate explain themselves in a
+    /// notice, as for Paradrop (#561).
+    fn pillage_order_refusal(&mut self, reason: &str) {
+        let (first, second) = match reason {
+            "an ally's land cannot be pillaged" => (
+                "That land belongs to an ally.",
+                "We will not make war on an ally.",
+            ),
+            "the senate overrules the pillage" => (
+                "The Senate overrules the pillage.",
+                "It will not go to war against that civilization.",
+            ),
+            _ => return,
+        };
+        self.open(Modal::Notice {
+            title: "Diplomatic incident",
+            lines: vec![first.into(), second.into()],
+        });
+    }
+    /// The Paradrop refusals Game.txt explains (@PARADROPRULES1/2), in a
+    /// notice; anything else is a status line (#564).
+    fn paradrop_refusal(&mut self, reason: &str) -> Result<(), String> {
+        let lines = match reason {
+            "a paratrooper must be unmoved to drop" => [
+                "This paratrooper has already moved this turn.",
+                "A paratrooper can only paradrop at the beginning",
+                "of its turn.",
+            ],
+            "paratroopers drop from a city or airbase" => [
+                "This paratrooper is not in a city or airbase square.",
+                "In order to make paradrops, a paratroop unit must",
+                "begin its turn on a friendly city or airbase.",
+            ],
+            other => return Err(other.into()),
+        };
+        self.open(Modal::Notice {
+            title: "Civ Rules: Paradrops",
+            lines: lines.iter().map(|l| (*l).into()).collect(),
+        });
+        Ok(())
+    }
+    /// Paradrop onto `to`: a city under treaty first asks the player the
+    /// diplomatic-incident question (the original's @ANNOY dialogs, in our
+    /// words), and the order carries the answer (#564, `engine::incident`).
+    fn paradrop_to(&mut self, unit: Entity, to: (u16, u16)) -> Result<(), String> {
+        let gate = self
+            .loaded
+            .as_ref()
+            .ok_or("Start a game first")?
+            .session
+            .preview_incident(unit, to)?;
+        if let Some(engine::incident::Gate::Ask(key)) = gate {
+            let revision = self.view().ok_or("No running game")?.revision;
+            let label = match key {
+                "ANNOYPEACE" => {
+                    "We have a peace treaty with them. Dropping on their city \
+                                 would break it. Go on?"
+                }
+                "ANNOYVASSAL" => {
+                    "They are our vassal state. Dropping on their city would \
+                                  end that arrangement. Go on?"
+                }
+                "ANNOYCEASE" => {
+                    "We have a cease-fire with them. Dropping on their city \
+                                 would end it. Go on?"
+                }
+                _ => "Dropping on their city would be an act of aggression. Go on?",
+            };
+            self.open(Modal::Confirm {
+                command: Command::Paradrop {
+                    unit,
+                    to,
+                    sure: true,
+                },
+                revision,
+                label: label.into(),
+            });
+            return Ok(());
+        }
+        self.order(Command::Paradrop {
+            unit,
+            to,
+            sure: false,
+        })
+    }
+    /// A refused paradrop target: Game.txt @PARADROPTARGET / @PARADROPTARGET1
+    /// explain the ocean and the range, in a notice (#564).
+    fn paradrop_target_refusal(&mut self, reason: &str) {
+        let incident = match reason {
+            "an ally's city cannot be dropped on" => Some((
+                "That city belongs to an ally.",
+                "We will not make war on an ally.",
+            )),
+            "the senate overrules the drop" => Some((
+                "The Senate overrules the drop.",
+                "It will not go to war against that civilization.",
+            )),
+            _ => None,
+        };
+        if let Some((first, second)) = incident {
+            self.open(Modal::Notice {
+                title: "Diplomatic incident",
+                lines: vec![first.into(), second.into()],
+            });
+            return;
+        }
+        let first = match reason {
+            "paratroopers cannot land on the ocean" => "That is an ocean square.",
+            "beyond the paradrop range" => "That square is out of range.",
+            _ => return,
+        };
+        self.open(Modal::Notice {
+            title: "Civ Rules: Paradrops",
+            lines: vec![
+                first.into(),
+                "Paradrops may only target unoccupied (or friendly-occupied)".into(),
+                "land squares within range of the paradropping unit.".into(),
+            ],
+        });
+    }
+    /// The Airlift refusals Game.txt explains (@NOAIRPORT, @NOAIRPORT2,
+    /// @ALREADYAIRLIFT, @LIFTSHIP, @LIFTPLANE), in a notice (#564).
+    fn airlift_refusal(
+        &mut self,
+        reason: &str,
+        offer: Option<engine::human::AirliftOffer>,
+    ) -> Result<(), String> {
+        let (title, lines): (&'static str, Vec<String>) = match reason {
+            "the city has no airport" => (
+                "Civ Rules: Airlifts",
+                vec![
+                    "Units may only be airlifted between".into(),
+                    "cities with airports.".into(),
+                ],
+            ),
+            "no other city has an airport" => (
+                "Civ Rules: Airlifts",
+                vec![
+                    "None of your other cities have airports!".into(),
+                    "Units may only be airlifted between".into(),
+                    "cities with airports.".into(),
+                ],
+            ),
+            "ships cannot be airlifted" => (
+                "Civ Rules: Airlifts",
+                vec!["Ships cannot be airlifted, silly.".into()],
+            ),
+            "aircraft cannot be airlifted" => (
+                "Civ Rules: Airlifts",
+                vec![
+                    "Air units cannot be airlifted by transport craft.  They".into(),
+                    "must relocate under their own power.".into(),
+                ],
+            ),
+            "the city has already airlifted this turn" | "airlifted" => {
+                let name = self.airlift_city_name(offer);
+                (
+                    "Civ Rules: Airlifts",
+                    vec![
+                        format!("The city of {name} has already conducted"),
+                        "an airlift operation this turn.  Only one".into(),
+                        "unit may be lifted into or out of a city in".into(),
+                        "a single turn.".into(),
+                    ],
+                )
+            }
+            other => return Err(other.into()),
+        };
+        self.modal = None;
+        self.open(Modal::Notice { title, lines });
+        Ok(())
+    }
+    /// The destination's name when `offer` names one, else the active
+    /// unit's own city (the source of a refused lift).
+    fn airlift_city_name(&self, offer: Option<engine::human::AirliftOffer>) -> String {
+        let Some(v) = self.view() else {
+            return String::new();
+        };
+        let at = match offer {
+            Some(o) => v.observation.cities.iter().find(|c| c.index == o.city.slot),
+            None => self.active.and_then(|a| {
+                let u = v.observation.units.iter().find(|u| u.index == a.slot)?;
+                v.observation
+                    .cities
+                    .iter()
+                    .find(|c| (c.x, c.y) == (u.x, u.y))
+            }),
+        };
+        at.map(|c| c.name.clone()).unwrap_or_default()
+    }
     fn order(&mut self, command: Command) -> Result<(), String> {
+        // The source city's name for the airlift notice, before the unit moves.
+        let airlift_from = if matches!(command, Command::Airlift { .. }) {
+            Some(self.airlift_city_name(None))
+        } else {
+            None
+        };
         let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
         let v = loaded.session.view();
-        let result = loaded.session.submit(Request {
+        let submitted = loaded.session.submit(Request {
             civ: v.observation.civ,
             revision: v.revision,
             id: loaded.session.next_request_id()?,
             command,
-        })?;
+        });
+        let result = match submitted {
+            Ok(result) => result,
+            Err(error) => {
+                if matches!(command, Command::Paradrop { .. }) {
+                    self.paradrop_target_refusal(error);
+                }
+                if matches!(command, Command::Pillage { .. }) {
+                    self.pillage_order_refusal(error);
+                }
+                return Err(error.to_string());
+            }
+        };
         let outcome = result.result.clone();
         self.status = result
             .result
@@ -954,6 +1342,30 @@ impl Client {
                     "Our ship has been lost at sea, with all aboard.".into(),
                     "A Trireme can sink when it ends its move away from land.".into(),
                 ],
+            });
+        }
+        if let (Some(engine::player::OrderResult::Airlifted), Command::Airlift { city, .. }) =
+            (&outcome, &command)
+        {
+            // Game.txt @AIRLIFT, in our words.
+            let to = self.airlift_city_name(Some(engine::human::AirliftOffer {
+                city: *city,
+                interceptors: 0,
+                airlifted: false,
+            }));
+            self.open(Modal::Notice {
+                title: "Defense Minister",
+                lines: vec![format!(
+                    "Airlift from {} to {to} successful!",
+                    airlift_from.unwrap_or_default()
+                )],
+            });
+        }
+        if let Some(engine::player::OrderResult::ShotDown) = outcome {
+            // Game.txt @SHOTDOWN, in our words.
+            self.open(Modal::Notice {
+                title: "Defense Minister",
+                lines: vec!["Enemy fighters have shot down our airlift!".into()],
             });
         }
         if let Some(engine::player::OrderResult::OutOfFuel { .. }) = outcome {
@@ -973,12 +1385,20 @@ impl Client {
         self.refresh();
         match command {
             Command::Move { unit, .. }
+            | Command::MoveSure { unit, .. }
             | Command::Wait { unit }
             | Command::Skip { unit }
             | Command::Fortify { unit }
             | Command::Sentry { unit }
             | Command::Disband { unit }
+            | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
+            | Command::Paradrop { unit, .. }
+            | Command::HelpWonder { unit, .. }
+            | Command::EstablishRoute { unit, .. }
+            | Command::DiplomatMission { unit, .. }
+            | Command::Pillage { unit, .. }
+            | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
                 if let Some(focus) = self
                     .loaded
@@ -989,9 +1409,9 @@ impl Client {
                 }
                 self.schedule_unit(Some(unit), false);
             }
-            Command::Occupy { unit, .. } | Command::Landfall { unit, .. } => {
-                self.schedule_unit(Some(unit), false)
-            }
+            Command::Occupy { unit, .. }
+            | Command::OccupySure { unit, .. }
+            | Command::Landfall { unit, .. } => self.schedule_unit(Some(unit), false),
             // The original makes the last woken unit that can move active.
             Command::Unload { unit } => {
                 if let Some(engine::player::OrderResult::Unloaded(Some(slot))) = outcome {
@@ -1009,6 +1429,25 @@ impl Client {
             }
             Command::EndTurn => self.moving = false,
             _ => (),
+        }
+        // A caravan's Go To stops before its destination city's Caravan
+        // Options menu (#566, `goto`): ask it now.
+        if let Command::GoTo { unit, .. } = command {
+            let gate = self
+                .loaded
+                .as_ref()
+                .and_then(|loaded| loaded.session.preview_goto_gate(unit).ok().flatten());
+            if let Some((city, items, to)) = gate {
+                self.active = Some(unit);
+                self.choice = None;
+                self.page = 0;
+                self.open(Modal::Caravan {
+                    unit,
+                    to,
+                    city,
+                    items,
+                });
+            }
         }
         self.required();
         Ok(())
@@ -1084,6 +1523,7 @@ impl Client {
     }
 
     fn handle(&mut self, input: Input, id: u64) -> Result<(), String> {
+        let drag = matches!(input, Input::Drag { .. });
         match input {
             Input::Focus { focused } => {
                 self.focused = focused;
@@ -1140,7 +1580,7 @@ impl Client {
                 }
                 Ok(())
             }
-            Input::Click { x, y } => {
+            Input::Click { x, y } | Input::Drag { x, y } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
                 }
@@ -1186,7 +1626,7 @@ impl Client {
                     }
                 }
                 if self.modal.is_none() && self.loaded.is_some() && self.on_map(x, y) {
-                    self.map_click(x, y, id)
+                    self.map_click(x, y, id, drag)
                 } else if self.view().is_some_and(|v| v.decision.is_some()) {
                     // A click that lands on nothing while a required choice is
                     // pending gets the same visible reason the keys give
@@ -1289,6 +1729,10 @@ impl Client {
         if key == "Escape" {
             if self.goto_pick.take().is_some() {
                 self.status = "Go To cancelled.".into();
+                return Ok(());
+            }
+            if self.paradrop_pick.take().is_some() {
+                self.status = "Paradrop cancelled.".into();
                 return Ok(());
             }
             if self.modal.is_none() && self.city_open {
@@ -1401,9 +1845,9 @@ impl Client {
                 "u" => self.action(Action::Unload),
                 "h" => self.action(Action::HomeCity),
                 "Shift+d" => self.action(Action::Disband),
-                "p" | "l" => {
-                    Err("That original unit order is not implemented in this client yet.".into())
-                }
+                "Shift+p" => self.action(Action::Pillage),
+                "p" => self.action(Action::Paradrop),
+                "l" => self.action(Action::Airlift),
                 _ => Ok(()),
             }
         }
@@ -1823,6 +2267,149 @@ impl Client {
                             .ok_or("Unit selection changed")?;
                         self.action(Action::Unit(entity))?;
                     }
+                    Modal::Airlift { unit, offers } => {
+                        let slot = self.choice.ok_or("Choose a destination city explicitly")?;
+                        let offer = offers
+                            .iter()
+                            .find(|o| o.city.slot as i32 == slot)
+                            .copied()
+                            .ok_or("Airlift destination changed")?;
+                        if offer.airlifted {
+                            return self.airlift_refusal("airlifted", Some(offer));
+                        }
+                        let revision = self.view().ok_or("No running game")?.revision;
+                        if offer.interceptors > 0 {
+                            // Game.txt @ENEMYFIGHTERS: Cancel airlift / Proceed.
+                            self.open(Modal::Confirm {
+                                command: Command::Airlift {
+                                    unit,
+                                    city: offer.city,
+                                    risk: true,
+                                },
+                                revision,
+                                label: "Enemy fighters are based near our cities. They could \
+                                        intercept our air transport mission!"
+                                    .into(),
+                            });
+                            return Ok(());
+                        }
+                        self.modal = None;
+                        self.order(Command::Airlift {
+                            unit,
+                            city: offer.city,
+                            risk: false,
+                        })?;
+                        // The report the order opened stays up.
+                        return Ok(());
+                    }
+                    Modal::Pillage {
+                        unit,
+                        entries,
+                        gate,
+                    } => {
+                        let id = self.choice.ok_or("Choose what to destroy explicitly")?;
+                        let entry = entries
+                            .iter()
+                            .copied()
+                            .find(|&e| i32::from(e) == id)
+                            .ok_or("Pillage choice changed")?;
+                        self.modal = None;
+                        // The incident question, if any, stays up.
+                        return self.pillage_go(unit, entry, gate);
+                    }
+                    Modal::Caravan {
+                        unit,
+                        to,
+                        city,
+                        items,
+                    } => {
+                        let id = self.choice.ok_or("Choose a caravan option explicitly")?;
+                        let item = items
+                            .iter()
+                            .copied()
+                            .find(|&i| i32::from(i) == id)
+                            .ok_or("Caravan option changed")?;
+                        self.modal = None;
+                        return self.order(match item {
+                            engine::caravan::HELP_WONDER => Command::HelpWonder { unit, city },
+                            engine::caravan::ESTABLISH_ROUTE => {
+                                Command::EstablishRoute { unit, city }
+                            }
+                            _ => Command::Move { unit, to },
+                        });
+                    }
+                    Modal::Diplomat {
+                        unit,
+                        city,
+                        items,
+                        greyed,
+                    } => {
+                        let id = self.choice.ok_or("Choose a mission explicitly")?;
+                        let mission = items
+                            .iter()
+                            .copied()
+                            .find(|&i| i32::from(i) == id)
+                            .ok_or("Mission changed")?;
+                        if greyed.contains(&mission) {
+                            return Err("That mission is not available here.".into());
+                        }
+                        self.modal = None;
+                        if matches!(
+                            mission,
+                            engine::diplomat::STEAL_TECHNOLOGY
+                                | engine::diplomat::INDUSTRIAL_SABOTAGE
+                                | engine::diplomat::POISON_WATER
+                        ) {
+                            let (incident, hard) = self
+                                .loaded
+                                .as_ref()
+                                .ok_or("No running game")?
+                                .session
+                                .preview_steal_questions(unit, city)?;
+                            // STEALHARD is Steal Technology's question only.
+                            let hard = hard && mission == engine::diplomat::STEAL_TECHNOLOGY;
+                            if incident || hard {
+                                // Game.txt INCIDENT / STEALHARD (`0x4a4c7f`, `0x411c20`).
+                                let revision = self.view().ok_or("No running game")?.revision;
+                                let label = if incident {
+                                    "This could cause an international incident. \
+                                     Continue anyway?"
+                                } else {
+                                    "Our agents have already robbed this city. A second \
+                                     attempt is much more dangerous. Try anyway?"
+                                };
+                                self.open(Modal::Confirm {
+                                    command: Command::DiplomatMission {
+                                        unit,
+                                        city,
+                                        mission,
+                                        sure: true,
+                                    },
+                                    revision,
+                                    label: label.into(),
+                                });
+                                return Ok(());
+                            }
+                        }
+                        return self.order(Command::DiplomatMission {
+                            unit,
+                            city,
+                            mission,
+                            sure: false,
+                        });
+                    }
+                    Modal::GoTo { unit, list } => {
+                        let slot = self.choice.ok_or("Choose a destination city explicitly")?;
+                        let offer = list
+                            .offers
+                            .iter()
+                            .find(|o| o.city.slot as i32 == slot)
+                            .copied()
+                            .ok_or("Go To destination changed")?;
+                        self.modal = None;
+                        self.order(Command::GoTo { unit, to: offer.at })?;
+                        return Ok(());
+                    }
                     Modal::Production { city } => {
                         let item = self.choice.ok_or("Select a production item explicitly")? as i8;
                         let quote = self
@@ -1846,7 +2433,15 @@ impl Client {
                         if self.view().is_none_or(|v| v.revision != revision) {
                             return Err("The game changed; inspect the action again".into());
                         }
+                        let airlift = matches!(command, Command::Airlift { .. });
+                        if airlift {
+                            self.modal = None;
+                        }
                         self.order(command)?;
+                        if airlift {
+                            // The Defense Minister's report stays up.
+                            return Ok(());
+                        }
                     }
                     Modal::Save => {
                         let l = self.loaded.as_ref().ok_or("Start a game first")?;
@@ -2047,9 +2642,103 @@ impl Client {
                 })?;
             }
             Action::GoTo => {
+                // The original's G is a list of cities (`0x5493c7`, #623).
                 let unit = self.active.ok_or("Select an own unit first")?;
-                self.goto_pick = Some(unit);
-                self.status = "Go To: click the destination tile (Esc cancels).".into();
+                let list = self
+                    .loaded
+                    .as_ref()
+                    .ok_or("Start a game first")?
+                    .session
+                    .preview_goto_cities(unit, false)?;
+                if list.offers.is_empty() {
+                    // The original cancels silently with nothing to list.
+                    self.status = "No city for this unit to go to.".into();
+                    return Ok(());
+                }
+                self.choice = None;
+                self.page = 0;
+                self.open(Modal::GoTo { unit, list });
+            }
+            Action::GoToAll => {
+                if let Some(Modal::GoTo { unit, list }) = self.modal.clone() {
+                    let all = !list.show_all;
+                    let list = self
+                        .loaded
+                        .as_ref()
+                        .ok_or("No running game")?
+                        .session
+                        .preview_goto_cities(unit, all)?;
+                    self.choice = None;
+                    self.page = 0;
+                    if list.offers.is_empty() {
+                        self.status = "No city for this unit to go to.".into();
+                        return Ok(());
+                    }
+                    self.modal = Some(Modal::GoTo { unit, list });
+                }
+            }
+            Action::GoToTile => {
+                if let Some(Modal::GoTo { unit, .. }) = self.modal.take() {
+                    self.goto_pick = Some(unit);
+                    self.status = "Go To: click the destination tile (Esc cancels).".into();
+                }
+            }
+            Action::Paradrop => {
+                let unit = self.active.ok_or("Select an own unit first")?;
+                let preview = self
+                    .loaded
+                    .as_ref()
+                    .ok_or("Start a game first")?
+                    .session
+                    .preview_paradrop(unit);
+                match preview {
+                    Ok(range) => {
+                        self.paradrop_pick = Some(unit);
+                        self.status = format!(
+                            "Paradrop: click an empty land tile within {range} squares (Esc cancels)."
+                        );
+                    }
+                    Err(reason) => return self.paradrop_refusal(reason),
+                }
+            }
+            Action::Pillage => {
+                let unit = self.active.ok_or("Select an own unit first")?;
+                let preview = self
+                    .loaded
+                    .as_ref()
+                    .ok_or("Start a game first")?
+                    .session
+                    .preview_pillage(unit);
+                match preview {
+                    Ok(p) if p.entries.len() >= 2 => {
+                        self.choice = None;
+                        self.page = 0;
+                        self.open(Modal::Pillage {
+                            unit,
+                            entries: p.entries,
+                            gate: p.gate,
+                        });
+                    }
+                    Ok(p) => return self.pillage_go(unit, 0, p.gate),
+                    Err(reason) => return self.pillage_refusal(reason),
+                }
+            }
+            Action::Airlift => {
+                let unit = self.active.ok_or("Select an own unit first")?;
+                let preview = self
+                    .loaded
+                    .as_ref()
+                    .ok_or("Start a game first")?
+                    .session
+                    .preview_airlift(unit);
+                match preview {
+                    Ok(offers) => {
+                        self.choice = None;
+                        self.page = 0;
+                        self.open(Modal::Airlift { unit, offers });
+                    }
+                    Err(reason) => return self.airlift_refusal(reason, None),
+                }
             }
             Action::Job(job) => {
                 self.order(Command::TerrainJob {
@@ -2283,6 +2972,72 @@ impl Client {
                 Err(_) => {}
             }
         }
+        // A step onto an ally's city is the original's rest there, no attack
+        // and no capture (#564): no confirmation either.
+        if self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_rest(unit, to)
+            .unwrap_or(false)
+        {
+            return self.order(Command::Move { unit, to });
+        }
+        // A caravan stepping onto one of its own cities meets the Caravan
+        // Options menu before the step (#566, `caravan`).
+        if let Some((city, items)) = self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_caravan(unit, to)
+            .ok()
+            .flatten()
+        {
+            self.choice = None;
+            self.page = 0;
+            self.open(Modal::Caravan {
+                unit,
+                to,
+                city,
+                items,
+            });
+            return Ok(());
+        }
+        // A caravan stepping onto a foreign city establishes the trade route at
+        // once, before any attack (#566, `0x54cf62`): no confirmation.
+        if self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_caravan_route(unit, to)
+            .unwrap_or(false)
+        {
+            return self.order(Command::Move { unit, to });
+        }
+        // A Diplomat or Spy stepping onto a foreign city meets the Spy Options
+        // menu instead of an attack (#566, `0x4a53ab`).
+        if let Some((city, menu)) = self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_diplomat(unit, to)
+            .ok()
+            .flatten()
+        {
+            self.choice = None;
+            self.page = 0;
+            self.open(Modal::Diplomat {
+                unit,
+                city,
+                items: menu.items,
+                greyed: menu.greyed,
+            });
+            return Ok(());
+        }
         let aboard = v
             .observation
             .seen
@@ -2333,26 +3088,61 @@ impl Client {
         let capture = city
             .filter(|_| !enemy)
             .and_then(|c| v.known_cities.iter().find(|e| e.slot == c.index));
-        let command = capture.map_or(Command::Move { unit, to }, |city| Command::Occupy {
+        let mut command = capture.map_or(Command::Move { unit, to }, |city| Command::Occupy {
             unit,
             city: *city,
         });
-        if enemy || capture.is_some() || self.enhancements.confirm_moves {
+        // The diplomatic-incident question a treaty with the civ raises (#564,
+        // `treatymove`): an alliance refuses, any other treaty asks.
+        let mut question = None;
+        let step = self
+            .loaded
+            .as_ref()
+            .unwrap()
+            .session
+            .preview_step(unit, to)
+            .ok()
+            .flatten();
+        if let Some(step) = step {
+            let act = if step.mask == engine::treatymove::ATTACK_MASK {
+                "Attacking them"
+            } else {
+                "Taking their city"
+            };
+            match step.gate {
+                engine::incident::Gate::Refused(_) => {
+                    return Err(format!(
+                        "They are our allies. {act} is out of the question."
+                    ));
+                }
+                engine::incident::Gate::Ask(key) => {
+                    command = match command {
+                        Command::Occupy { unit, city } => Command::OccupySure { unit, city },
+                        _ => Command::MoveSure { unit, to },
+                    };
+                    question = Some(incident_question(key, act));
+                }
+                engine::incident::Gate::Free => {}
+            }
+        }
+        if enemy || capture.is_some() || question.is_some() || self.enhancements.confirm_moves {
             self.open(Modal::Confirm {
                 command,
                 revision: v.revision,
-                label: if enemy && ship {
-                    "Confirm naval attack?"
-                } else if enemy && air {
-                    "Confirm air attack?"
-                } else if enemy {
-                    "Confirm supported ground attack?"
-                } else if capture.is_some() {
-                    "Confirm capture of the undefended city?"
-                } else {
-                    "Confirm move?"
-                }
-                .into(),
+                label: question.unwrap_or_else(|| {
+                    if enemy && ship {
+                        "Confirm naval attack?"
+                    } else if enemy && air {
+                        "Confirm air attack?"
+                    } else if enemy {
+                        "Confirm supported ground attack?"
+                    } else if capture.is_some() {
+                        "Confirm capture of the undefended city?"
+                    } else {
+                        "Confirm move?"
+                    }
+                    .into()
+                }),
             });
             Ok(())
         } else {
@@ -2390,7 +3180,7 @@ impl Client {
             _ => false,
         }
     }
-    fn map_click(&mut self, x: f64, y: f64, id: u64) -> Result<(), String> {
+    fn map_click(&mut self, x: f64, y: f64, id: u64, drag: bool) -> Result<(), String> {
         let v = self.view().ok_or("Start a game first")?;
         let pointer = (x, y);
         let logical = (
@@ -2423,11 +3213,35 @@ impl Client {
         } else if let Some(c) = self.hit_own_city(&v, x, y) {
             best = Some((c.x, c.y, 0.));
         }
+        if let Some(unit) = self.paradrop_pick.take() {
+            // Paradrop pick (#564): the clicked tile is the landing target.
+            let (x, y, _) = best.ok_or("Paradrop needs a tile on the map")?;
+            self.inspect = Some((x, y));
+            return self.paradrop_to(unit, (x, y));
+        }
         if let Some(unit) = self.goto_pick.take() {
             // Go To pick (#562): the clicked tile is the destination.
             let (x, y, _) = best.ok_or("Go To needs a tile on the map")?;
             self.inspect = Some((x, y));
             return self.order(Command::GoTo { unit, to: (x, y) });
+        }
+        // A drag released on the unit's own tile has nowhere to walk: it
+        // stays a click there (engine policy; the original's step finder
+        // answers no route and clears the orders).
+        let own_tile = self
+            .active
+            .and_then(|e| v.observation.units.iter().find(|u| u.index == e.slot))
+            .map(|u| (u.x, u.y));
+        if drag && self.moving && best.map(|(x, y, _)| (x, y)) != own_tile {
+            if let Some(unit) = self.active {
+                // The original's map drag (`0x40e83b`): the released tile is
+                // the destination, with one step at once. No target check
+                // beyond the map: the step finder answers for an unreachable
+                // one by clearing the orders.
+                let (x, y, _) = best.ok_or("Go To needs a tile on the map")?;
+                self.inspect = Some((x, y));
+                return self.order(Command::GoTo { unit, to: (x, y) });
+            }
         }
         if let Some((x, y, _)) = best {
             self.inspect = Some((x, y));
@@ -2542,6 +3356,58 @@ impl Client {
                             u.moves_left
                         ),
                     )
+                })
+                .collect(),
+            Some(Modal::Caravan { items, .. }) => items
+                .iter()
+                .map(|&i| (i32::from(i), caravan_label(i).to_string()))
+                .collect(),
+            Some(Modal::Pillage { entries, .. }) => entries
+                .iter()
+                .map(|&e| (i32::from(e), pillage_label(e).to_string()))
+                .collect(),
+            Some(Modal::Diplomat { items, greyed, .. }) => items
+                .iter()
+                .map(|&i| {
+                    let label = diplomat_label(i);
+                    let label = if greyed.contains(&i) {
+                        format!("{label} (not available)")
+                    } else {
+                        label.to_string()
+                    };
+                    (i32::from(i), label)
+                })
+                .collect(),
+            Some(Modal::GoTo { list, .. }) => list
+                .offers
+                .iter()
+                .map(|o| {
+                    let name = v
+                        .observation
+                        .cities
+                        .iter()
+                        .find(|c| c.index == o.city.slot)
+                        .map_or_else(|| format!("City {}", o.city.slot), |c| c.name.clone());
+                    (o.city.slot as i32, goto_label(&name, o.marks))
+                })
+                .collect(),
+            Some(Modal::Airlift { offers, .. }) => offers
+                .iter()
+                .map(|o| {
+                    let name = v
+                        .observation
+                        .cities
+                        .iter()
+                        .find(|c| c.index == o.city.slot)
+                        .map_or_else(|| format!("City {}", o.city.slot), |c| c.name.clone());
+                    let note = if o.airlifted {
+                        " · already airlifted this turn"
+                    } else if o.interceptors > 0 {
+                        " · enemy fighters near"
+                    } else {
+                        ""
+                    };
+                    (o.city.slot as i32, format!("{name}{note}"))
                 })
                 .collect(),
             Some(Modal::Production { city }) => v
@@ -2677,6 +3543,11 @@ impl Client {
                 | Modal::Government { .. }
                 | Modal::Production { .. }
                 | Modal::Units { .. }
+                | Modal::Airlift { .. }
+                | Modal::GoTo { .. }
+                | Modal::Caravan { .. }
+                | Modal::Diplomat { .. }
+                | Modal::Pillage { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
                     // Page buttons only when the list is longer than a page (#284).
@@ -2706,6 +3577,23 @@ impl Client {
                     if paged {
                         add(212., 529., 120., 28., "Previous".into(), Action::Page(-1));
                         add(352., 529., 120., 28., "Next page".into(), Action::Page(1));
+                    }
+                    if let Modal::GoTo { list, .. } = modal {
+                        // Game.txt @GOTO's one button, a toggle.
+                        let label = if list.show_all {
+                            "● All Players"
+                        } else {
+                            "○ All Players"
+                        };
+                        add(492., 529., 150., 28., label.into(), Action::GoToAll);
+                        add(
+                            652.,
+                            529.,
+                            160.,
+                            28.,
+                            "Pick on map".into(),
+                            Action::GoToTile,
+                        );
                     }
                 }
                 Modal::Load => {
@@ -2817,6 +3705,14 @@ impl Client {
                             command: Command::Landfall { .. },
                             ..
                         } => "Make Landfall [Enter]",
+                        // Game.txt @ENEMYFIGHTERS' choices (#564).
+                        Modal::Confirm {
+                            command:
+                                Command::Airlift { .. }
+                                | Command::Paradrop { .. }
+                                | Command::Pillage { .. },
+                            ..
+                        } => "Proceed [Enter]",
                         _ => "Accept [Enter]",
                     }
                     .into(),
@@ -2835,6 +3731,18 @@ impl Client {
                             command: Command::Landfall { .. },
                             ..
                         } => "Stay With Ships [Esc]",
+                        Modal::Confirm {
+                            command: Command::Airlift { .. },
+                            ..
+                        } => "Cancel airlift [Esc]",
+                        Modal::Confirm {
+                            command: Command::Paradrop { .. },
+                            ..
+                        } => "Cancel drop [Esc]",
+                        Modal::Confirm {
+                            command: Command::Pillage { .. },
+                            ..
+                        } => "Cancel pillage [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
                         Modal::Revolution => "Cancel [Esc]",
@@ -3161,6 +4069,20 @@ impl Client {
             let title: String = match modal {
                 Modal::Science => dated("Science advisor"),
                 Modal::Report { .. } => dated("Reports"),
+                // Game.txt @GOTO: the title names the unit.
+                Modal::GoTo { unit, .. } => {
+                    let name = self
+                        .view()
+                        .and_then(|v| {
+                            v.observation
+                                .units
+                                .iter()
+                                .find(|u| u.index == unit.slot)
+                                .map(|u| self.item_name(u.type_id as i8))
+                        })
+                        .unwrap_or_else(|| "this unit".into());
+                    format!("Select Destination for {name}")
+                }
                 _ => match modal {
                     Modal::Name => "Name your city",
                     Modal::Research => "Choose research",
@@ -3183,6 +4105,14 @@ impl Client {
                     Modal::Purchase { .. } => "Confirm purchase",
                     Modal::Sale { .. } => "Confirm improvement sale",
                     Modal::Units { .. } => "Activate a unit",
+                    Modal::Airlift { .. } => "Select Target City For Airlift",
+                    Modal::GoTo { .. } => "Select Destination",
+                    // Game.txt @CARAVANMENU.
+                    Modal::Caravan { .. } => "Caravan Options",
+                    // Game.txt @SPYMENU's title.
+                    Modal::Diplomat { .. } => "Spy Options",
+                    // Game.txt @PILLAGEWHAT.
+                    Modal::Pillage { .. } => "What should we destroy?",
                     Modal::Confirm { label, .. } => label,
                     Modal::Save => "Save engine checkpoint (new name)",
                     Modal::Load => "Load engine checkpoint (same resources)",
@@ -3314,7 +4244,7 @@ impl Client {
             if matches!(
                 modal,
                 Modal::Confirm {
-                    command: Command::Occupy { .. },
+                    command: Command::Occupy { .. } | Command::OccupySure { .. },
                     ..
                 }
             ) {
@@ -3345,6 +4275,11 @@ impl Client {
                 Modal::Research
                     | Modal::Production { .. }
                     | Modal::Units { .. }
+                    | Modal::Airlift { .. }
+                    | Modal::GoTo { .. }
+                    | Modal::Caravan { .. }
+                    | Modal::Diplomat { .. }
+                    | Modal::Pillage { .. }
                     | Modal::Improvements { .. }
             ) {
                 draws.push(text(
@@ -3564,6 +4499,107 @@ impl Client {
     fn feedback(&self) -> String {
         match self.status.as_str() {
             "moved" => "Unit moved".into(),
+            s if s.starts_with("wonder-helped ") => {
+                let mut f = s.split_whitespace().skip(1);
+                let (added, left) = (f.next().unwrap_or("0"), f.next().unwrap_or("0"));
+                if left == "0" {
+                    format!("The caravan adds {added} shields: the wonder has all it needs.")
+                } else {
+                    format!("The caravan adds {added} shields; {left} more are needed.")
+                }
+            }
+            s if s.starts_with("route-established ") => {
+                let gold = s.split_whitespace().nth(1).unwrap_or("0");
+                if gold == "0" {
+                    "Trade route established.".into()
+                } else {
+                    format!("Trade route established. Revenue: {gold} gold.")
+                }
+            }
+            s if s.starts_with("mission-done ") => {
+                let mut f = s.split_whitespace().skip(1);
+                let mission = f.next().and_then(|m| m.parse().ok()).unwrap_or(0);
+                let used_up = f.next() == Some("1");
+                let detail: Vec<&str> = f.collect();
+                if mission == engine::diplomat::POISON_WATER {
+                    return match detail.as_slice() {
+                        ["declined"] => "Poison Water Supply cancelled.".into(),
+                        ["poisoned", escaped] => {
+                            let what = "The city's water supply is poisoned";
+                            if *escaped == "1" {
+                                format!("{what}. Our Spy escaped to the nearest city.")
+                            } else {
+                                format!("{what}. Our unit is lost.")
+                            }
+                        }
+                        _ => s.into(),
+                    };
+                }
+                if mission == engine::diplomat::INDUSTRIAL_SABOTAGE {
+                    return match detail.as_slice() {
+                        ["declined"] => "Industrial Sabotage cancelled.".into(),
+                        ["sabotaged", target, escaped] => {
+                            let target: usize = target.parse().unwrap_or(0);
+                            let what = if target == 0 {
+                                "The city's production is wrecked".to_string()
+                            } else if target == engine::sabotage::NO_DAMAGE {
+                                "Nothing was damaged".to_string()
+                            } else {
+                                format!("{} is destroyed", self.item_name(-(target as i8)))
+                            };
+                            if *escaped == "1" {
+                                format!("{what}. Our Spy escaped to the nearest city.")
+                            } else {
+                                format!("{what}. Our unit is lost.")
+                            }
+                        }
+                        _ => s.into(),
+                    };
+                }
+                if mission == engine::diplomat::STEAL_TECHNOLOGY {
+                    return match detail.as_slice() {
+                        ["declined"] => "Steal Technology cancelled.".into(),
+                        ["nothing-to-steal"] => {
+                            "They have no technology we lack. Our unit stays and loses a move."
+                                .into()
+                        }
+                        ["foiled", _] => {
+                            "Espionage attempt foiled by an enemy agent. Our unit is exhausted."
+                                .into()
+                        }
+                        ["caught"] => "Our agent was caught before the attempt and is lost.".into(),
+                        ["stolen", advance, escaped] => {
+                            let name = advance
+                                .parse::<usize>()
+                                .ok()
+                                .and_then(|a| {
+                                    let l = self.loaded.as_ref()?;
+                                    l.resources.rules.tech_defs().get(a).map(|t| t.name.clone())
+                                })
+                                .unwrap_or_else(|| "a technology".into());
+                            if *escaped == "1" {
+                                format!("We stole {name}. Our Spy escaped to the nearest city.")
+                            } else {
+                                format!("We stole {name}. Our unit is lost.")
+                            }
+                        }
+                        _ => s.into(),
+                    };
+                }
+                let what = if mission == engine::diplomat::ESTABLISH_EMBASSY {
+                    "Embassy established."
+                } else {
+                    "City investigated."
+                };
+                if used_up {
+                    format!("{what} Our unit is used up.")
+                } else {
+                    what.into()
+                }
+            }
+            s if s.starts_with("rested ") => {
+                "Our unit rests in the allied city: its movement is spent and it repairs.".into()
+            }
             "citizens-set" => "Citizen assignment updated immediately.".into(),
             "prod-set" => "Production changed".into(),
             "production-closed" => "Production workspace closed.".into(),
@@ -3596,6 +4632,27 @@ impl Client {
                 self.pan.1 + f64::from(y) * 16. * self.zoom,
             )
         };
+        let grid = (o.w2, o.h, o.wraps);
+        let original_art = self
+            .atlas()
+            .is_some_and(|atlas| atlas.sprites.contains_key("road-0"));
+        // The tiles with an aircraft in view: an airbase shows it (#568).
+        let air_tiles: std::collections::BTreeSet<(u16, u16)> = self
+            .loaded
+            .as_ref()
+            .map(|l| {
+                o.units
+                    .iter()
+                    .filter(|u| l.resources.rules.unit_domain(usize::from(u.type_id)) == Some(1))
+                    .map(|u| (u.x, u.y))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let city_tiles: std::collections::BTreeSet<(i32, i32)> = o
+            .cities
+            .iter()
+            .map(|c| (i32::from(c.x), i32::from(c.y)))
+            .collect();
         for (i, tile) in o.seen.iter().enumerate() {
             let Some(tile) = tile else { continue };
             let y = (i / (usize::from(o.w2) / 2)) as u16;
@@ -3615,6 +4672,33 @@ impl Client {
                     h: 32. * self.zoom,
                     sprite: format!("terrain-{}-{variant}", tile.terrain),
                 });
+                if tile.terrain == 10 && original_art {
+                    for (k, (variant, (ox, oy))) in
+                        coast_cells(grid, &o.seen, i32::from(x), i32::from(y))
+                            .into_iter()
+                            .zip(COAST_PLACES)
+                            .enumerate()
+                    {
+                        draws.push(Draw::Sprite {
+                            x: px + (ox - 32.) * self.zoom,
+                            y: py + (oy - 16.) * self.zoom,
+                            w: 32. * self.zoom,
+                            h: 16. * self.zoom,
+                            sprite: format!("coast-{}-{variant}", ["u", "d", "l", "r"][k]),
+                        });
+                    }
+                }
+                if tile.terrain == 10 && original_art {
+                    for k in river_mouths(grid, &o.seen, i32::from(x), i32::from(y)) {
+                        draws.push(Draw::Sprite {
+                            x: px - 32. * self.zoom,
+                            y: py - 16. * self.zoom,
+                            w: 64. * self.zoom,
+                            h: 32. * self.zoom,
+                            sprite: format!("mouth-{k}"),
+                        });
+                    }
+                }
                 if let Some(name) = match tile.terrain {
                     3 => Some("forest"),
                     4 => Some("hills"),
@@ -3629,7 +4713,18 @@ impl Client {
                         sprite: format!("{name}-{}", (x / 2 + y) % 8),
                     });
                 }
-                if tile.river {
+                if tile.river && original_art {
+                    draws.push(Draw::Sprite {
+                        x: px - 32. * self.zoom,
+                        y: py - 16. * self.zoom,
+                        w: 64. * self.zoom,
+                        h: 32. * self.zoom,
+                        sprite: format!(
+                            "river-{}",
+                            river_piece(grid, &o.seen, i32::from(x), i32::from(y))
+                        ),
+                    });
+                } else if tile.river {
                     draws.push(Draw::Line {
                         x: px - 12. * self.zoom,
                         y: py,
@@ -3639,7 +4734,36 @@ impl Client {
                         width: 2. * self.zoom,
                     });
                 }
-                if tile.road || tile.rail {
+                let imp = o.improvements.get(i).copied().unwrap_or(0);
+                let (fx, fy, fw, fh) = (
+                    px - 32. * self.zoom,
+                    py - 16. * self.zoom,
+                    64. * self.zoom,
+                    32. * self.zoom,
+                );
+                let overlay = |sprite: String| Draw::Sprite {
+                    x: fx,
+                    y: fy,
+                    w: fw,
+                    h: fh,
+                    sprite,
+                };
+                if original_art {
+                    // The original's own pictures (#560/#568): the land
+                    // improvement first, then the road or railroad pieces
+                    // over it, pollution on top.
+                    match imp & 0x0c {
+                        0x04 => draws.push(overlay("irrigation".into())),
+                        0x0c => draws.push(overlay("farmland".into())),
+                        0x08 => draws.push(overlay("mine".into())),
+                        _ => {}
+                    }
+                    for name in
+                        road_pieces(grid, &o.seen, &city_tiles, i32::from(x), i32::from(y), tile)
+                    {
+                        draws.push(overlay(name));
+                    }
+                } else if tile.road || tile.rail {
                     draws.push(Draw::Line {
                         x: px - 8. * self.zoom,
                         y: py + 3. * self.zoom,
@@ -3649,10 +4773,9 @@ impl Client {
                         width: if tile.rail { 3. } else { 2. } * self.zoom,
                     });
                 }
-                // Terrain improvements (#560), drawn as provisional markers in
-                // the style of the road line; the original's Terrain1 overlays
-                // are a separate look-and-layout follow-up.
-                let imp = o.improvements.get(i).copied().unwrap_or(0);
+                // Without the original's sheets (the Open demo) the
+                // improvements stay provisional marks; fortress and airbase
+                // have no identified original picture and always do.
                 let z = self.zoom;
                 let mark = |dx: f64, dy: f64, w: f64, h: f64, color: &str| Draw::Rect {
                     x: px + dx * z,
@@ -3661,22 +4784,41 @@ impl Client {
                     h: h * z,
                     color: color.into(),
                 };
-                match imp & 0x0c {
-                    0x04 | 0x0c => {
-                        let color = if imp & 0x0c == 0x0c {
-                            "#c9a64a"
-                        } else {
-                            "#5f9fd6"
-                        };
-                        for k in 0..3 {
-                            draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
+                if !original_art {
+                    match imp & 0x0c {
+                        0x04 | 0x0c => {
+                            let color = if imp & 0x0c == 0x0c {
+                                "#c9a64a"
+                            } else {
+                                "#5f9fd6"
+                            };
+                            for k in 0..3 {
+                                draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
+                            }
                         }
+                        0x08 => draws.push(mark(-3., -8., 6., 5., "#3b3127")),
+                        _ => {}
                     }
-                    0x08 => draws.push(mark(-3., -8., 6., 5., "#3b3127")),
-                    _ => {}
                 }
-                if imp & 0x02 == 0 && imp & 0x40 != 0 {
-                    let color = if imp & 0x42 == 0x42 {
+                // A fortress is tile bits 0x40, an airbase 0x42 (the city bit with
+                // it; a city is 0x02 with neither 0xC0 bit, `0x57042e`).
+                if original_art && matches!(imp & 0xC2, 0x40 | 0x42) {
+                    let name = if imp & 0xC2 == 0x40 {
+                        "fortress"
+                    } else if air_tiles.contains(&(x, y)) {
+                        "airbase-1"
+                    } else {
+                        "airbase-0"
+                    };
+                    draws.push(Draw::Sprite {
+                        x: fx,
+                        y: fy - 16. * z,
+                        w: fw,
+                        h: 48. * z,
+                        sprite: name.into(),
+                    });
+                } else if matches!(imp & 0xC2, 0x40 | 0x42) {
+                    let color = if imp & 0xC2 == 0x42 {
                         "#b8c4cc"
                     } else {
                         "#8b7d62"
@@ -3684,7 +4826,11 @@ impl Client {
                     draws.push(mark(-12., 6., 24., 1.5, color));
                 }
                 if imp & 0x82 == 0x80 {
-                    draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
+                    if original_art {
+                        draws.push(overlay("pollution".into()));
+                    } else {
+                        draws.push(mark(6., -10., 4., 4., "#4a3a2a"));
+                    }
                 }
             }
         }
@@ -3794,6 +4940,197 @@ impl Client {
     }
 }
 /// Moves draws right by `dx` (#321: centring 1024-wide screens).
+/// The diplomatic-incident question the original's check asks for `act` (a
+/// phrase starting a sentence), by its Game.txt key (#564).
+fn incident_question(key: &str, act: &str) -> String {
+    match key {
+        "ANNOYPEACE" => format!("We have a peace treaty with them. {act} would break it. Go on?"),
+        "ANNOYVASSAL" => {
+            format!("They are our vassal state. {act} would end that arrangement. Go on?")
+        }
+        "ANNOYCEASE" => format!("We have a cease-fire with them. {act} would end it. Go on?"),
+        _ => format!("{act} would be an act of aggression. Go on?"),
+    }
+}
+
+/// The original's road pieces on `Terrain1` (#568), in sheet order: pieces 1..8
+/// point NE, E, SE, S, SW, W, NW, N (measured, evidence README §Improvement
+/// overlays); piece 0 is the hub. Offsets are in this client's stored tile
+/// coordinates, where a full tile east is two columns.
+const ROAD_PIECES: [(i32, i32); 8] = [
+    (1, -1),
+    (2, 0),
+    (1, 1),
+    (0, 2),
+    (-1, 1),
+    (-2, 0),
+    (-1, -1),
+    (0, -2),
+];
+
+/// Where each of an ocean tile's four coast diamonds (up, down, left, right)
+/// sits in the 64 x 32 tile.
+const COAST_PLACES: [(f64, f64); 4] = [(16., 0.), (16., 16.), (0., 8.), (32., 8.)];
+
+/// The neighbours (stored offsets) whose land sets bits 0, 1 and 2 of each
+/// coast diamond's picture index, in the order up, down, left, right. Measured
+/// from the markers of `Terrain2`'s coastline legend (evidence README
+/// §Improvement overlays): up reads NW, N, NE; down SE, S, SW; left SW, W, NW;
+/// right NE, E, SE.
+const COAST_NEIGHBOURS: [[(i32, i32); 3]; 4] = [
+    [(-1, -1), (0, -2), (1, -1)],
+    [(1, 1), (0, 2), (-1, 1)],
+    [(-1, 1), (-2, 0), (-1, -1)],
+    [(1, -1), (2, 0), (1, 1)],
+];
+
+/// The picture index (0..8) of each coast diamond of the ocean tile `(x, y)`:
+/// a neighbour is land when it is seen and not ocean. Presentation policy for
+/// unseen neighbours (taken as water).
+fn coast_cells(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    x: i32,
+    y: i32,
+) -> [usize; 4] {
+    let columns = usize::from(w2) / 2;
+    let mut cells = [0; 4];
+    for (cell, neighbours) in cells.iter_mut().zip(COAST_NEIGHBOURS) {
+        for (bit, (dx, dy)) in neighbours.iter().enumerate() {
+            let mut nx = x + dx;
+            if wraps {
+                nx = nx.rem_euclid(i32::from(w2));
+            }
+            let ny = y + dy;
+            if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
+                continue;
+            }
+            let land = seen
+                .get(ny as usize * columns + nx as usize / 2)
+                .copied()
+                .flatten()
+                .is_some_and(|n| n.terrain != 10);
+            if land {
+                *cell |= 1 << bit;
+            }
+        }
+    }
+    cells
+}
+
+/// The river mouths drawn on the ocean tile `(x, y)` (#568): one per diagonal
+/// neighbour (0 NE, 1 SE, 2 SW, 3 NW, the order of `Terrain2`'s four mouth
+/// pictures) that is a river on land, where the river runs into the sea.
+/// Placement is presentation policy; the pictures' directions are measured.
+fn river_mouths(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    x: i32,
+    y: i32,
+) -> Vec<usize> {
+    let columns = usize::from(w2) / 2;
+    let mut mouths = Vec::new();
+    for (k, (dx, dy)) in [(1, -1), (1, 1), (-1, 1), (-1, -1)].iter().enumerate() {
+        let mut nx = x + dx;
+        if wraps {
+            nx = nx.rem_euclid(i32::from(w2));
+        }
+        let ny = y + dy;
+        if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
+            continue;
+        }
+        let river = seen
+            .get(ny as usize * columns + nx as usize / 2)
+            .copied()
+            .flatten()
+            .is_some_and(|n| n.river && n.terrain != 10);
+        if river {
+            mouths.push(k);
+        }
+    }
+    mouths
+}
+
+/// The river picture for tile `(x, y)` (#568): `Terrain2`'s sixteen river
+/// cells are indexed by the diagonal neighbours the river runs into, bit 0 NE,
+/// bit 1 SE, bit 2 SW, bit 3 NW (measured from the sheet's "tile connections"
+/// diagrams, evidence README §Improvement overlays); a neighbour counts when
+/// it has a river or is ocean. That connection rule is presentation policy.
+fn river_piece(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    x: i32,
+    y: i32,
+) -> usize {
+    let columns = usize::from(w2) / 2;
+    let mut mask = 0;
+    for (bit, (dx, dy)) in [(1, -1), (1, 1), (-1, 1), (-1, -1)].iter().enumerate() {
+        let mut nx = x + dx;
+        if wraps {
+            nx = nx.rem_euclid(i32::from(w2));
+        }
+        let ny = y + dy;
+        if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
+            continue;
+        }
+        let neighbour = seen
+            .get(ny as usize * columns + nx as usize / 2)
+            .copied()
+            .flatten();
+        if neighbour.is_some_and(|n| n.river || n.terrain == 10) {
+            mask |= 1 << bit;
+        }
+    }
+    mask
+}
+
+/// Sprite names for the road and railroad drawn on tile `(x, y)`: a piece per
+/// neighbour it connects to, the hub when it connects to none. A neighbour
+/// connects by a road or railroad, or is a city; a railroad draws its own
+/// piece toward railroads and cities and the road piece toward the rest.
+/// This connection rule is presentation policy (the sheet's pieces are
+/// measured, the original's draw routine is not decoded). A city tile draws
+/// nothing: the city covers it.
+fn road_pieces(
+    (w2, h, wraps): (u16, u16, bool),
+    seen: &[Option<engine::player::TileView>],
+    cities: &std::collections::BTreeSet<(i32, i32)>,
+    x: i32,
+    y: i32,
+    tile: &engine::player::TileView,
+) -> Vec<String> {
+    if !(tile.road || tile.rail) || cities.contains(&(x, y)) {
+        return Vec::new();
+    }
+    let columns = usize::from(w2) / 2;
+    let mut pieces = Vec::new();
+    for (k, (dx, dy)) in ROAD_PIECES.iter().enumerate() {
+        let mut nx = x + dx;
+        if wraps {
+            nx = nx.rem_euclid(i32::from(w2));
+        }
+        let ny = y + dy;
+        if nx < 0 || nx >= i32::from(w2) || ny < 0 || ny >= i32::from(h) {
+            continue;
+        }
+        let city = cities.contains(&(nx, ny));
+        let neighbour = seen
+            .get(ny as usize * columns + nx as usize / 2)
+            .copied()
+            .flatten();
+        let (road, rail) = neighbour.map_or((false, false), |n| (n.road || n.rail, n.rail));
+        if tile.rail && (rail || city) {
+            pieces.push(format!("rail-{}", k + 1));
+        } else if road || rail || city {
+            pieces.push(format!("road-{}", k + 1));
+        }
+    }
+    if pieces.is_empty() {
+        pieces.push(format!("{}-0", if tile.rail { "rail" } else { "road" }));
+    }
+    pieces
+}
+
 fn shift(draws: &mut [Draw], dx: f64) {
     if dx == 0. {
         return;

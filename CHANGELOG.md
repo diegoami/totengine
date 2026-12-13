@@ -5,6 +5,351 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Poison Water Supply** (#566), the fifth Spy Options mission, after the original's handler
+  `0x4a7053` (`tools/poison_check.py`: the whole mission routine, 2,000 native contexts, 520 in the
+  handler, replayed by `poison::tests::native_poison_water_vectors`; 16 of 16 mutations killed). The
+  city shrinks by one (at size 1 its food box is emptied instead; only the computer's choice can
+  reach that), the thief's civ now knows the city at its new size, and the Spy escapes or is lost
+  as in the other missions, its chance depending on a draw's parity. There is no defender roll
+  and no human gate. Both clients ask the INCIDENT question under a treaty. Not ported: the
+  incident `0x4a411a` after a lost thief, the messages and notices.
+
+- **Industrial Sabotage** (#566), the fourth Spy Options mission, after the original's handler
+  `0x4a67b2` (`tools/sabotage_check.py`: the whole mission routine run from its first
+  instruction, 2,000 native contexts, replayed by `sabotage::tests::native_industrial_sabotage_vectors`;
+  16 of 16 mutations killed). A random improvement of the city is destroyed (never the Palace or
+  ids 1 and 17), or, with a shield box in the city, the production is wrecked instead with chance
+  1/2 (1/3 for a Spy, 1/4 for a veteran Spy); a Diplomat is used up and a Spy may escape as in
+  Steal Technology. As in the original, nothing is damaged when neither the thief's nor the
+  victim's civ is a human's. Both clients ask the INCIDENT question under a treaty. Not ported: the
+  human Spy's choice from the improvement list (`0x40cf20`), the incident `0x4a411a` after a lost
+  thief, the messages and notices.
+
+- **Steal Technology** (#566), the third Spy Options mission, after the original's
+  handler `0x4a5f29` with the Spy escape `0x4a46c6` (`tools/steal_tech_check.py`: the
+  whole mission routine run from its first instruction, 2,000 native contexts in 24
+  random worlds; 1,283 reach the handler and are replayed by
+  `steal::tests::native_steal_technology_vectors`; 17 of 18 mutations killed, the
+  survivor equivalent). A random technology the victim has and the thief lacks (the
+  group test reads the loop counter, as the original does; while the space race is on
+  only the spaceship parts' prerequisites and Fusion Power pass, except for a computer
+  thief on the two lowest difficulties); defenders of role 6 on the city tile foil it
+  (20%, a Spy 40%, a veteran Spy 60%); a city stolen from before makes it much more
+  dangerous (a pre-check roll); a Diplomat is used up, a Spy escapes to the nearest own
+  city with some chance, and a computer thief with nothing to steal goes on to Establish
+  Embassy or Industrial Sabotage. Both clients ask the INCIDENT question under a treaty
+  and the STEALHARD question at a city stolen from before (`Command::DiplomatMission`
+  and the order gain a `sure` flag; MCP `DiplomatMission` takes `sure`; checkpoint text
+  `... sure`). Not ported: the diplomatic incident `0x4a411a` after a lost thief, the Spy's
+  choice of a specific technology (`0x53b26b`; the clients steal at random), the messages
+  and the owner's notices.
+
+- **Diplomats and Spies meet the Spy Options menu at a foreign city** (#566), after the
+  original's mission routine `0x4a53ab` (`tools/diplomat_check.py`, 1,500 native
+  contexts with the menu, its greyed item, the computer's choice and its draws, and the
+  first two missions' effects, replayed by `diplomat::tests::native_diplomat_vectors`;
+  14 of 15 mutations killed, the survivor equivalent). A land unit of role 6 stepping
+  onto another civ's city marks contact and, for a human, opens the menu
+  (`Modal::Diplomat` on both clients, `Order::DiplomatMission`); a computer civ chooses
+  its mission as the original does. **Establish Embassy** and **Investigate City** are
+  ported; the other missions are refused as not available yet, and the embassy report
+  and the investigated city's window are not shown. **Behaviour change:** a Diplomat
+  no longer attacks a foreign city.
+
+- **A caravan stepping onto a foreign city establishes the trade route at once**
+  (#566), as the original's move routine does: it asks the Caravan Options routine
+  `0x54bf25` for a land unit whose step ends on a city (`0x54cf62`) before its attack,
+  capture and allied-rest branches, and the routine's flag, without a menu, takes the
+  route for a foreign city or for a computer civ's caravan. `Order::Move` (every civ)
+  and the Go To walk now do so (`WorldState::caravan_route_on_step`); the step is no
+  attack and asks no treaty question, and both clients send it without a confirmation
+  (`Human::preview_caravan_route`). The zone-of-control refusal of a step onto an empty
+  tile (`0x54ccd3`) still comes first, asked with the engine's zone test. Read from the
+  disassembly; the arrival routine itself is the 1,500 native vectors of
+  §Caravan arrival. **Behaviour change:** a caravan no longer attacks a defended
+  foreign city or is refused at an undefended one.
+
+- **Cities supply and demand commodities** (#566), after the original's refresh
+  `0x430232` (`tools/supply_demand_check.py`, 1,500 native contexts with both score
+  arrays and the final bytes, replayed by
+  `supply_demand::tests::native_supply_demand_vectors`; 11 of 12 mutations killed, the
+  survivor equivalent). `engine::supply_demand` counts the radius terrain, rivers, roads
+  and special resources, scores sixteen commodities each way, keeps the larger of each
+  pair, picks the top three, applies the position hash and negates what the city's
+  routes and its caravans already carry. It runs where the original calls it: at
+  founding (so founded cities now have lists and no pending refresh flag), in the
+  city-totals pass every turn (when the flag `0x20000` is set or on the city's turn in
+  sixteen) and after a route slot is written (both cities, before the return route
+  picks its commodity; the slot writer now sets `0x20000`). The landmass size comes from
+  the saved table word `+0` (`MapState::landmass_sizes`), which some scenario games
+  carry as 0; maps without a table count land tiles (engine policy). The road count
+  starts at 0, where the original reads an uninitialised stack slot (engine policy). Not
+  shown in either client's city window yet.
+
+- **Holding the left button for 400 ms on the map starts the map drag** (#623), as
+  the original's left-press timer does (`0x40deb9` arms `0x190` ms, `0x40de0d`
+  enters drag mode; read from the disassembly). Shift still starts it at once, and
+  the second press of a double click never does. Both clients decide on the release
+  through the shared `client::map_drag_press` (`MAP_DRAG_HOLD_MS`, mirrored in
+  `play.js`). **Behaviour change:** the SDL client now acts on every left click when
+  the button comes up, like the original's click handler `0x40e3b6` and the browser.
+  A drag released on the unit's own tile stays a click. 9 of 10 mutations killed (the
+  survivor is equivalent in the test fixture).
+
+- **A Caravan's Go To meets the Caravan Options menu at its destination** (#566).
+  The original's move routine asks `0x54bf25` on every step (`0x54cf62`), and its
+  Go To branch (pass through an own city that is not the destination) is already in
+  the 1,500 native caravan contexts. The engine's Go To now passes through cities on
+  the way and stops before the destination city with its orders cleared, and both
+  clients open the menu after the Go To command (`Human::preview_goto_gate`,
+  `WorldState::goto_caravan_gate`; 10 of 10 mutations killed). A gate met at a later
+  turn start only wakes the unit (engine policy); a Go To into a foreign city still
+  does not establish a route.
+
+- **Establish trade route works** (#566), after the original's `0x4338a8`
+  (`tools/trade_route_check.py`, 1,500 native contexts, replayed by
+  `trade_route::tests::native_trade_route_vectors`, 17 of 17 mutations killed). The
+  Caravan Options menu's second item delivers the caravan: the one-time bonus (distance,
+  both cities' trade, commodity and demand, techs, the research-cost cap and a roll) goes
+  into the treasury and the research box, both civs' attitudes fall by 10, and the route
+  is put into the slots of both cities, replacing the weakest when they are full; a food
+  caravan feeds the city instead. The destination also gets a return route for its best
+  supply. New `Order::EstablishRoute`, `Command::EstablishRoute` (checkpoint text
+  `establish-route`, MCP `establish_route`). Cities now carry their supply and demand
+  commodities (record @61..66, read from saves; not part of the checksum); the
+  supply/demand refresh `0x430232` is not ported, so founded cities have none.
+
+- **A Caravan entering its own city meets the Caravan Options menu, and Help build
+  wonder works** (#566), after the original's `0x54bf25` (`tools/caravan_check.py`,
+  1,500 native contexts, replayed by `caravan::tests::native_caravan_arrival_vectors`,
+  12 of 12 mutations killed). Stepping a Caravan or Freight onto one of your cities
+  offers "Keep moving" and, when the city builds a wonder, "Help build wonder": the
+  unit's cost in shields (times the shield-row factor, like Disband) goes into the
+  wonder's box, the client says how many shields are still needed and the unit is
+  used up. New `Order::HelpWonder`, `Command::HelpWonder` (checkpoint text
+  `help-wonder`, MCP `help_wonder`). Establish trade route, the delivery bonus and
+  the Go To arrival menu are not ported yet; the route item stays hidden.
+
+- **G's city list shows the original's item decoration** (#623), after the list
+  routine `0x5493c7` (`tools/goto_check.py`, 400 `list` contexts, replayed by
+  `goto_list::tests::native_g_list_vectors`, 4 of 4 mutations killed): for a
+  unit whose type has the Settlers role the count of polluted tiles in the
+  city's work area, and for any unit an Airport in a city of its own civ. Both
+  clients append it to the row ("Roma (3 polluted) [Airport]"); the wording is
+  the client's own. `GotoOffer` gains `marks`.
+
+- **The built-in AI harasses with Pillage near a human civ's city** (#561), after
+  the original AI's block `0x50b3ca` (`tools/ai_pillage_check.py`, 1,500 native
+  contexts, replayed by `pillage::tests::native_ai_pillage_vectors`, 8 of 8
+  mutations killed): a computer civ's land unit that can attack, has one move
+  or less left and stands outside a city on irrigation, a mine or a fortress (a
+  road for Partisans) with no enemy beside it, destroys it when a human civ's
+  city is the nearest it knows. `Observation` gains `human_mask`. Games with no
+  human civ (campaigns, headless runs) are unchanged. `WorldState::ai_pillage_block`
+  is the native block (stay / pillage / pass); the engine policy is the
+  observation-limited approximation of its best-score and nearest-city inputs.
+
+- **Fortresses and airbases are drawn with the original's pictures** (`Cities`
+  sheet, labelled FORTRESS and AIRBASE; the airbase shows its aircraft when one
+  is in view on it), found by the tile byte's `& 0xC2` as the original tests it.
+  This also fixes the provisional marks, which never drew an airbase.
+
+- **Treaties in a human's step and attack** (#564), from the move routine
+  `0x54c69b` and battle `0x541425` run natively on 1,500 contexts
+  (`tools/treaty_move_check.py`, replayed by
+  `engine::treatymove::tests::native_treaty_move_vectors`, 8 of 8 mutations
+  killed). Attacking a civ you hold a peace treaty or alliance with
+  (diplomatic-incident mask `0xD`), or taking its undefended city under any
+  treaty (`0xE`), asks the original's question on both clients first
+  (`ANNOYPEACE`/`ANNOYVASSAL`/`ANNOYCEASE`), an alliance is refused, and the
+  senate may overrule; every attack you make then ends the treaties
+  between the two civs (MAKEAGGRESSION `0x53ac50`) and marks the word
+  `0x200`. New `Order::MoveSure`/`OccupySure` and `Command::MoveSure`/
+  `OccupySure` (checkpoint text `move-sure`/`occupy-sure`, MCP `move`/`occupy`
+  with `sure`), preview `Human::preview_step`. AI attacks keep ignoring
+  treaties (engine policy: the campaigns do not change). Found on the way: the
+  incident check's callers are the move (`0x54e8e6`, mask `0xE`), the battle
+  (`0x541e86`, mask `0xD`, not `0xE` as `engine::incident` said), Pillage
+  (`0x549094`, `0x4a368c`) and Paradrop (`0x4a9207`); the original's battle
+  calls MAKEAGGRESSION for every fight. A land unit's step onto
+  an ally's city is now the original's rest (`ALLIEDREPAIR`): it heals its
+  hit points (doubled by Barracks), spends its movement, and loses its orders
+  and its "tried to move" flag instead of attacking or capturing
+  (`OrderResult::Rested`). Only land units rest (helicopters and ships beside an ally's
+  city took the incident or OCCUPY paths in every native context). Not
+  ported: the treaty-break consequences `0x44af04`.
+
+- **The map draws the original's terrain-improvement pictures** (#560/#568,
+  both clients with the original sheets). Roads and railroads use the
+  `Terrain1` Roads and RRs rows (a hub and eight direction pieces, one per
+  connected neighbour; a neighbouring road, railroad or city connects, a
+  railroad draws rail toward railroads and cities), and irrigation, farmland,
+  mines and pollution their `Terrain1` pictures, and rivers the sixteen
+  `Terrain2` river cells (chosen by which diagonal neighbours hold a river or
+  ocean, indexed as the sheet's "tile connections" diagrams show), and ocean
+  tiles the coastline's four diamonds each (32 `Terrain2` crops, one of eight
+  pictures per diamond by the three neighbours beside it, read from the
+  sheet's land/water legend markers; an unseen neighbour counts as water), plus
+  the four river mouths on an ocean tile beside a land river (toward NE, SE,
+  SW or NW). Which neighbours connect is a
+  presentation rule, not decoded from the original's draw routine; the crops
+  and the piece directions are measured (`client-atlas-v3.json`, 74 new
+  crops, the earlier 153 unchanged; test
+  `installed_road_pieces_point_where_the_sheet_order_says`). The Open demo keeps the
+  provisional marks.
+
+- **Pillage (Shift+P, Orders > Pillage) is the original's** (#561), ported from
+  the command `0x548c61` and the worker `0x4a35da` it ends in
+  (`tools/pillage_check.py`, 2,400 native contexts, replayed by
+  `engine::pillage::tests::native_pillage_vectors`, 25 of 25 mutations
+  killed). A land unit with attack strength destroys one thing on its tile and
+  spends all its movement; a city square or a square with nothing to destroy
+  shows the CANTDO box; from two things up the original's "What should we
+  destroy?" menu (farmland, irrigation, mine, airbase, transporter, fortress,
+  railroad, road) lets the player pick, otherwise the worker picks (Partisans
+  only a road or railroad). Next to another civ's city the pillager's and the
+  owner's remembered tile are refreshed and the two civs go to war
+  (`0x4545d2`); a human first answers the diplomatic-incident question
+  (`engine::incident`), once where the original asks it twice. New
+  `Order::Pillage`/`Command::Pillage` (checkpoint text `pillage`, MCP command
+  `pillage`), on both clients. Not ported: the treaty-break consequences
+  `0x44af04`, the AI's note of the act `0x4796d0`, the other-map end of a
+  transporter and the AI's own use of the worker. Found on the way: the base
+  probe harness clears 0x18 bytes of city slot 0 with its diplomacy table
+  (fixed in the new probe; slot-0 cities are now covered), and the unit
+  placement claims a tile for its civ after the tile's owner is written.
+
+- **Shift + drag on the map is the original's map drag** (#623, #562), bound on
+  both clients. With a unit selected in Moving Units mode, hold Shift, press on
+  the map and release over a tile: the unit gets a Go To to that tile and takes
+  its first step at once, like the original's release handler (`0x40e83b`:
+  destination words, orders `0x0c`, one `0x4a3369`; replayed by
+  `goto_check.py`'s map-drag contexts). A new shared input `Input::Drag`
+  carries it (browser: Shift at the press, sent on release; SDL: sent on the
+  button-up). Outside Moving Units mode, or off the map, a drag is an ordinary
+  click at the release point. The original also starts a drag after the left
+  button has been held for 400 ms (timer `0x40de0d`); that route is **not
+  bound**, because the clients act on a press at once and deferring every map
+  click to its release would change their timing. The list's "Pick on map"
+  button stays as an opt-in stand-in.
+- **G is the original's city list** (#623, #562), ported from `0x5493c7`
+  (`tools/goto_check.py`, 400 new `list` contexts beside the 200 `city` ones,
+  replayed by `goto_list::tests::native_g_list_vectors`, 13 of 13 mutations of
+  the filter killed). The Orders > Go To command and **G** on both clients open
+  "Select Destination for <unit>": the owner's cities the unit can reach, or
+  the known cities when it has none, with the original's "All Players"
+  toggle. Land units need the city on their landmass, aircraft the city
+  within their fuel, ships a city on the same water (or one the port they are
+  in touches). Choosing a city sends the unit there; **behaviour change:** G no
+  longer waits for a map click. Kept as an opt-in stand-in until the original's
+  map drag is bound, the list has a "Pick on map" button. Not ported: the
+  Settlers pollution count in the list text.
+
+- **The human's Go To uses the original's step finder** (#562). **Behaviour
+  change.** `goto::advance_goto` and `start_goto` ask `step_finder` for every
+  step and the engine's own Dijkstra route (`goto_step`, which read only the
+  tiles the owner had explored and walked around foreign units) is gone. As in
+  the original the finder reads the true map, so a Go To can head through
+  ground the player has not seen, plans only 23 steps ahead with the route
+  search and otherwise walks greedily; a unit it cannot move on is refused
+  ("no known route") instead of being routed over explored land only. Kept
+  as engine policy: a step onto a foreign unit is refused and clears the
+  orders (a Go To never attacks), a refused move clears the orders, the cost
+  map lives for one walk (the original keeps one for the whole game), and the
+  finder's last direction is the previous step of the same walk. The path
+  preview on the clients is its own planner and is unchanged.
+
+- **The original's Go To step finder** (#562, #564), ported from `0x48e615`
+  (`tools/gotostep_check.py`, 800 native contexts and 2,355 queries replayed by
+  `step_finder::tests::native_step_finder_vectors`: the answer and the
+  changes to the unit). `WorldState::step_finder` answers the direction of the
+  next step for the unit's destination: the direction by signs for an adjacent
+  destination, the route search `0x48c9c5` within 23 steps, else the greedy
+  choice among the eight neighbours (scores from the straightness of the rest
+  of the way, zones of control, own cities, rails, roads and rivers), giving up
+  by clearing the orders and spending the movement. The coarse-region
+  fallback `0x48dd22` is not ported (its region maps have no engine
+  counterpart; the probe runs it on empty maps). The human's Go To now calls
+  it (next entry).
+
+- **The original's route search** (#562, #564), ported from `0x48c9c5`
+  (`tools/pathfinder_check.py`, 800 native contexts and 1,566 searches
+  replayed by `pathfinder::tests::native_pathfinder_vectors`: the answer,
+  whether it flooded and the cost map after every call). The search floods
+  from the destination over a 48 x 48 cost map and answers the direction of
+  the best first step; its cost map is cached between calls, so a second call
+  for the same destination whose start was reached floods nothing, whatever its
+  budget, unit type or civ. `WorldState::route_search` takes the caller's
+  `PathCache`; the post-victory reinforcement now asks it
+  (`reinforcement_search`) instead of the `goto_step` stand-in.
+
+- **The post-victory reinforcement** (#564), from the original's `0x540f35`
+  (`tools/reinforce_check.py`, 2,000 native contexts replayed by
+  `reinforce::tests::native_reinforcement_vectors`): after an AI civ's attack
+  the original drops one of its paratroopers on the tile (from a city within
+  range) or, with none, sends its land units nearby (and its allies'
+  non-human ones) Go To the tile when its pathfinder finds a route. This is
+  not only a nuke's aftermath: the battle routine calls it after every such
+  attack. `WorldState::reinforcement` is the omniscient port; nothing calls
+  it from the engine's battle yet (full-AI gate), and the pathfinder
+  `0x48c9c5` is ported by the next entry up.
+
+- **The diplomatic-incident check** (#564), from the original's `0x53aede`
+  and the senate `0x5250c8` (`tools/incident_check.py`, 3,000 native
+  contexts replayed by `incident::tests::native_incident_vectors`): a
+  Paradrop onto an empty city of a civ you hold a treaty with now asks
+  first, on both clients (a cease-fire, peace or vassal question; an alliance
+  is refused outright), and a Republic or Democracy's senate may overrule the
+  drop, as the original's does. Taking the city breaks the treaty
+  (MAKEAGGRESSION now begins every capture, as in the original). The
+  order's `sure` flag records the answer (old logs replay as before). The
+  senate's per-turn roll is an engine stand-in (the original draws it from
+  the combat generator). Not ported: the check's call sites in the move,
+  attack and Go To routines (the engine's movement ignores treaties) and
+  the treaty-break consequences `0x44af04`.
+
+- **AI Paradrop** (#564), from the original's unit AI `0x50ee31`
+  (`tools/ai_paradrop_check.py`, 1,500 native contexts replayed by
+  `airdrop::tests::native_ai_paradrop_vectors`): the built-in AI's
+  paratroopers now drop on empty enemy cities in range, once a turn, as
+  the original's block does (an own unit next to the city gives it up). It
+  works from what it sees (no treaties, no hidden units), so the engine
+  may refuse a drop. The original AI never uses Airlift: only the human
+  command reaches its executor. `WorldState::ai_paradrop_target` is the
+  omniscient port of the block; what precedes the block in `0x50ee31` and
+  the post-victory reinforcement `0x540f35` (next entry up) are not covered by it.
+
+- **Go home and the aircraft's fuel budget** (#564, #562), on both clients,
+  from the original's go-home routine `0x4a3a6f`
+  (`tools/go_home_check.py`, 1,000 native contexts replayed by
+  `go_home::tests::native_go_home_vectors`). **H** outside a city no longer
+  sends the unit to its home city: it goes to the nearest city of yours
+  (on its landmass, for a land unit); an aircraft also considers the
+  nearest airbase and Carrier (a missile, a Submarine), and a human's
+  aircraft only goes when its fuel reaches (the figure the unit panel
+  shows). Otherwise nothing happens, silently, as in the original; a
+  refuge on the unit's own tile ends its movement. The orders take effect
+  at the next order pass (no step is taken at once). Go To itself has no
+  fuel limit in the original (nothing in its pathfinder reads the range).
+
+- **Fuel on the unit panel** (#564), on both clients, from the original's
+  panel redraw `0x533329` (`tools/unit_fuel_panel_check.py`, 1,000 native
+  contexts replayed by `air::tests::native_unit_fuel_panel_vectors`): the
+  Moving Units panel writes ` (N)` after `Moves:` for a unit whose type has
+  a range, N the whole moves it can still fly before its fuel runs out
+  (`Moves: 8 (16)`). Land units, most ships and helicopters show none.
+- **Airlift and Paradrop** (#564), on both clients, from the unpatched
+  original's commands `0x54a474`/`0x4a8e2c` and `0x549316`/`0x4a9014`
+  (`tools/airlift_paradrop_check.py`, 2,000 native contexts replayed by
+  `airdrop::tests::native_airlift_paradrop_vectors`). **P** (Orders >
+  Paradrop) drops an unmoved paratrooper standing in a city or on an
+  airbase onto an empty land tile within the Rules' range, taking an empty
+  enemy city; **L** (Orders > Airlift) lists the other cities with an
+  Airport and moves the unit there, once per city per turn, with the
+  original's refusals and the *enemy fighters may intercept* question. The
+  unit-record flag `0x10` (dropped) and the city flag `0x10000`
+  (airlifted) are tracked and cleared each turn. A human drop onto a city
+  under treaty is refused (engine policy; the incident check is not ported).
 - **Helicopters take cities** (#564), on both clients: an air unit of range
   0 occupies an undefended enemy city like a land unit (`occupy`; the
   clients ask *Confirm capture of the undefended city?*). Ships are now

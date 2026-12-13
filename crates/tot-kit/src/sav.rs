@@ -486,6 +486,15 @@ impl CityRecord {
     pub fn route_count(&self) -> i8 {
         self.raw[60] as i8
     }
+    /// The three commodities the city supplies (i8@61, `0x5fd18d`); a negative
+    /// entry is the commodity's number negated (`0x4338a8`).
+    pub fn route_supply(&self) -> [i8; 3] {
+        [self.raw[61] as i8, self.raw[62] as i8, self.raw[63] as i8]
+    }
+    /// The three commodities the city demands (i8@64, `0x5fd190`).
+    pub fn route_demand(&self) -> [i8; 3] {
+        [self.raw[64] as i8, self.raw[65] as i8, self.raw[66] as i8]
+    }
     /// Route commodity IDs (i8@67); negative entries contribute no arrows.
     pub fn route_commodities(&self) -> [i8; 3] {
         [self.raw[67] as i8, self.raw[68] as i8, self.raw[69] as i8]
@@ -631,6 +640,10 @@ pub struct SavedAiState {
     pub scenario_flags: Option<u16>,
     pub power_ranks: [u8; 8],
     pub power_reference: u8,
+    /// Civ word +0x1c (save @36, RAM 0x5f68c4): the computer's Diplomat choice
+    /// (`0x4a5a96`) reads it of the target civ at difficulty 3. Meaning not
+    /// decoded.
+    pub civ_word_1c: [i16; 8],
 }
 
 impl Default for SavedAiState {
@@ -647,6 +660,7 @@ impl Default for SavedAiState {
             scenario_flags: Some(0),
             power_ranks: [0; 8],
             power_reference: 0,
+            civ_word_1c: [0; 8],
         }
     }
 }
@@ -825,6 +839,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         ai_state.attitudes[c].copy_from_slice(&block[72..80]);
         ai_state.population[c] = i16::from_le_bytes([block[116], block[117]]);
         ai_state.leader_ids[c] = i16::from_le_bytes([block[14], block[15]]);
+        ai_state.civ_word_1c[c] = i16::from_le_bytes([block[36], block[37]]);
         ai_state.city_landmasses[c].copy_from_slice(&block[0x5d0..0x6d0]);
         ai_state.landmass_flags[c].copy_from_slice(&block[0x8d0..0x9d0]);
         governments[c] = block[29];

@@ -1,0 +1,16 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x548c61 (Pillage command), 0x4a35da (worker), 0x4545d2 (treaty set), 0x57027a/0x571819 (remembered tile), 0x56cddc (movement spent)",
+  "replacement_callees": {
+    "0x41b190": "CANTDO message box (recorded at its two call sites)",
+    "0x53aede": "incident check (recorded, answers the case's verdict)",
+    "0x44af04": "treaty-break consequences (recorded)",
+    "0x4796d0": "AI note of a destroyed improvement (recorded)",
+    "0x486659/0x4866dc": "menu text loader and line reader (answer found)",
+    "0x409580": "list box (answers the case's pick)",
+    "0x467c89": "area redraw (UI)"
+  },
+  "cases": 2400,
+  "vectors_sha256": "9763150ca8edb27603c8a028c87543ee3e74182a584defa6c867acc4f3cbba5c",
+  "scope": "Original Pillage (#561): the human command and the worker, executed from\nthe unpatched civ2.bak under Unicorn on the 20x20 wrapping map of\ntools/air_units_check.py.\n\n* ``cmd``  - the command 0x548c61 (Shift+P, Orders > Pillage) for the active\n             unit: the silent refusals (attack strength 0, a unit type that is\n             not land), the CANTDO refusals (a city tile; nothing to destroy),\n             the menu of what the tile holds (@PILLAGEMENU: farmland,\n             irrigation, mine, airbase, transporter, fortress, railroad, road;\n             shown from two entries up, the list box 0x409580 answering with\n             the case's pick), the incident check 0x53aede against the nearest\n             city's owner, the treaty-break call 0x44af04 and the worker.\n* ``work`` - the worker 0x4a35da(unit, choice) the command ends in (the AI\n             calls it directly): the incident check for a human, the removal\n             of the chosen improvement (or, with choice 0, one picked by the\n             original's priority: partisans take road/rail only), the tile\n             refresh for the pillager and the nearest city's owner (0x57027a),\n             the war set 0x4545d2, the AI note 0x4796d0 and the loss of the\n             unit's whole movement 0x56cddc.\n\nOriginal callees run unchanged: the tile and city accessors, the nearest-city\nsearch 0x435dd0, the tile writer 0x570f40, the remembered-tile writer\n0x571819, the treaty helper 0x4545d2 and the movement routine 0x568da2.\nReplaced callees (declared in the report): message boxes (0x41b190, recorded at\nits call sites), the incident check 0x53aede (recorded, answers the case's verdict),\nthe treaty-break consequences 0x44af04 and the AI note 0x4796d0 (recorded), the\nmenu machinery (text loader 0x486659 and line reader 0x4866dc, answering\n\"found\"; the list box answers with the case's pick) and UI redraws.\nThe vectors hold synthetic maps and numbers only."
+}

@@ -64,6 +64,24 @@ impl WorldState {
             .unwrap_or(0)
     }
 
+    /// The figure the original's panel writes after `Moves:` for a unit whose
+    /// type has a range of 1 or more (`0x533329`, `tools/unit_fuel_panel_check.py`):
+    /// `((range - turns aloft) * allowance - spent) / 3`, in whole moves,
+    /// truncated toward zero (it goes negative for a unit past its range).
+    /// `None` for a unit without a range: land units, most ships and
+    /// helicopters.
+    pub fn unit_fuel(&self, rules: &Rules, unit: usize) -> Option<i32> {
+        let u = self.units.get(unit).filter(|u| u.id != 0)?;
+        let range = i64::from(self.air_range(rules, unit));
+        if range < 1 {
+            return None;
+        }
+        let allowance =
+            i64::from(self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage));
+        let spent = allowance - i64::from(u.moves_left);
+        Some((((range - i64::from(u.work)) * allowance - spent) / 3) as i32)
+    }
+
     pub fn is_air(&self, rules: &Rules, unit: usize) -> bool {
         rules.unit_domain(usize::from(self.units[unit].type_id)) == Some(DOMAIN_AIR)
     }
@@ -223,7 +241,7 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::combat::CrtRand;
     use crate::movement::OCEAN_TERRAIN;
@@ -251,7 +269,7 @@ mod tests {
     const MOVE_COST: [u32; 11] = [1, 1, 1, 2, 2, 3, 1, 2, 2, 2, 1];
     const DEFENSE: [u32; 11] = [2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2];
 
-    fn rules() -> Rules {
+    pub(crate) fn rules() -> Rules {
         let mut text = String::from(
             "@COSMIC\n3 ; Road movement multiplier\n2 ; 1 in x chance Trireme lost\n\n@UNITS\n",
         );
@@ -277,14 +295,14 @@ mod tests {
         tot_kit::parse_rules(&text)
     }
 
-    fn list(field: &str) -> Vec<usize> {
+    pub(crate) fn list(field: &str) -> Vec<usize> {
         if field == "-" {
             return Vec::new();
         }
         field.split('+').map(|v| v.parse().unwrap()).collect()
     }
 
-    fn records(field: &str) -> Vec<Vec<i64>> {
+    pub(crate) fn records(field: &str) -> Vec<Vec<i64>> {
         field
             .split('+')
             .map(|r| r.split(',').map(|v| v.parse().unwrap()).collect())
@@ -293,15 +311,15 @@ mod tests {
 
     /// A probe context of `tools/air_units_check.py`, whose line format
     /// `tools/helicopter_capture_check.py` shares.
-    struct Probe {
-        w: crate::WorldState,
-        mover: usize,
-        direction: i32,
-        origin: (u16, u16),
-        dest: (u16, u16),
+    pub(crate) struct Probe {
+        pub(crate) w: crate::WorldState,
+        pub(crate) mover: usize,
+        pub(crate) direction: i32,
+        pub(crate) origin: (u16, u16),
+        pub(crate) dest: (u16, u16),
     }
 
-    fn probe_world(base: &crate::WorldState, rules: &Rules, f: &[&str]) -> Probe {
+    pub(crate) fn probe_world(base: &crate::WorldState, rules: &Rules, f: &[&str]) -> Probe {
         let mut w = base.clone();
         let n = 200;
         let units = records(f[8]);
@@ -355,6 +373,7 @@ mod tests {
             terrain,
             landmass: vec![1; n],
             landmass_values: vec![100; 2 * n],
+            landmass_sizes: Vec::new(),
             site_bits: vec![0; n],
             fertility: vec![0; n],
             special: vec![false; n],
@@ -608,7 +627,66 @@ mod tests {
         );
     }
 
-    fn type_id(rules: &Rules, name: &str) -> u8 {
+    /// The panel's fuel figure against the original's redraw `0x533329`
+    /// (`tools/unit_fuel_panel_check.py`, 1,000 contexts): its text ends in
+    /// ` (N)` exactly for the types with a range, and N is
+    /// [`WorldState::unit_fuel`]. The Moves figure before it is checked
+    /// too: whole moves and the fraction of thirds.
+    #[test]
+    fn native_unit_fuel_panel_vectors() {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let template = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+        w.units.clear();
+        let (mut with, mut without, mut negative) = (0, 0, 0);
+        for line in include_str!("../../../docs/evidence/unit-fuel-panel-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let n = |i: usize| -> i64 { f[i].parse().unwrap() };
+            let mut u = template.clone();
+            u.type_id = n(0) as u8;
+            u.owner = n(1) as u8;
+            u.damage = n(3) as u8;
+            u.work = n(4) as u8;
+            let allowance = w.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
+            u.moves_left = allowance.saturating_sub(n(2) as u32);
+            w.units = vec![u];
+            // "L12:" then the whole moves, perhaps " fraction/3", perhaps " (fuel)".
+            let text = f[7..].join(" ");
+            let text = text.strip_prefix("L12:").expect(line);
+            let (moves, fuel) = match text.split_once(" (") {
+                Some((m, f)) => (m, Some(f.strip_suffix(')').expect(line))),
+                None => (text, None),
+            };
+            let whole = i64::from(w.units[0].moves_left / 3);
+            let third = i64::from(w.units[0].moves_left % 3);
+            let expected = if third == 0 {
+                whole.to_string()
+            } else {
+                format!("{whole} {third}/3")
+            };
+            // Land and sea units' allowance depends on damage the native
+            // way only when the engine's flags agree; the air types' does not.
+            if n(6) >= 1 {
+                assert_eq!(moves, expected, "{line}");
+            }
+            match (fuel, w.unit_fuel(&rules, 0)) {
+                (Some(native), Some(ours)) => {
+                    assert_eq!(ours.to_string(), native, "{line}");
+                    with += 1;
+                    negative += usize::from(ours < 0);
+                }
+                (None, None) => without += 1,
+                other => panic!("{other:?}: {line}"),
+            }
+            assert_eq!(fuel.is_some(), n(6) >= 1, "{line}");
+        }
+        assert_eq!((with, without, negative), (388, 612, 105));
+    }
+
+    pub(crate) fn type_id(rules: &Rules, name: &str) -> u8 {
         rules
             .unit_names()
             .iter()
@@ -619,7 +697,7 @@ mod tests {
     /// The Original rules and a 40x20 world, land west of x = 12 and ocean
     /// east of it, with a city of civ 1 (human) at (4, 10) holding one unit
     /// of `first`. `None` without `CIVTOT_HOME`.
-    fn original_air(first: &str) -> Option<(Rules, crate::WorldState)> {
+    pub(crate) fn original_air(first: &str) -> Option<(Rules, crate::WorldState)> {
         let home = std::env::var_os("CIVTOT_HOME")?;
         let rules = tot_kit::parse_rules(&tot_kit::latin1(
             &std::fs::read(std::path::Path::new(&home).join("Original/Rules.txt")).unwrap(),
@@ -633,6 +711,7 @@ mod tests {
             terrain: (0..n).map(|i| if x_of(i) < 12 { 2 } else { 10 }).collect(),
             landmass: vec![1; n],
             landmass_values: vec![100; 2 * n],
+            landmass_sizes: Vec::new(),
             site_bits: vec![0; n],
             fertility: vec![0; n],
             special: vec![false; n],

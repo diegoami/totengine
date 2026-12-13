@@ -188,6 +188,29 @@ impl WorldState {
         })
     }
 
+    /// A paratrooper that has landed in an empty foreign city takes it: the
+    /// capture routine `0x53c765`, mode 0, as for a unit that stepped in
+    /// (`airdrop`, #564). The drop has placed the unit and cleared its
+    /// damage.
+    pub(crate) fn paradrop_capture(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        city: usize,
+    ) -> Occupation {
+        let owner = self.units[unit].owner;
+        let c = &self.cities[city];
+        let entry = OccupationEntry {
+            city,
+            owner,
+            old_owner: (c.owner & 15) as u8,
+            size: c.size,
+            recapture: c.original_owner == owner,
+            known_to: c.known_to,
+        };
+        self.capture_city(rules, entry)
+    }
+
     /// The capture after [`Self::occupation_entry`]: loot, buildings,
     /// population and the change of owner (the native kernels above).
     fn capture_city(&mut self, rules: &Rules, entry: OccupationEntry) -> Occupation {
@@ -199,6 +222,10 @@ impl WorldState {
             recapture,
             known_to,
         } = entry;
+        // The capture routine's first act (`0x53c765`, mode below 2):
+        // MAKEAGGRESSION of the conqueror against the old owner. Its
+        // treaty-break consequences `0x44af04` are not modelled.
+        self.make_aggression(owner, old_owner);
         let plunder = loot(
             size,
             self.treasury[old_owner as usize],

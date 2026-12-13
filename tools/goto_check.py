@@ -26,8 +26,10 @@ case allows the move, and returns 1, otherwise 0), the G
 dialog object (constructor 0x557b4b, title 0x40cf20, item 0x559254 whose
 city argument is recorded, run 0x409580 which returns the case's choice,
 destructor 0x55822a), the unit picture 0x41f4b8, the text helpers
-0x4094d0/0x4094f0/0x40cdf0/0x40ce50/0x40ce70/0x40ce90/0x40cec0/0x409520,
-and the city-improvement test 0x43002e (no improvement).
+0x4094d0/0x4094f0/0x40cdf0/0x40ce50/0x40ce70/0x409520 (UI; the polluted-tile count
+passed to 0x40cec0 and the Airport marker 0x40ce90 of each listed item are recorded),
+and the city-improvement test 0x43002e (an Airport, improvement 0x20, in the case's
+cities flagged with one).
 
 Each case is a 20x20 map (wrapping, or flat when the game flag 0x8000 is
 set) of land and ocean with optional roads, landmass and body numbers
@@ -58,6 +60,9 @@ SENTINEL = 0x100000
 SLOT, TYPE = 3, 5
 DX = [1, 2, 1, 0, -1, -2, -1, 0]
 DY = [-1, 0, 1, 2, 1, 0, -1, -2]
+# The city work area `0x5d1620`/`0x5d1650`, first twenty entries (the centre is skipped).
+DX20 = [1, 2, 1, 0, -1, -2, -1, 0, 2, 2, -2, -2, 1, 3, 3, 1, -1, -3, -3, -1]
+DY20 = [-1, 0, 1, 2, 1, 0, -1, -2, -2, 2, 2, -2, -3, -1, 1, 3, 3, 1, -1, -3]
 MOVE, CONTINUE, STEP, STEP_DIRECTION = 0x54C69B, 0x56B0D3, 0x4A3369, 0x4A33C8
 DIALOG_ITEM, DIALOG_RUN = 0x559254, 0x409580
 STUBS = {
@@ -93,6 +98,9 @@ class Original:
         self.calls = []
         self.moves = []
         self.items = []
+        self.decor = []  # per listed city: [polluted-tile count, airport marker]
+        self.pending = [0, 0]
+        self.airports = set()
         self.allow_move = True
         self.choice = 0.0
         self.chosen = -1
@@ -128,6 +136,14 @@ class Original:
                 cpu.mem_write(cpu.reg_read(self.cx), bytes(0x600))
             elif address == DIALOG_ITEM:
                 self.items.append(args[1])
+                self.decor.append(self.pending)
+                self.pending = [0, 0]
+            elif address == 0x40CEC0:
+                self.pending[0] = args[0]  # the polluted-tile count, 0x549977
+            elif address == 0x40CE90:
+                self.pending[1] = 1  # the Airport marker, 0x5499e0
+            elif address == 0x43002E:
+                result = int(args[0] in self.airports and args[1] == 0x20)
             elif address == DIALOG_RUN:
                 self.chosen = self.items[int(self.choice * len(self.items))] \
                     if self.items and self.choice < 0.85 else -1
@@ -159,6 +175,7 @@ class Original:
 
     def call(self, routine, *args):
         self.calls, self.moves, self.items, self.directions = [], [], [], []
+        self.decor, self.pending = [], [0, 0]
         self.chosen = -1
         frame = struct.pack("<I", SENTINEL) + b"".join(struct.pack("<i", a) for a in args)
         self.cpu.mem_write(0x10F000, frame)
@@ -253,6 +270,84 @@ def city_sites(rng, case):
     return cities
 
 
+def list_case(rng):
+    """A G context with every domain on a fitting tile (native domain codes: 0 land, 1 air,
+    2 sea): a ship on the water or in a coastal port, an aircraft anywhere with a range, a
+    fuel count and spent movement."""
+    case = random_case(rng, "city")
+    case["kind"] = "list"
+    flat, land = case["flat"], case["land"]
+    tiles = list(tiles_on_map())
+    ocean = [t for t in tiles if not land[t]]
+    dry = [t for t in tiles if land[t]]
+    coastal = [t for t in dry if any(not land[n] for n in neighbours(*t, flat))]
+    domain = rng.choice((0, 0, 1, 1, 2, 2, 2))
+    port = False
+    if domain == 2:
+        if ocean and (not coastal or rng.random() < 0.5):
+            at = rng.choice(ocean)
+        elif coastal:
+            at, port = rng.choice(coastal), True
+        else:
+            domain = 0
+    if domain == 1:
+        at = rng.choice(tiles)
+    if domain == 0:
+        if not dry:
+            land[tiles[0]] = True
+            dry = [tiles[0]]
+        at = rng.choice(dry)
+    case.update(domain=domain, at=at, foreign=[], port=port, orders=0xFF,
+                range=rng.choice((0, 1, 2, 3)) if domain == 1 else 0,
+                fuel=rng.randrange(0, 4) if domain == 1 else 0,
+                spent=rng.randrange(0, 10) if domain == 1 else rng.randrange(0, 3))
+    if rng.random() < 0.12:
+        case["vis"] = 255  # the unit byte +0x10 is unused by G: it flags 255-numbered water
+    return case
+
+
+def list_sites(rng, case):
+    """Cities for a list context: a port city under a ship that is on land, then up to seven
+    more on land tiles, leaning to the coast; owners 1 (the unit's), 2 and 3."""
+    flat, land = case["flat"], case["land"]
+    dry = [t for t in tiles_on_map() if land[t] and t != case["at"]]
+    coastal = [t for t in dry if any(not land[n] for n in neighbours(*t, flat))]
+    cities = []
+    if case["port"]:
+        cities.append({"x": case["at"][0], "y": case["at"][1], "owner": rng.choice((1, 1, 2)),
+                       "known": int(rng.random() < 0.7)})
+    for _ in range(rng.randrange(0, 8 - len(cities))):
+        pool = coastal if coastal and rng.random() < 0.6 else dry
+        if not pool:
+            break
+        t = rng.choice(pool)
+        if any((c["x"], c["y"]) == t for c in cities):
+            continue
+        cities.append({"x": t[0], "y": t[1], "owner": rng.choice((1, 1, 2, 3)),
+                       "known": int(rng.random() < 0.5)})
+    return cities
+
+
+def decorate(rng, case, cities):
+    """Polluted tiles in and around the cities' work areas (some on city tiles, which the
+    mask excludes) and Airports in some cities, own or not."""
+    flat = case["flat"]
+    polluted = set()
+    for c in cities:
+        if rng.random() < 0.25:
+            continue
+        reach = [(c["x"] + dx, c["y"] + dy) for dx, dy in zip(DX20, DY20)]
+        reach = [(x if flat else x % W, y) for x, y in reach]
+        reach = [(x, y) for x, y in reach if 0 <= x < W and 0 <= y < H]
+        polluted.update(rng.sample(reach, rng.randrange(0, min(8, len(reach)) + 1)))
+    for t in tiles_on_map():
+        if rng.random() < 0.03:
+            polluted.add(t)
+    case["pollution"] = polluted
+    for c in cities:
+        c["airport"] = int(rng.random() < 0.4)
+
+
 def setup(o, case, cities=()):
     o.reset()
     flat = case["flat"]
@@ -268,14 +363,19 @@ def setup(o, case, cities=()):
     for civ in range(8):
         o.w(0x5DEAD0 + 4 * civ, HEAP + 0x400 * civ, "<I")
     number = bodies(case["land"], flat)
+    if case["kind"] == "list" and case["vis"] == 255:
+        # `0x4358f8` never matches a body numbered 255: number every water body so.
+        number = {t: (n if case["land"][t] else 255) for t, n in number.items()}
     tiles = bytearray((W // 2) * H * 6)
     for t in tiles_on_map():
         off = stored(*t) * 6
         tiles[off] = 2 if case["land"][t] else 10
-        tiles[off + 1] = 0x10 if t in case["roads"] else 0
+        tiles[off + 1] = (0x10 if t in case["roads"] else 0) | (
+            0x80 if t in case.get("pollution", ()) else 0)
         tiles[off + 3] = number[t]
         tiles[off + 4] = 0xFF  # seen by every civ
         tiles[off + 5] = 0xF0
+    o.airports = {i for i, c in enumerate(cities) if c.get("airport")}
     for city in cities:
         off = stored(city["x"], city["y"]) * 6
         tiles[off + 1] |= 0x02
@@ -292,7 +392,7 @@ def setup(o, case, cities=()):
     struct.pack_into("<hh", unit, 0, ax, ay)
     struct.pack_into("<H", unit, 6, case["attr"])
     unit[8], unit[9], unit[10] = TYPE, case["owner"], case["spent"]
-    unit[0x0F] = 0
+    unit[0x0F] = case.get("fuel", 0)  # turns aloft, for aircraft
     unit[0x10] = case["vis"]
     unit[0x11] = case["orders"]
     unit[0x12] = 0xFF
@@ -339,11 +439,21 @@ def unit_state(o):
 
 
 def map_text(case):
-    """One letter per on-map tile, rows y = 0.. joined by '/': o ocean, l land, r land+road."""
+    """One letter per on-map tile, rows y = 0.. joined by '/': o ocean, l land, r land+road;
+    polluted (tile byte +1 bit 0x80): w ocean, q land, s land+road."""
     rows = []
+    polluted = case.get("pollution", ())
     for y in range(H):
-        rows.append("".join("r" if (x, y) in case["roads"] else "l" if case["land"][(x, y)] else "o"
-                            for x in range(y % 2, W, 2)))
+        row = []
+        for x in range(y % 2, W, 2):
+            t = (x, y)
+            if not case["land"][t]:
+                row.append("w" if t in polluted else "o")
+            elif t in case["roads"]:
+                row.append("s" if t in polluted else "r")
+            else:
+                row.append("q" if t in polluted else "l")
+        rows.append("".join(row))
     return "/".join(rows)
 
 
@@ -384,6 +494,20 @@ def run(binary, cases):
         outcome = [after["orders"], *after["to"], joined(o.items), o.chosen,
                    int(MOVE in o.calls), int(STEP in o.calls)]
         lines.append(encode(case, outcome, cities))
+    # The list filter, with every domain on a fitting tile: fuel, then the listed slots and
+    # each item's decoration. The decoration inputs come from a second generator so the
+    # contexts above keep their numbers.
+    deco = random.Random(623)
+    for _ in range(cases):
+        case = list_case(rng)
+        cities = list_sites(rng, case)
+        decorate(deco, case, cities)
+        setup(o, case, cities)
+        o.choice = 0.95
+        o.call(0x5493C7)
+        marks = [f"{n}{'a' if a else ''}" for n, a in o.decor]
+        lines.append(encode(case, [case["fuel"], joined(o.items), o.chosen, joined(marks)],
+                            cities))
     return lines
 
 
@@ -401,7 +525,7 @@ def encode(case, outcome, cities=None):
     to = f"{case['to'][0]},{case['to'][1]}"
     foreign = joined(f"{x},{y}" for x, y in case["foreign"])
     city_text = "-" if not cities else "+".join(
-        f"{c['x']},{c['y']},{c['owner']},{c['known']}" for c in cities)
+        f"{c['x']},{c['y']},{c['owner']},{c['known']},{c.get('airport', 0)}" for c in cities)
     return " ".join([case["kind"], map_text(case), at, to, *inputs, foreign, city_text,
                      *map(str, outcome)])
 
@@ -419,7 +543,10 @@ def main():
               "# step|drag|dispatch -> orders attr x y spent work goto_x goto_y "
               "pathfinder_results move_directions adjacent_test_called step_called "
               "dispatch_result\n"
-              "# city -> orders goto_x goto_y listed_city_indices choice move_called step_called")
+              "# city -> orders goto_x goto_y listed_city_indices choice move_called step_called\n"
+              "# list -> fuel listed_city_indices choice decorations (per listed city: polluted tiles around it\n"
+              "# if the unit's role is 5, 'a' for an Airport in an own city; map letters w/q/s are polluted) (domain 1 air, 2 sea; ships on water or in a "
+              "coastal port, aircraft anywhere; vis 255 numbers every body of water 255)")
     text = header + "\n" + "\n".join(lines) + "\n"
     report = {
         "binary_sha256": hashlib.sha256(binary).hexdigest(),
@@ -433,9 +560,11 @@ def main():
                         "indices recorded; run returns the case's choice or -1",
             "0x41f4b8": "unit picture (UI)", "0x467d19": "tile redraw (UI)",
             "0x4ede27": "unit panel refresh (UI)",
-            "0x4094d0/0x4094f0/0x40cdf0/0x40ce50/0x40ce70/0x40ce90/0x40cec0/0x409520":
+            "0x4094d0/0x4094f0/0x40cdf0/0x40ce50/0x40ce70/0x409520":
                 "dialog text helpers (UI)",
-            "0x43002e": "city improvement test: none",
+            "0x40cec0/0x40ce90": "item decoration: the polluted-tile count and the Airport "
+                                 "marker are recorded per listed item (UI otherwise)",
+            "0x43002e": "city improvement test: an Airport (0x20) in the cities the case flags",
         },
         "watched_callees": {
             "0x56b0d3": "adjacent-foreign-unit test: executed unchanged; whether it was "

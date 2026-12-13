@@ -1,0 +1,25 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x48e615 (step finder), 0x48c9c5 (route search), 0x48dd22 (coarse fallback, on empty region maps), tile accessors, wrap/distance helpers",
+  "replacement_callees": {
+    "UI": "as tools/airlift_paradrop_check.py"
+  },
+  "cases": 800,
+  "queries": 2355,
+  "orders_cleared": 130,
+  "movement_spent": 71,
+  "flag_0x8000_after": 912,
+  "answers": {
+    "-1": 158,
+    "0": 244,
+    "1": 545,
+    "2": 226,
+    "3": 247,
+    "4": 214,
+    "5": 325,
+    "6": 165,
+    "7": 231
+  },
+  "vectors_sha256": "38d125e6862b4b7935b5663db19c7c7b8b6fa8e31f89831bd9e479a9c1550f9b",
+  "scope": "The original's Go To step finder 0x48e615 (#562, eleventh slice).\n\nExecutes the unpatched civ2.bak routine 0x48e615(unit) under Unicorn on\nsynthetic contexts, on the harness and 20x20 wrapping map of\ntools/pathfinder_check.py. It is the routine behind the human's Go To step\n(0x4a3369) and the AI's move planner (0x50a87f): it reads the unit's\ndestination (record +0x14/+0x16) and answers the direction 0..7 of the next\nstep, or -1, writing to the unit when it gives up. The callers leave the unit's\nciv for the search in 0x5d5850: its owner, or -1 for orders with bit 0x10\n(0x4a3369); the counting-steps and roads-only flags 0x5d584c/0x5d5854 are 0.\n\nWhat it does, in order: no answer for a destination off the map or the unit's\nown tile; for a destination one step away, the direction by signs\n(0x48c880); for an air unit, nothing more; for the others the route search\n0x48c9c5 (pathfinder_check.py) with budget 999 when the destination is under\n23 steps away, and otherwise or when it fails the coarse-region fallback\n0x48dd22, which answers 0 and leaves the destination alone when the region maps\n(0x5deaf0, 0x5deaf4) are empty, as the probe leaves them. Then a greedy\nchoice among the eight neighbours: the one with the lowest score, which is four\ntimes the sum of the \"straightness\" of the rest of the way (a human's unit\nskips neighbours that make it worse), the two distances and a step cost, plus\none for a neighbour with units on it. Neighbours must be on the map; an air\nunit avoids known cities except the destination; a tile owned by another civ\nis refused unless the unit is on the wrong side of a domain or zone-of-control\nrule and the tile is the destination city. The step cost is the road\nmultiplier times 4 for a sea or air unit, 1 along a rail, 4 along a road, 4\nalong a river for a diagonal step, and the terrain's cost times the\nmultiplier times 4 otherwise (the multiplier times 4 for a unit with at most\none move).\n\nWhen the choice repeats the planner's last direction reversed (record +0x0d)\nfor a unit that has moved, or nothing was found, the routine clears the unit's\norders (+0x11 = 0xff) and, except for a human's unit without the record flag\n0x8000, spends the rest of its movement (0x56cddc) and for a human's clears the\nflag.\n\nThe probe sets, per query, the unit's destination, the civ word, +0x0d, the\nmovement spent, the 0x8000 flag and the orders 0x0c, runs the routine, and\nrecords the answer and the unit's orders, spent-movement-changed bit and flag.\nOriginal callees execute unchanged (tile accessors, wrap and distance helpers,\nthe search, 0x56b307 / 0x56b1d3, the movement allowance 0x568da2, 0x56cddc);\nthe coarse-region fallback runs unchanged on its empty maps. Replaced callees:\nnone of the routine's own. The vectors hold synthetic maps and numbers only."
+}

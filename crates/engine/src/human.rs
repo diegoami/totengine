@@ -98,6 +98,17 @@ pub enum Command {
         unit: Entity,
         city: Entity,
     },
+    /// [`Command::Move`] with the yes to the incident question a treaty
+    /// raises ([`Human::preview_step`], [`crate::treatymove`]).
+    MoveSure {
+        unit: Entity,
+        to: (u16, u16),
+    },
+    /// [`Command::Occupy`] with that yes.
+    OccupySure {
+        unit: Entity,
+        city: Entity,
+    },
     Production {
         city: Entity,
         item: i8,
@@ -203,6 +214,92 @@ pub enum Command {
         unit: Entity,
         to: (u16, u16),
     },
+    /// Paradrop (`P`) onto `to` after the player picked the tile
+    /// ([`crate::airdrop`]); `sure` answers the incident question a city
+    /// under treaty raises ([`crate::incident`], [`HumanSession::preview_incident`]).
+    Paradrop {
+        unit: Entity,
+        to: (u16, u16),
+        sure: bool,
+    },
+    /// Pillage (`Shift+P`, [`crate::pillage`]): `choice` is the menu entry
+    /// picked (0 when the tile offers fewer than two), `sure` answers the
+    /// incident question ([`HumanSession::preview_pillage`]).
+    Pillage {
+        unit: Entity,
+        choice: u8,
+        sure: bool,
+    },
+    /// Airlift (`L`) to the picked own city; `risk` answers
+    /// `ENEMYFIGHTERS` ([`crate::airdrop`]).
+    Airlift {
+        unit: Entity,
+        city: Entity,
+        risk: bool,
+    },
+    /// Help build WONDER from the caravan menu ([`crate::caravan`]).
+    HelpWonder {
+        unit: Entity,
+        city: Entity,
+    },
+    /// Establish trade route from the Caravan Options menu
+    /// ([`crate::trade_route`]).
+    EstablishRoute {
+        unit: Entity,
+        city: Entity,
+    },
+    /// A Diplomat mission from the Spy Options menu ([`crate::diplomat`]).
+    DiplomatMission {
+        unit: Entity,
+        city: Entity,
+        mission: u8,
+        /// Yes to the questions Steal Technology asks (`WorldState::steal_questions`).
+        sure: bool,
+    },
+}
+
+/// A Caravan Options menu a Go To stopped at: the city, the item ids and
+/// the city's tile.
+pub type GotoGate = (Entity, Vec<u8>, (u16, u16));
+
+/// What the Pillage command asks before it acts ([`HumanSession::preview_pillage`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PillagePreview {
+    /// What the tile holds, in the original's menu order; a pick is asked
+    /// for from two entries up (`crate::pillage::menu`).
+    pub entries: Vec<u8>,
+    /// The incident check's first question, when the nearest city is another
+    /// civ's and the civ is a human's.
+    pub gate: Option<crate::incident::Gate>,
+}
+
+/// One destination Airlift offers: the city, how many interceptors the
+/// airlift would meet (`ENEMYFIGHTERS` is asked when above zero) and whether
+/// the city has already airlifted this turn (`ALREADYAIRLIFT` after the
+/// pick).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AirliftOffer {
+    pub city: Entity,
+    pub interceptors: u32,
+    pub airlifted: bool,
+}
+
+/// One city the G list offers (`0x5493c7`, #623): the city and its tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GotoOffer {
+    pub city: Entity,
+    pub at: (u16, u16),
+    /// The item's decoration: polluted tiles around the city (Settlers
+    /// only) and an Airport in an own city ([`crate::goto_list::CityMarks`]).
+    pub marks: crate::goto_list::CityMarks,
+}
+
+/// The G command's list for a unit: the offers in list order and whether
+/// "All Players" is set (the owner had no listed city, or asked for it).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GotoList {
+    pub offers: Vec<GotoOffer>,
+    pub show_all: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -256,6 +353,9 @@ pub struct HumanView {
     pub production_choices: Vec<(Entity, Vec<i8>)>,
     /// (visible unit slot, current HP, maximum HP), filtered before transport.
     pub unit_health: Vec<(usize, u32, u32)>,
+    /// (own unit slot, the panel's fuel figure) for own units whose type has
+    /// a range (#564, [`crate::WorldState::unit_fuel`]).
+    pub unit_fuel: Vec<(usize, i32)>,
     /// (visible unit slot, its place in its tile's stack, 0 = head): the
     /// engine keeps the original's stack order (#563); the map draws the
     /// head, as the original's tile lookup `0x5691ed` returns it.
@@ -1562,6 +1662,196 @@ impl HumanSession {
             .ok_or("not a landfall tile")
     }
 
+    /// Whether the Paradrop command (`P`) would enter its target mode for
+    /// the own paratrooper `unit` (`PARADROPRULES1/2` otherwise), and the
+    /// range a target may lie within (#564, [`crate::airdrop`]).
+    pub fn preview_paradrop(&self, unit: Entity) -> Result<i32, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        w.paradrop_ready(&self.game.rules, unit.slot)?;
+        Ok(w.paradrop_range(&self.game.rules))
+    }
+
+    /// What the diplomatic-incident check asks before the own paratrooper
+    /// `unit` drops on `to` (#564, [`crate::incident`]): `None` when the target
+    /// is no city under treaty.
+    pub fn preview_incident(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<crate::incident::Gate>, &'static str> {
+        self.unit(unit)?;
+        Ok(self
+            .game
+            .world
+            .paradrop_incident(&self.game.rules, unit.slot, to))
+    }
+
+    /// Whether the own `unit`'s step onto `to` is a rest in an ally's city
+    /// (#564, [`crate::treatymove`]): the unit repairs there and does not move.
+    pub fn preview_rest(&self, unit: Entity, to: (u16, u16)) -> Result<bool, &'static str> {
+        self.unit(unit)?;
+        Ok(self.game.world.would_rest(&self.game.rules, unit.slot, to))
+    }
+
+    /// What the incident check asks before the own `unit` steps onto `to`
+    /// (#564, [`crate::treatymove`]): `None` when the step is no attack on
+    /// another civ's units or capture of its city, or the unit may not make
+    /// it; otherwise the civ and what the check would ask (a
+    /// [`crate::incident::Gate::Free`] still ends the treaties of an attack).
+    pub fn preview_step(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<crate::treatymove::StepIncident>, &'static str> {
+        self.unit(unit)?;
+        Ok(self
+            .game
+            .world
+            .step_incident(&self.game.rules, unit.slot, to))
+    }
+
+    /// The Caravan Options menu the own caravan `unit` would meet stepping
+    /// onto `to` ([`crate::caravan`]): the city and the item ids to offer
+    /// ("Keep moving" first), or `None` when no menu is shown.
+    pub fn preview_caravan(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<(Entity, Vec<u8>)>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        Ok(
+            w.human_caravan_menu(&self.game.rules, self.human, unit.slot, to)
+                .map(|(city, items)| {
+                    (
+                        Entity {
+                            slot: city,
+                            id: w.cities[city].city_id,
+                        },
+                        items,
+                    )
+                }),
+        )
+    }
+
+    /// Whether the own caravan `unit` stepping onto `to` establishes a trade
+    /// route there at once, without a menu ([`crate::caravan`]: a foreign
+    /// city). The step is then no attack and no capture.
+    pub fn preview_caravan_route(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<bool, &'static str> {
+        self.unit(unit)?;
+        Ok(self
+            .game
+            .world
+            .caravan_route_on_step(&self.game.rules, unit.slot, to)
+            .is_some())
+    }
+
+    /// The Spy Options menu the own Diplomat or Spy `unit` would meet stepping
+    /// onto `to` ([`crate::diplomat`]): the foreign city and the menu.
+    pub fn preview_diplomat(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<(Entity, crate::diplomat::Menu)>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let rules = &self.game.rules;
+        Ok(w.diplomat_target(rules, unit.slot, to).map(|city| {
+            let menu = w.diplomat_menu(rules, self.human, unit.slot, city);
+            let id = w.cities[city].city_id;
+            (Entity { slot: city, id }, menu)
+        }))
+    }
+
+    /// The questions Steal Technology asks the own `unit` at `city` before it starts
+    /// ([`crate::steal`]): the INCIDENT question under a treaty, and STEALHARD at a city
+    /// stolen from before.
+    pub fn preview_steal_questions(
+        &self,
+        unit: Entity,
+        city: Entity,
+    ) -> Result<(bool, bool), &'static str> {
+        self.unit(unit)?;
+        self.city(city, false)?;
+        Ok(self.game.world.steal_questions(self.human, city.slot))
+    }
+
+    /// The Caravan Options menu the own `unit`'s Go To stopped at
+    /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
+    pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        Ok(w.goto_caravan_gate(&self.game.rules, self.human, unit.slot)
+            .map(|(city, items, to)| {
+                let id = w.cities[city].city_id;
+                (Entity { slot: city, id }, items, to)
+            }))
+    }
+
+    /// What the Pillage command (`Shift+P`) offers the own unit `unit`
+    /// (#561, [`crate::pillage`]): the refusal it shows, or the menu entries
+    /// (a pick is asked for from two entries up) and the incident gate.
+    pub fn preview_pillage(&self, unit: Entity) -> Result<PillagePreview, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let rules = &self.game.rules;
+        Ok(PillagePreview {
+            entries: w.pillage_menu(rules, unit.slot)?,
+            gate: w.pillage_incident(rules, unit.slot),
+        })
+    }
+
+    /// The destinations the Airlift command (`L`) lists for the own unit
+    /// `unit`, or the refusal it shows (#564, [`crate::airdrop`]).
+    pub fn preview_airlift(&self, unit: Entity) -> Result<Vec<AirliftOffer>, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let rules = &self.game.rules;
+        Ok(w.airlift_destinations(rules, unit.slot)?
+            .into_iter()
+            .map(|c| AirliftOffer {
+                city: Entity {
+                    slot: c,
+                    id: w.cities[c].city_id,
+                },
+                interceptors: w.airlift_interceptors(rules, unit.slot, c),
+                airlifted: w.cities[c].flags & crate::airdrop::CITY_AIRLIFTED != 0,
+            })
+            .collect())
+    }
+
+    /// The cities the G command lists for the own unit `unit` (#623,
+    /// [`crate::goto_list`]); `show_all` is the dialog's "All Players" button.
+    pub fn preview_goto_cities(
+        &self,
+        unit: Entity,
+        show_all: bool,
+    ) -> Result<GotoList, &'static str> {
+        self.unit(unit)?;
+        let w = &self.game.world;
+        let list = w.goto_city_list(&self.game.rules, unit.slot, show_all);
+        Ok(GotoList {
+            offers: list
+                .cities
+                .into_iter()
+                .map(|c| GotoOffer {
+                    city: Entity {
+                        slot: c,
+                        id: w.cities[c].city_id,
+                    },
+                    at: (w.cities[c].x, w.cities[c].y),
+                    marks: w.goto_city_marks(&self.game.rules, unit.slot, c),
+                })
+                .collect(),
+            show_all: list.show_all,
+        })
+    }
+
     pub fn preview_production(
         &self,
         city: Entity,
@@ -1683,6 +1973,17 @@ impl HumanSession {
                         max.saturating_sub(u32::from(self.game.world.units[u.index].damage)),
                         max,
                     )
+                })
+                .collect(),
+            unit_fuel: observation
+                .units
+                .iter()
+                .filter(|u| u.owner == self.human)
+                .filter_map(|u| {
+                    self.game
+                        .world
+                        .unit_fuel(&self.game.rules, u.index)
+                        .map(|fuel| (u.index, fuel))
                 })
                 .collect(),
             unit_stack: observation
@@ -2149,6 +2450,13 @@ impl HumanSession {
                     to,
                 })
             }
+            (None, Command::MoveSure { unit, to }) => {
+                self.unit(unit)?;
+                Some(Order::MoveSure {
+                    unit: unit.slot,
+                    to,
+                })
+            }
             (None, Command::Wait { unit }) => {
                 self.stage_saved_wait(unit)?;
                 waited = true;
@@ -2196,6 +2504,65 @@ impl HumanSession {
                     to,
                 })
             }
+            (None, Command::Paradrop { unit, to, sure }) => {
+                self.unit(unit)?;
+                Some(Order::Paradrop {
+                    unit: unit.slot,
+                    to,
+                    sure,
+                })
+            }
+            (None, Command::Pillage { unit, choice, sure }) => {
+                self.unit(unit)?;
+                Some(Order::Pillage {
+                    unit: unit.slot,
+                    choice,
+                    sure,
+                })
+            }
+            (None, Command::Airlift { unit, city, risk }) => {
+                self.unit(unit)?;
+                self.city(city, true)?;
+                Some(Order::Airlift {
+                    unit: unit.slot,
+                    city: city.slot,
+                    risk,
+                })
+            }
+            (None, Command::HelpWonder { unit, city }) => {
+                self.unit(unit)?;
+                self.city(city, true)?;
+                Some(Order::HelpWonder {
+                    unit: unit.slot,
+                    city: city.slot,
+                })
+            }
+            (None, Command::EstablishRoute { unit, city }) => {
+                self.unit(unit)?;
+                self.city(city, true)?;
+                Some(Order::EstablishRoute {
+                    unit: unit.slot,
+                    city: city.slot,
+                })
+            }
+            (
+                None,
+                Command::DiplomatMission {
+                    unit,
+                    city,
+                    mission,
+                    sure,
+                },
+            ) => {
+                self.unit(unit)?;
+                self.city(city, false)?;
+                Some(Order::DiplomatMission {
+                    unit: unit.slot,
+                    city: city.slot,
+                    mission,
+                    sure,
+                })
+            }
             (None, Command::TerrainJob { unit, job }) => {
                 self.unit(unit)?;
                 Some(Order::TerrainJob {
@@ -2203,7 +2570,10 @@ impl HumanSession {
                     job,
                 })
             }
-            (None, Command::Occupy { unit, city }) => {
+            (
+                None,
+                command @ (Command::Occupy { unit, city } | Command::OccupySure { unit, city }),
+            ) => {
                 self.unit(unit)?;
                 // Unknown foreign entities cannot be probed through this API.
                 if !self
@@ -2216,9 +2586,16 @@ impl HumanSession {
                     return Err("city is not known");
                 }
                 self.city(city, false)?;
-                Some(Order::OccupyCity {
-                    unit: unit.slot,
-                    city: city.slot,
+                Some(if matches!(command, Command::OccupySure { .. }) {
+                    Order::OccupySure {
+                        unit: unit.slot,
+                        city: city.slot,
+                    }
+                } else {
+                    Order::OccupyCity {
+                        unit: unit.slot,
+                        city: city.slot,
+                    }
                 })
             }
             (None, Command::Worker { city, tile }) => {

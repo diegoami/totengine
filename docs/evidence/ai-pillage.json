@@ -1,0 +1,16 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x509a51 block 0x50b3ca..0x50b4d5 (the unit AI's pillage), 0x4a35da (worker), 0x42fffc (nearest city of any civ), 0x56cddc (movement spent)",
+  "replacement_callees": {
+    "as tools/pillage_check.py": "its harness's replacements",
+    "frame": "the block is entered at its first instruction with the unit, tile, nearest city, type and best score in the locals it reads; what precedes it in 0x509a51 is not run"
+  },
+  "cases": 1500,
+  "exits": {
+    "pass": 1381,
+    "pillaged": 83,
+    "stay": 36
+  },
+  "vectors_sha256": "c84d0ad8202e6432746ab4b6ca6a9a913acc5893af710fd88229e047ab861ff4",
+  "scope": "The original AI's use of the pillage worker (#561, #564 eighteenth step).\n\nThe unpatched civ2.bak calls the worker 0x4a35da (tools/pillage_check.py) from\nthree places: the human command 0x548c61 and two in the AI. This probe runs the\nfirst AI one, the block 0x50b3ca..0x50b4d5 of the neighbour-scoring routine\n0x509a51 (the unit AI that steps a unit toward its best-scored neighbour), from\na manual frame on the harness and 20x20 wrapping map of\ntools/pillage_check.py:\n\n* standing on a city tile (0x57042e answers a city) with at most one move\n  (0x56b64b(unit, 2) <= 1) and a best score below 99, the unit stays (the\n  routine's direction becomes 8, exit 0x50b6ad); otherwise the block goes on to\n  0x50b4d5, the rest of the routine;\n* with no city under it, a best score below 99 and the unit's movement\n  (0x568f99) not above the move unit [0x5f5eb8], when the nearest city of any\n  civ (0x42fffc(x, y, -1, -1, -1)) belongs to a human civ and the tile holds\n  irrigation, a mine or a fortress (tile byte 1 & 0x4c) or, for unit type 9\n  (Partisans), a road (& 0x10), it pillages: the worker 0x4a35da(unit, 0) with\n  the auto choice, then the unit's movement is spent (0x56cddc), exit 0x50b6a8.\n  Anything else leaves through 0x50b4d5.\n\nOriginal callees run unchanged, the worker with everything it calls; replaced\ncallees are those of tools/pillage_check.py (declared in its report). The block\nis entered at its first instruction from a frame this probe builds, so what\nprecedes it in 0x509a51 (how the best score and direction came about) is not\ncovered. The vectors hold synthetic maps and numbers only."
+}

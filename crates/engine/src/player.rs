@@ -16,6 +16,7 @@ use std::fmt;
 use tot_kit::Rules;
 
 use crate::events::EventEngine;
+use crate::go_home::GoHome;
 use crate::placement::diamond_distance;
 use crate::rng::{GameRng, Lcg64};
 use crate::yields::{CityOutput, RADIUS_DX, RADIUS_DY};
@@ -76,6 +77,17 @@ pub enum Order {
     },
     /// Enter and capture an adjacent undefended surface city.
     OccupyCity {
+        unit: usize,
+        city: usize,
+    },
+    /// [`Order::Move`] with the human's yes to the diplomatic-incident
+    /// question a treaty raises ([`crate::treatymove`]).
+    MoveSure {
+        unit: usize,
+        to: (u16, u16),
+    },
+    /// [`Order::OccupyCity`] with that yes.
+    OccupySure {
         unit: usize,
         city: usize,
     },
@@ -175,6 +187,56 @@ pub enum Order {
         unit: usize,
         to: (u16, u16),
     },
+    /// Paradrop (`P`, `0x549316` then `0x4a9014`): a paratrooper in a city or
+    /// on an airbase lands on `to` ([`crate::airdrop`]). `sure` is the
+    /// player's yes to the diplomatic-incident question a city under treaty
+    /// raises ([`crate::incident`]).
+    Paradrop {
+        unit: usize,
+        to: (u16, u16),
+        sure: bool,
+    },
+    /// Pillage (`Shift+P`, `0x548c61` then `0x4a35da`): the land unit destroys
+    /// an improvement of its tile ([`crate::pillage`]). `choice` is the menu
+    /// entry picked when the tile offers two or more (0 lets the worker
+    /// choose), `sure` the player's yes to the incident question a city of
+    /// another civ under treaty raises ([`crate::incident`]).
+    Pillage {
+        unit: usize,
+        choice: u8,
+        sure: bool,
+    },
+    /// Airlift (`L`, `0x54a474`): a land unit in a city with an Airport goes
+    /// to another of the civ's Airport cities. `risk` is the player's yes to
+    /// the `ENEMYFIGHTERS` question ([`crate::airdrop`]).
+    Airlift {
+        unit: usize,
+        city: usize,
+        risk: bool,
+    },
+    /// Help build WONDER: the caravan gives its shields to the wonder the
+    /// city builds ([`crate::caravan`], `0x54bf25`).
+    HelpWonder {
+        unit: usize,
+        city: usize,
+    },
+    /// Establish trade route: the caravan delivers to the city
+    /// ([`crate::trade_route`], `0x4338a8`).
+    EstablishRoute {
+        unit: usize,
+        city: usize,
+    },
+    /// A Diplomat or Spy's mission at the foreign city next to it, from the
+    /// Spy Options menu ([`crate::diplomat`], `0x4a53ab`).
+    DiplomatMission {
+        unit: usize,
+        city: usize,
+        mission: u8,
+        /// The human answered yes to the questions Steal Technology asks (an INCIDENT
+        /// under a treaty, STEALHARD at a city stolen from before), see
+        /// [`crate::WorldState::steal_questions`].
+        sure: bool,
+    },
 }
 
 /// What applying an [`Order`] did.
@@ -194,6 +256,9 @@ pub enum OrderResult {
         city: usize,
         razed: bool,
     },
+    /// A land unit's step onto an ally's city was a rest there: the damage
+    /// it healed ([`crate::treatymove`]).
+    Rested(u8),
     ProductionSet,
     ProductionContextClosed,
     ProductionBought,
@@ -211,12 +276,26 @@ pub enum OrderResult {
     OrdersCleared,
     /// The unit was disbanded; shields added to a city on its tile.
     Disbanded(i32),
+    /// A caravan helped build a wonder: shields added, shields still needed.
+    WonderHelped(i32, i32),
+    /// A caravan established a trade route: the delivery bonus paid.
+    RouteEstablished(i32),
+    /// A Diplomat mission was carried out: the mission ([`crate::diplomat`]) and
+    /// whether the unit was used up.
+    MissionDone {
+        mission: u8,
+        used_up: bool,
+        detail: crate::diplomat::Detail,
+    },
     /// The unit's new home city.
     HomeCitySet(usize),
     /// A terrain job was started (and may already be complete).
     JobStarted,
     /// A Go To was set (the unit may already have arrived).
     GoToSet,
+    /// Go home found no refuge in reach and changed nothing, as the
+    /// original, which says nothing either (`0x4a3a6f`).
+    NoRefuge,
     /// Unload woke the cargo; the unit to activate, if one can move.
     Unloaded(Option<usize>),
     /// The unit, a Trireme, was lost at sea with its cargo after this move
@@ -229,6 +308,14 @@ pub enum OrderResult {
     OutOfFuel {
         after_attack: bool,
     },
+    /// The paratrooper landed (a captured city is [`OrderResult::Occupied`]).
+    Paradropped,
+    /// The unit destroyed an improvement of its tile.
+    Pillaged,
+    /// The unit was airlifted to the chosen city.
+    Airlifted,
+    /// An interceptor shot the airlifted unit down on its arrival.
+    ShotDown,
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -238,6 +325,8 @@ impl fmt::Display for Order {
         match self {
             Order::Move { unit, to } => write!(f, "move {unit} {} {}", to.0, to.1),
             Order::OccupyCity { unit, city } => write!(f, "occupy {unit} {city}"),
+            Order::MoveSure { unit, to } => write!(f, "move-sure {unit} {} {}", to.0, to.1),
+            Order::OccupySure { unit, city } => write!(f, "occupy-sure {unit} {city}"),
             Order::SetProduction { city, item } => write!(f, "prod {city} {item}"),
             Order::QuotedProduction { city, quote } => {
                 write!(f, "prod-quoted {city} {}", quote.encode())
@@ -270,6 +359,37 @@ impl fmt::Display for Order {
             Order::GoTo { unit, to } => write!(f, "goto {unit} {} {}", to.0, to.1),
             Order::Unload { unit } => write!(f, "unload {unit}"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
+            Order::Paradrop { unit, to, sure } => {
+                write!(f, "paradrop {unit} {} {}", to.0, to.1)?;
+                if *sure {
+                    write!(f, " 1")?;
+                }
+                Ok(())
+            }
+            Order::Pillage { unit, choice, sure } => {
+                write!(f, "pillage {unit} {choice}")?;
+                if *sure {
+                    write!(f, " 1")?;
+                }
+                Ok(())
+            }
+            Order::Airlift { unit, city, risk } => {
+                write!(f, "airlift {unit} {city} {}", u8::from(*risk))
+            }
+            Order::HelpWonder { unit, city } => write!(f, "help-wonder {unit} {city}"),
+            Order::EstablishRoute { unit, city } => write!(f, "establish-route {unit} {city}"),
+            Order::DiplomatMission {
+                unit,
+                city,
+                mission,
+                sure,
+            } => {
+                write!(f, "diplomat-mission {unit} {city} {mission}")?;
+                if *sure {
+                    write!(f, " sure")?;
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -285,6 +405,7 @@ impl fmt::Display for OrderResult {
             OrderResult::Occupied { city, razed } => {
                 write!(f, "occupied {city} {}", u8::from(*razed))
             }
+            OrderResult::Rested(healed) => write!(f, "rested {healed}"),
             OrderResult::ProductionSet => write!(f, "prod-set"),
             OrderResult::ProductionContextClosed => write!(f, "production-closed"),
             OrderResult::ProductionBought => write!(f, "production-bought"),
@@ -300,9 +421,34 @@ impl fmt::Display for OrderResult {
             OrderResult::Sentried => write!(f, "sentried"),
             OrderResult::OrdersCleared => write!(f, "orders-cleared"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
+            OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
+            OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
+            OrderResult::MissionDone {
+                mission,
+                used_up,
+                detail,
+            } => {
+                use crate::diplomat::Detail;
+                write!(f, "mission-done {mission} {}", u8::from(*used_up))?;
+                match detail {
+                    Detail::None => Ok(()),
+                    Detail::Declined => write!(f, " declined"),
+                    Detail::NothingToSteal => write!(f, " nothing-to-steal"),
+                    Detail::Foiled { defender } => write!(f, " foiled {defender}"),
+                    Detail::Caught => write!(f, " caught"),
+                    Detail::Stolen { advance, escaped } => {
+                        write!(f, " stolen {advance} {}", u8::from(*escaped))
+                    }
+                    Detail::Sabotaged { target, escaped } => {
+                        write!(f, " sabotaged {target} {}", u8::from(*escaped))
+                    }
+                    Detail::Poisoned { escaped } => write!(f, " poisoned {}", u8::from(*escaped)),
+                }
+            }
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
             OrderResult::GoToSet => write!(f, "goto-set"),
+            OrderResult::NoRefuge => write!(f, "no-refuge"),
             OrderResult::Unloaded(Some(unit)) => write!(f, "unloaded {unit}"),
             OrderResult::Unloaded(None) => write!(f, "unloaded -"),
             OrderResult::LostAtSea { after_attack } => {
@@ -319,6 +465,10 @@ impl fmt::Display for OrderResult {
                     if *after_attack { " after-attack" } else { "" }
                 )
             }
+            OrderResult::Paradropped => write!(f, "paradropped"),
+            OrderResult::Pillaged => write!(f, "pillaged"),
+            OrderResult::Airlifted => write!(f, "airlifted"),
+            OrderResult::ShotDown => write!(f, "shot-down"),
             OrderResult::Waited => write!(f, "waited"),
             OrderResult::CitizensSet => write!(f, "citizens-set"),
             OrderResult::Rejected(why) => write!(f, "rejected {}", why.replace(' ', "_")),
@@ -335,6 +485,14 @@ impl Order {
                 to: (x.parse().ok()?, y.parse().ok()?),
             }),
             ["occupy", u, c] => Some(Order::OccupyCity {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+            }),
+            ["move-sure", u, x, y] => Some(Order::MoveSure {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["occupy-sure", u, c] => Some(Order::OccupySure {
                 unit: u.parse().ok()?,
                 city: c.parse().ok()?,
             }),
@@ -417,6 +575,55 @@ impl Order {
             ["goto", u, x, y] => Some(Order::GoTo {
                 unit: u.parse().ok()?,
                 to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["paradrop", u, x, y] => Some(Order::Paradrop {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
+                sure: false,
+            }),
+            ["paradrop", u, x, y, "1"] => Some(Order::Paradrop {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
+                sure: true,
+            }),
+            ["pillage", u, c] => Some(Order::Pillage {
+                unit: u.parse().ok()?,
+                choice: c.parse().ok()?,
+                sure: false,
+            }),
+            ["pillage", u, c, "1"] => Some(Order::Pillage {
+                unit: u.parse().ok()?,
+                choice: c.parse().ok()?,
+                sure: true,
+            }),
+            ["help-wonder", u, c] => Some(Order::HelpWonder {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+            }),
+            ["establish-route", u, c] => Some(Order::EstablishRoute {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+            }),
+            ["diplomat-mission", u, c, m] => Some(Order::DiplomatMission {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                mission: m.parse().ok()?,
+                sure: false,
+            }),
+            ["diplomat-mission", u, c, m, "sure"] => Some(Order::DiplomatMission {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                mission: m.parse().ok()?,
+                sure: true,
+            }),
+            ["airlift", u, c, r] => Some(Order::Airlift {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                risk: match *r {
+                    "0" => false,
+                    "1" => true,
+                    _ => return None,
+                },
             }),
             _ => None,
         }
@@ -529,6 +736,9 @@ pub struct Observation {
     pub improvements: Vec<u8>,
     /// Whether the world wraps east-west (game-flags `0x8000` clear; #565).
     pub wraps: bool,
+    /// The civs a human plays (`[0x60765b]`, public to every civ and read by
+    /// the original AI's pillage block, [`crate::pillage::AiPillage`]).
+    pub human_mask: u8,
     pub units: Vec<UnitView>,
     /// The civ's own visible units' order bytes (0xff none, 1 fortifying,
     /// 2 fortified; other values are not decoded), keyed by unit slot.
@@ -802,6 +1012,7 @@ impl WorldState {
                 })
                 .collect(),
             wraps: self.wraps(),
+            human_mask: self.human_mask,
             units,
             unit_orders,
             civ_names: {
@@ -865,14 +1076,12 @@ impl WorldState {
             },
             Order::SetHomeCity { unit } => match self.rehome_unit(rules, civ, unit) {
                 Ok(city) => OrderResult::HomeCitySet(city),
-                // Outside a city the original sends the unit home with a goto
-                // (0x54884e -> 0x4a3a6f; `goto` route policy).
-                Err("not in a city") => match self.home_city_tile(unit) {
-                    Some(home) => match self.start_goto(rules, civ, unit, home) {
-                        Ok(()) => OrderResult::GoToSet,
-                        Err(why) => OrderResult::Rejected(why),
-                    },
-                    None => OrderResult::Rejected("no home city"),
+                // Outside a city the original runs go-home `0x4a3a6f`: the
+                // nearest refuge, not the home city ([`crate::go_home`]).
+                Err("not in a city") => match self.go_home(rules, unit) {
+                    GoHome::Going(_) => OrderResult::GoToSet,
+                    GoHome::Skipped => OrderResult::Skipped,
+                    GoHome::Nothing => OrderResult::NoRefuge,
                 },
                 Err(why) => OrderResult::Rejected(why),
             },
@@ -901,6 +1110,90 @@ impl WorldState {
                         }
                     }
                     None => OrderResult::Rejected("no unit can make landfall"),
+                }
+            }
+            Order::Paradrop { unit, to, sure } => {
+                match self.units.get(unit) {
+                    Some(u) if u.id != 0 && u.owner == civ => {}
+                    _ => return OrderResult::Rejected("not your unit"),
+                }
+                let target_city = self.city_at(to.0, to.1);
+                let name = target_city.map(|c| self.cities[c].name.clone());
+                match self.paradrop(rules, unit, to, sure) {
+                    Ok(drop) => {
+                        self.reveal(civ);
+                        match drop.captured {
+                            Some(out) => {
+                                if !out.razed {
+                                    if let Some(events) = events {
+                                        let ctx = crate::events::Ctx {
+                                            city: name,
+                                            attacker: Some(self.civ_name(out.new_owner).to_owned()),
+                                            defender: Some(self.civ_name(out.old_owner).to_owned()),
+                                            turn: Some(self.turn as i32),
+                                            ..Default::default()
+                                        };
+                                        self.fire_event(rules, events, "CITYTAKEN", &ctx);
+                                    }
+                                }
+                                OrderResult::Occupied {
+                                    city: out.city,
+                                    razed: out.razed,
+                                }
+                            }
+                            None => OrderResult::Paradropped,
+                        }
+                    }
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::Pillage { unit, choice, sure } => {
+                match self.units.get(unit) {
+                    Some(u) if u.id != 0 && u.owner == civ => {}
+                    _ => return OrderResult::Rejected("not your unit"),
+                }
+                match self.pillage(rules, unit, choice, sure) {
+                    Ok(_) => OrderResult::Pillaged,
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::Airlift { unit, city, risk } => {
+                match self.units.get(unit) {
+                    Some(u) if u.id != 0 && u.owner == civ => {}
+                    _ => return OrderResult::Rejected("not your unit"),
+                }
+                match self.airlift(rules, unit, city, risk) {
+                    Ok(crate::airdrop::Airlifted::Arrived) => {
+                        self.reveal(civ);
+                        OrderResult::Airlifted
+                    }
+                    Ok(crate::airdrop::Airlifted::ShotDown) => OrderResult::ShotDown,
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::HelpWonder { unit, city } => {
+                match self.caravan_help_wonder(rules, civ, unit, city) {
+                    Ok(help) => OrderResult::WonderHelped(help.added, help.remaining),
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            }
+            Order::DiplomatMission {
+                unit,
+                city,
+                mission,
+                sure,
+            } => match self.diplomat_mission(rules, civ, unit, city, mission, sure) {
+                Ok(out) => OrderResult::MissionDone {
+                    mission: out.mission,
+                    used_up: out.used_up,
+                    detail: out.detail,
+                },
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::EstablishRoute { unit, city } => {
+                match self.establish_route(rules, civ, unit, city) {
+                    Ok(delivery) => OrderResult::RouteEstablished(delivery.revenue),
+                    Err(why) => OrderResult::Rejected(why),
                 }
             }
             Order::TerrainJob { unit, job } => {
@@ -1005,13 +1298,21 @@ impl WorldState {
                     Err(why) => OrderResult::Rejected(why),
                 }
             }
-            Order::OccupyCity { unit, city } => {
+            Order::OccupyCity { unit, city } | Order::OccupySure { unit, city } => {
                 if self
                     .units
                     .get(unit)
                     .is_none_or(|u| u.id == 0 || u.owner != civ)
                 {
                     return OrderResult::Rejected("not your unit");
+                }
+                if let Some(c) = self.cities.get(city) {
+                    // A human's capture of a treaty civ's city asks the incident check (#564).
+                    let at = (c.x, c.y);
+                    let sure = matches!(order, Order::OccupySure { .. });
+                    if let Err(why) = self.step_treaty(rules, unit, at, sure) {
+                        return OrderResult::Rejected(why);
+                    }
                 }
                 let name = self.cities.get(city).map(|c| c.name.clone());
                 match self.occupy_city(rules, unit, city) {
@@ -1078,7 +1379,8 @@ impl WorldState {
                 self.cities[city].building = item;
                 OrderResult::ProductionSet
             }
-            Order::Move { unit, to } => {
+            Order::Move { unit, to } | Order::MoveSure { unit, to } => {
+                let sure = matches!(order, Order::MoveSure { .. });
                 let Some(u) = self.units.get(unit) else {
                     return OrderResult::Rejected("no such unit");
                 };
@@ -1090,6 +1392,41 @@ impl WorldState {
                 }
                 if !self.adjacent((u.x, u.y), to) {
                     return OrderResult::Rejected("not adjacent");
+                }
+                // A caravan's step onto a city that takes the route at once
+                // (`0x54cf62`, before the attack and rest branches, #566).
+                if let Some(city) = self.caravan_route_on_step(rules, unit, to) {
+                    return match self.establish_route(rules, civ, unit, city) {
+                        Ok(delivery) => OrderResult::RouteEstablished(delivery.revenue),
+                        Err(why) => OrderResult::Rejected(why),
+                    };
+                }
+                // A Diplomat's step onto a foreign city is a mission
+                // (`0x54d0ef`): the human picks it from the menu
+                // (`Order::DiplomatMission`), a computer civ chooses.
+                if let Some(city) = self.diplomat_target(rules, unit, to) {
+                    if self.is_human(civ) {
+                        return OrderResult::Rejected("choose a mission for the diplomat");
+                    }
+                    let mission = self.computer_diplomat_choice(unit, city);
+                    return match self.apply_diplomat_mission(
+                        rules,
+                        unit,
+                        city,
+                        mission,
+                        crate::diplomat::Answers::SURE,
+                    ) {
+                        Ok(out) => OrderResult::MissionDone {
+                            mission: out.mission,
+                            used_up: out.used_up,
+                            detail: out.detail,
+                        },
+                        Err(why) => OrderResult::Rejected(why),
+                    };
+                }
+                // A step onto an ally's city is a rest (`0x54d1ca`, #564).
+                if let Some(healed) = self.allied_rest(rules, unit, to) {
+                    return OrderResult::Rested(healed);
                 }
                 // A unit never just walks into an undefended enemy city: the
                 // capture is `OccupyCity`, which the clients and MCP `occupy`
@@ -1111,6 +1448,10 @@ impl WorldState {
                 if defended && self.air_attack_refused(rules, unit, to.0, to.1) {
                     // The original's FIGHTER (#564).
                     return OrderResult::Rejected("only Fighters may attack enemy air units");
+                }
+                // A human's attack asks the incident check (#564).
+                if let Err(why) = self.step_treaty(rules, unit, to, sure) {
+                    return OrderResult::Rejected(why);
                 }
 
                 let out = match events {
@@ -1679,6 +2020,27 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
 Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
 @IMPROVE\nNothing, 0, 0, nil\nPalace, 10, 0, nil\nBarracks, 4, 1, nil\n\
 @TERRAIN\nDesert, 1, 2, 0, 1, 0\nPlains, 1, 2, 1, 1, 0\nGrassland, 1, 2, 2, 0, 0\n";
+
+    #[test]
+    fn pillage_orders_round_trip_through_the_order_log_text() {
+        for (choice, sure) in [(0, false), (0x20, false), (0x42, true)] {
+            let order = Order::Pillage {
+                unit: 3,
+                choice,
+                sure,
+            };
+            assert_eq!(Order::parse(&order.to_string()), Some(order));
+        }
+        assert_eq!(
+            Order::Pillage {
+                unit: 3,
+                choice: 8,
+                sure: true
+            }
+            .to_string(),
+            "pillage 3 8 1"
+        );
+    }
 
     fn game(seed: u64) -> Game {
         let rules = tot_kit::parse_rules(RULES);

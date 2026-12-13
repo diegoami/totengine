@@ -114,6 +114,7 @@ impl WorldState {
         // The civ's turn start (`0x4725c8`) runs its unit upkeep (`0x471cdf`)
         // just before the city pass (`0x4709d1`).
         self.unit_upkeep(rules, civ);
+        self.clear_airlift_marks(civ);
         for k in (0..self.cities.len()).rev() {
             if self.cities[k].owner & 15 != u16::from(civ) {
                 continue;

@@ -177,7 +177,7 @@ try {
         if(-not $city){Send-Text 'c';$scene=Read-Scene;$city=@($scene.draws | Where-Object {$_.kind -eq 'sprite' -and $_.sprite.StartsWith('city-')})[0]}
         if(-not $city){throw 'no own city sprite to open'}
         [SpikeWindow]::DoubleClick($window,$app.Id,($city.x+$city.w/2),($city.y+$city.h*.6))
-        [void](Wait-Scene {param($s) $s.revision -gt $scene.revision})
+        [void](Wait-Scene {param($s) Has-Text $s 'Currently producing:'})
     }
     function Click-Button([string]$Label) {
         $t=@((Read-Scene).draws | Where-Object {$_.kind -eq 'text' -and $_.text -eq $Label})[0]

@@ -1,0 +1,19 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "establish_route": "0x4338a8",
+    "add_route": "0x433585",
+    "set_slot": "0x433518"
+  },
+  "replacement_callees": {
+    "0x471a13": "connection factor (answers the case's number)",
+    "0x4a1ae0": "research cost (answers the case's number)",
+    "0x43002e": "city improvement test (the case's Airports and Superhighways)",
+    "0x430232/0x4c5268/0x447160/0x56c652": "refreshes, attitude change, unit deletion (recorded)",
+    "0x41b080": "text number (the revenue is recorded)",
+    "UI/network helpers": "message boxes, sounds, pictures"
+  },
+  "cases": 1500,
+  "vectors_sha256": "d34e36bfa0714c22d58a1d5461a33330171cf64fa508216a068cf0005356cc60",
+  "scope": "Original Establish trade route (#566): the caravan's arrival routine\n0x4338a8(unit, city), executed from the unpatched civ2.bak under Unicorn.\n\nThe routine computes the one-time delivery bonus (\"Revenue: N gold\", @CARAVAN) from the\ndistance between the caravan's home city and the destination, both cities' cached trade,\nthe commodity, demand matches, techs and a random roll, pays it into the treasury and\nthe research box (or, for a food caravan, feeds the city), changes the two civs'\nattitudes, uses the unit up, and puts the route in both cities' route slots through\n0x433585 (an existing route is kept, a free slot is filled, otherwise the weakest route\nis replaced when the partner's trade is not below its value), once for the cargo\ncommodity and once for the best of the destination's three supplies.\n\nOriginal callees run unchanged: 0x433585 and its slot setter 0x433518, the clamp 0x566a30,\nthe CRT rand 0x5b11d0 (seed word 0x5e2590), the distance 0x566dad, the tile reader\n0x5701d1 (landmass byte +3) and the tech test 0x49c820. Replaced callees (declared in the\nreport): the connection factor 0x471a13 and the research cost 0x4a1ae0 (both answer the\ncase's number; each is verified by its own probe), the improvement test 0x43002e (the\ncase's Airports and Superhighways), the supply/demand refresh 0x430232, the city refresh\n0x4c5268, the attitude changer 0x447160 and the unit deletion 0x56c652 (all recorded) and\nthe UI/network helpers (message boxes, sounds, pictures, text numbers: the revenue number\n0x41b080 is recorded). The vectors hold synthetic maps and numbers only."
+}

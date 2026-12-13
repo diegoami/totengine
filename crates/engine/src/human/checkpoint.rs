@@ -275,10 +275,62 @@ impl Command {
             Self::Landfall { unit, to } => {
                 format!("landfall {} {} {} {}", unit.slot, unit.id, to.0, to.1)
             }
+            Self::Paradrop { unit, to, sure } => {
+                let mut text = format!("paradrop {} {} {} {}", unit.slot, unit.id, to.0, to.1);
+                if sure {
+                    text.push_str(" 1");
+                }
+                text
+            }
+            Self::Pillage { unit, choice, sure } => {
+                let mut text = format!("pillage {} {} {choice}", unit.slot, unit.id);
+                if sure {
+                    text.push_str(" 1");
+                }
+                text
+            }
+            Self::EstablishRoute { unit, city } => format!(
+                "establish-route {} {} {} {}",
+                unit.slot, unit.id, city.slot, city.id
+            ),
+            Self::DiplomatMission {
+                unit,
+                city,
+                mission,
+                sure,
+            } => format!(
+                "diplomat-mission {} {} {} {} {mission}{}",
+                unit.slot,
+                unit.id,
+                city.slot,
+                city.id,
+                if sure { " sure" } else { "" }
+            ),
+            Self::HelpWonder { unit, city } => format!(
+                "help-wonder {} {} {} {}",
+                unit.slot, unit.id, city.slot, city.id
+            ),
+            Self::Airlift { unit, city, risk } => format!(
+                "airlift {} {} {} {} {}",
+                unit.slot,
+                unit.id,
+                city.slot,
+                city.id,
+                u8::from(risk)
+            ),
             Self::Wait { unit } => format!("wait {} {}", unit.slot, unit.id),
             Self::Move { unit, to } => format!("move {} {} {} {}", unit.slot, unit.id, to.0, to.1),
             Self::Occupy { unit, city } => {
                 format!("occupy {} {} {} {}", unit.slot, unit.id, city.slot, city.id)
+            }
+            Self::MoveSure { unit, to } => {
+                format!("move-sure {} {} {} {}", unit.slot, unit.id, to.0, to.1)
+            }
+            Self::OccupySure { unit, city } => {
+                format!(
+                    "occupy-sure {} {} {} {}",
+                    unit.slot, unit.id, city.slot, city.id
+                )
             }
             Self::Production { city, item } => {
                 format!("production {} {} {item}", city.slot, city.id)
@@ -393,6 +445,92 @@ impl Command {
                 },
                 to: (x.parse().ok()?, y.parse().ok()?),
             }),
+            ["paradrop", slot, id, x, y] => Some(Self::Paradrop {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                to: (x.parse().ok()?, y.parse().ok()?),
+                sure: false,
+            }),
+            ["paradrop", slot, id, x, y, "1"] => Some(Self::Paradrop {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                to: (x.parse().ok()?, y.parse().ok()?),
+                sure: true,
+            }),
+            ["pillage", slot, id, choice] => Some(Self::Pillage {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                choice: choice.parse().ok()?,
+                sure: false,
+            }),
+            ["pillage", slot, id, choice, "1"] => Some(Self::Pillage {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                choice: choice.parse().ok()?,
+                sure: true,
+            }),
+            ["diplomat-mission", slot, id, city_slot, city_id, mission, rest @ ..] => {
+                let sure = match rest {
+                    [] => false,
+                    ["sure"] => true,
+                    _ => return None,
+                };
+                Some(Self::DiplomatMission {
+                    unit: Entity {
+                        slot: slot.parse().ok()?,
+                        id: id.parse().ok()?,
+                    },
+                    city: Entity {
+                        slot: city_slot.parse().ok()?,
+                        id: city_id.parse().ok()?,
+                    },
+                    mission: mission.parse().ok()?,
+                    sure,
+                })
+            }
+            ["establish-route", slot, id, city_slot, city_id] => Some(Self::EstablishRoute {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city_slot.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
+            }),
+            ["help-wonder", slot, id, city_slot, city_id] => Some(Self::HelpWonder {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city_slot.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
+            }),
+            ["airlift", slot, id, city_slot, city_id, risk] => Some(Self::Airlift {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city_slot.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
+                risk: match *risk {
+                    "0" => false,
+                    "1" => true,
+                    _ => return None,
+                },
+            }),
             ["job", slot, id, job] => Some(Self::TerrainJob {
                 unit: Entity {
                     slot: slot.parse().ok()?,
@@ -412,6 +550,23 @@ impl Command {
                     id: id.parse().ok()?,
                 },
                 to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["move-sure", slot, id, x, y] => Some(Self::MoveSure {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["occupy-sure", slot, id, city, city_id] => Some(Self::OccupySure {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                city: Entity {
+                    slot: city.parse().ok()?,
+                    id: city_id.parse().ok()?,
+                },
             }),
             ["occupy", slot, id, city, city_id] => Some(Self::Occupy {
                 unit: Entity {
@@ -509,5 +664,29 @@ impl Command {
             ["end"] => Some(Self::EndTurn),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod pillage_text_tests {
+    use super::*;
+
+    #[test]
+    fn pillage_commands_round_trip_through_the_checkpoint_text() {
+        let unit = Entity { slot: 7, id: 42 };
+        for (choice, sure) in [(0, false), (0x10, false), (0x0C, true), (0x82, true)] {
+            let command = Command::Pillage { unit, choice, sure };
+            let text = command.encode();
+            assert_eq!(Command::decode(&text), Some(command), "{text}");
+        }
+        assert_eq!(
+            Command::Pillage {
+                unit,
+                choice: 0x42,
+                sure: true
+            }
+            .encode(),
+            "pillage 7 42 66 1"
+        );
     }
 }

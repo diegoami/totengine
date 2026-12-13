@@ -10,47 +10,63 @@
 pub mod ai;
 pub mod ai_research;
 pub mod air;
+pub mod airdrop;
 mod allocation;
 pub mod barbarians;
 pub mod calendar;
 pub mod campaign;
 pub mod capture;
+pub mod caravan;
 pub mod citizens;
 pub mod city_info;
 pub mod city_phase;
 pub mod city_production;
 pub mod combat;
 pub mod connections;
+pub mod diplomat;
 pub mod effects;
 pub mod events;
 pub mod finance;
 pub mod founding;
+pub mod go_home;
 pub mod goto;
+pub mod goto_list;
 pub mod government;
 pub mod growth;
 pub mod happiness;
 pub mod human;
 pub mod huts;
+pub mod incident;
 pub mod losses;
 pub mod movement;
 pub mod newgame;
 pub mod observer;
+pub mod pathfinder;
+pub mod pillage;
 pub mod placement;
 pub mod player;
+pub mod poison;
 pub mod power;
 pub mod production;
 pub mod rates;
+pub mod reinforce;
 pub mod removal;
 pub mod research;
 pub mod rng;
+pub mod sabotage;
 pub mod saved_knowledge;
 pub mod scenario;
 pub mod statistics;
+pub mod steal;
+pub mod step_finder;
+pub mod supply_demand;
 pub mod support;
 pub mod terrain_work;
+pub mod trade_route;
 pub mod trade_routes;
 pub mod transport;
 pub mod treasury;
+pub mod treatymove;
 pub mod turn;
 pub mod unit_orders;
 pub mod upkeep;
@@ -110,6 +126,11 @@ pub struct Unit {
     /// the owner's turn-start upkeep (`0x471cdf`, [`crate::upkeep`]). Not
     /// part of round checksums.
     pub moved: bool,
+    /// The unit paradropped this turn: record flag `0x10`, set by the
+    /// paradrop executor (`0x4a9014`) and cleared with [`Self::moved`] by
+    /// the owner's turn-start upkeep (`0x471cdf`); it bars a second drop
+    /// (`airdrop`, #564). Not part of round checksums.
+    pub paradropped: bool,
     /// Go To destination, record +0x14/+0x16 (`goto`, #562); `None` when the
     /// record holds -1. Not part of round checksums.
     pub goto: Option<(u16, u16)>,
@@ -157,6 +178,11 @@ pub struct City {
     pub route_count: i8,
     pub route_commodities: [i8; 3],
     pub route_partners: [i16; 3],
+    /// Commodities the city supplies and demands (record @61..63 / @64..66,
+    /// refreshed natively by `0x430232`, not ported; zeros for founded
+    /// cities). Not part of the checksum. See [`crate::trade_route`].
+    pub route_supply: [i8; 3],
+    pub route_demand: [i8; 3],
     /// Raw food/shield box words (record +28/+30). Native food arithmetic
     /// interprets its word as signed i16, including next-turn starvation debt.
     pub food_box: u16,
@@ -193,6 +219,11 @@ pub struct MapState {
     pub landmass: Vec<u8>,
     /// Original per-landmass word +4, used for sea-arrival admission.
     pub landmass_values: Vec<i16>,
+    /// Original per-landmass word +0 (table `0x61bca8`), the landmass's land tiles as the game
+    /// last counted them: a game keeps the saved numbers (scenario games carry zeros for some
+    /// landmasses). Empty when the map has no table: then [`WorldState::landmass_tiles`]
+    /// counts the live map.
+    pub landmass_sizes: Vec<i16>,
     pub site_bits: Vec<u8>,
     pub fertility: Vec<u8>,
     pub special: Vec<bool>,
@@ -424,6 +455,13 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
                 .iter()
                 .map(|e| i16::from_le_bytes([e[4], e[5]]))
                 .collect(),
+            landmass_sizes: sav
+                .landmass_table
+                .as_chunks::<40>()
+                .0
+                .iter()
+                .map(|e| i16::from_le_bytes([e[0], e[1]]))
+                .collect(),
             site_bits: (0..surface).map(|t| m.site_bits(t)).collect(),
             fertility: (0..surface).map(|t| m.fertility(t)).collect(),
             special,
@@ -498,6 +536,7 @@ fn unit_from(r: &UnitRecord) -> Unit {
         // Settler work done on the current job, record +0x0f (`terrain_work`).
         work: r.raw[15],
         moved: r.attr() & crate::upkeep::MOVED != 0,
+        paradropped: r.attr() & crate::airdrop::PARADROPPED != 0,
         goto: goto_target(r),
         carrier: carrier_word(r),
         home: r.home(),
@@ -529,6 +568,8 @@ fn city_from(r: &CityRecord) -> City {
         route_count: r.route_count(),
         route_commodities: r.route_commodities(),
         route_partners: r.route_partners(),
+        route_supply: r.route_supply(),
+        route_demand: r.route_demand(),
         food_box: r.food_box(),
         shield_box: r.shield_box(),
         worked: r.worked(),

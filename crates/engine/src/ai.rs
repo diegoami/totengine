@@ -705,6 +705,15 @@ pub struct BuiltInAi {
     leader_groups: Vec<[u8; 8]>,
     rng: crate::combat::CrtRand,
     terrain_defense: Vec<i32>,
+    /// Unit types with the paratrooper flag, the paradrop range and the
+    /// (unit, turn) drops already tried: the observation-limited paradrop
+    /// policy of `strategy.rs`.
+    paratroopers: Vec<bool>,
+    paradrop_range: i32,
+    paradrop_tried: Vec<(usize, i16)>,
+    /// Units the pillage block already ordered this turn (a refused order
+    /// must not repeat).
+    pillage_tried: Vec<(usize, i16)>,
 }
 
 impl BuiltInAi {
@@ -761,6 +770,16 @@ impl BuiltInAi {
                 .map(|i| rules.terrain_defense(i).unwrap_or(2) as i32)
                 .collect(),
             domains: (0..80).map(|i| rules.unit_domain(i)).collect(),
+            paratroopers: (0..80)
+                .map(|i| rules.unit_flags(i).unwrap_or(0) & crate::airdrop::FLAG_PARATROOPER != 0)
+                .collect(),
+            paradrop_range: i32::from(
+                rules
+                    .cosmic_row(crate::airdrop::COSMIC_PARADROP_RANGE)
+                    .unwrap_or(0) as u8,
+            ),
+            paradrop_tried: Vec::new(),
+            pillage_tried: Vec::new(),
             groups,
             leader_groups,
             rng: crate::combat::CrtRand::new(
@@ -853,6 +872,12 @@ impl BuiltInAi {
 impl Player for BuiltInAi {
     fn act(&mut self, obs: &Observation) -> Order {
         if let Some(order) = self.research(obs) {
+            return order;
+        }
+        if let Some(order) = self.paradrop_order(obs) {
+            return order;
+        }
+        if let Some(order) = self.pillage_order(obs) {
             return order;
         }
         let order = self.base.act_with_research(obs, false);

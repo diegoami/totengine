@@ -711,7 +711,10 @@ impl HumanSession {
             return None;
         };
         let actor = match request.command {
-            Command::Wait { unit } | Command::Move { unit, .. } | Command::Skip { unit } => unit,
+            Command::Wait { unit }
+            | Command::Move { unit, .. }
+            | Command::MoveSure { unit, .. }
+            | Command::Skip { unit } => unit,
             _ => return None,
         };
         let unit = self.game.world.units.get(actor.slot)?;

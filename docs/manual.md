@@ -158,15 +158,115 @@ On wide windows the messages join as their own column:
   moves. Air units sleep only in a city (or at sea with a carrier), and a
   unit that must stay near the coast needs land nearby.
 - **H** makes the city the unit stands in its home city (a Caravan keeps
-  the home it already has). Outside a city it sends the unit home by Go To.
-- **G** then a click on the map sends the active unit there over as many
-  turns as it takes (**Esc** cancels picking). The unit walks at once and
-  then at the start of your turns, leaves the unit rotation, never attacks
-  on the way, and stops when it arrives, meets an enemy or finds no route.
-  The route is this engine's choice over the land you have explored; the
-  original's pathfinder may pick a different way. In the original, **G**
-  opens a list of cities to go to, and a tile is chosen by dragging the
-  unit; ToTEngine does not have those yet (#623).
+  the home it already has). Outside a city it sends the unit to the
+  nearest city of yours instead (on its landmass, for a land unit), and an
+  aircraft also to the nearest airbase or Carrier, but only when its fuel
+  lasts that far; otherwise nothing happens, as in the original.
+- **G** opens the original's list of cities to go to ("Select Destination
+  for ..."): your cities the unit can reach, or the cities you know when it
+  has none; **All Players** shows every known city. Choose one and the unit
+  goes there over as many turns as it takes. (**Pick on map** in the list lets
+  you click a tile instead; **Esc** cancels.) With a unit selected, **drag**
+  on the map: press anywhere and either hold Shift or keep the button down
+  for 0.4 seconds, then release over the destination tile, and the unit goes
+  there, taking its first step at once. A slow click on the unit's own tile
+  stays a click. Like the original, a map click takes effect when you release
+  the button. The unit walks at once and then at the start of your turns, leaves
+  the unit rotation, never attacks on the way, and stops when it arrives, meets
+  an enemy or finds no route.
+  The way is the original's own step finder: a route search over the real
+  map (not only the land you have explored) for a destination within 23
+  steps, otherwise a greedy walk towards it, which can end in a refusal
+  when the unit cannot go on.
+- **Shift+P** (Orders > Pillage) makes the active land unit destroy
+  something on its tile, and spends all its movement. A unit with no attack
+  strength, a ship or an aircraft cannot (nothing happens, as in the
+  original); a city square, or a square with nothing to destroy, gets the
+  original's "That function cannot be performed here." With one thing to
+  destroy the unit does it at once, choosing for itself when a tile holds
+  more than it lists (a mine before irrigation, a fortress with its airbase,
+  the railroad before the road; Partisans take only a road or railroad when
+  there is one). With two or more it asks "What should we destroy?" first:
+  farmland, irrigation, mine, airbase, transporter, fortress, railroad or
+  road; **Esc** destroys nothing and costs nothing. Next to another
+  civilization's city, the civ whose city is nearest remembers the damage
+  and the two civs are at war. A civ you hold a treaty with first asks
+  whether to go on, as for Paradrop (an alliance is refused, a senate may
+  overrule it). Not copied: the original asks that question twice, and
+  breaking a treaty has none of its further consequences yet.
+- A **Caravan** or **Freight** stepping onto one of your own cities opens the
+  Caravan Options menu: **Keep moving** (the unit enters the city as any unit
+  does) and, when the city is building a wonder, **Help build wonder**. Help
+  build wonder puts the unit's shield cost into the wonder's box, says how many
+  shields the wonder still needs and uses the unit up. **Establish trade
+  route** (offered unless the city is the caravan's home) pays the one-time
+  delivery bonus, from the distance, both cities' trade, the commodity carried
+  and your advances, into the treasury and the research box (a food caravan
+  feeds the city instead), puts the route in both cities (a city with three
+  routes drops its weakest for a better one) and uses the unit up. Every city
+  supplies three commodities and demands three, chosen as the original does
+  from the land around it, its size and position and your advances: a new
+  city gets its lists when it is founded, and they are reviewed every sixteen
+  turns and whenever a route is added. A caravan carrying a commodity the
+  destination demands earns more, and the return route carries the best of the
+  destination's supplies. The city window does not list them yet. A
+  caravan sent by **Go To** passes through your other cities on the way and
+  stops next to its destination city, where the same menu opens. If the walk
+  reaches that point on a later turn, the caravan just waits there for you;
+  step it into the city to get the menu.
+- A caravan stepping onto **another civilization's city** shows no menu: it
+  establishes the trade route at once, as in the original, even when the city
+  is defended (no attack and no treaty question) and also on a Go To's way.
+  Computer players' caravans do the same, in their own cities too.
+- A **Diplomat** or **Spy** stepping onto another civilization's city opens the
+  **Spy Options** menu instead of attacking, as in the original: Establish
+  Embassy (not offered once you have one, or with the United Nations),
+  Investigate City, Steal Technology, Industrial Sabotage, Poison Water Supply
+  and Plant Nuclear Device (Spies only), and Incite a Revolt (greyed at a
+  capital). Five work: an embassy is recorded and uses the Diplomat
+  up (a Spy spends a little movement and carries on); an investigation marks
+  the city and uses a Diplomat up (a Spy pays only the first time); **Steal
+  Technology** takes a random advance they have and you lack. Enemy Diplomats
+  and Spies in the city may foil it (the thief survives with no movement left);
+  a Diplomat is used up by a successful theft, a Spy usually escapes to your
+  nearest city; a city stolen from before is much harder. Under a treaty it asks
+  whether to cause an incident first (the incident's consequences are not
+  simulated yet). **Industrial Sabotage** destroys a random improvement of the
+  city (a Spy always gets a random one for now), or
+  wrecks its production, and ends like a theft: the Diplomat is used up, a Spy
+  may escape. **Poison Water Supply** (Spies, at cities above size 1) shrinks the
+  city by one, with the same ending. The investigated city's window is not shown yet, and the
+  other missions answer that they are not available yet. Meeting a
+  civilization this way puts you in contact.
+- Stepping against a civilization you hold a treaty with asks first, as for
+  Paradrop: an **attack** on its units (a peace or alliance; a cease-fire
+  asks nothing), or the **capture** of its undefended city (any treaty). A
+  peace treaty, a vassal state or a cease-fire asks whether to go on, an
+  alliance is refused and a Republic or Democracy's senate may overrule the
+  step. After a yes the capture breaks the treaty as before, and so does
+  every attack you make: the treaties between the two civs end, and with
+  contact they are at war. A computer player's attacks still ignore
+  treaties. A land unit that steps onto an **ally's** city does not enter it:
+  it rests there, repairing (twice as much with Barracks) and spending its
+  turn.
+- **P** (Orders > Paradrop) drops a paratrooper that has not moved this turn
+  and stands in a city or on an airbase: click an empty land tile (or one
+  holding only your units) within the Rules' paradrop range, and it lands
+  there with its turn spent; **Esc** cancels. Landing on an empty enemy
+  city takes it. The game explains a refusal: the unit has moved, it is
+  not in a city or on an airbase, the target is ocean or out of range. A
+  drop onto a city of a civ you hold a treaty with first asks whether to
+  go on (a cease-fire, a peace or a vassal); an alliance is refused, and a
+  Republic or Democracy's senate may overrule the drop. Taking the city
+  breaks the treaty. A Settlers unit's **P** still cleans up pollution.
+- **L** (Orders > Airlift) lists your other cities with an Airport and
+  moves the active land unit to the one you pick, spending its turn. Each
+  city can send or receive one unit per turn (*the city has already
+  conducted an airlift operation this turn*), ships and aircraft cannot be
+  lifted, and the unit's own city needs an Airport. If enemy Fighters at
+  war with you are within reach of either city, the game warns that they
+  could intercept; **Proceed** takes the risk and the unit may be shot
+  down.
 - Ships carry land units. Step a land unit onto your ship's tile to board:
   it sleeps aboard and its moves are spent, and the ship refuses it when
   full. Moving the ship takes its cargo along; leaving a city, it takes
@@ -192,7 +292,9 @@ On wide windows the messages join as their own column:
   for the turn. Elsewhere, each turn it ends with no moves left counts
   against its range: a Fighter or a missile must be back by the end of the
   turn it set out, a Bomber by the end of the next one, or it runs out of
-  fuel and crashes (the game tells you). Helicopters need no fuel. A
+  fuel and crashes (the game tells you). The Moving Units panel shows
+  how far it can still fly: `Moves: 8 (16)` means 8 moves left this turn and
+  16 before its fuel runs out. Helicopters need no fuel. A
   Carrier takes every aircraft on its square along, a Submarine its
   missiles. Only Fighters attack Bombers in the open; a missile is used up
   by its attack. Only Helicopters, like land units, can take an
@@ -325,15 +427,14 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Airlift and paradrop, and fuel shown on the unit panel; ferrying by the
-  computer players.
+- Ferrying, airlift and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
 - Capital relocation, civil war, technology plunder, civilization
   respawn; full diplomacy and negotiations.
-- Some unit orders (pillage, automated settlers, airlift and paradrop) and fuller original workflows
-  for research and city screens. Terrain improvements show as simple marks
-  on the map, not yet the original's overlay pictures.
+- Some unit orders (automated settlers) and fuller original workflows
+  for research and city screens. With the Open demo terrain improvements
+  show as simple marks on the map instead of the original's pictures.
 - Native victory handling; the original AI's plans for opponents.
 
 A required but unsupported phase stops with a clear message and can

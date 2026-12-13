@@ -65,6 +65,133 @@ impl Atlas {
                 )?;
             }
         }
+        // The original's terrain-improvement overlays (#560/#568), measured
+        // from the `Terrain1` sheet's grid (cell pitch 65 x 33, offset 1,1;
+        // `docs/evidence/README.md` §Improvement overlays): the Roads and RRs
+        // rows hold a hub (piece 0) and eight direction pieces (1 NE, 2 E,
+        // 3 SE, 4 S, 5 SW, 6 W, 7 NW, 8 N), and the right column holds the
+        // irrigation, farmland, mine and pollution pictures. Their magenta
+        // key and the cell corners are transparent.
+        for (prefix, y) in [("road", 364), ("rail", 397)] {
+            for piece in 0..9 {
+                add(
+                    format!("{prefix}-{piece}"),
+                    "terrain1",
+                    Rect {
+                        x: 1 + piece * 65,
+                        y,
+                        w: 64,
+                        h: 32,
+                    },
+                    Mask {
+                        diamond: true,
+                        ..Default::default()
+                    },
+                )?;
+            }
+        }
+        // The sixteen river cells of `Terrain2` (rows 2 and 3), indexed by
+        // the diagonal neighbours they connect to (see `river_piece`).
+        for index in 0..16 {
+            add(
+                format!("river-{index}"),
+                "terrain2",
+                Rect {
+                    x: 1 + (index % 8) * 65,
+                    y: 1 + (2 + index / 8) * 33,
+                    w: 64,
+                    h: 32,
+                },
+                Mask {
+                    diamond: true,
+                    ..Default::default()
+                },
+            )?;
+        }
+        // The fortress and the two airbase pictures of `Cities` (#568), labelled
+        // FORTRESS, AIRBASE and AIRBASE (with an aircraft) on the sheet's last
+        // row: 64 x 48 cells at x = 208, 273, 338 and y = 423 (the tile's
+        // diamond is the lower 32 rows), like the city pictures.
+        for (name, x) in [("fortress", 208), ("airbase-0", 273), ("airbase-1", 338)] {
+            add(
+                name.into(),
+                "cities",
+                Rect {
+                    x,
+                    y: 423,
+                    w: 64,
+                    h: 48,
+                },
+                Mask {
+                    matte: true,
+                    ..Default::default()
+                },
+            )?;
+        }
+        // The four river mouths (`Terrain2`, row y = 331, cells 1 to 4 of the
+        // sheet's "River Mouths" label): the river entering the ocean tile
+        // toward NE, SE, SW and NW, measured by their pictures' centroids.
+        for index in 0..4 {
+            add(
+                format!("mouth-{index}"),
+                "terrain2",
+                Rect {
+                    x: 1 + index * 65,
+                    y: 331,
+                    w: 64,
+                    h: 32,
+                },
+                Mask {
+                    diamond: true,
+                    ..Default::default()
+                },
+            )?;
+        }
+        // Ocean's coastline (#568): each water tile is four 32 x 16 diamonds
+        // (up, down, left, right), each one of eight pictures chosen by the
+        // three land/water neighbours beside it (see `coast_cells`). Cells
+        // sit in `Terrain2`'s lower block, variant `v` at columns 2v and 2v+1
+        // (pitch 33) and the up, down and left pictures in rows 3, 4 and 5
+        // (pitch 17, from y = 378); right is row 5's second column.
+        for (pos, row, extra) in [("u", 3, 0), ("d", 4, 0), ("l", 5, 0), ("r", 5, 1)] {
+            for v in 0..8 {
+                add(
+                    format!("coast-{pos}-{v}"),
+                    "terrain2",
+                    Rect {
+                        x: 1 + (2 * v + extra) * 33,
+                        y: 378 + row * 17,
+                        w: 32,
+                        h: 16,
+                    },
+                    Mask {
+                        diamond: true,
+                        ..Default::default()
+                    },
+                )?;
+            }
+        }
+        for (name, y) in [
+            ("irrigation", 100),
+            ("farmland", 133),
+            ("mine", 166),
+            ("pollution", 199),
+        ] {
+            add(
+                name.into(),
+                "terrain1",
+                Rect {
+                    x: 456,
+                    y,
+                    w: 64,
+                    h: 32,
+                },
+                Mask {
+                    diamond: true,
+                    ..Default::default()
+                },
+            )?;
+        }
         for id in 0..resources.rules.unit_names().len().min(80) as u32 {
             add(
                 format!("unit-{id}"),

@@ -1,0 +1,15 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x533329 (info panel redraw), first drawn text",
+  "replacement_callees": {
+    "text helpers": "0x4094d0 clear, 0x409520 label, 0x40ce10 ':', 0x40cdf0 ' ', 0x40ce50 '(', 0x40ce70 ')', 0x40cec0 number, 0x5b1230 strcat: recorded as tokens",
+    "0x42f810": "draw text: records the tokens and stops the run",
+    "zero stubs": "0x532e2a 0x576ab8 0x402a10 0x42f840 0x45ea20 0x576ad0 0x5357b7",
+    "thiscall stubs": "0x57bfa2 0x40c050 0x40c000",
+    "as tools/air_units_check.py": "its harness's replacements"
+  },
+  "cases": 1000,
+  "with_fuel": 388,
+  "vectors_sha256": "887bfe32a23d677bc52ef34c3282ee2f6654a674e143c8bdecf58c50cc9941f0",
+  "scope": "Original unit panel: the Moves line and an aircraft's fuel (#564).\n\nExecutes the unpatched civ2.bak info-panel redraw 0x533329 under Unicorn, in\nthe Moving Units mode (game mode word 1) with an active unit, on the harness\nof tools/air_units_check.py (same map, terrain tables, unit and type\nrecords, movement allowance 0x568da2). The routine writes the panel text\ninto the text buffer 0x62d3f0 with small append helpers and draws it with\n0x42f810; the probe replaces those helpers by recorders, so the text is the\nrecorded token stream, and stops at the first drawn text, which is the\nMoves line:\n\n    Moves: <whole moves> [<fraction>/<divisor>] [ (<fuel>)]\n\nThe last part is written when the unit type's range (type byte +0x0b) is\n1 or more: ((range - turns aloft) * allowance - spent) / divisor, in whole\nmoves, where the turns aloft are unit byte +0x0f, `allowance` is 0x568da2\n(movement allowance with damage), `spent` is unit byte +0x0a and the divisor\nis the byte 0x5f5eb8 (3 in the probe: the engine's thirds). The routine's\nother draws, label lookups (0x409520) and the screen's layout helpers are\nreplaced by recorders or zero stubs; the vectors hold synthetic maps and\nnumbers only.\n\nContexts: any probe unit type of tools/air_units_check.py (land and sea\ntypes, helicopters and missiles with range 0 or 1, fighters of range 1,\nbombers of range 2, a range-4 type), perhaps damaged, part-way through its\nmovement and with any turns aloft up to its range."
+}

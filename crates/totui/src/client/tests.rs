@@ -1142,10 +1142,12 @@ fn disband_asks_first_and_home_city_needs_a_city() {
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
     assert_eq!(c.checkpoint().unwrap(), before, "cancel is inert");
-    // Outside a city H sends the unit home by Go To (#562); the starting
-    // Settlers have no home city.
-    assert_eq!(c.key("h").unwrap_err(), "no home city");
-    assert_eq!(c.checkpoint().unwrap(), before, "a refused order is inert");
+    // Outside a city H runs the original's go-home (`0x4a3a6f`, #564): the
+    // nearest own city on the unit's landmass. A new game has none, and the
+    // original then does nothing, silently.
+    c.key("h").unwrap();
+    assert_eq!(c.status, "no-refuge");
+    assert_eq!(c.active, Some(unit), "the unit is still the active one");
     key(&mut c, "Shift+d");
     key(&mut c, "Enter");
     assert!(c.status.starts_with("disbanded"), "{}", c.status);
@@ -1251,8 +1253,9 @@ fn generated_worlds_wrap_at_the_seam() {
     assert!((copies[2] - copies[1] - f64::from(w2) * 32. * c.zoom).abs() < 1e-9);
 }
 
-/// #562: G then a click sets a Go To; Esc cancels picking; the unit walks
-/// there over turns and leaves the rotation while it does.
+/// #562: a Go To to a tile (the opt-in pick, or the original's map drag
+/// later) walks the unit there over turns and leaves the rotation while it
+/// does; G with no city to list is inert.
 #[test]
 fn go_to_picks_a_destination_and_walks_over_turns() {
     let f = Fixture::new();
@@ -1260,8 +1263,13 @@ fn go_to_picks_a_destination_and_walks_over_turns() {
     start(&mut c);
     let unit = c.active.expect("a ready unit");
     let before = c.checkpoint().unwrap();
+    // G is the original's city list; with no city to list it says so (the
+    // original cancels silently) and changes nothing.
     key(&mut c, "g");
-    assert!(c.goto_pick.is_some());
+    assert!(c.modal.is_none() && c.goto_pick.is_none(), "{}", c.status);
+    assert_eq!(c.status, "No city for this unit to go to.");
+    // The opt-in tile pick (the list's "Pick on map") still cancels cleanly.
+    c.goto_pick = Some(unit);
     key(&mut c, "Escape");
     assert!(c.goto_pick.is_none());
     assert_eq!(
@@ -1355,6 +1363,167 @@ fn go_to_picks_a_destination_and_walks_over_turns() {
         Some(engine::unit_orders::NONE),
         "arrival clears Go To"
     );
+}
+
+/// #623: the original's map drag (Shift held at the left press, released
+/// over a tile) is a Go To to the released tile with one step at once. Outside
+/// Moving Units mode, or off the map, it is an ordinary click at the release.
+/// The original's left press (`0x40deb9`): Shift enters the map drag at once,
+/// otherwise a 400 ms hold does (timer `0x40de0d`), and never the second
+/// press of a double click.
+#[test]
+fn a_shift_press_or_a_400_ms_hold_is_the_map_drag() {
+    assert_eq!(MAP_DRAG_HOLD_MS, 400);
+    assert!(map_drag_press(true, 0, 1));
+    assert!(map_drag_press(false, 400, 1));
+    assert!(map_drag_press(false, 5_000, 0));
+    assert!(!map_drag_press(false, 399, 1));
+    assert!(!map_drag_press(false, 0, 1));
+    assert!(!map_drag_press(true, 900, 2));
+    assert!(!map_drag_press(false, 900, 2));
+}
+
+#[test]
+fn shift_drag_sends_the_selected_unit_to_the_released_tile() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let unit = c.active.expect("a ready unit");
+    let pos = |c: &Client| {
+        let v = c.view().unwrap();
+        let u = v
+            .observation
+            .units
+            .iter()
+            .find(|u| u.index == unit.slot)
+            .unwrap();
+        (u.x, u.y)
+    };
+    let orders = |c: &Client| {
+        c.view()
+            .unwrap()
+            .observation
+            .unit_orders
+            .iter()
+            .find(|&&(i, _)| i == unit.slot)
+            .map(|&(_, o)| o)
+    };
+    let known_land = |c: &Client| {
+        let (ux, uy) = pos(c);
+        let v = c.view().unwrap();
+        let o = &v.observation;
+        let mut known: Vec<((u16, u16), i32)> = (0..o.seen.len())
+            .filter_map(|i| {
+                let t = o.seen[i]?;
+                let y = (i / (usize::from(o.w2) / 2)) as u16;
+                let x = ((i % (usize::from(o.w2) / 2)) * 2) as u16 + (y & 1);
+                let d = (x as i32 - ux as i32).abs() + (y as i32 - uy as i32).abs();
+                (t.terrain != 10 && d > 0).then_some(((x, y), d))
+            })
+            .collect();
+        known.sort_by_key(|&(at, d)| (std::cmp::Reverse(d), at));
+        known
+    };
+    // The pixel that centres tile `at` on the map anchor.
+    let pixel = |c: &mut Client, at: (u16, u16)| {
+        let (ax, ay) = c.anchor();
+        c.pan = (
+            ax - f64::from(at.0) * 32. * c.zoom,
+            ay - f64::from(at.1) * 16. * c.zoom,
+        );
+        (ax, ay)
+    };
+    // Reveal land more than one step away: step onto a neighbour, next turn.
+    let first = known_land(&c)
+        .iter()
+        .map(|&(at, _)| at)
+        .find(|&to| c.order(Command::Move { unit, to }).is_ok())
+        .expect("a neighbouring land tile");
+    assert_eq!(pos(&c), first);
+    key(&mut c, "Ctrl+n");
+    if matches!(c.modal, Some(Modal::Confirm { .. })) {
+        key(&mut c, "Enter");
+    }
+    ready(&mut c);
+    research(&mut c);
+    assert_eq!(c.active, Some(unit));
+    let start_at = pos(&c);
+    let targets: Vec<(u16, u16)> = known_land(&c).iter().map(|&(at, _)| at).collect();
+    let far = *targets.first().expect("known land");
+
+    // Viewing mode: a drag is a plain click (it inspects the tile).
+    c.moving = false;
+    let (px, py) = pixel(&mut c, far);
+    let id = c.receipts.len() as u64 + 1;
+    c.input(c.revision, id, Input::Drag { x: px, y: py })
+        .unwrap();
+    assert_eq!(c.inspect, Some(far), "{}", c.status);
+    assert_eq!(pos(&c), start_at);
+    assert_ne!(orders(&c), Some(engine::goto::GOTO));
+
+    // Off the map a drag is a click on whatever it lands on: a menu title.
+    let title = c
+        .buttons()
+        .into_iter()
+        .find(|b| matches!(b.action, Action::Menu(_)))
+        .expect("a menu title");
+    let id = c.receipts.len() as u64 + 1;
+    c.input(
+        c.revision,
+        id,
+        Input::Drag {
+            x: title.x + 3.,
+            y: title.y + 3.,
+        },
+    )
+    .unwrap();
+    assert!(c.menu.is_some(), "a drag released on a menu title opens it");
+    key(&mut c, "Escape");
+    assert!(c.menu.is_none());
+
+    // Moving mode, released on the unit's own tile: nowhere to walk, so a
+    // plain click (a slow click on the unit is no refused Go To).
+    c.moving = true;
+    let (px, py) = pixel(&mut c, start_at);
+    let id = c.receipts.len() as u64 + 1;
+    c.input(c.revision, id, Input::Drag { x: px, y: py })
+        .unwrap();
+    assert_eq!(pos(&c), start_at);
+    assert_ne!(orders(&c), Some(engine::goto::GOTO));
+    assert!(c.status.starts_with("Unit activated."), "{}", c.status);
+
+    // Moving mode: the released tile is the destination, with one step now.
+    c.moving = true;
+    let mut sent = None;
+    for &at in &targets {
+        let (px, py) = pixel(&mut c, at);
+        let id = c.receipts.len() as u64 + 1;
+        if c.input(c.revision, id, Input::Drag { x: px, y: py })
+            .is_ok()
+            && c.status == "goto-set"
+        {
+            sent = Some(at);
+            break;
+        }
+        c.moving = true;
+    }
+    let target = sent.expect("some known land tile has a route");
+    assert_ne!(pos(&c), start_at, "the drag steps at once");
+    assert_ne!(pos(&c), target, "the walk takes more than this turn");
+    assert_eq!(orders(&c), Some(engine::goto::GOTO), "still under way");
+    assert_eq!(c.inspect, Some(target));
+    for _ in 0..8 {
+        if pos(&c) == target {
+            break;
+        }
+        key(&mut c, "Ctrl+n");
+        if matches!(c.modal, Some(Modal::Confirm { .. })) {
+            key(&mut c, "Enter");
+        }
+        ready(&mut c);
+        research(&mut c);
+    }
+    assert_eq!(pos(&c), target, "the unit arrives");
 }
 
 /// Recorded UI input from a generated Original game; no injected world state.
@@ -1561,7 +1730,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v2.json"
+        "../../../../docs/evidence/client-atlas-v3.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1570,7 +1739,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        73 + resources.rules.unit_names().len().min(80)
+        150 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -1817,21 +1986,18 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     let mut c = f.client();
     start(&mut c);
     let before = c.checkpoint().unwrap();
-    // S, F, R, I, M, O, E and a Settlers unit's P are implemented (#560,
-    // #561) and covered by their own route tests; Airlift (L) and a
-    // non-Settlers unit's Paradrop (P) stay reserved.
-    let mut reserved = vec!["l"];
+    // S, F, R, I, M, O, E, a Settlers unit's P, Airlift (L) and a
+    // non-Settlers unit's Paradrop (P) are implemented (#560, #561, #564)
+    // and covered by their own route tests; only refusals are checked here.
+    key(&mut c, "l");
+    assert!(c.paradrop_pick.is_none());
+    c.modal = None;
     if !c.active_is_settler() {
-        reserved.push("p");
+        key(&mut c, "p");
+        assert!(c.paradrop_pick.is_none(), "an ordinary unit cannot drop");
+        assert!(c.modal.is_none());
     }
-    for reserved in reserved {
-        key(&mut c, reserved);
-        assert!(
-            c.modal.is_none(),
-            "{reserved} must not open an unrelated action"
-        );
-        assert_eq!(c.checkpoint().unwrap(), before);
-    }
+    assert_eq!(c.checkpoint().unwrap(), before);
     let v = c.view().unwrap();
     let entity = c.active.unwrap();
     let u = v
@@ -7529,4 +7695,1836 @@ fn a_helicopter_captures_an_undefended_city_but_a_fighter_may_not() {
         .find(|c| (c.x, c.y) == city_at)
         .map(|c| c.owner);
     assert_eq!(owner, Some(human));
+}
+
+/// #564: P and L through the shared client. The fixture's unbuildable
+/// `Unit 3` becomes a paratrooper; a moved one gets the original's rules
+/// notice, an unmoved one in a city picks a target and drops (an ocean or
+/// distant target is explained), and L lists the cities with airports,
+/// explains the refusals and airlifts the unit once per city per turn.
+#[test]
+fn paradrop_and_airlift_follow_the_original_dialogs() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000100000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut rules = tot_kit::parse_rules(&fs::read_to_string(&path).unwrap());
+    let cosmic = rules.sections.get_mut("COSMIC").unwrap();
+    cosmic.rows[19] = vec!["4".into()];
+    cosmic.raw_lines[19] = "4 ; authored paradrop range".into();
+    fs::write(&path, tot_kit::emit_rules(&rules)).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    // A patch of ocean with land at (0,0), (2,0), (4,0) and (8,0); cities on
+    // the first two, each with an Airport; the paratrooper in the first.
+    let (centre, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (2, 0), (4, 0)],
+        &[(3, None, (0, 0), false), (3, None, (0, 0), false)],
+    );
+    let (trooper, lifted, (cx, cy)) = (units[0], units[1], centre);
+    let human = c.view().unwrap().observation.civ;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let template = w.cities.iter().find(|c| c.city_id != 0).unwrap().clone();
+            for (n, dx) in [0i32, 2].into_iter().enumerate() {
+                let mut city = template.clone();
+                (city.x, city.y, city.owner) = ((i32::from(cx) + dx) as u16, cy, human as _);
+                city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1 + n as u32;
+                city.flags &= !engine::airdrop::CITY_AIRLIFTED;
+                city.buildings[engine::upkeep::AIRPORT / 8] |= 1 << (engine::upkeep::AIRPORT % 8);
+                let i = w.map.stored_index(city.x, city.y).unwrap();
+                w.map.improvements[i] |= 0x02;
+                w.cities.push(city);
+            }
+        });
+    c.active = Some(trooper);
+    c.moving = true;
+    // Paradrop: a moved paratrooper gets PARADROPRULES1.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.units[trooper.slot].moves_left = 0;
+        });
+    key(&mut c, "p");
+    match &c.modal {
+        Some(Modal::Notice { title, lines }) => {
+            assert_eq!(*title, "Civ Rules: Paradrops");
+            assert!(lines[0].contains("already moved"), "{lines:?}");
+        }
+        _ => panic!("the paradrop rules open: {}", c.status),
+    }
+    key(&mut c, "Escape");
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            w.units[trooper.slot].moves_left = w.movement_allowance(rules, 3, human, 0);
+        });
+    // An unmoved paratrooper picks a target; Escape cancels the pick.
+    c.active = Some(trooper);
+    key(&mut c, "p");
+    assert_eq!(c.paradrop_pick, Some(trooper), "{}", c.status);
+    key(&mut c, "Escape");
+    assert!(c.paradrop_pick.is_none());
+    // Airlift: the lift is listed, with the other airport only.
+    c.active = Some(trooper);
+    key(&mut c, "l");
+    assert!(
+        matches!(c.modal, Some(Modal::Airlift { .. })),
+        "{}",
+        c.status
+    );
+    assert_eq!(c.current_choices().len(), 1);
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none());
+    // An ocean target is explained and costs nothing.
+    c.active = Some(trooper);
+    key(&mut c, "p");
+    let r = c.order(Command::Paradrop {
+        unit: trooper,
+        to: (cx + 2, cy + 4),
+        sure: false,
+    });
+    assert!(r.is_err(), "{r:?}");
+    assert!(
+        matches!(&c.modal, Some(Modal::Notice { lines, .. }) if lines[0].contains("ocean")),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    // A land target in range: the drop happens.
+    c.paradrop_pick = None;
+    c.order(Command::Paradrop {
+        unit: trooper,
+        to: (cx + 4, cy),
+        sure: false,
+    })
+    .unwrap();
+    assert_eq!(unit_tile(&c, trooper), Some((cx + 4, cy)), "{}", c.status);
+    // The dropped unit has used its turn: P is refused now.
+    c.active = Some(trooper);
+    key(&mut c, "p");
+    assert!(matches!(c.modal, Some(Modal::Notice { .. })));
+    key(&mut c, "Escape");
+    // The other paratrooper is airlifted to the second airport: choose it
+    // from the list, accept, read the Defense Minister's report.
+    c.active = Some(lifted);
+    key(&mut c, "l");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    match &c.modal {
+        Some(Modal::Notice { title, lines }) => {
+            assert_eq!(*title, "Defense Minister");
+            assert!(lines[0].contains("successful"), "{lines:?}");
+        }
+        _ => panic!("the airlift report opens: {}", c.status),
+    }
+    assert_eq!(unit_tile(&c, lifted), Some((cx + 2, cy)), "{}", c.status);
+    key(&mut c, "Escape");
+    // Both cities have airlifted: the unit may not be lifted again.
+    c.active = Some(lifted);
+    key(&mut c, "l");
+    match &c.modal {
+        Some(Modal::Notice { title, lines }) => {
+            assert_eq!(*title, "Civ Rules: Airlifts");
+            assert!(lines[0].contains("has already conducted"), "{lines:?}");
+        }
+        _ => panic!("the lift refusal opens: {}", c.status),
+    }
+}
+
+/// #564, eighth slice: a Paradrop onto a city of a civ the player holds a
+/// treaty with asks the incident question first, in both clients' shared
+/// route; Proceed carries the answer in the order, an alliance is refused
+/// with a notice, and the capture breaks the treaty (`engine::incident`).
+#[test]
+fn a_paradrop_on_a_city_under_treaty_asks_the_incident_question() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000100000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut rules = tot_kit::parse_rules(&fs::read_to_string(&path).unwrap());
+    let cosmic = rules.sections.get_mut("COSMIC").unwrap();
+    cosmic.rows[19] = vec!["4".into()];
+    cosmic.raw_lines[19] = "4 ; authored paradrop range".into();
+    fs::write(&path, tot_kit::emit_rules(&rules)).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let (centre, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (4, 0)],
+        &[(3, None, (0, 0), false), (3, None, (0, 0), false)],
+    );
+    let (trooper, spare, (cx, cy)) = (units[0], units[1], centre);
+    let human = c.view().unwrap().observation.civ;
+    let other = if human == 2 { 3 } else { 2 };
+    let treaty = |c: &mut Client, word: u32| {
+        c.loaded
+            .as_mut()
+            .unwrap()
+            .session
+            .edit_world_for_tests(move |w, _| {
+                w.ai_state.alive_mask |= 1 << other;
+                w.governments[usize::from(human)] = 1;
+                w.diplomacy[usize::from(human)][other] = word | 1;
+                w.diplomacy[other][usize::from(human)] = word | 1;
+            });
+    };
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let template = w.cities.iter().find(|c| c.city_id != 0).unwrap().clone();
+            for (n, (dx, owner)) in [(0i32, human as u16), (4, other as u16)]
+                .into_iter()
+                .enumerate()
+            {
+                let mut city = template.clone();
+                (city.x, city.y, city.owner) = ((i32::from(cx) + dx) as u16, cy, owner);
+                city.original_owner = owner as _;
+                city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1 + n as u32;
+                let i = w.map.stored_index(city.x, city.y).unwrap();
+                w.map.improvements[i] |= 0x02;
+                w.cities.push(city);
+            }
+        });
+    let target = (cx + 4, cy);
+    // An alliance is refused with a notice, whatever the player says.
+    treaty(&mut c, 8);
+    c.active = Some(trooper);
+    assert!(c.paradrop_to(trooper, target).is_err());
+    assert!(
+        matches!(&c.modal, Some(Modal::Notice { title, .. }) if *title == "Diplomatic incident"),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    assert_eq!(unit_tile(&c, trooper), Some((cx, cy)));
+    // Peace: the question comes first, Escape drops nothing.
+    treaty(&mut c, 4);
+    c.paradrop_to(trooper, target).unwrap();
+    assert!(
+        matches!(
+            &c.modal,
+            Some(Modal::Confirm { command: Command::Paradrop { sure: true, .. }, label, .. })
+                if label.contains("peace treaty")
+        ),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    assert_eq!(unit_tile(&c, trooper), Some((cx, cy)), "nothing dropped");
+    // Proceed drops, takes the empty city and breaks the peace.
+    c.paradrop_to(trooper, target).unwrap();
+    key(&mut c, "Enter");
+    assert_eq!(unit_tile(&c, trooper), Some(target), "{}", c.status);
+    let mut word = 0;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| word = w.diplomacy[usize::from(human)][other]);
+    assert_eq!(word & 0xE, 0, "the peace is broken: {word:#x}");
+    let _ = spare;
+}
+
+/// #561: Shift+P (Orders > Pillage) refuses a tile with nothing to destroy
+/// with the original's CANTDO box, destroys the one thing a tile holds at once,
+/// and asks what to destroy from two things up; near another civ's city under
+/// treaty the incident question comes first and the pillage makes war.
+#[test]
+fn pillage_follows_the_original_menu_and_dialogs() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let (centre, units) = sea_scene(&mut c, &[(0, 0)], &[(3, None, (0, 0), false)]);
+    let (soldier, (cx, cy)) = (units[0], centre);
+    let human = c.view().unwrap().observation.civ;
+    let other = if human == 2 { 3 } else { 2 };
+    let set = |c: &mut Client, impr: u8| {
+        c.loaded
+            .as_mut()
+            .unwrap()
+            .session
+            .edit_world_for_tests(move |w, _| {
+                let i = w.map.stored_index(cx, cy).unwrap();
+                (w.map.improvements[i], w.map.owner[i]) = (impr, 15);
+            });
+    };
+    let tile = |c: &mut Client| {
+        let mut impr = 0;
+        c.loaded
+            .as_mut()
+            .unwrap()
+            .session
+            .edit_world_for_tests(|w, _| {
+                impr = w.map.improvements[w.map.stored_index(cx, cy).unwrap()];
+            });
+        impr
+    };
+    // Nothing to destroy: the CANTDO box.
+    set(&mut c, 0x01);
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    assert!(
+        matches!(&c.modal, Some(Modal::Notice { title, lines })
+            if *title == "Civ Rules: Orders" && lines[0].contains("cannot be performed")),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    // One thing: destroyed at once, whatever the picker would offer.
+    set(&mut c, 0x11);
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert_eq!(tile(&mut c) & 0x10, 0, "the road is gone");
+    // Two things: the menu, in the original's order; the pick decides.
+    set(&mut c, 0x15);
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    assert!(
+        matches!(&c.modal, Some(Modal::Pillage { .. })),
+        "{}",
+        c.status
+    );
+    let rows: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(rows, ["Irrigation", "Road"]);
+    key(&mut c, "Escape");
+    assert_eq!(tile(&mut c), 0x15, "Escape destroys nothing");
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    c.choice = Some(0x10);
+    key(&mut c, "Enter");
+    assert_eq!(tile(&mut c), 0x05, "only the road went: {}", c.status);
+    // Near another civ's city under peace, the incident question comes first.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.ai_state.alive_mask |= 1 << other;
+            w.governments[usize::from(human)] = 1;
+            w.diplomacy[usize::from(human)][other] = 4;
+            w.diplomacy[other][usize::from(human)] = 4;
+            let mut city = w.cities.iter().find(|c| c.city_id != 0).unwrap().clone();
+            (city.x, city.y, city.owner) = (cx + 2, cy, other as u16);
+            city.original_owner = other as _;
+            city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1;
+            let i = w.map.stored_index(city.x, city.y).unwrap();
+            w.map.improvements[i] |= 0x02;
+            w.cities.push(city);
+        });
+    set(&mut c, 0x11);
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    assert!(
+        matches!(
+            &c.modal,
+            Some(Modal::Confirm { command: Command::Pillage { sure: true, .. }, label, .. })
+                if label.contains("peace treaty")
+        ),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    assert_eq!(tile(&mut c), 0x11, "nothing destroyed");
+    c.active = Some(soldier);
+    key(&mut c, "Shift+p");
+    key(&mut c, "Enter");
+    assert_eq!(tile(&mut c) & 0x10, 0, "{}", c.status);
+    let mut word = 0;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| word = w.diplomacy[usize::from(human)][other]);
+    assert_eq!(word & 0xE, 0, "the peace is broken: {word:#x}");
+    assert_ne!(word & 0x2000, 0, "and the civs are at war: {word:#x}");
+}
+
+/// #564: the Moving Units panel writes ` (N)` after `Moves:` for a unit whose
+/// type has a range, as the original's redraw `0x533329` does (evidence
+/// §Unit panel fuel): the whole moves it can still fly. The fixture's
+/// unbuildable `Unit 3` becomes an aircraft of range 2 and one move.
+#[test]
+fn the_panel_shows_an_aircrafts_fuel() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 1, 1., 2, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    let (_, units) = sea_scene(&mut c, &[(0, 0)], &[(3, None, (0, 0), false)]);
+    let plane = units[0];
+    let moves_line = |c: &Client| -> Option<String> {
+        c.frame().draws.into_iter().find_map(|d| match d {
+            Draw::Text { text, .. } if text.starts_with("Moves: ") => Some(text),
+            _ => None,
+        })
+    };
+    c.active = Some(plane);
+    c.moving = true;
+    assert_eq!(moves_line(&c).as_deref(), Some("Moves: 1 (2)"));
+    // One turn aloft: the second turn's worth is all that is left.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| w.units[plane.slot].work = 1);
+    c.refresh();
+    assert_eq!(moves_line(&c).as_deref(), Some("Moves: 1 (1)"));
+    // A land unit has no range and no figure.
+    let land = c.view().unwrap().units[0];
+    c.active = Some(land);
+    c.refresh();
+    let line = moves_line(&c).expect("a moves line");
+    assert!(!line.contains('('), "{line}");
+}
+
+/// #564 (go home, evidence §Go home): H outside a city sends the unit to the
+/// nearest own city, not its home city; an aircraft out of fuel range for it
+/// gets no order, as in the original, which says nothing.
+#[test]
+fn set_home_city_outside_a_city_goes_to_the_nearest_refuge() {
+    let f = Fixture::new();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+        "Unit 3, nil, 1, 1., 30, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000",
+    );
+    fs::write(&path, rules).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let (_, units) = sea_scene(&mut c, &[], &[(3, None, (0, 0), false)]);
+    let plane = units[0];
+    c.active = Some(plane);
+    c.moving = true;
+    // The nearest city of the plane's civ, and the plane's orders.
+    let mut nearest = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let me = w.units[plane.slot].owner;
+            let here = (w.units[plane.slot].x, w.units[plane.slot].y);
+            nearest = w
+                .cities
+                .iter()
+                .filter(|c| c.city_id != 0 && (c.owner & 0x0F) as u8 == me)
+                .map(|c| (w.air_distance(here, (c.x, c.y)), (c.x, c.y)))
+                .min_by_key(|&(d, _)| d);
+            // Far out of fuel range: the second turn aloft with one move left.
+            w.units[plane.slot].work = 29;
+        });
+    let (distance, city) = nearest.expect("an own city");
+    assert!(distance > 1, "{distance}");
+    c.refresh();
+    c.key("h").unwrap();
+    assert_eq!(c.status, "no-refuge");
+    let mut state = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            state = Some((w.units[plane.slot].orders, w.units[plane.slot].goto));
+            // With fuel to spare the same command orders it there.
+            w.units[plane.slot].work = 0;
+        });
+    assert_eq!(state, Some((engine::unit_orders::NONE, None)));
+    c.refresh();
+    c.key("h").unwrap();
+    assert_eq!(c.status, "goto-set");
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            state = Some((w.units[plane.slot].orders, w.units[plane.slot].goto));
+        });
+    assert_eq!(state, Some((engine::goto::GOTO, Some(city))));
+}
+
+/// #623: G lists the cities the unit can go to, as `0x5493c7` does: the
+/// owner's cities on its landmass first, "All Players" adds the known foreign
+/// ones, and accepting one sends the unit there.
+#[test]
+fn g_lists_the_reachable_cities_and_goes_to_the_chosen_one() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let (centre, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (2, 0), (4, 0), (6, 0)],
+        &[(0, None, (0, 0), false)],
+    );
+    let (unit, (cx, cy)) = (units[0], centre);
+    let human = c.view().unwrap().observation.civ;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let template = w.cities.iter().find(|c| c.city_id != 0).unwrap().clone();
+            // The scene turned ocean into land without renumbering: one landmass.
+            for dx in [0i32, 2, 4, 6] {
+                let i = w.map.stored_index((i32::from(cx) + dx) as u16, cy).unwrap();
+                w.map.landmass[i] = 250;
+            }
+            // Own cities at (2,0) and (6,0), a known foreign city at (4,0).
+            for (n, (dx, owner)) in [(2i32, human), (6, human), (4, 5)].into_iter().enumerate() {
+                let mut city = template.clone();
+                (city.x, city.y, city.owner) = ((i32::from(cx) + dx) as u16, cy, owner as _);
+                city.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1 + n as u32;
+                city.known_sizes = [0; 8];
+                city.known_sizes[usize::from(human)] = 3;
+                // The second own city has an Airport, the foreign one too (no marker).
+                city.buildings = [0; 5];
+                if n > 0 {
+                    city.buildings[engine::airdrop::AIRPORT / 8] |=
+                        1 << (engine::airdrop::AIRPORT % 8);
+                }
+                let i = w.map.stored_index(city.x, city.y).unwrap();
+                w.map.improvements[i] |= 0x02;
+                w.cities.push(city);
+            }
+        });
+    c.active = Some(unit);
+    key(&mut c, "g");
+    assert!(matches!(c.modal, Some(Modal::GoTo { .. })), "{}", c.status);
+    // Athena is on another landmass and the foreign city waits for All Players.
+    assert_eq!(c.current_choices().len(), 2, "{:?}", c.current_choices());
+    // The native item decoration: an own city's Airport (the unit is no Settlers).
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert!(
+        !labels[0].contains('[') && labels[1].ends_with(" [Airport]"),
+        "{labels:?}"
+    );
+    button(&mut c, "○ All Players");
+    assert_eq!(c.current_choices().len(), 3, "{:?}", c.current_choices());
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(
+        labels.iter().filter(|l| l.contains("[Airport]")).count(),
+        1,
+        "a foreign city's Airport is not shown: {labels:?}"
+    );
+    button(&mut c, "● All Players");
+    assert_eq!(c.current_choices().len(), 2);
+    // Accept the second: the unit starts walking and leaves the rotation.
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert_eq!(c.status, "goto-set");
+    assert_eq!(unit_tile(&c, unit), Some((cx + 2, cy)), "one step at once");
+    let orders = c
+        .view()
+        .unwrap()
+        .observation
+        .unit_orders
+        .iter()
+        .find(|&&(i, _)| i == unit.slot)
+        .map(|&(_, o)| o);
+    assert_eq!(orders, Some(engine::goto::GOTO));
+    // Esc leaves the list without a command.
+    c.active = Some(unit);
+    key(&mut c, "g");
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none());
+}
+
+/// #566: a caravan stepping onto one of its own cities that builds a wonder meets
+/// the Caravan Options menu (`0x54bf25`): Keep moving enters the city, Establish
+/// trade route delivers and puts a route in the city, Help build wonder gives the
+/// unit's shields to the wonder; both use the unit up.
+#[test]
+fn a_caravan_entering_its_own_wonder_city_meets_the_caravan_menu() {
+    let f = Fixture::new();
+    // The fixture rules have no Caravan: make unit type 25 one (role 7).
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 7, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (2, 0)],
+        &[
+            (3, None, (0, 0), false),
+            (3, None, (0, 0), false),
+            (3, None, (0, 0), false),
+        ],
+    );
+    let city_at = (at.0 + 2, at.1);
+    let mut want = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let caravan = (0..64)
+                .find(|&t| rules.unit_role(t) == Some(engine::caravan::ROLE_CARAVAN))
+                .expect("the rules have a caravan");
+            let own_home = w
+                .cities
+                .iter()
+                .position(|c| c.city_id != 0 && c.owner == u16::from(human))
+                .expect("the human has a city");
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("the human founds a city");
+            w.units[slot].id = 0;
+            let first_wonder = 0x28 + 2;
+            w.cities[city].building = -(first_wonder as i8);
+            w.cities[city].shield_box = 7;
+            for unit in &units {
+                let u = &mut w.units[unit.slot];
+                u.type_id = caravan as u8;
+                u.home = own_home as u8;
+                u.moves_left = 3;
+            }
+            let rows = rules.cosmic_row(4).unwrap_or(10);
+            want = Some((city, rules.unit_cost(caravan).unwrap() * rows));
+        });
+    let (city, added) = want.unwrap();
+    c.refresh();
+    // Keep moving: the unit simply enters the city.
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    let Some(Modal::Caravan { items, .. }) = &c.modal else {
+        panic!(
+            "a caravan menu was expected: {:?} {}",
+            c.modal.is_some(),
+            c.status
+        );
+    };
+    assert_eq!(
+        items,
+        &[
+            engine::caravan::KEEP_MOVING,
+            engine::caravan::ESTABLISH_ROUTE,
+            engine::caravan::HELP_WONDER
+        ]
+    );
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(
+        labels,
+        ["Keep moving", "Establish trade route", "Help build wonder"]
+    );
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert_eq!(
+        unit_tile(&c, units[0]),
+        Some(city_at),
+        "kept moving into the city"
+    );
+    // Establish trade route with the second caravan.
+    c.refresh();
+    c.active = Some(units[1]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Caravan { .. })),
+        "{}",
+        c.status
+    );
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("route-established "), "{}", c.status);
+    assert!(
+        c.feedback().starts_with("Trade route established"),
+        "{}",
+        c.feedback()
+    );
+    let mut routes = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            routes = Some((w.cities[city].route_count, w.units[units[1].slot].id));
+        });
+    assert_eq!(
+        routes,
+        Some((1, 0)),
+        "a route in the city, the unit used up"
+    );
+    // Help build wonder with the third caravan.
+    c.refresh();
+    c.active = Some(units[2]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Caravan { .. })),
+        "{}",
+        c.status
+    );
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("wonder-helped "), "{}", c.status);
+    assert!(
+        c.feedback().starts_with("The caravan adds"),
+        "{}",
+        c.feedback()
+    );
+    let mut after = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            after = Some((w.cities[city].shield_box, w.units[units[2].slot].id));
+        });
+    assert_eq!(
+        after,
+        Some((7 + added as u16, 0)),
+        "shields added, unit used up"
+    );
+}
+
+/// #566: a caravan stepping onto a foreign city takes the trade route at once
+/// (`0x54bf25`'s flag, asked before the attack): no menu, no attack
+/// confirmation, the defender untouched and the unit used up.
+#[test]
+fn a_caravan_stepping_onto_a_foreign_city_establishes_the_route() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 7, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(&mut c, &[(0, 0), (2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    let mut placed = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let caravan = (0..64)
+                .find(|&t| rules.unit_role(t) == Some(engine::caravan::ROLE_CARAVAN))
+                .expect("the rules have a caravan");
+            let own_home = w
+                .cities
+                .iter()
+                .position(|c| c.city_id != 0 && c.owner == u16::from(human))
+                .expect("the human has a city");
+            let other = (1..8u8).find(|&k| k != human).unwrap();
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("a city is founded");
+            // The city and the settler, now its defender, go to another civ.
+            w.cities[city].owner = u16::from(other);
+            (w.units[slot].owner, w.units[slot].type_id) = (other, 1);
+            let u = &mut w.units[units[0].slot];
+            u.type_id = caravan as u8;
+            u.home = own_home as u8;
+            u.moves_left = 3;
+            placed = Some((city, slot, w.units[slot].id, own_home));
+        });
+    let (city, defender, defender_id, home) = placed.unwrap();
+    c.refresh();
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        c.modal.is_none(),
+        "no menu and no confirmation: {}",
+        c.status
+    );
+    assert!(c.status.starts_with("route-established "), "{}", c.status);
+    assert!(
+        c.feedback().starts_with("Trade route established"),
+        "{}",
+        c.feedback()
+    );
+    let mut after = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            after = Some((
+                w.units[units[0].slot].id,
+                w.units[defender].id,
+                w.cities[home].route_partners.contains(&(city as i16)),
+            ));
+        });
+    assert_eq!(
+        after,
+        Some((0, defender_id, true)),
+        "the unit used up, the defender untouched, the route in the home city"
+    );
+}
+
+/// #566: a Diplomat stepping onto a foreign city meets the Spy Options menu
+/// (`0x4a53ab`) instead of an attack confirmation; Establish Embassy marks the
+/// embassy and contact and uses the Diplomat up.
+#[test]
+fn a_diplomat_stepping_onto_a_foreign_city_meets_the_spy_options_menu() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 6, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(&mut c, &[(0, 0), (2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    let mut placed = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let diplomat = (0..64)
+                .find(|&t| rules.unit_role(t) == Some(engine::diplomat::ROLE_DIPLOMAT))
+                .expect("the rules have a diplomat");
+            let other = (1..8u8).find(|&k| k != human).unwrap();
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("a city is founded");
+            w.cities[city].owner = u16::from(other);
+            (w.units[slot].owner, w.units[slot].type_id) = (other, 1);
+            w.diplomacy[usize::from(human)][usize::from(other)] = 0;
+            w.diplomacy[usize::from(other)][usize::from(human)] = 0;
+            let u = &mut w.units[units[0].slot];
+            u.type_id = diplomat as u8;
+            u.moves_left = 3;
+            placed = Some((other, slot, w.units[slot].id));
+        });
+    let (other, defender, defender_id) = placed.unwrap();
+    c.refresh();
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    let Some(Modal::Diplomat { items, greyed, .. }) = &c.modal else {
+        panic!("the Spy Options menu was expected: {}", c.status);
+    };
+    assert_eq!(items[..2], [0, 1], "{items:?}");
+    assert!(greyed.is_empty() || greyed == &[engine::diplomat::INCITE_REVOLT]);
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(labels[..2], ["Establish Embassy", "Investigate City"]);
+    // The menu's first row is Establish Embassy.
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("mission-done 0 1"), "{}", c.status);
+    assert!(
+        c.feedback().starts_with("Embassy established"),
+        "{}",
+        c.feedback()
+    );
+    let mut after = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            after = Some((
+                w.units[units[0].slot].id,
+                w.units[defender].id,
+                w.diplomacy[usize::from(human)][usize::from(other)] & 0x81,
+                w.diplomacy[usize::from(other)][usize::from(human)] & 0x81,
+            ));
+        });
+    assert_eq!(
+        after,
+        Some((0, defender_id, 0x81, 0x01)),
+        "the Diplomat used up, no battle, the embassy one way and contact both ways"
+    );
+}
+
+/// #566: Steal Technology from the Spy Options menu asks the INCIDENT question under a
+/// treaty (`0x4a4c7f`), then steals a technology the victim has and the Diplomat's civ lacks;
+/// the Diplomat is used up.
+#[test]
+fn steal_technology_asks_the_incident_question_and_steals() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 6, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(&mut c, &[(0, 0), (2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    let mut placed = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let diplomat = (0..64)
+                .find(|&t| rules.unit_role(t) == Some(engine::diplomat::ROLE_DIPLOMAT))
+                .expect("the rules have a diplomat");
+            let other = (1..8u8).find(|&k| k != human).unwrap();
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("a city is founded");
+            w.cities[city].owner = u16::from(other);
+            (w.units[slot].owner, w.units[slot].type_id) = (other, 1);
+            // A cease-fire: the INCIDENT question is asked.
+            w.diplomacy[usize::from(human)][usize::from(other)] = 0x02;
+            w.diplomacy[usize::from(other)][usize::from(human)] = 0x02;
+            w.techs[usize::from(human)] = [0; 13];
+            w.techs[usize::from(other)] = [0xff; 13];
+            let u = &mut w.units[units[0].slot];
+            u.type_id = diplomat as u8;
+            u.moves_left = 3;
+            placed = Some(other);
+        });
+    let other = placed.unwrap();
+    c.refresh();
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Diplomat { .. })),
+        "{}",
+        c.status
+    );
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    let steal = labels
+        .iter()
+        .position(|l| l == "Steal Technology")
+        .expect("the menu offers Steal Technology");
+    for _ in 0..=steal {
+        key(&mut c, "ArrowDown");
+    }
+    key(&mut c, "Enter");
+    let Some(Modal::Confirm { label, .. }) = &c.modal else {
+        panic!("the incident question was expected: {}", c.status);
+    };
+    assert!(label.contains("international incident"), "{label}");
+    key(&mut c, "Enter");
+    // A stolen technology may leave the research chooser required.
+    assert!(
+        c.modal.is_none() || matches!(c.modal, Some(Modal::Research)),
+        "{}",
+        c.status
+    );
+    assert!(
+        c.status.starts_with("mission-done 2 1 stolen "),
+        "{}",
+        c.status
+    );
+    assert!(c.feedback().starts_with("We stole "), "{}", c.feedback());
+    let mut after = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            after = Some((
+                w.units[units[0].slot].id,
+                w.techs[usize::from(human)]
+                    .iter()
+                    .map(|b| b.count_ones())
+                    .sum::<u32>(),
+            ));
+        });
+    let (id, known) = after.unwrap();
+    assert_eq!(
+        (id, known),
+        (0, 1),
+        "the Diplomat is used up; one technology stolen from civ {other}"
+    );
+}
+
+/// #566: Industrial Sabotage from the Spy Options menu asks the INCIDENT question under a
+/// treaty (`0x4a4c7f`), then destroys the city's only improvement (the shield box is empty,
+/// so the production roll is not drawn); the Diplomat is used up.
+#[test]
+fn industrial_sabotage_asks_the_incident_question_and_destroys_an_improvement() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 6, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(&mut c, &[(0, 0), (2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    let mut placed = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let diplomat = (0..64)
+                .find(|&t| rules.unit_role(t) == Some(engine::diplomat::ROLE_DIPLOMAT))
+                .expect("the rules have a diplomat");
+            let other = (1..8u8).find(|&k| k != human).unwrap();
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("a city is founded");
+            w.cities[city].owner = u16::from(other);
+            (w.units[slot].owner, w.units[slot].type_id) = (other, 1);
+            // A cease-fire: the INCIDENT question is asked.
+            w.diplomacy[usize::from(human)][usize::from(other)] = 0x02;
+            w.diplomacy[usize::from(other)][usize::from(human)] = 0x02;
+            w.cities[city].buildings = [0b0000_0100, 0, 0, 0, 0];
+            w.cities[city].shield_box = 0;
+            let u = &mut w.units[units[0].slot];
+            u.type_id = diplomat as u8;
+            u.moves_left = 3;
+            placed = Some((other, city));
+        });
+    let (other, city) = placed.unwrap();
+    c.refresh();
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Diplomat { .. })),
+        "{}",
+        c.status
+    );
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    let steal = labels
+        .iter()
+        .position(|l| l == "Industrial Sabotage")
+        .expect("the menu offers Industrial Sabotage");
+    for _ in 0..=steal {
+        key(&mut c, "ArrowDown");
+    }
+    key(&mut c, "Enter");
+    let Some(Modal::Confirm { label, .. }) = &c.modal else {
+        panic!("the incident question was expected: {}", c.status);
+    };
+    assert!(label.contains("international incident"), "{label}");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(
+        c.status.starts_with("mission-done 3 1 sabotaged 2 0"),
+        "{}",
+        c.status
+    );
+    assert!(c.feedback().contains("is destroyed"), "{}", c.feedback());
+    let mut after = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            after = Some((w.units[units[0].slot].id, w.cities[city].buildings));
+        });
+    let (id, buildings) = after.unwrap();
+    assert_eq!(
+        (id, buildings),
+        (0, [0; 5]),
+        "the Diplomat is used up and the improvement of civ {other}'s city destroyed"
+    );
+}
+
+#[test]
+fn poison_water_asks_the_incident_question_and_shrinks_the_city() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    // The Spy (type 47) is a role-6 unit here, as in the original rules.
+    let row = "Unit 47, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 47, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 6, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(&mut c, &[(0, 0), (2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    let mut placed = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let spy = engine::diplomat::SPY_TYPE;
+            assert_eq!(
+                rules.unit_role(usize::from(spy)),
+                Some(engine::diplomat::ROLE_DIPLOMAT)
+            );
+            let other = (1..8u8).find(|&k| k != human).unwrap();
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("a city is founded");
+            w.cities[city].owner = u16::from(other);
+            (w.units[slot].owner, w.units[slot].type_id) = (other, 1);
+            // A cease-fire: the INCIDENT question is asked.
+            w.diplomacy[usize::from(human)][usize::from(other)] = 0x02;
+            w.diplomacy[usize::from(other)][usize::from(human)] = 0x02;
+            w.cities[city].size = 3;
+            let u = &mut w.units[units[0].slot];
+            u.type_id = spy;
+            u.moves_left = 3;
+            placed = Some((other, city));
+        });
+    let (other, city) = placed.unwrap();
+    c.refresh();
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Diplomat { .. })),
+        "{}",
+        c.status
+    );
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    let steal = labels
+        .iter()
+        .position(|l| l == "Poison Water Supply")
+        .expect("the menu offers Poison Water Supply");
+    for _ in 0..=steal {
+        key(&mut c, "ArrowDown");
+    }
+    key(&mut c, "Enter");
+    let Some(Modal::Confirm { label, .. }) = &c.modal else {
+        panic!("the incident question was expected: {}", c.status);
+    };
+    assert!(label.contains("international incident"), "{label}");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("mission-done 4 "), "{}", c.status);
+    assert!(c.feedback().contains("poisoned"), "{}", c.feedback());
+    let mut after = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            after = Some(w.cities[city].size);
+        });
+    assert_eq!(
+        after,
+        Some(2),
+        "the water of civ {other}'s city is poisoned: size 3 shrinks to 2"
+    );
+}
+
+/// #566: a caravan's Go To stops before its destination city and asks the
+/// Caravan Options menu there (the move routine asks it on every step); Help
+/// build wonder then uses the unit up.
+#[test]
+fn a_caravan_go_to_meets_the_caravan_menu_at_its_destination() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 25, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 7, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(
+        &mut c,
+        &[(0, 0), (2, 0)],
+        &[(3, None, (0, 0), false), (3, None, (0, 0), false)],
+    );
+    let city_at = (at.0 + 2, at.1);
+    let mut want = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let caravan = (0..64)
+                .find(|&t| rules.unit_role(t) == Some(engine::caravan::ROLE_CARAVAN))
+                .expect("the rules have a caravan");
+            let own_home = w
+                .cities
+                .iter()
+                .position(|c| c.city_id != 0 && c.owner == u16::from(human))
+                .expect("the human has a city");
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("the human founds a city");
+            w.units[slot].id = 0;
+            w.cities[city].building = -(0x28 + 2);
+            let u = &mut w.units[units[0].slot];
+            u.type_id = caravan as u8;
+            u.home = own_home as u8;
+            u.moves_left = 3;
+            want = Some(city);
+        });
+    let city = want.unwrap();
+    c.refresh();
+    c.active = Some(units[1]);
+    c.moving = true;
+    c.order(Command::GoTo {
+        unit: units[0],
+        to: city_at,
+    })
+    .unwrap();
+    let Some(Modal::Caravan { items, to, .. }) = &c.modal else {
+        panic!("a caravan menu was expected: {}", c.status);
+    };
+    assert_eq!(*to, city_at);
+    assert_eq!(
+        items,
+        &[
+            engine::caravan::KEEP_MOVING,
+            engine::caravan::ESTABLISH_ROUTE,
+            engine::caravan::HELP_WONDER
+        ]
+    );
+    assert_eq!(unit_tile(&c, units[0]), Some(at), "stopped at the gate");
+    assert_eq!(c.active, Some(units[0]));
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("wonder-helped "), "{}", c.status);
+    let mut gone = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            gone = Some(w.units[units[0].slot].id == 0 && w.cities[city].city_id != 0)
+        });
+    assert_eq!(gone, Some(true), "the unit is used up");
+}
+
+#[test]
+fn goto_rows_show_the_pollution_count_and_the_airport() {
+    use engine::goto_list::CityMarks;
+    let none = CityMarks::default();
+    assert_eq!(goto_label("Roma", none), "Roma");
+    let marks = CityMarks {
+        polluted: 3,
+        airport: true,
+    };
+    assert_eq!(goto_label("Roma", marks), "Roma (3 polluted) [Airport]");
+}
+
+#[test]
+fn roads_connect_to_neighbouring_roads_and_cities_with_the_original_pieces() {
+    use engine::player::TileView;
+    let road = TileView {
+        terrain: 2,
+        river: false,
+        special: false,
+        road: true,
+        rail: false,
+    };
+    let rail = TileView { rail: true, ..road };
+    let none = TileView {
+        road: false,
+        ..road
+    };
+    // A 10-column (w2 = 20), 6-row world; stored tile (x, y) is at index
+    // y * 10 + x / 2.
+    let mut seen: Vec<Option<TileView>> = vec![None; 60];
+    for y in 0..6 {
+        for x in (y % 2..20).step_by(2) {
+            seen[y * 10 + x / 2] = Some(none);
+        }
+    }
+    let o = (20u16, 6u16, false);
+    let set = |seen: &mut Vec<Option<TileView>>, x: usize, y: usize, t: TileView| {
+        seen[y * 10 + x / 2] = Some(t);
+    };
+    let cities = std::collections::BTreeSet::from([(6, 2)]);
+    set(&mut seen, 4, 2, road);
+    // Alone: the hub.
+    assert_eq!(
+        road_pieces(o, &seen, &std::collections::BTreeSet::new(), 4, 2, &road),
+        ["road-0"]
+    );
+    // The city two columns east is an E neighbour.
+    assert_eq!(road_pieces(o, &seen, &cities, 4, 2, &road), ["road-2"]);
+    set(&mut seen, 5, 1, road);
+    set(&mut seen, 3, 3, rail);
+    let p = road_pieces(o, &seen, &cities, 4, 2, &road);
+    assert_eq!(p, ["road-1", "road-2", "road-5"]);
+    // A railroad draws rail toward railroads and the road piece elsewhere.
+    let p = road_pieces(o, &seen, &cities, 4, 2, &rail);
+    assert_eq!(p, ["road-1", "rail-2", "rail-5"]);
+    // A city tile draws nothing, and an edge neighbour that does not exist
+    // is skipped without panicking.
+    assert!(road_pieces(o, &seen, &cities, 6, 2, &road).is_empty());
+    set(&mut seen, 0, 0, road);
+    assert_eq!(road_pieces(o, &seen, &cities, 0, 0, &road), ["road-0"]);
+}
+
+#[test]
+fn installed_road_pieces_point_where_the_sheet_order_says() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    let atlas = Atlas::load(&resources).unwrap();
+    let centroid = |name: &str| {
+        let s = &atlas.sprites[name];
+        let (mut n, mut sx, mut sy) = (0.0, 0.0, 0.0);
+        for (i, p) in s.rgba.as_chunks::<4>().0.iter().enumerate() {
+            if p[3] != 0 {
+                n += 1.0;
+                sx += (i as u32 % s.w) as f64 + 0.5;
+                sy += (i as u32 / s.w) as f64 + 0.5;
+            }
+        }
+        assert!(n > 0.0, "{name} is empty");
+        (sx / n - f64::from(s.w) / 2.0, sy / n - f64::from(s.h) / 2.0)
+    };
+    for prefix in ["road", "rail"] {
+        for (k, (dx, dy)) in ROAD_PIECES.iter().enumerate() {
+            let (cx, cy) = centroid(&format!("{prefix}-{}", k + 1));
+            for (c, d) in [(cx, dx), (cy, dy)] {
+                if *d == 0 {
+                    assert!(c.abs() < 3., "{prefix}-{} off axis: {c}", k + 1);
+                } else {
+                    assert!(c * f64::from(*d) > 2., "{prefix}-{} wrong way: {c}", k + 1);
+                }
+            }
+        }
+        let (cx, cy) = centroid(&format!("{prefix}-0"));
+        assert!(cx.abs() < 3. && cy.abs() < 3., "{prefix} hub is off centre");
+    }
+}
+
+#[test]
+fn rivers_pick_the_cell_of_their_diagonal_connections() {
+    use engine::player::TileView;
+    let land = TileView {
+        terrain: 2,
+        river: false,
+        special: false,
+        road: false,
+        rail: false,
+    };
+    let river = TileView {
+        river: true,
+        ..land
+    };
+    let sea = TileView {
+        terrain: 10,
+        ..land
+    };
+    let mut seen: Vec<Option<TileView>> = vec![Some(land); 60];
+    let at = |x: usize, y: usize| y * 10 + x / 2;
+    let grid = (20u16, 6u16, false);
+    seen[at(4, 2)] = Some(river);
+    // Alone: the lake cell.
+    assert_eq!(river_piece(grid, &seen, 4, 2), 0);
+    seen[at(5, 1)] = Some(river); // NE
+    assert_eq!(river_piece(grid, &seen, 4, 2), 1);
+    seen[at(3, 3)] = Some(sea); // SW
+    assert_eq!(river_piece(grid, &seen, 4, 2), 1 | 4);
+    seen[at(5, 3)] = Some(river); // SE
+    seen[at(3, 1)] = Some(river); // NW
+    assert_eq!(river_piece(grid, &seen, 4, 2), 15);
+    // Edges are skipped and a wrapping world reaches the other side.
+    seen[at(18, 2)] = Some(river);
+    assert_eq!(river_piece(grid, &seen, 0, 0), 0);
+    seen[at(19, 1)] = Some(river);
+    assert_eq!(river_piece((20, 6, true), &seen, 0, 2), 8);
+    assert_eq!(river_piece((20, 6, false), &seen, 0, 2), 0);
+}
+
+#[test]
+fn installed_river_cells_are_indexed_by_the_sheets_connection_diagrams() {
+    use crate::resources::{Mask, Rect};
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    // `Terrain2`'s "tile connections" diagrams (rows 0 and 1) draw green
+    // lines toward the corners a river cell connects to: bit 0 NE, 1 SE,
+    // 2 SW, 3 NW, in cell order.
+    for index in 0..16u32 {
+        let cell = resources
+            .crop(
+                "terrain2",
+                Rect {
+                    x: 1 + (index % 8) * 65,
+                    y: 1 + (index / 8) * 33,
+                    w: 64,
+                    h: 32,
+                },
+                Mask::default(),
+            )
+            .unwrap();
+        let mut counts = [0u32; 4];
+        for (x, y, p) in cell.enumerate_pixels() {
+            if p[3] != 0 && p.0[..3] == [0, 255, 0] {
+                let (dx, dy) = (f64::from(x) + 0.5 - 32., f64::from(y) + 0.5 - 16.);
+                if dx.abs() < 3. && dy.abs() < 2. {
+                    continue;
+                }
+                counts[match (dx > 0., dy < 0.) {
+                    (true, true) => 0,
+                    (true, false) => 1,
+                    (false, false) => 2,
+                    (false, true) => 3,
+                }] += 1;
+            }
+        }
+        let mask = counts
+            .iter()
+            .enumerate()
+            .fold(0, |m, (bit, n)| if *n > 2 { m | 1 << bit } else { m });
+        assert_eq!(mask, index, "diagram {index} marks {counts:?}");
+    }
+}
+
+#[test]
+fn coastlines_read_the_three_neighbours_beside_each_diamond() {
+    use engine::player::TileView;
+    let sea = TileView {
+        terrain: 10,
+        river: false,
+        special: false,
+        road: false,
+        rail: false,
+    };
+    let land = TileView { terrain: 2, ..sea };
+    let at = |x: usize, y: usize| y * 10 + x / 2;
+    let mut seen: Vec<Option<TileView>> = vec![Some(sea); 60];
+    let grid = (20u16, 6u16, false);
+    assert_eq!(coast_cells(grid, &seen, 4, 2), [0, 0, 0, 0]);
+    // Land to the north touches up's middle and nothing else of the tile.
+    seen[at(4, 0)] = Some(land);
+    assert_eq!(coast_cells(grid, &seen, 4, 2), [2, 0, 0, 0]);
+    // North-east: up's third bit, right's first bit.
+    seen[at(5, 1)] = Some(land);
+    assert_eq!(coast_cells(grid, &seen, 4, 2), [2 | 4, 0, 0, 1]);
+    // East and south-east: right's second and third bits, down's first.
+    seen[at(6, 2)] = Some(land);
+    seen[at(5, 3)] = Some(land);
+    assert_eq!(coast_cells(grid, &seen, 4, 2), [2 | 4, 1, 0, 1 | 2 | 4]);
+    // An unseen neighbour reads as water and an edge is skipped.
+    seen[at(5, 3)] = None;
+    assert_eq!(coast_cells(grid, &seen, 4, 2)[3], 1 | 2);
+    assert_eq!(coast_cells(grid, &seen, 0, 0), [0, 0, 0, 0]);
+}
+
+#[test]
+fn installed_coast_pictures_match_the_sheets_legend_markers() {
+    use crate::resources::{Mask, Rect};
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    // The legend (rows 0-2 of the block) marks land with a dark `l` glyph and
+    // water with a green `w`; the pictures are the same layout three rows
+    // below. Read each legend cell's land glyphs and rebuild the bit pattern
+    // the port's neighbour table assigns.
+    for (name, row, extra) in [("u", 0u32, 0u32), ("d", 1, 0), ("l", 2, 0), ("r", 2, 1)] {
+        for v in 0..8u32 {
+            let cell = resources
+                .crop(
+                    "terrain2",
+                    Rect {
+                        x: 1 + (2 * v + extra) * 33,
+                        y: 378 + row * 17,
+                        w: 32,
+                        h: 16,
+                    },
+                    Mask::default(),
+                )
+                .unwrap();
+            let land = |p: &image::Rgba<u8>| {
+                let [r, g, b, a] = p.0;
+                a != 0
+                    && [r, g, b] != [0, 255, 0]
+                    && !(r == g && g == b && (128..=140).contains(&r))
+            };
+            // Connected glyphs (8-neighbourhood).
+            let mut seen = [[false; 32]; 16];
+            let mut mask = 0u32;
+            let mut glyphs = 0;
+            for y in 0..16u32 {
+                for x in 0..32u32 {
+                    if seen[y as usize][x as usize] || !land(cell.get_pixel(x, y)) {
+                        continue;
+                    }
+                    let (mut n, mut sx, mut sy) = (0.0, 0.0, 0.0);
+                    let mut stack = vec![(x, y)];
+                    seen[y as usize][x as usize] = true;
+                    while let Some((cx, cy)) = stack.pop() {
+                        n += 1.0;
+                        sx += f64::from(cx) + 0.5;
+                        sy += f64::from(cy) + 0.5;
+                        for (dx, dy) in [
+                            (-1i32, -1i32),
+                            (0, -1),
+                            (1, -1),
+                            (-1, 0),
+                            (1, 0),
+                            (-1, 1),
+                            (0, 1),
+                            (1, 1),
+                        ] {
+                            let (nx, ny) = (cx as i32 + dx, cy as i32 + dy);
+                            if (0..32).contains(&nx)
+                                && (0..16).contains(&ny)
+                                && !seen[ny as usize][nx as usize]
+                                && land(cell.get_pixel(nx as u32, ny as u32))
+                            {
+                                seen[ny as usize][nx as usize] = true;
+                                stack.push((nx as u32, ny as u32));
+                            }
+                        }
+                    }
+                    let (cx, cy) = (sx / n, sy / n);
+                    glyphs += 1;
+                    let bit = match name {
+                        "u" => [(10.7, 0), (21.3, 1)]
+                            .iter()
+                            .find(|(l, _)| cx < *l)
+                            .map_or(2, |(_, b)| *b),
+                        "d" => [(10.7, 2), (21.3, 1)]
+                            .iter()
+                            .find(|(l, _)| cx < *l)
+                            .map_or(0, |(_, b)| *b),
+                        "l" => {
+                            if cx < 5. {
+                                1
+                            } else if cy < 6.5 {
+                                2
+                            } else {
+                                0
+                            }
+                        }
+                        _ => {
+                            if cx > 25. {
+                                1
+                            } else if cy < 6. {
+                                0
+                            } else {
+                                2
+                            }
+                        }
+                    };
+                    mask |= 1 << bit;
+                }
+            }
+            assert_eq!(
+                mask, v,
+                "legend {name}{v} reads {mask} from {glyphs} glyphs"
+            );
+        }
+    }
+}
+
+#[test]
+fn river_mouths_open_toward_land_rivers_beside_the_sea() {
+    use engine::player::TileView;
+    let sea = TileView {
+        terrain: 10,
+        river: false,
+        special: false,
+        road: false,
+        rail: false,
+    };
+    let land = TileView { terrain: 2, ..sea };
+    let river = TileView {
+        river: true,
+        ..land
+    };
+    let at = |x: usize, y: usize| y * 10 + x / 2;
+    let mut seen: Vec<Option<TileView>> = vec![Some(sea); 60];
+    let grid = (20u16, 6u16, false);
+    assert!(river_mouths(grid, &seen, 4, 2).is_empty());
+    seen[at(5, 1)] = Some(river); // NE
+    seen[at(3, 3)] = Some(river); // SW
+    seen[at(3, 1)] = Some(land); // NW without a river
+    assert_eq!(river_mouths(grid, &seen, 4, 2), [0, 2]);
+    // A river flag on an ocean tile is not a mouth.
+    seen[at(5, 3)] = Some(TileView { river: true, ..sea });
+    assert_eq!(river_mouths(grid, &seen, 4, 2), [0, 2]);
+}
+
+#[test]
+fn installed_river_mouths_open_toward_their_corners() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    let atlas = Atlas::load(&resources).unwrap();
+    for (k, (dx, dy)) in [(1., -1.), (1., 1.), (-1., 1.), (-1., -1.)]
+        .iter()
+        .enumerate()
+    {
+        let s = &atlas.sprites[&format!("mouth-{k}")];
+        let (mut n, mut sx, mut sy) = (0.0, 0.0, 0.0);
+        for (i, p) in s.rgba.as_chunks::<4>().0.iter().enumerate() {
+            if p[3] != 0 {
+                n += 1.0;
+                sx += (i as u32 % s.w) as f64 + 0.5;
+                sy += (i as u32 / s.w) as f64 + 0.5;
+            }
+        }
+        let (cx, cy) = (sx / n - 32., sy / n - 16.);
+        assert!(
+            cx * dx > 5. && cy * dy > 0.5,
+            "mouth-{k} points to ({cx}, {cy})"
+        );
+    }
+}
+
+/// #564: the diplomatic-incident question of a human's step. A land unit
+/// beside an undefended city of a civ it holds a peace treaty with is asked
+/// the original's question before the capture (ANNOYPEACE), and the capture
+/// then ends the treaty; beside an ally's city the step is the original's
+/// rest there, with no question.
+#[test]
+fn a_step_under_treaty_asks_the_incident_question_and_an_ally_is_a_rest() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let enemy = if human == 1 { 2 } else { 1 };
+    let (at, units) = sea_scene(&mut c, &[(2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, enemy);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("the enemy founds a city");
+            w.units[slot].id = 0;
+            w.cities[city].size = 3;
+            w.ai_state.alive_mask = 0xFF;
+            // Contact and a peace treaty both ways.
+            for (a, b) in [(human, enemy), (enemy, human)] {
+                w.diplomacy[usize::from(a)][usize::from(b)] = 0x5;
+            }
+        });
+    c.refresh();
+    let unit = units[0];
+    // An ally first: refused, no question.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.diplomacy[usize::from(human)][usize::from(enemy)] = 0xD;
+        });
+    c.refresh();
+    c.active = Some(unit);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(c.modal.is_none(), "no question for an ally");
+    assert!(
+        matches!(
+            c.view().unwrap().observation.last_result,
+            Some(engine::player::OrderResult::Rested(_))
+        ),
+        "a step onto an ally's city is a rest: {}",
+        c.status
+    );
+    assert_eq!(unit_tile(&c, unit), Some(at), "the unit stays outside");
+    // Peace: the question, then the capture.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.diplomacy[usize::from(human)][usize::from(enemy)] = 0x5;
+            // The rest spent the unit's movement.
+            w.units[unit.slot].moves_left = 3;
+        });
+    c.refresh();
+    c.active = Some(unit);
+    c.moving = true;
+    key(&mut c, "6");
+    match &c.modal {
+        Some(Modal::Confirm { command, label, .. }) => {
+            assert!(matches!(command, Command::OccupySure { .. }), "{command:?}");
+            assert_eq!(
+                label,
+                "We have a peace treaty with them. Taking their city would break it. Go on?"
+            );
+        }
+        _ => panic!("the treaty question opens: {}", c.status),
+    }
+    key(&mut c, "Enter");
+    assert!(
+        matches!(
+            c.view().unwrap().observation.last_result,
+            Some(engine::player::OrderResult::Occupied { razed: false, .. })
+        ),
+        "{}",
+        c.status
+    );
+    assert_eq!(unit_tile(&c, unit), Some(city_at));
+}
+
+#[test]
+fn installed_fortress_and_airbase_pictures_stand_on_the_tile() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let resources = Resources::load(Path::new(&home), "Original").unwrap();
+    let atlas = Atlas::load(&resources).unwrap();
+    // The cells are 64 x 48 with the tile's diamond in the lower 32 rows (from
+    // row 16); a picture may rise above it (the airbase's buildings do) but
+    // stands on the diamond: its last drawn row lies in the diamond's lower half.
+    for name in ["fortress", "airbase-0", "airbase-1"] {
+        let s = &atlas.sprites[name];
+        assert_eq!((s.w, s.h), (64, 48), "{name}");
+        let rows: Vec<u32> = s
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p[3] != 0)
+            .map(|(i, _)| i as u32 / s.w)
+            .collect();
+        assert!(rows.len() > 80, "{name} is nearly empty");
+        assert!(
+            rows.iter().max().is_some_and(|y| (32..48).contains(y)),
+            "{name} does not stand on its tile"
+        );
+    }
+    // The occupied airbase draws more than the empty one (the aircraft).
+    let (a, b) = (&atlas.sprites["airbase-0"], &atlas.sprites["airbase-1"]);
+    let count = |s: &crate::client::atlas::Sprite| {
+        s.rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[3] != 0)
+            .count()
+    };
+    assert!(count(b) > count(a));
 }

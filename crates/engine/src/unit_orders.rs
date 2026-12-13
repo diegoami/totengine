@@ -23,8 +23,8 @@
 //!   then the unit is removed;
 //! * the human Set Home City command `0x54884e`: on a city tile the unit's
 //!   home becomes that city, except a Caravan-role unit (role 7) that already
-//!   has a home (`CARAVANHOME`). Outside a city the original sends the unit
-//!   home with a goto (`0x4a3a6f`, #562), which this module refuses.
+//!   has a home (`CARAVANHOME`). Outside a city the original runs go-home
+//!   `0x4a3a6f` ([`crate::go_home`]), which this module leaves to it.
 //!
 //! The wake after a move ports the order writes of the native observation
 //! loops `0x41f8a7..0x4205a7` (sentry wake `0x41f63d`, goto wake `0x41f5e4`),
@@ -223,7 +223,7 @@ impl WorldState {
         })
     }
 
-    fn live_unit(&self, civ: u8, unit: usize) -> Result<&crate::Unit, &'static str> {
+    pub(crate) fn live_unit(&self, civ: u8, unit: usize) -> Result<&crate::Unit, &'static str> {
         self.units
             .get(unit)
             .filter(|u| u.id != 0 && u.owner == civ)
@@ -286,7 +286,7 @@ impl WorldState {
 
     /// The live city on the unit's tile (`0x42fe9b`): a city tile with an
     /// owner and a city record at those coordinates.
-    fn city_on_tile(&self, x: u16, y: u16) -> Option<usize> {
+    pub(crate) fn city_on_tile(&self, x: u16, y: u16) -> Option<usize> {
         self.order_tile(x, y).filter(|t| t.city())?;
         self.city_at(x, y)
     }

@@ -257,8 +257,11 @@ impl Client {
                 order("Build Airbase", "E", Action::Job(10), true),
                 order("Build Fortress", "F", Action::Job(4), true),
                 order("Clean Up Pollution", "P", Action::Job(9), true),
+                order("Pillage", "Shift+P", Action::Pillage, true),
                 order("Unload", "U", Action::Unload, true),
                 order("Go To", "G", Action::GoTo, true),
+                order("Paradrop", "P", Action::Paradrop, true),
+                order("Airlift", "L", Action::Airlift, true),
                 order("Set Home City", "H", Action::HomeCity, true),
                 order("Fortify", "F", Action::Fortify, true),
                 order("Sleep", "S", Action::Sentry, true),
@@ -1033,7 +1036,11 @@ impl Client {
             draws.push(text(
                 x + 46.,
                 y + 40.,
-                &format!("Moves: {}", tips::moves_text(u.moves_left)),
+                &format!(
+                    "Moves: {}{}",
+                    tips::moves_text(u.moves_left),
+                    tips::fuel_text(&v.unit_fuel, u.index)
+                ),
                 style::TYPE_SMALL,
                 style::TEXT_BRIGHT,
             ));
@@ -1118,7 +1125,11 @@ impl Client {
                 draws.push(text(
                     x + 200.,
                     y + 58.,
-                    &format!("Moves {}{health}", tips::moves_text(u.moves_left)),
+                    &format!(
+                        "Moves {}{}{health}",
+                        tips::moves_text(u.moves_left),
+                        tips::fuel_text(&v.unit_fuel, u.index)
+                    ),
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));

@@ -67,7 +67,7 @@ unit's F is Build Fortress and its P is Clean Up Pollution (`Menu.txt` lists
 both before Fortify/Paradrop under the same keys), and R, I, M, O and E start
 the other terrain jobs (evidence §Settlers and Engineers terrain work).
 Orders > Fortify still fortifies every unit; Paradrop (P for other units)
-and Airlift (L) remain unimplemented.
+and Airlift (L) work since #564 (evidence §Airlift and Paradrop).
 
 [Discovery U30](discovery.md) already observes V, keypad movement, A with stack
 selection, entry into Moving, W/Space and Z against the original UI. This is

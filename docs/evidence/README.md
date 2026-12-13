@@ -8262,3 +8262,76 @@ CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
 python3 tools/incite_check.py --count 1800 --report docs/evidence/incite.json \
   --vectors docs/evidence/incite-vectors.txt
 ```
+
+## Nuclear detonation (#566)
+
+`tools/nuclear_check.py` executes the blast `0x540a13(attacker, x, y, missile)` from the unpatched
+`civ2.bak` on the 20 x 20 wrapping map of `tools/air_units_check.py` (the pillage probe's harness):
+2,000 random contexts (target anywhere, including the seam; up to four cities, a third with the
+Defense improvement; up to seven units in stacks of one civ; random terrain and improvement bytes
+around the target; random treaty words, attitudes and remembered tiles), 1,704 blasting and 296
+turned back by SDI. Run unchanged: the tile and city accessors, the stack walkers
+`0x5691ed`/`0x56909a`/`0x568fdf`, the unit killer `0x56a8c2`, the tile writer `0x570f40`, the
+remembered-tile writer `0x571819`, the attitude helper `0x447160`, the distance `0x566c40` and the
+CRT `rand()` seeded from the case (the next draw after the call is compared, so the number of coin
+flips is checked). Replaced: the animation `0x540633`, the notices and name lookups, the redraws.
+
+* **SDI** (missile flag only): the first city in slot order, of another civ, on the current map,
+  with improvement `0x11`, within distance 3 of the target ends the call with 0.
+* **Blast** over the nine tiles (the eight neighbours in table order `0x5d1600`/`0x5d1610`, then
+  the target): the stack's head decides; an owner other than the attacker gets treaty bits `0x110`
+  toward the attacker, the attacker gets `0x20000` toward it, and `0x447160(owner, attacker, 100)`;
+  then the whole stack dies, the attacker's own units too.
+* **Tile effects** `0x570b62`, tile after tile after all the deaths: a *city tile* is one whose
+  flags `& 0xc2 == 2` with an owner nibble below 15 (`0x57042e`); it loses `size - size/2` (signed
+  byte) and nothing else; the ocean is skipped whole; any other tile loses a fortress
+  (`& 0x42 == 0x40`), then `rand() & 1` clears `0x20`; with rail and road both present one draw
+  clears the rail, else one draw clears the rail and one the road; the tile is remembered by civs
+  1 to 7 and gets fallout (`0x80`, unless `& 0x82 == 0x80`) with the counter `0x607662` raised.
+  The landing table `0x66f8c6` is read as "ocean only" (engine policy, as in `engine::airdrop`).
+
+`engine::nuclear` (`WorldState::detonate`, `nuclear_interceptor`) replays them
+(`native_nuclear_vectors`). Not ported: the notices, the animation, the redraws, the per-type unit
+counts and the counter's use. Mutations (20 of 20 killed): the SDI range, owner and missile gate,
+both treaty words and the attitude, the head-only kill, the city halving and tile test, the ocean
+skip, the fortress, the three coin flips, the rail/road branch, the fallout test and count, the
+memory byte and the tile order.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/nuclear_check.py --cases 2000 --report docs/evidence/nuclear.json \
+  --vectors docs/evidence/nuclear-vectors.txt
+```
+
+## Plant Nuclear Device (#566)
+
+`tools/plant_nuclear_check.py` runs the whole mission routine `0x4a53ab` (as §Poison Water Supply)
+for a human Spy's menu pick of mission 5: 2,500 contexts, 760 reaching the handler `0x4a7247`.
+Run unchanged: the escape `0x4a46c6` and its pre-check `0x4a4bda`, the improvement test
+`0x43002e`, the attitude helper `0x447160` and the treaty setter `0x4545d2`. Replaced: the blast
+`0x540a13` (recorded as `nuke:civ:x:y:flag`), the yes/no box `0x40cf90` (the case's answer), the
+notice `0x4a9a60`, the unit placement and deletion, and `rand()` (the case's draws).
+
+* The word `0x6031b8` (a battle in progress) also makes the menu give way to the computer's choice,
+  so the handler's own test of it is unreachable; the box must answer 1.
+* The pre-check `0x4a4bda(unit, victim)` (= the escape with mode -1) runs three times in a row, a
+  fourth when the city has improvement 1 (the Palace); each can catch the Spy (the unit is lost).
+  A surviving Spy is moved to its nearest own city by the first, so later checks start there.
+* The blast is `0x540a13(thief civ, city x, city y, 0)`: the missile flag is 0, so an SDI city does
+  not stop it.
+* Unless the thief civ's government byte is 4: `rand() % n` with `n = 2` (4 for a veteran); on 0
+  every other civ's attitude towards the thief goes to 100 (`0x447160(civ, thief, 100)`) and
+  `0x4545d2(thief, civ, 0x2000)` makes war. The veteran flag is read after the blast, so a thief
+  killed by it still counts.
+
+`engine::nuclear::plant_nuclear` replays them (`native_plant_nuclear_vectors`, with the engine's
+own blast run on a world stripped of the city's defenders, and
+`an_sdi_city_does_not_stop_the_planted_blast`). Mutations (13 of 13 killed): the box, the number of
+pre-checks and their mode, the used-up flag, the blast's civ and missile flag, the government test,
+the veteran modulus, the roll, the attitude, the war word and the loop over civs.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/plant_nuclear_check.py --count 2500 --report docs/evidence/plant-nuclear.json \
+  --vectors docs/evidence/plant-nuclear-vectors.txt
+```

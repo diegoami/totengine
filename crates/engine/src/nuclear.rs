@@ -1,0 +1,701 @@
+//! The nuclear detonation `0x540a13(attacker, x, y, missile)` with its tile effects `0x570b62`
+//! (`tools/nuclear_check.py`: 2,000 native contexts on a wrapping 20 x 20 map, evidence
+//! §Nuclear detonation).
+//!
+//! 1. **The missile's check** (only for a missile attack, `missile` set): the first city, in slot
+//!    order, of another civ than the attacker's, on the current map, with the Defense improvement
+//!    (SDI, id `0x11`) within 3 tiles (`0x566c40`, [`WorldState::air_distance`]) of the target turns
+//!    the missile back: nothing changes and the blast returns 0.
+//! 2. **The blast** (`0x540633` is the animation): on the nine tiles around the target (the eight
+//!    neighbours in the table order of `0x5d1600`/`0x5d1610`, then the target), the stack's head
+//!    decides: when its owner is not the attacker, the owner's treaty word toward the attacker
+//!    gets `0x110`, the attacker's toward the owner `0x20000`, and the owner's attitude towards the
+//!    attacker goes to 100 (`0x447160`); then **the whole stack dies**, the attacker's own units
+//!    too (`0x56ad46`).
+//! 3. **The tile effects** `0x570b62`, tile after tile in the same order: a city loses half its
+//!    size (the signed byte minus its half) and nothing else happens to its tile; a land tile loses
+//!    a fortress (`& 0x42 == 0x40`), then `rand() & 1` clears `0x20`; when rail (8) and road (4) are
+//!    both there one draw clears the rail, else one draw clears the rail and one the road; all
+//!    seven civs remember the tile and it gets fallout (`0x80`, unless a polluted tile without a
+//!    mine already has it) and the global fallout counter `0x607662` grows. The ocean is skipped
+//!    whole. The per-map landing table `0x66f8c6` is read as "ocean only" (engine policy, as in
+//!    [`crate::airdrop`]).
+//!
+//! Not ported: the notices (`0x4f0910`, `0x4a9a60`, `0x45711a`), the animation, the tile redraws,
+//! the per-type unit counts and the global counter's use (it is reported in [`Blast::fallout`]).
+use crate::diplomat::{Answers, Detail, Outcome, PLANT_NUCLEAR};
+use crate::WorldState;
+
+/// The improvement that turns a missile back (`0x43002e(city, 0x11)`: SDI Defense).
+pub const SDI_DEFENSE: usize = 0x11;
+/// How far from the target an SDI city reaches (`0x540bc8`).
+const SDI_RANGE: i32 = 3;
+const OCEAN: u8 = 10;
+const UNIT_PRESENT: u8 = 0x01;
+const FORTRESS: u8 = 0x40;
+const AIRBASE_OR_FORTRESS: u8 = 0x42;
+const FARMLAND_LIKE: u8 = 0x20;
+const RAIL: u8 = 0x08;
+const ROAD: u8 = 0x04;
+const FALLOUT: u8 = 0x80;
+const FALLOUT_TEST: u8 = 0x82;
+/// Treaty bits the blast adds: the victim's toward the attacker, and the attacker's.
+const VICTIM_BITS: u32 = 0x110;
+const ATTACKER_BITS: u32 = 0x2_0000;
+
+/// The government byte for which Plant Nuclear makes no enemies (`0x4a7400`).
+const NO_REPRISAL_GOVERNMENT: u8 = 4;
+/// The war word `0x4545d2(thief, civ, 0x2000)` sets.
+const WAR: u32 = 0x2000;
+
+/// What a detonation did.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Blast {
+    /// The city whose SDI turned a missile back; the blast did nothing.
+    pub intercepted_by: Option<usize>,
+    /// The units that died, in the order of their tiles and stacks.
+    pub killed: Vec<crate::Unit>,
+    /// Cities that lost half their size.
+    pub cities_hit: Vec<usize>,
+    /// How many tiles got fallout (the counter `0x607662` grew by this much).
+    pub fallout: u16,
+}
+
+impl WorldState {
+    /// The SDI city that turns a missile aimed at `(x, y)` back, if any (`0x540ae9..0x540bd1`).
+    pub fn nuclear_interceptor(&self, attacker: u8, x: u16, y: u16) -> Option<usize> {
+        self.cities.iter().position(|c| {
+            c.city_id != 0
+                && c.map_id == 0
+                && (c.owner as u8) != attacker
+                && c.buildings[SDI_DEFENSE / 8] & (1 << (SDI_DEFENSE % 8)) != 0
+                && self.air_distance((c.x, c.y), (x, y)) <= SDI_RANGE
+        })
+    }
+
+    /// The handler `0x4a7247` of Plant Nuclear Device (a Spy's mission, human only: its menu item
+    /// needs the nuclear advances and the Manhattan Project), with the CRT `rand()` supplied.
+    ///
+    /// The yes/no box (`answers.nuke`) comes first; then the escape pre-check `0x4a4bda`
+    /// ([`WorldState::spy_escape`] with mode -1) three times, a fourth when the city holds the
+    /// Palace, and any of them that catches the thief ends the mission. The blast is at the
+    /// city's tile as the thief's civ (not a missile). Unless the thief civ's government byte is
+    /// 4, one draw `rand() % n` (n = 2, 4 for a veteran) of 0 sets every other civ's attitude
+    /// towards the thief to 100 and makes the thief's civ war on it.
+    pub(crate) fn plant_nuclear(
+        &mut self,
+        unit: usize,
+        city: usize,
+        answers: Answers,
+        rand: &mut dyn FnMut() -> u32,
+    ) -> Result<Outcome, &'static str> {
+        let civ = self.units[unit].owner;
+        let owner = (self.cities[city].owner & 0x0f) as u8;
+        let done = |detail: Detail, used_up: bool| Outcome {
+            mission: PLANT_NUCLEAR,
+            used_up,
+            owner_told: false,
+            detail,
+            incident: None,
+        };
+        if !answers.nuke {
+            return Ok(done(Detail::Declined, false));
+        }
+        let palace = self.cities[city].buildings[crate::founding::PALACE / 8]
+            & (1 << (crate::founding::PALACE % 8))
+            != 0;
+        for _ in 0..3 + usize::from(palace) {
+            if self.spy_escape(unit, -1, owner, rand).lost {
+                return Ok(done(Detail::Caught, true));
+            }
+        }
+        let (x, y) = (self.cities[city].x, self.cities[city].y);
+        let blast = self.detonate(civ, x, y, false);
+        let mut war = false;
+        if self.governments[usize::from(civ & 7)] != NO_REPRISAL_GOVERNMENT {
+            let n = if self.units[unit].veteran { 4 } else { 2 };
+            if rand().is_multiple_of(n) {
+                war = true;
+                for other in (1..8u8).filter(|&c| c != civ) {
+                    self.ai_state.attitudes[usize::from(other)][usize::from(civ & 7)] = 100;
+                    self.treaty_set(civ, other, WAR);
+                }
+            }
+        }
+        Ok(done(
+            Detail::Planted {
+                killed: blast.killed.len() as u16,
+                cities: blast.cities_hit.len() as u16,
+                war,
+            },
+            self.units[unit].id == 0,
+        ))
+    }
+
+    /// The nine tiles of a blast in the original's order, those on the map.
+    fn blast_tiles(&self, x: u16, y: u16) -> Vec<(u16, u16)> {
+        crate::movement::NEIGHBOURS
+            .iter()
+            .chain(&[(0, 0)])
+            .filter_map(|&(dx, dy)| self.offset_tile(x, y, dx, dy))
+            .collect()
+    }
+
+    /// `0x540a13`: detonate at `(x, y)`; `missile` is the last argument (a missile's attack).
+    pub fn detonate(&mut self, attacker: u8, x: u16, y: u16, missile: bool) -> Blast {
+        let mut out = Blast::default();
+        if missile {
+            if let Some(city) = self.nuclear_interceptor(attacker, x, y) {
+                out.intercepted_by = Some(city);
+                return out;
+            }
+        }
+        let tiles = self.blast_tiles(x, y);
+        for &(tx, ty) in &tiles {
+            let stack = self.tile_stack(tx, ty);
+            let Some(&head) = stack.first() else { continue };
+            let owner = self.units[head].owner;
+            if owner != attacker {
+                self.diplomacy[usize::from(owner & 7)][usize::from(attacker & 7)] |= VICTIM_BITS;
+                self.diplomacy[usize::from(attacker & 7)][usize::from(owner & 7)] |= ATTACKER_BITS;
+                // 0x447160(owner, attacker, 100): the attitude is clamped to 0..=100.
+                self.ai_state.attitudes[usize::from(owner & 7)][usize::from(attacker & 7)] = 100;
+            }
+            out.killed.extend(self.kill_units(&stack));
+        }
+        for &(tx, ty) in &tiles {
+            self.blast_tile(tx, ty, &mut out);
+        }
+        out
+    }
+
+    /// `0x570b62` for one tile.
+    fn blast_tile(&mut self, x: u16, y: u16, out: &mut Blast) {
+        // 0x42fe9b via 0x57042e: a city tile is one whose flags `& 0xc2` are exactly 2 (not an
+        // airbase, a fortress or a polluted tile) and that has an owner (nibble below 15, as
+        // `0x570169` reads it), with a city record there.
+        let on_city_tile = self.map.stored_index(x, y).is_some_and(|i| {
+            self.map.improvements[i] & 0xC2 == 0x02 && self.map.owner[i] & 0x0F != 0x0F
+        });
+        if let Some(city) = self.city_at(x, y).filter(|_| on_city_tile) {
+            let size = self.cities[city].size as u8 as i8;
+            self.cities[city].size = u16::from((size - (size >> 1)) as u8);
+            out.cities_hit.push(city);
+            return;
+        }
+        let Some(i) = self.map.stored_index(x, y) else {
+            return;
+        };
+        if self.map.terrain[i] & 0x0F == OCEAN {
+            return;
+        }
+        if self.map.improvements[i] & AIRBASE_OR_FORTRESS == FORTRESS {
+            self.map.improvements[i] &= !FORTRESS;
+        }
+        if self.combat_rng.rand() & 1 != 0 {
+            self.map.improvements[i] &= !FARMLAND_LIKE;
+        }
+        if self.map.improvements[i] & (RAIL | ROAD) == RAIL | ROAD {
+            if self.combat_rng.rand() & 1 != 0 {
+                self.map.improvements[i] &= !RAIL;
+            }
+        } else {
+            if self.combat_rng.rand() & 1 != 0 {
+                self.map.improvements[i] &= !RAIL;
+            }
+            if self.combat_rng.rand() & 1 != 0 {
+                self.map.improvements[i] &= !ROAD;
+            }
+        }
+        // The landing table says "not landable" only for the ocean, skipped above.
+        if self.map.improvements[i] & FALLOUT_TEST != FALLOUT {
+            self.map.improvements[i] |= FALLOUT;
+            out.fallout += 1;
+        }
+        let now = self.map.improvements[i];
+        self.map.road[i] = now & ROAD != 0;
+        self.map.rail[i] = now & RAIL != 0;
+        // 0x57027a for civs 1..=7: the tile is remembered as it is.
+        for known in &mut self.map.known_improvements {
+            if let Some(cell) = known.get_mut(i) {
+                *cell = now;
+            }
+        }
+        let _ = UNIT_PRESENT;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::combat::CrtRand;
+
+    pub(super) fn num(text: &str) -> i64 {
+        text.strip_prefix("0x").map_or_else(
+            || text.parse().unwrap(),
+            |h| i64::from_str_radix(h, 16).unwrap(),
+        )
+    }
+
+    pub(super) fn list(field: &str) -> Vec<&str> {
+        if field == "-" {
+            Vec::new()
+        } else {
+            field.split('+').collect()
+        }
+    }
+
+    pub(super) fn nums(text: &str) -> Vec<i64> {
+        text.split(',').map(num).collect()
+    }
+
+    fn index(x: u16, y: u16) -> usize {
+        usize::from(y) * 10 + usize::from(x) / 2
+    }
+
+    /// The engine world of one native context (inputs: fields 0..=11 of a vector line).
+    pub(super) fn world(base: &WorldState, f: &[&str]) -> WorldState {
+        let n = 200;
+        let head = nums(f[0]);
+        let mut improvements = vec![0u8; n];
+        let mut terrain = vec![OCEAN; n];
+        let mut owner = vec![15u8; n];
+        let mut w = base.clone();
+        for t in list(f[9]) {
+            let (at, flag) = t.split_once(':').unwrap();
+            let p = nums(at);
+            improvements[index(p[0] as u16, p[1] as u16)] |= num(flag) as u8;
+        }
+        let (x, y) = (head[1] as u16, head[2] as i32);
+        let table = [
+            (1, -1),
+            (2, 0),
+            (1, 1),
+            (0, 2),
+            (-1, 1),
+            (-2, 0),
+            (-1, -1),
+            (0, -2),
+            (0, 0),
+        ];
+        let ids = nums(&f[10].replace('+', ","));
+        let mut k = 0;
+        for (dx, dy) in table {
+            let ty = y + dy;
+            if (0..20).contains(&ty) {
+                let tx = (i32::from(x) + dx).rem_euclid(20) as u16;
+                terrain[index(tx, ty as u16)] = ids[k] as u8;
+                k += 1;
+            }
+        }
+        let cities: Vec<Vec<i64>> = list(f[3]).iter().map(|c| nums(c)).collect();
+        for c in &cities {
+            improvements[index(c[0] as u16, c[1] as u16)] |= 2;
+            owner[index(c[0] as u16, c[1] as u16)] = c[2] as u8;
+        }
+        // The probe's target tile has no owner nibble (15), cities or not.
+        owner[index(head[1] as u16, head[2] as u16)] = 15;
+        let units: Vec<Vec<i64>> = list(f[4]).iter().map(|c| nums(c)).collect();
+        for u in &units {
+            let i = index(u[1] as u16, u[2] as u16);
+            improvements[i] |= 1;
+            owner[i] = u[4] as u8;
+        }
+        let memory: Vec<u8> = list(f[8]).iter().map(|v| num(v) as u8).collect();
+        let known: [Vec<u8>; 7] = std::array::from_fn(|c| vec![memory[c + 1]; n]);
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass: vec![1; n],
+            landmass_values: vec![100; 2 * n],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![false; n],
+            river: vec![false; n],
+            road: improvements.iter().map(|b| b & ROAD != 0).collect(),
+            rail: improvements.iter().map(|b| b & RAIL != 0).collect(),
+            improvements,
+            visible: vec![0; n],
+            known_improvements: known,
+            owner,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        (w.human_mask, w.game_flags) = (num(f[2]) as u8, 0x10);
+        w.diplomacy = [[0; 8]; 8];
+        for t in list(f[5]) {
+            let (pair, word) = t.split_once(':').unwrap();
+            let (a, b) = pair.split_once('>').unwrap();
+            w.diplomacy[a.parse::<usize>().unwrap()][b.parse::<usize>().unwrap()] =
+                num(word) as u32;
+        }
+        w.ai_state.attitudes = [[0; 8]; 8];
+        for (k, v) in list(f[6]).iter().enumerate() {
+            w.ai_state.attitudes[1 + k / 3][1 + k % 3] = num(v) as u8;
+        }
+        let template = w.cities[0].clone();
+        w.cities.clear();
+        w.wonders.iter_mut().for_each(|c| *c = -1);
+        let mut dead = template.clone();
+        dead.city_id = 0;
+        w.cities.push(dead);
+        for (i, c) in cities.iter().enumerate() {
+            let mut city = template.clone();
+            (city.x, city.y, city.owner, city.map_id, city.city_id) =
+                (c[0] as u16, c[1] as u16, c[2] as u16, 0, 901 + i as u32);
+            city.size = c[3] as u16;
+            city.buildings = [0; 5];
+            if c[4] != 0 {
+                city.buildings[SDI_DEFENSE / 8] |= 1 << (SDI_DEFENSE % 8);
+            }
+            w.cities.push(city);
+        }
+        let mut unit = w.units[0].clone();
+        unit.id = 0;
+        w.units = vec![unit; 16];
+        let stacks: Vec<(Vec<i64>, Vec<usize>)> = list(f[11])
+            .iter()
+            .map(|s| {
+                let (at, order) = s.split_once(':').unwrap();
+                (
+                    nums(at),
+                    order.split('/').map(|v| v.parse().unwrap()).collect(),
+                )
+            })
+            .collect();
+        for u in &units {
+            let slot = u[0] as usize;
+            let t = &mut w.units[slot];
+            (t.type_id, t.owner, t.id) = (u[3] as u8, u[4] as u8, 100 + slot as u32);
+            (t.x, t.y, t.orders, t.goto, t.carrier) = (u[1] as u16, u[2] as u16, 0xFF, None, None);
+            let order = &stacks
+                .iter()
+                .find(|(at, _)| at[0] == u[1] && at[1] == u[2])
+                .unwrap()
+                .1;
+            t.stack_pos = order.iter().position(|&s| s == slot).unwrap() as u16;
+        }
+        w.combat_rng = CrtRand::new(num(f[1]) as u32);
+        w
+    }
+
+    /// The probe's 2,000 contexts: the missile's SDI check, the blast and the tile effects, with
+    /// the CRT's next draw proving the count of coin flips.
+    #[test]
+    fn native_nuclear_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut blasted, mut turned, mut killed, mut flips) = (0, 0, 0, 0);
+        for line in include_str!("../../../docs/evidence/nuclear-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let o: Vec<&str> = output.split(' ').collect();
+            let mut w = world(&base, &f);
+            let head = nums(f[0]);
+            let (attacker, x, y, missile) =
+                (head[0] as u8, head[1] as u16, head[2] as u16, head[3]);
+            let out = w.detonate(attacker, x, y, missile != 0);
+            assert_eq!(i64::from(out.intercepted_by.is_none()), num(o[0]), "{line}");
+            if out.intercepted_by.is_some() {
+                turned += 1;
+            } else {
+                blasted += 1;
+            }
+            let tiles = blast_tiles_of(&w, x, y);
+            let want: String = o[2].to_string();
+            let got: String = tiles
+                .iter()
+                .map(|&(tx, ty)| format!("{:02x}", w.map.improvements[index(tx, ty)]))
+                .collect();
+            assert_eq!(got, want, "improvements: {line}");
+            for (civ, bytes) in o[3].split(',').enumerate().skip(1) {
+                let got: String = tiles
+                    .iter()
+                    .map(|&(tx, ty)| {
+                        format!("{:02x}", w.map.known_improvements[civ - 1][index(tx, ty)])
+                    })
+                    .collect();
+                assert_eq!(got, bytes, "civ {civ} memory: {line}");
+            }
+            for pair in o[4].split(',') {
+                let (key, word) = pair.split_once(':').unwrap();
+                let (a, b) = key.split_once('>').unwrap();
+                assert_eq!(
+                    i64::from(
+                        w.diplomacy[a.parse::<usize>().unwrap()][b.parse::<usize>().unwrap()]
+                    ),
+                    num(word),
+                    "word {key}: {line}"
+                );
+            }
+            let attitudes: Vec<String> = (0..9)
+                .map(|k| w.ai_state.attitudes[1 + k / 3][1 + k % 3].to_string())
+                .collect();
+            assert_eq!(attitudes.join("+"), o[5], "attitudes: {line}");
+            let sizes: Vec<String> = (0..list(f[3]).len())
+                .map(|i| (w.cities[1 + i].size as u8).to_string())
+                .collect();
+            assert_eq!(
+                if sizes.is_empty() {
+                    "-".into()
+                } else {
+                    sizes.join("+")
+                },
+                o[6],
+                "{line}"
+            );
+            let mut slots: Vec<usize> = list(f[4]).iter().map(|u| nums(u)[0] as usize).collect();
+            slots.sort_unstable();
+            let alive: String = slots
+                .iter()
+                .map(|&s| if w.units[s].id != 0 { '1' } else { '0' })
+                .collect();
+            assert_eq!(
+                if alive.is_empty() {
+                    "-".into()
+                } else {
+                    alive.clone()
+                },
+                o[7],
+                "{line}"
+            );
+            killed += alive.chars().filter(|&c| c == '0').count();
+            assert_eq!(
+                i64::from(out.fallout) + num(f[7]),
+                num(o[8]),
+                "fallout: {line}"
+            );
+            assert_eq!(i64::from(w.combat_rng.rand()), num(o[9]), "draws: {line}");
+            flips += usize::from(out.fallout > 0);
+        }
+        assert!(blasted > 1000 && turned > 100 && killed > 1000 && flips > 800);
+    }
+
+    fn blast_tiles_of(w: &WorldState, x: u16, y: u16) -> Vec<(u16, u16)> {
+        w.blast_tiles(x, y)
+    }
+}
+
+#[cfg(test)]
+mod plant_tests {
+    use crate::steal::tests::{hex, list, num, rules_of, world_of};
+
+    use super::*;
+    use crate::diplomat::{ChoiceInputs, SPY_TYPE};
+
+    /// The probe's contexts of the whole mission routine (`tools/plant_nuclear_check.py`): the
+    /// yes/no box, the escape pre-checks (three, four at a Palace), the blast call, the
+    /// government test, the one draw and the war with every other civ, with the recorded
+    /// `rand()` draws.
+    #[test]
+    fn native_plant_nuclear_vectors() {
+        let text = include_str!("../../../docs/evidence/plant-nuclear-vectors.txt");
+        let mut worlds = std::collections::HashMap::new();
+        for line in text.lines().filter(|l| l.starts_with("# world ")) {
+            let f: Vec<&str> = line.split(' ').collect();
+            worlds.insert(
+                num(f[2]) as usize,
+                (
+                    f[3].chars().map(|c| c == '1').collect::<Vec<_>>(),
+                    f[4].split(',').map(num).collect::<Vec<_>>(),
+                    f[5].split(',').map(str::to_string).collect::<Vec<_>>(),
+                ),
+            );
+        }
+        let (mut ran, mut declined, mut caught, mut blasted, mut war, mut palace) =
+            (0, 0, 0, 0, 0, 0);
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let o: Vec<&str> = output.split(' ').collect();
+            let (civ, owner) = (num(f[0]) as u8, num(f[1]) as u8);
+            let human = num(f[2]) as u8;
+            let exempt: Vec<i64> = f[18].split('+').map(num).collect();
+            let rules = rules_of(&worlds[&(num(f[19]) as usize)], &exempt);
+            let draws: Vec<u32> = f[31].split('+').map(|d| d.parse().unwrap()).collect();
+            let items = list(o[0], num);
+            let dispatched = list(o[1], num);
+            let mut feed = draws.iter().copied().cycle();
+            let mut used = 0;
+            let mut rand = || {
+                used += 1;
+                feed.next().unwrap()
+            };
+            let treaty = hex(f[7]);
+            // A battle in progress (the word `0x6031b8`) sends even the screen's civ down the computer's
+            // road; the menu, and so this handler, is never reached then.
+            let at_screen = human & (1 << civ) != 0 && num(f[3]) == i64::from(civ) && f[38] == "0";
+            let flags = hex(f[23]);
+            let first = if at_screen {
+                if !items.contains(&num(f[32])) {
+                    assert!(dispatched.is_empty(), "{line}");
+                    continue;
+                }
+                num(f[32]) as u8
+            } else {
+                crate::diplomat::computer_choice(
+                    &ChoiceInputs {
+                        spy: num(f[4]) == i64::from(SPY_TYPE),
+                        treaty: treaty | 1,
+                        difficulty: num(f[11]) as u8,
+                        owner_word: num(f[13]) as i16,
+                        owner_government: num(f[14]) as u8,
+                        stolen: flags & crate::diplomat::CITY_STOLEN != 0,
+                    },
+                    &mut rand,
+                )
+            };
+            assert_eq!(i64::from(first), dispatched[0], "{line}");
+            if dispatched.last() != Some(&i64::from(PLANT_NUCLEAR)) {
+                continue;
+            }
+            let mut w = world_of(&f, line);
+            w.cities[0].buildings = [0; 5];
+            if f[25] == "1" {
+                w.cities[0].buildings[0] |= 2;
+            }
+            w.governments[usize::from(civ)] = num(f[39]) as u8;
+            if f[40] != "-" {
+                for t in f[40].split('+') {
+                    let p: Vec<&str> = t.split(':').collect();
+                    let i = p[0].parse::<usize>().unwrap();
+                    w.diplomacy[usize::from(civ)][i] = hex(p[1]);
+                    w.diplomacy[i][usize::from(civ)] = hex(p[2]);
+                }
+            }
+            for t in f[41].split('+') {
+                let (i, v) = t.split_once(':').unwrap();
+                w.ai_state.attitudes[i.parse::<usize>().unwrap()][usize::from(civ)] =
+                    v.parse().unwrap();
+            }
+            let answers = Answers {
+                incident: f[33] == "1",
+                hard: f[34] == "1",
+                specific: num(f[35]) as i32,
+                incite: 1,
+                nuke: f[37] == "1",
+            };
+            w.treaty_set(civ, owner, 1);
+            // The probe records the blast instead of running it: take the city's defenders out
+            // so that the engine's blast adds no treaty bits of its own.
+            for defender in w.units.iter_mut().skip(1) {
+                defender.id = 0;
+            }
+            // An SDI city does not stop this blast (its flag is 0, not a missile's): the probe's
+            // one record is the target city.
+            if ran % 3 == 0 {
+                w.cities[0].buildings[SDI_DEFENSE / 8] |= 1 << (SDI_DEFENSE % 8);
+            }
+            let palace_here = w.cities[0].buildings[0] & 2 != 0;
+            let result = w.run_mission(&rules, 0, 0, first, answers, &mut rand);
+            ran += 1;
+            let calls = o[11];
+            let out = result.expect(line);
+            assert_eq!(used, num(o[3]), "draws {line}");
+            let nuked = calls.contains("nuke:");
+            match out.detail {
+                Detail::Declined => {
+                    assert!(!nuked && f[37] != "1", "{line}");
+                    declined += 1;
+                }
+                Detail::Caught => {
+                    assert!(!nuked && out.used_up, "{line}");
+                    caught += 1;
+                }
+                Detail::Planted { war: w2, .. } => {
+                    assert!(nuked, "{line}");
+                    let (x, y) = (w.cities[0].x, w.cities[0].y);
+                    assert!(calls.contains(&format!("nuke:{civ}:{x}:{y}:0")), "{line}");
+                    blasted += 1;
+                    war += usize::from(w2);
+                    palace += usize::from(palace_here);
+                }
+                other => panic!("{other:?} {line}"),
+            }
+            assert_eq!(w.diplomacy[usize::from(civ)][usize::from(civ)], 0, "{line}");
+            assert_eq!(
+                w.ai_state.attitudes[usize::from(civ)][usize::from(civ)],
+                0,
+                "{line}"
+            );
+            let tail = o[12];
+            for part in tail.split('+') {
+                let p: Vec<&str> = part.split(':').collect();
+                let i = p[0].parse::<usize>().unwrap();
+                assert_eq!(
+                    w.diplomacy[usize::from(civ)][i],
+                    hex(p[1]),
+                    "out {i} {line}"
+                );
+                assert_eq!(
+                    w.diplomacy[i][usize::from(civ)],
+                    hex(p[2]),
+                    "back {i} {line}"
+                );
+                assert_eq!(
+                    i64::from(w.ai_state.attitudes[i][usize::from(civ)]),
+                    num(p[3]),
+                    "attitude {i} {line}"
+                );
+            }
+            assert_eq!(
+                (i64::from(w.units[0].x), i64::from(w.units[0].y)),
+                (num(o[7]), num(o[8])),
+                "{line}"
+            );
+        }
+        assert!(
+            ran > 600 && declined > 100 && caught > 200 && blasted > 100 && war > 30 && palace > 5,
+            "{ran} {declined} {caught} {blasted} {war} {palace}"
+        );
+    }
+
+    /// Plant Nuclear's blast is not a missile attack: an SDI city of the victim does not turn it
+    /// back (the probe records the call `0x540a13(civ, x, y, 0)`, here the engine runs it).
+    #[test]
+    fn an_sdi_city_does_not_stop_the_planted_blast() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut checked = 0;
+        for line in include_str!("../../../docs/evidence/nuclear-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (input, _) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let cities = super::tests::list(f[3]).len();
+            let units = super::tests::list(f[4]);
+            if cities < 2 || units.is_empty() {
+                continue;
+            }
+            let run = |sdi: bool| {
+                let mut w = super::tests::world(&base, &f);
+                let slot = super::tests::nums(units[0])[0] as usize;
+                w.units[slot].type_id = SPY_TYPE;
+                w.units[slot].owner = 1;
+                w.units[slot].veteran = false;
+                w.cities[1].owner = 1;
+                w.cities[2].owner = 2;
+                w.cities[2].buildings = [0; 5];
+                if sdi {
+                    w.cities[2].buildings[SDI_DEFENSE / 8] |= 1 << (SDI_DEFENSE % 8);
+                }
+                w.governments[1] = NO_REPRISAL_GOVERNMENT;
+                w.plant_nuclear(slot, 2, Answers::SURE, &mut || 1)
+            };
+            let (with, without) = (run(true), run(false));
+            assert_eq!(with.is_ok(), without.is_ok(), "{line}");
+            if let (Ok(a), Ok(b)) = (with, without) {
+                assert_eq!(a, b, "{line}");
+                if matches!(a.detail, Detail::Planted { killed, cities, .. } if killed + cities > 0)
+                {
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 100, "{checked}");
+    }
+}

@@ -145,8 +145,9 @@ saves. Automated results above cover individual routes and city effects.
 Doable in a cloud session once section 1 is restored (in this order of value):
 1. ~~Incite a Revolt~~ ported (`AGENTS.md` step 29); next its capture dispatcher `0x53c765`
    (mode 1/2 effects) and the owner notices.
-2. **Nuclear detonation** `0x540a13` / `0x540633` (also the missile's nuclear path in
-   `engine::air`), then **Plant Nuclear** `0x4a7247` on top of it.
+2. ~~Nuclear detonation `0x540a13` and Plant Nuclear `0x4a7247`~~ ported (`AGENTS.md` step 30);
+   open: the missile's nuclear path in the move routine (`0x54e6e8`, attack >= 99), which calls
+   the blast with its missile flag.
 3. **Treaty-break consequences** `0x44af04(who, whom, third)` and the incident `0x4a411a`
    after a lost thief (counters and attitudes first; leads in `AGENTS.md` step 17), wired into
    Pillage, Paradrop, the Diplomat missions and the move/attack call sites.

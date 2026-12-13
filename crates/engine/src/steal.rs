@@ -633,6 +633,7 @@ pub(crate) mod tests {
                 hard: f[34] == "1",
                 specific: num(f[35]) as i32,
                 incite: 1,
+                nuke: true,
             };
             let before = w.techs[usize::from(civ)];
             w.treaty_set(civ, owner, 1);

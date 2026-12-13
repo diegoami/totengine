@@ -41,6 +41,7 @@ pub mod incite;
 pub mod losses;
 pub mod movement;
 pub mod newgame;
+pub mod nuclear;
 pub mod observer;
 pub mod pathfinder;
 pub mod pillage;

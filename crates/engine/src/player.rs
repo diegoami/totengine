@@ -457,6 +457,11 @@ impl fmt::Display for OrderResult {
                         write!(f, " incited {paid} {}", u8::from(*escaped))
                     }
                     Detail::IncitePrevented(why) => write!(f, " incite-prevented {why:?}"),
+                    Detail::Planted {
+                        killed,
+                        cities,
+                        war,
+                    } => write!(f, " planted {killed} {cities} {}", u8::from(*war)),
                 }
             }
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),

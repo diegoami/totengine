@@ -1,0 +1,13 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x540a13 (blast), 0x570b62 (tile effects), 0x570aba (fallout), 0x56ad46 (stack kill), 0x447160 (attitude)",
+  "replacement_callees": {
+    "0x540633": "blast animation (UI)",
+    "0x4f0910/0x4a9a60/0x40cef0": "notices and text (recorded as MSG:address)",
+    "0x45711a/0x47a074": "network notice and civ name (UI)",
+    "0x467c89/0x467d19/0x571972/0x5719c8": "area redraws (UI)"
+  },
+  "cases": 2000,
+  "vectors_sha256": "a7dd10d81234707e137944374868798d16dd7e9fa858c39597c1f8f7918fde9b",
+  "scope": "Original nuclear detonation (#562): the blast 0x540a13(attacker, x, y, missile) and its\ntile effects 0x570b62, executed from the unpatched civ2.bak under Unicorn on the 20x20\nwrapping map of tools/air_units_check.py.\n\n* the SDI check (missile attacks only: a city of another civ with the Defense improvement 0x11\n  within 3 of the target turns the missile back; the blast returns 0 and nothing changes);\n* the blast: every unit on the 3x3 around the target dies (the whole stack, the attacker's own\n  too); when the stack's top unit belongs to another civ, that civ gets treaty bits 0x110\n  against the attacker, the attacker gets 0x20000 against it, and its attitude towards the\n  attacker is raised to 100 by 0x447160;\n* the tile effects: a city on the 3x3 loses half its size (signed byte), any other land\n  tile loses a fortress, 0x20 on a coin flip, and rails/roads (bits 8 and 4) by two more\n  flips; every tile on the 3x3 is remembered by all seven civs and gets fallout (bit 0x80)\n  unless the per-map landing table says -2 (the ocean).\n\nOriginal callees run unchanged: the tile and city accessors, the stack walkers, the unit\nkiller 0x56a8c2, the tile writer 0x570f40, the remembered-tile writer 0x571819, the\nattitude helper 0x447160, the distance 0x566c40 and the CRT rand() 0x5b11d0 (seeded from\nthe case). Replaced callees (declared in the report): the blast animation 0x540633, message\nand network notices (0x4f0910, 0x4a9a60, 0x45711a, 0x47a074, 0x40cef0) and the area redraws\n0x467c89/0x467d19/0x571972/0x5719c8. The vectors hold synthetic maps and numbers only."
+}

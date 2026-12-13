@@ -5,6 +5,22 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Nuclear detonation and Plant Nuclear Device** (#566), the seventh Spy Options mission, after the
+  original's blast `0x540a13` with its tile effects `0x570b62` (`tools/nuclear_check.py`, 2,000
+  native contexts, replayed by `nuclear::tests::native_nuclear_vectors`; 20 of 20 mutations
+  killed) and the handler `0x4a7247` (`tools/plant_nuclear_check.py`: the whole mission routine,
+  2,500 native contexts, 760 in the handler, replayed by `native_plant_nuclear_vectors`; 13 of 13
+  mutations killed). The blast kills every unit on the nine tiles around the target (a whole stack
+  at a time, the attacker's own too), halves the cities there, strips fortresses, rails and roads
+  by coin flips, leaves fallout on land and gives the victims treaty bits against the attacker;
+  an SDI city of another civ within three tiles turns a missile back (the engine's missiles do not
+  take the nuclear path yet). Plant Nuclear asks a yes/no question, runs the Spy's escape check three
+  times (four at a Palace), blasts the city, and with a government other than the one the original
+  spares may make every other civ an enemy. Both clients show the Spy Options item with its
+  question; no new order type (it is `DiplomatMission` with `sure`). Not ported: the notices, the
+  global fallout counter's use, the missile's nuclear path in the move routine, the incident
+  `0x4a411a`.
+
 - **Incite a Revolt** (#566), the sixth Spy Options mission, after the original's handler
   `0x4a7596` with the palace distance `0x4a4d03` and the transfer `0x4a4e19`
   (`tools/incite_check.py`: the whole mission routine, 1,800 native contexts plus 269 gold-boundary

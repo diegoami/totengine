@@ -2396,6 +2396,23 @@ impl Client {
                                 Err(why) => Err(incite_refusal(why)),
                             };
                         }
+                        if mission == engine::diplomat::PLANT_NUCLEAR {
+                            // The yes/no box `0x40cf90` of the handler `0x4a7247`.
+                            let revision = self.view().ok_or("No running game")?.revision;
+                            self.open(Modal::Confirm {
+                                command: Command::DiplomatMission {
+                                    unit,
+                                    city,
+                                    mission,
+                                    sure: true,
+                                },
+                                revision,
+                                label: "Plant a nuclear device in this city? The blast \
+                                        destroys every unit around it and halves the city."
+                                    .into(),
+                            });
+                            return Ok(());
+                        }
                         if matches!(
                             mission,
                             engine::diplomat::STEAL_TECHNOLOGY
@@ -4608,6 +4625,23 @@ impl Client {
                             } else {
                                 format!("{what}. Our unit is lost.")
                             }
+                        }
+                        _ => s.into(),
+                    };
+                }
+                if mission == engine::diplomat::PLANT_NUCLEAR {
+                    return match detail.as_slice() {
+                        ["declined"] => "Plant Nuclear Device cancelled.".into(),
+                        ["caught"] => "Our agent was caught before the device was planted.".into(),
+                        ["planted", killed, cities, war] => {
+                            let mut text = format!(
+                                "The device detonates: {killed} units are destroyed and \
+                                 {cities} cities are hit."
+                            );
+                            if *war == "1" {
+                                text += " Every civilization is now at war with us.";
+                            }
+                            text
                         }
                         _ => s.into(),
                     };

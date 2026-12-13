@@ -366,16 +366,8 @@ mission above size 1 only, so size 1 comes from the computer's choice); `0x42fa9
 sets the thief's bit in the city's knowledge mask and copies the size to that civ's remembered
 size; the escape `0x4a46c6(unit, abs(rand()) & 1, victim)` takes **one extra draw as its mode**.
 No defender roll and no human gate. `Detail::Poisoned`. Not ported: the incident `0x4a411a`, the
-notices (`0x4f0910`, `0x45a4b0`). Next: Plant Nuclear `0x4a7247`.
-Leads for them (read, not run): **Plant Nuclear** is a human-only, non-network mission (`[0x6031b8]
-== 0`), asks a yes/no box `0x40cf90`, runs the escape pre-check `0x4a4bda` three times (the
-second and third are repeats the engine's steal port already models as one) and the city's
-`0x43002e(city, 1)` test with a fourth, then calls the **nuclear detonation `0x540a13(thief, x, y,
-0)`** (helpers `0x540633`, `0x566c40`, `0x5691ed`, `0x570b62`; not ported anywhere, the engine's
-missiles still stop short of the nuclear path in `engine::air`), then, with chance `1/n`
-(`n = 2`, 4 for a veteran, one draw), sets treaty word `0x2000` with every other civ and lowers
-their attitude by 100 (`0x447160`, `0x4545d2`) when the civ's government byte is not 4. Port the
-detonation first. **Incite a Revolt** calls `0x4a4d03(victim_civ, spy_x, spy_y)` at
+notices (`0x4f0910`, `0x45a4b0`). Next: see step 30 (Plant Nuclear).
+Leads (read, not run): **Incite a Revolt** calls `0x4a4d03(victim_civ, spy_x, spy_y)` at
 `0x4a7629`. This helper scans live cities (record dword +86), checks the active map
 and victim ownership, requires Palace (improvement 1), and returns the minimum
 `0x566dad` distance capped at 16. A scratch native execution matched this reading in
@@ -409,12 +401,27 @@ disbanded (`displace_city_units`), MAKEAGGRESSION runs for choice 1 as the dispa
 The per-type unit counts `0x5f6980` are not modelled. Open: the dispatcher's mode 1/2 effects need
 their own probe before the policy can be called faithful.
 
-Further disassembly leads. The nuclear caller's improvement-17 gate at
-`0x540b77` precedes the presentation call `0x540ded → 0x540633`. Probe the
-caller past that boundary. The post-presentation loop consults the unit lookup
-`0x5691ed` at `0x540e62`, writes treaty flags `0x110` and `0x20000`,
-calls the attitude helper `0x447160` with 100, then calls `0x570b62`.
-Probe the loss incident's small prefix at `0x4a411a` separately from the
+The thirtieth step ports **the nuclear detonation** `0x540a13` with its tile effects `0x570b62`
+(`engine::nuclear::detonate`, `tools/nuclear_check.py`: 2,000 native contexts on the pillage
+probe's 20 x 20 map, evidence §Nuclear detonation; 20/20 mutations killed) and **Plant Nuclear
+Device** `0x4a7247` on top of it (`tools/plant_nuclear_check.py`: the whole routine `0x4a53ab`,
+2,500 contexts, 760 in the handler, evidence §Plant Nuclear Device; 13/13 killed). The blast kills
+every stack on the nine tiles around the target (the head's owner, when it is not the attacker,
+gets treaty bits `0x110`, the attacker `0x20000` and the attitude 100), halves the cities there
+(a city tile is `flags & 0xc2 == 2` with an owner nibble below 15), strips fortress/`0x20`/rail/road
+by `rand() & 1` flips, leaves fallout on land and remembers every tile for civs 1..7; an SDI city
+of another civ within three tiles stops a *missile's* blast only. Plant Nuclear: yes/no box, the
+escape pre-check (`spy_escape` mode -1) three times (four at a Palace), the blast as the thief's
+civ, then with a government byte other than 4 one draw `% 2` (`% 4` veteran) that makes every other
+civ attitude 100 and war. Order: `DiplomatMission` with `sure` (the box); both clients confirm
+with their own text. Engine policy: the landing table `0x66f8c6` is "ocean only" (as
+`engine::airdrop`), the counter `0x607662` is reported in `Blast::fallout` and not stored,
+notices and per-type unit counts are not modelled. **Not ported:** the missile's nuclear path in
+the move routine (`0x54e6e8`, attack >= 99; `engine::air::occupy_refused` says so), the incident
+`0x4a411a`. Next: the treaty-break consequences `0x44af04`/incident `0x4a411a`, then the Spy's
+lists.
+
+Further disassembly leads. Probe the loss incident's small prefix at `0x4a411a` separately from the
 `0x44af04` cascades. It returns immediately on treaty bit `0x2000`. With
 none of treaty bits `0x0e`, it calls the attitude helper with 20 and returns.
 The two later treaty-break call sites are `0x4a44e5` and `0x4a45b6`.

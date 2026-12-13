@@ -210,6 +210,9 @@ pub enum Detail {
     Incited { paid: i32, escaped: bool },
     /// Incite a Revolt went no further than the gates: nothing happened.
     IncitePrevented(crate::incite::Refusal),
+    /// Plant Nuclear Device (`0x4a7247`, [`crate::nuclear`]): the blast killed `killed` units and
+    /// hit `cities` cities; `war` when the thief's civ made war on everybody.
+    Planted { killed: u16, cities: u16, war: bool },
 }
 
 /// The answers to the questions a mission asks a human (`0x41b190` INCIDENT, `0x411c20`
@@ -226,6 +229,8 @@ pub struct Answers {
     /// The human's pick from Incite a Revolt's price menu: 1 pays, 2 pays twice (no
     /// incident), anything else cancels ([`crate::incite`]).
     pub incite: u8,
+    /// Plant Nuclear Device's yes/no box (`0x40cf90`): anything but yes ends the mission.
+    pub nuke: bool,
 }
 
 impl Answers {
@@ -235,6 +240,7 @@ impl Answers {
         hard: true,
         specific: 0,
         incite: 1,
+        nuke: true,
     };
 }
 
@@ -347,6 +353,7 @@ impl WorldState {
         let asks = match mission {
             STEAL_TECHNOLOGY => incident || hard,
             INDUSTRIAL_SABOTAGE | POISON_WATER => incident,
+            PLANT_NUCLEAR => true,
             _ => false,
         };
         if asks && !sure {
@@ -357,8 +364,8 @@ impl WorldState {
 
     /// Carry out `mission` for `unit` at `city` from the routine's start: the
     /// contact mark, then the mission. The missions test the civ's human bit
-    /// (`0x60765b`), not whether its turn is on screen. Missions 3 to 6 are not
-    /// ported (`Err`).
+    /// (`0x60765b`), not whether its turn is on screen. Every mission is
+    /// ported; one the Spy Options menu cannot reach is an `Err`.
     pub(crate) fn apply_diplomat_mission(
         &mut self,
         rules: &Rules,
@@ -420,6 +427,9 @@ impl WorldState {
         }
         if mission == INCITE_REVOLT {
             return self.incite_revolt(rules, unit, city, answers, rand);
+        }
+        if mission == PLANT_NUCLEAR {
+            return self.plant_nuclear(unit, city, answers, rand);
         }
         if mission > INVESTIGATE_CITY {
             return Err("that mission is not available yet");

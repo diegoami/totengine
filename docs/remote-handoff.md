@@ -8,8 +8,9 @@ archive parts and credentials belong outside the checkout.
 
 - Bucket `totengine-cloud`, prefix `fixtures/puma/435aa32bb936a00a/`, objects
   `puma.tar.gz.part00` and `puma.tar.gz.part01` (concatenate, then `sha256sum` must give
-  `435aa32bb936a00ade2236c8f865b5d4571f9ab0f5edd08ee0098fb748ef28a7`). The archive is roughly
-  665 MB. Allow 3 GiB of free disk for downloads and staging.
+  `435aa32bb936a00ade2236c8f865b5d4571f9ab0f5edd08ee0098fb748ef28a7`). Cloudflare
+  listed the parts at 251,658,240 and 186,968,092 bytes, respectively. Allow 3 GiB
+  of free disk for downloads and staging.
 - The archive holds `CIVTOT/` (the install: `civ2.bak` unpatched, `civ2.exe` ToTPP-patched,
   `TOTPP.ini`, `Original/`, `Scenario/`, saves) and `t14/bak.asm` (a 27 MB saved full listing of
   `civ2.bak`, greppable; `tools/disasm.py` does the same on demand).
@@ -18,7 +19,8 @@ archive parts and credentials belong outside the checkout.
 
 Use the `[totengine-r2]` Cloudflare S3 remote in the local rclone config, or inject
 the config text through the environment secret `TOTENGINE_RCLONE_CONFIG`. It
-needs bucket-scoped Object Read, the R2 S3 endpoint and S3 access keys. See
+needs the R2 S3 endpoint and S3 keys scoped to this bucket. Use Object Read for
+a restore and Object Read & Write for a fixture refresh. See
 [the rclone setup in the environment guide](environment.md#restoring-the-private-fixture-snapshot-in-codex-cloud).
 
 ```bash
@@ -187,11 +189,17 @@ Doable in a cloud session once section 1 is restored (in this order of value):
 - The restore helper and environment instructions are on this handoff branch.
   The helper uses rclone for direct bucket downloads and also accepts local parts,
   including parts fetched with the credential proxy from section 1.
-- The owner-machine rclone config had no `totengine-r2` remote. The published
-  archive still needs a download, hash check and byte comparison of its `CIVTOT/`
-  tree against the owner install. The proxy commands in section 1 follow the
-  documented Cloudflare endpoint. They still need a run in the target cloud
-  environment with its own injected credential.
+- The owner-machine rclone config has a `totengine-r2` Cloudflare S3 remote
+  configured for the bucket's default jurisdiction. It was added with
+  `env_auth = true` and needs bucket-scoped S3 credentials. To store keys in
+  rclone locally, edit that remote with `rclone config`, set `env_auth` to
+  false and enter the Access Key ID and Secret Access Key from the Cloudflare
+  dashboard. The connected Cloudflare API listed both parts but lacked
+  account-token management access.
+- The published archive still needs a download, full hash check and byte
+  comparison of its `CIVTOT/` tree against the owner install. The proxy commands
+  in section 1 still need a run in the target cloud environment with its own
+  injected credential.
 - Only if the install differs, make a private archive containing `CIVTOT/` and
   `t14/bak.asm`. Split into the same two numbered parts, use the first 16 hex
   characters of the new archive's SHA-256 for its prefix, and upload with

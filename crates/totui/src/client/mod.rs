@@ -2354,10 +2354,41 @@ impl Client {
                             return Err("That mission is not available here.".into());
                         }
                         self.modal = None;
+                        if mission == engine::diplomat::STEAL_TECHNOLOGY {
+                            let (incident, hard) = self
+                                .loaded
+                                .as_ref()
+                                .ok_or("No running game")?
+                                .session
+                                .preview_steal_questions(unit, city)?;
+                            if incident || hard {
+                                // Game.txt INCIDENT / STEALHARD (`0x4a4c7f`, `0x411c20`).
+                                let revision = self.view().ok_or("No running game")?.revision;
+                                let label = if incident {
+                                    "Stealing from them could cause an international \
+                                     incident. Continue anyway?"
+                                } else {
+                                    "Our agents have already robbed this city. A second \
+                                     attempt is much more dangerous. Try anyway?"
+                                };
+                                self.open(Modal::Confirm {
+                                    command: Command::DiplomatMission {
+                                        unit,
+                                        city,
+                                        mission,
+                                        sure: true,
+                                    },
+                                    revision,
+                                    label: label.into(),
+                                });
+                                return Ok(());
+                            }
+                        }
                         return self.order(Command::DiplomatMission {
                             unit,
                             city,
                             mission,
+                            sure: false,
                         });
                     }
                     Modal::GoTo { unit, list } => {
@@ -4482,6 +4513,37 @@ impl Client {
                 let mut f = s.split_whitespace().skip(1);
                 let mission = f.next().and_then(|m| m.parse().ok()).unwrap_or(0);
                 let used_up = f.next() == Some("1");
+                let detail: Vec<&str> = f.collect();
+                if mission == engine::diplomat::STEAL_TECHNOLOGY {
+                    return match detail.as_slice() {
+                        ["declined"] => "Steal Technology cancelled.".into(),
+                        ["nothing-to-steal"] => {
+                            "They have no technology we lack. Our unit stays and loses a move."
+                                .into()
+                        }
+                        ["foiled", _] => {
+                            "Espionage attempt foiled by an enemy agent. Our unit is exhausted."
+                                .into()
+                        }
+                        ["caught"] => "Our agent was caught before the attempt and is lost.".into(),
+                        ["stolen", advance, escaped] => {
+                            let name = advance
+                                .parse::<usize>()
+                                .ok()
+                                .and_then(|a| {
+                                    let l = self.loaded.as_ref()?;
+                                    l.resources.rules.tech_defs().get(a).map(|t| t.name.clone())
+                                })
+                                .unwrap_or_else(|| "a technology".into());
+                            if *escaped == "1" {
+                                format!("We stole {name}. Our Spy escaped to the nearest city.")
+                            } else {
+                                format!("We stole {name}. Our unit is lost.")
+                            }
+                        }
+                        _ => s.into(),
+                    };
+                }
                 let what = if mission == engine::diplomat::ESTABLISH_EMBASSY {
                     "Embassy established."
                 } else {

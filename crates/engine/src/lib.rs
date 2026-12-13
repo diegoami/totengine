@@ -55,6 +55,7 @@ pub mod rng;
 pub mod saved_knowledge;
 pub mod scenario;
 pub mod statistics;
+pub mod steal;
 pub mod step_finder;
 pub mod supply_demand;
 pub mod support;

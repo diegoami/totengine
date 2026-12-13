@@ -5,6 +5,25 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Steal Technology** (#566), the third Spy Options mission, after the original's
+  handler `0x4a5f29` with the Spy escape `0x4a46c6` (`tools/steal_tech_check.py`: the
+  whole mission routine run from its first instruction, 2,000 native contexts in 24
+  random worlds; 1,283 reach the handler and are replayed by
+  `steal::tests::native_steal_technology_vectors`; 17 of 18 mutations killed, the
+  survivor equivalent). A random technology the victim has and the thief lacks (the
+  group test reads the loop counter, as the original does; while the space race is on
+  only the spaceship parts' prerequisites and Fusion Power pass, except for a computer
+  thief on the two lowest difficulties); defenders of role 6 on the city tile foil it
+  (20%, a Spy 40%, a veteran Spy 60%); a city stolen from before makes it much more
+  dangerous (a pre-check roll); a Diplomat is used up, a Spy escapes to the nearest own
+  city with some chance, and a computer thief with nothing to steal goes on to Establish
+  Embassy or Industrial Sabotage. Both clients ask the INCIDENT question under a treaty
+  and the STEALHARD question at a city stolen from before (`Command::DiplomatMission`
+  and the order gain a `sure` flag; MCP `DiplomatMission` takes `sure`; checkpoint text
+  `... sure`). Not ported: the diplomatic incident `0x4a411a` after a lost thief, the Spy's
+  choice of a specific technology (`0x53b26b`; the clients steal at random), the messages
+  and the owner's notices.
+
 - **Diplomats and Spies meet the Spy Options menu at a foreign city** (#566), after the
   original's mission routine `0x4a53ab` (`tools/diplomat_check.py`, 1,500 native
   contexts with the menu, its greyed item, the computer's choice and its draws, and the

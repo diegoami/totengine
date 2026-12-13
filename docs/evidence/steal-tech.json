@@ -1,0 +1,46 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x4a5f29 (Steal Technology) inside 0x4a53ab, with 0x4a46c6/0x4a4bda",
+  "executed_unchanged": [
+    "0x49c820",
+    "0x4a2111",
+    "0x55376f",
+    "0x4a4c7f",
+    "0x4a4bda",
+    "0x4a46c6",
+    "0x42fffc/0x435dd0/0x566dad",
+    "0x5691ed/0x568fdf",
+    "0x4545d2",
+    "0x43002e",
+    "0x4a5bc7",
+    "0x4a5d7c"
+  ],
+  "replaced": {
+    "0x41b190/0x411c20/0x41f290": "the INCIDENT, STEALHARD and STEALSPECIFIC questions, answered from the case",
+    "0x49dedf": "the technology grant (recorded: thief, technology, victim)",
+    "0x4a411a": "the incident routine (recorded, not ported)",
+    "0x569afe/0x56cddc": "unit placement (position written) and movement exhaustion (spent byte 0xfe)",
+    "0x56a8c2/0x56c652": "unit deletion (recorded)",
+    "0x5b11d0": "CRT rand() answered from the case's draws",
+    "0x53b26b": "the Spy's technology list (the run stops there)",
+    "other": "dialog objects, text, picture, sound and network helpers (UI)"
+  },
+  "summary": {
+    "cases": 2000,
+    "human": 1285,
+    "computer": 715,
+    "stolen": 642,
+    "no_technology": 40,
+    "redirected": 23,
+    "foiled": 113,
+    "escaped": 235,
+    "lost": 514,
+    "asked": 434,
+    "refused": 0,
+    "specific": 37,
+    "other_mission": 151,
+    "restricted": 1011
+  },
+  "vectors_sha256": "4864d7210297f6006e3ef005c148c257a263794d2f3955c1822caec536b647d5"
+}

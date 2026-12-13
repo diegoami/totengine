@@ -748,11 +748,15 @@ enum CommandArg {
         city: EntityArg,
     },
     /// A Diplomat or Spy's mission at the foreign city next to it (the Spy
-    /// Options menu: 0 Establish Embassy, 1 Investigate City).
+    /// Options menu: 0 Establish Embassy, 1 Investigate City, 2 Steal Technology). `sure`
+    /// answers yes to the questions Steal Technology asks (an INCIDENT under a treaty,
+    /// STEALHARD at a city stolen from before).
     DiplomatMission {
         unit: EntityArg,
         city: EntityArg,
         mission: u8,
+        #[serde(default)]
+        sure: bool,
     },
     Found {
         unit: EntityArg,
@@ -929,10 +933,12 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             unit,
             city,
             mission,
+            sure,
         } => Command::DiplomatMission {
             unit: unit.into(),
             city: city.into(),
             mission,
+            sure,
         },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {

@@ -8072,12 +8072,74 @@ Diplomat's branch); replaced: the dialog object, the wonder and advance tests, C
 
 `WorldState::diplomat_target`, `diplomat_menu`, `diplomat_mission` and the computer path
 in `Order::Move` use them; the engine keeps movement in thirds, so one spent unit is one
-third (the probe's one-move byte is 3). Not ported: missions 2..6 (handlers `0x4a5f29`,
-`0x4a67b2`, `0x4a7053`, `0x4a7247`, `0x4a7596`), the Spy escape in `0x4a46c6` and the
-tile routine `0x4a88c9`.
+third (the probe's one-move byte is 3). Not ported here: missions 3..6 (handlers
+`0x4a67b2`, `0x4a7053`, `0x4a7247`, `0x4a7596`) and the tile routine `0x4a88c9`;
+Steal Technology (mission 2) and the Spy escape `0x4a46c6` are §Steal Technology.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
 python3 tools/diplomat_check.py --report docs/evidence/diplomat.json \
   --vectors docs/evidence/diplomat-vectors.txt
+```
+
+## Steal Technology (#566)
+
+`tools/steal_tech_check.py` runs the whole mission routine `0x4a53ab(unit, city)` of the
+unpatched `civ2.bak` from its first instruction under Unicorn, for a human's menu pick of
+mission 2 or the computer's choice, in 2,000 synthetic contexts over 24 random worlds
+(the 100 advances' existence and leader groups, four leaders' flag strings). Unchanged
+native: `0x49c820`, `0x4a2111`, `0x55376f`, `0x4a4c7f`, `0x4a4bda`, `0x4a46c6`, the nearest
+city `0x42fffc`/`0x435dd0`/`0x566dad`, the tile's units `0x5691ed`/`0x568fdf`/`0x56909a`,
+the contact mark `0x4545d2` and the first two missions. Recorded or answered from the case:
+the questions `0x41b190` (INCIDENT), `0x411c20` (STEALHARD) and `0x41f290` (STEALSPECIFIC),
+the grant `0x49dedf`, the incident `0x4a411a`, the unit placement `0x569afe`, the
+exhaustion `0x56cddc`, the deletions `0x56a8c2`/`0x56c652`, CRT `rand()` `0x5b11d0`, and
+the UI. Outcome counts: 2,000 cases, 1,285 human, 642 thefts, 40 with nothing to steal
+(23 computer redirects), 113 foiled, 235 Spy escapes, 514 lost thieves ending in the
+incident routine.
+
+* **The question** `0x4a4c7f(thief, victim)`: a human civ with a treaty bit `0x0e` is asked
+  INCIDENT; anything but yes ends the mission before any draw.
+* **The search**: `start = rand() % 100`; rows `(start + i) % 100` for `i` in 0..100. A
+  row counts when it exists (not both prerequisite bytes -2), the victim knows it and
+  the thief does not (`0x49c820`: barbarians and advances 89 and 100+ are never known)
+  and `0x4a2111(thief, i)` is not 2, asked with the **loop counter** `i` (the leader's flag
+  of the group of `@CIVILIZE2` row `i`). The last such row is the candidate; while the
+  space race is on (`0x55376f`: game word bit `0x80` clear, and wonder 25 built or a human
+  civ knowing advance 76) the search stops at the first candidate that is a computer
+  thief's on difficulty < 2, one of the prerequisites of `@IMPROVE` rows 36..38
+  (`0x5f67a6/ae/b6`) or advance `0x20`. A rejected last candidate **still stands**.
+* **Nothing found**: a computer thief goes back to the dispatch (Establish Embassy under
+  treaty bits `0x0e`, else Industrial Sabotage); a human spends one move (`[0x5f5eb8]`) and
+  is told NOSTEAL.
+* **City flag `0x08`**: a human is asked STEALHARD; then the escape pre-check
+  `0x4a4bda` = `0x4a46c6(unit, -1, victim)`; a lost unit ends it (NAILED), else the mode
+  is 1. At a city not stolen from a human Spy is asked STEALSPECIFIC (negative cancels; 1
+  runs the same pre-check and opens the list `0x53b26b`; 0 steals at random).
+* **Defenders**: the whole stack on the city tile (a unit found by `0x5691ed`, then
+  `0x56909a` walks to the head along the links), each unit of role 6 rolls `rand() % 100`
+  below 20, a Spy 40, a veteran Spy 60 (the veteran bonus is the Spy's only). A hit:
+  the thief is exhausted (`0x56cddc`), **not deleted**, CURSES, no flag.
+* **The theft**: `0x49dedf(thief, advance, victim, 0, 0)`, city flag `0x08`, then
+  `0x4a46c6(unit, mode, victim)`: a mode of 0 or more spends one move; a non-Spy is
+  deleted; a Spy has n = 3 (mode -1) or 2, doubled when veteran, halved when mode > 0;
+  below 2 it becomes 2 on an even `rand()`; it survives when `rand() % n != 0` (n > 1)
+  and an own city exists (nearest, ties to the later slot), is placed there with no
+  movement left and, for mode >= 0, becomes a veteran. A lost unit with mode >= 0 and a
+  real victim calls the incident `0x4a411a` (not ported).
+
+`engine::steal` (`pick_advance`, `accepts_in_race`, `defender_chance`, `escape_survives`,
+`WorldState::steal_technology`) replays 1,283 contexts; the other cases choose another
+mission or stop at a handler not ported (missions 3..6 and the list `0x53b26b`, 48
+replayed up to the stop). Mutations (17 of 18 killed): group test by row, no
+last-candidate quirk, the 40/60 chances, the mode halving, the veteran doubling, the
+Apollo test, the difficulty bound, the unmarked city, the veteran flag, the redirect
+swapped, the tie rule, no move spent, the spaceship parts, reversed stack order and the two
+questions skipped. The survivor (the incident reported for the pre-check) is equivalent:
+the pre-check's incident is never read.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/steal_tech_check.py --count 2000 --report docs/evidence/steal-tech.json \
+  --vectors docs/evidence/steal-tech-vectors.txt
 ```

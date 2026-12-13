@@ -297,9 +297,14 @@ impl Command {
                 unit,
                 city,
                 mission,
+                sure,
             } => format!(
-                "diplomat-mission {} {} {} {} {mission}",
-                unit.slot, unit.id, city.slot, city.id
+                "diplomat-mission {} {} {} {} {mission}{}",
+                unit.slot,
+                unit.id,
+                city.slot,
+                city.id,
+                if sure { " sure" } else { "" }
             ),
             Self::HelpWonder { unit, city } => format!(
                 "help-wonder {} {} {} {}",
@@ -472,7 +477,12 @@ impl Command {
                 choice: choice.parse().ok()?,
                 sure: true,
             }),
-            ["diplomat-mission", slot, id, city_slot, city_id, mission] => {
+            ["diplomat-mission", slot, id, city_slot, city_id, mission, rest @ ..] => {
+                let sure = match rest {
+                    [] => false,
+                    ["sure"] => true,
+                    _ => return None,
+                };
                 Some(Self::DiplomatMission {
                     unit: Entity {
                         slot: slot.parse().ok()?,
@@ -483,6 +493,7 @@ impl Command {
                         id: city_id.parse().ok()?,
                     },
                     mission: mission.parse().ok()?,
+                    sure,
                 })
             }
             ["establish-route", slot, id, city_slot, city_id] => Some(Self::EstablishRoute {

@@ -232,6 +232,10 @@ pub enum Order {
         unit: usize,
         city: usize,
         mission: u8,
+        /// The human answered yes to the questions Steal Technology asks (an INCIDENT
+        /// under a treaty, STEALHARD at a city stolen from before), see
+        /// [`crate::WorldState::steal_questions`].
+        sure: bool,
     },
 }
 
@@ -281,6 +285,7 @@ pub enum OrderResult {
     MissionDone {
         mission: u8,
         used_up: bool,
+        detail: crate::diplomat::Detail,
     },
     /// The unit's new home city.
     HomeCitySet(usize),
@@ -377,7 +382,14 @@ impl fmt::Display for Order {
                 unit,
                 city,
                 mission,
-            } => write!(f, "diplomat-mission {unit} {city} {mission}"),
+                sure,
+            } => {
+                write!(f, "diplomat-mission {unit} {city} {mission}")?;
+                if *sure {
+                    write!(f, " sure")?;
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -411,8 +423,23 @@ impl fmt::Display for OrderResult {
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
-            OrderResult::MissionDone { mission, used_up } => {
-                write!(f, "mission-done {mission} {}", u8::from(*used_up))
+            OrderResult::MissionDone {
+                mission,
+                used_up,
+                detail,
+            } => {
+                use crate::diplomat::Detail;
+                write!(f, "mission-done {mission} {}", u8::from(*used_up))?;
+                match detail {
+                    Detail::None => Ok(()),
+                    Detail::Declined => write!(f, " declined"),
+                    Detail::NothingToSteal => write!(f, " nothing-to-steal"),
+                    Detail::Foiled { defender } => write!(f, " foiled {defender}"),
+                    Detail::Caught => write!(f, " caught"),
+                    Detail::Stolen { advance, escaped } => {
+                        write!(f, " stolen {advance} {}", u8::from(*escaped))
+                    }
+                }
             }
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),
             OrderResult::JobStarted => write!(f, "job-started"),
@@ -577,6 +604,13 @@ impl Order {
                 unit: u.parse().ok()?,
                 city: c.parse().ok()?,
                 mission: m.parse().ok()?,
+                sure: false,
+            }),
+            ["diplomat-mission", u, c, m, "sure"] => Some(Order::DiplomatMission {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                mission: m.parse().ok()?,
+                sure: true,
             }),
             ["airlift", u, c, r] => Some(Order::Airlift {
                 unit: u.parse().ok()?,
@@ -1143,10 +1177,12 @@ impl WorldState {
                 unit,
                 city,
                 mission,
-            } => match self.diplomat_mission(rules, civ, unit, city, mission) {
+                sure,
+            } => match self.diplomat_mission(rules, civ, unit, city, mission, sure) {
                 Ok(out) => OrderResult::MissionDone {
                     mission: out.mission,
                     used_up: out.used_up,
+                    detail: out.detail,
                 },
                 Err(why) => OrderResult::Rejected(why),
             },
@@ -1369,10 +1405,17 @@ impl WorldState {
                         return OrderResult::Rejected("choose a mission for the diplomat");
                     }
                     let mission = self.computer_diplomat_choice(unit, city);
-                    return match self.apply_diplomat_mission(unit, city, mission) {
+                    return match self.apply_diplomat_mission(
+                        rules,
+                        unit,
+                        city,
+                        mission,
+                        crate::diplomat::Answers::SURE,
+                    ) {
                         Ok(out) => OrderResult::MissionDone {
                             mission: out.mission,
                             used_up: out.used_up,
+                            detail: out.detail,
                         },
                         Err(why) => OrderResult::Rejected(why),
                     };

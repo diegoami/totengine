@@ -177,6 +177,50 @@ pub struct Outcome {
     pub used_up: bool,
     /// The city's owner is a human and is told.
     pub owner_told: bool,
+    /// What a mission beyond the first two did (Steal Technology, #566).
+    pub detail: Detail,
+    /// The routine `0x4a411a(civ, victim)` follows (the diplomatic incident: **not ported**,
+    /// reported so a client can say so): the victim's civ.
+    pub incident: Option<u8>,
+}
+
+/// What Steal Technology (`0x4a5f29`, [`crate::steal`]) did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Detail {
+    /// Embassy and Investigate City have nothing more to say.
+    None,
+    /// A question was answered with anything but yes: nothing happened.
+    Declined,
+    /// The victim has no technology to give; the unit stays (a human spent one move).
+    NothingToSteal,
+    /// A defender of role 6 (its unit type) stopped the attempt; the unit has no move left.
+    Foiled { defender: u8 },
+    /// The escape pre-check at a city stolen from before failed: the unit is lost.
+    Caught,
+    /// The theft was made; the Spy `escaped` to its nearest city, else the unit is lost.
+    Stolen { advance: u8, escaped: bool },
+}
+
+/// The answers to the questions a mission asks a human (`0x41b190` INCIDENT, `0x411c20`
+/// STEALHARD, `0x41f290` STEALSPECIFIC). A computer civ asks nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Answers {
+    /// INCIDENT: continue although the treaty makes it an incident.
+    pub incident: bool,
+    /// STEALHARD: try again at a city stolen from before.
+    pub hard: bool,
+    /// STEALSPECIFIC: 0 is a random technology, negative cancels, 1 (the Spy's technology
+    /// list `0x53b26b`) is not ported.
+    pub specific: i32,
+}
+
+impl Answers {
+    /// Yes to every question, a random technology.
+    pub const SURE: Answers = Answers {
+        incident: true,
+        hard: true,
+        specific: 0,
+    };
 }
 
 impl WorldState {
@@ -259,6 +303,7 @@ impl WorldState {
         unit: usize,
         city: usize,
         mission: u8,
+        sure: bool,
     ) -> Result<Outcome, &'static str> {
         let u = self
             .units
@@ -280,27 +325,69 @@ impl WorldState {
         if !self.diplomat_menu(rules, civ, unit, city).offers(mission) {
             return Err("that mission is not on the menu");
         }
-        self.apply_diplomat_mission(unit, city, mission)
+        let (incident, hard) = self.steal_questions(civ, city);
+        if mission == STEAL_TECHNOLOGY && !sure && (incident || hard) {
+            return Err("answer the mission's questions first");
+        }
+        self.apply_diplomat_mission(rules, unit, city, mission, Answers::SURE)
     }
 
     /// Carry out `mission` for `unit` at `city` from the routine's start: the
     /// contact mark, then the mission. The missions test the civ's human bit
-    /// (`0x60765b`), not whether its turn is on screen. Missions 2 to 6 are not
+    /// (`0x60765b`), not whether its turn is on screen. Missions 3 to 6 are not
     /// ported (`Err`).
     pub(crate) fn apply_diplomat_mission(
         &mut self,
+        rules: &Rules,
         unit: usize,
         city: usize,
         mission: u8,
+        answers: Answers,
+    ) -> Result<Outcome, &'static str> {
+        let mut rng = std::mem::replace(&mut self.combat_rng, crate::combat::CrtRand::new(0));
+        let out = self.mission_with(rules, unit, city, mission, answers, &mut || rng.rand());
+        self.combat_rng = rng;
+        out
+    }
+
+    /// [`WorldState::apply_diplomat_mission`] with the CRT `rand()` supplied (the replay of
+    /// the native vectors feeds the recorded draws). The routine does not touch
+    /// `combat_rng`.
+    pub(crate) fn mission_with(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        city: usize,
+        mission: u8,
+        answers: Answers,
+        rand: &mut dyn FnMut() -> u32,
+    ) -> Result<Outcome, &'static str> {
+        let civ = self.units[unit].owner;
+        let owner = (self.cities[city].owner & 0x0f) as u8;
+        // 0x4a543c: contact both ways before anything else.
+        self.treaty_set(civ, owner, 1);
+        self.run_mission(rules, unit, city, mission, answers, rand)
+    }
+
+    /// The dispatch `0x4a5bab`: also where a computer thief with nothing to steal returns.
+    pub(crate) fn run_mission(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        city: usize,
+        mission: u8,
+        answers: Answers,
+        rand: &mut dyn FnMut() -> u32,
     ) -> Result<Outcome, &'static str> {
         let civ = self.units[unit].owner;
         let owner = (self.cities[city].owner & 0x0f) as u8;
         let spy = self.units[unit].type_id == SPY_TYPE;
-        // 0x4a543c: contact both ways before anything else.
-        self.treaty_set(civ, owner, 1);
         let mut mission = mission;
         if mission == ESTABLISH_EMBASSY && self.treaty_word(civ, owner) & TREATY_EMBASSY != 0 {
             mission = INVESTIGATE_CITY;
+        }
+        if mission == STEAL_TECHNOLOGY {
+            return self.steal_technology(rules, unit, city, answers, rand);
         }
         if mission > INVESTIGATE_CITY {
             return Err("that mission is not available yet");
@@ -333,6 +420,8 @@ impl WorldState {
             mission,
             used_up,
             owner_told: self.is_human(owner),
+            detail: Detail::None,
+            incident: None,
         })
     }
 }
@@ -492,7 +581,9 @@ mod tests {
             u.moves_left = 9;
             let c = &mut w.cities[0];
             (c.city_id, c.owner, c.x, c.y, c.flags) = (900, u16::from(owner), 12, 10, flags);
-            let out = w.apply_diplomat_mission(0, 0, dispatched[0] as u8).unwrap();
+            let out = w
+                .apply_diplomat_mission(&rules(), 0, 0, dispatched[0] as u8, Answers::SURE)
+                .unwrap();
             assert_eq!(i64::from(out.mission), last, "{line}");
             let calls = o[8];
             assert_eq!(out.used_up, calls.contains("delete"), "{line}");
@@ -603,6 +694,7 @@ mod tests {
                 unit: 0,
                 city: 0,
                 mission: POISON_WATER,
+                sure: false,
             },
         );
         assert_eq!(r, OrderResult::Rejected("that mission is not on the menu"));
@@ -614,13 +706,15 @@ mod tests {
                 unit: 0,
                 city: 0,
                 mission: INVESTIGATE_CITY,
+                sure: false,
             },
         );
         assert_eq!(
             r,
             OrderResult::MissionDone {
                 mission: INVESTIGATE_CITY,
-                used_up: true
+                used_up: true,
+                detail: Detail::None
             }
         );
         assert_eq!(w.cities[0].flags & CITY_INVESTIGATED, CITY_INVESTIGATED);
@@ -646,11 +740,13 @@ mod tests {
             r,
             OrderResult::MissionDone {
                 mission: INVESTIGATE_CITY,
-                used_up: true
+                used_up: true,
+                detail: Detail::None
             }
         );
         assert_eq!((w.units[0].id, w.cities[0].flags), (0, CITY_STOLEN));
-        // A computer's Steal Technology is not ported: refused, contact marked.
+        // A computer's Steal Technology with nothing to steal (no advances here) goes back to the
+        // dispatch: Industrial Sabotage is not ported, refused with the contact marked.
         let mut w = world();
         w.human_mask = 0;
         let r = w.apply_order(

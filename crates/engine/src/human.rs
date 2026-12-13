@@ -253,6 +253,8 @@ pub enum Command {
         unit: Entity,
         city: Entity,
         mission: u8,
+        /// Yes to the questions Steal Technology asks (`WorldState::steal_questions`).
+        sure: bool,
     },
 }
 
@@ -1766,6 +1768,19 @@ impl HumanSession {
         }))
     }
 
+    /// The questions Steal Technology asks the own `unit` at `city` before it starts
+    /// ([`crate::steal`]): the INCIDENT question under a treaty, and STEALHARD at a city
+    /// stolen from before.
+    pub fn preview_steal_questions(
+        &self,
+        unit: Entity,
+        city: Entity,
+    ) -> Result<(bool, bool), &'static str> {
+        self.unit(unit)?;
+        self.city(city, false)?;
+        Ok(self.game.world.steal_questions(self.human, city.slot))
+    }
+
     /// The Caravan Options menu the own `unit`'s Go To stopped at
     /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
     pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {
@@ -2536,6 +2551,7 @@ impl HumanSession {
                     unit,
                     city,
                     mission,
+                    sure,
                 },
             ) => {
                 self.unit(unit)?;
@@ -2544,6 +2560,7 @@ impl HumanSession {
                     unit: unit.slot,
                     city: city.slot,
                     mission,
+                    sure,
                 })
             }
             (None, Command::TerrainJob { unit, job }) => {

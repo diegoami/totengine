@@ -328,8 +328,23 @@ yet") with the contact marked. Not ported: missions 2..6 (`0x4a5f29` Steal Techn
 read-only city window `0x4eabed` (clients only say what happened), and the owner's
 ENEMYEMBASSY/ENEMYINVESTIGATE notices (`Outcome::owner_told`). A cancelled menu sends no
 order, so the contact mark the original makes before its menu is not made (engine
-policy). A Go To stops before a foreign city for a Diplomat (engine policy). Next: Steal
-Technology (`0x4a5f29`, about 600 instructions) with the same probe and the Spy escape.
+policy). A Go To stops before a foreign city for a Diplomat (engine policy).
+The twenty-sixth step ports **Steal Technology** `0x4a5f29` with the Spy escape `0x4a46c6`
+and its pre-check `0x4a4bda` (`engine::steal`, `tools/steal_tech_check.py`: the whole
+routine `0x4a53ab` from its first instruction, 2,000 contexts in 24 random worlds, 1,283
+reaching the handler, evidence §Steal Technology; 17/18 mutations killed, one equivalent).
+Quirks kept: the group test `0x4a2111` is asked with the loop counter, not the row; a
+candidate the space-race rule rejects still stands when nothing better follows; a foiled
+thief is exhausted, not deleted. `Detail` and `Answers` in `engine::diplomat`;
+`Order::DiplomatMission`/`Command::DiplomatMission` gain `sure` (INCIDENT and STEALHARD,
+`Human::preview_steal_questions`), `OrderResult::MissionDone` a `detail`. Engine policy:
+one `sure` flag answers both questions up front (the original asks STEALHARD only after a
+technology is found); the clients always take STEALSPECIFIC's random answer. Not ported:
+the diplomatic incident `0x4a411a(civ, victim)` after a lost thief (reported in
+`Outcome::incident`; the open lead for the treaty-break consequences below), the human
+Spy's technology list `0x53b26b` (it grants by itself through `0x49dedf`), the owner's
+notices, the network messages. Next: Industrial Sabotage `0x4a67b2`, then Poison Water
+`0x4a7053`, Plant Nuclear `0x4a7247`, Incite a Revolt `0x4a7596`.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

@@ -375,9 +375,34 @@ second and third are repeats the engine's steal port already models as one) and 
 missiles still stop short of the nuclear path in `engine::air`), then, with chance `1/n`
 (`n = 2`, 4 for a veteran, one draw), sets treaty word `0x2000` with every other civ and lowers
 their attitude by 100 (`0x447160`, `0x4545d2`) when the civ's government byte is not 4. Port the
-detonation first. **Incite a Revolt** reads the cost routine `0x4a4d03(thief, x, y)`: a cost
-of 1 or less is refused (a computer thief redirects to Steal Technology), government byte 3 caps
-the cost at 10, then city checks follow `0x4a76a9` onward.
+detonation first. **Incite a Revolt** calls `0x4a4d03(victim_civ, spy_x, spy_y)` at
+`0x4a7629`. This helper scans live cities (record dword +86), checks the active map
+and victim ownership, requires Palace (improvement 1), and returns the minimum
+`0x566dad` distance capped at 16. A scratch native execution matched this reading in
+1,200 seeded contexts, including 309 results at most 1 and 484 at the cap.
+The mission refuses at distance at most 1 (AI falls back to Steal Technology).
+At `0x4a7673` the victim's government byte 3 caps the distance at 10, and
+improvement 7 halves it. The price begins at
+`((victim_gold + 1000) / (distance + 3)) * signed_city_size` at `0x4a76cb`.
+The next branches apply signed fallback 30,000, city flag mask `0x01`, a negative
+`0x57054f` return, previous-owner discount and Spy/veteran discounts. Probe the
+human affordability/choice gates `0x4a7840..0x4a7aaf`, then the deduction
+`0x4a7ada`, escape `0x4a7b3e`, choice-1 incident `0x4a7b5e` and transfer
+`0x4a7bf1` into `0x4a4e19`. The latter touches the surrounding 21 tiles
+(`0x5711c9`, `0x57027a`) before branching on the old and new owners.
+The price and transfer are disassembly leads and need native replay with
+world mutations captured before admission.
+
+Further disassembly leads. The nuclear caller's improvement-17 gate at
+`0x540b77` precedes the presentation call `0x540ded → 0x540633`. Probe the
+caller past that boundary. The post-presentation loop consults the unit lookup
+`0x5691ed` at `0x540e62`, writes treaty flags `0x110` and `0x20000`,
+calls the attitude helper `0x447160` with 100, then calls `0x570b62`.
+Probe the loss incident's small prefix at `0x4a411a` separately from the
+`0x44af04` cascades. It returns immediately on treaty bit `0x2000`. With
+none of treaty bits `0x0e`, it calls the attitude helper with 20 and returns.
+The two later treaty-break call sites are `0x4a44e5` and `0x4a45b6`.
+The owner-machine checks and fixture setup are in `docs/remote-handoff.md`.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

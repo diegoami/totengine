@@ -132,7 +132,7 @@ gcc -O2 -o xtool xtool.c -lX11 /usr/lib/x86_64-linux-gnu/libXtst.so.6
 ## Restoring the private fixture snapshot in Codex Cloud
 
 The restore helper verifies the full archive SHA-256 and extracts the game
-install and saved disassembly outside the checkout. Allow about 2 GiB and
+install and saved disassembly outside the checkout. Allow about 3 GiB and
 choose a new destination directory.
 
 If SSH is available on the setup machine, transfer `puma.tar.gz.part00` and
@@ -148,9 +148,10 @@ To download directly from R2, provide a setup variable named
 `[totengine-r2]` Cloudflare S3 remote, `no_check_bucket = true`, the bucket's
 S3 endpoint and credentials scoped to Object Read for the `totengine-cloud` bucket.
 Install rclone and run the helper with only the destination argument.
-The helper writes this configuration to a temporary file with owner-only
-permissions and removes it when finished. An existing Wrangler session can
-also download the parts from a machine that already has R2 access.
+The helper writes the injected configuration to a temporary file with owner-only
+permissions and removes it when finished. If the default rclone configuration
+already defines `totengine-r2`, run the same command without the setup variable.
+For the cloud credential proxy, see [the REST restore in the handoff](remote-handoff.md#restore-with-the-cloud-credential-proxy).
 
 Set the environment's persistent `CIVTOT_HOME` to the absolute path printed
 by the helper. Run `bash tools/golden.sh check` with that variable set and

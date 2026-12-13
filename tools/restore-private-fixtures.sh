@@ -2,8 +2,8 @@
 # Restore Puma's install and saved disassembly to a new private directory.
 # Cloud setup: supply TOTENGINE_RCLONE_CONFIG as a secret containing an rclone
 # config with a [totengine-r2] remote scoped to read the totengine bucket.
+# A configured [totengine-r2] remote also works without the setup secret.
 # Supply a directory of privately transferred parts to restore offline.
-# An already authenticated Wrangler CLI can also perform the restore.
 set -euo pipefail
 umask 077
 
@@ -19,19 +19,19 @@ if [[ -e "$target" || -L "$target" ]]; then
     exit 1
 fi
 
+rclone_args=()
 if [[ -z "$parts_directory" && -n ${TOTENGINE_RCLONE_CONFIG:-} ]]; then
     printf '%s\n' "$TOTENGINE_RCLONE_CONFIG" > "$stage/rclone.conf"
     unset TOTENGINE_RCLONE_CONFIG
+    rclone_args=(--config "$stage/rclone.conf")
 fi
 
 prefix=totengine-cloud/fixtures/puma/435aa32bb936a00a
 for part in puma.tar.gz.part00 puma.tar.gz.part01; do
     if [[ -n "$parts_directory" ]]; then
         cp -- "$parts_directory/$part" "$stage/$part"
-    elif [[ -f "$stage/rclone.conf" ]]; then
-        rclone --config "$stage/rclone.conf" copyto "totengine-r2:$prefix/$part" "$stage/$part"
     else
-        npx --yes wrangler@4.170.0 r2 object get "$prefix/$part" --remote --file "$stage/$part"
+        rclone "${rclone_args[@]}" copyto "totengine-r2:$prefix/$part" "$stage/$part"
     fi
 done
 
@@ -43,6 +43,10 @@ cat "$stage/puma.tar.gz.part00" "$stage/puma.tar.gz.part01" > "$stage/puma.tar.g
 mkdir "$stage/restored"
 tar --extract --gzip --no-same-owner --no-same-permissions --file "$stage/puma.tar.gz" --directory "$stage/restored"
 test -s "$stage/restored/CIVTOT/civ2.bak"
+test -s "$stage/restored/CIVTOT/civ2.exe"
+test -s "$stage/restored/CIVTOT/TOTPP.ini"
+test -d "$stage/restored/CIVTOT/Original"
+test -d "$stage/restored/CIVTOT/Scenario"
 test -s "$stage/restored/t14/bak.asm"
 mv -T --no-clobber -- "$stage/restored" "$target"
 test ! -d "$stage/restored"

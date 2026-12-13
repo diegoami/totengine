@@ -439,6 +439,10 @@ impl fmt::Display for OrderResult {
                     Detail::Stolen { advance, escaped } => {
                         write!(f, " stolen {advance} {}", u8::from(*escaped))
                     }
+                    Detail::Sabotaged { target, escaped } => {
+                        write!(f, " sabotaged {target} {}", u8::from(*escaped))
+                    }
+                    Detail::Poisoned { escaped } => write!(f, " poisoned {}", u8::from(*escaped)),
                 }
             }
             OrderResult::HomeCitySet(city) => write!(f, "home-city-set {city}"),

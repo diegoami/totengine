@@ -2354,19 +2354,26 @@ impl Client {
                             return Err("That mission is not available here.".into());
                         }
                         self.modal = None;
-                        if mission == engine::diplomat::STEAL_TECHNOLOGY {
+                        if matches!(
+                            mission,
+                            engine::diplomat::STEAL_TECHNOLOGY
+                                | engine::diplomat::INDUSTRIAL_SABOTAGE
+                                | engine::diplomat::POISON_WATER
+                        ) {
                             let (incident, hard) = self
                                 .loaded
                                 .as_ref()
                                 .ok_or("No running game")?
                                 .session
                                 .preview_steal_questions(unit, city)?;
+                            // STEALHARD is Steal Technology's question only.
+                            let hard = hard && mission == engine::diplomat::STEAL_TECHNOLOGY;
                             if incident || hard {
                                 // Game.txt INCIDENT / STEALHARD (`0x4a4c7f`, `0x411c20`).
                                 let revision = self.view().ok_or("No running game")?.revision;
                                 let label = if incident {
-                                    "Stealing from them could cause an international \
-                                     incident. Continue anyway?"
+                                    "This could cause an international incident. \
+                                     Continue anyway?"
                                 } else {
                                     "Our agents have already robbed this city. A second \
                                      attempt is much more dangerous. Try anyway?"
@@ -4514,6 +4521,41 @@ impl Client {
                 let mission = f.next().and_then(|m| m.parse().ok()).unwrap_or(0);
                 let used_up = f.next() == Some("1");
                 let detail: Vec<&str> = f.collect();
+                if mission == engine::diplomat::POISON_WATER {
+                    return match detail.as_slice() {
+                        ["declined"] => "Poison Water Supply cancelled.".into(),
+                        ["poisoned", escaped] => {
+                            let what = "The city's water supply is poisoned";
+                            if *escaped == "1" {
+                                format!("{what}. Our Spy escaped to the nearest city.")
+                            } else {
+                                format!("{what}. Our unit is lost.")
+                            }
+                        }
+                        _ => s.into(),
+                    };
+                }
+                if mission == engine::diplomat::INDUSTRIAL_SABOTAGE {
+                    return match detail.as_slice() {
+                        ["declined"] => "Industrial Sabotage cancelled.".into(),
+                        ["sabotaged", target, escaped] => {
+                            let target: usize = target.parse().unwrap_or(0);
+                            let what = if target == 0 {
+                                "The city's production is wrecked".to_string()
+                            } else if target == engine::sabotage::NO_DAMAGE {
+                                "Nothing was damaged".to_string()
+                            } else {
+                                format!("{} is destroyed", self.item_name(-(target as i8)))
+                            };
+                            if *escaped == "1" {
+                                format!("{what}. Our Spy escaped to the nearest city.")
+                            } else {
+                                format!("{what}. Our unit is lost.")
+                            }
+                        }
+                        _ => s.into(),
+                    };
+                }
                 if mission == engine::diplomat::STEAL_TECHNOLOGY {
                     return match detail.as_slice() {
                         ["declined"] => "Steal Technology cancelled.".into(),

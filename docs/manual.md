@@ -223,7 +223,7 @@ On wide windows the messages join as their own column:
   Embassy (not offered once you have one, or with the United Nations),
   Investigate City, Steal Technology, Industrial Sabotage, Poison Water Supply
   and Plant Nuclear Device (Spies only), and Incite a Revolt (greyed at a
-  capital). Three work: an embassy is recorded and uses the Diplomat
+  capital). Five work: an embassy is recorded and uses the Diplomat
   up (a Spy spends a little movement and carries on); an investigation marks
   the city and uses a Diplomat up (a Spy pays only the first time); **Steal
   Technology** takes a random advance they have and you lack. Enemy Diplomats
@@ -231,7 +231,11 @@ On wide windows the messages join as their own column:
   a Diplomat is used up by a successful theft, a Spy usually escapes to your
   nearest city; a city stolen from before is much harder. Under a treaty it asks
   whether to cause an incident first (the incident's consequences are not
-  simulated yet). The investigated city's window is not shown yet, and the
+  simulated yet). **Industrial Sabotage** destroys a random improvement of the
+  city (a Spy always gets a random one for now), or
+  wrecks its production, and ends like a theft: the Diplomat is used up, a Spy
+  may escape. **Poison Water Supply** (Spies, at cities above size 1) shrinks the
+  city by one, with the same ending. The investigated city's window is not shown yet, and the
   other missions answer that they are not available yet. Meeting a
   civilization this way puts you in contact.
 - Stepping against a civilization you hold a treaty with asks first, as for

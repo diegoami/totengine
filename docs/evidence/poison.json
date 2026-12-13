@@ -1,0 +1,37 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x4a7053 (Poison Water Supply) inside 0x4a53ab, with 0x4a46c6",
+  "executed_unchanged": [
+    "0x42fa90",
+    "0x4a4c7f",
+    "0x4a4bda",
+    "0x4a46c6",
+    "0x42fffc/0x435dd0/0x566dad",
+    "0x4545d2",
+    "0x4a5f29",
+    "0x4a67b2",
+    "0x4a5bc7",
+    "0x4a5d7c"
+  ],
+  "replaced": {
+    "0x41b190/0x411c20/0x41f290": "the questions, answered from the case",
+    "0x49dedf/0x4a411a": "the technology grant and the incident routine (recorded)",
+    "0x569afe/0x56cddc": "unit placement and movement exhaustion",
+    "0x56a8c2/0x56c652": "unit deletion (recorded)",
+    "0x467d19/0x4ee094/0x4f0910/0x45a4b0/0x40cef0/0x40cfc0/0x40cf90": "the tile, window, notices and messages",
+    "0x5b11d0": "CRT rand() answered from the case's draws"
+  },
+  "summary": {
+    "cases": 2000,
+    "human": 1288,
+    "computer": 712,
+    "reached": 520,
+    "shrunk": 373,
+    "food_cleared": 40,
+    "asked": 320,
+    "escaped": 316,
+    "lost": 591
+  },
+  "vectors_sha256": "50174d8912837b5bfefe5b485369894b4ae794ba3e2f86ebc208c6e38a2339d3"
+}

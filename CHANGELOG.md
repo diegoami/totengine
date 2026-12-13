@@ -5,6 +5,26 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Poison Water Supply** (#566), the fifth Spy Options mission, after the original's handler
+  `0x4a7053` (`tools/poison_check.py`: the whole mission routine, 2,000 native contexts, 520 in the
+  handler, replayed by `poison::tests::native_poison_water_vectors`; 16 of 16 mutations killed). The
+  city shrinks by one (at size 1 its food box is emptied instead; only the computer's choice can
+  reach that), the thief's civ now knows the city at its new size, and the Spy escapes or is lost
+  as in the other missions, its chance depending on a draw's parity. There is no defender roll
+  and no human gate. Both clients ask the INCIDENT question under a treaty. Not ported: the
+  incident `0x4a411a` after a lost thief, the messages and notices.
+
+- **Industrial Sabotage** (#566), the fourth Spy Options mission, after the original's handler
+  `0x4a67b2` (`tools/sabotage_check.py`: the whole mission routine run from its first
+  instruction, 2,000 native contexts, replayed by `sabotage::tests::native_industrial_sabotage_vectors`;
+  16 of 16 mutations killed). A random improvement of the city is destroyed (never the Palace or
+  ids 1 and 17), or, with a shield box in the city, the production is wrecked instead with chance
+  1/2 (1/3 for a Spy, 1/4 for a veteran Spy); a Diplomat is used up and a Spy may escape as in
+  Steal Technology. As in the original, nothing is damaged when neither the thief's nor the
+  victim's civ is a human's. Both clients ask the INCIDENT question under a treaty. Not ported: the
+  human Spy's choice from the improvement list (`0x40cf20`), the incident `0x4a411a` after a lost
+  thief, the messages and notices.
+
 - **Steal Technology** (#566), the third Spy Options mission, after the original's
   handler `0x4a5f29` with the Spy escape `0x4a46c6` (`tools/steal_tech_check.py`: the
   whole mission routine run from its first instruction, 2,000 native contexts in 24

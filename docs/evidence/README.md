@@ -8072,7 +8072,7 @@ Diplomat's branch); replaced: the dialog object, the wonder and advance tests, C
 
 `WorldState::diplomat_target`, `diplomat_menu`, `diplomat_mission` and the computer path
 in `Order::Move` use them; the engine keeps movement in thirds, so one spent unit is one
-third (the probe's one-move byte is 3). Not ported here: missions 3..6 (handlers
+third (the probe's one-move byte is 3). Not ported here: missions 5..6 (handlers
 `0x4a67b2`, `0x4a7053`, `0x4a7247`, `0x4a7596`) and the tile routine `0x4a88c9`;
 Steal Technology (mission 2) and the Spy escape `0x4a46c6` are §Steal Technology.
 
@@ -8130,7 +8130,7 @@ incident routine.
 
 `engine::steal` (`pick_advance`, `accepts_in_race`, `defender_chance`, `escape_survives`,
 `WorldState::steal_technology`) replays 1,283 contexts; the other cases choose another
-mission or stop at a handler not ported (missions 3..6 and the list `0x53b26b`, 48
+mission or stop at a handler not ported (missions 5..6 and the list `0x53b26b`, 48
 replayed up to the stop). Mutations (17 of 18 killed): group test by row, no
 last-candidate quirk, the 40/60 chances, the mode halving, the veteran doubling, the
 Apollo test, the difficulty bound, the unmarked city, the veteran flag, the redirect
@@ -8142,4 +8142,74 @@ the pre-check's incident is never read.
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
 python3 tools/steal_tech_check.py --count 2000 --report docs/evidence/steal-tech.json \
   --vectors docs/evidence/steal-tech-vectors.txt
+```
+
+## Industrial Sabotage (#566)
+
+`tools/sabotage_check.py` runs the whole mission routine `0x4a53ab` from its first instruction
+(as §Steal Technology; its case generator, worlds and stubs are reused, plus the city's
+improvement bytes `+0x36` and shield box `+0x1e`), 2,000 contexts, 952 reaching the handler
+(six of them redirected from a computer thief's Steal Technology with nothing to steal). Run
+unchanged: `0x43002e`, `0x4300af`, `0x566e4f`, `0x4a4c7f`, `0x4a46c6`, the nearest city, the
+dispatch and the other missions. Recorded: the tile refresh `0x467d19`, the city window
+`0x4ee094`, the notice `0x490851`, the questions, the unit calls of §Steal Technology. The
+human Spy's improvement list (`0x40cf20`) stops the run (59 cases).
+
+* **Question** `0x4a4c7f`: as Steal Technology (a human under a treaty bit `0x0e`).
+* **Target**: `start = rand() % 40`, `idx = (i + start) % 40` for `i` in 0..40: the first
+  improvement the city has by `0x43002e` (ids 1..35 only; the bitmap's bits 36..39 are never
+  taken), skipping ids 0, 1 and 17. None leaves 0, the production.
+* **A human Spy with a target above 0** (not in a network game, `[0x6031b8] == 0`) is asked
+  `0x41f290`: negative ends the mission (nothing else happens), 1 opens the list, 0 goes on.
+* **Production roll**: with the shield box above 0, `n = 2`, +1 for a Spy, +1 for a veteran
+  (word `+6` bit `0x2000`), `rand() % n == 0` makes the target 0. Drawn even when the target was
+  already 0.
+* **Effect** (`0x4a6cc8`): **only when the thief's or the victim's civ is a human's** (mask
+  `0x60765b`); target 0 zeroes the shield box, else `0x4300af(city, id, 0)` clears the bitmap
+  bit. Between computer civs only the escape follows. No defender roll.
+* **Escape** `0x4a46c6(unit, 0, victim)`: §Steal Technology.
+
+`engine::sabotage` (`pick_target`, `production_modulus`, `WorldState::industrial_sabotage`) replays
+them. Mutations (16 of 16 killed): the skipped ids, the target range, the start modulus, the
+production count terms and test, the human gate (both variants), the Spy question's guard and
+cancel, the question, the bitmap bit, the shield box and the escape mode.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/sabotage_check.py --count 2000 --report docs/evidence/sabotage.json \
+  --vectors docs/evidence/sabotage-vectors.txt
+```
+
+## Poison Water Supply (#566)
+
+`tools/poison_check.py` runs the whole mission routine `0x4a53ab` from its first instruction
+(as §Industrial Sabotage, whose worlds, stubs and case generator it reuses, plus the city's size
+byte `+0x0b`, food box `+0x1c`, knowledge mask `+0x0e` and remembered sizes `+0x0f`..`+0x16`),
+2,000 contexts, 520 reaching the handler. Run unchanged: `0x42fa90`, `0x4a4c7f`, `0x4a4bda`,
+`0x4a46c6`, the nearest city, the menu and dispatch and the other missions. Recorded: the tile
+refresh `0x467d19`, the city window `0x4ee094`, the notices and messages (`0x4f0910`, `0x45a4b0`,
+`0x40cef0`, `0x40cf90`), the questions and unit calls of §Steal Technology.
+
+* **Question** `0x4a4c7f`: as Steal Technology (a human under a treaty bit `0x0e`).
+* **Effect**: the size byte, sign-extended, is decremented when above 1; otherwise (size 1, or a
+  byte of 128 and above) the food box word is cleared. There is no other test: no human gate
+  (unlike Industrial Sabotage), no defender roll, no check for a Spy. The menu offers the mission
+  to a Spy at a city above size 1 only, so size 1 is reached through the computer's choice
+  (treaty bit `0x10`, `rand() % 3 == 0`): 40 such cases.
+* **The thief's view** `0x42fa90(city, thief)`: sets the thief's bit in the knowledge mask and
+  copies the (new) size byte to that civ's remembered size.
+* **Escape**: `0x4a46c6(unit, mode, victim)` with `mode = abs(rand()) & 1`, one draw before the
+  escape's own, so a Spy's chance to get away depends on that draw's parity
+  (`engine::steal::escape_survives`).
+
+`engine::poison` (`WorldState::poison_water`) replays them (`native_poison_water_vectors`).
+Mutations (16 of 16 killed): the size threshold (both directions and signedness), the
+decrement, the food box (kept, or always cleared), the knowledge bit, size and slot, the mode
+draw (constant 0, no draw, inverted, -1), the question (skipped, or asked of computers too) and
+the escape's victim.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
+python3 tools/poison_check.py --count 2000 --report docs/evidence/poison.json \
+  --vectors docs/evidence/poison-vectors.txt
 ```

@@ -343,26 +343,41 @@ technology is found); the clients always take STEALSPECIFIC's random answer. Not
 the diplomatic incident `0x4a411a(civ, victim)` after a lost thief (reported in
 `Outcome::incident`; the open lead for the treaty-break consequences below), the human
 Spy's technology list `0x53b26b` (it grants by itself through `0x49dedf`), the owner's
-notices, the network messages. Next: Industrial Sabotage `0x4a67b2`, then Poison Water
-`0x4a7053`, Plant Nuclear `0x4a7247`, Incite a Revolt `0x4a7596`.
-Leads for Industrial Sabotage (read from `civ2.bak`, **not run, not ported**; the handler is
-about 590 instructions, so it is its own slice with a probe): entry asks `0x4a4c7f` (the
-INCIDENT question, as Steal Technology). The random target: `start = rand() % 40`, then
-`i` in 0..40, `idx = (i + start) % 40`, skipping 0, 1 and 0x11, taking the first `idx` the
-city has (`0x43002e(city, idx)`); none leaves the target 0 (production). A human Spy is asked
-a question `0x41f290` (< 0 cancels; 1 shows the improvement list `0x5590e8`/`0x559254`, a
-UI menu, then the same pre-check `0x4a4bda` as Steal's) before this; mode `[ebp-0x88]` is 0
-or 1 as there. In mode 0 with a nonzero city word `+0x1e` (record base `0x5fd150`, 92
-bytes) a count n = 2, +1 for a Spy, +1 for a veteran (word `+6` bit `0x2000`) is made and
-`rand() % n == 0` (drawn when n - 1 > 0) turns the target back into production (0). The
-effect: target 0 hits production (`0x4ee094`, with messages `0x45a4b0`, texts `0x27`/`0x44`
-by whether the thief's civ knows advance 0x23), else `0x4300af(city, improvement, 0)`
-removes the improvement, `0x467d19(x, y)` refreshes the tile, `0x490851` posts the
-notice; a human thief gets the improvement's name (`0x5ee3a0 + 68 * idx`). It ends in the
-escape `0x4a46c6(unit, mode, victim)` already ported in `engine::steal`. There is **no
-defender loop** here (`0x5691ed` is not called, unlike Steal Technology). To decode before
-porting: `0x4300af` (the improvement removal and its side effects), the production hit
-`0x4ee094`, `0x490851`, and what city word `+0x1e` is.
+notices, the network messages.
+The twenty-seventh step ports **Industrial Sabotage** `0x4a67b2` (`engine::sabotage`,
+`tools/sabotage_check.py`: the whole routine again, 2,000 contexts reusing the steal probe's
+worlds and stubs, evidence §Industrial Sabotage; 16/16 mutations killed). The random target
+(`rand() % 40`, then the first improvement the city has among ids 2..35 except 17), the human
+Spy's STEALSPECIFIC-like question (cancel or random; the list is not ported), the production
+roll (`n = 2`, +1 Spy, +1 veteran; only with a shield box above 0), the effect and the
+escape `0x4a46c6(unit, 0, victim)` of step 26. Quirks: **the damage is done only when the thief's
+or the victim's civ is a human's** (`0x4a6cc8`; computer against computer does nothing but the
+escape, reported as `engine::sabotage::NO_DAMAGE`), the production roll is drawn even when the
+target was already production, and there is no defender roll. `Detail::Sabotaged`; a human's order
+needs `sure` only for the INCIDENT question. Not ported: the human Spy's improvement list
+(`0x40cf20`, `0x5590e8`, `0x559254`; the replay stops there), the incident `0x4a411a`, the
+notices (`0x490851`, `0x4f0910`). The probe class `sabotage_check.Original` subclasses the steal
+probe's (`FIRST_STOP`/`THISCALL` class attributes).
+The twenty-eighth step ports **Poison Water Supply** `0x4a7053` (`engine::poison`,
+`tools/poison_check.py`: the whole routine again, 2,000 contexts reusing the sabotage probe, 520
+in the handler, evidence §Poison Water Supply; 16/16 mutations killed). Effect: the city's size
+byte (read signed) shrinks by one when above 1, else its food box is emptied (the menu offers the
+mission above size 1 only, so size 1 comes from the computer's choice); `0x42fa90(city, thief)`
+sets the thief's bit in the city's knowledge mask and copies the size to that civ's remembered
+size; the escape `0x4a46c6(unit, abs(rand()) & 1, victim)` takes **one extra draw as its mode**.
+No defender roll and no human gate. `Detail::Poisoned`. Not ported: the incident `0x4a411a`, the
+notices (`0x4f0910`, `0x45a4b0`). Next: Plant Nuclear `0x4a7247`, Incite a Revolt `0x4a7596`.
+Leads for them (read, not run): **Plant Nuclear** is a human-only, non-network mission (`[0x6031b8]
+== 0`), asks a yes/no box `0x40cf90`, runs the escape pre-check `0x4a4bda` three times (the
+second and third are repeats the engine's steal port already models as one) and the city's
+`0x43002e(city, 1)` test with a fourth, then calls the **nuclear detonation `0x540a13(thief, x, y,
+0)`** (helpers `0x540633`, `0x566c40`, `0x5691ed`, `0x570b62`; not ported anywhere, the engine's
+missiles still stop short of the nuclear path in `engine::air`), then, with chance `1/n`
+(`n = 2`, 4 for a veteran, one draw), sets treaty word `0x2000` with every other civ and lowers
+their attitude by 100 (`0x447160`, `0x4545d2`) when the civ's government byte is not 4. Port the
+detonation first. **Incite a Revolt** reads the cost routine `0x4a4d03(thief, x, y)`: a cost
+of 1 or less is refused (a computer thief redirects to Steal Technology), government byte 3 caps
+the cost at 10, then city checks follow `0x4a76a9` onward.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

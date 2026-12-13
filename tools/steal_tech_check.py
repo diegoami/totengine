@@ -79,6 +79,9 @@ WORD_FLAGS = (0, 0x80, 0x8000, 0x8080)
 class Original(dc.Original):
     """The diplomat probe's CPU with this probe's stub set."""
 
+    FIRST_STOP = 3  # handlers from this mission on stop the run (later probes lower it)
+    THISCALL = THISCALL
+
     def __init__(self, binary):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE
         from unicorn.x86_const import (UC_X86_REG_ESP, UC_X86_REG_EIP, UC_X86_REG_EAX,
@@ -102,10 +105,10 @@ class Original(dc.Original):
         self.case = None
         for address in CDECL:
             cpu.hook_add(UC_HOOK_CODE, self._stub(address, 0), begin=address, end=address)
-        for address, pop in THISCALL.items():
+        for address, pop in self.THISCALL.items():
             cpu.hook_add(UC_HOOK_CODE, self._stub(address, pop), begin=address, end=address)
         cpu.hook_add(UC_HOOK_CODE, self._dispatch, begin=dc.DISPATCH, end=dc.DISPATCH)
-        for case, address in enumerate(HANDLERS[3:], 3):
+        for case, address in enumerate(HANDLERS[self.FIRST_STOP:], self.FIRST_STOP):
             cpu.hook_add(UC_HOOK_CODE, self._stop(case), begin=address, end=address)
         cpu.hook_add(UC_HOOK_CODE, self._stop(ESCAPE_STOP), begin=ESCAPE_STOP,
                      end=ESCAPE_STOP)

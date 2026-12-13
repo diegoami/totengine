@@ -199,6 +199,12 @@ pub enum Detail {
     Caught,
     /// The theft was made; the Spy `escaped` to its nearest city, else the unit is lost.
     Stolen { advance: u8, escaped: bool },
+    /// Industrial Sabotage (`0x4a67b2`, [`crate::sabotage`]): the improvement destroyed, or 0
+    /// when the city's production was hit; the Spy `escaped` unless the unit is lost.
+    Sabotaged { target: u8, escaped: bool },
+    /// Poison Water Supply (`0x4a7053`, [`crate::poison`]): the city shrank by one (or lost its
+    /// food box, at size 1); the Spy `escaped` unless the unit is lost.
+    Poisoned { escaped: bool },
 }
 
 /// The answers to the questions a mission asks a human (`0x41b190` INCIDENT, `0x411c20`
@@ -326,7 +332,12 @@ impl WorldState {
             return Err("that mission is not on the menu");
         }
         let (incident, hard) = self.steal_questions(civ, city);
-        if mission == STEAL_TECHNOLOGY && !sure && (incident || hard) {
+        let asks = match mission {
+            STEAL_TECHNOLOGY => incident || hard,
+            INDUSTRIAL_SABOTAGE | POISON_WATER => incident,
+            _ => false,
+        };
+        if asks && !sure {
             return Err("answer the mission's questions first");
         }
         self.apply_diplomat_mission(rules, unit, city, mission, Answers::SURE)
@@ -388,6 +399,12 @@ impl WorldState {
         }
         if mission == STEAL_TECHNOLOGY {
             return self.steal_technology(rules, unit, city, answers, rand);
+        }
+        if mission == INDUSTRIAL_SABOTAGE {
+            return self.industrial_sabotage(rules, unit, city, answers, rand);
+        }
+        if mission == POISON_WATER {
+            return self.poison_water(rules, unit, city, answers, rand);
         }
         if mission > INVESTIGATE_CITY {
             return Err("that mission is not available yet");
@@ -758,10 +775,19 @@ mod tests {
                 to: (4, 2),
             },
         );
-        assert_eq!(
-            r,
-            OrderResult::Rejected("that mission is not available yet")
+        // The computer's choice (Steal Technology, nothing to steal) goes on to Industrial
+        // Sabotage, which runs; its Diplomat is used up.
+        assert!(
+            matches!(
+                r,
+                OrderResult::MissionDone {
+                    mission: INDUSTRIAL_SABOTAGE,
+                    used_up: true,
+                    ..
+                }
+            ),
+            "{r:?}"
         );
-        assert_eq!((w.units[0].id, w.diplomacy[2][1] & 1), (101, 1));
+        assert_eq!(w.diplomacy[2][1] & 1, 1, "the contact is marked");
     }
 }

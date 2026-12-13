@@ -1,0 +1,41 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x4a67b2 (Industrial Sabotage) inside 0x4a53ab, with 0x4a46c6",
+  "executed_unchanged": [
+    "0x43002e",
+    "0x4300af",
+    "0x566e4f",
+    "0x4a4c7f",
+    "0x4a4bda",
+    "0x4a46c6",
+    "0x42fffc/0x435dd0/0x566dad",
+    "0x4545d2",
+    "0x4a5f29 (the steal redirect)",
+    "0x4a5bc7",
+    "0x4a5d7c"
+  ],
+  "replaced": {
+    "0x41b190/0x411c20/0x41f290": "the INCIDENT, STEALHARD and sabotage-target questions, answered from the case",
+    "0x49dedf/0x4a411a": "the technology grant and the incident routine (recorded)",
+    "0x569afe/0x56cddc": "unit placement and movement exhaustion",
+    "0x56a8c2/0x56c652": "unit deletion (recorded)",
+    "0x467d19/0x4ee094/0x490851": "the tile refresh, the city window refresh and the notice (recorded)",
+    "0x5b11d0": "CRT rand() answered from the case's draws",
+    "0x40cf20 (list)": "the human Spy's improvement list (the run stops there)"
+  },
+  "summary": {
+    "cases": 2000,
+    "human": 1292,
+    "computer": 708,
+    "reached": 952,
+    "improvement": 460,
+    "production": 165,
+    "redirected_from_steal": 6,
+    "asked": 687,
+    "list": 59,
+    "escaped": 242,
+    "lost": 846
+  },
+  "vectors_sha256": "ebd880eee5583f337869427a369801492d2bb22b7dbe92d7a0eb6e51eabf45dc"
+}

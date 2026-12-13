@@ -345,6 +345,24 @@ the diplomatic incident `0x4a411a(civ, victim)` after a lost thief (reported in
 Spy's technology list `0x53b26b` (it grants by itself through `0x49dedf`), the owner's
 notices, the network messages. Next: Industrial Sabotage `0x4a67b2`, then Poison Water
 `0x4a7053`, Plant Nuclear `0x4a7247`, Incite a Revolt `0x4a7596`.
+Leads for Industrial Sabotage (read from `civ2.bak`, **not run, not ported**; the handler is
+about 590 instructions, so it is its own slice with a probe): entry asks `0x4a4c7f` (the
+INCIDENT question, as Steal Technology). The random target: `start = rand() % 40`, then
+`i` in 0..40, `idx = (i + start) % 40`, skipping 0, 1 and 0x11, taking the first `idx` the
+city has (`0x43002e(city, idx)`); none leaves the target 0 (production). A human Spy is asked
+a question `0x41f290` (< 0 cancels; 1 shows the improvement list `0x5590e8`/`0x559254`, a
+UI menu, then the same pre-check `0x4a4bda` as Steal's) before this; mode `[ebp-0x88]` is 0
+or 1 as there. In mode 0 with a nonzero city word `+0x1e` (record base `0x5fd150`, 92
+bytes) a count n = 2, +1 for a Spy, +1 for a veteran (word `+6` bit `0x2000`) is made and
+`rand() % n == 0` (drawn when n - 1 > 0) turns the target back into production (0). The
+effect: target 0 hits production (`0x4ee094`, with messages `0x45a4b0`, texts `0x27`/`0x44`
+by whether the thief's civ knows advance 0x23), else `0x4300af(city, improvement, 0)`
+removes the improvement, `0x467d19(x, y)` refreshes the tile, `0x490851` posts the
+notice; a human thief gets the improvement's name (`0x5ee3a0 + 68 * idx`). It ends in the
+escape `0x4a46c6(unit, mode, victim)` already ported in `engine::steal`. There is **no
+defender loop** here (`0x5691ed` is not called, unlike Steal Technology). To decode before
+porting: `0x4300af` (the improvement removal and its side effects), the production hit
+`0x4ee094`, `0x490851`, and what city word `+0x1e` is.
 The ninth slice ports the post-victory reinforcement `0x540f35`
 (`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
 §Reinforcement). It is not only a nuke's aftermath: the battle routine

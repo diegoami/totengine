@@ -475,6 +475,18 @@ answers the world lacks; the engine's defaults accept for a human victim and run
 **Not ported:** the civil war `0x53b6ba`/`0x53b99f`, the notices and boxes, the computer's rebuild
 `0x434d81`, and the dispatcher after `0x53d2ee` (technology plunder, civ elimination, the rest).
 
+The thirty-sixth step ports **the pick of `0x53b26b` for every thief**
+(`engine::steal::WorldState::steal_pick`, `PickContext`, `tools/steal_pick_check.py`: the routine
+from its first instruction, 2,000 contexts, evidence §Technology pick; 12/13 mutations killed, the
+survivor is the unreachable `thief == 0` guard). The rows are the Spy's list; a computer takes the
+highest `0x49c95d` value (a later row wins a tie, values below -999 never count, none ends without a
+grant), a human at the screen picks from the menu and one elsewhere grants "advance -1"; the
+victim is told (`0x4a2510` at the screen, message `0x63` in a network game), `0x49dedf` grants and a
+computer thief gets its own notice `0x4357ec`. `engine::conquest_tech::conquest_technology` uses it
+for a captured city (`0x53e702`; capture and Incite a Revolt): the value comes from the verified
+valuation through `ValueContext::from_world` (the composition is not probed as a whole) and a human
+captor takes what a computer would. Skipped under `0x607640 & 0x80` with `0x5f5e50 & 0x20`.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

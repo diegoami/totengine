@@ -24,6 +24,7 @@ pub mod city_phase;
 pub mod city_production;
 pub mod combat;
 pub mod connections;
+pub mod conquest_tech;
 pub mod diplomat;
 pub mod effects;
 pub mod events;

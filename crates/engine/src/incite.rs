@@ -352,6 +352,7 @@ impl WorldState {
         let c = &mut self.cities[city];
         c.owner = u16::from(new_owner);
         c.flags |= crate::founding::CITY_REFRESH;
+        self.conquest_technology(rules, new_owner, victim);
         self.refresh_city_statistics();
     }
 

@@ -245,6 +245,15 @@ pub enum Order {
         advance: u8,
         sure: bool,
     },
+    /// A Spy's Industrial Sabotage with the target picked from the improvement list
+    /// ([`crate::sabotage`], [`crate::WorldState::sabotage_list`]; 0 is the production);
+    /// `sure` answers the INCIDENT question and the box improvement 1 or a pick of 8 asks.
+    SabotageSpecific {
+        unit: usize,
+        city: usize,
+        target: u8,
+        sure: bool,
+    },
     /// Incite a Revolt, paid from its price menu ([`crate::incite`]): `choice` 1 pays the
     /// price, 2 pays twice (offered under a treaty, avoids the incident).
     InciteRevolt {
@@ -415,6 +424,18 @@ impl fmt::Display for Order {
                 sure,
             } => {
                 write!(f, "steal-specific {unit} {city} {advance}")?;
+                if *sure {
+                    write!(f, " sure")?;
+                }
+                Ok(())
+            }
+            Order::SabotageSpecific {
+                unit,
+                city,
+                target,
+                sure,
+            } => {
+                write!(f, "sabotage-specific {unit} {city} {target}")?;
                 if *sure {
                     write!(f, " sure")?;
                 }
@@ -651,6 +672,18 @@ impl Order {
                 city: c.parse().ok()?,
                 mission: m.parse().ok()?,
                 sure: false,
+            }),
+            ["sabotage-specific", u, c, a] => Some(Order::SabotageSpecific {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                target: a.parse().ok()?,
+                sure: false,
+            }),
+            ["sabotage-specific", u, c, a, "sure"] => Some(Order::SabotageSpecific {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                target: a.parse().ok()?,
+                sure: true,
             }),
             ["steal-specific", u, c, a] => Some(Order::StealSpecific {
                 unit: u.parse().ok()?,
@@ -1289,6 +1322,15 @@ impl WorldState {
                 sure,
             } => {
                 let result = self.diplomat_steal_specific(rules, civ, unit, city, advance, sure);
+                self.finish_mission(rules, civ, result)
+            }
+            Order::SabotageSpecific {
+                unit,
+                city,
+                target,
+                sure,
+            } => {
+                let result = self.diplomat_sabotage_specific(rules, civ, unit, city, target, sure);
                 self.finish_mission(rules, civ, result)
             }
             Order::InciteRevolt { unit, city, choice } => {

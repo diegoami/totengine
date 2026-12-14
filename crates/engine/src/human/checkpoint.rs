@@ -310,6 +310,19 @@ impl Command {
                 "incite-revolt {} {} {} {} {choice}",
                 unit.slot, unit.id, city.slot, city.id
             ),
+            Self::SabotageSpecific {
+                unit,
+                city,
+                target,
+                sure,
+            } => format!(
+                "sabotage-specific {} {} {} {} {target}{}",
+                unit.slot,
+                unit.id,
+                city.slot,
+                city.id,
+                if sure { " sure" } else { "" }
+            ),
             Self::StealSpecific {
                 unit,
                 city,
@@ -510,6 +523,25 @@ impl Command {
                         id: city_id.parse().ok()?,
                     },
                     mission: mission.parse().ok()?,
+                    sure,
+                })
+            }
+            ["sabotage-specific", slot, id, city_slot, city_id, target, rest @ ..] => {
+                let sure = match rest {
+                    [] => false,
+                    ["sure"] => true,
+                    _ => return None,
+                };
+                Some(Self::SabotageSpecific {
+                    unit: Entity {
+                        slot: slot.parse().ok()?,
+                        id: id.parse().ok()?,
+                    },
+                    city: Entity {
+                        slot: city_slot.parse().ok()?,
+                        id: city_id.parse().ok()?,
+                    },
+                    target: target.parse().ok()?,
                     sure,
                 })
             }

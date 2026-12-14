@@ -1,0 +1,12 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x4a67b2 (Industrial Sabotage), the human Spy's improvement list",
+  "summary": {
+    "cases": 2000,
+    "listed": 1567,
+    "lost_before_effect": 393,
+    "effect": 568
+  },
+  "vectors_sha256": "2c3d5cc1adb84d0f673144d823ba83fd4f5db7716cd96bc4d2aff11cad16e495"
+}

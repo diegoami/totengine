@@ -9127,6 +9127,103 @@ fn a_spy_steals_the_technology_it_picks_from_the_list() {
 }
 
 #[test]
+fn a_spy_sabotages_the_improvement_it_picks_from_the_list() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 47, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 47, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 6, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(&mut c, &[(0, 0), (2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    let mut placed = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let other = (1..8u8).find(|&k| k != human).unwrap();
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("a city is founded");
+            w.cities[city].owner = u16::from(other);
+            (w.units[slot].owner, w.units[slot].type_id) = (other, 1);
+            // No treaty: no INCIDENT question. The city's civ knows advances 3 and 5, ours none.
+            w.diplomacy[usize::from(human)][usize::from(other)] = 0;
+            w.diplomacy[usize::from(other)][usize::from(human)] = 0;
+            w.cities[city].flags &= !engine::diplomat::CITY_STOLEN;
+            for id in [3usize, 5] {
+                w.cities[city].buildings[id >> 3] |= 1 << (id & 7);
+            }
+            let u = &mut w.units[units[0].slot];
+            u.type_id = engine::diplomat::SPY_TYPE;
+            u.moves_left = 3;
+            placed = Some(city);
+        });
+    placed.unwrap();
+    c.refresh();
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Diplomat { .. })),
+        "{}",
+        c.status
+    );
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    let steal = labels
+        .iter()
+        .position(|l| l == "Industrial Sabotage")
+        .expect("the menu offers Industrial Sabotage");
+    for _ in 0..=steal {
+        key(&mut c, "ArrowDown");
+    }
+    key(&mut c, "Enter");
+    let Some(Modal::SabotageList { items, .. }) = &c.modal else {
+        panic!("the improvement list was expected: {}", c.status);
+    };
+    assert_eq!(
+        items,
+        &vec![3u8, 5, 0],
+        "the city's improvements, then the production"
+    );
+    let names: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(names.len(), 3);
+    assert_eq!(names[2], "Production");
+    // The second row.
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("mission-done 3 "), "{}", c.status);
+    assert!(
+        c.status.contains(" sabotaged 5 ") || c.status.contains("caught"),
+        "only the pick: {}",
+        c.status
+    );
+    let feedback = c.feedback();
+    assert!(
+        feedback.contains("caught") || feedback.contains(&names[1]),
+        "{feedback}"
+    );
+}
+
+#[test]
 fn incite_a_revolt_shows_the_price_and_changes_the_city_s_owner() {
     let f = Fixture::new();
     let rules_path = f.rules_root().join("Rules.txt");

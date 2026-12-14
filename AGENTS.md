@@ -348,14 +348,14 @@ The twenty-seventh step ports **Industrial Sabotage** `0x4a67b2` (`engine::sabot
 `tools/sabotage_check.py`: the whole routine again, 2,000 contexts reusing the steal probe's
 worlds and stubs, evidence §Industrial Sabotage; 16/16 mutations killed). The random target
 (`rand() % 40`, then the first improvement the city has among ids 2..35 except 17), the human
-Spy's STEALSPECIFIC-like question (cancel or random; the list is not ported), the production
+Spy's STEALSPECIFIC-like question (cancel or random; the list is step 34), the production
 roll (`n = 2`, +1 Spy, +1 veteran; only with a shield box above 0), the effect and the
 escape `0x4a46c6(unit, 0, victim)` of step 26. Quirks: **the damage is done only when the thief's
 or the victim's civ is a human's** (`0x4a6cc8`; computer against computer does nothing but the
 escape, reported as `engine::sabotage::NO_DAMAGE`), the production roll is drawn even when the
 target was already production, and there is no defender roll. `Detail::Sabotaged`; a human's order
-needs `sure` only for the INCIDENT question. Not ported: the human Spy's improvement list
-(`0x40cf20`, `0x5590e8`, `0x559254`; the replay stops there), the incident `0x4a411a`, the
+needs `sure` only for the INCIDENT question. Not ported then: the human Spy's improvement list
+(step 34), the incident `0x4a411a`, the
 notices (`0x490851`, `0x4f0910`). The probe class `sabotage_check.Original` subclasses the steal
 probe's (`FIRST_STOP`/`THISCALL` class attributes).
 The twenty-eighth step ports **Poison Water Supply** `0x4a7053` (`engine::poison`,
@@ -451,6 +451,17 @@ without a grant (`Detail::ListEmpty`). Both clients show the list (`Modal::Steal
 mission, where the original shows it after the escape pre-check. **Not ported:** the computer's
 best-value pick (`0x49c95d`; callers `0x44a6d7`/`0x53e702`), the list's help popups, a human whose turn
 is not on the machine, the victim's notices.
+
+The thirty-fourth step ports **the human Spy's improvement list** `0x4a69b4` of Industrial
+Sabotage (`engine::sabotage::WorldState::{sabotage_list, sabotage_list_applies, sabotage_from_list}`,
+`Order::SabotageSpecific` / `Command::SabotageSpecific`, `HumanSession::preview_sabotage_list`,
+`tools/sabotage_list_check.py`, 2,000 contexts, 1,567 listing, evidence §Sabotage improvement
+list; 17/17 mutations killed). The list offers the city's improvements among ids 2..35 ascending,
+then the production (0). Pick 0x11 only shows a notice and ends the mission; improvement 1 or a
+pick of 8 asks the box `0x5d6744` (`Answers::hard`); the escape pre-check runs once, again for
+improvement 1 and again for a pick of 8 (a lost one is Caught); the pick becomes the target with no
+production roll and the final escape uses mode 1 (`sabotage_effect`'s `mode`). Both clients show the
+list (`Modal::SabotageList`) before the mission.
 
 ### v0.23.0 release (2026-12-03) and next work
 

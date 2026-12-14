@@ -252,6 +252,36 @@ impl WorldState {
     }
 }
 
+/// What the loss incident `0x4a411a(civ, victim)` did, as far as it is ported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Loss {
+    /// The victim is at war with the thief (word bit `0x2000`): nothing happens.
+    AtWar,
+    /// No treaty of word bits `0x0e`: the victim's attitude towards the thief rose by 20.
+    Annoyed,
+    /// A treaty holds: the routine goes on to the questions, the treaty-break cascade
+    /// `0x44af04` and the senate, **not ported**; nothing was changed.
+    Beyond,
+}
+
+impl WorldState {
+    /// The opening of `0x4a411a(civ, victim)`, the incident the Diplomat missions raise when
+    /// a thief is lost (verified by `tools/loss_incident_check.py`).
+    pub fn loss_incident(&mut self, civ: u8, victim: u8) -> Loss {
+        let word = self.diplomacy[usize::from(victim & 7)][usize::from(civ & 7)];
+        if word & WAR != 0 {
+            return Loss::AtWar;
+        }
+        if word & TREATY_MASK == 0 {
+            // 0x447160(victim, civ, 20): clamp(old + 20, 0, 100).
+            let a = &mut self.ai_state.attitudes[usize::from(victim & 7)][usize::from(civ & 7)];
+            *a = a.saturating_add(20).min(100);
+            return Loss::Annoyed;
+        }
+        Loss::Beyond
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,5 +424,48 @@ mod tests {
         assert_eq!(w.senate_roll(2), w.senate_roll(2));
         let low = rolls.iter().filter(|&&r| r < 50).count();
         assert!((140..260).contains(&low), "{low}");
+    }
+
+    #[test]
+    fn native_loss_incident_vectors() {
+        const LOSS: &str = include_str!("../../../docs/evidence/loss-incident-vectors.txt");
+        let (mut at_war, mut annoyed, mut beyond) = (0, 0, 0);
+        for line in LOSS.lines().filter(|l| !l.starts_with('#')) {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let hex = |t: &str| u32::from_str_radix(t, 16).unwrap();
+            let (civ, victim): (u8, u8) = (f[0].parse().unwrap(), f[1].parse().unwrap());
+            let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+            w.diplomacy[usize::from(victim)][usize::from(civ)] = hex(f[2]);
+            w.diplomacy[usize::from(civ)][usize::from(victim)] = hex(f[3]);
+            w.ai_state.attitudes[usize::from(victim)][usize::from(civ)] = f[4].parse().unwrap();
+            let o: Vec<&str> = output.split(' ').collect();
+            let verdict = w.loss_incident(civ, victim);
+            let unchanged = w.diplomacy[usize::from(victim)][usize::from(civ)] == hex(f[2])
+                && w.diplomacy[usize::from(civ)][usize::from(victim)] == hex(f[3]);
+            assert!(unchanged, "{line}");
+            let attitude = w.ai_state.attitudes[usize::from(victim)][usize::from(civ)];
+            match verdict {
+                Loss::AtWar | Loss::Annoyed => {
+                    // The native routine ended in its opening: no callee was reached.
+                    assert_eq!(o[3], "-", "{line}");
+                    assert_eq!(attitude, o[2].parse::<u8>().unwrap(), "{line}");
+                    if verdict == Loss::AtWar {
+                        at_war += 1;
+                    } else {
+                        annoyed += 1;
+                    }
+                }
+                Loss::Beyond => {
+                    // Not claimed; only check the engine left the attitude alone.
+                    assert_eq!(attitude, f[4].parse::<u8>().unwrap(), "{line}");
+                    beyond += 1;
+                }
+            }
+        }
+        assert!(
+            at_war > 100 && annoyed > 100 && beyond > 100,
+            "{at_war} {annoyed} {beyond}"
+        );
     }
 }

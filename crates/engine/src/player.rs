@@ -1207,11 +1207,16 @@ impl WorldState {
                 mission,
                 sure,
             } => match self.diplomat_mission(rules, civ, unit, city, mission, sure) {
-                Ok(out) => OrderResult::MissionDone {
-                    mission: out.mission,
-                    used_up: out.used_up,
-                    detail: out.detail,
-                },
+                Ok(out) => {
+                    if let Some(victim) = out.incident {
+                        self.loss_incident(civ, victim);
+                    }
+                    OrderResult::MissionDone {
+                        mission: out.mission,
+                        used_up: out.used_up,
+                        detail: out.detail,
+                    }
+                }
                 Err(why) => OrderResult::Rejected(why),
             },
             Order::InciteRevolt { unit, city, choice } => {

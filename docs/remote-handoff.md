@@ -148,8 +148,8 @@ Doable in a cloud session once section 1 is restored (in this order of value):
 2. ~~Nuclear detonation `0x540a13` and Plant Nuclear `0x4a7247`~~ ported (`AGENTS.md` step 30);
    open: the missile's nuclear path in the move routine (`0x54e6e8`, attack >= 99), which calls
    the blast with its missile flag.
-3. **Treaty-break consequences** `0x44af04(who, whom, third)` and the incident `0x4a411a`
-   after a lost thief (counters and attitudes first; leads in `AGENTS.md` step 17), wired into
+3. **Treaty-break consequences** `0x44af04(who, whom, third)` and the rest of the incident
+   `0x4a411a` after a lost thief (its opening is ported, `AGENTS.md` step 31; counters and attitudes first; leads in `AGENTS.md` step 17), wired into
    Pillage, Paradrop, the Diplomat missions and the move/attack call sites.
 4. The human Spy's lists: technology `0x53b26b`, improvements `0x40cf20`/`0x5590e8`/`0x559254`
    (today the clients take the random answer).

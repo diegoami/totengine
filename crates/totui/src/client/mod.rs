@@ -397,6 +397,16 @@ enum Modal {
         items: Vec<u8>,
         incident: bool,
     },
+    /// The Spy's improvement list (native `0x4a69b4`): ids of the city's improvements, 0 the
+    /// production; `incident` asks INCIDENT after the pick, `danger` the box of improvement 1 or
+    /// of a pick of 8.
+    SabotageList {
+        unit: Entity,
+        city: Entity,
+        items: Vec<u8>,
+        incident: bool,
+        danger: bool,
+    },
     /// Incite a Revolt's price menu (native `0x4a78f0`, #566): pay the price, or twice
     /// under a treaty (no incident).
     Incite {
@@ -1426,6 +1436,7 @@ impl Client {
             | Command::DiplomatMission { unit, .. }
             | Command::InciteRevolt { unit, .. }
             | Command::StealSpecific { unit, .. }
+            | Command::SabotageSpecific { unit, .. }
             | Command::Pillage { unit, .. }
             | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
@@ -2449,6 +2460,23 @@ impl Client {
                                 return Ok(());
                             }
                         }
+                        if mission == engine::diplomat::INDUSTRIAL_SABOTAGE {
+                            let session = &self.loaded.as_ref().ok_or("No running game")?.session;
+                            let list = session.preview_sabotage_list(unit, city)?;
+                            let (incident, _) = session.preview_steal_questions(unit, city)?;
+                            if let Some((list, danger)) = list {
+                                self.choice = None;
+                                self.page = 0;
+                                self.open(Modal::SabotageList {
+                                    unit,
+                                    city,
+                                    items: list.into_iter().map(|t| t as u8).collect(),
+                                    incident,
+                                    danger,
+                                });
+                                return Ok(());
+                            }
+                        }
                         if matches!(
                             mission,
                             engine::diplomat::STEAL_TECHNOLOGY
@@ -2529,6 +2557,46 @@ impl Client {
                             advance,
                             sure: false,
                         });
+                    }
+                    Modal::SabotageList {
+                        unit,
+                        city,
+                        items,
+                        incident,
+                        danger,
+                    } => {
+                        let id = self.choice.ok_or("Choose an improvement explicitly")?;
+                        let target = items
+                            .iter()
+                            .copied()
+                            .find(|&t| i32::from(t) == id)
+                            .ok_or("That improvement is not offered.")?;
+                        self.modal = None;
+                        let command = |sure| Command::SabotageSpecific {
+                            unit,
+                            city,
+                            target,
+                            sure,
+                        };
+                        // Game.txt INCIDENT (`0x4a4c7f`); the box `0x5d6744` of improvement 1
+                        // or a pick of 8 (the engine takes both answers as one `sure`).
+                        let label = if incident {
+                            Some("This could cause an international incident. Continue anyway?")
+                        } else if danger || target == 8 {
+                            Some("This sabotage is very dangerous. Try anyway?")
+                        } else {
+                            None
+                        };
+                        if let Some(label) = label {
+                            let revision = self.view().ok_or("No running game")?.revision;
+                            self.open(Modal::Confirm {
+                                command: command(true),
+                                revision,
+                                label: label.into(),
+                            });
+                            return Ok(());
+                        }
+                        return self.order(command(false));
                     }
                     Modal::Incite {
                         unit,
@@ -3520,6 +3588,19 @@ impl Client {
                 .iter()
                 .map(|&t| (i32::from(t), self.tech_name(usize::from(t))))
                 .collect(),
+            Some(Modal::SabotageList { items, .. }) => items
+                .iter()
+                .map(|&t| {
+                    (
+                        i32::from(t),
+                        if t == 0 {
+                            "Production".to_string()
+                        } else {
+                            self.item_name(-(t as i8))
+                        },
+                    )
+                })
+                .collect(),
             Some(Modal::Incite { price, twice, .. }) => {
                 let mut rows = vec![(1, format!("Incite a revolt for {price} gold"))];
                 if *twice {
@@ -3716,6 +3797,7 @@ impl Client {
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
                 | Modal::StealList { .. }
+                | Modal::SabotageList { .. }
                 | Modal::Pillage { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
@@ -4282,6 +4364,7 @@ impl Client {
                     Modal::Diplomat { .. } => "Spy Options",
                     Modal::Incite { .. } => "Incite a Revolt",
                     Modal::StealList { .. } => "Which technology should we steal?",
+                    Modal::SabotageList { .. } => "Which improvement should we sabotage?",
                     // Game.txt @PILLAGEWHAT.
                     Modal::Pillage { .. } => "What should we destroy?",
                     Modal::Confirm { label, .. } => label,
@@ -4452,6 +4535,7 @@ impl Client {
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }
                     | Modal::StealList { .. }
+                    | Modal::SabotageList { .. }
                     | Modal::Pillage { .. }
                     | Modal::Improvements { .. }
             ) {

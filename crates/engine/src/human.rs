@@ -264,6 +264,14 @@ pub enum Command {
         advance: u8,
         sure: bool,
     },
+    /// A Spy's Industrial Sabotage with the target picked from the improvement list
+    /// ([`HumanSession::preview_sabotage_list`]); 0 is the production.
+    SabotageSpecific {
+        unit: Entity,
+        city: Entity,
+        target: u8,
+        sure: bool,
+    },
     /// Incite a Revolt from its price menu ([`crate::incite`]): 1 pays, 2 pays twice.
     InciteRevolt {
         unit: Entity,
@@ -1813,6 +1821,27 @@ impl HumanSession {
         Ok(Some(w.steal_list(&self.game.rules, self.human, owner)))
     }
 
+    /// The improvement list a Spy's Industrial Sabotage opens at `city` (`0x4a69b4`,
+    /// [`crate::WorldState::sabotage_list`]; 0 is the production) and whether the city has improvement 1: `None` when the mission asks
+    /// no such question (not a Spy, or the city has nothing the random search could take).
+    pub fn preview_sabotage_list(
+        &self,
+        unit: Entity,
+        city: Entity,
+    ) -> Result<Option<(Vec<usize>, bool)>, &'static str> {
+        self.unit(unit)?;
+        self.city(city, false)?;
+        let w = &self.game.world;
+        if !w.sabotage_list_applies(self.human, unit.slot, city.slot) {
+            return Ok(None);
+        }
+        // The flag: the city has improvement 1, which asks the danger box too.
+        Ok(Some((
+            w.sabotage_list(city.slot),
+            w.cities[city.slot].has_building(1),
+        )))
+    }
+
     /// The price menu Incite a Revolt shows the own `unit` at `city` ([`crate::incite`]): the
     /// price and whether paying twice is offered, or why nothing is.
     pub fn preview_incite(
@@ -2622,6 +2651,24 @@ impl HumanSession {
                     unit: unit.slot,
                     city: city.slot,
                     advance,
+                    sure,
+                })
+            }
+            (
+                None,
+                Command::SabotageSpecific {
+                    unit,
+                    city,
+                    target,
+                    sure,
+                },
+            ) => {
+                self.unit(unit)?;
+                self.city(city, false)?;
+                Some(Order::SabotageSpecific {
+                    unit: unit.slot,
+                    city: city.slot,
+                    target,
                     sure,
                 })
             }

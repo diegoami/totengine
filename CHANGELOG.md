@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The Spy's improvement list** (#566): a human Spy sabotaging a city that holds an improvement
+  picks the target from the list the original builds at `0x4a69b4` (the city's improvements in id
+  order, then the production) instead of a random one (`sabotage::WorldState::sabotage_list`,
+  `Order::SabotageSpecific`, `tools/sabotage_list_check.py`, 2,000 native contexts, 1,567 listing,
+  replayed by `native_sabotage_list_vectors`; 17 of 17 mutations killed). Improvement 17 only shows
+  a notice; improvement 1 or a pick of 8 asks the danger box, each with its escape pre-check; the
+  pick is the target and the production roll is skipped. Both clients show the list.
 - **The Spy's technology list** (#566): a human Spy stealing at a city not robbed before picks the
   advance from the list `0x53b26b` offers (the ones the victim knows and the thief lacks that
   exist, are not one of the scenario's five and are allowed by both civs' groups), instead of

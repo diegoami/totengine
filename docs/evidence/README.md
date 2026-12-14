@@ -8180,6 +8180,24 @@ python3 tools/sabotage_check.py --count 2000 --report docs/evidence/sabotage.jso
   --vectors docs/evidence/sabotage-vectors.txt
 ```
 
+## Sabotage improvement list (#566)
+
+[`sabotage-list.json`](sabotage-list.json) and [`sabotage-list-vectors.txt`](sabotage-list-vectors.txt)
+retain 2,000 contexts of Industrial Sabotage where the human Spy answers STEALSPECIFIC with 1
+(`tools/sabotage_list_check.py`: the sabotage probe with its list stop moved away; 1,567 contexts
+open the list). The menu rows are recorded and the case's pick and danger answer are returned.
+
+- The rows are the improvements the city has among ids 2..35 in ascending order (id 1 is skipped,
+  ids from 36 up are never present), then the production (0).
+- Pick 0x11 (17) shows a notice and ends the mission (declined). Improvement 1 in the city, or a
+  pick of 8, asks the yes/no box `0x5d6744`; anything but yes declines.
+- The escape pre-check runs once, again when the city has improvement 1 and again for a pick of
+  8; a lost one is caught and the unit used up. The pick becomes the target with no production
+  roll; the final escape uses mode 1.
+- `sabotage::tests::native_sabotage_list_vectors` replays the rows, the pick, both boxes, the
+  escapes, the effect and the draws; a pick the list does not offer is refused. 17 deliberate
+  breakages are killed.
+
 ## Poison Water Supply (#566)
 
 `tools/poison_check.py` runs the whole mission routine `0x4a53ab` from its first instruction

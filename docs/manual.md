@@ -234,7 +234,8 @@ On wide windows the messages join as their own column:
   nearest city; a city stolen from before is much harder. Under a treaty it asks
   whether to cause an incident first (the incident's consequences are not
   simulated yet). **Industrial Sabotage** destroys a random improvement of the
-  city (a Spy always gets a random one for now), or
+  city (a Spy at a city with an improvement picks one from the list of the city's
+  improvements or its production), or
   wrecks its production, and ends like a theft: the Diplomat is used up, a Spy
   may escape. **Poison Water Supply** (Spies, at cities above size 1) shrinks the
   city by one, with the same ending. **Incite a Revolt** shows the price (the victim's gold

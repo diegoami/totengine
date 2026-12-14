@@ -12,7 +12,7 @@
 //!    the first improvement the city has (`0x43002e`), skipping 0, 1 and 17; ids from 36 up
 //!    are never present. None leaves the target 0: the city's production.
 //! 3. **A human Spy with a target above 0** is asked `0x41f290`: negative ends the mission,
-//!    1 opens the improvement list (a menu, not ported), 0 goes on at random.
+//!    1 opens the improvement list ([`WorldState::sabotage_list`]), 0 goes on at random.
 //! 4. **Production instead**: with a shield box above 0, `n = 2`, +1 for a Spy, +1 for a
 //!    veteran, and `rand() % n == 0` turns the target into the production (one draw, even
 //!    when the target was already 0).
@@ -23,10 +23,10 @@
 //! 6. **The escape** `0x4a46c6(unit, 0, victim)`: one move, a non-Spy is used up, a Spy may
 //!    reach its nearest own city and becomes a veteran ([`WorldState::spy_escape`]).
 //!
-//! Not ported: the human Spy's improvement list, the incident `0x4a411a` after a lost thief
-//! (reported in [`Outcome::incident`]), the messages and the owner's notices. A human's order
-//! carries one `sure` flag for the INCIDENT question; the clients answer 0 (random) to the
-//! Spy's question.
+//! The improvement list `0x4a69b4` (`tools/sabotage_list_check.py`, evidence §Sabotage improvement
+//! list) is [`WorldState::sabotage_from_list`]. Not ported: the messages and the owner's notices.
+//! A human's order carries one `sure` flag for the INCIDENT question (and the list's danger box);
+//! the clients answer 0 (random) to the Spy's question unless the list applies.
 
 use tot_kit::Rules;
 
@@ -56,6 +56,109 @@ pub fn production_modulus(spy: bool, veteran: bool) -> u32 {
 }
 
 impl WorldState {
+    /// Whether Industrial Sabotage asks the human Spy the improvement question: the city has an
+    /// improvement the random search can take (any of ids 2..35 but 17).
+    pub fn sabotage_list_applies(&self, civ: u8, unit: usize, city: usize) -> bool {
+        let c = &self.cities[city];
+        self.is_human(civ)
+            && self.units[unit].type_id == SPY_TYPE
+            && (2..36).any(|id| id != 17 && c.has_building(id))
+    }
+
+    /// The rows the human Spy's improvement list `0x4a69b4` offers at `city`: the improvements it
+    /// has among ids 2..35 in order, then the production (0).
+    pub fn sabotage_list(&self, city: usize) -> Vec<usize> {
+        let c = &self.cities[city];
+        (2..36)
+            .filter(|&id| c.has_building(id))
+            .chain(std::iter::once(0))
+            .collect()
+    }
+
+    /// The pick of the improvement list and what follows it (`0x4a6acb`..`0x4a6c25`): the id
+    /// 0x11 only shows a notice; improvement 1 or a pick of 8 asks a yes/no box (`answers.hard`);
+    /// the escape pre-check runs once, again for improvement 1 and again for a pick of 8; the pick
+    /// is the target and no production roll follows.
+    fn sabotage_from_list(
+        &mut self,
+        unit: usize,
+        city: usize,
+        answers: Answers,
+        rand: &mut dyn FnMut() -> u32,
+    ) -> Result<Outcome, &'static str> {
+        let owner = (self.cities[city].owner & 0x0f) as u8;
+        let done = |detail: Detail, used_up: bool, incident: Option<u8>| Outcome {
+            mission: INDUSTRIAL_SABOTAGE,
+            used_up,
+            owner_told: false,
+            detail,
+            incident,
+        };
+        let list = self.sabotage_list(city);
+        let pick = usize::try_from(answers.pick).map_err(|_| "pick an improvement")?;
+        if !list.contains(&pick) {
+            return Err("that improvement is not offered");
+        }
+        if pick == 0x11 {
+            return Ok(done(Detail::Declined, false, None));
+        }
+        let barracks = self.cities[city].has_building(1);
+        if (barracks || pick == 8) && !answers.hard {
+            return Ok(done(Detail::Declined, false, None));
+        }
+        let checks = 1 + usize::from(barracks) + usize::from(pick == 8);
+        for _ in 0..checks {
+            if self.spy_escape(unit, -1, owner, rand).lost {
+                return Ok(done(Detail::Caught, true, None));
+            }
+        }
+        Ok(self.sabotage_effect(unit, city, pick, 1, rand))
+    }
+
+    /// The effect and the escape (`0x4a6cc8`..): see the module comment, items 5 and 6. The escape's
+    /// `mode` is `[ebp-0x88]`: 1 after the improvement list, else 0.
+    fn sabotage_effect(
+        &mut self,
+        unit: usize,
+        city: usize,
+        mut target: usize,
+        mode: i32,
+        rand: &mut dyn FnMut() -> u32,
+    ) -> Outcome {
+        let civ = self.units[unit].owner;
+        let owner = (self.cities[city].owner & 0x0f) as u8;
+        let human = self.is_human(civ);
+        let done = |detail: Detail, used_up: bool, incident: Option<u8>| Outcome {
+            mission: INDUSTRIAL_SABOTAGE,
+            used_up,
+            owner_told: false,
+            detail,
+            incident,
+        };
+        // 0x4a6cc8: the damage is only done when the thief's or the victim's civ is a
+        // human's; a computer civ's sabotage of a computer civ's city does nothing but the
+        // escape (a native quirk).
+        if human || self.is_human(owner) {
+            let c = &mut self.cities[city];
+            if target == 0 {
+                c.shield_box = 0;
+            } else {
+                c.buildings[target >> 3] &= !(1 << (target & 7));
+            }
+        } else {
+            target = NO_DAMAGE;
+        }
+        let escape = self.spy_escape(unit, mode, owner, rand);
+        done(
+            Detail::Sabotaged {
+                target: target as u8,
+                escaped: !escape.lost,
+            },
+            escape.lost,
+            escape.incident,
+        )
+    }
+
     /// The handler `0x4a67b2`, with the CRT `rand()` supplied: see the module comment.
     pub(crate) fn industrial_sabotage(
         &mut self,
@@ -88,7 +191,7 @@ impl WorldState {
                 return Ok(done(Detail::Declined, false, None));
             }
             if answers.specific == 1 {
-                return Err("choosing an improvement is not available yet");
+                return self.sabotage_from_list(unit, city, answers, rand);
             }
         }
         if self.cities[city].shield_box != 0
@@ -96,28 +199,7 @@ impl WorldState {
         {
             target = 0;
         }
-        // 0x4a6cc8: the damage is only done when the thief's or the victim's civ is a
-        // human's; a computer civ's sabotage of a computer civ's city does nothing but the
-        // escape (a native quirk).
-        if human || self.is_human(owner) {
-            let c = &mut self.cities[city];
-            if target == 0 {
-                c.shield_box = 0;
-            } else {
-                c.buildings[target >> 3] &= !(1 << (target & 7));
-            }
-        } else {
-            target = NO_DAMAGE;
-        }
-        let escape = self.spy_escape(unit, 0, owner, rand);
-        Ok(done(
-            Detail::Sabotaged {
-                target: target as u8,
-                escaped: !escape.lost,
-            },
-            escape.lost,
-            escape.incident,
-        ))
+        Ok(self.sabotage_effect(unit, city, target, 0, rand))
     }
 }
 
@@ -294,6 +376,124 @@ mod tests {
         assert!(
             declined > 30 && escaped > 100 && lost > 100,
             "{declined} {escaped} {lost}"
+        );
+    }
+
+    /// The probe's 2,000 contexts of the human Spy's improvement list
+    /// (`tools/sabotage_list_check.py`): the rows offered, the notice for the id 0x11, the yes/no
+    /// box, the escape pre-checks and the effect with the picked target.
+    #[test]
+    fn native_sabotage_list_vectors() {
+        let text = include_str!("../../../docs/evidence/sabotage-list-vectors.txt");
+        let mut worlds = std::collections::HashMap::new();
+        for line in text.lines().filter(|l| l.starts_with("# world ")) {
+            let f: Vec<&str> = line.split(' ').collect();
+            worlds.insert(
+                num(f[2]) as usize,
+                (
+                    f[3].chars().map(|c| c == '1').collect::<Vec<_>>(),
+                    f[4].split(',').map(num).collect::<Vec<_>>(),
+                    f[5].split(',').map(str::to_string).collect::<Vec<_>>(),
+                ),
+            );
+        }
+        let (mut listed, mut improvements, mut production, mut caught, mut declined) =
+            (0, 0, 0, 0, 0);
+        let mut refused = 0;
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let o: Vec<&str> = output.split(' ').collect();
+            if o[14] != "1" {
+                continue;
+            }
+            let (civ, owner) = (num(f[0]) as u8, num(f[1]) as u8);
+            let offered: Vec<usize> = o[15].split('+').map(|t| t.parse().unwrap()).collect();
+            let exempt: Vec<i64> = f[18].split('+').map(num).collect();
+            let rules = rules_of(&worlds[&(num(f[19]) as usize)], &exempt);
+            let mut w = world_of(&f, line);
+            let before: [u8; 5] =
+                std::array::from_fn(|i| u8::from_str_radix(&f[37][2 * i..2 * i + 2], 16).unwrap());
+            w.cities[0].buildings = before;
+            w.cities[0].shield_box = num(f[38]) as u16;
+            assert_eq!(w.sabotage_list(0), offered, "{line}");
+            let pick = offered[num(f[39]) as usize % offered.len()] as i32;
+            let draws: Vec<u32> = f[31].split('+').map(|d| d.parse().unwrap()).collect();
+            let mut feed = draws.iter().copied().cycle();
+            let mut used = 0;
+            let mut rand = || {
+                used += 1;
+                feed.next().unwrap()
+            };
+            let answers = Answers {
+                incident: f[33] == "1",
+                hard: f[40] == "1",
+                specific: 1,
+                incite: 1,
+                nuke: true,
+                pick,
+            };
+            w.treaty_set(civ, owner, 1);
+            // An improvement the list does not offer is refused.
+            if let Some(bad) = (0..40).find(|t| !offered.contains(t)) {
+                let mut other = w.clone();
+                let mut again = draws.iter().copied().cycle();
+                let bad_answers = Answers {
+                    pick: bad as i32,
+                    ..answers
+                };
+                if let Err(why) =
+                    other.run_mission(&rules, 0, 0, INDUSTRIAL_SABOTAGE, bad_answers, &mut || {
+                        again.next().unwrap()
+                    })
+                {
+                    assert_eq!(why, "that improvement is not offered", "{line}");
+                    refused += 1;
+                }
+            }
+            let out = w
+                .run_mission(&rules, 0, 0, INDUSTRIAL_SABOTAGE, answers, &mut rand)
+                .expect(line);
+            assert_eq!(used, num(o[3]), "draws {line}");
+            let calls = o[11];
+            let after: [u8; 5] =
+                std::array::from_fn(|i| u8::from_str_radix(&o[12][2 * i..2 * i + 2], 16).unwrap());
+            assert_eq!(w.cities[0].buildings, after, "{line}");
+            assert_eq!(i64::from(w.cities[0].shield_box), num(o[13]), "{line}");
+            assert_eq!(out.used_up, calls.contains("delete:0"), "{line}");
+            let incident = calls
+                .split('+')
+                .find(|c| c.starts_with("incident:"))
+                .map(|c| num(c.rsplit(':').next().unwrap()) as u8);
+            assert_eq!(out.incident, incident, "{line}");
+            match out.detail {
+                Detail::Sabotaged { target, .. } if usize::from(target) != NO_DAMAGE => {
+                    assert_eq!(i32::from(target), pick, "{line}");
+                    if target == 0 {
+                        production += 1;
+                    } else {
+                        improvements += 1;
+                    }
+                }
+                Detail::Sabotaged { .. } => {}
+                Detail::Caught => caught += 1,
+                Detail::Declined => declined += 1,
+                other => panic!("{other:?}: {line}"),
+            }
+            if let Some(unit) = w.units.first().filter(|u| u.id != 0) {
+                assert_eq!(
+                    (i64::from(unit.x), i64::from(unit.y)),
+                    (num(o[7]), num(o[8])),
+                    "{line}"
+                );
+                assert_eq!(unit.veteran, hex(o[9]) & 0x2000 != 0, "{line}");
+            }
+            listed += 1;
+        }
+        assert!(refused > 100, "{refused}");
+        assert!(
+            listed > 1000 && improvements > 200 && production > 20 && caught > 100 && declined > 50,
+            "{listed} {improvements} {production} {caught} {declined}"
         );
     }
 }

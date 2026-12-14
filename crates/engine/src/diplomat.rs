@@ -360,6 +360,32 @@ impl WorldState {
         )
     }
 
+    /// The same for a Spy's Industrial Sabotage taking `target` from the improvement list
+    /// ([`WorldState::sabotage_list`]); `sure` answers the INCIDENT question and the yes/no box an
+    /// improvement 1 or a pick of 8 asks.
+    pub fn diplomat_sabotage_specific(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        city: usize,
+        target: u8,
+        sure: bool,
+    ) -> Result<Outcome, &'static str> {
+        if !self.sabotage_list_applies(civ, unit, city) {
+            return Err("no improvement list is offered here");
+        }
+        self.diplomat_mission_pick(
+            rules,
+            civ,
+            unit,
+            city,
+            INDUSTRIAL_SABOTAGE,
+            sure,
+            Some(target),
+        )
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn diplomat_mission_pick(
         &mut self,
@@ -397,16 +423,19 @@ impl WorldState {
         let (incident, hard) = self.steal_questions(civ, city);
         let asks = match mission {
             STEAL_TECHNOLOGY => incident || hard,
-            INDUSTRIAL_SABOTAGE | POISON_WATER => incident,
+            INDUSTRIAL_SABOTAGE => {
+                incident || pick.is_some_and(|t| t == 8 || self.cities[city].has_building(1))
+            }
+            POISON_WATER => incident,
             PLANT_NUCLEAR => true,
             _ => false,
         };
         if asks && !sure {
             return Err("answer the mission's questions first");
         }
-        let answers = pick.map_or(Answers::SURE, |advance| Answers {
+        let answers = pick.map_or(Answers::SURE, |chosen| Answers {
             specific: 1,
-            pick: i32::from(advance),
+            pick: i32::from(chosen),
             ..Answers::SURE
         });
         self.apply_diplomat_mission(rules, unit, city, mission, answers)

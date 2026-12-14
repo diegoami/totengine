@@ -389,6 +389,14 @@ enum Modal {
         items: Vec<u8>,
         greyed: Vec<u8>,
     },
+    /// The Spy's technology list (native `0x53b26b`, #566): the advances the city's civ knows
+    /// and ours lacks; `incident` asks the INCIDENT question after the pick.
+    StealList {
+        unit: Entity,
+        city: Entity,
+        items: Vec<u8>,
+        incident: bool,
+    },
     /// Incite a Revolt's price menu (native `0x4a78f0`, #566): pay the price, or twice
     /// under a treaty (no incident).
     Incite {
@@ -1417,6 +1425,7 @@ impl Client {
             | Command::EstablishRoute { unit, .. }
             | Command::DiplomatMission { unit, .. }
             | Command::InciteRevolt { unit, .. }
+            | Command::StealSpecific { unit, .. }
             | Command::Pillage { unit, .. }
             | Command::Airlift { unit, .. }
             | Command::GoTo { unit, .. } => {
@@ -2413,6 +2422,33 @@ impl Client {
                             });
                             return Ok(());
                         }
+                        if mission == engine::diplomat::STEAL_TECHNOLOGY {
+                            let session = &self.loaded.as_ref().ok_or("No running game")?.session;
+                            let list = session.preview_steal_list(unit, city)?;
+                            let (incident, _) = session.preview_steal_questions(unit, city)?;
+                            if let Some(list) = list {
+                                // The Spy's STEALSPECIFIC list `0x53b26b`. (The original shows
+                                // it after the escape pre-check; the engine takes the pick in
+                                // the order, so the list is shown first.)
+                                if list.is_empty() {
+                                    return self.order(Command::StealSpecific {
+                                        unit,
+                                        city,
+                                        advance: 0,
+                                        sure: incident,
+                                    });
+                                }
+                                self.choice = None;
+                                self.page = 0;
+                                self.open(Modal::StealList {
+                                    unit,
+                                    city,
+                                    items: list.into_iter().map(|t| t as u8).collect(),
+                                    incident,
+                                });
+                                return Ok(());
+                            }
+                        }
                         if matches!(
                             mission,
                             engine::diplomat::STEAL_TECHNOLOGY
@@ -2454,6 +2490,43 @@ impl Client {
                             unit,
                             city,
                             mission,
+                            sure: false,
+                        });
+                    }
+                    Modal::StealList {
+                        unit,
+                        city,
+                        items,
+                        incident,
+                    } => {
+                        let id = self.choice.ok_or("Choose a technology explicitly")?;
+                        let advance = items
+                            .iter()
+                            .copied()
+                            .find(|&t| i32::from(t) == id)
+                            .ok_or("That technology is not offered.")?;
+                        self.modal = None;
+                        if incident {
+                            // Game.txt INCIDENT (`0x4a4c7f`).
+                            let revision = self.view().ok_or("No running game")?.revision;
+                            self.open(Modal::Confirm {
+                                command: Command::StealSpecific {
+                                    unit,
+                                    city,
+                                    advance,
+                                    sure: true,
+                                },
+                                revision,
+                                label: "This could cause an international incident. \
+                                        Continue anyway?"
+                                    .into(),
+                            });
+                            return Ok(());
+                        }
+                        return self.order(Command::StealSpecific {
+                            unit,
+                            city,
+                            advance,
                             sure: false,
                         });
                     }
@@ -3443,6 +3516,10 @@ impl Client {
                 .iter()
                 .map(|&e| (i32::from(e), pillage_label(e).to_string()))
                 .collect(),
+            Some(Modal::StealList { items, .. }) => items
+                .iter()
+                .map(|&t| (i32::from(t), self.tech_name(usize::from(t))))
+                .collect(),
             Some(Modal::Incite { price, twice, .. }) => {
                 let mut rows = vec![(1, format!("Incite a revolt for {price} gold"))];
                 if *twice {
@@ -3638,6 +3715,7 @@ impl Client {
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
+                | Modal::StealList { .. }
                 | Modal::Pillage { .. }
                 | Modal::Improvements { .. } => {
                     let choices = self.current_choices();
@@ -4203,6 +4281,7 @@ impl Client {
                     // Game.txt @SPYMENU's title.
                     Modal::Diplomat { .. } => "Spy Options",
                     Modal::Incite { .. } => "Incite a Revolt",
+                    Modal::StealList { .. } => "Which technology should we steal?",
                     // Game.txt @PILLAGEWHAT.
                     Modal::Pillage { .. } => "What should we destroy?",
                     Modal::Confirm { label, .. } => label,
@@ -4372,6 +4451,7 @@ impl Client {
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }
+                    | Modal::StealList { .. }
                     | Modal::Pillage { .. }
                     | Modal::Improvements { .. }
             ) {
@@ -4693,6 +4773,14 @@ impl Client {
                                 .into()
                         }
                         ["caught"] => "Our agent was caught before the attempt and is lost.".into(),
+                        ["list-empty", escaped] => {
+                            if *escaped == "1" {
+                                "There is nothing to steal. Our Spy escaped to the nearest city."
+                                    .into()
+                            } else {
+                                "There is nothing to steal. Our unit is lost.".into()
+                            }
+                        }
                         ["stolen", advance, escaped] => {
                             let name = advance
                                 .parse::<usize>()

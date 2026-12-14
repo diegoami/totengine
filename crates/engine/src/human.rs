@@ -256,6 +256,14 @@ pub enum Command {
         /// Yes to the questions Steal Technology asks (`WorldState::steal_questions`).
         sure: bool,
     },
+    /// A Spy's Steal Technology with the technology picked from the list
+    /// ([`HumanSession::preview_steal_list`]); `sure` as for `DiplomatMission`.
+    StealSpecific {
+        unit: Entity,
+        city: Entity,
+        advance: u8,
+        sure: bool,
+    },
     /// Incite a Revolt from its price menu ([`crate::incite`]): 1 pays, 2 pays twice.
     InciteRevolt {
         unit: Entity,
@@ -1787,6 +1795,24 @@ impl HumanSession {
         Ok(self.game.world.steal_questions(self.human, city.slot))
     }
 
+    /// The technology list a Spy's Steal Technology opens at `city` (`0x53b26b`,
+    /// [`crate::WorldState::steal_list`]): `None` when the mission asks no STEALSPECIFIC
+    /// question for this unit (not a Spy, or the city was robbed before).
+    pub fn preview_steal_list(
+        &self,
+        unit: Entity,
+        city: Entity,
+    ) -> Result<Option<Vec<usize>>, &'static str> {
+        self.unit(unit)?;
+        self.city(city, false)?;
+        let w = &self.game.world;
+        if !w.steal_list_applies(self.human, unit.slot, city.slot) {
+            return Ok(None);
+        }
+        let owner = (w.cities[city.slot].owner & 0x0f) as u8;
+        Ok(Some(w.steal_list(&self.game.rules, self.human, owner)))
+    }
+
     /// The price menu Incite a Revolt shows the own `unit` at `city` ([`crate::incite`]): the
     /// price and whether paying twice is offered, or why nothing is.
     pub fn preview_incite(
@@ -2578,6 +2604,24 @@ impl HumanSession {
                     unit: unit.slot,
                     city: city.slot,
                     mission,
+                    sure,
+                })
+            }
+            (
+                None,
+                Command::StealSpecific {
+                    unit,
+                    city,
+                    advance,
+                    sure,
+                },
+            ) => {
+                self.unit(unit)?;
+                self.city(city, false)?;
+                Some(Order::StealSpecific {
+                    unit: unit.slot,
+                    city: city.slot,
+                    advance,
                     sure,
                 })
             }

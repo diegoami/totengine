@@ -199,6 +199,9 @@ pub enum Detail {
     Caught,
     /// The theft was made; the Spy `escaped` to its nearest city, else the unit is lost.
     Stolen { advance: u8, escaped: bool },
+    /// The Spy's technology list had no row to offer: nothing was stolen, yet the city counts as
+    /// robbed and the Spy still runs the escape (`0x4a6385`).
+    ListEmpty { escaped: bool },
     /// Industrial Sabotage (`0x4a67b2`, [`crate::sabotage`]): the improvement destroyed, or 0
     /// when the city's production was hit; the Spy `escaped` unless the unit is lost.
     Sabotaged { target: u8, escaped: bool },
@@ -223,9 +226,11 @@ pub struct Answers {
     pub incident: bool,
     /// STEALHARD: try again at a city stolen from before.
     pub hard: bool,
-    /// STEALSPECIFIC: 0 is a random technology, negative cancels, 1 (the Spy's technology
-    /// list `0x53b26b`) is not ported.
+    /// STEALSPECIFIC: 0 is a random technology, negative cancels, 1 opens the Spy's technology
+    /// list `0x53b26b` ([`crate::steal`]) and takes `pick` from it.
     pub specific: i32,
+    /// The technology the human picks from that list (negative: none).
+    pub pick: i32,
     /// The human's pick from Incite a Revolt's price menu: 1 pays, 2 pays twice (no
     /// incident), anything else cancels ([`crate::incite`]).
     pub incite: u8,
@@ -241,6 +246,7 @@ impl Answers {
         specific: 0,
         incite: 1,
         nuke: true,
+        pick: -1,
     };
 }
 
@@ -326,6 +332,45 @@ impl WorldState {
         mission: u8,
         sure: bool,
     ) -> Result<Outcome, &'static str> {
+        self.diplomat_mission_pick(rules, civ, unit, city, mission, sure, None)
+    }
+
+    /// The same, a Spy's Steal Technology taking `advance` from the technology list
+    /// ([`WorldState::steal_list`]).
+    pub fn diplomat_steal_specific(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        city: usize,
+        advance: u8,
+        sure: bool,
+    ) -> Result<Outcome, &'static str> {
+        if !self.steal_list_applies(civ, unit, city) {
+            return Err("no technology list is offered here");
+        }
+        self.diplomat_mission_pick(
+            rules,
+            civ,
+            unit,
+            city,
+            STEAL_TECHNOLOGY,
+            sure,
+            Some(advance),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn diplomat_mission_pick(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        city: usize,
+        mission: u8,
+        sure: bool,
+        pick: Option<u8>,
+    ) -> Result<Outcome, &'static str> {
         let u = self
             .units
             .get(unit)
@@ -359,7 +404,12 @@ impl WorldState {
         if asks && !sure {
             return Err("answer the mission's questions first");
         }
-        self.apply_diplomat_mission(rules, unit, city, mission, Answers::SURE)
+        let answers = pick.map_or(Answers::SURE, |advance| Answers {
+            specific: 1,
+            pick: i32::from(advance),
+            ..Answers::SURE
+        });
+        self.apply_diplomat_mission(rules, unit, city, mission, answers)
     }
 
     /// Carry out `mission` for `unit` at `city` from the routine's start: the

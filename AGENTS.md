@@ -339,10 +339,10 @@ thief is exhausted, not deleted. `Detail` and `Answers` in `engine::diplomat`;
 `Order::DiplomatMission`/`Command::DiplomatMission` gain `sure` (INCIDENT and STEALHARD,
 `Human::preview_steal_questions`), `OrderResult::MissionDone` a `detail`. Engine policy:
 one `sure` flag answers both questions up front (the original asks STEALHARD only after a
-technology is found); the clients always take STEALSPECIFIC's random answer. Not ported:
+technology is found); the clients take STEALSPECIFIC's random answer (until step 33). Not ported:
 the diplomatic incident `0x4a411a(civ, victim)` after a lost thief (reported in
 `Outcome::incident`; the open lead for the treaty-break consequences below), the human
-Spy's technology list `0x53b26b` (it grants by itself through `0x49dedf`), the owner's
+Spy's technology list `0x53b26b` (ported in step 33), the owner's
 notices, the network messages.
 The twenty-seventh step ports **Industrial Sabotage** `0x4a67b2` (`engine::sabotage`,
 `tools/sabotage_check.py`: the whole routine again, 2,000 contexts reusing the steal probe's
@@ -438,6 +438,19 @@ stamp. The loss incident's `0x44af04` step runs it (`Order::DiplomatMission`). *
 cascades `0x454cc7` (clears alliances) and `0x44ab7d` (allies join the war), both with UI; the
 counter table `0x5f68f0` and stamp table `0x5f7380` are not world state (reported as steps); the
 other callers (MAKEAGGRESSION `0x53acd2`, `0x5490e9`, the battle, Pillage, Paradrop) are not wired.
+
+The thirty-third step ports **the human Spy's technology list** `0x53b26b`
+(`engine::steal::WorldState::steal_list`, `Answers::pick`, `Order::StealSpecific` /
+`Command::StealSpecific`, `HumanSession::preview_steal_list`, `tools/steal_list_check.py`: the steal
+probe with the list left running, 2,000 contexts, 554 opening the list, evidence §Spy's technology
+list; 19/19 mutations killed). The list offers, in advance order, each row the victim knows and the
+thief lacks that exists, is not one of 0x1f/0x36/0xf/0x47/0x15 under `0x607640 & 0x80` with
+`0x5f5e50 & 0x10`, and has an allowed group (`0x4a2111`) for both civs; the pick is granted, then the
+escape runs with mode 1 and the city is marked (no defender check); an empty list does the same
+without a grant (`Detail::ListEmpty`). Both clients show the list (`Modal::StealList`) before the
+mission, where the original shows it after the escape pre-check. **Not ported:** the computer's
+best-value pick (`0x49c95d`; callers `0x44a6d7`/`0x53e702`), the list's help popups, a human whose turn
+is not on the machine, the victim's notices.
 
 ### v0.23.0 release (2026-12-03) and next work
 

@@ -198,6 +198,7 @@ impl WorldState {
         let answers = Answers {
             incite: choice,
             nuke: true,
+            pick: -1,
             ..Answers::SURE
         };
         self.apply_diplomat_mission(rules, unit, city, INCITE_REVOLT, answers)
@@ -542,6 +543,7 @@ mod tests {
                 specific: num(f[35]) as i32,
                 incite: num(f[37]).clamp(0, 9) as u8,
                 nuke: true,
+                pick: -1,
             };
             let gold_before = w.treasury[usize::from(civ)];
             let result = w.run_mission(&rules, 0, 0, first, answers, &mut rand);

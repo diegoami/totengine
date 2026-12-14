@@ -226,7 +226,9 @@ On wide windows the messages join as their own column:
   capital). Seven work: an embassy is recorded and uses the Diplomat
   up (a Spy spends a little movement and carries on); an investigation marks
   the city and uses a Diplomat up (a Spy pays only the first time); **Steal
-  Technology** takes a random advance they have and you lack. Enemy Diplomats
+  Technology** takes a random advance they have and you lack (a Spy at a city not
+  robbed before picks one from the list of what they have and you lack; the list
+  is shown before the escape roll, which the original rolls first). Enemy Diplomats
   and Spies in the city may foil it (the thief survives with no movement left);
   a Diplomat is used up by a successful theft, a Spy usually escapes to your
   nearest city; a city stolen from before is much harder. Under a treaty it asks

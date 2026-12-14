@@ -5,6 +5,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Capture: treaty bits and the new capital** (#566): the first part of the original's capture
+  dispatcher `0x53c765` (to `0x53d2ee`) is ported (`capital::WorldState::capital_phase`,
+  `tools/capital_check.py`, 2,000 native contexts, replayed by `native_capital_vectors`; 19 of 19
+  mutations killed). A conquest with a human on either side sets the treaty bits `0x10000`, the
+  Democracy/rank `0x400000` rule and the size-15 bit `0x10`; a city holding the Palace makes its
+  owner search its other cities of size 8 or more and buy the Palace there for 1000 gold (a human
+  accepts, a computer decides from difficulty 3 on); otherwise the capital is lost. The civil war
+  `0x53b6ba` and the notices are reported, not run. Capture and Incite a Revolt both call it; the
+  loot is worked out before the payment.
 - **The Spy's improvement list** (#566): a human Spy sabotaging a city that holds an improvement
   picks the target from the list the original builds at `0x4a69b4` (the city's improvements in id
   order, then the production) instead of a random one (`sabotage::WorldState::sabotage_list`,

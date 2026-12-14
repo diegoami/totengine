@@ -1,6 +1,6 @@
 //! Surface military occupation. Loot, building attrition and non-barbarian
 //! population loss are native kernels; see capture-kernels.json. The enclosing
-//! engine transition omits native capital relocation/civil war, technology
+//! engine transition runs the capital relocation of [`crate::capital`] but omits the civil war, technology
 //! plunder, diplomacy notifications and civilization respawn. It is not a port
 //! of the complete 0x53c765 capture dispatcher.
 use crate::{combat::CrtRand, WorldState};
@@ -222,16 +222,19 @@ impl WorldState {
             recapture,
             known_to,
         } = entry;
-        // The capture routine's first act (`0x53c765`, mode below 2):
-        // MAKEAGGRESSION of the conqueror against the old owner. Its
-        // treaty-break consequences `0x44af04` are not modelled.
-        self.make_aggression(owner, old_owner);
-        let plunder = loot(
+        // The loot is worked out (`0x53cc52`) before the capital moves and the dispatcher takes it
+        // from what the old owner holds afterwards.
+        let raw = loot(
             size,
             self.treasury[old_owner as usize],
             self.ai_state.population[old_owner as usize],
-        )
-        .clamp(0, self.treasury[old_owner as usize].max(0));
+        );
+        // The capture routine's first part (`0x53c765` up to `0x53d2ee`, [`crate::capital`]):
+        // MAKEAGGRESSION of the conqueror against the old owner (its treaty-break consequences
+        // `0x44af04` are not modelled), the treaty bits and the old owner's new Palace.
+        let ctx = self.capture_context(old_owner);
+        self.capital_phase(rules, city, owner, 0, &ctx);
+        let plunder = raw.clamp(0, self.treasury[old_owner as usize].max(0));
         self.treasury[old_owner as usize] = self.treasury[old_owner as usize].wrapping_sub(plunder);
         self.treasury[owner as usize] = self.treasury[owner as usize].wrapping_add(plunder);
         let c = &mut self.cities[city];

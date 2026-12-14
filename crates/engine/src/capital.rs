@@ -1,0 +1,443 @@
+//! The first part of the capture dispatcher `0x53c765(city, captor, mode)` (#566): from its first
+//! instruction to `0x53d2ee`. It runs before the city changes hands: the treaty bits of a conquest
+//! between the two civs, the civil-war test, and — when the city holds the Palace — the search for
+//! the victim's new capital and the payment that moves it.
+//!
+//! Native-verified (`tools/capital_check.py`, `docs/evidence/capital-vectors.txt`, evidence
+//! §Capital relocation, 2,000 contexts of the routine from its first instruction), with
+//! `0x4545d2`, `0x454500`, `0x53adc6`, `0x43002e`, `0x4300af` and `0x566dad` run unchanged:
+//!
+//! 1. A mode below 2 starts with MAKEAGGRESSION (`0x53ac50`, [`WorldState::make_aggression`]).
+//! 2. When either civ is human (and not, on a difficulty above 1, a civ flagged `0x487ccf`):
+//!    `0x4545d2(captor, victim, 0x10000)`; a human captor under government 6 with power rank 7
+//!    gives the victim's word `0x400000`; any other human captor does too when the victim ranks
+//!    below it and the captor already holds an even number (two or more) of cities whose former
+//!    owner is the victim.
+//! 3. `0x454500(captor, victim, 0x800)`; a computer victim whose city has size 15 or more, taken
+//!    by anyone but its former owner, gets the word `0x10` towards the captor.
+//! 4. **Civil war**: a computer victim losing its Palace with more than four cities, when the
+//!    captor outranks it (a computer captor: when the first human does), and the test `0x53b99f`
+//!    passes, splits (`0x53b6ba`; not ported: reported as `civil_war:victim`).
+//! 5. **Palace**: the victim's other cities of size 8 or more, at least half the captured one,
+//!    are scored `3 * size - distance + 4 * stack` (`x3/2` with improvement 0x1b, `x2` with
+//!    improvement 8 or the wonder 6, `x3` with improvement 0x11, `/2` on another landmass); the
+//!    best positive-gold candidate is bought for 1000: a human at the screen is asked, another
+//!    human is sent a message and, unanswered, a computer-like rule decides (a flagged civ, 12 or
+//!    more cities or twice the price); a computer decides by the same rule from difficulty 3. A
+//!    purchase takes the gold, gives the city improvement 1 and tells the owner; otherwise the
+//!    owner is told its capital is lost (`0x487d82`).
+//!
+//! Not ported: the civil war, the notices and boxes (reported by name), the computer's rebuild
+//! `0x434d81`, and the dispatcher after `0x53d2ee`.
+
+use crate::WorldState;
+
+const PALACE: usize = 1;
+const PRICE: i32 = 1000;
+
+/// What the first part reads besides the world.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CaptureContext {
+    /// Network game mode `0x607652`.
+    pub net_mode: u8,
+    /// The civ whose machine runs the game `0x67a6e0`.
+    pub active: u8,
+    /// A battle is on (`0x6031b8`).
+    pub battle: bool,
+    /// The civs flagged by `0x487ccf` (bit 2 of the civ flag byte `0x5f739e`).
+    pub flag2: u8,
+    /// The civs flagged by `0x487cfd` (bit 1).
+    pub flag1: u8,
+    /// A human's answer to the purchase box.
+    pub accept: bool,
+    /// The remote human's reply arrives before the time-out.
+    pub reply: bool,
+    /// What `0x53b99f(victim)` answers: true ends the civil-war test.
+    pub no_civil_war: bool,
+    /// What the civil war `0x53b6ba(victim)` returns: a city slot, or negative for none.
+    pub civil_result: i32,
+}
+
+/// The facts of the map the search reads (`0x566dad`, `0x5691ed` + `0x56b64b`, `0x5701d1`).
+pub struct CapitalTiles<'a> {
+    /// The doubled map width and the flat-world flag.
+    pub w2: i32,
+    pub flat: bool,
+    pub stack: &'a dyn Fn(u16, u16) -> i32,
+    pub landmass: &'a dyn Fn(u16, u16) -> i32,
+}
+
+/// What the part did: the callees it reached that are not ported, in order, as the probe records
+/// them (`aggression` is run, the rest are only reported): `civil_war:victim`, `box:CANESCAPE`,
+/// `net:0x17`, `net:0x18`, `hard:ESCAPE`, `palace:city:99`, `lost:victim`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Capital {
+    pub steps: Vec<String>,
+}
+
+impl WorldState {
+    /// The engine's answers for what the world does not hold: a human victim accepts the
+    /// purchase of the new Palace, no network game, no flagged civ and no civil war (not ported).
+    pub(crate) fn capture_context(&self, victim: u8) -> CaptureContext {
+        CaptureContext {
+            active: victim,
+            accept: true,
+            no_civil_war: true,
+            civil_result: -1,
+            ..Default::default()
+        }
+    }
+
+    /// The first part of `0x53c765` with the world's own map.
+    pub fn capital_phase(
+        &mut self,
+        rules: &tot_kit::Rules,
+        city: usize,
+        captor: u8,
+        mode: i32,
+        ctx: &CaptureContext,
+    ) -> Capital {
+        let victim = (self.cities[city].owner & 0xff) as u8;
+        let wonder = self.has_active_wonder(rules, victim & 7, 6);
+        let w2 = 2 * self.map.stored_w as i32;
+        let flat = self.game_flags & 0x8000 != 0;
+        let stacks: Vec<((u16, u16), i32)> = self
+            .cities
+            .iter()
+            .map(|c| (c.x, c.y))
+            .map(|at| (at, self.tile_stack(at.0, at.1).len() as i32))
+            .collect();
+        let lands: Vec<((u16, u16), i32)> = self
+            .cities
+            .iter()
+            .map(|c| (c.x, c.y))
+            .map(|at| {
+                let id = self
+                    .map
+                    .stored_index(at.0, at.1)
+                    .map_or(0, |i| i32::from(self.map.landmass[i]));
+                (at, id)
+            })
+            .collect();
+        let lookup = |table: Vec<((u16, u16), i32)>| {
+            move |x: u16, y: u16| {
+                table
+                    .iter()
+                    .find(|(at, _)| *at == (x, y))
+                    .map_or(0, |(_, v)| *v)
+            }
+        };
+        let (stack, landmass) = (lookup(stacks), lookup(lands));
+        let tiles = CapitalTiles {
+            w2,
+            flat,
+            stack: &stack,
+            landmass: &landmass,
+        };
+        if mode < 2 {
+            self.make_aggression(captor, victim);
+        }
+        self.capital_part(&tiles, wonder, city, captor, ctx)
+    }
+
+    /// The first part of `0x53c765` after its MAKEAGGRESSION, with the map facts given.
+    pub fn capital_part(
+        &mut self,
+        tiles: &CapitalTiles,
+        wonder: bool,
+        city: usize,
+        captor: u8,
+        ctx: &CaptureContext,
+    ) -> Capital {
+        let mut out = Capital::default();
+        let victim = (self.cities[city].owner & 0xff) as u8;
+        let (v, k) = (usize::from(victim), usize::from(captor));
+        let humans = self.human_mask;
+        let human = |civ: u8| humans & (1 << (civ & 7)) != 0;
+        let recapture = self.cities[city].original_owner == captor;
+        let flagged = |civ: u8| ctx.flag2 & (1 << (civ & 7)) != 0;
+        let rank = |s: &Self, civ: usize| s.ai_state.power_ranks[civ];
+        if (human(captor) || human(victim))
+            && !((flagged(victim) || flagged(captor)) && self.difficulty > 1)
+        {
+            self.treaty_set(captor, victim, 0x10000);
+            if human(captor) {
+                if self.governments[k] == 6 && rank(self, k) == 7 {
+                    self.diplomacy[v][k] |= 0x400000;
+                } else if rank(self, v) < rank(self, k) {
+                    let held = self
+                        .cities
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, c)| {
+                            c.city_id != 0
+                                && c.map_id == 0
+                                && *i != city
+                                && c.original_owner == victim
+                                && (c.owner & 0xff) as u8 == captor
+                        })
+                        .count();
+                    if held >= 2 && held & 1 == 0 {
+                        self.diplomacy[v][k] |= 0x400000;
+                    }
+                }
+            }
+        }
+        self.treaty_clear(captor, victim, 0x800);
+        if !human(victim) && self.cities[city].size >= 15 && !recapture {
+            self.diplomacy[v][k] |= 0x10;
+        }
+        let mut civil = -1;
+        if !human(victim) && self.cities[city].has_building(PALACE) && self.city_counts[v] > 4 {
+            let outranks = if human(captor) {
+                rank(self, v) > rank(self, k)
+            } else {
+                let first = usize::from(self.ai_state.power_reference).min(7);
+                rank(self, first) < rank(self, v)
+            };
+            if outranks && !ctx.no_civil_war {
+                out.steps.push(format!("civil_war:{victim}"));
+                civil = ctx.civil_result;
+            }
+        }
+        if !self.cities[city].has_building(PALACE) {
+            return out;
+        }
+        let (cx, cy) = (self.cities[city].x, self.cities[city].y);
+        let city_size = self.cities[city].size as i32;
+        let mut best = -999;
+        let mut best_city: Option<usize> = None;
+        for j in 0..self.cities.len() {
+            let c = &self.cities[j];
+            if c.city_id == 0
+                || c.map_id != 0
+                || (c.owner & 0xff) as u8 != victim
+                || j == city
+                || city_size / 2 > c.size as i32
+                || (c.size as i32) < 8
+            {
+                continue;
+            }
+            let mut score = c.size as i32 * 3
+                - crate::placement::diamond_distance(
+                    tiles.w2,
+                    tiles.flat,
+                    i32::from(c.x),
+                    i32::from(c.y),
+                    i32::from(cx),
+                    i32::from(cy),
+                );
+            score += 4 * (tiles.stack)(c.x, c.y);
+            if c.has_building(0x1b) {
+                score = score * 3 / 2;
+            }
+            if c.has_building(8) || wonder {
+                score <<= 1;
+            }
+            if c.has_building(0x11) {
+                score *= 3;
+            }
+            if (tiles.landmass)(c.x, c.y) != (tiles.landmass)(cx, cy) {
+                score /= 2;
+            }
+            if best < score {
+                best = score;
+                best_city = Some(j);
+            }
+        }
+        let mut decision = false;
+        // `0x5691ed`-style slot 0 is never taken: the search starts from "none" = -1 and asks > 0.
+        if self.treasury[v] >= PRICE && best_city.is_some_and(|j| j > 0) && civil < 0 {
+            let best_city = best_city.unwrap_or(0);
+            let others = |s: &Self| {
+                flagged_1(ctx, victim) || s.city_counts[v] >= 12 || s.treasury[v] >= 2 * PRICE
+            };
+            if human(victim) && ctx.active == victim && !ctx.battle {
+                out.steps.push("box:CANESCAPE".into());
+                decision = ctx.accept;
+            } else if human(victim) && self.net_mode_at_least_three(ctx) && !ctx.battle {
+                out.steps.push("net:0x17".into());
+                if !ctx.reply {
+                    decision = others(self);
+                }
+            } else if self.difficulty >= 3 {
+                decision = others(self);
+            }
+            if decision {
+                self.treasury[v] -= PRICE;
+                self.cities[best_city].buildings[PALACE / 8] |= 1 << (PALACE % 8);
+                if human(victim) && ctx.net_mode >= 3 && ctx.active != victim {
+                    out.steps.push("net:0x18".into());
+                } else {
+                    out.steps.push("hard:ESCAPE".into());
+                }
+                if !human(victim) {
+                    out.steps.push(format!("palace:{best_city}:99"));
+                }
+                return out;
+            }
+        }
+        out.steps.push(format!("lost:{victim}"));
+        if civil >= 0 {
+            // The city the civil war returned is marked (`+0x3b = 0xff`), a byte the world lacks.
+            out.steps.push(format!("mark:{civil}"));
+        }
+        out
+    }
+
+    fn net_mode_at_least_three(&self, ctx: &CaptureContext) -> bool {
+        ctx.net_mode >= 3
+    }
+}
+
+fn flagged_1(ctx: &CaptureContext, civ: u8) -> bool {
+    ctx.flag1 & (1 << (civ & 7)) != 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    const VECTORS: &str = include_str!("../../../docs/evidence/capital-vectors.txt");
+
+    fn hex(t: &str) -> u64 {
+        u64::from_str_radix(t, 16).unwrap()
+    }
+
+    fn nums(t: &str) -> Vec<i64> {
+        t.split('+').map(|n| n.parse().unwrap()).collect()
+    }
+
+    /// The 2,000 contexts of the native routine up to `0x53d2ee`.
+    #[test]
+    fn native_capital_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut cases, mut seen) = (0, BTreeSet::new());
+        for line in VECTORS.lines().filter(|l| !l.starts_with('#')) {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let (captor, victim): (u8, u8) = (f[0].parse().unwrap(), f[1].parse().unwrap());
+            let mode: u8 = f[2].parse().unwrap();
+            let (v, k) = (usize::from(victim), usize::from(captor));
+            let mut w = base.clone();
+            w.human_mask = f[3].parse::<u32>().unwrap() as u8;
+            w.difficulty = f[6].parse().unwrap();
+            for (civ, r) in nums(f[7]).iter().enumerate() {
+                w.ai_state.power_ranks[civ] = *r as u8;
+            }
+            w.ai_state.power_reference = f[8].parse().unwrap();
+            for (civ, n) in nums(f[9]).iter().enumerate() {
+                w.city_counts[civ] = *n as i16;
+            }
+            for (civ, g) in nums(f[10]).iter().enumerate() {
+                w.governments[civ] = *g as u8;
+            }
+            for (civ, g) in nums(f[11]).iter().enumerate() {
+                w.treasury[civ] = *g as i32;
+            }
+            for (i, word) in f[12].split(',').enumerate() {
+                w.diplomacy[i / 8][i % 8] = hex(word) as u32;
+            }
+            let template = w.cities[0].clone();
+            w.cities.clear();
+            let (mut stacks, mut lands) = (BTreeMap::new(), BTreeMap::new());
+            for (i, c) in f[13].split('+').enumerate() {
+                let p: Vec<&str> = c.split(':').collect();
+                let mut city = template.clone();
+                city.x = p[0].parse().unwrap();
+                city.y = p[1].parse().unwrap();
+                city.owner = p[2].parse().unwrap();
+                city.size = p[3].parse().unwrap();
+                city.original_owner = p[4].parse().unwrap();
+                city.buildings = std::array::from_fn(|b| (hex(p[5]) >> (8 * b)) as u8);
+                city.flags = p[6].parse().unwrap();
+                (city.map_id, city.city_id) = (0, 1000 + i as u32);
+                stacks.insert((city.x, city.y), p[8].parse::<i32>().unwrap());
+                lands.insert((city.x, city.y), p[7].parse::<i32>().unwrap());
+                w.cities.push(city);
+            }
+            let target: usize = f[14].parse().unwrap();
+            let mask = |t: &str| {
+                nums(t)
+                    .iter()
+                    .enumerate()
+                    .fold(0u8, |m, (i, x)| if *x != 0 { m | 1 << i } else { m })
+            };
+            let ctx = CaptureContext {
+                net_mode: f[5].parse().unwrap(),
+                active: f[4].parse().unwrap(),
+                battle: false,
+                flag2: mask(f[18]),
+                flag1: mask(f[19]),
+                accept: f[20] == "1",
+                reply: f[21].parse::<i32>().unwrap() >= 0,
+                no_civil_war: f[16] != "0",
+                civil_result: f[17].parse().unwrap(),
+            };
+            let tiles = CapitalTiles {
+                w2: f[22].parse().unwrap(),
+                flat: f[23] == "1",
+                stack: &|x, y| stacks[&(x, y)],
+                landmass: &|x, y| lands[&(x, y)],
+            };
+            let got = w.capital_part(&tiles, f[15] == "1", target, captor, &ctx);
+            let o: Vec<&str> = output.split(' ').collect();
+            assert_eq!(o[0], "5493486", "{line}");
+            let words = o[1].split('+').map(hex).collect::<Vec<_>>();
+            let rows = [
+                w.diplomacy[v][v],
+                w.diplomacy[v][k],
+                w.diplomacy[k][v],
+                w.diplomacy[k][k],
+            ];
+            assert_eq!(
+                words,
+                rows.iter().map(|&x| u64::from(x)).collect::<Vec<_>>(),
+                "{line}"
+            );
+            assert_eq!(
+                nums(o[2]),
+                [i64::from(w.treasury[v]), i64::from(w.treasury[k])],
+                "{line}"
+            );
+            let held: Vec<String> = w
+                .cities
+                .iter()
+                .map(|c| {
+                    let b = c
+                        .buildings
+                        .iter()
+                        .rev()
+                        .fold(0u64, |a, &x| a << 8 | u64::from(x));
+                    format!("{}:{b:x}", c.owner)
+                })
+                .collect();
+            assert_eq!(o[3], held.join("+"), "{line}");
+            // The native calls the part reaches that the world does not hold.
+            let native: Vec<&str> = o[4]
+                .split('+')
+                .filter(|s| {
+                    !(s.starts_with("text:")
+                        || s.starts_with("number:")
+                        || s.starts_with("aggression:")
+                        || *s == "-")
+                })
+                .collect();
+            assert_eq!(
+                native,
+                got.steps.iter().map(String::as_str).collect::<Vec<_>>(),
+                "{line}"
+            );
+            assert_eq!(o[4].contains("aggression:"), mode < 2, "{line}");
+            for s in &got.steps {
+                seen.insert(s.split(':').next().unwrap().to_string());
+            }
+            cases += 1;
+        }
+        assert_eq!(cases, 2000);
+        for key in ["civil_war", "box", "net", "hard", "palace", "lost", "mark"] {
+            assert!(seen.contains(key), "{key} never reached: {seen:?}");
+        }
+    }
+}

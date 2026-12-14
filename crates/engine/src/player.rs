@@ -1209,7 +1209,17 @@ impl WorldState {
             } => match self.diplomat_mission(rules, civ, unit, city, mission, sure) {
                 Ok(out) => {
                     if let Some(victim) = out.incident {
-                        self.loss_incident(civ, victim);
+                        // The incident's boxes are answered "no" and the unported callees
+                        // (cascade, senate) are not run: see `incident::Loss`.
+                        let ctx = crate::incident::LossContext {
+                            senate_off: self.research_settings.flags & 0x80 != 0
+                                && self.ai_state.scenario_flags.unwrap_or(0) & 1 != 0,
+                            ..Default::default()
+                        };
+                        let mut rng =
+                            std::mem::replace(&mut self.combat_rng, crate::combat::CrtRand::new(0));
+                        self.loss_incident(civ, victim, &ctx, &mut || rng.rand());
+                        self.combat_rng = rng;
                     }
                     OrderResult::MissionDone {
                         mission: out.mission,

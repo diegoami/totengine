@@ -412,7 +412,7 @@ impl WorldState {
 
     /// Treaty clear helper `0x454500`: both directions, with its cascades
     /// (alliance 4 → 8, war 0x2000 → 0x1800, contact 1 → 0x2000).
-    fn treaty_clear(&mut self, a: u8, b: u8, mask: u32) {
+    pub(crate) fn treaty_clear(&mut self, a: u8, b: u8, mask: u32) {
         if mask & 4 != 0 {
             self.treaty_clear(a, b, 8);
         }

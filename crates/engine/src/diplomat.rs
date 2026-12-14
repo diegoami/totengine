@@ -179,8 +179,8 @@ pub struct Outcome {
     pub owner_told: bool,
     /// What a mission beyond the first two did (Steal Technology, #566).
     pub detail: Detail,
-    /// The loss incident `0x4a411a(civ, victim)` follows ([`crate::incident::Loss`]; only its
-    /// opening is ported, `Order::DiplomatMission` applies it): the victim's civ.
+    /// The loss incident `0x4a411a(civ, victim)` follows ([`crate::incident::Loss`], ported;
+    /// `Order::DiplomatMission` applies it): the victim's civ.
     pub incident: Option<u8>,
 }
 

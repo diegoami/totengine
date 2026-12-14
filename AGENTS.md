@@ -418,68 +418,17 @@ with their own text. Engine policy: the landing table `0x66f8c6` is "ocean only"
 `engine::airdrop`), the counter `0x607662` is reported in `Blast::fallout` and not stored,
 notices and per-type unit counts are not modelled. **Not ported:** the missile's nuclear path in
 the move routine (`0x54e6e8`, attack >= 99; `engine::air::occupy_refused` says so), the incident
-`0x4a411a`'s rest. Next: the rest of the loss incident and the treaty-break consequences
-`0x44af04`, then the Spy's lists (see step 31).
+`0x4a411a` (step 31). Next: the treaty-break consequences `0x44af04`, then the Spy's lists.
 
-The thirty-first step ports **the opening of the loss incident** `0x4a411a(civ, victim)`
-(`engine::incident::loss_incident`, `tools/loss_incident_check.py`: 1,500 native contexts, 1,295
-ending in the opening, evidence §Loss incident; 11/11 mutations killed). It returns on the victim's
-treaty bit `0x2000` and, with none of bits `0x0e`, raises the victim's attitude towards the thief
-by 20 (clamp 100, `0x447160`). `Order::DiplomatMission` applies it when the mission's `Outcome`
-carries an incident. **Not ported:** every context with a treaty bit (`Loss::Beyond`: the thief's
-and victim's boxes `INCIDENT*`/`SENATESCANDAL`, the alliance paths `0x454500`/`0x4545d2`, the
-cascade `0x44af04` at `0x4a44e5`/`0x4a45b6`, the senate `0x52588e`); the probe records the callees
-each context reached so those can be sorted out next.
-The two later treaty-break call sites are `0x4a44e5` and `0x4a45b6`.
-The owner-machine checks and fixture setup are in `docs/remote-handoff.md`.
-The ninth slice ports the post-victory reinforcement `0x540f35`
-(`engine::reinforce`, `tools/reinforce_check.py`, 2,000 contexts, evidence
-§Reinforcement). It is not only a nuke's aftermath: the battle routine
-`0x541425` calls it after every AI attack. One paratrooper in a city in range
-drops; with none, the civ's (and its non-human allies') land units within 6
-tiles on the landmass get Go To when the pathfinder `0x48c9c5` finds a route.
-`WorldState::reinforcement` is the omniscient port with the pathfinder as a
-closure (the tenth slice's `reinforcement_search` is the native answer); the engine's battle
-does not call it yet. The record flag `0x100` (AI bookkeeping, `0x506c4a`) is a
-closure input, not a unit field.
-The eighth slice ports the diplomatic-incident check `0x53aede` and the senate
-`0x5250c8` (`engine::incident`, `tools/incident_check.py`, 3,000 contexts,
-evidence §Incident check). A human Paradrop onto a treaty city asks first on
-both clients (the order's `sure` flag, like Airlift's `risk`), an alliance is
-refused, the senate may overrule, and the capture now begins with
-MAKEAGGRESSION as in the original. The senate's per-turn roll (civ byte +30,
-`rand() % 100`) is an engine stand-in (`WorldState::senate_roll`). The check's
-other call sites (move, attack, Go To: `0x54e8e6`, `0x549094`, `0x4a368c`) are
-not ported because the engine's movement ignores treaties, and neither are
-the treaty-break consequences `0x44af04`.
-The seventh slice decodes the original AI's use (`tools/ai_paradrop_check.py`,
-1,500 contexts, evidence §AI Paradrop): the AI never airlifts (only the human
-command reaches `0x4a8e2c`); its paratroopers drop from `0x50ee31` block
-`0x5115e7` on the first empty enemy city in range, an own unit next to the
-city vetoing it (`WorldState::ai_paradrop_target`; the block only, not what
-precedes it in the routine). `BuiltInAi` uses an observation-limited version
-(engine policy, once a turn per unit).
-The sixth slice ports go-home `0x4a3a6f` (`engine::go_home`,
-`tools/go_home_check.py`, 1,000 contexts, evidence §Go home). Set Home City
-outside a city does not send the unit to its home city, as the engine did: it
-orders the nearest own city (landmass-bound for land units), and for aircraft
-the nearest airbase or Carrier (a missile, a Submarine), but only within the
-fuel figure of the panel for a human's unit; otherwise nothing happens,
-silently. It sets Go To orders and takes no step. The "Go To fuel budget"
-item turned out to be this routine: nothing in the native pathfinder or Go To
-step reads the range, so Go To itself has no fuel limit.
-The fifth slice put the original's fuel figure on the Moving Units panel
-(`Moves: 8 (16)`, panel redraw `0x533329`; `tools/unit_fuel_panel_check.py`,
-1,000 contexts, evidence §Unit panel fuel). The original has no low-fuel
-warning (only `FUEL` at the crash), so none was added; one would be an
-opt-in QoL decision. Found on the way: the original writes the Moves
-fraction as `0 1/3` where `tips::moves_text` writes `1/3`.
-Found on the way: a human's move onto a lone enemy Submarine it has not
-seen stops silently (`0x54d4df`, unit byte `+0x0b` seen mask); the engine
-does not model it. Every refusal through the move
-routine's common exit (`0x550dd7` → `0x550e90`) wakes the unit; the engine
-does so for `OCCUPY` and `AMPHIB`, while `FIGHTER` and the other refusals
-have only been probed with units under no orders.
+The thirty-first step ports **the loss incident** `0x4a411a(civ, victim)` in full
+(`engine::incident::loss_incident`, `tools/loss_incident_check.py`: 3,000 native contexts,
+evidence §Loss incident; 22/22 mutations killed). The routine is a pure function of the treaty
+words, the humans, government 4/5/6, the network mode, the option word `0x5d6610`, the advance
+counts and the senate switch; it applies `0x447160`, the treaty clear/set helpers and word bit
+`0x10` and **reports** (`Loss::steps`) the boxes and the callees not ported (`0x44af04`,
+`0x44729b`, `0x448c78`, `0x52588e`, a `stamp:` for `0x5f7380`). `Order::DiplomatMission` applies it
+with the boxes answered no. **Not ported:** those callees; next is the treaty-break cascade
+`0x44af04` (leads in step 17), which the loss incident and Pillage/Paradrop call.
 
 ### v0.23.0 release (2026-12-03) and next work
 

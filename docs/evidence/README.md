@@ -8336,23 +8336,34 @@ python3 tools/plant_nuclear_check.py --count 2500 --report docs/evidence/plant-n
   --vectors docs/evidence/plant-nuclear-vectors.txt
 ```
 
-## Loss incident, opening (#566)
+## Loss incident (#566)
 
 [`loss-incident.json`](loss-incident.json) and
-[`loss-incident-vectors.txt`](loss-incident-vectors.txt) retain 1,500 contexts of the routine
+[`loss-incident-vectors.txt`](loss-incident-vectors.txt) retain 3,000 contexts of the whole routine
 `0x4a411a(civ, victim)` executed from unpatched `civ2.bak` under Unicorn by
 `tools/loss_incident_check.py` (synthetic numbers; the routine is entered one byte in with
-`push ebp` done by hand because the shared stub set hooks its first instruction). The callees
-`0x47a074`, `0x40cef0`, `0x40cfc0`, `0x490851`, `0x45711a`, `0x40cf90`, `0x454500`, `0x4545d2`,
-`0x44af04`, `0x44729b`, `0x448c78`, `0x52588e` and `rand()` are recorded and replaced; `0x447160`
-runs natively. Each line ends with the callees reached (`-` = none).
+`push ebp` done by hand because the shared stub set hooks its first instruction). `0x447160`,
+`0x4545d2`, `0x454500` run natively. Replaced and recorded: the message box `0x40cf90` (answers
+the case's yes/no), the name helpers, the network notices `0x490851`/`0x45711a`, the cascade
+`0x44af04(civ, victim, -1)`, `0x44729b`, `0x448c78`, the senate `0x52588e` (arguments recorded)
+and `rand()` (the case's draws). Each line ends with the word pair, the attitude, the turn stamp
+`0x5f7380`, the draws used and the sequence of boxes and unported callees.
 
-- The routine returns at once when the victim's word towards the thief has bit `0x2000`, and
-  when it has none of bits `0x0e` it calls `0x447160(victim, civ, 20)` and returns: the victim's
-  attitude towards the thief becomes `min(old + 20, 100)`.
-- Otherwise it goes on to the boxes, the alliance paths, the cascade `0x44af04` and the senate
-  (not ported). 1,295 of the 1,500 contexts ended in the opening or at a later gate without a
-  callee; `incident::tests::native_loss_incident_vectors` claims only the first two cases
-  (war, no treaty) and asserts that `Loss::Beyond` leaves the world alone. Eleven deliberate
-  breakages (the war bit, the mask, the 20, the clamp, both table orientations, the verdict) are
-  all killed.
+- A victim at war with the thief (word bit `0x2000`) does nothing. With none of bits `0x0e` the
+  victim's attitude towards the thief rises by 20 (`0x447160`, clamp 100).
+- A **human victim** (not under government 4, no battle) is told by network notice when
+  `net_mode >= 3` and another machine runs the game; otherwise it gets the box PRETEXTALLIED
+  (alliance bit 8: yes clears it, `0x454500`) or PRETEXT (yes makes war, `0x4545d2`); a yes stamps
+  the turn at `0x5f7380[victim][civ]`.
+- A **human thief** against an AI victim: with alliance bit 8 in the thief's word, option word
+  `0x5d6610 == 2` and the victim ahead in advances (`0x5f68b8`), `0x44729b`, `0x448c78`, an attitude
+  rise of `5 + rand() % 15` and the box WIMPOUT end the routine; otherwise INCIDENTALLIED and the
+  cascade `0x44af04(civ, victim, -1)`. Without the alliance: government 4 sets word bit `0x10`,
+  attitude +10 and INCIDENTTERROR; any other government INCIDENTWAR and the cascade.
+- A human thief then meets the senate: government 6 always, government 5 on `rand() & 1`, never
+  when the scenario switches it off; box SENATESCANDAL and `0x52588e(civ, 0)`.
+- `incident::tests::native_loss_incident_vectors` replays every line (words, attitude, stamp,
+  draws, and the callee sequence); 22 deliberate breakages are all killed. **Not ported:** the
+  callees `0x44af04`, `0x44729b`, `0x448c78`, `0x52588e` (the engine reports them in
+  `Loss::steps`), the turn stamp (reported as `stamp:` since the world has no such table), and
+  the notices.

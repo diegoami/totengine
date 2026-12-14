@@ -252,33 +252,130 @@ impl WorldState {
     }
 }
 
-/// What the loss incident `0x4a411a(civ, victim)` did, as far as it is ported.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Loss {
-    /// The victim is at war with the thief (word bit `0x2000`): nothing happens.
-    AtWar,
-    /// No treaty of word bits `0x0e`: the victim's attitude towards the thief rose by 20.
-    Annoyed,
-    /// A treaty holds: the routine goes on to the questions, the treaty-break cascade
-    /// `0x44af04` and the senate, **not ported**; nothing was changed.
-    Beyond,
+/// What the loss incident `0x4a411a(civ, victim)` reads besides the treaty words.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LossContext {
+    /// Network game mode `0x607652` (3 and up: another human is told by message).
+    pub net_mode: u8,
+    /// The civ whose machine runs the game `0x67a6e0`.
+    pub active: u8,
+    /// A battle is on (`[0x6031b8] != 0`): no box is shown.
+    pub battle: bool,
+    /// Option word `0x5d6610` equals 2.
+    pub option_two: bool,
+    /// The scenario switches the senate off (`0x607640 & 0x80` with `0x5f5e50 & 1`).
+    pub senate_off: bool,
+    /// The answer a human gives to the incident's yes/no boxes.
+    pub accept: bool,
+}
+
+/// What the loss incident did: the callees it reached that are **not ported**, in order, named
+/// as the probe records them (`box:KEY` for a message box, `44729b:a:b`, `448c78:a:b`,
+/// `44af04:a:b:-1`, `52588e:a:0`, `net:..`, `tell:..`; `stamp:victim:civ:turn` is the turn
+/// word `0x5f7380` written, which the world does not hold). The state changes the ported callees
+/// make are already applied to the world.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Loss {
+    pub steps: Vec<String>,
 }
 
 impl WorldState {
-    /// The opening of `0x4a411a(civ, victim)`, the incident the Diplomat missions raise when
-    /// a thief is lost (verified by `tools/loss_incident_check.py`).
-    pub fn loss_incident(&mut self, civ: u8, victim: u8) -> Loss {
-        let word = self.diplomacy[usize::from(victim & 7)][usize::from(civ & 7)];
+    /// The loss incident `0x4a411a(civ, victim)`, the incident the Diplomat missions raise when a
+    /// thief of `civ` is lost at a city of `victim` (verified by `tools/loss_incident_check.py`).
+    /// The treaty-break cascade `0x44af04`, the questions' effects `0x44729b`/`0x448c78` and the
+    /// senate `0x52588e` are reported in [`Loss::steps`], not run.
+    pub fn loss_incident(
+        &mut self,
+        civ: u8,
+        victim: u8,
+        ctx: &LossContext,
+        rand: &mut dyn FnMut() -> u32,
+    ) -> Loss {
+        let mut out = Loss::default();
+        let (c, v) = (usize::from(civ & 7), usize::from(victim & 7));
+        let word = self.diplomacy[v][c];
         if word & WAR != 0 {
-            return Loss::AtWar;
+            return out;
         }
         if word & TREATY_MASK == 0 {
             // 0x447160(victim, civ, 20): clamp(old + 20, 0, 100).
-            let a = &mut self.ai_state.attitudes[usize::from(victim & 7)][usize::from(civ & 7)];
-            *a = a.saturating_add(20).min(100);
-            return Loss::Annoyed;
+            self.attitude_change(v, c, 20);
+            return out;
         }
-        Loss::Beyond
+        let human = |w: &Self, who: u8| w.is_human(who);
+        let (civ_human, victim_human) = (human(self, civ), human(self, victim));
+        if victim_human {
+            if ctx.battle || self.governments[c] == 4 {
+                return out;
+            }
+            if ctx.net_mode >= 3 && ctx.active != victim {
+                out.steps.push("net:ff".into());
+                out.steps.push(format!("tell:ad:{civ}:{victim}"));
+            } else if word & 8 != 0 {
+                out.steps.push("box:PRETEXTALLIED".into());
+                if ctx.accept {
+                    self.treaty_clear(civ, victim, 8);
+                    out.steps.push(format!("stamp:{v}:{c}:{}", self.turn));
+                }
+            } else {
+                out.steps.push("box:PRETEXT".into());
+                if ctx.accept {
+                    self.treaty_set(civ, victim, WAR);
+                    out.steps.push(format!("stamp:{v}:{c}:{}", self.turn));
+                }
+            }
+        }
+        if civ_human && !victim_human {
+            if self.diplomacy[c][v] & 8 != 0 {
+                let (mine, theirs) = (self.research[c].acquired, self.research[v].acquired);
+                if ctx.option_two && theirs > mine {
+                    if ctx.battle {
+                        return out;
+                    }
+                    out.steps.push(format!("44729b:{civ}:{victim}"));
+                    out.steps.push(format!("448c78:{civ}:{victim}"));
+                    let r = rand();
+                    self.attitude_change(v, c, 5 + (r % 15) as i32);
+                    out.steps.push("box:WIMPOUT".into());
+                    return out;
+                }
+                if !ctx.battle {
+                    out.steps.push("box:INCIDENTALLIED".into());
+                }
+                out.steps.push(format!("44af04:{civ}:{victim}:-1"));
+            } else if self.governments[c] == 4 {
+                self.diplomacy[v][c] |= 0x10;
+                self.attitude_change(v, c, 10);
+                if !ctx.battle {
+                    out.steps.push("box:INCIDENTTERROR".into());
+                }
+            } else {
+                if !ctx.battle {
+                    out.steps.push("box:INCIDENTWAR".into());
+                }
+                out.steps.push(format!("44af04:{civ}:{victim}:-1"));
+            }
+        }
+        if civ_human {
+            let gov = self.governments[c];
+            if gov != 6 && !(rand() & 1 == 1 && gov == 5) {
+                return out;
+            }
+            if ctx.senate_off {
+                return out;
+            }
+            if !ctx.battle {
+                out.steps.push("box:SENATESCANDAL".into());
+            }
+            out.steps.push(format!("52588e:{civ}:0"));
+        }
+        out
+    }
+
+    /// `0x447160(a, b, delta)`: the attitude of `a` towards `b` moves by `delta`, clamped to 0..=100.
+    fn attitude_change(&mut self, a: usize, b: usize, delta: i32) {
+        let at = &mut self.ai_state.attitudes[a][b];
+        *at = (i32::from(*at) + delta).clamp(0, 100) as u8;
     }
 }
 
@@ -429,43 +526,94 @@ mod tests {
     #[test]
     fn native_loss_incident_vectors() {
         const LOSS: &str = include_str!("../../../docs/evidence/loss-incident-vectors.txt");
-        let (mut at_war, mut annoyed, mut beyond) = (0, 0, 0);
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut cases, mut seen) = (0, std::collections::BTreeSet::new());
         for line in LOSS.lines().filter(|l| !l.starts_with('#')) {
             let (input, output) = line.split_once(" -> ").unwrap();
             let f: Vec<&str> = input.split(' ').collect();
             let hex = |t: &str| u32::from_str_radix(t, 16).unwrap();
+            let pair = |t: &str| -> (u32, u32) {
+                let (a, b) = t.split_once(',').unwrap();
+                (a.parse().unwrap(), b.parse().unwrap())
+            };
             let (civ, victim): (u8, u8) = (f[0].parse().unwrap(), f[1].parse().unwrap());
-            let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
-            w.diplomacy[usize::from(victim)][usize::from(civ)] = hex(f[2]);
-            w.diplomacy[usize::from(civ)][usize::from(victim)] = hex(f[3]);
-            w.ai_state.attitudes[usize::from(victim)][usize::from(civ)] = f[4].parse().unwrap();
+            let (c, v) = (usize::from(civ), usize::from(victim));
+            let mut w = base.clone();
+            w.diplomacy[v][c] = hex(f[2]);
+            w.diplomacy[c][v] = hex(f[3]);
+            w.ai_state.attitudes[v][c] = f[4].parse().unwrap();
+            w.human_mask = hex(f[5]) as u8;
+            w.governments[c] = f[8].parse().unwrap();
+            let techs = pair(f[11]);
+            w.research[c].acquired = techs.0 as _;
+            w.research[v].acquired = techs.1 as _;
+            w.turn = f[12].parse().unwrap();
+            let senate_off = hex(f[13]) & 0x80 != 0 && f[14] == "1";
+            let draws = pair(f[15]);
+            let ctx = LossContext {
+                net_mode: f[6].parse().unwrap(),
+                active: f[9].parse().unwrap(),
+                battle: f[7] != "0",
+                option_two: f[10] == "2",
+                senate_off,
+                accept: f[16] == "1",
+            };
+            let mut queue = vec![draws.0, draws.1].into_iter();
+            let mut used = 0;
+            let got = w.loss_incident(civ, victim, &ctx, &mut || {
+                used += 1;
+                queue.next().unwrap()
+            });
             let o: Vec<&str> = output.split(' ').collect();
-            let verdict = w.loss_incident(civ, victim);
-            let unchanged = w.diplomacy[usize::from(victim)][usize::from(civ)] == hex(f[2])
-                && w.diplomacy[usize::from(civ)][usize::from(victim)] == hex(f[3]);
-            assert!(unchanged, "{line}");
-            let attitude = w.ai_state.attitudes[usize::from(victim)][usize::from(civ)];
-            match verdict {
-                Loss::AtWar | Loss::Annoyed => {
-                    // The native routine ended in its opening: no callee was reached.
-                    assert_eq!(o[3], "-", "{line}");
-                    assert_eq!(attitude, o[2].parse::<u8>().unwrap(), "{line}");
-                    if verdict == Loss::AtWar {
-                        at_war += 1;
-                    } else {
-                        annoyed += 1;
-                    }
-                }
-                Loss::Beyond => {
-                    // Not claimed; only check the engine left the attitude alone.
-                    assert_eq!(attitude, f[4].parse::<u8>().unwrap(), "{line}");
-                    beyond += 1;
-                }
+            let mut steps = got.steps.clone();
+            // The turn stamp is a step the world does not hold.
+            let stamp = steps.iter().position(|s| s.starts_with("stamp:"));
+            let stamped = stamp.map_or(0, |i| {
+                steps.remove(i).rsplit(':').next().unwrap().parse().unwrap()
+            });
+            let shown = if steps.is_empty() {
+                "-".to_string()
+            } else {
+                steps.join("+")
+            };
+            assert_eq!(hex(o[0]), w.diplomacy[v][c], "{line}");
+            assert_eq!(hex(o[1]), w.diplomacy[c][v], "{line}");
+            assert_eq!(
+                o[2].parse::<u8>().unwrap(),
+                w.ai_state.attitudes[v][c],
+                "{line}"
+            );
+            assert_eq!(o[3].parse::<i32>().unwrap(), stamped, "{line}");
+            assert_eq!(o[4].parse::<u32>().unwrap(), used, "{line}");
+            assert_eq!(o[5].replace('_', " "), shown, "{line}");
+            for s in &got.steps {
+                seen.insert(
+                    s.split(':')
+                        .take(if s.starts_with("box") { 2 } else { 1 })
+                        .collect::<Vec<_>>()
+                        .join(":"),
+                );
             }
+            cases += 1;
         }
-        assert!(
-            at_war > 100 && annoyed > 100 && beyond > 100,
-            "{at_war} {annoyed} {beyond}"
-        );
+        assert!(cases >= 1500, "{cases}");
+        for key in [
+            "box:PRETEXTALLIED",
+            "box:PRETEXT",
+            "box:INCIDENTALLIED",
+            "box:INCIDENTWAR",
+            "box:WIMPOUT",
+            "box:INCIDENTTERROR",
+            "box:SENATESCANDAL",
+            "44af04",
+            "44729b",
+            "448c78",
+            "52588e",
+            "net",
+            "tell",
+            "stamp",
+        ] {
+            assert!(seen.contains(key), "{key} not in {seen:?}");
+        }
     }
 }

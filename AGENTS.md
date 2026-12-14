@@ -418,7 +418,8 @@ with their own text. Engine policy: the landing table `0x66f8c6` is "ocean only"
 `engine::airdrop`), the counter `0x607662` is reported in `Blast::fallout` and not stored,
 notices and per-type unit counts are not modelled. **Not ported:** the missile's nuclear path in
 the move routine (`0x54e6e8`, attack >= 99; `engine::air::occupy_refused` says so), the incident
-`0x4a411a` (step 31). Next: the treaty-break consequences `0x44af04`, then the Spy's lists.
+`0x4a411a` (step 31) and the treaty-break consequences `0x44af04` (step 32). Next: the cascades
+`0x454cc7`/`0x44ab7d`, then the Spy's lists.
 
 The thirty-first step ports **the loss incident** `0x4a411a(civ, victim)` in full
 (`engine::incident::loss_incident`, `tools/loss_incident_check.py`: 3,000 native contexts,
@@ -427,8 +428,16 @@ words, the humans, government 4/5/6, the network mode, the option word `0x5d6610
 counts and the senate switch; it applies `0x447160`, the treaty clear/set helpers and word bit
 `0x10` and **reports** (`Loss::steps`) the boxes and the callees not ported (`0x44af04`,
 `0x44729b`, `0x448c78`, `0x52588e`, a `stamp:` for `0x5f7380`). `Order::DiplomatMission` applies it
-with the boxes answered no. **Not ported:** those callees; next is the treaty-break cascade
-`0x44af04` (leads in step 17), which the loss incident and Pillage/Paradrop call.
+with the boxes answered no. **Not ported:** those callees except `0x44af04` (step 32).
+
+The thirty-second step ports **the treaty-break consequences** `0x44af04(who, whom, third)`
+(`engine::treaty_break`, `tools/treaty_break_check.py`: 2,000 native contexts, evidence §Treaty-break
+consequences; 22/22 mutations killed): counters, reputation, the third civ's attitude (-25 alliance,
+-15 peace/cease-fire, -5 otherwise), the war word `0x4545d2` and the human's `0x80800` with the turn
+stamp. The loss incident's `0x44af04` step runs it (`Order::DiplomatMission`). **Not ported:** the
+cascades `0x454cc7` (clears alliances) and `0x44ab7d` (allies join the war), both with UI; the
+counter table `0x5f68f0` and stamp table `0x5f7380` are not world state (reported as steps); the
+other callers (MAKEAGGRESSION `0x53acd2`, `0x5490e9`, the battle, Pillage, Paradrop) are not wired.
 
 ### v0.23.0 release (2026-12-03) and next work
 

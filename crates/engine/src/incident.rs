@@ -282,8 +282,8 @@ pub struct Loss {
 impl WorldState {
     /// The loss incident `0x4a411a(civ, victim)`, the incident the Diplomat missions raise when a
     /// thief of `civ` is lost at a city of `victim` (verified by `tools/loss_incident_check.py`).
-    /// The treaty-break cascade `0x44af04`, the questions' effects `0x44729b`/`0x448c78` and the
-    /// senate `0x52588e` are reported in [`Loss::steps`], not run.
+    /// The treaty-break consequences `0x44af04` ([`WorldState::treaty_break`]), the questions' effects
+    /// `0x44729b`/`0x448c78` and the senate `0x52588e` are reported in [`Loss::steps`], not run.
     pub fn loss_incident(
         &mut self,
         civ: u8,
@@ -373,7 +373,7 @@ impl WorldState {
     }
 
     /// `0x447160(a, b, delta)`: the attitude of `a` towards `b` moves by `delta`, clamped to 0..=100.
-    fn attitude_change(&mut self, a: usize, b: usize, delta: i32) {
+    pub(crate) fn attitude_change(&mut self, a: usize, b: usize, delta: i32) {
         let at = &mut self.ai_state.attitudes[a][b];
         *at = (i32::from(*at) + delta).clamp(0, 100) as u8;
     }

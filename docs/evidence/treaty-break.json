@@ -1,0 +1,7 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x44af04 (treaty-break consequences)",
+  "cases": 2000,
+  "vectors_sha256": "b4c60748ec1e27400a805ec1de8eb608463cb6efb1792556133982e6eb9e39f8"
+}

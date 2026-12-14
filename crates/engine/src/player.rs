@@ -1218,8 +1218,14 @@ impl WorldState {
                         };
                         let mut rng =
                             std::mem::replace(&mut self.combat_rng, crate::combat::CrtRand::new(0));
-                        self.loss_incident(civ, victim, &ctx, &mut || rng.rand());
+                        let incident = self.loss_incident(civ, victim, &ctx, &mut || rng.rand());
                         self.combat_rng = rng;
+                        // The treaty-break consequences `0x44af04` the incident calls.
+                        for step in &incident.steps {
+                            if step.starts_with("44af04:") {
+                                self.treaty_break(rules, civ, victim, -1);
+                            }
+                        }
                     }
                     OrderResult::MissionDone {
                         mission: out.mission,

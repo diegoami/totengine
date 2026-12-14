@@ -8367,3 +8367,28 @@ and `rand()` (the case's draws). Each line ends with the word pair, the attitude
   callees `0x44af04`, `0x44729b`, `0x448c78`, `0x52588e` (the engine reports them in
   `Loss::steps`), the turn stamp (reported as `stamp:` since the world has no such table), and
   the notices.
+
+## Treaty-break consequences (#566)
+
+[`treaty-break.json`](treaty-break.json) and [`treaty-break-vectors.txt`](treaty-break-vectors.txt)
+retain 2,000 contexts of `0x44af04(who, whom, third)` executed from unpatched `civ2.bak` under
+Unicorn by `tools/treaty_break_check.py` (synthetic numbers). `0x447160` and `0x4545d2` run
+natively; the wonder test `0x444a61` answers the case for wonder `0x14`; the cascades
+`0x454cc7(who, whom)` and `0x44ab7d(whom, who)` are recorded with their arguments and not run.
+
+- `third >= 0` raises the counter byte `0x5f68f0[third][who]` by one (a second 8 x 8 byte table
+  eight bytes above the attitudes `0x5f68e8`; wraps at 256).
+- **Alliance** (word bit 8): reputation (`0x5f68c6`, per civ) +1 when the difficulty `0x607658`
+  is above 0 and `who` lacks wonder `0x14`; with no `third`, +1 more and a human `who` lowers
+  `counter[who][whom]`; `third`'s attitude of `who` -25; cascade `0x454cc7`; a human `who` gives
+  `whom` word bit `0x10`. The routine ends: no war.
+- **Peace or cease-fire** (bits `0x6`): with both bits 4 and 2 a penalty block runs once, and
+  always once more (power rank `0x607772+who == 7` with more than four cities `0x5f6910` adds +1
+  when `third < 0`; difficulty and wonder +1; a human `who` lowers `counter[who][whom]` when
+  `third < 0`); `third` -15. Other treaties: `third` -5.
+- **War**: a human `who` gives `whom` bit `0x10`; `0x4545d2(who, whom, 0x2000)`; a human `who`
+  adds `0x80800` to its word, stamps the turn at `0x5f7380[who][whom]` and runs `0x44ab7d`.
+- `treaty_break::tests::native_treaty_break_vectors` replays every line (words, attitude,
+  counters, reputation, stamp, the cascades reported); 22 deliberate breakages are killed.
+  **Not ported:** the cascades `0x454cc7`/`0x44ab7d`, the counter table and the stamp table (the
+  world holds neither; reported as `count:`/`stamp:` steps).

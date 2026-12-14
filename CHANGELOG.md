@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Treaty-break consequences** (#566): the original's `0x44af04(who, whom, third)` is ported
+  (`treaty_break::WorldState::treaty_break`, `tools/treaty_break_check.py`, 2,000 native
+  contexts, replayed by `native_treaty_break_vectors`; 22 of 22 mutations killed): the breaker's
+  reputation, the third civ's attitude (-25 / -15 / -5), the war word and the human's `0x80800`
+  bits. The loss incident's cascade now runs. The alliance clearing `0x454cc7` and the allies'
+  joining `0x44ab7d` (both UI heavy) are reported, not run.
 - **Loss incident** (#566): when a Diplomat or Spy mission loses its thief, the original calls
   `0x4a411a(civ, victim)`. The whole routine is ported (`incident::WorldState::loss_incident`,
   `tools/loss_incident_check.py`, 3,000 native contexts, replayed by `native_loss_incident_vectors`;

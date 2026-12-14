@@ -68,6 +68,7 @@ pub mod trade_route;
 pub mod trade_routes;
 pub mod transport;
 pub mod treasury;
+pub mod treaty_break;
 pub mod treatymove;
 pub mod turn;
 pub mod unit_orders;

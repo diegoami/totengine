@@ -578,6 +578,7 @@ mod plant_tests {
                 specific: num(f[35]) as i32,
                 incite: 1,
                 nuke: f[37] == "1",
+                pick: -1,
             };
             w.treaty_set(civ, owner, 1);
             // The probe records the blast instead of running it: take the city's defenders out

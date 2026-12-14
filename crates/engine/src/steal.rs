@@ -41,8 +41,9 @@
 //! `0x4a411a(civ, victim)` follows: **the diplomatic incident, not ported** (reported as
 //! [`Outcome::incident`]).
 //!
-//! Not ported: the human Spy's choice of a specific technology (the list `0x53b26b`: the
-//! clients always answer STEALSPECIFIC with a random technology), the incident `0x4a411a`,
+//! The human Spy's list `0x53b26b` is ported ([`WorldState::steal_list`], `Answers::pick`;
+//! `tools/steal_list_check.py`); the computer's best-value pick there is not.
+//! Not ported: the incident `0x4a411a` outside [`crate::incident`],
 //! the messages and the network notices. Engine policy: the order carries one `sure` flag
 //! for the INCIDENT and STEALHARD questions, and a human's order is refused until it is set
 //! when [`WorldState::steal_questions`] says one would be asked (the original asks STEALHARD
@@ -248,6 +249,34 @@ impl WorldState {
         )
     }
 
+    /// The rows the human Spy's technology list `0x53b26b(civ, owner)` offers, in order: an
+    /// advance that exists, the victim knows and the thief does not, outside the scenario's five
+    /// (`0x1f 0x36 0xf 0x47 0x15` when `0x607640 & 0x80` and `0x5f5e50 & 0x10`), whose group
+    /// (`0x4a2111`) is allowed for both civs. A computer thief takes the best value instead
+    /// (`0x49c95d`; not ported, its callers `0x44a6d7`/`0x53e702` are not either).
+    pub fn steal_list(&self, rules: &Rules, civ: u8, owner: u8) -> Vec<usize> {
+        let restricted = self.research_settings.flags & 0x80 != 0
+            && self.ai_state.scenario_flags.unwrap_or(0) & 0x10 != 0;
+        (0..100usize)
+            .filter(|&t| {
+                !self.knows_advance_native(civ, t)
+                    && self.knows_advance_native(owner, t)
+                    && !(restricted && [0x1f, 0x36, 0xf, 0x47, 0x15].contains(&t))
+                    && Self::advance_exists(rules, t)
+                    && self.tech_group_flag(rules, civ, t) != 2
+                    && self.tech_group_flag(rules, owner, t) != 2
+            })
+            .collect()
+    }
+
+    /// Whether the mission offers the Spy's technology list: a human Spy at a city not robbed
+    /// before (the STEALSPECIFIC question).
+    pub fn steal_list_applies(&self, civ: u8, unit: usize, city: usize) -> bool {
+        self.is_human(civ)
+            && self.units[unit].type_id == SPY_TYPE
+            && self.cities[city].flags & CITY_STOLEN == 0
+    }
+
     /// The handler `0x4a5f29`, with the CRT `rand()` supplied: see the module comment.
     pub(crate) fn steal_technology(
         &mut self,
@@ -322,7 +351,36 @@ impl WorldState {
                 if self.spy_escape(unit, -1, owner, rand).lost {
                     return Ok(done(Detail::Caught, true, None));
                 }
-                return Err("choosing a technology is not available yet");
+                // 0x4a6385: the list `0x53b26b` (it grants by itself), then the escape with
+                // mode 1 and the city flag, with no defender check.
+                let list = self.steal_list(rules, civ, owner);
+                let advance = if list.is_empty() {
+                    None
+                } else {
+                    let pick = usize::try_from(answers.pick).map_err(|_| "pick a technology")?;
+                    if !list.contains(&pick) {
+                        return Err("that technology is not offered");
+                    }
+                    Some(pick)
+                };
+                if let Some(advance) = advance {
+                    self.grant_advance_with_rules(rules, civ, advance);
+                }
+                let escape = self.spy_escape(unit, 1, owner, rand);
+                self.cities[city].flags |= CITY_STOLEN;
+                return Ok(done(
+                    match advance {
+                        Some(a) => Detail::Stolen {
+                            advance: a as u8,
+                            escaped: !escape.lost,
+                        },
+                        None => Detail::ListEmpty {
+                            escaped: !escape.lost,
+                        },
+                    },
+                    escape.lost,
+                    escape.incident,
+                ));
             }
         }
         let (x, y) = (self.cities[city].x, self.cities[city].y);
@@ -634,6 +692,7 @@ pub(crate) mod tests {
                 specific: num(f[35]) as i32,
                 incite: 1,
                 nuke: true,
+                pick: -1,
             };
             let before = w.techs[usize::from(civ)];
             w.treaty_set(civ, owner, 1);
@@ -646,9 +705,15 @@ pub(crate) mod tests {
                 continue;
             }
             if o[2] != "-" {
-                let err = result.expect_err(line);
-                assert_eq!(err.contains("choosing"), o[2] == "5485163", "{line}: {err}");
-                assert_eq!(used, num(o[3]), "draws {line}");
+                // The probe stops where the Spy's list opens (`native_steal_list_vectors` runs
+                // it on): the engine asks for the pick, or finds the list empty.
+                match result {
+                    Err(err) => {
+                        assert_eq!(err, "pick a technology", "{line}");
+                        assert_eq!(used, num(o[3]), "draws {line}");
+                    }
+                    Ok(out) => assert!(matches!(out.detail, Detail::ListEmpty { .. }), "{line}"),
+                }
                 stopped_cases += 1;
                 continue;
             }
@@ -728,6 +793,152 @@ pub(crate) mod tests {
         assert!(
             nothing > 10 && redirected > 10 && declined > 10 && caught > 10,
             "{nothing} {redirected} {declined} {caught}"
+        );
+    }
+
+    /// The probe's 2,000 contexts of the Spy's technology list (`tools/steal_list_check.py`): the
+    /// rows offered, the pick, the grant, the escape with mode 1 and the city flag.
+    #[test]
+    fn native_steal_list_vectors() {
+        let text = include_str!("../../../docs/evidence/steal-list-vectors.txt");
+        let mut worlds = std::collections::HashMap::new();
+        for line in text.lines().filter(|l| l.starts_with("# world ")) {
+            let f: Vec<&str> = line.split(' ').collect();
+            worlds.insert(
+                num(f[2]) as usize,
+                (
+                    f[3].chars().map(|c| c == '1').collect::<Vec<_>>(),
+                    f[4].split(',').map(num).collect::<Vec<_>>(),
+                    f[5].split(',').map(str::to_string).collect::<Vec<_>>(),
+                ),
+            );
+        }
+        let (mut listed, mut empty, mut granted, mut lost, mut refused) = (0, 0, 0, 0, 0);
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let o: Vec<&str> = output.split(' ').collect();
+            // A human whose turn is not on this machine gets a menu with no rows and the original
+            // grants "advance -1": not modelled (the engine's human is always at the screen).
+            if o[12] != "1" || f[3] != f[0] {
+                continue;
+            }
+            let (civ, owner) = (num(f[0]) as u8, num(f[1]) as u8);
+            let offered: Vec<usize> = if o[13] == "-" {
+                Vec::new()
+            } else {
+                o[13].split('+').map(|t| t.parse().unwrap()).collect()
+            };
+            let exempt: Vec<i64> = f[18].split('+').map(num).collect();
+            let rules = rules_of(&worlds[&(num(f[19]) as usize)], &exempt);
+            let mut w = world_of(&f, line);
+            let (settings, scenario) = (hex(f[38]) as u16, hex(f[39]) as u16);
+            w.research_settings.flags = (w.research_settings.flags & !0x80) | (settings & 0x80);
+            w.ai_state.scenario_flags = Some(scenario);
+            assert_eq!(w.steal_list(&rules, civ, owner), offered, "{line}");
+            let pick = if offered.is_empty() {
+                -1
+            } else {
+                offered[num(f[37]) as usize % offered.len()] as i32
+            };
+            let draws: Vec<u32> = f[31].split('+').map(|d| d.parse().unwrap()).collect();
+            let mut feed = draws.iter().copied().cycle();
+            let mut used = 0;
+            let mut rand = || {
+                used += 1;
+                feed.next().unwrap()
+            };
+            let answers = Answers {
+                incident: f[33] == "1",
+                hard: f[34] == "1",
+                specific: 1,
+                incite: 1,
+                nuke: true,
+                pick,
+            };
+            let before = w.techs[usize::from(civ)];
+            w.treaty_set(civ, owner, 1);
+            // A technology the list does not offer is refused (once the pre-check is passed).
+            if let Some(bad) = (0..100)
+                .find(|t| !offered.contains(t))
+                .filter(|_| pick >= 0)
+            {
+                let mut other = w.clone();
+                let mut again = draws.iter().copied().cycle();
+                let answers = Answers {
+                    pick: bad as i32,
+                    ..answers
+                };
+                match other.run_mission(&rules, 0, 0, STEAL_TECHNOLOGY, answers, &mut || {
+                    again.next().unwrap()
+                }) {
+                    Err(why) => {
+                        assert_eq!(why, "that technology is not offered", "{line}");
+                        refused += 1;
+                    }
+                    Ok(out) => assert_eq!(out.detail, Detail::Caught, "{line}"),
+                }
+            }
+            let out = w
+                .run_mission(&rules, 0, 0, STEAL_TECHNOLOGY, answers, &mut rand)
+                .expect(line);
+            assert_eq!(used, num(o[3]), "draws {line}");
+            let calls = o[11];
+            assert_eq!(w.cities[0].flags, hex(o[10]), "{line}");
+            assert!(w.cities[0].flags & CITY_STOLEN != 0, "{line}");
+            assert_eq!(
+                w.diplomacy[usize::from(civ)][usize::from(owner)],
+                hex(o[4]),
+                "{line}"
+            );
+            assert_eq!(
+                w.diplomacy[usize::from(owner)][usize::from(civ)],
+                hex(o[5]),
+                "{line}"
+            );
+            let grant = calls.split('+').find(|c| c.starts_with("grant:"));
+            let after = w.techs[usize::from(civ)];
+            match (grant, out.detail) {
+                (Some(g), Detail::Stolen { advance, .. }) => {
+                    let g: Vec<&str> = g.split(':').collect();
+                    assert_eq!(
+                        (num(g[1]), num(g[2]), num(g[3])),
+                        (i64::from(civ), i64::from(advance), i64::from(owner)),
+                        "{line}"
+                    );
+                    assert_eq!(i32::from(advance), pick, "{line}");
+                    let (byte, bit) = (usize::from(advance) / 8, 1 << (advance % 8));
+                    assert!(after[byte] & bit != 0 && before[byte] & bit == 0, "{line}");
+                    granted += 1;
+                }
+                (None, Detail::ListEmpty { .. }) => {
+                    assert_eq!(after, before, "{line}");
+                    empty += 1;
+                }
+                other => panic!("{other:?}: {line}"),
+            }
+            let incident = calls
+                .split('+')
+                .find(|c| c.starts_with("incident:"))
+                .map(|c| num(c.rsplit(':').next().unwrap()) as u8);
+            assert_eq!(out.incident, incident, "{line}");
+            assert_eq!(out.used_up, calls.contains("delete:0"), "{line}");
+            lost += usize::from(out.used_up);
+            if let Some(unit) = w.units.first().filter(|u| u.id != 0) {
+                assert_eq!(
+                    (i64::from(unit.x), i64::from(unit.y)),
+                    (num(o[7]), num(o[8])),
+                    "{line}"
+                );
+                assert_eq!(unit.veteran, hex(o[9]) & 0x2000 != 0, "{line}");
+                assert_eq!(unit.moves_left, 0, "{line}");
+            }
+            listed += 1;
+        }
+        assert!(refused > 100, "{refused}");
+        assert!(
+            listed > 400 && granted > 350 && empty > 3 && lost > 10,
+            "{listed} {granted} {empty} {lost}"
         );
     }
 }

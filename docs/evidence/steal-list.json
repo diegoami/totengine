@@ -1,0 +1,12 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x53b26b (the human Spy's technology list) inside 0x4a5f29",
+  "summary": {
+    "cases": 2000,
+    "listed": 554,
+    "empty": 17,
+    "granted": 538
+  },
+  "vectors_sha256": "37568e298f5bf331e2caa8421fc4b099b26c1eb8c9c657cfb58af1a054063539"
+}

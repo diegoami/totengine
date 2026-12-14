@@ -157,6 +157,7 @@ mod tests {
                 specific: num(f[35]) as i32,
                 incite: 1,
                 nuke: true,
+                pick: -1,
             };
             w.treaty_set(civ, owner, 1);
             let result = w.run_mission(&rules, 0, 0, first, answers, &mut rand);

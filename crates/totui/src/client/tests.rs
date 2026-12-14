@@ -9019,6 +9019,114 @@ fn plant_nuclear_asks_the_yes_no_question_and_ends_in_a_blast_or_a_capture() {
 }
 
 #[test]
+fn a_spy_steals_the_technology_it_picks_from_the_list() {
+    let f = Fixture::new();
+    let rules_path = f.rules_root().join("Rules.txt");
+    let text = fs::read_to_string(&rules_path).unwrap();
+    let row = "Unit 47, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no,";
+    assert!(text.contains(row));
+    fs::write(
+        &rules_path,
+        text.replace(row, "Unit 47, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 6, no,"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let (at, units) = sea_scene(&mut c, &[(0, 0), (2, 0)], &[(3, None, (0, 0), false)]);
+    let city_at = (at.0 + 2, at.1);
+    let mut placed = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, rules| {
+            let other = (1..8u8).find(|&k| k != human).unwrap();
+            let mut settlers = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            settlers.id = w.units.iter().map(|u| u.id).max().unwrap() + 1;
+            (settlers.type_id, settlers.owner) = (0, human);
+            (settlers.x, settlers.y, settlers.stack_pos) = (city_at.0, city_at.1, 0);
+            (settlers.orders, settlers.carrier, settlers.goto) =
+                (engine::unit_orders::NONE, None, None);
+            settlers.moves_left = 3;
+            w.units.push(settlers);
+            let slot = w.units.len() - 1;
+            let city = w.found_city(rules, slot).expect("a city is founded");
+            w.cities[city].owner = u16::from(other);
+            (w.units[slot].owner, w.units[slot].type_id) = (other, 1);
+            // No treaty: no INCIDENT question. The city's civ knows advances 3 and 5, ours none.
+            w.diplomacy[usize::from(human)][usize::from(other)] = 0;
+            w.diplomacy[usize::from(other)][usize::from(human)] = 0;
+            w.cities[city].flags &= !engine::diplomat::CITY_STOLEN;
+            w.techs[usize::from(human)] = [0; 13];
+            w.techs[usize::from(other)] = [0; 13];
+            for tech in [3usize, 5] {
+                w.techs[usize::from(other)][tech / 8] |= 1 << (tech % 8);
+            }
+            let u = &mut w.units[units[0].slot];
+            u.type_id = engine::diplomat::SPY_TYPE;
+            u.moves_left = 3;
+            placed = Some(city);
+        });
+    placed.unwrap();
+    c.refresh();
+    c.active = Some(units[0]);
+    c.moving = true;
+    key(&mut c, "6");
+    assert!(
+        matches!(c.modal, Some(Modal::Diplomat { .. })),
+        "{}",
+        c.status
+    );
+    let labels: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    let steal = labels
+        .iter()
+        .position(|l| l == "Steal Technology")
+        .expect("the menu offers Steal Technology");
+    for _ in 0..=steal {
+        key(&mut c, "ArrowDown");
+    }
+    key(&mut c, "Enter");
+    let Some(Modal::StealList { items, .. }) = &c.modal else {
+        panic!("the technology list was expected: {}", c.status);
+    };
+    assert_eq!(
+        items,
+        &vec![3u8, 5],
+        "the rows the city's civ knows and we lack"
+    );
+    let names: Vec<String> = c.current_choices().into_iter().map(|(_, l)| l).collect();
+    assert_eq!(names.len(), 2);
+    // The second row.
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert!(c.status.starts_with("mission-done 2 "), "{}", c.status);
+    let feedback = c.feedback();
+    if c.status.contains(" stolen ") {
+        assert!(feedback.contains(&names[1]), "{feedback}");
+        let mut knows = false;
+        c.loaded
+            .as_mut()
+            .unwrap()
+            .session
+            .edit_world_for_tests(|w, _| {
+                knows = w.techs[usize::from(human)][0] & (1 << 5) != 0;
+                assert_eq!(
+                    w.techs[usize::from(human)][0] & (1 << 3),
+                    0,
+                    "only the pick"
+                );
+            });
+        assert!(knows);
+    } else {
+        assert!(feedback.contains("caught"), "{feedback}");
+    }
+}
+
+#[test]
 fn incite_a_revolt_shows_the_price_and_changes_the_city_s_owner() {
     let f = Fixture::new();
     let rules_path = f.rules_root().join("Rules.txt");

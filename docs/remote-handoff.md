@@ -151,8 +151,9 @@ Doable in a cloud session once section 1 is restored (in this order of value):
 3. ~~Treaty-break consequences `0x44af04`~~ ported (`AGENTS.md` step 32) with the loss incident
    `0x4a411a` (step 31); open: the cascades `0x454cc7`/`0x44ab7d` (UI heavy) and wiring the other
    callers (MAKEAGGRESSION `0x53acd2`, `0x5490e9`, battle, Pillage, Paradrop).
-4. The human Spy's lists: technology `0x53b26b`, improvements `0x40cf20`/`0x5590e8`/`0x559254`
-   (today the clients take the random answer).
+4. The human Spy's lists: ~~technology `0x53b26b`~~ ported (`AGENTS.md` step 33); open: the
+   improvement list `0x40cf20`/`0x5590e8`/`0x559254` of Industrial Sabotage (today the clients take
+   the random answer).
 5. Second AI pillage block `0x515cf5`; Go To coarse-region fallback `0x48dd22`; the AI's use
    of the new orders; AI ferrying #114; Automate Settler; the city window's supply/demand
    lines `0x4c5fc4`/`0x4c6208`; the stale overlay follow-up line in `docs/evidence/README.md`

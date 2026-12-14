@@ -310,6 +310,19 @@ impl Command {
                 "incite-revolt {} {} {} {} {choice}",
                 unit.slot, unit.id, city.slot, city.id
             ),
+            Self::StealSpecific {
+                unit,
+                city,
+                advance,
+                sure,
+            } => format!(
+                "steal-specific {} {} {} {} {advance}{}",
+                unit.slot,
+                unit.id,
+                city.slot,
+                city.id,
+                if sure { " sure" } else { "" }
+            ),
             Self::HelpWonder { unit, city } => format!(
                 "help-wonder {} {} {} {}",
                 unit.slot, unit.id, city.slot, city.id
@@ -497,6 +510,25 @@ impl Command {
                         id: city_id.parse().ok()?,
                     },
                     mission: mission.parse().ok()?,
+                    sure,
+                })
+            }
+            ["steal-specific", slot, id, city_slot, city_id, advance, rest @ ..] => {
+                let sure = match rest {
+                    [] => false,
+                    ["sure"] => true,
+                    _ => return None,
+                };
+                Some(Self::StealSpecific {
+                    unit: Entity {
+                        slot: slot.parse().ok()?,
+                        id: id.parse().ok()?,
+                    },
+                    city: Entity {
+                        slot: city_slot.parse().ok()?,
+                        id: city_id.parse().ok()?,
+                    },
+                    advance: advance.parse().ok()?,
                     sure,
                 })
             }

@@ -237,6 +237,14 @@ pub enum Order {
         /// [`crate::WorldState::steal_questions`].
         sure: bool,
     },
+    /// A Spy's Steal Technology with the technology picked from the list
+    /// ([`crate::steal`], [`crate::WorldState::steal_list`]); `sure` as for `DiplomatMission`.
+    StealSpecific {
+        unit: usize,
+        city: usize,
+        advance: u8,
+        sure: bool,
+    },
     /// Incite a Revolt, paid from its price menu ([`crate::incite`]): `choice` 1 pays the
     /// price, 2 pays twice (offered under a treaty, avoids the incident).
     InciteRevolt {
@@ -400,6 +408,18 @@ impl fmt::Display for Order {
             Order::InciteRevolt { unit, city, choice } => {
                 write!(f, "incite-revolt {unit} {city} {choice}")
             }
+            Order::StealSpecific {
+                unit,
+                city,
+                advance,
+                sure,
+            } => {
+                write!(f, "steal-specific {unit} {city} {advance}")?;
+                if *sure {
+                    write!(f, " sure")?;
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -448,6 +468,9 @@ impl fmt::Display for OrderResult {
                     Detail::Caught => write!(f, " caught"),
                     Detail::Stolen { advance, escaped } => {
                         write!(f, " stolen {advance} {}", u8::from(*escaped))
+                    }
+                    Detail::ListEmpty { escaped } => {
+                        write!(f, " list-empty {}", u8::from(*escaped))
                     }
                     Detail::Sabotaged { target, escaped } => {
                         write!(f, " sabotaged {target} {}", u8::from(*escaped))
@@ -628,6 +651,18 @@ impl Order {
                 city: c.parse().ok()?,
                 mission: m.parse().ok()?,
                 sure: false,
+            }),
+            ["steal-specific", u, c, a] => Some(Order::StealSpecific {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                advance: a.parse().ok()?,
+                sure: false,
+            }),
+            ["steal-specific", u, c, a, "sure"] => Some(Order::StealSpecific {
+                unit: u.parse().ok()?,
+                city: c.parse().ok()?,
+                advance: a.parse().ok()?,
+                sure: true,
             }),
             ["incite-revolt", u, c, k] => Some(Order::InciteRevolt {
                 unit: u.parse().ok()?,
@@ -1067,6 +1102,43 @@ impl WorldState {
         }
     }
 
+    /// What follows a Diplomat or Spy mission: the loss incident a lost thief raises, then the
+    /// result the order reports.
+    fn finish_mission(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        result: Result<crate::diplomat::Outcome, &'static str>,
+    ) -> OrderResult {
+        let out = match result {
+            Ok(out) => out,
+            Err(why) => return OrderResult::Rejected(why),
+        };
+        if let Some(victim) = out.incident {
+            // The incident's boxes are answered "no" and the unported callees
+            // (senate) are not run: see `incident::Loss`.
+            let ctx = crate::incident::LossContext {
+                senate_off: self.research_settings.flags & 0x80 != 0
+                    && self.ai_state.scenario_flags.unwrap_or(0) & 1 != 0,
+                ..Default::default()
+            };
+            let mut rng = std::mem::replace(&mut self.combat_rng, crate::combat::CrtRand::new(0));
+            let incident = self.loss_incident(civ, victim, &ctx, &mut || rng.rand());
+            self.combat_rng = rng;
+            // The treaty-break consequences `0x44af04` the incident calls.
+            for step in &incident.steps {
+                if step.starts_with("44af04:") {
+                    self.treaty_break(rules, civ, victim, -1);
+                }
+            }
+        }
+        OrderResult::MissionDone {
+            mission: out.mission,
+            used_up: out.used_up,
+            detail: out.detail,
+        }
+    }
+
     /// Validate and apply one order of `civ` (decision 0003).
     pub fn apply_order(
         &mut self,
@@ -1206,35 +1278,19 @@ impl WorldState {
                 city,
                 mission,
                 sure,
-            } => match self.diplomat_mission(rules, civ, unit, city, mission, sure) {
-                Ok(out) => {
-                    if let Some(victim) = out.incident {
-                        // The incident's boxes are answered "no" and the unported callees
-                        // (cascade, senate) are not run: see `incident::Loss`.
-                        let ctx = crate::incident::LossContext {
-                            senate_off: self.research_settings.flags & 0x80 != 0
-                                && self.ai_state.scenario_flags.unwrap_or(0) & 1 != 0,
-                            ..Default::default()
-                        };
-                        let mut rng =
-                            std::mem::replace(&mut self.combat_rng, crate::combat::CrtRand::new(0));
-                        let incident = self.loss_incident(civ, victim, &ctx, &mut || rng.rand());
-                        self.combat_rng = rng;
-                        // The treaty-break consequences `0x44af04` the incident calls.
-                        for step in &incident.steps {
-                            if step.starts_with("44af04:") {
-                                self.treaty_break(rules, civ, victim, -1);
-                            }
-                        }
-                    }
-                    OrderResult::MissionDone {
-                        mission: out.mission,
-                        used_up: out.used_up,
-                        detail: out.detail,
-                    }
-                }
-                Err(why) => OrderResult::Rejected(why),
-            },
+            } => {
+                let result = self.diplomat_mission(rules, civ, unit, city, mission, sure);
+                self.finish_mission(rules, civ, result)
+            }
+            Order::StealSpecific {
+                unit,
+                city,
+                advance,
+                sure,
+            } => {
+                let result = self.diplomat_steal_specific(rules, civ, unit, city, advance, sure);
+                self.finish_mission(rules, civ, result)
+            }
             Order::InciteRevolt { unit, city, choice } => {
                 match self.incite_order(rules, civ, unit, city, choice) {
                     Ok(out) => OrderResult::MissionDone {

@@ -5,6 +5,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The Spy's technology list** (#566): a human Spy stealing at a city not robbed before picks the
+  advance from the list `0x53b26b` offers (the ones the victim knows and the thief lacks that
+  exist, are not one of the scenario's five and are allowed by both civs' groups), instead of
+  getting a random one (`steal::WorldState::steal_list`, `Order::StealSpecific`,
+  `tools/steal_list_check.py`, 2,000 native contexts, 554 opening the list, replayed by
+  `native_steal_list_vectors`; 19 of 19 mutations killed). The pick is granted, the Spy escapes
+  with mode 1 and the city is marked; an empty list still marks the city and runs the escape.
+  Both clients show the list. The computer's best-value pick of the same routine is not ported.
 - **Treaty-break consequences** (#566): the original's `0x44af04(who, whom, third)` is ported
   (`treaty_break::WorldState::treaty_break`, `tools/treaty_break_check.py`, 2,000 native
   contexts, replayed by `native_treaty_break_vectors`; 22 of 22 mutations killed): the breaker's

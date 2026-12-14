@@ -8392,3 +8392,26 @@ natively; the wonder test `0x444a61` answers the case for wonder `0x14`; the cas
   counters, reputation, stamp, the cascades reported); 22 deliberate breakages are killed.
   **Not ported:** the cascades `0x454cc7`/`0x44ab7d`, the counter table and the stamp table (the
   world holds neither; reported as `count:`/`stamp:` steps).
+
+## Spy's technology list (#566)
+
+[`steal-list.json`](steal-list.json) and [`steal-list-vectors.txt`](steal-list-vectors.txt) retain
+2,000 contexts of the Steal Technology mission with the human Spy's list `0x53b26b(thief, victim)`
+left running (`tools/steal_list_check.py`: the steal probe's harness and worlds, its stop at the list
+moved away). 554 contexts open the list. The menu object (`0x557b4b`/`0x559254`/`0x409580`/`0x42f8d0`)
+records the rows offered and answers the case's pick (an index into the list); the advance value
+`0x49c95d` is 0 (only a row's existence matters for a human), the notices `0x4a2510`/`0x4357ec`/
+`0x49fd08` are stubs and the grant `0x49dedf` is recorded.
+
+- A candidate row `t` (0..99, in order) must not be known by the thief, must be known by the victim
+  (`0x49c820`: barbarians know nothing, nobody knows 89), must not be 0x1f, 0x36, 0xf, 0x47 or 0x15
+  when `0x607640 & 0x80` and `0x5f5e50 & 0x10`, must exist (its prerequisite bytes are not both
+  -2) and must pass `0x4a2111(civ, t)` for the thief and the victim.
+- A human thief picks (`0x409580`) whatever the menu returns; with no candidate at all the routine
+  returns without a grant. The mission then runs the escape `0x4a46c6` with mode 1 and marks the city
+  (flag `0x08`); there is no defender check on this path.
+- `steal::tests::native_steal_list_vectors` replays every context where the human is at the screen:
+  the rows offered, the grant, the treaty words, the city flag, the escape and the unit's fate, the
+  incident and the draws used; a technology the list does not offer is refused. 19 deliberate
+  breakages are killed. A human whose turn is not on this machine gets a menu with no rows and the
+  original grants "advance -1" (not modelled). **Not ported:** the computer's best-value choice.

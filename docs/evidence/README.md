@@ -8335,3 +8335,24 @@ CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
 python3 tools/plant_nuclear_check.py --count 2500 --report docs/evidence/plant-nuclear.json \
   --vectors docs/evidence/plant-nuclear-vectors.txt
 ```
+
+## Loss incident, opening (#566)
+
+[`loss-incident.json`](loss-incident.json) and
+[`loss-incident-vectors.txt`](loss-incident-vectors.txt) retain 1,500 contexts of the routine
+`0x4a411a(civ, victim)` executed from unpatched `civ2.bak` under Unicorn by
+`tools/loss_incident_check.py` (synthetic numbers; the routine is entered one byte in with
+`push ebp` done by hand because the shared stub set hooks its first instruction). The callees
+`0x47a074`, `0x40cef0`, `0x40cfc0`, `0x490851`, `0x45711a`, `0x40cf90`, `0x454500`, `0x4545d2`,
+`0x44af04`, `0x44729b`, `0x448c78`, `0x52588e` and `rand()` are recorded and replaced; `0x447160`
+runs natively. Each line ends with the callees reached (`-` = none).
+
+- The routine returns at once when the victim's word towards the thief has bit `0x2000`, and
+  when it has none of bits `0x0e` it calls `0x447160(victim, civ, 20)` and returns: the victim's
+  attitude towards the thief becomes `min(old + 20, 100)`.
+- Otherwise it goes on to the boxes, the alliance paths, the cascade `0x44af04` and the senate
+  (not ported). 1,295 of the 1,500 contexts ended in the opening or at a later gate without a
+  callee; `incident::tests::native_loss_incident_vectors` claims only the first two cases
+  (war, no treaty) and asserts that `Loss::Beyond` leaves the world alone. Eleven deliberate
+  breakages (the war bit, the mask, the 20, the clamp, both table orientations, the verdict) are
+  all killed.

@@ -418,12 +418,18 @@ with their own text. Engine policy: the landing table `0x66f8c6` is "ocean only"
 `engine::airdrop`), the counter `0x607662` is reported in `Blast::fallout` and not stored,
 notices and per-type unit counts are not modelled. **Not ported:** the missile's nuclear path in
 the move routine (`0x54e6e8`, attack >= 99; `engine::air::occupy_refused` says so), the incident
-`0x4a411a`. Next: the treaty-break consequences `0x44af04`/incident `0x4a411a`, then the Spy's
-lists.
+`0x4a411a`'s rest. Next: the rest of the loss incident and the treaty-break consequences
+`0x44af04`, then the Spy's lists (see step 31).
 
-Further disassembly leads. Probe the loss incident's small prefix at `0x4a411a` separately from the
-`0x44af04` cascades. It returns immediately on treaty bit `0x2000`. With
-none of treaty bits `0x0e`, it calls the attitude helper with 20 and returns.
+The thirty-first step ports **the opening of the loss incident** `0x4a411a(civ, victim)`
+(`engine::incident::loss_incident`, `tools/loss_incident_check.py`: 1,500 native contexts, 1,295
+ending in the opening, evidence §Loss incident; 11/11 mutations killed). It returns on the victim's
+treaty bit `0x2000` and, with none of bits `0x0e`, raises the victim's attitude towards the thief
+by 20 (clamp 100, `0x447160`). `Order::DiplomatMission` applies it when the mission's `Outcome`
+carries an incident. **Not ported:** every context with a treaty bit (`Loss::Beyond`: the thief's
+and victim's boxes `INCIDENT*`/`SENATESCANDAL`, the alliance paths `0x454500`/`0x4545d2`, the
+cascade `0x44af04` at `0x4a44e5`/`0x4a45b6`, the senate `0x52588e`); the probe records the callees
+each context reached so those can be sorted out next.
 The two later treaty-break call sites are `0x4a44e5` and `0x4a45b6`.
 The owner-machine checks and fixture setup are in `docs/remote-handoff.md`.
 The ninth slice ports the post-victory reinforcement `0x540f35`

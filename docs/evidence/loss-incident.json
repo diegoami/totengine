@@ -1,8 +1,8 @@
 {
   "source": "civ2.bak",
   "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
-  "routine": "0x4a411a (loss incident), its opening",
-  "cases": 1500,
-  "ended_in_opening": 1295,
-  "vectors_sha256": "516af788cabde55a75c2b209d7382598db820ea3567cec5aafd7706f3643d2e2"
+  "routine": "0x4a411a (loss incident)",
+  "cases": 3000,
+  "ended_without_callee": 1955,
+  "vectors_sha256": "70a949741e4a9a55f3b0a8d7807c903ea1d07be80a6e86262f2802d71d9744ac"
 }

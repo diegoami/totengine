@@ -5,13 +5,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
-- **Loss incident, opening** (#566): when a Diplomat or Spy mission loses its thief, the original
-  calls `0x4a411a(civ, victim)`. Its opening is ported (`incident::WorldState::loss_incident`,
-  `tools/loss_incident_check.py`, 1,500 native contexts, 1,295 ending in the opening, replayed by
-  `native_loss_incident_vectors`; 11 of 11 mutations killed): a victim at war with the thief does
-  nothing, a victim with none of the treaty bits `0x0e` raises its attitude towards the thief by
-  20 (at most 100). Everything past it (the questions, the treaty-break cascade `0x44af04`, the
-  senate) is still not ported; the engine leaves such contexts untouched (`Loss::Beyond`).
+- **Loss incident** (#566): when a Diplomat or Spy mission loses its thief, the original calls
+  `0x4a411a(civ, victim)`. The whole routine is ported (`incident::WorldState::loss_incident`,
+  `tools/loss_incident_check.py`, 3,000 native contexts, replayed by `native_loss_incident_vectors`;
+  22 of 22 mutations killed): war does nothing, no treaty raises the victim's attitude by 20, a
+  human victim or thief gets the INCIDENT/PRETEXT boxes with their treaty clears and war, the
+  WIMPOUT and INCIDENTTERROR paths, and the senate. `Order::DiplomatMission` applies it with the
+  boxes answered no; the treaty-break cascade `0x44af04`, `0x44729b`, `0x448c78` and the senate
+  `0x52588e` are reported, not run.
 - **Nuclear detonation and Plant Nuclear Device** (#566), the seventh Spy Options mission, after the
   original's blast `0x540a13` with its tile effects `0x570b62` (`tools/nuclear_check.py`, 2,000
   native contexts, replayed by `nuclear::tests::native_nuclear_vectors`; 20 of 20 mutations

@@ -273,6 +273,8 @@ impl WorldState {
             c.flags |= crate::founding::CITY_REFRESH;
             self.upgrade_obsolete_units(rules, owner);
         }
+        // The technology the conqueror takes with the city (`0x53e702`, [`crate::conquest_tech`]).
+        self.conquest_technology(rules, owner, old_owner);
         self.refresh_city_statistics();
         Occupation {
             city,

@@ -8226,6 +8226,25 @@ Answered from the case: MAKEAGGRESSION `0x53ac50` (recorded), the civil-war rout
 - `capital::tests::native_capital_vectors` replays the treaty words, gold, owners and buildings and
   the callees reached; 19 deliberate breakages are killed.
 
+## Technology pick (#566)
+
+[`steal-pick.json`](steal-pick.json) and [`steal-pick-vectors.txt`](steal-pick-vectors.txt) retain
+2,000 contexts of `0x53b26b(thief, victim)` run from its first instruction for any thief
+(`tools/steal_pick_check.py`, the steal probe's worlds): 960 human and 1,040 computer thieves. The
+advance value `0x49c95d` is the case's (the research valuation is verified separately), the menu
+rows are recorded, the grant `0x49dedf` and the notices `0x4a2510`/`0x4357ec` are recorded.
+
+- Thief or victim 0 ends at once. The rows are those of the Spy's list (§Spy's technology list); each
+  one's value is asked and the best is kept when it is at least -999 (a later row wins a tie).
+  Nothing kept ends without a grant, for a human too.
+- A computer takes the best row. A human whose turn is on this machine (and no battle) picks from the
+  menu; one elsewhere has a menu with no rows and the grant names advance -1.
+- A human victim is told (`0x4a2510` when it is the active civ, message `0x63` from network mode 3);
+  then `0x49dedf(thief, advance, victim, 0, 0)`; a computer thief gets `0x4357ec(thief, -1)`.
+- `steal::tests::native_steal_pick_vectors` replays the steps and, for computer thieves, the tie
+  handling; 12 of 13 deliberate breakages are killed (the survivor, the thief-0 guard, is unreachable
+  through the engine's rows).
+
 ## Poison Water Supply (#566)
 
 `tools/poison_check.py` runs the whole mission routine `0x4a53ab` from its first instruction

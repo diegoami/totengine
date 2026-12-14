@@ -5,6 +5,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Technology taken with a conquered city** (#566): the pick of `0x53b26b(captor, victim)` is
+  ported for every thief (`steal::WorldState::steal_pick`, `tools/steal_pick_check.py`, 2,000 native
+  contexts, replayed by `native_steal_pick_vectors`; 12 of 13 mutations killed, the survivor is an
+  unreachable guard): the rows of the Spy's list, a computer taking the highest value (a later row
+  wins a tie, values below -999 never count) and a human choosing from the menu. A captured city now
+  gives its conqueror an advance (`conquest_tech::conquest_technology`, the value from the verified
+  research valuation `0x49c95d` through the world adapter; a human takes what a computer would),
+  skipped under the scenario switch `0x607640 & 0x80` with `0x5f5e50 & 0x20`. Capture and Incite a
+  Revolt both call it.
 - **Capture: treaty bits and the new capital** (#566): the first part of the original's capture
   dispatcher `0x53c765` (to `0x53d2ee`) is ported (`capital::WorldState::capital_phase`,
   `tools/capital_check.py`, 2,000 native contexts, replayed by `native_capital_vectors`; 19 of 19

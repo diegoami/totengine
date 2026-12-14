@@ -1,0 +1,12 @@
+{
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x53b26b",
+  "summary": {
+    "cases": 2000,
+    "human": 960,
+    "computer": 1040,
+    "granted": 1776,
+    "none": 224
+  },
+  "vectors_sha256": "569bd437f03f6e7407cd8827413f4e4baa7cb1791ce4c8a8c22f86ba5cb782a1"
+}

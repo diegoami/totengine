@@ -42,7 +42,8 @@
 //! [`Outcome::incident`]).
 //!
 //! The human Spy's list `0x53b26b` is ported ([`WorldState::steal_list`], `Answers::pick`;
-//! `tools/steal_list_check.py`); the computer's best-value pick there is not.
+//! `tools/steal_list_check.py`) and so is its pick for every thief ([`WorldState::steal_pick`],
+//! `tools/steal_pick_check.py`), the one a conquest uses ([`crate::conquest_tech`]).
 //! Not ported: the incident `0x4a411a` outside [`crate::incident`],
 //! the messages and the network notices. Engine policy: the order carries one `sure` flag
 //! for the INCIDENT and STEALHARD questions, and a human's order is refused until it is set
@@ -50,6 +51,27 @@
 //! only after a technology was found; the draw that finds it comes after the order).
 
 use tot_kit::Rules;
+
+/// What `0x53b26b` reads besides the world.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PickContext {
+    /// The civ whose machine runs the game `0x67a6e0`.
+    pub active: u8,
+    /// A battle is on (`0x6031b8`).
+    pub battle: bool,
+    /// Network game mode `0x607652`.
+    pub net_mode: u8,
+    /// A human's pick: an index into the rows (modulo their number).
+    pub pick: usize,
+}
+
+/// What [`WorldState::steal_pick`] decided.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pick {
+    /// The advance granted (-1: a menu nobody answered).
+    pub advance: i32,
+    pub steps: Vec<String>,
+}
 
 use crate::diplomat::{
     Answers, Detail, Outcome, CITY_STOLEN, ESTABLISH_EMBASSY, INDUSTRIAL_SABOTAGE, ROLE_DIPLOMAT,
@@ -253,7 +275,7 @@ impl WorldState {
     /// advance that exists, the victim knows and the thief does not, outside the scenario's five
     /// (`0x1f 0x36 0xf 0x47 0x15` when `0x607640 & 0x80` and `0x5f5e50 & 0x10`), whose group
     /// (`0x4a2111`) is allowed for both civs. A computer thief takes the best value instead
-    /// (`0x49c95d`; not ported, its callers `0x44a6d7`/`0x53e702` are not either).
+    /// ([`Self::steal_pick`]).
     pub fn steal_list(&self, rules: &Rules, civ: u8, owner: u8) -> Vec<usize> {
         let restricted = self.research_settings.flags & 0x80 != 0
             && self.ai_state.scenario_flags.unwrap_or(0) & 0x10 != 0;
@@ -267,6 +289,60 @@ impl WorldState {
                     && self.tech_group_flag(rules, owner, t) != 2
             })
             .collect()
+    }
+
+    /// The pick of `0x53b26b(thief, victim)` for any thief (verified by `tools/steal_pick_check.py`):
+    /// the rows are those of [`Self::steal_list`]; a computer thief takes the one of the highest
+    /// `value` (a later row wins a tie, a value below -999 never counts) and a human at the screen
+    /// (`ctx.active` is the thief, no battle) picks `ctx.pick` of the rows; a human elsewhere gets
+    /// a menu with no rows, which grants "advance -1". No row that counts ends without a grant.
+    /// The steps are the callees the world does not hold: `notice:advance` (the human victim at the
+    /// screen is told, `0x4a2510`), `net:0x63`, `grant:thief:advance:victim:0:0` and `4357ec:thief:-1`
+    /// (a computer thief's own notice).
+    pub fn steal_pick(
+        &self,
+        rules: &Rules,
+        thief: u8,
+        victim: u8,
+        value: &dyn Fn(usize) -> i32,
+        ctx: &PickContext,
+    ) -> Option<Pick> {
+        if thief == 0 || victim == 0 {
+            return None;
+        }
+        let rows = self.steal_list(rules, thief, victim);
+        let mut best: Option<(i32, usize)> = None;
+        for &t in &rows {
+            let v = value(t);
+            if v >= best.map_or(-999, |b| b.0) {
+                best = Some((v, t));
+            }
+        }
+        let best = best?.1 as i32;
+        let human = self.is_human(thief);
+        let menu = ctx.active == thief && !ctx.battle;
+        let advance = if human {
+            if menu && !rows.is_empty() {
+                rows[ctx.pick % rows.len()] as i32
+            } else {
+                -1
+            }
+        } else {
+            best
+        };
+        let mut steps = Vec::new();
+        if self.is_human(victim) && !ctx.battle {
+            if ctx.active == victim {
+                steps.push(format!("notice:{advance}"));
+            } else if ctx.net_mode >= 3 {
+                steps.push("net:0x63".to_string());
+            }
+        }
+        steps.push(format!("grant:{thief}:{advance}:{victim}:0:0"));
+        if !human {
+            steps.push(format!("4357ec:{thief}:-1"));
+        }
+        Some(Pick { advance, steps })
     }
 
     /// Whether the mission offers the Spy's technology list: a human Spy at a city not robbed
@@ -939,6 +1015,83 @@ pub(crate) mod tests {
         assert!(
             listed > 400 && granted > 350 && empty > 3 && lost > 10,
             "{listed} {granted} {empty} {lost}"
+        );
+    }
+
+    /// The pick of `0x53b26b` for every thief: 2,000 native contexts.
+    #[test]
+    fn native_steal_pick_vectors() {
+        let text = include_str!("../../../docs/evidence/steal-pick-vectors.txt");
+        let mut worlds = std::collections::HashMap::new();
+        for line in text.lines().filter(|l| l.starts_with("# world ")) {
+            let f: Vec<&str> = line.split(' ').collect();
+            worlds.insert(
+                num(f[2]) as usize,
+                (
+                    f[3].chars().map(|c| c == '1').collect::<Vec<_>>(),
+                    f[4].split(',').map(num).collect::<Vec<_>>(),
+                    f[5].split(',').map(str::to_string).collect::<Vec<_>>(),
+                ),
+            );
+        }
+        let (mut computer, mut human, mut none, mut tie) = (0, 0, 0, 0);
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let (civ, owner) = (num(f[0]) as u8, num(f[1]) as u8);
+            let exempt: Vec<i64> = f[18].split('+').map(num).collect();
+            let rules = rules_of(&worlds[&(num(f[19]) as usize)], &exempt);
+            let mut w = world_of(&f, line);
+            let (settings, scenario) = (hex(f[38]) as u16, hex(f[39]) as u16);
+            w.research_settings.flags = (w.research_settings.flags & !0x80) | (settings & 0x80);
+            w.ai_state.scenario_flags = Some(scenario);
+            let values: Vec<i32> = f[41].split('+').map(|v| num(v) as i32).collect();
+            let ctx = PickContext {
+                active: num(f[3]) as u8,
+                battle: f[40] == "1",
+                net_mode: num(f[12]) as u8,
+                pick: num(f[37]) as usize,
+            };
+            let got = w.steal_pick(&rules, civ, owner, &|t| values[t], &ctx);
+            let (_, calls) = output.split_once(' ').unwrap();
+            let native: Vec<String> = calls
+                .split('+')
+                .map(|c| {
+                    let mut p = c.splitn(2, ':');
+                    match (p.next().unwrap(), p.next()) {
+                        ("4a2510", Some(rest)) => {
+                            format!("notice:{}", rest.split(':').nth(1).unwrap())
+                        }
+                        ("4357ec", Some(rest)) => {
+                            let a: Vec<&str> = rest.split(':').take(2).collect();
+                            format!("4357ec:{}", a.join(":"))
+                        }
+                        _ => c.to_string(),
+                    }
+                })
+                .filter(|c| c != "-")
+                .collect();
+            let steps = got.as_ref().map_or(Vec::new(), |p| p.steps.clone());
+            assert_eq!(steps, native, "{line}");
+            match &got {
+                None => none += 1,
+                Some(_) if w.is_human(civ) => human += 1,
+                Some(_) => computer += 1,
+            }
+            if let Some(Pick { advance, .. }) = &got {
+                if !w.is_human(civ) {
+                    let rows = w.steal_list(&rules, civ, owner);
+                    let top = rows.iter().map(|&t| values[t]).filter(|&v| v >= -999).max();
+                    tie += rows
+                        .iter()
+                        .filter(|&&t| Some(values[t]) == top && t as i32 != *advance)
+                        .count();
+                }
+            }
+        }
+        assert!(
+            computer > 500 && human > 300 && none > 20 && tie > 100,
+            "{computer} {human} {none} {tie}"
         );
     }
 }

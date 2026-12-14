@@ -395,7 +395,7 @@ incident `0x4a411a` for choice 1 (reported, not ported) and the transfer `0x4a4e
 shown and remembered, the victim's units on or beside the city changed over). `Order::InciteRevolt`
 /`Command::InciteRevolt` (checkpoint `incite-revolt`, MCP `InciteRevolt`), `Human::preview_incite`,
 `Modal::Incite` on both clients; the Spy menu's item 6 opens it. **Not ported, engine policy:** the
-capture dispatcher `0x53c765` (741 instructions: civil war, capital relocation, notices); the
+capture dispatcher `0x53c765` after `0x53d2ee` (civil war, notices; the first part is step 35); the
 engine's city keeps size/buildings/production and changes owner, supported units of the victim are
 disbanded (`displace_city_units`), MAKEAGGRESSION runs for choice 1 as the dispatcher's first act.
 The per-type unit counts `0x5f6980` are not modelled. Open: the dispatcher's mode 1/2 effects need
@@ -462,6 +462,18 @@ pick of 8 asks the box `0x5d6744` (`Answers::hard`); the escape pre-check runs o
 improvement 1 and again for a pick of 8 (a lost one is Caught); the pick becomes the target with no
 production roll and the final escape uses mode 1 (`sabotage_effect`'s `mode`). Both clients show the
 list (`Modal::SabotageList`) before the mission.
+
+The thirty-fifth step ports **the first part of the capture dispatcher** `0x53c765`
+(`engine::capital::WorldState::{capital_phase, capital_part}`, `tools/capital_check.py`: the
+routine from its first instruction to `0x53d2ee`, 2,000 contexts, evidence §Capital relocation;
+19/19 mutations killed). MAKEAGGRESSION for a mode below 2, the treaty bits (`0x10000`;
+`0x400000` for a human captor under government 6 with rank 7 or an even number of recaptured
+cities; `0x800` cleared; `0x10` for a size-15 city), the civil-war test (reported), and for a
+Palace city the new-capital search and its 1000-gold purchase (`CaptureContext` carries the
+answers the world lacks; the engine's defaults accept for a human victim and run no civil war).
+`capture_city` and Incite a Revolt's transfer call it; the loot is worked out before the payment.
+**Not ported:** the civil war `0x53b6ba`/`0x53b99f`, the notices and boxes, the computer's rebuild
+`0x434d81`, and the dispatcher after `0x53d2ee` (technology plunder, civ elimination, the rest).
 
 ### v0.23.0 release (2026-12-03) and next work
 

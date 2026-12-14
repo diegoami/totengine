@@ -346,9 +346,8 @@ impl WorldState {
             }
         }
         // The capture routine 0x53c765 (engine policy, see the module comment).
-        if mode < 2 {
-            self.make_aggression(new_owner, victim);
-        }
+        let ctx = self.capture_context(victim);
+        self.capital_phase(rules, city, new_owner, mode, &ctx);
         self.displace_city_units(rules, city, Some(victim));
         let c = &mut self.cities[city];
         c.owner = u16::from(new_owner);

@@ -15,6 +15,7 @@ mod allocation;
 pub mod barbarians;
 pub mod calendar;
 pub mod campaign;
+pub mod capital;
 pub mod capture;
 pub mod caravan;
 pub mod citizens;

@@ -8198,6 +8198,34 @@ open the list). The menu rows are recorded and the case's pick and danger answer
   escapes, the effect and the draws; a pick the list does not offer is refused. 17 deliberate
   breakages are killed.
 
+## Capital relocation (#566)
+
+[`capital.json`](capital.json) and [`capital-vectors.txt`](capital-vectors.txt) retain 2,000
+contexts of the capture dispatcher `0x53c765(city, captor, mode)` run from its first instruction to
+`0x53d2ee` (`tools/capital_check.py`). Run unchanged: the treaty setter/clearer `0x4545d2`/`0x454500`,
+the loot `0x53adc6`, the building test and setter `0x43002e`/`0x4300af` and the distance `0x566dad`.
+Answered from the case: MAKEAGGRESSION `0x53ac50` (recorded), the civil-war routines
+`0x53b99f`/`0x53b6ba`, the civ flags `0x487ccf`/`0x487cfd`, the stack and landmass of a tile
+(`0x5691ed`/`0x56b64b`/`0x5701d1`), the wonder test `0x444a61` and the dialogs.
+
+- With a human on either side (and not, above difficulty 1, a civ flagged `0x487ccf`): `0x10000`
+  is set; a human captor under government 6 with power rank 7 gives the victim's word `0x400000`;
+  any other human captor does so too when the victim ranks below it and it holds an even number
+  (2 or more) of cities whose former owner is the victim. `0x800` is cleared; a computer victim's
+  city of size 15 or more, not retaken by its former owner, gives the word `0x10`.
+- A computer victim losing its Palace with more than four cities calls the civil-war test when the
+  captor outranks it (a computer captor: when the first human does).
+- A Palace city makes the search over the victim's other cities (size at least 8 and at least half
+  the captured one): `3*size - distance + 4*stack`, `x3/2` with improvement 0x1b, `x2` with
+  improvement 8 or the wonder 6, `x3` with 0x11, `/2` across landmasses; the best strictly larger
+  score wins and slot 0 never counts. With 1000 gold, a winner and no civil war: a human at the
+  screen is asked (CANESCAPE), another human in a network game of mode 3 or more is messaged
+  (a reply cancels, no reply decides as a computer does), a computer decides from difficulty 3: yes
+  when its civ is flagged `0x487cfd`, has 12 cities or has twice the price. Yes costs 1000 and gives
+  the winner the Palace; no tells the owner it lost its capital (`0x487d82`).
+- `capital::tests::native_capital_vectors` replays the treaty words, gold, owners and buildings and
+  the callees reached; 19 deliberate breakages are killed.
+
 ## Poison Water Supply (#566)
 
 `tools/poison_check.py` runs the whole mission routine `0x4a53ab` from its first instruction

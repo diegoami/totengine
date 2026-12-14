@@ -1,0 +1,14 @@
+{
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x53c765 up to 0x53d2ee",
+  "summary": {
+    "cases": 2000,
+    "palace": 1376,
+    "moved": 114,
+    "asked": 0,
+    "civil_war": 82,
+    "aggression": 1309,
+    "stopped": 2000
+  },
+  "vectors_sha256": "21746c6f470e01ad81b716cc4d4ec3d3c162ec469590db19db2d16ca3565b9ff"
+}

@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Captures and Paradrop break the treaty with its consequences** (#566): the capture
+  dispatcher's MAKEAGGRESSION (a conquest, a Paradrop onto an empty city, Incite a Revolt's
+  transfer) now runs the treaty-break consequences `0x44af04` for a human party
+  (`CaptureContext::consequences`; the native replay still turns them off, as the probe only
+  records the call). 4 breakages killed.
+
 - **Attacks and MAKEAGGRESSION end treaties with their consequences** (#566): a human's attack under
   a treaty, and the event engine's MAKEAGGRESSION with a human party, now run the treaty-break
   consequences `0x44af04(who, whom, -1)` at their place in `0x53ac50` (between its two treaty

@@ -447,6 +447,7 @@ impl WorldState {
     /// its treaty-break consequences (`0x44af04`; run by
     /// [`WorldState::make_aggression_with`]):
     /// `whom` held a 0x6 treaty with `who` and either side is human.
+    #[cfg(test)]
     pub(crate) fn make_aggression(&mut self, who: u8, whom: u8) -> bool {
         self.make_aggression_with(None, who, whom)
     }

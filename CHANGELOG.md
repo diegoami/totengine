@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Attacks and MAKEAGGRESSION end treaties with their consequences** (#566): a human's attack under
+  a treaty, and the event engine's MAKEAGGRESSION with a human party, now run the treaty-break
+  consequences `0x44af04(who, whom, -1)` at their place in `0x53ac50` (between its two treaty
+  clears, `effects::make_aggression_with`), as the original does. The capture path
+  (`capital_phase`) still only records it. 5 breakages killed.
+
 - **Pillaging next to a foreign city breaks the treaty** (#566): the player's Pillage command now
   runs the treaty-break consequences `0x44af04(civ, owner, -1)` for a civ not at war with the
   city's owner, before the work declares the war (`pillage::WorldState::pillage`); the native probe

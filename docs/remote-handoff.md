@@ -152,7 +152,7 @@ Doable in a cloud session once section 1 is restored (in this order of value):
    byte `0x5f68f8[civ][victim]` and the interception message.
 3. ~~Treaty-break consequences `0x44af04`~~ ported (`AGENTS.md` step 32) with the loss incident
    `0x4a411a` (step 31); open: the cascades `0x454cc7`/`0x44ab7d` (UI heavy) and wiring the other
-   callers (MAKEAGGRESSION `0x53acd2`, `0x5490e9`, battle, Paradrop; ~~Pillage~~ wired).
+   callers (`0x5490e9`, battle, Paradrop, the capture path's MAKEAGGRESSION; ~~Pillage~~, ~~the move's and the events' MAKEAGGRESSION `0x53acd2`~~ wired).
 4. The human Spy's lists: ~~technology `0x53b26b`~~ ported (`AGENTS.md` step 33); ~~Industrial Sabotage's improvement
    list `0x4a69b4`~~ ported (`AGENTS.md` step 34); the computer's pick ported too (step 36, also used by the conquest's technology plunder `0x53e702`).
 5. Second AI pillage block `0x515cf5`; Go To coarse-region fallback `0x48dd22`; the AI's use

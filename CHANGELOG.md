@@ -5,6 +5,20 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+## [0.25.0] — Air units, Spy missions, treaties and nuclear weapons
+
+Air units fly, refuel, crash, heal and capture (helicopters), with Airlift
+and Paradrop, from routines executed in unpatched `civ2.bak`; Go To, Pillage
+and the city list (G) are the original's; and the diplomatic incident check
+guards a human's step and attack. The Spy Options menu has its missions
+(Establish Embassy, Investigate City, Steal Technology, Industrial Sabotage,
+Poison Water Supply, Incite a Revolt, Plant Nuclear Device) with the human's
+technology and improvement lists; the nuclear blast, the missile's strike,
+the loss incident, the treaty-break consequences and the capture
+dispatcher's first part (treaty bits, the new capital, technology plunder)
+are ported and wired into every caller that has a human party except the
+battle and `0x5490e9`. See the readiness record.
+
 - **Captures and Paradrop break the treaty with its consequences** (#566): the capture
   dispatcher's MAKEAGGRESSION (a conquest, a Paradrop onto an empty city, Incite a Revolt's
   transfer) now runs the treaty-break consequences `0x44af04` for a human party

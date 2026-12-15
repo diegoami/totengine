@@ -8501,6 +8501,34 @@ natively; the wonder test `0x444a61` answers the case for wonder `0x14`; the cas
   **Not ported:** the cascades `0x454cc7`/`0x44ab7d`, the counter table and the stamp table (the
   world holds neither; reported as `count:`/`stamp:` steps).
 
+## War cascade (#566)
+
+[`war-cascade.json`](war-cascade.json) and [`war-cascade-vectors.txt`](war-cascade-vectors.txt)
+retain 2,000 contexts of `0x44ab7d(victim, aggressor)` executed from unpatched `civ2.bak` under
+Unicorn by `tools/war_cascade_check.py` (synthetic numbers; 1,163 contexts bring an ally in, 426
+record a message). The routine, `0x447160` and `0x4545d2` run natively; the civ name `0x47a074`, the
+text setter `0x40cef0`, the box `0x40cf90` and the network notice `0x4f0910` are recorded
+(`box:ACTIVATEALLY`, `box:ALLYHELPS`, `net:0x38`, `net:0x39`).
+
+- It ends unless the victim's word of the aggressor has contact (bit 1).
+- For each civ `i` in 1..=7 other than the two: the victim's word of `i` has the alliance bit 8, and
+  `i`'s word of the aggressor has contact and neither the alliance bit nor the war bit
+  (`0x2008`).
+- Only when the aggressor or the victim is a human's, else the ally stays out (two computer civs'
+  war never reaches the allies). A human aggressor against a computer victim shows `ACTIVATEALLY`
+  at its own screen, else sends `0x38` from network mode 3; a computer aggressor against a human
+  victim shows `ALLYHELPS` at the victim's screen, else `0x39`; two humans show nothing.
+- The ally then goes to war with the aggressor (`0x4545d2(i, aggressor, 0x2401)`) and its word of
+  the aggressor gains `0x80800`. **Only a human aggressor** also raises the ally's attitude of it by
+  100 (`0x447160`, clamped to 100), puts `0x80800` on the victim's word of the aggressor and stamps
+  the turn at `0x5f7380[aggressor][i]`.
+- `cascade::tests::native_war_cascade_vectors` replays every context (all 64 treaty words and
+  attitudes, the stamps and the recorded messages). The 26 breakages in
+  [`mutations/cascade.json`](mutations/cascade.json) are killed. **Wired:**
+  `WorldState::treaty_break_with_cascade` runs it after the treaty-break consequences for a human
+  aggressor (every caller: MAKEAGGRESSION, the loss incident, Pillage); the engine passes no screen,
+  so no message is shown. Not ported: the alliance cascade `0x454cc7`.
+
 ## Spy's technology list (#566)
 
 [`steal-list.json`](steal-list.json) and [`steal-list-vectors.txt`](steal-list-vectors.txt) retain

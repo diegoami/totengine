@@ -1,0 +1,8 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x44ab7d (the war cascade: allies join)",
+  "cases": 2000,
+  "declaration": "Original war cascade 0x44ab7d(victim, aggressor) (#566): when `aggressor` declares war on `victim`, every civ allied with `victim` that has contact with `aggressor` and is neither at war with nor allied to it joins the war. Called by the treaty-break consequences 0x44af04 (`44ab7d:whom:who`), executed from the unpatched civ2.bak under Unicorn. Run unchanged: the whole routine, the attitude changer 0x447160 (with 0x4546ae/0x4546dc/0x566a30) and the treaty setter 0x4545d2. Replaced callees (the probe's stubs, recorded as calls): the civ name 0x47a074 and the text parameter setter 0x40cef0, the message box 0x40cf90 (`box:`) and the network notice 0x4f0910 (`net:`). The vectors hold synthetic numbers only.",
+  "vectors_sha256": "33c692fa3ab744310680d6f4d7dcea425a0895a187ab059b7ff9bdd90ef2a8ed"
+}

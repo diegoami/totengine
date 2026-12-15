@@ -18,6 +18,7 @@ pub mod campaign;
 pub mod capital;
 pub mod capture;
 pub mod caravan;
+pub mod cascade;
 pub mod citizens;
 pub mod city_info;
 pub mod city_phase;

@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `cascade.json` | `crates/engine/src/cascade.rs` | `native_war_cascade_vectors` | 26 |
 | `steal-tech.json` | `crates/engine/src/steal.rs` | `native_steal_technology_vectors` | 44 |
 | `sabotage.json` | `crates/engine/src/sabotage.rs` | `native_industrial_sabotage_vectors` | 26 |
 | `poison.json` | `crates/engine/src/poison.rs` | `native_poison_water_vectors` | 18 |

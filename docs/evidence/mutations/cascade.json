@@ -1,0 +1,132 @@
+[
+ [
+  "contact-gate",
+  "if self.diplomacy[v][g] & CONTACT == 0 {",
+  "if false {"
+ ],
+ [
+  "loop-start",
+  "for i in 1..8usize {",
+  "for i in 0..8usize {"
+ ],
+ [
+  "loop-end",
+  "for i in 1..8usize {",
+  "for i in 1..7usize {"
+ ],
+ [
+  "skip-victim",
+  "if i == v || i == g {",
+  "if i == g {"
+ ],
+ [
+  "skip-aggressor",
+  "if i == v || i == g {",
+  "if i == v {"
+ ],
+ [
+  "alliance-of-aggressor",
+  "self.diplomacy[v][i] & ALLIANCE == 0",
+  "self.diplomacy[g][i] & ALLIANCE == 0"
+ ],
+ [
+  "alliance-direction",
+  "self.diplomacy[v][i] & ALLIANCE == 0",
+  "self.diplomacy[i][v] & ALLIANCE == 0"
+ ],
+ [
+  "war-bit-only",
+  "const AT_WAR_OR_ALLIED: u32 = 0x2008;",
+  "const AT_WAR_OR_ALLIED: u32 = 0x2000;"
+ ],
+ [
+  "allied-bit-only",
+  "const AT_WAR_OR_ALLIED: u32 = 0x2008;",
+  "const AT_WAR_OR_ALLIED: u32 = 0x0008;"
+ ],
+ [
+  "contact-of-ally",
+  "|| self.diplomacy[i][g] & CONTACT == 0\n            {",
+  "|| false\n            {"
+ ],
+ [
+  "computers-join",
+  "            } else {\n                continue;\n            }\n            if aggressor_human {\n                self.attitude_change",
+  "            }\n            if aggressor_human {\n                self.attitude_change"
+ ],
+ [
+  "attitude-amount",
+  "self.attitude_change(i, g, 100);",
+  "self.attitude_change(i, g, 50);"
+ ],
+ [
+  "attitude-always",
+  "if aggressor_human {\n                self.attitude_change",
+  "if true {\n                self.attitude_change"
+ ],
+ [
+  "attitude-victim",
+  "self.attitude_change(i, g, 100);",
+  "self.attitude_change(i, v, 100);"
+ ],
+ [
+  "join-war-word",
+  "const JOIN_WAR: u32 = 0x2401;",
+  "const JOIN_WAR: u32 = 0x2001;"
+ ],
+ [
+  "war-mark",
+  "const WAR_MARK: u32 = 0x80800;",
+  "const WAR_MARK: u32 = 0x80000;"
+ ],
+ [
+  "ally-mark",
+  "self.treaty_set(ally, aggressor, JOIN_WAR);\n            self.diplomacy[i][g] |= WAR_MARK;",
+  "self.treaty_set(ally, aggressor, JOIN_WAR);"
+ ],
+ [
+  "victim-mark",
+  "                self.diplomacy[v][g] |= WAR_MARK;\n",
+  ""
+ ],
+ [
+  "stamp-pair",
+  "steps.push(format!(\"stamp:{g}:{i}:{}\", self.turn));",
+  "steps.push(format!(\"stamp:{i}:{g}:{}\", self.turn));"
+ ],
+ [
+  "stamp-human-only",
+  "            if aggressor_human {\n                self.diplomacy[v][g] |= WAR_MARK;",
+  "            if true {\n                self.diplomacy[v][g] |= WAR_MARK;"
+ ],
+ [
+  "box-activate-civ",
+  "if ctx.active == aggressor {",
+  "if ctx.active == victim {"
+ ],
+ [
+  "box-needs-victim-computer",
+  "if !victim_human {\n                    if ctx.active == aggressor",
+  "if true {\n                    if ctx.active == aggressor"
+ ],
+ [
+  "net-mode-aggressor",
+  "} else if ctx.net_mode >= 3 {\n                        steps.push(\"net:0x38\"",
+  "} else if ctx.net_mode >= 2 {\n                        steps.push(\"net:0x38\""
+ ],
+ [
+  "net-mode-victim",
+  "} else if ctx.net_mode >= 3 {\n                    steps.push(\"net:0x39\"",
+  "} else if ctx.net_mode >= 4 {\n                    steps.push(\"net:0x39\""
+ ],
+ [
+  "box-ally-civ",
+  "if ctx.active == victim {\n                    steps.push(\"box:ALLYHELPS\"",
+  "if ctx.active == aggressor {\n                    steps.push(\"box:ALLYHELPS\""
+ ],
+ [
+  "victim-branch-human",
+  "} else if victim_human {",
+  "} else if !victim_human {"
+ ]
+]

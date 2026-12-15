@@ -22,6 +22,7 @@
 //! state, so the stamps are reported as `stamp:aggressor:i:turn`, as in [`crate::treaty_break`].
 
 use crate::WorldState;
+use tot_kit::Rules;
 
 /// What the messages read besides the world: the civ whose machine runs the game (`0x67a6e0`) and
 /// the network mode (`0x607652`).
@@ -101,6 +102,30 @@ impl WorldState {
         }
         steps
     }
+
+    /// The treaty-break consequences `0x44af04` followed by the war cascade `0x44ab7d` they call for
+    /// a human aggressor (the step `44ab7d:whom:who`). The engine passes no screen
+    /// ([`CascadeContext::default`]), so the cascade's messages are not shown. The steps are those
+    /// of both routines.
+    pub fn treaty_break_with_cascade(
+        &mut self,
+        rules: &Rules,
+        who: u8,
+        whom: u8,
+        third: i32,
+    ) -> Vec<String> {
+        let mut steps = self.treaty_break(rules, who, whom, third);
+        let calls: Vec<(u8, u8)> = steps
+            .iter()
+            .filter_map(|s| s.strip_prefix("44ab7d:"))
+            .filter_map(|s| s.split_once(':'))
+            .filter_map(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)))
+            .collect();
+        for (victim, aggressor) in calls {
+            steps.extend(self.war_cascade(victim, aggressor, &CascadeContext::default()));
+        }
+        steps
+    }
 }
 
 #[cfg(test)]
@@ -132,6 +157,39 @@ mod tests {
                 )
             })
             .collect()
+    }
+
+    /// The wiring: a human breaking the peace with civ 2 drags civ 3, 2's ally that has met the
+    /// aggressor, into the war; a computer's war does not.
+    #[test]
+    fn a_humans_war_brings_the_victims_allies_in() {
+        let rules = tot_kit::Rules::default();
+        let mut base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        base.diplomacy = [[0; 8]; 8];
+        base.diplomacy[1][2] = 0x5; // peace with contact
+        base.diplomacy[2][1] = 0x5;
+        base.diplomacy[2][3] = 0x8; // 2 is allied with 3
+        base.diplomacy[3][2] = 0x8;
+        base.diplomacy[3][1] = 0x1; // 3 has met 1
+        base.diplomacy[1][3] = 0x1;
+        let mut human = base.clone();
+        human.human_mask = 1 << 1;
+        let steps = human.treaty_break_with_cascade(&rules, 1, 2, -1);
+        assert!(steps.contains(&"44ab7d:2:1".to_string()), "{steps:?}");
+        assert!(
+            steps.contains(
+                &"stamp:1:3:0"
+                    .to_string()
+                    .replace(":0", &format!(":{}", human.turn))
+            ),
+            "{steps:?}"
+        );
+        assert_ne!(human.diplomacy[3][1] & 0x2000, 0, "3 joins the war");
+        assert_eq!(human.diplomacy[3][1] & 0x80800, 0x80800);
+        let mut computer = base.clone();
+        computer.human_mask = 0;
+        computer.treaty_break_with_cascade(&rules, 1, 2, -1);
+        assert_eq!(computer.diplomacy[3][1] & 0x2000, 0, "no human, no cascade");
     }
 
     /// `tools/war_cascade_check.py`: the whole routine on 2,000 random worlds, with every changed

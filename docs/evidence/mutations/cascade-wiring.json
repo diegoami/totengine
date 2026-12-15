@@ -1,0 +1,22 @@
+[
+ [
+  "cascade-skipped",
+  "for (victim, aggressor) in calls {",
+  "for (victim, aggressor) in Vec::<(u8, u8)>::new() {"
+ ],
+ [
+  "cascade-swapped",
+  "self.war_cascade(victim, aggressor, &CascadeContext::default())",
+  "self.war_cascade(aggressor, victim, &CascadeContext::default())"
+ ],
+ [
+  "cascade-prefix",
+  ".filter_map(|s| s.strip_prefix(\"44ab7d:\"))",
+  ".filter_map(|s| s.strip_prefix(\"44ab7e:\"))"
+ ],
+ [
+  "cascade-steps-dropped",
+  "steps.extend(self.war_cascade(victim, aggressor, &CascadeContext::default()));",
+  "self.war_cascade(victim, aggressor, &CascadeContext::default());"
+ ]
+]

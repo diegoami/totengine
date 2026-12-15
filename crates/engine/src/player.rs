@@ -1153,7 +1153,7 @@ impl WorldState {
         let incident = self.loss_incident(civ, victim, &ctx, rand);
         for step in &incident.steps {
             if step.starts_with("44af04:") {
-                self.treaty_break(rules, civ, victim, -1);
+                self.treaty_break_with_cascade(rules, civ, victim, -1);
             }
         }
     }

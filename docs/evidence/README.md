@@ -8498,7 +8498,7 @@ natively; the wonder test `0x444a61` answers the case for wonder `0x14`; the cas
   adds `0x80800` to its word, stamps the turn at `0x5f7380[who][whom]` and runs `0x44ab7d`.
 - `treaty_break::tests::native_treaty_break_vectors` replays every line (words, attitude,
   counters, reputation, stamp, the cascades reported); 22 deliberate breakages are killed.
-  **Not ported:** the cascades `0x454cc7`/`0x44ab7d`, the counter table and the stamp table (the
+  **Not ported:** the cascade `0x454cc7` (`0x44ab7d` is ported: §War cascade), the counter table and the stamp table (the
   world holds neither; reported as `count:`/`stamp:` steps).
 
 ## War cascade (#566)

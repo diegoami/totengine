@@ -467,7 +467,7 @@ impl WorldState {
         let consequences =
             self.diplomacy[b][a] & 6 != 0 && self.human_mask & ((1 << who) | (1 << whom)) != 0;
         if let (true, Some(rules)) = (consequences, rules) {
-            self.treaty_break(rules, who, whom, -1);
+            self.treaty_break_with_cascade(rules, who, whom, -1);
         }
         self.treaty_clear(who, whom, 0xc);
         if self.diplomacy[a][b] & 1 != 0 {

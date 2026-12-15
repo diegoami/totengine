@@ -344,7 +344,7 @@ mod tests {
         let mut reference = base.clone();
         reference.treaty_set(1, 2, 0x0); // no-op: the helper's own call below
         reference.treaty_clear(1, 2, 0x60);
-        reference.treaty_break(&rules, 1, 2, -1);
+        reference.treaty_break_with_cascade(&rules, 1, 2, -1);
         assert_eq!(with.ai_state.reputation, reference.ai_state.reputation);
     }
 

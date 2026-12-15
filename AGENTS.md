@@ -92,6 +92,19 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### v0.25.0 candidate (2026-12-15): air units, Spy missions, treaties and nuclear weapons
+
+**v0.25.0 is a CANDIDATE**, awaiting the owner-run milestone review (the
+agent never launches it and never tags). Theme: the air game and the
+diplomatic game, from unpatched `civ2.bak`: air units, the Spy Options
+missions with their lists, the nuclear blast and the missile's strike, the
+loss incident, the treaty-break consequences (wired into Pillage, the move's
+and the events' MAKEAGGRESSION, and captures/Paradrop) and the capture
+dispatcher's first part. Release notes: `CHANGELOG.md` `[0.25.0]`;
+readiness: `docs/v0.25.0-readiness.md`. After the tag, the next steps are in
+`docs/remote-handoff.md` (the battle's and `0x5490e9`'s treaty-break calls,
+the cascades, the civil war, the dispatcher's notices).
+
 ### v0.24.0 release (2026-12-04): ships, and next work
 
 **v0.24.0 is RELEASED** at exactly reviewed SHA

@@ -37,8 +37,11 @@
 //! probe's vectors reached it with land units only: helicopters and ships
 //! beside an ally's city took the incident check or `OCCUPY` instead.
 //!
-//! Not ported: the AI's stop under a treaty, the treaty-break consequences
-//! `0x44af04` and the notices the battle sends the other humans.
+//! The treaty-break consequences `0x44af04` of that MAKEAGGRESSION run for a human party
+//! ([`WorldState::make_aggression_with`]), with the war cascade `0x44ab7d` ([`crate::cascade`]).
+//!
+//! Not ported: the AI's stop under a treaty, the alliance cascade `0x454cc7` and the notices the
+//! battle sends the other humans.
 
 use crate::incident::{Gate, TREATY_MASK};
 use crate::WorldState;
@@ -436,7 +439,7 @@ mod tests {
         assert!(matches!(go, OrderResult::Attacked { .. }), "{go:?}");
         reference.treaty_set(1, 2, 0x200);
         reference.treaty_clear(1, 2, 0x60);
-        reference.treaty_break(&rules, 1, 2, -1);
+        reference.treaty_break_with_cascade(&rules, 1, 2, -1);
         reference.make_aggression(1, 2);
         assert_ne!(
             w.ai_state.reputation, base_reputation,

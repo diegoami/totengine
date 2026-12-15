@@ -78,5 +78,10 @@
   "caught-used",
   "return Ok(done(Detail::Caught, true, None));\n            }\n        }\n        Ok(self.sabotage_effect(unit, city, pick, 1",
   "return Ok(done(Detail::Caught, false, None));\n            }\n        }\n        Ok(self.sabotage_effect(unit, city, pick, 1"
+ ],
+ [
+  "target-pick",
+  "Ok(self.sabotage_effect(unit, city, pick, 1, rand))",
+  "Ok(self.sabotage_effect(unit, city, 0, 1, rand))"
  ]
 ]

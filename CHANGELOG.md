@@ -5,6 +5,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A human's war brings the victim's allies in** (#566): the war cascade `0x44ab7d` is ported
+  (`engine::cascade`, `tools/war_cascade_check.py`, 2,000 native contexts, evidence §War cascade;
+  26 breakages killed) and runs after the treaty-break consequences in every caller (MAKEAGGRESSION
+  of a human's attack, a capture or an event; the loss incident; Pillage). When a human declares war
+  on a civ, each ally of the victim that has met the human and is neither at war with nor allied to it
+  joins the war (attitude +100, treaty bits, the turn stamp). The engine shows no message. Not ported:
+  the alliance cascade `0x454cc7`.
+- **Mutation lists for the Spy missions** (#669): lists for Steal Technology, Industrial Sabotage,
+  Poison Water Supply and the technology pick, written at the v0.25.0 sources, with the survivors and
+  their reasons; the two short lists gained a breakage.
+
 ## [0.25.0] — Air units, Spy missions, treaties and nuclear weapons
 
 Air units fly, refuel, crash, heal and capture (helicopters), with Airlift

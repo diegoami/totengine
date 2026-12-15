@@ -283,7 +283,7 @@ impl WorldState {
             }
         }
         if let (true, Some(owner)) = (consequences, treaty_break) {
-            self.treaty_break(rules, civ, owner, -1);
+            self.treaty_break_with_cascade(rules, civ, owner, -1);
         }
         let mut out = self.pillage_work(rules, unit, choice, treaty)?;
         out.treaty_break = treaty_break;
@@ -764,7 +764,7 @@ mod tests {
             breaks += 1;
             let civ = w0.units[slot].owner;
             let mut reference = w0.clone();
-            reference.treaty_break(&rules, civ, owner, -1);
+            reference.treaty_break_with_cascade(&rules, civ, owner, -1);
             reference
                 .pillage_command(&rules, slot, choice, Treaty::Verdict(verdict))
                 .unwrap();

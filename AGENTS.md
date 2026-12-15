@@ -515,6 +515,18 @@ path. Not modelled: the byte `0x5f68f8[civ][victim]` (civ record +0x58) the orig
 detonation, the message `0x7c` after an interception, and no client offers the order yet beyond
 the ordinary step (`OrderResult::Moved`).
 
+The thirty-eighth step ports **the war cascade** `0x44ab7d(victim, aggressor)`
+(`engine::cascade`, `tools/war_cascade_check.py`: the whole routine, 2,000 native contexts, evidence §War
+cascade; 26/26 mutations killed): with contact between victim and aggressor, each ally of the victim
+(word bit 8) that has met the aggressor (bit 1) and is neither at war with nor allied to it
+(`0x2008`) joins the war (`0x4545d2(ally, aggressor, 0x2401)`, `0x80800`), only when the aggressor or
+the victim is human; a human aggressor also lifts the ally's attitude by 100, marks the victim's word
+and stamps the turn. `WorldState::treaty_break_with_cascade` is the callers' entry (MAKEAGGRESSION,
+loss incident, Pillage); the engine passes no screen, so its boxes are not shown. Found on the way: the
+handoff's "battle" and `0x5490e9` treaty-break calls were already wired (`0x5490e9` is Pillage's command,
+the battle's is its MAKEAGGRESSION `0x5424cc`). Open: the alliance cascade `0x454cc7` with its unit
+expulsion `0x454917`, the civil war `0x53b6ba`, the dispatcher after `0x53d2ee`.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

@@ -1,0 +1,222 @@
+[
+ [
+  "start-modulus",
+  "let start = rand() % 100;",
+  "let start = rand() % 99;"
+ ],
+ [
+  "group-counter",
+  "|i| self.tech_group_flag(rules, civ, i) != 2,\n            |row| accepts",
+  "|i| self.tech_group_flag(rules, civ, (i + 1) % 100) != 2,\n            |row| accepts"
+ ],
+ [
+  "group-flag",
+  "|i| self.tech_group_flag(rules, civ, i) != 2,\n            |row| accepts",
+  "|i| self.tech_group_flag(rules, civ, i) != 1,\n            |row| accepts"
+ ],
+ [
+  "candidate-first",
+  "        candidate = Some(row);\n        if accepted(row) {",
+  "        candidate = candidate.or(Some(row));\n        if accepted(row) {"
+ ],
+ [
+  "accepted-no-break",
+  "        if accepted(row) {\n            break;\n        }\n",
+  "        let _ = accepted(row);\n"
+ ],
+ [
+  "race-computer-difficulty",
+  "if !race || (difficulty < 2 && !human) {",
+  "if !race || difficulty < 2 {"
+ ],
+ [
+  "race-difficulty-3",
+  "if !race || (difficulty < 2 && !human) {",
+  "if !race || (difficulty < 3 && !human) {"
+ ],
+ [
+  "race-fusion",
+  "parts.contains(&Some(advance)) || advance == FUSION_POWER",
+  "parts.contains(&Some(advance))"
+ ],
+ [
+  "race-parts",
+  "parts.contains(&Some(advance)) || advance == FUSION_POWER",
+  "advance == FUSION_POWER"
+ ],
+ [
+  "knows-reserved",
+  "civ > 0 && advance < 100 && advance != 89 &&",
+  "civ > 0 && advance < 100 &&"
+ ],
+ [
+  "race-flag",
+  "self.game_flags & 0x80 == 0\n            && (self.wonders",
+  "self.game_flags & 0x80 != 0\n            && (self.wonders"
+ ],
+ [
+  "race-apollo",
+  "self.wonders[APOLLO_ENTRY] != -1",
+  "self.wonders[APOLLO_ENTRY] == -1"
+ ],
+ [
+  "race-human-space-flight",
+  "(0..8u8).any(|c| self.is_human(c) && self.knows_advance(c, SPACE_FLIGHT as u8))",
+  "(0..8u8).any(|c| self.knows_advance(c, SPACE_FLIGHT as u8))"
+ ],
+ [
+  "question-skipped",
+  "if human && treaty & INCIDENT_BITS != 0 && !answers.incident {\n            return Ok(done(Detail::Declined, false, None));\n        }\n        let start",
+  "let start"
+ ],
+ [
+  "question-for-computers",
+  "if human && treaty & INCIDENT_BITS != 0 && !answers.incident {\n            return Ok(done(Detail::Declined, false, None));\n        }\n        let start",
+  "if treaty & INCIDENT_BITS != 0 && !answers.incident {\n            return Ok(done(Detail::Declined, false, None));\n        }\n        let start"
+ ],
+ [
+  "nothing-embassy-swapped",
+  "let mission = if treaty & INCIDENT_BITS != 0 {\n                    ESTABLISH_EMBASSY",
+  "let mission = if treaty & INCIDENT_BITS == 0 {\n                    ESTABLISH_EMBASSY"
+ ],
+ [
+  "nothing-human-move",
+  "            u.moves_left = u.moves_left.saturating_sub(ONE_MOVE);\n            return Ok(done(Detail::NothingToSteal",
+  "            u.moves_left = u.moves_left;\n            return Ok(done(Detail::NothingToSteal"
+ ],
+ [
+  "nothing-computer-gate",
+  "let Some(advance) = pick else {\n            if !human {",
+  "let Some(advance) = pick else {\n            if human {"
+ ],
+ [
+  "stolen-hard-gate",
+  "if human && !answers.hard {",
+  "if !answers.hard {"
+ ],
+ [
+  "stolen-hard-ignored",
+  "if human && !answers.hard {",
+  "if false {"
+ ],
+ [
+  "precheck-mode",
+  "// The pre-check `0x4a4bda`: the escape roll of mode -1.\n            if self.spy_escape(unit, -1, owner, rand).lost {",
+  "// The pre-check `0x4a4bda`: the escape roll of mode -1.\n            if self.spy_escape(unit, 0, owner, rand).lost {"
+ ],
+ [
+  "stolen-mode-one",
+  "            mode = 1;\n        } else if human",
+  "            mode = 0;\n        } else if human"
+ ],
+ [
+  "caught-kept",
+  "return Ok(done(Detail::Caught, true, None));\n            }\n            mode = 1;",
+  "return Ok(done(Detail::Caught, false, None));\n            }\n            mode = 1;"
+ ],
+ [
+  "specific-not-spy",
+  "} else if human && self.units[unit].type_id == SPY_TYPE {",
+  "} else if human {"
+ ],
+ [
+  "specific-cancel",
+  "if answers.specific < 0 {\n                return Ok(done(Detail::Declined, false, None));\n            }\n            if answers.specific == 1 {",
+  "if answers.specific < -1 {\n                return Ok(done(Detail::Declined, false, None));\n            }\n            if answers.specific == 1 {"
+ ],
+ [
+  "specific-zero-cancels",
+  "if answers.specific < 0 {\n                return Ok(done(Detail::Declined, false, None));\n            }\n            if answers.specific == 1 {",
+  "if answers.specific <= 0 {\n                return Ok(done(Detail::Declined, false, None));\n            }\n            if answers.specific == 1 {"
+ ],
+ [
+  "list-precheck-mode",
+  "// 0x4a6336: the pre-check comes first, then the technology list 0x53b26b.\n                if self.spy_escape(unit, -1, owner, rand).lost {",
+  "// 0x4a6336: the pre-check comes first, then the technology list 0x53b26b.\n                if self.spy_escape(unit, 0, owner, rand).lost {"
+ ],
+ [
+  "defender-role",
+  "if rules.unit_role(usize::from(d.type_id)) != Some(ROLE_DIPLOMAT) {",
+  "if rules.unit_role(usize::from(d.type_id)) == Some(ROLE_DIPLOMAT) {"
+ ],
+ [
+  "defender-chance",
+  "if rand() % 100 < chance {",
+  "if rand() % 100 <= chance {"
+ ],
+ [
+  "defender-plain",
+  "(false, _) => 20,",
+  "(false, _) => 25,"
+ ],
+ [
+  "defender-spy",
+  "(true, false) => 40,",
+  "(true, false) => 30,"
+ ],
+ [
+  "defender-veteran",
+  "(true, true) => 60,",
+  "(true, true) => 40,"
+ ],
+ [
+  "foiled-moves",
+  "            if rand() % 100 < chance {\n                self.units[unit].moves_left = 0;",
+  "            if rand() % 100 < chance {\n                self.units[unit].moves_left = self.units[unit].moves_left;"
+ ],
+ [
+  "theft-flag",
+  "        self.grant_advance_with_rules(rules, civ, advance);\n        self.cities[city].flags |= CITY_STOLEN;\n        let escape",
+  "        self.grant_advance_with_rules(rules, civ, advance);\n        let escape"
+ ],
+ [
+  "theft-mode",
+  "let escape = self.spy_escape(unit, mode, owner, rand);",
+  "let escape = self.spy_escape(unit, 0, owner, rand);"
+ ],
+ [
+  "theft-victim",
+  "let escape = self.spy_escape(unit, mode, owner, rand);",
+  "let escape = self.spy_escape(unit, mode, civ, rand);"
+ ],
+ [
+  "escape-base",
+  "let mut n: u32 = if mode < 0 { 3 } else { 2 };",
+  "let mut n: u32 = if mode < 0 { 2 } else { 3 };"
+ ],
+ [
+  "escape-veteran",
+  "    if veteran {\n        n *= 2;\n    }",
+  "    if veteran {\n        n *= 3;\n    }"
+ ],
+ [
+  "escape-halved",
+  "    if mode > 0 {\n        n /= 2;",
+  "    if mode >= 0 {\n        n /= 2;"
+ ],
+ [
+  "escape-parity",
+  "if n < 2 && rand().is_multiple_of(2) {",
+  "if n < 2 && !rand().is_multiple_of(2) {"
+ ],
+ [
+  "escape-draw",
+  "let draw = if n > 1 { rand() % n } else { 0 };",
+  "let draw = if n > 2 { rand() % n } else { 0 };"
+ ],
+ [
+  "escape-city",
+  "draw != 0 && has_city",
+  "draw != 0"
+ ],
+ [
+  "escape-veteran-promotion",
+  "                if mode >= 0 {\n                    u.veteran = true;\n                }",
+  "                if mode > 0 {\n                    u.veteran = true;\n                }"
+ ],
+ [
+  "escape-tie",
+  "std::cmp::Reverse(i), i)",
+  "i, i)"
+ ]
+]

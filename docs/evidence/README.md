@@ -8131,12 +8131,21 @@ incident routine.
 `engine::steal` (`pick_advance`, `accepts_in_race`, `defender_chance`, `escape_survives`,
 `WorldState::steal_technology`) replays 1,283 contexts; the other cases choose another
 mission or stop at a handler not ported (missions 5..6 and the list `0x53b26b`, 48
-replayed up to the stop). Mutations (17 of 18 killed): group test by row, no
-last-candidate quirk, the 40/60 chances, the mode halving, the veteran doubling, the
-Apollo test, the difficulty bound, the unmarked city, the veteran flag, the redirect
-swapped, the tie rule, no move spent, the spaceship parts, reversed stack order and the two
-questions skipped. The survivor (the incident reported for the pre-check) is equivalent:
-the pre-check's incident is never read.
+replayed up to the stop). Mutations: the list
+[`mutations/steal-tech.json`](mutations/steal-tech.json) (44 breakages, all killed by
+`native_steal_technology_vectors`: the start modulus, the group test by row and its flag, the
+last-candidate quirk, the accepted break, the space-race rule (difficulty, Fusion Power, the
+spaceship parts, Apollo, the human's Space Flight), the question skipped or asked of computers,
+the redirect, the human's moves, STEALHARD, the pre-check modes, the Spy's question and its
+cancel, the defenders (role, 20/40/60, the roll's bound, the lost movement), the city flag, the
+escape's mode, victim, base, doubling, halving, parity, draw and nearest-city tie).
+[`mutations/steal-tech-survivors.json`](mutations/steal-tech-survivors.json) holds the four
+breakages the vectors do not kill: the existence test of a row with exactly one prerequisite `no`
+and the barbarian thief (neither occurs in the 2,000 contexts; the pick's `thief == 0` guard is
+the one in `native_steal_pick_vectors`), the escape's movement for mode 0 and the incident the
+pre-check reports (both equivalent: the unit is exhausted or gone, and the pre-check's incident is
+never read). The first list of this section's earlier prose (17 of 18) was not kept; v0.25.0 review
+#669.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
@@ -8170,9 +8179,16 @@ human Spy's improvement list (`0x40cf20`) stops the run (59 cases).
 * **Escape** `0x4a46c6(unit, 0, victim)`: §Steal Technology.
 
 `engine::sabotage` (`pick_target`, `production_modulus`, `WorldState::industrial_sabotage`) replays
-them. Mutations (16 of 16 killed): the skipped ids, the target range, the start modulus, the
-production count terms and test, the human gate (both variants), the Spy question's guard and
-cancel, the question, the bitmap bit, the shield box and the escape mode.
+them. Mutations: [`mutations/sabotage.json`](mutations/sabotage.json) (26 breakages, all killed by
+`native_industrial_sabotage_vectors` and its walk test: the skipped ids, the target range and walk,
+the start modulus and offset, the production count terms, test and gate, the human gate (both
+variants and open), the no-damage marker, the Spy question's guard and cancel, the question, the
+bitmap bit and byte, the shield box and the escape's mode and victim).
+[`mutations/sabotage-survivors.json`](mutations/sabotage-survivors.json) holds two the recorded
+contexts cannot kill: a computer civ's Spy question and its INCIDENT question (no computer civ
+that reaches Sabotage holds a treaty bit `0xe` or a negative Spy answer; the native routine
+tests the human gate first). The walk's last step (the only improvement just before the start) is
+killed by `native_industrial_sabotage_vectors_walk_wraps`, since the recorded contexts never hold it.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
@@ -8242,8 +8258,11 @@ rows are recorded, the grant `0x49dedf` and the notices `0x4a2510`/`0x4357ec` ar
 - A human victim is told (`0x4a2510` when it is the active civ, message `0x63` from network mode 3);
   then `0x49dedf(thief, advance, victim, 0, 0)`; a computer thief gets `0x4357ec(thief, -1)`.
 - `steal::tests::native_steal_pick_vectors` replays the steps and, for computer thieves, the tie
-  handling; 12 of 13 deliberate breakages are killed (the survivor, the thief-0 guard, is unreachable
-  through the engine's rows).
+  handling; 17 deliberate breakages are killed
+  ([`mutations/steal-pick.json`](mutations/steal-pick.json)); four survive
+  ([`mutations/steal-pick-survivors.json`](mutations/steal-pick-survivors.json)): the victim-0 guard
+  (unreachable through the engine's rows), a menu with no rows (equivalent, the pick ends earlier)
+  and two bounds the contexts do not hold (a value of exactly -1000, a network mode of 2).
 
 ## Missile strike (#564, #566)
 
@@ -8291,10 +8310,11 @@ refresh `0x467d19`, the city window `0x4ee094`, the notices and messages (`0x4f0
   (`engine::steal::escape_survives`).
 
 `engine::poison` (`WorldState::poison_water`) replays them (`native_poison_water_vectors`).
-Mutations (16 of 16 killed): the size threshold (both directions and signedness), the
-decrement, the food box (kept, or always cleared), the knowledge bit, size and slot, the mode
-draw (constant 0, no draw, inverted, -1), the question (skipped, or asked of computers too) and
-the escape's victim.
+Mutations: [`mutations/poison.json`](mutations/poison.json) (18 breakages, all killed by
+`native_poison_water_vectors`): the size threshold (both directions and signedness), the
+decrement (two, none), the food box (kept, or always cleared), the knowledge bit (missing, the
+victim's), size and slot, the mode draw (constant 0, no draw, inverted, -1), the question (skipped,
+or asked of computers too) and the escape's victim.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
@@ -8478,8 +8498,36 @@ natively; the wonder test `0x444a61` answers the case for wonder `0x14`; the cas
   adds `0x80800` to its word, stamps the turn at `0x5f7380[who][whom]` and runs `0x44ab7d`.
 - `treaty_break::tests::native_treaty_break_vectors` replays every line (words, attitude,
   counters, reputation, stamp, the cascades reported); 22 deliberate breakages are killed.
-  **Not ported:** the cascades `0x454cc7`/`0x44ab7d`, the counter table and the stamp table (the
+  **Not ported:** the cascade `0x454cc7` (`0x44ab7d` is ported: §War cascade), the counter table and the stamp table (the
   world holds neither; reported as `count:`/`stamp:` steps).
+
+## War cascade (#566)
+
+[`war-cascade.json`](war-cascade.json) and [`war-cascade-vectors.txt`](war-cascade-vectors.txt)
+retain 2,000 contexts of `0x44ab7d(victim, aggressor)` executed from unpatched `civ2.bak` under
+Unicorn by `tools/war_cascade_check.py` (synthetic numbers; 1,163 contexts bring an ally in, 426
+record a message). The routine, `0x447160` and `0x4545d2` run natively; the civ name `0x47a074`, the
+text setter `0x40cef0`, the box `0x40cf90` and the network notice `0x4f0910` are recorded
+(`box:ACTIVATEALLY`, `box:ALLYHELPS`, `net:0x38`, `net:0x39`).
+
+- It ends unless the victim's word of the aggressor has contact (bit 1).
+- For each civ `i` in 1..=7 other than the two: the victim's word of `i` has the alliance bit 8, and
+  `i`'s word of the aggressor has contact and neither the alliance bit nor the war bit
+  (`0x2008`).
+- Only when the aggressor or the victim is a human's, else the ally stays out (two computer civs'
+  war never reaches the allies). A human aggressor against a computer victim shows `ACTIVATEALLY`
+  at its own screen, else sends `0x38` from network mode 3; a computer aggressor against a human
+  victim shows `ALLYHELPS` at the victim's screen, else `0x39`; two humans show nothing.
+- The ally then goes to war with the aggressor (`0x4545d2(i, aggressor, 0x2401)`) and its word of
+  the aggressor gains `0x80800`. **Only a human aggressor** also raises the ally's attitude of it by
+  100 (`0x447160`, clamped to 100), puts `0x80800` on the victim's word of the aggressor and stamps
+  the turn at `0x5f7380[aggressor][i]`.
+- `cascade::tests::native_war_cascade_vectors` replays every context (all 64 treaty words and
+  attitudes, the stamps and the recorded messages). The 26 breakages in
+  [`mutations/cascade.json`](mutations/cascade.json) are killed. **Wired:**
+  `WorldState::treaty_break_with_cascade` runs it after the treaty-break consequences for a human
+  aggressor (every caller: MAKEAGGRESSION, the loss incident, Pillage); the engine passes no screen,
+  so no message is shown. Not ported: the alliance cascade `0x454cc7`.
 
 ## Spy's technology list (#566)
 

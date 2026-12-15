@@ -1,0 +1,12 @@
+[
+ [
+  "spy-question-computers",
+  "if human && spy && target > 0 {",
+  "if spy && target > 0 {"
+ ],
+ [
+  "question-for-computers",
+  "if human && treaty & INCIDENT_BITS != 0 && !answers.incident {",
+  "if treaty & INCIDENT_BITS != 0 && !answers.incident {"
+ ]
+]

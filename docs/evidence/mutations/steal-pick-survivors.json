@@ -1,0 +1,22 @@
+[
+ [
+  "victim-zero",
+  "if thief == 0 || victim == 0 {",
+  "if thief == 0 {"
+ ],
+ [
+  "floor-minus-1000",
+  "if v >= best.map_or(-999, |b| b.0) {",
+  "if v >= best.map_or(-1000, |b| b.0) {"
+ ],
+ [
+  "menu-empty",
+  "if menu && !rows.is_empty() {",
+  "if menu {"
+ ],
+ [
+  "net-mode",
+  "} else if ctx.net_mode >= 3 {",
+  "} else if ctx.net_mode >= 2 {"
+ ]
+]

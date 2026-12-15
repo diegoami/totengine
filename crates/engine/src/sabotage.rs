@@ -222,6 +222,16 @@ mod tests {
         assert_eq!(production_modulus(true, true), 4);
     }
 
+    /// The search's last step: with the only improvement just before the start, it is found on
+    /// the fortieth look (the recorded contexts never hold that case; the mutation list's
+    /// `walk-39`).
+    #[test]
+    fn native_industrial_sabotage_vectors_walk_wraps() {
+        assert_eq!(pick_target(5, |i| i == 4), 4);
+        assert_eq!(pick_target(0, |i| i == 39), 39);
+        assert_eq!(pick_target(2, |i| i == 1 || i == 0), 0);
+    }
+
     /// The probe's 2,000 contexts of the whole mission routine
     /// (`tools/sabotage_check.py`): the question, the target search, the human Spy's choice,
     /// the production roll, the effect and the escape, with the recorded `rand()` draws.

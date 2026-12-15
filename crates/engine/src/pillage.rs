@@ -234,15 +234,31 @@ impl WorldState {
         choice: u8,
         sure: bool,
     ) -> Result<Pillaged, &'static str> {
-        self.pillage_command(rules, unit, choice, Treaty::Answer(sure))
+        self.pillage_inner(rules, unit, choice, Treaty::Answer(sure), true)
     }
 
+    /// The command as the native probe sees it: the treaty-break consequences
+    /// are only reported ([`Pillaged::treaty_break`]), not applied.
+    #[cfg(test)]
     pub(crate) fn pillage_command(
         &mut self,
         rules: &Rules,
         unit: usize,
         choice: u8,
         treaty: Treaty,
+    ) -> Result<Pillaged, &'static str> {
+        self.pillage_inner(rules, unit, choice, treaty, false)
+    }
+
+    /// With `consequences`, the break `0x44af04(civ, owner, -1)` runs before the work
+    /// (the work then declares the war, as in the original's order).
+    fn pillage_inner(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        choice: u8,
+        treaty: Treaty,
+        consequences: bool,
     ) -> Result<Pillaged, &'static str> {
         let entries = self.pillage_menu(rules, unit)?;
         let choice = if entries.len() < 2 {
@@ -265,6 +281,9 @@ impl WorldState {
                     treaty_break = Some(owner);
                 }
             }
+        }
+        if let (true, Some(owner)) = (consequences, treaty_break) {
+            self.treaty_break(rules, civ, owner, -1);
         }
         let mut out = self.pillage_work(rules, unit, choice, treaty)?;
         out.treaty_break = treaty_break;
@@ -716,6 +735,63 @@ mod tests {
         assert_eq!(auto_mask(9, 0x0C | 0x10), ROAD);
         assert_eq!(auto_mask(9, 0x0C | 0x30), RAILROAD);
         assert_eq!(auto_mask(9, 0x0C), MINE);
+    }
+
+    /// The player's command applies the treaty-break consequences `0x44af04`
+    /// before the work (which then declares the war): the same world as
+    /// calling [`WorldState::treaty_break`] and then the probe's command.
+    #[test]
+    fn the_players_pillage_applies_the_treaty_break_first() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let (mut breaks, mut differs) = (0, 0);
+        for line in include_str!("../../../docs/evidence/pillage-vectors.txt")
+            .lines()
+            .filter(|l| l.starts_with("cmd "))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let (w0, slot, _) = probe_world(&base, &f);
+            let params = numbers(f[9]);
+            let (verdict, choice) = (params[0] != 0, params[2] as u8);
+            let mut plain = w0.clone();
+            let Ok(done) = plain.pillage_command(&rules, slot, choice, Treaty::Verdict(verdict))
+            else {
+                continue;
+            };
+            let Some(owner) = done.treaty_break else {
+                continue;
+            };
+            breaks += 1;
+            let civ = w0.units[slot].owner;
+            let mut reference = w0.clone();
+            reference.treaty_break(&rules, civ, owner, -1);
+            reference
+                .pillage_command(&rules, slot, choice, Treaty::Verdict(verdict))
+                .unwrap();
+            let mut played = w0.clone();
+            played
+                .pillage_inner(&rules, slot, choice, Treaty::Verdict(verdict), true)
+                .unwrap();
+            let mut public = w0.clone();
+            if public.pillage(&rules, slot, choice, verdict).is_ok() {
+                assert_eq!(public.diplomacy, reference.diplomacy, "{line}");
+            }
+            assert_eq!(played.diplomacy, reference.diplomacy, "{line}");
+            assert_eq!(
+                played.ai_state.reputation, reference.ai_state.reputation,
+                "{line}"
+            );
+            assert_eq!(
+                played.ai_state.attitudes, reference.ai_state.attitudes,
+                "{line}"
+            );
+            differs += usize::from(
+                played.diplomacy != plain.diplomacy
+                    || played.ai_state.reputation != plain.ai_state.reputation
+                    || played.ai_state.attitudes != plain.ai_state.attitudes,
+            );
+        }
+        assert!(breaks > 20 && differs > 5, "{breaks} {differs}");
     }
 
     /// Civ 0 (the barbarians) has no remembered tiles: the refresh skips it.

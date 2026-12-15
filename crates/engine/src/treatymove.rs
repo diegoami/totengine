@@ -177,7 +177,7 @@ impl WorldState {
         }
         if step.mask == ATTACK_MASK {
             self.treaty_set(civ, step.other, 0x200);
-            self.make_aggression(civ, step.other);
+            self.make_aggression_with(Some(rules), civ, step.other);
         }
         Ok(())
     }
@@ -418,6 +418,33 @@ mod tests {
         assert_eq!(w.diplomacy[1][2] & 0x2000, 0x2000, "war");
         assert_eq!(w.diplomacy[1][2] & 0xE, 0, "no treaty");
         assert_eq!(w.diplomacy[1][2] & 0x200, 0x200, "the battle's 0x200 mark");
+    }
+
+    /// The attack's MAKEAGGRESSION runs the treaty-break consequences
+    /// between its two treaty clears, as the original's `0x53acd2` does.
+    #[test]
+    fn a_human_attack_under_peace_runs_the_treaty_break_consequences() {
+        use crate::player::{Order, OrderResult};
+        let (mut w, rules, mover, to) = stack_world(0x5);
+        w.diplomacy[2][1] = 0x5;
+        w.human_mask |= 1 << 1;
+        w.difficulty = 2;
+        w.ai_state.attitudes[0][1] = 50;
+        let mut reference = w.clone();
+        let base_reputation = w.ai_state.reputation;
+        let go = w.apply_order(&rules, None, 1, Order::MoveSure { unit: mover, to });
+        assert!(matches!(go, OrderResult::Attacked { .. }), "{go:?}");
+        reference.treaty_set(1, 2, 0x200);
+        reference.treaty_clear(1, 2, 0x60);
+        reference.treaty_break(&rules, 1, 2, -1);
+        reference.make_aggression(1, 2);
+        assert_ne!(
+            w.ai_state.reputation, base_reputation,
+            "the break changes the reputation"
+        );
+        assert_eq!(w.ai_state.reputation, reference.ai_state.reputation);
+        assert_eq!(w.ai_state.attitudes, reference.ai_state.attitudes);
+        assert_eq!(w.diplomacy[1][2] & 0x2000, 0x2000, "war");
     }
 
     #[test]

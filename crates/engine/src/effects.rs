@@ -49,7 +49,7 @@ pub enum Applied {
     },
     /// `who` and `whom` are at war (MAKEAGGRESSION). `consequences` marks
     /// the original's treaty-break call for a human party (0x44af04),
-    /// which is not modelled.
+    /// which has run.
     War {
         who: u8,
         whom: u8,
@@ -359,7 +359,7 @@ impl WorldState {
                 if !self.civ_alive(a) || !self.civ_alive(b) {
                     return Applied::Skipped("both civilizations must be alive".into());
                 }
-                let consequences = self.make_aggression(a, b);
+                let consequences = self.make_aggression_with(Some(rules), a, b);
                 Applied::War {
                     who: a,
                     whom: b,
@@ -443,14 +443,31 @@ impl WorldState {
         self.diplomacy[b as usize][a as usize] |= mask;
     }
 
-    /// MAKEAGGRESSION (`0x53ac50`). Returns whether the original would
-    /// also call its treaty-break consequences (`0x44af04`, not modelled):
+    /// MAKEAGGRESSION (`0x53ac50`). Returns whether the original also calls
+    /// its treaty-break consequences (`0x44af04`; run by
+    /// [`WorldState::make_aggression_with`]):
     /// `whom` held a 0x6 treaty with `who` and either side is human.
     pub(crate) fn make_aggression(&mut self, who: u8, whom: u8) -> bool {
+        self.make_aggression_with(None, who, whom)
+    }
+
+    /// [`WorldState::make_aggression`]; with `rules` the consequences
+    /// `0x44af04(who, whom, -1)` ([`WorldState::treaty_break`]) run at their
+    /// place in the routine, after the first treaty clear and before the
+    /// second (`0x53acd2`).
+    pub(crate) fn make_aggression_with(
+        &mut self,
+        rules: Option<&Rules>,
+        who: u8,
+        whom: u8,
+    ) -> bool {
         let (a, b) = (who as usize, whom as usize);
         self.treaty_clear(who, whom, 0x60);
         let consequences =
             self.diplomacy[b][a] & 6 != 0 && self.human_mask & ((1 << who) | (1 << whom)) != 0;
+        if let (true, Some(rules)) = (consequences, rules) {
+            self.treaty_break(rules, who, whom, -1);
+        }
         self.treaty_clear(who, whom, 0xc);
         if self.diplomacy[a][b] & 1 != 0 {
             self.treaty_set(who, whom, 0x2000);
@@ -672,7 +689,7 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
             (100, 100)
         );
         // A human party with a 0x6 treaty: the original's treaty-break
-        // consequences would run (not modelled, reported).
+        // consequences run (and are reported).
         human.human_mask = 1 << 2;
         assert!(matches!(
             human.apply_effect(&rules, &war),
@@ -683,10 +700,19 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
         ));
         // Without contact, treaties still end but no war is declared.
         let (mut w, _) = world();
+        w.human_mask = 0;
         w.diplomacy[1][2] = 4;
         w.diplomacy[2][1] = 4;
         w.apply_effect(&rules, &war);
         assert_eq!((w.diplomacy[1][2], w.diplomacy[2][1]), (0, 0));
+        // With a human party the consequences run: they declare the war
+        // themselves (`0x4545d2`), peace or not.
+        let (mut w, _) = world();
+        w.human_mask = 1 << 1;
+        w.diplomacy[1][2] = 4;
+        w.diplomacy[2][1] = 4;
+        w.apply_effect(&rules, &war);
+        assert_eq!(w.diplomacy[1][2] & 0x2000, 0x2000);
     }
 
     /// City0 at (2,0), the Settlers at (4,2), the Others' Warriors at

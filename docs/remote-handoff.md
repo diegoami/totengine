@@ -147,9 +147,9 @@ Doable in a cloud session once section 1 is restored (in this order of value):
    (to `0x53d2ee`) ported (step 35); next the rest after `0x53d2ee` (from `0x53d2ee` on:
    the city-value test, technology plunder, civ elimination, notices) and the civil war
    `0x53b6ba`/`0x53b99f`.
-2. ~~Nuclear detonation `0x540a13` and Plant Nuclear `0x4a7247`~~ ported (`AGENTS.md` step 30);
-   open: the missile's nuclear path in the move routine (`0x54e6e8`, attack >= 99), which calls
-   the blast with its missile flag.
+2. ~~Nuclear detonation `0x540a13` and Plant Nuclear `0x4a7247`~~ ported (`AGENTS.md` step 30)
+   and ~~the missile's nuclear path in the move routine `0x54e6e8`~~ (step 37); open there: the
+   byte `0x5f68f8[civ][victim]` and the interception message.
 3. ~~Treaty-break consequences `0x44af04`~~ ported (`AGENTS.md` step 32) with the loss incident
    `0x4a411a` (step 31); open: the cascades `0x454cc7`/`0x44ab7d` (UI heavy) and wiring the other
    callers (MAKEAGGRESSION `0x53acd2`, `0x5490e9`, battle, Pillage, Paradrop).

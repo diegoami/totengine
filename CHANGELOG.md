@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Nuclear missiles strike a city** (#564, #566): a ship or an air unit of range above 0 with an
+  attack of 99 or more that steps into an undefended foreign city now detonates (`0x54e6e8`:
+  `air::missile_strike`, `MoveOutcome::strike`), as the original does instead of `OCCUPY`; an SDI
+  city turns it back and ends it. 600 native contexts (`tools/missile_strike_check.py`), replayed by
+  `native_missile_strike_vectors`; 13 breakages killed. Not modelled: the byte `0x5f68f8[civ][victim]`
+  the original clears, and the interception message.
+
 - **Technology taken with a conquered city** (#566): the pick of `0x53b26b(captor, victim)` is
   ported for every thief (`steal::WorldState::steal_pick`, `tools/steal_pick_check.py`, 2,000 native
   contexts, replayed by `native_steal_pick_vectors`; 12 of 13 mutations killed, the survivor is an

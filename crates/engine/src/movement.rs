@@ -47,6 +47,9 @@ pub struct MoveOutcome {
     /// An air unit's fuel check after this step or attack (#564,
     /// [`crate::air`]); `None` for other units, or when nothing happened.
     pub landing: Option<crate::air::Landing>,
+    /// A missile's strike on a foreign city (`0x54e6e8`,
+    /// [`WorldState::missile_strike`]); the missile is gone either way.
+    pub strike: Option<crate::nuclear::Blast>,
 }
 
 /// Ocean terrain id in every Rules.txt observed (id 10 — the #44 lesson:
@@ -215,6 +218,7 @@ impl WorldState {
             hut_outcome: None,
             lost_at_sea: Vec::new(),
             landing: None,
+            strike: None,
         };
         let Some(unit) = self.units.get(unit_idx) else {
             return none;
@@ -267,6 +271,13 @@ impl WorldState {
                 battle,
                 lost_at_sea,
                 landing,
+                ..none
+            };
+        }
+        if self.missile_strike_applies(rules, unit_idx, x, y) {
+            let strike = self.missile_strike(rules, unit_idx, x, y);
+            return MoveOutcome {
+                strike: Some(strike),
                 ..none
             };
         }
@@ -377,6 +388,7 @@ impl WorldState {
             hut_outcome,
             lost_at_sea,
             landing,
+            strike: None,
         }
     }
 

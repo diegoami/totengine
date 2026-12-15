@@ -56,6 +56,9 @@ pub struct CaptureContext {
     pub no_civil_war: bool,
     /// What the civil war `0x53b6ba(victim)` returns: a city slot, or negative for none.
     pub civil_result: i32,
+    /// Run the treaty-break consequences `0x44af04` MAKEAGGRESSION calls (the native probe
+    /// records the call and does not run it; the engine's own captures do).
+    pub consequences: bool,
 }
 
 /// The facts of the map the search reads (`0x566dad`, `0x5691ed` + `0x56b64b`, `0x5701d1`).
@@ -84,6 +87,7 @@ impl WorldState {
             accept: true,
             no_civil_war: true,
             civil_result: -1,
+            consequences: true,
             ..Default::default()
         }
     }
@@ -135,7 +139,7 @@ impl WorldState {
             landmass: &landmass,
         };
         if mode < 2 {
-            self.make_aggression(captor, victim);
+            self.make_aggression_with(ctx.consequences.then_some(rules), captor, victim);
         }
         self.capital_part(&tiles, wonder, city, captor, ctx)
     }
@@ -310,6 +314,40 @@ mod tests {
     }
 
     /// The 2,000 contexts of the native routine up to `0x53d2ee`.
+    /// A capture (the dispatcher's mode 0) ends the treaty through MAKEAGGRESSION, whose
+    /// consequences `0x44af04` run for a human party unless the native probe's replay (which
+    /// only records the call) turns them off.
+    #[test]
+    fn a_human_capture_runs_the_treaty_break_consequences() {
+        let mut base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = crate::air::tests::rules();
+        base.cities[0].owner = 2;
+        base.cities[0].original_owner = 2;
+        base.human_mask = 1 << 1;
+        base.difficulty = 2;
+        base.diplomacy[1][2] = 0x5;
+        base.diplomacy[2][1] = 0x5;
+        assert!(base.capture_context(2).consequences);
+        let run = |consequences: bool| {
+            let mut w = base.clone();
+            let ctx = CaptureContext {
+                consequences,
+                ..w.capture_context(2)
+            };
+            w.capital_phase(&rules, 0, 1, 0, &ctx);
+            w
+        };
+        let (with, without) = (run(true), run(false));
+        assert_ne!(with.ai_state.reputation, without.ai_state.reputation);
+        assert_eq!(with.diplomacy[1][2] & 0x2000, 0x2000, "war");
+        assert_eq!(without.diplomacy[1][2] & 0x6, 0, "the treaty ended");
+        let mut reference = base.clone();
+        reference.treaty_set(1, 2, 0x0); // no-op: the helper's own call below
+        reference.treaty_clear(1, 2, 0x60);
+        reference.treaty_break(&rules, 1, 2, -1);
+        assert_eq!(with.ai_state.reputation, reference.ai_state.reputation);
+    }
+
     #[test]
     fn native_capital_vectors() {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
@@ -374,6 +412,7 @@ mod tests {
                 reply: f[21].parse::<i32>().unwrap() >= 0,
                 no_civil_war: f[16] != "0",
                 civil_result: f[17].parse().unwrap(),
+                consequences: false,
             };
             let tiles = CapitalTiles {
                 w2: f[22].parse().unwrap(),

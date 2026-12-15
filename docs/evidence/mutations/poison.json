@@ -1,0 +1,92 @@
+[
+ [
+  "threshold-ge",
+  "if (c.size as u8 as i8) > 1 {",
+  "if (c.size as u8 as i8) >= 1 {"
+ ],
+ [
+  "threshold-gt2",
+  "if (c.size as u8 as i8) > 1 {",
+  "if (c.size as u8 as i8) > 2 {"
+ ],
+ [
+  "threshold-unsigned",
+  "if (c.size as u8 as i8) > 1 {",
+  "if (c.size as u8) > 1 {"
+ ],
+ [
+  "decrement-two",
+  "c.size = u16::from((c.size as u8).wrapping_sub(1));",
+  "c.size = u16::from((c.size as u8).wrapping_sub(2));"
+ ],
+ [
+  "decrement-none",
+  "c.size = u16::from((c.size as u8).wrapping_sub(1));",
+  "c.size = u16::from(c.size as u8);"
+ ],
+ [
+  "food-box-kept",
+  "            c.food_box = 0;\n        }\n        // 0x42fa90",
+  "            c.food_box = c.food_box;\n        }\n        // 0x42fa90"
+ ],
+ [
+  "food-box-always",
+  "            c.size = u16::from((c.size as u8).wrapping_sub(1));\n        } else {",
+  "            c.size = u16::from((c.size as u8).wrapping_sub(1));\n            c.food_box = 0;\n        } else {"
+ ],
+ [
+  "known-bit-missing",
+  "c.known_to |= 1u8.wrapping_shl(u32::from(civ));",
+  "c.known_to |= 0;"
+ ],
+ [
+  "known-bit-victim",
+  "c.known_to |= 1u8.wrapping_shl(u32::from(civ));",
+  "c.known_to |= 1u8.wrapping_shl(u32::from(owner));"
+ ],
+ [
+  "known-size-stale",
+  "c.known_sizes[usize::from(civ & 7)] = c.size as u8;",
+  "c.known_sizes[usize::from(civ & 7)] = c.known_sizes[usize::from(civ & 7)];"
+ ],
+ [
+  "known-size-slot",
+  "c.known_sizes[usize::from(civ & 7)] = c.size as u8;",
+  "c.known_sizes[usize::from(owner & 7)] = c.size as u8;"
+ ],
+ [
+  "mode-zero",
+  "let mode = (rand() & 1) as i32;",
+  "let mode = 0;"
+ ],
+ [
+  "mode-no-draw",
+  "let mode = (rand() & 1) as i32;",
+  "let mode = 1;"
+ ],
+ [
+  "mode-inverted",
+  "let mode = (rand() & 1) as i32;",
+  "let mode = ((rand() & 1) ^ 1) as i32;"
+ ],
+ [
+  "mode-minus-one",
+  "let mode = (rand() & 1) as i32;",
+  "let mode = -((rand() & 1) as i32);"
+ ],
+ [
+  "question-skipped",
+  "if self.is_human(civ) && treaty & INCIDENT_BITS != 0 && !answers.incident {",
+  "if false {"
+ ],
+ [
+  "question-for-computers",
+  "if self.is_human(civ) && treaty & INCIDENT_BITS != 0 && !answers.incident {",
+  "if treaty & INCIDENT_BITS != 0 && !answers.incident {"
+ ],
+ [
+  "escape-victim",
+  "let escape = self.spy_escape(unit, mode, owner, rand);",
+  "let escape = self.spy_escape(unit, mode, civ, rand);"
+ ]
+]

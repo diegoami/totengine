@@ -1,0 +1,132 @@
+[
+ [
+  "skip-0",
+  "const SKIPPED: [usize; 3] = [0, 1, 17];",
+  "const SKIPPED: [usize; 3] = [99, 1, 17];"
+ ],
+ [
+  "skip-1",
+  "const SKIPPED: [usize; 3] = [0, 1, 17];",
+  "const SKIPPED: [usize; 3] = [0, 99, 17];"
+ ],
+ [
+  "skip-17",
+  "const SKIPPED: [usize; 3] = [0, 1, 17];",
+  "const SKIPPED: [usize; 3] = [0, 1, 99];"
+ ],
+ [
+  "range-35",
+  "idx < 36 && c.has_building(idx)",
+  "idx < 35 && c.has_building(idx)"
+ ],
+ [
+  "range-34",
+  "idx < 36 && c.has_building(idx)",
+  "idx < 34 && c.has_building(idx)"
+ ],
+ [
+  "walk-39",
+  "(0..TARGETS)\n        .map",
+  "(0..TARGETS - 1)\n        .map"
+ ],
+ [
+  "start-modulus",
+  "let start = rand() % TARGETS as u32;",
+  "let start = rand() % 36;"
+ ],
+ [
+  "start-offset",
+  "(i + start as usize) % TARGETS",
+  "(i + start as usize + 1) % TARGETS"
+ ],
+ [
+  "production-base",
+  "2 + u32::from(spy) + u32::from(veteran)",
+  "3 + u32::from(spy) + u32::from(veteran)"
+ ],
+ [
+  "production-spy",
+  "2 + u32::from(spy) + u32::from(veteran)",
+  "2 + u32::from(veteran)"
+ ],
+ [
+  "production-veteran",
+  "2 + u32::from(spy) + u32::from(veteran)",
+  "2 + u32::from(spy)"
+ ],
+ [
+  "production-test",
+  "&& rand().is_multiple_of(production_modulus(spy, self.units[unit].veteran))",
+  "&& !rand().is_multiple_of(production_modulus(spy, self.units[unit].veteran))"
+ ],
+ [
+  "production-gate",
+  "if self.cities[city].shield_box != 0\n            && rand()",
+  "if rand()"
+ ],
+ [
+  "human-gate-thief-only",
+  "if human || self.is_human(owner) {",
+  "if human {"
+ ],
+ [
+  "human-gate-victim-only",
+  "if human || self.is_human(owner) {",
+  "if self.is_human(owner) {"
+ ],
+ [
+  "human-gate-open",
+  "if human || self.is_human(owner) {",
+  "if true {"
+ ],
+ [
+  "no-damage-marker",
+  "target = NO_DAMAGE;",
+  "target = 0;"
+ ],
+ [
+  "spy-question-not-spy",
+  "if human && spy && target > 0 {",
+  "if human && target > 0 {"
+ ],
+ [
+  "spy-question-no-target",
+  "if human && spy && target > 0 {",
+  "if human && spy {"
+ ],
+ [
+  "spy-cancel-ignored",
+  "if answers.specific < 0 {",
+  "if false {"
+ ],
+ [
+  "question-skipped",
+  "if human && treaty & INCIDENT_BITS != 0 && !answers.incident {",
+  "if false {"
+ ],
+ [
+  "bitmap-bit",
+  "c.buildings[target >> 3] &= !(1 << (target & 7));",
+  "c.buildings[target >> 3] &= !(1 << ((target + 1) & 7));"
+ ],
+ [
+  "bitmap-byte",
+  "c.buildings[target >> 3] &= !(1 << (target & 7));",
+  "c.buildings[(target + 8) >> 3] &= !(1 << (target & 7));"
+ ],
+ [
+  "shield-box",
+  "                c.shield_box = 0;\n            } else {",
+  "                c.shield_box = 1;\n            } else {"
+ ],
+ [
+  "escape-mode",
+  "let escape = self.spy_escape(unit, mode, owner, rand);",
+  "let escape = self.spy_escape(unit, 1 - mode, owner, rand);"
+ ],
+ [
+  "escape-victim",
+  "let escape = self.spy_escape(unit, mode, owner, rand);",
+  "let escape = self.spy_escape(unit, mode, civ, rand);"
+ ]
+]

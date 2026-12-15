@@ -1,0 +1,87 @@
+[
+ [
+  "thief-zero",
+  "if thief == 0 || victim == 0 {",
+  "if victim == 0 {"
+ ],
+ [
+  "tie-first",
+  "if v >= best.map_or(-999, |b| b.0) {",
+  "if v > best.map_or(-999, |b| b.0) {"
+ ],
+ [
+  "floor-minus-998",
+  "if v >= best.map_or(-999, |b| b.0) {",
+  "if v >= best.map_or(-998, |b| b.0) {"
+ ],
+ [
+  "lowest-wins",
+  "if v >= best.map_or(-999, |b| b.0) {",
+  "if v <= best.map_or(-999, |b| b.0) {"
+ ],
+ [
+  "none-grants",
+  "let best = best?.1 as i32;",
+  "let best = best.map_or(-1, |b| b.1 as i32);"
+ ],
+ [
+  "menu-active",
+  "let menu = ctx.active == thief && !ctx.battle;",
+  "let menu = !ctx.battle;"
+ ],
+ [
+  "menu-battle",
+  "let menu = ctx.active == thief && !ctx.battle;",
+  "let menu = ctx.active == thief;"
+ ],
+ [
+  "pick-modulo",
+  "rows[ctx.pick % rows.len()] as i32",
+  "rows[ctx.pick.min(rows.len() - 1)] as i32"
+ ],
+ [
+  "human-best",
+  "        let advance = if human {",
+  "        let advance = if false {"
+ ],
+ [
+  "computer-pick",
+  "        } else {\n            best\n        };",
+  "        } else {\n            rows[ctx.pick % rows.len()] as i32\n        };"
+ ],
+ [
+  "victim-human",
+  "if self.is_human(victim) && !ctx.battle {",
+  "if self.is_human(victim) {"
+ ],
+ [
+  "victim-active",
+  "if ctx.active == victim {",
+  "if ctx.active == thief {"
+ ],
+ [
+  "net-mode-4",
+  "} else if ctx.net_mode >= 3 {",
+  "} else if ctx.net_mode >= 4 {"
+ ],
+ [
+  "grant-args",
+  "steps.push(format!(\"grant:{thief}:{advance}:{victim}:0:0\"));",
+  "steps.push(format!(\"grant:{thief}:{advance}:{thief}:0:0\"));"
+ ],
+ [
+  "computer-notice",
+  "        if !human {\n            steps.push(format!(\"4357ec:{thief}:-1\"));",
+  "        if human {\n            steps.push(format!(\"4357ec:{thief}:-1\"));"
+ ],
+ [
+  "group-thief",
+  "&& self.tech_group_flag(rules, civ, t) != 2\n                    && self.tech_group_flag(rules, owner, t) != 2",
+  "&& self.tech_group_flag(rules, owner, t) != 2"
+ ],
+ [
+  "group-victim",
+  "&& self.tech_group_flag(rules, civ, t) != 2\n                    && self.tech_group_flag(rules, owner, t) != 2",
+  "&& self.tech_group_flag(rules, civ, t) != 2"
+ ]
+]

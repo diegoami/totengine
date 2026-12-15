@@ -88,5 +88,10 @@
   "pick-first",
   "let pick = usize::try_from(answers.pick).map_err(|_| \"pick a technology\")?;",
   "let pick = list[0];"
+ ],
+ [
+  "list-empty",
+  "let advance = if list.is_empty() {",
+  "let advance = if false {"
  ]
 ]

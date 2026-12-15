@@ -1,0 +1,22 @@
+[
+ [
+  "exists-or",
+  "!(no(3) && no(4))",
+  "!(no(3) || no(4))"
+ ],
+ [
+  "knows-barbarian",
+  "civ > 0 && advance < 100 && advance != 89 &&",
+  "advance < 100 && advance != 89 &&"
+ ],
+ [
+  "escape-moves",
+  "        if mode >= 0 {\n            let u = &mut self.units[unit];\n            u.moves_left = u.moves_left.saturating_sub(ONE_MOVE);",
+  "        if mode > 0 {\n            let u = &mut self.units[unit];\n            u.moves_left = u.moves_left.saturating_sub(ONE_MOVE);"
+ ],
+ [
+  "escape-incident",
+  "incident: (victim > 0 && mode >= 0).then_some(victim),",
+  "incident: (victim > 0).then_some(victim),"
+ ]
+]

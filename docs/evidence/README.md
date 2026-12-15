@@ -8131,12 +8131,21 @@ incident routine.
 `engine::steal` (`pick_advance`, `accepts_in_race`, `defender_chance`, `escape_survives`,
 `WorldState::steal_technology`) replays 1,283 contexts; the other cases choose another
 mission or stop at a handler not ported (missions 5..6 and the list `0x53b26b`, 48
-replayed up to the stop). Mutations (17 of 18 killed): group test by row, no
-last-candidate quirk, the 40/60 chances, the mode halving, the veteran doubling, the
-Apollo test, the difficulty bound, the unmarked city, the veteran flag, the redirect
-swapped, the tie rule, no move spent, the spaceship parts, reversed stack order and the two
-questions skipped. The survivor (the incident reported for the pre-check) is equivalent:
-the pre-check's incident is never read.
+replayed up to the stop). Mutations: the list
+[`mutations/steal-tech.json`](mutations/steal-tech.json) (44 breakages, all killed by
+`native_steal_technology_vectors`: the start modulus, the group test by row and its flag, the
+last-candidate quirk, the accepted break, the space-race rule (difficulty, Fusion Power, the
+spaceship parts, Apollo, the human's Space Flight), the question skipped or asked of computers,
+the redirect, the human's moves, STEALHARD, the pre-check modes, the Spy's question and its
+cancel, the defenders (role, 20/40/60, the roll's bound, the lost movement), the city flag, the
+escape's mode, victim, base, doubling, halving, parity, draw and nearest-city tie).
+[`mutations/steal-tech-survivors.json`](mutations/steal-tech-survivors.json) holds the four
+breakages the vectors do not kill: the existence test of a row with exactly one prerequisite `no`
+and the barbarian thief (neither occurs in the 2,000 contexts; the pick's `thief == 0` guard is
+the one in `native_steal_pick_vectors`), the escape's movement for mode 0 and the incident the
+pre-check reports (both equivalent: the unit is exhausted or gone, and the pre-check's incident is
+never read). The first list of this section's earlier prose (17 of 18) was not kept; v0.25.0 review
+#669.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
@@ -8170,9 +8179,16 @@ human Spy's improvement list (`0x40cf20`) stops the run (59 cases).
 * **Escape** `0x4a46c6(unit, 0, victim)`: §Steal Technology.
 
 `engine::sabotage` (`pick_target`, `production_modulus`, `WorldState::industrial_sabotage`) replays
-them. Mutations (16 of 16 killed): the skipped ids, the target range, the start modulus, the
-production count terms and test, the human gate (both variants), the Spy question's guard and
-cancel, the question, the bitmap bit, the shield box and the escape mode.
+them. Mutations: [`mutations/sabotage.json`](mutations/sabotage.json) (26 breakages, all killed by
+`native_industrial_sabotage_vectors` and its walk test: the skipped ids, the target range and walk,
+the start modulus and offset, the production count terms, test and gate, the human gate (both
+variants and open), the no-damage marker, the Spy question's guard and cancel, the question, the
+bitmap bit and byte, the shield box and the escape's mode and victim).
+[`mutations/sabotage-survivors.json`](mutations/sabotage-survivors.json) holds two the recorded
+contexts cannot kill: a computer civ's Spy question and its INCIDENT question (no computer civ
+that reaches Sabotage holds a treaty bit `0xe` or a negative Spy answer; the native routine
+tests the human gate first). The walk's last step (the only improvement just before the start) is
+killed by `native_industrial_sabotage_vectors_walk_wraps`, since the recorded contexts never hold it.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \
@@ -8242,8 +8258,11 @@ rows are recorded, the grant `0x49dedf` and the notices `0x4a2510`/`0x4357ec` ar
 - A human victim is told (`0x4a2510` when it is the active civ, message `0x63` from network mode 3);
   then `0x49dedf(thief, advance, victim, 0, 0)`; a computer thief gets `0x4357ec(thief, -1)`.
 - `steal::tests::native_steal_pick_vectors` replays the steps and, for computer thieves, the tie
-  handling; 12 of 13 deliberate breakages are killed (the survivor, the thief-0 guard, is unreachable
-  through the engine's rows).
+  handling; 17 deliberate breakages are killed
+  ([`mutations/steal-pick.json`](mutations/steal-pick.json)); four survive
+  ([`mutations/steal-pick-survivors.json`](mutations/steal-pick-survivors.json)): the victim-0 guard
+  (unreachable through the engine's rows), a menu with no rows (equivalent, the pick ends earlier)
+  and two bounds the contexts do not hold (a value of exactly -1000, a network mode of 2).
 
 ## Missile strike (#564, #566)
 
@@ -8291,10 +8310,11 @@ refresh `0x467d19`, the city window `0x4ee094`, the notices and messages (`0x4f0
   (`engine::steal::escape_survives`).
 
 `engine::poison` (`WorldState::poison_water`) replays them (`native_poison_water_vectors`).
-Mutations (16 of 16 killed): the size threshold (both directions and signedness), the
-decrement, the food box (kept, or always cleared), the knowledge bit, size and slot, the mode
-draw (constant 0, no draw, inverted, -1), the question (skipped, or asked of computers too) and
-the escape's victim.
+Mutations: [`mutations/poison.json`](mutations/poison.json) (18 breakages, all killed by
+`native_poison_water_vectors`): the size threshold (both directions and signedness), the
+decrement (two, none), the food box (kept, or always cleared), the knowledge bit (missing, the
+victim's), size and slot, the mode draw (constant 0, no draw, inverted, -1), the question (skipped,
+or asked of computers too) and the escape's victim.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn \

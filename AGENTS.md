@@ -524,8 +524,22 @@ the victim is human; a human aggressor also lifts the ally's attitude by 100, ma
 and stamps the turn. `WorldState::treaty_break_with_cascade` is the callers' entry (MAKEAGGRESSION,
 loss incident, Pillage); the engine passes no screen, so its boxes are not shown. Found on the way: the
 handoff's "battle" and `0x5490e9` treaty-break calls were already wired (`0x5490e9` is Pillage's command,
-the battle's is its MAKEAGGRESSION `0x5424cc`). Open: the alliance cascade `0x454cc7` with its unit
+the battle's is its MAKEAGGRESSION `0x5424cc`). Open: the alliance cascade `0x454cc7(who, whom)` with its unit
 expulsion `0x454917`, the civil war `0x53b6ba`, the dispatcher after `0x53d2ee`.
+Leads for `0x454cc7` (read, not run): `0x454500(who, whom, 8)` (the engine's `treaty_clear`), then
+`0x454917(who, whom)` and `0x454917(whom, who)`, then only UI (redraw `0x467e21`, boxes by the
+active civ, wonders 0x18/9, byte `0x607657`). `0x454917(a, b)` for every live unit of civ `a` on the
+current map: `l = 0x42fffc(x, y, a, -1, b)` (the nearest city among a's and b's, via `0x435dd0`
+with the sixth argument >= 0, which reads the tile through `0x5701fc`); skipped unless city `l`
+belongs to `b`; a land tile (`0x57012c` false) is also skipped when `b` has no city on the unit's
+landmass (`0x5f6e70[b][landmass]`, the saved `city_landmasses`) or the unit type's role byte
+`0x5f4712` is 7; the destination is the nearest city of `a` on the map that touches the unit's
+landmass or water (`0x4358f8`, distance `0x566dad`, below 9999) for land, `0x42fffc(x, y, a, -1, -1)`
+for an ocean tile; then `0x56c174(unit, 0)` detaches, `0x569f41(unit, cx, cy, map, 1)` places, the
+screen cursor words `0x5f46fc`/`0x5f46f8` follow when the unit is the selected one, and the unit's
+byte `+0x11` (`0x607c69`) becomes `0xff`. A probe needs real map tiles (the pillage probe's) with
+the steal probe's units and cities; `engine::goto_list::touches_water`, `transport::place_at_head`
+and `placement::diamond_distance` already hold most helpers.
 
 ### v0.23.0 release (2026-12-03) and next work
 

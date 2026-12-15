@@ -1595,7 +1595,10 @@ impl WorldState {
                     // The original's OCCUPY (#564).
                     return OrderResult::Rejected("only ground units may occupy an enemy city");
                 }
-                if foreign_city && !defended {
+                if foreign_city
+                    && !defended
+                    && !self.missile_strike_applies(rules, unit, to.0, to.1)
+                {
                     return OrderResult::Rejected("undefended enemy city: occupy it instead");
                 }
                 if defended && self.air_attack_refused(rules, unit, to.0, to.1) {

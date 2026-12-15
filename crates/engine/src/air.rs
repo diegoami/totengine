@@ -208,18 +208,60 @@ impl WorldState {
         false
     }
 
-    /// A ship or a fixed-wing air unit (range above 0) refuses to enter a
-    /// foreign city (`OCCUPY`, branch `0x54e6e8`); land units and
-    /// helicopters (range 0) capture it. The original sends units with an
-    /// attack of 99 or more down its nuclear path instead, which the engine
-    /// does not have.
-    pub fn occupy_refused(&self, rules: &Rules, unit: usize, x: u16, y: u16) -> bool {
+    /// A ship or a fixed-wing air unit (range above 0) does not capture a
+    /// foreign city: the branch `0x54e6e8` of the move routine sends it to
+    /// `OCCUPY` ([`WorldState::occupy_refused`]) or, with an attack of 99
+    /// or more, to a nuclear strike ([`WorldState::missile_strike`]). Land
+    /// units and helicopters (range 0) capture it.
+    pub fn non_capturing(&self, rules: &Rules, unit: usize, x: u16, y: u16) -> bool {
         let owner = self.units[unit].owner;
         let domain = rules.unit_domain(usize::from(self.units[unit].type_id));
         (domain == Some(2) || (domain == Some(DOMAIN_AIR) && self.air_range(rules, unit) > 0))
             && self
                 .city_at(x, y)
                 .is_some_and(|c| (self.cities[c].owner & 0x0F) as u8 != owner)
+    }
+
+    /// The type's attack reaches the nuclear threshold (99, `0x54e743`).
+    fn nuclear_attack(&self, rules: &Rules, unit: usize) -> bool {
+        rules
+            .unit_attack(usize::from(self.units[unit].type_id))
+            .is_some_and(|a| a >= 99)
+    }
+
+    /// `OCCUPY`: a non-capturing unit below the nuclear attack refuses the
+    /// foreign city.
+    pub fn occupy_refused(&self, rules: &Rules, unit: usize, x: u16, y: u16) -> bool {
+        self.non_capturing(rules, unit, x, y) && !self.nuclear_attack(rules, unit)
+    }
+
+    /// A missile (attack of 99 or more, a ship or an air unit of range above
+    /// 0) steps into a foreign city: it strikes instead of capturing.
+    pub fn missile_strike_applies(&self, rules: &Rules, unit: usize, x: u16, y: u16) -> bool {
+        self.non_capturing(rules, unit, x, y) && self.nuclear_attack(rules, unit)
+    }
+
+    /// The missile's strike (`0x54e7b9..0x54e864`, with the execute bit):
+    /// the blast `0x540a13(civ, x, y, 1)` ([`WorldState::detonate`]). An SDI
+    /// city that turns it back ends the missile (`0x56c376(unit, 1)`); a
+    /// blast takes the missile with it as its tile is next to the target.
+    /// The original also clears the byte `0x5f68f8[civ][victim]` of the
+    /// civ's record (+0x58 of the save's civ block), a field the engine does
+    /// not keep.
+    pub fn missile_strike(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        x: u16,
+        y: u16,
+    ) -> crate::nuclear::Blast {
+        let _ = rules;
+        let civ = self.units[unit].owner;
+        let blast = self.detonate(civ, x, y, true);
+        if blast.intercepted_by.is_some() {
+            self.remove_land_unit(unit);
+        }
+        blast
     }
 
     /// The air units a ship takes along: all of them on a Carrier's tile,
@@ -251,7 +293,7 @@ pub(crate) mod tests {
     /// A probe unit type: (id, domain, moves, range, attack, defense, hit
     /// points, firepower, hold, flags), as in `tools/air_units_check.py`.
     type ProbeType = (u8, u8, u32, u32, u32, u32, u32, u32, u32, u32);
-    const TYPES: [ProbeType; 13] = [
+    const TYPES: [ProbeType; 16] = [
         (20, 0, 1, 0, 1, 1, 1, 1, 0, 0),
         (21, 0, 1, 0, 4, 2, 1, 1, 0, 0),
         (22, 0, 2, 0, 2, 3, 2, 1, 0, 0),
@@ -265,6 +307,10 @@ pub(crate) mod tests {
         (43, 1, 14, 1, 8, 4, 2, 2, 0, 0x11),
         (44, 1, 12, 1, 18, 0, 1, 3, 0, 0x1000),
         (45, 1, 8, 4, 8, 8, 2, 2, 0, 0),
+        // The missile strike's probe types (`tools/missile_strike_check.py`).
+        (46, 1, 12, 1, 99, 0, 1, 3, 0, 0x1000),
+        (47, 2, 5, 0, 120, 1, 1, 1, 0, 1),
+        (48, 2, 5, 0, 98, 1, 1, 1, 0, 1),
     ];
     const MOVE_COST: [u32; 11] = [1, 1, 1, 2, 2, 3, 1, 2, 2, 2, 1];
     const DEFENSE: [u32; 11] = [2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2];
@@ -471,8 +517,23 @@ pub(crate) mod tests {
             // move routine sees, not by Skip Turn.
             assert_eq!(i64::from(u.moved), r[8], "{s} moved: {line}");
         }
-        assert_eq!(w.tile_stack(ox, oy), list(f[16]), "origin stack: {line}");
-        assert_eq!(w.tile_stack(dx, dy), list(f[17]), "dest stack: {line}");
+        // A unit the probe's replaced removal routine only zeroed (the missile
+        // strike's `KILL`) is still listed in the original's stack; the
+        // engine unlinks it.
+        let alive = |field: &str| -> Vec<usize> {
+            let after = records(f[15]);
+            list(field)
+                .into_iter()
+                .filter(|&s| {
+                    after
+                        .iter()
+                        .find(|r| r[0] as usize == s)
+                        .is_none_or(|r| r[1] == 1)
+                })
+                .collect()
+        };
+        assert_eq!(w.tile_stack(ox, oy), alive(f[16]), "origin stack: {line}");
+        assert_eq!(w.tile_stack(dx, dy), alive(f[17]), "dest stack: {line}");
     }
 
     /// Every native vector of `0x54c69b` with air units (#564), replayed
@@ -623,6 +684,117 @@ pub(crate) mod tests {
                 count("ship", false),
             ],
             [200, 82, 18, 100, 100],
+            "{seen:?}"
+        );
+    }
+
+    /// Every native vector of `tools/missile_strike_check.py` (#564, 600
+    /// contexts): a civ 1 unit steps into an undefended city of civ 2. A
+    /// ship or an air unit of range above 0 with an attack of 99 or more
+    /// (types 46 and 47) strikes (`BLAST:1:x:y:1`, the blast `0x540a13` the
+    /// probe answered 0, an SDI interception, or 1 and 2, a detonation); one
+    /// below 99 gets `OCCUPY`. The probe's blast does nothing, so after a
+    /// detonation only the strike is compared (the engine's blast takes the
+    /// missile with it); after an interception the missile is gone
+    /// (`KILL:slot:1`) and every unit and stack agrees. A step asked
+    /// without the execute bit (move flags 1) is a question the engine does
+    /// not have. The original clears the byte `0x5f68f8[civ][victim]` on a
+    /// detonation, a field the engine does not keep; the vectors show it.
+    #[test]
+    fn native_missile_strike_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let mut seen = std::collections::BTreeMap::<&str, usize>::new();
+        for line in include_str!("../../../docs/evidence/missile-strike-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let (answer, flags, initial) = (f[19], f[20], f[21]);
+            let counters: Vec<&str> = f[22].split(',').collect();
+            let Probe {
+                mut w,
+                mover,
+                origin,
+                dest,
+                ..
+            } = probe_world(&base, &rules, &f);
+            let popups: Vec<&str> = f[12].split('+').collect();
+            let strikes = w.missile_strike_applies(&rules, mover, dest.0, dest.1);
+            if strikes && flags.parse::<u8>().unwrap() & 2 == 0 {
+                // No execute bit: the original answers 1 and does nothing.
+                assert_eq!((f[11], f[12]), ("1", "-"), "{line}");
+                *seen.entry("asked").or_default() += 1;
+                continue;
+            }
+            let blast = popups.iter().find_map(|p| p.strip_prefix("BLAST:"));
+            assert_eq!(strikes, blast.is_some(), "strike: {line}");
+            assert_eq!(
+                // The message needs the move flag's bit 1 (and the human's).
+                w.occupy_refused(&rules, mover, dest.0, dest.1)
+                    && flags.parse::<u8>().unwrap() & 1 != 0,
+                popups.contains(&"OCCUPY"),
+                "OCCUPY: {line}"
+            );
+            if !strikes {
+                let out = w.move_unit_with_routes(&rules, mover, dest.0, dest.1, None, true);
+                assert!(!out.moved && out.strike.is_none(), "{line}");
+                assert_eq!(counters[2], initial, "{line}");
+                check_after(&w, &rules, &f, origin, dest, line);
+                *seen.entry("occupy").or_default() += 1;
+                continue;
+            }
+            assert_eq!(
+                blast,
+                Some(format!("1:{}:{}:1", dest.0, dest.1).as_str()),
+                "{line}"
+            );
+            if answer == "0" {
+                let city = w.city_at(dest.0, dest.1).unwrap();
+                w.cities[city].buildings[crate::nuclear::SDI_DEFENSE / 8] |=
+                    1 << (crate::nuclear::SDI_DEFENSE % 8);
+            }
+            if w.units[mover].moves_left == 0 {
+                // The engine's order layer never moves a unit with nothing
+                // left; the original's routine does not look.
+                *seen.entry("spent").or_default() += 1;
+                continue;
+            }
+            let out = w.move_unit_with_routes(&rules, mover, dest.0, dest.1, None, true);
+            let strike = out
+                .strike
+                .clone()
+                .unwrap_or_else(|| panic!("a strike: {line}"));
+            assert!(!out.moved && out.battle.is_none(), "{line}");
+            assert_eq!(strike.intercepted_by.is_some(), answer == "0", "{line}");
+            assert!(w.units[mover].id == 0, "the missile is gone: {line}");
+            if answer == "0" {
+                assert_eq!(w.combat_rng.draws().to_string(), f[13], "draws: {line}");
+                assert!(
+                    popups.contains(&format!("KILL:{mover}:1").as_str()),
+                    "{line}"
+                );
+                assert_eq!(counters[2], initial, "{line}");
+                check_after(&w, &rules, &f, origin, dest, line);
+                *seen.entry("intercepted").or_default() += 1;
+            } else {
+                assert!(popups.iter().all(|p| !p.starts_with("KILL")), "{line}");
+                assert_eq!(counters[2], "0", "{line}");
+                assert!(!strike.killed.is_empty(), "{line}");
+                *seen.entry("detonated").or_default() += 1;
+            }
+        }
+        assert_eq!(seen.values().sum::<usize>(), 600, "{seen:?}");
+        let count = |k: &str| seen.get(k).copied().unwrap_or(0);
+        assert_eq!(
+            [
+                count("asked"),
+                count("detonated"),
+                count("intercepted"),
+                count("occupy"),
+                count("spent")
+            ],
+            [68, 203, 63, 256, 10],
             "{seen:?}"
         );
     }

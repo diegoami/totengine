@@ -416,8 +416,8 @@ civ, then with a government byte other than 4 one draw `% 2` (`% 4` veteran) tha
 civ attitude 100 and war. Order: `DiplomatMission` with `sure` (the box); both clients confirm
 with their own text. Engine policy: the landing table `0x66f8c6` is "ocean only" (as
 `engine::airdrop`), the counter `0x607662` is reported in `Blast::fallout` and not stored,
-notices and per-type unit counts are not modelled. **Not ported:** the missile's nuclear path in
-the move routine (`0x54e6e8`, attack >= 99; `engine::air::occupy_refused` says so), the incident
+notices and per-type unit counts are not modelled. **Not ported at the time:** the missile's nuclear path in
+the move routine (`0x54e6e8`, attack >= 99; step 37), the incident
 `0x4a411a` (step 31) and the treaty-break consequences `0x44af04` (step 32). Next: the cascades
 `0x454cc7`/`0x44ab7d`, then the Spy's lists.
 
@@ -486,6 +486,19 @@ computer thief gets its own notice `0x4357ec`. `engine::conquest_tech::conquest_
 for a captured city (`0x53e702`; capture and Incite a Revolt): the value comes from the verified
 valuation through `ValueContext::from_world` (the composition is not probed as a whole) and a human
 captor takes what a computer would. Skipped under `0x607640 & 0x80` with `0x5f5e50 & 0x20`.
+
+The thirty-seventh step ports **the missile's nuclear path** of the move routine (`0x54e6e8`;
+`engine::air::{non_capturing, occupy_refused, missile_strike_applies, missile_strike}`,
+`MoveOutcome::strike`, `tools/missile_strike_check.py`: 600 contexts on the helicopter-capture
+probe with three extra unit types, evidence §Missile strike; 13 deliberate breakages killed). A ship
+or an air unit of range above 0 that steps into an undefended foreign city does not stop at `OCCUPY`
+when its attack is 99 or more: with the move's execute bit (`flags & 2`) it calls
+`0x540a13(civ, x, y, 1)` (`engine::nuclear::WorldState::detonate`), an SDI answer ends the missile
+and a blast takes it with it (the target is next to it). Without the bit the routine answers 1 and
+does nothing (the engine has no such question). The path skips the treaty incident of the capture
+path. Not modelled: the byte `0x5f68f8[civ][victim]` (civ record +0x58) the original clears after a
+detonation, the message `0x7c` after an interception, and no client offers the order yet beyond
+the ordinary step (`OrderResult::Moved`).
 
 ### v0.23.0 release (2026-12-03) and next work
 

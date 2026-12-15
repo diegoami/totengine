@@ -8245,6 +8245,29 @@ rows are recorded, the grant `0x49dedf` and the notices `0x4a2510`/`0x4357ec` ar
   handling; 12 of 13 deliberate breakages are killed (the survivor, the thief-0 guard, is unreachable
   through the engine's rows).
 
+## Missile strike (#564, #566)
+
+[`missile-strike.json`](missile-strike.json) and [`missile-strike-vectors.txt`](missile-strike-vectors.txt)
+retain 600 contexts of the unit move routine `0x54c69b(unit, direction, flags)` stepping a civ 1
+unit into an undefended city of civ 2, on the helicopter-capture probe's worlds
+(`tools/missile_strike_check.py`). Three types join the air probe's: 46 (air, range 1, attack 99),
+47 (ship, attack 120) and 48 (ship, attack 98). The blast `0x540a13` and the kill `0x56c376` are
+replaced by recorders (the blast's own answer is the case's; the blast is verified by
+`tools/nuclear_check.py`).
+
+- A ship or an air unit of range above 0 (a helicopter and land units capture instead) of attack
+  99 or more calls `0x540a13(civ, x, y, 1)` when the move's flags have bit 2 (the execute bit);
+  without it the routine returns 1 and does nothing. Attack 98 and below gets `OCCUPY` (the message
+  needs flag bit 1) as before.
+- Answer 0 (an SDI city): `0x56c376(unit, 1)` ends the missile; any other answer is a detonation,
+  after which the original sets the byte `0x5f68f8 + 3348 * civ + victim` to 0 (the vectors list
+  civ 1's eight bytes). The move result is 0 either way.
+- The routine does not look at the unit's remaining movement before the strike; the engine's order
+  layer never moves a unit with none left (12 vectors).
+- `air::tests::native_missile_strike_vectors` replays the 600 contexts (80 asked without the bit,
+  203 detonations, 63 interceptions, 256 `OCCUPY` and other refusals, 10 spent); 13 deliberate
+  breakages are killed.
+
 ## Poison Water Supply (#566)
 
 `tools/poison_check.py` runs the whole mission routine `0x4a53ab` from its first instruction

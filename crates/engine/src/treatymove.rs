@@ -94,7 +94,7 @@ impl WorldState {
                 if owner == civ
                     || self.diplomacy[usize::from(civ & 7)][usize::from(owner & 7)] & TREATY_MASK
                         == 0
-                    || self.occupy_refused(rules, unit, to.0, to.1)
+                    || self.non_capturing(rules, unit, to.0, to.1)
                 {
                     return None;
                 }

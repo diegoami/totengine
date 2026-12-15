@@ -1,0 +1,11 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x54c69b branch 0x54e6e8",
+  "summary": {
+    "cases": 600,
+    "blast": 276,
+    "kill": 64,
+    "occupy": 213
+  },
+  "vectors_sha256": "81ebd04f5cde183be0a4878873a8cb6008c4c7841215ce08e04af9c8d1df2b33"
+}

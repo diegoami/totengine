@@ -1,0 +1,102 @@
+[
+ [
+  "sdi-range",
+  "<= SDI_RANGE",
+  "<= SDI_RANGE + 1"
+ ],
+ [
+  "sdi-owner",
+  "&& (c.owner as u8) != attacker",
+  "&& (c.owner as u8) == attacker"
+ ],
+ [
+  "sdi-skip-missile",
+  "if missile {\n            if let Some",
+  "if !missile {\n            if let Some"
+ ],
+ [
+  "victim-bits",
+  "|= VICTIM_BITS",
+  "|= 0x10"
+ ],
+ [
+  "attacker-bits",
+  "|= ATTACKER_BITS",
+  "|= 0x20"
+ ],
+ [
+  "own-owner",
+  "if owner != attacker {\n                self.diplomacy",
+  "if owner == attacker {\n                self.diplomacy"
+ ],
+ [
+  "attitude",
+  "[usize::from(attacker & 7)] = 100;",
+  "[usize::from(attacker & 7)] = 99;"
+ ],
+ [
+  "kill-head-only",
+  "out.killed.extend(self.kill_units(&stack));",
+  "out.killed.extend(self.kill_units(&stack[..1]));"
+ ],
+ [
+  "city-half",
+  "(size - (size >> 1)) as u8",
+  "(size >> 1) as u8"
+ ],
+ [
+  "city-tile-mask",
+  "improvements[i] & 0xC2 == 0x02",
+  "improvements[i] & 0x42 == 0x02"
+ ],
+ [
+  "city-owner-nibble",
+  "self.map.owner[i] & 0x0F != 0x0F\n",
+  "true\n"
+ ],
+ [
+  "ocean-skip",
+  "if self.map.terrain[i] & 0x0F == OCEAN {\n            return;\n        }",
+  ""
+ ],
+ [
+  "fortress",
+  "== FORTRESS {",
+  "== AIRBASE_OR_FORTRESS {"
+ ],
+ [
+  "farm-flip",
+  "self.map.improvements[i] &= !FARMLAND_LIKE;",
+  "self.map.improvements[i] &= !0x10;"
+ ],
+ [
+  "road-rail-both",
+  "== RAIL | ROAD {",
+  "== RAIL {"
+ ],
+ [
+  "road-clear",
+  "self.map.improvements[i] &= !ROAD;\n            }\n        }",
+  "self.map.improvements[i] &= !RAIL;\n            }\n        }"
+ ],
+ [
+  "fallout-test",
+  "& FALLOUT_TEST != FALLOUT",
+  "& FALLOUT != FALLOUT"
+ ],
+ [
+  "fallout-count",
+  "out.fallout += 1;",
+  "out.fallout += 2;"
+ ],
+ [
+  "memory",
+  "*cell = now;",
+  "*cell = now & 0x7F;"
+ ],
+ [
+  "order-last",
+  ".chain(&[(0, 0)])\n            .filter_map",
+  ".chain(&[(0, 0)])\n            .rev()\n            .filter_map"
+ ]
+]

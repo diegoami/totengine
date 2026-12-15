@@ -1135,6 +1135,29 @@ impl WorldState {
         }
     }
 
+    /// The loss incident `0x4a411a(civ, victim)` with the engine's answers (the boxes are
+    /// answered "no" and the unported callees, the senate, are not run: see
+    /// [`crate::incident::Loss`]) and the treaty-break consequences `0x44af04` it calls.
+    pub(crate) fn apply_loss_incident(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        victim: u8,
+        rand: &mut dyn FnMut() -> u32,
+    ) {
+        let ctx = crate::incident::LossContext {
+            senate_off: self.research_settings.flags & 0x80 != 0
+                && self.ai_state.scenario_flags.unwrap_or(0) & 1 != 0,
+            ..Default::default()
+        };
+        let incident = self.loss_incident(civ, victim, &ctx, rand);
+        for step in &incident.steps {
+            if step.starts_with("44af04:") {
+                self.treaty_break(rules, civ, victim, -1);
+            }
+        }
+    }
+
     /// What follows a Diplomat or Spy mission: the loss incident a lost thief raises, then the
     /// result the order reports.
     fn finish_mission(
@@ -1148,22 +1171,9 @@ impl WorldState {
             Err(why) => return OrderResult::Rejected(why),
         };
         if let Some(victim) = out.incident {
-            // The incident's boxes are answered "no" and the unported callees
-            // (senate) are not run: see `incident::Loss`.
-            let ctx = crate::incident::LossContext {
-                senate_off: self.research_settings.flags & 0x80 != 0
-                    && self.ai_state.scenario_flags.unwrap_or(0) & 1 != 0,
-                ..Default::default()
-            };
             let mut rng = std::mem::replace(&mut self.combat_rng, crate::combat::CrtRand::new(0));
-            let incident = self.loss_incident(civ, victim, &ctx, &mut || rng.rand());
+            self.apply_loss_incident(rules, civ, victim, &mut || rng.rand());
             self.combat_rng = rng;
-            // The treaty-break consequences `0x44af04` the incident calls.
-            for step in &incident.steps {
-                if step.starts_with("44af04:") {
-                    self.treaty_break(rules, civ, victim, -1);
-                }
-            }
         }
         OrderResult::MissionDone {
             mission: out.mission,
@@ -1334,14 +1344,8 @@ impl WorldState {
                 self.finish_mission(rules, civ, result)
             }
             Order::InciteRevolt { unit, city, choice } => {
-                match self.incite_order(rules, civ, unit, city, choice) {
-                    Ok(out) => OrderResult::MissionDone {
-                        mission: out.mission,
-                        used_up: out.used_up,
-                        detail: out.detail,
-                    },
-                    Err(why) => OrderResult::Rejected(why),
-                }
+                let result = self.incite_order(rules, civ, unit, city, choice);
+                self.finish_mission(rules, civ, result)
             }
             Order::EstablishRoute { unit, city } => {
                 match self.establish_route(rules, civ, unit, city) {
@@ -1562,20 +1566,17 @@ impl WorldState {
                         return OrderResult::Rejected("choose a mission for the diplomat");
                     }
                     let mission = self.computer_diplomat_choice(unit, city);
-                    return match self.apply_diplomat_mission(
+                    let result = self.apply_diplomat_mission(
                         rules,
                         unit,
                         city,
                         mission,
-                        crate::diplomat::Answers::SURE,
-                    ) {
-                        Ok(out) => OrderResult::MissionDone {
-                            mission: out.mission,
-                            used_up: out.used_up,
-                            detail: out.detail,
+                        crate::diplomat::Answers {
+                            run_incident: true,
+                            ..crate::diplomat::Answers::SURE
                         },
-                        Err(why) => OrderResult::Rejected(why),
-                    };
+                    );
+                    return self.finish_mission(rules, civ, result);
                 }
                 // A step onto an ally's city is a rest (`0x54d1ca`, #564).
                 if let Some(healed) = self.allied_rest(rules, unit, to) {

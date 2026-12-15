@@ -8,5 +8,6 @@
     "granted": 1776,
     "none": 224
   },
+  "declaration": "Original technology pick 0x53b26b(thief, victim) for any thief (#566): the routine run from its first instruction, a computer thief taking the candidate of the highest value (a later row wins a tie; a value below -999 excludes the row) and a human choosing from the menu it fills. Callers: the human Spy's list (tools/steal_list_check.py) and the conquest of a city (0x53e702 in 0x53c765). Run unchanged: 0x49c820, 0x4a2111 and everything the steal probe runs. Replaced callees: the advance value 0x49c95d (the case's value per advance: it is the research valuation of engine::ai_research, verified by tools/ai_research_value_check.py), the menu object (the rows are recorded and the human's pick is the case's index), the grant 0x49dedf, the notices 0x4a2510/0x4357ec/0x49fd08 and the network message 0x4f0910 (recorded). The vectors hold synthetic numbers only.",
   "vectors_sha256": "569bd437f03f6e7407cd8827413f4e4baa7cb1791ce4c8a8c22f86ba5cb782a1"
 }

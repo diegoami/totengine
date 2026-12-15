@@ -1,0 +1,22 @@
+[
+ [
+  "no incident",
+  "self.apply_loss_incident(rules, civ, victim, rand);\n                reported = None;",
+  "reported = None;"
+ ],
+ [
+  "still reported",
+  "self.apply_loss_incident(rules, civ, victim, rand);\n                reported = None;",
+  "self.apply_loss_incident(rules, civ, victim, rand);"
+ ],
+ [
+  "order layer flag off",
+  "            run_incident: true,\n            ..Answers::SURE\n        };\n        self.apply_diplomat_mission(rules, unit, city, INCITE_REVOLT, answers)",
+  "            run_incident: false,\n            ..Answers::SURE\n        };\n        self.apply_diplomat_mission(rules, unit, city, INCITE_REVOLT, answers)"
+ ],
+ [
+  "incident for twice",
+  "        if choice == 1 {\n            reported = Some(victim);",
+  "        if choice >= 1 {\n            reported = Some(victim);"
+ ]
+]

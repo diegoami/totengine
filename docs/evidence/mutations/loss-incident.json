@@ -1,0 +1,112 @@
+[
+ [
+  "war-ignored",
+  "if word & WAR != 0 {\n            return out;",
+  "if word & WAR == 99 {\n            return out;"
+ ],
+ [
+  "plus-19",
+  "self.attitude_change(v, c, 20);",
+  "self.attitude_change(v, c, 19);"
+ ],
+ [
+  "mask",
+  "if word & TREATY_MASK == 0 {",
+  "if word & 0x6 == 0 {"
+ ],
+ [
+  "battle-victim",
+  "if ctx.battle || self.governments[c] == 4 {",
+  "if ctx.battle {"
+ ],
+ [
+  "gov4-victim",
+  "if ctx.battle || self.governments[c] == 4 {",
+  "if self.governments[c] == 4 {"
+ ],
+ [
+  "net-3",
+  "ctx.net_mode >= 3 && ctx.active != victim",
+  "ctx.net_mode >= 2 && ctx.active != victim"
+ ],
+ [
+  "net-active",
+  "ctx.net_mode >= 3 && ctx.active != victim",
+  "ctx.net_mode >= 3"
+ ],
+ [
+  "accept-clear",
+  "self.treaty_clear(civ, victim, 8);",
+  "self.treaty_clear(civ, victim, 4);"
+ ],
+ [
+  "accept-war",
+  "self.treaty_set(civ, victim, WAR);",
+  "self.treaty_set(civ, victim, 0x2);"
+ ],
+ [
+  "accept-ignored",
+  "if ctx.accept {\n                    self.treaty_clear",
+  "if true {\n                    self.treaty_clear"
+ ],
+ [
+  "option-two",
+  "ctx.option_two && theirs > mine",
+  "theirs > mine"
+ ],
+ [
+  "techs-ge",
+  "ctx.option_two && theirs > mine",
+  "ctx.option_two && theirs >= mine"
+ ],
+ [
+  "wimp-add",
+  "5 + (r % 15) as i32",
+  "6 + (r % 15) as i32"
+ ],
+ [
+  "wimp-mod",
+  "(r % 15)",
+  "(r % 16)"
+ ],
+ [
+  "terror-bit",
+  "self.diplomacy[v][c] |= 0x10;",
+  "self.diplomacy[v][c] |= 0x20;"
+ ],
+ [
+  "terror-att",
+  "self.attitude_change(v, c, 10);",
+  "self.attitude_change(v, c, 11);"
+ ],
+ [
+  "back-pair",
+  "if self.diplomacy[c][v] & 8 != 0 {",
+  "if self.diplomacy[v][c] & 8 != 0 {"
+ ],
+ [
+  "victim-human-skip",
+  "if civ_human && !victim_human {",
+  "if civ_human {"
+ ],
+ [
+  "senate-gov",
+  "gov != 6 && !(rand() & 1 == 1 && gov == 5)",
+  "gov != 6 && !(rand() & 1 == 1)"
+ ],
+ [
+  "senate-rand",
+  "gov != 6 && !(rand() & 1 == 1 && gov == 5)",
+  "gov != 6 && !(gov == 5)"
+ ],
+ [
+  "senate-off",
+  "if ctx.senate_off {",
+  "if false {"
+ ],
+ [
+  "clamp",
+  "(i32::from(*at) + delta).clamp(0, 100)",
+  "(i32::from(*at) + delta).clamp(0, 99)"
+ ]
+]

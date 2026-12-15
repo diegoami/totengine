@@ -1,0 +1,22 @@
+[
+ [
+  "off",
+  "ctx.consequences.then_some(rules)",
+  "None"
+ ],
+ [
+  "inverted",
+  "ctx.consequences.then_some(rules)",
+  "(!ctx.consequences).then_some(rules)"
+ ],
+ [
+  "swapped",
+  "self.make_aggression_with(ctx.consequences.then_some(rules), captor, victim);",
+  "self.make_aggression_with(ctx.consequences.then_some(rules), victim, captor);"
+ ],
+ [
+  "default off",
+  "            consequences: true,\n            ..Default::default()",
+  "            consequences: false,\n            ..Default::default()"
+ ]
+]

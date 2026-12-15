@@ -293,6 +293,7 @@ mod tests {
             w.cities[0].buildings = before;
             w.cities[0].shield_box = num(f[38]) as u16;
             let answers = Answers {
+                run_incident: false,
                 incident: f[33] == "1",
                 hard: f[34] == "1",
                 specific: num(f[35]) as i32,
@@ -426,6 +427,7 @@ mod tests {
                 feed.next().unwrap()
             };
             let answers = Answers {
+                run_incident: false,
                 incident: f[33] == "1",
                 hard: f[40] == "1",
                 specific: 1,

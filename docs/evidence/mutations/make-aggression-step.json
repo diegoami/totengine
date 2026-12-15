@@ -1,0 +1,7 @@
+[
+ [
+  "none in step",
+  "self.make_aggression_with(Some(rules), civ, step.other);",
+  "self.make_aggression(civ, step.other);"
+ ]
+]

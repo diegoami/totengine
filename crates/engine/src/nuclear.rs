@@ -573,6 +573,7 @@ mod plant_tests {
                     v.parse().unwrap();
             }
             let answers = Answers {
+                run_incident: false,
                 incident: f[33] == "1",
                 hard: f[34] == "1",
                 specific: num(f[35]) as i32,

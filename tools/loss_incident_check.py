@@ -187,7 +187,7 @@ def main():
     report = {
         "source": "civ2.bak", "source_sha256": hashlib.sha256(binary).hexdigest(),
         "routine": "0x4a411a (loss incident)", "cases": a.count,
-        "ended_without_callee": opening, "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),
+        "ended_without_callee": opening, "declaration": " ".join(__doc__.split()), "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),
     }
     if a.vectors:
         a.vectors.write_text(text)

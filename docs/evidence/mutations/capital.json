@@ -1,0 +1,102 @@
+[
+ [
+  "price",
+  "const PRICE: i32 = 1000;",
+  "const PRICE: i32 = 999;"
+ ],
+ [
+  "score-size",
+  "let mut score = c.size as i32 * 3",
+  "let mut score = c.size as i32 * 2"
+ ],
+ [
+  "stack-weight",
+  "score += 4 * (tiles.stack)(c.x, c.y);",
+  "score += 3 * (tiles.stack)(c.x, c.y);"
+ ],
+ [
+  "courthouse-like",
+  "if c.has_building(0x1b) {\n                score = score * 3 / 2;",
+  "if c.has_building(0x1b) {\n                score = score * 2;"
+ ],
+ [
+  "walls-or-wonder",
+  "if c.has_building(8) || wonder {",
+  "if c.has_building(8) && wonder {"
+ ],
+ [
+  "triple",
+  "score *= 3;",
+  "score *= 2;"
+ ],
+ [
+  "landmass",
+  "if (tiles.landmass)(c.x, c.y) != (tiles.landmass)(cx, cy) {",
+  "if (tiles.landmass)(c.x, c.y) == (tiles.landmass)(cx, cy) {"
+ ],
+ [
+  "min-size",
+  "|| (c.size as i32) < 8",
+  "|| (c.size as i32) < 7"
+ ],
+ [
+  "half-size",
+  "|| city_size / 2 > c.size as i32",
+  "|| city_size / 2 >= c.size as i32"
+ ],
+ [
+  "strict-best",
+  "if best < score {",
+  "if best <= score {"
+ ],
+ [
+  "slot-zero",
+  "best_city.is_some_and(|j| j > 0)",
+  "best_city.is_some()"
+ ],
+ [
+  "captor-human-treaty",
+  "self.treaty_set(captor, victim, 0x10000);",
+  "self.treaty_set(captor, victim, 0x10001);"
+ ],
+ [
+  "even-count",
+  "held >= 2 && held & 1 == 0",
+  "held >= 2"
+ ],
+ [
+  "size-15",
+  "self.cities[city].size >= 15",
+  "self.cities[city].size >= 16"
+ ],
+ [
+  "cities>4",
+  "self.city_counts[v] > 4",
+  "self.city_counts[v] >= 4"
+ ],
+ [
+  "diff3",
+  "} else if self.difficulty >= 3 {",
+  "} else if self.difficulty >= 2 {"
+ ],
+ [
+  "twice-price",
+  "s.treasury[v] >= 2 * PRICE",
+  "s.treasury[v] >= PRICE"
+ ],
+ [
+  "reply",
+  "if !ctx.reply {",
+  "if ctx.reply {"
+ ],
+ [
+  "twelve",
+  "s.city_counts[v] >= 12",
+  "s.city_counts[v] > 12"
+ ],
+ [
+  "flag-diff",
+  "&& self.difficulty > 1)",
+  "&& self.difficulty > 2)"
+ ]
+]

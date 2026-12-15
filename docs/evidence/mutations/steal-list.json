@@ -1,0 +1,92 @@
+[
+ [
+  "civ-knows",
+  "!self.knows_advance_native(civ, t)\n                    && self.knows_advance_native(owner, t)",
+  "self.knows_advance_native(civ, t)\n                    && self.knows_advance_native(owner, t)"
+ ],
+ [
+  "owner-knows",
+  "&& self.knows_advance_native(owner, t)\n                    && !(restricted",
+  "&& !(restricted"
+ ],
+ [
+  "restricted-settings",
+  "self.research_settings.flags & 0x80 != 0\n            && self.ai_state.scenario_flags.unwrap_or(0) & 0x10 != 0",
+  "self.ai_state.scenario_flags.unwrap_or(0) & 0x10 != 0"
+ ],
+ [
+  "restricted-scenario",
+  "self.research_settings.flags & 0x80 != 0\n            && self.ai_state.scenario_flags.unwrap_or(0) & 0x10 != 0",
+  "self.research_settings.flags & 0x80 != 0"
+ ],
+ [
+  "restricted-bit",
+  "scenario_flags.unwrap_or(0) & 0x10 != 0",
+  "scenario_flags.unwrap_or(0) & 0x01 != 0"
+ ],
+ [
+  "restricted-1f",
+  "[0x1f, 0x36, 0xf, 0x47, 0x15]",
+  "[0x1e, 0x36, 0xf, 0x47, 0x15]"
+ ],
+ [
+  "restricted-36",
+  "[0x1f, 0x36, 0xf, 0x47, 0x15]",
+  "[0x1f, 0x37, 0xf, 0x47, 0x15]"
+ ],
+ [
+  "restricted-f",
+  "[0x1f, 0x36, 0xf, 0x47, 0x15]",
+  "[0x1f, 0x36, 0xe, 0x47, 0x15]"
+ ],
+ [
+  "restricted-47",
+  "[0x1f, 0x36, 0xf, 0x47, 0x15]",
+  "[0x1f, 0x36, 0xf, 0x46, 0x15]"
+ ],
+ [
+  "restricted-15",
+  "[0x1f, 0x36, 0xf, 0x47, 0x15]",
+  "[0x1f, 0x36, 0xf, 0x47, 0x14]"
+ ],
+ [
+  "exists",
+  "&& Self::advance_exists(rules, t)\n                    && self.tech_group_flag(rules, civ, t) != 2",
+  "&& self.tech_group_flag(rules, civ, t) != 2"
+ ],
+ [
+  "group-civ",
+  "self.tech_group_flag(rules, civ, t) != 2\n                    && self.tech_group_flag(rules, owner, t) != 2",
+  "self.tech_group_flag(rules, owner, t) != 2"
+ ],
+ [
+  "group-owner",
+  "&& self.tech_group_flag(rules, owner, t) != 2\n            })",
+  "})"
+ ],
+ [
+  "mode-1",
+  "let escape = self.spy_escape(unit, 1, owner, rand);\n                self.cities[city].flags |= CITY_STOLEN;",
+  "let escape = self.spy_escape(unit, 0, owner, rand);\n                self.cities[city].flags |= CITY_STOLEN;"
+ ],
+ [
+  "flag",
+  "self.cities[city].flags |= CITY_STOLEN;\n                return Ok(done(\n                    match advance",
+  "return Ok(done(\n                    match advance"
+ ],
+ [
+  "grant",
+  "if let Some(advance) = advance {\n                    self.grant_advance_with_rules(rules, civ, advance);\n                }",
+  "if let Some(_advance) = advance {}"
+ ],
+ [
+  "offered-check",
+  "if !list.contains(&pick) {\n                        return Err(\"that technology is not offered\");\n                    }",
+  ""
+ ],
+ [
+  "pick-first",
+  "let pick = usize::try_from(answers.pick).map_err(|_| \"pick a technology\")?;",
+  "let pick = list[0];"
+ ]
+]

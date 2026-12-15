@@ -151,7 +151,8 @@ def main():
     report = {
         "source": "civ2.bak", "source_sha256": hashlib.sha256(binary).hexdigest(),
         "routine": "0x4a67b2 (Industrial Sabotage), the human Spy's improvement list",
-        "summary": summary, "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),
+        "summary": summary, "declaration": " ".join(__doc__.split()),
+        "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),
     }
     if a.vectors:
         a.vectors.write_text(text)

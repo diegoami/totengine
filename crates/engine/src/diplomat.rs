@@ -236,6 +236,10 @@ pub struct Answers {
     pub incite: u8,
     /// Plant Nuclear Device's yes/no box (`0x40cf90`): anything but yes ends the mission.
     pub nuke: bool,
+    /// Incite a Revolt's plain payment runs the loss incident `0x4a411a` itself, before the
+    /// transfer, as the original does at `0x4a7b5e` (the order layer sets it; the native replay,
+    /// whose probe records the call, does not).
+    pub run_incident: bool,
 }
 
 impl Answers {
@@ -247,6 +251,7 @@ impl Answers {
         incite: 1,
         nuke: true,
         pick: -1,
+        run_incident: false,
     };
 }
 
@@ -763,6 +768,93 @@ mod tests {
         (w.map.improvements[i], w.map.owner[i]) = (0x02, 2);
         w.start_turn(&rules);
         w
+    }
+
+    /// Incite a Revolt's plain payment raises the loss incident `0x4a411a(thief, victim)` before
+    /// the transfer (`0x4a7b5e`, #663): an alliance reaches the treaty-break consequences
+    /// `0x44af04`, which the mission without the incident leaves untouched; the incident then
+    /// finds the treaty still in place (the transfer's capture routine declares the war after it).
+    #[test]
+    fn a_plain_incite_payment_raises_the_loss_incident() {
+        use crate::player::{Order, OrderResult};
+        let rules = rules();
+        let mut base = world();
+        base.treasury[1] = 1_000_000;
+        base.diplomacy[1][2] = 0x9;
+        base.diplomacy[2][1] = 0x9;
+        base.cities[0].size = 1;
+        // The mission alone, the incident left out (what the order layer used to do).
+        let mut without = base.clone();
+        let answers = Answers {
+            incite: 1,
+            nuke: true,
+            pick: -1,
+            ..Answers::SURE
+        };
+        let mut draw = || 1u32;
+        without
+            .incite_revolt(&rules, 0, 0, answers, &mut draw)
+            .expect("the mission");
+        // The incident first, then the mission: the original's order.
+        let mut reference = base.clone();
+        reference.apply_loss_incident(&rules, 1, 2, &mut draw);
+        reference
+            .incite_revolt(&rules, 0, 0, answers, &mut draw)
+            .expect("the mission");
+        // The mission reports nothing more to the order layer (the incident ran).
+        let out = base
+            .clone()
+            .incite_order(&rules, 1, 0, 0, 1)
+            .expect("the mission");
+        assert_eq!(out.incident, None);
+        // Through the order layer.
+        let mut played = base.clone();
+        let r = played.apply_order(
+            &rules,
+            None,
+            1,
+            Order::InciteRevolt {
+                unit: 0,
+                city: 0,
+                choice: 1,
+            },
+        );
+        assert!(matches!(r, OrderResult::MissionDone { .. }), "{r:?}");
+        let state = |w: &WorldState| {
+            (
+                w.diplomacy,
+                w.ai_state.attitudes,
+                w.ai_state.reputation,
+                w.cities[0].owner,
+            )
+        };
+        assert_ne!(
+            state(&without),
+            state(&reference),
+            "the incident has an effect"
+        );
+        assert_eq!(state(&played), state(&reference));
+        // Paying twice avoids the incident: nothing beyond the mission.
+        let mut twice = base.clone();
+        let mut twice_mission = base.clone();
+        let both = Answers {
+            incite: 2,
+            ..answers
+        };
+        twice_mission
+            .incite_revolt(&rules, 0, 0, both, &mut draw)
+            .unwrap();
+        twice.apply_order(
+            &rules,
+            None,
+            1,
+            Order::InciteRevolt {
+                unit: 0,
+                city: 0,
+                choice: 2,
+            },
+        );
+        assert_eq!(state(&twice), state(&twice_mission));
     }
 
     /// The world adapter: the target gate, the menu's inputs, and the move

@@ -8,5 +8,6 @@
     "empty": 17,
     "granted": 538
   },
+  "declaration": "Original Spy's technology list 0x53b26b(thief, victim) (#566) inside the Steal Technology mission 0x4a5f29, executed from the unpatched civ2.bak under Unicorn. `tools/steal_tech_check.py` stops the run where the human Spy's STEALSPECIFIC answer opens the list; this probe lets it run: the pre-check 0x4a4bda, the list, the grant 0x49dedf (recorded), the escape 0x4a46c6 with mode 1 and the city flag. The list offers, in order of advance, each one the victim knows and the thief does not that exists, is not one of the scenario's five (0x1f, 0x36, 0xf, 0x47, 0x15 when 0x607640 & 0x80 and 0x5f5e50 & 0x10) and whose group (0x4a2111) is allowed for both civs; the human picks one (the case's index into the offered list), the original grants it. A list with no row ends without a grant. Run unchanged: the knowledge test 0x49c820 and the group test 0x4a2111 and everything the steal probe runs. Replaced callees: the menu object (0x557b4b/0x559254/0x409580/0x42f8d0: the offered rows are recorded and the pick is the case's), the advance value 0x49c95d (0, only its sign against -999 decides whether a row counts), the notices 0x4a2510/0x4357ec/0x49fd08 and the steal probe's stubs. The vectors hold synthetic numbers only.",
   "vectors_sha256": "37568e298f5bf331e2caa8421fc4b099b26c1eb8c9c657cfb58af1a054063539"
 }

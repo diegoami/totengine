@@ -199,6 +199,7 @@ impl WorldState {
             incite: choice,
             nuke: true,
             pick: -1,
+            run_incident: true,
             ..Answers::SURE
         };
         self.apply_diplomat_mission(rules, unit, city, INCITE_REVOLT, answers)
@@ -259,6 +260,12 @@ impl WorldState {
         let mut reported = None;
         if choice == 1 {
             reported = Some(victim);
+            if answers.run_incident {
+                // `0x4a7b5e`: the incident comes before the transfer, whose capture routine
+                // declares the war.
+                self.apply_loss_incident(rules, civ, victim, rand);
+                reported = None;
+            }
         }
         if choice == 2 {
             self.diplomacy[usize::from(victim & 7)][usize::from(civ & 7)] |= 0x10;
@@ -538,6 +545,7 @@ mod tests {
             w.treaty_set(civ, owner, 1);
             let before: Vec<(u8, u8)> = w.units.iter().map(|u| (u.owner, u.orders)).collect();
             let answers = Answers {
+                run_incident: false,
                 incident: f[33] == "1",
                 hard: f[34] == "1",
                 specific: num(f[35]) as i32,

@@ -8263,9 +8263,9 @@ replaced by recorders (the blast's own answer is the case's; the blast is verifi
   after which the original sets the byte `0x5f68f8 + 3348 * civ + victim` to 0 (the vectors list
   civ 1's eight bytes). The move result is 0 either way.
 - The routine does not look at the unit's remaining movement before the strike; the engine's order
-  layer never moves a unit with none left (12 vectors).
-- `air::tests::native_missile_strike_vectors` replays the 600 contexts (80 asked without the bit,
-  203 detonations, 63 interceptions, 256 `OCCUPY` and other refusals, 10 spent); 13 deliberate
+  layer never moves a unit with none left (10 vectors).
+- `air::tests::native_missile_strike_vectors` replays the 600 contexts (68 asked without the bit,
+  203 detonations, 63 interceptions, 256 `OCCUPY` and other refusals, 10 spent); 12 deliberate
   breakages are killed.
 
 ## Poison Water Supply (#566)

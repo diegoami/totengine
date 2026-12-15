@@ -7,5 +7,6 @@
     "kill": 64,
     "occupy": 213
   },
+  "declaration": "Original move of a nuclear missile into an undefended enemy city: the branch 0x54e6e8 of the unit move routine 0x54c69b(unit, direction, 3) (#562, #564), on the harness of tools/helicopter_capture_check.py (itself tools/air_units_check.py's). An air unit of range above 0 or a ship whose attack is 99 or more does not stop at OCCUPY: with the execute bit (`0x65b63c & 2`) it calls the blast `0x540a13(civ, x, y, 1)` of tools/nuclear_check.py (replaced here by the case's answer: 0 is the SDI interception, anything else a detonation; the blast itself is verified by tools/nuclear_check.py). A refused blast ends the missile (`0x56c376(unit, 1)`, recorded KILL) and sends the message `0x45711a(0x7c)`; a detonation clears the counter byte `0x5f68f8[civ][victim]`. Units of attack below 99, land units and helicopters keep the paths of the capture probe. The vectors hold synthetic maps and numbers only.",
   "vectors_sha256": "81ebd04f5cde183be0a4878873a8cb6008c4c7841215ce08e04af9c8d1df2b33"
 }

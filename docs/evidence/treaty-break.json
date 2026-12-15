@@ -3,5 +3,6 @@
   "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
   "routine": "0x44af04 (treaty-break consequences)",
   "cases": 2000,
+  "declaration": "Original treaty-break consequences 0x44af04(who, whom, third) (#566), the routine the loss incident, MAKEAGGRESSION, the battle and the Pillage/Paradrop callers run when a treaty is broken, executed from the unpatched civ2.bak under Unicorn. Run unchanged: the attitude changer 0x447160 (with 0x4546ae/0x4546dc/0x566a30) and the treaty setter 0x4545d2. Replaced callees: the wonder test 0x444a61 (the case's answer for wonder 0x14) and the two cascades 0x454cc7(who, whom) and 0x44ab7d(whom, who) (UI, allies; recorded with their arguments, not run). The vectors hold synthetic numbers only.",
   "vectors_sha256": "b4c60748ec1e27400a805ec1de8eb608463cb6efb1792556133982e6eb9e39f8"
 }

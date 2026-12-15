@@ -503,7 +503,7 @@ captor takes what a computer would. Skipped under `0x607640 & 0x80` with `0x5f5e
 The thirty-seventh step ports **the missile's nuclear path** of the move routine (`0x54e6e8`;
 `engine::air::{non_capturing, occupy_refused, missile_strike_applies, missile_strike}`,
 `MoveOutcome::strike`, `tools/missile_strike_check.py`: 600 contexts on the helicopter-capture
-probe with three extra unit types, evidence §Missile strike; 13 deliberate breakages killed). A ship
+probe with three extra unit types, evidence §Missile strike; 12 deliberate breakages killed). A ship
 or an air unit of range above 0 that steps into an undefended foreign city does not stop at `OCCUPY`
 when its attack is 99 or more: with the move's execute bit (`flags & 2`) it calls
 `0x540a13(civ, x, y, 1)` (`engine::nuclear::WorldState::detonate`), an SDI answer ends the missile

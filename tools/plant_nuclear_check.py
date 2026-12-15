@@ -207,6 +207,9 @@ def main():
             "0x569afe/0x56cddc": "unit placement and movement exhaustion",
             "0x56a8c2/0x56c652": "unit deletion (recorded)",
             "0x5b11d0": "CRT rand() answered from the case's draws",
+            "0x4a411a": "the loss incident, recorded as incident:thief:victim (inherited from "
+                        "tools/steal_tech_check.py; it appears in the contexts the routine "
+                        "dispatches to other missions, not in Plant Nuclear itself)",
         },
         "summary": summary,
         "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),

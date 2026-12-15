@@ -1,0 +1,137 @@
+[
+ [
+  "democracy gate off",
+  "if self.governments[usize::from(victim & 7)] == DEMOCRACY {",
+  "if false {"
+ ],
+ [
+  "too close at 2",
+  "if distance <= 1 {",
+  "if distance <= 2 {"
+ ],
+ [
+  "communism cap 11",
+  "distance = distance.min(10);",
+  "distance = distance.min(11);"
+ ],
+ [
+  "courthouse no halve",
+  "distance /= 2;",
+  "distance /= 1;"
+ ],
+ [
+  "price +1000 -> +999",
+  "gold.wrapping_add(1000)",
+  "gold.wrapping_add(999)"
+ ],
+ [
+  "distance +3 -> +2",
+  "/ (distance + 3)).wrapping_mul",
+  "/ (distance + 2)).wrapping_mul"
+ ],
+ [
+  "fallback 30000 -> 30001",
+  "price = 30000;",
+  "price = 30001;"
+ ],
+ [
+  "disorder not halved",
+  "if c.flags & DISORDER != 0 {",
+  "if false {"
+ ],
+ [
+  "occupied halving wrong",
+  "is_none_or(|o| o == 0x0f)",
+  "is_none_or(|o| o == 0x0e)"
+ ],
+ [
+  "former owner no halve",
+  "if c.original_owner == civ {",
+  "if false {"
+ ],
+ [
+  "spy discount sixth -> fifth",
+  "if u.veteran { 3 } else { 6 }",
+  "if u.veteran { 3 } else { 5 }"
+ ],
+ [
+  "spy discount vet",
+  "if u.veteran { 3 } else { 6 }",
+  "if u.veteran { 4 } else { 6 }"
+ ],
+ [
+  "double limit",
+  "price <= DOUBLE_LIMIT",
+  "price < DOUBLE_LIMIT"
+ ],
+ [
+  "poor gate",
+  "if gold < price {\n            return Err(Refusal::Poor",
+  "if gold <= price {\n            return Err(Refusal::Poor"
+ ],
+ [
+  "computer twice -> once",
+  "let twice = price.wrapping_add(price);\n            if gold < twice",
+  "let twice = price;\n            if gold < twice"
+ ],
+ [
+  "computer ignores treaty",
+  "if gold < twice || incident ||",
+  "if gold < twice ||"
+ ],
+ [
+  "word +2 -> +1",
+  "word.wrapping_add(2)",
+  "word.wrapping_add(1)"
+ ],
+ [
+  "escape mode",
+  "self.spy_escape(unit, 0, 0, rand)",
+  "self.spy_escape(unit, 1, 0, rand)"
+ ],
+ [
+  "choice 2 original owner",
+  "self.cities[city].original_owner = civ;\n        }",
+  "}"
+ ],
+ [
+  "choice 2 treaty bit",
+  "|= 0x10;",
+  "|= 0x20;"
+ ],
+ [
+  "neighbour on city tile transferred",
+  "if d != 0 && self.tile_owner_of_city(u.x, u.y) {",
+  "if false {"
+ ],
+ [
+  "orders kept",
+  "if u.orders != 1 && u.orders != 2 {",
+  "if false {"
+ ],
+ [
+  "moves not restored",
+  "u.moves_left = allowance;",
+  "u.moves_left = u.moves_left;"
+ ],
+ [
+  "tile radius skip",
+  "if tx < 0 || ty < 0 || tx >= width",
+  "if tx < 0 || ty < 1 || tx >= width"
+ ],
+ [
+  "unit distance 2",
+  "if d > 1 {",
+  "if d > 2 {"
+ ],
+ [
+  "radius skip right",
+  "ty >= self.map.stored_h as i32",
+  "ty >= self.map.stored_h as i32 - 1"
+ ],
+ [
+  "radius wrap off",
+  "if tx < 0 {\n                    tx += width;",
+  "if tx < -5 {\n                    tx += width;"
+ ]
+]

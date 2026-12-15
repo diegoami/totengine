@@ -1,0 +1,82 @@
+[
+ [
+  "start-2",
+  "(2..36)\n            .filter(|&id| c.has_building(id))",
+  "(1..36)\n            .filter(|&id| c.has_building(id))"
+ ],
+ [
+  "end-36",
+  "(2..36)\n            .filter",
+  "(2..35)\n            .filter"
+ ],
+ [
+  "production-first",
+  "            .filter(|&id| c.has_building(id))\n            .chain(std::iter::once(0))\n            .collect()",
+  "            .filter(|&id| c.has_building(id))\n            .chain(std::iter::once(1))\n            .collect()"
+ ],
+ [
+  "offered-check",
+  "if !list.contains(&pick) {\n            return Err(\"that improvement is not offered\");\n        }",
+  ""
+ ],
+ [
+  "pick-17",
+  "if pick == 0x11 {",
+  "if pick == 0x12 {"
+ ],
+ [
+  "pick-17-gone",
+  "if pick == 0x11 {\n            return Ok(done(Detail::Declined, false, None));\n        }",
+  ""
+ ],
+ [
+  "barracks",
+  "let barracks = self.cities[city].has_building(1);",
+  "let barracks = false;"
+ ],
+ [
+  "aqueduct-ask",
+  "if (barracks || pick == 8) && !answers.hard {",
+  "if barracks && !answers.hard {"
+ ],
+ [
+  "barracks-ask",
+  "if (barracks || pick == 8) && !answers.hard {",
+  "if pick == 8 && !answers.hard {"
+ ],
+ [
+  "ask-ignored",
+  "if (barracks || pick == 8) && !answers.hard {",
+  "if false {"
+ ],
+ [
+  "checks-base",
+  "let checks = 1 + usize::from(barracks) + usize::from(pick == 8);",
+  "let checks = usize::from(barracks) + usize::from(pick == 8);"
+ ],
+ [
+  "checks-barracks",
+  "let checks = 1 + usize::from(barracks) + usize::from(pick == 8);",
+  "let checks = 1 + usize::from(pick == 8);"
+ ],
+ [
+  "checks-aqueduct",
+  "let checks = 1 + usize::from(barracks) + usize::from(pick == 8);",
+  "let checks = 1 + usize::from(barracks);"
+ ],
+ [
+  "precheck-mode",
+  "if self.spy_escape(unit, -1, owner, rand).lost {\n                return Ok(done(Detail::Caught, true, None));\n            }\n        }\n        Ok(self.sabotage_effect(unit, city, pick, 1, rand))",
+  "if self.spy_escape(unit, 0, owner, rand).lost {\n                return Ok(done(Detail::Caught, true, None));\n            }\n        }\n        Ok(self.sabotage_effect(unit, city, pick, 1, rand))"
+ ],
+ [
+  "escape-mode",
+  "Ok(self.sabotage_effect(unit, city, pick, 1, rand))",
+  "Ok(self.sabotage_effect(unit, city, pick, 0, rand))"
+ ],
+ [
+  "caught-used",
+  "return Ok(done(Detail::Caught, true, None));\n            }\n        }\n        Ok(self.sabotage_effect(unit, city, pick, 1",
+  "return Ok(done(Detail::Caught, false, None));\n            }\n        }\n        Ok(self.sabotage_effect(unit, city, pick, 1"
+ ]
+]

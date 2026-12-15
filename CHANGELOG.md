@@ -19,6 +19,11 @@ dispatcher's first part (treaty bits, the new capital, technology plunder)
 are ported and wired into every caller that has a human party except the
 battle and `0x5490e9`. See the readiness record.
 
+- **Review fixes for v0.25.0** (#663-#667): Incite a Revolt's plain payment and a computer
+  Diplomat's mission now raise the loss incident (before the transfer, as `0x4a7b5e` does);
+  the probe reports declare their replaced callees; the mutation lists are committed; the
+  missile-strike counts and the "Not ported" notes are corrected.
+
 - **Captures and Paradrop break the treaty with its consequences** (#566): the capture
   dispatcher's MAKEAGGRESSION (a conquest, a Paradrop onto an empty city, Incite a Revolt's
   transfer) now runs the treaty-break consequences `0x44af04` for a human party
@@ -41,7 +46,7 @@ battle and `0x5490e9`. See the readiness record.
   attack of 99 or more that steps into an undefended foreign city now detonates (`0x54e6e8`:
   `air::missile_strike`, `MoveOutcome::strike`), as the original does instead of `OCCUPY`; an SDI
   city turns it back and ends it. 600 native contexts (`tools/missile_strike_check.py`), replayed by
-  `native_missile_strike_vectors`; 13 breakages killed. Not modelled: the byte `0x5f68f8[civ][victim]`
+  `native_missile_strike_vectors`; 12 breakages killed. Not modelled: the byte `0x5f68f8[civ][victim]`
   the original clears, and the interception message.
 
 - **Technology taken with a conquered city** (#566): the pick of `0x53b26b(captor, victim)` is
@@ -76,7 +81,8 @@ battle and `0x5490e9`. See the readiness record.
   `tools/steal_list_check.py`, 2,000 native contexts, 554 opening the list, replayed by
   `native_steal_list_vectors`; 19 of 19 mutations killed). The pick is granted, the Spy escapes
   with mode 1 and the city is marked; an empty list still marks the city and runs the escape.
-  Both clients show the list. The computer's best-value pick of the same routine is not ported.
+  Both clients show the list. The computer's best-value pick of the same routine is ported too
+  (see "Technology taken with a conquered city").
 - **Treaty-break consequences** (#566): the original's `0x44af04(who, whom, third)` is ported
   (`treaty_break::WorldState::treaty_break`, `tools/treaty_break_check.py`, 2,000 native
   contexts, replayed by `native_treaty_break_vectors`; 22 of 22 mutations killed): the breaker's
@@ -103,9 +109,9 @@ battle and `0x5490e9`. See the readiness record.
   take the nuclear path yet). Plant Nuclear asks a yes/no question, runs the Spy's escape check three
   times (four at a Palace), blasts the city, and with a government other than the one the original
   spares may make every other civ an enemy. Both clients show the Spy Options item with its
-  question; no new order type (it is `DiplomatMission` with `sure`). Not ported: the notices, the
-  global fallout counter's use, the missile's nuclear path in the move routine, the incident
-  `0x4a411a`.
+  question; no new order type (it is `DiplomatMission` with `sure`). Not ported: the notices and
+  the global fallout counter's use. (The missile's nuclear path and the incident `0x4a411a` came
+  later in this release; see their bullets.)
 
 - **Incite a Revolt** (#566), the sixth Spy Options mission, after the original's handler
   `0x4a7596` with the palace distance `0x4a4d03` and the transfer `0x4a4e19`
@@ -117,8 +123,11 @@ battle and `0x5490e9`. See the readiness record.
   the price steals technology instead. Both clients show a price menu (pay, or pay twice under a
   treaty to avoid the incident); the city and the victim's units on or beside it change hands.
   New `Order::InciteRevolt`/`Command::InciteRevolt` (checkpoints, MCP). Engine policy: the
-  capture dispatcher `0x53c765` is not ported; the city keeps its size and buildings. Not ported:
-  the incident `0x4a411a`, the notices and the per-type unit counts.
+  capture dispatcher `0x53c765` was not ported when this landed (its first part, the technology
+  plunder and the treaty-break consequences are ported later in this release; the city keeps its
+  size and buildings). The plain payment now raises the loss incident `0x4a411a` before the
+  transfer, as the original does (`0x4a7b5e`; #663). Not ported: the notices and the per-type unit
+  counts.
 
 - **Poison Water Supply** (#566), the fifth Spy Options mission, after the original's handler
   `0x4a7053` (`tools/poison_check.py`: the whole mission routine, 2,000 native contexts, 520 in the
@@ -126,8 +135,9 @@ battle and `0x5490e9`. See the readiness record.
   city shrinks by one (at size 1 its food box is emptied instead; only the computer's choice can
   reach that), the thief's civ now knows the city at its new size, and the Spy escapes or is lost
   as in the other missions, its chance depending on a draw's parity. There is no defender roll
-  and no human gate. Both clients ask the INCIDENT question under a treaty. Not ported: the
-  incident `0x4a411a` after a lost thief, the messages and notices.
+  and no human gate. Both clients ask the INCIDENT question under a treaty. The incident
+  `0x4a411a` after a lost thief is applied by the order layer (later in this release). Not
+  ported: the messages and notices.
 
 - **Industrial Sabotage** (#566), the fourth Spy Options mission, after the original's handler
   `0x4a67b2` (`tools/sabotage_check.py`: the whole mission routine run from its first
@@ -136,9 +146,9 @@ battle and `0x5490e9`. See the readiness record.
   ids 1 and 17), or, with a shield box in the city, the production is wrecked instead with chance
   1/2 (1/3 for a Spy, 1/4 for a veteran Spy); a Diplomat is used up and a Spy may escape as in
   Steal Technology. As in the original, nothing is damaged when neither the thief's nor the
-  victim's civ is a human's. Both clients ask the INCIDENT question under a treaty. Not ported: the
-  human Spy's choice from the improvement list (`0x40cf20`), the incident `0x4a411a` after a lost
-  thief, the messages and notices.
+  victim's civ is a human's. Both clients ask the INCIDENT question under a treaty. The human Spy's
+  improvement list and the incident `0x4a411a` after a lost thief are ported later in this
+  release. Not ported: the messages and notices.
 
 - **Steal Technology** (#566), the third Spy Options mission, after the original's
   handler `0x4a5f29` with the Spy escape `0x4a46c6` (`tools/steal_tech_check.py`: the
@@ -155,9 +165,9 @@ battle and `0x5490e9`. See the readiness record.
   Embassy or Industrial Sabotage. Both clients ask the INCIDENT question under a treaty
   and the STEALHARD question at a city stolen from before (`Command::DiplomatMission`
   and the order gain a `sure` flag; MCP `DiplomatMission` takes `sure`; checkpoint text
-  `... sure`). Not ported: the diplomatic incident `0x4a411a` after a lost thief, the Spy's
-  choice of a specific technology (`0x53b26b`; the clients steal at random), the messages
-  and the owner's notices.
+  `... sure`). The diplomatic incident `0x4a411a` after a lost thief and the Spy's choice of a
+  specific technology (`0x53b26b`) are ported later in this release. Not ported: the messages and
+  the owner's notices.
 
 - **Diplomats and Spies meet the Spy Options menu at a foreign city** (#566), after the
   original's mission routine `0x4a53ab` (`tools/diplomat_check.py`, 1,500 native

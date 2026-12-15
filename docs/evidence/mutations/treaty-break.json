@@ -1,0 +1,112 @@
+[
+ [
+  "count-third",
+  "steps.push(format!(\"count:{third}:{a}:1\"));",
+  "steps.push(format!(\"count:{third}:{a}:2\"));"
+ ],
+ [
+  "count-guard",
+  "if third >= 0 {\n            steps.push(format!(\"count",
+  "if third > 0 {\n            steps.push(format!(\"count"
+ ],
+ [
+  "rank-7",
+  "power_ranks[a] == 7",
+  "power_ranks[a] == 6"
+ ],
+ [
+  "cities-4",
+  "w.city_counts[a] > 4",
+  "w.city_counts[a] > 3"
+ ],
+ [
+  "rank-third",
+  "&& third < 0 {\n                *rep",
+  "&& third <= 0 {\n                *rep"
+ ],
+ [
+  "difficulty",
+  "if w.difficulty != 0 && !wonder {",
+  "if w.difficulty != 0 {"
+ ],
+ [
+  "wonder",
+  "if w.difficulty != 0 && !wonder {",
+  "if !wonder {"
+ ],
+ [
+  "human-count",
+  "if third < 0 && human {",
+  "if third < 0 {"
+ ],
+ [
+  "alli-difficulty",
+  "if self.difficulty != 0 && !wonder {\n                self.ai_state",
+  "if !wonder {\n                self.ai_state"
+ ],
+ [
+  "alli-plus",
+  "if third < 0 {\n                self.ai_state.reputation[a] = self.ai_state.reputation[a].wrapping_add(1);",
+  "if third < 0 {\n                self.ai_state.reputation[a] = self.ai_state.reputation[a].wrapping_add(2);"
+ ],
+ [
+  "alli-25",
+  "self.attitude_change(third as usize & 7, a, -25);",
+  "self.attitude_change(third as usize & 7, a, -24);"
+ ],
+ [
+  "alli-bit",
+  "self.diplomacy[b][a] |= 0x10;\n            }\n            return steps;",
+  "self.diplomacy[b][a] |= 0x20;\n            }\n            return steps;"
+ ],
+ [
+  "alli-return",
+  "            return steps;\n        }\n        if word & 6",
+  "            \n        }\n        if word & 6"
+ ],
+ [
+  "both-bits",
+  "if word & 4 != 0 && word & 2 != 0 {",
+  "if word & 4 != 0 || word & 2 != 0 {"
+ ],
+ [
+  "peace-15",
+  "self.attitude_change(third as usize & 7, a, -15);",
+  "self.attitude_change(third as usize & 7, a, -14);"
+ ],
+ [
+  "other-5",
+  "self.attitude_change(third as usize & 7, a, -5);",
+  "self.attitude_change(third as usize & 7, a, -6);"
+ ],
+ [
+  "war-bit",
+  "self.diplomacy[b][a] |= 0x10;\n        }\n        self.treaty_set",
+  "self.diplomacy[b][a] |= 0x20;\n        }\n        self.treaty_set"
+ ],
+ [
+  "no-war",
+  "        self.treaty_set(who, whom, WAR);\n",
+  "        self.treaty_set(who, whom, 0x2);\n"
+ ],
+ [
+  "human-bits",
+  "self.diplomacy[a][b] |= 0x80800;",
+  "self.diplomacy[a][b] |= 0x80000;"
+ ],
+ [
+  "stamp",
+  "steps.push(format!(\"stamp:{a}:{b}:{}\", self.turn));",
+  "steps.push(format!(\"stamp:{a}:{b}:{}\", self.turn + 1));"
+ ],
+ [
+  "cascade",
+  "steps.push(format!(\"44ab7d:{whom}:{who}\"));",
+  "steps.push(format!(\"44ab7d:{who}:{whom}\"));"
+ ],
+ [
+  "rep-wrap",
+  "*rep = rep.wrapping_add(1);\n            }\n            if w.difficulty",
+  "*rep = rep.saturating_add(1);\n            }\n            if w.difficulty"
+ ]
+]

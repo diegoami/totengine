@@ -281,6 +281,7 @@ def main():
     if a.report:
         a.report.write_text(json.dumps({"source_sha256": hashlib.sha256(binary).hexdigest(),
                                         "routine": "0x53c765 up to 0x53d2ee", "summary": summary,
+                                        "declaration": " ".join(__doc__.split()),
                                         "vectors_sha256": hashlib.sha256(text.encode()).hexdigest()},
                                        indent=2) + "\n")
     print(json.dumps(summary))

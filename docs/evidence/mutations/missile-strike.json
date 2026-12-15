@@ -1,0 +1,57 @@
+[
+ [
+  "attack >= 99 to > 99",
+  "is_some_and(|a| a >= 99)",
+  "is_some_and(|a| a > 99)"
+ ],
+ [
+  "attack >= 99 to >= 100",
+  "is_some_and(|a| a >= 99)",
+  "is_some_and(|a| a >= 100)"
+ ],
+ [
+  "attack >= 99 to >= 98",
+  "is_some_and(|a| a >= 99)",
+  "is_some_and(|a| a >= 98)"
+ ],
+ [
+  "occupy_refused ignores nuclear",
+  "self.non_capturing(rules, unit, x, y) && !self.nuclear_attack(rules, unit)",
+  "self.non_capturing(rules, unit, x, y)"
+ ],
+ [
+  "strike ignores nuclear",
+  "self.non_capturing(rules, unit, x, y) && self.nuclear_attack(rules, unit)",
+  "self.non_capturing(rules, unit, x, y)"
+ ],
+ [
+  "not a missile blast",
+  "self.detonate(civ, x, y, true)",
+  "self.detonate(civ, x, y, false)"
+ ],
+ [
+  "intercept keeps the missile",
+  "if blast.intercepted_by.is_some() {\n            self.remove_land_unit(unit);",
+  "if blast.intercepted_by.is_none() {\n            self.remove_land_unit(unit);"
+ ],
+ [
+  "never removes the missile",
+  "if blast.intercepted_by.is_some() {\n            self.remove_land_unit(unit);\n        }",
+  "if blast.intercepted_by.is_some() {}"
+ ],
+ [
+  "domain ship dropped",
+  "(domain == Some(2) || (domain == Some(DOMAIN_AIR) && self.air_range(rules, unit) > 0))\n            && self\n                .city_at(x, y)\n                .is_some_and(|c| (self.cities[c].owner & 0x0F) as u8 != owner)\n    }\n\n    /// The type's",
+  "(domain == Some(DOMAIN_AIR) && self.air_range(rules, unit) > 0)\n            && self\n                .city_at(x, y)\n                .is_some_and(|c| (self.cities[c].owner & 0x0F) as u8 != owner)\n    }\n\n    /// The type's"
+ ],
+ [
+  "own city strikes",
+  "is_some_and(|c| (self.cities[c].owner & 0x0F) as u8 != owner)\n    }\n\n    /// The type's",
+  "is_some_and(|c| (self.cities[c].owner & 0x0F) as u8 == owner)\n    }\n\n    /// The type's"
+ ],
+ [
+  "attacker civ wrong",
+  "let civ = self.units[unit].owner;\n        let blast = self.detonate(civ, x, y, true);",
+  "let civ = 2;\n        let blast = self.detonate(civ, x, y, true);"
+ ]
+]

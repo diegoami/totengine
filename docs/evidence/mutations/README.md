@@ -1,0 +1,35 @@
+# Mutation lists
+
+Each file is a list of `[name, old_text, new_text]` for `tools/mutation_check.py`: break the port one
+way at a time and require the named test to fail. Re-run one with
+
+    python3 tools/mutation_check.py FILE TEST docs/evidence/mutations/NAME.json
+
+(on a clean tree; the tool restores the file). These are the lists behind the "N of N breakages killed"
+claims of the slices from the Spy missions on (v0.25.0 review #667). Lists for the earlier slices
+(air units, Pillage, Go To, the incident check) were not kept; the evidence README names their
+breakages in prose. A list is tied to the source text at the time: when the port changes, an
+`old_text` may stop matching (`NOMATCH`), which the tool reports. Counts here can exceed the prose's
+when a later fix added breakages.
+
+| List | File | Test filter | Breakages |
+| --- | --- | --- | --- |
+| `sabotage-list.json` | `crates/engine/src/sabotage.rs` | `native_sabotage_list_vectors` | 16 |
+| `capital.json` | `crates/engine/src/capital.rs` | `native_capital_vectors` | 20 |
+| `capital-consequences.json` | `crates/engine/src/capital.rs` | `a_human_capture_runs` | 4 |
+| `loss-incident.json` | `crates/engine/src/incident.rs` | `native_loss_incident_vectors` | 22 |
+| `treaty-break.json` | `crates/engine/src/treaty_break.rs` | `native_treaty_break_vectors` | 22 |
+| `incite.json` | `crates/engine/src/incite.rs` | `native_incite_vectors` | 27 |
+| `incite-incident.json` | `crates/engine/src/incite.rs` | `a_plain_incite` | 4 |
+| `nuclear.json` | `crates/engine/src/nuclear.rs` | `native_nuclear_vectors` | 20 |
+| `plant-nuclear.json` | `crates/engine/src/nuclear.rs` | `native_plant_nuclear_vectors` | 12 |
+| `steal-list.json` | `crates/engine/src/steal.rs` | `native_steal_list_vectors` | 18 |
+| `pillage-consequences.json` | `crates/engine/src/pillage.rs` | `the_players_pillage` | 4 |
+| `make-aggression-step.json` | `crates/engine/src/treatymove.rs` | `a_human_attack_under_peace_runs` | 1 |
+| `make-aggression-effects.json` | `crates/engine/src/effects.rs` | `a_human_attack_under_peace_runs` | 4 |
+| `missile-strike.json` | `crates/engine/src/air.rs` | `native_missile_strike_vectors` | 11 |
+
+`plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
+holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the
+12 breakages (an earlier count of 13 included a no-op): the twelfth, ignoring the air range (`non_capturing` treating a helicopter as a
+missile), is killed by `native_helicopter_capture_vectors`, not by the missile test.

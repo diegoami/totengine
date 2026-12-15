@@ -125,6 +125,7 @@ def main():
                "kill": sum("KILL:" in l for l in lines), "occupy": sum("OCCUPY" in l for l in lines)}
     report = {"binary_sha256": hashlib.sha256(binary).hexdigest(),
               "routine": "0x54c69b branch 0x54e6e8", "summary": summary,
+              "declaration": " ".join(__doc__.split()),
               "vectors_sha256": hashlib.sha256(text.encode()).hexdigest()}
     if args.vectors:
         args.vectors.write_text(text)

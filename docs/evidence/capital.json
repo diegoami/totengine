@@ -10,5 +10,6 @@
     "aggression": 1309,
     "stopped": 2000
   },
+  "declaration": "Original capture dispatcher 0x53c765(city, captor, mode), its first part (#566): from the first instruction to 0x53d2ee, executed from the unpatched civ2.bak under Unicorn. That part does the following, run natively: MAKEAGGRESSION for a mode below 2 (recorded), the treaty bits `0x10000`/`0x400000`/`0x800`/`0x10` between captor and victim, the civil-war test (`0x53b99f`/`0x53b6ba`, answered from the case and recorded), the loot `0x53adc6` and, when the city holds the Palace, the search for the new capital (size, distance `0x566dad`, stack, buildings, landmass), the purchase question and the 1000-gold payment that moves it. Replaced callees: the dialogs and notices (recorded), the civil-war routines `0x53b99f`/`0x53b6ba` (the case's answers), MAKEAGGRESSION `0x53ac50` (recorded), the human-side tests `0x487ccf`/`0x487cfd`/`0x487d82` (the case's answers), the tile routines `0x5701d1` (landmass), `0x5691ed`/`0x56b64b` (units of the civ on the tile) answered from the case, the clock `0x41aee0` and the wonder test `0x444a61` (the case). Run unchanged: `0x4545d2`, `0x454500`, `0x53adc6`, `0x43002e`, `0x4300af`, `0x566dad`. The vectors hold synthetic numbers only.",
   "vectors_sha256": "21746c6f470e01ad81b716cc4d4ec3d3c162ec469590db19db2d16ca3565b9ff"
 }

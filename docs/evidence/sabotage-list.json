@@ -8,5 +8,6 @@
     "lost_before_effect": 393,
     "effect": 568
   },
+  "declaration": "Original human Spy's improvement list of Industrial Sabotage (#566): the part of the handler 0x4a67b2 that `tools/sabotage_check.py` stops at (the call 0x40cf20 at 0x4a69b4), executed from the unpatched civ2.bak under Unicorn. A human Spy with a target above 0 who answers the question 0x41f290 with 1 meets a menu: the improvements the city has among ids 2..39 (0x43002e; ids from 36 up are never present), in order, then the production (id 0). The pick ends the mission when it is the id 0x11 (a notice only); a city with improvement 1, or a pick of 8, asks a yes/no box (0x40cf90: anything but yes ends the mission); the escape pre-check 0x4a4bda then runs once, again for improvement 1 and again for a pick of 8; the pick becomes the target (no production roll) and the effect and the escape 0x4a46c6 follow as for the random target. Replaced callees: the steal and sabotage probes' stubs, the menu object (0x557b4b/0x40cf20/0x5590e8/ 0x5590c4/0x559254/0x409580: the rows offered are recorded, the pick is the case's index into them), the dialog helpers 0x40cdf0/0x40ce50/0x40ce70 and the notice 0x4a9a60. The yes/no box answers from the case. The vectors hold synthetic numbers only.",
   "vectors_sha256": "2c3d5cc1adb84d0f673144d823ba83fd4f5db7716cd96bc4d2aff11cad16e495"
 }

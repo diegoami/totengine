@@ -763,6 +763,7 @@ pub(crate) mod tests {
             }
             let mut w = world_of(&f, line);
             let answers = Answers {
+                run_incident: false,
                 incident: f[33] == "1",
                 hard: f[34] == "1",
                 specific: num(f[35]) as i32,
@@ -925,6 +926,7 @@ pub(crate) mod tests {
                 feed.next().unwrap()
             };
             let answers = Answers {
+                run_incident: false,
                 incident: f[33] == "1",
                 hard: f[34] == "1",
                 specific: 1,

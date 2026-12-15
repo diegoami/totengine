@@ -152,6 +152,7 @@ mod tests {
             w.cities[0].known_sizes = std::array::from_fn(|i| byte(i + 1));
             let (size, food) = (w.cities[0].size, w.cities[0].food_box);
             let answers = Answers {
+                run_incident: false,
                 incident: f[33] == "1",
                 hard: f[34] == "1",
                 specific: num(f[35]) as i32,

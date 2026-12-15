@@ -1,0 +1,62 @@
+[
+ [
+  "box",
+  "if !answers.nuke {",
+  "if answers.nuke {"
+ ],
+ [
+  "prechecks",
+  "for _ in 0..3 + usize::from(palace) {",
+  "for _ in 0..3 {"
+ ],
+ [
+  "precheck-count",
+  "for _ in 0..3 + usize::from(palace) {",
+  "for _ in 0..2 + usize::from(palace) {"
+ ],
+ [
+  "precheck-mode",
+  "self.spy_escape(unit, -1, owner, rand)",
+  "self.spy_escape(unit, 0, owner, rand)"
+ ],
+ [
+  "caught-used",
+  "return Ok(done(Detail::Caught, true));",
+  "return Ok(done(Detail::Caught, false));"
+ ],
+ [
+  "blast-civ",
+  "self.detonate(civ, x, y, false)",
+  "self.detonate(owner, x, y, false)"
+ ],
+ [
+  "blast-missile",
+  "self.detonate(civ, x, y, false)",
+  "self.detonate(civ, x, y, true)"
+ ],
+ [
+  "gov",
+  "!= NO_REPRISAL_GOVERNMENT",
+  "== NO_REPRISAL_GOVERNMENT"
+ ],
+ [
+  "veteran",
+  "if self.units[unit].veteran { 4 } else { 2 }",
+  "if self.units[unit].veteran { 2 } else { 4 }"
+ ],
+ [
+  "attitude",
+  "[usize::from(civ & 7)] = 100;\n                    self.treaty_set",
+  "[usize::from(civ & 7)] = 99;\n                    self.treaty_set"
+ ],
+ [
+  "war-word",
+  "self.treaty_set(civ, other, WAR);",
+  "self.treaty_set(civ, other, 0x200);"
+ ],
+ [
+  "war-self",
+  "for other in (1..8u8).filter(|&c| c != civ) {",
+  "for other in (1..8u8) {"
+ ]
+]

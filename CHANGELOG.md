@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Pillaging next to a foreign city breaks the treaty** (#566): the player's Pillage command now
+  runs the treaty-break consequences `0x44af04(civ, owner, -1)` for a civ not at war with the
+  city's owner, before the work declares the war (`pillage::WorldState::pillage`); the native probe
+  path still only reports it. Checked against the verified `treaty_break` in the same order;
+  4 breakages killed.
+
 - **Nuclear missiles strike a city** (#564, #566): a ship or an air unit of range above 0 with an
   attack of 99 or more that steps into an undefended foreign city now detonates (`0x54e6e8`:
   `air::missile_strike`, `MoveOutcome::strike`), as the original does instead of `OCCUPY`; an SDI

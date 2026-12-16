@@ -182,12 +182,39 @@ single-sitting slice. In rising order of cost:
    maps `0x5deaf0`/`0x5deaf4`, which the map loader builds (writers `0x56e46e`, `0x56f5fa`, `0x56f97d`,
    cleared at `0x56e95d`); the engine builds no regions, so the region builder comes first.
 3. **Civil war** `0x53b99f` (868 instructions; leads in `AGENTS.md` step 40) needs the new-civ
-   initializer **`0x488499(civ)`** (1,605 instructions: zeroes the civ record `0x5f68aa..0x5f6918`,
-   sets government 1, rates, attitudes 100 and the counters, calls `rand()` ten times, and
-   among its callees are the unit creator `0x56a1c0` (three call sites) and the advance grant `0x49dedf`
-   (which branches they sit in is not decoded); in a network game (`[0x607652] >= 3`) waits on message `0x67`) and the dialog-queue test `0x4d38ef` (a
-   scan of the list at `[0x5f53b0 + 0x698]`, UI only: answer it from the case). Port `0x488499`
-   first (its own probe, 2,000 contexts, unit creation recorded), then the war.
+   initializer **`0x488499(civ)`** (1,605 instructions) and the dialog-queue test `0x4d38ef` (a
+   scan of the list at `[0x5f53b0 + 0x698]`, UI only: answer it from the case). **`0x488499` is the
+   game's whole "set a civ up" routine, not only a record reset**; read on 2026-12-16 (not run), it
+   has three parts, each its own slice with its own probe:
+   - **A. `0x488499`..`0x489235`, state only** (starting stop for a probe: `0x489235`). A network game
+     (`[0x607652] >= 3`, `[0x65b857] == 0`) sends message `0x67` and waits (UI: stub). Then, for civ
+     `c`: gold `0x5f68aa` 0, words `0x5f68b0` 0 and `0x5f68b6` = max(turn, 10), bytes `0x5f68b8`/`ba`
+     0, government `0x5f68bd` 1, `0x5f68bc`/`bb` 4, word `0x5f68c4` 0, bytes `0x5f68c6`/`c7` 0, word
+     `0x5f7370` 0, ten bytes `0x5f7391..` 0 then the bytes at `+0`, `+1`, `+3`, `+6` set to 1, word
+     `0x5f739c` 0; the counter tables `0x5f68f0`/`0x5f68f8` zeroed in both directions; the attitudes
+     `0x5f68e8` of `c` (100 for the barbarians; else a computer partner `10 + rand() % 80`, a human
+     partner `clamp(10 + rand() % 80 + 5 * difficulty, 10, 75)`, both directions); the 256 landmass
+     counters `0x5f7270` set to 5 and the city counts words `0x5f690e..0x5f691a` zeroed; bytes
+     `0x5f68bf..c2` 0; the stamps `0x5f7380[c][0..7] = 0xffff`; 100 bytes `0x5f691c`.. set to `0xff` with
+     the matching `0x6076d2` bytes masked; the treaty words `0x5f68c8` of `c` zeroed both ways; 13
+     bytes `0x5f6900..` 0; **after turn 0** a loop over the 99 advances grants some of them to `c`
+     through `0x49dedf(c, i, ...)` (conditions: the discoverer byte `0x60766e + i` against the human
+     mask, the knowers mask `0x6076d2 + i` and its count `0x566a96`, a roll `rand() % (difficulty + 1)`
+     and the filter `0x4a2098`; the exact reading is in the disassembly, not settled here), with the
+     civ's alive bit `0x60765a` cleared around the loop and restored after; three per-type arrays
+     `0x5f6980`/`0x5f69d0`/`0x5f6a20` (80 bytes each) zeroed; civ 0 returns here (answer 1). The
+     leader choice follows (21 leaders at `0x606f4b`, stride 5, among the unused ones, with
+     `rand()` draws; at turn 0 the preset `0x5d5718`), writing `0x5f68ae`, `0x5f7390` and the flag
+     bits `0x5f68a0 & ~0x200` / `| 0x200`.
+   - **B. `0x489235`..`0x4896e6`, the start-position search**: up to 2,000 random positions on the
+     map (wrap and `[0x607638] & 0x8000` variants) tested with `0x5703be`, `0x5701d1`, `0x57012c`,
+     `0x57093f`, `0x570599`, `0x5706e4`, `0x4030f0` and the nearest-city distance `0x42fffc`/`0x566dad`.
+   - **C. `0x4896e6`..end, the starting units and refresh**: `0x56a1c0` (three call sites: the
+     settlers, and extra units after turn 20 and 40), `0x49ed55`, `0x48c7e0`/`0x48c820`, `0x58bc6d` and
+     the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` over the 21 tiles around the start.
+   Port A first (its probe stops at `0x489235`; 2,000 contexts, `rand()` and `0x49dedf` recorded; the
+   engine lacks state for several of the words above, so decide per field whether the world gains it or
+   the port reports the write), then B and C, then the war itself.
 4. **Capture dispatcher after `0x53d2ee`** (about 2,480 instructions up to `0x53f5eb`): technology
    plunder, civ elimination, the city's buildings, the units and the notices; modes 1 and 2 need their
    own probe before the engine's policy can be called faithful.

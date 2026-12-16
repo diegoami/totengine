@@ -181,23 +181,23 @@
  ],
  [
   "nearest-live",
-  "if !c.live || c.map != self.active {",
-  "if c.map != self.active {"
+  "if !c.live || c.map != map {",
+  "if c.map != map {"
  ],
  [
   "nearest-map",
-  "if !c.live || c.map != self.active {",
+  "if !c.live || c.map != map {",
   "if !c.live {"
  ],
  [
   "nearest-flat",
-  "diamond_distance(self.width, self.flat,",
-  "diamond_distance(self.width, false,"
+  "diamond_distance(width, flat, x, y, c.x, c.y)",
+  "diamond_distance(width, false, x, y, c.x, c.y)"
  ],
  [
   "nearest-width",
-  "diamond_distance(self.width, self.flat,",
-  "diamond_distance(self.width + 2, self.flat,"
+  "diamond_distance(width, flat, x, y, c.x, c.y)",
+  "diamond_distance(width + 2, flat, x, y, c.x, c.y)"
  ],
  [
   "trait-quality",

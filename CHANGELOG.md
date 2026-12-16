@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Unit creation is ported** (#566): the whole routine `0x56a1c0` (`engine::unit_create`,
+  `tools/unit_create_check.py`, 2,000 native contexts with every byte it writes, evidence §Unit creation; 50
+  breakages killed): the slot, the civ's counters, the unit-id counter, the 40-byte record, the home city (the
+  nearest city when it is the civ's own) and the first-unit notices' flags. Placement and refresh are
+  recorded, not ported. No behaviour changes: a human's hut mercenary keeps the home city it had, now through
+  the native-checked rule (`hut_mercenary_home`). The nearest-city search `site::nearest_city_in` takes a map.
+
 - **The new-civ initializer is ported to its return** (#566): slice C of `0x488499`, from the end of the
   start-position search: the turn-0 preset position, the failure rules (a civ that cannot be placed is
   removed, the game ends with fewer than two), the clearing of barbarian units within 8 tiles, the starting

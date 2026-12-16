@@ -1,0 +1,17 @@
+[
+ [
+  "merc-home",
+  "        if self.human_mask & (1 << civ) != 0 {\n            self.original_home(civ, x, y)\n        } else {\n            0xff\n        }",
+  "        if self.human_mask & (1 << civ) != 0 {\n            0xff\n        } else {\n            0xff\n        }"
+ ],
+ [
+  "merc-gate",
+  "        if self.human_mask & (1 << civ) != 0 {\n            self.original_home(civ, x, y)",
+  "        if self.human_mask & (1 << civ) == 0 {\n            self.original_home(civ, x, y)"
+ ],
+ [
+  "merc-ai",
+  "        } else {\n            0xff\n        }\n    }\n}\n\n#[cfg(test)]",
+  "        } else {\n            self.original_home(civ, x, y)\n        }\n    }\n}\n\n#[cfg(test)]"
+ ]
+]

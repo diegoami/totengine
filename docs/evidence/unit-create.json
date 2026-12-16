@@ -1,0 +1,16 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x56a1c0 unit creation",
+  "cases": 2000,
+  "outcomes": {
+    "refused": 215,
+    "appended": 766,
+    "reused": 1019,
+    "home": 555,
+    "notices": 96,
+    "boxes": 94
+  },
+  "declaration": "Original unit creation 0x56a1c0(type, civ, x, y, map) (#566), executed whole from the unpatched civ2.bak under Unicorn. The routine takes the first free slot of the unit table (or appends one, within the limits of `engine::allocation`), counts the unit for its civ (the word `0x5f690e` for the types whose role is at most 4, the per-type byte `0x5f6980`, the dword `0x5f5a98`), gives it the next unit id (`0x5d1500`), fills its 40-byte record, finds the nearest city by `0x42ffcc` (a civ's unit takes it as its home when that city is the civ's own), places the unit (`0x569856`), refreshes it (`0x41f704`) and, for a human's unit after turn 0, shows the first-unit notices and remembers them in the word `0x607644`. Run unchanged: the routine and the nearest-city search `0x42ffcc` -> `0x435dd0` with the distance `0x566dad`. Replaced callees (recorded; the vectors hold addresses, never the game's text): the placement `0x569856` (`place:`), the refresh `0x41f704` (`refresh:`), the notice `0x477090` (`notice:`) and the box `0x40cf90` (`box:`). The network branches (`[0x607652] >= 3`) are not run. Every case is a seed (`Lcg`); the Rust replay draws the same numbers in the same order. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "6fac3c8ee2d0e01d5da7be191d9ba396953b1f48ade410bbd72669d898114998"
+}

@@ -1,0 +1,77 @@
+[
+ [
+  "live-city",
+  "c.city_id != 0 && c.map_id == 0 && c.owner as u8 == civ",
+  "c.map_id == 0 && c.owner as u8 == civ"
+ ],
+ [
+  "surface-map",
+  "c.city_id != 0 && c.map_id == 0 && c.owner as u8 == civ",
+  "c.city_id != 0 && c.owner as u8 == civ"
+ ],
+ [
+  "owner-test",
+  "c.city_id != 0 && c.map_id == 0 && c.owner as u8 == civ",
+  "c.city_id != 0 && c.map_id == 0 && c.owner as u8 != civ"
+ ],
+ [
+  "tie-later",
+  "if total < best.0 {",
+  "if total <= best.0 {"
+ ],
+ [
+  "flat-flag",
+  "self.game_flags & 0x8000 != 0,\n                        i32::from(self.cities[i].x)",
+  "self.game_flags & 0x8000 == 0,\n                        i32::from(self.cities[i].x)"
+ ],
+ [
+  "map-width",
+  "2 * self.map.stored_w as i32,\n                        self.game_flags",
+  "self.map.stored_w as i32,\n                        self.game_flags"
+ ],
+ [
+  "distance-y",
+  "i32::from(self.cities[i].y),\n                        i32::from(self.cities[j].x)",
+  "i32::from(self.cities[j].y),\n                        i32::from(self.cities[j].x)"
+ ],
+ [
+  "from-count",
+  "self.city_counts[f] = self.city_counts[f].wrapping_sub(1);",
+  "self.city_counts[f] = self.city_counts[f].wrapping_sub(2);"
+ ],
+ [
+  "to-count",
+  "self.city_counts[t] = self.city_counts[t].wrapping_add(1);",
+  "self.city_counts[t] = self.city_counts[t].wrapping_add(2);"
+ ],
+ [
+  "from-pop",
+  "self.ai_state.population[f] = self.ai_state.population[f].wrapping_sub(size);",
+  "self.ai_state.population[f] = self.ai_state.population[f].wrapping_add(size);"
+ ],
+ [
+  "to-pop",
+  "self.ai_state.population[t] = size.wrapping_add(self.ai_state.population[t]);",
+  "self.ai_state.population[t] = self.ai_state.population[t];"
+ ],
+ [
+  "size-signed",
+  "i16::from(self.cities[city].size as u8 as i8)",
+  "i16::from(self.cities[city].size as u8)"
+ ],
+ [
+  "owner",
+  "self.cities[city].owner = u16::from(to);",
+  "self.cities[city].owner = u16::from(from);"
+ ],
+ [
+  "claim-civ",
+  "format!(\"claim:{}:{}:{to}:1:0\", c.x, c.y)",
+  "format!(\"claim:{}:{}:{from}:1:0\", c.x, c.y)"
+ ],
+ [
+  "claim-xy",
+  "format!(\"claim:{}:{}:{to}:1:0\", c.x, c.y)",
+  "format!(\"claim:{}:{}:{to}:1:0\", c.y, c.x)"
+ ]
+]

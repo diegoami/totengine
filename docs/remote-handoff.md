@@ -146,7 +146,8 @@ Doable in a cloud session once section 1 is restored (in this order of value):
 1. ~~Incite a Revolt~~ ported (`AGENTS.md` step 29); capture dispatcher `0x53c765`: first part
    (to `0x53d2ee`) ported (step 35); next the rest after `0x53d2ee` (from `0x53d2ee` on:
    the city-value test, technology plunder, civ elimination, notices) and the civil war
-   `0x53b6ba`/`0x53b99f`.
+   `0x53b99f` (its helpers `0x53b6ba` central city and `0x53b87a` city transfer are ported, step 40,
+   with the decoded structure of the war in `AGENTS.md`).
 2. ~~Nuclear detonation `0x540a13` and Plant Nuclear `0x4a7247`~~ ported (`AGENTS.md` step 30)
    and ~~the missile's nuclear path in the move routine `0x54e6e8`~~ (step 37); open there: the
    byte `0x5f68f8[civ][victim]` and the interception message.

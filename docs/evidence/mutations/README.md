@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `central-city.json` | `crates/engine/src/civil_war.rs` | `native_central_city_and_transfer_vectors` | 15 |
 | `alliance-cascade.json` | `crates/engine/src/cascade.rs` | `native_alliance_cascade_vectors` | 24 |
 | `cascade.json` | `crates/engine/src/cascade.rs` | `native_war_cascade_vectors` | 26 |
 | `cascade-wiring.json` | `crates/engine/src/cascade.rs` | `a_humans_` | 5 |

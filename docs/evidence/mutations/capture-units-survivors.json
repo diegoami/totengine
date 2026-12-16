@@ -1,0 +1,17 @@
+[
+ [
+  "destroyed",
+  "if i.city < 0 {",
+  "if i.city < -1 {"
+ ],
+ [
+  "rehome-value",
+  "units[u].home = c2 as u8;",
+  "units[u].home = i.city as u8;"
+ ],
+ [
+  "no-restart",
+  "slot = units.len() as i32 - 1;\n    }\n    UnitEffects",
+  "slot -= 0;\n    }\n    UnitEffects"
+ ]
+]

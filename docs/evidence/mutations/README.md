@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `capture-units.json` | `crates/engine/src/capture_units.rs` | `native_capture_units` | 22 |
 | `capture-notices.json` | `crates/engine/src/capture_notices.rs` | `native_capture_notice` | 30 |
 | `capture-effects.json` | `crates/engine/src/capture_effects.rs` | `native_capture_effects` | 50 |
 | `civil-war.json` | `crates/engine/src/civil_war.rs` | `native_civil_war` | 42 |

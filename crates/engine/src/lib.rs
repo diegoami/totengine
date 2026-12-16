@@ -19,6 +19,7 @@ pub mod capital;
 pub mod capture;
 pub mod capture_effects;
 pub mod capture_notices;
+pub mod capture_units;
 pub mod caravan;
 pub mod cascade;
 pub mod citizens;

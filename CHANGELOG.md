@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The capture dispatcher's technology and units part is ported** (#566): `0x53c765` from `0x53e6db` to `0x53e8b5`
+  (`engine::capture_units::capture_units`, `tools/capture_units_check.py`, 2,000 native contexts entering mid-way with a
+  fabricated frame, evidence §Capture units; 22 breakages killed, three equivalent survivors): the technology pick call and the
+  fate of the victim's units supported by the captured city (type 9 loses its home; a human victim's units are deleted; a computer
+  victim's lone ships are rehomed, the rest deleted with a flag on the city they stood in). The deletion and the pick are recorded.
+  Nothing calls it; no behaviour changes.
+
 - **The capture dispatcher's notices are ported** (#566): `0x53c765` from `0x53dee9` to `0x53e6db`
   (`engine::capture_notices::capture_notices`, `tools/capture_notices_check.py`, 2,000 native contexts entering mid-way
   with a fabricated frame, evidence §Capture notices; 30 breakages killed): who is told of a capture (the human captor or

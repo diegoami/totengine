@@ -147,7 +147,8 @@ class Original(sc.Original):
         for address in EXTRA:
             if address not in sc.CDECL and address not in THISCALL:
                 self.cpu.hook_add(UC_HOOK_CODE, self._stub(address, 0), begin=address, end=address)
-        self.cpu.hook_add(UC_HOOK_CODE, self._halt, begin=self.STOP, end=self.STOP)
+        for stop in (self.STOP, *getattr(self, "ALT_STOPS", ())):
+            self.cpu.hook_add(UC_HOOK_CODE, self._halt, begin=stop, end=stop)
         self.writes = []
         for lo, hi in REGIONS:
             self.cpu.hook_add(UC_HOOK_MEM_WRITE, self._write, begin=lo, end=hi - 1)
@@ -155,8 +156,8 @@ class Original(sc.Original):
     def _write(self, _cpu, _access, address, size, value, _user):
         self.writes.append((address, size, value & ((1 << (8 * size)) - 1)))
 
-    def _halt(self, cpu, _address, _size, _):
-        self.stopped = self.STOP
+    def _halt(self, cpu, address, _size, _):
+        self.stopped = address
         cpu.emu_stop()
 
     def _stub(self, address, pop):

@@ -1,0 +1,252 @@
+[
+ [
+  "prod-threshold",
+  "if prod <= -0x28 && !i.battle {",
+  "if prod < -0x28 && !i.battle {"
+ ],
+ [
+  "prod-battle",
+  "if prod <= -0x28 && !i.battle {",
+  "if prod <= -0x28 {"
+ ],
+ [
+  "same-wonder",
+  "&& o.prod == city.prod",
+  "&& o.prod != city.prod"
+ ],
+ [
+  "count-self",
+  "&& *j != i.city\n",
+  "\n"
+ ],
+ [
+  "count-owner",
+  "&& i32::from(o.owner) == v as i32",
+  "&& i32::from(o.owner) != v as i32"
+ ],
+ [
+  "net-none-count",
+  "if i.net >= 3 {\n                calls.push(format!(\"net:14:3:0:{a}:8\"));",
+  "if i.net > 3 {\n                calls.push(format!(\"net:14:3:0:{a}:8\"));"
+ ],
+ [
+  "one-other",
+  "if clamp(n, 1, 2) == 1 {",
+  "if clamp(n, 1, 2) == 2 {"
+ ],
+ [
+  "net-4b-4c",
+  "if i.net >= 3 { \"4b\" } else { \"4c\" }",
+  "if i.net < 3 { \"4b\" } else { \"4c\" }"
+ ],
+ [
+  "wonder-humans",
+  "if (human(k) || human(v)) && !i.battle {",
+  "if human(k) && !i.battle {"
+ ],
+ [
+  "wonder-city",
+  "if i.wonders[w] != c {",
+  "if i.wonders[w] == c {"
+ ],
+ [
+  "wonder-ui-range",
+  "if w < 7 || w == 0x13 || w == 0x14 || w >= 0x17 {",
+  "if w < 7 || w == 0x13 || w >= 0x17 {"
+ ],
+ [
+  "wonder-net",
+  "if human(v) && i.net >= 3 && i.current != v as i32 {",
+  "if human(v) && i.net >= 3 {"
+ ],
+ [
+  "wonder-net-id",
+  "format!(\"net:1a:3:0:{}:0\", w + 0x28)",
+  "format!(\"net:1a:3:0:{}:0\", w + 0x27)"
+ ],
+ [
+  "wonder-20",
+  "if w == 0x14 {",
+  "if w == 0x13 {"
+ ],
+ [
+  "loot-clamp",
+  "let loot = clamp(i.loot, 0, i.gold[v]);",
+  "let loot = i.loot;"
+ ],
+ [
+  "loot-hi",
+  "let loot = clamp(i.loot, 0, i.gold[v]);",
+  "let loot = clamp(i.loot, 0, i.gold[v] + 1);"
+ ],
+ [
+  "loot-barbarian",
+  "    if k != 0 {\n        gold[k] = gold[k].wrapping_add(loot);",
+  "    if true {\n        gold[k] = gold[k].wrapping_add(loot);"
+ ],
+ [
+  "redraw-either",
+  "if i.current == k as i32 || i.current == v as i32 {\n        ui(&mut calls, \"532e2a\");",
+  "if i.current == k as i32 {\n        ui(&mut calls, \"532e2a\");"
+ ],
+ [
+  "flag-mask",
+  "cities[i.city].flags &= 0xffff_ffc4;",
+  "cities[i.city].flags &= 0xffff_ffc5;"
+ ],
+ [
+  "unit-count",
+  "if prod >= 0 {",
+  "if prod > 0 {"
+ ],
+ [
+  "lost-improvements",
+  "for id in [1usize, 4, 0xb, 7] {",
+  "for id in [1usize, 4, 0xb, 8] {"
+ ],
+ [
+  "lost-needs-no-war",
+  "if !i.war {\n        for id in",
+  "if i.war {\n        for id in"
+ ],
+ [
+  "half-mask",
+  "let mask = 0xaau8 >> (rand() & 1);",
+  "let mask = 0xaau8 >> (rand() & 3);"
+ ],
+ [
+  "half-mode",
+  "if i.mode == 0 && !i.war {\n        calls.push(\"rand\"",
+  "if i.mode <= 1 && !i.war {\n        calls.push(\"rand\""
+ ],
+ [
+  "size-enter",
+  "if (i.mode == 0 && !i.war) || size > 1 {",
+  "if (i.mode == 0 && !i.war) || size > 2 {"
+ ],
+ [
+  "size-signed",
+  "let size = i32::from(cities[i.city].size as i8);",
+  "let size = i32::from(cities[i.city].size);"
+ ],
+ [
+  "barbarian-human",
+  "if human(civ) && i.landmass_present",
+  "if i.landmass_present"
+ ],
+ [
+  "barbarian-civ-range",
+  "for civ in 1..8 {\n                if human(civ)",
+  "for civ in 2..8 {\n                if human(civ)"
+ ],
+ [
+  "dec-big",
+  "let dec = if size > 1 {",
+  "let dec = if size > 2 {"
+ ],
+ [
+  "dec-seen",
+  "if sure || cities[i.city].seen & i.humans != 0 || i.ranks[k] == 7 {",
+  "if sure || cities[i.city].seen & i.humans != 0 || i.ranks[k] == 6 {"
+ ],
+ [
+  "dec-rank",
+  "} else if i.ranks[i.first_human] < i.ranks[k] {",
+  "} else if i.ranks[i.first_human] <= i.ranks[k] {"
+ ],
+ [
+  "dec-rand",
+  "rand() & 1 != 0",
+  "rand() & 1 == 0"
+ ],
+ [
+  "dec-by-two",
+  "cities[i.city].size = cities[i.city].size.wrapping_sub(1);",
+  "cities[i.city].size = cities[i.city].size.wrapping_sub(2);"
+ ],
+ [
+  "destroy-size",
+  "if cities[i.city].size as i8 == 0 {",
+  "if cities[i.city].size as i8 <= 0 {"
+ ],
+ [
+  "turn-word",
+  "&(i.turn as u16).to_le_bytes()",
+  "&((i.turn + 1) as u16).to_le_bytes()"
+ ],
+ [
+  "ai-note",
+  "format!(\"ai:{k}:5:{}:{}:4\", i.x, i.y)",
+  "format!(\"ai:{k}:4:{}:{}:4\", i.x, i.y)"
+ ],
+ [
+  "sweep-inside",
+  "if !map.inside(tx, ty) {",
+  "if false {"
+ ],
+ [
+  "sweep-wrap",
+  "let tx = wrap_x(flat, width, i32::from(dx) + i.x);",
+  "let tx = i32::from(dx) + i.x;"
+ ],
+ [
+  "sweep-barbarian",
+  "if k == 0 {\n                calls.push(format!(\"reveal",
+  "if k == 1 {\n                calls.push(format!(\"reveal"
+ ],
+ [
+  "new-owner",
+  "cities[i.city].owner = k as i8;\n        o.bytes(at + 0xa, &[k as u8]);",
+  "cities[i.city].owner = k as i8;\n        o.bytes(at + 0xa, &[v as u8]);"
+ ],
+ [
+  "known-civ",
+  "calls.push(format!(\"known:{}:{v}\", i.city));",
+  "calls.push(format!(\"known:{}:{k}\", i.city));"
+ ],
+ [
+  "hook-flag",
+  "if i.hook {",
+  "if !i.hook {"
+ ],
+ [
+  "note-arg",
+  "calls.push(\"note:5\".to_string());",
+  "calls.push(\"note:4\".to_string());"
+ ],
+ [
+  "tile-order",
+  "calls.push(format!(\"tile:{}:{}:{k}:{active}\", i.x, i.y));\n    calls.push(format!(\"tile:{}:{}:{v}:{active}\", i.x, i.y));",
+  "calls.push(format!(\"tile:{}:{}:{v}:{active}\", i.x, i.y));\n    calls.push(format!(\"tile:{}:{}:{k}:{active}\", i.x, i.y));"
+ ],
+ [
+  "net-tail",
+  "if i.net >= 3 {\n        calls.push(\"net490851:ff\"",
+  "if i.net > 3 {\n        calls.push(\"net490851:ff\""
+ ],
+ [
+  "dec-human-involved",
+  "let taken = (human(k) || human(v)) && (k != 0 || !human(v));",
+  "let taken = human(k) && (k != 0 || !human(v));"
+ ],
+ [
+  "dec-captor",
+  "let taken = (human(k) || human(v)) && (k != 0 || !human(v));",
+  "let taken = (human(k) || human(v)) && (k == 0 || !human(v));"
+ ],
+ [
+  "dec-victim",
+  "let taken = (human(k) || human(v)) && (k != 0 || !human(v));",
+  "let taken = (human(k) || human(v)) && (k != 0 || human(v));"
+ ],
+ [
+  "dec-no-landmass",
+  "let sure = taken || (k == 0 && !has);",
+  "let sure = taken || (k == 0 && has);"
+ ],
+ [
+  "dialog-civ",
+  "if i.current == k as i32 || i.current == v as i32 {\n                dialog(&mut calls);",
+  "if i.current == k as i32 {\n                dialog(&mut calls);"
+ ]
+]

@@ -17,6 +17,7 @@ pub mod calendar;
 pub mod campaign;
 pub mod capital;
 pub mod capture;
+pub mod capture_effects;
 pub mod caravan;
 pub mod cascade;
 pub mod citizens;

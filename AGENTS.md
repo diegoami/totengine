@@ -615,6 +615,20 @@ and the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` are recorded, not ported; th
 `0x53b99f` that calls the routine, the dispatcher after `0x53d2ee`, the second AI pillage block `0x515cf5`, Go To's
 fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
 
+The forty-fifth step ports **unit creation** `0x56a1c0(type, civ, x, y, map)` whole
+(`engine::unit_create::{create_unit, CreateInputs, CreateEnv, Create}`, `tools/unit_create_check.py`: 2,000
+native contexts with every byte written and the callees not run, evidence §Unit creation; 50 breakages killed,
+three documented survivors). The first free slot or an appended one (limits as in `engine::allocation`), the civ's
+word `0x5f690e`, per-type byte `0x5f6980` and dword `0x5f5a98`, the id counter `0x5d1500`, the 40-byte record, the
+home city (the nearest city of any owner when it is the civ's own; `original_home`) and the human's first-unit
+notices (word `0x607644`). The placement `0x569856` and refresh `0x41f704` are recorded, not ported. **Trap:** the
+constructor's home rule is not the hut's: the hut's AI path clears the home at `54bd93` and nomads do too, so
+`spawn_unit` keeps `0xff` and only a human's hut mercenary uses `hut_mercenary_home`; applying the rule in
+`spawn_unit` moved the AI campaign goldens (and the Original-Rules run from 16 cities to 11). Open: `0x569856`
+(placement, stack links) and `0x41f704` (refresh), the other recorded callees of the new-civ initializer, the civil
+war `0x53b99f`, the dispatcher after `0x53d2ee`, the second AI pillage block `0x515cf5`, Go To's fallback `0x48dd22`,
+AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

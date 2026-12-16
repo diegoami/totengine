@@ -425,16 +425,10 @@ impl WorldState {
                         self.techs.iter().any(|b| b[t / 8] & (1 << (t % 8)) != 0)
                     });
                     let t = mercenary(&mut self.combat_rng, &known, self.game_mode, 0);
-                    let home = if self.human_mask & (1 << civ) != 0 {
-                        self.nearest_city(u.x, u.y)
-                            .map(|(i, _)| i)
-                            .filter(|&i| self.cities[i].owner & 15 == civ as u16)
-                    } else {
-                        None
-                    };
+                    let home = self.hut_mercenary_home(civ, u.x, u.y);
                     return match self.spawn_unit(rules, t, civ, u.x, u.y) {
                         Some(i) => {
-                            self.units[i].home = home.map_or(255, |i| i as u8);
+                            self.units[i].home = home;
                             HutOutcome::Unit(i)
                         }
                         None => HutOutcome::Nothing,

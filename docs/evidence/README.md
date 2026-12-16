@@ -8728,6 +8728,50 @@ distance `0x566dad`, the bounds test `0x4030f0`, the tile accessor `0x56fff0` an
   routines `0x48c7e0`/`0x48c820`/`0x58bc6d`, the tile sweep `0x571972`/`0x5711c9`/`0x5719c8`, the map selector
   `0x56e2c3` and the AI note `0x4796d0`; the network branch (`[0x607652] >= 3`).
 
+## Unit creation (#566)
+
+[`unit-create.json`](unit-create.json) and [`unit-create-vectors.txt`](unit-create-vectors.txt) retain 2,000
+contexts of the whole routine `0x56a1c0(type, civ, x, y, map)` by `tools/unit_create_check.py`: 766 append a
+slot, 1,019 reuse a free one, 215 are refused (a full table), 555 give the unit a home city and 96 show a
+first-unit notice. Each line is a seed (the Lcg draws the whole case: the unit table's live flags and count, the
+civ's counters, the unit-id counter, the tutorial word, the type's two bytes, the cities, the human mask, the
+turn), the answer, **every byte the routine writes** (final values) and the callees it does not run, in order.
+Run natively: the routine and the nearest-city search `0x42ffcc` -> `0x435dd0` with `0x566dad`. Recorded, not run
+(the vectors hold addresses, never the game's text): the placement `0x569856` (`place:slot:x:y:map:1`), the
+refresh `0x41f704` (`refresh:slot:1`), the notice `0x477090` (`notice:text:addr:slot`) and the box `0x40cf90`
+(`box:addr`). The network branches (`[0x607652] >= 3`) are not run.
+
+- **Slot.** The first free record (dword `+0x1e` zero) below the count `0x607666`, else a new one at the end,
+  refused (answer -1, `0x65be1c` back to 0, a box for a human) when the count is at 0x800, the civ's word
+  `0x5f690e` is above 0x79c, or a computer civ's count is at 0x7f8: the decisions `engine::allocation` already
+  replays on the engine's own table.
+- **Counters.** The civ's word `0x5f690e` (types of role <= 4 only), the per-type byte `0x5f6980 + type` and the
+  dword `0x5f5a98 + 4 * civ` each go up by one (wrapping); the unit gets the id in `0x5d1500`, which then goes up.
+- **The record** (40 bytes at `0x607c58 + 40 * slot`): type `+8`, owner `+9`, id `+0x1e`; zero at `+6`, `+0xa`,
+  `+0xb`, `+0xc`, `+0xf`, `+0x10`, `+0x23`, `+0x25`; `0x58` at `+0xe`; `0xff` at `+0xd`, `+0x11`; `0xffff` at
+  `+0`, `+2`, `+0x14`, `+0x16`, `+0x18`, `+0x1a`, `+0x1c` (the placement writes the position and the stack links);
+  the map word at `+4`; 2 at `+0x22`, `+0x24`.
+- **Home city** (`+0x12`, 0xff first): the nearest city of any owner (`0x42ffcc`, the later slot on a tie, on the
+  unit's map) when the civ is not 0 and the city is the civ's own. This is the constructor rule of §Hut mercenaries;
+  the hut's AI path clears it afterwards (`54bd93`) and nomads do too, so the engine applies it to a human's hut
+  mercenary only (`WorldState::hut_mercenary_home`) and leaves `spawn_unit` unchanged.
+- **Notices.** For a human's unit after turn 0 (network mode 0): a type whose byte `0x5f4709` is 2 or 1, or whose
+  role is 7, sets bit 4, 2 or 0x10 of the word `0x607644` once (with a notice when the help byte `0x60763b` has bit
+  0); any other type of role <= 4 shows one notice when the civ's word reaches 1 and one when it reaches 2.
+- `unit_create::tests::native_unit_creation_vectors` replays the 2,000 contexts, comparing every line;
+  `a_new_units_home_is_the_originals` checks the engine's home city against the kernel on every tile of a world for
+  every civ (a civ-0 city included), and the mercenary rule. The 47 breakages in
+  [`mutations/unit-create.json`](mutations/unit-create.json) and the 3 in
+  [`mutations/unit-create-wiring.json`](mutations/unit-create-wiring.json) are killed; three survive
+  ([`unit-create-survivors.json`](mutations/unit-create-survivors.json): the slot loop's two bounds, equivalent
+  because `live` always covers the slots below the count; [`unit-create-wiring-survivors.json`](mutations/unit-create-wiring-survivors.json):
+  the argument order at the hut's call site, which needs a seeded hut entry the fixtures lack).
+- **Not ported (recorded only):** the placement `0x569856` (stack links and the tile's unit flag) and `0x41f704`
+  (the refresh), the notices, the network branches and `0x568da2`. **Found on the way:** an attempt to give every
+  civ's `spawn_unit` the constructor's home city shifted the AI campaign goldens materially (the Original-Rules
+  100-round run ended with 11 cities instead of 16); the evidence for the hut's AI path clearing the home showed the
+  change was wrong, and it was reverted before it reached main.
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

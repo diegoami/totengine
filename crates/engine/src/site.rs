@@ -194,20 +194,33 @@ impl SiteMap {
     /// diamond distance, with that distance; a tie goes to the later slot (`0x435dd0` keeps a
     /// city whose distance is not above the best), and a city further than 9999 never counts.
     pub fn nearest_city(&self, x: i32, y: i32) -> Option<(usize, i32)> {
-        let mut best = NEAREST_START;
-        let mut found = None;
-        for (slot, c) in self.cities.iter().enumerate() {
-            if !c.live || c.map != self.active {
-                continue;
-            }
-            let d = diamond_distance(self.width, self.flat, x, y, c.x, c.y);
-            if best >= d {
-                best = d;
-                found = Some((slot, d));
-            }
-        }
-        found
+        nearest_city_in(&self.cities, self.width, self.flat, self.active, x, y)
     }
+}
+
+/// `0x42ffcc(x, y, map, -1, -1, -1)` = `0x435dd0` with every filter off: see
+/// [`SiteMap::nearest_city`]; `width` is the map width word and `map` the map searched.
+pub fn nearest_city_in(
+    cities: &[SiteCity],
+    width: i32,
+    flat: bool,
+    map: usize,
+    x: i32,
+    y: i32,
+) -> Option<(usize, i32)> {
+    let mut best = NEAREST_START;
+    let mut found = None;
+    for (slot, c) in cities.iter().enumerate() {
+        if !c.live || c.map != map {
+            continue;
+        }
+        let d = diamond_distance(width, flat, x, y, c.x, c.y);
+        if best >= d {
+            best = d;
+            found = Some((slot, d));
+        }
+    }
+    found
 }
 
 impl SiteMap {

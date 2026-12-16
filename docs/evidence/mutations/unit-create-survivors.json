@@ -1,0 +1,12 @@
+[
+ [
+  "slot-live",
+  "i.live.get(slot).copied().unwrap_or(false) {",
+  "i.live.get(slot).copied().unwrap_or(true) {"
+ ],
+ [
+  "slot-count",
+  "while (slot as i32) < i32::from(i.count) &&",
+  "while (slot as i32) <= i32::from(i.count) &&"
+ ]
+]

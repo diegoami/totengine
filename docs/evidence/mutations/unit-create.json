@@ -1,0 +1,237 @@
+[
+ [
+  "full-limit",
+  "i.count >= 0x800 ||",
+  "i.count > 0x800 ||"
+ ],
+ [
+  "full-units",
+  "i.civ_units > 0x79c",
+  "i.civ_units >= 0x79c"
+ ],
+ [
+  "full-computer",
+  "(!human && i.count >= 0x7f8)",
+  "(!human && i.count > 0x7f8)"
+ ],
+ [
+  "full-human",
+  "(!human && i.count >= 0x7f8)",
+  "(human && i.count >= 0x7f8)"
+ ],
+ [
+  "box-human",
+  "if human && i.net_mode < 3 {",
+  "if i.net_mode < 3 {"
+ ],
+ [
+  "box-text",
+  "calls.push(\"box:5de8dc\".to_string());",
+  "calls.push(\"box:5de8d0\".to_string());"
+ ],
+ [
+  "count-word",
+  "o.word(0x607666, (i.count as u16).wrapping_add(1));",
+  "o.word(0x607666, i.count as u16);"
+ ],
+ [
+  "role-limit",
+  "if i.role <= 4 {\n        civ_units",
+  "if i.role < 4 {\n        civ_units"
+ ],
+ [
+  "civ-units-word",
+  "o.word(0x5f690e + b, civ_units as u16);",
+  "o.word(0x5f690e + b, i.civ_units as u16);"
+ ],
+ [
+  "type-count",
+  "        i.type_count.wrapping_add(1),\n",
+  "        i.type_count,\n"
+ ],
+ [
+  "built",
+  "o.dword(0x5f5a98 + 4 * c, i.built.wrapping_add(1));",
+  "o.dword(0x5f5a98 + 4 * c, i.built);"
+ ],
+ [
+  "type-byte",
+  "o.byte(u + 8, i.kind);",
+  "o.byte(u + 8, i.civ);"
+ ],
+ [
+  "owner-byte",
+  "o.byte(u + 9, i.civ);",
+  "o.byte(u + 9, i.kind);"
+ ],
+ [
+  "id",
+  "o.dword(u + 0x1e, i.id_counter);",
+  "o.dword(u + 0x1e, i.id_counter.wrapping_add(1));"
+ ],
+ [
+  "id-counter",
+  "o.dword(0x5d1500, i.id_counter.wrapping_add(1));",
+  "o.dword(0x5d1500, i.id_counter);"
+ ],
+ [
+  "flags-byte",
+  "o.byte(u + 0xa, 0);",
+  "o.byte(u + 0xa, 1);"
+ ],
+ [
+  "fuel-byte",
+  "o.byte(u + 0xe, 0x58);",
+  "o.byte(u + 0xe, 0x59);"
+ ],
+ [
+  "orders-byte",
+  "o.byte(u + 0xd, 0xff);",
+  "o.byte(u + 0xd, 0);"
+ ],
+ [
+  "home-default",
+  "o.byte(u + 0x12, 0xff);\n    if let",
+  "o.byte(u + 0x12, 0);\n    if let"
+ ],
+ [
+  "home-barbarian",
+  "if i.civ != 0 && i32::from(owner) == i32::from(i.civ) {",
+  "if i32::from(owner) == i32::from(i.civ) {"
+ ],
+ [
+  "home-owner",
+  "if i.civ != 0 && i32::from(owner) == i32::from(i.civ) {",
+  "if i.civ != 0 && i32::from(owner) != i32::from(i.civ) {"
+ ],
+ [
+  "home-city",
+  "o.byte(u + 0x12, city as u8);",
+  "o.byte(u + 0x12, 0);"
+ ],
+ [
+  "home-map",
+  "env.nearest_city(i.x, i.y, i.map)",
+  "env.nearest_city(i.x, i.y, 0)"
+ ],
+ [
+  "home-xy",
+  "env.nearest_city(i.x, i.y, i.map)",
+  "env.nearest_city(i.y, i.x, i.map)"
+ ],
+ [
+  "words-ffff",
+  "for word in [0x1a, 0x1c, 0, 2, 0x14, 0x16, 0x18] {",
+  "for word in [0x1a, 0x1c, 0, 2, 0x14, 0x16] {"
+ ],
+ [
+  "map-word",
+  "o.word(u + 4, i.map as u16);",
+  "o.word(u + 4, 0);"
+ ],
+ [
+  "tail-bytes",
+  "o.byte(u + 0x24, 2);",
+  "o.byte(u + 0x24, 0);"
+ ],
+ [
+  "place-call",
+  "calls.push(format!(\"place:{slot}:{}:{}:{}:1\", i.x, i.y, i.map));",
+  "calls.push(format!(\"place:{slot}:{}:{}:{}:1\", i.y, i.x, i.map));"
+ ],
+ [
+  "refresh-call",
+  "calls.push(format!(\"refresh:{slot}:1\"));",
+  "calls.push(format!(\"refresh:{slot}:0\"));"
+ ],
+ [
+  "tutorial-turn",
+  "if i.turn != 0 && human && i.net_mode == 0 {",
+  "if human && i.net_mode == 0 {"
+ ],
+ [
+  "tutorial-human",
+  "if i.turn != 0 && human && i.net_mode == 0 {",
+  "if i.turn != 0 && i.net_mode == 0 {"
+ ],
+ [
+  "tutorial-net",
+  "if i.turn != 0 && human && i.net_mode == 0 {",
+  "if i.turn != 0 && human && i.net_mode < 2 {"
+ ],
+ [
+  "remember-test",
+  "if i.tutorial & bit == 0 {",
+  "if i.tutorial & bit != 0 {"
+ ],
+ [
+  "remember-help",
+  "if i.help & 1 != 0 {\n                    notice(calls, text);",
+  "if i.help & 1 == 0 {\n                    notice(calls, text);"
+ ],
+ [
+  "remember-word",
+  "o.word(0x607644, i.tutorial | bit);",
+  "o.word(0x607644, bit);"
+ ],
+ [
+  "kind-two-bit",
+  "remember(&mut calls, 4, 0x5de8ec);",
+  "remember(&mut calls, 2, 0x5de8ec);"
+ ],
+ [
+  "kind-one-text",
+  "remember(&mut calls, 2, 0x5de8f4);",
+  "remember(&mut calls, 2, 0x5de8ec);"
+ ],
+ [
+  "role-seven",
+  "} else if i.role == 7 {",
+  "} else if i.role == 6 {"
+ ],
+ [
+  "role-seven-bit",
+  "remember(&mut calls, 0x10, 0x5de8fc);",
+  "remember(&mut calls, 0x20, 0x5de8fc);"
+ ],
+ [
+  "generic-help",
+  "} else if i.help & 1 != 0 && i.role <= 4 {",
+  "} else if i.role <= 4 {"
+ ],
+ [
+  "generic-role",
+  "} else if i.help & 1 != 0 && i.role <= 4 {",
+  "} else if i.help & 1 != 0 && i.role <= 5 {"
+ ],
+ [
+  "first-unit",
+  "if civ_units == 1 {",
+  "if civ_units == 0 {"
+ ],
+ [
+  "second-unit",
+  "if civ_units == 2 {",
+  "if civ_units == 3 {"
+ ],
+ [
+  "notice-slot",
+  "calls.push(format!(\"notice:{}:{text:x}:{slot}\", i.text_id));",
+  "calls.push(format!(\"notice:{}:{text:x}:0\", i.text_id));"
+ ],
+ [
+  "wire-civ-zero",
+  "        if civ == 0 {\n            return 0xff;\n        }\n",
+  ""
+ ],
+ [
+  "wire-owner",
+  "Some((i, _)) if i32::from(self.cities[i].owner as u8 as i8) == i32::from(civ) => {",
+  "Some((i, _)) if i32::from(self.cities[i].owner as u8 as i8) != i32::from(civ) => {"
+ ],
+ [
+  "wire-city",
+  "                i as u8\n            }\n            _ => 0xff,",
+  "                0\n            }\n            _ => 0xff,"
+ ]
+]

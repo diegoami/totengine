@@ -1,0 +1,7 @@
+[
+ [
+  "merc-call",
+  "let home = self.hut_mercenary_home(civ, u.x, u.y);",
+  "let home = self.hut_mercenary_home(civ, u.y, u.x);"
+ ]
+]

@@ -131,13 +131,13 @@
  ],
  [
   "tech-human-discoverer",
-  "if human(discoverer) && (known & 0xff).count_ones() < 3 {",
-  "if human(discoverer) && (known & 0xff).count_ones() < 2 {"
+  "if human(discoverer) && known.count_ones() < 3 {",
+  "if human(discoverer) && known.count_ones() < 2 {"
  ],
  [
   "tech-human-discoverer-gate",
-  "if human(discoverer) && (known & 0xff).count_ones() < 3 {",
-  "if (known & 0xff).count_ones() < 3 {"
+  "if human(discoverer) && known.count_ones() < 3 {",
+  "if known.count_ones() < 3 {"
  ],
  [
   "tech-human-knows",

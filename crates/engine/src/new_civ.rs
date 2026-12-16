@@ -245,7 +245,7 @@ pub fn new_civ_setup(
         for adv in 0..99usize {
             let known = o.get(0x6076d2 + adv as u32, i.knowers[adv]);
             let discoverer = u32::from(i.discoverer[adv]);
-            if human(discoverer) && (known & 0xff).count_ones() < 3 {
+            if human(discoverer) && known.count_ones() < 3 {
                 continue;
             }
             if i.human_mask & known == 0 {

@@ -183,9 +183,9 @@ single-sitting slice. In rising order of cost:
    cleared at `0x56e95d`); the engine builds no regions, so the region builder comes first.
 3. **Civil war** `0x53b99f` (868 instructions; leads in `AGENTS.md` step 40) needs the new-civ
    initializer **`0x488499(civ)`** (1,605 instructions: zeroes the civ record `0x5f68aa..0x5f6918`,
-   sets government 1, rates, attitudes 100 and the counters, draws ten `rand()` values for the AI
-   traits `0x5f7270`.., creates units through `0x56a1c0`, grants advances through `0x49dedf`, and in a
-   network game (`[0x607652] >= 3`) waits on message `0x67`) and the dialog-queue test `0x4d38ef` (a
+   sets government 1, rates, attitudes 100 and the counters, calls `rand()` ten times, and
+   among its callees are the unit creator `0x56a1c0` (three call sites) and the advance grant `0x49dedf`
+   (which branches they sit in is not decoded); in a network game (`[0x607652] >= 3`) waits on message `0x67`) and the dialog-queue test `0x4d38ef` (a
    scan of the list at `[0x5f53b0 + 0x698]`, UI only: answer it from the case). Port `0x488499`
    first (its own probe, 2,000 contexts, unit creation recorded), then the war.
 4. **Capture dispatcher after `0x53d2ee`** (about 2,480 instructions up to `0x53f5eb`): technology

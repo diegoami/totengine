@@ -1,0 +1,9 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x488499 (new-civ initializer) from its first instruction to 0x489235",
+  "cases": 1200,
+  "stopped_at_start_search": 745,
+  "declaration": "Original new-civ initializer 0x488499(civ), slice A (#566): from its first instruction to the start-position search at 0x489235, executed from the unpatched civ2.bak under Unicorn. Slice A resets the civ's record (gold, rates, government, counters, treaty words, stamps), sets its attitudes of and by the other civs (`rand() % 80`), clears its per-type arrays, after turn 0 grants it technologies, and for a computer civ picks its leader from the 21-leader table. The barbarians (civ 0) return from the routine inside this part. The result is the memory diff of the civ tables, the leader table and the mask bytes, plus the recorded calls. Run unchanged: the routine itself, the clamp 0x566a30, the popcount 0x566a96 and the small table helpers 0x479d36/0x479e8d/0x479240. Replaced callees (recorded or answered from the case): the AI note 0x4796d0 (`notes`; not ported), the network wait 0x45711a and its text/box helpers, the CRT rand() 0x5b11d0 (the case's draws), the technology filter 0x4a2098 (the case's answer per advance) and the grant 0x49dedf (`grant:` with its arguments). The start-position search, the starting units and the map refresh (0x489235 on) are not run: the probe stops there. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "ca4c9bf06d285cbdf0617cec21625811a2e554d8cb36c98dc91ed12c6ef7dfd7"
+}

@@ -1,0 +1,22 @@
+[
+ [
+  "attitude-human-floor",
+  "let v = x.clamp(10, 75) as u8;",
+  "let v = x.clamp(9, 75) as u8;"
+ ],
+ [
+  "leader-human-skip",
+  "if human(l.owner as u8 as u32) || i32::from(l.owner) != i32::from(i.civ) {",
+  "if i32::from(l.owner) != i32::from(i.civ) {"
+ ],
+ [
+  "leader-used-pass",
+  "if l.used != 0 && pass < 1 {",
+  "if l.used != 0 && pass < 2 {"
+ ],
+ [
+  "leader-passes",
+  "while list.is_empty() && pass < 3 {",
+  "while list.is_empty() && pass < 2 {"
+ ]
+]

@@ -8800,12 +8800,25 @@ check `0x568860` (`check:slot`; it only repairs broken lists, so it answers 1). 
   27 breakages in [`mutations/unit-place.json`](mutations/unit-place.json) are killed; one survives
   ([`unit-place-survivors.json`](mutations/unit-place-survivors.json)): removing the self-link guard is detected
   only as an endless loop, so the tool does not run it.
-- **Not wired, on purpose.** The engine numbers a tile's stack with `stack_pos` (a new unit at the head, as here),
-  but it does not give the tile to a new unit's owner. Doing that in `allocate_unit` (a one-line claim, checked
-  against this kernel) changed 23 install-backed `human::staged_round` tests, whose recorded native views count 59
-  known tiles where the claim makes 60, so the engine's tile ownership and the original's placement disagree
-  somewhere this slice does not explain (the engine does not maintain the tile's unit flag either). The campaign
-  goldens did not move. It was reverted; the kernel stands alone until the staged-round state is understood.
+- **Wired into `allocate_unit`** (every engine creation path): a new unit gives its tile to its owner (the
+  nibble in `map.owner`) when no unit of that owner stands there, as the placement does; the engine's
+  `stack_pos` already put a new unit at the head. `a_created_units_tile_is_claimed_as_the_original_does` checks it
+  against this kernel for several owners with and without a same-owner and a foreign unit on the tile. **Native
+  confirmation from a recording:** the witnessed Turn-48 barbarian landing at (0, 40) that
+  `scenario::opponent_stack::stage_naval_arrival` replays has, in the observed save, the tile's byte `+1` = 1 and
+  byte `+5` = 0 (the unit flag and owner 0), which is exactly what this placement writes on an empty tile.
+- **Why the first wiring failed.** 23 install-backed `human::staged_round` tests expect the saved human view to
+  survive the quiet end-turn rounds, and `close_staged_turn` keeps it only when the whole map is unchanged over the
+  round (`self.world.map == before.map`) before the staged arrival applies the recorded claim itself. The engine's
+  creation claim changed `map.owner` at the arrival tile first, so the view was refreshed and a city's radius showed
+  one more known tile (59 became 60). The comparison now sets the arrival tiles' owner nibbles back for the check
+  and restores them after (`player.rs`); nothing in the native evidence disagreed. The tile's unit flag (byte `+1`)
+  is still not maintained by the engine when units move. 3 + 2 breakages
+  ([`unit-place-wiring.json`](mutations/unit-place-wiring.json), [`staged-arrival-claim.json`](mutations/staged-arrival-claim.json))
+  are killed; the restore after the check survives
+  ([`staged-arrival-claim-survivors.json`](mutations/staged-arrival-claim-survivors.json)): it matters only for a
+  barbarian arrival in a staged round whose view is not kept, which no fixture has. The campaign goldens do not
+  change.
 - **Not ported:** the integrity check `0x568860` (332 instructions), the network branches and the refresh
   `0x41f704`.
 

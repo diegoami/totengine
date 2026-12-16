@@ -1,0 +1,22 @@
+[
+ [
+  "claim-stacked",
+  "u.id != 0 && (u.x, u.y) == (unit.x, unit.y) && u.owner == unit.owner",
+  "u.id != 0 && (u.x, u.y) == (unit.x, unit.y)"
+ ],
+ [
+  "claim-owner-test",
+  "&& u.owner == unit.owner",
+  "&& u.owner != unit.owner"
+ ],
+ [
+  "claim-skip",
+  "        if !stacked {\n            let nibble",
+  "        if stacked {\n            let nibble"
+ ],
+ [
+  "claim-write",
+  "                *tile = nibble;",
+  "                *tile = 0xe;"
+ ]
+]

@@ -380,4 +380,82 @@ mod tests {
         let units = vec![entry(5, -1), entry(1, 1), entry(1, -1), entry(1, -1)];
         assert_eq!(run(units, 3).0, 1, "a self-link is the head");
     }
+    /// The wiring: a created unit claims its tile exactly when the native placement does, with the
+    /// same owner nibble, whether the tile holds a same-owner unit, a foreign one, both or none.
+    #[test]
+    fn a_created_units_tile_is_claimed_as_the_original_does() {
+        let rules = tot_kit::parse_rules(
+            "@UNITS\nWarrior,nil,0,1.,0,1a,1d,1h,1f,1,0,1,nil,000000000000000\n\
+             Settler,nil,0,1.,0,0a,1d,1h,1f,1,0,5,nil,000000000000000\n",
+        );
+        let (mut claimed, mut kept) = (0, 0);
+        for owner in [0u8, 1, 5, 7] {
+            for (same, foreign) in [(false, false), (true, false), (false, true), (true, true)] {
+                let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+                let template = w.units[0].clone();
+                w.units.clear();
+                w.map.owner.fill(0xe);
+                let at = (2u16, 2u16);
+                let mut entries = Vec::new();
+                let mut push = |w: &mut crate::WorldState, who: u8, id: u32| {
+                    let mut u = template.clone();
+                    (u.owner, u.x, u.y, u.id) = (who, at.0, at.1, id);
+                    w.units.push(u);
+                    entries.push(PlaceEntry {
+                        x: i32::from(at.0),
+                        y: i32::from(at.1),
+                        map: 0,
+                        owner: who as i8,
+                        live: true,
+                        prev: -1,
+                    });
+                };
+                if same {
+                    push(&mut w, owner, 10);
+                }
+                if foreign {
+                    push(&mut w, owner.wrapping_add(1), 11);
+                }
+                let slot = w.units.len();
+                entries.push(PlaceEntry {
+                    x: -1,
+                    y: -1,
+                    map: 0,
+                    owner: owner as i8,
+                    live: true,
+                    prev: -1,
+                });
+                let mut unit = template.clone();
+                (unit.owner, unit.x, unit.y) = (owner, at.0, at.1);
+                assert_eq!(w.allocate_unit(&rules, unit), Some(slot));
+                let tile = w.map.stored_index(at.0, at.1).unwrap();
+                let env = Env {
+                    width: 2 * w.map.stored_w as i32,
+                    records: [vec![[0, 0, 0, 0, 0, 0x0e]; 64], vec![]],
+                };
+                let inputs = PlaceInputs {
+                    slot,
+                    x: i32::from(at.0),
+                    y: i32::from(at.1),
+                    map: 0,
+                    width: 2 * w.map.stored_w as i32,
+                    height: w.map.stored_h as i32,
+                    units: entries,
+                };
+                let native = place_unit(&inputs, &env);
+                let (address, _) = env.tile(2, 2, 0);
+                let expected = native.writes.get(&(address + 5)).map_or(0xe, |b| b >> 4);
+                assert_eq!(
+                    w.map.owner[tile], expected,
+                    "owner {owner} same {same} foreign {foreign}"
+                );
+                if native.writes.contains_key(&(address + 5)) {
+                    claimed += 1;
+                } else {
+                    kept += 1;
+                }
+            }
+        }
+        assert!(claimed >= 8 && kept >= 4, "{claimed} {kept}");
+    }
 }

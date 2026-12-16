@@ -338,6 +338,178 @@ pub fn new_civ_setup(
     finish(o, granted, notes, draws, NewCivEnd::SearchStarts)
 }
 
+/// What the start-position search asks of the map (`0x488499` after `0x489235`): each routine is
+/// its own later port; the replay answers them by a hash of the position.
+pub trait StartHelpers {
+    /// The map selector `0x56e2c3(arg, 0, 0)`, called once before the search.
+    fn select_map(&mut self, arg: i32);
+    /// The tile quality `0x5703be(x, y)`.
+    fn tile_quality(&self, x: i32, y: i32) -> i32;
+    /// The landmass `0x5701d1(x, y, map)`.
+    fn landmass(&self, x: i32, y: i32) -> usize;
+    /// The ocean test `0x57012c(x, y, map)`.
+    fn is_ocean(&self, x: i32, y: i32) -> bool;
+    /// `0x57093f(x, y, map)`.
+    fn site_a(&self, x: i32, y: i32) -> bool;
+    /// `0x570599(x, y, map)`; a negative answer passes.
+    fn site_b(&self, x: i32, y: i32) -> i32;
+    /// `0x5706e4(x, y, map)` (its low byte).
+    fn site_c(&self, x: i32, y: i32) -> bool;
+    /// The distance `0x42fffc(x, y, -1, -1, -1)` leaves in `0x5e6f70` when a city is found.
+    fn nearest_city_distance(&self, x: i32, y: i32) -> Option<i32>;
+}
+
+/// What the search reads besides the helpers and `rand()`.
+#[derive(Debug, Clone)]
+pub struct StartInputs {
+    pub civ: u8,
+    pub human_mask: u8,
+    /// The alive mask `0x60765a` as slice A leaves it.
+    pub alive_mask: u8,
+    pub turn: i16,
+    /// The flat-world flag (`[0x607638] & 0x8000`).
+    pub flat: bool,
+    /// The map width and height words `0x6705a0`, `0x6705a2`.
+    pub width: i32,
+    pub height: i32,
+    /// Live units on the active map, `(x, y)`: only read at turn 0.
+    pub units: Vec<(i32, i32)>,
+    /// The landmass word table `0x61bcaa` (stride 40) by landmass.
+    pub landmass_words: Vec<i16>,
+    /// Per landmass, the other civs' (1..7) city counts summed.
+    pub landmass_cities: Vec<u32>,
+    /// The byte `0x606f80` of the civ's leader record: the map selector's argument.
+    pub leader_byte: u8,
+}
+
+/// How the search ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StartEnd {
+    /// The civ's alive bit was clear: `0x65be50` = 0, the routine returned 1.
+    Returned(i32),
+    /// A position was accepted (`0x4896e6`).
+    Found {
+        x: i32,
+        y: i32,
+        attempts: i32,
+        dist: i32,
+    },
+}
+
+/// The search's effects: its end, the draws it used and the map selector's argument.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StartSearch {
+    pub end: StartEnd,
+    pub draws: usize,
+    pub map_call: Option<i32>,
+}
+
+/// The start-position search `0x489235`..`0x4896e6`: see the module comment of
+/// `tools/start_position_check.py` for the ladder of tests.
+pub fn start_search(
+    i: &StartInputs,
+    rand: &mut dyn FnMut() -> u32,
+    helpers: &mut dyn StartHelpers,
+) -> StartSearch {
+    let mut draws = 0usize;
+    let mut draw = |rand: &mut dyn FnMut() -> u32| {
+        draws += 1;
+        rand() as i32
+    };
+    if i.alive_mask & (1u32 << i.civ) as u8 == 0 {
+        return StartSearch {
+            end: StartEnd::Returned(1),
+            draws,
+            map_call: None,
+        };
+    }
+    let human = i.human_mask & (1u32 << i.civ) as u8 != 0;
+    helpers.select_map(i32::from(i.leader_byte));
+    let map_call = Some(i32::from(i.leader_byte));
+    let (w, h) = (i.width, i.height);
+    let mut attempts: i32 = 0;
+    loop {
+        // x, then y.
+        let mut x = if i.flat && w > 0x50 && attempts < 0x5dc {
+            (if w - 0x11 > 0 {
+                draw(rand) % (w - 0x10)
+            } else {
+                0
+            }) + 8
+        } else if w - 1 > 0 {
+            draw(rand) % w
+        } else {
+            0
+        };
+        let y = if i.flat && h >= 0x28 && attempts < 0x5dc {
+            (if h - 0x11 > 0 {
+                draw(rand) % (h - 0x10)
+            } else {
+                0
+            }) + 8
+        } else if h - 1 > 0 {
+            draw(rand) % h
+        } else {
+            0
+        };
+        // `x` and `y` get the same parity.
+        if x & 1 != 0 {
+            x -= 1;
+        }
+        if y & 1 != 0 {
+            x += 1;
+        }
+        let mut dist = helpers.nearest_city_distance(x, y).unwrap_or(30);
+        if i.turn == 0 {
+            for &(ux, uy) in &i.units {
+                let d = crate::placement::diamond_distance(w, i.flat, x, y, ux, uy);
+                if dist > d {
+                    dist = d;
+                }
+            }
+        }
+        let quality = helpers.tile_quality(x, y);
+        let landmass = helpers.landmass(x, y);
+        let words = i32::from(i.landmass_words.get(landmass).copied().unwrap_or(0));
+        attempts += 1;
+        if attempts > 2000 && !(human && i.turn == 0) {
+            return StartSearch {
+                end: StartEnd::Found {
+                    x,
+                    y,
+                    attempts,
+                    dist,
+                },
+                draws,
+                map_call,
+            };
+        }
+        let turn = i32::from(i.turn);
+        let rejected = helpers.is_ocean(x, y)
+            || 12 - (attempts >> 5) > quality
+            || 16 - (attempts >> 7) > dist
+            || (dist < 2 && attempts <= 2000)
+            || dist < 1
+            || 32 - (turn >> 4) - (attempts >> 6) > words
+            || (turn > 200 && i.landmass_cities.get(landmass).copied().unwrap_or(0) != 0)
+            || (helpers.site_a(x, y) && attempts <= 2000)
+            || helpers.site_b(x, y) >= 0
+            || helpers.site_c(x, y);
+        if !rejected {
+            return StartSearch {
+                end: StartEnd::Found {
+                    x,
+                    y,
+                    attempts,
+                    dist,
+                },
+                draws,
+                map_call,
+            };
+        }
+    }
+}
+
 impl crate::WorldState {
     /// Apply the words of [`NewCivInit::writes`] the world models: the treasury, the government,
     /// the attitude and treaty rows and columns, the reputation, the civ word `+0x1c`, the leader
@@ -581,6 +753,331 @@ mod tests {
         assert_eq!(
             world.ai_state.civ_flags[2] & 0x200 != 0,
             got.writes[&(0x5f7390 + 2 * STRIDE)] >= 0x15
+        );
+    }
+
+    const START_VECTORS: &str = include_str!("../../../docs/evidence/start-position-vectors.txt");
+
+    /// The position hash of `tools/start_position_check.py`.
+    fn hash(x: i32, y: i32, salt: u64) -> u64 {
+        let mut v =
+            ((x as u64 * 73856093) ^ (y as u64 * 19349663) ^ (salt * 83492791)) & 0xffff_ffff;
+        v ^= v >> 13;
+        v = (v * 1274126177) & 0xffff_ffff;
+        v >> 8
+    }
+
+    struct Hashed {
+        map_calls: Vec<i32>,
+    }
+
+    impl StartHelpers for Hashed {
+        fn select_map(&mut self, arg: i32) {
+            self.map_calls.push(arg);
+        }
+        fn tile_quality(&self, x: i32, y: i32) -> i32 {
+            (hash(x, y, 1) % 21) as i32
+        }
+        fn landmass(&self, x: i32, y: i32) -> usize {
+            (hash(x, y, 2) % 9) as usize
+        }
+        fn is_ocean(&self, x: i32, y: i32) -> bool {
+            hash(x, y, 3) % 100 < 25
+        }
+        fn site_a(&self, x: i32, y: i32) -> bool {
+            hash(x, y, 4) % 100 < 30
+        }
+        fn site_b(&self, x: i32, y: i32) -> i32 {
+            (hash(x, y, 5) % 5) as i32 - 2
+        }
+        fn site_c(&self, x: i32, y: i32) -> bool {
+            hash(x, y, 6) % 100 < 20
+        }
+        fn nearest_city_distance(&self, x: i32, y: i32) -> Option<i32> {
+            if hash(x, y, 7).is_multiple_of(4) {
+                None
+            } else {
+                Some((hash(x, y, 9) % 25) as i32)
+            }
+        }
+    }
+
+    /// The extra inputs `extras()` of `tools/start_position_check.py` draws from the seed.
+    struct Extras {
+        flat: bool,
+        width: i32,
+        height: i32,
+        units: Vec<(i32, i32, i32, bool)>,
+        words: Vec<i16>,
+        sums: Vec<Vec<u32>>,
+        leader_bytes: Vec<u8>,
+        leader_id: u16,
+    }
+
+    fn extras(seed: u32) -> Extras {
+        let mut g = Lcg(seed ^ 0x5a5a5a5a);
+        let flat = g.below(2) == 1;
+        let width = [20, 40, 60, 90, 120][g.below(5) as usize];
+        let height = [16, 20, 30, 50, 70][g.below(5) as usize];
+        let mut units = Vec::new();
+        for _ in 0..g.below(13) {
+            let alive = g.below(3) != 0;
+            let map = [0, 0, 0, 1][g.below(4) as usize];
+            let x = g.below(width as u32) as i32;
+            let y = g.below(height as u32) as i32;
+            units.push((x, y, map, alive));
+        }
+        let words = (0..9).map(|_| g.below(41) as i16).collect();
+        let mut sums = Vec::new();
+        for _ in 0..8 {
+            let mut row = Vec::new();
+            for _ in 0..9 {
+                let t = 1 + g.below(4);
+                row.push([0, 0, 0, t][g.below(4) as usize]);
+            }
+            sums.push(row);
+        }
+        let leader_bytes = (0..21).map(|_| g.below(5) as u8).collect();
+        let leader_id = g.below(21) as u16;
+        Extras {
+            flat,
+            width,
+            height,
+            units,
+            words,
+            sums,
+            leader_bytes,
+            leader_id,
+        }
+    }
+
+    /// Helpers with fixed answers, counting the attempts (one `tile_quality` call each).
+    struct Fixed {
+        calls: std::cell::Cell<i32>,
+        quality: i32,
+        distance: Option<i32>,
+        site_a: bool,
+        /// Accept only once this many attempts were made, and only a position with this x.
+        accept_from: Option<(i32, i32)>,
+    }
+
+    impl Fixed {
+        fn new() -> Self {
+            Self {
+                calls: std::cell::Cell::new(0),
+                quality: 99,
+                distance: Some(20),
+                site_a: false,
+                accept_from: None,
+            }
+        }
+    }
+
+    impl StartHelpers for Fixed {
+        fn select_map(&mut self, _arg: i32) {}
+        fn tile_quality(&self, _x: i32, _y: i32) -> i32 {
+            self.calls.set(self.calls.get() + 1);
+            self.quality
+        }
+        fn landmass(&self, _x: i32, _y: i32) -> usize {
+            0
+        }
+        fn is_ocean(&self, x: i32, _y: i32) -> bool {
+            self.accept_from
+                .is_some_and(|(from, want)| self.calls.get() < from || x != want)
+        }
+        fn site_a(&self, _x: i32, _y: i32) -> bool {
+            self.site_a
+        }
+        fn site_b(&self, _x: i32, _y: i32) -> i32 {
+            -1
+        }
+        fn site_c(&self, _x: i32, _y: i32) -> bool {
+            false
+        }
+        fn nearest_city_distance(&self, _x: i32, _y: i32) -> Option<i32> {
+            self.distance
+        }
+    }
+
+    fn start(turn: i16, flat: bool, width: i32, height: i32) -> StartInputs {
+        StartInputs {
+            civ: 2,
+            human_mask: 0,
+            alive_mask: 4,
+            turn,
+            flat,
+            width,
+            height,
+            units: Vec::new(),
+            landmass_words: vec![100],
+            landmass_cities: vec![0],
+            leader_byte: 0,
+        }
+    }
+
+    fn found(i: &StartInputs, h: &mut Fixed) -> (i32, i32, i32) {
+        let mut rand = || 0u32;
+        match start_search(i, &mut rand, h).end {
+            StartEnd::Found { x, y, attempts, .. } => (x, y, attempts),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// The boundaries the recorded contexts do not reach (the hashed helpers give no control over
+    /// the attempt number): each case isolates one test.
+    #[test]
+    fn native_start_position_vectors_boundaries() {
+        // A flat map just wider than 80 (and at least 40 high) uses the margin: x and y start at 8.
+        let mut h = Fixed::new();
+        assert_eq!(found(&start(5, true, 81, 40), &mut h), (8, 8, 1));
+        // Not wider (80) or not as high (39): the plain range, 0 for a zero draw.
+        let mut h = Fixed::new();
+        assert_eq!(found(&start(5, true, 80, 40), &mut h), (0, 8, 1));
+        let mut h = Fixed::new();
+        assert_eq!(found(&start(5, true, 81, 39), &mut h), (8, 0, 1));
+        // The margin ends at the 1,500th attempt: x = 8 is only accepted from then on, so a search
+        // that left the margin one attempt early would not stop there.
+        let mut h = Fixed::new();
+        h.accept_from = Some((1500, 8));
+        assert_eq!(found(&start(5, true, 100, 50), &mut h), (8, 8, 1500));
+        // A neighbouring city's distance below 2 rejects through attempt 2000, and 2001 accepts.
+        let mut h = Fixed::new();
+        h.distance = Some(1);
+        assert_eq!(found(&start(5, false, 40, 30), &mut h).2, 2001);
+        // So does a site test `0x57093f`.
+        let mut h = Fixed::new();
+        h.site_a = true;
+        assert_eq!(found(&start(5, false, 40, 30), &mut h).2, 2001);
+        // After turn 200 a landmass that holds other civs' cities is refused; at 200 it is not.
+        let mut crowded = start(200, false, 40, 30);
+        crowded.landmass_cities = vec![3];
+        assert_eq!(found(&crowded, &mut Fixed::new()).2, 1);
+        crowded.turn = 201;
+        assert_eq!(found(&crowded, &mut Fixed::new()).2, 2001);
+    }
+
+    /// Slice A then slice B on the same seeded case against `tools/start_position_check.py`.
+    #[test]
+    fn native_start_position_vectors() {
+        let (mut found, mut returned, mut late, mut turn0, mut later) = (0, 0, 0, 0, 0);
+        for line in START_VECTORS.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split(' ').collect();
+            let seed: u32 = f[0].parse().unwrap();
+            let Case {
+                inputs,
+                filter,
+                draws,
+            } = case(seed);
+            let ex = extras(seed);
+            let mut used = 0usize;
+            let mut rand = || {
+                let v = draws[used % draws.len()];
+                used += 1;
+                v
+            };
+            let a = new_civ_setup(&inputs, &mut rand, &|i| filter[i]);
+            let b = u32::from(inputs.civ) * STRIDE;
+            let (end, result, draws_total, x, y, attempts, dist, mut flag, map_calls);
+            match a.end {
+                NewCivEnd::Returned(v) => {
+                    (end, result) = ("return", v);
+                    (x, y, attempts, dist) = (0, 0, 0, 0);
+                    map_calls = Vec::new();
+                    draws_total = a.draws;
+                    flag = a.writes.get(&0x65be50).copied().unwrap_or(0);
+                }
+                NewCivEnd::SearchStarts => {
+                    let leader =
+                        match (a.writes.get(&(0x5f68ae + b)), a.writes.get(&(0x5f68af + b))) {
+                            (Some(&lo), Some(&hi)) => u16::from_le_bytes([lo, hi]),
+                            _ => ex.leader_id,
+                        };
+                    let start = StartInputs {
+                        civ: inputs.civ,
+                        human_mask: inputs.human_mask,
+                        alive_mask: a
+                            .writes
+                            .get(&0x60765a)
+                            .copied()
+                            .unwrap_or(inputs.alive_mask),
+                        turn: inputs.turn,
+                        flat: ex.flat,
+                        width: ex.width,
+                        height: ex.height,
+                        units: ex
+                            .units
+                            .iter()
+                            .filter(|u| u.2 == 0 && u.3)
+                            .map(|u| (u.0, u.1))
+                            .collect(),
+                        landmass_words: ex.words.clone(),
+                        landmass_cities: (0..9)
+                            .map(|lm| (1..8).map(|civ| ex.sums[civ][lm]).sum())
+                            .collect(),
+                        leader_byte: ex.leader_bytes[usize::from(leader) % 21],
+                    };
+                    let mut helpers = Hashed {
+                        map_calls: Vec::new(),
+                    };
+                    let got = start_search(&start, &mut rand, &mut helpers);
+                    draws_total = a.draws + got.draws;
+                    map_calls = helpers.map_calls;
+                    flag = a.writes.get(&0x65be50).copied().unwrap_or(0);
+                    match got.end {
+                        StartEnd::Returned(v) => {
+                            (end, result) = ("return", v);
+                            (x, y, attempts, dist) = (0, 0, 0, 0);
+                            flag = 0;
+                        }
+                        StartEnd::Found {
+                            x: fx,
+                            y: fy,
+                            attempts: fa,
+                            dist: fd,
+                        } => {
+                            (end, result) = ("search", 0);
+                            (x, y, attempts, dist) = (fx, fy, fa, fd);
+                        }
+                    }
+                }
+            }
+            let calls = if map_calls.is_empty() {
+                "-".to_string()
+            } else {
+                map_calls
+                    .iter()
+                    .map(i32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            };
+            let mine = format!(
+                "{seed} {} {} {end} {result} {draws_total} {x} {y} {attempts} {dist} {flag} {calls}",
+                inputs.civ, inputs.turn
+            );
+            // The native `result` is the register at a stop: only a return's answer counts.
+            let native: Vec<&str> = line.split(' ').collect();
+            let mut want = native.clone();
+            let own: Vec<String> = mine.split(' ').map(str::to_string).collect();
+            if native[3] == "search" {
+                want[4] = "0";
+            }
+            assert_eq!(own.join(" "), want.join(" "), "{line}");
+            if end == "search" {
+                found += 1;
+                late += usize::from(attempts > 2000);
+                if inputs.turn == 0 {
+                    turn0 += 1;
+                } else {
+                    later += 1;
+                }
+            } else {
+                returned += 1;
+            }
+        }
+        assert!(
+            found > 500 && returned > 400 && late > 10 && turn0 > 200 && later > 200,
+            "{found} {returned} {late} {turn0} {later}"
         );
     }
 

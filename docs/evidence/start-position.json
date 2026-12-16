@@ -1,0 +1,12 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x488499 start-position search 0x489235..0x4896e6",
+  "cases": 1200,
+  "ends": {
+    "search": 639,
+    "return": 561
+  },
+  "declaration": "Original new-civ initializer 0x488499(civ), slice B (#566): the start-position search, from 0x489235 (the civ's alive test) to 0x4896e6, run after slice A (`tools/new_civ_check.py`) on the same seeded cases, executed from the unpatched civ2.bak under Unicorn. The search draws up to thousands of random positions (`rand()` for x, then y) and takes the first that passes a ladder of tests which relax with the number of attempts: not ocean, a tile quality `0x5703be`, the distance to the nearest city or, at turn 0, unit (`0x42fffc`, `0x566dad`), the landmass word table `0x61bcaa`, the other civs' city counts on the landmass (after turn 200) and three site tests `0x57093f`, `0x570599` and `0x5706e4`. Run unchanged: the routine, slice A and the distance `0x566dad`. Replaced callees, answered by a pure hash of the position (the Rust replay computes the same hash; each is its own later slice): the map selector `0x56e2c3` (recorded), the tile quality `0x5703be`, the landmass `0x5701d1`, the ocean test `0x57012c`, the site tests `0x57093f`/`0x570599`/`0x5706e4` and the nearest-city search `0x42fffc` (index and the distance it leaves in `0x5e6f70`). The vectors hold synthetic numbers only.",
+  "vectors_sha256": "3852022b769662dcaee2cc13aeb140eb419738d71b2fb13c5a8120c9e83d97fb"
+}

@@ -1,0 +1,122 @@
+[
+ [
+  "dead-unit",
+  "if unit.id == 0 || unit.owner != civ {",
+  "if unit.owner != civ {"
+ ],
+ [
+  "other-owner",
+  "if unit.id == 0 || unit.owner != civ {",
+  "if unit.id == 0 {"
+ ],
+ [
+  "nearest-own-only",
+  "self.nearest_city_of(at, &[civ, other]) else",
+  "self.nearest_city_of(at, &[civ]) else"
+ ],
+ [
+  "nearest-other-only",
+  "self.nearest_city_of(at, &[civ, other]) else",
+  "self.nearest_city_of(at, &[other]) else"
+ ],
+ [
+  "near-not-other",
+  "if self.cities[near].owner as u8 != other {",
+  "if self.cities[near].owner as u8 == other {"
+ ],
+ [
+  "ocean-test",
+  "& 0x0f == crate::movement::OCEAN_TERRAIN;\n            if !ocean",
+  "& 0x0f != crate::movement::OCEAN_TERRAIN;\n            if !ocean"
+ ],
+ [
+  "land-gate-ocean",
+  "            if !ocean\n                && (self.ai",
+  "            if ocean\n                && (self.ai"
+ ],
+ [
+  "landmass-city-check",
+  "usize::from(landmass)]\n                    == 0\n                    || rules",
+  "usize::from(landmass)]\n                    != 0\n                    || rules"
+ ],
+ [
+  "landmass-of-civ",
+  "self.ai_state.city_landmasses[usize::from(other & 7)]",
+  "self.ai_state.city_landmasses[usize::from(civ & 7)]"
+ ],
+ [
+  "role-7",
+  "rules.unit_role(type_id) == Some(7))",
+  "rules.unit_role(type_id) == Some(6))"
+ ],
+ [
+  "role-gate-dropped",
+  "\n                    == 0\n                    || rules.unit_role(type_id) == Some(7))",
+  "\n                    == 0)"
+ ],
+ [
+  "ocean-home-any",
+  "self.nearest_port_of(at, civ, landmass)",
+  "self.nearest_city_of(at, &[civ])"
+ ],
+ [
+  "land-home-port",
+  "                self.nearest_city_of(at, &[civ])\n            };",
+  "                self.nearest_port_of(at, civ, landmass)\n            };"
+ ],
+ [
+  "port-tie",
+  "if best.is_none_or(|(b, _)| d < b) {",
+  "if best.is_none_or(|(b, _)| d <= b) {"
+ ],
+ [
+  "port-owner",
+  "|| c.owner as u8 != civ\n                || !self.touches_water",
+  "|| c.owner as u8 == civ\n                || !self.touches_water"
+ ],
+ [
+  "port-water",
+  "|| !self.touches_water(i, body)",
+  "|| self.touches_water(i, body)"
+ ],
+ [
+  "near-tie",
+  "(self.city_distance(at, c), std::cmp::Reverse(i), i)",
+  "(self.city_distance(at, c), i, i)"
+ ],
+ [
+  "orders-kept",
+  "            self.units[u].orders = crate::unit_orders::NONE;\n",
+  ""
+ ],
+ [
+  "detach-step",
+  "steps.push(format!(\"detach:{u}\"));\n",
+  ""
+ ],
+ [
+  "no-move",
+  "            self.place_at_head(&[u], to);\n",
+  ""
+ ],
+ [
+  "clear-bit",
+  "self.treaty_clear(who, whom, ALLIANCE);",
+  "self.treaty_clear(who, whom, 0x4);"
+ ],
+ [
+  "second-direction",
+  "        steps.extend(self.expel_units(rules, whom, who));\n",
+  ""
+ ],
+ [
+  "order",
+  "        let mut steps = self.expel_units(rules, who, whom);\n        steps.extend(self.expel_units(rules, whom, who));",
+  "        let mut steps = self.expel_units(rules, whom, who);\n        steps.extend(self.expel_units(rules, who, whom));"
+ ],
+ [
+  "no-clear",
+  "        self.treaty_clear(who, whom, ALLIANCE);\n",
+  ""
+ ]
+]

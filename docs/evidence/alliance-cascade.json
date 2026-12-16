@@ -1,0 +1,9 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x454cc7 (alliance cascade: the alliance cleared, units expelled via 0x454917)",
+  "cases": 2000,
+  "moving_cases": 772,
+  "declaration": "Original alliance cascade 0x454cc7(who, whom) (#566), the whole routine, which clears the alliance between two civs (0x454500) and runs the unit expulsion 0x454917 twice, as (who, whom) and (whom, who): every unit of the first civ that stands nearer to a city of the other than to any city of its own (a ship by the water it floats on, a land unit by the landmass the other civ holds a city on) is moved to its own nearest city. Executed from the unpatched civ2.bak under Unicorn on the 20x20 wrapping map of tools/air_units_check.py with real tiles (terrain, landmass bytes), cities and units. Run unchanged: the whole routine, the treaty clear 0x454500, the nearest-city search 0x42fffc/0x435dd0 (with the civ filter), the tile accessors 0x5701d1 (landmass) and 0x57012c (ocean), the distance 0x566dad and the water test 0x4358f8. Replaced callees (recorded as calls, declared in the report): the unit detach 0x56c174 (`detach:unit`) and the placement 0x569f41 (`place:unit:x:y:map:flag`, the unit's position is written); the redraw 0x467e21, the message boxes and the text helpers (the screen civ is the barbarians, so no box is shown). The vectors hold synthetic maps and numbers only.",
+  "vectors_sha256": "1bbd95a2501d6a9534da02cb08592598017f23cb63ba1dd681e6fceb63eb478c"
+}

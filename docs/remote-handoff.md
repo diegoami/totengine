@@ -151,7 +151,7 @@ Doable in a cloud session once section 1 is restored (in this order of value):
    and ~~the missile's nuclear path in the move routine `0x54e6e8`~~ (step 37); open there: the
    byte `0x5f68f8[civ][victim]` and the interception message.
 3. ~~Treaty-break consequences `0x44af04`~~ ported (`AGENTS.md` step 32) with the loss incident
-   `0x4a411a` (step 31); ~~the cascade `0x44ab7d`~~ ported (step 38); open: the alliance cascade `0x454cc7`/`0x454917` (decoded leads in `AGENTS.md` step 38).
+   `0x4a411a` (step 31); ~~the cascade `0x44ab7d`~~ ported (step 38); ~~the alliance cascade `0x454cc7`/`0x454917`~~ ported (step 39).
    All callers are wired: `0x5490e9` is Pillage's command (wired with Pillage), the battle's
    treaty break is its MAKEAGGRESSION `0x5424cc` (`treatymove::step_treaty` for a human's attack;
    AI attacks ignore treaties, engine policy), ~~Paradrop and the capture path~~, ~~the move's and the events' MAKEAGGRESSION `0x53acd2`~~.

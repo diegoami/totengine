@@ -130,7 +130,7 @@ impl WorldState {
     }
 
     /// `0x4358f8`: whether `city` touches the body of water `body`.
-    fn touches_water(&self, city: usize, body: u8) -> bool {
+    pub(crate) fn touches_water(&self, city: usize, body: u8) -> bool {
         body != 0xff && self.city_waters(city).contains(&body)
     }
 

@@ -1,0 +1,19 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x53c765 last part, 0x53ed5f to 0x53f5db",
+  "cases": 2000,
+  "outcomes": {
+    "marked": 1667,
+    "partisans_raised": 338,
+    "partisans_total": 3547,
+    "flagged": 191,
+    "created_failed": 364,
+    "wonder14": 555,
+    "skipped_destroyed": 333,
+    "skipped_war": 401,
+    "network_notice": 39
+  },
+  "declaration": "Original capture dispatcher 0x53c765(city, captor, mode), its last part (#566): the partisans and the ownership marks, from 0x53ed5f to 0x53f5db, executed from the unpatched civ2.bak under Unicorn. Entered at 0x53ed5f with a fabricated frame (`tools/capture_effects_check.py`): the arguments city (-1 when it was destroyed) and captor and mode, the locals victim `[ebp-0x80]`, civil-war answer `[ebp-0x78]`, column `[ebp-0x720]` and row `[ebp-0x72c]`. Unless the test `0x48bb52(victim, captor)` says otherwise, the city survived and no civil war happened, a victim with government 3 or 6, option byte `0x607690` or the advance `0xf` raises **partisans** (unit type 9, `0x56a1c0`) on empty land tiles around the city: their number follows the governments' and ranks' differences, the city size and four advances; each goes on the best free tile of the 21 around (value by the terrain table `0x5d11f1`, plus the tile flags), and gets byte `+0x11` = 2 and, by a `rand()` against the captor's reputation (`0x5f68c6`) and the treaty bit `0x10`, flag `0x2000` in its word `+6`. The part ends by marking the city (original owner byte `+0x0c` = victim, byte `+0x0d` = the turn) and by calling wonder 14's hook `0x49d4f9(captor)` when it stands in the city. Run natively: the part, `0x566ae2`, `0x4030f0`, `0x57012c`, `0x5706e4`, `0x570599`, `0x5700ff`, `0x570f15`, `0x56fff0`. Replaced (recorded): the advance tests `0x49c820` and `0x48bb52` (the case), unit creation `0x56a1c0` (`create:type:civ:x:y:map`, the case's slots), `0x56ae5b`, the notices and messages. The terrain table `0x5d11f1`, the landing table `0x66f8c6` and the sweep offsets `0x5d1620`/`0x5d1650` are overwritten with synthetic values. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "0768b5cd028aa628f3861a01fc4714f32ed96ed4f854e8d72cafa528cd10a4d9"
+}

@@ -8998,6 +8998,36 @@ window bracket sets and clears is not modelled.
   [`mutations/capture-production.json`](mutations/capture-production.json) are killed.
 - **Not wired.**
 
+## Capture partisans (#566)
+
+[`capture-partisans.json`](capture-partisans.json) and [`capture-partisans-vectors.txt`](capture-partisans-vectors.txt) retain 2,000
+contexts of the last part of the capture dispatcher `0x53c765`, from `0x53ed5f` to `0x53f5db`, by `tools/capture_partisans_check.py`:
+338 raise partisans (3547 `0x56a1c0` calls in all, 364 of them answered -1 by the case), 191 contexts give a partisan flag `0x2000`,
+1667 mark a surviving city, 555 reach wonder 14's hook, 333 have a destroyed city, 401 a civil war and 39 send the network
+notices. The probe enters at `0x53ed5f` with a fabricated frame (arguments city, captor, mode; locals victim, civil-war answer, column, row)
+and stops at `0x53f5db`, after the routine's cleanup call. Run natively: the part, `0x566ae2`, `0x4030f0`, `0x57012c`, `0x5706e4`, `0x570599`,
+`0x5700ff`, `0x570f15`, `0x56fff0`. Recorded or answered by the case: the advance tests `0x49c820`, `0x48bb52`, unit creation `0x56a1c0`
+(`create:type:civ:x:y:map`; the case's slots), `0x56ae5b` (`assign:unit:captor`), `0x45a815`, `0x436000` (`partisan_box:unit`), `0x49d4f9`
+(`wonder14:captor`), `0x444a28` and the notices. The terrain table `0x5d11f1`, the landing table `0x66f8c6` and the offsets `0x5d1620`/`0x5d1650`
+are synthetic. **Unit creation is not run**, so every partisan of a case stands on the same tile (the model's, not native).
+
+- **Condition:** `0x48bb52(victim, captor)` false, the city not -1, no civil war, and the victim under government 3 or 6, or the option byte
+  `0x607690` set, or advance `0xf`.
+- **Number:** `n = (t * (|gov diff| + |rank diff| + 1)) / 2` with `t = (signed size + 5) / 8` (a truncating division), halved at a non-zero mode,
+  minus one without advance `0x11`; with advance `0x22` doubled when the captor lacks it and plus one when it has it, without it zero unless the
+  victim has both advances `0xf` and `0x23`.
+- **Placement:** each partisan goes on the best of the 20 tiles around (the table's offsets): inside the map, not ocean, not `0x5706e4`, no city
+  or unit (`0x570599 < 0`); value `2 * terrain table byte` plus one for each of flags `0x10` and `0x20`, doubled for a fortress (`& 0x42 == 0x40`);
+  the first best wins and a value of 0 or less places nothing.
+- **Effects:** byte `+0x11` of the unit is 2 and, when `p = (2 under treaty bit 0x10) + reputation - 4` is above 0, a `rand() % (p + 1)` that is not 0
+  sets `0x2000` in its word `+6` (a read of the unit table's word, sign-extended). The notices go to the humans.
+- **Marks:** a surviving city gets byte `+0x0c` (original owner) = victim and `+0x0d` = the turn byte; wonder 14's hook `0x49d4f9(captor)` runs
+  when `0x444a28(0xe)` is this city.
+- `capture_partisans::tests::native_capture_partisan_vectors` replays the 2,000 contexts. The 51 breakages in
+  [`mutations/capture-partisans.json`](mutations/capture-partisans.json) are killed.
+- **The dispatcher is now ported in full** (`0x53c765`: `capital_phase`, `capture_effects`, `capture_notices`, `capture_units`,
+  `capture_production`, `capture_partisans`). **Not wired.**
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

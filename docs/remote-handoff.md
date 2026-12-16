@@ -145,7 +145,8 @@ saves. Automated results above cover individual routes and city effects.
 Doable in a cloud session once section 1 is restored (in this order of value):
 1. ~~Incite a Revolt~~ ported (`AGENTS.md` step 29); capture dispatcher `0x53c765`: first part
    (to `0x53d2ee`) ported (step 35); next the rest after `0x53d2ee` (from `0x53d2ee` on:
-   the city-value test, technology plunder, civ elimination, notices); the civil war
+   the city-value test, technology plunder, civ elimination, notices; its second part `0x53d2ee`..`0x53dee9` is ported, step 48,
+   `engine::capture_effects`, probes can enter mid-routine with a fabricated frame); the civil war
    `0x53b99f` is ported whole (step 47, `engine::civil_war::civil_war`; its helpers `0x53b6ba` and
    `0x53b87a` in step 40) but nothing calls it yet, and the engine needs a way to host a new civ.
 2. ~~Nuclear detonation `0x540a13` and Plant Nuclear `0x4a7247`~~ ported (`AGENTS.md` step 30)

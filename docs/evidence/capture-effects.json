@@ -1,0 +1,20 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x53c765 second part, 0x53d2ee to 0x53dee9",
+  "cases": 2000,
+  "outcomes": {
+    "destroyed": 127,
+    "transferred": 1873,
+    "size_lost": 1221,
+    "wonder_in_production": 777,
+    "city_wonder": 1160,
+    "wonder20": 155,
+    "improvements_lost": 1501,
+    "loot_paid": 1711,
+    "barbarian_captor": 289,
+    "chain_rand": 191
+  },
+  "declaration": "Original capture dispatcher 0x53c765(city, captor, mode), its second part (#566): from 0x53d2ee to 0x53dee9, executed from the unpatched civ2.bak under Unicorn. The first part (`tools/capital_check.py`) ends at 0x53d2ee; everything this part reads from the first part lives in the routine's frame: the arguments (city, captor, mode) and five locals (the victim `[ebp-0x80]`, the civil-war answer `[ebp-0x78]`, the loot `[ebp-0x70]` and the city's column and row `[ebp-0x720]` and `[ebp-0x72c]`). The probe **enters at 0x53d2ee with a fabricated frame** holding those, which is exact because no other local is read before it is written (checked from the disassembly). The part runs natively: the loss of a wonder in production (a notice only), the city's wonders (the notices, and wonder 20's `0x4c6121`), the loot (`0x566a30` clamps it to the victim's treasury; the victim pays, a non-barbarian captor receives), the city's reset (word `+0x1e`, flag bits, the production's unit count), the loss of improvements 1, 4, 11 and 7 (`0x4300af`) without a civil war, the random loss of half the improvement bits, the loss of a size point (`size > 1`, else a chain of conditions on who is human, the ranks and a `rand()`), the destruction of a size-0 city, and, for a surviving city, the captor's record word `0x5f68b6`, the 21-tile sweep, the new owner and the final claims. Replaced callees (recorded): the text, picture and dialog calls (`ui:ADDR`), the network messages (`net:`, `msg:`), the map helpers `0x5716d5` (`see:`), `0x5711c9` (`reveal:`), `0x57145c` (`claim:`), `0x57027a` (`tile:`), the knowledge mark `0x42fa90` (`known:`), the AI hooks `0x4792e5` (`ai:`) and `0x4d399d` (`aihook:`), the city destruction `0x43456d` (`destroy:`), the wonder test `0x444a28` (the case) and `rand()` `0x5b11d0` (the case's generator). Run unchanged: `0x566a30`, `0x4300af`, `0x5701d1`, `0x566ae2`, `0x4030f0`, `0x56fff0`. The sweep's offset tables `0x5d1620`/`0x5d1650` are overwritten with synthetic offsets (inputs, as in the new-civ initializer). The vectors hold synthetic numbers only.",
+  "vectors_sha256": "0a234155daa86922b8a157c2bb55b442aea0158937deeb6f7be4874286e00ada"
+}

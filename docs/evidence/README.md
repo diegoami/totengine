@@ -8876,6 +8876,53 @@ network branches (`[0x607652] >= 3`) are not run.
   rest of the dispatcher after `0x53d2ee` is not ported, and the gate `0x4d38ef` and the recorded callees (creation
   slices A to C exist in `engine::new_civ`) need the engine's world to host a new civ first.
 
+## Capture effects (#566)
+
+[`capture-effects.json`](capture-effects.json) and [`capture-effects-vectors.txt`](capture-effects-vectors.txt) retain 2,000
+contexts of the second part of the capture dispatcher `0x53c765(city, captor, mode)`, from `0x53d2ee` to `0x53dee9`, by
+`tools/capture_effects_check.py`: 127 destroy the city, 1873 hand it over, 1221 lose a size point,
+1501 lose improvements, 1711 pay a loot to a non-barbarian captor, 777 announce a wonder in
+production, 1160 meet a wonder of the city, 155 run wonder 20's hook, 289 have the barbarians as captor and
+191 reach the size chain's `rand()`. Each line is a seed (the Lcg draws the whole case: map, civs, cities, per-type
+unit counts, the landmass table, the wonder table, the sweep's offsets and the tile records; the same generator then answers
+`rand()`), every byte written (final values) and the callees not run, in order.
+
+**The probe enters mid-routine.** Everything the second part reads from the first part lives in the frame (the three arguments
+and the locals victim `[ebp-0x80]`, civil-war answer `[ebp-0x78]`, loot `[ebp-0x70]`, column `[ebp-0x720]` and row
+`[ebp-0x72c]`; a scan of the disassembly shows no other local is read before it is written), so the probe fabricates the frame
+and starts at `0x53d2ee`. Run natively: the part itself, `0x566a30` (clamp), `0x4300af` (set/clear an improvement bit), `0x5701d1`,
+`0x566ae2`, `0x4030f0`, `0x56fff0`. Recorded, not run: the text/picture/dialog calls (`ui:ADDR`), the network messages (`net:`,
+`msg:`, `net490851:`, `sleep:`), wonder 20's `0x4c6121` (`wonder20:captor`), the AI hooks `0x4792e5` (`ai:`) and `0x4d399d`
+(`aihook:`), the tile calls `0x5716d5` (`see:`), `0x5711c9` (`reveal:`), `0x57145c` (`claim:`) and `0x57027a` (`tile:`), the
+knowledge mark `0x42fa90` (`known:`), the redraw note `0x45a4b0` (`note:`), the city destruction `0x43456d` (`destroy:`) and the
+sweep markers. The wonder table `0x444a28` and `rand()` come from the case; the sweep's offset tables are overwritten with
+synthetic offsets (inputs, as in the new-civ initializer).
+
+- **A wonder in production** (production byte `<= -0x28`, signed, no battle) counts the victim's other live cities on the map
+  building the same wonder and announces it (network `0x14` for none, `0x4b`/`0x4c` for exactly one, by the network mode).
+- **The city's wonders**: each wonder whose `0x444a28` is this city is announced to a human captor or victim; wonder 20 also
+  calls `0x4c6121(captor)`. The notice list depends on the screen's civ and the battle word.
+- **The loot** is `clamp(loot, 0, victim's treasury)`: the victim pays, a captor other than civ 0 receives it.
+- **The reset**: the city's word `+0x1e` becomes 0, flag bits `0x3b` are cleared, and the victim's per-type unit count of the
+  city's production (a unit, production `>= 0`) falls by one.
+- **Improvements**: without a civil war improvements 1, 4, 11 and 7 are cleared (four byte writes, each of which writes the byte
+  even when it did not change); at mode 0 without a civil war every improvement byte also loses half its bits (`& 0xaa` or
+  `& 0x55` by one `rand()`).
+- **Size**: the part is entered at mode 0 without a civil war, or above size 1. Above size 1 a point is always lost. At size
+  1 or less the chain is: when a human is the captor or the victim, a captor other than the barbarians takes the point and the
+  barbarians take it unless the victim is human; otherwise (nobody human, or the barbarians against a human victim) the
+  barbarians take it when no human civ has a city on that landmass; then it is taken when a human sees the city or the
+  captor ranks 7, or, when the first human ranks below the captor, by a `rand()` (odd). A size of 0 destroys the city and
+  the slot becomes -1 (the later tile claims still run).
+- **A surviving city** stamps the captor's word `0x5f68b6` with the turn, calls the AI hook, shows the 21 tiles around it to the
+  captor (a barbarian captor also reveals them), takes the new owner byte, marks what the victim knew and, with the AI hook flag
+  `0x5d0a0c`, calls `0x4d399d`. Every case then claims the tile for the captor and asks for a redraw of both owners' tiles.
+- `capture_effects::tests::native_capture_effects_vectors` replays the 2,000 contexts comparing every line. The 50 breakages
+  in [`mutations/capture-effects.json`](mutations/capture-effects.json) are killed.
+- **Not wired.** `capture_city` keeps its own policy (the loot, building-loss and population kernels it uses were checked by
+  `tools/capture_check.py`). The rest of the dispatcher after `0x53dee9` (the second part's notices, the allies' reactions, the
+  technology, the units, the production, the civ elimination, `0x53f522`..`0x53f5eb`) is still to port.
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The capture dispatcher's second part is ported** (#566): `0x53c765` from `0x53d2ee` to `0x53dee9`
+  (`engine::capture_effects::capture_effects`, `tools/capture_effects_check.py`, 2,000 native contexts that enter the
+  routine mid-way with a fabricated frame, every byte written and every callee not run, evidence §Capture effects; 48
+  breakages killed): the wonder notices, the loot, the city's reset, the lost improvements and size point (with the
+  chain of tests and its `rand()`), the destruction of a size-0 city, the captor's stamp, the 21-tile sweep, the new owner
+  and the final claims. Nothing calls it yet (`capture_city` keeps its own policy); no behaviour changes.
+
 - **The civil war is ported** (#566): the whole routine `0x53b99f` (`engine::civil_war::civil_war`,
   `tools/civil_war_check.py`, 2,000 native contexts with every byte written and every callee not run, evidence
   §Civil war; 42 breakages killed): the free civ slot, the Palace city and the per-landmass tally, the split of

@@ -8560,6 +8560,29 @@ screen civ is the barbarians, so no box is shown.
   cities. **Wired:** `WorldState::treaty_break_with_cascade` runs it for the `454cc7` step of
   `0x44af04`'s alliance case (a human breaking an alliance); the original's box is not shown.
 
+## Central city and city transfer (#566)
+
+[`central-city.json`](central-city.json) and [`central-city-vectors.txt`](central-city-vectors.txt)
+retain 2,000 contexts of two helpers of the civil war and the capture dispatcher, executed whole from
+unpatched `civ2.bak` under Unicorn by `tools/central_city_check.py` (synthetic cities, 40/50-wide maps,
+flat and wrapping; 1,000 searches, 687 finding a city, and 1,000 transfers). The distance `0x566dad`
+runs natively; the tile claim refresh `0x57145c` is recorded.
+
+- `0x53b6ba(civ)`: for each live city of `civ` on the active map (record word `+0x56` set, map word
+  `+4` equal, owner byte `+0x0a`), the sum of its distances to all the civ's cities (itself 0); the
+  smallest sum below `0x7fff` wins, the lower slot on a tie; `-1` for none. The dispatcher uses it to
+  put the Palace back in the victim's most central city after a civil war.
+- `0x53b87a(city, from, to)`: the civs' city-count words (`0x5f6910`, `WorldState::city_counts`) fall
+  and rise by one, the population words (`0x5f6914`, `ai_state.population`) move by the city's size
+  byte read as **signed**, the city's owner byte becomes `to`, and `0x57145c(x, y, to, 1, map)`
+  refreshes the tile claims. Nothing checks that the city belonged to `from`.
+- `civil_war::tests::native_central_city_and_transfer_vectors` replays every context; the 15
+  breakages in [`mutations/central-city.json`](mutations/central-city.json) are killed and one
+  ([`mutations/central-city-survivors.json`](mutations/central-city-survivors.json), the `0x7fff` bound)
+  cannot be reached: a sum that large needs about a thousand cities.
+  `WorldState::central_city` and `transfer_city_counts` are **not wired yet**: the civil war `0x53b99f`
+  that calls them is not ported (the capture dispatcher's first part keeps the answers of its context).
+
 ## Spy's technology list (#566)
 
 [`steal-list.json`](steal-list.json) and [`steal-list-vectors.txt`](steal-list-vectors.txt) retain

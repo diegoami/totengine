@@ -539,6 +539,28 @@ the higher slot, the port loop the lower. `WorldState::treaty_break_with_cascade
 war `0x53b6ba`, the dispatcher after `0x53d2ee`, the second AI pillage block `0x515cf5`, Go To's
 fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
 
+The fortieth step ports **two helpers of the civil war**, `0x53b6ba(civ)` (the civ's most central city: the
+smallest summed `0x566dad` distance to its own cities, `0x7fff` bound, the lower slot on a tie) and
+`0x53b87a(city, from, to)` (city counts `0x5f6910`, population words `0x5f6914` by the signed size byte, the
+owner byte and the tile claims `0x57145c`) (`engine::civil_war::{central_city, transfer_city_counts}`,
+`tools/central_city_check.py`: both routines whole, 2,000 native contexts, evidence §Central city and city
+transfer; 15/15 mutations killed, one unreachable survivor). **Not wired**: the war that uses them is not
+ported. Decoded leads for **the civil war `0x53b99f(victim)`** (868 instructions, read, not run; the capture
+dispatcher calls it at `0x53cc00` and a `0` answer means the war happened, then marks the captured city's
+owner byte `0xff`, takes `0x53b6ba(victim)` and `0x4300af(city, 1, 1)` for the new Palace): the precondition
+`0x4d38ef` (thiscall on `0x5f53b0`, not decoded); the free civ `i` in 1..=7 with the words `0x5f690e` and
+`0x5f6910` both 0 (needs `i > 0`); a 256-entry landmass tally of the victim's cities (the new civ's
+capital comes from the landmass whose total is largest relative to `0x5f68b4`, the victim's capital x);
+`0x488499(new)` creates the civ (not decoded; returns 0 to abort); the new civ's alive bit in `0x60765a`;
+messages `0x5dc9ec`/network `0x16`; the victim's gold halved to the new civ (`0x5f68aa`), its `0x5f6916`
+word halved, government `0x5f68bd`, rates `0x5f68b0`/`0x5f68b8` and the 13 bytes `0x5f6900..0x5f690c`
+copied; the turn stamp `0x5f7380[new][0..7] = turn`; the treaty words between victim and new civ set to
+`0x2001` and `0x82801`; a sweep of every tile (`0x571972`, `0x5711c9`, `0x5719c8`) that re-claims owned
+tiles; then the cities of the chosen landmasses go to the new civ by `0x53b87a` (the rest stay, with
+`0x42fa90` marking what each side knows), a second branch picks by `rand` when the landmass test fails,
+and the units follow their tiles. Open: that routine, the dispatcher after `0x53d2ee`, the second AI
+pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

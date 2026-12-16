@@ -1,0 +1,7 @@
+[
+ [
+  "sum-start",
+  "const NO_CITY_SUM: i32 = 0x7fff;",
+  "const NO_CITY_SUM: i32 = 0x100;"
+ ]
+]

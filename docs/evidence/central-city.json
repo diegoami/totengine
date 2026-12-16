@@ -1,0 +1,8 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x53b6ba (central city) and 0x53b87a (city transfer)",
+  "cases": 2000,
+  "declaration": "Original central-city search 0x53b6ba(civ) and city transfer 0x53b87a(city, from, to) (#566), two helpers of the civil war and the capture dispatcher, executed from the unpatched civ2.bak under Unicorn. * ``central`` - 0x53b6ba: the civ's city on the active map whose summed distance (0x566dad) to all the civ's cities (itself counts 0) is the smallest; a tie keeps the lower slot; -1 when the civ has none. The dispatcher uses it to put the Palace back after a civil war. * ``transfer`` - 0x53b87a: the city count words and the population words (civ + 0x5f6910 and 0x5f6914) of both civs follow the city's size byte, the city's owner byte changes and the tile claims are refreshed (0x57145c, recorded). Run unchanged: both routines and the distance 0x566dad (with the map width and flat-map flag). Replaced callee (recorded): the tile claim refresh 0x57145c. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "5eb36352e599888c665f5da27414f011133c1597b7c89bceead679b4c856e572"
+}

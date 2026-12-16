@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `capture-production.json` | `crates/engine/src/capture_production.rs` | `native_capture_production` | 29 |
 | `capture-units.json` | `crates/engine/src/capture_units.rs` | `native_capture_units` | 22 |
 | `capture-notices.json` | `crates/engine/src/capture_notices.rs` | `native_capture_notice` | 30 |
 | `capture-effects.json` | `crates/engine/src/capture_effects.rs` | `native_capture_effects` | 50 |

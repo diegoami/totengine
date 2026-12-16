@@ -1,0 +1,147 @@
+[
+ [
+  "gov-captor",
+  "i.government[k] >= 5 ||",
+  "i.government[k] > 5 ||"
+ ],
+ [
+  "gov-victim",
+  "|| i.government[v] >= 5)",
+  "|| i.government[k] >= 5)"
+ ],
+ [
+  "difficulty",
+  "&& i.difficulty != 0 {",
+  "&& true {"
+ ],
+ [
+  "flag-value",
+  "(i.flags | 1)",
+  "(i.flags | 2)"
+ ],
+ [
+  "flag-human",
+  "if human && (i.government[k] >= 5",
+  "if (i.government[k] >= 5"
+ ],
+ [
+  "keep-unit",
+  "i.can_unit.get(prod as usize)",
+  "i.can_unit.get((prod + 1) as usize)"
+ ],
+ [
+  "keep-improvement",
+  ".get((-prod) as usize)",
+  ".get((-prod + 1) as usize)"
+ ],
+ [
+  "keep-sign",
+  "let keep = if prod >= 0 {",
+  "let keep = if prod > 0 {"
+ ],
+ [
+  "reset-zero",
+  "put(&mut writes, at + 0x3b, &[0]);\n            for t",
+  "put(&mut writes, at + 0x3b, &[1]);\n            for t"
+ ],
+ [
+  "scan-start",
+  "(0..TYPE_COUNT).rev()",
+  "(0..TYPE_COUNT - 1).rev()"
+ ],
+ [
+  "scan-domain",
+  "if i.option == 0 && row.domain != 1 {",
+  "if i.option == 0 && row.domain == 1 {"
+ ],
+ [
+  "scan-option",
+  "if i.option == 0 && row.domain != 1 {",
+  "if i.option != 0 && row.domain != 1 {"
+ ],
+ [
+  "scan-can",
+  "if !i.can_unit[t] {",
+  "if i.can_unit[t] {"
+ ],
+ [
+  "value-shift",
+  "(i32::from(row.a) << 3)",
+  "(i32::from(row.a) << 2)"
+ ],
+ [
+  "value-flag",
+  "if row.flags & 4 != 0 {",
+  "if row.flags & 8 != 0 {"
+ ],
+ [
+  "value-positive",
+  "if value > 0 {",
+  "if value >= 0 {"
+ ],
+ [
+  "scan-break",
+  "                // The scan ends at the first buildable type, whatever its value.\n                break;",
+  "                // (no break)"
+ ],
+ [
+  "sweep-bit",
+  "let bit = 1u32 << k;",
+  "let bit = 1u32 << v;"
+ ],
+ [
+  "sweep-seen",
+  "& bit == 0 {",
+  "& bit != 0 {"
+ ],
+ [
+  "sweep-inside",
+  "if !map.inside(tx, ty) {",
+  "if false {"
+ ],
+ [
+  "sweep-wrap",
+  "wrap_x(map.flat, map.width, i32::from(dx) + i.x)",
+  "i32::from(dx) + i.x"
+ ],
+ [
+  "window-city",
+  "calls.push(format!(\"window:{c}\"));",
+  "calls.push(format!(\"window:{k}\"));"
+ ],
+ [
+  "barbarian",
+  "if k == 0 {\n            prod = 5;",
+  "if k == 1 {\n            prod = 5;"
+ ],
+ [
+  "barbarian-type",
+  "put(&mut writes, at + 0x3b, &[5]);",
+  "put(&mut writes, at + 0x3b, &[4]);"
+ ],
+ [
+  "first-unit",
+  "if i.first_unit >= 0 {",
+  "if i.first_unit > 0 {"
+ ],
+ [
+  "unit-at-args",
+  "format!(\"unit_at:{}:{}:{active}\", i.x, i.y)",
+  "format!(\"unit_at:{}:{}:{active}\", i.y, i.x)"
+ ],
+ [
+  "count-add",
+  ".wrapping_add(1);",
+  ".wrapping_add(2);"
+ ],
+ [
+  "count-civ",
+  "0x5f6a20 + k as u32 * CIV",
+  "0x5f6a20 + v as u32 * CIV"
+ ],
+ [
+  "rebuild-arg",
+  "format!(\"rebuild:{c}:99\")",
+  "format!(\"rebuild:{c}:98\")"
+ ]
+]

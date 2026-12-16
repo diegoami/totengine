@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The capture dispatcher's production part is ported** (#566): `0x53c765` from `0x53e8b5` to `0x53ed5f`
+  (`engine::capture_production::capture_production`, `tools/capture_production_check.py`, 2,000 native contexts entering
+  mid-way with a fabricated frame, evidence §Capture production; 29 breakages killed): the human captor's flag, the kept or
+  replaced production (the first buildable unit type) and the tiles shown, or a computer captor's production reset, count and
+  rebuild call. Nothing calls it; no behaviour changes.
+
 - **The capture dispatcher's technology and units part is ported** (#566): `0x53c765` from `0x53e6db` to `0x53e8b5`
   (`engine::capture_units::capture_units`, `tools/capture_units_check.py`, 2,000 native contexts entering mid-way with a
   fabricated frame, evidence §Capture units; 22 breakages killed, three equivalent survivors): the technology pick call and the

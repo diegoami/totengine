@@ -601,6 +601,20 @@ ported. Nothing calls the search yet. Open: slice C of `0x488499` (starting unit
 `0x53b99f`, the dispatcher after `0x53d2ee`, the second AI pillage block `0x515cf5`, Go To's fallback `0x48dd22`,
 AI ferrying (#114), Automate Settler.
 
+The forty-fourth step ports **the new-civ initializer, slice C** (`0x4896e6` to the return;
+`engine::new_civ::{finish_civ, FinishInputs, FinishEnv, EndUnit, EndLeader}`, `tools/new_civ_end_check.py`: the
+whole `0x488499` on 2,400 native contexts of slices A, B and C with every byte C writes and the callees it does
+not run, evidence §New civ initializer, slice C; 57 breakages killed, one equivalent survivor). The turn-0 preset
+replaces the searched position; a failed computer civ is removed (alive bit, leader word restored, game over under
+two civs: `0x5f46f4 = 3`, `0x607640 |= 2`, answer -1); a placed civ clears civ-0 units within 8 tiles, creates its
+first unit (a second after turn 20, a third after turn 40 when `0x49ed55` allows), sets its palette colour and
+reveals 21 tiles. Found: slice A's leader roll `rand() % (used + 1)` stays in the stack slot slice C tests as its
+failure flag (`NewCivInit::roll`). Unit creation `0x56a1c0`/deletion `0x56a8c2`, `0x49ed55`, the palette routines
+and the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` are recorded, not ported; the preset and offset tables
+`0x5d1508`/`0x5d1538`/`0x5d1620`/`0x5d1650` are inputs. Open: those callees (`0x56a1c0` first), the civil war
+`0x53b99f` that calls the routine, the dispatcher after `0x53d2ee`, the second AI pillage block `0x515cf5`, Go To's
+fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

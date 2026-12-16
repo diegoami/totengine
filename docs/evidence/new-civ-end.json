@@ -1,0 +1,14 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x488499 slice C, 0x4896e6 to the return",
+  "cases": 2400,
+  "ends": {
+    "ret1": 708,
+    "skip": 1206,
+    "ret0": 426,
+    "ret-1": 60
+  },
+  "declaration": "Original new-civ initializer 0x488499(civ), slice C (#566): from the end of the start-position search (0x4896e6) to the return, executed from the unpatched civ2.bak under Unicorn after slices A (`tools/new_civ_check.py`) and B (`tools/start_position_check.py`) on the same seeded cases. Slice C replaces the searched position by the leader's preset one at turn 0, fails (a civ that cannot be placed is removed: its alive bit cleared, its leader word restored, the game over when fewer than two civs are left) or places the civ: the barbarian units within 8 tiles of the start are deleted, the first starting unit is created (more after turns 20 and 40 when no human sees the tile), the civ's palette colour is set and the 21 tiles around the start are shown to it. Run unchanged: the routine (all three slices), the distance 0x566dad, the bounds test 0x4030f0, the tile accessor 0x56fff0 and the column wrap 0x566ae2. Replaced callees (recorded; the case answers where the original's answer is read): the unit deletion 0x56a8c2 (the base harness's stub, `delete:slot`), the unit creation 0x56a1c0, the unit-type test 0x49ed55 (answered), the palette reads 0x48c7e0 (writes the case's three bytes) and 0x48c820 (answered), the palette write 0x58bc6d, the sweep begin/end 0x571972/0x5719c8 and the tile reveal 0x5711c9. The slice-B helpers are answered by the position hash of start_position_check. The vectors hold every byte slice C writes (final values) and the recorded calls; synthetic numbers only.",
+  "vectors_sha256": "ce05b85f5f46297bed72764b75075a721b3ee8f627d55667c9278cae754f261e"
+}

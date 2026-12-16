@@ -44,6 +44,7 @@ pub mod incident;
 pub mod incite;
 pub mod losses;
 pub mod movement;
+pub mod new_civ;
 pub mod newgame;
 pub mod nuclear;
 pub mod observer;

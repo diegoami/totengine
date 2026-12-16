@@ -561,6 +561,19 @@ tiles; then the cities of the chosen landmasses go to the new civ by `0x53b87a` 
 and the units follow their tiles. Open: that routine, the dispatcher after `0x53d2ee`, the second AI
 pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
 
+The forty-first step ports **the new-civ initializer, slice A** (`0x488499(civ)` from its first instruction
+to `0x489235`; `engine::new_civ::{new_civ_setup, NewCivInit}`, `tools/new_civ_check.py`: 1,200 native contexts,
+evidence §New civ initializer, slice A; 52/52 mutations killed, four equivalent survivors). The result is a
+**memory-write list** (every byte the original writes, address and value), because the world lacks most of the
+words (counter tables, leader table, stamps, per-type arrays); the replay compares it byte for byte with a
+Unicorn write log, plus the `rand()` draws, the granted advances (`0x49dedf`) and the AI notes (`0x4796d0`, not
+ported). `WorldState::apply_new_civ_writes` applies the modelled words. Quirks kept: no advance is granted at
+difficulty 0 (the roll is `rand() % (difficulty + 1)` and a zero roll skips); the AI-slot helper `0x479d36`
+turns each of 48 slot bytes into `-|v|`; the part ends **before** the alive test at `0x489235`, which starts
+slice B. Not ported: the network branch (`[0x607652] >= 3`). Open: slices B (start-position search) and C (starting
+units, refresh), then the civil war `0x53b99f`, the dispatcher after `0x53d2ee`, the second AI pillage block
+`0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

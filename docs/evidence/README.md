@@ -8583,6 +8583,66 @@ runs natively; the tile claim refresh `0x57145c` is recorded.
   `WorldState::central_city` and `transfer_city_counts` are **not wired yet**: the civil war `0x53b99f`
   that calls them is not ported (the capture dispatcher's first part keeps the answers of its context).
 
+## New civ initializer, slice A (#566)
+
+[`new-civ.json`](new-civ.json) and [`new-civ-vectors.txt`](new-civ-vectors.txt) retain 1,200 contexts of
+`0x488499(civ)` from its first instruction to `0x489235` executed from unpatched `civ2.bak` under
+Unicorn by `tools/new_civ_check.py` (synthetic numbers; the whole case derives from the line's seed
+by the LCG in the probe, which the Rust replay repeats draw for draw). The routine, the clamp
+`0x566a30`, the popcount `0x566a96` and the table helpers `0x479d36`/`0x479e8d`/`0x479240` run
+natively; the network wait `0x45711a`, the CRT `rand()` (the case's draws), the technology filter
+`0x4a2098` (the case's answer per advance), the grant `0x49dedf` and the AI note `0x4796d0` are
+recorded (`granted`, `notes`). A Unicorn memory-write hook logs **every byte the routine writes** to the
+civ tables (`0x5f5a00..0x5fd150`), the leader table, the mask bytes and a few globals; the vectors
+hold the final byte of each. 764 contexts stop at `0x489235`, 436 return earlier (a human civ after
+turn 0 returns 0; the barbarians and a computer civ with no leader return 1).
+
+What the part does, for civ `c` (the civ record stride is 3,348 bytes):
+
+- A human civ after turn 0 returns 0 at once, with no write. Otherwise `[0x65be50] = 1`.
+- **The record**: gold `0x5f68aa` 0, words `0x5f68b0` 0 and `0x5f68b6` = max(turn, 10), government
+  `0x5f68bd` 1, `0x5f68bc`/`bb` 4, `0x5f68b8`/`ba`/`c6`/`c7` 0, word `0x5f68c4` 0, `0x5f7370` 0, ten
+  bytes `0x5f7391..` 0 then `+0`, `+1`, `+3`, `+6` set to 1, word `0x5f739c` 0, both counter tables
+  `0x5f68f0`/`0x5f68f8` zeroed in row `c` and column `c`, the city, population and related words
+  `0x5f690e..0x5f691a` 0, four bytes `0x5f68bf..` 0, the stamps `0x5f7380[j][c] = 0xffff`, 100
+  bytes `0x5f691c..` set to `0xff`, the civ's bit cleared from the 100 knowers masks `0x6076d2`, all
+  treaty words `0x5f68c8` of row and column `c` zeroed, 13 bytes `0x5f6900..` and three 80-byte
+  per-type arrays zeroed, and the 256 bytes `0x5f7270..` set to 5.
+- **The attitudes** `0x5f68e8`: `[c][0]` is 100; for each other civ `j` (1..7): the barbarians'
+  row is 100; a computer `j` gets `10 + rand() % 80` both ways; a human `j` gets
+  `clamp(10 + rand() % 80 + 5 * difficulty, 10, 75)` both ways.
+- **The AI slots** `0x479d36`: each of 48 signed slot bytes `0x5f73b9 + 8k` becomes `-|v|` (a negative
+  one also sets the byte before it to `0xff`), then each of 16 AI notes `0x5f7532 + 8k` with a
+  non-negative type byte calls the AI note `0x4796d0(civ, x, y, type, flag, map)` (not ported); then
+  `0x479e8d` sets every note's type byte to `0xff` and its flag byte to 0.
+- **After turn 0**: the civ's alive bit `0x60765a` is cleared; each advance below 99 is granted
+  (`0x49dedf(civ, advance, civ, 0, 0)`) when: its discoverer is not a human civ or at least three
+  civs know it, some human civ knows it, `rand() % (difficulty + 1)` is nonzero (no draw at
+  difficulty 0, so none is granted) and `0x4a2098(civ, advance)` allows it; the bit is restored.
+- The barbarians (civ 0) return 1 here with `[0x65be50] = 0`.
+- **A computer civ's leader**: candidates are the leaders of the 21-leader table (`0x606f4b`, stride
+  60) whose owner word is the civ (and not a human), in up to three passes (the first takes unused
+  leaders only; the later two are the same); none ends the routine with the alive bit cleared and
+  answer 1. `rand() % n` picks one (no draw for one); at turn 0 a preset `0x5d5718[c] >= 0` overrides
+  and is cleared; a used leader costs one more draw; the leader id `0x5f68ae`, the use count and
+  `+2` are written, a `rand() % 3 == 0` draw flips the alternate-name flag, the name word `+7` follows
+  the flag, the byte `0x5f7390` is the leader id (+ `0x15` with the flag) and the flag word `0x5f68a0`
+  has bit `0x200` set with the flag only.
+- A human civ at turn 0 skips the leader choice. **At `0x489235` the probe stops** before the alive
+  test that begins the start-position search.
+
+`new_civ::tests::native_new_civ_vectors` replays every context (the stop or return and its answer, the
+draws used, the granted advances, the notes and **every written byte**); the 52 breakages in
+[`mutations/new-civ.json`](mutations/new-civ.json) are killed, and the four equivalent ones
+([`mutations/new-civ-survivors.json`](mutations/new-civ-survivors.json): the human attitude floor, which
+`10 + ...` never goes below; the human-owner skip of the leader list, which a computer civ's own
+leaders never meet; and the two later leader passes, which repeat the second) survive. The network
+branch (`[0x607652] >= 3`) is not ported and not in the vectors. `WorldState::apply_new_civ_writes`
+applies the modelled words (treasury, government, attitudes, treaty words, reputation, civ word
+`+0x1c`, leader id, flag word, city count, population, alive mask); the rest (counter tables, leader
+table, stamps, per-type arrays, notes) the world does not hold. **Not wired:** the civil war that calls
+it is not ported.
+
 ## Spy's technology list (#566)
 
 [`steal-list.json`](steal-list.json) and [`steal-list-vectors.txt`](steal-list-vectors.txt) retain

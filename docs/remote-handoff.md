@@ -186,7 +186,8 @@ single-sitting slice. In rising order of cost:
    scan of the list at `[0x5f53b0 + 0x698]`, UI only: answer it from the case). **`0x488499` is the
    game's whole "set a civ up" routine, not only a record reset**; read on 2026-12-16 (not run), it
    has three parts, each its own slice with its own probe:
-   - **A. `0x488499`..`0x489235`, state only** (starting stop for a probe: `0x489235`). A network game
+   - **A. `0x488499`..`0x489235`, state only: PORTED (step 41, `engine::new_civ`).** Kept for the
+     record (starting stop for a probe: `0x489235`, which also holds the alive test that begins B). A network game
      (`[0x607652] >= 3`, `[0x65b857] == 0`) sends message `0x67` and waits (UI: stub). Then, for civ
      `c`: gold `0x5f68aa` 0, words `0x5f68b0` 0 and `0x5f68b6` = max(turn, 10), bytes `0x5f68b8`/`ba`
      0, government `0x5f68bd` 1, `0x5f68bc`/`bb` 4, word `0x5f68c4` 0, bytes `0x5f68c6`/`c7` 0, word
@@ -212,9 +213,7 @@ single-sitting slice. In rising order of cost:
    - **C. `0x4896e6`..end, the starting units and refresh**: `0x56a1c0` (three call sites: the
      settlers, and extra units after turn 20 and 40), `0x49ed55`, `0x48c7e0`/`0x48c820`, `0x58bc6d` and
      the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` over the 21 tiles around the start.
-   Port A first (its probe stops at `0x489235`; 2,000 contexts, `rand()` and `0x49dedf` recorded; the
-   engine lacks state for several of the words above, so decide per field whether the world gains it or
-   the port reports the write), then B and C, then the war itself.
+   A is done; port B and C next (B starts with the alive test at `0x489235`), then the war itself.
 4. **Capture dispatcher after `0x53d2ee`** (about 2,480 instructions up to `0x53f5eb`): technology
    plunder, civ elimination, the city's buildings, the units and the notices; modes 1 and 2 need their
    own probe before the engine's policy can be called faithful.

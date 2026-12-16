@@ -8643,6 +8643,43 @@ applies the modelled words (treasury, government, attitudes, treaty words, reput
 table, stamps, per-type arrays, notes) the world does not hold. **Not wired:** the civil war that calls
 it is not ported.
 
+## New civ initializer, slice B: the start-position search (#566)
+
+[`start-position.json`](start-position.json) and
+[`start-position-vectors.txt`](start-position-vectors.txt) retain 1,200 contexts of `0x488499(civ)`
+through slice A (the cases of §New civ initializer, slice A, by the same seeds) and on to the end of the
+start-position search at `0x4896e6`, by `tools/start_position_check.py`: 639 contexts accept a
+position (20 only after 2,000 attempts), 561 return earlier. Run natively: the routine, slice A and the
+distance `0x566dad`. Answered by a pure hash of the position (each is its own later slice; the Rust replay
+repeats the hash): the map selector `0x56e2c3` (recorded), the tile quality `0x5703be`, the landmass
+`0x5701d1`, the ocean test `0x57012c`, the site tests `0x57093f`, `0x570599`, `0x5706e4` and the
+nearest-city search `0x42fffc` (index and the distance it leaves in `0x5e6f70`).
+
+- `0x489235` tests the civ's alive bit: clear ends with `[0x65be50] = 0` and answer 1.
+- The map selector `0x56e2c3(byte 0x606f80 of the leader's record, 0, 0)` is called once.
+- Each **attempt** draws x, then y: with the flat-world flag (`[0x607638] & 0x8000`), a map wider than 80
+  (x) or at least 40 high (y) and fewer than 1,500 attempts, the position is `8 + rand() % (size - 16)`
+  (0 when the size is 17 or less), else `rand() % size` (0 when the size is 1 or less); an odd x loses
+  one, an odd y adds one to x, so the two coordinates share a parity.
+- The distance `d` is the nearest city's (`0x42fffc(x, y, -1, -1, -1)`), 30 when there is none; **at turn
+  0** also the nearest live unit's on the active map (`0x566dad`).
+- The attempt count is incremented, and past 2,000 attempts the position is **accepted** at once, except
+  for a human civ at turn 0, which keeps testing.
+- The tests that reject a position, in order: ocean; `12 - (attempts >> 5) > quality`;
+  `16 - (attempts >> 7) > d`; `d < 2` while `attempts <= 2000`; `d < 1` (subsumed by the previous one
+  for any attempt that gets this far); `32 - (turn >> 4) - (attempts >> 6) >` the landmass word
+  `0x61bcaa[landmass * 40]`; after turn 200 a landmass holding any other civ's city
+  (`0x5f6e70[civ][landmass]` summed over civs 1..7); `0x57093f` while `attempts <= 2000`;
+  `0x570599 >= 0`; `0x5706e4` (low byte) nonzero.
+- `new_civ::tests::native_start_position_vectors` runs slice A then B on each seed and compares the end,
+  the answer, the `rand()` draws of both, the accepted position, the attempts, the distance, `0x65be50` and the
+  map selector's argument; `native_start_position_vectors_boundaries` covers the boundaries the hashed
+  helpers cannot reach (the 80/40 map sizes, the 1,500th attempt, the 2,000th, turn 200). The 31 breakages in
+  [`mutations/start-position.json`](mutations/start-position.json) are killed; two survive
+  ([`mutations/start-position-survivors.json`](mutations/start-position-survivors.json)): `d < 1`, which the
+  test before it subsumes, and the human-at-turn-0 clause for a human after turn 0, which slice A already
+  returned on. **Not wired and not ported:** the seven map helpers above, and slice C.
+
 ## Spy's technology list (#566)
 
 [`steal-list.json`](steal-list.json) and [`steal-list-vectors.txt`](steal-list-vectors.txt) retain

@@ -41,11 +41,13 @@ FILL_SEED = 0x488499
 
 class Original(sc.Original):
     FIRST_STOP = 3
+    STOP_AT_SEARCH = True  # slice A ends at 0x489235; slice B's probe runs on
 
     def __init__(self, binary):
         super().__init__(binary)
         from unicorn import UC_HOOK_CODE
-        self.cpu.hook_add(UC_HOOK_CODE, self._stop(STOP), begin=STOP, end=STOP)
+        if self.STOP_AT_SEARCH:
+            self.cpu.hook_add(UC_HOOK_CODE, self._stop(STOP), begin=STOP, end=STOP)
         for address, pop in ((0x468ADE, 8),):
             self.cpu.hook_add(UC_HOOK_CODE, self._stub(address, pop), begin=address, end=address)
         for address in (0x58FA3B, 0x40893E, 0x4A2098, 0x4796D0):

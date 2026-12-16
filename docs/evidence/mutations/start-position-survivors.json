@@ -1,0 +1,12 @@
+[
+ [
+  "human-turn-zero",
+  "if attempts > 2000 && !(human && i.turn == 0) {",
+  "if attempts > 2000 && !human {"
+ ],
+ [
+  "dist-one",
+  "|| dist < 1\n",
+  "|| dist < 0\n"
+ ]
+]

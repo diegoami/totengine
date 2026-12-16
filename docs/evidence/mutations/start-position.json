@@ -1,0 +1,157 @@
+[
+ [
+  "alive-test",
+  "if i.alive_mask & (1u32 << i.civ) as u8 == 0 {\n        return StartSearch {",
+  "if i.alive_mask & (1u32 << i.civ) as u8 != 0 {\n        return StartSearch {"
+ ],
+ [
+  "accept-limit",
+  "if attempts > 2000 && !(human && i.turn == 0) {",
+  "if attempts > 1999 && !(human && i.turn == 0) {"
+ ],
+ [
+  "flat-width-test",
+  "let mut x = if i.flat && w > 0x50 && attempts < 0x5dc {",
+  "let mut x = if i.flat && w > 0x51 && attempts < 0x5dc {"
+ ],
+ [
+  "flat-attempts-x",
+  "let mut x = if i.flat && w > 0x50 && attempts < 0x5dc {",
+  "let mut x = if i.flat && w > 0x50 && attempts < 0x5db {"
+ ],
+ [
+  "flat-height-test",
+  "let y = if i.flat && h >= 0x28 && attempts < 0x5dc {",
+  "let y = if i.flat && h > 0x28 && attempts < 0x5dc {"
+ ],
+ [
+  "x-wrap",
+  "} else if w - 1 > 0 {\n            draw(rand) % w",
+  "} else if w - 1 > 0 {\n            draw(rand) % (w - 1)"
+ ],
+ [
+  "y-wrap",
+  "} else if h - 1 > 0 {\n            draw(rand) % h",
+  "} else if h - 1 > 0 {\n            draw(rand) % (h - 1)"
+ ],
+ [
+  "parity-x",
+  "        if x & 1 != 0 {\n            x -= 1;\n        }",
+  "        if x & 1 != 0 {\n            x += 1;\n        }"
+ ],
+ [
+  "parity-y",
+  "        if y & 1 != 0 {\n            x += 1;\n        }",
+  "        if y & 1 != 0 {\n            x -= 1;\n        }"
+ ],
+ [
+  "no-city-distance",
+  "helpers.nearest_city_distance(x, y).unwrap_or(30)",
+  "helpers.nearest_city_distance(x, y).unwrap_or(29)"
+ ],
+ [
+  "units-turn-zero",
+  "if i.turn == 0 {\n            for &(ux, uy) in &i.units {",
+  "if i.turn <= 1 {\n            for &(ux, uy) in &i.units {"
+ ],
+ [
+  "unit-distance-flat",
+  "let d = crate::placement::diamond_distance(w, i.flat, x, y, ux, uy);",
+  "let d = crate::placement::diamond_distance(w, !i.flat, x, y, ux, uy);"
+ ],
+ [
+  "quality-relax",
+  "|| 12 - (attempts >> 5) > quality",
+  "|| 12 - (attempts >> 4) > quality"
+ ],
+ [
+  "quality-base",
+  "|| 12 - (attempts >> 5) > quality",
+  "|| 13 - (attempts >> 5) > quality"
+ ],
+ [
+  "dist-relax",
+  "|| 16 - (attempts >> 7) > dist",
+  "|| 16 - (attempts >> 6) > dist"
+ ],
+ [
+  "dist-base",
+  "|| 16 - (attempts >> 7) > dist",
+  "|| 15 - (attempts >> 7) > dist"
+ ],
+ [
+  "dist-two",
+  "|| (dist < 2 && attempts <= 2000)",
+  "|| (dist < 3 && attempts <= 2000)"
+ ],
+ [
+  "dist-two-limit",
+  "|| (dist < 2 && attempts <= 2000)",
+  "|| (dist < 2 && attempts <= 1999)"
+ ],
+ [
+  "landmass-turn",
+  "|| 32 - (turn >> 4) - (attempts >> 6) > words",
+  "|| 32 - (turn >> 5) - (attempts >> 6) > words"
+ ],
+ [
+  "landmass-attempts",
+  "|| 32 - (turn >> 4) - (attempts >> 6) > words",
+  "|| 32 - (turn >> 4) - (attempts >> 5) > words"
+ ],
+ [
+  "landmass-base",
+  "|| 32 - (turn >> 4) - (attempts >> 6) > words",
+  "|| 31 - (turn >> 4) - (attempts >> 6) > words"
+ ],
+ [
+  "late-cities",
+  "|| (turn > 200 && i.landmass_cities.get(landmass).copied().unwrap_or(0) != 0)",
+  "|| (turn > 199 && i.landmass_cities.get(landmass).copied().unwrap_or(0) != 0)"
+ ],
+ [
+  "late-cities-test",
+  "unwrap_or(0) != 0)\n            || (helpers.site_a",
+  "unwrap_or(0) == 0)\n            || (helpers.site_a"
+ ],
+ [
+  "site-a-limit",
+  "|| (helpers.site_a(x, y) && attempts <= 2000)",
+  "|| (helpers.site_a(x, y) && attempts <= 1999)"
+ ],
+ [
+  "site-a",
+  "|| (helpers.site_a(x, y) && attempts <= 2000)",
+  "|| (helpers.site_a(x, y) && attempts <= 0)"
+ ],
+ [
+  "site-b",
+  "|| helpers.site_b(x, y) >= 0",
+  "|| helpers.site_b(x, y) > 0"
+ ],
+ [
+  "site-c",
+  "|| helpers.site_c(x, y);",
+  "|| false;"
+ ],
+ [
+  "ocean",
+  "helpers.is_ocean(x, y)\n            || 12",
+  "false\n            || 12"
+ ],
+ [
+  "map-call",
+  "    helpers.select_map(i32::from(i.leader_byte));",
+  "    helpers.select_map(i32::from(i.leader_byte) + 1);"
+ ],
+ [
+  "flat-x-range",
+  "draw(rand) % (w - 0x10)\n            } else {\n                0\n            }) + 8\n        } else if w",
+  "draw(rand) % (w - 0x11)\n            } else {\n                0\n            }) + 8\n        } else if w"
+ ],
+ [
+  "flat-x-offset",
+  "            }) + 8\n        } else if w",
+  "            }) + 7\n        } else if w"
+ ]
+]

@@ -574,6 +574,20 @@ slice B. Not ported: the network branch (`[0x607652] >= 3`). Open: slices B (sta
 units, refresh), then the civil war `0x53b99f`, the dispatcher after `0x53d2ee`, the second AI pillage block
 `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
 
+The forty-second step ports **the new-civ initializer, slice B, the start-position search**
+(`0x489235`..`0x4896e6`; `engine::new_civ::{start_search, StartHelpers, StartInputs}`,
+`tools/start_position_check.py`: slice A then B on the same 1,200 seeded cases, evidence §New civ initializer,
+slice B; 31/31 mutations killed plus a boundary test, two equivalent survivors). Each attempt draws x then y
+(a margin form on flat maps wider than 80 or 40 high, for the first 1,500 attempts), gives both coordinates
+the same parity, takes the nearest city's (and at turn 0 the nearest unit's) distance, and accepts after 2,000
+attempts or when a ladder of tests relaxing with the attempt number passes (ocean, tile quality, distance, the
+landmass word table, other civs' cities after turn 200, three site tests). The seven map helpers
+(`0x5703be`, `0x5701d1`, `0x57012c`, `0x57093f`, `0x570599`, `0x5706e4`, the nearest-city search `0x42fffc`)
+and the map selector `0x56e2c3` are **answered by a hash of the position** in the probe and the replay, so the
+control logic is verified separately; porting the helpers (each small, listed in the handoff) is the next
+slice, then C (starting units and the refresh). Open: C, the helpers, the civil war `0x53b99f`, the
+dispatcher after `0x53d2ee`, the second AI pillage block, Go To's fallback, AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

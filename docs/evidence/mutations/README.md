@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `start-position.json` | `crates/engine/src/new_civ.rs` | `native_start_position_vectors` | 31 |
 | `new-civ.json` | `crates/engine/src/new_civ.rs` | `native_new_civ_vectors` | 52 |
 | `central-city.json` | `crates/engine/src/civil_war.rs` | `native_central_city_and_transfer_vectors` | 15 |
 | `alliance-cascade.json` | `crates/engine/src/cascade.rs` | `native_alliance_cascade_vectors` | 24 |

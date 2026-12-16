@@ -704,6 +704,19 @@ filtered disassembly view dropped a `shl eax,3`; the first Rust port compared `a
 it, as they did the loop's exit after the first buildable type. Filter only lines you have proven irrelevant, and keep `shl`. **Not
 wired.** Remaining in the dispatcher: `0x53ed5f`..`0x53f5eb`.
 
+The fifty-second step ports **the last part of the capture dispatcher**, `0x53c765` from `0x53ed5f` to `0x53f5db`
+(`engine::capture_partisans::{capture_partisans, FinalInputs}`, `tools/capture_partisans_check.py`: 2,000 native contexts, evidence
+§Capture partisans; 51 breakages killed). The victim's **partisans** (unit type 9 by `0x56a1c0`, recorded) by the governments', ranks',
+size and advance rules, placed on the best free tile of the 20 around; byte `+0x11` = 2 and a `rand()` flag `0x2000` in word `+6`;
+then the city's original owner `+0x0c` and turn `+0x0d` bytes and wonder 14's hook. Unit records in the unit table use offsets from
+`0x607c58`: **`0x607c5e` is word `+6`, not `+0x16`** (my first probe wrote the wrong offset and the metric showed 0 flags). **The whole
+dispatcher is now ported and checked**: `capital_phase` (first part, to `0x53d2ee`), then `capture_effects`, `capture_notices`,
+`capture_units`, `capture_production` and `capture_partisans`, each by a mid-routine probe. **Nothing calls them**: the next
+step is the wiring (`capture_city` and Incite a Revolt's transfer, with the engine's world hosting what the recorded callees need), which
+changes behaviour and needs its own care (campaign goldens, install-backed staged rounds: run `make test` with the install). Open:
+that wiring, the civil war's caller, the refresh `0x41f704`, `0x568860`, the recorded callees of the new-civ initializer, the second AI
+pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

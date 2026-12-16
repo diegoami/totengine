@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The capture dispatcher is ported in full** (#566): the last part of `0x53c765`, `0x53ed5f` to `0x53f5db`
+  (`engine::capture_partisans::capture_partisans`, `tools/capture_partisans_check.py`, 2,000 native contexts entering mid-way
+  with a fabricated frame, evidence §Capture partisans; 51 breakages killed): the victim's partisans (their number, their tiles,
+  their flags), the city's original-owner and turn marks and wonder 14's hook. With the first part (`capital_phase`) and the
+  second to fifth (`capture_effects`, `capture_notices`, `capture_units`, `capture_production`) the whole routine is checked
+  natively; nothing calls the parts yet and `capture_city` keeps its own policy, so no behaviour changes.
+
 - **The capture dispatcher's production part is ported** (#566): `0x53c765` from `0x53e8b5` to `0x53ed5f`
   (`engine::capture_production::capture_production`, `tools/capture_production_check.py`, 2,000 native contexts entering
   mid-way with a fabricated frame, evidence §Capture production; 29 breakages killed): the human captor's flag, the kept or

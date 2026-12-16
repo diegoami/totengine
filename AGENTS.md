@@ -678,6 +678,16 @@ word `0x5f68b6`, the 21-tile sweep, the new owner and the claims. `tools/capture
 unchanged. **Not wired.** Open: the rest of the dispatcher, the refresh `0x41f704`, `0x568860`, the recorded callees of the
 new-civ initializer, the second AI pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
 
+The forty-ninth step ports **the notices and the allies' reactions of the capture dispatcher**, `0x53c765` from `0x53dee9` to
+`0x53e6db` (`engine::capture_notices::{capture_notices, NoticeInputs}`, `tools/capture_notices_check.py`: 2,000 native
+contexts, evidence §Capture notices; 30 breakages killed). The probe reuses `capture_effects_check.Original` (class
+attributes `ENTRY`/`STOP`, the frame trick). The part **writes nothing**: for a human captor or victim without a battle it
+announces the capture (and sends five network messages to a human not on the screen); otherwise each living human civ gets one of
+three notices by the treaty words (`0x8` alliance, `0x100000`/`0x800`, `0x80` embassy) and the wonder tests `0x444a61(civ, 0x18)`
+and `(civ, 9)`. The kernel returns the callees reached, in order. **Not wired.** Remaining in the dispatcher: the technology
+`0x53b26b` and the units `0x53e6db`..`0x53e8b5`, the production and rebuild `0x53e8b5`..`0x53f522` (`0x56a1c0`, `0x434d81`,
+`0x49ed55`), the ownership marks `0x53f522`..`0x53f5eb`.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

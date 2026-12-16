@@ -1,0 +1,17 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x53c765 third part, 0x53dee9 to 0x53e6db",
+  "cases": 2000,
+  "outcomes": {
+    "battle_silent": 196,
+    "capture_notice": 829,
+    "capture_messages": 384,
+    "ally_notices": 635,
+    "ally_notice_network": 245,
+    "no_announcement": 512,
+    "map_centred": 358
+  },
+  "declaration": "Original capture dispatcher 0x53c765(city, captor, mode), its third part (#566): the notices and the allies' reactions, from 0x53dee9 to 0x53e6db, executed from the unpatched civ2.bak under Unicorn. Like `tools/capture_effects_check.py` (whose frame trick and stubs it reuses) the probe enters the routine at 0x53dee9 with a fabricated frame: this part reads the arguments (city, captor), the locals victim `[ebp-0x80]`, loot `[ebp-0x70]`, column `[ebp-0x720]` and row `[ebp-0x72c]` and nothing else from the first parts (the city argument may be -1 after a destruction). It writes **nothing**: it is the announcement of the capture. Humans (a captor or a victim) get the capture notice and its network messages; otherwise each human civ is told, by the treaty words (`0x5f68c8`: war bits, the alliance bit and the contact bits) and the wonder tests `0x444a61`, that its ally was attacked or an enemy of its ally captured a city. The replay compares the order of the recorded calls (`ui:ADDR`, `net:`, `msg:`). The wonder tests are answered by the case. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "3707f279dad8d7b361832ada7c04d64aadff3a03dda80f7f00d114b115a5214b"
+}

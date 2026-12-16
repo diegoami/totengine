@@ -163,6 +163,37 @@ Doable in a cloud session once section 1 is restored (in this order of value):
    lines `0x4c5fc4`/`0x4c6208`; the stale overlay follow-up line in `docs/evidence/README.md`
    near the Improvement overlays section.
 
+### Remaining ports: measured sizes and prerequisites (2026-12-16)
+
+Read from the unpatched `civ2.bak` (instruction counts from `tools/disasm.py`); none of these is a
+single-sitting slice. In rising order of cost:
+
+1. **Second AI pillage block** (`0x515af3`..`0x515cf5` inside the unit AI `0x50ee31`, about 120
+   instructions). Its conditions: the unit has at most one move left (`0x568da2`, `[0x5f5eb8]`), the
+   nearest city (`ebp-0x84`) belongs to a human civ the AI civ is at war with (word `0x5f68c9 & 0x20`,
+   treaty bit `0x2000`), the unit type has domain 0 and attack above 0 (`0x5f4709`, `0x5f470c`), and
+   the tile (`0x56fff0 + 1`) holds an improvement (`& 0x4c`, or `& 0x5c` when the civ has no city on
+   the landmass `0x5f6e70[civ][ebp-0xfc]` or `ebp-0x178 >= 8`, or the role local `ebp-0x104 == 9`) with
+   `ebp-0x178 < 4` for the first test; then `0x4a35da(unit, 0)`. The locals `ebp-0x84`, `-0xfc`,
+   `-0x104`, `-0x128` and `-0x178` are set far earlier in `0x50ee31` (thousands of instructions): a
+   probe can enter at `0x515b3e` with a crafted frame, but the engine's AI has no such locals, so the
+   port needs the unit AI's own state decoded first.
+2. **Go To fallback** `0x48dd22` (with `0x48e33b`, `0x48e297`, `0x48dbe4`): reads the coarse region
+   maps `0x5deaf0`/`0x5deaf4`, which the map loader builds (writers `0x56e46e`, `0x56f5fa`, `0x56f97d`,
+   cleared at `0x56e95d`); the engine builds no regions, so the region builder comes first.
+3. **Civil war** `0x53b99f` (868 instructions; leads in `AGENTS.md` step 40) needs the new-civ
+   initializer **`0x488499(civ)`** (1,605 instructions: zeroes the civ record `0x5f68aa..0x5f6918`,
+   sets government 1, rates, attitudes 100 and the counters, draws ten `rand()` values for the AI
+   traits `0x5f7270`.., creates units through `0x56a1c0`, grants advances through `0x49dedf`, and in a
+   network game (`[0x607652] >= 3`) waits on message `0x67`) and the dialog-queue test `0x4d38ef` (a
+   scan of the list at `[0x5f53b0 + 0x698]`, UI only: answer it from the case). Port `0x488499`
+   first (its own probe, 2,000 contexts, unit creation recorded), then the war.
+4. **Capture dispatcher after `0x53d2ee`** (about 2,480 instructions up to `0x53f5eb`): technology
+   plunder, civ elimination, the city's buildings, the units and the notices; modes 1 and 2 need their
+   own probe before the engine's policy can be called faithful.
+5. **AI ferrying (#114)** and **Automate Settler**: AI behaviour, behind the owner's AI gate except
+   where an existing-policy tool needs them.
+
 ## 4. Fixture maintenance
 
 - On 2026-12-13 both parts were uploaded to an owner-only Google Drive folder and

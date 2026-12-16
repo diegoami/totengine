@@ -197,9 +197,11 @@ single-sitting slice. In rising order of cost:
      counters `0x5f7270` set to 5 and the city counts words `0x5f690e..0x5f691a` zeroed; bytes
      `0x5f68bf..c2` 0; the stamps `0x5f7380[c][0..7] = 0xffff`; 100 bytes `0x5f691c`.. set to `0xff` with
      the matching `0x6076d2` bytes masked; the treaty words `0x5f68c8` of `c` zeroed both ways; 13
-     bytes `0x5f6900..` 0; **after turn 0** every advance `i` below 99 that a human civ knows (and the
-     difficulty roll `rand() % (difficulty + 1) == 0` passes, `0x4a2098(c, i)` filters) is granted
-     through `0x49dedf`, toggling the civ's alive bit `0x60765a` around it; three per-type arrays
+     bytes `0x5f6900..` 0; **after turn 0** a loop over the 99 advances grants some of them to `c`
+     through `0x49dedf(c, i, ...)` (conditions: the discoverer byte `0x60766e + i` against the human
+     mask, the knowers mask `0x6076d2 + i` and its count `0x566a96`, a roll `rand() % (difficulty + 1)`
+     and the filter `0x4a2098`; the exact reading is in the disassembly, not settled here), with the
+     civ's alive bit `0x60765a` cleared around the loop and restored after; three per-type arrays
      `0x5f6980`/`0x5f69d0`/`0x5f6a20` (80 bytes each) zeroed; civ 0 returns here (answer 1). The
      leader choice follows (21 leaders at `0x606f4b`, stride 5, among the unused ones, with
      `rand()` draws; at turn 0 the preset `0x5d5718`), writing `0x5f68ae`, `0x5f7390` and the flag

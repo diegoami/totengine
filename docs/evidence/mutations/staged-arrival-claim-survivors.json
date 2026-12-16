@@ -1,0 +1,7 @@
+[
+ [
+  "quiet-restore",
+  "            self.world.map.owner[t] = owner;",
+  "            self.world.map.owner[t] = 0xf;"
+ ]
+]

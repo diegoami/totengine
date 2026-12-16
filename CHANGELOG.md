@@ -6,10 +6,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 ## [Unreleased]
 
 - **Unit placement is ported** (#566): `0x569856` with its stack search and head walk (`engine::unit_place`,
-  `tools/unit_place_check.py`, 2,000 native contexts with every byte written, evidence §Unit placement; 27
+  `tools/unit_place_check.py`, 2,000 native contexts with every byte written, evidence §Unit placement; 33
   breakages killed). A new unit joins a stack of its own owner only, is linked in front of its head, and on an
-  empty tile claims it. No behaviour changes: giving the tile to a created unit's owner in the engine moved 23
-  install-backed staged-round checks, so it is not wired (see the evidence).
+  empty tile claims it. **Behaviour:** every unit the engine creates (hut mercenaries, barbarians, events,
+  production) now gives its tile to its owner when no unit of that owner stands there, as the original does (a
+  barbarian landing marks its tile as the barbarians'); the staged-round quiet check ignores the arrival tiles'
+  owner nibbles. The campaign goldens and the install-backed staged rounds do not change; the 50-turn FallRome
+run's fingerprints change from turn 18 (33 rows, the checksum covers tile owners) and every count stays the same.
 
 - **Unit creation is ported** (#566): the whole routine `0x56a1c0` (`engine::unit_create`,
   `tools/unit_create_check.py`, 2,000 native contexts with every byte it writes, evidence §Unit creation; 50

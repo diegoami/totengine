@@ -1959,6 +1959,27 @@ impl Game {
             crate::turn::TurnSummary::default(),
             false,
         );
+        // A created unit gives its tile to its owner (the placement `0x569856`, in
+        // `allocate_unit`): a barbarian landing claims its tile for civ 0. The quiet-round test
+        // below compares the whole map with the round's start, and the staged arrival applies the
+        // recorded claim itself, so the arrival tiles' owner nibbles are set back for the
+        // comparison and restored after it.
+        let claimed: Vec<(usize, u8)> = match &before {
+            Some(before) => summary
+                .barbarian_arrivals
+                .iter()
+                .filter_map(|&slot| self.world.units.get(slot))
+                .filter_map(|u| self.world.map.stored_index(u.x, u.y))
+                .filter(|&t| t < before.map.owner.len())
+                .map(|t| (t, self.world.map.owner[t]))
+                .collect(),
+            None => Vec::new(),
+        };
+        if let Some(before) = &before {
+            for &(t, _) in &claimed {
+                self.world.map.owner[t] = before.map.owner[t];
+            }
+        }
         // Preserve the projection for a quiet round or a checked hidden arrival.
         let keep_view = before.is_some_and(|before| {
             summary.events.is_empty()
@@ -1973,6 +1994,9 @@ impl Game {
                     stage_arrivals(&before, &mut self.world, &summary.barbarian_arrivals)
                 })
         });
+        for &(t, owner) in &claimed {
+            self.world.map.owner[t] = owner;
+        }
         self.record_round_end(saved_viewer.filter(|_| keep_view));
         (summary, keep_view)
     }

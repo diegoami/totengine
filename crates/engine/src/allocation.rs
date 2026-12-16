@@ -44,6 +44,22 @@ impl WorldState {
         self.next_unit_id = self.next_unit_id.max(max.wrapping_add(1));
         unit.id = self.next_unit_id;
         self.next_unit_id = self.next_unit_id.wrapping_add(1);
+        // The placement `0x569856` gives the tile to a new unit's owner when no unit of that owner
+        // stands there yet (an owner byte outside 0..8 leaves the nibble 0xf).
+        let stacked = self
+            .units
+            .iter()
+            .any(|u| u.id != 0 && (u.x, u.y) == (unit.x, unit.y) && u.owner == unit.owner);
+        if !stacked {
+            let nibble = if unit.owner <= 8 { unit.owner } else { 0xf };
+            if let Some(tile) = self
+                .map
+                .stored_index(unit.x, unit.y)
+                .and_then(|t| self.map.owner.get_mut(t))
+            {
+                *tile = nibble;
+            }
+        }
         // Original creation inserts at the stack head (live hut fixture).
         for existing in self
             .units

@@ -1,0 +1,12 @@
+[
+ [
+  "quiet-reset",
+  "                self.world.map.owner[t] = before.map.owner[t];",
+  "                self.world.map.owner[t] = self.world.map.owner[t];"
+ ],
+ [
+  "quiet-tiles",
+  "                .filter_map(|&slot| self.world.units.get(slot))",
+  "                .filter_map(|&slot| self.world.units.get(slot + 1000))"
+ ]
+]

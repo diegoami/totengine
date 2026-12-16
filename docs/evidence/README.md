@@ -8822,6 +8822,60 @@ check `0x568860` (`check:slot`; it only repairs broken lists, so it answers 1). 
 - **Not ported:** the integrity check `0x568860` (332 instructions), the network branches and the refresh
   `0x41f704`.
 
+## Civil war (#566)
+
+[`civil-war.json`](civil-war.json) and [`civil-war-vectors.txt`](civil-war-vectors.txt) retain 2,000 contexts of the
+whole routine `0x53b99f(victim)` by `tools/civil_war_check.py`: 248 are refused by the gate, 273 find no free civ
+slot, 67 have no Palace city, 225 abort when the civ creation answers 0 and 1,187 are wars (99 split by landmass,
+1,076 by distance from the capital, and 987 visit units). Each line is a seed (the Lcg draws the whole case: the
+civ words, the victim's treasury and record bytes, the cities, two maps' tile records and the unit table with
+consistent stacks), every byte the routine writes (final values) and the callees not run, in order. Run natively:
+the routine, the central-city search `0x53b6ba`, the city transfer `0x53b87a`, the stack walks `0x56909a` and
+`0x568fdf`, the city-at-tile search `0x42fe9b`, the tile accessors `0x4030f0`/`0x56fff0`/`0x57042e`/`0x5701d1`, the
+Palace test `0x43002e` and the distance `0x566dad`. Recorded, not run: the gate `0x4d38ef` (`gate:victim`, answered
+by the case), the civ creation `0x488499` (`newciv:civ`, answered by the case), the name and text calls
+(`name:civ`, `text:slot:civ`), the message box (`box:5dc9ec`), the knowledge mark `0x42fa90` (`known:city:civ`), the
+tile claim `0x57145c` (`claim:x:y:civ:1:map`), the tile sweep (`sweep-start`, `reveal:x:y:mask:1:1:map`,
+`sweep-end`), the Palace placement `0x4300af` (`palace:city:1:1`) and the redraw `0x467e21` (`refresh:civ:1`). The
+network branches (`[0x607652] >= 3`) are not run.
+
+- **The new civ** is the **highest** slot 1..7 whose unit word `0x5f690e` and city word `0x5f6910` are both 0; none
+  ends the routine with 0 and no write. The victim needs a live city on the active map with a Palace
+  (improvement 1): the first one, or the one whose column equals the capital word `0x5f68b4`; the tally of signed
+  city sizes per landmass (`0x5701d1`) is kept for the whole routine. With no Palace city the routine ends with
+  0 and no write.
+- **Creation.** The new civ's alive bit `0x60765a` is cleared, `0x488499(new)` runs (answer 0 ends the routine with
+  the bit still clear: `60765a` is the one write) and the bit is set again. The names and the message `0x5dc9ec`
+  follow.
+- **The split of the civ's records.** The new civ's treasury `0x5f68aa` is the victim's halved toward zero and the
+  victim keeps the rest; its word `0x5f6916` is the victim's shifted right (the victim's stays); the government
+  byte `0x5f68bd`, rates word `0x5f68b0`, byte `0x5f68b8` and the 13 bytes from `0x5f6900` are copied. The turn
+  stamp words `0x5f7380 + k * 3348 + new * 2` (k = 1..7) are the turn - 8. The treaty words are `0x2001` (the new
+  civ's row, the victim's column) and `0x82801` (the victim's row).
+- **The tile sweep** shows the new civ every tile with the victim's bit in byte `+4`, walking the rows two columns
+  at a time from `y & 1` over `[0x6705a4]` tiles.
+- **The landmasses.** Walking landmass numbers 0..255 that hold a non-zero tally: the Palace landmass stays; the
+  others stay while the rebels' total `other` exceeds the stayers' total `best`, else they rebel. When
+  `2 * other > best` and `other <= best` the war is **by landmass**: the stayers' cities get `known:city:new`, a
+  rebel's city `known:city:victim` and the transfer. Otherwise **by distance**: the population word `0x5f6914` is
+  read **once** (not per round, as the first reading of the disassembly said), and while three times the size
+  already handed over is below it, each round marks every victim city (both `known` calls, new civ first) and hands
+  over the one farthest from the capital (strictly farther than 1, the first on a tie), counting its signed size.
+- **The transfer** `0x53b87a` moves the counts `0x5f6910` and populations `0x5f6914` (wrapping words), writes the
+  city's owner byte and claims the tiles.
+- **The units.** Each live unit of the victim on the active map goes to the owner of its city (the city on its tile,
+  else its home city when the home byte is not 0xff) when that owner is the victim or the new civ; the tile claim
+  is made and the **whole stack** (head found by the previous links, then the next links) takes the owner; a unit
+  whose home city belongs to another civ than the new owner gets the city as home.
+- **Palaces.** The new civ's most central city gets a Palace (`palace:city:1:1`) and its capital word; the war's
+  Palace city is marked `0xff` while the victim's most central city is searched (so it cannot be chosen again), gets
+  the Palace and the capital word, and ends as the victim's city.
+- `civil_war::tests::native_civil_war_vectors` replays the 2,000 contexts comparing every line. The 42 breakages in
+  [`mutations/civil-war.json`](mutations/civil-war.json) are killed.
+- **Not wired.** The engine's capture dispatcher (`capture_city`) still reports the civil-war test and runs no war: the
+  rest of the dispatcher after `0x53d2ee` is not ported, and the gate `0x4d38ef` and the recorded callees (creation
+  slices A to C exist in `engine::new_civ`) need the engine's world to host a new civ first.
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

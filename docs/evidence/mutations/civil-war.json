@@ -1,0 +1,212 @@
+[
+ [
+  "gate-ignored",
+  "if !i.gate {",
+  "if !i.gate && false {"
+ ],
+ [
+  "new-lowest-free",
+  "new = c as i32;",
+  "if new < 0 {\n                new = c as i32;\n            }"
+ ],
+ [
+  "free-needs-units",
+  "if i.unit_words[c] == 0 && i.city_counts[c] == 0 {",
+  "if i.city_counts[c] == 0 {"
+ ],
+ [
+  "free-needs-cities",
+  "if i.unit_words[c] == 0 && i.city_counts[c] == 0 {",
+  "if i.unit_words[c] == 0 {"
+ ],
+ [
+  "tally-unsigned",
+  "tally[lm] += i32::from(c.size as i8);",
+  "tally[lm] += i32::from(c.size);"
+ ],
+ [
+  "capital-first-only",
+  "if cap_lm < 0 || i32::from(i.capital_x) == c.x {",
+  "if cap_lm < 0 {"
+ ],
+ [
+  "capital-x-only",
+  "if cap_lm < 0 || i32::from(i.capital_x) == c.x {",
+  "if i32::from(i.capital_x) == c.x {"
+ ],
+ [
+  "alive-not-cleared",
+  "o.0.insert(0x60765a, i.alive & !bit);",
+  "o.0.insert(0x60765a, i.alive);"
+ ],
+ [
+  "alive-not-set",
+  "o.0.insert(0x60765a, (i.alive & !bit) | bit);",
+  "o.0.insert(0x60765a, i.alive & !bit);"
+ ],
+ [
+  "gold-shift",
+  "let half = i.gold / 2;",
+  "let half = i.gold >> 1;"
+ ],
+ [
+  "gold-victim-keeps",
+  "&i.gold.wrapping_sub(half).to_le_bytes()",
+  "&i.gold.to_le_bytes()"
+ ],
+ [
+  "gold-to-victim",
+  "o.bytes(0x5f68aa + nc, &half.to_le_bytes());",
+  "o.bytes(0x5f68aa + vc, &half.to_le_bytes());"
+ ],
+ [
+  "word6916-whole",
+  "&(i.word_6916 >> 1).to_le_bytes()",
+  "&i.word_6916.to_le_bytes()"
+ ],
+ [
+  "block-short",
+  "o.bytes(0x5f6900 + nc, &i.block);",
+  "o.bytes(0x5f6900 + nc, &i.block[..12]);"
+ ],
+ [
+  "stamp-turn",
+  "(i32::from(i.turn) - 8) as u16",
+  "(i32::from(i.turn) - 7) as u16"
+ ],
+ [
+  "stamp-from-2",
+  "for k in 1..8u32 {",
+  "for k in 2..8u32 {"
+ ],
+ [
+  "treaty-new-word",
+  "&0x2001u32.to_le_bytes()",
+  "&0x82801u32.to_le_bytes()"
+ ],
+ [
+  "treaty-address",
+  "o.bytes(0x5f68c8 + vc + new as u32 * 4,",
+  "o.bytes(0x5f68c8 + nc + new as u32 * 4,"
+ ],
+ [
+  "sweep-mask-new",
+  "map.record(x, y, map.active)[4] & (1u8 << v) != 0",
+  "map.record(x, y, map.active)[4] & (1u8 << new) != 0"
+ ],
+ [
+  "sweep-row-parity",
+  "x = y & 1;",
+  "x = 0;"
+ ],
+ [
+  "join-ties",
+  "if other > best || cap_lm as usize == k {",
+  "if other >= best || cap_lm as usize == k {"
+ ],
+ [
+  "join-adds-capital",
+  "if cap_lm as usize != k {\n                best += tally[k];",
+  "if true {\n                best += tally[k];"
+ ],
+ [
+  "split-double",
+  "if 2 * other > best && other <= best {",
+  "if 2 * other >= best && other <= best {"
+ ],
+ [
+  "split-other-le",
+  "if 2 * other > best && other <= best {",
+  "if 2 * other > best && other < best {"
+ ],
+ [
+  "rebel-test",
+  "if tally[lm] != 2 {",
+  "if tally[lm] == 1 {"
+ ],
+ [
+  "distance-strict",
+  "if d > max {",
+  "if d >= max {"
+ ],
+ [
+  "distance-start",
+  "let (mut max, mut pick) = (1i32, -1i32);",
+  "let (mut max, mut pick) = (0i32, -1i32);"
+ ],
+ [
+  "distance-pop-le",
+  "while 3 * moved < pop {",
+  "while 3 * moved <= pop {"
+ ],
+ [
+  "moved-unsigned",
+  "moved += i32::from(st.cities[pick as usize].size as i8);",
+  "moved += i32::from(st.cities[pick as usize].size);"
+ ],
+ [
+  "known-order",
+  "calls.push(format!(\"known:{k}:{new}\"));\n                calls.push(format!(\"known:{k}:{v}\"));",
+  "calls.push(format!(\"known:{k}:{v}\"));\n                calls.push(format!(\"known:{k}:{new}\"));"
+ ],
+ [
+  "unit-home-fallback",
+  "if c < 0 && u.home != 0xff {",
+  "if c < 0 && u.home != 0xff && false {"
+ ],
+ [
+  "unit-owner-test",
+  "if owner != v && owner != new {",
+  "if owner != v {"
+ ],
+ [
+  "unit-claim-owner",
+  "format!(\"claim:{}:{}:{owner}:1:{active}\", u.x, u.y)",
+  "format!(\"claim:{}:{}:{v}:1:{active}\", u.x, u.y)"
+ ],
+ [
+  "unit-walk-from-slot",
+  "let mut cur = head as i32;",
+  "let mut cur = slot as i32;"
+ ],
+ [
+  "unit-home-update",
+  "units[w].home = c as u8;",
+  "units[w].home = owner as u8;"
+ ],
+ [
+  "unit-home-test",
+  "!= owner\n            {\n                units[w].home",
+  "== owner\n            {\n                units[w].home"
+ ],
+ [
+  "palace-new-civ",
+  "if let Some(c) = central_of(&st.cities, new, map.width, map.flat) {",
+  "if let Some(c) = central_of(&st.cities, v, map.width, map.flat) {"
+ ],
+ [
+  "capital-word-victim",
+  "o.bytes(0x5f68b4 + nc, &(st.cities[c].x as u16).to_le_bytes());",
+  "o.bytes(0x5f68b4 + vc, &(st.cities[c].x as u16).to_le_bytes());"
+ ],
+ [
+  "palace-city-kept",
+  "st.cities[cap_city].owner = 0xffu8 as i8;",
+  "st.cities[cap_city].owner = v as i8;"
+ ],
+ [
+  "palace-owner-restore",
+  "o.bytes(CITIES + CITY * cap_city as u32 + 0xa, &[v as u8]);",
+  "o.bytes(CITIES + CITY * cap_city as u32 + 0xa, &[new as u8]);"
+ ],
+ [
+  "refresh-civ",
+  "format!(\"refresh:{}:1\", i.current)",
+  "format!(\"refresh:{}:1\", v)"
+ ],
+ [
+  "hand-over-pop",
+  "st.pops[t] = size.wrapping_add(st.pops[t]);",
+  "st.pops[t] = st.pops[t];"
+ ]
+]

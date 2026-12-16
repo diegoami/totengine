@@ -1,12 +1,27 @@
-//! The civil war's helpers (#566): the central-city search `0x53b6ba` and the city transfer
-//! `0x53b87a`, ported from the unpatched `civ2.bak` (`tools/central_city_check.py`, 2,000 native
-//! contexts, evidence §Central city and city transfer).
+//! The civil war (#566): `0x53b99f(victim)` and its two helpers, the central-city search
+//! `0x53b6ba` and the city transfer `0x53b87a`, ported from the unpatched `civ2.bak`
+//! (`tools/central_city_check.py`, 2,000 native contexts, evidence §Central city and city
+//! transfer; `tools/civil_war_check.py`, 2,000 native contexts, evidence §Civil war).
 //!
-//! The civil war itself, `0x53b99f` (a computer civ that loses its Palace with more than four
-//! cities splits in two), is not ported: it creates a new civ (`0x488499`) and sweeps tile
-//! owners, units and treaties (see `AGENTS.md`, step 40). Its two helpers are used by the capture
-//! dispatcher after the war to put the Palace back in the victim's most central city, and by the
-//! war to hand cities over.
+//! A civ that loses its Palace splits in two. The war takes the highest free civ slot (both its
+//! unit word `0x5f690e` and city word `0x5f6910` zero), tallies the victim's city sizes per
+//! landmass, finds the Palace city, creates the new civ (`0x488499`, slice A of
+//! [`crate::new_civ`], recorded here as `newciv:civ`), halves the victim's treasury and word
+//! `0x5f6916` into it, copies the government, the rates and 13 record bytes, stamps the turns, sets
+//! the treaty words (`0x2001` and `0x82801`), shows the new civ every tile the victim sees, hands
+//! over the cities of the smaller landmasses (or, when the landmasses do not split the civ,
+//! the cities farthest from the capital until three times their size reaches the victim's
+//! population word), changes the owner of the victim's units that stand on, or have as their home,
+//! a city of the war, and puts a Palace back in the most central city of each civ.
+//!
+//! Like [`crate::unit_create`] the war is a memory-write list ([`War::writes`], every byte the
+//! routine writes with its final value) plus the callees not ported, recorded as strings
+//! (`gate:`, `newciv:`, `name:`, `text:`, `box:`, `known:`, `claim:`, `sweep-start`, `reveal:`,
+//! `sweep-end`, `palace:`, `refresh:`). The gate `0x4d38ef` and the civ creation answer from the
+//! case. The network branches (`[0x607652] >= 3`) are not run.
+
+use crate::site::SiteMap;
+use std::collections::BTreeMap;
 
 use crate::WorldState;
 
@@ -65,8 +80,369 @@ impl WorldState {
     }
 }
 
+const CIV: u32 = 3348;
+const CITIES: u32 = 0x5fd150;
+const CITY: u32 = 92;
+const UNITS: u32 = 0x607c58;
+const UNIT: u32 = 40;
+
+/// A city as the war reads it: the position, the owner byte `+0xa`, the size byte `+0xb` (signed),
+/// the record's live dword `+0x56` and the Palace (improvement 1, `0x43002e`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WarCity {
+    pub x: i32,
+    pub y: i32,
+    pub map: i32,
+    pub owner: i8,
+    pub size: u8,
+    pub live: bool,
+    pub palace: bool,
+}
+
+/// A unit as the war reads it: the position, the owner byte `+9`, the home city byte `+0x12`
+/// (`0xff` for none), the live dword `+0x1e` and the stack links (previous `+0x1a`, next `+0x1c`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WarUnit {
+    pub x: i32,
+    pub y: i32,
+    pub map: i32,
+    pub owner: i8,
+    pub home: u8,
+    pub live: bool,
+    pub prev: i16,
+    pub next: i16,
+}
+
+/// Everything the war reads outside the tile map (which [`SiteMap`] supplies).
+#[derive(Debug, Clone)]
+pub struct WarInputs {
+    pub victim: usize,
+    /// The turn word `0x607648`, the alive byte `0x60765a`, the screen's civ `0x67a6e0`.
+    pub turn: i16,
+    pub alive: u8,
+    pub current: i32,
+    /// The answers of the gate `0x4d38ef` and of the civ creation `0x488499`.
+    pub gate: bool,
+    pub new_ok: bool,
+    /// Per civ: the words `0x5f690e`, `0x5f6910` (cities) and `0x5f6914` (population).
+    pub unit_words: [i16; 8],
+    pub city_counts: [i16; 8],
+    pub pops: [i16; 8],
+    /// The victim's treasury `0x5f68aa`, word `0x5f6916`, government byte `0x5f68bd`, rates word
+    /// `0x5f68b0`, byte `0x5f68b8`, the 13 bytes from `0x5f6900` and capital column `0x5f68b4`.
+    pub gold: i32,
+    pub word_6916: u16,
+    pub government: u8,
+    pub rates: u16,
+    pub byte_68b8: u8,
+    pub block: [u8; 13],
+    pub capital_x: i16,
+    /// The tile count word `0x6705a4`.
+    pub tiles: i32,
+    pub cities: Vec<WarCity>,
+    pub units: Vec<WarUnit>,
+}
+
+/// The war's effects: the answer (1 = a war happened), every byte written (final values) and
+/// the callees not ported.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct War {
+    pub answer: i32,
+    pub writes: BTreeMap<u32, u8>,
+    pub calls: Vec<String>,
+}
+
+struct Out(BTreeMap<u32, u8>);
+
+impl Out {
+    fn bytes(&mut self, address: u32, v: &[u8]) {
+        for (k, b) in v.iter().enumerate() {
+            self.0.insert(address + k as u32, *b);
+        }
+    }
+}
+
+struct Shared {
+    cities: Vec<WarCity>,
+    counts: [i16; 8],
+    pops: [i16; 8],
+}
+
+/// `0x53b87a(city, from, to)`: the counts and population words follow the size byte, the owner byte
+/// changes, and the tile claims are refreshed (`claim:x:y:to:1:0`).
+fn hand_over(st: &mut Shared, o: &mut Out, calls: &mut Vec<String>, k: usize, f: usize, t: usize) {
+    let size = i16::from(st.cities[k].size as i8);
+    st.counts[f] = st.counts[f].wrapping_sub(1);
+    st.counts[t] = st.counts[t].wrapping_add(1);
+    st.pops[f] = st.pops[f].wrapping_sub(size);
+    st.pops[t] = size.wrapping_add(st.pops[t]);
+    st.cities[k].owner = t as i8;
+    for civ in [f, t] {
+        o.bytes(0x5f6910 + civ as u32 * CIV, &st.counts[civ].to_le_bytes());
+        o.bytes(0x5f6914 + civ as u32 * CIV, &st.pops[civ].to_le_bytes());
+    }
+    o.bytes(CITIES + CITY * k as u32 + 0xa, &[t as u8]);
+    calls.push(format!(
+        "claim:{}:{}:{t}:1:0",
+        st.cities[k].x, st.cities[k].y
+    ));
+}
+
+/// `0x53b6ba(civ)` over the war's own city list: the slot of the civ's city on the surface map with
+/// the smallest summed distance to its cities, the lower slot on a tie.
+fn central_of(cities: &[WarCity], civ: i32, width: i32, flat: bool) -> Option<usize> {
+    let ours: Vec<usize> = (0..cities.len())
+        .filter(|&i| cities[i].live && cities[i].map == 0 && i32::from(cities[i].owner) == civ)
+        .collect();
+    let mut best = (NO_CITY_SUM, None);
+    for &i in &ours {
+        let total: i32 = ours
+            .iter()
+            .map(|&j| {
+                crate::placement::diamond_distance(
+                    width,
+                    flat,
+                    cities[i].x,
+                    cities[i].y,
+                    cities[j].x,
+                    cities[j].y,
+                )
+            })
+            .sum();
+        if total < best.0 {
+            best = (total, Some(i));
+        }
+    }
+    best.1
+}
+
+/// `0x53b99f(victim)` for a game that is not networked, on the surface map (`map.active`).
+pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
+    let mut o = Out(BTreeMap::new());
+    let mut calls = vec![format!("gate:{}", i.victim)];
+    let v = i.victim as i32;
+    let active = map.active as i32;
+    let done = |o: Out, calls: Vec<String>, answer| War {
+        answer,
+        writes: o.0,
+        calls,
+    };
+    if !i.gate {
+        return done(o, calls, 0);
+    }
+    let mut new = -1;
+    for c in 1..8 {
+        if i.unit_words[c] == 0 && i.city_counts[c] == 0 {
+            new = c as i32;
+        }
+    }
+    if new <= 0 {
+        return done(o, calls, 0);
+    }
+    let mut st = Shared {
+        cities: i.cities.clone(),
+        counts: i.city_counts,
+        pops: i.pops,
+    };
+    // The tally of the victim's city sizes per landmass and its Palace city.
+    let mut tally = [0i32; 256];
+    let (mut cap_lm, mut cap_x, mut cap_y, mut cap_city) = (-1i32, 0i32, 0i32, 0usize);
+    for (k, c) in st.cities.iter().enumerate() {
+        if !c.live || c.map != active || i32::from(c.owner) != v {
+            continue;
+        }
+        let lm = map.landmass(c.x, c.y, map.active);
+        tally[lm] += i32::from(c.size as i8);
+        if !c.palace {
+            continue;
+        }
+        if cap_lm < 0 || i32::from(i.capital_x) == c.x {
+            (cap_lm, cap_x, cap_y, cap_city) = (lm as i32, c.x, c.y, k);
+        }
+    }
+    if cap_lm < 0 {
+        return done(o, calls, 0);
+    }
+    let bit = 1u8 << new;
+    o.0.insert(0x60765a, i.alive & !bit);
+    calls.push(format!("newciv:{new}"));
+    if !i.new_ok {
+        return done(o, calls, 0);
+    }
+    o.0.insert(0x60765a, (i.alive & !bit) | bit);
+    calls.push(format!("name:{v}"));
+    calls.push(format!("text:0:{v}"));
+    calls.push(format!("name:{new}"));
+    calls.push(format!("text:1:{new}"));
+    calls.push("box:5dc9ec".to_string());
+    let (vc, nc) = (v as u32 * CIV, new as u32 * CIV);
+    let half = i.gold / 2;
+    o.bytes(0x5f68aa + nc, &half.to_le_bytes());
+    o.bytes(0x5f68aa + vc, &i.gold.wrapping_sub(half).to_le_bytes());
+    o.bytes(0x5f6916 + nc, &(i.word_6916 >> 1).to_le_bytes());
+    o.bytes(0x5f68bd + nc, &[i.government]);
+    o.bytes(0x5f68b0 + nc, &i.rates.to_le_bytes());
+    o.bytes(0x5f68b8 + nc, &[i.byte_68b8]);
+    o.bytes(0x5f6900 + nc, &i.block);
+    for k in 1..8u32 {
+        let stamp = (i32::from(i.turn) - 8) as u16;
+        o.bytes(0x5f7380 + k * CIV + new as u32 * 2, &stamp.to_le_bytes());
+    }
+    o.bytes(0x5f68c8 + nc + v as u32 * 4, &0x2001u32.to_le_bytes());
+    o.bytes(0x5f68c8 + vc + new as u32 * 4, &0x82801u32.to_le_bytes());
+    // Every tile the victim sees is shown to the new civ.
+    calls.push("sweep-start".to_string());
+    let (mut x, mut y) = (0i32, 0i32);
+    for _ in 0..i.tiles {
+        if map.record(x, y, map.active)[4] & (1u8 << v) != 0 {
+            calls.push(format!("reveal:{x}:{y}:{}:1:1:{active}", bit));
+        }
+        x += 2;
+        if map.width <= x {
+            y += 1;
+            x = y & 1;
+        }
+    }
+    calls.push("sweep-end".to_string());
+    // The landmasses: those that stay (1) and those that rebel (2).
+    let mut best = tally[cap_lm as usize];
+    let mut other = 0i32;
+    for k in 0..256usize {
+        if tally[k] == 0 {
+            continue;
+        }
+        if other > best || cap_lm as usize == k {
+            if cap_lm as usize != k {
+                best += tally[k];
+            }
+            tally[k] = 1;
+        } else {
+            other += tally[k];
+            tally[k] = 2;
+        }
+    }
+    if 2 * other > best && other <= best {
+        for k in 0..st.cities.len() {
+            let c = st.cities[k];
+            if !c.live || c.map != active || i32::from(c.owner) != v {
+                continue;
+            }
+            let lm = map.landmass(c.x, c.y, map.active);
+            if tally[lm] != 2 {
+                calls.push(format!("known:{k}:{new}"));
+            } else {
+                calls.push(format!("known:{k}:{v}"));
+                hand_over(&mut st, &mut o, &mut calls, k, v as usize, new as usize);
+            }
+        }
+    } else {
+        // The population word is read once, before the first round.
+        let pop = i32::from(st.pops[v as usize]);
+        let mut moved = 0i32;
+        while 3 * moved < pop {
+            let (mut max, mut pick) = (1i32, -1i32);
+            for k in 0..st.cities.len() {
+                let c = st.cities[k];
+                if !c.live || c.map != active || i32::from(c.owner) != v {
+                    continue;
+                }
+                calls.push(format!("known:{k}:{new}"));
+                calls.push(format!("known:{k}:{v}"));
+                let d =
+                    crate::placement::diamond_distance(map.width, map.flat, cap_x, cap_y, c.x, c.y);
+                if d > max {
+                    (max, pick) = (d, k as i32);
+                }
+            }
+            if pick < 0 {
+                break;
+            }
+            moved += i32::from(st.cities[pick as usize].size as i8);
+            hand_over(
+                &mut st,
+                &mut o,
+                &mut calls,
+                pick as usize,
+                v as usize,
+                new as usize,
+            );
+        }
+    }
+    // The units: those of the victim on a city of the war, or with one as their home, follow it.
+    let mut units = i.units.clone();
+    for slot in 0..units.len() {
+        let u = units[slot];
+        if !u.live || u.map != active || i32::from(u.owner) != v {
+            continue;
+        }
+        // `0x42fe9b`: the live city on the unit's tile (a city tile with an owner).
+        let mut c = -1i32;
+        if map.inside(u.x, u.y) && map.city_owner(u.x, u.y, u.map as usize) >= 0 {
+            c = st
+                .cities
+                .iter()
+                .position(|k| k.live && k.x == u.x && k.y == u.y && k.map == u.map)
+                .map_or(-1, |p| p as i32);
+        }
+        if c < 0 && u.home != 0xff {
+            c = i32::from(u.home);
+        }
+        if c < 0 {
+            continue;
+        }
+        let owner = i32::from(st.cities[c as usize].owner);
+        if owner != v && owner != new {
+            continue;
+        }
+        calls.push(format!("claim:{}:{}:{owner}:1:{active}", u.x, u.y));
+        // `0x56909a`: the head of the stack, then `0x568fdf` along the next links.
+        let mut head = slot;
+        loop {
+            let p = i32::from(units[head].prev);
+            if p < 0 || p as usize == head || p as usize >= units.len() {
+                break;
+            }
+            head = p as usize;
+        }
+        let mut cur = head as i32;
+        while cur >= 0 {
+            let w = cur as usize;
+            units[w].owner = owner as i8;
+            o.bytes(UNITS + UNIT * cur as u32 + 9, &[owner as u8]);
+            if units[w].home != 0xff
+                && i32::from(st.cities[usize::from(units[w].home)].owner) != owner
+            {
+                units[w].home = c as u8;
+                o.bytes(UNITS + UNIT * cur as u32 + 0x12, &[c as u8]);
+            }
+            let n = i32::from(units[w].next);
+            cur = if n >= 0 && n as usize >= units.len() {
+                -1
+            } else {
+                n
+            };
+        }
+    }
+    // A Palace goes back to the most central city of each civ.
+    if let Some(c) = central_of(&st.cities, new, map.width, map.flat) {
+        calls.push(format!("palace:{c}:1:1"));
+        o.bytes(0x5f68b4 + nc, &(st.cities[c].x as u16).to_le_bytes());
+    }
+    st.cities[cap_city].owner = 0xffu8 as i8;
+    o.bytes(CITIES + CITY * cap_city as u32 + 0xa, &[0xff]);
+    if let Some(c) = central_of(&st.cities, v, map.width, map.flat) {
+        calls.push(format!("palace:{c}:1:1"));
+        o.bytes(0x5f68b4 + vc, &(st.cities[c].x as u16).to_le_bytes());
+    }
+    o.bytes(CITIES + CITY * cap_city as u32 + 0xa, &[v as u8]);
+    calls.push(format!("refresh:{}:1", i.current));
+    done(o, calls, 1)
+}
+
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     const VECTORS: &str = include_str!("../../../docs/evidence/central-city-vectors.txt");
 
     fn list<T: std::str::FromStr>(t: &str) -> Vec<T>
@@ -134,5 +510,285 @@ mod tests {
             found > 600 && none > 250 && moved > 900,
             "{found} {none} {moved}"
         );
+    }
+
+    const WAR_VECTORS: &str = include_str!("../../../docs/evidence/civil-war-vectors.txt");
+
+    /// The case generator of `tools/civil_war_check.py` (`Lcg`, `random_case`), draw for draw.
+    struct Lcg(u32);
+
+    impl Lcg {
+        fn below(&mut self, n: u32) -> u32 {
+            self.0 = self.0.wrapping_mul(1664525).wrapping_add(1013904223);
+            (self.0 >> 16) % n
+        }
+    }
+
+    fn tile_record(g: &mut Lcg) -> [u8; 6] {
+        const FLAGS: [u8; 7] = [0x00, 0x01, 0x02, 0x03, 0x42, 0xc2, 0x82];
+        let flags = if g.below(2) != 0 {
+            FLAGS[g.below(7) as usize]
+        } else {
+            g.below(256) as u8
+        };
+        let b0 = g.below(256) as u8;
+        let b2 = g.below(256) as u8;
+        let b3 = g.below(4) as u8;
+        let b4 = g.below(256) as u8;
+        let b5 = g.below(256) as u8;
+        [b0, flags, b2, b3, b4, b5]
+    }
+
+    fn war_case(seed: u32) -> (WarInputs, SiteMap) {
+        let mut g = Lcg(seed);
+        let victim = 1 + g.below(7) as usize;
+        let width = 2 * (3 + g.below(3)) as i32;
+        let height = 4 + g.below(3) as i32;
+        let turn = [0i16, 5, 60, 200][g.below(4) as usize];
+        let alive = g.below(256) as u8 | (1u8 << victim);
+        let current = g.below(8) as i32;
+        let gate = g.below(8) != 0;
+        let new_ok = g.below(6) != 0;
+        let mut unit_words = [0i16; 8];
+        for w in &mut unit_words {
+            *w = if g.below(5) != 0 {
+                g.below(60) as i16 + 1
+            } else {
+                0
+            };
+        }
+        let mut city_counts = [0i16; 8];
+        for w in &mut city_counts {
+            *w = if g.below(3) != 0 {
+                g.below(12) as i16 + 1
+            } else {
+                0
+            };
+        }
+        let free = 1 + g.below(7) as usize;
+        if g.below(10) != 0 && free != victim {
+            unit_words[free] = 0;
+            city_counts[free] = 0;
+        }
+        city_counts[victim] = city_counts[victim].max(1);
+        let mut pops = [0i16; 8];
+        for p in &mut pops {
+            *p = g.below(90) as i16;
+        }
+        let gold = g.below(6000) as i32 - 1000;
+        let word_6916 = g.below(65536) as u16;
+        let government = g.below(256) as u8;
+        let rates = g.below(65536) as u16;
+        let byte_68b8 = g.below(256) as u8;
+        let mut block = [0u8; 13];
+        for b in &mut block {
+            *b = g.below(256) as u8;
+        }
+        let capital_x = g.below(width as u32) as i16;
+        let ncity = 1 + g.below(8) as usize;
+        let mut cities = Vec::new();
+        for _ in 0..ncity {
+            let x = g.below(width as u32) as i32;
+            let y = g.below(height as u32) as i32;
+            let map = i32::from(g.below(6) == 0);
+            let owner = if g.below(10) < 6 {
+                victim as i8
+            } else {
+                g.below(8) as i8
+            };
+            let size = [1u8, 2, 3, 4, 5, 8, 12, 20, 127, 200][g.below(10) as usize];
+            let live = g.below(8) != 0;
+            let palace = g.below(4) == 0;
+            cities.push(WarCity {
+                x,
+                y,
+                map,
+                owner,
+                size,
+                live,
+                palace,
+            });
+        }
+        if g.below(10) != 0 {
+            let k = g.below(ncity as u32) as usize;
+            cities[k].owner = victim as i8;
+            cities[k].palace = true;
+            cities[k].map = 0;
+            cities[k].live = true;
+        }
+        let pair = g.below(6) == 0;
+        if pair && ncity >= 2 {
+            // Two cities of the victim on one landmass whose signed sizes cancel (100 and -100).
+            for (k, size) in [(0, 100u8), (1, 156)] {
+                cities[k] = WarCity {
+                    owner: victim as i8,
+                    size,
+                    live: true,
+                    map: 0,
+                    ..cities[k]
+                };
+            }
+        }
+        let count = (width / 2 * height + width / 2 + 2) as usize;
+        let mut records: [Vec<[u8; 6]>; 2] = [Vec::new(), Vec::new()];
+        for m in &mut records {
+            *m = (0..count).map(|_| tile_record(&mut g)).collect();
+        }
+        if pair && ncity >= 2 {
+            let at = |c: &WarCity| (width / 2 * c.y + (c.x >> 1)) as usize;
+            let (a, b) = (at(&cities[0]), at(&cities[1]));
+            records[0][a][3] = 0;
+            records[0][b][3] = 0;
+        }
+        for c in &cities {
+            let index = (width / 2 * c.y + (c.x >> 1)) as usize;
+            let rec = &mut records[c.map as usize][index];
+            if g.below(4) != 0 {
+                rec[1] = (rec[1] & !0xc2) | 0x02;
+            }
+            let nibble = if g.below(4) != 0 { c.owner as u8 } else { 0xf };
+            rec[5] = (rec[5] & 0x0f) | (nibble << 4);
+        }
+        let nunit = g.below(13) as usize;
+        let mut units = Vec::new();
+        for _ in 0..nunit {
+            let (x, y, map) = if g.below(2) != 0 {
+                let k = &cities[g.below(ncity as u32) as usize];
+                (k.x, k.y, k.map)
+            } else {
+                let x = g.below(width as u32) as i32;
+                let y = g.below(height as u32) as i32;
+                (x, y, i32::from(g.below(5) == 0))
+            };
+            let owner = if g.below(10) < 6 {
+                victim as i8
+            } else {
+                g.below(8) as i8
+            };
+            let home = if g.below(4) < 2 {
+                0xff
+            } else {
+                g.below(ncity as u32) as u8
+            };
+            let live = g.below(6) != 0;
+            units.push(WarUnit {
+                x,
+                y,
+                map,
+                owner,
+                home,
+                live,
+                prev: -1,
+                next: -1,
+            });
+        }
+        let mut order: Vec<usize> = (0..nunit).collect();
+        for k in (1..nunit).rev() {
+            let j = g.below(k as u32 + 1) as usize;
+            order.swap(k, j);
+        }
+        let mut last: std::collections::HashMap<(i32, i32, i32, i8), usize> = Default::default();
+        for &k in &order {
+            let u = units[k];
+            if !u.live {
+                continue;
+            }
+            let key = (u.x, u.y, u.map, u.owner);
+            if let Some(&p) = last.get(&key) {
+                units[k].prev = p as i16;
+                units[p].next = k as i16;
+            }
+            last.insert(key, k);
+        }
+        let [m0, m1] = records;
+        let map = SiteMap {
+            width,
+            height,
+            active: 0,
+            outside: [0; 6],
+            active_tiles: m0,
+            maps: [Vec::new(), m1, Vec::new(), Vec::new()],
+            landing: [[0; 16]; 4],
+            map_mask: 0,
+            active_seed: 0,
+            seeds: [0; 4],
+            cities: Vec::new(),
+            flat: false,
+        };
+        let inputs = WarInputs {
+            victim,
+            turn,
+            alive,
+            current,
+            gate,
+            new_ok,
+            unit_words,
+            city_counts,
+            pops,
+            gold,
+            word_6916,
+            government,
+            rates,
+            byte_68b8,
+            block,
+            capital_x,
+            tiles: width / 2 * height,
+            cities,
+            units,
+        };
+        (inputs, map)
+    }
+
+    fn war_line(w: &War) -> String {
+        let writes = if w.writes.is_empty() {
+            "-".to_string()
+        } else {
+            w.writes
+                .iter()
+                .map(|(a, v)| format!("{a:x}={v:x}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        let calls = if w.calls.is_empty() {
+            "-".to_string()
+        } else {
+            w.calls.join(",")
+        };
+        format!("{} {writes} {calls}", w.answer)
+    }
+
+    /// `tools/civil_war_check.py`: the whole routine `0x53b99f` on 2,000 seeded contexts (1,184
+    /// wars, 98 of them split by landmass), every byte written and every callee not run compared.
+    #[test]
+    fn native_civil_war_vectors() {
+        let (mut wars, mut by_landmass, mut by_distance, mut units) = (0, 0, 0, 0);
+        let mut n = 0;
+        for line in WAR_VECTORS.lines().filter(|l| !l.starts_with('#')) {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let seed: u32 = input.split(' ').next().unwrap().parse().unwrap();
+            let (inputs, map) = war_case(seed);
+            let got = civil_war(&inputs, &map);
+            assert_eq!(war_line(&got), output, "{line}");
+            n += 1;
+            if got.answer == 1 {
+                wars += 1;
+                if got
+                    .calls
+                    .iter()
+                    .any(|c| c.starts_with("claim:") && c.ends_with(":1:0"))
+                {
+                    by_landmass += 1;
+                }
+                by_distance +=
+                    usize::from(got.calls.iter().filter(|c| c.starts_with("known:")).count() > 0);
+                units += usize::from(
+                    got.writes
+                        .keys()
+                        .any(|a| (UNITS..UNITS + 40 * 13).contains(a)),
+                );
+            }
+        }
+        assert_eq!(n, 2000);
+        assert!(wars > 1100 && by_landmass > 80 && by_distance > 1000 && units > 300);
     }
 }

@@ -1,0 +1,18 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x53b99f civil war",
+  "cases": 2000,
+  "outcomes": {
+    "gate_refused": 248,
+    "no_free_civ": 273,
+    "no_palace_city": 67,
+    "creation_aborted": 225,
+    "war": 1187,
+    "landmass_split": 99,
+    "distance_split": 1076,
+    "units_visited": 987
+  },
+  "declaration": "Original civil war 0x53b99f(victim) (#566), executed whole from the unpatched civ2.bak under Unicorn: a civ that loses its Palace splits in two. The routine asks its gate `0x4d38ef`, takes the highest free civ slot (both the civ's unit word `0x5f690e` and city word `0x5f6910` zero), tallies the victim's city sizes per landmass and finds its Palace city, creates the new civ (`0x488499` with the alive bit cleared), halves the gold and the word `0x5f6916` into it, copies the government, the rates and 13 record bytes, sets the treaty words and the turn stamps, shows the new civ every tile the victim sees, hands over cities (by landmass, else the cities farthest from the capital until three times their size reaches the victim's population word), changes the owner of the victim's units that stand on or belong to a city of the war, and puts a Palace back in the most central city of each civ (`0x53b6ba`, `0x4300af`). Run unchanged: the routine, the central-city search `0x53b6ba`, the city transfer `0x53b87a`, the stack walks `0x56909a`/`0x568fdf`, the city-at-tile search `0x42fe9b`, the tile accessors, the landmass reader `0x5701d1` and the improvement test `0x43002e` (real tile buffers and records). Replaced (recorded; the vectors hold addresses, never the game's text): the gate `0x4d38ef` (`gate:victim`, answered), the civ creation `0x488499` (`newciv:civ`, answered; its effects are slice A of `engine::new_civ`), the text and box calls (`text:slot:civ`, `box:addr`), the knowledge mark `0x42fa90` (`known:city:civ`), the tile claim `0x57145c` (`claim:x:y:civ:1:map`), the tile sweep `0x571972`/`0x5711c9`/`0x5719c8`, the Palace placement `0x4300af` (`palace:city`) and the redraw `0x467e21` (`refresh:civ:1`). The network branches (`[0x607652] >= 3`) are not run. Every case is a seed (`Lcg`); the Rust replay draws the same numbers in the same order. The vectors hold every byte the routine writes (final values) and synthetic numbers only.",
+  "vectors_sha256": "7da5ada1ec21867988fd6499d73663d2c59e9e2da92ca33d91a1272bc0fc6dc3"
+}

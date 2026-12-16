@@ -8974,6 +8974,30 @@ stack counts after a deletion are the probe's and the kernel's own, not native.
   deletion (the model's deletion changes nothing a revisited slot reads).
 - **Not wired.**
 
+## Capture production (#566)
+
+[`capture-production.json`](capture-production.json) and [`capture-production-vectors.txt`](capture-production-vectors.txt) retain 2,000
+contexts of the fifth part of the capture dispatcher `0x53c765`, from `0x53e8b5` to `0x53ed5f`, by
+`tools/capture_production_check.py`: 995 have a human captor (497 keep the production, 498 replace it, 389
+set the city's flag `0x1`, 921 show tiles to the captor) and 1005 a computer captor (284 of them the barbarians, 194 with a unit
+on the tile). The probe enters at `0x53e8b5` with a fabricated frame (arguments city and captor; locals victim, column, row; the city
+is never -1 here, a destroyed city jumped past this part). Run natively: the part, `0x4030f0`, `0x566ae2`, `0x56fff0`. Recorded or
+answered by the case: the can-build tests `0x49ed55`/`0x49f381`, `0x467d9d`, `0x467d19`, `0x4f004f`, `0x4eabed` (`window:city`), `0x4f00ab`,
+`0x5691ed` (`unit_at:x:y:map`), the sweep helpers and the computer's rebuild `0x434d81` (`rebuild:city:99`). The global `0x5d75a8` that the
+window bracket sets and clears is not modelled.
+
+- **Human captor:** with a government byte `0x5f68bd` of 5 or more for the captor or the victim and a non-zero difficulty `0x607658`, the city
+  gets flag `0x1`. The production is kept when the captor can build it (a unit by `0x49ed55`, an improvement or wonder by `0x49f381`);
+  otherwise it is set to 0 and **the scan for the best unit stops at the first buildable type** from 0x50 down (types whose byte `+0x12`
+  is not 1 are skipped when the option byte `0x607782` is 0), which is taken when its value `(byte +0x0d << 3) / byte +0x10`, plus one
+  for flag `0x4` of byte `+5`, is above 0 (the first reading of the disassembly missed the `shl 3` and the loop's exit). Then the 8 tiles
+  around the city (offsets `0x5d1600`/`0x5d1610`) the captor does not see are shown to it and the city window is opened.
+- **Other captors:** the production becomes 0 (5 for the barbarians, or the type of the first unit on the tile when `0x5691ed` finds one),
+  the captor's per-type count `0x5f6a20` of it rises by one and `0x434d81(city, 99)` is called.
+- `capture_production::tests::native_capture_production_vectors` replays the 2,000 contexts. The 29 breakages in
+  [`mutations/capture-production.json`](mutations/capture-production.json) are killed.
+- **Not wired.**
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

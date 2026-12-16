@@ -696,6 +696,14 @@ the call. **Trap:** the probe's unit deletion `0x56c652` only marks the slot dea
 table), so the stack counts after a deletion are the model's. **Not wired.** Remaining in the dispatcher: the production and rebuild
 `0x53e8b5`..`0x53f522` (`0x56a1c0`, `0x434d81`, `0x49ed55`) and the ownership marks `0x53f522`..`0x53f5eb`.
 
+The fifty-first step ports **the production part of the capture dispatcher**, `0x53c765` from `0x53e8b5` to `0x53ed5f`
+(`engine::capture_production::{capture_production, ProductionInputs, TypeRow}`, `tools/capture_production_check.py`: 2,000 native
+contexts, evidence §Capture production; 29 breakages killed). Both the units part and this one stop at `0x53ed5f`, where the computer
+captor's part begins (`0x53ed5f`..`0x53f522`, 543 instructions: the ownership marks follow at `0x53f522`..`0x53f5eb`). **Trap:** my
+filtered disassembly view dropped a `shl eax,3`; the first Rust port compared `a / b` instead of `(a << 3) / b` and the vectors caught
+it, as they did the loop's exit after the first buildable type. Filter only lines you have proven irrelevant, and keep `shl`. **Not
+wired.** Remaining in the dispatcher: `0x53ed5f`..`0x53f5eb`.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

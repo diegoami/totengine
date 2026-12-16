@@ -8678,7 +8678,55 @@ nearest-city search `0x42fffc` (index and the distance it leaves in `0x5e6f70`).
   [`mutations/start-position.json`](mutations/start-position.json) are killed; two survive
   ([`mutations/start-position-survivors.json`](mutations/start-position-survivors.json)): `d < 1`, which the
   test before it subsumes, and the human-at-turn-0 clause for a human after turn 0, which slice A already
-  returned on. **Not wired and not ported:** the seven map helpers above, and slice C.
+  returned on. **Not wired and not ported:** slice C (the seven map helpers above are ported since; see §Map helpers of the start-position search).
+
+## Map helpers of the start-position search (#566)
+
+[`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain
+2,000 native contexts of the helpers slice B answered by a hash, by `tools/site_helpers_check.py`: each
+line is a seed, one query and the original's answer; the seed draws the whole world (map size words
+`0x6705a0`/`0x6705a2`, the active map `0x6762f8`, five tile buffers of 6-byte records for `0x5deaa8` and
+the four `0x6762e8` entries, the outside tile `0x672860`, the per-map terrain table `0x66f8c6`, the hut byte
+`0x5f5ed6`, the seed words `0x6705a8`/`0x670518 + 36 * map`, and for `nearest` the cities and the flat flag)
+with the `Lcg` the Rust replay draws draw for draw. Nothing is replaced: the helpers and the distance
+`0x566dad` run as the original has them. By kind: 501 `hut` (114 accepted), 252 `siteb`, 168 `nearest`, 168
+`unitowner`, 164 `cityowner` and 80 to 90 each of the rest.
+
+- **The accessor `0x56fff0(x, y, map)`** answers the outside tile `0x672860` when `0x4030f0` fails (`0 <= x <
+  width`, `0 <= y < height`, the words `0x6705a0`/`0x6705a2` signed); otherwise the record at
+  `(width & ~1) / 2 * y + (x >> 1)` of the buffer: `0x5deaa8` when `map` is the active map `0x6762f8`, else
+  the `0x6762e8` table's. Record bytes: `+0` terrain (low nibble), `+1` flags (`0x01` unit, `0x02` city),
+  `+2` quality bits (`>> 5`), `+3` landmass, `+5` fertility (low nibble) and owner (high nibble, `0xf`
+  none). The one-byte readers `0x5700ff` (terrain), `0x57012c` (terrain == 10, ocean), `0x5701d1`
+  (landmass), `0x57024c` (quality bits), `0x570390` (fertility) read straight through it.
+- **`0x5703be(x, y)`** (active map): the quality bits, else the fertility raised to at least 8 when it is
+  not 0.
+- **`0x570169`** is the tile owner, -1 for `0xf` or outside the map; **`0x57042e`** that owner for a city
+  tile only (`flags & 0xc2 == 2`), else -1; **`0x57054f`** for a unit tile (`flags & 1`), else -1 (no bounds
+  test of its own: an outside tile reads the outside record's flags, but the owner is then -1 anyway);
+  **`0x570599`** is the first of the city and unit owners that is not negative.
+- **`0x5706e4`** (low byte): the signed byte `0x66f8c6 + 792 * map + 24 * terrain` is -2.
+- **`0x57093f`**, the goody-hut tile test, is the engine's `MapState::hut_at` with its missing conditions
+  found: inside the map, not ocean, **unowned**, **not -2 in the landing table**, the map's bit in the
+  signed byte `0x5f5ed6` (`1 << map`), and the seed pattern of `placement::hut_hash` with the active map's
+  word `0x6705a8` or the map's word at `0x670518 + 36 * map`.
+- **`0x42fffc(x, y, -1, -1, -1)`** is `0x435dd0(x, y, active map, ...)` with every filter off: the live city
+  (dword `+0x56` not 0) of the active map nearest by `0x566dad`, **the later slot on a tie** (it keeps a city
+  whose distance is not above the best), and the distance in `0x5e6f70` (9,999 to start; no city leaves
+  it).
+- `engine::site::{SiteMap, SiteCity}` ports all of it (`SiteMap` implements `new_civ::StartHelpers`, so the
+  search can run on a world's own tiles; `SiteMap::from_world` builds it from a `WorldState`).
+  `site::tests::native_site_helper_vectors` replays the 2,000 contexts and checks the search's view of each
+  one; `a_worlds_helpers_agree_with_the_engine` checks that a world's `hut` is `hut_at` on every tile of a
+  varied map for 66 seeds and that the records, landing table, cities and flags carry over. The 54
+  breakages in [`mutations/site-helpers.json`](mutations/site-helpers.json) are killed; four survive
+  ([`mutations/site-helpers-survivors.json`](mutations/site-helpers-survivors.json)): a record read beyond
+  the model's buffer (the original reads whatever follows), two bounds tests whose absence `owner()` makes
+  invisible, and the 9,999 starting distance (no city that far on maps this small).
+- **Engine policy:** `from_world` takes the landing table as "ocean only" (as `engine::airdrop`) and the
+  hut byte as `huts_enabled` (the save location of `0x5f5ed6` is still not found); the map selector
+  `0x56e2c3` stays unported (the engine has the surface map only). Not yet wired into a caller: the civil
+  war that runs the search is not ported.
 
 ## Spy's technology list (#566)
 

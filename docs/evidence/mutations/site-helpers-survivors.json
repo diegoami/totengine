@@ -1,0 +1,22 @@
+[
+ [
+  "record-missing",
+  "unwrap_or([0; 6])",
+  "unwrap_or([0xff; 6])"
+ ],
+ [
+  "unit-inside",
+  "if self.record(x, y, map)[1] & 1 == 0 {",
+  "if !self.inside(x, y) || self.record(x, y, map)[1] & 1 == 0 {"
+ ],
+ [
+  "city-inside-dropped",
+  "if !self.inside(x, y) || self.record(x, y, map)[1] & 0xc2 != 2 {",
+  "if self.record(x, y, map)[1] & 0xc2 != 2 {"
+ ],
+ [
+  "nearest-start",
+  "const NEAREST_START: i32 = 0x270f;",
+  "const NEAREST_START: i32 = 0x270e;"
+ ]
+]

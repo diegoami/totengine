@@ -588,6 +588,19 @@ control logic is verified separately; porting the helpers (each small, listed in
 slice, then C (starting units and the refresh). Open: C, the helpers, the civil war `0x53b99f`, the
 dispatcher after `0x53d2ee`, the second AI pillage block, Go To's fallback, AI ferrying (#114), Automate Settler.
 
+The forty-third step ports **the map helpers of the start-position search** whole
+(`engine::site::{SiteMap, SiteCity}`, `tools/site_helpers_check.py`: the accessor `0x56fff0` with `0x4030f0`
+and `0x5703be`, `0x57024c`, `0x570390`, `0x5701d1`, `0x57012c`, `0x5700ff`, `0x570169`, `0x57042e`, `0x57054f`,
+`0x570599`, `0x5706e4`, `0x57093f` and the nearest-city search `0x42fffc` = `0x435dd0` with every filter off,
+2,000 native contexts that nothing replaces, evidence §Map helpers of the start-position search; 54 breakages
+killed, four documented survivors). `SiteMap` implements `new_civ::StartHelpers` and `SiteMap::from_world`
+builds it from a `WorldState`, so the search can run on real tiles; `0x57093f` is `MapState::hut_at` plus the
+landing-table condition (`0x5706e4`) it lacked, and the hut byte `0x5f5ed6` is read as a per-map bit. Engine
+policy: the landing table is "ocean only" and the hut bit is `huts_enabled`. The map selector `0x56e2c3` is not
+ported. Nothing calls the search yet. Open: slice C of `0x488499` (starting units, refresh sweeps), the civil war
+`0x53b99f`, the dispatcher after `0x53d2ee`, the second AI pillage block `0x515cf5`, Go To's fallback `0x48dd22`,
+AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

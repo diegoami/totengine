@@ -1,0 +1,152 @@
+[
+ [
+  "humans-either",
+  "if (human(k) || human(v)) && !i.battle {",
+  "if human(k) && !i.battle {"
+ ],
+ [
+  "humans-battle",
+  "if (human(k) || human(v)) && !i.battle {",
+  "if (human(k) || human(v)) && i.battle {"
+ ],
+ [
+  "screen-either",
+  "if i.current == k as i32 || i.current == v as i32 {\n            for a",
+  "if i.current == k as i32 {\n            for a"
+ ],
+ [
+  "msg-human",
+  "if human(civ) && net3 && i.current != civ as i32 {",
+  "if net3 && i.current != civ as i32 {"
+ ],
+ [
+  "msg-net",
+  "if human(civ) && net3 && i.current != civ as i32 {",
+  "if human(civ) && i.current != civ as i32 {"
+ ],
+ [
+  "msg-screen",
+  "if human(civ) && net3 && i.current != civ as i32 {",
+  "if human(civ) && net3 {"
+ ],
+ [
+  "msg-city",
+  "calls.push(format!(\"msg:93:{}:0:0\", i.city));",
+  "calls.push(format!(\"msg:93:{}:0:0\", i.captor));"
+ ],
+ [
+  "msg-x",
+  "calls.push(format!(\"msg:7b:{}:{}:{k}\", i.x, i.y));",
+  "calls.push(format!(\"msg:7b:{}:{}:{k}\", i.y, i.x));"
+ ],
+ [
+  "net-1b",
+  "calls.push(format!(\"net:1b:4:1:{k}:{}\", i.city));",
+  "calls.push(format!(\"net:1b:4:1:{v}:{}\", i.city));"
+ ],
+ [
+  "battle-end",
+  "    if i.battle {\n        return calls;\n    }\n    let t",
+  "    let t"
+ ],
+ [
+  "alive",
+  "if i.alive & (1u8 << civ) == 0 || !human(civ) {",
+  "if !human(civ) {"
+ ],
+ [
+  "loop-human",
+  "if i.alive & (1u8 << civ) == 0 || !human(civ) {",
+  "if i.alive & (1u8 << civ) == 0 {"
+ ],
+ [
+  "loop-barbarian",
+  "for civ in 1..8usize {",
+  "for civ in 0..8usize {"
+ ],
+ [
+  "screen-centre",
+  "if i.current == civ as i32 {\n            ui(&mut calls, \"467d19\");",
+  "if i.current == k as i32 {\n            ui(&mut calls, \"467d19\");"
+ ],
+ [
+  "first-ally",
+  "let first = t(civ, k) & 0x8 != 0 ||",
+  "let first = t(civ, k) & 0x10 != 0 ||"
+ ],
+ [
+  "first-bit",
+  "t(k, civ) & 0x100000 != 0 && t(k, v) & 0x800 != 0);",
+  "t(k, civ) & 0x100000 != 0 || t(k, v) & 0x800 != 0);"
+ ],
+ [
+  "first-rows",
+  "t(k, civ) & 0x100000 != 0 && t(k, v) & 0x800 != 0);",
+  "t(civ, k) & 0x100000 != 0 && t(k, v) & 0x800 != 0);"
+ ],
+ [
+  "second-ally",
+  "let second = t(civ, v) & 0x8 != 0 ||",
+  "let second = t(civ, v) & 0x80 != 0 ||"
+ ],
+ [
+  "second-rows",
+  "(t(v, civ) & 0x100000 != 0 && t(v, k) & 0x800 != 0);",
+  "(t(v, civ) & 0x100000 != 0 && t(k, v) & 0x800 != 0);"
+ ],
+ [
+  "third-embassy",
+  "t(civ, k) & 0x80 != 0 || i.wonder_18[civ]",
+  "t(civ, k) & 0x8 != 0 || i.wonder_18[civ]"
+ ],
+ [
+  "third-wonder-18",
+  "|| i.wonder_18[civ] || i.wonder_9[civ] ||",
+  "|| i.wonder_9[civ] ||"
+ ],
+ [
+  "third-wonder-9",
+  "|| i.wonder_18[civ] || i.wonder_9[civ] ||",
+  "|| i.wonder_18[civ] ||"
+ ],
+ [
+  "third-victim",
+  "|| i.wonder_9[civ] || t(civ, v) & 0x80 != 0;",
+  "|| i.wonder_9[civ];"
+ ],
+ [
+  "order-12",
+  "if first {\n            (\"1c\", 5)\n        } else if second {",
+  "if second {\n            (\"1c\", 5)\n        } else if first {"
+ ],
+ [
+  "code-1d",
+  "(\"1d\", 4)",
+  "(\"1d\", 5)"
+ ],
+ [
+  "code-1e",
+  "(\"1e\", 4)",
+  "(\"1f\", 4)"
+ ],
+ [
+  "name-second",
+  "} else if second {\n                \"47a074\"",
+  "} else if second {\n                \"40cfc0\""
+ ],
+ [
+  "name-third",
+  "} else {\n                \"40cfc0\"\n            },",
+  "} else {\n                \"47a074\"\n            },"
+ ],
+ [
+  "box-screen",
+  "if i.current == civ as i32 {\n            ui(&mut calls, \"4c558f\");",
+  "if i.current == k as i32 {\n            ui(&mut calls, \"4c558f\");"
+ ],
+ [
+  "net-captor",
+  "calls.push(format!(\"net:{code}:{extra}:1:{k}:{}\", i.city));",
+  "calls.push(format!(\"net:{code}:{extra}:1:{v}:{}\", i.city));"
+ ]
+]

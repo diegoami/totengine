@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The capture dispatcher's notices are ported** (#566): `0x53c765` from `0x53dee9` to `0x53e6db`
+  (`engine::capture_notices::capture_notices`, `tools/capture_notices_check.py`, 2,000 native contexts entering mid-way
+  with a fabricated frame, evidence §Capture notices; 30 breakages killed): who is told of a capture (the human captor or
+  victim, else each human ally or informed civ by the treaty words and the wonder tests), in which order, and by box or
+  network message. It writes nothing and is only the ordered list of the callees reached. Nothing calls it; no behaviour changes.
+
 - **The capture dispatcher's second part is ported** (#566): `0x53c765` from `0x53d2ee` to `0x53dee9`
   (`engine::capture_effects::capture_effects`, `tools/capture_effects_check.py`, 2,000 native contexts that enter the
   routine mid-way with a fabricated frame, every byte written and every callee not run, evidence §Capture effects; 48

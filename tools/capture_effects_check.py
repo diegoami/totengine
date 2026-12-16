@@ -50,7 +50,7 @@ UI = (0x47A074, 0x40CEF0, 0x41F4B8, 0x41B080, 0x4094D0, 0x4094F0, 0x40CEC0, 0x40
 NET_CALL, MSG, WONDER20, AI, SEE, REVEAL, CLAIM, TILE, KNOWN, DESTROY, AIHOOK, NOTE = (
     0x4F0910, 0x45711A, 0x4C6121, 0x4792E5, 0x5716D5, 0x5711C9, 0x57145C, 0x57027A, 0x42FA90,
     0x43456D, 0x4D399D, 0x45A4B0)
-OTHER = (0x490851, 0x5B0A5C, 0x571972, 0x5719C8, 0x444A28, 0x5B11D0, 0x40CFC0)
+OTHER = (0x490851, 0x5B0A5C, 0x571972, 0x5719C8, 0x444A28, 0x5B11D0, 0x40CFC0, 0x444A61)
 THISCALL = {**sc.THISCALL, 0x42F8D0: 4, AIHOOK: 16}
 EXTRA = set(UI) | {NET_CALL, MSG, WONDER20, AI, SEE, REVEAL, CLAIM, TILE, KNOWN, DESTROY, NOTE, AIHOOK} | set(OTHER)
 
@@ -139,6 +139,7 @@ def random_case(seed):
 class Original(sc.Original):
     FIRST_STOP = 3
     THISCALL = THISCALL
+    ENTRY, STOP = ENTRY, STOP
 
     def __init__(self, binary):
         super().__init__(binary)
@@ -146,7 +147,7 @@ class Original(sc.Original):
         for address in EXTRA:
             if address not in sc.CDECL and address not in THISCALL:
                 self.cpu.hook_add(UC_HOOK_CODE, self._stub(address, 0), begin=address, end=address)
-        self.cpu.hook_add(UC_HOOK_CODE, self._halt, begin=STOP, end=STOP)
+        self.cpu.hook_add(UC_HOOK_CODE, self._halt, begin=self.STOP, end=self.STOP)
         self.writes = []
         for lo, hi in REGIONS:
             self.cpu.hook_add(UC_HOOK_MEM_WRITE, self._write, begin=lo, end=hi - 1)
@@ -155,7 +156,7 @@ class Original(sc.Original):
         self.writes.append((address, size, value & ((1 << (8 * size)) - 1)))
 
     def _halt(self, cpu, _address, _size, _):
-        self.stopped = STOP
+        self.stopped = self.STOP
         cpu.emu_stop()
 
     def _stub(self, address, pop):
@@ -210,6 +211,8 @@ class Original(sc.Original):
             elif address == 0x5B11D0:
                 result = c["rng"].below(32768)
                 calls.append("rand")
+            elif address == 0x444A61:
+                result = c["wonder_tests"][a[1]][a[0]] if "wonder_tests" in c else 0
             elif address == 0x40CFC0:
                 calls.append("ui:40cfc0")
                 result = 0x7000 + a[0]
@@ -274,8 +277,8 @@ class Original(sc.Original):
             self.cpu.mem_write(FRAME + off, struct.pack("<i", v))
         self.cpu.reg_write(self.bp, FRAME)
         self.cpu.reg_write(self.sp, FRAME - 0x780)
-        self.cpu.emu_start(ENTRY, sc.SENTINEL, count=3_000_000)
-        assert self.stopped == STOP, f"seed {c['seed']} stopped at {self.cpu.reg_read(self.ip):#x}"
+        self.cpu.emu_start(self.ENTRY, sc.SENTINEL, count=3_000_000)
+        assert self.stopped == self.STOP, f"seed {c['seed']} stopped at {self.cpu.reg_read(self.ip):#x}"
         final = {}
         for address, size, value in self.writes:
             for k in range(size):

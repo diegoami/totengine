@@ -8923,6 +8923,31 @@ synthetic offsets (inputs, as in the new-civ initializer).
   `tools/capture_check.py`). The rest of the dispatcher after `0x53dee9` (the second part's notices, the allies' reactions, the
   technology, the units, the production, the civ elimination, `0x53f522`..`0x53f5eb`) is still to port.
 
+## Capture notices (#566)
+
+[`capture-notices.json`](capture-notices.json) and [`capture-notices-vectors.txt`](capture-notices-vectors.txt) retain 2,000
+contexts of the third part of the capture dispatcher `0x53c765`, from `0x53dee9` to `0x53e6db`, by
+`tools/capture_notices_check.py`: 829 announce the capture to a human captor or victim, 384 send the
+network messages `0x93`/`0x94`/`0x7b`/`0x7c`/`0x1b`, 635 tell an allied or informed human civ, 245 do it by
+network message, 358 centre the map, 196 are silent because a battle is on and 512 announce
+nothing. The probe enters at `0x53dee9` with a fabricated frame (the arguments city and captor, the locals victim, loot,
+column and row; the city argument may be -1 after a destruction) and **writes nothing**: the replay asserts the write
+log empty and compares the order of the callees it reaches, none of which is ported (`ui:ADDR`, `msg:`, `net:`). The
+wonder tests `0x444a61(civ, 0x18)` and `(civ, 9)` are answered by the case.
+
+- **Humans involved, no battle:** the captor's name and the loot are announced; for the screen's civ the map is centred and a
+  box shown; for each of the victim and the captor that is human, not on the screen, in a network game, five messages go out.
+  Nothing else follows (the allies are not told).
+- **Otherwise, no battle:** for every living human civ 1..7, the screen's civ gets its map centred and another the message
+  `0x7c`; then, by the treaty words `0x5f68c8 + 3348 * a + 4 * b`, in this order: the civ is allied with the captor (bit
+  `0x8`) or the captor holds `0x100000` towards it and `0x800` towards the victim (notice `0x1c`); the same with the victim
+  in place of the captor (`0x1d`); or the civ has an embassy (`0x80`) with either, or owns wonder 24 or 9 (`0x1e`). The box
+  goes to the screen's civ, the network message to another civ in a network game.
+- `capture_notices::tests::native_capture_notice_vectors` replays the 2,000 contexts. The 30 breakages in
+  [`mutations/capture-notices.json`](mutations/capture-notices.json) are killed; one survives ([`capture-notices-survivors.json`](mutations/capture-notices-survivors.json)): the order of the
+  two network blocks, which send identical messages.
+- **Not wired:** nothing calls it; `capture_city` announces nothing.
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

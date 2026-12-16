@@ -1,0 +1,7 @@
+[
+ [
+  "msg-order",
+  "for civ in [v, k] {",
+  "for civ in [k, v] {"
+ ]
+]

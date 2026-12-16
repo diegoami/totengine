@@ -1,0 +1,287 @@
+[
+ [
+  "wrap-flat",
+  "if flat {\n        x\n    } else if x < 0 {",
+  "if !flat {\n        x\n    } else if x < 0 {"
+ ],
+ [
+  "wrap-negative",
+  "        width + x\n    } else if width > x {",
+  "        width - x\n    } else if width > x {"
+ ],
+ [
+  "wrap-edge",
+  "} else if width > x {",
+  "} else if width >= x {"
+ ],
+ [
+  "wrap-high",
+  "        x - width\n    }\n}",
+  "        x + width\n    }\n}"
+ ],
+ [
+  "preset-turn",
+  "if i.turn == 0 {\n        let (px, py)",
+  "if i.turn <= 1 {\n        let (px, py)"
+ ],
+ [
+  "preset-inside",
+  "if inside(i32::from(px), i32::from(py)) {",
+  "if inside(i32::from(py), i32::from(px)) {"
+ ],
+ [
+  "preset-xy",
+  "x = i32::from(px);\n            y = i32::from(py);",
+  "x = i32::from(py);\n            y = i32::from(px);"
+ ],
+ [
+  "preset-attempts",
+  "            attempts = 0;\n",
+  ""
+ ],
+ [
+  "preset-leader",
+  "i.preset.get(leader)",
+  "i.preset.get(leader + 1)"
+ ],
+ [
+  "roll-flag",
+  "let mut failed = i.roll != 0;",
+  "let mut failed = false;"
+ ],
+ [
+  "attempts-limit",
+  "if attempts > 2000 ||",
+  "if attempts > 2001 ||"
+ ],
+ [
+  "y-low",
+  "|| y < 3 ||",
+  "|| y < 2 ||"
+ ],
+ [
+  "y-high",
+  "i.height - 3 <= y",
+  "i.height - 3 < y"
+ ],
+ [
+  "colour-offset",
+  "(i32::from(rec.colour) + 3) as u8",
+  "(i32::from(rec.colour) + 2) as u8"
+ ],
+ [
+  "colour-nine",
+  "9u8.wrapping_sub(v)",
+  "10u8.wrapping_sub(v)"
+ ],
+ [
+  "colour-human",
+  "if !human {\n        let v",
+  "if human {\n        let v"
+ ],
+ [
+  "late-turn",
+  "i.turn != 0 && i.game_flags & 0x100 != 0",
+  "i.game_flags & 0x100 != 0"
+ ],
+ [
+  "late-bit",
+  "i.game_flags & 0x100 != 0 {",
+  "i.game_flags & 0x200 != 0 {"
+ ],
+ [
+  "limit-35",
+  "350 - 35 * i32::from(i.difficulty) < i32::from(i.turn)",
+  "350 - 30 * i32::from(i.difficulty) < i32::from(i.turn)"
+ ],
+ [
+  "limit-inclusive",
+  "350 - 35 * i32::from(i.difficulty) < i32::from(i.turn)",
+  "350 - 35 * i32::from(i.difficulty) <= i32::from(i.turn)"
+ ],
+ [
+  "limit-base",
+  "350 - 35 * i32::from(i.difficulty) < i32::from(i.turn)",
+  "349 - 35 * i32::from(i.difficulty) < i32::from(i.turn)"
+ ],
+ [
+  "remove-human",
+  "if removed && !human {",
+  "if removed {"
+ ],
+ [
+  "remove-alive",
+  "let alive = i.alive_mask & !(1u32 << (c & 31)) as u8;",
+  "let alive = i.alive_mask & (1u32 << (c & 31)) as u8;"
+ ],
+ [
+  "remove-leader",
+  "o.word(0x5f68ae + b, i.saved_leader as u16);",
+  "o.word(0x5f68ae + b, i.leader as u16);"
+ ],
+ [
+  "remove-count",
+  "(1..8).filter(|k| alive",
+  "(0..8).filter(|k| alive"
+ ],
+ [
+  "over-threshold",
+  "if left < 2 {",
+  "if left < 1 {"
+ ],
+ [
+  "over-option",
+  "if i.option_word & 2 == 0 {",
+  "if i.option_word & 2 != 0 {"
+ ],
+ [
+  "over-word",
+  "o.dword(0x5f46f4, 3);",
+  "o.dword(0x5f46f4, 2);"
+ ],
+ [
+  "over-option-set",
+  "o.word(0x607640, i.option_word | 2);",
+  "o.word(0x607640, i.option_word | 1);"
+ ],
+ [
+  "over-ret",
+  "            -1\n        } else {\n            0\n        };",
+  "            1\n        } else {\n            0\n        };"
+ ],
+ [
+  "placed-flag",
+  "o.byte(0x5f68b8 + b, 1);",
+  "o.byte(0x5f68b8 + b, 0);"
+ ],
+ [
+  "kill-live",
+  "if !u.live || u.map != i.active_map || u.owner != 0 {",
+  "if u.map != i.active_map || u.owner != 0 {"
+ ],
+ [
+  "kill-map",
+  "|| u.map != i.active_map ||",
+  "||"
+ ],
+ [
+  "kill-owner",
+  "|| u.owner != 0 {",
+  "|| u.owner > 1 {"
+ ],
+ [
+  "kill-radius",
+  "x, y, u.x, u.y) <= 8 {",
+  "x, y, u.x, u.y) < 8 {"
+ ],
+ [
+  "kill-order",
+  "i.units.iter().enumerate().rev()",
+  "i.units.iter().enumerate()"
+ ],
+ [
+  "screen-civ",
+  "if i.current_civ == c as i32 {",
+  "if i.current_civ != c as i32 {"
+ ],
+ [
+  "screen-xy",
+  "o.word(0x61fb34, x as u16);\n        o.word(0x61fb36, y as u16);",
+  "o.word(0x61fb34, y as u16);\n        o.word(0x61fb36, x as u16);"
+ ],
+ [
+  "unit-type",
+  "calls.push(unit(rec.first));\n    o.word(0x5f68b4",
+  "calls.push(unit(rec.second));\n    o.word(0x5f68b4"
+ ],
+ [
+  "capital-x",
+  "o.word(0x5f68b4 + b, x as u16);",
+  "o.word(0x5f68b4 + b, y as u16);"
+ ],
+ [
+  "extra-turn",
+  "if i.turn > 20 && !failed",
+  "if i.turn > 21 && !failed"
+ ],
+ [
+  "extra-failed",
+  "if i.turn > 20 && !failed &&",
+  "if i.turn > 20 &&"
+ ],
+ [
+  "extra-visible",
+  "env.visible(x, y) & i.human_mask == 0 {",
+  "env.visible(x, y) & i.human_mask != 0 {"
+ ],
+ [
+  "second-turn",
+  "if i.turn > 40 {",
+  "if i.turn > 41 {"
+ ],
+ [
+  "second-can",
+  "if env.can_build(i.civ, rec.second) {",
+  "if !env.can_build(i.civ, rec.second) {"
+ ],
+ [
+  "second-kind",
+  "calls.push(unit(rec.second));\n            }",
+  "calls.push(unit(rec.first));\n            }"
+ ],
+ [
+  "rgb-a",
+  "((u32::from(a) & 0xf8) << 7)",
+  "((u32::from(a) & 0xf8) << 6)"
+ ],
+ [
+  "rgb-b",
+  "((u32::from(bb) & 0xf8) << 2)",
+  "((u32::from(bb) & 0xf8) << 3)"
+ ],
+ [
+  "rgb-c",
+  "((u32::from(cc) & 0xf8) >> 3)",
+  "((u32::from(cc) & 0xf8) >> 2)"
+ ],
+ [
+  "colour-object",
+  "0x5ec190 + 68 * c",
+  "0x5ec190 + 64 * c"
+ ],
+ [
+  "sweep-inside",
+  "if inside(xx, yy) {",
+  "if inside(x, yy) {"
+ ],
+ [
+  "sweep-wrap",
+  "wrap_x(flat, i.width, x + i32::from(dx))",
+  "x + i32::from(dx)"
+ ],
+ [
+  "sweep-mask",
+  "1u32 << (c & 31),\n                i.active_map",
+  "1u32 << ((c + 1) & 31),\n                i.active_map"
+ ],
+ [
+  "sweep-y",
+  "let yy = y + i32::from(dy);",
+  "let yy = y - i32::from(dy);"
+ ],
+ [
+  "end-flag",
+  "    o.dword(0x65be50, 0);\n    Finish {\n        ret: 1,",
+  "    Finish {\n        ret: 1,"
+ ],
+ [
+  "roll-modulus",
+  "o.roll = draw(rand) as i32 % (i32::from(leader.used) + 1);",
+  "o.roll = draw(rand) as i32 % (i32::from(leader.used) + 2);"
+ ],
+ [
+  "roll-dropped",
+  "o.roll = draw(rand) as i32 % (i32::from(leader.used) + 1);",
+  "draw(rand);"
+ ]
+]

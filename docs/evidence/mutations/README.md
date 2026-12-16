@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
 | `start-position.json` | `crates/engine/src/new_civ.rs` | `native_start_position_vectors` | 31 |
 | `new-civ.json` | `crates/engine/src/new_civ.rs` | `native_new_civ_vectors` | 52 |

@@ -8680,6 +8680,54 @@ nearest-city search `0x42fffc` (index and the distance it leaves in `0x5e6f70`).
   test before it subsumes, and the human-at-turn-0 clause for a human after turn 0, which slice A already
   returned on. **Not wired and not ported:** slice C (the seven map helpers above are ported since; see §Map helpers of the start-position search).
 
+## New civ initializer, slice C: placing the civ (#566)
+
+[`new-civ-end.json`](new-civ-end.json) and [`new-civ-end-vectors.txt`](new-civ-end-vectors.txt) retain 2,400
+contexts of the whole `0x488499(civ)` (slices A and B, then C) by `tools/new_civ_end_check.py`: 1,206 return
+before the search ends (a barbarian, a human after turn 0, no free leader, a dead civ), 708 place the civ,
+426 remove it and 60 remove it with the game over. Each line holds the handoff at `0x4896e6` (the searched
+x, y, attempts, the stack slot `[ebp-0x460]` and `[ebp-0x34]`), the answer, **every byte slice C writes** (final
+values; the probe's write log from the handoff on) and the callees it does not run, in order. The cases are
+the earlier slices' seeds; a third of them get a different turn (21, 30, 40, 41, 45, 200 and the exact turn
+limit and its successor for the case's difficulty), and the vectors of §New civ initializer, slice B keep
+their positions for every case whose turn is unchanged (807 of 807 compared). Run natively: the routine, the
+distance `0x566dad`, the bounds test `0x4030f0`, the tile accessor `0x56fff0` and the column wrap
+`0x566ae2`. Replaced and recorded: `0x56a8c2` (unit deletion, the base stub's `delete:slot`), `0x56a1c0`
+(unit creation, `unit:type:civ:x:y:map`), `0x49ed55` (unit-type test, answered), `0x48c7e0`/`0x48c820`
+(palette reads, answered), `0x58bc6d` (palette write), `0x571972`/`0x5719c8` (sweep begin and end) and
+`0x5711c9` (tile reveal).
+
+- **Preset position.** At turn 0 the leader's preset `(0x5d1508, 0x5d1538)[leader]` replaces the searched
+  position when it lies on the map, and the attempt count restarts at 0 (207 vectors).
+- **Failure flag.** The stack slot `[ebp-0x460]` is set to 1 when the attempts exceed 2,000 or the row is
+  within 3 of either edge, and **starts as the leader pick's roll `rand() % (used + 1)`** that slice A left in
+  it (the same slot; a reused leader makes a computer civ fail at once, 37 vectors). A computer civ also gets
+  its colour bytes `0x5f68bb = leader byte + 3` and `0x5f68bc = 9 - that` here.
+- **Too late.** Outside the flag, a civ is failed when the game flag word `0x607638 & 0x100` is set after
+  turn 0, or when the turn exceeds `350 - 35 * difficulty` (inclusive at the limit, checked natively).
+- **Removal.** A failed computer civ loses its alive bit, gets its leader word back (the value on entry, not
+  the leader slice A picked) and the routine returns 0; with fewer than two civs left it also sets
+  `0x5f46f4 = 3` and `0x607640 |= 2` (once) and returns -1. A failed human is placed anyway.
+- **Placement.** `0x5f68b8 = 1`; every live unit of civ 0 (owner byte `+9`) on the active map within distance
+  8 is deleted, last slot first; the civ on screen `0x67a6e0` gets its start in `0x61fb34`/`0x61fb36`;
+  `0x56a1c0(first type, civ, x, y, map)` creates the first starting unit and the capital column `0x5f68b4`
+  is x. **After turn 20**, with the flag clear and no human seeing the tile (`0x56fff0` byte `+4` against the
+  human mask), a second unit of the same type; **after turn 40** the second type too when `0x49ed55(civ, -1,
+  type)` allows it. Then the civ's colour (`0x48c7e0(8, ...)` gives three bytes, the word is
+  `(c & 0xf8) >> 3 | (b & 0xf8) << 2 | (a & 0xf8) << 7`, `0x58bc6d` on `0x5ec190 + 68 * civ`), and a sweep of
+  the 21 tiles around the start (offsets `0x5d1620`/`0x5d1650`, the column wrapped by `0x566ae2`, skipped
+  outside the map) calls `0x5711c9(x, y, 1 << civ, 1, 1, map)`. `0x65be50` is 0 on every return.
+- `new_civ::tests::native_new_civ_end_vectors` runs the three slices on each seed and compares the whole line;
+  `native_new_civ_end_boundaries` adds the cases the recordings cannot hit exactly (2,000/2,001 attempts,
+  rows 2/3 and h-4/h-3, the turn limit, radius 8/9, a preset after a gave-up search, a failed human's extra
+  units; the last two are read from the disassembly, not recorded). The 57 breakages in
+  [`mutations/new-civ-end.json`](mutations/new-civ-end.json) are killed; one survives
+  ([`mutations/new-civ-end-survivors.json`](mutations/new-civ-end-survivors.json)): `& 0xff` for `& 0xf8`
+  before a `>> 3`, which is the same number. **Engine policy:** none yet, because nothing calls the routine.
+  **Not ported (recorded only):** unit creation `0x56a1c0` and deletion `0x56a8c2`, `0x49ed55`, the palette
+  routines `0x48c7e0`/`0x48c820`/`0x58bc6d`, the tile sweep `0x571972`/`0x5711c9`/`0x5719c8`, the map selector
+  `0x56e2c3` and the AI note `0x4796d0`; the network branch (`[0x607652] >= 3`).
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

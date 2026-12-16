@@ -5,6 +5,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The new-civ initializer is ported to its return** (#566): slice C of `0x488499`, from the end of the
+  start-position search: the turn-0 preset position, the failure rules (a civ that cannot be placed is
+  removed, the game ends with fewer than two), the clearing of barbarian units within 8 tiles, the starting
+  units (more after turns 20 and 40), the civ's colour and the 21-tile sweep (`engine::new_civ::finish_civ`,
+  `tools/new_civ_end_check.py`, 2,400 native contexts of the whole routine with every byte it writes, evidence
+  §New civ initializer, slice C; 57 breakages killed). The routine's unit, palette and tile-reveal callees are
+  recorded, not ported. Found on the way: the leader pick's random remainder stays in a stack slot that slice C
+  tests as its failure flag, so a computer civ whose leader was used before fails at once. Nothing calls the
+  routine yet: the civil war that does is not ported.
+
 - **The start-position search's map helpers are ported** (#566): the tile accessor `0x56fff0` with
   its bounds test and the eight routines built on it (tile quality, landmass, ocean, the owner readers,
   the landing-table test and the goody-hut tile test `0x57093f`) plus the nearest-city search `0x42fffc`

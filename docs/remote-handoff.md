@@ -214,10 +214,12 @@ single-sitting slice. In rising order of cost:
      the engine has one map) is left unported.** Kept for the record: up to 2,000 random positions on the
      map (wrap and `[0x607638] & 0x8000` variants) tested with `0x5703be`, `0x5701d1`, `0x57012c`,
      `0x57093f`, `0x570599`, `0x5706e4`, `0x4030f0` and the nearest-city distance `0x42fffc`/`0x566dad`.
-   - **C. `0x4896e6`..end, the starting units and refresh**: `0x56a1c0` (three call sites: the
-     settlers, and extra units after turn 20 and 40), `0x49ed55`, `0x48c7e0`/`0x48c820`, `0x58bc6d` and
-     the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` over the 21 tiles around the start.
-   A and B (with its helpers) are done; port C next, then the war itself.
+   - **C. `0x4896e6`..end, placing the civ: PORTED (step 44, `engine::new_civ::finish_civ`)** with the
+     starting units `0x56a1c0`, the unit deletion `0x56a8c2`, `0x49ed55`, the palette routines
+     `0x48c7e0`/`0x48c820`/`0x58bc6d` and the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` recorded, not run.
+     The next port toward the war is the unit creation `0x56a1c0` (the engine's `create_unit` may already
+     cover most of it: compare before porting) and `0x5711c9` (the Incite transfer's 21-tile reveal).
+   A, B (with its helpers) and C are done; what is left under `0x488499` are the recorded callees, then the war itself (`0x53b99f`).
 4. **Capture dispatcher after `0x53d2ee`** (about 2,480 instructions up to `0x53f5eb`): technology
    plunder, civ elimination, the city's buildings, the units and the notices; modes 1 and 2 need their
    own probe before the engine's policy can be called faithful.

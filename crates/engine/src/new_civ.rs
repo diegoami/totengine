@@ -1,12 +1,18 @@
-//! The new-civ initializer `0x488499(civ)`, slice A (#566): from its first instruction to the
-//! start-position search at `0x489235`, ported from the unpatched `civ2.bak`
-//! (`tools/new_civ_check.py`, 1,200 native contexts, evidence §New civ initializer).
+//! The new-civ initializer `0x488499(civ)` (#566), ported from the unpatched `civ2.bak` in three
+//! slices, each replayed against native Unicorn runs:
+//!
+//! * **A**, [`new_civ_setup`]: from the first instruction to `0x489235` (`tools/new_civ_check.py`,
+//!   1,200 contexts, evidence §New civ initializer);
+//! * **B**, [`start_search`]: the random start-position search `0x489235`..`0x4896e6`
+//!   (`tools/start_position_check.py`), on map helpers that [`crate::site`] ports;
+//! * **C**, [`finish_civ`]: from `0x4896e6` to the return, placing (or removing) the civ
+//!   (`tools/new_civ_end_check.py`, 2,400 contexts of the whole routine).
 //!
 //! The routine is the game's whole "set a civ up" code (also the civil war's `0x53b99f` calls it for
-//! the rebel civ). This part resets the civ's record, sets its attitudes of and by the other civs,
+//! the rebel civ). Slice A resets the civ's record, sets its attitudes of and by the other civs,
 //! clears its per-type arrays, after turn 0 grants it technologies and for a computer civ picks its
-//! leader. The start-position search, the starting units and the map refresh (`0x489235` on) are not
-//! ported.
+//! leader. Slice C creates the starting units, which it does not run: unit creation and deletion,
+//! the palette routines and the tile sweep are recorded as calls, not ported.
 //!
 //! **The result is a memory-write list**: the world does not hold most of these words (the counter
 //! tables, the leader table, the turn stamps, the per-type arrays...), so the port reports every
@@ -85,10 +91,16 @@ pub struct NewCivInit {
     pub notes: Vec<(i16, i16, i8, i8)>,
     pub draws: usize,
     pub end: NewCivEnd,
+    /// The leader pick's roll `rand() % (used + 1)`, which the original leaves in the stack slot
+    /// `[ebp-0x460]` where slice C tests it as "failed" (0 for a human civ or a fresh leader).
+    pub roll: i32,
 }
 
 struct Out {
     writes: BTreeMap<u32, u8>,
+    /// The stack slot `[ebp-0x460]`: the leader pick's `rand() % (used + 1)` for a computer civ
+    /// whose leader was used before, else 0. Slice C reads it as its failure flag.
+    roll: i32,
 }
 
 impl Out {
@@ -124,6 +136,7 @@ pub fn new_civ_setup(
     let b = c * STRIDE;
     let mut o = Out {
         writes: BTreeMap::new(),
+        roll: 0,
     };
     let mut draws = 0usize;
     let mut granted = Vec::new();
@@ -141,6 +154,7 @@ pub fn new_civ_setup(
                 notes,
                 draws,
                 end,
+                roll: o.roll,
             }
         };
     if human(c) && i.turn != 0 {
@@ -313,8 +327,9 @@ pub fn new_civ_setup(
         let rec = LEADERS + LEADER_STRIDE * cand as u32;
         let leader = i.leaders[cand];
         if leader.used > 0 {
-            // `rand() % (used + 1)`: drawn, never read in this part.
-            draw(rand);
+            // `rand() % (used + 1)`: slice A never reads it, but it stays in the stack slot slice C
+            // tests as its failure flag.
+            o.roll = draw(rand) as i32 % (i32::from(leader.used) + 1);
         }
         o.word(0x5f68ae + b, cand as u16);
         o.byte(rec, leader.used.wrapping_add(1));
@@ -570,6 +585,211 @@ impl crate::WorldState {
         if let Some(v) = writes.get(&0x60765a) {
             self.ai_state.alive_mask = *v;
         }
+    }
+}
+
+/// One unit record as slice C reads it: tile, map, owner byte (`+9`) and whether the slot is live
+/// (the record's dword `+0x1e`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndUnit {
+    pub x: i32,
+    pub y: i32,
+    pub map: i32,
+    pub owner: i8,
+    pub live: bool,
+}
+
+/// The leader-table bytes slice C reads: the colour byte `0x606f4a + 60 * leader` (signed), the
+/// first and second starting unit types `0x606f81`/`0x606f82`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct EndLeader {
+    pub colour: i8,
+    pub first: u8,
+    pub second: u8,
+}
+
+/// What slice C (`0x4896e6` to the return) reads. The preset tables are the exe's `0x5d1508` and
+/// `0x5d1538` (24 words each, by leader id) and the sweep's offsets `0x5d1620`/`0x5d1650` (21 signed
+/// bytes each); they are inputs here, a wiring step supplies the original's constants.
+#[derive(Debug, Clone)]
+pub struct FinishInputs {
+    pub civ: u8,
+    pub human_mask: u8,
+    /// The alive mask `0x60765a` as slices A and B leave it.
+    pub alive_mask: u8,
+    pub turn: i16,
+    pub difficulty: u8,
+    /// The words `0x607638` (bits `0x100`, `0x8000`) and `0x607640` (bit 2).
+    pub game_flags: u16,
+    pub option_word: u16,
+    /// The map size words `0x6705a0`/`0x6705a2` and the active map `0x6762f8`.
+    pub width: i32,
+    pub height: i32,
+    pub active_map: i32,
+    /// The civ's leader word `0x5f68ae` after slice A, and its value on entry (restored on failure).
+    pub leader: i16,
+    pub saved_leader: i16,
+    /// Slice A's [`NewCivInit::roll`].
+    pub roll: i32,
+    pub preset: [(i16, i16); 24],
+    pub offsets: [(i8, i8); 21],
+    pub leaders: [EndLeader; LEADER_COUNT],
+    pub units: Vec<EndUnit>,
+    /// The civ on screen `0x67a6e0`.
+    pub current_civ: i32,
+}
+
+/// What slice C asks of the world: the tile's visibility byte (`0x56fff0(x, y, map)[+4]`), the
+/// unit-type test `0x49ed55`, the palette reads `0x48c7e0` (three bytes) and `0x48c820`.
+pub trait FinishEnv {
+    fn visible(&self, x: i32, y: i32) -> u8;
+    fn can_build(&self, civ: u8, kind: u8) -> bool;
+    fn rgb(&self) -> (u8, u8, u8);
+    fn shade(&self, civ: u8) -> i32;
+}
+
+/// Slice C's effects: the answer (1 placed, 0 civ removed, -1 removed and the game over), every
+/// byte written (final values) and the callees not ported, in order: `delete:slot` (`0x56a8c2`),
+/// `unit:type:civ:x:y:map` (`0x56a1c0`), `can:civ:-1:type` (`0x49ed55`), `rgb:8`, `shade:civ`,
+/// `colour:ecx:word:index` (`0x58bc6d`), `sweep-start`/`sweep-end` and `claim:x:y:mask:1:1:map`
+/// (`0x5711c9`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finish {
+    pub ret: i32,
+    pub writes: BTreeMap<u32, u8>,
+    pub calls: Vec<String>,
+}
+
+/// `0x566ae2`: a column wrapped into the map (unchanged on a flat world).
+fn wrap_x(flat: bool, width: i32, x: i32) -> i32 {
+    if flat {
+        x
+    } else if x < 0 {
+        width + x
+    } else if width > x {
+        x
+    } else {
+        x - width
+    }
+}
+
+/// Slice C of `0x488499(civ)`, from the search's accepted position `found = (x, y, attempts)` to
+/// the return: see the module comment of `tools/new_civ_end_check.py`.
+pub fn finish_civ(i: &FinishInputs, found: (i32, i32, i32), env: &dyn FinishEnv) -> Finish {
+    let c = u32::from(i.civ);
+    let b = c * STRIDE;
+    let mut o = Out {
+        writes: BTreeMap::new(),
+        roll: 0,
+    };
+    let mut calls: Vec<String> = Vec::new();
+    let human = i.human_mask & (1u32 << (c & 31)) as u8 != 0;
+    let flat = i.game_flags & 0x8000 != 0;
+    let inside = |x: i32, y: i32| x >= 0 && i.width > x && y >= 0 && i.height > y;
+    let (mut x, mut y, mut attempts) = found;
+    let leader = usize::try_from(i.leader).unwrap_or(0);
+    // At turn 0 the leader's preset position replaces the searched one when it is on the map.
+    if i.turn == 0 {
+        let (px, py) = i.preset.get(leader).copied().unwrap_or((0, 0));
+        if inside(i32::from(px), i32::from(py)) {
+            x = i32::from(px);
+            y = i32::from(py);
+            attempts = 0;
+        }
+    }
+    let rec = i.leaders.get(leader).copied().unwrap_or_default();
+    let mut failed = i.roll != 0;
+    if attempts > 2000 || y < 3 || i.height - 3 <= y {
+        failed = true;
+    }
+    if !human {
+        let v = (i32::from(rec.colour) + 3) as u8;
+        o.byte(0x5f68bb + b, v);
+        o.byte(0x5f68bc + b, 9u8.wrapping_sub(v));
+    }
+    // Too late, or no room: the civ is placed only if it is human.
+    let mut removed = failed;
+    if !removed {
+        removed = if i.turn != 0 && i.game_flags & 0x100 != 0 {
+            true
+        } else {
+            350 - 35 * i32::from(i.difficulty) < i32::from(i.turn)
+        };
+    }
+    if removed && !human {
+        let alive = i.alive_mask & !(1u32 << (c & 31)) as u8;
+        o.byte(0x60765a, alive);
+        o.word(0x5f68ae + b, i.saved_leader as u16);
+        let left = (1..8).filter(|k| alive & (1u32 << k) as u8 != 0).count();
+        let ret = if left < 2 {
+            if i.option_word & 2 == 0 {
+                o.dword(0x5f46f4, 3);
+                o.word(0x607640, i.option_word | 2);
+            }
+            -1
+        } else {
+            0
+        };
+        o.dword(0x65be50, 0);
+        return Finish {
+            ret,
+            writes: o.writes,
+            calls,
+        };
+    }
+    o.byte(0x5f68b8 + b, 1);
+    // The barbarians' units near the start go.
+    for (slot, u) in i.units.iter().enumerate().rev() {
+        if !u.live || u.map != i.active_map || u.owner != 0 {
+            continue;
+        }
+        if crate::placement::diamond_distance(i.width, flat, x, y, u.x, u.y) <= 8 {
+            calls.push(format!("delete:{slot}"));
+        }
+    }
+    if i.current_civ == c as i32 {
+        o.word(0x61fb34, x as u16);
+        o.word(0x61fb36, y as u16);
+    }
+    let unit = |kind: u8| format!("unit:{kind}:{}:{x}:{y}:{}", i.civ, i.active_map);
+    calls.push(unit(rec.first));
+    o.word(0x5f68b4 + b, x as u16);
+    if i.turn > 20 && !failed && env.visible(x, y) & i.human_mask == 0 {
+        calls.push(unit(rec.first));
+        if i.turn > 40 {
+            calls.push(format!("can:{}:-1:{}", i.civ, rec.second));
+            if env.can_build(i.civ, rec.second) {
+                calls.push(unit(rec.second));
+            }
+        }
+    }
+    // The civ's palette colour, then the 21 tiles around the start are shown to it.
+    calls.push("rgb:8".to_string());
+    let (a, bb, cc) = env.rgb();
+    calls.push(format!("shade:{}", i.civ));
+    let shade = env.shade(i.civ);
+    let word = ((u32::from(cc) & 0xf8) >> 3)
+        | ((u32::from(bb) & 0xf8) << 2)
+        | ((u32::from(a) & 0xf8) << 7);
+    calls.push(format!("colour:{:x}:{word}:{shade}", 0x5ec190 + 68 * c));
+    calls.push("sweep-start".to_string());
+    for (dx, dy) in i.offsets {
+        let xx = wrap_x(flat, i.width, x + i32::from(dx));
+        let yy = y + i32::from(dy);
+        if inside(xx, yy) {
+            calls.push(format!(
+                "claim:{xx}:{yy}:{}:1:1:{}",
+                1u32 << (c & 31),
+                i.active_map
+            ));
+        }
+    }
+    calls.push("sweep-end".to_string());
+    o.dword(0x65be50, 0);
+    Finish {
+        ret: 1,
+        writes: o.writes,
+        calls,
     }
 }
 
@@ -1159,5 +1379,377 @@ mod tests {
             stops > 600 && returns > 300 && grants > 2000 && leaders > 300,
             "{stops} {returns} {grants} {leaders}"
         );
+    }
+    const END_VECTORS: &str = include_str!("../../../docs/evidence/new-civ-end-vectors.txt");
+
+    /// The inputs `end_extras()` of `tools/new_civ_end_check.py` draws from the seed.
+    struct EndExtras {
+        turn: i16,
+        preset: [(i16, i16); 24],
+        offsets: [(i8, i8); 21],
+        leaders: [EndLeader; LEADER_COUNT],
+        owners: Vec<i8>,
+        current: i32,
+        rgb: (u8, u8, u8),
+        shade: i32,
+        can: bool,
+        salt: u32,
+        g100: bool,
+        opt2: bool,
+    }
+
+    fn end_extras(seed: u32, civ: u8, turn: i16, difficulty: u8, ex: &Extras) -> EndExtras {
+        let mut g = Lcg(seed ^ 0x0c0ffee);
+        let mut turn = turn;
+        if g.below(3) == 0 {
+            let d = i16::from(difficulty);
+            turn = [21, 30, 40, 41, 45, 200, 350 - 35 * d, 351 - 35 * d][g.below(8) as usize];
+        }
+        let mut preset = [(0i16, 0i16); 24];
+        for p in &mut preset {
+            let px = g.below(ex.width as u32 + 6) as i32 - 3;
+            let py = g.below(ex.height as u32 + 6) as i32 - 3;
+            *p = (px as i16, py as i16);
+        }
+        let mut offsets = [(0i8, 0i8); 21];
+        for o in &mut offsets {
+            let dx = g.below(9) as i32 - 4;
+            let dy = g.below(9) as i32 - 4;
+            *o = (dx as i8, dy as i8);
+        }
+        let mut leaders = [EndLeader::default(); LEADER_COUNT];
+        for l in &mut leaders {
+            l.colour = (g.below(40) as i32 - 20) as i8;
+        }
+        for l in &mut leaders {
+            let first = g.below(60) as u8 + 1;
+            let second = g.below(60) as u8 + 1;
+            l.first = first;
+            l.second = second;
+        }
+        let owners = ex
+            .units
+            .iter()
+            .map(|_| [0, 0, 0, 1, 2][g.below(5) as usize])
+            .collect();
+        let current = if g.below(2) != 0 {
+            i32::from(civ)
+        } else {
+            g.below(8) as i32
+        };
+        let rgb = (g.below(256) as u8, g.below(256) as u8, g.below(256) as u8);
+        let shade = g.below(1000) as i32;
+        let can = g.below(2) != 0;
+        let salt = g.below(256);
+        let g100 = g.below(4) == 0;
+        let opt2 = g.below(2) == 1;
+        EndExtras {
+            turn,
+            preset,
+            offsets,
+            leaders,
+            owners,
+            current,
+            rgb,
+            shade,
+            can,
+            salt,
+            g100,
+            opt2,
+        }
+    }
+
+    /// The world's answers slice C asks, as the probe's setup writes them.
+    struct EndEnv {
+        row: i32,
+        rgb: (u8, u8, u8),
+        shade: i32,
+        can: bool,
+        salt: u32,
+    }
+
+    impl FinishEnv for EndEnv {
+        fn visible(&self, x: i32, y: i32) -> u8 {
+            let index = (self.row * y + (x >> 1)) as u32;
+            (index.wrapping_mul(37).wrapping_add(self.salt) & 0xff) as u8
+        }
+        fn can_build(&self, _civ: u8, _kind: u8) -> bool {
+            self.can
+        }
+        fn rgb(&self) -> (u8, u8, u8) {
+            self.rgb
+        }
+        fn shade(&self, _civ: u8) -> i32 {
+            self.shade
+        }
+    }
+
+    /// Slices A, B and C on the same seeded case against `tools/new_civ_end_check.py`.
+    #[test]
+    fn native_new_civ_end_vectors() {
+        let (mut placed, mut removed, mut over, mut kills, mut extra, mut preset, mut claims) =
+            (0, 0, 0, 0, 0, 0, 0);
+        for line in END_VECTORS.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split(' ').collect();
+            let seed: u32 = f[0].parse().unwrap();
+            let Case {
+                mut inputs,
+                filter,
+                draws,
+            } = case(seed);
+            let ex = extras(seed);
+            let ee = end_extras(seed, inputs.civ, inputs.turn, inputs.difficulty, &ex);
+            inputs.turn = ee.turn;
+            let mut used = 0usize;
+            let mut rand = || {
+                let v = draws[used % draws.len()];
+                used += 1;
+                v
+            };
+            let a = new_civ_setup(&inputs, &mut rand, &|i| filter[i]);
+            let b = u32::from(inputs.civ) * STRIDE;
+            let head = format!("{seed} {} {}", inputs.civ, inputs.turn);
+            let mut mine = format!("{head} skip");
+            if a.end == NewCivEnd::SearchStarts {
+                let leader = match (a.writes.get(&(0x5f68ae + b)), a.writes.get(&(0x5f68af + b))) {
+                    (Some(&lo), Some(&hi)) => u16::from_le_bytes([lo, hi]),
+                    _ => ex.leader_id,
+                };
+                let alive_mask = a
+                    .writes
+                    .get(&0x60765a)
+                    .copied()
+                    .unwrap_or(inputs.alive_mask);
+                let start = StartInputs {
+                    civ: inputs.civ,
+                    human_mask: inputs.human_mask,
+                    alive_mask,
+                    turn: inputs.turn,
+                    flat: ex.flat,
+                    width: ex.width,
+                    height: ex.height,
+                    units: ex
+                        .units
+                        .iter()
+                        .filter(|u| u.2 == 0 && u.3)
+                        .map(|u| (u.0, u.1))
+                        .collect(),
+                    landmass_words: ex.words.clone(),
+                    landmass_cities: (0..9)
+                        .map(|lm| (1..8).map(|civ| ex.sums[civ][lm]).sum())
+                        .collect(),
+                    leader_byte: ex.leader_bytes[usize::from(leader) % 21],
+                };
+                let mut helpers = Hashed {
+                    map_calls: Vec::new(),
+                };
+                let got = start_search(&start, &mut rand, &mut helpers);
+                if let StartEnd::Found { x, y, attempts, .. } = got.end {
+                    let fin = FinishInputs {
+                        civ: inputs.civ,
+                        human_mask: inputs.human_mask,
+                        alive_mask,
+                        turn: inputs.turn,
+                        difficulty: inputs.difficulty,
+                        game_flags: if ex.flat { 0x8000 } else { 0 }
+                            | if ee.g100 { 0x100 } else { 0 },
+                        option_word: if ee.opt2 { 2 } else { 0 },
+                        width: ex.width,
+                        height: ex.height,
+                        active_map: 0,
+                        leader: leader as i16,
+                        saved_leader: ex.leader_id as i16,
+                        roll: a.roll,
+                        preset: ee.preset,
+                        offsets: ee.offsets,
+                        leaders: ee.leaders,
+                        units: ex
+                            .units
+                            .iter()
+                            .zip(&ee.owners)
+                            .map(|(u, &owner)| EndUnit {
+                                x: u.0,
+                                y: u.1,
+                                map: u.2,
+                                owner,
+                                live: u.3,
+                            })
+                            .collect(),
+                        current_civ: ee.current,
+                    };
+                    let env = EndEnv {
+                        row: (ex.width & !1) / 2,
+                        rgb: ee.rgb,
+                        shade: ee.shade,
+                        can: ee.can,
+                        salt: ee.salt,
+                    };
+                    let done = finish_civ(&fin, (x, y, attempts), &env);
+                    let writes = if done.writes.is_empty() {
+                        "-".to_string()
+                    } else {
+                        done.writes
+                            .iter()
+                            .map(|(a, v)| format!("{a:x}={v:x}"))
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    };
+                    let calls = if done.calls.is_empty() {
+                        "-".to_string()
+                    } else {
+                        done.calls.join(",")
+                    };
+                    mine = format!(
+                        "{head} done {} {x} {y} {attempts} {} {} {writes} {calls}",
+                        done.ret, a.roll, ex.leader_id
+                    );
+                    match done.ret {
+                        1 => placed += 1,
+                        0 => removed += 1,
+                        _ => over += 1,
+                    }
+                    kills += usize::from(done.calls.iter().any(|c| c.starts_with("delete:")));
+                    extra += usize::from(
+                        done.calls.iter().filter(|c| c.starts_with("unit:")).count() >= 2,
+                    );
+                    claims += done
+                        .calls
+                        .iter()
+                        .filter(|c| c.starts_with("claim:"))
+                        .count();
+                    preset += usize::from(
+                        inputs.turn == 0
+                            && done.ret == 1
+                            && done.calls.iter().any(|c| {
+                                c.starts_with("unit:") && !c.contains(&format!(":{x}:{y}:"))
+                            }),
+                    );
+                }
+            }
+            assert_eq!(mine, line, "{line}");
+        }
+        assert!(
+            placed > 600 && removed > 300 && over > 30 && kills > 150 && extra > 100,
+            "{placed} {removed} {over} {kills} {extra} {preset} {claims}"
+        );
+        assert!(preset > 20 && claims > 8000, "{preset} {claims}");
+    }
+    fn end_base() -> (FinishInputs, EndEnv) {
+        let mut leaders = [EndLeader::default(); LEADER_COUNT];
+        for (k, l) in leaders.iter_mut().enumerate() {
+            *l = EndLeader {
+                colour: k as i8,
+                first: 10 + k as u8,
+                second: 40 + k as u8,
+            };
+        }
+        (
+            FinishInputs {
+                civ: 2,
+                human_mask: 0x01,
+                alive_mask: 0b0000_1110,
+                turn: 100,
+                difficulty: 1,
+                game_flags: 0,
+                option_word: 0,
+                width: 60,
+                height: 30,
+                active_map: 0,
+                leader: 3,
+                saved_leader: 5,
+                roll: 0,
+                preset: [(-1, -1); 24],
+                offsets: [(0, 0); 21],
+                leaders,
+                units: Vec::new(),
+                current_civ: 7,
+            },
+            EndEnv {
+                row: 30,
+                rgb: (0, 0, 0),
+                shade: 0,
+                can: false,
+                salt: 0,
+            },
+        )
+    }
+
+    /// The boundaries the recorded cases do not reach exactly: the attempts and row limits of a
+    /// failed placement, the turn limit `350 - 35 * difficulty` and the radius-8 clearing of
+    /// barbarian units.
+    #[test]
+    fn native_new_civ_end_boundaries() {
+        let ret = |tweak: &dyn Fn(&mut FinishInputs), found: (i32, i32, i32)| {
+            let (mut i, env) = end_base();
+            tweak(&mut i);
+            finish_civ(&i, found, &env).ret
+        };
+        let none: &dyn Fn(&mut FinishInputs) = &|_| {};
+        assert_eq!(ret(none, (10, 10, 2000)), 1);
+        assert_eq!(ret(none, (10, 10, 2001)), 0);
+        assert_eq!(ret(none, (10, 2, 5)), 0);
+        assert_eq!(ret(none, (10, 3, 5)), 1);
+        assert_eq!(ret(none, (10, 26, 5)), 1);
+        assert_eq!(ret(none, (10, 27, 5)), 0);
+        assert_eq!(ret(&|i| i.turn = 315, (10, 10, 5)), 1);
+        assert_eq!(ret(&|i| i.turn = 316, (10, 10, 5)), 0);
+        assert_eq!(ret(&|i| (i.turn, i.difficulty) = (175, 5), (10, 10, 5)), 1);
+        assert_eq!(ret(&|i| (i.turn, i.difficulty) = (176, 5), (10, 10, 5)), 0);
+        // A human is placed whatever the limit; the last civ left ends the game.
+        assert_eq!(
+            ret(&|i| (i.human_mask, i.turn) = (0x04, 316), (10, 10, 5)),
+            1
+        );
+        assert_eq!(ret(&|i| i.alive_mask = 0b0000_0110, (10, 2, 5)), -1);
+        assert_eq!(ret(&|i| i.alive_mask = 0b0000_1110, (10, 2, 5)), 0);
+        // A searched position that gave up (more than 2,000 attempts) is replaced at turn 0 by an
+        // inside preset, and the attempts restart from 0: the civ is placed there.
+        let preset = |inside: bool| {
+            move |i: &mut FinishInputs| {
+                i.turn = 0;
+                i.preset[3] = if inside { (12, 12) } else { (-1, -1) };
+            }
+        };
+        assert_eq!(ret(&preset(true), (10, 10, 2001)), 1);
+        assert_eq!(ret(&preset(false), (10, 10, 2001)), 0);
+        // A human placed despite the failure flag gets no extra starting units (the routine's
+        // earlier part returns before this for a human after turn 0, so only a direct call shows it).
+        let units = |roll: i32| {
+            let (mut i, env) = end_base();
+            (i.human_mask, i.turn, i.roll) = (0x04, 30, roll);
+            finish_civ(&i, (10, 11, 5), &env)
+                .calls
+                .iter()
+                .filter(|c| c.starts_with("unit:"))
+                .count()
+        };
+        assert_eq!((units(0), units(1)), (2, 1));
+        // The barbarian clearing: find a unit tile at distance exactly 8 and one at 9.
+        let (w, at) = (60, (20, 10));
+        let spot = |want: i32| {
+            (0..w)
+                .flat_map(|x| (0..30).map(move |y| (x, y)))
+                .find(|&(x, y)| {
+                    crate::placement::diamond_distance(w, false, at.0, at.1, x, y) == want
+                })
+                .unwrap()
+        };
+        let (near, far) = (spot(8), spot(9));
+        let unit = |(x, y): (i32, i32)| EndUnit {
+            x,
+            y,
+            map: 0,
+            owner: 0,
+            live: true,
+        };
+        let (mut i, env) = end_base();
+        i.units = vec![unit(near), unit(far)];
+        let done = finish_civ(&i, (at.0, at.1, 5), &env);
+        assert!(
+            done.calls.contains(&"delete:0".to_string()),
+            "{:?}",
+            done.calls
+        );
+        assert!(!done.calls.contains(&"delete:1".to_string()));
     }
 }

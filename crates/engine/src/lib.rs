@@ -63,6 +63,7 @@ pub mod rng;
 pub mod sabotage;
 pub mod saved_knowledge;
 pub mod scenario;
+pub mod site;
 pub mod statistics;
 pub mod steal;
 pub mod step_finder;

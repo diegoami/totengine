@@ -1,0 +1,25 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x56fff0/0x4030f0 and the map helpers of the start-position search",
+  "cases": 2000,
+  "by_kind": {
+    "nearest": 168,
+    "landmass": 83,
+    "ocean": 84,
+    "hut": 501,
+    "siteb": 252,
+    "sitec": 83,
+    "owner": 86,
+    "cityowner": 164,
+    "unitowner": 168,
+    "fertility": 81,
+    "qbits": 82,
+    "terrain": 86,
+    "quality": 82,
+    "bounds": 80
+  },
+  "hut_accepted": 114,
+  "declaration": "Original map helpers of the start-position search (#566), executed whole from the unpatched civ2.bak under Unicorn: the tile accessor 0x56fff0 with its bounds test 0x4030f0 and every routine built on it. * ``quality`` 0x5703be (x, y): the tile's byte +2 >> 5 (0x57024c), else its fertility, byte +5 & 0xf (0x570390), raised to at least 8 when not 0. * ``landmass`` 0x5701d1, ``ocean`` 0x57012c (terrain 0x5700ff == 10), ``terrain`` 0x5700ff, ``qbits`` 0x57024c, ``fertility`` 0x570390. * ``owner`` 0x570169 (byte +5 >> 4, 0xf and an outside tile read -1), ``cityowner`` 0x57042e (a city tile only: byte +1 & 0xc2 == 2), ``unitowner`` 0x57054f (byte +1 & 1), ``siteb`` 0x570599 (the first of the two that is not negative). * ``sitec`` 0x5706e4 (the per-map, per-terrain table 0x66f8c6 holds -2) and ``hut`` 0x57093f (the goody-hut tile test: inside the map, not ocean, unowned, not table -2, the map's bit in the byte 0x5f5ed6, and the seed pattern of ``placement::hut_hash``). * ``nearest`` 0x42fffc(x, y, -1, -1, -1) = 0x435dd0 over all civs: the slot of the nearest live city on the active map (a tie goes to the higher slot) and the distance it leaves in 0x5e6f70 (9999 when none). * ``bounds`` 0x4030f0. Every case is a seed: ``Lcg`` draws the query (kind, x, y, map), the world (the map size words, the active map, the tile records of the five buffers: the active map's 0x5deaa8 and the four 0x6762e8 entries, the outside tile 0x672860, the terrain table, the map bit, the seed words) and, for ``nearest``, the cities; the Rust replay draws the same numbers in the same order. Run unchanged: the helpers and the distance 0x566dad. Nothing is replaced. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "a91f8ae8c611a4684f23dfe93ca566b1de99e28a0a7f25452968de1f0eab0e29"
+}

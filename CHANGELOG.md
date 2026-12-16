@@ -5,6 +5,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The start-position search's map helpers are ported** (#566): the tile accessor `0x56fff0` with
+  its bounds test and the eight routines built on it (tile quality, landmass, ocean, the owner readers,
+  the landing-table test and the goody-hut tile test `0x57093f`) plus the nearest-city search `0x42fffc`
+  (`engine::site`, `tools/site_helpers_check.py`, 2,000 native contexts, evidence §Map helpers of the
+  start-position search; 54 breakages killed). `SiteMap` implements the search's `StartHelpers`, so
+  `new_civ::start_search` can now run on a world's own tiles. The decoded hut test is the engine's `hut_at` plus a
+  landing-table condition it lacked (no effect while the table is "ocean only"). Nothing calls
+  the search yet: the civil war that does is not ported.
+
 - **Breaking an alliance clears it and sends the units home** (#566): the alliance cascade `0x454cc7`
   and its unit expulsion `0x454917` are ported (`engine::cascade`, `tools/alliance_cascade_check.py`,
   2,000 native contexts of the whole routine, evidence §Alliance cascade; 24 breakages killed). When a

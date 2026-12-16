@@ -208,15 +208,16 @@ single-sitting slice. In rising order of cost:
      `rand()` draws; at turn 0 the preset `0x5d5718`), writing `0x5f68ae`, `0x5f7390` and the flag
      bits `0x5f68a0 & ~0x200` / `| 0x200`.
    - **B. `0x489235`..`0x4896e6`, the start-position search: PORTED (step 42,
-     `engine::new_civ::start_search`), with its seven map helpers answered by a hash; port them next
-     (each is small: `0x5703be`/`0x57024c`/`0x570390`, `0x57093f`/`0x570169`, `0x570599`/`0x57042e`/
-     `0x57054f`, `0x5706e4`/`0x5700ff`, `0x4030f0`).** Kept for the record: up to 2,000 random positions on the
+     `engine::new_civ::start_search`), and its map helpers are ported too (step 43, `engine::site`:
+     `0x5703be`, `0x5701d1`, `0x57012c`, `0x57093f`, `0x570599`, `0x5706e4`, `0x42fffc` and the accessor
+     under them; `SiteMap` implements `StartHelpers`). Only the map selector `0x56e2c3` (big side effects,
+     the engine has one map) is left unported.** Kept for the record: up to 2,000 random positions on the
      map (wrap and `[0x607638] & 0x8000` variants) tested with `0x5703be`, `0x5701d1`, `0x57012c`,
      `0x57093f`, `0x570599`, `0x5706e4`, `0x4030f0` and the nearest-city distance `0x42fffc`/`0x566dad`.
    - **C. `0x4896e6`..end, the starting units and refresh**: `0x56a1c0` (three call sites: the
      settlers, and extra units after turn 20 and 40), `0x49ed55`, `0x48c7e0`/`0x48c820`, `0x58bc6d` and
      the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` over the 21 tiles around the start.
-   A is done; port B and C next (B starts with the alive test at `0x489235`), then the war itself.
+   A and B (with its helpers) are done; port C next, then the war itself.
 4. **Capture dispatcher after `0x53d2ee`** (about 2,480 instructions up to `0x53f5eb`): technology
    plunder, civ elimination, the city's buildings, the units and the notices; modes 1 and 2 need their
    own probe before the engine's policy can be called faithful.

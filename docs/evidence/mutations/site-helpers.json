@@ -1,0 +1,272 @@
+[
+ [
+  "inside-y-zero",
+  "y >= 0 && self.height > y",
+  "y > 0 && self.height > y"
+ ],
+ [
+  "inside-y-top",
+  "self.height > y &&",
+  "self.height >= y &&"
+ ],
+ [
+  "inside-x-zero",
+  "x >= 0 && self.width > x",
+  "x > 0 && self.width > x"
+ ],
+ [
+  "inside-x-right",
+  "x >= 0 && self.width > x",
+  "x >= 0 && self.width >= x"
+ ],
+ [
+  "record-outside",
+  "return self.outside;",
+  "return [0; 6];"
+ ],
+ [
+  "record-row",
+  "let row = (self.width & !1) / 2;",
+  "let row = (self.width & !1) / 2 + 1;"
+ ],
+ [
+  "record-column",
+  "(row * y + (x >> 1)) as usize",
+  "(row * y + (x >> 2)) as usize"
+ ],
+ [
+  "record-active-map",
+  "let tiles = if map == self.active {",
+  "let tiles = if map != self.active {"
+ ],
+ [
+  "terrain-mask",
+  "self.record(x, y, map)[0] & 0xf\n",
+  "self.record(x, y, map)[0] & 0x7\n"
+ ],
+ [
+  "ocean-id",
+  "self.terrain(x, y, map) == 10",
+  "self.terrain(x, y, map) == 11"
+ ],
+ [
+  "landmass-byte",
+  "self.record(x, y, map)[3] as usize",
+  "self.record(x, y, map)[4] as usize"
+ ],
+ [
+  "qbits-shift",
+  "self.record(x, y, map)[2] >> 5",
+  "self.record(x, y, map)[2] >> 4"
+ ],
+ [
+  "fertility-mask",
+  "i32::from(self.record(x, y, map)[5] & 0xf)",
+  "i32::from(self.record(x, y, map)[5] & 0x7)"
+ ],
+ [
+  "quality-bits-test",
+  "if bits != 0 {",
+  "if bits > 3 {"
+ ],
+ [
+  "quality-floor",
+  "f => f.max(8),",
+  "f => f,"
+ ],
+ [
+  "quality-ceiling",
+  "f => f.max(8),",
+  "f => f.min(8),"
+ ],
+ [
+  "quality-zero",
+  "0 => 0,\n",
+  "0 => 8,\n"
+ ],
+ [
+  "owner-none",
+  "0xf => -1,",
+  "0xe => -1,"
+ ],
+ [
+  "owner-outside",
+  "if !self.inside(x, y) {\n            return -1;",
+  "if false {\n            return -1;"
+ ],
+ [
+  "owner-shift",
+  "self.record(x, y, map)[5] >> 4 {",
+  "self.record(x, y, map)[5] >> 3 {"
+ ],
+ [
+  "city-flags",
+  "self.record(x, y, map)[1] & 0xc2 != 2",
+  "self.record(x, y, map)[1] & 0x42 != 2"
+ ],
+ [
+  "city-flag-value",
+  "self.record(x, y, map)[1] & 0xc2 != 2",
+  "self.record(x, y, map)[1] & 0xc2 != 3"
+ ],
+ [
+  "city-inside",
+  "if !self.inside(x, y) || self.record",
+  "if self.inside(x, y) || self.record"
+ ],
+ [
+  "unit-bit",
+  "self.record(x, y, map)[1] & 1 == 0",
+  "self.record(x, y, map)[1] & 2 == 0"
+ ],
+ [
+  "siteb-negative",
+  "o if o >= 0 => o,",
+  "o if o > 0 => o,"
+ ],
+ [
+  "siteb-fallback",
+  "_ => self.unit_owner(x, y, map),",
+  "_ => -1,"
+ ],
+ [
+  "sitec-value",
+  "row[terrain] == -2",
+  "row[terrain] == -1"
+ ],
+ [
+  "sitec-map",
+  "self.landing.get(map)",
+  "self.landing.first()"
+ ],
+ [
+  "hut-inside",
+  "if !self.inside(x, y)\n            || self.is_ocean(x, y, map)",
+  "if self.is_ocean(x, y, map)"
+ ],
+ [
+  "hut-ocean",
+  "|| self.is_ocean(x, y, map)",
+  "|| false"
+ ],
+ [
+  "hut-owner",
+  "|| self.owner(x, y, map) >= 0",
+  "|| self.owner(x, y, map) > 0"
+ ],
+ [
+  "hut-sitec",
+  "|| self.site_c(x, y, map)",
+  "|| false"
+ ],
+ [
+  "hut-mask-bit",
+  "(1 << (map & 31)) == 0",
+  "(1 << 0) == 0"
+ ],
+ [
+  "hut-seed-map",
+  "let seed = if map == self.active {",
+  "let seed = if map != self.active {"
+ ],
+ [
+  "hut-seed-index",
+  "self.seeds.get(map).copied().unwrap_or(0)",
+  "self.seeds.first().copied().unwrap_or(0)"
+ ],
+ [
+  "nearest-tie",
+  "if best >= d {",
+  "if best > d {"
+ ],
+ [
+  "nearest-live",
+  "if !c.live || c.map != self.active {",
+  "if c.map != self.active {"
+ ],
+ [
+  "nearest-map",
+  "if !c.live || c.map != self.active {",
+  "if !c.live {"
+ ],
+ [
+  "nearest-flat",
+  "diamond_distance(self.width, self.flat,",
+  "diamond_distance(self.width, false,"
+ ],
+ [
+  "nearest-width",
+  "diamond_distance(self.width, self.flat,",
+  "diamond_distance(self.width + 2, self.flat,"
+ ],
+ [
+  "trait-quality",
+  "fn tile_quality(&self, x: i32, y: i32) -> i32 {\n        self.quality(x, y)",
+  "fn tile_quality(&self, x: i32, y: i32) -> i32 {\n        self.quality(y, x)"
+ ],
+ [
+  "trait-hut-map",
+  "self.hut(x, y, self.active)",
+  "self.hut(x, y, 0)"
+ ],
+ [
+  "trait-nearest",
+  "self.nearest_city(x, y).map(|(_, d)| d)\n    }\n}",
+  "self.nearest_city(y, x).map(|(_, d)| d)\n    }\n}"
+ ],
+ [
+  "fw-terrain-mask",
+  "(m.terrain[t] & 0xf)",
+  "(m.terrain[t] & 0x7)"
+ ],
+ [
+  "fw-site-shift",
+  "m.site_bits[t] << 5",
+  "m.site_bits[t] << 4"
+ ],
+ [
+  "fw-owner-shift",
+  "(m.owner[t] << 4)",
+  "(m.owner[t] << 3)"
+ ],
+ [
+  "fw-fertility-mask",
+  "(m.fertility[t] & 0xf)",
+  "(m.fertility[t] & 0x7)"
+ ],
+ [
+  "fw-landing",
+  "row[crate::movement::OCEAN_TERRAIN as usize] = -2;",
+  "row[crate::movement::OCEAN_TERRAIN as usize] = -1;"
+ ],
+ [
+  "fw-improvements",
+  "r[1] = m.improvements[t];",
+  "r[1] = 0;"
+ ],
+ [
+  "fw-live",
+  "live: c.city_id != 0,",
+  "live: true,"
+ ],
+ [
+  "fw-width",
+  "width: 2 * m.stored_w as i32,",
+  "width: m.stored_w as i32,"
+ ],
+ [
+  "fw-flat",
+  "flat: world.game_flags & 0x8000 != 0,",
+  "flat: false,"
+ ],
+ [
+  "fw-huts-bit",
+  "map_mask: u8::from(m.huts_enabled),",
+  "map_mask: 1,"
+ ],
+ [
+  "fw-seed",
+  "active_seed: m.resource_seed,",
+  "active_seed: 0,"
+ ]
+]

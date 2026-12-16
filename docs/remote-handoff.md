@@ -145,9 +145,9 @@ saves. Automated results above cover individual routes and city effects.
 Doable in a cloud session once section 1 is restored (in this order of value):
 1. ~~Incite a Revolt~~ ported (`AGENTS.md` step 29); capture dispatcher `0x53c765`: first part
    (to `0x53d2ee`) ported (step 35); next the rest after `0x53d2ee` (from `0x53d2ee` on:
-   the city-value test, technology plunder, civ elimination, notices) and the civil war
-   `0x53b99f` (its helpers `0x53b6ba` central city and `0x53b87a` city transfer are ported, step 40,
-   with the decoded structure of the war in `AGENTS.md`).
+   the city-value test, technology plunder, civ elimination, notices); the civil war
+   `0x53b99f` is ported whole (step 47, `engine::civil_war::civil_war`; its helpers `0x53b6ba` and
+   `0x53b87a` in step 40) but nothing calls it yet, and the engine needs a way to host a new civ.
 2. ~~Nuclear detonation `0x540a13` and Plant Nuclear `0x4a7247`~~ ported (`AGENTS.md` step 30)
    and ~~the missile's nuclear path in the move routine `0x54e6e8`~~ (step 37); open there: the
    byte `0x5f68f8[civ][victim]` and the interception message.
@@ -221,7 +221,7 @@ single-sitting slice. In rising order of cost:
      left under them is the stack integrity check `0x568860` (332 instructions) and the refresh `0x41f704` (1,303
      instructions), then `0x49ed55`, the palette routines and the tile sweep `0x5711c9` (the Incite transfer's
      21-tile reveal is the engine's version of it).
-   A, B (with its helpers) and C are done; what is left under `0x488499` are the recorded callees, then the war itself (`0x53b99f`).
+   A, B (with its helpers) and C are done; what is left under `0x488499` are the recorded callees. The war itself (`0x53b99f`) is ported (step 47, `engine::civil_war::civil_war`), with the gate `0x4d38ef`, the knowledge mark `0x42fa90`, the tile claim/reveal and the Palace placement `0x4300af` recorded; nothing calls it until the capture dispatcher (next item) does.
 4. **Capture dispatcher after `0x53d2ee`** (about 2,480 instructions up to `0x53f5eb`): technology
    plunder, civ elimination, the city's buildings, the units and the notices; modes 1 and 2 need their
    own probe before the engine's policy can be called faithful.

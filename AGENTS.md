@@ -647,6 +647,23 @@ new-civ initializer (`0x49ed55`, the palette routines, the tile sweep), the civi
 after `0x53d2ee`, the second AI pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114),
 Automate Settler.
 
+The forty-seventh step ports **the civil war** `0x53b99f(victim)` whole
+(`engine::civil_war::{civil_war, WarInputs, WarCity, WarUnit, War}`, `tools/civil_war_check.py`: 2,000 native
+contexts with every byte written, evidence §Civil war; 42 breakages killed). The new civ is the **highest** free
+slot (unit word `0x5f690e` and city word `0x5f6910` both 0); the victim needs a live Palace city on the active
+map; the new civ's alive bit is cleared around `0x488499` (answer 0 leaves it clear); treasury and word `0x5f6916`
+are halved to the new civ, the government, rates and 13 bytes copied, stamps and the treaty words `0x2001`/`0x82801`
+set; every tile the victim sees is revealed to the new civ; cities go by landmass (when `2 * other > best` and
+`other <= best`) or, otherwise, farthest-first from the capital until three times the size handed over reaches the
+victim's population word, **read once** (the step-40 lead said it was re-read: wrong); the victim's units on or
+homed to a city of the war follow it, a whole stack at a time; each civ's most central city gets a Palace. The
+gate `0x4d38ef`, the creation `0x488499`, names/box/redraw, the knowledge mark `0x42fa90`, the tile claims and the
+Palace placement `0x4300af` are **recorded, not ported**; the tile map is `engine::site::SiteMap`. **Not wired:**
+nothing calls the war (the capture dispatcher after `0x53d2ee` is unported and `capital_phase` only reports the
+civil-war test), and the engine's world cannot yet host a new civ. Open: the dispatcher after `0x53d2ee`, the
+refresh `0x41f704`, `0x568860`, the other recorded callees of the new-civ initializer, the second AI pillage block
+`0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

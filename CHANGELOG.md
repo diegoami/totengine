@@ -5,6 +5,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The civil war is ported** (#566): the whole routine `0x53b99f` (`engine::civil_war::civil_war`,
+  `tools/civil_war_check.py`, 2,000 native contexts with every byte written and every callee not run, evidence
+  §Civil war; 42 breakages killed): the free civ slot, the Palace city and the per-landmass tally, the split of
+  treasury and records, the treaty words and turn stamps, the tile sweep, the hand-over of cities by landmass or by
+  distance from the capital, the units of the war's cities and the two new Palaces. The gate, the civ creation, the
+  notices, the knowledge marks, the tile claims and the Palace placement are recorded, not ported. Nothing calls
+  the war yet: the capture dispatcher still only reports the civil-war test. No behaviour changes.
+
 - **Unit placement is ported** (#566): `0x569856` with its stack search and head walk (`engine::unit_place`,
   `tools/unit_place_check.py`, 2,000 native contexts with every byte written, evidence §Unit placement; 33
   breakages killed). A new unit joins a stack of its own owner only, is linked in front of its head, and on an

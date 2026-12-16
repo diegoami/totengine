@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `civil-war.json` | `crates/engine/src/civil_war.rs` | `native_civil_war` | 42 |
 | `unit-place.json` | `crates/engine/src/unit_place.rs` | `unit_place::` | 27 |
 | `unit-place-wiring.json` | `crates/engine/src/allocation.rs` | `unit_place::` | 4 |
 | `staged-arrival-claim.json` | `crates/engine/src/player.rs` | `installed_turn49_exchange_approach` (install) | 2 |

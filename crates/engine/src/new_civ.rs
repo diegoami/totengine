@@ -794,7 +794,7 @@ mod tests {
             hash(x, y, 6) % 100 < 20
         }
         fn nearest_city_distance(&self, x: i32, y: i32) -> Option<i32> {
-            if hash(x, y, 7) % 4 == 0 {
+            if hash(x, y, 7).is_multiple_of(4) {
                 None
             } else {
                 Some((hash(x, y, 9) % 25) as i32)

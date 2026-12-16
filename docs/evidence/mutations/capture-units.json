@@ -1,0 +1,112 @@
+[
+ [
+  "tech-flags",
+  "if !(i.option_a & 0x80 != 0 && i.option_b & 0x20 != 0) {",
+  "if !(i.option_a & 0x80 != 0 || i.option_b & 0x20 != 0) {"
+ ],
+ [
+  "tech-bit-a",
+  "i.option_a & 0x80 != 0",
+  "i.option_a & 0x40 != 0"
+ ],
+ [
+  "tech-bit-b",
+  "i.option_b & 0x20 != 0",
+  "i.option_b & 0x10 != 0"
+ ],
+ [
+  "tech-args",
+  "format!(\"steal:{k}:{v}\")",
+  "format!(\"steal:{v}:{k}\")"
+ ],
+ [
+  "human-victim",
+  "let human_victim = i.humans & (1u8 << v) != 0;",
+  "let human_victim = i.humans & (1u8 << k) != 0;"
+ ],
+ [
+  "walk-start",
+  "let mut slot = units.len() as i32 - 1;",
+  "let mut slot = units.len() as i32 - 2;"
+ ],
+ [
+  "live-test",
+  "if !unit.live ||",
+  "if false ||"
+ ],
+ [
+  "owner-test",
+  "|| i32::from(unit.owner) != v as i32",
+  "|| i32::from(unit.owner) == v as i32"
+ ],
+ [
+  "home-test",
+  "|| i32::from(unit.home) != i.city {",
+  "|| i32::from(unit.home) == i.city {"
+ ],
+ [
+  "kind-9",
+  "if unit.kind == 9 {",
+  "if unit.kind == 8 {"
+ ],
+ [
+  "home-cleared",
+  "units[u].home = 0xff;\n            put(&mut writes, UNITS + UNIT * u as u32 + 0x12, &[0xff]);",
+  "units[u].home = 0xff;\n            put(&mut writes, UNITS + UNIT * u as u32 + 0x12, &[0xfe]);"
+ ],
+ [
+  "other-city",
+  "if c2 >= 0 && c2 != i.city {",
+  "if c2 >= 0 {"
+ ],
+ [
+  "tile-map",
+  "let c2 = city_at(i, map, unit.x, unit.y, active);",
+  "let c2 = city_at(i, map, unit.x, unit.y, unit.map);"
+ ],
+ [
+  "ship-domain",
+  "== 1\n                    && ships_in_stack",
+  "== 2\n                    && ships_in_stack"
+ ],
+ [
+  "ship-alone",
+  "ships_in_stack(&units, &i.domains, u) == 1",
+  "ships_in_stack(&units, &i.domains, u) >= 1"
+ ],
+ [
+  "city-flag",
+  "city.flags |= 0x20;",
+  "city.flags |= 0x40;"
+ ],
+ [
+  "delete-arg",
+  "format!(\"delete:{u}:1\")",
+  "format!(\"delete:{u}:0\")"
+ ],
+ [
+  "stack-domain",
+  "if domains[usize::from(u.kind) & 15] == 1 {",
+  "if domains[usize::from(u.kind) & 15] == 0 {"
+ ],
+ [
+  "stack-next",
+  "let next = i32::from(u.next);",
+  "let next = i32::from(u.prev);"
+ ],
+ [
+  "city-owner",
+  "if !map.inside(x, y) || map.city_owner(x, y, m as usize) < 0 {",
+  "if !map.inside(x, y) {"
+ ],
+ [
+  "city-live",
+  "c.live && c.x == x",
+  "c.x == x"
+ ],
+ [
+  "city-map",
+  "&& c.map == m)",
+  "&& true)"
+ ]
+]

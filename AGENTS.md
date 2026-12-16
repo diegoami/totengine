@@ -688,6 +688,14 @@ and `(civ, 9)`. The kernel returns the callees reached, in order. **Not wired.**
 `0x53b26b` and the units `0x53e6db`..`0x53e8b5`, the production and rebuild `0x53e8b5`..`0x53f522` (`0x56a1c0`, `0x434d81`,
 `0x49ed55`), the ownership marks `0x53f522`..`0x53f5eb`.
 
+The fiftieth step ports **the technology plunder and the unit pass of the capture dispatcher**, `0x53c765` from `0x53e6db` to
+`0x53e8b5` (`engine::capture_units::{capture_units, UnitInputs, CapUnit, CapCity}`, `tools/capture_units_check.py`: 2,000 native
+contexts, evidence §Capture units; 22 breakages killed, three equivalent survivors). A destroyed city (-1) jumps to `0x53ed5f`
+(the probe stops there too: `ALT_STOPS`). The base harness stops at `0x53b26b`; this probe disables that stop (`_stop`) and records
+the call. **Trap:** the probe's unit deletion `0x56c652` only marks the slot dead (the original also unlinks the unit and may shift the
+table), so the stack counts after a deletion are the model's. **Not wired.** Remaining in the dispatcher: the production and rebuild
+`0x53e8b5`..`0x53f522` (`0x56a1c0`, `0x434d81`, `0x49ed55`) and the ownership marks `0x53f522`..`0x53f5eb`.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

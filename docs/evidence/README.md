@@ -8948,6 +8948,32 @@ wonder tests `0x444a61(civ, 0x18)` and `(civ, 9)` are answered by the case.
   two network blocks, which send identical messages.
 - **Not wired:** nothing calls it; `capture_city` announces nothing.
 
+## Capture units (#566)
+
+[`capture-units.json`](capture-units.json) and [`capture-units-vectors.txt`](capture-units-vectors.txt) retain 2,000 contexts of the
+fourth part of the capture dispatcher `0x53c765`, from `0x53e6db` to `0x53e8b5` (`0x53ed5f` when the city was destroyed), by
+`tools/capture_units_check.py`: 1501 call the technology pick, 279 skip the units because the city was
+destroyed, 2532 units are deleted in all (725 contexts delete two or more, so the walk restarts), 528 clear a home,
+85 rehome a ship and 142 flag a city. The probe enters at `0x53e6db` with a fabricated frame (arguments city and
+captor, local victim). Run natively: the part, `0x42fe9b`, `0x57042e` and the tile accessors, `0x56b92f`, `0x56909a`, `0x568fdf`.
+Recorded: the technology pick `0x53b26b` (`steal:captor:victim`; the base harness's stop at that address is disabled for this
+probe) and the deletion `0x56c652` (`delete:slot:1`). **The probe's deletion only marks the slot dead** (the unit's live dword
+becomes 0, logged as a write): the original's also unlinks the unit from its stack and may shift the table, so the model's
+stack counts after a deletion are the probe's and the kernel's own, not native.
+
+- **Technology:** `0x53b26b(captor, victim)` unless both option words `0x607640 & 0x80` and `0x5f5e50 & 0x20` are set (the pick is
+  [`engine::steal`](../../crates/engine/src/steal.rs)'s `steal_pick`).
+- **Units**, from the last slot down, for each live unit of the victim whose home byte is the captured city: type 9 loses its home
+  (0xff); under a human victim, a unit whose tile holds no other city of the active map or only the captured one, is deleted; under
+  a computer victim a ship (type table byte `+0x12` equal to 1) alone in its stack is rehomed to the city on its tile, any other unit
+  is deleted and that city's flag `0x20` set. A deletion restarts the walk from the top.
+- `capture_units::tests::native_capture_units_vectors` replays the 2,000 contexts. The 22 breakages in
+  [`mutations/capture-units.json`](mutations/capture-units.json) are killed; three survive
+  ([`capture-units-survivors.json`](mutations/capture-units-survivors.json)), all equivalent: the early return for a destroyed city
+  (no unit has home -1), the in-memory home of a rehomed ship (reprocessing it rewrites the same byte) and the restart after a
+  deletion (the model's deletion changes nothing a revisited slot reads).
+- **Not wired.**
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

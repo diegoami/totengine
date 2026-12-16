@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Unit placement is ported** (#566): `0x569856` with its stack search and head walk (`engine::unit_place`,
+  `tools/unit_place_check.py`, 2,000 native contexts with every byte written, evidence §Unit placement; 27
+  breakages killed). A new unit joins a stack of its own owner only, is linked in front of its head, and on an
+  empty tile claims it. No behaviour changes: giving the tile to a created unit's owner in the engine moved 23
+  install-backed staged-round checks, so it is not wired (see the evidence).
+
 - **Unit creation is ported** (#566): the whole routine `0x56a1c0` (`engine::unit_create`,
   `tools/unit_create_check.py`, 2,000 native contexts with every byte it writes, evidence §Unit creation; 50
   breakages killed): the slot, the civ's counters, the unit-id counter, the 40-byte record, the home city (the

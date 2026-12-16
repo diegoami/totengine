@@ -8772,6 +8772,43 @@ refresh `0x41f704` (`refresh:slot:1`), the notice `0x477090` (`notice:text:addr:
   100-round run ended with 11 cities instead of 16); the evidence for the hut's AI path clearing the home showed the
   change was wrong, and it was reverted before it reached main.
 
+## Unit placement (#566)
+
+[`unit-place.json`](unit-place.json) and [`unit-place-vectors.txt`](unit-place-vectors.txt) retain 2,000 contexts
+of the whole routine `0x569856(slot, x, y, map, notify)` with its stack search `0x569113` and head walk
+`0x56909a` by `tools/unit_place_check.py`: 1,087 link the unit into a stack, 817 give an empty tile to the unit's
+owner and 96 find nothing and are outside the map. Each line is a seed (the Lcg draws the whole case: the map
+size, the unit table with consistent stacks, the unit to place, the target tile and the two maps' tile records),
+every byte the routine writes (final values) and its recorded callee. Run natively: the routine, `0x569113`,
+`0x56909a`, the bounds test `0x4030f0` and the tile accessor `0x56fff0`. Recorded, not run: the stack integrity
+check `0x568860` (`check:slot`; it only repairs broken lists, so it answers 1). The network branches
+(`[0x607652] >= 3`) are not run.
+
+- **The stack search** `0x569113(owner, x, y, map)`: the lowest live slot whose map word, column, row and owner
+  byte (signed) all match the new unit's, so a unit joins **a stack of its own owner only**. The new unit's own
+  record is in the table with its position still `0xffff`, so it can find itself only at (-1, -1).
+- **The head walk** `0x56909a(slot)`: for a slot below 0, the slot; otherwise it calls `0x568860(slot)` **once**,
+  then follows the previous-link word `+0x1a` until it is negative or names the unit itself (the loop returns past
+  the call, so the depth shows only in the writes).
+- **The link.** The unit's words `+0`, `+2`, `+4` are x, y and the map, `+0x1a` is 0xffff (no previous) and `+0x1c`
+  the head (0xffff when none); a head's `+0x1a` becomes the new unit.
+- **The tile claim.** With no head, a tile inside the map gets bit 1 of byte `+1` and the unit's owner in the high
+  nibble of byte `+5` (the low nibble stays); an owner byte outside 0..8 gives 0xf.
+- `unit_place::tests::native_unit_placement_vectors` replays the 2,000 contexts, comparing every line (more than
+  100 walk past the first unit found); `the_head_walk_follows_links_blindly_and_stops_at_a_self_link` pins a link
+  to slot 0 and a self-link, which consistent stacks never contain (read from the disassembly, not recorded). The
+  27 breakages in [`mutations/unit-place.json`](mutations/unit-place.json) are killed; one survives
+  ([`unit-place-survivors.json`](mutations/unit-place-survivors.json)): removing the self-link guard is detected
+  only as an endless loop, so the tool does not run it.
+- **Not wired, on purpose.** The engine numbers a tile's stack with `stack_pos` (a new unit at the head, as here),
+  but it does not give the tile to a new unit's owner. Doing that in `allocate_unit` (a one-line claim, checked
+  against this kernel) changed 23 install-backed `human::staged_round` tests, whose recorded native views count 59
+  known tiles where the claim makes 60, so the engine's tile ownership and the original's placement disagree
+  somewhere this slice does not explain (the engine does not maintain the tile's unit flag either). The campaign
+  goldens did not move. It was reverted; the kernel stands alone until the staged-round state is understood.
+- **Not ported:** the integrity check `0x568860` (332 instructions), the network branches and the refresh
+  `0x41f704`.
+
 ## Map helpers of the start-position search (#566)
 
 [`site-helpers.json`](site-helpers.json) and [`site-helpers-vectors.txt`](site-helpers-vectors.txt) retain

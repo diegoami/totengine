@@ -217,8 +217,8 @@ single-sitting slice. In rising order of cost:
    - **C. `0x4896e6`..end, placing the civ: PORTED (step 44, `engine::new_civ::finish_civ`)** with the
      starting units `0x56a1c0`, the unit deletion `0x56a8c2`, `0x49ed55`, the palette routines
      `0x48c7e0`/`0x48c820`/`0x58bc6d` and the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` recorded, not run.
-     Unit creation `0x56a1c0` is ported since (step 45, `engine::unit_create`); what is left under it is the
-     placement `0x569856` (198 instructions: stack links, the tile's unit flag) and the refresh `0x41f704` (1,303
+     Unit creation `0x56a1c0` (step 45) and placement `0x569856` (step 46, `engine::unit_place`) are ported; what is
+     left under them is the stack integrity check `0x568860` (332 instructions) and the refresh `0x41f704` (1,303
      instructions), then `0x49ed55`, the palette routines and the tile sweep `0x5711c9` (the Incite transfer's
      21-tile reveal is the engine's version of it).
    A, B (with its helpers) and C are done; what is left under `0x488499` are the recorded callees, then the war itself (`0x53b99f`).

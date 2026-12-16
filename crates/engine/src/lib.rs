@@ -79,6 +79,7 @@ pub mod treatymove;
 pub mod turn;
 pub mod unit_create;
 pub mod unit_orders;
+pub mod unit_place;
 pub mod upkeep;
 pub mod wonders;
 pub mod workers;

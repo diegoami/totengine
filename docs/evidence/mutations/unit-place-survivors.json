@@ -1,0 +1,7 @@
+[
+ [
+  "walk-self",
+  "|| prev as usize == cur ||",
+  "||"
+ ]
+]

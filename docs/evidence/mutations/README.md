@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `unit-place.json` | `crates/engine/src/unit_place.rs` | `unit_place::` | 27 |
 | `unit-create.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 47 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |

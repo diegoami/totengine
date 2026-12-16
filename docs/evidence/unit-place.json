@@ -1,0 +1,13 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x569856 unit placement",
+  "cases": 2000,
+  "outcomes": {
+    "linked": 1087,
+    "claimed": 817,
+    "outside": 96
+  },
+  "declaration": "Original unit placement 0x569856(slot, x, y, map, notify) (#566), executed whole from the unpatched civ2.bak under Unicorn, with its stack search 0x569113 and head walk 0x56909a. The routine puts a unit on a tile: it looks for a live unit of the same owner already standing there (`0x569113`, the lowest slot), walks that unit's stack back to its head (`0x56909a`: the previous-link word `+0x1a` until it is -1), sets the new unit's position (words `+0`, `+2`, `+4`) and links it in front of that head (its next link `+0x1c` is the head, the head's previous link `+0x1a` is the new unit). On an empty tile instead (no same-owner unit), it marks the tile's unit flag (byte `+1`, bit 1) and gives the tile the unit's owner (the high nibble of byte `+5`, 0xf when the owner byte is outside 0..8) when the tile is inside the map. Run unchanged: the routine, `0x569113`, `0x56909a`, the bounds test `0x4030f0` and the tile accessor `0x56fff0`. Replaced (recorded): the stack integrity check `0x568860` (`check:slot`; it only repairs broken lists, so it answers 1 and the cases hold consistent stacks). The network branches (`[0x607652] >= 3`) are not run. Every case is a seed (`Lcg`); the Rust replay draws the same numbers in the same order. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "54c5d475009921d807f9e80364401615a81f4319bddfbcafd57bfb10414fdbc6"
+}

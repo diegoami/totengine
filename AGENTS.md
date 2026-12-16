@@ -629,6 +629,21 @@ constructor's home rule is not the hut's: the hut's AI path clears the home at `
 war `0x53b99f`, the dispatcher after `0x53d2ee`, the second AI pillage block `0x515cf5`, Go To's fallback `0x48dd22`,
 AI ferrying (#114), Automate Settler.
 
+The forty-sixth step ports **unit placement** `0x569856(slot, x, y, map, notify)` with its stack search `0x569113`
+and head walk `0x56909a` (`engine::unit_place::{place_unit, PlaceInputs, PlaceEnv, Place}`,
+`tools/unit_place_check.py`: 2,000 native contexts with every byte written, evidence §Unit placement; 27 breakages
+killed, one documented survivor). A new unit joins the stack of a live unit of **its own owner** on the tile (the
+lowest slot), the walk follows the previous links to the head, the unit is linked in front (`+0x1c` the head, the
+head's `+0x1a` the unit) and an empty tile in the map gets the unit flag and the owner nibble (0xf outside 0..8).
+**Not wired. Trap:** giving the tile's owner nibble to every created unit in `allocate_unit` (the placement's tile
+claim) passed the lib tests and the campaign goldens but changed 23 **install-backed** `human::staged_round` tests
+(a recorded native view of 59 known tiles became 60); plain `cargo test -p engine --lib` without `CIVTOT_HOME`
+skips them, so run `make test` with the install before trusting a wiring. The integrity check `0x568860` is
+recorded, not ported. Open: the refresh `0x41f704`, `0x568860`, the other recorded callees of the new-civ
+initializer (`0x49ed55`, the palette routines, the tile sweep), why the engine's tile ownership and the placement's
+claim disagree on the staged-round saves, the civil war `0x53b99f`, the dispatcher after `0x53d2ee`, the second AI
+pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

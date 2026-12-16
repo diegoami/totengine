@@ -5,6 +5,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Breaking an alliance clears it and sends the units home** (#566): the alliance cascade `0x454cc7`
+  and its unit expulsion `0x454917` are ported (`engine::cascade`, `tools/alliance_cascade_check.py`,
+  2,000 native contexts of the whole routine, evidence §Alliance cascade; 24 breakages killed). When a
+  human breaks an alliance (the treaty-break consequences' alliance case: MAKEAGGRESSION, the loss
+  incident, Pillage), the alliance bit leaves both words and each civ's units standing nearer to the
+  other civ's cities than to their own go to their own nearest city (ships to the nearest port on
+  their water). The engine shows no box and does not move the selection cursor.
+
 - **A human's war brings the victim's allies in** (#566): the war cascade `0x44ab7d` is ported
   (`engine::cascade`, `tools/war_cascade_check.py`, 2,000 native contexts, evidence §War cascade;
   26 breakages killed) and runs after the treaty-break consequences in every caller (MAKEAGGRESSION

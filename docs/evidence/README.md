@@ -8498,7 +8498,7 @@ natively; the wonder test `0x444a61` answers the case for wonder `0x14`; the cas
   adds `0x80800` to its word, stamps the turn at `0x5f7380[who][whom]` and runs `0x44ab7d`.
 - `treaty_break::tests::native_treaty_break_vectors` replays every line (words, attitude,
   counters, reputation, stamp, the cascades reported); 22 deliberate breakages are killed.
-  **Not ported:** the cascade `0x454cc7` (`0x44ab7d` is ported: §War cascade), the counter table and the stamp table (the
+  **Not ported:** the counter table and the stamp table (the
   world holds neither; reported as `count:`/`stamp:` steps).
 
 ## War cascade (#566)
@@ -8527,7 +8527,38 @@ text setter `0x40cef0`, the box `0x40cf90` and the network notice `0x4f0910` are
   [`mutations/cascade.json`](mutations/cascade.json) are killed. **Wired:**
   `WorldState::treaty_break_with_cascade` runs it after the treaty-break consequences for a human
   aggressor (every caller: MAKEAGGRESSION, the loss incident, Pillage); the engine passes no screen,
-  so no message is shown. Not ported: the alliance cascade `0x454cc7`.
+  so no message is shown. The alliance cascade `0x454cc7` is §Alliance cascade.
+
+## Alliance cascade (#566)
+
+[`alliance-cascade.json`](alliance-cascade.json) and
+[`alliance-cascade-vectors.txt`](alliance-cascade-vectors.txt) retain 2,000 contexts of
+`0x454cc7(who, whom)` executed whole from unpatched `civ2.bak` under Unicorn by
+`tools/alliance_cascade_check.py` (synthetic 20 x 20 wrapping maps with two land masses and two
+bodies of water, three civs, 2..6 cities and 2..8 units; 772 contexts move a unit, 323 move units of
+both civs). The treaty clear `0x454500`, the nearest-city search `0x42fffc`/`0x435dd0`, the tile
+accessors `0x5701d1`/`0x57012c`, the distance `0x566dad` and the water test `0x4358f8` run
+natively; the detach `0x56c174` and the placement `0x569f41` are recorded (`detach:unit`,
+`place:unit:x:y:map:flag`); the redraw `0x467e21`, the boxes and the text helpers are stubs and the
+screen civ is the barbarians, so no box is shown.
+
+- `0x454500(who, whom, 8)` clears the alliance bit from both words.
+- `0x454917(who, whom)`, then `0x454917(whom, who)`, for each live unit of the first civ `a` against
+  the second `b`: the nearest city among `a`'s and `b`'s (a tie goes to the higher slot) must be
+  `b`'s. A unit on **land** must also stand on a landmass where `b` holds a city
+  (`0x5f6e70[b][landmass]`, the saved `city_landmasses`) and its type's role byte must not be 7; it
+  goes to the nearest city of `a` anywhere (the higher slot on a tie). A unit on the **ocean** goes to
+  the nearest city of `a` (the lower slot on a tie) that touches the body of water it floats on.
+  The unit is detached, placed there and its orders byte `+0x11` becomes `0xff`. A unit that
+  is the selected one (mode `[0x67a6e8] == 1`) also moves the screen cursor words `0x5f46fc`/`0x5f46f8`
+  (not modelled).
+- `cascade::tests::native_alliance_cascade_vectors` replays every context (the words, the recorded
+  calls and each unit's end tile and orders). The 24 breakages in
+  [`mutations/alliance-cascade.json`](mutations/alliance-cascade.json) are killed; the one survivor
+  ([`mutations/alliance-cascade-survivors.json`](mutations/alliance-cascade-survivors.json), the
+  owner test of the chosen home city) is equivalent, since the home is picked among the civ's own
+  cities. **Wired:** `WorldState::treaty_break_with_cascade` runs it for the `454cc7` step of
+  `0x44af04`'s alliance case (a human breaking an alliance); the original's box is not shown.
 
 ## Spy's technology list (#566)
 

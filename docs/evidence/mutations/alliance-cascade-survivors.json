@@ -1,0 +1,7 @@
+[
+ [
+  "home-owner-check",
+  "if self.cities[home].owner as u8 != civ {\n                continue;\n            }\n",
+  "\n"
+ ]
+]

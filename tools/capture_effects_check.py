@@ -4,14 +4,14 @@
 
 The first part (`tools/capital_check.py`) ends at 0x53d2ee; everything this part reads from the first part
 lives in the routine's frame: the arguments (city, captor, mode) and five locals (the victim `[ebp-0x80]`,
-the civil-war answer `[ebp-0x78]`, the loot `[ebp-0x70]` and the city's column and row `[ebp-0x720]` and
+the recapture flag `[ebp-0x78]` (the captor is the city's original owner), the loot `[ebp-0x70]` and the city's column and row `[ebp-0x720]` and
 `[ebp-0x72c]`). The probe **enters at 0x53d2ee with a fabricated frame** holding those, which is exact
 because no other local is read before it is written (checked from the disassembly).
 
 The part runs natively: the loss of a wonder in production (a notice only), the city's wonders (the
 notices, and wonder 20's `0x4c6121`), the loot (`0x566a30` clamps it to the victim's treasury; the victim
 pays, a non-barbarian captor receives), the city's reset (word `+0x1e`, flag bits, the production's unit
-count), the loss of improvements 1, 4, 11 and 7 (`0x4300af`) without a civil war, the random loss of half
+count), the loss of improvements 1, 4, 11 and 7 (`0x4300af`) without a recapture, the random loss of half
 the improvement bits, the loss of a size point (`size > 1`, else a chain of conditions on who is human,
 the ranks and a `rand()`), the destruction of a size-0 city, and, for a surviving city, the captor's
 record word `0x5f68b6`, the 21-tile sweep, the new owner and the final claims. Replaced callees (recorded):
@@ -83,7 +83,7 @@ def random_case(seed):
     if captor == victim:
         captor = (captor + 1) % 8
     mode = g.below(3)
-    war = g.below(4) == 0
+    recapture = g.below(4) == 0
     loot = (0, 1, 50, 200, 999, 5000)[g.below(6)]
     alive = g.below(256)
     kind = g.below(4)
@@ -129,7 +129,7 @@ def random_case(seed):
     records = [[g.below(256), g.below(256), g.below(256), g.below(4), g.below(256), g.below(256)]
                for _ in range(count)]
     return {"seed": seed, "w": width, "h": height, "flat": flat, "victim": victim, "captor": captor,
-            "mode": mode, "war": war, "loot": loot, "alive": alive, "humans": humans, "ranks": ranks,
+            "mode": mode, "recapture": recapture, "loot": loot, "alive": alive, "humans": humans, "ranks": ranks,
             "first_human": first_human, "current": current, "net": net, "battle": battle,
             "hook": hook, "turn": turn, "gold": gold, "w68b6": word_68b6, "cities": cities,
             "target": target, "ptypes": ptypes, "present": present, "wonders": wonders,
@@ -271,7 +271,7 @@ class Original(sc.Original):
         self.stopped = None
         t = c["cities"][c["target"]]
         frame = {0x08: c["target"], 0x0C: c["captor"], 0x10: c["mode"]}
-        locals_ = {-0x80: c["victim"], -0x78: int(c["war"]), -0x70: c["loot"], -0x720: t["x"],
+        locals_ = {-0x80: c["victim"], -0x78: int(c["recapture"]), -0x70: c["loot"], -0x720: t["x"],
                    -0x72C: t["y"]}
         self.cpu.mem_write(FRAME, struct.pack("<I", sc.SENTINEL))
         for off, v in {**frame, **locals_}.items():

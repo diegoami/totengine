@@ -667,12 +667,12 @@ refresh `0x41f704`, `0x568860`, the other recorded callees of the new-civ initia
 The forty-eighth step ports **the second part of the capture dispatcher**, `0x53c765` from `0x53d2ee` to `0x53dee9`
 (`engine::capture_effects::{capture_effects, EffInputs, EffCity, Effects}`, `tools/capture_effects_check.py`: 2,000 native
 contexts, evidence §Capture effects; 50 breakages killed). **The probe enters the routine mid-way with a fabricated frame**:
-everything the part reads from the first part is the three arguments and five locals (victim `[ebp-0x80]`, civil-war answer
-`[ebp-0x78]`, loot `[ebp-0x70]`, column `[ebp-0x720]`, row `[ebp-0x72c]`), so no run from the first instruction is needed; use
+everything the part reads from the first part is the three arguments and five locals (victim `[ebp-0x80]`, recapture flag
+`[ebp-0x78]` (not a civil-war answer), loot `[ebp-0x70]`, column `[ebp-0x720]`, row `[ebp-0x72c]`), so no run from the first instruction is needed; use
 this for the rest of the dispatcher (about 2,000 instructions remain: the notices `0x53dee9`..`0x53e267`, the allies' reactions
 `0x53e267`..`0x53e6db`, the technology `0x53b26b` and the units `0x53e6db`..`0x53e8b5`, the production and rebuild
 `0x53e8b5`..`0x53f522` with `0x56a1c0`, `0x434d81`, `0x49ed55`, and the ownership marks `0x53f522`..`0x53f5eb`). Ported: the
-wonder notices, the loot (`0x566a30` clamp), the city's reset, improvements 1/4/11/7 lost without a civil war and the half-mask at
+wonder notices, the loot (`0x566a30` clamp), the city's reset, improvements 1/4/11/7 lost without a recapture and the half-mask at
 mode 0, the size point (chain of human/rank/landmass tests and `rand()`), size-0 destruction (`0x43456d` recorded), the captor's
 word `0x5f68b6`, the 21-tile sweep, the new owner and the claims. `tools/capture_check.py` (earlier, kernels) is unrelated and
 unchanged. **Not wired.** Open: the rest of the dispatcher, the refresh `0x41f704`, `0x568860`, the recorded callees of the
@@ -717,7 +717,40 @@ changes behaviour and needs its own care (campaign goldens, install-backed stage
 that wiring, the civil war's caller, the refresh `0x41f704`, `0x568860`, the recorded callees of the new-civ initializer, the second AI
 pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
 
-The fifty-third step ports **Go To's coarse-region fallback** `0x48dd22` with the region builder `0x523e40`
+The fifty-third step **wires the partisans** of the capture dispatcher into `capture_city`
+(`WorldState::raise_partisans`, `engine::capture_partisans::{partisan_count, partisan_tile}` split out of the checked kernel;
+a behaviour change, in CHANGELOG): a victim under government 3/6 or with advance `0xf` raises type-9 units on the best free
+tiles of the 20 around the city, one to a tile. Engine policy: `0x48bb52` = "no other city", reputation and option bytes 0
+(no roll), no screen civ; unit byte `+0x11`, notices and the wonder-14 hook not modelled; Incite a Revolt's transfer does not run
+it. Not wired from the dispatcher yet: the human captor's production keep/replace and flag `0x1`, the captor's per-type unit count
+and the captor word `0x5f68b6` (the engine has no such words). Parallel sessions were started for the new-civ helpers
+(`0x41f704`, `0x568860`, palette) and the AI-side ports (Go To fallback, second pillage block, ferrying, Automate Settler).
+
+The fifty-fourth step **wires the production part** for a human captor (`WorldState::captured_production`, a behaviour
+change, in CHANGELOG): flag `0x1` under governments >= 5 at difficulty > 0, the production kept when buildable, else the first
+buildable defender from type 0x50 down. Computer captors keep production 0; the barbarian branch is unreachable (the engine's
+occupation takes civs 1..7); the per-type count `0x5f6a20`, the eight revealed tiles and the window are not modelled. Still
+unwired from the dispatcher: the captor word `0x5f68b6`, the notices, the tile sweep's claims and Incite a Revolt's transfer.
+
+The fifty-fifth step **wires Incite a Revolt's transfer into the dispatcher** (`WorldState::capture_for_incite`,
+`capture_city` now takes the mode; a behaviour change, in CHANGELOG): the verified mode rules (a size point only above size 1,
+no half-mask, the four improvements lost unless "recaptured", loot, flags and shield box reset, production, half-number partisans)
+apply to an incited city, and its original owner reads the victim afterwards. Still unwired from the dispatcher: the captor word
+`0x5f68b6`, the notices, the per-type unit counts, the civil war's caller (`capital_phase` only reports the test) and the
+engine's hosting of a new civ.
+
+The fifty-sixth step ports **the unit refresh** `0x41f704(slot, notify)` whole (`engine::refresh::{refresh_unit, RefreshInputs,
+Refresh}`, `tools/refresh_check.py`: 4,000 native contexts from the first instruction, every byte written and the callees not run
+in order, evidence §Unit refresh; 46 breakages killed, two documented survivors). The sight sweep (explored bits, remembered
+improvements), the neighbours' city knowledge and stack visibility, sentry/goto wakes, contacts, AI sighting notes, the outer ring
+and the "newly seen" message value. Recorded, not run: `0x526aca`, `0x4796d0`, the messages `0x467c89`/`0x467d19`/`0x467d9d`/
+`0x490851`/`0x45711a`, the redraw bracket and the integrity check `0x568860` (answered 1, **not logged**, since both stack walkers
+call it at every step). **Traps:** two treaty tests use the city owner (or the other civ) as the *row* (`0x41fb76`, `0x4204fc`);
+the "newly seen" flag of a neighbouring stack reads the *other* unit's visibility byte and the outer ring's the scout's; a tile
+owner nibble of 8 shifts out of a byte and reads past the treaty row. **Not wired.** Open: the integrity check `0x568860` (next
+slice), `0x49ed55`, the palette routines and the map selector, hosting a new civ in the engine's world.
+
+The fifty-seventh step ports **Go To's coarse-region fallback** `0x48dd22` with the region builder `0x523e40`
 (`engine::region`, `tools/region_check.py`: 300 native contexts on 50 x 34 worlds, both region maps byte for byte, 1,670 fallback
 queries and 894 whole-finder queries, evidence §Coarse regions and the Go To fallback; 36 breakages killed, seven unreachable
 ones kept apart) and **wires it into the human's Go To** (`RegionCache::lazy`, built on a walk's first need; a behaviour change,

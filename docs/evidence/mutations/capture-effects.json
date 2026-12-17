@@ -106,8 +106,8 @@
  ],
  [
   "lost-needs-no-war",
-  "if !i.war {\n        for id in",
-  "if i.war {\n        for id in"
+  "if !i.recapture {\n        for id in",
+  "if i.recapture {\n        for id in"
  ],
  [
   "half-mask",
@@ -116,13 +116,13 @@
  ],
  [
   "half-mode",
-  "if i.mode == 0 && !i.war {\n        calls.push(\"rand\"",
-  "if i.mode <= 1 && !i.war {\n        calls.push(\"rand\""
+  "if i.mode == 0 && !i.recapture {\n        calls.push(\"rand\"",
+  "if i.mode <= 1 && !i.recapture {\n        calls.push(\"rand\""
  ],
  [
   "size-enter",
-  "if (i.mode == 0 && !i.war) || size > 1 {",
-  "if (i.mode == 0 && !i.war) || size > 2 {"
+  "if (i.mode == 0 && !i.recapture) || size > 1 {",
+  "if (i.mode == 0 && !i.recapture) || size > 2 {"
  ],
  [
   "size-signed",

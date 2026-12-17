@@ -285,6 +285,164 @@ fn army_occupies_a_cleared_city_and_transfers_its_economy() {
 }
 
 #[test]
+fn a_captured_city_raises_the_victims_partisans_around_it() {
+    for refuge_exists in [true, false] {
+        use engine::player::{Order, OrderResult};
+        let rules = rules();
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = 3;
+        city.x = 8;
+        city.y = 4;
+        city.size = 14;
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = if refuge_exists {
+            vec![city, refuge]
+        } else {
+            vec![city]
+        };
+        let mut army = w.units[0].clone();
+        army.id = 1;
+        army.type_id = 1;
+        army.owner = 1;
+        army.x = 6;
+        army.y = 4;
+        army.moves_left = 3;
+        army.home = 255;
+        w.units = vec![army];
+        w.governments[2] = 6;
+        w.governments[1] = 1;
+        // Communism-like rules: advances 0xf, 0x11 and 0x23 and the victim's government 6.
+        for id in [0xfu8, 0x11, 0x23] {
+            w.techs[2][usize::from(id / 8)] |= 1 << (id % 8);
+        }
+        w.refresh_city_statistics();
+        let occupy = Order::OccupyCity { unit: 0, city: 0 };
+        assert!(matches!(
+            w.apply_order(&rules, None, 1, occupy),
+            OrderResult::Occupied { razed: false, .. }
+        ));
+        let partisans: Vec<_> = w
+            .units
+            .iter()
+            .filter(|u| u.id != 0 && u.owner == 2 && u.type_id == 9)
+            .collect();
+        if !refuge_exists {
+            assert!(partisans.is_empty(), "a civ with no city left raises none");
+            continue;
+        }
+        assert!(!partisans.is_empty(), "the victim raises partisans");
+        let mut tiles = std::collections::BTreeSet::new();
+        for u in &partisans {
+            let (dx, dy) = ((i32::from(u.x) - 8).abs(), (i32::from(u.y) - 4).abs());
+            assert!(dx + dy <= 6 && (u.x, u.y) != (8, 4), "{:?}", (u.x, u.y));
+            assert!(tiles.insert((u.x, u.y)), "one partisan to a tile");
+        }
+    }
+}
+
+#[test]
+fn a_human_captor_keeps_a_buildable_production_or_takes_a_defender() {
+    use engine::player::{Order, OrderResult};
+    let rules = rules();
+    for (item, keeps) in [(2i8, true), (60i8, false)] {
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = 3;
+        city.x = 8;
+        city.y = 4;
+        city.size = 6;
+        city.building = item;
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = vec![city, refuge];
+        let mut army = w.units[0].clone();
+        army.id = 1;
+        army.type_id = 1;
+        army.owner = 1;
+        army.x = 6;
+        army.y = 4;
+        army.moves_left = 3;
+        army.home = 255;
+        w.units = vec![army];
+        w.human_mask |= 1 << 1;
+        w.governments[1] = 6;
+        w.difficulty = 2;
+        w.refresh_city_statistics();
+        let occupy = Order::OccupyCity { unit: 0, city: 0 };
+        assert!(matches!(
+            w.apply_order(&rules, None, 1, occupy),
+            OrderResult::Occupied { razed: false, .. }
+        ));
+        let c = &w.cities[0];
+        assert_eq!(c.owner, 1);
+        assert!(c.flags & 1 != 0, "a republic's capture starts in disorder");
+        if keeps {
+            assert_eq!(c.building, item);
+        } else {
+            assert!(
+                c.building >= 0 && w.can_build_unit(&rules, 1, c.building as usize),
+                "{}",
+                c.building
+            );
+            assert_ne!(c.building, item);
+        }
+    }
+}
+
+#[test]
+fn an_incited_city_goes_through_the_dispatcher_with_its_mode() {
+    let rules = rules();
+    for (size, choice, recapture) in [(5u16, 1, false), (1, 1, false), (5, 2, true)] {
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = if recapture { 1 } else { 3 };
+        city.x = 8;
+        city.y = 4;
+        city.size = size;
+        city.buildings = [255; 5];
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = vec![city, refuge];
+        w.units.clear();
+        w.refresh_city_statistics();
+        let occupation = w.capture_for_incite(&rules, 0, 1, choice);
+        let c = &w.cities[0];
+        assert!(!occupation.razed, "an incited city is never razed");
+        assert_eq!((c.owner, c.original_owner), (1, 2));
+        assert_eq!(
+            c.size,
+            size.saturating_sub(u16::from(size > 1)),
+            "size {size}"
+        );
+        // The four improvements go unless the thief counts as the old owner; no half-mask.
+        for id in [1usize, 4, 7, 11] {
+            assert_eq!(c.has_building(id), recapture, "improvement {id}");
+        }
+        assert!([2usize, 3, 5, 6].iter().all(|&id| c.has_building(id)));
+    }
+}
+
+#[test]
 fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker() {
     use engine::player::{Order, OrderResult};
     let rules = rules();

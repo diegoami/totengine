@@ -5,6 +5,40 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Incite a Revolt's transfer runs the capture dispatcher** (#566, behaviour change): `0x4a4e19` calls `0x53c765`
+  with the choice (1 or 2) as the mode, and the engine now does too (`WorldState::capture_for_incite`, the same
+  `capture_city` as an occupation with its mode). The incited city loses a size point above size 1 (no draw; a size-1 city
+  stays), loses improvements 1, 4, 7 and 11 unless the thief counts as the old owner (the pay-twice choice marks it first,
+  as the original does), keeps its other improvements (the half-mask is mode 0 only), is stripped of flags `0x3b` and its
+  shield box, and the thief takes the loot `0x53adc6` from the victim like any capture; the city's original owner then reads
+  the victim (the dispatcher's mark, which overwrites the pay-twice mark). A human thief's production is kept when buildable,
+  and the victim's partisans rise at half number. The probe's incite vectors replaced the dispatcher, so the vector test now
+  expects the loot on top of the recorded gold.
+
+- **A human captor's captured city keeps or replaces its production** (#566, behaviour change): `capture_city` runs the
+  rule of the dispatcher's production part `0x53e8b5` (`engine::capture_production`, 2,000 native contexts, 29 breakages
+  killed) for a human captor: the city gets flag `0x1` (disorder) when the captor's or the victim's government is 5 or
+  higher at a non-zero difficulty, the production is kept when the captor can build it, else it becomes the first
+  buildable defender scanned from type 0x50 down when its value `defence * 8 / cost` is above 0, else type 0. Computer
+  captors are unchanged (production 0, the AI chooses). Engine policy: the unit-type flag `+5 & 4`'s extra point, the eight
+  tiles shown (inside the city radius already seen), the per-type unit count and the city window are not modelled.
+
+- **A captured city now raises the victim's partisans** (#566, behaviour change): `capture_city` (occupation and a paradrop's
+  capture) runs the verified count and tile rules of `0x53ed5f` (`engine::capture_partisans::{partisan_count, partisan_tile}`,
+  split out of the kernel, same 2,000 native contexts and 51 breakages): a victim under government 3 or 6 or knowing advance
+  `0xf`, with the advance rules and the governments' and ranks' differences, gets type-9 units on the best free tiles of the
+  20 around the city, one to a tile (each unit marks its tile before the next is chosen). Engine policy, as the world lacks
+  the inputs: the civ-elimination test `0x48bb52` is "the victim holds no other city", the captor's reputation byte and the
+  option byte are 0 (so the veteran roll is never drawn) and no screen civ is set; the unit byte `+0x11`, notices and the
+  wonder-14 hook are not modelled. Incite a Revolt's transfer does not run it yet.
+
+- **The unit refresh is ported** (#566): `0x41f704` whole, from its first instruction (`engine::refresh::refresh_unit`,
+  `tools/refresh_check.py`, 4,000 native contexts, evidence §Unit refresh; 46 breakages killed, two documented survivors): the
+  civ-0 visibility prologue, the 25-tile sight sweep (explored bits, remembered improvements), the neighbours' city
+  knowledge, stack visibility, sentry/goto wakes, contacts and AI sighting notes, the outer ring for extended sight and the
+  "newly seen" message value. The messages, conversation, AI notes and the integrity check `0x568860` are recorded, not run.
+  Nothing calls it yet; no behaviour changes.
+
 - **Go To's coarse-region fallback is ported and wired into the human's Go To** (#562): the region builder `0x523e40` and the
   fallback `0x48dd22` with `0x48e33b`, `0x48e297` and `0x48dbe4` under it (`engine::region`: `RegionMaps`, `build_region_maps`,
   `region_fallback`, `RegionCache`; `WorldState::step_finder_regions`; `tools/region_check.py`, 300 native contexts on 50 x 34

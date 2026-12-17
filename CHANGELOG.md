@@ -5,6 +5,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A captured city's lone defender is rehomed by its own stack** (#566, behaviour change): when a computer civ's city is
+  captured, a unit supported by it that stands in another city is rehomed there only if it is the only role-1 unit of its own
+  stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
+  differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
+
 - **A civil war now creates its new civ with the original's setup** (#566, behaviour change): the civ creation `0x488499`
   runs as slice A (`WorldState::host_new_civ`), because the war calls it with the new civ's alive bit clear and the routine
   returns before the start search and the starting units. The new civ gets the original's mirrored attitudes with the other civs

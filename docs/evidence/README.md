@@ -9434,4 +9434,36 @@ creates no unit of its own; the war hands over the victim's. That decides the sc
   ([`host-new-civ-survivors.json`](mutations/host-new-civ-survivors.json): the "leader picked" test, whose
   fallback only applies when the slot has no leader, which no leader table produces).
 - **Not done:** `0x49ed55` (the buildable-unit test of slice C, which a civil war never reaches); the names, box,
-  redraw and stamps; the human session does not adopt the new civ's player.
+  redraw and stamps. (The human session adopts the new civ's player since #698, `HumanSession::adopt_new_civ`.)
+
+## Capture dispatcher follow-ups: the unmodelled words and the unit pass (#566)
+
+- **The captor word `0x5f68b6` needs no world state.** Its only readers are two advice routines, `0x472ce8` and
+  `0x473bbe` (`0x472e8c`, `0x473dd2`): they compare it with the turn word `[0x607648]` (25 turns) and the civ's city
+  count `0x5f6910` (below 6), and show a hint box (`0x477090`/`0x477030`) before stamping the turn back. It is the
+  advice timer, a UI stamp; the writers are the new-civ initializer (`0x48868d`, the turn or 10), the dispatcher
+  (`0x53dc71`, the captor's stamp) and those two routines. No ported or engine rule reads it, so it stays out of
+  `WorldState`.
+- **The per-type counts `0x5f6980` and `0x5f6a20`** (civ * 3348 + type): `0x5f6980` counts a civ's units of a type
+  (created by `0x56a1c0`, deleted by `0x56a8c2`, moved by capture and Incite), `0x5f6a20` the cities building the type
+  (production change `0x432810`, rebuild `0x434d81`, the dispatcher's `0x53d95b`/`0x53ed4a`). Their readers are the
+  production and unit lists' UI (`0x424aa1`, `0x4ebbb2`, `0x4c6208`), the **original AI** (`0x47e26b`, `0x505df1`,
+  `0x50cdf5`) and the limited-unit tests of the builders. The engine's own rules (the built-in AI included) never
+  read them, so adding them would change nothing the engine does; they belong to the gated original-AI port
+  (#117) and are skipped here. The creation and deletion kernels already report the byte they would write.
+- **The dispatcher's unit pass is wired** (`displace_city_units`, called by `capture_city` and the city's
+  destruction). `removal::dispatcher_tests::the_engines_unit_pass_follows_the_dispatchers` runs it against the
+  native-verified `capture_units` kernel on 600 random worlds (stacks of one owner on three city tiles and three
+  plain ones, humans and computers, type 9, defenders, other civs' units): the units that live, their homes and
+  the cities' `0x20` flags agree. It found one difference, now fixed (a behaviour change, in CHANGELOG): **a
+  computer civ's lone defender is rehomed when it is the only role-1 unit of its own stack**; the engine counted the
+  role-1 units of every owner on the tile. (The kernel's "domain" byte `+0x12` of the type table is the **role** byte,
+  and the "lone ship" is a lone defender; the module comments and probe doc are corrected.) 8 breakages
+  ([`mutations/displace-units.json`](mutations/displace-units.json)) are killed. The kernel's model leaves a deleted
+  unit linked (the probe's deletion only marks the slot), so the test gives a stack at most one defender homed to the
+  captured city.
+- **`0x49ed55` is not ported.** It is the buildable-unit test of slice C of the new-civ initializer (the second
+  and third starting unit), and slice C runs only for a civ that is alive when `0x488499` is called: the initial
+  setup, never a civil war (alive bit clear, `0x489235`). No engine path starts a game through `0x488499` (the
+  engine builds games with `newgame`), so there is no caller; it waits for a faithful new-game path.
+- **The capture notices** (`capture_notices`) write nothing, so there is nothing to wire.

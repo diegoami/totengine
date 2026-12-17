@@ -755,16 +755,41 @@ The fifty-seventh step **starts the civil war's caller** (`WorldState::run_civil
 civ with more than four cities that loses its Palace city to a captor it outranks splits by the verified `0x53b99f`; its writes
 are applied to cities, units, civ tables, treaty words, tile views and claims, and Palaces. Engine policy: the gate always passes,
 the civ creation `0x488499` is not run (the new civ copies the victim's technologies, research and rates and takes the first free
-leader), names/box/redraw/stamps are not modelled, the human session does not adopt the new civ's player. Still open: the
+leader), names/box/redraw/stamps are not modelled; a Campaign and a HumanSession give the new civ the policy player (`adopt_new_civs`/`adopt_new_civ`). Still open: the
 captor word `0x5f68b6`, the notices, per-type unit counts, `0x568860` (session B), the palette routines and map selector.
 
-The fifty-eighth step ports **the stack integrity check** `0x568860(slot)` with the unlink `0x569547` (`engine::stack_integrity::
+The sixtieth step ports **the stack integrity check** `0x568860(slot)` with the unlink `0x569547` (`engine::stack_integrity::
 check_stack`, `tools/stack_check_check.py`: 2,000 native contexts, evidence §Stack integrity check; 17 breakages killed, seven
 documented in `mutations/stack-integrity-survivors.json`). The cycle repair runs the unlink and the placement (which runs the check
 again); four walks cut links to dead units and units on another tile. **Trap:** the next-link dead walk tests the unit it stands
 on, not the far end (`0x568a77`). Mutations that only loop forever must be run with a timeout (`tools/mutation_check.py` has none).
 **Not wired:** the refresh and the placement still record the check. Open: `0x49ed55`, the palette routines and the map selector,
 hosting a new civ in the engine's world.
+
+The fifty-eighth step ports **Go To's coarse-region fallback** `0x48dd22` with the region builder `0x523e40`
+(`engine::region`, `tools/region_check.py`: 300 native contexts on 50 x 34 worlds, both region maps byte for byte, 1,670 fallback
+queries and 894 whole-finder queries, evidence §Coarse regions and the Go To fallback; 36 breakages killed, seven unreachable
+ones kept apart) and **wires it into the human's Go To** (`RegionCache::lazy`, built on a walk's first need; a behaviour change,
+in CHANGELOG): destinations 23 or more steps away, or unreachable by the search, go through a waypoint in the next 4 x 4 block.
+The two region maps (`0x5deaf0` land, `0x5deaf4` sea; the saved `2 * ceil(w/4) * ceil(h/4)` block before the landmass table)
+are filled by the builder, called at two places at the start of the executable (`0x404c15`, `0x405e60`: not identified as new
+game or load). **Traps:** `0x48dbe4` answers the search's budget word `0x628be0` (the start's cost, **0 when the cache
+answered**) and leaves its stand-in type (2 land, `0x21` sea) in `0x5d5848` for the finder's next search; `0x48e33b`'s neighbour
+scan uses the *tile* step offsets as block offsets; the probe's first world (48 x 36, multiples of 4) hid the size rounding, and
+no air mover hid the air skip (`0x48e7ec`). Not ported: reading the saved block, more than one map. Open: the capture
+dispatcher's wiring, the new-civ initializer's callees, AI ferrying (#114) and Automate Settler (assessed, not one slice each).
+
+The fifty-ninth step ports **the original AI's second pillage block**, `0x50ee31` from `0x515af3` to `0x515cfa`
+(`engine::pillage::WorldState::ai_pillage_block_2`, `AiPillageFrame`, `tools/ai_pillage2_check.py`: 3,000 native contexts, 261
+reaching the worker, evidence §AI pillage block, the second; 25 breakages killed): entered at its first instruction with the
+nine unit-AI locals it reads (unit, civ, nearest-city slot, tile, landmass, role, busy flag, distance); a one-move land
+unit with an attack, a human civ's city nearest and war with it pillages on foreign-owned ground (`0x5704fa`, which answers
+-1 for the nibble 15), on `& 0x4c` improvements with the distance under 4, or on `& 0x5c` ones far from the civ's own cities,
+or at role 9, unless busy; then the worker `0x4a35da(unit, 0)`. **Traps found:** a civ number of 8 or more is never a human's
+(the original shifts by the whole byte), and the first port wrongly counted an unowned tile as another's. **Not wired** (the
+built-in AI has no such locals). The assessment of AI ferrying (#114) and Automate Settler is in `docs/remote-handoff.md` §3
+item 5: both live in the 12,646-instruction unit AI, not one slice each. Open: the AI's other blocks (ferrying in
+`0x512a00`..`0x515af3`), Automate Settler, the capture dispatcher's wiring, the new-civ initializer's callees.
 
 ### v0.23.0 release (2026-12-03) and next work
 

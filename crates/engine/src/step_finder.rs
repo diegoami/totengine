@@ -55,12 +55,13 @@
 //! survivors cannot change an answer) match the answer and the three changes.
 //! Declared limits of the port:
 //!
-//! * The coarse-region fallback `0x48dd22` is **not ported**: it reads two
-//!   maps of coarse regions (`0x5deaf0`, `0x5deaf4`) that nothing in the
-//!   engine builds, and the probe leaves them empty, where it answers 0 and
-//!   leaves the destination alone. A destination 23 or more steps away, which
-//!   the 20 x 20 probe world cannot make, goes straight to the greedy choice
-//!   in the port.
+//! * The coarse-region fallback `0x48dd22` is ported ([`crate::region`],
+//!   `tools/region_check.py`, 50 x 34 worlds where a destination can be 23 or
+//!   more steps away) and runs when the finder is given region maps
+//!   ([`WorldState::step_finder_regions`]). [`WorldState::step_finder`] passes
+//!   none, which is what the 20 x 20 probe above did (empty maps answer 0 and
+//!   leave the destination alone). The human's Go To builds the maps on first
+//!   use ([`crate::region::RegionCache::lazy`]).
 //! * Tile facts come from the real world (the original reads the live map
 //!   with map index `0x6762f8`); the record's `+0x0d` and flag `0x8000` are
 //!   request inputs because the engine keeps neither.
@@ -68,6 +69,7 @@
 
 use crate::movement::NEIGHBOURS;
 use crate::pathfinder::{PathCache, Route};
+use crate::region::RegionCache;
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -145,7 +147,7 @@ fn straightness(dx: i32, dy: i32) -> i32 {
 
 impl WorldState {
     /// `0x566c40`: half the sum of the offsets, x the short way round.
-    fn half_distance(&self, a: (i32, i32), b: (i32, i32)) -> i32 {
+    pub(crate) fn half_distance(&self, a: (i32, i32), b: (i32, i32)) -> i32 {
         (self.x_distance(a.0, b.0) + (a.1 - b.1).abs()) >> 1
     }
 
@@ -190,6 +192,20 @@ impl WorldState {
         &self,
         rules: &Rules,
         cache: &mut PathCache,
+        unit: usize,
+        req: &StepRequest,
+    ) -> StepAnswer {
+        self.step_finder_regions(rules, cache, &mut RegionCache::absent(), unit, req)
+    }
+
+    /// [`Self::step_finder`] with the coarse region maps the fallback reads
+    /// (absent: maps with no link, where the fallback answers 0 and leaves the
+    /// destination alone).
+    pub fn step_finder_regions(
+        &self,
+        rules: &Rules,
+        cache: &mut PathCache,
+        regions: &mut RegionCache,
         unit: usize,
         req: &StepRequest,
     ) -> StepAnswer {
@@ -241,8 +257,35 @@ impl WorldState {
                 return StepAnswer::quiet(found.direction);
             }
         }
-        // The coarse-region fallback 0x48dd22 (not ported: empty maps answer 0
-        // and leave the destination alone).
+        // The coarse-region fallback 0x48dd22: a waypoint through the region
+        // maps, searched for when it is near; the greedy choice then heads for
+        // it (the finder's destination global is the waypoint).
+        let mut goal = goal;
+        if let (false, Some(regions)) = (air, regions.get(self, rules)) {
+            let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);
+            if fb.found {
+                goal = fb.target;
+                if self.half_distance(from, goal) < FAR {
+                    let found = self.route_search(
+                        rules,
+                        cache,
+                        &Route {
+                            // The distance routine leaves its stand-in type in the global.
+                            type_id: fb.search_type.unwrap_or(u.type_id),
+                            civ: req.civ,
+                            from: (u.x, u.y),
+                            to: (goal.0 as u16, goal.1 as u16),
+                            budget: BUDGET - 1,
+                            by_steps: false,
+                            roads_only: false,
+                        },
+                    );
+                    if found.direction >= 0 {
+                        return StepAnswer::quiet(found.direction);
+                    }
+                }
+            }
+        }
         self.greedy_step(rules, unit, req, goal, human, sea, air)
     }
 

@@ -1,0 +1,27 @@
+[
+ [
+  "fallback ignored",
+  "            let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);\n            if fb.found {",
+  "            let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);\n            if false {"
+ ],
+ [
+  "target not used",
+  "                goal = fb.target;\n",
+  "                goal = goal;\n"
+ ],
+ [
+  "stand-in type forgotten",
+  "type_id: fb.search_type.unwrap_or(u.type_id),",
+  "type_id: u.type_id,"
+ ],
+ [
+  "civ of the search",
+  "                            civ: req.civ,\n                            from: (u.x, u.y),\n                            to: (goal.0 as u16, goal.1 as u16),",
+  "                            civ: None,\n                            from: (u.x, u.y),\n                            to: (goal.0 as u16, goal.1 as u16),"
+ ],
+ [
+  "air units use it",
+  "if let (false, Some(regions)) = (air, regions.get(self, rules)) {",
+  "if let (_, Some(regions)) = (air, regions.get(self, rules)) {"
+ ]
+]

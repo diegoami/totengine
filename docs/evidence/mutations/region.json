@@ -1,0 +1,157 @@
+[
+ [
+  "height rounds down",
+  "(self.map.stored_h as i32 + 3) >> 2",
+  "(self.map.stored_h as i32) >> 2"
+ ],
+ [
+  "width rounds down",
+  "(self.logical_width() + 3) >> 2,",
+  "(self.logical_width()) >> 2,"
+ ],
+ [
+  "block wrap uses > cw",
+  "} else if cw > x {",
+  "} else if cw >= x {"
+ ],
+ [
+  "block wrap negative",
+  "            cw + x\n",
+  "            cw + x - 1\n"
+ ],
+ [
+  "kind search misses second tile",
+  "(0..=1).find_map(|i| {",
+  "(0..1).find_map(|i| {"
+ ],
+ [
+  "kind search no x wrap",
+  "let (tx, ty) = (self.wrap_x(x + i), y + i);",
+  "let (tx, ty) = (x + i, y + i);"
+ ],
+ [
+  "same tile is far",
+  "        if half == 0 {\n            return 0;",
+  "        if half == 0 {\n            return -1;"
+ ],
+ [
+  "stand-ins swapped",
+  "let type_id = if sea { SEA_STAND_IN } else { LAND_STAND_IN };",
+  "let type_id = if sea { LAND_STAND_IN } else { SEA_STAND_IN };"
+ ],
+ [
+  "stand-in not left behind",
+  "        *left = Some(type_id);\n",
+  "        let _ = type_id;\n"
+ ],
+ [
+  "distance is the direction",
+  "        } else {\n            answer.cost",
+  "        } else {\n            answer.direction"
+ ],
+ [
+  "builder checks five directions",
+  "COARSE.iter().enumerate().take(4)",
+  "COARSE.iter().enumerate().take(5)"
+ ],
+ [
+  "builder skips same landmass test",
+  "                        if id2 != id {",
+  "                        if false {"
+ ],
+ [
+  "builder budget",
+  "sea, 5, true, &mut left",
+  "sea, 6, true, &mut left"
+ ],
+ [
+  "builder not counting steps",
+  "sea, 5, true, &mut left",
+  "sea, 5, false, &mut left"
+ ],
+ [
+  "builder accepts zero",
+  "if way <= 0 || way > 4 {",
+  "if way < 0 || way > 4 {"
+ ],
+ [
+  "builder sets wrong bit",
+  "map[(cy * cw + cx) as usize] |= 1 << d;",
+  "map[(cy * cw + cx) as usize] |= 1;"
+ ],
+ [
+  "builder reverse bit",
+  "1 << ((d + 4) & 7)",
+  "1 << ((d + 3) & 7)"
+ ],
+ [
+  "block own cell code",
+  "            pick = 8;",
+  "            pick = 0;"
+ ],
+ [
+  "block own cell distance",
+  "0x12, false, left) < 0 {",
+  "0x12, false, left) <= 0 {"
+ ],
+ [
+  "block neighbour distance",
+  "0x12, false, left) >= 0 {",
+  "0x12, false, left) > 0 {"
+ ],
+ [
+  "block best starts low",
+  "let mut best = 99;",
+  "let mut best = 3;"
+ ],
+ [
+  "block ties go to later",
+  "if way >= best {",
+  "if way > best {"
+ ],
+ [
+  "block uses ordinary neighbours",
+  "TILE_STEPS.iter().enumerate().take(8)",
+  "COARSE.iter().enumerate().take(8)"
+ ],
+ [
+  "fallback without first block",
+  "        if !good {",
+  "        if false {"
+ ],
+ [
+  "flood starts at 0",
+  "            *v = 1;",
+  "            *v = 0;"
+ ],
+ [
+  "flood ends on x only",
+  "if px == start.0 && py == start.1 {",
+  "if px == start.0 {"
+ ],
+ [
+  "flood number step",
+  "*v = number.wrapping_add(1);",
+  "*v = number.wrapping_add(2);"
+ ],
+ [
+  "waypoint best starts low",
+  "let mut best = 0x63;",
+  "let mut best = 2;"
+ ],
+ [
+  "waypoint ties on equal",
+  "} else if v == best && way < near {",
+  "} else if v == best && way <= near {"
+ ],
+ [
+  "waypoint no ties",
+  "} else if v == best && way < near {",
+  "} else if false {"
+ ],
+ [
+  "waypoint is the anchor",
+  "target = self.first_of_kind(wx, wy, sea).unwrap_or((wx, wy));",
+  "target = (wx, wy);"
+ ]
+]

@@ -1,0 +1,127 @@
+[
+ [
+  "allowance gate",
+  "self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage) > ONE_MOVE {",
+  "self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage) >= ONE_MOVE {"
+ ],
+ [
+  "no allowance gate",
+  "self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage) > ONE_MOVE {",
+  "self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage) > 99 {"
+ ],
+ [
+  "city none read as slot 0",
+  "usize::try_from(f.city) else {",
+  "usize::try_from(f.city.max(0)) else {"
+ ],
+ [
+  "city owner mask",
+  ".map_or(0, |c| (c.owner & 0x0F) as u8);",
+  ".map_or(0, |c| (c.owner & 0x07) as u8);"
+ ],
+ [
+  "human civ test",
+  "if owner > 7 || self.human_mask & (1 << owner) == 0 {",
+  "if owner > 7 || self.human_mask & (1 << owner) != 0 {"
+ ],
+ [
+  "unit's civ human instead",
+  "if owner > 7 || self.human_mask & (1 << owner) == 0 {",
+  "if owner > 7 || self.human_mask & (1 << (f.civ & 7)) == 0 {"
+ ],
+ [
+  "war test",
+  "self.diplomacy[usize::from(f.civ & 7)][usize::from(owner & 7)] & WAR == 0 {",
+  "self.diplomacy[usize::from(f.civ & 7)][usize::from(owner & 7)] & WAR != 0 {"
+ ],
+ [
+  "war word reversed",
+  "self.diplomacy[usize::from(f.civ & 7)][usize::from(owner & 7)] & WAR == 0 {",
+  "self.diplomacy[usize::from(owner & 7)][usize::from(f.civ & 7)] & WAR == 0 {"
+ ],
+ [
+  "domain",
+  "if rules.unit_domain(t) != Some(0) || rules.unit_attack(t).unwrap_or(0) as u8 == 0 {",
+  "if rules.unit_domain(t) == Some(2) || rules.unit_attack(t).unwrap_or(0) as u8 == 0 {"
+ ],
+ [
+  "attack",
+  "if rules.unit_domain(t) != Some(0) || rules.unit_attack(t).unwrap_or(0) as u8 == 0 {",
+  "if rules.unit_domain(t) != Some(0) {"
+ ],
+ [
+  "tile flags 0x82",
+  "(impr & 0x82 == 0x82)",
+  "(impr & 0x82 != 0)"
+ ],
+ [
+  "tile owner is own",
+  "tile_owner.is_some_and(|o| o != f.civ);",
+  "tile_owner.is_some_and(|o| o == f.civ);"
+ ],
+ [
+  "tile owner none counts",
+  "tile_owner.is_some_and(|o| o != f.civ);",
+  "tile_owner.is_none_or(|o| o != f.civ);"
+ ],
+ [
+  "first test distance",
+  "if impr & 0x4C != 0 && f.distance < 4 {",
+  "if impr & 0x4C != 0 && f.distance < 5 {"
+ ],
+ [
+  "first test mask",
+  "if impr & 0x4C != 0 && f.distance < 4 {",
+  "if impr & 0x5C != 0 && f.distance < 4 {"
+ ],
+ [
+  "first test falls through",
+  "if impr & 0x4C != 0 && f.distance < 4 {",
+  "if impr & 0x4C != 0 || f.distance < 4 {"
+ ],
+ [
+  "second test mask",
+  "} else if impr & 0x5C != 0 {",
+  "} else if impr & 0x4C != 0 {"
+ ],
+ [
+  "second test no city count",
+  "if (cities == 0 && f.distance < 8) || f.role == 9 {",
+  "if (cities != 0 && f.distance < 8) || f.role == 9 {"
+ ],
+ [
+  "second test distance",
+  "if (cities == 0 && f.distance < 8) || f.role == 9 {",
+  "if (cities == 0 && f.distance < 9) || f.role == 9 {"
+ ],
+ [
+  "second test role",
+  "if (cities == 0 && f.distance < 8) || f.role == 9 {",
+  "if (cities == 0 && f.distance < 8) || f.role == 8 {"
+ ],
+ [
+  "second test role replaces count",
+  "if (cities == 0 && f.distance < 8) || f.role == 9 {",
+  "if (cities == 0 && f.distance < 8) && f.role == 9 {"
+ ],
+ [
+  "landmass index",
+  "                .get(f.landmass)\n",
+  "                .get(0)\n"
+ ],
+ [
+  "civ's counts",
+  "self.ai_state.city_landmasses[usize::from(f.civ & 7)]",
+  "self.ai_state.city_landmasses[0]"
+ ],
+ [
+  "busy",
+  "if pillage && !f.busy {",
+  "if pillage {"
+ ],
+ [
+  "owner 8 or more aliased",
+  "if owner > 7 || self.human_mask & (1 << owner) == 0 {",
+  "if self.human_mask & (1 << (owner & 7)) == 0 {"
+ ]
+]

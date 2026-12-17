@@ -2180,3 +2180,33 @@ fn scenario_endgame_is_terminal_and_checkpoint_replay_preserves_outcome_and_text
     changed.game_over = None;
     assert_ne!(changed.checksum(), checksum);
 }
+
+/// #566: a civ born of a civil war has no player; the session gives it the opponents' policy when
+/// its turn comes, and a civ that was already living at the start (or the human) is left alone.
+#[test]
+fn a_civ_born_of_a_civil_war_is_adopted_by_the_session() {
+    let mut cfg = config();
+    cfg.civilizations = 4;
+    for policy in [
+        crate::campaign::AiPolicy::AiV1,
+        crate::campaign::AiPolicy::BuiltIn1,
+    ] {
+        let mut s = HumanSession::generated_with_policy(cfg, rules(), 1, policy).unwrap();
+        let mut unit = s
+            .game
+            .world
+            .units
+            .iter()
+            .find(|u| u.owner == 2)
+            .unwrap()
+            .clone();
+        unit.owner = 7;
+        unit.id = 9999;
+        s.game.world.units.push(unit);
+        assert!(s.game.players[7].is_none());
+        s.cursor = 7;
+        s.advance(1);
+        assert!(s.game.players[7].is_some(), "{policy:?}");
+        assert!(s.game.players[1].is_none(), "the human seat stays empty");
+    }
+}

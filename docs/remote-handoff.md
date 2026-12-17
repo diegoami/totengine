@@ -218,7 +218,7 @@ single-sitting slice. In rising order of cost:
      starting units `0x56a1c0`, the unit deletion `0x56a8c2`, `0x49ed55`, the palette routines
      `0x48c7e0`/`0x48c820`/`0x58bc6d` and the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` recorded, not run.
      Unit creation `0x56a1c0` (step 45) and placement `0x569856` (step 46, `engine::unit_place`) are ported; what is
-     left under them is the stack integrity check `0x568860` (332 instructions); the refresh `0x41f704` is ported
+     left under them is the stack integrity check `0x568860` (ported, step 61, `engine::stack_integrity`, not wired); the refresh `0x41f704` is ported
      (step 56, `engine::refresh`, not wired), then `0x49ed55`, the palette routines and the tile sweep `0x5711c9` (the Incite transfer's
      21-tile reveal is the engine's version of it).
    A, B (with its helpers) and C are done; what is left under `0x488499` are the recorded callees. The war itself (`0x53b99f`) is ported (step 47, `engine::civil_war::civil_war`), with the gate `0x4d38ef`, the knowledge mark `0x42fa90`, the tile claim/reveal and the Palace placement `0x4300af` recorded; nothing calls it until the capture dispatcher (next item) does.

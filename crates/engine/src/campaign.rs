@@ -115,9 +115,26 @@ impl Campaign {
                 break;
             }
             self.game.play_turn();
+            self.adopt_new_civs()?;
             self.rounds += 1;
         }
         Ok(self.outcome())
+    }
+
+    /// A civil war (`WorldState::run_civil_war`) makes a civ that has no player: it takes the
+    /// campaign's policy, seeded as the others are.
+    fn adopt_new_civs(&mut self) -> Result<(), String> {
+        for civ in self.game.world.living_civs() {
+            if self.game.players[usize::from(civ)].is_some() {
+                continue;
+            }
+            let seed = u64::from(self.config.gameplay_seed);
+            self.game.players[usize::from(civ)] = Some(match self.policy {
+                AiPolicy::AiV1 => Box::new(AiV1::new(&self.game.rules, seed, civ)),
+                AiPolicy::BuiltIn1 => Box::new(BuiltInAi::new(&self.game.rules, seed, civ)?),
+            });
+        }
+        Ok(())
     }
 
     pub fn checkpoint(&self) -> String {

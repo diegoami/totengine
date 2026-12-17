@@ -443,6 +443,122 @@ fn an_incited_city_goes_through_the_dispatcher_with_its_mode() {
 }
 
 #[test]
+fn a_civ_born_of_a_civil_war_gets_the_campaign_policy_player() {
+    let config = NewGameConfig {
+        gameplay_seed: 7,
+        world: engine::worldgen::WorldConfig {
+            seed: 7,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    for policy in [AiPolicy::AiV1, AiPolicy::BuiltIn1] {
+        let mut c = Campaign::with_policy(config, rules(), policy).unwrap();
+        let mut unit = c
+            .game
+            .world
+            .units
+            .iter()
+            .find(|u| u.owner == 1)
+            .unwrap()
+            .clone();
+        unit.owner = 7;
+        unit.id = 9999;
+        c.game.world.units.push(unit);
+        assert!(c.game.players[7].is_none());
+        c.advance(1).unwrap();
+        assert!(c.game.players[7].is_some(), "{policy:?}");
+    }
+}
+
+#[test]
+fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
+    use engine::player::{Order, OrderResult};
+    let rules = rules();
+    let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+    w.map.terrain.fill(1);
+    w.map.visible.fill(255);
+    // Two landmasses: the west (1) holds the Palace city, the east (2) three cities.
+    for y in 0..w.map.stored_h {
+        for x in 0..w.map.stored_w {
+            w.map.landmass[y * w.map.stored_w + x] = if 2 * x < 20 { 1 } else { 2 };
+        }
+    }
+    let template = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+    let mut cities = Vec::new();
+    for (k, (x, size)) in [(8u16, 6u16), (10, 3), (12, 3), (30, 3), (32, 3), (34, 3)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut c = template.clone();
+        c.map_id = 0;
+        c.city_id = 1 + k as u32;
+        c.owner = 2;
+        c.original_owner = 2;
+        c.x = x;
+        c.y = 4;
+        c.size = size;
+        c.buildings = [0; 5];
+        cities.push(c);
+    }
+    cities[0].buildings[0] |= 1 << 1; // the Palace
+    w.cities = cities;
+    let mut army = w.units[0].clone();
+    army.id = 1;
+    army.type_id = 1;
+    army.owner = 1;
+    army.x = 6;
+    army.y = 4;
+    army.moves_left = 3;
+    army.home = 255;
+    w.units = vec![army];
+    w.treasury[2] = 1000;
+    w.techs[2] = [0xff; 13];
+    w.ai_state.power_reference = 1;
+    w.ai_state.power_ranks[1] = 2;
+    w.ai_state.power_ranks[2] = 5;
+    w.refresh_city_statistics();
+    assert!(w.city_counts[2] > 4);
+    let occupy = Order::OccupyCity { unit: 0, city: 0 };
+    assert!(matches!(
+        w.apply_order(&rules, None, 1, occupy),
+        OrderResult::Occupied { .. }
+    ));
+    // The new civ is the highest free slot and holds the east.
+    let new = 7;
+    assert!(
+        w.ai_state.alive_mask & (1 << new) != 0,
+        "the new civ is alive"
+    );
+    for k in 3..6 {
+        assert_eq!(w.cities[k].owner & 15, new, "city {k} rebels");
+    }
+    for k in 1..3 {
+        assert_eq!(w.cities[k].owner & 15, 2, "city {k} stays");
+    }
+    assert_eq!(
+        w.cities[0].owner & 15,
+        1,
+        "the captured city goes to the captor"
+    );
+    assert_eq!(
+        w.techs[usize::from(new)],
+        [0xff; 13],
+        "it inherits the technologies"
+    );
+    assert!(w.treasury[usize::from(new)] > 0);
+    // Each civ has its one Palace again.
+    let palaces = |civ: u16| {
+        w.cities
+            .iter()
+            .filter(|c| c.owner & 15 == civ && c.has_building(1))
+            .count()
+    };
+    assert_eq!((palaces(2), palaces(new)), (1, 1));
+    assert_eq!(w.diplomacy[usize::from(new)][2] & 0x2001, 0x2001);
+}
+
+#[test]
 fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker() {
     use engine::player::{Order, OrderResult};
     let rules = rules();

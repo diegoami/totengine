@@ -92,6 +92,23 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### v0.26.0 candidate (2026-12-17): conquest, civil war and Go To's fallback
+
+**v0.26.0 is a CANDIDATE**, awaiting the owner-run milestone review (the
+agent never launches it and never tags). Theme: the capture dispatcher
+`0x53c765` is ported whole and wired into captures (partisans, a human
+captor's production, Incite a Revolt's transfer), the civil war runs when a
+computer civ's Palace city falls and its new civ is hosted with the
+original's setup, breaking an alliance sends units home, and a human's Go To
+has the coarse-region fallback. The new-civ initializer, unit creation,
+placement, refresh, the palette routines, Automate Settler's command and the
+unit AI's prologue with the AI's ship routines are ported and native-checked
+but **not wired** into the built-in AI (wiring the original unit AI stays
+behind the complete playable clients, as above; the state it needs is listed
+in `docs/remote-handoff.md`, "Wiring prerequisites of the unit-AI kernels"). Release notes: `CHANGELOG.md` `[0.26.0]`; readiness:
+`docs/v0.26.0-readiness.md`. The long step list below (steps 38-74) is the
+record of this release.
+
 ### v0.25.0 release (2026-12-15): air units, Spy missions, treaties and nuclear weapons
 
 **v0.25.0 is RELEASED** at exactly reviewed SHA

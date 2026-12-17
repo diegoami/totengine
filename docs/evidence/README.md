@@ -7960,8 +7960,8 @@ breakages of `WorldState::ai_pillage_block_2` killed, list
 frame, which the probe sets from the case: the unit's slot (`ebp-0x168`), the AI's
 civ (`-0x180`), a city slot (`-0x84`, the one the unit AI found nearest), a tile
 (`-0xd0`, `-0xe4`, the unit's own in the unit AI; the probe also uses another
-tile in a fifth of the cases), a landmass index (`-0xfc`), the unit's role code
-(`-0x104`), a busy flag (`-0x128`) and a distance (`-0x178`). How the unit AI came by
+tile in a fifth of the cases), a landmass index (`-0xfc`), the unit's **type id**
+(`-0x104`, `0x607c60`; the prologue of the unit AI reads it so: the first note called it a role code), a busy flag (`-0x128`) and a distance (`-0x178`). How the unit AI came by
 them (thousands of instructions earlier) is **not** covered, and the engine's
 `BuiltInAi` has no such locals: the port is a kernel on `AiPillageFrame`, not wired
 into any AI. Original callees run unchanged, the worker with everything it calls;
@@ -7989,7 +7989,7 @@ What it does, in order; any failed test leaves for `0x515d07` (the rest of the u
    the AI civ pillages; irrigation, a mine or a fortress (flags `& 0x4c`) with the distance
    under 4 pillages; otherwise any of `& 0x5c` (the road bit counts here) pillages when the
    civ has no city on the landmass (`0x5f6e70[civ][landmass]` = 0) and the distance is under
-   8, or whatever the distance when the role code is 9.
+   8, or whatever the distance when the unit's type is 9 (Partisans).
 6. A set busy flag (`ebp-0x128`) stops it: the exit is `0x515d07`. Otherwise the worker
    `0x4a35da(unit, 0)` runs (the auto choice, `pillage_work`, whose end state the replay
    compares, including an incident box answered "refuse", which leaves everything as it was) and

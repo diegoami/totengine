@@ -131,9 +131,9 @@ pub struct AiPillageFrame {
     pub tile: (i32, i32),
     /// `ebp-0xfc`: the landmass index the civ's city count is read at.
     pub landmass: usize,
-    /// `ebp-0x104`: the unit's role code (9 sends it to pillage whatever the
-    /// improvement).
-    pub role: i32,
+    /// `ebp-0x104`: the unit's type id (`0x607c60`); type 9, Partisans, pillages whatever the
+    /// improvement.
+    pub unit_type: i32,
     /// `ebp-0x128`: set when the unit AI has other business with the unit.
     pub busy: bool,
     /// `ebp-0x178`: the distance the unit AI measured.
@@ -206,7 +206,7 @@ impl WorldState {
     /// of a tile whose flags are `& 0x82 == 0x82`, `0x5704fa`), or has irrigation, a mine
     /// or a fortress (`& 0x4c`) with the distance under 4, or any of `& 0x5c`
     /// when the civ has no city on the landmass and the distance is under 8,
-    /// or the role code is 9; unless the unit AI is busy with it.
+    /// or the unit's type is 9 (Partisans); unless the unit AI is busy with it.
     ///
     /// Engine policy: a freed or missing city slot reads as owner 0 (the
     /// original reads whatever the record holds).
@@ -258,7 +258,7 @@ impl WorldState {
                 .get(f.landmass)
                 .copied()
                 .unwrap_or(0);
-            if (cities == 0 && f.distance < 8) || f.role == 9 {
+            if (cities == 0 && f.distance < 8) || f.unit_type == 9 {
                 pillage = true;
             }
         }
@@ -641,7 +641,7 @@ mod tests {
                 city: l[1] as i32,
                 tile: (i32::from(tx), i32::from(ty)),
                 landmass: l[4] as usize,
-                role: l[5] as i32,
+                unit_type: l[5] as i32,
                 busy: l[6] != 0,
                 distance: l[7] as i32,
             };

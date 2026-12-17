@@ -260,6 +260,41 @@ single-sitting slice. In rising order of cost:
      `-0x168`, `-0x174`, `-0x178` and `-0x180` are), then the blocks at the call sites above, smallest
      first.
 
+### The unit AI's prologue, `0x50ee31`..`0x50f716` (read 2026-12-17, not yet probed)
+
+561 instructions, small callees only (`0x505756`, `0x5701fc`, `0x56b307`, `0x447160`, `0x57054f`, `0x57024c`,
+`0x42fffc`, `0x568f99`, `0x505b1f`, all under 75 instructions), and a finite set of exits to the shared tail
+`0x51b2xx`; after it the type-specific blocks begin at `0x50f716`. The frame is `ebp-0x1a0` bytes. **What the
+locals are** (the names this repository uses for the blocks ported so far are marked):
+
+| local | value | set at |
+|---|---|---|
+| `-0x168` | the active unit's slot, word `0x60764e` | `0x50eec0` |
+| `-0x180` | the unit's owner, byte `+9`; **0 (barbarians) calls `0x509a51` and returns** | `0x50eede` |
+| orders | byte `+0x11` in 4..=9 or `0xb` returns at once (a job or an order in progress) | `0x50ef01` |
+| `-0xd0`, `-0xe4`, `-0x10c` | the unit's x, y and map (words `+0`, `+2`, `+4`); off the map: `0x5692f7(unit)` and return | `0x50ef53` |
+| `-0x104` | the unit's **type id** (byte `+8`); the second pillage block's "role" 9 is Partisans | `0x50ef98` |
+| `-0xc4` | the answer direction, initially 8 (none) | `0x50efb0` |
+| `-0x158` | `0x56b307(x, y, civ)`, the zone-of-control test; later forced to 1 | `0x50f006` |
+| `-0x84`, `-0x178` | the nearest city of **any** civ `0x42fffc(x, y, -1, -1, -1)` and its distance (the global word `0x5e6f70`) | `0x50f028` |
+| `-0x100` | `0x5701fc(city x, y, map)` for that city (a landmass-like value), else -1 | `0x50f08e` |
+| `-0x3c`, `-0x38`, `-0x54` | the same for the unit's **own** civ: nearest city, its distance, its `0x5701fc` | `0x50f0b2`..`0x50f104` |
+| `-0x7c`, `-0xfc`, `-0xb8` | the tile's terrain `0x5700ff`, its landmass `0x5701d1`, and (flags `& 0x42 == 0x40`) a fortress without a city | `0x50f11b`..`0x50f188` |
+| unit flag `0x200` | cleared for a non-human civ when the own city is more than 8 away or on another landmass | `0x50f18b` |
+| `-0xe0`, `-0x9c`, `-0x144`, `-0xf4` | `0x505756(unit)`, the type's flag dword `0x5f4704`, its domain `0x5f4709`, `0x5f7270[civ][landmass]` | `0x50f1e7`..`0x50f263` |
+| `-0x128`, `-0x158`, `[0x6673f4]` | "busy": a land unit of role <= 5 that is next to a foreign city (distance 1, not its own), the tile of that city free of units (`0x57054f < 0`) and no treaty bits `0xe` towards its owner: orders become `0xff`, `-0x158` = 1, the global = that owner | `0x50f377`..`0x50f495` |
+| `-0xd4` | the unit's health class: 0 whole, 1 damaged (`+0x0c`), 2 under a quarter of the type's hit points left, 3 under half | `0x50f498`..`0x50f533` |
+| `-0x1c` | 1 and exit `0x51b2ab` when a type with a hold has no movement left (`0x568f99`) | `0x50f536` |
+| `-0xec`, `-0x74` | for a damaged unit: `0x57024c` (the tile's owner) and whether a peace-treaty owner's reputation margin is under 6 | `0x50f583`..`0x50f65d` |
+| exits | a damaged unit in a city (`-0x178 == 0`): `-0x8c = -0x44 = 1`, then `0x512067` (healing); at distance 1 and the own city, `0x505b1f(unit, 100, city x, y)` | `0x50f65d`..`0x50f716` |
+
+So the frame the ported blocks read is built here: the second pillage block's `city`, `distance`, `landmass`,
+`busy`, and `unit_type` are `-0x84`, `-0x178`, `-0xfc`, `-0x128` and `-0x104`. **Next slice:** run the whole
+prefix natively from its first instruction on random worlds (as `tools/steal_tech_check.py` does for
+`0x4a53ab`), stopping at `0x50f716` or at any exit, and compare every local plus the writes it makes (the unit's
+orders and flag `0x200`, the global `0x6673f4`, treaty words `|= 0x20`, the attitude change `0x447160`); the
+Rust kernel then returns an exit or the finished frame that the later blocks take.
+
 ## 4. Fixture maintenance
 
 - On 2026-12-13 both parts were uploaded to an owner-only Google Drive folder and

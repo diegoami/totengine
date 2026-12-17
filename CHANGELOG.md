@@ -5,6 +5,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A human captor's captured city keeps or replaces its production** (#566, behaviour change): `capture_city` runs the
+  rule of the dispatcher's production part `0x53e8b5` (`engine::capture_production`, 2,000 native contexts, 29 breakages
+  killed) for a human captor: the city gets flag `0x1` (disorder) when the captor's or the victim's government is 5 or
+  higher at a non-zero difficulty, the production is kept when the captor can build it, else it becomes the first
+  buildable defender scanned from type 0x50 down when its value `defence * 8 / cost` is above 0, else type 0. Computer
+  captors are unchanged (production 0, the AI chooses). Engine policy: the unit-type flag `+5 & 4`'s extra point, the eight
+  tiles shown (inside the city radius already seen), the per-type unit count and the city window are not modelled.
+
 - **A captured city now raises the victim's partisans** (#566, behaviour change): `capture_city` (occupation and a paradrop's
   capture) runs the verified count and tile rules of `0x53ed5f` (`engine::capture_partisans::{partisan_count, partisan_tile}`,
   split out of the kernel, same 2,000 native contexts and 51 breakages): a victim under government 3 or 6 or knowing advance

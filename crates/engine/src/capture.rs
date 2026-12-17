@@ -211,6 +211,48 @@ impl WorldState {
         self.capture_city(rules, entry)
     }
 
+    /// The captured city's production (`0x53c765` from `0x53e8b5`, [`crate::capture_production`]).
+    /// A human captor marks the city with flag `0x1` when either government is 5 or higher at a
+    /// non-zero difficulty, keeps the production when it can build it, else takes the first
+    /// buildable defender (role 1, the table's byte `+0x12` with the option byte 0) scanning down
+    /// from type 0x50 when its value `defence * 8 / cost` is above 0, else 0 (the unit-type flag
+    /// `+5 & 4`'s extra point is not modelled). Any other captor's city builds type 0, as before;
+    /// its rebuild `0x434d81` is the AI's own choice through `SetProduction`. Engine policy: the
+    /// eight tiles the original shows are inside the city radius already seen, the captor's per-type
+    /// unit count `0x5f6a20` and the city window are not modelled, and a barbarian captor never
+    /// reaches here (the occupation takes civs 1..7).
+    fn captured_production(
+        &mut self,
+        rules: &Rules,
+        city: usize,
+        captor: u8,
+        victim: u8,
+        old_building: i8,
+    ) {
+        if !self.is_human(captor) {
+            return;
+        }
+        let (k, v) = (usize::from(captor), usize::from(victim));
+        if (self.governments[k] >= 5 || self.governments[v] >= 5) && self.difficulty != 0 {
+            self.cities[city].flags |= 1;
+        }
+        if self.can_set_production(rules, captor, city, old_building) {
+            self.cities[city].building = old_building;
+            return;
+        }
+        self.cities[city].building = 0;
+        let found = (0..rules.unit_names().len().min(0x51))
+            .rev()
+            .find(|&t| rules.unit_role(t) == Some(1) && self.can_build_unit(rules, captor, t));
+        if let Some(t) = found {
+            let defence = rules.unit_defense(t).unwrap_or(0) as i32;
+            let cost = rules.unit_cost(t).unwrap_or(1).max(1) as i32;
+            if (defence << 3) / cost > 0 {
+                self.cities[city].building = t as i8;
+            }
+        }
+    }
+
     /// The victim's partisans (`0x53c765` from `0x53ed5f`, [`crate::capture_partisans`]): the count
     /// and the best free tile of the 20 around the city are the verified kernel's, each new unit
     /// is placed before the next tile is chosen (the original's creation `0x56a1c0` marks the
@@ -357,6 +399,7 @@ impl WorldState {
             self.destroy_surface_city(rules, city);
         } else {
             self.displace_city_units(rules, city, Some(old_owner));
+            let old_building = self.cities[city].building;
             let c = &mut self.cities[city];
             c.owner = u16::from(owner);
             c.original_owner = old_owner;
@@ -364,6 +407,7 @@ impl WorldState {
             c.building = 0; // the new owner's policy chooses through SetProduction
             c.flags |= crate::founding::CITY_REFRESH;
             self.upgrade_obsolete_units(rules, owner);
+            self.captured_production(rules, city, owner, old_owner, old_building);
         }
         // The technology the conqueror takes with the city (`0x53e702`, [`crate::conquest_tech`]).
         self.conquest_technology(rules, owner, old_owner);

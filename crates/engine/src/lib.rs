@@ -12,6 +12,7 @@ pub mod ai_research;
 pub mod air;
 pub mod airdrop;
 mod allocation;
+pub mod automate;
 pub mod barbarians;
 pub mod calendar;
 pub mod campaign;
@@ -152,6 +153,10 @@ pub struct Unit {
     /// the owner's turn-start upkeep (`0x471cdf`); it bars a second drop
     /// (`airdrop`, #564). Not part of round checksums.
     pub paradropped: bool,
+    /// The unit is automated: record flag `0x8000` of word `+6`, set by the Automate
+    /// Settler command ([`crate::automate`], `0x549c81`) and tested by the human's unit
+    /// loop `0x473127`, which then runs the unit AI for it. Not in the checksum.
+    pub automated: bool,
     /// Go To destination, record +0x14/+0x16 (`goto`, #562); `None` when the
     /// record holds -1. Not part of round checksums.
     pub goto: Option<(u16, u16)>,
@@ -558,6 +563,7 @@ fn unit_from(r: &UnitRecord) -> Unit {
         work: r.raw[15],
         moved: r.attr() & crate::upkeep::MOVED != 0,
         paradropped: r.attr() & crate::airdrop::PARADROPPED != 0,
+        automated: r.attr() & crate::automate::AUTOMATED != 0,
         goto: goto_target(r),
         carrier: carrier_word(r),
         home: r.home(),

@@ -7706,6 +7706,32 @@ What the routines do, from the disassembly and confirmed by those runs:
   identified); more than one map (the original loops over every map of a file);
   the debug word; the cost cache's state across a whole game.
 
+## Automate Settler (#560)
+
+`tools/automate_check.py` executes two small routines of the unpatched `civ2.bak` on the
+harness of `pillage_check.py` (`automate-vectors.txt`, summary in `automate.json`): 1,500
+contexts replayed by `automate::tests::native_automate_vectors` (11 of 11 breakages killed,
+`mutations/automate.json`):
+
+- the **command `0x549c81`** (called from the key handler `0x40f1c4` and the menu `0x4bd377`): for
+  the active unit (`0x60764e`), when its type's role byte (`0x5f4712`) is 5 (Settlers) it sets
+  **bit `0x8000` of the unit record's word `+6`**; any other role changes nothing. 206 contexts set it;
+- the **helper `0x56d0eb(slot)`**: for a slot of 0 or more it writes orders `0xff` (`+0x11`) and clears
+  the bit; a negative slot does nothing (551 contexts clear it).
+
+The bit is the "automated" mark. Found by reading, not run: the human's unit loop **`0x473127`**
+(224 instructions) tests it (`test ah,0x80` at `0x47342c`) and runs the unit AI dispatcher `0x51b2bf`
+for the unit, counting the runs and spending the unit's movement (`0x56cddc`) after 20; a unit
+without the bit takes the turn-start order pass `0x4a399a`. Before that, with the game flag
+`[0x60763b] & 1`, an idle Settlers-role unit (orders `0xff`, role 5) that `0x56c960` calls active
+goes to `0x472ce8` (not read). Other writers of the mark's clearing: the Go To step finder's give-up
+(§Go To step finder: the "flag `0x8000`" there **is** this mark), the move routine at `0x550d89`, `0x549139`
+(callers `0x40e3b6`, `0x40f592`, `0x4bd377`) and `0x571fa0` at `0x5727c8`, none ported as such.
+
+Engine: `Unit::automated` (loaded from the record, **not in the checksum**), `WorldState::automate_unit`
+and `stop_automation`. The unit AI `0x50ee31` is not ported, so **an automated unit does nothing in
+the engine yet and no client offers the command** (the coverage matrix row stays missing).
+
 ## Pillage (#561)
 
 `tools/pillage_check.py` executes the unpatched `civ2.bak` command `0x548c61`

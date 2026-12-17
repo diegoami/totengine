@@ -266,6 +266,7 @@ impl WorldState {
                             work: 0,
                             moved: false,
                             paradropped: false,
+                            automated: false,
                             goto: None,
                             carrier: None,
                             home: home_city,

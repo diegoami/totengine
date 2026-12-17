@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A civil war now creates its new civ with the original's setup** (#566, behaviour change): the civ creation `0x488499`
+  runs as slice A (`WorldState::host_new_civ`), because the war calls it with the new civ's alive bit clear and the routine
+  returns before the start search and the starting units. The new civ gets the original's mirrored attitudes with the other civs
+  (drawing from the CRT generator), cleared treaty rows, and a leader of its own slot instead of "the first free leader"; the war's
+  copies of the victim's technologies, rates and treasury share still follow. Without a civil war nothing changes.
+
 - **The palette routines and the map selector are ported** (#566): the civ colour `0x48c820`, the sprite recolour `0x58bc6d` and
   the map selector `0x56e2c3` (`engine::palette`, `engine::map_select`, `tools/palette_selector_check.py`, 2,500 native
   contexts, evidence §Palette routines and map selector; 28 breakages killed): civ 0 takes palette entry 0, the recolour's row

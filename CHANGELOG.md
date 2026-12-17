@@ -10,6 +10,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The unit AI's prologue, part D, is ported** (#560, #561): `0x50ee31` from `0x50f88e` to `0x50fa48`
+  (`engine::unit_ai::WorldState::unit_ai_part_d`, `tools/unit_ai_prologue_d_check.py`, 3,000 native contexts, every local written
+  compared, evidence §Unit AI prologue, part D; 19 of 19 reachable breakages killed): a damaged land, sea or air unit goes to heal
+  (byte `+0xe` = 100, exit `0x51b297`) by the domain's tests. Not wired.
+
 - **The unit AI's prologue, part C, is ported** (#560, #561): `0x50ee31` from `0x50f716` to `0x50f88e`
   (`engine::unit_ai::WorldState::unit_ai_part_c`, `tools/unit_ai_prologue_c_check.py`, 3,000 native contexts, every local written
   compared, evidence §Unit AI prologue, part C; 15 of 15 reachable breakages killed): the resting of a damaged air unit

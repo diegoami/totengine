@@ -1,0 +1,92 @@
+[
+ [
+  "sel-negative-map",
+  "    if map < 0 {\n        map = i.last;",
+  "    if map < -1 {\n        map = i.last;"
+ ],
+ [
+  "sel-too-large",
+  "    if i.last < map {\n        map = 0;",
+  "    if i.last <= map {\n        map = 0;"
+ ],
+ [
+  "sel-force",
+  "if !i.force && i.cur == map {",
+  "if i.force && i.cur == map {"
+ ],
+ [
+  "sel-noop-redraw",
+  "        if i.redraw {\n            calls.push(\"7774:61f3f0\".to_string());\n        }\n        return Select",
+  "        return Select"
+ ],
+ [
+  "sel-save-byte",
+  "m.put(0x607784 + cur, 1, v);",
+  "m.put(0x607784 + new, 1, v);"
+ ],
+ [
+  "sel-save-word",
+  "m.put(0x607794 + 2 * cur, 2, v);",
+  "m.put(0x607794 + cur, 2, v);"
+ ],
+ [
+  "sel-load-after-save",
+  "let v = m.get(0x607788 + new, 1);\n    m.put(0x60765f, 1, v);",
+  "let v = (i.read)(0x607788 + new) as u32;\n    m.put(0x60765f, 1, v);"
+ ],
+ [
+  "sel-cache-stride",
+  "m.get(0x676318 + 32 * new + 4 * c, 4);",
+  "m.get(0x676318 + 36 * new + 4 * c, 4);"
+ ],
+ [
+  "sel-second-table",
+  "m.get(0x679048 + 32 * new + 4 * c, 4);",
+  "m.get(0x679048 + 32 * new + 4 * c + 4, 4);"
+ ],
+ [
+  "sel-block-start",
+  "let v = m.get(0x670518 + 36 * new, 2);",
+  "let v = m.get(0x670518 + 32 * new, 2);"
+ ],
+ [
+  "sel-copy-stride",
+  "let src = base + stride * new;",
+  "let src = base + stride * cur;"
+ ],
+ [
+  "sel-copy-length",
+  "let bytes: Vec<u8> = (0..len).map(|k| m.byte(src + k)).collect();",
+  "let bytes: Vec<u8> = (0..len - 1).map(|k| m.byte(src + k)).collect();"
+ ],
+ [
+  "sel-current-map",
+  "    m.put(0x6762f8, 4, new);",
+  "    m.put(0x6762f8, 4, cur);"
+ ],
+ [
+  "sel-window-flags",
+  "if r & 0x1004000 != 0 {",
+  "if r & 0x4000 != 0 {"
+ ],
+ [
+  "sel-draw-choice",
+  "if i.side == 0 || (r >> 24) & 1 != 0 {",
+  "if i.side == 0 || (r >> 24) & 1 == 0 {"
+ ],
+ [
+  "sel-window-grid",
+  "let (q, r2) = (w as u32 / 11, w as u32 % 11);",
+  "let (q, r2) = (w as u32 / 10, w as u32 % 10);"
+ ],
+ [
+  "sel-table-index",
+  "m.get(i.table + (r & 0x3ff) * 4, 4)",
+  "m.get(i.table + (r & 0x1ff) * 4, 4)"
+ ],
+ [
+  "sel-done-flag",
+  "    m.put(0x5deb00, 1, 1);",
+  "    m.put(0x5deb00, 1, 0);"
+ ]
+]

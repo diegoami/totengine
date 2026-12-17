@@ -9329,3 +9329,38 @@ table behind the `0x45711a` messages `0x80`/`0x7f` stay 0. The calls recorded: `
 - **Not ported / not wired.** Nothing calls `refresh_unit`; the engine's world is not the input. The integrity check
   `0x568860`, the AI note `0x4796d0`, the messages and the conversation are recorded only, and the network
   branches of the tile writers are not run.
+
+## Palette routines and map selector (#566)
+
+[`palette-selector.json`](palette-selector.json) and [`palette-selector-vectors.txt`](palette-selector-vectors.txt)
+retain 2,500 contexts by `tools/palette_selector_check.py`, each routine run whole from the unpatched `civ2.bak`:
+1,000 civ colours `0x48c820(civ)`, 1,000 recolours `0x58bc6d(old, new)` and 500 map selections `0x56e2c3(map,
+redraw, force)`. Each line is a seed (the Lcg draws the case; the selector's data region `0x5c0000..0x680000` is a
+hash of the seed and the address, compared by the hash of the bytes written, and the globals that steer it are set).
+The wrapper `0x48c7e0` only forwards its four arguments and `this` to `0x59bccb` (a drawing call): nothing to port.
+
+- **Colour** (`engine::palette::civ_colour`): the palette dword `[0x606da4 + 16 * idx]`, `idx` the word
+  `[0x606f4e + 60 * leader]`, `leader` the civ's leader word `[0x5f68ae + 3348 * civ]`. **Civ 0 takes palette entry 0
+  directly**, not its leader's index (`0x48c861`).
+- **Recolour** (`engine::palette::recolour`, thiscall on a sprite object; rows are `bottom - top`, words `+0x1c` and
+  `+0x14` through `0x402a30`): it locks the buffer when `+0x38` is 0 (`0x59a009(+0x34)` stores `+0x38`, then the log
+  `0x58fa3b`), skips a dword per row, reads the row's byte length, divides it by the unit size `+0x3c` into a pixel
+  count and replaces each 16-bit pixel equal to `old` by `new`; a buffer it locked is released
+  (`0x59a039(+0x34)`, whose answer becomes `+0x38`; 0 in the probe).
+- **Selector** (`engine::map_select::select_map`): a map below 0 is the last index `[0x6705ae]`, above it map 0; the
+  current map again without `force` only redraws. Otherwise the globals `0x60765e`, `0x60765f`, `0x607660`, `0x607662`
+  are saved into the per-map arrays at the current map and **then** loaded from the new map's (so `force` on the same
+  map reloads what it just saved), the pointers and the `0x670518..0x670530` block are loaded, 18 blocks are copied
+  from the new map's record into the working areas (`COPIES`), `[0x6762f8]` becomes the new map and 22 windows are
+  redrawn: each asked (`0x40d166`) until the answer has a bit of `0x1004000` (a `0x40d1d7` between), then drawn by
+  `0x58af9c(side, table[answer & 0x3ff])` when the side flag `[0x5cecf4]` is set and bit 24 of the answer is clear,
+  else `0x58a338`, at `0x672278 + 136 * (i % 11) + 68 * (i / 11)`; `[0x5deb00]` is 0 around the work and 1 after, and
+  `0x577774` follows with `redraw`. The windows' calls are recorded.
+- `palette::tests::{native_civ_colour_vectors, native_recolour_vectors}` and
+  `map_select::tests::native_map_selector_vectors` replay every line (the answer, every byte written or its hash,
+  every recorded call). 10 + 18 breakages ([`mutations/palette.json`](mutations/palette.json),
+  [`mutations/map-select.json`](mutations/map-select.json)) are killed. The generators were widened until all were:
+  a row beyond the counted ones, window answers with low bits.
+- **Not wired.** Nothing calls these yet; the engine has no palette and one map. With the refresh `0x41f704` and the
+  stack check `0x568860` they are the recorded callees of the new-civ initializer `0x488499` (the colour
+  `0x48c820`/`0x48c7e0` and the recolour `0x58bc6d` are its palette step); `0x49ed55` and hosting a new civ remain.

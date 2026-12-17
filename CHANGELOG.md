@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The palette routines and the map selector are ported** (#566): the civ colour `0x48c820`, the sprite recolour `0x58bc6d` and
+  the map selector `0x56e2c3` (`engine::palette`, `engine::map_select`, `tools/palette_selector_check.py`, 2,500 native
+  contexts, evidence §Palette routines and map selector; 28 breakages killed): civ 0 takes palette entry 0, the recolour's row
+  walk and lock, and the selector's saves, loads, 18 block copies and 22 window redraws (recorded). Nothing calls them; no
+  behaviour changes.
+
 - **The civil war runs when a Palace city falls** (#566, behaviour change): the capture dispatcher's first part now
   calls the verified civil war `0x53b99f` (`WorldState::run_civil_war`, on the world's own cities, units and tiles, with
   the kernel's writes applied) when a computer civ with more than four cities loses its Palace city to a captor it

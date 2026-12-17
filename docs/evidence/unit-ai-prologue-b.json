@@ -1,0 +1,13 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x50ee31 (unit AI) from 0x50f377 to 0x50f716; callees run unchanged except 0x505b1f",
+  "cases": 3000,
+  "stops": {
+    "50f716": 1680,
+    "51b2a6": 220,
+    "51b2ab": 791,
+    "goto": 309
+  },
+  "vectors_sha256": "41381f1f67ce217c8478cbda1504f37b501a8f08c2f91335187e5d5c4dcf2711",
+  "scope": "The original unit AI's prologue, part B (#560, #561): `0x50ee31` from `0x50f377` to `0x50f716`.\n\nExecutes the unpatched civ2.bak routine `0x50ee31` under Unicorn, on the harness\nand 20x20 wrapping map of tools/pillage_check.py, **entered at `0x50f377`** from a\nframe this probe builds (a sentinel-filled frame with the nine locals part B reads\nset: the nearest city `-0x84` and its distance `-0x178`, the own nearest city\n`-0x3c`, the domain `-0x144`, the unit `-0x168`, its civ `-0x180`, its type\n`-0x104`, its tile `-0xd0`/`-0xe4` and the busy flag `-0x128`). It stops at the\nshared tails `0x51b2ab`, `0x51b2a6`, `0x51b2a1` or at `0x50f716` (part C). A write\nhook on the frame lists every local the part writes (value included), so a write of\nan unchanged value is seen too.\n\nWhat part B computes: next to a foreign city (distance 1, a nearest city that is not\nthe own one, domain 0, a type whose role byte is at most 5, the city's tile empty\n(`0x57054f < 0`) and no treaty bits `0xe` with the city's civ) the unit's orders are\ncleared (`0xff`), `-0x158 = 1`, the global `0x6673f4` takes the city's civ and the unit\nis busy; the health class `-0xd4` (1 damaged, 2 below a quarter of the type's hit\npoints, 3 below a half); the exit `-0x1c = 1` for a type with a hold byte and no\nmoves left (`0x568f99`); the \"owner of the tile\" test (`0x57024c`: a peace-word civ\n(bit 4, not bit 8) whose reputation less the pair counter is below 6) setting\n`-0xec`; the exit of a damaged unit in a city (distance 0: `-0x8c = -0x44 = 1`); and,\nat distance 1 in the own nearest city, the call `0x505b1f(unit, 100, x, y)`.\n\nOriginal callees run unchanged except `0x505b1f` (the unit's move toward a tile, an\nexit of this part: logged and answered 0). The moves left (`0x568f99`) are read at\n`0x50f567` for the replay. The vectors hold synthetic maps and numbers only."
+}

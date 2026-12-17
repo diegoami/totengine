@@ -300,6 +300,141 @@ impl WorldState {
     }
 }
 
+/// What part B reads that the engine lacks or that part A left in the frame.
+#[derive(Debug, Clone)]
+pub struct PartBInputs {
+    /// The locals `-0x178` (the nearest city's distance), `-0x84` (its slot), `-0x3c` (the own
+    /// nearest city), `-0x128` (busy) and the domain `-0x144`.
+    pub distance: i32,
+    pub city: i32,
+    pub own: i32,
+    pub busy: i32,
+    pub domain: i32,
+    /// The reputation bytes `0x5f68c6` of the civs.
+    pub reputation: [u8; 8],
+    /// The pair counters `0x5f68f0[civ][other]` (signed bytes).
+    pub pair_counters: [[i8; 8]; 8],
+    /// What `0x568f99(unit)` answers: the moves left.
+    pub moves: i32,
+}
+
+/// What part B did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartB {
+    /// Where it stopped: `51b2ab`, `51b2a6`, `51b2a1`, `50f716` or `goto`.
+    pub stop: &'static str,
+    /// Every local it wrote.
+    pub frame: BTreeMap<u32, u32>,
+    /// The unit's orders afterwards.
+    pub orders: u8,
+    /// The global `0x6673f4` afterwards.
+    pub enemy: i32,
+    /// `goto:unit:100:x:y` when it called `0x505b1f`.
+    pub calls: Vec<String>,
+}
+
+impl WorldState {
+    /// The unit AI's prologue, part B, `0x50ee31` from `0x50f377` to `0x50f716`: see the module
+    /// documentation. `enemy` is the global `0x6673f4` before the call.
+    pub fn unit_ai_part_b(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        enemy: i32,
+        inp: &PartBInputs,
+    ) -> PartB {
+        fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
+            f.insert(off, v as i32 as u32);
+        }
+        let mut f = BTreeMap::new();
+        let mut out = PartB {
+            stop: "50f716",
+            frame: BTreeMap::new(),
+            orders: self.units[unit].orders,
+            enemy,
+            calls: Vec::new(),
+        };
+        let u = self.units[unit].clone();
+        let civ = usize::from(u.owner & 0x0F) & 7;
+        let t = usize::from(u.type_id);
+        let sites = crate::site::SiteMap::from_world(self);
+        let city = (inp.city >= 0)
+            .then(|| self.cities.get(inp.city as usize).cloned())
+            .flatten();
+        // Next to a foreign city whose tile holds no units, under no treaty.
+        if inp.distance == 1
+            && inp.own != inp.city
+            && inp.domain == 0
+            && i64::from(rules.unit_role(t).unwrap_or(0) as i8) <= 5
+        {
+            if let Some(c) = &city {
+                put(&mut f, 0x134, inp.city.into());
+                let city_owner = usize::from(c.owner as u8 as i8 as u8 & 0x0F) & 7;
+                if sites.unit_owner(i32::from(c.x), i32::from(c.y), 0) < 0
+                    && self.diplomacy[civ][city_owner] & 0xE == 0
+                {
+                    self.units[unit].orders = 0xFF;
+                    out.orders = 0xFF;
+                    put(&mut f, 0x158, 1);
+                    out.enemy = (c.owner as u8 as i8).into();
+                    put(&mut f, 0x128, 1);
+                }
+            }
+        }
+        let busy = f.get(&0x128).map_or(inp.busy, |v| *v as i32);
+        // The health class.
+        let damage = i32::from(u.damage);
+        let hits = i32::from((rules.unit_hits(t).unwrap_or(0) * 10) as u8 as i8);
+        let mut health = 0;
+        if damage != 0 {
+            health = 1;
+        }
+        if (hits >> 2) < damage {
+            health = 2;
+        }
+        if (hits >> 1) < damage {
+            health = 3;
+        }
+        put(&mut f, 0xD4, health);
+        // A transporter-like type with no moves left ends.
+        if rules.unit_hold(t).unwrap_or(0) as u8 != 0 && inp.moves == 0 {
+            put(&mut f, 0x1C, 1);
+            out.stop = "51b2ab";
+            out.frame = f;
+            return out;
+        }
+        if health != 0 {
+            put(&mut f, 0xEC, 0);
+            let r = sites.quality_bits(i32::from(u.x), i32::from(u.y), 0);
+            put(&mut f, 0x74, r.into());
+            let word = self.diplomacy[civ][r as usize & 7];
+            if r > 0 && word & 4 != 0 && word & 8 == 0 {
+                let rep = i32::from(inp.reputation[r as usize & 7]);
+                if rep - i32::from(inp.pair_counters[civ][r as usize & 7]) < 6 {
+                    put(&mut f, 0xEC, 1);
+                }
+            }
+            if inp.distance == 0 {
+                put(&mut f, 0x8C, 1);
+                put(&mut f, 0x44, 1);
+                out.stop = "51b2a6";
+            } else if inp.distance == 1 {
+                put(&mut f, 0x134, inp.city.into());
+                if inp.own != inp.city {
+                    if busy != 0 {
+                        put(&mut f, 0xD4, 0);
+                    }
+                } else if let Some(c) = &city {
+                    out.stop = "goto";
+                    out.calls.push(format!("goto:{unit}:100:{}:{}", c.x, c.y));
+                }
+            }
+        }
+        out.frame = f;
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -307,6 +442,115 @@ mod tests {
 
     fn hex(s: &str) -> u64 {
         u64::from_str_radix(s.trim_start_matches("0x"), 16).unwrap()
+    }
+
+    /// A world from a vector's fields: the tiles (flags byte, owner nibble, third nibble:
+    /// terrain, or the tile claim for part B), the cities, the units and the mover.
+    #[allow(clippy::too_many_arguments)]
+    fn build_world(
+        base: &WorldState,
+        tiles: &str,
+        cities: &str,
+        units: &str,
+        slot_probe: usize,
+        slot0: usize,
+        orders: u8,
+        humans: u8,
+        difficulty: u8,
+        claim: bool,
+    ) -> WorldState {
+        let n = 200;
+        let (mut improvements, mut owner) = (vec![0u8; n], vec![0xFu8; n]);
+        let (mut terrain, mut landmass) = (vec![2u8; n], vec![1u8; n]);
+        let mut site_bits = vec![0u8; n];
+        for (i, t) in tiles.split(',').enumerate() {
+            improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+            owner[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+            let third = u8::from_str_radix(&t[3..4], 16).unwrap();
+            if claim {
+                site_bits[i] = third;
+            } else {
+                terrain[i] = third;
+                // The harness's landmass: 1 for land, 2 for ocean.
+                landmass[i] = if terrain[i] == 10 { 2 } else { 1 };
+            }
+        }
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass,
+            landmass_values: vec![0i16; 256],
+            landmass_sizes: Vec::new(),
+            site_bits,
+            fertility: vec![0; n],
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        (w.human_mask, w.game_flags, w.difficulty) = (humans, 0x10, difficulty);
+        let template = w.cities[0].clone();
+        w.cities.clear();
+        if slot0 == 0 {
+            let mut dead = template.clone();
+            dead.city_id = 0;
+            w.cities.push(dead);
+        }
+        for (i, c) in list(cities).iter().filter(|c| **c != "-").enumerate() {
+            let v = numbers(c);
+            let mut city = template.clone();
+            (city.x, city.y, city.owner, city.map_id, city.city_id) =
+                (v[0] as u16, v[1] as u16, v[2] as u16, 0, 901 + i as u32);
+            w.cities.push(city);
+        }
+        let mut unit = w.units[0].clone();
+        unit.id = 0;
+        w.units = vec![unit; 16];
+        let mover = list(units)
+            .iter()
+            .map(|u| numbers(u))
+            .find(|u| u[0] as usize == slot_probe)
+            .unwrap();
+        let u = &mut w.units[slot_probe];
+        (u.type_id, u.owner, u.id) = (mover[1] as u8, mover[2] as u8, 100 + slot_probe as u32);
+        (u.x, u.y) = (mover[3] as u16, mover[4] as u16);
+        u.orders = orders;
+        w
+    }
+
+    /// Rules for the vector's types: `[id, domain, role, flags, hits, hold]`.
+    fn rules_of(rows: &[[i64; 6]]) -> Rules {
+        let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+        let mut advanced = String::from("@UNITS_ADVANCED\n");
+        for id in 0..50i64 {
+            let [_, dom, role, flags, hits, hold] = rows
+                .iter()
+                .find(|t| t[0] == id)
+                .copied()
+                .unwrap_or([id, 0, 0, 0, 1, 0]);
+            let bits: String = (0..15)
+                .rev()
+                .map(|b| if flags & (1 << b) != 0 { '1' } else { '0' })
+                .collect();
+            text +=
+                &format!("Unit{id},nil,{dom},1,0,1a,1d,{hits}h,1f,1,{hold},{role},nil,{bits}\n");
+            advanced += "11111111,0,0,0,0,0,00000000\n";
+        }
+        text += "\n@TERRAIN\n";
+        for _ in 0..11 {
+            text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
+        }
+        text += "\n";
+        text += &advanced;
+        tot_kit::parse_rules(&text)
     }
 
     #[test]
@@ -320,40 +564,19 @@ mod tests {
             let f: Vec<&str> = line.split_whitespace().collect();
             assert_eq!(f.len(), 25, "{}", &line[..60]);
             let slot_probe: usize = f[0].parse().unwrap();
-            let n = 200;
-            let (mut improvements, mut owner) = (vec![0u8; n], vec![0xFu8; n]);
-            let (mut terrain, mut landmass) = (vec![2u8; n], vec![1u8; n]);
-            for (i, t) in f[13].split(',').enumerate() {
-                improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
-                owner[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
-                terrain[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
-                // The harness's landmass: 1 for land, 2 for ocean.
-                landmass[i] = if terrain[i] == 10 { 2 } else { 1 };
-            }
-            let mut w = base.clone();
-            w.map = crate::MapState {
-                stored_w: 10,
-                stored_h: 20,
-                terrain,
-                landmass,
-                landmass_values: vec![0i16; 256],
-                landmass_sizes: Vec::new(),
-                site_bits: vec![0; n],
-                fertility: vec![0; n],
-                special: vec![false; n],
-                river: vec![false; n],
-                road: vec![false; n],
-                rail: vec![false; n],
-                improvements,
-                visible: vec![0; n],
-                known_improvements: std::array::from_fn(|_| vec![0; n]),
-                owner,
-                resource_seed: 0,
-                huts_enabled: false,
-            };
-            (w.human_mask, w.game_flags, w.difficulty) =
-                (f[3].parse().unwrap(), 0x10, f[4].parse().unwrap());
             let words: Vec<u32> = f[11].split(',').map(|v| hex(v) as u32).collect();
+            let mut w = build_world(
+                &base,
+                f[13],
+                f[2],
+                f[1],
+                slot_probe,
+                f[15].parse().unwrap(),
+                f[5].parse::<u16>().unwrap() as u8,
+                f[3].parse().unwrap(),
+                f[4].parse().unwrap(),
+                false,
+            );
             for (k, v) in words.iter().enumerate() {
                 w.diplomacy[k / 8][k % 8] = *v;
             }
@@ -361,57 +584,13 @@ mod tests {
             for (k, v) in att.iter().enumerate() {
                 w.ai_state.attitudes[k / 8][k % 8] = *v;
             }
-            let template = w.cities[0].clone();
-            w.cities.clear();
-            let slot0: usize = f[15].parse().unwrap();
-            if slot0 == 0 {
-                let mut dead = template.clone();
-                dead.city_id = 0;
-                w.cities.push(dead);
-            }
-            for (i, c) in list(f[2]).iter().filter(|c| **c != "-").enumerate() {
-                let v = numbers(c);
-                let mut city = template.clone();
-                (city.x, city.y, city.owner, city.map_id, city.city_id) =
-                    (v[0] as u16, v[1] as u16, v[2] as u16, 0, 901 + i as u32);
-                w.cities.push(city);
-            }
-            let mut unit = w.units[0].clone();
-            unit.id = 0;
-            w.units = vec![unit; 16];
-            let mover = list(f[1])
-                .iter()
-                .map(|u| numbers(u))
-                .find(|u| u[0] as usize == slot_probe)
-                .unwrap();
-            let u = &mut w.units[slot_probe];
-            (u.type_id, u.owner, u.id) = (mover[1] as u8, mover[2] as u8, 100 + slot_probe as u32);
-            (u.x, u.y) = (mover[3] as u16, mover[4] as u16);
-            u.orders = f[5].parse::<u16>().unwrap() as u8;
             let types: Vec<Vec<i64>> = list(f[24]).iter().map(|t| numbers(t)).collect();
-            let rules = {
-                let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
-                let mut advanced = String::from("@UNITS_ADVANCED\n");
-                for id in 0..50i64 {
-                    let (role, flags, dom) = types
-                        .iter()
-                        .find(|t| t[0] == id)
-                        .map_or((0, 0, 0), |t| (t[1], t[2], t[3]));
-                    let bits: String = (0..15)
-                        .rev()
-                        .map(|b| if flags & (1 << b) != 0 { '1' } else { '0' })
-                        .collect();
-                    text += &format!("Unit{id},nil,{dom},1,0,1a,1d,1h,1f,1,0,{role},nil,{bits}\n");
-                    advanced += "11111111,0,0,0,0,0,00000000\n";
-                }
-                text += "\n@TERRAIN\n";
-                for _ in 0..11 {
-                    text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
-                }
-                text += "\n";
-                text += &advanced;
-                tot_kit::parse_rules(&text)
-            };
+            let rules = rules_of(
+                &types
+                    .iter()
+                    .map(|t| [t[0], t[3], t[1], t[2], 1, 0])
+                    .collect::<Vec<_>>(),
+            );
             let counters: Vec<Vec<u8>> = f[12]
                 .split(',')
                 .map(|v| v.parse().unwrap())
@@ -495,6 +674,95 @@ mod tests {
             *seen.entry("treaty".into()).or_default() += usize::from(f[20] != "-");
             *seen.entry("cleared".into()).or_default() +=
                 usize::from(hex(f[6]) & 0x200 != 0 && hex(unit_after[0]) & 0x200 == 0);
+        }
+        eprintln!("{seen:?}");
+    }
+    #[test]
+    fn native_unit_ai_prologue_b_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/unit-ai-prologue-b-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            assert_eq!(f.len(), 20, "{}", &line[..60]);
+            let slot_probe: usize = f[0].parse().unwrap();
+            let mut w = build_world(
+                &base,
+                f[8],
+                f[2],
+                f[1],
+                slot_probe,
+                f[11].parse().unwrap(),
+                f[4].parse::<u16>().unwrap() as u8,
+                f[3].parse().unwrap(),
+                0,
+                true,
+            );
+            for (k, v) in f[5].split(',').enumerate() {
+                w.diplomacy[k / 8][k % 8] = hex(v) as u32;
+            }
+            let reputation: [u8; 8] = f[6]
+                .split(',')
+                .map(|v| v.parse().unwrap())
+                .collect::<Vec<u8>>()
+                .try_into()
+                .unwrap();
+            let mut pair_counters = [[0i8; 8]; 8];
+            for (k, v) in f[7].split(',').enumerate() {
+                pair_counters[k / 8][k % 8] = v.parse::<u8>().unwrap() as i8;
+            }
+            let ins: Vec<i32> = f[9].split(',').map(|v| v.parse().unwrap()).collect();
+            let damage: u8 = f[10].parse().unwrap();
+            w.units[slot_probe].damage = damage;
+            let types: Vec<Vec<i64>> = list(f[13]).iter().map(|t| numbers(t)).collect();
+            let rules = rules_of(
+                &types
+                    .iter()
+                    .map(|t| [t[0], t[1], t[2], 0, t[3], t[4]])
+                    .collect::<Vec<_>>(),
+            );
+            let inputs = PartBInputs {
+                distance: ins[0],
+                city: ins[1],
+                own: ins[2],
+                domain: ins[3],
+                busy: ins[4],
+                reputation,
+                pair_counters,
+                moves: f[12].parse().unwrap_or(0),
+            };
+            let got = w.unit_ai_part_b(&rules, slot_probe, -1, &inputs);
+            assert_eq!(got.stop, f[15], "stop\n{}", &line[..80]);
+            let want: BTreeMap<u32, u32> = if f[16] == "-" {
+                BTreeMap::new()
+            } else {
+                f[16]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (hex(o) as u32, hex(v) as u32)
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want, "frame\n{}", &line[..80]);
+            assert_eq!(
+                u64::from(got.orders),
+                f[17].parse::<u64>().unwrap(),
+                "orders"
+            );
+            assert_eq!(w.units[slot_probe].orders, got.orders, "unit orders");
+            assert_eq!(got.enemy, f[18].parse::<i32>().unwrap(), "enemy");
+            let calls = if got.calls.is_empty() {
+                "-".to_string()
+            } else {
+                got.calls.join("+")
+            };
+            assert_eq!(calls, f[19], "calls\n{}", &line[..80]);
+            *seen.entry(f[15].to_string()).or_default() += 1;
+            *seen.entry("gate".into()).or_default() += usize::from(want.contains_key(&0x158));
+            *seen.entry("ec1".into()).or_default() += usize::from(want.get(&0xEC) == Some(&1));
         }
         eprintln!("{seen:?}");
     }

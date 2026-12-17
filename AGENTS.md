@@ -835,6 +835,16 @@ plus "every dword that changed" is a complete oracle for a routine whose locals 
 (`0x50f377`..`0x50f716`: busy, health class, healing exit), then the type-specific blocks (ferrying `0x512a00`.., the settler section
 `0x516a4b`..).
 
+The sixty-fifth step ports **the unit AI's prologue, part B**, `0x50ee31` from `0x50f377` to `0x50f716`
+(`engine::unit_ai::WorldState::unit_ai_part_b`, `PartBInputs`, `tools/unit_ai_prologue_b_check.py`: 3,000 native contexts entered at
+`0x50f377` with a sentinel-filled frame and a **write hook on the frame**, so every local written is compared with its value; 20
+breakages killed, evidence §Unit AI prologue, part B). It sets the busy block next to a foreign city (orders `0xff`, `-0x158`,
+`-0x128`, the global `0x6673f4`), the health class `-0xd4`, the hold exit `0x51b2ab`, the claim/reputation test `-0xec`, the damaged
+unit's exit `0x51b2a6` and the call `0x505b1f(unit, 100, x, y)`. **Found:** `0x57024c` is the tile *claim* (byte `+2 >> 5`), and a
+generator that reached the gate in 3% of contexts left five breakages alive: aim the generator at the gates and at class boundaries.
+**Not wired.** Open: the type-specific blocks from `0x50f716` (settler section `0x516a4b`.., ferrying `0x512a00`..), the healing exit
+`0x512067`.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

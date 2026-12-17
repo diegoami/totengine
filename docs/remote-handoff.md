@@ -260,7 +260,7 @@ single-sitting slice. In rising order of cost:
      `-0x168`, `-0x174`, `-0x178` and `-0x180` are), then the blocks at the call sites above, smallest
      first.
 
-### The unit AI's prologue, `0x50ee31`..`0x50f716` (read 2026-12-17, not yet probed)
+### The unit AI's prologue, `0x50ee31`..`0x50f716` (parts A and B ported and probed 2026-12-17)
 
 561 instructions, small callees only (`0x505756`, `0x5701fc`, `0x56b307`, `0x447160`, `0x57054f`, `0x57024c`,
 `0x42fffc`, `0x568f99`, `0x505b1f`, all under 75 instructions), and a finite set of exits to the shared tail
@@ -289,11 +289,9 @@ locals are** (the names this repository uses for the blocks ported so far are ma
 | exits | a damaged unit in a city (`-0x178 == 0`): `-0x8c = -0x44 = 1`, then `0x512067` (healing); at distance 1 and the own city, `0x505b1f(unit, 100, city x, y)` | `0x50f65d`..`0x50f716` |
 
 So the frame the ported blocks read is built here: the second pillage block's `city`, `distance`, `landmass`,
-`busy`, and `unit_type` are `-0x84`, `-0x178`, `-0xfc`, `-0x128` and `-0x104`. **Next slice:** run the whole
-prefix natively from its first instruction on random worlds (as `tools/steal_tech_check.py` does for
-`0x4a53ab`), stopping at `0x50f716` or at any exit, and compare every local plus the writes it makes (the unit's
-orders and flag `0x200`, the global `0x6673f4`, treaty words `|= 0x20`, the attitude change `0x447160`); the
-Rust kernel then returns an exit or the finished frame that the later blocks take.
+`busy`, and `unit_type` are `-0x84`, `-0x178`, `-0xfc`, `-0x128` and `-0x104`. **Done:** part A (`0x50ee31`..`0x50f377`, `engine::unit_ai::unit_ai_prologue`) and part B (`0x50f377`..`0x50f716`,
+`unit_ai_part_b`), both unwired. **Next slice:** the type-specific blocks that begin at `0x50f716` (settler section
+`0x516a4b`..`0x518337`, ferrying `0x512a00`..`0x515af3`), each entered with a sentinel frame like part B.
 
 ## 4. Fixture maintenance
 

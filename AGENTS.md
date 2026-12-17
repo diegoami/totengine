@@ -755,7 +755,7 @@ The fifty-seventh step **starts the civil war's caller** (`WorldState::run_civil
 civ with more than four cities that loses its Palace city to a captor it outranks splits by the verified `0x53b99f`; its writes
 are applied to cities, units, civ tables, treaty words, tile views and claims, and Palaces. Engine policy: the gate always passes,
 the civ creation `0x488499` is not run (the new civ copies the victim's technologies, research and rates and takes the first free
-leader), names/box/redraw/stamps are not modelled, the human session does not adopt the new civ's player. Still open: the
+leader), names/box/redraw/stamps are not modelled; a Campaign and a HumanSession give the new civ the policy player (`adopt_new_civs`/`adopt_new_civ`). Still open: the
 captor word `0x5f68b6`, the notices, per-type unit counts, `0x568860` (session B), the palette routines and map selector.
 
 The fifty-eighth step ports **Go To's coarse-region fallback** `0x48dd22` with the region builder `0x523e40`

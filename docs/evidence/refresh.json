@@ -1,0 +1,17 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x41f704 unit refresh",
+  "cases": 4000,
+  "cases_calling": {
+    "467c89": 1022,
+    "490851": 2164,
+    "467d19": 1185,
+    "467d9d": 43,
+    "45711a": 596,
+    "4796d0": 743,
+    "526aca": 432
+  },
+  "declaration": "Original unit refresh 0x41f704(slot, notify) (#566), executed whole from the unpatched civ2.bak under Unicorn, from its first instruction to its return. The routine is what the game runs after a unit moves, is created or changes owner: it takes the unit's civ and position, and then (1) for civ 0 copies the tile's explored mask into the unit's visibility byte, (2) sweeps the 25 tiles of the unit's sight, marking each explored for the civ (`0x5711c9`) and, for a civ other than 0, refreshing the civ's remembered improvement byte (`0x571819`), (3) looks at the 8 neighbours for cities (the city's knowledge mask and remembered size `0x42fa90`, the unit's stack made visible `0x56aebe`) and foreign stacks (the same the other way round, the sentry/goto wakes `0x41f63d`/`0x41f5e4`, first contacts `0x526aca`, AI sighting notes `0x4796d0`), (4) does the same for the 16 outer tiles for units and cities with extended sight, and (5) tells the human player what was newly seen (`0x467c89`, `0x467d19`, `0x467d9d`, the network messages `0x490851`/`0x45711a`). Run unchanged: the routine and the map/stack/city helpers `0x4030f0`, `0x56fff0`, `0x57008f`, `0x57012c`, `0x57042e`, `0x570599`, `0x5702cd`, `0x566ae2`, `0x5691ed` with `0x56909a`/`0x568fdf`, `0x42fe9b`, `0x56b64b`, `0x42fa90`, `0x56aebe` with `0x56ae5b`, the wakes `0x41f5e4`/`0x41f63d`, `0x5711c9` and `0x571819`. Replaced (recorded in the call list, with their arguments): the conversation `0x526aca`, the AI sighting note `0x4796d0`, the messages `0x467c89`, `0x467d19`, `0x467d9d`, `0x490851`, `0x45711a`, and the redraw bracket `0x571972`/`0x5719c8`; the stack integrity check `0x568860` (slice 2) is answered 1 and not logged, because the stack walkers call it at every step (the cases hold consistent stacks). The network globals `0x65b857`/`0x65bbf9`/`0x65bbfa` stay 0, so the tile writers' network sends do nothing. One map (`[0x5de648] == 0`). Every case is a seed (`Lcg`); the Rust replay draws the same numbers in the same order. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "a52d3e4255131f6d5f9394253773cbc9b1a80812d4d29d374868d116ea9e6192"
+}

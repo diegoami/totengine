@@ -5,6 +5,23 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+## [0.26.0] — Conquest, civil war and Go To's fallback; the unit AI's groundwork
+
+A captured city now goes through the original's whole capture dispatcher
+(the victim's partisans, a human captor's production, Incite a Revolt's
+transfer with its mode), a computer civ that loses its Palace city can split
+in a civil war whose new civ is hosted with the original's setup, breaking an
+alliance sends units home and a human's war brings the victim's allies in,
+and a human's Go To uses the original's coarse-region fallback for long and
+unreachable routes. Behind them, from routines executed in unpatched
+`civ2.bak`, the engine gains the new-civ initializer, unit creation,
+placement, refresh and integrity check, the palette routines and map selector,
+Automate Settler's command, the stack walkers, and the unit AI's prologue
+(parts A-F), the AI's pillage blocks and its ship coast, go-to and port-search
+routines: all checked natively and **not wired** into the built-in AI (see
+`docs/remote-handoff.md`, "Wiring prerequisites of the unit-AI kernels"). See
+the readiness record.
+
 - **A captured city's lone defender is rehomed by its own stack** (#566, behaviour change): when a computer civ's city is
   captured, a unit supported by it that stands in another city is rehomed there only if it is the only role-1 unit of its own
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A

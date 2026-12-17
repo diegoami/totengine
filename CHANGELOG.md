@@ -9,6 +9,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   and Show Map Grid (Ctrl+G) on both clients, from the menu and the keys (the browser and the SDL adapters forward them).
   Presentation only; the preset factors are the client's (the original's tile sizes per zoom level are not decoded). The user
   guide's zoom line said Z/X zoomed out/in; Z zooms in.
+- **Find City and Show Hidden Terrain** (#610): Kingdom > Find City (Shift+C) opens the original's "Where in the heck is . . ."
+  list with its "Zoom To City" button and centres the map on the chosen city; View > Show Hidden Terrain (t) opens the
+  original's "Hidden Terrain" box and draws the map without units and cities while it is open (the effect is an
+  interpretation of the dialog text). Both clients, presentation only.
 
 ## [0.26.0] — Conquest, civil war and Go To's fallback; the unit AI's groundwork
 

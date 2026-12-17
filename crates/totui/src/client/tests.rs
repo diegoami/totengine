@@ -10024,3 +10024,76 @@ fn zoom_presets_and_the_map_grid_are_presentation_only() {
         assert!(js.contains(&format!("\"{k}\"")), "play.js forwards {k}");
     }
 }
+
+#[test]
+fn hidden_terrain_and_find_city_are_presentation_only() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let before = c.checkpoint().unwrap();
+    let pieces = |c: &Client| {
+        c.frame()
+            .draws
+            .iter()
+            .filter(|d| {
+                matches!(d, Draw::UnitSprite { .. })
+                    || matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("city-"))
+            })
+            .count()
+    };
+    let terrain = |c: &Client| {
+        c.frame()
+            .draws
+            .iter()
+            .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("terrain-")))
+            .count()
+    };
+    let (shown, tiles) = (pieces(&c), terrain(&c));
+    assert!(shown > 0 && tiles > 0);
+    // View > Show Hidden Terrain (t): Game.txt @HIDDENTERRAIN's box, and the
+    // map without units and cities while it is open.
+    assert!(c
+        .menu_items(2)
+        .iter()
+        .any(|i| i.label == "Show hidden terrain" && i.key == "T"));
+    key(&mut c, "t");
+    assert!(matches!(&c.modal, Some(Modal::Notice { title, lines })
+        if *title == "Hidden Terrain" && lines[0] == "Close this box when finished viewing."));
+    assert_eq!((pieces(&c), terrain(&c)), (0, tiles));
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none());
+    assert_eq!(pieces(&c), shown);
+    // Kingdom > Find City (Shift+C): the original's title and button; the
+    // chosen city is centred.
+    assert!(c
+        .menu_items(1)
+        .iter()
+        .any(|i| i.label == "Find city…" && i.key == "Shift+C"));
+    key(&mut c, "Shift+c");
+    assert!(matches!(c.modal, Some(Modal::FindCity)));
+    let frame = c.frame();
+    let has = |text: &str| {
+        frame
+            .draws
+            .iter()
+            .any(|d| matches!(d, Draw::Text { text: t, .. } if t.contains(text)))
+    };
+    assert!(has("Where in the heck is . . ."));
+    assert!(!c.current_choices().is_empty());
+    assert!(c.action(Action::Accept).is_err(), "no city chosen yet");
+    c.pan = (-5000., -5000.);
+    let (id, _) = c.current_choices()[0].clone();
+    c.action(Action::Choose(id)).unwrap();
+    assert!(c
+        .buttons()
+        .iter()
+        .any(|b| b.label == "Zoom To City [Enter]"));
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none());
+    assert_ne!(c.pan, (-5000., -5000.), "the map moved to the city");
+    assert_eq!(c.checkpoint().unwrap(), before, "both are presentation");
+    let js = include_str!("play.js");
+    assert!(js.contains("\"Shift+c\""), "play.js forwards Shift+c");
+    assert!(js.contains("\"t\""));
+}

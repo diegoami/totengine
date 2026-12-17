@@ -333,7 +333,10 @@ On wide windows the messages join as their own column:
 - **Z / X** zoom in/out, **Shift+Z** restores the standard zoom, **Ctrl+Z** is
   the maximum zoom in, **Shift+X** a medium zoom out and **Ctrl+X** the maximum
   zoom out (View menu). **Ctrl+G** shows or hides the map grid, the outline of
-  every tile.
+  every tile. **t** (View > Show Hidden Terrain) opens a small box and hides
+  units and cities from the map until you close it. **Shift+C** (Kingdom > Find
+  City) lists the cities you know by name; "Zoom To City" centres the map on
+  the one you picked.
 - The world wraps east to west, as in the original: units, the viewing
   cursor and the map scroll across the edge. A scenario saved as a flat
   world keeps its edges closed.

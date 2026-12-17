@@ -72,6 +72,9 @@ const DEMO_TECH_NAMES: [&str; 12] = [
 const ZOOM_MAX_IN: f64 = 2.;
 const ZOOM_MEDIUM_OUT: f64 = 0.64;
 const ZOOM_MAX_OUT: f64 = 0.5;
+/// Title of View > Show Hidden Terrain's box (Game.txt @HIDDENTERRAIN); the map
+/// leaves out units and cities while it is open.
+const HIDDEN_TERRAIN_TITLE: &str = "Hidden Terrain";
 
 fn random_seed() -> Result<String, String> {
     let mut bytes = [0; 4];
@@ -365,6 +368,9 @@ enum Modal {
         unit: Entity,
         offers: Vec<engine::human::AirliftOffer>,
     },
+    /// Kingdom > Find City (`Shift+C`; Game.txt @FINDCITY, "Where in the
+    /// heck is . . ."): the known cities by name and a "Zoom To City" accept.
+    FindCity,
     /// The Go To city list (`G`; Game.txt @GOTO, native `0x5493c7`, #623).
     GoTo {
         unit: Entity,
@@ -597,6 +603,11 @@ enum Action {
     Airlift,
     /// The Go To list's "All Players" button: every known city (#623).
     GoToAll,
+    /// Kingdom > Find City (`Shift+C`).
+    FindCity,
+    /// View > Show Hidden Terrain (`t`): the map without units and cities
+    /// while the box is open.
+    HiddenTerrain,
     /// Leave the Go To list to click a destination tile instead (an opt-in
     /// stand-in until the original's map drag is bound, #623).
     GoToTile,
@@ -938,13 +949,17 @@ impl Client {
                         .map(|c| (c.x, c.y))
                 });
             if let Some((x, y)) = spot {
-                let (ax, ay) = self.anchor();
-                self.pan = (
-                    ax - f64::from(x) * 32. * self.zoom,
-                    ay - f64::from(y) * 16. * self.zoom,
-                );
+                self.center_on(x, y);
             }
         }
+    }
+    /// Pan so that tile (x, y) sits at the view's anchor.
+    fn center_on(&mut self, x: u16, y: u16) {
+        let (ax, ay) = self.anchor();
+        self.pan = (
+            ax - f64::from(x) * 32. * self.zoom,
+            ay - f64::from(y) * 16. * self.zoom,
+        );
     }
     /// The new-messages overlay (#284) shows on the map until dismissed.
     fn notice_overlay(&self) -> bool {
@@ -1843,6 +1858,8 @@ impl Client {
                 "b" => self.action(Action::Found),
                 "?" => self.action(Action::Help),
                 "Shift+t" => self.action(Action::Rates),
+                "Shift+c" => self.action(Action::FindCity),
+                "t" => self.action(Action::HiddenTerrain),
                 "Shift+r" => self.action(Action::Revolution),
                 "F6" => self.action(Action::Science),
                 "F1" => self.action(Action::Report(ReportFamily::CityStatus)),
@@ -2636,6 +2653,23 @@ impl Client {
                             choice: pick as u8,
                         });
                     }
+                    Modal::FindCity => {
+                        let slot = self.choice.ok_or("Choose a city first")?;
+                        let at = self
+                            .view()
+                            .and_then(|v| {
+                                v.observation
+                                    .cities
+                                    .iter()
+                                    .find(|c| c.index as i32 == slot)
+                                    .map(|c| (c.x, c.y, c.name.clone()))
+                            })
+                            .ok_or("That city is no longer known")?;
+                        self.modal = None;
+                        self.center_on(at.0, at.1);
+                        self.status = format!("Showing {}.", at.2);
+                        return Ok(());
+                    }
                     Modal::GoTo { unit, list } => {
                         let slot = self.choice.ok_or("Choose a destination city explicitly")?;
                         let offer = list
@@ -2896,6 +2930,31 @@ impl Client {
                 self.choice = None;
                 self.page = 0;
                 self.open(Modal::GoTo { unit, list });
+            }
+            Action::FindCity => {
+                let any = self
+                    .view()
+                    .is_some_and(|v| !v.observation.cities.is_empty());
+                if self.loaded.is_none() {
+                    return Err("Start a game first".into());
+                }
+                if !any {
+                    self.status = "No city is known yet.".into();
+                    return Ok(());
+                }
+                self.choice = None;
+                self.page = 0;
+                self.open(Modal::FindCity);
+            }
+            Action::HiddenTerrain => {
+                if self.loaded.is_none() {
+                    return Err("Start a game first".into());
+                }
+                // Game.txt @HIDDENTERRAIN: "Close this box when finished viewing."
+                self.open(Modal::Notice {
+                    title: HIDDEN_TERRAIN_TITLE,
+                    lines: vec!["Close this box when finished viewing.".into()],
+                });
             }
             Action::GoToAll => {
                 if let Some(Modal::GoTo { unit, list }) = self.modal.clone() {
@@ -3659,6 +3718,20 @@ impl Client {
                     (i32::from(i), label)
                 })
                 .collect(),
+            Some(Modal::FindCity) => {
+                let mut cities: Vec<_> = v
+                    .observation
+                    .cities
+                    .iter()
+                    .map(|c| (c.index as i32, c.name.clone()))
+                    .collect();
+                cities.sort_by(|a, b| {
+                    a.1.to_lowercase()
+                        .cmp(&b.1.to_lowercase())
+                        .then(a.0.cmp(&b.0))
+                });
+                cities
+            }
             Some(Modal::GoTo { list, .. }) => list
                 .offers
                 .iter()
@@ -3826,6 +3899,7 @@ impl Client {
                 | Modal::Units { .. }
                 | Modal::Airlift { .. }
                 | Modal::GoTo { .. }
+                | Modal::FindCity
                 | Modal::Caravan { .. }
                 | Modal::Diplomat { .. }
                 | Modal::Incite { .. }
@@ -3980,6 +4054,8 @@ impl Client {
                         | Modal::Messages
                         | Modal::Settings => "Close [Enter]",
                         Modal::Report { .. } => "Open city [Enter]",
+                        // Game.txt @FINDCITY's button.
+                        Modal::FindCity => "Zoom To City [Enter]",
                         Modal::Pedia { reading: false, .. } => "Read [Enter]",
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
@@ -4391,6 +4467,8 @@ impl Client {
                     Modal::Units { .. } => "Activate a unit",
                     Modal::Airlift { .. } => "Select Target City For Airlift",
                     Modal::GoTo { .. } => "Select Destination",
+                    // Game.txt @FINDCITY's title.
+                    Modal::FindCity => "Where in the heck is . . .",
                     // Game.txt @CARAVANMENU.
                     Modal::Caravan { .. } => "Caravan Options",
                     // Game.txt @SPYMENU's title.
@@ -4564,6 +4642,7 @@ impl Client {
                     | Modal::Units { .. }
                     | Modal::Airlift { .. }
                     | Modal::GoTo { .. }
+                    | Modal::FindCity
                     | Modal::Caravan { .. }
                     | Modal::Diplomat { .. }
                     | Modal::Incite { .. }
@@ -5180,7 +5259,10 @@ impl Client {
                 }
             }
         }
-        for c in &o.cities {
+        // View > Show Hidden Terrain: units and cities leave the map while the
+        // box is open (a presentation pass only).
+        let bare = matches!(&self.modal, Some(Modal::Notice { title, .. }) if *title == HIDDEN_TERRAIN_TITLE);
+        for c in o.cities.iter().filter(|_| !bare) {
             let (px0, py) = point(c.x, c.y);
             for px in self.copies(o, px0) {
                 if !self.in_view(px, py) {
@@ -5203,7 +5285,7 @@ impl Client {
                 ));
             }
         }
-        for u in self.display_units(v) {
+        for u in self.display_units(v).into_iter().filter(|_| !bare) {
             let (px0, py) = point(u.x, u.y);
             for px in self.copies(o, px0) {
                 if !self.in_view(px, py) {

@@ -783,6 +783,15 @@ built-in AI has no such locals). The assessment of AI ferrying (#114) and Automa
 item 5: both live in the 12,646-instruction unit AI, not one slice each. Open: the AI's other blocks (ferrying in
 `0x512a00`..`0x515af3`), Automate Settler, the capture dispatcher's wiring, the new-civ initializer's callees.
 
+The sixtieth step ports **the palette routines and the map selector**: the civ colour `0x48c820`, the sprite recolour `0x58bc6d` and the
+selector `0x56e2c3` (`engine::palette`, `engine::map_select`, `tools/palette_selector_check.py`: 2,500 native contexts, evidence §Palette
+routines and map selector; 28 breakages killed). **Found:** civ 0 takes palette entry 0 directly, not its leader's colour index; the
+selector saves the working globals into the per-map arrays *before* it loads the new map's (so `force` on the same map reloads what it
+just saved), draws a window with `0x58af9c` only when the side flag is set and bit 24 of the answer is clear, and only reads from the
+new map's record (it never writes the working areas back). The wrapper `0x48c7e0` is a plain forward to `0x59bccb` (a drawing call).
+**Not wired.** With `0x41f704` and `0x568860` done, what is left of the new-civ initializer's callees is `0x49ed55` and hosting a new
+civ in the engine's world.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

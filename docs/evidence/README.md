@@ -8888,7 +8888,7 @@ unit counts, the landmass table, the wonder table, the sweep's offsets and the t
 `rand()`), every byte written (final values) and the callees not run, in order.
 
 **The probe enters mid-routine.** Everything the second part reads from the first part lives in the frame (the three arguments
-and the locals victim `[ebp-0x80]`, civil-war answer `[ebp-0x78]`, loot `[ebp-0x70]`, column `[ebp-0x720]` and row
+and the locals victim `[ebp-0x80]`, recapture flag `[ebp-0x78]` (the captor is the city's original owner; the older `tools/capture_check.py` writes it as `recapture`), loot `[ebp-0x70]`, column `[ebp-0x720]` and row
 `[ebp-0x72c]`; a scan of the disassembly shows no other local is read before it is written), so the probe fabricates the frame
 and starts at `0x53d2ee`. Run natively: the part itself, `0x566a30` (clamp), `0x4300af` (set/clear an improvement bit), `0x5701d1`,
 `0x566ae2`, `0x4030f0`, `0x56fff0`. Recorded, not run: the text/picture/dialog calls (`ui:ADDR`), the network messages (`net:`,
@@ -8905,10 +8905,10 @@ synthetic offsets (inputs, as in the new-civ initializer).
 - **The loot** is `clamp(loot, 0, victim's treasury)`: the victim pays, a captor other than civ 0 receives it.
 - **The reset**: the city's word `+0x1e` becomes 0, flag bits `0x3b` are cleared, and the victim's per-type unit count of the
   city's production (a unit, production `>= 0`) falls by one.
-- **Improvements**: without a civil war improvements 1, 4, 11 and 7 are cleared (four byte writes, each of which writes the byte
-  even when it did not change); at mode 0 without a civil war every improvement byte also loses half its bits (`& 0xaa` or
+- **Improvements**: without a recapture improvements 1, 4, 11 and 7 are cleared (four byte writes, each of which writes the byte
+  even when it did not change); at mode 0 without a recapture every improvement byte also loses half its bits (`& 0xaa` or
   `& 0x55` by one `rand()`).
-- **Size**: the part is entered at mode 0 without a civil war, or above size 1. Above size 1 a point is always lost. At size
+- **Size**: the part is entered at mode 0 without a recapture, or above size 1. Above size 1 a point is always lost. At size
   1 or less the chain is: when a human is the captor or the victim, a captor other than the barbarians takes the point and the
   barbarians take it unless the victim is human; otherwise (nobody human, or the barbarians against a human victim) the
   barbarians take it when no human civ has a city on that landmass; then it is taken when a human sees the city or the
@@ -9003,15 +9003,15 @@ window bracket sets and clears is not modelled.
 [`capture-partisans.json`](capture-partisans.json) and [`capture-partisans-vectors.txt`](capture-partisans-vectors.txt) retain 2,000
 contexts of the last part of the capture dispatcher `0x53c765`, from `0x53ed5f` to `0x53f5db`, by `tools/capture_partisans_check.py`:
 338 raise partisans (3547 `0x56a1c0` calls in all, 364 of them answered -1 by the case), 191 contexts give a partisan flag `0x2000`,
-1667 mark a surviving city, 555 reach wonder 14's hook, 333 have a destroyed city, 401 a civil war and 39 send the network
-notices. The probe enters at `0x53ed5f` with a fabricated frame (arguments city, captor, mode; locals victim, civil-war answer, column, row)
+1667 mark a surviving city, 555 reach wonder 14's hook, 333 have a destroyed city, 401 a recapture and 39 send the network
+notices. The probe enters at `0x53ed5f` with a fabricated frame (arguments city, captor, mode; locals victim, recapture flag, column, row)
 and stops at `0x53f5db`, after the routine's cleanup call. Run natively: the part, `0x566ae2`, `0x4030f0`, `0x57012c`, `0x5706e4`, `0x570599`,
 `0x5700ff`, `0x570f15`, `0x56fff0`. Recorded or answered by the case: the advance tests `0x49c820`, `0x48bb52`, unit creation `0x56a1c0`
 (`create:type:civ:x:y:map`; the case's slots), `0x56ae5b` (`assign:unit:captor`), `0x45a815`, `0x436000` (`partisan_box:unit`), `0x49d4f9`
 (`wonder14:captor`), `0x444a28` and the notices. The terrain table `0x5d11f1`, the landing table `0x66f8c6` and the offsets `0x5d1620`/`0x5d1650`
 are synthetic. **Unit creation is not run**, so every partisan of a case stands on the same tile (the model's, not native).
 
-- **Condition:** `0x48bb52(victim, captor)` false, the city not -1, no civil war, and the victim under government 3 or 6, or the option byte
+- **Condition:** `0x48bb52(victim, captor)` false, the city not -1, the capture not a recapture, and the victim under government 3 or 6, or the option byte
   `0x607690` set, or advance `0xf`.
 - **Number:** `n = (t * (|gov diff| + |rank diff| + 1)) / 2` with `t = (signed size + 5) / 8` (a truncating division), halved at a non-zero mode,
   minus one without advance `0x11`; with advance `0x22` doubled when the captor lacks it and plus one when it has it, without it zero unless the

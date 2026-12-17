@@ -6,12 +6,12 @@
  ],
  [
   "city-test",
-  "i.city >= 0 && !i.war && eligible",
-  "i.city > 0 && !i.war && eligible"
+  "i.city >= 0 && !i.recapture && eligible",
+  "i.city > 0 && !i.recapture && eligible"
  ],
  [
   "war",
-  "&& !i.war && eligible",
+  "&& !i.recapture && eligible",
   "&& true && eligible"
  ],
  [

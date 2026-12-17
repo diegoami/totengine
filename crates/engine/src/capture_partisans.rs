@@ -5,7 +5,7 @@
 //! callees not ported.
 //!
 //! **Partisans.** Unless `0x48bb52(victim, captor)` says no, the city survived (slot not -1) and no
-//! civil war happened, a victim under government 3 or 6, the option byte `0x607690` or the advance
+//! the capture is not a recapture, a victim under government 3 or 6, the option byte `0x607690` or the advance
 //! `0xf` raises units of type 9 (`0x56a1c0`, recorded as `create:`) around the city. Their number is
 //! `(t * (|gov diff| + |rank diff| + 1)) / 2`, with `t = (size + 5) / 8`, halved at a non-zero mode,
 //! minus one without advance `0x11`, then by advance `0x22` (doubled when the captor lacks it, plus one
@@ -34,7 +34,7 @@ pub struct FinalInputs {
     pub captor: usize,
     pub victim: usize,
     pub mode: i32,
-    pub war: bool,
+    pub recapture: bool,
     pub x: i32,
     pub y: i32,
     /// The city's size byte `+0xb`.
@@ -110,7 +110,7 @@ pub fn capture_partisans(
         }
     };
     let eligible = i.government[v] == 3 || i.government[v] == 6 || i.option != 0 || advance(v, 0xf);
-    if !i.refused && i.city >= 0 && !i.war && eligible {
+    if !i.refused && i.city >= 0 && !i.recapture && eligible {
         let size = i32::from(i.size as i8);
         let t = (size + 5) / 8;
         let a = (i32::from(i.government[v]) - i32::from(i.government[k])).abs();
@@ -259,7 +259,7 @@ mod tests {
             captor = (captor + 1) % 8;
         }
         let mode = g.below(3) as i32;
-        let war = g.below(5) == 0;
+        let recapture = g.below(5) == 0;
         let x = g.below(width as u32) as i32;
         let y = g.below(height as u32) as i32;
         let city = if g.below(6) == 0 { -1 } else { 0 };
@@ -349,7 +349,7 @@ mod tests {
             captor,
             victim,
             mode,
-            war,
+            recapture,
             x,
             y,
             size,

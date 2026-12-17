@@ -378,6 +378,11 @@ pub struct HumanView {
     /// (own unit slot, the panel's fuel figure) for own units whose type has
     /// a range (#564, [`crate::WorldState::unit_fuel`]).
     pub unit_fuel: Vec<(usize, i32)>,
+    /// (own unit slot, its home city slot, `None` for no home) for every own unit, and
+    /// (own city slot, the shields it pays for its units, [`crate::WorldState::unit_support`]):
+    /// the Defense Minister's support lines (#202).
+    pub unit_homes: Vec<(usize, Option<usize>)>,
+    pub city_support: Vec<(usize, i32)>,
     /// (visible unit slot, its place in its tile's stack, 0 = head): the
     /// engine keeps the original's stack order (#563); the map draws the
     /// head, as the original's tile lookup `0x5691ed` returns it.
@@ -1949,6 +1954,12 @@ impl HumanSession {
         reports::build(family, &self.view(), &self.game.rules)
     }
 
+    /// The Defense Minister's support lines: own units by home city and the shields the cities
+    /// pay for them. Built from this session's filtered view only; inert like [`Self::report`].
+    pub fn defense_support(&self) -> reports::DefenseSupport {
+        reports::defense_support(&self.view())
+    }
+
     /// Immutable per-turn consequences of a candidate split for the human civ.
     /// No journal entry, no randomness; the quote never commits anything.
     pub fn preview_rates(
@@ -2064,6 +2075,30 @@ impl HumanSession {
                         .world
                         .unit_fuel(&self.game.rules, u.index)
                         .map(|fuel| (u.index, fuel))
+                })
+                .collect(),
+            unit_homes: observation
+                .units
+                .iter()
+                .filter(|u| u.owner == self.human)
+                .map(|u| {
+                    let home = self.game.world.units[u.index].home;
+                    (
+                        u.index,
+                        (home != 0xFF && usize::from(home) < self.game.world.cities.len())
+                            .then_some(usize::from(home)),
+                    )
+                })
+                .collect(),
+            city_support: observation
+                .cities
+                .iter()
+                .filter(|c| c.owner == self.human)
+                .map(|c| {
+                    (
+                        c.index,
+                        self.game.world.unit_support(&self.game.rules, c.index),
+                    )
                 })
                 .collect(),
             unit_stack: observation

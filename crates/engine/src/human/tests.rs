@@ -1432,6 +1432,72 @@ fn reports_are_inert_own_civ_views_that_agree_with_the_quote() {
 }
 
 #[test]
+fn defense_support_lines_count_homes_and_shields_and_stay_inert() {
+    let mut s = session(1);
+    choose(&mut s);
+    // Before the first city every own unit is homeless and there is no city line.
+    let own_units = s
+        .view()
+        .observation
+        .units
+        .iter()
+        .filter(|u| u.owner == s.human)
+        .count() as u32;
+    let start = s.defense_support();
+    assert_eq!((start.homed, start.homeless), (0, own_units));
+    assert!(start.cities.is_empty() && start.shields == 0);
+    let unit = s.view().units[0];
+    send(&mut s, Command::BeginFound { unit });
+    let Some(Decision::Founding { id, .. }) = s.decision else {
+        panic!()
+    };
+    send(
+        &mut s,
+        Command::NameCity {
+            decision: id,
+            name: CityName::new("Home").unwrap(),
+        },
+    );
+    // Two authored units on the city tile: one homed there, one without a home.
+    let city = s.view().observation.cities[0].clone();
+    let proto = s
+        .game
+        .world
+        .units
+        .iter()
+        .find(|u| u.id != 0)
+        .cloned()
+        .unwrap_or_else(|| {
+            let mut u = s.game.world.units[0].clone();
+            u.id = 9_000;
+            u
+        });
+    for (n, home) in [(0u32, city.index as u8), (1, 0xFF)] {
+        let mut u = proto.clone();
+        (u.id, u.owner, u.x, u.y, u.home) = (9_100 + n, s.human, city.x, city.y, home);
+        u.type_id = 0;
+        s.game.world.units.push(u);
+    }
+    // The world was edited in place: drop the view cached for this revision.
+    *s.view_cache.borrow_mut() = None;
+    let before = s.checkpoint("assets");
+    let revision = s.revision;
+    let support = s.defense_support();
+    assert_eq!((support.homed, support.homeless), (1, 1));
+    assert_eq!(support.cities.len(), 1);
+    assert_eq!(support.cities[0].name, "Home");
+    assert_eq!(support.cities[0].units, 1);
+    assert_eq!(
+        support.cities[0].shields,
+        s.game.world.unit_support(&s.game.rules, city.index)
+    );
+    assert_eq!(support.shields, support.cities[0].shields);
+    assert!(s.view().cities.contains(&support.cities[0].city));
+    assert_eq!(s.revision, revision);
+    assert_eq!(s.checkpoint("assets"), before);
+}
+
+#[test]
 fn attitude_and_wonder_reports_cover_only_own_cities_and_hosts() {
     let mut s = session(1);
     choose(&mut s);

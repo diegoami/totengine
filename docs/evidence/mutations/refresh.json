@@ -1,0 +1,232 @@
+[
+ [
+  "prologue-vis-or-and",
+  "let v = r.tile(ux, uy)[4] | me.vis;",
+  "let v = r.tile(ux, uy)[4] & me.vis;"
+ ],
+ [
+  "cheat-and",
+  "i.byte57 != 0 || (i.word640 & 0x80 != 0 && i.word5e50 & 8 != 0)",
+  "i.byte57 != 0 && (i.word640 & 0x80 != 0 && i.word5e50 & 8 != 0)"
+ ],
+ [
+  "outer-ring-starts-at-9",
+  "if k >= 8 && k != 20 && (!extended",
+  "if k > 8 && k != 20 && (!extended"
+ ],
+ [
+  "sight-flags-swapped",
+  "flags |= if k >= 8 { 0xa } else { 0x5 };",
+  "flags |= if k >= 8 { 0x5 } else { 0xa };"
+ ],
+ [
+  "remember-unconditional",
+  "        if civ != 0 {\n            if on_screen && !cheat {\n                let t = r.tile(tx, tyy);",
+  "        if civ != 99 {\n            if on_screen && !cheat {\n                let t = r.tile(tx, tyy);"
+ ],
+ [
+  "explore-mask-zero",
+  "r.explore(tx, tyy, civ_bit);",
+  "r.explore(tx, tyy, 0);"
+ ],
+ [
+  "city-not-marked",
+  "r.mark_city(c, civ);\n                if !submarine {",
+  "if !submarine {"
+ ],
+ [
+  "city-treaty-row",
+  "if domain == 0 && r.treaty(other, civ) & 4 == 0 {",
+  "if domain == 0 && r.treaty(civ, other) & 4 == 0 {"
+ ],
+ [
+  "city-note-kind",
+  "r.note(other, tx, tyy, 0, 4);",
+  "r.note(other, tx, tyy, 0, 5);"
+ ],
+ [
+  "submarine-needs-sea",
+  "if submarine && !n_ocean {",
+  "if submarine && n_ocean {"
+ ],
+ [
+  "empty-tile-own-ocean",
+  "if own_ocean {\n                continue;\n            }\n            let o = r.city_owner(tx, tyy);",
+  "if false {\n                continue;\n            }\n            let o = r.city_owner(tx, tyy);"
+ ],
+ [
+  "empty-tile-contact-bit",
+  "if r.treaty(civ, other) & 1 == 0 {\n                if !contact_shown {",
+  "if r.treaty(civ, other) & 1 != 0 {\n                if !contact_shown {"
+ ],
+ [
+  "empty-tile-notify",
+  "if i.notify {\n                    r.call(\"526aca\", &[civ, other, tx, tyy, 0]);",
+  "if !i.notify {\n                    r.call(\"526aca\", &[civ, other, tx, tyy, 0]);"
+ ],
+ [
+  "reveal-needs-and",
+  "if !submarine || other_ty.flags & 0x4000 != 0 {",
+  "if !submarine && other_ty.flags & 0x4000 != 0 {"
+ ],
+ [
+  "sentry-wake-treaty",
+  "if r.treaty(civ, other) & 8 == 0 {\n                r.wake_sentry(u);",
+  "if r.treaty(civ, other) & 8 != 0 {\n                r.wake_sentry(u);"
+ ],
+ [
+  "goto-wake-computer",
+  "} else if n_ocean || !own_ocean {\n                r.wake_goto(u);",
+  "} else if n_ocean && !own_ocean {\n                r.wake_goto(u);"
+ ],
+ [
+  "sees-stack-size",
+  "r.stack_size(u) > 1 ||",
+  "r.stack_size(u) > 2 ||"
+ ],
+ [
+  "seen-flag-polarity",
+  "r.units[u as usize].vis & civ_bit == 0 {\n                    flags |= 1;",
+  "r.units[u as usize].vis & civ_bit != 0 {\n                    flags |= 1;"
+ ],
+ [
+  "own-goto-wake-air",
+  "} else if own_ocean || !n_ocean || domain == 1 {",
+  "} else if own_ocean || !n_ocean {"
+ ],
+ [
+  "note-kind-other-sub",
+  "let kind = if other_ty.flags & 8 == 0 { 2 } else { 3 };",
+  "let kind = if other_ty.flags & 8 == 0 { 3 } else { 2 };"
+ ],
+ [
+  "land-scout-only",
+  "if domain != 0 || own_ocean || n_ocean {",
+  "if domain != 0 || own_ocean {"
+ ],
+ [
+  "air-outside-city",
+  "if i32::from(other_ty.domain) == 1 && c < 0 {",
+  "if i32::from(other_ty.domain) == 2 && c < 0 {"
+ ],
+ [
+  "conversation-type-9",
+  "if i.notify && me.type_id != 9 {",
+  "if i.notify && me.type_id != 8 {"
+ ],
+ [
+  "note-role-bound",
+  "if ty.role <= 5 {",
+  "if ty.role < 5 {"
+ ],
+ [
+  "note-civ0-kind",
+  "r.note(other, tx, tyy, 1, if civ == 0 { 1 } else { 2 });",
+  "r.note(other, tx, tyy, 1, if civ == 0 { 2 } else { 1 });"
+ ],
+ [
+  "note-fortified-exception",
+  "&& !(r.units[u as usize].order == 2 && other_ty.role == 1)",
+  "&& !(r.units[u as usize].order == 2 && other_ty.role == 6)"
+ ],
+ [
+  "outer-city-flags",
+  "flags |= 0xa;\n                    } else if city.remembered[civ as usize] != city.size {\n                        flags |= 2;",
+  "flags |= 0x5;\n                    } else if city.remembered[civ as usize] != city.size {\n                        flags |= 2;"
+ ],
+ [
+  "outer-note-kind",
+  "r.note(civ, tx, tyy, 2, 2);",
+  "r.note(civ, tx, tyy, 2, 3);"
+ ],
+ [
+  "outer-sentry-wake-dropped",
+  "r.wake_sentry(u);\n                    if r.city_owner(ux, uy) < 0 {",
+  "if r.city_owner(ux, uy) < 0 {"
+ ],
+ [
+  "outer-note-position",
+  "r.note(other, ux, uy, 2, 2);",
+  "r.note(other, ux, uy, 1, 2);"
+ ],
+ [
+  "outer-attack-gate",
+  "&& ty.attack != 0",
+  "&& ty.attack == 0"
+ ],
+ [
+  "quiet-turn-word",
+  "if i.turn == 0 {",
+  "if i.turn != 0 {"
+ ],
+ [
+  "message-sub-flag",
+  "if flags & 8 != 0 {\n                v += 1;",
+  "if flags & 4 != 0 {\n                v += 1;"
+ ],
+ [
+  "message-plain-flag",
+  "if flags & 4 != 0 {\n                v += 1;\n            }\n        }\n        if flags == 0 {",
+  "if flags & 8 != 0 {\n                v += 1;\n            }\n        }\n        if flags == 0 {"
+ ],
+ [
+  "nothing-new",
+  "if flags == 0 {",
+  "if flags != 0 {"
+ ],
+ [
+  "message-kind",
+  "r.call(\"467c89\", &[ux, uy, v, civ, 1]);",
+  "r.call(\"467c89\", &[ux, uy, v + 1, civ, 1]);"
+ ],
+ [
+  "other-humans-gate",
+  "civ != j {\n                continue;",
+  "civ == j {\n                continue;"
+ ],
+ [
+  "network-table-message",
+  "r.call(\"45711a\", &[0x7f, 0, ux, uy, 0, 0, 0, 0, 0, 0]);",
+  "r.call(\"45711a\", &[0x7e, 0, ux, uy, 0, 0, 0, 0, 0, 0]);"
+ ],
+ [
+  "wrap-negative",
+  "self.i.width + x\n",
+  "x\n"
+ ],
+ [
+  "city-tile-mask",
+  "self.tile(x, y)[1] & 0xc2 != 2",
+  "self.tile(x, y)[1] & 0xc0 != 2"
+ ],
+ [
+  "unit-flag",
+  "if self.tile(x, y)[1] & 1 == 0 {",
+  "if self.tile(x, y)[1] & 2 == 0 {"
+ ],
+ [
+  "sentry-sea-exception",
+  "if domain != 0 || !self.ocean(r.x, r.y) {",
+  "if domain != 0 || self.ocean(r.x, r.y) {"
+ ],
+ [
+  "goto-role",
+  "&& self.i.types[r.type_id].role != 7",
+  "&& self.i.types[r.type_id].role != 6"
+ ],
+ [
+  "goto-nibble",
+  "r.order & 0xf == 0xc",
+  "r.order & 0xf == 0xd"
+ ],
+ [
+  "visible-owner-skip",
+  "|| i32::from(self.units[u as usize].owner) == civ {",
+  "|| false {"
+ ],
+ [
+  "city-at-live",
+  "position(|c| c.live && c.x == x && c.y == y)",
+  "position(|c| c.x == x && c.y == y)"
+ ]
+]

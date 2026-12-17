@@ -739,6 +739,17 @@ apply to an incited city, and its original owner reads the victim afterwards. St
 `0x5f68b6`, the notices, the per-type unit counts, the civil war's caller (`capital_phase` only reports the test) and the
 engine's hosting of a new civ.
 
+The fifty-fifth step ports **the unit refresh** `0x41f704(slot, notify)` whole (`engine::refresh::{refresh_unit, RefreshInputs,
+Refresh}`, `tools/refresh_check.py`: 4,000 native contexts from the first instruction, every byte written and the callees not run
+in order, evidence §Unit refresh; 46 breakages killed, two documented survivors). The sight sweep (explored bits, remembered
+improvements), the neighbours' city knowledge and stack visibility, sentry/goto wakes, contacts, AI sighting notes, the outer ring
+and the "newly seen" message value. Recorded, not run: `0x526aca`, `0x4796d0`, the messages `0x467c89`/`0x467d19`/`0x467d9d`/
+`0x490851`/`0x45711a`, the redraw bracket and the integrity check `0x568860` (answered 1, **not logged**, since both stack walkers
+call it at every step). **Traps:** two treaty tests use the city owner (or the other civ) as the *row* (`0x41fb76`, `0x4204fc`);
+the "newly seen" flag of a neighbouring stack reads the *other* unit's visibility byte and the outer ring's the scout's; a tile
+owner nibble of 8 shifts out of a byte and reads past the treaty row. **Not wired.** Open: the integrity check `0x568860` (next
+slice), `0x49ed55`, the palette routines and the map selector, hosting a new civ in the engine's world.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

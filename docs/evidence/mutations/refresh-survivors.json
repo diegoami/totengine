@@ -1,0 +1,12 @@
+[
+ [
+  "head-self-link",
+  "if prev < 0 || prev == u {",
+  "if prev < 0 {"
+ ],
+ [
+  "city-mark-size",
+  "self.cities[k].remembered[civ as usize] = size;",
+  "self.cities[k].remembered[civ as usize] = 0;"
+ ]
+]

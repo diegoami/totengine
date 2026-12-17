@@ -222,6 +222,67 @@ pub fn city_status(view: &HumanView) -> Vec<CityStatusRow> {
     rows
 }
 
+/// The Defense Minister's support lines (#202): where the own units are homed and what the
+/// cities pay for them in shields. Casualties are not here: the engine keeps no record of the
+/// civilization's dead units (docs/ui/reports-milestone.md).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DefenseSupport {
+    /// Own units with a home city, and without one.
+    pub homed: u32,
+    pub homeless: u32,
+    /// Shields the own cities pay for their units per turn.
+    pub shields: i32,
+    /// One row per own city, ascending slot: units homed there and the shields it pays.
+    pub cities: Vec<DefenseHome>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DefenseHome {
+    pub city: Entity,
+    pub name: String,
+    pub units: u32,
+    pub shields: i32,
+}
+
+/// Own units by home city and the shield support of each own city.
+pub fn defense_support(view: &HumanView) -> DefenseSupport {
+    let o = &view.observation;
+    let mut out = DefenseSupport {
+        homed: 0,
+        homeless: 0,
+        shields: 0,
+        cities: Vec::new(),
+    };
+    for (_, home) in &view.unit_homes {
+        match home {
+            Some(_) => out.homed += 1,
+            None => out.homeless += 1,
+        }
+    }
+    for city in o.cities.iter().filter(|c| c.owner == o.civ) {
+        let (Some(entity), Some((_, shields))) = (
+            city_entity(view, city.index),
+            view.city_support.iter().find(|(i, _)| *i == city.index),
+        ) else {
+            continue;
+        };
+        let units = view
+            .unit_homes
+            .iter()
+            .filter(|(_, h)| *h == Some(city.index))
+            .count() as u32;
+        out.shields += shields;
+        out.cities.push(DefenseHome {
+            city: entity,
+            name: city.name.clone(),
+            units,
+            shields: *shields,
+        });
+    }
+    out.cities.sort_by_key(|c| c.city.slot);
+    out
+}
+
 /// One row per own unit type that is active or in production, ascending type id.
 pub fn defense(view: &HumanView, rules: &Rules) -> Vec<DefenseRow> {
     let o = &view.observation;

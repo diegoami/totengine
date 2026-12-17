@@ -9,6 +9,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   and Show Map Grid (Ctrl+G) on both clients, from the menu and the keys (the browser and the SDL adapters forward them).
   Presentation only; the preset factors are the client's (the original's tile sizes per zoom level are not decoded). The user
   guide's zoom line said Z/X zoomed out/in; Z zooms in.
+- **The Defense Minister (F2) shows its support lines** (#202): below the unit-type table both clients now say how many
+  own units are homed in which cities and what the cities pay for them in shields a turn (`HumanSession::defense_support`,
+  `engine::human::DefenseSupport`, from the home city byte and the verified `WorldState::unit_support`), and how many
+  units have no home city. The casualty list is **not** shown: the engine keeps no record of lost units (see
+  `docs/ui/reports-milestone.md`). Presentation and a filtered own-civ view only; no gameplay or checkpoint change.
 
 ## [0.26.0] — Conquest, civil war and Go To's fallback; the unit AI's groundwork
 

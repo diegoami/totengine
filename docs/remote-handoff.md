@@ -307,6 +307,31 @@ So the frame the ported blocks read is built here: the second pillage block's `c
   Part B's `0x51b2a6` exit sets `-0x8c = -0x44 = 1` and leaves through the shared tail `0x51b2a6` (the `jmp 0x512067` after it is unreachable);
   the tail itself is not yet decoded.
 
+### Wiring prerequisites of the unit-AI kernels (2026-12-17)
+
+The unit-AI kernels ported so far are **unwired**: `engine::unit_ai` (prologue parts A to D), `engine::stack_walk`, `engine::explore`, `engine::coast_goto`,
+`engine::ferry_helpers`, `engine::ferry_search` and `engine::pillage::ai_pillage_block_2`. Each takes the state the engine lacks as an explicit input. A later wiring
+slice has to **model** it first (a `Campaign`/`HumanSession` field, saved in the checkpoint if it changes the run, and checked against a save). What is missing:
+
+| State | Where the original keeps it | Read by | Notes |
+|---|---|---|---|
+| Unit word `+6` flags (bit `0x8` resting, `0x200` far-from-city, `0x8000` automated) | unit record | parts A, C | only `0x8000` is modelled (`Unit::automated`) |
+| Unit bytes `+0xa` (moves spent), `+0xb`, `+0xe` (go-to/orders state), `+0xf` (passenger tag `-1 - city`) | unit record | parts C, D, ferry search | `+0xe` is written by `0x505b1f` (`0x33` for ferrying, `0x64` resting) |
+| Per-civ rank bytes | `0x607772[civ]` | part A | peace-time attitude block |
+| Per-civ, per-landmass counters `0x5f7270` (the "4" counter) | civ record | parts A, D, ferry search | `[civ][landmass]` bytes |
+| Per-civ, per-landmass city counts `0x5f6e70`; wants `0x5f6a70`, fears `0x5f6c70` (words); `0x5f7070`, `0x5f7170` (bytes) | civ record | ferry search (`0x50cd73` weights) | written by the AI's strategic pass (not ported) |
+| Per-pair counters `0x5f68f0` and reputation bytes `0x5f68c6` | civ records | part B | `engine::treaty_break` reports them as steps |
+| Globals `0x6673f4` (zone-of-control enemy), `0x5e6f70` (nearest-city distance), `0x5de648` (fast tile flag of `0x5691ed`) | data segment | parts A, B, ferry helpers | model as per-call outputs |
+| The CRT-independent draw `0x554aa0` | data segment | part A | `engine::rng` has the generator, the unit AI uses it per civ |
+| AI notes `0x4796d0` (311 instructions, 15 call sites in the ferrying range) | AI tables | most blocks | logged as calls so far, **not ported**; the tables it writes are AI-only |
+| Stack links `+0x1a`/`+0x1c` | unit record | `engine::stack_walk` | the engine's `stack_pos` replaces them (policy: a stack is the same-owner units on a tile) |
+| The landing table `0x66f8c6` | data segment | `0x57073a` (coast go-to), `0x5706e4` | engine policy: ocean only |
+| Multi-map state (`0x5f5380` pairs, `0x5f5a94`) | data segment | settler section's head (`0x57393c` family) | unreachable with one map |
+
+Also not modelled: the unit AI dispatcher `0x51b2bf`'s caller loops (`0x473127` human, `0x51b414` computer) and the 20-run bound of an automated unit; the
+shared tails `0x51b2xx` (what each exit does after the block), `0x4a3a6f` (350 instructions: the unit goes to the nearest friendly base, called by the next
+prologue block `0x50fa48`.., with `0x566c40`, `0x5704a5`, `0x56cddc` under it) and `0x4796d0`.
+
 ## 4. Fixture maintenance
 
 - On 2026-12-13 both parts were uploaded to an owner-only Google Drive folder and

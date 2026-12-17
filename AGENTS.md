@@ -873,6 +873,13 @@ four documented survivors, evidence §Coast direction). It is a ship's choice am
 attitude test the wrong way (`>= 50` is hostile), and the harness's unit placement crashes in the map's outermost rows and columns (survivors).
 **Not wired.** Open: `0x505b6f`, the blocks from `0x50fa48`, a ferrying sub-block.
 
+The seventieth step ports **the AI ship's go-to-the-coast routine** `0x505b6f` with the go-to orders `0x505b1f`
+(`engine::coast_goto::WorldState::coast_goto`, `tools/coast_goto_check.py`: 4,000 native contexts, half replacing the target; 16
+breakages killed, one equivalent survivor, evidence §Coast go-to). The first of twenty tiles around a land target that is ocean, landable for
+the type (`0x57073a`: advanced bit `0x10` under the ocean-only policy), on the unit's landmass and beside land of the target's landmass
+that is no city becomes the destination; the unit gets orders `0xc`. **Not wired.** Open: the blocks from `0x50fa48`, a ferrying sub-block
+(`0x512a00`..), the settler blocks that do not use the multi-map helpers.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

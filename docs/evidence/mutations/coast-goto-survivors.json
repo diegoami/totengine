@@ -1,0 +1,7 @@
+[
+ [
+  "candidate on map",
+  "if !sites.inside(tx, ty) || !sites.is_ocean(tx, ty, 0) {",
+  "if !sites.is_ocean(tx, ty, 0) {"
+ ]
+]

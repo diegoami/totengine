@@ -30,6 +30,7 @@ pub mod city_info;
 pub mod city_phase;
 pub mod city_production;
 pub mod civil_war;
+pub mod coast_goto;
 pub mod combat;
 pub mod connections;
 pub mod conquest_tech;

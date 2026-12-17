@@ -7784,6 +7784,23 @@ Not covered: everything from `0x50f716` on (the type-specific blocks, the healin
 tails); `0x505b1f` is an exit, not run. **Not wired.** The reputation bytes, pair counters and moves left are inputs
 (`PartBInputs`).
 
+## Coast go-to (#560, #561, #114)
+
+`tools/coast_goto_check.py` runs the unpatched `civ2.bak` routine `0x505b6f(unit, arg, x, y)` with everything it calls, `0x505b1f` and
+`0x57073a` among them, under Unicorn on the harness of `pillage_check.py` (`coast-goto-vectors.txt`, `coast-goto.json`): 4,000
+contexts, about half of which replace the target, replayed by `coast_goto::tests::native_coast_goto_vectors` (16 of 16 observable
+breakages of `engine::coast_goto` killed, `mutations/coast-goto.json`; the equivalent survivor is in `coast-goto-survivors.json`). Tiles
+get random landmass numbers (land 0, 1 or 3, ocean 2 or 4), cities of every owner (barbarian included) near the target, targets anywhere
+on the map, and types with or without `@UNITS_ADVANCED` field G bit `0x10`; the landing table holds -2 for ocean.
+
+What it is: the AI **ship's "go to the coast beside this land target"**. For a target on land the first of the twenty tiles of the table
+`0x5d1620`/`0x5d1650` around it (the first twenty of [`go_home::AIRBASE_SEARCH`]) that is on the map, ocean, **landable for the type**
+(`0x57073a`: the landing table does not hold -2 for the terrain, or the type's advanced bit `0x10`; so under the engine's ocean-only policy
+only types with that bit), on the unit's landmass and with a land neighbour of the target's landmass that is no city and not "-2" replaces the
+target; then `0x505b1f` gives the unit orders `0xc`, byte `+0xe` = the argument and the destination words `+0x14`/`+0x16`. The ship
+choice of `0x5057b1` (above) and this one are the two halves the AI's ferrying uses. **Found:** the first generator never replaced a
+target, because `0x57073a` refuses ocean for a type without the advanced bit. **Not wired.**
+
 ## Coast direction (#560, #561, #114)
 
 `tools/explore_dir_check.py` runs the unpatched `civ2.bak` routine `0x5057b1(unit)` and its treaty test `0x45485b` under Unicorn on the

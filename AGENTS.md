@@ -97,7 +97,8 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 **v0.26.0 is RELEASED** at exactly reviewed SHA
 `7e614be29a9d0353fc4b663a5b29c4f7fa08dc53` (Codex GPT-6 AGREE on #719, round
 two; round one BLOCKed at `d562d46` on #720-#723, fixed by #724). Follow-up
-#727 (aircraft Go To builds region maps before skipping the fallback) is open.
+#727 (aircraft Go To built the region maps before skipping the fallback) is
+fixed by #730.
 The release was created by the owner (the agent session cannot create
 releases). Theme: the capture dispatcher
 `0x53c765` is ported whole and wired into captures (partisans, a human

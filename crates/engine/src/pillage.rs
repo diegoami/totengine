@@ -114,6 +114,32 @@ pub const AI_SCORE_LIMIT: i32 = 99;
 /// The move unit `[0x5f5eb8]`: the block pillages with this much movement or
 /// less left (thirds).
 pub const ONE_MOVE: u32 = 3;
+/// The locals of the unit AI `0x50ee31` that its second pillage block
+/// (`0x515af3`..`0x515cfa`) reads. The block is a function of these and the
+/// world; how the unit AI came by them (thousands of instructions earlier, the
+/// nearest city among them) is not ported.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AiPillageFrame {
+    /// `ebp-0x168`: the unit's slot.
+    pub unit: usize,
+    /// `ebp-0x180`: the AI's civ.
+    pub civ: u8,
+    /// `ebp-0x84`: the city slot the unit AI found nearest, negative for none.
+    pub city: i32,
+    /// `ebp-0xd0`, `ebp-0xe4`: the tile the block looks at (the unit's own, in
+    /// the unit AI).
+    pub tile: (i32, i32),
+    /// `ebp-0xfc`: the landmass index the civ's city count is read at.
+    pub landmass: usize,
+    /// `ebp-0x104`: the unit's role code (9 sends it to pillage whatever the
+    /// improvement).
+    pub role: i32,
+    /// `ebp-0x128`: set when the unit AI has other business with the unit.
+    pub busy: bool,
+    /// `ebp-0x178`: the distance the unit AI measured.
+    pub distance: i32,
+}
+
 /// What a finished pillage leaves for the callers of the routines the engine
 /// does not port.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -162,6 +188,81 @@ impl WorldState {
             .is_some_and(|(_, owner)| self.is_human(owner));
         let destroys = impr & 0x4C != 0 || (u.type_id == PARTISANS && impr & 0x10 != 0);
         if human_city && destroys {
+            AiPillage::Pillage
+        } else {
+            AiPillage::Pass
+        }
+    }
+
+    /// The original AI's second pillage block (`0x50ee31` block
+    /// `0x515af3..0x515cfa`) for the unit AI's locals ([`AiPillageFrame`]):
+    /// [`AiPillage::Pillage`] when the worker `0x4a35da(unit, 0)` runs and the unit AI
+    /// ends for the unit (`0x51b1bb`), else [`AiPillage::Pass`] (`0x515d07`).
+    ///
+    /// A land unit with an attack and at most one move of allowance
+    /// (`0x568da2` not above the move unit) whose nearest city belongs to a
+    /// human civ the AI civ is at war with (treaty word bit `0x2000`) pillages
+    /// when the tile it looks at has an owner other than the AI civ (the owner
+    /// of a tile whose flags are `& 0x82 == 0x82`, `0x5704fa`), or has irrigation, a mine
+    /// or a fortress (`& 0x4c`) with the distance under 4, or any of `& 0x5c`
+    /// when the civ has no city on the landmass and the distance is under 8,
+    /// or the role code is 9; unless the unit AI is busy with it.
+    ///
+    /// Engine policy: a freed or missing city slot reads as owner 0 (the
+    /// original reads whatever the record holds).
+    pub fn ai_pillage_block_2(&self, rules: &Rules, f: &AiPillageFrame) -> AiPillage {
+        let Some(u) = self.units.get(f.unit).filter(|u| u.id != 0) else {
+            return AiPillage::Pass;
+        };
+        // `0x568da2(unit) > [0x5f5eb8]`.
+        if self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage) > ONE_MOVE {
+            return AiPillage::Pass;
+        }
+        let Ok(slot) = usize::try_from(f.city) else {
+            return AiPillage::Pass;
+        };
+        let owner = self
+            .cities
+            .get(slot)
+            .filter(|c| c.city_id != 0)
+            .map_or(0, |c| (c.owner & 0x0F) as u8);
+        // `shl` by the owner byte against the human mask byte: a civ number of 8
+        // or more is never a human's.
+        if owner > 7 || self.human_mask & (1 << owner) == 0 {
+            return AiPillage::Pass;
+        }
+        if self.diplomacy[usize::from(f.civ & 7)][usize::from(owner & 7)] & WAR == 0 {
+            return AiPillage::Pass;
+        }
+        let t = usize::from(u.type_id);
+        if rules.unit_domain(t) != Some(0) || rules.unit_attack(t).unwrap_or(0) as u8 == 0 {
+            return AiPillage::Pass;
+        }
+        let (Ok(x), Ok(y)) = (u16::try_from(f.tile.0), u16::try_from(f.tile.1)) else {
+            return AiPillage::Pass;
+        };
+        let Some(i) = self.map.stored_index(x, y) else {
+            return AiPillage::Pass;
+        };
+        let impr = self.map.improvements[i];
+        // `0x5704fa`: the tile's owner (`0x570169`, -1 for the nibble 15) when the
+        // flags are `& 0x82 == 0x82`, else -1.
+        let tile_owner = (impr & 0x82 == 0x82)
+            .then(|| self.pillage_tile_owner(i))
+            .flatten();
+        let mut pillage = tile_owner.is_some_and(|o| o != f.civ);
+        if impr & 0x4C != 0 && f.distance < 4 {
+            pillage = true;
+        } else if impr & 0x5C != 0 {
+            let cities = self.ai_state.city_landmasses[usize::from(f.civ & 7)]
+                .get(f.landmass)
+                .copied()
+                .unwrap_or(0);
+            if (cities == 0 && f.distance < 8) || f.role == 9 {
+                pillage = true;
+            }
+        }
+        if pillage && !f.busy {
             AiPillage::Pillage
         } else {
             AiPillage::Pass
@@ -391,7 +492,7 @@ mod tests {
 
     /// A probe unit type: (id, domain, moves, attack), as in
     /// `tools/air_units_check.py` and `tools/pillage_check.py`.
-    const TYPES: [(u8, u8, u32, u32); 8] = [
+    const TYPES: [(u8, u8, u32, u32); 10] = [
         (9, 0, 1, 2),
         (20, 0, 1, 1),
         (21, 0, 1, 4),
@@ -400,6 +501,9 @@ mod tests {
         (24, 0, 1, 0),
         (30, 2, 4, 4),
         (40, 1, 10, 4),
+        // One-move ships and flyers of tools/ai_pillage2_check.py.
+        (46, 2, 1, 3),
+        (47, 1, 1, 3),
     ];
 
     fn rules() -> Rules {
@@ -495,6 +599,75 @@ mod tests {
             seen["stay"] > 20 && seen["pillaged"] > 40 && seen["pass"] > 800,
             "{seen:?}"
         );
+    }
+
+    /// `tools/ai_pillage2_check.py`: the unit AI's second block `0x515af3`
+    /// on 2,000 contexts, entered from a frame with the nine locals it reads;
+    /// the worker then runs on the unit as in the first block's test.
+    #[test]
+    fn native_ai_pillage_block_2_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = rules();
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/ai-pillage2-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            assert_eq!(f.len(), 22, "{line}");
+            let (mut w, slot, here) = probe_world(&base, &f);
+            let l = numbers(f[19]);
+            // The unit's damage and the block's own tile.
+            let spent: u32 = f[5].parse().unwrap();
+            w.units[slot].damage = l[8] as u8;
+            let u = &w.units[slot];
+            w.units[slot].moves_left = w
+                .movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage)
+                .saturating_sub(spent);
+            let (tx, ty) = (l[2] as u16, l[3] as u16);
+            let there = w.map.stored_index(tx, ty).unwrap();
+            if there != here {
+                w.map.improvements[there] = l[13] as u8;
+                w.map.road[there] = l[13] as u8 & ROAD_BIT != 0;
+                w.map.rail[there] = l[13] as u8 & RAIL_BIT != 0;
+                w.map.owner[there] = l[14] as u8;
+            }
+            for civ in 0..4 {
+                w.ai_state.city_landmasses[civ][l[4] as usize] = l[9 + civ] as u8;
+            }
+            let frame = AiPillageFrame {
+                unit: slot,
+                civ: l[0] as u8,
+                city: l[1] as i32,
+                tile: (i32::from(tx), i32::from(ty)),
+                landmass: l[4] as usize,
+                role: l[5] as i32,
+                busy: l[6] != 0,
+                distance: l[7] as i32,
+            };
+            let exit = f[20];
+            let decision = w.ai_pillage_block_2(&rules, &frame);
+            let want = match exit {
+                "pillaged" => AiPillage::Pillage,
+                "pass" => AiPillage::Pass,
+                other => panic!("{other}"),
+            };
+            assert_eq!(decision, want, "{line}");
+            if decision == AiPillage::Pillage {
+                // The block takes its exit whatever the worker does: with the
+                // incident box answered "refuse" the worker does nothing.
+                let verdict = numbers(f[9])[0] != 0;
+                let done = w.pillage_work(&rules, slot, 0, Treaty::Verdict(verdict));
+                if done.is_err() {
+                    assert!(verdict && f[14].contains("INCIDENT"), "{done:?}: {line}");
+                    *seen.entry("refused".into()).or_default() += 1;
+                }
+                check_end_state(&w, &rules, &f, slot, here, line);
+            }
+            *seen.entry(exit.to_string()).or_default() += 1;
+        }
+        assert!(seen["pillaged"] > 200 && seen["pass"] > 2000, "{seen:?}");
+        assert!(seen.get("refused").copied().unwrap_or(0) > 0, "{seen:?}");
     }
 
     /// `BuiltInAi` pillages as the original AI's block does, as far as its

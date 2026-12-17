@@ -159,7 +159,7 @@ Doable in a cloud session once section 1 is restored (in this order of value):
    AI attacks ignore treaties, engine policy), ~~Paradrop and the capture path~~, ~~the move's and the events' MAKEAGGRESSION `0x53acd2`~~.
 4. The human Spy's lists: ~~technology `0x53b26b`~~ ported (`AGENTS.md` step 33); ~~Industrial Sabotage's improvement
    list `0x4a69b4`~~ ported (`AGENTS.md` step 34); the computer's pick ported too (step 36, also used by the conquest's technology plunder `0x53e702`).
-5. Second AI pillage block `0x515cf5`; Go To coarse-region fallback `0x48dd22`; the AI's use
+5. ~~Second AI pillage block `0x515cf5`~~ ported (step 54); Go To coarse-region fallback `0x48dd22`; the AI's use
    of the new orders; AI ferrying #114; Automate Settler; the city window's supply/demand
    lines `0x4c5fc4`/`0x4c6208`; the stale overlay follow-up line in `docs/evidence/README.md`
    near the Improvement overlays section.
@@ -169,16 +169,10 @@ Doable in a cloud session once section 1 is restored (in this order of value):
 Read from the unpatched `civ2.bak` (instruction counts from `tools/disasm.py`); none of these is a
 single-sitting slice. In rising order of cost:
 
-1. **Second AI pillage block** (`0x515af3`..`0x515cf5` inside the unit AI `0x50ee31`, about 120
-   instructions). Its conditions: the unit has at most one move left (`0x568da2`, `[0x5f5eb8]`), the
-   nearest city (`ebp-0x84`) belongs to a human civ the AI civ is at war with (word `0x5f68c9 & 0x20`,
-   treaty bit `0x2000`), the unit type has domain 0 and attack above 0 (`0x5f4709`, `0x5f470c`), and
-   the tile (`0x56fff0 + 1`) holds an improvement (`& 0x4c`, or `& 0x5c` when the civ has no city on
-   the landmass `0x5f6e70[civ][ebp-0xfc]` or `ebp-0x178 >= 8`, or the role local `ebp-0x104 == 9`) with
-   `ebp-0x178 < 4` for the first test; then `0x4a35da(unit, 0)`. The locals `ebp-0x84`, `-0xfc`,
-   `-0x104`, `-0x128` and `-0x178` are set far earlier in `0x50ee31` (thousands of instructions): a
-   probe can enter at `0x515b3e` with a crafted frame, but the engine's AI has no such locals, so the
-   port needs the unit AI's own state decoded first.
+1. ~~**Second AI pillage block**~~ **PORTED (`AGENTS.md` step 54, `WorldState::ai_pillage_block_2`)**: the
+   crafted-frame technique worked (nine locals); the earlier note of its conditions misread two of them (the
+   gate is the movement *allowance*, and the tile test is the owner then `& 0x4c`/`& 0x5c`; the evidence README
+   section has the exact logic).
 2. **Go To fallback** `0x48dd22` (with `0x48e33b`, `0x48e297`, `0x48dbe4`): reads the coarse region
    maps `0x5deaf0`/`0x5deaf4`, which the map loader builds (writers `0x56e46e`, `0x56f5fa`, `0x56f97d`,
    cleared at `0x56e95d`); the engine builds no regions, so the region builder comes first.
@@ -227,7 +221,40 @@ single-sitting slice. In rising order of cost:
    plunder, civ elimination, the city's buildings, the units and the notices; modes 1 and 2 need their
    own probe before the engine's policy can be called faithful.
 5. **AI ferrying (#114)** and **Automate Settler**: AI behaviour, behind the owner's AI gate except
-   where an existing-policy tool needs them.
+   where an existing-policy tool needs them. **Assessment, 2026-12-17 (read from the unpatched
+   `civ2.bak`, nothing ported): both live inside the unit AI and neither is one slice.**
+   - **Where.** The unit AI `0x50ee31` is 12,646 instructions (`0x50ee31`..`0x51b2be`). It is entered from
+     one place, the 97-instruction active-unit dispatcher `0x51b2bf` (the call is at `0x51b3a1`), which
+     `0x51b414` (224 instructions; callers `0x47433c`, `0x474f3c`, `0x4759e5`, `0x5633e5`, `0x56464e`) and
+     `0x473127` call. It reads about forty frame locals that its first thousands of instructions set (the
+     second pillage block needed nine of them), so a port is a series of blocks entered with a crafted
+     frame, as steps 48-52 and `tools/ai_pillage2_check.py` do, and each block's first job is to decode
+     the locals it reads. `engine::ai::BuiltInAi` is a different AI with none of those locals: every such
+     port stays an unwired kernel until the owner opens the AI gate.
+   - **Ferrying.** The transport section of the unit AI is `0x512a00`..`0x515af3` (3,264 instructions). It
+     holds every use of the port search `0x4358f8` (call sites `0x512b0e`, `0x5135aa`, `0x514512`,
+     `0x514867`, `0x51518a`, `0x515652`; the routine is the nearest-city-touching-this-water search the
+     alliance cascade uses, step 39), of the city filters `0x435ca5` (`0x512ae6`, `0x5144ea`, `0x51483f`,
+     `0x515119`, `0x51562a`) and `0x435b65` (`0x514cb8`, `0x51513e`, `0x51589d`, `0x515a95`); what those
+     two filters test was not read. The notes to the AI `0x4796d0` are called 18 times in the whole unit AI. After it come the second pillage block
+     (ported: step 54) and a role-9 loop (`0x515d07`..). Outside the unit AI: the production selector
+     `0x47e26b` (8,632 instructions) decides when to build transports (two calls to `0x4358f8`), and the
+     mission table around `0x5f6a..` is read by `0x505df1` (4,142 instructions, 14 references; it also
+     writes orders `0x10` at `0x506dfd`/`0x5096c8`), the unit AI (6) and `0x525db4` (3).
+   - **Automate Settler.** The unit AI writes, between `0x516a4b` and `0x518337` (where the settler
+     terrain-job section is taken to lie: not read through), the
+     orders `0x08` (`0x516a4b`), `0x0b` (`0x516fbe`) and `0x05` six times (`0x5176fc`, `0x5177d1`,
+     `0x517c12`, `0x517e60`, `0x518029`, `0x518337`), and calls `0x5707a6` three times (`0x517521`,
+     `0x5176a0`, `0x517b1b`). The human command that turns automation on was **not located**: no write of
+     a constant order code from the command region matches (it may set a flag word instead), so the
+     first task is to find it. The dispatcher `0x51b2bf` is the only caller of the unit AI.
+   - **Size (an estimate).** Ferrying is about 3,300 instructions plus its helpers; the settler section is about
+     1,500 more, and the locals they share are the same. Expect eight to fifteen frame-entered blocks
+     for ferrying and four to eight for Automate Settler, each a slice of this repository's usual size
+     (2,000 native contexts, a replay, at least ten breakages). Suggested order: decode the unit AI's
+     prologue locals once (what `[ebp-0x84]`, `-0xd0`, `-0xe4`, `-0xfc`, `-0x104`, `-0x128`, `-0x134`,
+     `-0x168`, `-0x174`, `-0x178` and `-0x180` are), then the blocks at the call sites above, smallest
+     first.
 
 ## 4. Fixture maintenance
 

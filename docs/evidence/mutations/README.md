@@ -51,6 +51,7 @@ when a later fix added breakages.
 | `make-aggression-step.json` | `crates/engine/src/treatymove.rs` | `a_human_attack_under_peace_runs` | 1 |
 | `make-aggression-effects.json` | `crates/engine/src/effects.rs` | `a_human_attack_under_peace_runs` | 4 |
 | `missile-strike.json` | `crates/engine/src/air.rs` | `native_missile_strike_vectors` | 11 |
+| `ai-pillage-2.json` | `crates/engine/src/pillage.rs` | `native_ai_pillage_block_2` | 25 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

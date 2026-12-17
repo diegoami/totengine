@@ -5,6 +5,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The original AI's second pillage block is ported** (#561): the block `0x515af3`..`0x515cfa` of the unit AI `0x50ee31`
+  (`engine::pillage::WorldState::ai_pillage_block_2`, `AiPillageFrame`, `tools/ai_pillage2_check.py`, 3,000 native contexts
+  entering at the block's first instruction with the nine locals it reads, 261 reaching the worker, evidence §AI pillage block, the
+  second; 25 of 25 breakages killed): a one-move land unit with an attack, whose nearest city is a human civ's and at war with the
+  AI civ, pillages on foreign-owned ground or on irrigation, a mine or a fortress near, or on any improvement far from the civ's
+  own cities, unless the unit AI is busy with it. Found on the way: `0x570169` answers "no owner" for the nibble 15, and a civ
+  number of 8 or more is never human (the original shifts by the whole byte). Nothing calls it (the built-in AI is another AI);
+  no behaviour changes.
+
 - **The capture dispatcher is ported in full** (#566): the last part of `0x53c765`, `0x53ed5f` to `0x53f5db`
   (`engine::capture_partisans::capture_partisans`, `tools/capture_partisans_check.py`, 2,000 native contexts entering mid-way
   with a fabricated frame, evidence §Capture partisans; 51 breakages killed): the victim's partisans (their number, their tiles,

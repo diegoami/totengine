@@ -409,14 +409,15 @@ addEventListener("keydown", (e) => {
   // translate these while a text field owns input or a modifier is held.
   if (!editing && !modified && /^Numpad[1-9]$/.test(e.code)) key = e.code.slice(6);
   if (modified) {
-    if (editing || !["s", "l", "n"].includes(key) || e.shiftKey) return;
+    if (editing || !["s", "l", "n", "z", "x", "g"].includes(key) || e.shiftKey) return;
     key = "Ctrl+" + key;
-  } else if (e.shiftKey && ["z", "t", "r", "d", "p"].includes(key)) key = "Shift+" + key;
+  } else if (e.shiftKey && ["z", "x", "t", "r", "d", "p"].includes(key)) key = "Shift+" + key;
   else if (e.shiftKey && /^[a-z]$/.test(key)) return;
   // "?" (Shift+/ on most layouts) opens the keyboard help (#284).
   if (["Enter", "Escape", "Tab", "ShiftTab", "ArrowLeft", "ArrowRight",
        "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "+", "-", "=",
-       "Ctrl+s", "Ctrl+l", "Ctrl+n", "Shift+z", "Shift+t", "Shift+r", "Shift+d", "Shift+p",
+       "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Shift+z", "Shift+x",
+       "Shift+t", "Shift+r", "Shift+d", "Shift+p",
        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11"].includes(key) ||
       (!editing && /^[abvcwzxfghiprmeosl123456789?]$/.test(key))) {
     e.preventDefault();

@@ -9948,3 +9948,85 @@ fn installed_fortress_and_airbase_pictures_stand_on_the_tile() {
     };
     assert!(count(b) > count(a));
 }
+
+/// View > Max Zoom In / Standard / Medium Zoom Out / Max Zoom Out (Ctrl+Z,
+/// Shift+Z, Shift+X, Ctrl+X) and Show Map Grid (Ctrl+G; #610): presentation
+/// only, reachable from the keys and the menu, and bound in both adapters.
+#[test]
+fn zoom_presets_and_the_map_grid_are_presentation_only() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let before = c.checkpoint().unwrap();
+    for (k, z) in [
+        ("Ctrl+z", ZOOM_MAX_IN),
+        ("Shift+x", ZOOM_MEDIUM_OUT),
+        ("Ctrl+x", ZOOM_MAX_OUT),
+        ("Shift+z", 1.),
+    ] {
+        key(&mut c, k);
+        assert_eq!(c.zoom, z, "{k}");
+    }
+    // The steps stop at the presets' limits.
+    for _ in 0..8 {
+        key(&mut c, "z");
+    }
+    assert_eq!(c.zoom, ZOOM_MAX_IN);
+    for _ in 0..16 {
+        key(&mut c, "x");
+    }
+    assert_eq!(c.zoom, ZOOM_MAX_OUT);
+    key(&mut c, "Shift+z");
+    // The menu rows carry the original's labels and shortcuts.
+    let rows = c.menu_items(2);
+    for (label, shortcut) in [
+        ("Max zoom in", "Ctrl+Z"),
+        ("Standard zoom", "Shift+Z"),
+        ("Medium zoom out", "Shift+X"),
+        ("Max zoom out", "Ctrl+X"),
+        ("Show map grid", "Ctrl+G"),
+    ] {
+        assert!(
+            rows.iter().any(|i| i.label == label && i.key == shortcut),
+            "{label}"
+        );
+    }
+    button(&mut c, "Medium zoom out");
+    assert_eq!(c.zoom, ZOOM_MEDIUM_OUT);
+    button(&mut c, "Max zoom in");
+    assert_eq!(c.zoom, ZOOM_MAX_IN);
+    key(&mut c, "Shift+z");
+    // The grid: one diamond (four lines) over each drawn terrain tile.
+    let count = |c: &Client| {
+        let draws = c.frame().draws;
+        let lines = draws
+            .iter()
+            .filter(|d| matches!(d, Draw::Line { width, .. } if *width == 1.))
+            .count();
+        let tiles = draws
+            .iter()
+            .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("terrain-")))
+            .count();
+        (lines, tiles)
+    };
+    let (plain, tiles) = count(&c);
+    assert!(tiles > 0);
+    key(&mut c, "Ctrl+g");
+    assert!(c.grid);
+    assert_eq!(count(&c), (plain + 4 * tiles, tiles));
+    assert!(c.menu_items(2).iter().any(|i| i.label == "Hide map grid"));
+    button(&mut c, "Hide map grid");
+    assert!(!c.grid);
+    assert_eq!(count(&c), (plain, tiles));
+    assert_eq!(
+        c.checkpoint().unwrap(),
+        before,
+        "zoom and grid are presentation"
+    );
+    // Both adapters send the keys: the browser's whitelist and the desktop's map.
+    let js = include_str!("play.js");
+    for k in ["Ctrl+z", "Ctrl+x", "Ctrl+g", "Shift+x"] {
+        assert!(js.contains(&format!("\"{k}\"")), "play.js forwards {k}");
+    }
+}

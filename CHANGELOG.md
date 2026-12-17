@@ -10,6 +10,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **Three helpers of the AI's ferrying blocks are ported** (#114): `0x435ca5` (two cities share a body of water),
+  `0x50cd73` (a weight of the civ's city count on a landmass) and `0x5691ed` (the head of the stack on a tile)
+  (`engine::ferry_helpers`, `tools/ferry_helpers_check.py`, 1,500 native contexts, evidence §Ferrying helpers; 10 of 10 observable
+  breakages killed). Not wired.
+
 - **The AI's go-to-the-coast routine `0x505b6f` is ported** (#560, #561, #114) with the go-to orders `0x505b1f`
   (`engine::coast_goto`, `tools/coast_goto_check.py`, 4,000 native contexts, evidence §Coast go-to; 16 of 16 observable breakages
   killed): a ship's land target is replaced by the first ocean tile beside it that the type may stand on. Not wired.

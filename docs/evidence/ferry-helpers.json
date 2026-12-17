@@ -1,0 +1,7 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x435ca5, 0x50cd73, 0x5691ed with everything they call",
+  "cases": 1500,
+  "vectors_sha256": "ab3266587ddf98aa2df107629dce5dae1ee7da2e1e736fdbcd04fe93c8632fb6",
+  "scope": "Three small helpers of the original AI's ferrying blocks (#114): `0x435ca5`, `0x50cd73` and `0x5691ed`.\n\nExecutes the unpatched civ2.bak routines under Unicorn on the harness and 20x20 wrapping map of tools/pillage_check.py,\nwith everything they call:\n\n* `0x435ca5(city, other)`: whether `other` touches a body of water (landmass number of an ocean neighbour) that `city`\n  touches, by `0x4358f8`, over `city`'s eight neighbours;\n* `0x50cd73(civ, landmass)`: a weight of the civ's city count on the landmass (`0x5f6e70[civ][landmass]`): 3 for each of\n  the first five, 2 for each of the next five, 1 for the next five;\n* `0x5691ed(x, y, map)`: the head of the stack of the first unit (by slot) on the tile, -1 for none; with the global\n  `0x5de648` set a tile whose flag byte says no unit answers -1 at once.\n\nThe vectors hold synthetic maps and numbers only."
+}

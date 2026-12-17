@@ -62,6 +62,7 @@ when a later fix added breakages.
 | `ai-pillage-2.json` | `crates/engine/src/pillage.rs` | `native_ai_pillage_block_2` | 25 |
 | `automate.json` | `crates/engine/src/automate.rs` | `native_automate_vectors` | 11 |
 | `unit-ai-prologue.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue_vectors` | 28 |
+| `ferry-helpers.json` | `crates/engine/src/ferry_helpers.rs` | `native_ferry_helper` | 10 (+3 equivalent: `ferry-helpers-survivors.json`) |
 | `coast-goto.json` | `crates/engine/src/coast_goto.rs` | `native_coast_goto` | 16 (+1 equivalent: `coast-goto-survivors.json`, an off-map tile is never ocean) |
 | `explore-dir.json` | `crates/engine/src/explore.rs` | `native_explore_dir` | 17 (+4 unobservable or unreachable: `explore-dir-survivors.json`) |
 | `unit-ai-prologue-d.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue_d_vectors` | 19 (+1 equivalent: `unit-ai-prologue-d-survivors.json`, only domain 2 reaches the humans test) |

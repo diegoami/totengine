@@ -800,6 +800,14 @@ new map's record (it never writes the working areas back). The wrapper `0x48c7e0
 **Not wired.** With `0x41f704` and `0x568860` done, what is left of the new-civ initializer's callees is `0x49ed55` and hosting a new
 civ in the engine's world.
 
+The sixty-second step **hosts the civil war's new civ** (`WorldState::host_new_civ` in `engine::civil_war`, a behaviour change, in
+CHANGELOG): the war calls `0x488499` with the new civ's **alive bit clear**, so the routine returns at `0x489235` right after slice A
+and **slices B and C (start search, first units, refresh, palette) never run in a civil war**; only slice A is applied, with the CRT
+`rand()` (`combat_rng`): mirrored attitudes, cleared treaty row and column, a leader of the civ's own slot (leaders' slots `index % 7 + 1`,
+checked on the install; "used" = held by a civ now; discoverers civ 0, knowers from the technology blocks). The war's block copies follow
+as before; the old "first free leader" policy is the fallback. Evidence §Hosting the civil war's new civ; 10 breakages killed, one
+equivalent. Not done: `0x49ed55` (unreachable from a civil war), names/box/redraw/stamps, the human session adopting the new civ.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

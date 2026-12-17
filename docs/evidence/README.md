@@ -9401,3 +9401,37 @@ The wrapper `0x48c7e0` only forwards its four arguments and `this` to `0x59bccb`
 - **Not wired.** Nothing calls these yet; the engine has no palette and one map. With the refresh `0x41f704` and the
   stack check `0x568860` they are the recorded callees of the new-civ initializer `0x488499` (the colour
   `0x48c820`/`0x48c7e0` and the recolour `0x58bc6d` are its palette step); `0x49ed55` and hosting a new civ remain.
+
+## Hosting the civil war's new civ (#566)
+
+The civil war `0x53b99f` creates the rebel civ by calling `0x488499(new)` **with the new civ's alive bit clear**
+(the kernel clears it, `tools/civil_war_check.py`, evidence §Civil war). The routine's test at `0x489235`
+(`alive & (1 << civ) == 0` returns 1 with `[0x65be50] = 0`) then ends it right after slice A: **the start-position
+search (slice B) and the starting units, refresh and palette (slice C) never run in a civil war**, so a rebel civ
+creates no unit of its own; the war hands over the victim's. That decides the scope of hosting: only slice A
+(`engine::new_civ::new_civ_setup`) is applied.
+
+- `WorldState::host_new_civ(civ)` (in `engine::civil_war`, called by `run_civil_war` before the war's own writes
+  are applied) runs slice A on the world with the engine's `combat_rng` (the CRT `rand()`), and applies its modelled
+  words through `apply_new_civ_writes`: the civ's treasury (0), government (1), reputation, the word `+0x1c`, the
+  flag word, the city count and population words (0), the **attitudes of and by every other civ** (a computer civ's
+  `rand() % 80 + 10`, a human's `rand() % 80 + 5 * difficulty + 10` clamped to 10..75, mirrored), the cleared
+  **treaty row and column**, and, for a computer civ, a **leader of the civ's own slot** (a `rand()` pick among the
+  unused ones, a second `rand() % 3` for the alternate name). The war then copies the victim's technology block,
+  rates and treasury share and sets the victim/new treaty words, as before, over these.
+- **Engine policy for the inputs the world lacks:** the leaders' slots are `index % 7 + 1` (column 3 of `@LEADERS`
+  in every shipped rules file but Roman Civil Wars', checked on the install); a leader is "used" when a civ holds it
+  now; the advances' discoverers are civ 0 and their knowers come from the civs' technology blocks (they decide how
+  many grant rolls are drawn); the civ's 48 slot bytes and 16 note records are empty. The advances the routine would
+  grant are not applied (the war's block copy covers them). The old policy (the first leader no civ holds) remains as
+  the fallback when slice A picks no leader.
+- **Behaviour change** (in CHANGELOG): after a civil war the new civ has attitudes and no leftover treaty words, a
+  leader of its slot, and the world's CRT stream has advanced by slice A's draws. Without a civil war nothing changes.
+- `civil_war::tests::hosting_runs_slice_a_for_the_new_civ` (mirrored attitudes in range, the leader's slot and
+  use, the cleared row and column, the flag word and the exact number of grant draws by what a human knows) and
+  `builtin_campaign::losing_the_palace_city_splits_a_large_civ_in_a_civil_war` (the whole war on a world) check it.
+  10 breakages ([`mutations/host-new-civ.json`](mutations/host-new-civ.json)) are killed; one is equivalent
+  ([`host-new-civ-survivors.json`](mutations/host-new-civ-survivors.json): the "leader picked" test, whose
+  fallback only applies when the slot has no leader, which no leader table produces).
+- **Not done:** `0x49ed55` (the buildable-unit test of slice C, which a civil war never reaches); the names, box,
+  redraw and stamps; the human session does not adopt the new civ's player.

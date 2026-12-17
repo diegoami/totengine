@@ -1,0 +1,7 @@
+[
+ [
+  "host-picked-detect",
+  "init.writes.contains_key(&(0x5f68ae + civ as u32 * CIV))",
+  "init.writes.contains_key(&(0x5f68ae + civ as u32 * CIV + 8))"
+ ]
+]

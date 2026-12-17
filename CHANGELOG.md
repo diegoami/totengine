@@ -10,6 +10,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The unit AI's prologue, part C, is ported** (#560, #561): `0x50ee31` from `0x50f716` to `0x50f88e`
+  (`engine::unit_ai::WorldState::unit_ai_part_c`, `tools/unit_ai_prologue_c_check.py`, 3,000 native contexts, every local written
+  compared, evidence §Unit AI prologue, part C; 15 of 15 reachable breakages killed): the resting of a damaged air unit
+  (word bit `0x8`, byte `+0xe` = 100, exit `0x51b29c`). Not wired.
+
 - **The original's stack walkers and sums are ported** (#560, #561, #114): `0x56909a`, `0x568fdf`, `0x56b64b` (twelve sums
   over a stack), `0x56b92f` and `0x56b0d3` (`engine::stack_walk`, `tools/stack_walk_check.py`, 1,500 native contexts and 8,508
   unit queries, evidence §Stack walkers and sums; 19 of 19 reachable breakages killed). The helpers every unit-AI block counts "the

@@ -1,0 +1,11 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x50ee31 (unit AI) from 0x50f716 to 0x50f88e; callees run unchanged",
+  "cases": 3000,
+  "stops": {
+    "50f88e": 2336,
+    "51b29c": 664
+  },
+  "vectors_sha256": "1583ad3a0454dac933cb0e4ff7c7a5048fb69abccf704da0cdd986a2047ea484",
+  "scope": "The original unit AI's prologue, part C (#560, #561): `0x50ee31` from `0x50f716` to `0x50f88e`.\n\nThe probe of part B (tools/unit_ai_prologue_b_check.py) with another entry: the unit AI is entered at `0x50f716`\nwith a sentinel-filled frame and the locals this block reads set (the health class `-0xd4`, the unit `-0x168`\nand its civ `-0x180`, the reputation flag `-0xec`, the domain `-0x144`, the tile `-0xd0`/`-0xe4`, the distance to the\nown nearest city `-0x38` and to the nearest city of any civ `-0x178`), and stops at `0x51b29c` or at `0x50f88e`,\nwhere the next block begins. A write hook on the frame lists every local written.\n\nWhat it does: a damaged unit (class 1..3) that has not moved (`+0xa == 0`), with no reputation flag, of air domain,\nwhose type's range byte `+0xb` is 0 and that has `+0xb == 0` itself, with no foreign unit beside it (`0x56b0d3`) and\nmore than 12 from its own city rests when its class is 2, or its word `+6` has bit `0x8`, or its class is 3 with its\nown city between 24 and the sentinel and the nearest city more than 8 away: the word gets bit `0x8`, byte `+0xe` becomes\n100, `-0xc4 = 8`, exit `0x51b29c`. Otherwise bit `0x8` is cleared and the next block follows. `0x56b0d3` and its\ncallees run unchanged. The vectors hold synthetic maps and numbers only."
+}

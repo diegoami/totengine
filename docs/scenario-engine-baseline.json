@@ -10,7 +10,7 @@
     "crates/engine/src/effects.rs": "93a63484265943c0e3fd4a0e79cdc27edebdf1b3c0ec48e64928c9c2a0b9d7f4",
     "crates/engine/src/turn.rs": "4b5d76b06f5ff8af300f7dab9e59d915e6164ccceb035c151084d6f989e85756",
     "crates/engine/src/player.rs": "d5773e8e702b6338870a9cc4d6170b90a8af07cb87f5873662005e2dca254375",
-    "crates/engine/src/human.rs": "bf2bfc7ce46d374cf52d716f830adaa01e137da76f5bfb84405663de7affb6a6",
+    "crates/engine/src/human.rs": "152fab27e91a6b612b34dbc0a343be3ce71ae5ce2dc913d6eb2cc284306a4d27",
     "crates/engine/src/human/checkpoint.rs": "0e7be1efb0a7bd1ac4a6e7822b80fe3875fc9d1b80390c38a805de5f13efe123",
     "crates/engine/src/lib.rs": "259c093a6d00fb60af854fbef7001742651dabe3cc5db4860205149388bf6398",
     "crates/tot-kit/src/rules.rs": "f5011851a5e19c7e0fd570bf502305470fb0a28ae56a48f1942a361feb55f2f3",

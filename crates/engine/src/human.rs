@@ -421,6 +421,10 @@ pub struct HumanSession {
     human: u8,
     /// The opponents' policy (#261); recorded in checkpoints.
     policy: crate::campaign::AiPolicy,
+    /// The engine seed the opponents were made with, and the civs living when the session began:
+    /// a living civ outside it with no player was born of a civil war and takes `policy`.
+    seed: u64,
+    initial_living: Vec<u8>,
     revision: u64,
     cursor: u8,
     actions: usize,
@@ -1541,7 +1545,10 @@ impl HumanSession {
                 })
                 .collect()
         };
+        let initial_living = game.world.living_civs();
         let mut session = Self {
+            seed,
+            initial_living,
             known_tiles,
             known_cities: BTreeMap::new(),
             view_cache: std::cell::RefCell::new(None),
@@ -2873,6 +2880,7 @@ impl HumanSession {
     pub fn advance(&mut self, budget: usize) -> usize {
         let mut steps = 0;
         while steps < budget.min(256) && self.phase() == Phase::Opponents {
+            self.adopt_new_civ(self.cursor);
             if self.cursor == 8 {
                 self.close_round();
                 self.cursor = 1;
@@ -2944,6 +2952,30 @@ impl HumanSession {
             self.journal.push(Operation::Advance(steps));
         }
         steps
+    }
+
+    /// A civ born of a civil war (`WorldState::run_civil_war`) has no player: it takes the
+    /// session's opponent policy, seeded as the others are, when its turn comes.
+    fn adopt_new_civ(&mut self, civ: u8) {
+        let c = usize::from(civ);
+        if !(1..8).contains(&civ)
+            || civ == self.human
+            || self.game.players[c].is_some()
+            || self.initial_living.contains(&civ)
+            || !self.game.world.living_civs().contains(&civ)
+        {
+            return;
+        }
+        self.game.players[c] = match self.policy {
+            crate::campaign::AiPolicy::AiV1 => Some(Box::new(crate::ai::AiV1::new(
+                &self.game.rules,
+                self.seed,
+                civ,
+            ))),
+            crate::campaign::AiPolicy::BuiltIn1 => BuiltInAi::new(&self.game.rules, self.seed, civ)
+                .ok()
+                .map(|ai| Box::new(ai) as Box<dyn crate::player::Player>),
+        };
     }
 
     fn close_round(&mut self) {

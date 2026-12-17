@@ -14,7 +14,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   words `0x2001`/`0x82801`, the victim's view of the map, and gets a Palace in its most central city. Engine policy:
   the gate `0x4d38ef` always passes and the civ creation `0x488499` is not run (no start search, no first units; the
   leader is the first one no other civ holds). A `Campaign` gives a living civ without a player the campaign's policy
-  player after each round. The human session does not yet adopt such a civ.
+  player after each round, and a human session gives it the opponents' policy when its turn comes (`HumanSession::adopt_new_civ`; the
+  civs living at the session's start are never adopted).
 
 - **Incite a Revolt's transfer runs the capture dispatcher** (#566, behaviour change): `0x4a4e19` calls `0x53c765`
   with the choice (1 or 2) as the mode, and the engine now does too (`WorldState::capture_for_incite`, the same

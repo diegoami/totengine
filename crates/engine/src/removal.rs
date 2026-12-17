@@ -83,8 +83,11 @@ impl WorldState {
                         .units
                         .iter()
                         .filter(|u| {
+                            // The original counts the unit's own stack (`0x56b92f`), and a stack
+                            // holds one owner's units (`engine::unit_place`).
                             u.id != 0
                                 && (u.x, u.y) == (unit.x, unit.y)
+                                && u.owner == unit.owner
                                 && rules.unit_role(u.type_id as usize) == Some(1)
                         })
                         .count();
@@ -158,5 +161,174 @@ impl WorldState {
             self.cities.pop();
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod dispatcher_tests {
+    //! `displace_city_units` against the native-verified unit pass of the capture dispatcher
+    //! (`capture_units`, `tools/capture_units_check.py`) on random worlds: the engine's version of the
+    //! pass must leave every unit's home and life and every city's flag word as the kernel does.
+    use crate::capture_units::{capture_units, CapCity, CapUnit, UnitInputs};
+    use crate::site::SiteMap;
+
+    struct Lcg(u32);
+
+    impl Lcg {
+        fn below(&mut self, n: u32) -> u32 {
+            self.0 = self.0.wrapping_mul(1664525).wrapping_add(1013904223);
+            (self.0 >> 16) % n
+        }
+    }
+
+    const CITIES: u32 = 0x5fd150;
+    const UNITS: u32 = 0x607c58;
+
+    #[test]
+    fn the_engines_unit_pass_follows_the_dispatchers() {
+        let rules = tot_kit::parse_rules(include_str!("../tests/fixtures/campaign-rules.txt"));
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let unit_t = base.units[0].clone();
+        let city_t = base.cities[0].clone();
+        let (victim, other, captor) = (2u8, 3u8, 1u8);
+        let city_tiles = [(2u16, 2u16), (4, 2), (6, 2)];
+        let plain_tiles = [(3u16, 1u16), (5, 1), (4, 0)];
+        let (mut cases, mut deleted, mut rehomed, mut flagged) = (0, 0, 0, 0);
+        for seed in 0..600u32 {
+            let mut g = Lcg(seed * 7 + 1);
+            let mut w = base.clone();
+            let human = g.below(4) == 0;
+            w.human_mask = if human { 1 << victim } else { 0 };
+            w.cities = city_tiles
+                .iter()
+                .enumerate()
+                .map(|(k, &(x, y))| {
+                    let mut c = city_t.clone();
+                    c.city_id = 100 + k as u32;
+                    c.map_id = 0;
+                    c.owner = u16::from([victim, other, victim][k]);
+                    (c.x, c.y) = (x, y);
+                    c.flags = 0;
+                    c
+                })
+                .collect();
+            for (k, &(x, y)) in city_tiles.iter().enumerate() {
+                let t = w.map.stored_index(x, y).unwrap();
+                w.map.improvements[t] = 2;
+                w.map.owner[t] = [victim, other, victim][k];
+            }
+            for &(x, y) in &plain_tiles {
+                let t = w.map.stored_index(x, y).unwrap();
+                w.map.improvements[t] = 0;
+            }
+            let tiles: Vec<(u16, u16)> = city_tiles.iter().chain(&plain_tiles).copied().collect();
+            let mut units = Vec::new();
+            let mut homed_defenders = std::collections::BTreeSet::new();
+            for k in 0..8 {
+                let (x, y) = tiles[g.below(6) as usize];
+                let owner = if g.below(3) == 0 { other } else { victim };
+                let kind = [0u8, 1, 2, 2, 2, 9, 3][g.below(7) as usize];
+                let home = [0u8, 1, 2, 255, 0, 0][g.below(6) as usize];
+                let role = rules.unit_role(usize::from(kind)).unwrap_or(0);
+                // One homed defender to a stack (the kernel's model leaves a deleted unit linked).
+                if role == 1 && home == 0 && !homed_defenders.insert((x, y, owner)) {
+                    continue;
+                }
+                let mut u = unit_t.clone();
+                u.id = 500 + k;
+                (u.x, u.y, u.owner, u.type_id, u.home) = (x, y, owner, kind, home);
+                units.push(u);
+            }
+            // Stack positions per tile in slot order.
+            for i in 0..units.len() {
+                let pos = units[..i]
+                    .iter()
+                    .filter(|o| (o.x, o.y) == (units[i].x, units[i].y))
+                    .count();
+                units[i].stack_pos = pos as u16;
+            }
+            w.units = units;
+            // The kernel's world: stacks are chains of one owner's units on a tile.
+            let n = w.units.len();
+            let mut cu: Vec<CapUnit> = w
+                .units
+                .iter()
+                .map(|u| CapUnit {
+                    x: i32::from(u.x),
+                    y: i32::from(u.y),
+                    map: 0,
+                    owner: u.owner as i8,
+                    kind: u.type_id,
+                    home: u.home,
+                    live: true,
+                    prev: -1,
+                    next: -1,
+                })
+                .collect();
+            for a in 0..n {
+                if let Some(b) = (a + 1..n)
+                    .find(|&b| (cu[a].x, cu[a].y, cu[a].owner) == (cu[b].x, cu[b].y, cu[b].owner))
+                {
+                    cu[a].next = b as i16;
+                    cu[b].prev = a as i16;
+                }
+            }
+            let mut domains = [0i8; 16];
+            for (t, d) in domains.iter_mut().enumerate() {
+                *d = rules.unit_role(t).unwrap_or(0) as i8;
+            }
+            let inputs = UnitInputs {
+                city: 0,
+                captor: usize::from(captor),
+                victim: usize::from(victim),
+                humans: w.human_mask,
+                option_a: 0,
+                option_b: 0,
+                domains,
+                cities: w
+                    .cities
+                    .iter()
+                    .map(|c| CapCity {
+                        x: i32::from(c.x),
+                        y: i32::from(c.y),
+                        map: 0,
+                        live: true,
+                        flags: 0,
+                    })
+                    .collect(),
+                units: cu,
+            };
+            let kernel = capture_units(&inputs, &SiteMap::from_world(&w));
+            w.displace_city_units(&rules, 0, Some(victim));
+            for (i, u) in w.units.iter().enumerate() {
+                let live_at = UNITS + 40 * i as u32 + 0x1e;
+                let dead = (0..4).all(|k| kernel.writes.get(&(live_at + k)) == Some(&0));
+                assert_eq!(u.id == 0, dead, "seed {seed}: unit {i} life");
+                if u.id != 0 {
+                    let home = kernel
+                        .writes
+                        .get(&(UNITS + 40 * i as u32 + 0x12))
+                        .copied()
+                        .unwrap_or(inputs.units[i].home);
+                    assert_eq!(u.home, home, "seed {seed}: unit {i} home");
+                    rehomed += usize::from(home != inputs.units[i].home && home != 0xff);
+                } else {
+                    deleted += 1;
+                }
+            }
+            for (c, city) in w.cities.iter().enumerate() {
+                let at = CITIES + 92 * c as u32 + 6;
+                let flags = u32::from_le_bytes(std::array::from_fn(|k| {
+                    kernel.writes.get(&(at + k as u32)).copied().unwrap_or(0)
+                }));
+                assert_eq!(city.flags, flags, "seed {seed}: city {c} flags");
+                flagged += usize::from(flags & 0x20 != 0);
+            }
+            cases += 1;
+        }
+        assert!(
+            cases == 600 && deleted > 300 && rehomed > 20 && flagged > 100,
+            "{cases} {deleted} {rehomed} {flagged}"
+        );
     }
 }

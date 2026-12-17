@@ -1,0 +1,42 @@
+[
+ [
+  "displace-owner-filter",
+  "                                && u.owner == unit.owner\n",
+  "                                && u.owner != 255\n"
+ ],
+ [
+  "displace-role",
+  "rules.unit_role(unit.type_id as usize) == Some(1) && defenders == 1",
+  "rules.unit_role(unit.type_id as usize) == Some(2) && defenders == 1"
+ ],
+ [
+  "displace-count",
+  "&& defenders == 1 {",
+  "&& defenders <= 2 {"
+ ],
+ [
+  "displace-flag",
+  "self.cities[other].flags |= 0x20;",
+  "self.cities[other].flags |= 0x10;"
+ ],
+ [
+  "displace-human",
+  "if self.human_mask & (1 << unit.owner) == 0 {",
+  "if self.human_mask & (1 << unit.owner) != 0 {"
+ ],
+ [
+  "displace-type9",
+  "if unit.type_id == 9 {\n                self.units[k].home = 255;",
+  "if unit.type_id == 8 {\n                self.units[k].home = 255;"
+ ],
+ [
+  "displace-other-city",
+  "let other = self.cities.iter().position(|c| {\n                    c.city_id != 0 && c.map_id == 0 && (c.x, c.y) == (unit.x, unit.y)",
+  "let other = self.cities.iter().position(|c| {\n                    c.city_id != 0 && c.map_id == 0 && c.x == unit.x"
+ ],
+ [
+  "displace-rehome",
+  "self.units[k].home = other as u8;\n                        continue;",
+  "self.units[k].home = 255;\n                        continue;"
+ ]
+]

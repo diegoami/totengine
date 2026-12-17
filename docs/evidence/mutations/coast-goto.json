@@ -1,0 +1,82 @@
+[
+ [
+  "table length",
+  "AIRBASE_SEARCH[..20]",
+  "AIRBASE_SEARCH[..19]"
+ ],
+ [
+  "candidate ocean",
+  "|| !sites.is_ocean(tx, ty, 0) {\n                continue;",
+  "|| sites.is_ocean(tx, ty, 0) {\n                continue;"
+ ],
+ [
+  "landable",
+  "if !(anywhere || !sites.site_c(tx, ty, 0))",
+  "if !(anywhere && !sites.site_c(tx, ty, 0))"
+ ],
+ [
+  "stands anywhere flag",
+  "pub const STANDS_ANYWHERE: u8 = 0x10;",
+  "pub const STANDS_ANYWHERE: u8 = 0x20;"
+ ],
+ [
+  "own landmass",
+  "sites.landmass(tx, ty, 0) != own_landmass",
+  "sites.landmass(tx, ty, 0) == own_landmass"
+ ],
+ [
+  "neighbour table",
+  "for &(ex, ey) in &AIRBASE_SEARCH[..8] {",
+  "for &(ex, ey) in &AIRBASE_SEARCH[..7] {"
+ ],
+ [
+  "neighbour on map",
+  "if sites.inside(nx, ny)\n                    && !sites.is_ocean(nx, ny, 0)",
+  "if !sites.is_ocean(nx, ny, 0)"
+ ],
+ [
+  "neighbour land",
+  "&& !sites.is_ocean(nx, ny, 0)\n                    && !sites.site_c",
+  "&& sites.is_ocean(nx, ny, 0)\n                    && !sites.site_c"
+ ],
+ [
+  "neighbour landmass",
+  "&& sites.landmass(nx, ny, 0) == target_landmass",
+  "&& sites.landmass(nx, ny, 0) != target_landmass"
+ ],
+ [
+  "neighbour city",
+  "&& sites.city_owner(nx, ny, 0) < 0",
+  "&& sites.city_owner(nx, ny, 0) <= 0"
+ ],
+ [
+  "first found",
+  "if found {\n                target = (tx, ty);\n                break 'tiles;",
+  "if found {\n                target = (tx, ty);"
+ ],
+ [
+  "orders",
+  "unit.orders = GOTO_ORDERS;",
+  "unit.orders = 0xFF;"
+ ],
+ [
+  "arg byte",
+  "byte_e: arg,",
+  "byte_e: arg.wrapping_add(1),"
+ ],
+ [
+  "wrap candidate",
+  "let (tx, ty) = (self.wrap_x(x + dx), y + dy);",
+  "let (tx, ty) = (x + dx, y + dy);"
+ ],
+ [
+  "wrap neighbour",
+  "let (nx, ny) = (self.wrap_x(tx + ex), ty + ey);",
+  "let (nx, ny) = (tx + ex, ty + ey);"
+ ],
+ [
+  "target landmass",
+  "let target_landmass = sites.landmass(x, y, 0);",
+  "let target_landmass = own_landmass;"
+ ]
+]

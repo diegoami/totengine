@@ -10,6 +10,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The AI's go-to-the-coast routine `0x505b6f` is ported** (#560, #561, #114) with the go-to orders `0x505b1f`
+  (`engine::coast_goto`, `tools/coast_goto_check.py`, 4,000 native contexts, evidence §Coast go-to; 16 of 16 observable breakages
+  killed): a ship's land target is replaced by the first ocean tile beside it that the type may stand on. Not wired.
+
 - **The AI's ship coast direction `0x5057b1` is ported** (#560, #561, #114) with its hostility test `0x45485b`
   (`engine::explore`, `tools/explore_dir_check.py`, 3,000 native contexts, evidence §Coast direction; 17 of 17 observable breakages
   killed): the direction of the nine tiles around a ship with the most unclaimed, unoccupied land to see, 12 more for a hostile city.

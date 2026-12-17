@@ -1,0 +1,8 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x505b6f with everything it calls (0x505b1f, 0x57073a, the map helpers)",
+  "cases": 4000,
+  "vectors_sha256": "612b84e8ed7674986ee4d2155c6a845b67f8a39195e270f275eeca962de0900f",
+  "scope": "The AI's \"go to the coast next to a target\" routine `0x505b6f` and its goto orders `0x505b1f` (#560, #561, #114).\n\nExecutes the unpatched civ2.bak routine `0x505b6f(unit, arg, x, y)` under Unicorn on the harness and 20x20 wrapping\nmap of tools/pillage_check.py, with everything it calls: for a ship whose target tile `(x, y)` is on land, it takes the first of the\ntwenty tiles of the table `0x5d1620`/`0x5d1650` around the target that is on the map, **ocean**, one the unit's type may stand on\n(`0x57073a`), on the unit's own landmass and has a land neighbour of the target's landmass that is no city and not \"-2\" in the\nlanding table; that tile replaces the target. Then `0x505b1f(unit, arg, x, y)` gives the unit go-to orders: orders `0xc`, byte\n`+0xe` = arg, destination words `+0x14`/`+0x16`. Tiles get random landmass numbers (land 1 or 3, ocean 2 or 4), owner nibbles and\nterrain; the landing table holds -2 for ocean. The vectors hold synthetic maps and numbers only.",
+  "records": 4000
+}

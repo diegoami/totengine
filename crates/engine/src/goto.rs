@@ -17,7 +17,7 @@
 //!
 //! Which way the unit walks is the original's step finder `0x48e615`
 //! ([`crate::step_finder`], 800 native contexts): the route search over the
-//! live map within 23 steps, else a greedy choice. Like the original it reads
+//! live map within 23 steps, else the coarse-region fallback and a greedy choice. Like the original it reads
 //! the true map, not the owner's explored tiles, so a Go To can head through
 //! ground the player has not seen; the move then reveals it. A Go To unit
 //! never attacks: the search does not treat a foreign unit as a wall, so a
@@ -31,7 +31,11 @@
 //! its own paths, so the native result of a refused step is not claimed. The
 //! record attribute bit `0x80` that `0x4a3369` clears on each move and sets
 //! on arrival is not modelled. The finder's coarse-region fallback `0x48dd22`
-//! is not ported.
+//! is ported ([`crate::region`]): a destination 23 or more steps away, or one
+//! the search cannot reach, is steered through a waypoint in the next coarse
+//! block. The region maps the original saves with the game are built from
+//! the map on a walk's first need ([`crate::region::RegionCache::lazy`], engine
+//! policy), not read from the file.
 //!
 //! A caravan (role 7) whose step would enter its Go To city meets the
 //! Caravan Options menu first, as every step of the native move routine
@@ -56,6 +60,7 @@ use tot_kit::Rules;
 
 use crate::movement::NEIGHBOURS;
 use crate::pathfinder::PathCache;
+use crate::region::RegionCache;
 use crate::step_finder::StepRequest;
 use crate::unit_orders::NONE;
 use crate::WorldState;
@@ -99,6 +104,7 @@ impl WorldState {
         &mut self,
         rules: &Rules,
         cache: &mut PathCache,
+        regions: &mut RegionCache,
         unit: usize,
         last: Option<u8>,
     ) -> Option<(u16, u16, u8)> {
@@ -112,7 +118,7 @@ impl WorldState {
             flag_8000: false,
         };
         let (x, y) = (u.x, u.y);
-        let answer = self.step_finder(rules, cache, unit, &req);
+        let answer = self.step_finder_regions(rules, cache, regions, unit, &req);
         if answer.direction < 0 {
             let u = &mut self.units[unit];
             u.orders = step_orders(u.orders, StepOutcome::NoRoute);
@@ -153,7 +159,13 @@ impl WorldState {
         let saved = (u.orders, u.goto, u.moves_left);
         (u.orders, u.goto) = (GOTO, Some(to));
         if self
-            .finder_step(rules, &mut PathCache::default(), unit, None)
+            .finder_step(
+                rules,
+                &mut PathCache::default(),
+                &mut RegionCache::lazy(),
+                unit,
+                None,
+            )
             .is_none()
         {
             let u = &mut self.units[unit];
@@ -170,6 +182,7 @@ impl WorldState {
     pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) {
         let civ = self.units[unit].owner;
         let mut cache = PathCache::default();
+        let mut regions = RegionCache::lazy();
         let mut last = None;
         while let Some(u) = self.units.get(unit).filter(|u| u.id != 0) {
             if !is_goto(u.orders) || u.moves_left == 0 {
@@ -179,7 +192,9 @@ impl WorldState {
                 self.units[unit].orders = NONE;
                 break;
             };
-            let Some((x, y, direction)) = self.finder_step(rules, &mut cache, unit, last) else {
+            let Some((x, y, direction)) =
+                self.finder_step(rules, &mut cache, &mut regions, unit, last)
+            else {
                 break;
             };
             // 0x54cf62: a caravan's step onto a city that takes the route at
@@ -515,7 +530,13 @@ mod tests {
     fn first_step(w: &mut WorldState, rules: &Rules, target: (u16, u16)) -> Option<(u16, u16)> {
         let u = &mut w.units[0];
         (u.orders, u.goto) = (GOTO, Some(target));
-        let step = w.finder_step(rules, &mut PathCache::default(), 0, None);
+        let step = w.finder_step(
+            rules,
+            &mut PathCache::default(),
+            &mut RegionCache::absent(),
+            0,
+            None,
+        );
         step.map(|(x, y, _)| (x, y))
     }
 

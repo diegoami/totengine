@@ -7605,11 +7605,10 @@ planner (`0x50a87f`, which stores each answer in the unit's `+0x0d`).
   and flag `0x8000` is never set. Engine policy on top: the cost map lives for
   one walk, a step onto a foreign unit is refused (the search does not treat one
   as a wall and a Go To never attacks), and a refused move clears the orders.
-- **Not covered.** The coarse-region fallback `0x48dd22` (and `0x48e33b`,
-  `0x48e297`, `0x48dbe4` under it) is not ported: the region maps it reads are
-  built by code the engine has no counterpart of, and the 20x20 probe world
-  cannot make a destination 23 steps away. A far destination goes straight to
-  the greedy choice. Mutations that cannot change an answer are: the
+- **Not covered here.** The coarse-region fallback `0x48dd22` (and `0x48e33b`,
+  `0x48e297`, `0x48dbe4` under it) runs on empty maps in these 800 contexts (the
+  20x20 probe world cannot make a destination 23 steps away); it is ported and
+  checked in §Coarse regions and the Go To fallback. Mutations that cannot change an answer are: the
   direction table's sign pairs are unique (so the last match is the only
   match), the cost of a sea or air step is the same for every neighbour, the
   score's scale does not change an order, the `straight != 0` guard of the
@@ -7618,6 +7617,94 @@ planner (`0x50a87f`, which stores each answer in the unit's `+0x0d`).
   x distance 1 only on a diagonal), and the destination test of an own city
   (the goal is never a neighbour in the greedy choice, so the clause never
   holds).
+
+## Coarse regions and the Go To fallback (#562)
+
+`tools/region_check.py` executes the unpatched `civ2.bak` routines under
+Unicorn on synthetic **50 x 34** wrapping worlds (the `gotostep_check.py`
+harness, resized: the 20 x 20 world cannot put a destination 23 steps away, and a
+size that is a multiple of 4 would hide the rounding of the region maps' size).
+`region-vectors.txt` (2.4 MB) and `region.json` hold 300 contexts, replayed by
+`region::tests::native_region_vectors`:
+
+- the **builder `0x523e40`** with `0x524143` under it: both coarse region maps
+  and the route search's cost cache after it, byte for byte (113,662 set link
+  bits);
+- the **fallback `0x48dd22`** with `0x48e33b`, `0x48e297` and `0x48dbe4`: 1,670
+  queries (879 answer 1, 849 move the target to a waypoint), each compared on
+  the answer, the target globals `0x628bc0`/`0x628bc4`, the unit-type global
+  `0x5d5848` afterwards, the flood's scratch map `0x5deaf8` (CRC) and the cost
+  cache afterwards (destination, filled cells, CRC), run on the native maps;
+- the **whole step finder `0x48e615`** on the same worlds, 894 queries (every
+  direction and -1, a third of the movers flying: air units skip the fallback, `0x48e7ec`), with the region maps given: this is where the fallback's
+  waypoint, the second route search and the greedy choice meet.
+
+Every callee runs unchanged (the route search, the tile accessors, the wrap and
+distance helpers, the CRT memset); replaced: the per-map selector `0x56e2c3` and
+the UI pump `0x40325c` (the probe has one map) and the debug word `0x5d585c`
+is 0. The vectors hold synthetic maps and numbers only. The replay's mutation lists: `mutations/region.json` (31 of 31 breakages killed) and `mutations/region-step-finder.json` (5 of 5); the 5 + 2 that the vectors cannot tell apart are in `region-survivors.json` and `region-step-finder-survivors.json`, all unreachable: an `x == width` tile (every x is wrapped first), a distance of exactly 23 for the stand-in search or a waypoint (the anchors lie a few steps apart), a cost of 5 under a budget of 5 (the answer needs a cost below it), a waypoint search budget of 998 against 999, and the 256-entry flood ring never holding 128 of the 117 blocks.
+
+What the routines do, from the disassembly and confirmed by those runs:
+
+- **The maps.** Two byte maps of `ceil(w/4) x ceil(h/4)` cells (`0x6705aa`,
+  `0x6705ac`): `0x5deaf0` for land and `0x5deaf4` for sea, one cell for every
+  4 x 4 block of tiles. The loader reads and writes them as the `2 * w' * h'`
+  block before the landmass table of a save (the block the SAV reader frames as
+  opaque); the builder fills them. For each map, then each kind (land: tiles
+  that are not ocean; sea: ocean) the maps are cleared and, for every block
+  `(cx, cy)` (x outer, y inner) with an anchor, the block's tile `(4cx+1,
+  4cy+1)` or the one below-right of it (x wrapped, first on the map of the
+  kind: `0x524143`/`0x48e297`), each of the four directions `d = 0..3` of the
+  ordinary neighbours `(0,-1) (1,-1) (1,0) (1,1)` (`0x5d1680`/`0x5d1690`)
+  whose anchor is on the same landmass and within 4 steps (`0x48dbe4`, budget
+  5, with the counting-steps flag `0x5d584c` set) sets bit `d` of the block and
+  bit `(d + 4) & 7` of the neighbour.
+- **The distance `0x48dbe4(from, to, kind, budget)`.** Half the sum of the
+  offsets (`0x566c40`): 0 is the answer for 0, -1 from 23 steps away. Else it
+  sets the unit type global `0x5d5848` to 2 (land) or `0x21` (sea) and the
+  civ to -1, runs the route search and answers its direction when negative,
+  else the global `0x628be0`: **the start's cost, or 0 when the search's cache
+  answered**. It restores the civ and **does not restore the type**: the
+  finder's next search runs with the stand-in (`Fallback::search_type`,
+  `RouteAnswer::cost`).
+- **The block of a tile `0x48e33b`.** A tile's block is used when its byte is
+  non-zero, the anchor exists and `0x48dbe4(anchor, tile, kind, 0x12)` is not
+  negative; else the neighbouring block with the smallest distance for which
+  the same holds. **The neighbour scan uses the offsets of the tile steps**
+  (`0x5d1600`/`0x5d1610`, `(1,-1) (2,0) (1,1) (0,2) ...`) as block offsets,
+  where everything else uses the ordinary neighbours (kept as is). The answer
+  is whether a block was good; the target globals hold the block's
+  coordinates either way (the own block when none was).
+- **The fallback `0x48dd22(x, y, goal_x, goal_y)`.** The kind follows the
+  unit type's domain (2: sea). With the start's block and the destination's, a
+  flood from the destination's block over the maps' links, numbering blocks
+  1, 2, ... in a ring queue of 256 entries (indices masked with `0xff`) until
+  the start's block is popped; then the neighbour of the start's block with the
+  smallest number (ties to the one nearer the destination by `0x566dad`)
+  gives the waypoint: that block's anchor tile (`0x48e297` kind search). The
+  answer is whether the flood reached the start's block; the target globals
+  hold the waypoint, or the destination when there is none (or the first block
+  failed: then the answer is 0).
+- **In the finder** (`0x48e615` at `0x48e86c`): the destination `0x628bc0`/
+  `0x628bc4` the greedy choice steers by is the waypoint when the fallback
+  answered 1; when that is under 23 steps away the route search is asked once
+  more for it with budget `0x3e6`, with the stand-in type the distance routine
+  left, and a direction of 0 or more is the answer.
+- **Engine.** `engine::region`: `RegionMaps`, `WorldState::build_region_maps`,
+  `region_fallback`, `RegionCache` (`absent` for no links as before, `lazy` to
+  build on first use, `given`); `WorldState::step_finder_regions`. The human's
+  Go To builds the maps on a walk's first need with a search cache of its own
+  (engine policy: the original builds them at game start and keeps one cache
+  for the whole game). This changes the human's Go To for far destinations
+  (stated in the CHANGELOG); `step_finder` itself, with no maps, is as before
+  (the 800 contexts of §Go To step finder still pass). `goto::tests` and
+  `region::tests::far_go_to_finds_the_gap_in_a_wall` show a unit walking 23
+  steps and through a gap in a wall of ocean that the greedy choice alone
+  cannot pass.
+- **Not ported / not claimed.** Reading the saved block instead of building the
+  maps (the builder's two callers `0x4037a5` and `0x405cf6` were not
+  identified); more than one map (the original loops over every map of a file);
+  the debug word; the cost cache's state across a whole game.
 
 ## Pillage (#561)
 

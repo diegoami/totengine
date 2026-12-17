@@ -87,7 +87,7 @@ const QUEUE: usize = 0x900;
 /// The window `((|dx| + |dy|) & !1) < 0x30` the flood and the first-step choice stay in.
 const WINDOW: i32 = 0x30;
 /// The terrain id of the ocean.
-const OCEAN: u8 = 10;
+pub(crate) const OCEAN: u8 = 10;
 const FLAG_ROAD: u8 = 0x10;
 const FLAG_RAIL: u8 = 0x20;
 /// Unit type flags `+4 & 0x20` and `+5 & 2` (the engine's `unit_flags` bits).
@@ -151,6 +151,10 @@ pub struct RouteAnswer {
     pub direction: i32,
     /// Whether the search flooded (false: the cache answered).
     pub flooded: bool,
+    /// The global `0x628be0` as the call leaves it: 0 when the cache answered,
+    /// else the start's cost when the flood popped the start, else the call's
+    /// budget. The distance routine `0x48dbe4` returns it as its answer.
+    pub cost: i32,
 }
 
 /// The unit-type facts the search reads.
@@ -234,7 +238,7 @@ impl WorldState {
     }
 
     /// `0x566dad`: the distance between two tiles in steps.
-    fn step_distance(&self, a: (i32, i32), b: (i32, i32)) -> i32 {
+    pub(crate) fn step_distance(&self, a: (i32, i32), b: (i32, i32)) -> i32 {
         let x = self.x_distance(a.0, b.0);
         let y = (a.1 - b.1).abs();
         let half = (x + y) >> 1;
@@ -274,6 +278,7 @@ impl Search<'_> {
         RouteAnswer {
             direction,
             flooded: !hit,
+            cost: budget,
         }
     }
 
@@ -610,7 +615,10 @@ pub(crate) mod tests {
     /// The probe's base unit types (`tools/air_units_check.py`): id, domain,
     /// moves. Role, the two type flags, the advanced flag and optionally the
     /// move byte come from the case.
-    const TYPES: [(u8, u8, u32); 8] = [
+    const TYPES: [(u8, u8, u32); 10] = [
+        // The stand-ins of the distance routine 0x48dbe4 (land 2, sea 0x21).
+        (2, 0, 1),
+        (0x21, 2, 5),
         (20, 0, 1),
         (21, 0, 1),
         (22, 0, 2),
@@ -641,7 +649,7 @@ pub(crate) mod tests {
         }
     }
 
-    fn crc32(cells: &[i32]) -> u32 {
+    pub(crate) fn crc32(cells: &[i32]) -> u32 {
         let mut crc = !0u32;
         for byte in cells.iter().flat_map(|c| c.to_le_bytes()) {
             crc ^= u32::from(byte);

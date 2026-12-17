@@ -823,6 +823,18 @@ is this mark. The unit AI's settler section (`0x516a4b`..`0x518337`, unread) is 
 automated unit does nothing and no client offers the command. Open: that section (decode the unit AI's prologue locals first), the
 loop `0x473127`, AI ferrying (#114).
 
+The sixty-fourth step ports **the unit AI's prologue, part A**, `0x50ee31` from its first instruction to `0x50f377`
+(`engine::unit_ai::WorldState::unit_ai_prologue`, `tools/unit_ai_prologue_check.py`: 3,000 native contexts, **every frame local the
+prefix writes** compared, with the stop, the unit's flag word, the treaty words, the attitudes, the replaced calls and the globals
+`0x6673f4`/`0x5e6f70`, evidence §Unit AI prologue, part A; 28 breakages killed). It builds the frame the later blocks read: owner 0
+goes to `0x509a51`, orders 4..=9 or `0xb` end it, the zone-of-control enemy (`0x56b307` leaves it in `0x6673f4`), the nearest city of
+any civ and of the unit's own (`0x42fffc`: the later slot wins a tie, 9999 for none) with their `0x5701fc` landmasses, the tile's
+terrain, landmass and fortress mark, the far-city clearing of word bit `0x200` for computer civs, the effective role `0x505756`
+(Settlers-role plus `0x200` is `0x15`), and the peace-time attitude raise with treaty bit `0x20`. **Technique:** a sentinel-filled frame
+plus "every dword that changed" is a complete oracle for a routine whose locals are its output. **Not wired.** Open: part B
+(`0x50f377`..`0x50f716`: busy, health class, healing exit), then the type-specific blocks (ferrying `0x512a00`.., the settler section
+`0x516a4b`..).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

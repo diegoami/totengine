@@ -10,6 +10,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The unit AI's prologue, part A, is ported** (#560, #561): `0x50ee31` from its first instruction to `0x50f377`
+  (`engine::unit_ai::WorldState::unit_ai_prologue`, `tools/unit_ai_prologue_check.py`, 3,000 native contexts comparing every
+  local written, the stop, the unit's flag word, the treaty words, the attitudes, the replaced calls and two globals, evidence §Unit AI
+  prologue, part A; 28 of 28 breakages killed): the frame the later blocks read (the unit, its owner, tile, type, the zone-of-control
+  enemy, the nearest city of any civ and of its own with their distances and landmasses, the effective role, the type's flags and
+  domain, the civ's landmass counter), the clearing of the far flag `0x200` and the peace-time attitude raise and treaty bit `0x20`.
+  Not wired (the built-in AI has none of this frame): no behaviour changes.
+
 - **A civil war now creates its new civ with the original's setup** (#566, behaviour change): the civ creation `0x488499`
   runs as slice A (`WorldState::host_new_civ`), because the war calls it with the new civ's alive bit clear and the routine
   returns before the start search and the starting units. The new civ gets the original's mirrored attitudes with the other civs

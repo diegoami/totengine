@@ -61,6 +61,7 @@ when a later fix added breakages.
 | `region-step-finder.json` | `crates/engine/src/step_finder.rs` | `native_region_vectors` | 5 |
 | `ai-pillage-2.json` | `crates/engine/src/pillage.rs` | `native_ai_pillage_block_2` | 25 |
 | `automate.json` | `crates/engine/src/automate.rs` | `native_automate_vectors` | 11 |
+| `unit-ai-prologue.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue` | 28 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

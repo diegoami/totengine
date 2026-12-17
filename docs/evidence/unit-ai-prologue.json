@@ -1,0 +1,12 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x50ee31 (unit AI) from its first instruction to 0x50f377; callees run unchanged except 0x554aa0, 0x509a51, 0x5692f7",
+  "cases": 3000,
+  "stops": {
+    "0x509a51": 325,
+    "0x50f377": 2365,
+    "0x51b2b5": 310
+  },
+  "vectors_sha256": "da9059c40b402621fd0d53bfb7ed875c1b9645e407af93bb872de9cdc817b67a",
+  "scope": "The original unit AI's prologue, part A (#560, #561): `0x50ee31` from its first instruction to `0x50f377`.\n\nExecutes the unpatched civ2.bak routine `0x50ee31` (the unit AI that the human's\nunit loop `0x473127` and the computer's `0x51b414` reach through the dispatcher\n`0x51b2bf`) under Unicorn, on the harness and 20x20 wrapping map of\ntools/pillage_check.py, **from its first instruction**, with the active unit\n(word `0x60764e`) as its input. The frame is filled with a sentinel first, so\nthat the probe can list every local the prefix writes. It stops at `0x50f377`\n(the start of part B, the \"next to a foreign city\" test) or at the first\ninstruction of any exit the prefix can take: `0x509a51` for a barbarian unit, and\nthe shared tails `0x51b2xx`, `0x51add9`, `0x512067`, `0x5125a8` and the like.\n\nWhat part A computes (see docs/remote-handoff.md, \"The unit AI's prologue\"):\nthe unit's slot, owner, position, map and type; the answer direction 8; the\nzone-of-control test `0x56b307` (which also sets the global `0x6673f4` to the\nadjacent enemy civ); the nearest city of any civ and of the unit's own civ with\ntheir distances (`0x42fffc`, the global `0x5e6f70`) and their `0x5701fc`; the\ntile's terrain, landmass and fortress mark; the unit's effective role `0x505756`\n(a Settlers-role unit with word bit `0x200` is 0x15); the type's flags and domain;\nthe civ's counter `0x5f7270[civ][landmass]`; the clearing of the unit's flag\n`0x200` for a computer civ far from its own cities; and the attitude/treaty\nblock: an enemy beside a unit next to its own city under a peace word raises the\nattitude (`0x447160`) and may set treaty bit `0x20`.\n\nOriginal callees run unchanged except `0x554aa0` (the original's uniform draw,\nanswered from the case and logged), `0x509a51` (the barbarian AI, an exit) and\n`0x5692f7` (an off-map unit's removal, an exit). The vectors hold synthetic maps and\nnumbers only."
+}

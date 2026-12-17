@@ -152,13 +152,13 @@ impl WorldState {
     }
 
     /// `0x57042e`: the owner of the city on a tile.
-    fn city_owner_at(&self, i: usize) -> Option<u8> {
+    pub(crate) fn city_owner_at(&self, i: usize) -> Option<u8> {
         let owner = self.map.owner[i] & 0x0F;
         (self.map.improvements[i] & 0xC2 == 2 && owner != 0x0F).then_some(owner)
     }
 
     /// `0x57054f`: the owner of the units on a tile.
-    fn unit_owner_at(&self, i: usize) -> Option<u8> {
+    pub(crate) fn unit_owner_at(&self, i: usize) -> Option<u8> {
         let owner = self.map.owner[i] & 0x0F;
         (self.map.improvements[i] & 1 != 0 && owner != 0x0F).then_some(owner)
     }

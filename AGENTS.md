@@ -758,6 +758,19 @@ the civ creation `0x488499` is not run (the new civ copies the victim's technolo
 leader), names/box/redraw/stamps are not modelled, the human session does not adopt the new civ's player. Still open: the
 captor word `0x5f68b6`, the notices, per-type unit counts, `0x568860` (session B), the palette routines and map selector.
 
+The fifty-eighth step ports **Go To's coarse-region fallback** `0x48dd22` with the region builder `0x523e40`
+(`engine::region`, `tools/region_check.py`: 300 native contexts on 50 x 34 worlds, both region maps byte for byte, 1,670 fallback
+queries and 894 whole-finder queries, evidence §Coarse regions and the Go To fallback; 36 breakages killed, seven unreachable
+ones kept apart) and **wires it into the human's Go To** (`RegionCache::lazy`, built on a walk's first need; a behaviour change,
+in CHANGELOG): destinations 23 or more steps away, or unreachable by the search, go through a waypoint in the next 4 x 4 block.
+The two region maps (`0x5deaf0` land, `0x5deaf4` sea; the saved `2 * ceil(w/4) * ceil(h/4)` block before the landmass table)
+are filled by the builder, called at two places at the start of the executable (`0x404c15`, `0x405e60`: not identified as new
+game or load). **Traps:** `0x48dbe4` answers the search's budget word `0x628be0` (the start's cost, **0 when the cache
+answered**) and leaves its stand-in type (2 land, `0x21` sea) in `0x5d5848` for the finder's next search; `0x48e33b`'s neighbour
+scan uses the *tile* step offsets as block offsets; the probe's first world (48 x 36, multiples of 4) hid the size rounding, and
+no air mover hid the air skip (`0x48e7ec`). Not ported: reading the saved block, more than one map. Open: the capture
+dispatcher's wiring, the new-civ initializer's callees, AI ferrying (#114) and Automate Settler (assessed, not one slice each).
+
 The fifty-ninth step ports **the original AI's second pillage block**, `0x50ee31` from `0x515af3` to `0x515cfa`
 (`engine::pillage::WorldState::ai_pillage_block_2`, `AiPillageFrame`, `tools/ai_pillage2_check.py`: 3,000 native contexts, 261
 reaching the worker, evidence §AI pillage block, the second; 25 breakages killed): entered at its first instruction with the

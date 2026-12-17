@@ -52,6 +52,8 @@ when a later fix added breakages.
 | `make-aggression-step.json` | `crates/engine/src/treatymove.rs` | `a_human_attack_under_peace_runs` | 1 |
 | `make-aggression-effects.json` | `crates/engine/src/effects.rs` | `a_human_attack_under_peace_runs` | 4 |
 | `missile-strike.json` | `crates/engine/src/air.rs` | `native_missile_strike_vectors` | 11 |
+| `region.json` | `crates/engine/src/region.rs` | `native_region_vectors` | 31 |
+| `region-step-finder.json` | `crates/engine/src/step_finder.rs` | `native_region_vectors` | 5 |
 | `ai-pillage-2.json` | `crates/engine/src/pillage.rs` | `native_ai_pillage_block_2` | 25 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
@@ -65,6 +67,7 @@ from the earlier prose (17 of 18, 16 of 16, 16 of 16, 12 of 13) and the prose no
 `sabotage-list.json` and `steal-list.json` gained one breakage each (`target-pick`, `list-empty`), so
 their counts match the prose's 17 and 19.
 
+`region-survivors.json` (5) and `region-step-finder-survivors.json` (2) are unreachable thresholds, as the evidence README says.
 `*-survivors.json` lists breakages the named test does **not** kill, kept apart so the main lists
 re-run green: each is either equivalent (no observable difference) or a case the recorded contexts
 do not hold, as the evidence README says per slice. `steal-tech-survivors.json` (4) and

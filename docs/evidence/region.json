@@ -1,0 +1,28 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x523e40 (builder), 0x524143, 0x48dd22 (fallback), 0x48e33b, 0x48e297, 0x48dbe4, 0x48e615 (step finder), 0x48c9c5 (route search), tile accessors",
+  "replacement_callees": {
+    "0x56e2c3": "map selector (one map)",
+    "0x40325c": "UI pump"
+  },
+  "world": "50x34, coarse 13x9",
+  "cases": 300,
+  "fallback_queries": 1670,
+  "fallback_found": 879,
+  "step_queries": 894,
+  "step_answers": {
+    "-1": 54,
+    "0": 82,
+    "1": 141,
+    "2": 63,
+    "3": 156,
+    "4": 63,
+    "5": 167,
+    "6": 49,
+    "7": 119
+  },
+  "region_cells_nonzero": 38041,
+  "region_links": 113662,
+  "vectors_sha256": "a27ad60de2bcda21afa3df28be541c693e6013ee1d62fce30fd66ba5e183f24c",
+  "scope": "The original's coarse region maps and Go To's fallback (#562, thirteenth step on the finder).\n\nExecutes the unpatched civ2.bak routines under Unicorn on synthetic 48 x 36\nwrapping worlds (the harness of tools/gotostep_check.py, resized so that a\ndestination can lie 23 or more steps away):\n\n* the builder `0x523e40`, which fills the two coarse region maps `0x5deaf0`\n  (land) and `0x5deaf4` (sea) of the current map, one byte for every 4 x 4\n  block of tiles (the saved `2 * ceil(w/4) * ceil(h/4)` block before the\n  landmass table), with its helper `0x524143`;\n* the fallback `0x48dd22(x, y, goal_x, goal_y)` of the Go To step finder\n  `0x48e615`, which looks for a waypoint through those maps, with `0x48e33b`,\n  `0x48e297` and `0x48dbe4` under it; and\n* the whole step finder `0x48e615` on the same worlds, so that destinations at\n  23 steps or more (which only the fallback and the greedy choice answer) are\n  covered end to end.\n\nEvery callee runs unchanged: the route search `0x48c9c5`, the tile accessors\n(`0x4030f0`, `0x57012c`, `0x5701d1`, ...), the wrap and distance helpers and the\noriginal CRT memset. Replaced callees: the map selector `0x56e2c3` and the UI\npump `0x40325c` (the builder calls them per map and per column; the probe has\none map), as tools/gotostep_check.py for the rest. The debug flag `0x5d585c`\nis 0 (the routine would set the search's debug-drawing word `0x5d5858`).\n\nThe vectors hold synthetic maps and numbers only."
+}

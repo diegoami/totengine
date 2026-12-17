@@ -50,6 +50,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   "newly seen" message value. The messages, conversation, AI notes and the integrity check `0x568860` are recorded, not run.
   Nothing calls it yet; no behaviour changes.
 
+- **Go To's coarse-region fallback is ported and wired into the human's Go To** (#562): the region builder `0x523e40` and the
+  fallback `0x48dd22` with `0x48e33b`, `0x48e297` and `0x48dbe4` under it (`engine::region`: `RegionMaps`, `build_region_maps`,
+  `region_fallback`, `RegionCache`; `WorldState::step_finder_regions`; `tools/region_check.py`, 300 native contexts on 50 x 34
+  worlds: both region maps byte for byte, 1,670 fallback queries and 894 step finder queries, evidence §Coarse regions and the
+  Go To fallback; 36 of 36 reachable breakages killed, seven unreachable ones listed). **Behaviour change:** a Go To whose
+  destination is 23 or more steps away, or that the route search cannot reach, now steers through a waypoint in the next
+  4 x 4 block of land (or sea) towards it, as the original does, where before it took the greedy choice alone and gave up at a
+  wall of ocean. The maps are built from the map on the walk's first need (the original builds them at game start and saves
+  them); `step_finder` without maps is as before. Found on the way: the distance routine `0x48dbe4` leaves its stand-in unit type
+  in the search's global, and answers 0 when the search's cache answered.
+
 - **The original AI's second pillage block is ported** (#561): the block `0x515af3`..`0x515cfa` of the unit AI `0x50ee31`
   (`engine::pillage::WorldState::ai_pillage_block_2`, `AiPillageFrame`, `tools/ai_pillage2_check.py`, 3,000 native contexts
   entering at the block's first instruction with the nine locals it reads, 261 reaching the worker, evidence §AI pillage block, the

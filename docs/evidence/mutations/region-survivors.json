@@ -1,0 +1,27 @@
+[
+ [
+  "on-map x bound",
+  "x >= 0 && x < self.logical_width() && y >= 0",
+  "x >= 0 && x <= self.logical_width() && y >= 0"
+ ],
+ [
+  "limit off by one",
+  "        if half >= FAR {",
+  "        if half > FAR {"
+ ],
+ [
+  "builder accepts five",
+  "if way <= 0 || way > 4 {",
+  "if way <= 0 || way > 5 {"
+ ],
+ [
+  "flood ring 128",
+  "head = (head + 1) & 0xFF;",
+  "head = (head + 1) & 0x7F;"
+ ],
+ [
+  "flood tail ring",
+  "tail = (tail + 1) & 0xFF;",
+  "tail = (tail + 1) & 0x7F;"
+ ]
+]

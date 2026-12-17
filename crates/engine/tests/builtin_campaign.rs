@@ -404,6 +404,45 @@ fn a_human_captor_keeps_a_buildable_production_or_takes_a_defender() {
 }
 
 #[test]
+fn an_incited_city_goes_through_the_dispatcher_with_its_mode() {
+    let rules = rules();
+    for (size, choice, recapture) in [(5u16, 1, false), (1, 1, false), (5, 2, true)] {
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = if recapture { 1 } else { 3 };
+        city.x = 8;
+        city.y = 4;
+        city.size = size;
+        city.buildings = [255; 5];
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = vec![city, refuge];
+        w.units.clear();
+        w.refresh_city_statistics();
+        let occupation = w.capture_for_incite(&rules, 0, 1, choice);
+        let c = &w.cities[0];
+        assert!(!occupation.razed, "an incited city is never razed");
+        assert_eq!((c.owner, c.original_owner), (1, 2));
+        assert_eq!(
+            c.size,
+            size.saturating_sub(u16::from(size > 1)),
+            "size {size}"
+        );
+        // The four improvements go unless the thief counts as the old owner; no half-mask.
+        for id in [1usize, 4, 7, 11] {
+            assert_eq!(c.has_building(id), recapture, "improvement {id}");
+        }
+        assert!([2usize, 3, 5, 6].iter().all(|&id| c.has_building(id)));
+    }
+}
+
+#[test]
 fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker() {
     use engine::player::{Order, OrderResult};
     let rules = rules();

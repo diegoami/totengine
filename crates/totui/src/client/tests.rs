@@ -9318,11 +9318,15 @@ fn incite_a_revolt_shows_the_price_and_changes_the_city_s_owner() {
         .edit_world_for_tests(|w, _| {
             after = Some((w.cities[city].owner, w.treasury[usize::from(human)]));
         });
+    let (owner, gold) = after.unwrap();
     assert_eq!(
-        after,
-        Some((u16::from(human), 20000 - price)),
+        owner,
+        u16::from(human),
         "civ {other}'s city joins us for the price shown"
     );
+    // The price is paid; the capture dispatcher then gives the thief its loot from the victim.
+    assert!(gold >= 20000 - price, "{gold} {price}");
+    assert!(gold < 20000 - price + 20000, "{gold} {price}");
 }
 
 /// #566: a caravan's Go To stops before its destination city and asks the

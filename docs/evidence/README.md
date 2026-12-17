@@ -9003,6 +9003,13 @@ the kept or replaced production (`can_set_production` for `0x49ed55`/`0x49f381`,
 defence and cost for `+0x0d` and `+0x10`); other captors are unchanged. Not modelled: the `+5 & 4` point, the sweep, the
 per-type count and the window.
 
+**Incite's transfer wired** (`WorldState::capture_for_incite`): the dispatcher runs with the choice as its mode, so the
+mode rules of `capture_effects` apply to the incited city: the size point only above size 1 (a draw-free test), no improvement
+half-mask, improvements 1/4/7/11 lost unless the original owner is the thief, the flags and shield box reset, the loot, and
+the mark `+0x0c` = victim (the pay-twice choice writes the thief there before the call at `0x4a7b8c`..`0x4a7bf1`, which makes the
+dispatcher read a recapture, and the dispatcher's own mark then overwrites it). `tools/incite_check.py` still replaces the
+dispatcher by a stub, so its vectors check the mission around it.
+
 ## Capture partisans (#566)
 
 [`capture-partisans.json`](capture-partisans.json) and [`capture-partisans-vectors.txt`](capture-partisans-vectors.txt) retain 2,000

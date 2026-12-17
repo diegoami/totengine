@@ -285,6 +285,280 @@ fn army_occupies_a_cleared_city_and_transfers_its_economy() {
 }
 
 #[test]
+fn a_captured_city_raises_the_victims_partisans_around_it() {
+    for refuge_exists in [true, false] {
+        use engine::player::{Order, OrderResult};
+        let rules = rules();
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = 3;
+        city.x = 8;
+        city.y = 4;
+        city.size = 14;
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = if refuge_exists {
+            vec![city, refuge]
+        } else {
+            vec![city]
+        };
+        let mut army = w.units[0].clone();
+        army.id = 1;
+        army.type_id = 1;
+        army.owner = 1;
+        army.x = 6;
+        army.y = 4;
+        army.moves_left = 3;
+        army.home = 255;
+        w.units = vec![army];
+        w.governments[2] = 6;
+        w.governments[1] = 1;
+        // Communism-like rules: advances 0xf, 0x11 and 0x23 and the victim's government 6.
+        for id in [0xfu8, 0x11, 0x23] {
+            w.techs[2][usize::from(id / 8)] |= 1 << (id % 8);
+        }
+        w.refresh_city_statistics();
+        let occupy = Order::OccupyCity { unit: 0, city: 0 };
+        assert!(matches!(
+            w.apply_order(&rules, None, 1, occupy),
+            OrderResult::Occupied { razed: false, .. }
+        ));
+        let partisans: Vec<_> = w
+            .units
+            .iter()
+            .filter(|u| u.id != 0 && u.owner == 2 && u.type_id == 9)
+            .collect();
+        if !refuge_exists {
+            assert!(partisans.is_empty(), "a civ with no city left raises none");
+            continue;
+        }
+        assert!(!partisans.is_empty(), "the victim raises partisans");
+        let mut tiles = std::collections::BTreeSet::new();
+        for u in &partisans {
+            let (dx, dy) = ((i32::from(u.x) - 8).abs(), (i32::from(u.y) - 4).abs());
+            assert!(dx + dy <= 6 && (u.x, u.y) != (8, 4), "{:?}", (u.x, u.y));
+            assert!(tiles.insert((u.x, u.y)), "one partisan to a tile");
+        }
+    }
+}
+
+#[test]
+fn a_human_captor_keeps_a_buildable_production_or_takes_a_defender() {
+    use engine::player::{Order, OrderResult};
+    let rules = rules();
+    for (item, keeps) in [(2i8, true), (60i8, false)] {
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = 3;
+        city.x = 8;
+        city.y = 4;
+        city.size = 6;
+        city.building = item;
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = vec![city, refuge];
+        let mut army = w.units[0].clone();
+        army.id = 1;
+        army.type_id = 1;
+        army.owner = 1;
+        army.x = 6;
+        army.y = 4;
+        army.moves_left = 3;
+        army.home = 255;
+        w.units = vec![army];
+        w.human_mask |= 1 << 1;
+        w.governments[1] = 6;
+        w.difficulty = 2;
+        w.refresh_city_statistics();
+        let occupy = Order::OccupyCity { unit: 0, city: 0 };
+        assert!(matches!(
+            w.apply_order(&rules, None, 1, occupy),
+            OrderResult::Occupied { razed: false, .. }
+        ));
+        let c = &w.cities[0];
+        assert_eq!(c.owner, 1);
+        assert!(c.flags & 1 != 0, "a republic's capture starts in disorder");
+        if keeps {
+            assert_eq!(c.building, item);
+        } else {
+            assert!(
+                c.building >= 0 && w.can_build_unit(&rules, 1, c.building as usize),
+                "{}",
+                c.building
+            );
+            assert_ne!(c.building, item);
+        }
+    }
+}
+
+#[test]
+fn an_incited_city_goes_through_the_dispatcher_with_its_mode() {
+    let rules = rules();
+    for (size, choice, recapture) in [(5u16, 1, false), (1, 1, false), (5, 2, true)] {
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = if recapture { 1 } else { 3 };
+        city.x = 8;
+        city.y = 4;
+        city.size = size;
+        city.buildings = [255; 5];
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = vec![city, refuge];
+        w.units.clear();
+        w.refresh_city_statistics();
+        let occupation = w.capture_for_incite(&rules, 0, 1, choice);
+        let c = &w.cities[0];
+        assert!(!occupation.razed, "an incited city is never razed");
+        assert_eq!((c.owner, c.original_owner), (1, 2));
+        assert_eq!(
+            c.size,
+            size.saturating_sub(u16::from(size > 1)),
+            "size {size}"
+        );
+        // The four improvements go unless the thief counts as the old owner; no half-mask.
+        for id in [1usize, 4, 7, 11] {
+            assert_eq!(c.has_building(id), recapture, "improvement {id}");
+        }
+        assert!([2usize, 3, 5, 6].iter().all(|&id| c.has_building(id)));
+    }
+}
+
+#[test]
+fn a_civ_born_of_a_civil_war_gets_the_campaign_policy_player() {
+    let config = NewGameConfig {
+        gameplay_seed: 7,
+        world: engine::worldgen::WorldConfig {
+            seed: 7,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    for policy in [AiPolicy::AiV1, AiPolicy::BuiltIn1] {
+        let mut c = Campaign::with_policy(config, rules(), policy).unwrap();
+        let mut unit = c
+            .game
+            .world
+            .units
+            .iter()
+            .find(|u| u.owner == 1)
+            .unwrap()
+            .clone();
+        unit.owner = 7;
+        unit.id = 9999;
+        c.game.world.units.push(unit);
+        assert!(c.game.players[7].is_none());
+        c.advance(1).unwrap();
+        assert!(c.game.players[7].is_some(), "{policy:?}");
+    }
+}
+
+#[test]
+fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
+    use engine::player::{Order, OrderResult};
+    let rules = rules();
+    let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+    w.map.terrain.fill(1);
+    w.map.visible.fill(255);
+    // Two landmasses: the west (1) holds the Palace city, the east (2) three cities.
+    for y in 0..w.map.stored_h {
+        for x in 0..w.map.stored_w {
+            w.map.landmass[y * w.map.stored_w + x] = if 2 * x < 20 { 1 } else { 2 };
+        }
+    }
+    let template = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+    let mut cities = Vec::new();
+    for (k, (x, size)) in [(8u16, 6u16), (10, 3), (12, 3), (30, 3), (32, 3), (34, 3)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut c = template.clone();
+        c.map_id = 0;
+        c.city_id = 1 + k as u32;
+        c.owner = 2;
+        c.original_owner = 2;
+        c.x = x;
+        c.y = 4;
+        c.size = size;
+        c.buildings = [0; 5];
+        cities.push(c);
+    }
+    cities[0].buildings[0] |= 1 << 1; // the Palace
+    w.cities = cities;
+    let mut army = w.units[0].clone();
+    army.id = 1;
+    army.type_id = 1;
+    army.owner = 1;
+    army.x = 6;
+    army.y = 4;
+    army.moves_left = 3;
+    army.home = 255;
+    w.units = vec![army];
+    w.treasury[2] = 1000;
+    w.techs[2] = [0xff; 13];
+    w.ai_state.power_reference = 1;
+    w.ai_state.power_ranks[1] = 2;
+    w.ai_state.power_ranks[2] = 5;
+    w.refresh_city_statistics();
+    assert!(w.city_counts[2] > 4);
+    let occupy = Order::OccupyCity { unit: 0, city: 0 };
+    assert!(matches!(
+        w.apply_order(&rules, None, 1, occupy),
+        OrderResult::Occupied { .. }
+    ));
+    // The new civ is the highest free slot and holds the east.
+    let new = 7;
+    assert!(
+        w.ai_state.alive_mask & (1 << new) != 0,
+        "the new civ is alive"
+    );
+    for k in 3..6 {
+        assert_eq!(w.cities[k].owner & 15, new, "city {k} rebels");
+    }
+    for k in 1..3 {
+        assert_eq!(w.cities[k].owner & 15, 2, "city {k} stays");
+    }
+    assert_eq!(
+        w.cities[0].owner & 15,
+        1,
+        "the captured city goes to the captor"
+    );
+    assert_eq!(
+        w.techs[usize::from(new)],
+        [0xff; 13],
+        "it inherits the technologies"
+    );
+    assert!(w.treasury[usize::from(new)] > 0);
+    // Each civ has its one Palace again.
+    let palaces = |civ: u16| {
+        w.cities
+            .iter()
+            .filter(|c| c.owner & 15 == civ && c.has_building(1))
+            .count()
+    };
+    assert_eq!((palaces(2), palaces(new)), (1, 1));
+    assert_eq!(w.diplomacy[usize::from(new)][2] & 0x2001, 0x2001);
+}
+
+#[test]
 fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker() {
     use engine::player::{Order, OrderResult};
     let rules = rules();

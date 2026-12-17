@@ -4,7 +4,7 @@
 //! contexts entering the routine at `0x53d2ee` with a fabricated frame, evidence §Capture effects).
 //!
 //! The part reads from the first part only the three arguments (city, captor, mode) and five
-//! locals: the victim, the civil-war answer, the loot, and the city's column and row. In order:
+//! locals: the victim, the recapture flag, the loot, and the city's column and row. In order:
 //!
 //! 1. **A wonder in production** (production `<= -0x28`, no battle) is announced; the notice counts
 //!    the victim's other cities building the same wonder.
@@ -14,9 +14,9 @@
 //!    that is not the barbarians receives it.
 //! 4. **The city is reset**: its word `+0x1e` is cleared, its flag bits `0x3b` too, and the
 //!    victim's count of the unit in production falls by one (a unit, production `>= 0`).
-//! 5. **Improvements** 1, 4, 11 and 7 are lost without a civil war; at mode 0 without one every
+//! 5. **Improvements** 1, 4, 11 and 7 are lost without a recapture; at mode 0 without one every
 //!    improvement byte also loses half its bits (`& 0xaa` or `& 0x55` by a `rand()`).
-//! 6. **Size**: at mode 0 without a civil war, or above size 1, a point is lost when the city is
+//! 6. **Size**: at mode 0 without a recapture, or above size 1, a point is lost when the city is
 //!    larger than 1 or by a chain of tests (who is human, the barbarians' landmass, who sees the
 //!    city, the captor's rank against the first human's, a `rand()`); a city of size 0 is destroyed
 //!    (`0x43456d`) and the city slot becomes -1.
@@ -62,7 +62,7 @@ pub struct EffInputs {
     pub captor: usize,
     pub mode: i32,
     pub victim: usize,
-    pub war: bool,
+    pub recapture: bool,
     pub loot: i32,
     pub x: i32,
     pub y: i32,
@@ -229,13 +229,13 @@ pub fn capture_effects(i: &EffInputs, map: &SiteMap, rand: &mut dyn FnMut() -> i
     }
     // 5. Improvements.
     let mut improvements = cities[i.city].improvements;
-    if !i.war {
+    if !i.recapture {
         for id in [1usize, 4, 0xb, 7] {
             improvements[id >> 3] &= !(1u8 << (id & 7));
             o.bytes(at + 0x36 + (id >> 3) as u32, &[improvements[id >> 3]]);
         }
     }
-    if i.mode == 0 && !i.war {
+    if i.mode == 0 && !i.recapture {
         calls.push("rand".to_string());
         let mask = 0xaau8 >> (rand() & 1);
         for b in &mut improvements {
@@ -246,7 +246,7 @@ pub fn capture_effects(i: &EffInputs, map: &SiteMap, rand: &mut dyn FnMut() -> i
     cities[i.city].improvements = improvements;
     // 6. Size.
     let size = i32::from(cities[i.city].size as i8);
-    if (i.mode == 0 && !i.war) || size > 1 {
+    if (i.mode == 0 && !i.recapture) || size > 1 {
         let mut has = false;
         if k == 0 {
             let lm = map.landmass(i.x, i.y, map.active);
@@ -356,7 +356,7 @@ mod tests {
             captor = (captor + 1) % 8;
         }
         let mode = g.below(3) as i32;
-        let war = g.below(4) == 0;
+        let recapture = g.below(4) == 0;
         let loot = [0, 1, 50, 200, 999, 5000][g.below(6) as usize];
         let _alive = g.below(256);
         let humans = match g.below(4) {
@@ -477,7 +477,7 @@ mod tests {
             captor,
             mode,
             victim,
-            war,
+            recapture,
             loot,
             x,
             y,

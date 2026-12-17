@@ -5,6 +5,51 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The civil war runs when a Palace city falls** (#566, behaviour change): the capture dispatcher's first part now
+  calls the verified civil war `0x53b99f` (`WorldState::run_civil_war`, on the world's own cities, units and tiles, with
+  the kernel's writes applied) when a computer civ with more than four cities loses its Palace city to a captor it
+  outranks, and takes the victim's central city when the war aborts, as the original does. The new civ is the highest
+  free slot; it inherits the victim's technologies, research progress, government and rates and half its treasury, takes
+  the cities of the smaller landmasses (or those farthest from the capital), the units on or homed to them, the treaty
+  words `0x2001`/`0x82801`, the victim's view of the map, and gets a Palace in its most central city. Engine policy:
+  the gate `0x4d38ef` always passes and the civ creation `0x488499` is not run (no start search, no first units; the
+  leader is the first one no other civ holds). A `Campaign` gives a living civ without a player the campaign's policy
+  player after each round. The human session does not yet adopt such a civ.
+
+- **Incite a Revolt's transfer runs the capture dispatcher** (#566, behaviour change): `0x4a4e19` calls `0x53c765`
+  with the choice (1 or 2) as the mode, and the engine now does too (`WorldState::capture_for_incite`, the same
+  `capture_city` as an occupation with its mode). The incited city loses a size point above size 1 (no draw; a size-1 city
+  stays), loses improvements 1, 4, 7 and 11 unless the thief counts as the old owner (the pay-twice choice marks it first,
+  as the original does), keeps its other improvements (the half-mask is mode 0 only), is stripped of flags `0x3b` and its
+  shield box, and the thief takes the loot `0x53adc6` from the victim like any capture; the city's original owner then reads
+  the victim (the dispatcher's mark, which overwrites the pay-twice mark). A human thief's production is kept when buildable,
+  and the victim's partisans rise at half number. The probe's incite vectors replaced the dispatcher, so the vector test now
+  expects the loot on top of the recorded gold.
+
+- **A human captor's captured city keeps or replaces its production** (#566, behaviour change): `capture_city` runs the
+  rule of the dispatcher's production part `0x53e8b5` (`engine::capture_production`, 2,000 native contexts, 29 breakages
+  killed) for a human captor: the city gets flag `0x1` (disorder) when the captor's or the victim's government is 5 or
+  higher at a non-zero difficulty, the production is kept when the captor can build it, else it becomes the first
+  buildable defender scanned from type 0x50 down when its value `defence * 8 / cost` is above 0, else type 0. Computer
+  captors are unchanged (production 0, the AI chooses). Engine policy: the unit-type flag `+5 & 4`'s extra point, the eight
+  tiles shown (inside the city radius already seen), the per-type unit count and the city window are not modelled.
+
+- **A captured city now raises the victim's partisans** (#566, behaviour change): `capture_city` (occupation and a paradrop's
+  capture) runs the verified count and tile rules of `0x53ed5f` (`engine::capture_partisans::{partisan_count, partisan_tile}`,
+  split out of the kernel, same 2,000 native contexts and 51 breakages): a victim under government 3 or 6 or knowing advance
+  `0xf`, with the advance rules and the governments' and ranks' differences, gets type-9 units on the best free tiles of the
+  20 around the city, one to a tile (each unit marks its tile before the next is chosen). Engine policy, as the world lacks
+  the inputs: the civ-elimination test `0x48bb52` is "the victim holds no other city", the captor's reputation byte and the
+  option byte are 0 (so the veteran roll is never drawn) and no screen civ is set; the unit byte `+0x11`, notices and the
+  wonder-14 hook are not modelled. Incite a Revolt's transfer does not run it yet.
+
+- **The unit refresh is ported** (#566): `0x41f704` whole, from its first instruction (`engine::refresh::refresh_unit`,
+  `tools/refresh_check.py`, 4,000 native contexts, evidence §Unit refresh; 46 breakages killed, two documented survivors): the
+  civ-0 visibility prologue, the 25-tile sight sweep (explored bits, remembered improvements), the neighbours' city
+  knowledge, stack visibility, sentry/goto wakes, contacts and AI sighting notes, the outer ring for extended sight and the
+  "newly seen" message value. The messages, conversation, AI notes and the integrity check `0x568860` are recorded, not run.
+  Nothing calls it yet; no behaviour changes.
+
 - **The original AI's second pillage block is ported** (#561): the block `0x515af3`..`0x515cfa` of the unit AI `0x50ee31`
   (`engine::pillage::WorldState::ai_pillage_block_2`, `AiPillageFrame`, `tools/ai_pillage2_check.py`, 3,000 native contexts
   entering at the block's first instruction with the nine locals it reads, 261 reaching the worker, evidence §AI pillage block, the

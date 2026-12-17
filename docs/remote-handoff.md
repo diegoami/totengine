@@ -145,7 +145,7 @@ saves. Automated results above cover individual routes and city effects.
 Doable in a cloud session once section 1 is restored (in this order of value):
 1. ~~Incite a Revolt~~ ported (`AGENTS.md` step 29); capture dispatcher `0x53c765`: first part
    (to `0x53d2ee`) ported (step 35); next the rest after `0x53d2ee` (from `0x53d2ee` on:
-   the city-value test, technology plunder, civ elimination, notices; its parts `0x53d2ee`..`0x53dee9` (step 48) `0x53dee9`..`0x53e6db` (the notices, step 49) and `0x53e6db`..`0x53e8b5` (technology and units, step 50) `0x53e8b5`..`0x53ed5f` (production, step 51) and `0x53ed5f`..`0x53f5db` (partisans and marks, step 52) are ported: the whole dispatcher is checked natively and **unwired**,
+   the city-value test, technology plunder, civ elimination, notices; its parts `0x53d2ee`..`0x53dee9` (step 48) `0x53dee9`..`0x53e6db` (the notices, step 49) and `0x53e6db`..`0x53e8b5` (technology and units, step 50) `0x53e8b5`..`0x53ed5f` (production, step 51) and `0x53ed5f`..`0x53f5db` (partisans and marks, step 52) are ported: the whole dispatcher is checked natively; **partisans (step 53), the human captor's production (step 54) and Incite's transfer (step 55) are wired** (`raise_partisans`, `captured_production`, `capture_for_incite`; engine policy for `0x48bb52`), the rest is **unwired** (per-type counts, captor word, the notices); **the civil war's caller is started** (step 57, `run_civil_war`),
    `engine::capture_effects`, probes can enter mid-routine with a fabricated frame); the civil war
    `0x53b99f` is ported whole (step 47, `engine::civil_war::civil_war`; its helpers `0x53b6ba` and
    `0x53b87a` in step 40) but nothing calls it yet, and the engine needs a way to host a new civ.
@@ -159,7 +159,7 @@ Doable in a cloud session once section 1 is restored (in this order of value):
    AI attacks ignore treaties, engine policy), ~~Paradrop and the capture path~~, ~~the move's and the events' MAKEAGGRESSION `0x53acd2`~~.
 4. The human Spy's lists: ~~technology `0x53b26b`~~ ported (`AGENTS.md` step 33); ~~Industrial Sabotage's improvement
    list `0x4a69b4`~~ ported (`AGENTS.md` step 34); the computer's pick ported too (step 36, also used by the conquest's technology plunder `0x53e702`).
-5. ~~Second AI pillage block `0x515cf5`~~ ported (step 54); Go To coarse-region fallback `0x48dd22`; the AI's use
+5. ~~Second AI pillage block `0x515cf5`~~ ported (step 59); Go To coarse-region fallback `0x48dd22`; the AI's use
    of the new orders; AI ferrying #114; Automate Settler; the city window's supply/demand
    lines `0x4c5fc4`/`0x4c6208`; the stale overlay follow-up line in `docs/evidence/README.md`
    near the Improvement overlays section.
@@ -169,7 +169,7 @@ Doable in a cloud session once section 1 is restored (in this order of value):
 Read from the unpatched `civ2.bak` (instruction counts from `tools/disasm.py`); none of these is a
 single-sitting slice. In rising order of cost:
 
-1. ~~**Second AI pillage block**~~ **PORTED (`AGENTS.md` step 54, `WorldState::ai_pillage_block_2`)**: the
+1. ~~**Second AI pillage block**~~ **PORTED (`AGENTS.md` step 59, `WorldState::ai_pillage_block_2`)**: the
    crafted-frame technique worked (nine locals); the earlier note of its conditions misread two of them (the
    gate is the movement *allowance*, and the tile test is the owner then `& 0x4c`/`& 0x5c`; the evidence README
    section has the exact logic).
@@ -213,8 +213,8 @@ single-sitting slice. In rising order of cost:
      starting units `0x56a1c0`, the unit deletion `0x56a8c2`, `0x49ed55`, the palette routines
      `0x48c7e0`/`0x48c820`/`0x58bc6d` and the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` recorded, not run.
      Unit creation `0x56a1c0` (step 45) and placement `0x569856` (step 46, `engine::unit_place`) are ported; what is
-     left under them is the stack integrity check `0x568860` (332 instructions) and the refresh `0x41f704` (1,303
-     instructions), then `0x49ed55`, the palette routines and the tile sweep `0x5711c9` (the Incite transfer's
+     left under them is the stack integrity check `0x568860` (332 instructions); the refresh `0x41f704` is ported
+     (step 56, `engine::refresh`, not wired), then `0x49ed55`, the palette routines and the tile sweep `0x5711c9` (the Incite transfer's
      21-tile reveal is the engine's version of it).
    A, B (with its helpers) and C are done; what is left under `0x488499` are the recorded callees. The war itself (`0x53b99f`) is ported (step 47, `engine::civil_war::civil_war`), with the gate `0x4d38ef`, the knowledge mark `0x42fa90`, the tile claim/reveal and the Palace placement `0x4300af` recorded; nothing calls it until the capture dispatcher (next item) does.
 4. **Capture dispatcher after `0x53d2ee`** (about 2,480 instructions up to `0x53f5eb`): technology
@@ -237,7 +237,7 @@ single-sitting slice. In rising order of cost:
      alliance cascade uses, step 39), of the city filters `0x435ca5` (`0x512ae6`, `0x5144ea`, `0x51483f`,
      `0x515119`, `0x51562a`) and `0x435b65` (`0x514cb8`, `0x51513e`, `0x51589d`, `0x515a95`); what those
      two filters test was not read. The notes to the AI `0x4796d0` are called 18 times in the whole unit AI. After it come the second pillage block
-     (ported: step 54) and a role-9 loop (`0x515d07`..). Outside the unit AI: the production selector
+     (ported: step 59) and a role-9 loop (`0x515d07`..). Outside the unit AI: the production selector
      `0x47e26b` (8,632 instructions) decides when to build transports (two calls to `0x4358f8`), and the
      mission table around `0x5f6a..` is read by `0x505df1` (4,142 instructions, 14 references; it also
      writes orders `0x10` at `0x506dfd`/`0x5096c8`), the unit AI (6) and `0x525db4` (3).

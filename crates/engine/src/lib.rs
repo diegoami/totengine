@@ -61,6 +61,7 @@ pub mod poison;
 pub mod power;
 pub mod production;
 pub mod rates;
+pub mod refresh;
 pub mod reinforce;
 pub mod removal;
 pub mod research;

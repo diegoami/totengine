@@ -8927,6 +8927,13 @@ network branches (`[0x607652] >= 3`) are not run.
   rest of the dispatcher after `0x53d2ee` is not ported, and the gate `0x4d38ef` and the recorded callees (creation
   slices A to C exist in `engine::new_civ`) need the engine's world to host a new civ first.
 
+**Wired** (`WorldState::run_civil_war`, called from the capture dispatcher's first part): the kernel runs on the world's own
+cities, units (stacks rebuilt from `stack_pos`), tiles and civ tables, and its write list is applied to the modelled state: city
+owners and unit owner/home bytes, treasury, government, counts and populations, the treaty words, the technology block
+(`0x5f6900`, the civ record's advances `@96`), the research word `0x5f68b0` (`@16`, the progress) and byte `0x5f68b8` (`@24`, the
+acquired count), the alive mask, and from the calls the knowledge marks, the shown tiles, the claims and the Palaces. The war's
+"answer" is 1 when it happened and 0 when it aborted (the dispatcher then marks the city and takes `0x53b6ba(victim)`).
+
 ## Capture effects (#566)
 
 [`capture-effects.json`](capture-effects.json) and [`capture-effects-vectors.txt`](capture-effects-vectors.txt) retain 2,000
@@ -8939,7 +8946,7 @@ unit counts, the landmass table, the wonder table, the sweep's offsets and the t
 `rand()`), every byte written (final values) and the callees not run, in order.
 
 **The probe enters mid-routine.** Everything the second part reads from the first part lives in the frame (the three arguments
-and the locals victim `[ebp-0x80]`, civil-war answer `[ebp-0x78]`, loot `[ebp-0x70]`, column `[ebp-0x720]` and row
+and the locals victim `[ebp-0x80]`, recapture flag `[ebp-0x78]` (the captor is the city's original owner; the older `tools/capture_check.py` writes it as `recapture`), loot `[ebp-0x70]`, column `[ebp-0x720]` and row
 `[ebp-0x72c]`; a scan of the disassembly shows no other local is read before it is written), so the probe fabricates the frame
 and starts at `0x53d2ee`. Run natively: the part itself, `0x566a30` (clamp), `0x4300af` (set/clear an improvement bit), `0x5701d1`,
 `0x566ae2`, `0x4030f0`, `0x56fff0`. Recorded, not run: the text/picture/dialog calls (`ui:ADDR`), the network messages (`net:`,
@@ -8956,10 +8963,10 @@ synthetic offsets (inputs, as in the new-civ initializer).
 - **The loot** is `clamp(loot, 0, victim's treasury)`: the victim pays, a captor other than civ 0 receives it.
 - **The reset**: the city's word `+0x1e` becomes 0, flag bits `0x3b` are cleared, and the victim's per-type unit count of the
   city's production (a unit, production `>= 0`) falls by one.
-- **Improvements**: without a civil war improvements 1, 4, 11 and 7 are cleared (four byte writes, each of which writes the byte
-  even when it did not change); at mode 0 without a civil war every improvement byte also loses half its bits (`& 0xaa` or
+- **Improvements**: without a recapture improvements 1, 4, 11 and 7 are cleared (four byte writes, each of which writes the byte
+  even when it did not change); at mode 0 without a recapture every improvement byte also loses half its bits (`& 0xaa` or
   `& 0x55` by one `rand()`).
-- **Size**: the part is entered at mode 0 without a civil war, or above size 1. Above size 1 a point is always lost. At size
+- **Size**: the part is entered at mode 0 without a recapture, or above size 1. Above size 1 a point is always lost. At size
   1 or less the chain is: when a human is the captor or the victim, a captor other than the barbarians takes the point and the
   barbarians take it unless the victim is human; otherwise (nobody human, or the barbarians against a human victim) the
   barbarians take it when no human civ has a city on that landmass; then it is taken when a human sees the city or the
@@ -9049,20 +9056,40 @@ window bracket sets and clears is not modelled.
   [`mutations/capture-production.json`](mutations/capture-production.json) are killed.
 - **Not wired.**
 
+**Wired** (`WorldState::captured_production`, called by `capture_city` after the owner change): for a human captor the flag,
+the kept or replaced production (`can_set_production` for `0x49ed55`/`0x49f381`, role 1 for the table's byte `+0x12`, the Rules
+defence and cost for `+0x0d` and `+0x10`); other captors are unchanged. Not modelled: the `+5 & 4` point, the sweep, the
+per-type count and the window.
+
+**Incite's transfer wired** (`WorldState::capture_for_incite`): the dispatcher runs with the choice as its mode, so the
+mode rules of `capture_effects` apply to the incited city: the size point only above size 1 (a draw-free test), no improvement
+half-mask, improvements 1/4/7/11 lost unless the original owner is the thief, the flags and shield box reset, the loot, and
+the mark `+0x0c` = victim (the pay-twice choice writes the thief there before the call at `0x4a7b8c`..`0x4a7bf1`, which makes the
+dispatcher read a recapture, and the dispatcher's own mark then overwrites it). `tools/incite_check.py` still replaces the
+dispatcher by a stub, so its vectors check the mission around it.
+
 ## Capture partisans (#566)
 
 [`capture-partisans.json`](capture-partisans.json) and [`capture-partisans-vectors.txt`](capture-partisans-vectors.txt) retain 2,000
 contexts of the last part of the capture dispatcher `0x53c765`, from `0x53ed5f` to `0x53f5db`, by `tools/capture_partisans_check.py`:
 338 raise partisans (3547 `0x56a1c0` calls in all, 364 of them answered -1 by the case), 191 contexts give a partisan flag `0x2000`,
-1667 mark a surviving city, 555 reach wonder 14's hook, 333 have a destroyed city, 401 a civil war and 39 send the network
-notices. The probe enters at `0x53ed5f` with a fabricated frame (arguments city, captor, mode; locals victim, civil-war answer, column, row)
+1667 mark a surviving city, 555 reach wonder 14's hook, 333 have a destroyed city, 401 a recapture and 39 send the network
+notices. The probe enters at `0x53ed5f` with a fabricated frame (arguments city, captor, mode; locals victim, recapture flag, column, row)
 and stops at `0x53f5db`, after the routine's cleanup call. Run natively: the part, `0x566ae2`, `0x4030f0`, `0x57012c`, `0x5706e4`, `0x570599`,
 `0x5700ff`, `0x570f15`, `0x56fff0`. Recorded or answered by the case: the advance tests `0x49c820`, `0x48bb52`, unit creation `0x56a1c0`
 (`create:type:civ:x:y:map`; the case's slots), `0x56ae5b` (`assign:unit:captor`), `0x45a815`, `0x436000` (`partisan_box:unit`), `0x49d4f9`
 (`wonder14:captor`), `0x444a28` and the notices. The terrain table `0x5d11f1`, the landing table `0x66f8c6` and the offsets `0x5d1620`/`0x5d1650`
 are synthetic. **Unit creation is not run**, so every partisan of a case stands on the same tile (the model's, not native).
 
-- **Condition:** `0x48bb52(victim, captor)` false, the city not -1, no civil war, and the victim under government 3 or 6, or the option byte
+**Wired** (`WorldState::raise_partisans`, called by `capture_city` after the technology): the kernel's count and tile rules are
+the functions `partisan_count` and `partisan_tile`, which the replay still checks through the whole kernel (51 breakages killed
+again after the split). The engine places each partisan before choosing the next tile, as the original's creation marks the tile
+(the probe's stub does not, so its cases may reuse a tile). Inputs from the world: governments, power ranks, human mask, the
+victim's treaty word towards the captor, advances `0xf/0x11/0x22/0x23`, the Rules defence column as the terrain table `+1`
+(the Rules loader writes the move and defence columns into `0x5d11f0`, §Transport), the first 20 of the city radius offsets and the
+tile unit flags rebuilt from the live units. Engine policy: `0x48bb52` is "the victim holds no other city", reputation 0, option 0.
+
+- **Condition:** `0x48bb52(victim, captor)` false, the city not -1, the capture not a recapture, and the victim under government 3 or 6, or the option byte
   `0x607690` set, or advance `0xf`.
 - **Number:** `n = (t * (|gov diff| + |rank diff| + 1)) / 2` with `t = (signed size + 5) / 8` (a truncating division), halved at a non-zero mode,
   minus one without advance `0x11`; with advance `0x22` doubled when the captor lacks it and plus one when it has it, without it zero unless the
@@ -9149,3 +9176,69 @@ records the rows offered and answers the case's pick (an index into the list); t
   incident and the draws used; a technology the list does not offer is refused. 19 deliberate
   breakages are killed. A human whose turn is not on this machine gets a menu with no rows and the
   original grants "advance -1" (not modelled). **Not ported:** the computer's best-value choice.
+
+## Unit refresh (#566)
+
+[`refresh.json`](refresh.json) and [`refresh-vectors.txt`](refresh-vectors.txt) retain 4,000 contexts of the whole
+routine `0x41f704(slot, notify)` (the refresh a unit gets after it moves, is created or changes owner, called at
+the end of the move routine `0x5500e2` and from unit creation) by `tools/refresh_check.py`, from its first
+instruction to its return. Each line is a seed (the Lcg draws the whole case: the map size, wrap, network mode,
+human mask, screen civ, the type table, the treaty words, the tile records, the civs' remembered-improvement
+caches, the unit table with consistent stacks and the city table), every byte written in the data and map regions
+(final values) and the callees recorded, in order. Run natively: the routine and the map, stack and city helpers
+`0x4030f0`, `0x56fff0`, `0x57008f`, `0x57012c`, `0x57042e`, `0x570599`, `0x5702cd`, `0x566ae2`, `0x5691ed` with
+`0x56909a`/`0x568fdf`, `0x42fe9b`, `0x56b64b`, `0x42fa90`, `0x56aebe` with `0x56ae5b`, the wakes `0x41f5e4`/`0x41f63d`,
+`0x5711c9` and `0x571819`. Recorded, not run: the conversation `0x526aca`, the AI sighting note `0x4796d0`, the
+messages `0x467c89`, `0x467d19`, `0x467d9d`, `0x490851`, `0x45711a` and the redraw bracket `0x571972`/`0x5719c8`.
+The stack integrity check `0x568860` (slice 2) is answered 1 and **not logged**: both stack walkers call it at every
+step. One map (`[0x5de648] == 0`); the network globals `0x65b857`/`0x65bbf9`/`0x65bbfa` and the per-civ network
+table behind the `0x45711a` messages `0x80`/`0x7f` stay 0. The calls recorded: `0x490851` 2,164 contexts,
+`0x467d19` 1,185, `0x4796d0` 743, `0x45711a` 596, `0x526aca` 432, `0x467c89` 1,022 and `0x467d9d` 43.
+
+- **Shape.** After the civ-0 prologue (the tile's explored byte `+4` ORed into the unit's visibility byte `+0x0b`)
+  and the redraw bracket opening `0x571972`, three loops run: the **25 sight tiles** (`0x5d1620`/`0x5d1650`), the
+  **8 neighbours** (`0x5d1600`/`0x5d1610`) and the **16 outer tiles** again. Positions go through `0x566ae2` (wrap)
+  and `0x4030f0` (bounds). The outer ring and the own tile are indexes 8..24 (own tile 20); a tile of the outer ring
+  counts only for extended sight (type flags `& 1`) that fits the domain (air always, else ocean for a sea unit and
+  land for a land unit).
+- **Sight.** Every reachable tile is marked explored for the civ (`0x5711c9`: byte `+4 |= 1 << civ`); for a civ
+  other than 0 the civ's remembered improvement byte is replaced by the tile's byte `+1` (`0x571819`, replace mode).
+  When the civ is on screen and no cheat is set (`[0x607657]` or `[0x607640] & 0x80` with `[0x5f5e50] & 8`), a tile
+  not yet known (cache differs from byte `+1`, or not explored) sets the "newly seen" flags **5** (inner) or **0xa**
+  (outer, own tile included).
+- **Neighbours.** A foreign city on the tile learns the civ (`0x42fa90`: knowledge bit, remembered size), sees the
+  scout's stack (`0x56aebe`, unless the scout is a submarine) and, for a land scout without a treaty bit 4 of
+  **[city owner][civ]** (the row is the city's owner: `0x41fb76`; every other treaty test has the civ as row),
+  produces two AI notes. A submarine skips land tiles. An empty tile with a city (no unit) is a first sight and
+  contact (`0x467d19` once, `0x526aca` when `notify`) unless treaty bit 1 is set; a tile with a foreign stack makes
+  the scout visible to it (unless the scout stands in a city), wakes its sentries (treaty bit 8 not set) and its
+  goto orders (domain tests), makes the stack visible to the civ (unless a lone submarine the scout cannot detect,
+  type flag `0x4000`), wakes the scout, notes sightings and, for land meeting land, the contact (`0x467d19` once
+  unless `[0x607657]`, `0x526aca` for a unit that is not type 9) and the AI notes (kind 1 for role <= 5, kind 0 with
+  value 1 or 3: 3 unless the other is a fortified role-1 unit, its civ is 0 or its role is 6).
+- **Outer ring.** City and stack knowledge as above with flags **0xa** and **2**; the stack becomes visible to the
+  civ unless the tile also holds a city, and a sea tile with a foreign civ makes a note. A foreign extended-sight
+  stack sees the scout back (both wakes, the scout visible unless it stands in a city) when its domain fits the
+  scout's own tile. A city on the tile that sees the scout's tile (`0x5702cd`) and an armed non-submarine scout
+  makes the scout visible to the city's owner.
+- **The tail.** A zero turn word `[0x607648]` ends with `0x5719c8`. Otherwise `0x490851(0xff, 2, 0, 0, 0)`; for the
+  human or the civ on screen the message value is 1 or 2 from flags 4 (3 from flag 8 under flag 2 with extended
+  sight), 0 for no flag (ending early when contact was shown); the screen civ gets `0x467c89(x, y, value, civ, 1)`,
+  a human elsewhere the network message `0x80` (net >= 3). Otherwise every human civ that already sees the unit
+  (or is the civ, or `[0x607657]`) gets `0x467d9d` (on screen) or message `0x7f`, and the contact `0x467d19` if
+  not yet shown.
+- **Quirks kept.** The treaty row is reversed at two sites (above). The "newly seen" flag of a neighbouring stack
+  tests the **other unit's** visibility byte, that of the outer ring the **scout's own**. A tile's owner nibble can
+  say 8, which shifts `1 << 8` out of the byte (no bit, no write change) and reads past the 8-word treaty row (0 in
+  the probe's world).
+- `refresh::tests::native_unit_refresh_vectors` replays the 4,000 contexts, comparing the writes and the calls of
+  every line; `a_self_link_ends_the_head_walk` pins a self link the generator never builds. The 46 breakages in
+  [`mutations/refresh.json`](mutations/refresh.json) are killed; two survive
+  ([`refresh-survivors.json`](mutations/refresh-survivors.json)): removing the self-link guard is detected only as
+  an endless loop, and the internal remembered-size update of a city is never read again in one run (an
+  equivalent). The generator was biased twice because breakages survived: the screen civ is the scout's half of the
+  time, caches equal the tile's byte half of the time, tiles are explored by all civs a third of the time, and the
+  orders and roles of the other units include the fortified role-1 case.
+- **Not ported / not wired.** Nothing calls `refresh_unit`; the engine's world is not the input. The integrity check
+  `0x568860`, the AI note `0x4796d0`, the messages and the conversation are recorded only, and the network
+  branches of the tile writers are not run.

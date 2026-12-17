@@ -352,15 +352,8 @@ impl WorldState {
                 self.map.owner[i] = new_owner & 0x0f;
             }
         }
-        // The capture routine 0x53c765 (engine policy, see the module comment).
-        let ctx = self.capture_context(victim);
-        self.capital_phase(rules, city, new_owner, mode, &ctx);
-        self.displace_city_units(rules, city, Some(victim));
-        let c = &mut self.cities[city];
-        c.owner = u16::from(new_owner);
-        c.flags |= crate::founding::CITY_REFRESH;
-        self.conquest_technology(rules, new_owner, victim);
-        self.refresh_city_statistics();
+        // The capture routine 0x53c765 with the choice as its mode (`capture_for_incite`).
+        self.capture_for_incite(rules, city, new_owner, mode);
     }
 
     /// `0x57042e(x, y) >= 0`: a city tile that has an owner.
@@ -554,10 +547,25 @@ mod tests {
                 pick: -1,
             };
             let gold_before = w.treasury[usize::from(civ)];
+            let victim_before = w.treasury[usize::from(owner)];
+            let palaces = |w: &crate::WorldState| {
+                w.cities
+                    .iter()
+                    .skip(1)
+                    .filter(|c| c.city_id != 0 && c.has_building(1))
+                    .count()
+            };
+            let palaces_before = palaces(&w);
+            let raw_loot = crate::capture::loot(
+                w.cities[0].size,
+                victim_before,
+                w.ai_state.population[usize::from(owner)],
+            );
             let result = w.run_mission(&rules, 0, 0, first, answers, &mut rand);
             ran += 1;
             let out = result.expect(line);
             let calls = o[11];
+            let mut plunder = 0;
             assert_eq!(used, num(o[3]), "draws {line}");
             let captured = calls.contains("capture:");
             let escape_deleted = calls.contains("delete:0");
@@ -566,11 +574,31 @@ mod tests {
                     moved += 1;
                     assert!(captured, "{line}");
                     assert_eq!(escaped, !escape_deleted, "{line}");
-                    assert_eq!(gold_before.wrapping_sub(paid), w.treasury[usize::from(civ)]);
+                    // The dispatcher's loot (`0x53adc6`, any mode) moves from the victim to the new owner;
+                    // the probe replaced the dispatcher, so it is not in the native record.
+                    // The Palace relocation may take 1000 from the victim first.
+                    let delta = victim_before.wrapping_sub(w.treasury[usize::from(owner)]);
+                    let cost = if palaces(&w) > palaces_before {
+                        1000
+                    } else {
+                        0
+                    };
+                    plunder = delta - cost;
+                    assert_eq!(
+                        plunder,
+                        raw_loot.clamp(0, (victim_before - cost).max(0)),
+                        "loot {line}"
+                    );
+                    assert_eq!(
+                        gold_before.wrapping_sub(paid).wrapping_add(plunder),
+                        w.treasury[usize::from(civ)]
+                    );
                     let mode = num(calls.rsplit(':').next().unwrap());
                     if mode == 2 {
                         twice += 1;
-                        assert_eq!(w.cities[0].original_owner, civ, "{line}");
+                        // The choice marks the city as the thief's own before the dispatcher, so it
+                        // counts as recaptured; the dispatcher then records the victim (`+0x0c`).
+                        assert_eq!(w.cities[0].original_owner, owner, "{line}");
                         assert_eq!(
                             w.diplomacy[usize::from(owner)][usize::from(civ)] & 0x10,
                             0x10
@@ -642,7 +670,7 @@ mod tests {
             }
             // The thief's gold, civ word and city former owner.
             assert_eq!(
-                i64::from(w.treasury[usize::from(civ)]),
+                i64::from(w.treasury[usize::from(civ)].wrapping_sub(plunder)),
                 num(o[12]),
                 "gold {line}"
             );

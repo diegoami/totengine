@@ -96,7 +96,7 @@ impl WorldState {
         city: usize,
     ) -> Result<Occupation, &'static str> {
         let entry = self.occupation_entry(rules, unit, city, false)?;
-        Ok(self.capture_city(rules, entry))
+        Ok(self.capture_city(rules, entry, 0))
     }
 
     /// The occupation's move into the city, up to the original's call of the
@@ -208,12 +208,170 @@ impl WorldState {
             recapture: c.original_owner == owner,
             known_to: c.known_to,
         };
-        self.capture_city(rules, entry)
+        self.capture_city(rules, entry, 0)
+    }
+
+    /// The captured city's production (`0x53c765` from `0x53e8b5`, [`crate::capture_production`]).
+    /// A human captor marks the city with flag `0x1` when either government is 5 or higher at a
+    /// non-zero difficulty, keeps the production when it can build it, else takes the first
+    /// buildable defender (role 1, the table's byte `+0x12` with the option byte 0) scanning down
+    /// from type 0x50 when its value `defence * 8 / cost` is above 0, else 0 (the unit-type flag
+    /// `+5 & 4`'s extra point is not modelled). Any other captor's city builds type 0, as before;
+    /// its rebuild `0x434d81` is the AI's own choice through `SetProduction`. Engine policy: the
+    /// eight tiles the original shows are inside the city radius already seen, the captor's per-type
+    /// unit count `0x5f6a20` and the city window are not modelled, and a barbarian captor never
+    /// reaches here (the occupation takes civs 1..7).
+    fn captured_production(
+        &mut self,
+        rules: &Rules,
+        city: usize,
+        captor: u8,
+        victim: u8,
+        old_building: i8,
+    ) {
+        if !self.is_human(captor) {
+            return;
+        }
+        let (k, v) = (usize::from(captor), usize::from(victim));
+        if (self.governments[k] >= 5 || self.governments[v] >= 5) && self.difficulty != 0 {
+            self.cities[city].flags |= 1;
+        }
+        if self.can_set_production(rules, captor, city, old_building) {
+            self.cities[city].building = old_building;
+            return;
+        }
+        self.cities[city].building = 0;
+        let found = (0..rules.unit_names().len().min(0x51))
+            .rev()
+            .find(|&t| rules.unit_role(t) == Some(1) && self.can_build_unit(rules, captor, t));
+        if let Some(t) = found {
+            let defence = rules.unit_defense(t).unwrap_or(0) as i32;
+            let cost = rules.unit_cost(t).unwrap_or(1).max(1) as i32;
+            if (defence << 3) / cost > 0 {
+                self.cities[city].building = t as i8;
+            }
+        }
+    }
+
+    /// The victim's partisans (`0x53c765` from `0x53ed5f`, [`crate::capture_partisans`]): the count
+    /// and the best free tile of the 20 around the city are the verified kernel's, each new unit
+    /// is placed before the next tile is chosen (the original's creation `0x56a1c0` marks the
+    /// tile, so a tile takes one partisan). Engine policy where the world lacks the inputs: the
+    /// civ-elimination test `0x48bb52` is "the victim holds no other city" (it refuses then), the
+    /// captor's reputation byte `0x5f68c6` and the option byte `0x607690` are 0 (so the extra
+    /// veteran roll `p` is never drawn) and the screen's civ is none; the unit byte `+0x11`, the
+    /// notices, the AI note and the wonder-14 hook are not modelled.
+    fn raise_partisans(
+        &mut self,
+        rules: &Rules,
+        city: usize,
+        captor: u8,
+        victim: u8,
+        recapture: bool,
+        mode: i32,
+    ) {
+        use crate::capture_partisans::{partisan_count, partisan_tile, FinalInputs};
+        use crate::site::SiteMap;
+        if victim == 0 || usize::from(victim) >= 8 || usize::from(captor) >= 8 {
+            return;
+        }
+        let (c, v) = (usize::from(captor), usize::from(victim));
+        let advance_bits = |w: &WorldState, civ: usize| {
+            [0xf, 0x11, 0x22, 0x23].map(|id| w.knows_advance(civ as u8, id))
+        };
+        let mut advances = [[false; 4]; 8];
+        for (civ, row) in advances.iter_mut().enumerate() {
+            *row = advance_bits(self, civ);
+        }
+        let mut values = [0i8; 16];
+        for (t, value) in values.iter_mut().enumerate() {
+            *value = rules.terrain_defense(t).unwrap_or(0) as i8;
+        }
+        let mut offsets = [(0i8, 0i8); 20];
+        for (k, o) in offsets.iter_mut().enumerate() {
+            *o = (
+                crate::yields::RADIUS_DX[k] as i8,
+                crate::yields::RADIUS_DY[k] as i8,
+            );
+        }
+        let holds_other_city = self
+            .cities
+            .iter()
+            .enumerate()
+            .any(|(i, c)| i != city && c.city_id != 0 && (c.owner & 0x0f) as u8 == victim);
+        let inputs = FinalInputs {
+            city: city as i32,
+            captor: c,
+            victim: v,
+            mode,
+            recapture,
+            x: i32::from(self.cities[city].x),
+            y: i32::from(self.cities[city].y),
+            size: self.cities[city].size as u8,
+            government: self.governments,
+            ranks: self.ai_state.power_ranks,
+            humans: self.human_mask,
+            net: 0,
+            battle: false,
+            current: -1,
+            turn: self.turn as u8,
+            treaty: self.treaty_word(victim, captor),
+            reputation: 0,
+            option: 0,
+            refused: !holds_other_city,
+            advances,
+            wonder_14: -1,
+            offsets,
+            values,
+            slots: Vec::new(),
+            unit_words: Vec::new(),
+        };
+        let Some(count) = partisan_count(&inputs) else {
+            return;
+        };
+        for _ in 0..count {
+            let mut map = SiteMap::from_world(self);
+            for tile in &mut map.active_tiles {
+                tile[1] &= !1;
+            }
+            for u in self.units.iter().filter(|u| u.id != 0) {
+                if let Some(t) = self.map.stored_index(u.x, u.y) {
+                    map.active_tiles[t][1] |= 1;
+                }
+            }
+            let Some((x, y)) = partisan_tile(&inputs, &map) else {
+                continue;
+            };
+            self.spawn_unit(rules, 9, victim, x as u16, y as u16);
+        }
     }
 
     /// The capture after [`Self::occupation_entry`]: loot, buildings,
     /// population and the change of owner (the native kernels above).
-    fn capture_city(&mut self, rules: &Rules, entry: OccupationEntry) -> Occupation {
+    /// Incite a Revolt's transfer into the dispatcher (`0x4a4e19` calls `0x53c765` with its choice
+    /// as the mode, 1 or 2): the same city effects as a capture, but the size point is only lost
+    /// above size 1 and no improvement is halved (`capture_effects`). The loot, the Palace
+    /// search and the rest are the dispatcher's too.
+    pub fn capture_for_incite(
+        &mut self,
+        rules: &Rules,
+        city: usize,
+        new_owner: u8,
+        mode: i32,
+    ) -> Occupation {
+        let c = &self.cities[city];
+        let entry = OccupationEntry {
+            city,
+            owner: new_owner,
+            old_owner: (c.owner & 15) as u8,
+            size: c.size,
+            recapture: c.original_owner == new_owner,
+            known_to: c.known_to,
+        };
+        self.capture_city(rules, entry, mode)
+    }
+
+    fn capture_city(&mut self, rules: &Rules, entry: OccupationEntry, mode: i32) -> Occupation {
         let OccupationEntry {
             city,
             owner,
@@ -233,7 +391,7 @@ impl WorldState {
         // MAKEAGGRESSION of the conqueror against the old owner (its treaty-break consequences
         // `0x44af04` are not modelled), the treaty bits and the old owner's new Palace.
         let ctx = self.capture_context(old_owner);
-        self.capital_phase(rules, city, owner, 0, &ctx);
+        self.capital_phase(rules, city, owner, mode, &ctx);
         let plunder = raw.clamp(0, self.treasury[old_owner as usize].max(0));
         self.treasury[old_owner as usize] = self.treasury[old_owner as usize].wrapping_sub(plunder);
         self.treasury[owner as usize] = self.treasury[owner as usize].wrapping_add(plunder);
@@ -245,26 +403,37 @@ impl WorldState {
                 c.buildings[improvement / 8] &= !(1 << (improvement % 8));
             }
         }
-        building_attrition(&mut c.buildings, 0, recapture, &mut self.combat_rng);
-        let reference = usize::from(self.ai_state.power_reference).min(7);
-        let population = remaining_population(
-            PopulationInput {
-                size,
-                recapture,
-                old_owner,
-                new_owner: owner,
-                humans: self.human_mask,
-                known_to,
-                new_rank: self.ai_state.power_ranks[owner as usize],
-                reference_rank: self.ai_state.power_ranks[reference],
-            },
+        building_attrition(
+            &mut c.buildings,
+            mode as u8,
+            recapture,
             &mut self.combat_rng,
         );
+        let reference = usize::from(self.ai_state.power_reference).min(7);
+        let population = if mode != 0 {
+            // `capture_effects`: outside mode 0 a point is lost only above size 1 (no draw).
+            size.saturating_sub(u16::from(size > 1))
+        } else {
+            remaining_population(
+                PopulationInput {
+                    size,
+                    recapture,
+                    old_owner,
+                    new_owner: owner,
+                    humans: self.human_mask,
+                    known_to,
+                    new_rank: self.ai_state.power_ranks[owner as usize],
+                    reference_rank: self.ai_state.power_ranks[reference],
+                },
+                &mut self.combat_rng,
+            )
+        };
         let razed = population == 0;
         if razed {
             self.destroy_surface_city(rules, city);
         } else {
             self.displace_city_units(rules, city, Some(old_owner));
+            let old_building = self.cities[city].building;
             let c = &mut self.cities[city];
             c.owner = u16::from(owner);
             c.original_owner = old_owner;
@@ -272,9 +441,13 @@ impl WorldState {
             c.building = 0; // the new owner's policy chooses through SetProduction
             c.flags |= crate::founding::CITY_REFRESH;
             self.upgrade_obsolete_units(rules, owner);
+            self.captured_production(rules, city, owner, old_owner, old_building);
         }
         // The technology the conqueror takes with the city (`0x53e702`, [`crate::conquest_tech`]).
         self.conquest_technology(rules, owner, old_owner);
+        if !razed {
+            self.raise_partisans(rules, city, owner, old_owner, recapture, mode);
+        }
         self.refresh_city_statistics();
         Occupation {
             city,

@@ -445,11 +445,11 @@ impl WorldState {
     /// the engine. Returns the routine's answer, true when a war happened.
     ///
     /// Engine policy for what the world lacks: the gate `0x4d38ef` always lets the war go on; the
-    /// civ creation `0x488499` is not run (its slices B and C, the start-position search and the
-    /// first units, are not applied): the new civ takes the victim's technologies, research
-    /// progress and rates, gets the first leader no other civ uses, and has no unit of its own
-    /// but those the war hands over; the names, the box, the redraw, the stamps and the capital
-    /// column word are not modelled.
+    /// civ creation `0x488499` runs as slice A only ([`WorldState::host_new_civ`]; the alive bit is
+    /// clear, so the start-position search and the first units never run): the new civ takes the
+    /// victim's technologies, research progress and rates, and has no unit of its own but those the
+    /// war hands over; the names, the box, the redraw, the stamps and the capital column word are not
+    /// modelled.
     pub(crate) fn run_civil_war(&mut self, victim: u8) -> bool {
         let v = usize::from(victim & 7);
         let live_units = |s: &Self, c: usize| {
@@ -544,11 +544,67 @@ impl WorldState {
             .rev()
             .find(|&c| unit_words[c] == 0 && city_counts[c] == 0)
             .unwrap_or(0);
-        self.apply_war(&war, v, new);
+        let picked_leader = self.host_new_civ(new);
+        self.apply_war(&war, v, new, picked_leader);
         true
     }
 
-    fn apply_war(&mut self, war: &War, victim: usize, new: usize) {
+    /// The civ creation `0x488499(new)` of the civil war, as the war calls it: **with the new civ's
+    /// alive bit clear**, so the routine returns at `0x489235` right after slice A (`new_civ_setup`):
+    /// the start-position search and the starting units (slices B and C) never run, and a civil war
+    /// creates no unit of its own (the war hands the victim's over). Slice A resets the civ's record,
+    /// sets its attitudes with the other civs (drawing from the CRT generator for each computer civ),
+    /// clears its treaty rows, picks a leader for a computer civ and draws the advance grants the war
+    /// then overwrites with the victim's technology block. Its modelled words are applied through
+    /// [`WorldState::apply_new_civ_writes`]; returns whether it picked a leader.
+    ///
+    /// Engine policy for the inputs the world lacks: the leaders' tribe slots are `index % 7 + 1` (the
+    /// `@LEADERS` column 3 of every shipped rules file but Roman Civil Wars'), a leader is "used" when a
+    /// civ holds it now, the advance discoverers are civ 0, the advances' knowers come from the civs'
+    /// technology blocks, and the civ's slot and note records are empty. The advances the routine would
+    /// grant are not applied (the war's block copy covers them).
+    pub(crate) fn host_new_civ(&mut self, civ: usize) -> bool {
+        use crate::new_civ::{new_civ_setup, Leader, NewCivInputs};
+        let held: Vec<i16> = (1..8).map(|c| self.ai_state.leader_ids[c]).collect();
+        let mut leaders = [Leader::default(); 21];
+        for (i, l) in leaders.iter_mut().enumerate() {
+            l.owner = (i % 7 + 1) as i16;
+            l.used = u8::from(held.contains(&(i as i16)));
+        }
+        let mut knowers = [0u8; 100];
+        for (k, m) in knowers.iter_mut().enumerate() {
+            for c in 0..8 {
+                if self.techs[c][k / 8] >> (k % 8) & 1 != 0 {
+                    *m |= 1 << c;
+                }
+            }
+        }
+        let inputs = NewCivInputs {
+            civ: civ as u8,
+            human_mask: self.human_mask,
+            alive_mask: self.ai_state.alive_mask & !(1u8 << civ),
+            turn: self.turn,
+            difficulty: self.difficulty,
+            net_mode: 0,
+            game_mode: 0,
+            box_word: 0,
+            leaders,
+            preset: [0xff; 8],
+            discoverer: [0; 100],
+            knowers,
+            flags: self.ai_state.civ_flags[civ],
+            name_byte: 0,
+            slots: [0; 48],
+            notes: [(0, 0, -1, 0); 16],
+        };
+        let rng = &mut self.combat_rng;
+        let init = new_civ_setup(&inputs, &mut || rng.rand(), &|_| false);
+        let picked = init.writes.contains_key(&(0x5f68ae + civ as u32 * CIV));
+        self.apply_new_civ_writes(&init.writes);
+        picked
+    }
+
+    fn apply_war(&mut self, war: &War, victim: usize, new: usize, picked_leader: bool) {
         // The civ tables the new-civ applier models (treasury, government, counts, populations,
         // treaty words, the alive mask).
         self.apply_new_civ_writes(&war.writes);
@@ -570,11 +626,15 @@ impl WorldState {
             };
             self.science_rates[new] = self.science_rates[victim];
             self.tax_rates[new] = self.tax_rates[victim];
-            let taken: Vec<i16> = (1..8)
-                .filter(|&c| c != new)
-                .map(|c| self.ai_state.leader_ids[c])
-                .collect();
-            self.ai_state.leader_ids[new] = (0..21i16).find(|l| !taken.contains(l)).unwrap_or(-1);
+            if !picked_leader {
+                // Slice A found no leader of this slot: the first leader no civ holds.
+                let taken: Vec<i16> = (1..8)
+                    .filter(|&c| c != new)
+                    .map(|c| self.ai_state.leader_ids[c])
+                    .collect();
+                self.ai_state.leader_ids[new] =
+                    (0..21i16).find(|l| !taken.contains(l)).unwrap_or(-1);
+            }
         }
         for (&a, &b) in &war.writes {
             if (CITIES..CITIES + CITY * self.cities.len() as u32).contains(&a)
@@ -703,6 +763,86 @@ mod tests {
             found > 600 && none > 250 && moved > 900,
             "{found} {none} {moved}"
         );
+    }
+
+    /// The civ creation of a civil war runs slice A on the world: the mirrored attitudes, a leader of
+    /// the new civ's own slot, no treaty with the others, and the CRT draws the advance grants take
+    /// (one per advance a human knows, so the technology blocks reach the routine).
+    #[test]
+    fn hosting_runs_slice_a_for_the_new_civ() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let run = |human_knows: bool| {
+            let mut w = base.clone();
+            w.turn = 50;
+            w.difficulty = 3;
+            w.human_mask = 0b10;
+            w.techs = [[0; 13]; 8];
+            if human_knows {
+                w.techs[1] = [0xaa; 13];
+            }
+            w.ai_state.leader_ids = [0, 6, 0, 1, 2, 3, 4, 5];
+            w.ai_state.civ_flags[7] = 0x0101;
+            w.ai_state.alive_mask = 0b0111_1111;
+            for j in 0..8 {
+                w.diplomacy[7][j] = 0xff;
+                w.diplomacy[j][7] = 0xff;
+            }
+            let before = w.combat_rng.draws();
+            let picked = w.host_new_civ(7);
+            let draws = w.combat_rng.draws() - before;
+            (w, picked, draws)
+        };
+        let (w, picked, quiet) = run(false);
+        assert!(picked, "slot 7 has its own leaders");
+        assert_eq!(
+            w.ai_state.leader_ids[7].rem_euclid(7) + 1,
+            7,
+            "a leader of its own slot"
+        );
+        for j in (1..7).filter(|&j| j != 1) {
+            let v = w.ai_state.attitudes[7][j];
+            assert!((10..90).contains(&v), "attitude to {j}: {v}");
+            assert_eq!(w.ai_state.attitudes[j][7], v, "mirrored");
+        }
+        let human = w.ai_state.attitudes[7][1];
+        assert!((10..=75).contains(&human), "to the human: {human}");
+        assert_eq!(w.diplomacy[7], [0; 8], "its treaty row is cleared");
+        assert!((0..8).all(|j| w.diplomacy[j][7] == 0), "and its column");
+        assert!(
+            [13, 20].contains(&w.ai_state.leader_ids[7]),
+            "an unused leader of the slot"
+        );
+        assert_eq!(
+            w.ai_state.civ_flags[7] & !0x200,
+            0x0101,
+            "the flag word keeps its bits"
+        );
+        assert_eq!(w.treasury[7], 0);
+        assert_eq!(w.governments[7], 1);
+        assert_eq!(w.ai_state.civ_word_1c[7], 0);
+        // Technologies a human knows are drawn for (the grant roll), one draw each at difficulty 3.
+        let (_, _, busy) = run(true);
+        let known = (0..99).filter(|k| 0xaau8 >> (k % 8) & 1 != 0).count() as u64;
+        assert_eq!(
+            busy,
+            quiet + known,
+            "one grant roll per advance a human knows"
+        );
+        // A leader already held counts as used: with two of slot 7's three held, the third is picked.
+        let mut w = base.clone();
+        w.turn = 50;
+        w.human_mask = 0;
+        w.ai_state.leader_ids = [0, 6, 13, 0, 0, 0, 0, 0];
+        w.ai_state.alive_mask = 0b0111_1111;
+        assert!(w.host_new_civ(7));
+        assert_eq!(w.ai_state.leader_ids[7], 20);
+        // With every leader of the slot held it is still picked (the second pass takes used ones).
+        let mut w = base.clone();
+        w.turn = 50;
+        w.human_mask = 0;
+        w.ai_state.leader_ids = [0, 6, 13, 20, 0, 0, 0, 0];
+        w.ai_state.alive_mask = 0b0111_1111;
+        assert!(w.host_new_civ(7));
     }
 
     const WAR_VECTORS: &str = include_str!("../../../docs/evidence/civil-war-vectors.txt");

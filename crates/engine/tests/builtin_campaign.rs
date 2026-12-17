@@ -556,6 +556,24 @@ fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
     };
     assert_eq!((palaces(2), palaces(new)), (1, 1));
     assert_eq!(w.diplomacy[usize::from(new)][2] & 0x2001, 0x2001);
+    // The civ creation (`0x488499`, slice A, with the alive bit clear: no start search, no units).
+    let n = usize::from(new);
+    for j in (1..8usize).filter(|&j| j != n) {
+        let v = w.ai_state.attitudes[n][j];
+        assert!((10..90).contains(&v), "attitude of the new civ to {j}: {v}");
+        assert_eq!(w.ai_state.attitudes[j][n], v, "the attitudes are mirrored");
+    }
+    assert_eq!(
+        usize::from(w.ai_state.leader_ids[n] as u16) % 7 + 1,
+        n,
+        "a leader of the new civ's own slot"
+    );
+    assert_eq!(w.diplomacy[n][3], 0, "no treaty with a civ it never met");
+    assert_eq!(w.diplomacy[3][n], 0);
+    assert!(
+        w.units.iter().all(|u| u.owner != new as u8 || u.id != 0),
+        "the war creates no unit of its own"
+    );
 }
 
 #[test]

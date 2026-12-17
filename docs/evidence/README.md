@@ -9355,3 +9355,109 @@ table behind the `0x45711a` messages `0x80`/`0x7f` stay 0. The calls recorded: `
 - **Not ported / not wired.** Nothing calls `refresh_unit`; the engine's world is not the input. The integrity check
   `0x568860`, the AI note `0x4796d0`, the messages and the conversation are recorded only, and the network
   branches of the tile writers are not run.
+
+## Stack integrity check (#566)
+
+[`stack-check.json`](stack-check.json) and [`stack-check-vectors.txt`](stack-check-vectors.txt) retain 2,000 contexts of
+the whole routine `0x568860(slot)` by `tools/stack_check_check.py`: 1,314 clean stacks, 484 that need a cut or a
+cycle repair and 202 with the busy flag `[0x65be78]` set. Each line is a seed (the Lcg draws the map size, the tile
+records, the unit table with consistent stacks and then 1..4 damages: a dead unit left in a chain, a unit moved off its
+stack's tile, a link pointed at a random slot, a next-link cycle), the answer, every byte written (final values) and the
+logs recorded. Seeds whose previous links form a cycle never finish natively and are left out. Run natively: the
+routine, `0x56b64b`, the unlink `0x569547`, the placement `0x569856` with `0x569113`/`0x56909a` (so a repair runs the
+check again inside it), `0x4030f0` and `0x56fff0`. Recorded: the log `0x58fa59(text, unit)` and the fatal box `0x59769b`
+(a slot outside `0..0x802`; the cases never ask). The network branches (`[0x607652] >= 3`) are not run; one map.
+
+- **The cycle test.** `0x56b64b(slot, 0xb)` counts nodes along the next links (`+0x1c`) up to 0x800 **without**
+  calling the check (the other kinds step with `0x568fdf`, which does). 0x800 or more logs `cycle` and repairs: from
+  the slot, each unit is unlinked and placed again at the position it had (`0x569547`, `0x569856`), continuing with the
+  next unit read **before** the unlink, until it is back at the slot or the chain ends.
+- **The four walks**, in this order, from the slot: previous links to a **dead far unit** (id dword `+0x1e` is 0),
+  next links **from a dead unit** (`0x568a77` tests the unit the walk stands on, not the far end: an asymmetry of the
+  original), previous links and next links to a unit on **another tile** (words `+0`, `+2`, `+4`). A cut logs
+  (`log:prev-dead:unit`, `log:next-dead`, `log:prev-tile`, `log:next-tile`; the texts are at `0x5de6b8`, `0x5de6e8`,
+  `0x5de718`, `0x5de750`, the cycle's at `0x5de68c`), clears the unit's link word, clears the far end's back link
+  when it points at the unit, and the walk moves on to the far end. Any cut or cycle makes the answer 0.
+- **The unlink `0x569547(slot, 0)`:** joins the neighbours (the previous unit's next becomes the unit's next, the next
+  unit's previous the unit's previous), clears both links, clears the unit flag (`& 0xfe`) of its tile when it was
+  alone and the tile is inside the map, and **parks** the unit at x = y = map = `-(25 * (4 * owner + 4))` (a word);
+  the busy word `0x65be38` is set and cleared (final 0). **The placement** is the one of `engine::unit_place`
+  (it runs `0x569113`, the check on the stack it found, the head walk, the links and the tile claim; `0x65be3c` is
+  cleared).
+- `stack_integrity::tests::native_stack_integrity_vectors` replays the 2,000 contexts (answer, every byte, every log
+  in order). 17 breakages in [`mutations/stack-integrity.json`](mutations/stack-integrity.json) are killed. Seven more
+  are in [`stack-integrity-survivors.json`](mutations/stack-integrity-survivors.json): five (the cycle threshold and
+  the cap, the unlink's two joins, the placement's inner check) are detected only as an endless loop, which
+  the tool does not run (each was run with a timeout and hung); two survive (the map-word comparison, since the model
+  has one map, and the parking coordinates, which the placement overwrites before anything reads them).
+- **Not wired.** Nothing calls `check_stack`; `engine::refresh` and `engine::unit_place` record the check instead of
+  running it.
+
+## Palette routines and map selector (#566)
+
+[`palette-selector.json`](palette-selector.json) and [`palette-selector-vectors.txt`](palette-selector-vectors.txt)
+retain 2,500 contexts by `tools/palette_selector_check.py`, each routine run whole from the unpatched `civ2.bak`:
+1,000 civ colours `0x48c820(civ)`, 1,000 recolours `0x58bc6d(old, new)` and 500 map selections `0x56e2c3(map,
+redraw, force)`. Each line is a seed (the Lcg draws the case; the selector's data region `0x5c0000..0x680000` is a
+hash of the seed and the address, compared by the hash of the bytes written, and the globals that steer it are set).
+The wrapper `0x48c7e0` only forwards its four arguments and `this` to `0x59bccb` (a drawing call): nothing to port.
+
+- **Colour** (`engine::palette::civ_colour`): the palette dword `[0x606da4 + 16 * idx]`, `idx` the word
+  `[0x606f4e + 60 * leader]`, `leader` the civ's leader word `[0x5f68ae + 3348 * civ]`. **Civ 0 takes palette entry 0
+  directly**, not its leader's index (`0x48c861`).
+- **Recolour** (`engine::palette::recolour`, thiscall on a sprite object; rows are `bottom - top`, words `+0x1c` and
+  `+0x14` through `0x402a30`): it locks the buffer when `+0x38` is 0 (`0x59a009(+0x34)` stores `+0x38`, then the log
+  `0x58fa3b`), skips a dword per row, reads the row's byte length, divides it by the unit size `+0x3c` into a pixel
+  count and replaces each 16-bit pixel equal to `old` by `new`; a buffer it locked is released
+  (`0x59a039(+0x34)`, whose answer becomes `+0x38`; 0 in the probe).
+- **Selector** (`engine::map_select::select_map`): a map below 0 is the last index `[0x6705ae]`, above it map 0; the
+  current map again without `force` only redraws. Otherwise the globals `0x60765e`, `0x60765f`, `0x607660`, `0x607662`
+  are saved into the per-map arrays at the current map and **then** loaded from the new map's (so `force` on the same
+  map reloads what it just saved), the pointers and the `0x670518..0x670530` block are loaded, 18 blocks are copied
+  from the new map's record into the working areas (`COPIES`), `[0x6762f8]` becomes the new map and 22 windows are
+  redrawn: each asked (`0x40d166`) until the answer has a bit of `0x1004000` (a `0x40d1d7` between), then drawn by
+  `0x58af9c(side, table[answer & 0x3ff])` when the side flag `[0x5cecf4]` is set and bit 24 of the answer is clear,
+  else `0x58a338`, at `0x672278 + 136 * (i % 11) + 68 * (i / 11)`; `[0x5deb00]` is 0 around the work and 1 after, and
+  `0x577774` follows with `redraw`. The windows' calls are recorded.
+- `palette::tests::{native_civ_colour_vectors, native_recolour_vectors}` and
+  `map_select::tests::native_map_selector_vectors` replay every line (the answer, every byte written or its hash,
+  every recorded call). 10 + 18 breakages ([`mutations/palette.json`](mutations/palette.json),
+  [`mutations/map-select.json`](mutations/map-select.json)) are killed. The generators were widened until all were:
+  a row beyond the counted ones, window answers with low bits.
+- **Not wired.** Nothing calls these yet; the engine has no palette and one map. With the refresh `0x41f704` and the
+  stack check `0x568860` they are the recorded callees of the new-civ initializer `0x488499` (the colour
+  `0x48c820`/`0x48c7e0` and the recolour `0x58bc6d` are its palette step); `0x49ed55` and hosting a new civ remain.
+
+## Hosting the civil war's new civ (#566)
+
+The civil war `0x53b99f` creates the rebel civ by calling `0x488499(new)` **with the new civ's alive bit clear**
+(the kernel clears it, `tools/civil_war_check.py`, evidence §Civil war). The routine's test at `0x489235`
+(`alive & (1 << civ) == 0` returns 1 with `[0x65be50] = 0`) then ends it right after slice A: **the start-position
+search (slice B) and the starting units, refresh and palette (slice C) never run in a civil war**, so a rebel civ
+creates no unit of its own; the war hands over the victim's. That decides the scope of hosting: only slice A
+(`engine::new_civ::new_civ_setup`) is applied.
+
+- `WorldState::host_new_civ(civ)` (in `engine::civil_war`, called by `run_civil_war` before the war's own writes
+  are applied) runs slice A on the world with the engine's `combat_rng` (the CRT `rand()`), and applies its modelled
+  words through `apply_new_civ_writes`: the civ's treasury (0), government (1), reputation, the word `+0x1c`, the
+  flag word, the city count and population words (0), the **attitudes of and by every other civ** (a computer civ's
+  `rand() % 80 + 10`, a human's `rand() % 80 + 5 * difficulty + 10` clamped to 10..75, mirrored), the cleared
+  **treaty row and column**, and, for a computer civ, a **leader of the civ's own slot** (a `rand()` pick among the
+  unused ones, a second `rand() % 3` for the alternate name). The war then copies the victim's technology block,
+  rates and treasury share and sets the victim/new treaty words, as before, over these.
+- **Engine policy for the inputs the world lacks:** the leaders' slots are `index % 7 + 1` (column 3 of `@LEADERS`
+  in every shipped rules file but Roman Civil Wars', checked on the install); a leader is "used" when a civ holds it
+  now; the advances' discoverers are civ 0 and their knowers come from the civs' technology blocks (they decide how
+  many grant rolls are drawn); the civ's 48 slot bytes and 16 note records are empty. The advances the routine would
+  grant are not applied (the war's block copy covers them). The old policy (the first leader no civ holds) remains as
+  the fallback when slice A picks no leader.
+- **Behaviour change** (in CHANGELOG): after a civil war the new civ has attitudes and no leftover treaty words, a
+  leader of its slot, and the world's CRT stream has advanced by slice A's draws. Without a civil war nothing changes.
+- `civil_war::tests::hosting_runs_slice_a_for_the_new_civ` (mirrored attitudes in range, the leader's slot and
+  use, the cleared row and column, the flag word and the exact number of grant draws by what a human knows) and
+  `builtin_campaign::losing_the_palace_city_splits_a_large_civ_in_a_civil_war` (the whole war on a world) check it.
+  10 breakages ([`mutations/host-new-civ.json`](mutations/host-new-civ.json)) are killed; one is equivalent
+  ([`host-new-civ-survivors.json`](mutations/host-new-civ-survivors.json): the "leader picked" test, whose
+  fallback only applies when the slot has no leader, which no leader table produces).
+- **Not done:** `0x49ed55` (the buildable-unit test of slice C, which a civil war never reaches); the names, box,
+  redraw and stamps; the human session does not adopt the new civ's player.

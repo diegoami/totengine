@@ -5,6 +5,18 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A civil war now creates its new civ with the original's setup** (#566, behaviour change): the civ creation `0x488499`
+  runs as slice A (`WorldState::host_new_civ`), because the war calls it with the new civ's alive bit clear and the routine
+  returns before the start search and the starting units. The new civ gets the original's mirrored attitudes with the other civs
+  (drawing from the CRT generator), cleared treaty rows, and a leader of its own slot instead of "the first free leader"; the war's
+  copies of the victim's technologies, rates and treasury share still follow. Without a civil war nothing changes.
+
+- **The palette routines and the map selector are ported** (#566): the civ colour `0x48c820`, the sprite recolour `0x58bc6d` and
+  the map selector `0x56e2c3` (`engine::palette`, `engine::map_select`, `tools/palette_selector_check.py`, 2,500 native
+  contexts, evidence §Palette routines and map selector; 28 breakages killed): civ 0 takes palette entry 0, the recolour's row
+  walk and lock, and the selector's saves, loads, 18 block copies and 22 window redraws (recorded). Nothing calls them; no
+  behaviour changes.
+
 - **The Automate Settler command is ported, and the mark it sets found** (#560): `0x549c81` sets bit `0x8000` of the unit record's
   word `+6` for a Settlers-role unit (role byte 5) and `0x56d0eb` clears it with the orders (`engine::automate`,
   `Unit::automated`, `tools/automate_check.py`, 1,500 native contexts, evidence §Automate Settler; 11 of 11 breakages killed). The
@@ -22,6 +34,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   leader is the first one no other civ holds). A `Campaign` gives a living civ without a player the campaign's policy
   player after each round, and a human session gives it the opponents' policy when its turn comes (`HumanSession::adopt_new_civ`; the
   civs living at the session's start are never adopted).
+
+- **The stack integrity check is ported** (#566): `0x568860` whole with its unlink `0x569547`
+  (`engine::stack_integrity::check_stack`, `tools/stack_check_check.py`, 2,000 native contexts, evidence §Stack integrity
+  check; 17 breakages killed, seven documented): the cycle test and repair (unlink and place again), the four walks that cut
+  links to dead units and to units on another tile, the log calls and the answer. Nothing calls it (the refresh and the
+  placement still record it); no behaviour changes.
 
 - **Incite a Revolt's transfer runs the capture dispatcher** (#566, behaviour change): `0x4a4e19` calls `0x53c765`
   with the choice (1 or 2) as the mode, and the engine now does too (`WorldState::capture_for_incite`, the same

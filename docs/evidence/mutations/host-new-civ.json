@@ -1,0 +1,52 @@
+[
+ [
+  "host-leader-slot",
+  "l.owner = (i % 7 + 1) as i16;",
+  "l.owner = (i % 7) as i16;"
+ ],
+ [
+  "host-leader-used",
+  "l.used = u8::from(held.contains(&(i as i16)));",
+  "l.used = 0;"
+ ],
+ [
+  "host-knowers-bit",
+  "if self.techs[c][k / 8] >> (k % 8) & 1 != 0 {",
+  "if self.techs[c][k / 8] >> (k % 7) & 1 != 0 {"
+ ],
+ [
+  "host-knowers-civ",
+  "*m |= 1 << c;",
+  "*m |= 1 << (c ^ 1);"
+ ],
+ [
+  "host-human-mask",
+  "human_mask: self.human_mask,\n            alive_mask: self.ai_state.alive_mask & !(1u8 << civ),",
+  "human_mask: 0,\n            alive_mask: self.ai_state.alive_mask & !(1u8 << civ),"
+ ],
+ [
+  "host-difficulty",
+  "difficulty: self.difficulty,\n            net_mode: 0,",
+  "difficulty: 0,\n            net_mode: 0,"
+ ],
+ [
+  "host-turn",
+  "turn: self.turn,\n            difficulty",
+  "turn: 0,\n            difficulty"
+ ],
+ [
+  "host-flags",
+  "flags: self.ai_state.civ_flags[civ],\n            name_byte",
+  "flags: 0,\n            name_byte"
+ ],
+ [
+  "host-rng",
+  "let init = new_civ_setup(&inputs, &mut || rng.rand(), &|_| false);",
+  "let init = new_civ_setup(&inputs, &mut || 0, &|_| false);"
+ ],
+ [
+  "host-applies",
+  "        self.apply_new_civ_writes(&init.writes);\n        picked",
+  "        picked"
+ ]
+]

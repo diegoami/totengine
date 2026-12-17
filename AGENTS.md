@@ -758,6 +758,14 @@ the civ creation `0x488499` is not run (the new civ copies the victim's technolo
 leader), names/box/redraw/stamps are not modelled; a Campaign and a HumanSession give the new civ the policy player (`adopt_new_civs`/`adopt_new_civ`). Still open: the
 captor word `0x5f68b6`, the notices, per-type unit counts, `0x568860` (session B), the palette routines and map selector.
 
+The sixty-first step ports **the stack integrity check** `0x568860(slot)` with the unlink `0x569547` (`engine::stack_integrity::
+check_stack`, `tools/stack_check_check.py`: 2,000 native contexts, evidence §Stack integrity check; 17 breakages killed, seven
+documented in `mutations/stack-integrity-survivors.json`). The cycle repair runs the unlink and the placement (which runs the check
+again); four walks cut links to dead units and units on another tile. **Trap:** the next-link dead walk tests the unit it stands
+on, not the far end (`0x568a77`). Mutations that only loop forever must be run with a timeout (`tools/mutation_check.py` has none).
+**Not wired:** the refresh and the placement still record the check. Open: `0x49ed55`, the palette routines and the map selector,
+hosting a new civ in the engine's world.
+
 The fifty-eighth step ports **Go To's coarse-region fallback** `0x48dd22` with the region builder `0x523e40`
 (`engine::region`, `tools/region_check.py`: 300 native contexts on 50 x 34 worlds, both region maps byte for byte, 1,670 fallback
 queries and 894 whole-finder queries, evidence §Coarse regions and the Go To fallback; 36 breakages killed, seven unreachable
@@ -783,7 +791,24 @@ built-in AI has no such locals). The assessment of AI ferrying (#114) and Automa
 item 5: both live in the 12,646-instruction unit AI, not one slice each. Open: the AI's other blocks (ferrying in
 `0x512a00`..`0x515af3`), Automate Settler, the capture dispatcher's wiring, the new-civ initializer's callees.
 
-The sixtieth step starts **Automate Settler** (#560): the command `0x549c81` and the helper `0x56d0eb` are ported
+The sixtieth step ports **the palette routines and the map selector**: the civ colour `0x48c820`, the sprite recolour `0x58bc6d` and the
+selector `0x56e2c3` (`engine::palette`, `engine::map_select`, `tools/palette_selector_check.py`: 2,500 native contexts, evidence §Palette
+routines and map selector; 28 breakages killed). **Found:** civ 0 takes palette entry 0 directly, not its leader's colour index; the
+selector saves the working globals into the per-map arrays *before* it loads the new map's (so `force` on the same map reloads what it
+just saved), draws a window with `0x58af9c` only when the side flag is set and bit 24 of the answer is clear, and only reads from the
+new map's record (it never writes the working areas back). The wrapper `0x48c7e0` is a plain forward to `0x59bccb` (a drawing call).
+**Not wired.** With `0x41f704` and `0x568860` done, what is left of the new-civ initializer's callees is `0x49ed55` and hosting a new
+civ in the engine's world.
+
+The sixty-second step **hosts the civil war's new civ** (`WorldState::host_new_civ` in `engine::civil_war`, a behaviour change, in
+CHANGELOG): the war calls `0x488499` with the new civ's **alive bit clear**, so the routine returns at `0x489235` right after slice A
+and **slices B and C (start search, first units, refresh, palette) never run in a civil war**; only slice A is applied, with the CRT
+`rand()` (`combat_rng`): mirrored attitudes, cleared treaty row and column, a leader of the civ's own slot (leaders' slots `index % 7 + 1`,
+checked on the install; "used" = held by a civ now; discoverers civ 0, knowers from the technology blocks). The war's block copies follow
+as before; the old "first free leader" policy is the fallback. Evidence §Hosting the civil war's new civ; 10 breakages killed, one
+equivalent. Not done: `0x49ed55` (unreachable from a civil war), names/box/redraw/stamps, the human session adopting the new civ.
+
+The sixty-third step starts **Automate Settler** (#560): the command `0x549c81` and the helper `0x56d0eb` are ported
 (`engine::automate`, `tools/automate_check.py`, 1,500 native contexts, evidence §Automate Settler; 11 breakages killed). **Found:**
 automation is bit `0x8000` of the unit record's word `+6` (`Unit::automated`); the human's unit loop `0x473127` tests it and runs
 the unit AI dispatcher `0x51b2bf` for the unit (20 runs, then the movement is spent); the "flag `0x8000`" of the Go To step finder

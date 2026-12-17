@@ -218,7 +218,7 @@ single-sitting slice. In rising order of cost:
      starting units `0x56a1c0`, the unit deletion `0x56a8c2`, `0x49ed55`, the palette routines
      `0x48c7e0`/`0x48c820`/`0x58bc6d` and the tile sweep `0x571972`/`0x5711c9`/`0x5719c8` recorded, not run.
      Unit creation `0x56a1c0` (step 45) and placement `0x569856` (step 46, `engine::unit_place`) are ported; what is
-     left under them is the stack integrity check `0x568860` (332 instructions); the refresh `0x41f704` is ported
+     left under them is the stack integrity check `0x568860` (ported, step 61, `engine::stack_integrity`, not wired); the refresh `0x41f704` is ported
      (step 56, `engine::refresh`, not wired), then `0x49ed55`, the palette routines and the tile sweep `0x5711c9` (the Incite transfer's
      21-tile reveal is the engine's version of it).
    A, B (with its helpers) and C are done; what is left under `0x488499` are the recorded callees. The war itself (`0x53b99f`) is ported (step 47, `engine::civil_war::civil_war`), with the gate `0x4d38ef`, the knowledge mark `0x42fa90`, the tile claim/reveal and the Palace placement `0x4300af` recorded; nothing calls it until the capture dispatcher (next item) does.
@@ -250,7 +250,7 @@ single-sitting slice. In rising order of cost:
      terrain-job section is taken to lie: not read through), the
      orders `0x08` (`0x516a4b`), `0x0b` (`0x516fbe`) and `0x05` six times (`0x5176fc`, `0x5177d1`,
      `0x517c12`, `0x517e60`, `0x518029`, `0x518337`), and calls `0x5707a6` three times (`0x517521`,
-     `0x5176a0`, `0x517b1b`). The human command that turns automation on is **`0x549c81`** (ported, step 60: it sets
+     `0x5176a0`, `0x517b1b`). The human command that turns automation on is **`0x549c81`** (ported, step 63: it sets
      bit `0x8000` of the unit record's word `+6`, and the human's unit loop `0x473127` runs the unit AI for such a unit). The dispatcher `0x51b2bf` is the only caller of the unit AI.
    - **Size (an estimate).** Ferrying is about 3,300 instructions plus its helpers; the settler section is about
      1,500 more, and the locals they share are the same. Expect eight to fifteen frame-entered blocks

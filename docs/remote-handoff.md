@@ -332,6 +332,19 @@ Also not modelled: the unit AI dispatcher `0x51b2bf`'s caller loops (`0x473127` 
 shared tails `0x51b2xx` (what each exit does after the block), `0x4a3a6f` (350 instructions: the unit goes to the nearest friendly base, called by the next
 prologue block `0x50fa48`.., with `0x566c40`, `0x5704a5`, `0x56cddc` under it) and `0x4796d0`.
 
+### Where the unit-AI chain stands (2026-12-17, owner's call next)
+
+Ported, probed against native `civ2.bak` and **unwired** (steps 64 to 74): the unit AI's entry and generic prologue `0x50ee31`..`0x50fd77` (parts A to F,
+`engine::unit_ai`), the stack walkers and sums (`engine::stack_walk`), the AI ship's coast direction (`engine::explore`), go-to-the-coast
+(`engine::coast_goto`), the ferrying helpers and port search (`engine::ferry_helpers`, `engine::ferry_search`), the two AI pillage blocks and Automate Settler's
+command. The state they need and the engine lacks is in "Wiring prerequisites" above.
+
+Not ported, and **not small**: the role/domain dispatch from `0x50fd77`: air units call `0x50d562` (1,708 instructions), missiles `0x50cdf5` (533), then the role
+sections (diplomats from `0x50fe86`, caravans, settlers from `0x516a4b` whose head is the multi-map family, the ferrying entries `0x513464` and `0x514344`), and
+the AI note writer `0x4796d0` (311 instructions, called by most of them). Each is a multi-PR subsystem. **Next steps are the owner's call**: full-AI implementation
+stays behind the complete playable clients (AGENTS.md), so wiring the original unit AI into the built-in policy (an opt-in policy driving parts A to F and the port
+search for one role, goldens unmoved) is a decision, not a default. Lesson: grep the engine for a routine's address before sizing it (`0x4a3a6f` was `engine::go_home`).
+
 ## 4. Fixture maintenance
 
 - On 2026-12-13 both parts were uploaded to an owner-only Google Drive folder and

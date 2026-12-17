@@ -4133,6 +4133,12 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
             ..
         })
     ));
+    // The Defense Minister's support and casualty lines (#202).
+    assert!(has(&c, "Support: "), "support line under the Defense table");
+    assert!(
+        has(&c, "Casualties are not recorded yet"),
+        "the casualty gap is stated, not invented"
+    );
     key(&mut c, "F4");
     assert!(matches!(
         c.modal,

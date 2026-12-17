@@ -5,6 +5,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The civil war runs when a Palace city falls** (#566, behaviour change): the capture dispatcher's first part now
+  calls the verified civil war `0x53b99f` (`WorldState::run_civil_war`, on the world's own cities, units and tiles, with
+  the kernel's writes applied) when a computer civ with more than four cities loses its Palace city to a captor it
+  outranks, and takes the victim's central city when the war aborts, as the original does. The new civ is the highest
+  free slot; it inherits the victim's technologies, research progress, government and rates and half its treasury, takes
+  the cities of the smaller landmasses (or those farthest from the capital), the units on or homed to them, the treaty
+  words `0x2001`/`0x82801`, the victim's view of the map, and gets a Palace in its most central city. Engine policy:
+  the gate `0x4d38ef` always passes and the civ creation `0x488499` is not run (no start search, no first units; the
+  leader is the first one no other civ holds). A `Campaign` gives a living civ without a player the campaign's policy
+  player after each round. The human session does not yet adopt such a civ.
+
 - **Incite a Revolt's transfer runs the capture dispatcher** (#566, behaviour change): `0x4a4e19` calls `0x53c765`
   with the choice (1 or 2) as the mode, and the engine now does too (`WorldState::capture_for_incite`, the same
   `capture_city` as an occupation with its mode). The incited city loses a size point above size 1 (no draw; a size-1 city

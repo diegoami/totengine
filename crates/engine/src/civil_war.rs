@@ -439,6 +439,199 @@ pub fn civil_war(i: &WarInputs, map: &SiteMap) -> War {
     done(o, calls, 1)
 }
 
+impl WorldState {
+    /// Run the civil war `0x53b99f(victim)` on the world (the capture dispatcher's test, #566):
+    /// the verified kernel on the world's own cities, units and tiles, and its writes applied to
+    /// the engine. Returns the routine's answer, true when a war happened.
+    ///
+    /// Engine policy for what the world lacks: the gate `0x4d38ef` always lets the war go on; the
+    /// civ creation `0x488499` is not run (its slices B and C, the start-position search and the
+    /// first units, are not applied): the new civ takes the victim's technologies, research
+    /// progress and rates, gets the first leader no other civ uses, and has no unit of its own
+    /// but those the war hands over; the names, the box, the redraw, the stamps and the capital
+    /// column word are not modelled.
+    pub(crate) fn run_civil_war(&mut self, victim: u8) -> bool {
+        let v = usize::from(victim & 7);
+        let live_units = |s: &Self, c: usize| {
+            s.units
+                .iter()
+                .filter(|u| u.id != 0 && usize::from(u.owner) == c)
+                .count() as i16
+        };
+        let live_cities = |s: &Self, c: usize| {
+            s.cities
+                .iter()
+                .filter(|k| k.city_id != 0 && (k.owner & 0x0f) as usize == c)
+                .count() as i16
+        };
+        let mut unit_words = [0i16; 8];
+        let mut city_counts = [0i16; 8];
+        for c in 0..8 {
+            unit_words[c] = live_units(self, c);
+            city_counts[c] = live_cities(self, c);
+        }
+        let palace = self.cities.iter().find(|c| {
+            c.city_id != 0 && c.map_id == 0 && (c.owner & 0x0f) as usize == v && c.has_building(1)
+        });
+        let capital_x = palace.map_or(0, |c| c.x as i16);
+        let cities: Vec<WarCity> = self
+            .cities
+            .iter()
+            .map(|c| WarCity {
+                x: i32::from(c.x),
+                y: i32::from(c.y),
+                map: i32::from(c.map_id),
+                owner: (c.owner & 0xff) as i8,
+                size: c.size as u8,
+                live: c.city_id != 0,
+                palace: c.has_building(1),
+            })
+            .collect();
+        // Stack links: along each tile the head (position 0) has no previous unit.
+        let mut order: Vec<usize> = (0..self.units.len())
+            .filter(|&k| self.units[k].id != 0)
+            .collect();
+        order.sort_by_key(|&k| (self.units[k].x, self.units[k].y, self.units[k].stack_pos, k));
+        let mut units: Vec<WarUnit> = self
+            .units
+            .iter()
+            .map(|u| WarUnit {
+                x: i32::from(u.x),
+                y: i32::from(u.y),
+                map: 0,
+                owner: u.owner as i8,
+                home: u.home,
+                live: u.id != 0,
+                prev: -1,
+                next: -1,
+            })
+            .collect();
+        for pair in order.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            if (self.units[a].x, self.units[a].y) == (self.units[b].x, self.units[b].y) {
+                units[a].next = b as i16;
+                units[b].prev = a as i16;
+            }
+        }
+        let map = SiteMap::from_world(self);
+        let inputs = WarInputs {
+            victim: v,
+            turn: self.turn,
+            alive: self.ai_state.alive_mask,
+            current: -1,
+            gate: true,
+            new_ok: true,
+            unit_words,
+            city_counts,
+            pops: self.ai_state.population,
+            gold: self.treasury[v],
+            word_6916: 0,
+            government: self.governments[v],
+            rates: self.research[v].progress as u16,
+            byte_68b8: self.research[v].acquired,
+            block: self.techs[v],
+            capital_x,
+            tiles: (map.width / 2) * map.height,
+            cities,
+            units,
+        };
+        let war = civil_war(&inputs, &map);
+        if war.answer == 0 {
+            return false;
+        }
+        // The new civ is the highest free slot, as the kernel chooses it.
+        let new = (1..8usize)
+            .rev()
+            .find(|&c| unit_words[c] == 0 && city_counts[c] == 0)
+            .unwrap_or(0);
+        self.apply_war(&war, v, new);
+        true
+    }
+
+    fn apply_war(&mut self, war: &War, victim: usize, new: usize) {
+        // The civ tables the new-civ applier models (treasury, government, counts, populations,
+        // treaty words, the alive mask).
+        self.apply_new_civ_writes(&war.writes);
+        let get = |a: u32| war.writes.get(&a).copied();
+        if new != 0 {
+            let base = new as u32 * CIV;
+            for (k, b) in self.techs[new].iter_mut().enumerate() {
+                if let Some(v) = get(0x5f6900 + base + k as u32) {
+                    *b = v;
+                }
+            }
+            self.research[new] = tot_kit::ResearchState {
+                progress: match (get(0x5f68b0 + base), get(0x5f68b0 + base + 1)) {
+                    (Some(a), Some(b)) => i16::from_le_bytes([a, b]),
+                    _ => 0,
+                },
+                acquired: get(0x5f68b8 + base).unwrap_or(0),
+                ..tot_kit::ResearchState::default()
+            };
+            self.science_rates[new] = self.science_rates[victim];
+            self.tax_rates[new] = self.tax_rates[victim];
+            let taken: Vec<i16> = (1..8)
+                .filter(|&c| c != new)
+                .map(|c| self.ai_state.leader_ids[c])
+                .collect();
+            self.ai_state.leader_ids[new] = (0..21i16).find(|l| !taken.contains(l)).unwrap_or(-1);
+        }
+        for (&a, &b) in &war.writes {
+            if (CITIES..CITIES + CITY * self.cities.len() as u32).contains(&a)
+                && (a - CITIES) % CITY == 0xa
+            {
+                let k = ((a - CITIES) / CITY) as usize;
+                self.cities[k].owner = u16::from(b);
+            } else if (UNITS..UNITS + UNIT * self.units.len() as u32).contains(&a) {
+                let k = ((a - UNITS) / UNIT) as usize;
+                match (a - UNITS) % UNIT {
+                    9 => self.units[k].owner = b,
+                    0x12 => self.units[k].home = b,
+                    _ => {}
+                }
+            }
+        }
+        for call in &war.calls {
+            let f: Vec<&str> = call.split(':').collect();
+            match f[0] {
+                "known" => {
+                    let (k, civ): (usize, usize) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+                    // `0x42fa90`: the civ learns the city and its size.
+                    let c = &mut self.cities[k];
+                    c.known_to |= 1 << civ;
+                    c.known_sizes[civ & 7] = c.size as u8;
+                }
+                "reveal" => {
+                    let (x, y): (u16, u16) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+                    let bit: u8 = f[3].parse().unwrap();
+                    if let Some(i) = self.map.stored_index(x, y) {
+                        self.map.visible[i] |= bit;
+                    }
+                }
+                "claim" => {
+                    let (x, y): (u16, u16) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+                    let civ: u8 = f[3].parse().unwrap();
+                    if let Some(i) = self.map.stored_index(x, y) {
+                        self.map.owner[i] = civ & 0x0f;
+                    }
+                }
+                "palace" => {
+                    // `0x4300af(city, 1, 1)`: the civ's one Palace stands in this city.
+                    let k: usize = f[1].parse().unwrap();
+                    let owner = self.cities[k].owner & 0x0f;
+                    for (j, c) in self.cities.iter_mut().enumerate() {
+                        if c.city_id != 0 && c.owner & 0x0f == owner && j != k {
+                            c.buildings[0] &= !(1 << 1);
+                        }
+                    }
+                    self.cities[k].buildings[0] |= 1 << 1;
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

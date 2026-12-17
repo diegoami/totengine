@@ -591,6 +591,93 @@ impl WorldState {
     }
 }
 
+/// What part E reads: the locals of the frame and what the engine lacks.
+#[derive(Debug, Clone)]
+pub struct PartEInputs {
+    /// The health class `-0xd4`, the domain `-0x144`, the effective role `-0xe0`, the zone-of-control mark
+    /// `-0x158`, the own-city distance `-0x38`, the reputation flag `-0xec`, the fortress mark `-0xb8`.
+    pub health: i32,
+    pub domain: i32,
+    pub role: i32,
+    pub zoc: i32,
+    pub own_distance: i32,
+    pub reputation_flag: i32,
+    pub fortress: i32,
+    /// The defence byte of the tile's terrain (`0x5d11f1` + 24 a terrain), the unit's word `+6`, the movement
+    /// allowance `0x568da2` and the move unit `0x5f5eb8`.
+    pub terrain_defense: i32,
+    pub flags: u16,
+    pub allowance: i32,
+    pub move_unit: i32,
+}
+
+/// What part E did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartE {
+    /// The tail it left by (`51b292`, `51b28d`, `51b288`, `51b283`, `51b27e`) or `50fc6d` (the next block).
+    pub stop: &'static str,
+    /// Every local it wrote.
+    pub frame: BTreeMap<u32, u32>,
+    /// The unit's byte `+0xe` when the block wrote it (class 3: `0x44`).
+    pub byte_e: Option<u8>,
+}
+
+impl WorldState {
+    /// The unit AI's prologue, part E, `0x50ee31` from `0x50fa48` to `0x50fc6d`: a damaged unit goes
+    /// home (`0x4a3a6f`, [`WorldState::go_home`]), rests, or fortifies. The unit's orders and Go To
+    /// destination change as the go-home routine writes them; its moves left are the unit's.
+    pub fn unit_ai_part_e(&mut self, rules: &Rules, unit: usize, inp: &PartEInputs) -> PartE {
+        let mut out = PartE {
+            stop: "50fc6d",
+            frame: BTreeMap::new(),
+            byte_e: None,
+        };
+        let sea_group =
+            inp.role == 2 || (inp.role == 4 && self.stack_sum(rules, unit as i32, 2) < 2);
+        if inp.health == 2 && inp.domain == 2 && sea_group {
+            self.go_home(rules, unit);
+            if self.units[unit].moves_left == 0 {
+                out.stop = "51b292";
+                return out;
+            }
+            if self.units[unit].orders == 0x0C {
+                out.frame.insert(0xA0, 1);
+                out.stop = "51b28d";
+                return out;
+            }
+        }
+        if inp.health != 3 {
+            return out;
+        }
+        out.byte_e = Some(0x44);
+        if inp.domain == 0 && inp.role <= 1 {
+            let stays = inp.flags & 0x100 != 0 || inp.terrain_defense > 2;
+            let rests = inp.role == 1
+                || inp.allowance <= inp.move_unit
+                || inp.zoc == 0
+                || inp.own_distance > 8;
+            if stays && rests && inp.reputation_flag == 0 {
+                out.frame.insert(0xC4, 8);
+                out.stop = "51b288";
+                return out;
+            }
+        }
+        if inp.domain == 0 && inp.fortress != 0 && inp.reputation_flag == 0 {
+            out.frame.insert(0xC4, 8);
+            out.stop = "51b283";
+            return out;
+        }
+        if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 1 {
+            return out;
+        }
+        self.go_home(rules, unit);
+        if self.units[unit].orders == 0x0C || self.units[unit].moves_left == 0 {
+            out.stop = "51b27e";
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -1045,6 +1132,96 @@ pub(crate) mod tests {
             assert_eq!(got.frame, want, "frame\n{}", &line[..80]);
             assert_eq!(got.byte_e, f[11].parse::<u8>().unwrap(), "byte e");
             *seen.entry(f[9].to_string()).or_default() += 1;
+        }
+        eprintln!("{seen:?}");
+    }
+    #[test]
+    fn native_unit_ai_prologue_e_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/unit-ai-prologue-e-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            assert_eq!(f.len(), 13, "{}", &line[..60]);
+            let slot: usize = f[0].parse().unwrap();
+            let humans: u8 = f[6].parse().unwrap();
+            let mut w = build_world(&base, f[3], f[2], f[1], slot, 0, 0xFF, humans, 0, false);
+            for (i, t) in f[3].split(',').enumerate() {
+                w.map.landmass[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+            }
+            let mut proto = w.units[slot].clone();
+            (proto.id, proto.x, proto.y) = (0, 0, 0);
+            w.units = vec![proto; 16];
+            for u in list(f[1]).iter().map(|u| numbers(u)) {
+                let s = &mut w.units[u[0] as usize];
+                (s.id, s.type_id, s.owner) = (100 + u[0] as u32, u[1] as u8, u[2] as u8);
+                (s.x, s.y) = (u[3] as u16, u[4] as u16);
+                s.orders = 0xFF;
+            }
+            let links: Vec<Vec<i64>> = f[4]
+                .split('+')
+                .map(|l| l.split(':').map(|v| v.parse().unwrap()).collect())
+                .collect();
+            for l in links.iter().filter(|l| l[1] == -1) {
+                let (mut at, mut pos) = (l[0], 0u16);
+                while at >= 0 {
+                    w.units[at as usize].stack_pos = pos;
+                    pos += 1;
+                    at = links.iter().find(|x| x[0] == at).map_or(-1, |x| x[2]);
+                }
+            }
+            let roles: Vec<Vec<i64>> = list(f[5]).iter().map(|t| numbers(t)).collect();
+            let rules = rules_of(
+                &roles
+                    .iter()
+                    .map(|t| [t[0], t[2], t[1], 0, 1, 0, 0])
+                    .collect::<Vec<_>>(),
+            );
+            let ins: Vec<i32> = f[7].split(',').map(|v| v.parse().unwrap()).collect();
+            let unit: Vec<&str> = f[8].split(',').collect();
+            let inputs = PartEInputs {
+                health: ins[0],
+                domain: ins[1],
+                role: ins[2],
+                zoc: ins[3],
+                own_distance: ins[4],
+                reputation_flag: ins[5],
+                fortress: ins[6],
+                terrain_defense: ins[7],
+                flags: hex(unit[0]) as u16,
+                allowance: unit[2].parse().unwrap(),
+                move_unit: ins[8],
+            };
+            w.units[slot].moves_left = unit[1].parse().unwrap();
+            let got = w.unit_ai_part_e(&rules, slot, &inputs);
+            assert_eq!(got.stop, f[10], "stop\n{}", &line[..80]);
+            let want: BTreeMap<u32, u32> = if f[11] == "-" {
+                BTreeMap::new()
+            } else {
+                f[11]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (hex(o) as u32, hex(v) as u32)
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want, "frame\n{}", &line[..80]);
+            let after: Vec<i64> = f[12].split(',').map(|v| v.parse().unwrap()).collect();
+            assert_eq!(
+                u64::from(w.units[slot].orders),
+                after[0] as u64,
+                "orders\n{}",
+                &line[..80]
+            );
+            assert_eq!(
+                got.byte_e.map_or(0, i64::from),
+                if after[1] == 0x44 { 0x44 } else { 0 },
+                "byte e"
+            );
+            *seen.entry(f[10].to_string()).or_default() += 1;
         }
         eprintln!("{seen:?}");
     }

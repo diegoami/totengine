@@ -10,6 +10,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The unit AI's prologue, part E, is ported** (#560, #561, #114): `0x50ee31` from `0x50fa48` to `0x50fc6d`
+  (`engine::unit_ai::WorldState::unit_ai_part_e`, `tools/unit_ai_prologue_e_check.py`, 3,000 native contexts, every local written compared,
+  evidence §Unit AI prologue, part E; 21 of 21 breakages killed): a damaged sea unit goes home, a land unit rests or fortifies, a class 3 unit
+  goes home (`engine::go_home`, checked on 3,000 more worlds). Not wired.
+
 - **The AI's search for the own port to ferry to is ported** (#114): `0x50ee31` from `0x512950` to `0x512dba`
   (`engine::ferry_search`, `tools/ferry_search_check.py`, 3,000 native contexts comparing every local written, evidence §Ferrying port
   search; 22 of 22 observable breakages killed): the own port city with the lowest score gets the ship's go-to orders. Not wired.

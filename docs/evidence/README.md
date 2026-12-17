@@ -7915,12 +7915,63 @@ replay compares) and the unit's movement is spent `0x56cddc` (exit `0x50b6a8`). 
 worker does nothing on a city tile, so a companion-held city tile only loses
 the movement.
 
-The second call, in the unit AI `0x50ee31` (`0x515cf5`, a richer block with
-per-civ stats from `0x5f6e70`), is not run. `BuiltInAi` follows the block as far as
+The second call, in the unit AI `0x50ee31` (`0x515cf5`), is the next section.
+`BuiltInAi` follows the block as far as
 its observation shows (`Observation::human_mask`, the visible improvements and
 cities): "no strong attack" is approximated by "no enemy unit adjacent" and "the
 nearest city" by the nearest known one; engine policy, which never fires in an
 all-AI game (no human civ).
+
+## AI pillage block, the second (#561)
+
+`tools/ai_pillage2_check.py` executes the second of the original AI's two calls
+of the pillage worker, the block `0x515af3..0x515cfa` of the unit AI `0x50ee31`,
+from a manual frame on the harness of `pillage_check.py` (`ai-pillage2-vectors.txt`,
+summary in `ai-pillage2.json`): 3,000 contexts (261 take the worker's exit),
+replayed by `pillage::tests::native_ai_pillage_block_2_vectors` (25 of 25
+breakages of `WorldState::ai_pillage_block_2` killed, list
+`mutations/ai-pillage-2.json`). The block reads nine locals of the unit AI's
+frame, which the probe sets from the case: the unit's slot (`ebp-0x168`), the AI's
+civ (`-0x180`), a city slot (`-0x84`, the one the unit AI found nearest), a tile
+(`-0xd0`, `-0xe4`, the unit's own in the unit AI; the probe also uses another
+tile in a fifth of the cases), a landmass index (`-0xfc`), the unit's role code
+(`-0x104`), a busy flag (`-0x128`) and a distance (`-0x178`). How the unit AI came by
+them (thousands of instructions earlier) is **not** covered, and the engine's
+`BuiltInAi` has no such locals: the port is a kernel on `AiPillageFrame`, not wired
+into any AI. Original callees run unchanged, the worker with everything it calls;
+the replacements are those of `pillage_check.py`. The vectors hold synthetic maps
+and numbers only. Units are undamaged (the allowance with damage is its own,
+verified slice), the world has one-move ships (46) and flyers (47) beside the
+harness's land types so that the block's domain test is reachable, and some city
+owners are civ numbers 8 to 15.
+
+What it does, in order; any failed test leaves for `0x515d07` (the rest of the unit AI):
+
+1. The unit's movement allowance (`0x568da2`, not the movement left) must not exceed
+   the move unit `[0x5f5eb8]` = 3 (a land unit of one move).
+2. The city slot must not be negative. Its owner byte (`+0x0a`; `0x5fd15a`) must be a
+   **human** civ: the original shifts 1 by the byte and tests the byte-sized mask
+   `[0x60765b]`, so a civ number of 8 or more is never human (a port that wraps the
+   shift at 8 passes it: mutation "owner 8 or more aliased"). A freed slot reads as
+   owner 0 here (engine policy; the original reads whatever the record holds).
+3. The AI civ's treaty word towards that owner (`0x5f68c8`, row of 3,348 bytes per civ)
+   must have the war bit `0x2000`.
+4. The unit's type must have domain 0 (`0x5f4709`) and an attack (`0x5f470c`) above 0.
+5. The decision: the tile's owner (`0x5704fa`: its owner nibble when the tile flags are
+   `& 0x82 == 0x82`, else -1; `0x570169` answers -1 for the nibble 15, **an unowned tile
+   is not another's**: the first port said it was and the replay caught it) different from
+   the AI civ pillages; irrigation, a mine or a fortress (flags `& 0x4c`) with the distance
+   under 4 pillages; otherwise any of `& 0x5c` (the road bit counts here) pillages when the
+   civ has no city on the landmass (`0x5f6e70[civ][landmass]` = 0) and the distance is under
+   8, or whatever the distance when the role code is 9.
+6. A set busy flag (`ebp-0x128`) stops it: the exit is `0x515d07`. Otherwise the worker
+   `0x4a35da(unit, 0)` runs (the auto choice, `pillage_work`, whose end state the replay
+   compares, including an incident box answered "refuse", which leaves everything as it was) and
+   the unit AI ends for this unit (`0x51b1bb`).
+
+Not covered: everything that precedes the block in the unit AI; the notes to the AI
+(`0x4796d0`) the worker makes are reported as in the first block; the first block's score and
+direction.
 
 ## Caravan arrival (#566)
 

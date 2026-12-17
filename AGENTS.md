@@ -771,6 +771,18 @@ scan uses the *tile* step offsets as block offsets; the probe's first world (48 
 no air mover hid the air skip (`0x48e7ec`). Not ported: reading the saved block, more than one map. Open: the capture
 dispatcher's wiring, the new-civ initializer's callees, AI ferrying (#114) and Automate Settler (assessed, not one slice each).
 
+The fifty-ninth step ports **the original AI's second pillage block**, `0x50ee31` from `0x515af3` to `0x515cfa`
+(`engine::pillage::WorldState::ai_pillage_block_2`, `AiPillageFrame`, `tools/ai_pillage2_check.py`: 3,000 native contexts, 261
+reaching the worker, evidence §AI pillage block, the second; 25 breakages killed): entered at its first instruction with the
+nine unit-AI locals it reads (unit, civ, nearest-city slot, tile, landmass, role, busy flag, distance); a one-move land
+unit with an attack, a human civ's city nearest and war with it pillages on foreign-owned ground (`0x5704fa`, which answers
+-1 for the nibble 15), on `& 0x4c` improvements with the distance under 4, or on `& 0x5c` ones far from the civ's own cities,
+or at role 9, unless busy; then the worker `0x4a35da(unit, 0)`. **Traps found:** a civ number of 8 or more is never a human's
+(the original shifts by the whole byte), and the first port wrongly counted an unowned tile as another's. **Not wired** (the
+built-in AI has no such locals). The assessment of AI ferrying (#114) and Automate Settler is in `docs/remote-handoff.md` §3
+item 5: both live in the 12,646-instruction unit AI, not one slice each. Open: the AI's other blocks (ferrying in
+`0x512a00`..`0x515af3`), Automate Settler, the capture dispatcher's wiring, the new-civ initializer's callees.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

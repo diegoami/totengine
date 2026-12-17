@@ -54,6 +54,9 @@ pub struct CaptureContext {
     pub reply: bool,
     /// What `0x53b99f(victim)` answers: true ends the civil-war test.
     pub no_civil_war: bool,
+    /// Run the civil war on the world instead of answering from the two fields below (the
+    /// engine's own captures; the native probe's contexts leave it false).
+    pub run_civil_war: bool,
     /// What the civil war `0x53b6ba(victim)` returns: a city slot, or negative for none.
     pub civil_result: i32,
     /// Run the treaty-break consequences `0x44af04` MAKEAGGRESSION calls (the native probe
@@ -86,6 +89,7 @@ impl WorldState {
             active: victim,
             accept: true,
             no_civil_war: true,
+            run_civil_war: true,
             civil_result: -1,
             consequences: true,
             ..Default::default()
@@ -199,7 +203,14 @@ impl WorldState {
                 let first = usize::from(self.ai_state.power_reference).min(7);
                 rank(self, first) < rank(self, v)
             };
-            if outranks && !ctx.no_civil_war {
+            if outranks && ctx.run_civil_war {
+                // The war on the world (`WorldState::run_civil_war`): an answer of 1 goes on, 0
+                // takes the victim's central city as the original does.
+                out.steps.push(format!("civil_war:{victim}"));
+                if !self.run_civil_war(victim) {
+                    civil = self.central_city(victim).map_or(-1, |c| c as i32);
+                }
+            } else if outranks && !ctx.no_civil_war {
                 out.steps.push(format!("civil_war:{victim}"));
                 civil = ctx.civil_result;
             }
@@ -411,6 +422,7 @@ mod tests {
                 accept: f[20] == "1",
                 reply: f[21].parse::<i32>().unwrap() >= 0,
                 no_civil_war: f[16] != "0",
+                run_civil_war: false,
                 civil_result: f[17].parse().unwrap(),
                 consequences: false,
             };

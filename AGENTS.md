@@ -750,6 +750,14 @@ the "newly seen" flag of a neighbouring stack reads the *other* unit's visibilit
 owner nibble of 8 shifts out of a byte and reads past the treaty row. **Not wired.** Open: the integrity check `0x568860` (next
 slice), `0x49ed55`, the palette routines and the map selector, hosting a new civ in the engine's world.
 
+The fifty-seventh step **starts the civil war's caller** (`WorldState::run_civil_war` in `engine::civil_war`, called by
+`capital_part` through `CaptureContext::run_civil_war`; `Campaign::adopt_new_civs`; a behaviour change, in CHANGELOG): a computer
+civ with more than four cities that loses its Palace city to a captor it outranks splits by the verified `0x53b99f`; its writes
+are applied to cities, units, civ tables, treaty words, tile views and claims, and Palaces. Engine policy: the gate always passes,
+the civ creation `0x488499` is not run (the new civ copies the victim's technologies, research and rates and takes the first free
+leader), names/box/redraw/stamps are not modelled, the human session does not adopt the new civ's player. Still open: the
+captor word `0x5f68b6`, the notices, per-type unit counts, `0x568860` (session B), the palette routines and map selector.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

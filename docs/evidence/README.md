@@ -8876,6 +8876,13 @@ network branches (`[0x607652] >= 3`) are not run.
   rest of the dispatcher after `0x53d2ee` is not ported, and the gate `0x4d38ef` and the recorded callees (creation
   slices A to C exist in `engine::new_civ`) need the engine's world to host a new civ first.
 
+**Wired** (`WorldState::run_civil_war`, called from the capture dispatcher's first part): the kernel runs on the world's own
+cities, units (stacks rebuilt from `stack_pos`), tiles and civ tables, and its write list is applied to the modelled state: city
+owners and unit owner/home bytes, treasury, government, counts and populations, the treaty words, the technology block
+(`0x5f6900`, the civ record's advances `@96`), the research word `0x5f68b0` (`@16`, the progress) and byte `0x5f68b8` (`@24`, the
+acquired count), the alive mask, and from the calls the knowledge marks, the shown tiles, the claims and the Palaces. The war's
+"answer" is 1 when it happened and 0 when it aborted (the dispatcher then marks the city and takes `0x53b6ba(victim)`).
+
 ## Capture effects (#566)
 
 [`capture-effects.json`](capture-effects.json) and [`capture-effects-vectors.txt`](capture-effects-vectors.txt) retain 2,000

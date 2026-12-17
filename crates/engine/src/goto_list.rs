@@ -112,7 +112,7 @@ impl WorldState {
 
     /// The numbers of the bodies of water the city touches, in the order of
     /// its eight neighbours (`0x4358f8`, `0x435ca5`): ocean tiles only.
-    fn city_waters(&self, city: usize) -> Vec<u8> {
+    pub(crate) fn city_waters(&self, city: usize) -> Vec<u8> {
         let c = &self.cities[city];
         let mut bodies = Vec::new();
         for &(dx, dy) in &NEIGHBOURS {

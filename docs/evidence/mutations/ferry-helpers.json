@@ -1,0 +1,52 @@
+[
+ [
+  "weight first group",
+  "let (mut n, mut k, mut total) = (i32::from(n), 3, 0);",
+  "let (mut n, mut k, mut total) = (i32::from(n), 4, 0);"
+ ],
+ [
+  "weight group size",
+  "let t = n.min(5);",
+  "let t = n.min(4);"
+ ],
+ [
+  "weight step",
+  "        k -= 1;\n        if n == 0 || k <= 0 {",
+  "        k -= 2;\n        if n == 0 || k <= 0 {"
+ ],
+ [
+  "share any",
+  "            .any(|body| self.touches_water(other, body))",
+  "            .all(|body| self.touches_water(other, body))"
+ ],
+ [
+  "fast flag",
+  "if fast && SiteMap::from_world(self).unit_owner(x, y, 0) < 0 {",
+  "if !fast && SiteMap::from_world(self).unit_owner(x, y, 0) < 0 {"
+ ],
+ [
+  "fast test",
+  "unit_owner(x, y, 0) < 0 {\n            return -1;",
+  "unit_owner(x, y, 0) <= 0 {\n            return -1;"
+ ],
+ [
+  "first unit",
+  "u.id != 0 && (i32::from(u.x), i32::from(u.y)) == (x, y)",
+  "(i32::from(u.x), i32::from(u.y)) == (x, y)"
+ ],
+ [
+  "tile match",
+  "(i32::from(u.x), i32::from(u.y)) == (x, y)\n        });",
+  "i32::from(u.x) == x\n        });"
+ ],
+ [
+  "head of stack",
+  "first.map_or(-1, |i| self.stack_head(i as i32))",
+  "first.map_or(-1, |i| i as i32)"
+ ],
+ [
+  "none answer",
+  "first.map_or(-1, |i| self.stack_head",
+  "first.map_or(0, |i| self.stack_head"
+ ]
+]

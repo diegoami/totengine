@@ -880,6 +880,12 @@ the type (`0x57073a`: advanced bit `0x10` under the ocean-only policy), on the u
 that is no city becomes the destination; the unit gets orders `0xc`. **Not wired.** Open: the blocks from `0x50fa48`, a ferrying sub-block
 (`0x512a00`..), the settler blocks that do not use the multi-map helpers.
 
+The seventy-first step ports **three helpers of the ferrying blocks**, `0x435ca5` (two cities share a body of water), `0x50cd73` (a
+weight of the civ's city count on a landmass) and `0x5691ed` (the head of the stack on a tile) (`engine::ferry_helpers`,
+`tools/ferry_helpers_check.py`: 1,500 native contexts, 10 observable breakages killed, three equivalent survivors, evidence §Ferrying
+helpers). **Not wired.** Open: the ferrying block `0x512a00`..`0x512dba` (these helpers are its last unported callees), the blocks from
+`0x50fa48`, the settler blocks that avoid the multi-map helpers.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

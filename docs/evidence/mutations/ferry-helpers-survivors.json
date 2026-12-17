@@ -1,0 +1,17 @@
+[
+ [
+  "weight stop at k",
+  "if n == 0 || k <= 0 {",
+  "if n == 0 || k < 0 {"
+ ],
+ [
+  "weight stop n",
+  "if n == 0 || k <= 0 {",
+  "if k <= 0 {"
+ ],
+ [
+  "share swapped",
+  "self.city_waters(city)\n            .into_iter()\n            .any(|body| self.touches_water(other, body))",
+  "self.city_waters(other)\n            .into_iter()\n            .any(|body| self.touches_water(city, body))"
+ ]
+]

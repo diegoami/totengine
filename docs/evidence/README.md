@@ -7784,6 +7784,24 @@ Not covered: everything from `0x50f716` on (the type-specific blocks, the healin
 tails); `0x505b1f` is an exit, not run. **Not wired.** The reputation bytes, pair counters and moves left are inputs
 (`PartBInputs`).
 
+## Ferrying helpers (#114)
+
+`tools/ferry_helpers_check.py` runs three small helpers of the original AI's ferrying blocks, `0x435ca5`, `0x50cd73` and `0x5691ed`, with
+everything they call, under Unicorn on the harness of `pillage_check.py` (`ferry-helpers-vectors.txt`, `ferry-helpers.json`): 1,500
+contexts, 37,792 city pairs, 18,000 weights and 15,360 positive tile heads, replayed by `ferry_helpers::tests::native_ferry_helper_vectors`
+(10 of 10 observable breakages of `engine::ferry_helpers` killed, `mutations/ferry-helpers.json`; three equivalent ones are in
+`ferry-helpers-survivors.json`). Worlds have several bodies of water (landmass numbers 2..5 and 0xff for ocean), cities of every civ, stacked
+units on two tiles and the zeroed unused slots (standing at (0, 0)).
+
+* **`0x435ca5(city, other)`**: whether `other` touches (`0x4358f8`) a body of water that is the landmass number of an ocean neighbour of
+  `city` (the relation is symmetric, so the argument order cannot be told apart).
+* **`0x50cd73(civ, landmass)`**: from the city count byte `0x5f6e70[civ][landmass]` (the engine has no such table: an input), 3 for each of the
+  first five cities, 2 for each of the next five, 1 for each of the next five: 0..30.
+* **`0x5691ed(x, y, map)`**: the head of the stack of the first live unit (lowest slot; a dead slot is skipped even at its own (0, 0)) on the tile,
+  -1 for none; with the global `0x5de648` set a tile without a unit flag answers -1 first (`0x57054f`).
+
+**Not wired.** The ferrying block they serve (`0x512a00`..`0x512dba`) is the next slice.
+
 ## Coast go-to (#560, #561, #114)
 
 `tools/coast_goto_check.py` runs the unpatched `civ2.bak` routine `0x505b6f(unit, arg, x, y)` with everything it calls, `0x505b1f` and

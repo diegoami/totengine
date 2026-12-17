@@ -82,11 +82,13 @@ files.
 | Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- | --- |
 | `KINGDOM/Tax Rate` | Shift+T | done | `Order::SetRates` | U09, U32; evidence §Rates, revolution and government selection | open | [#196](https://github.com/diegoami/totengine/issues/196) |
-| `KINGDOM/Find City` | Shift+C | partial | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `KINGDOM/Find City` | Shift+C | done | client | Menu only; Game.txt `@FINDCITY` | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `KINGDOM/REVOLUTION` | Shift+R | done | `Order::Revolution`, `Order::SetGovernment` | U10, U31 | open | [#196](https://github.com/diegoami/totengine/issues/196) |
 
-Find City: `Kingdom > Cities` cycles city windows; the original's named
-city picker is absent.
+Find City: opens the original's list ("Where in the heck is . . .", button "Zoom To
+City", Game.txt `@FINDCITY`) of the cities the viewer knows, by name, and centres the
+map on the chosen one; presentation only. The original's exact list scope is not
+evidenced beyond that dialog text. `Kingdom > Cities` still cycles city windows.
 
 ### View
 
@@ -102,7 +104,7 @@ city picker is absent.
 | `VIEW/Max Zoom Out` | Ctrl+X | done | client | Menu only; U30 | open | |
 | `VIEW/Show Map Grid` | Ctrl+G | done | client | Menu only; U30 | open | |
 | `VIEW/Arrange Windows` | | out-of-scope | — | single-surface clients have no movable windows | — | |
-| `VIEW/Show Hidden Terrain` | t | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Show Hidden Terrain` | t | done | client | Menu only; Game.txt `@HIDDENTERRAIN` | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `VIEW/Center View` | c | done | client | Menu only | open | |
 | `VIEW/Map Layout` | | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
 | `VIEW/City Layout` | | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
@@ -114,6 +116,11 @@ per level are not decoded (its `Menu.txt` names the six levels only), so the
 pixel sizes are not claimed to match. Show Map Grid draws each visible tile's
 outline (the original's grid is a game option; here a session toggle, not in
 checkpoints).
+
+Show Hidden Terrain: opens the original's "Hidden Terrain" box ("Close this box when
+finished viewing.", Game.txt `@HIDDENTERRAIN`) and, while it is open, the map draws
+without units and cities. That reading of what the original hides is an interpretation
+of the dialog (no capture shows its effect); the client departs from nothing else.
 
 ### Orders
 

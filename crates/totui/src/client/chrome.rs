@@ -221,6 +221,7 @@ impl Client {
             1 => vec![
                 item("Tax rates…", "Shift+T", Action::Rates),
                 item("Revolution…", "Shift+R", Action::Revolution),
+                item("Find city…", "Shift+C", Action::FindCity),
                 item("Cities", "", Action::City),
             ],
             2 => vec![
@@ -234,6 +235,7 @@ impl Client {
                     Action::Mode,
                 ),
                 item("Center view", "C", Action::Center),
+                item("Show hidden terrain", "T", Action::HiddenTerrain),
                 item("Zoom in", "Z", Action::Zoom(1.25)),
                 item("Zoom out", "X", Action::Zoom(0.8)),
                 item("Max zoom in", "Ctrl+Z", Action::ZoomSet(super::ZOOM_MAX_IN)),

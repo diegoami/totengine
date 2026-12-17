@@ -926,6 +926,8 @@ const HELP: [&[(&str, &str)]; 2] = [
         ("Ctrl+Z", "Max zoom in"),
         ("Shift+X / Ctrl+X", "Medium / max zoom out"),
         ("Ctrl+G", "Show / hide the map grid"),
+        ("t", "Show hidden terrain"),
+        ("Shift+C", "Find city"),
         ("Ctrl+N", "End turn"),
         ("Ctrl+S / L", "Save / load checkpoint"),
         ("", ""),

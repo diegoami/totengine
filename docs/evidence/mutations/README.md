@@ -62,6 +62,7 @@ when a later fix added breakages.
 | `ai-pillage-2.json` | `crates/engine/src/pillage.rs` | `native_ai_pillage_block_2` | 25 |
 | `automate.json` | `crates/engine/src/automate.rs` | `native_automate_vectors` | 11 |
 | `unit-ai-prologue.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue_vectors` | 28 |
+| `explore-dir.json` | `crates/engine/src/explore.rs` | `native_explore_dir` | 17 (+4 unobservable or unreachable: `explore-dir-survivors.json`) |
 | `unit-ai-prologue-d.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue_d_vectors` | 19 (+1 equivalent: `unit-ai-prologue-d-survivors.json`, only domain 2 reaches the humans test) |
 | `unit-ai-prologue-c.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue_c_vectors` | 15 (+1 equivalent: `unit-ai-prologue-c-survivors.json`, the `own != 0` test follows `> 12`) |
 | `stack-walk.json` | `crates/engine/src/stack_walk.rs` | `native_stack_walk` | 19 (+1 unreachable: `stack-walk-survivors.json`, the `0x800` limit needs a total of exactly 2048, out of reach of 16 unit slots) |

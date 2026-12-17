@@ -7784,6 +7784,26 @@ Not covered: everything from `0x50f716` on (the type-specific blocks, the healin
 tails); `0x505b1f` is an exit, not run. **Not wired.** The reputation bytes, pair counters and moves left are inputs
 (`PartBInputs`).
 
+## Coast direction (#560, #561, #114)
+
+`tools/explore_dir_check.py` runs the unpatched `civ2.bak` routine `0x5057b1(unit)` and its treaty test `0x45485b` under Unicorn on the
+harness of `pillage_check.py` (`explore-dir-vectors.txt`, `explore-dir.json`): 3,000 contexts, replayed by
+`explore::tests::native_explore_dir_vectors` (17 of 17 observable breakages of `engine::explore` killed,
+`mutations/explore-dir.json`; the four others are in `explore-dir-survivors.json`). Tiles get random terrain, owner nibbles, claim bits
+(byte `+2 >> 5`) and fertility; cities of other civs sit beside the unit; treaty words, attitudes (49, 50, 51 among them) and the human mask are
+random; the landing table holds -2 for ocean. Every callee runs unchanged.
+
+What it is, which the first reading missed: a **ship's coast-following choice**. Of the nine tiles `0x5d1600`/`0x5d1610` (the eight
+neighbours and the unit's own tile) it considers those on the map, **ocean** and (but for the own tile) free of units, scores each by the eight
+tiles around it that are on the map, **land**, not "-2" in the landing table, free of units and not claimed (`0x5703be` below 8) by a human civ
+whose word with the unit's civ has bit 2 or 4 (one point each; 12 more for a city of another civ the unit's civ is hostile to when the
+candidate is the own tile), and answers the direction with the best score (a later one wins a tie) or -1. `0x45485b(who, whom)`:
+war (`0x2000`) is hostile, alliance (`8`) never, contact without peace (`word & 5 == 1`) when the attitude `0x4546ae` is **50 or more**
+(a first port read it the other way and the vectors caught it). **Survivors:** a candidate or neighbour off the y edge or across the x wrap
+is only reached from the map's outermost two rows and columns, where this harness's unit placement crashes (the neighbour tests are killed from
+the interior); the landing-table test is equivalent under the engine's ocean-only policy; the bonus 12 cannot be told from 9..13 by the
+answer (no candidate scores above 8 without it). **Not wired.**
+
 ## Unit AI prologue, part D (#560, #561)
 
 `tools/unit_ai_prologue_d_check.py` enters the unit AI `0x50ee31` at `0x50f88e` (the probe class of part B, stops `0x51b297` and

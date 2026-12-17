@@ -10,6 +10,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The AI's ship coast direction `0x5057b1` is ported** (#560, #561, #114) with its hostility test `0x45485b`
+  (`engine::explore`, `tools/explore_dir_check.py`, 3,000 native contexts, evidence §Coast direction; 17 of 17 observable breakages
+  killed): the direction of the nine tiles around a ship with the most unclaimed, unoccupied land to see, 12 more for a hostile city.
+  Not wired.
+
 - **The unit AI's prologue, part D, is ported** (#560, #561): `0x50ee31` from `0x50f88e` to `0x50fa48`
   (`engine::unit_ai::WorldState::unit_ai_part_d`, `tools/unit_ai_prologue_d_check.py`, 3,000 native contexts, every local written
   compared, evidence §Unit AI prologue, part D; 19 of 19 reachable breakages killed): a damaged land, sea or air unit goes to heal

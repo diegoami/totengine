@@ -16,8 +16,8 @@
  ],
  [
   "tie-later",
-  "if total < best.0 {",
-  "if total <= best.0 {"
+  "                        i32::from(self.cities[j].y),\n                    )\n                })\n                .sum();\n            if total < best.0 {",
+  "                        i32::from(self.cities[j].y),\n                    )\n                })\n                .sum();\n            if total <= best.0 {"
  ],
  [
   "flat-flag",

@@ -1,18 +1,18 @@
 [
  [
   "no break",
-  "self.treaty_break(rules, who, whom, -1);",
+  "self.treaty_break_with_cascade(rules, who, whom, -1);",
   "let _ = rules;"
  ],
  [
   "break swapped",
-  "self.treaty_break(rules, who, whom, -1);",
-  "self.treaty_break(rules, whom, who, -1);"
+  "self.treaty_break_with_cascade(rules, who, whom, -1);",
+  "self.treaty_break_with_cascade(rules, whom, who, -1);"
  ],
  [
   "third 0",
-  "self.treaty_break(rules, who, whom, -1);",
-  "self.treaty_break(rules, who, whom, 0);"
+  "self.treaty_break_with_cascade(rules, who, whom, -1);",
+  "self.treaty_break_with_cascade(rules, who, whom, 0);"
  ],
  [
   "only for ai",

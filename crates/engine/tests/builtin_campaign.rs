@@ -348,6 +348,64 @@ fn a_captured_city_raises_the_victims_partisans_around_it() {
     }
 }
 
+/// The conquest advance (`0x53e702`) comes before the production part (`0x53e8b5`): a build the
+/// captured city's technology unlocks for the captor is kept (milestone review #719, #720).
+#[test]
+fn a_captured_build_the_conquest_advance_unlocks_is_kept() {
+    use engine::player::{Order, OrderResult};
+    let text = format!(
+        "{}\n{}",
+        include_str!("fixtures/campaign-rules.txt").replace(
+            "2, 0, 1, nil, 000000000000000",
+            "2, 0, 1, T00, 000000000000000"
+        ),
+        include_str!("fixtures/builtin-settings.txt")
+    );
+    let rules = tot_kit::parse_rules(&text);
+    let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+    w.map.terrain.fill(1);
+    w.map.visible.fill(255);
+    let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+    city.map_id = 0;
+    city.city_id = 1;
+    city.owner = 2;
+    city.original_owner = 3;
+    city.x = 8;
+    city.y = 4;
+    city.size = 6;
+    city.building = 2; // Guards, which now need advance T00
+    let mut refuge = city.clone();
+    refuge.city_id = 2;
+    refuge.x = 20;
+    w.cities = vec![city, refuge];
+    let mut army = w.units[0].clone();
+    army.id = 1;
+    army.type_id = 1;
+    army.owner = 1;
+    army.x = 6;
+    army.y = 4;
+    army.moves_left = 3;
+    army.home = 255;
+    w.units = vec![army];
+    w.human_mask |= 1 << 1;
+    w.governments[1] = 6;
+    w.difficulty = 2;
+    for block in w.techs.iter_mut() {
+        block.fill(0);
+    }
+    w.techs[2][0] |= 1; // only the victim knows advance 0 (T00)
+    w.refresh_city_statistics();
+    assert!(!w.can_set_production(&rules, 1, 0, 2));
+    let occupy = Order::OccupyCity { unit: 0, city: 0 };
+    assert!(matches!(
+        w.apply_order(&rules, None, 1, occupy),
+        OrderResult::Occupied { razed: false, .. }
+    ));
+    assert!(w.techs[1][0] & 1 != 0, "the conqueror takes T00");
+    assert_eq!(w.cities[0].owner, 1);
+    assert_eq!(w.cities[0].building, 2, "Guards stay in production");
+}
+
 #[test]
 fn a_human_captor_keeps_a_buildable_production_or_takes_a_defender() {
     use engine::player::{Order, OrderResult};
@@ -511,7 +569,20 @@ fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
     army.y = 4;
     army.moves_left = 3;
     army.home = 255;
-    w.units = vec![army];
+    // A tile of two civs holds two stacks: a unit of the civ at war homed to a rebel city and a third
+    // civ's unit on the same tile (milestone review #719, #721).
+    let mut rebel = army.clone();
+    rebel.id = 2;
+    rebel.owner = 2;
+    rebel.x = 30;
+    rebel.y = 4;
+    rebel.home = 3;
+    rebel.stack_pos = 0;
+    let mut bystander = rebel.clone();
+    bystander.id = 3;
+    bystander.owner = 3;
+    bystander.home = 255;
+    w.units = vec![army, rebel, bystander];
     w.treasury[2] = 1000;
     w.techs[2] = [0xff; 13];
     w.ai_state.power_reference = 1;
@@ -573,6 +644,23 @@ fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
     assert!(
         w.units.iter().all(|u| u.owner != new as u8 || u.id != 0),
         "the war creates no unit of its own"
+    );
+    let owner_of = |id: u32| {
+        w.units
+            .iter()
+            .find(|u| u.id == id)
+            .map(|u| u.owner)
+            .unwrap()
+    };
+    assert_eq!(
+        owner_of(2),
+        new as u8,
+        "the unit homed to a rebel city follows it"
+    );
+    assert_eq!(
+        owner_of(3),
+        3,
+        "a third civ's unit on the same tile stays its own"
     );
 }
 

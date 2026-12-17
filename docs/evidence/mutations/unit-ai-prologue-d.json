@@ -21,8 +21,8 @@
  ],
  [
   "alone in stack",
-  "self.stack_sum(rules, unit as i32, 2) > 1",
-  "self.stack_sum(rules, unit as i32, 2) > 2"
+  "if inp.domain != 2 || self.stack_sum(rules, unit as i32, 2) > 1 {",
+  "if inp.domain != 2 || self.stack_sum(rules, unit as i32, 2) > 2 {"
  ],
  [
   "class 1 skips half test",

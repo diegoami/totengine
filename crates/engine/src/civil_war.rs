@@ -487,11 +487,21 @@ impl WorldState {
                 palace: c.has_building(1),
             })
             .collect();
-        // Stack links: along each tile the head (position 0) has no previous unit.
+        // Stack links: along each tile and owner the head (position 0) has no previous unit. The
+        // original's placement joins the stack of a unit's own owner, so a tile of two civs holds
+        // two stacks and the war's walk must never cross from one owner's units to another's.
         let mut order: Vec<usize> = (0..self.units.len())
             .filter(|&k| self.units[k].id != 0)
             .collect();
-        order.sort_by_key(|&k| (self.units[k].x, self.units[k].y, self.units[k].stack_pos, k));
+        order.sort_by_key(|&k| {
+            (
+                self.units[k].x,
+                self.units[k].y,
+                self.units[k].owner,
+                self.units[k].stack_pos,
+                k,
+            )
+        });
         let mut units: Vec<WarUnit> = self
             .units
             .iter()
@@ -508,7 +518,9 @@ impl WorldState {
             .collect();
         for pair in order.windows(2) {
             let (a, b) = (pair[0], pair[1]);
-            if (self.units[a].x, self.units[a].y) == (self.units[b].x, self.units[b].y) {
+            if (self.units[a].x, self.units[a].y, self.units[a].owner)
+                == (self.units[b].x, self.units[b].y, self.units[b].owner)
+            {
                 units[a].next = b as i16;
                 units[b].prev = a as i16;
             }

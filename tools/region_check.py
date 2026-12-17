@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The original's coarse region maps and Go To's fallback (#562, thirteenth step on the finder).
 
-Executes the unpatched civ2.bak routines under Unicorn on synthetic 48 x 36
+Executes the unpatched civ2.bak routines under Unicorn on synthetic 50 x 34
 wrapping worlds (the harness of tools/gotostep_check.py, resized so that a
 destination can lie 23 or more steps away):
 

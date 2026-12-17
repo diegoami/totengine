@@ -1,0 +1,87 @@
+[
+ [
+  "busy-flag",
+  "        if self.busy {\n            return 1;",
+  "        if !self.busy {\n            return 1;"
+ ],
+ [
+  "cycle-answer",
+  "self.log(\"cycle\", start);\n            ok = 0;",
+  "self.log(\"cycle\", start);"
+ ],
+ [
+  "repair-stops-at-start",
+  "if cur == slot {\n                    break;",
+  "if cur == slot + 1 {\n                    break;"
+ ],
+ [
+  "repair-uses-saved-next",
+  "cur = saved;\n                if cur >= 0 {",
+  "cur = lnk(self.units[cur as usize].next);\n                if cur >= 0 {"
+ ],
+ [
+  "repair-replaces",
+  "self.place(cur as usize, u.x, u.y, u.map);",
+  "self.place(cur as usize, u.x, u.y, u.map + 0);\n                self.unplace(cur as usize);"
+ ],
+ [
+  "walk-order-swapped",
+  "for (back, dead) in [(true, true), (false, true), (true, false), (false, false)] {",
+  "for (back, dead) in [(true, false), (false, true), (true, true), (false, false)] {"
+ ],
+ [
+  "prev-dead-far",
+  "!self.units[if back { f } else { cur }].live",
+  "!self.units[f].live"
+ ],
+ [
+  "tile-compare-y",
+  "a.x != b.x || a.y != b.y || a.map != b.map",
+  "a.x != b.x || a.map != b.map"
+ ],
+ [
+  "back-link-prev",
+  "if lnk(self.units[f].next) == cur as i32 {\n                            self.set_next(f, -1);",
+  "if lnk(self.units[f].next) != cur as i32 {\n                            self.set_next(f, -1);"
+ ],
+ [
+  "back-link-next",
+  "if lnk(self.units[f].prev) == cur as i32 {\n                            self.set_prev(f, -1);",
+  "if lnk(self.units[f].prev) != cur as i32 {\n                            self.set_prev(f, -1);"
+ ],
+ [
+  "cut-prev-kept",
+  "self.set_prev(cur, -1);\n                        if lnk",
+  "if lnk"
+ ],
+ [
+  "kind-names",
+  "(false, true) => \"next-dead\",",
+  "(false, true) => \"prev-dead\","
+ ],
+ [
+  "unplace-lone-tile",
+  "if !done && self.inside(me.x, me.y) {",
+  "if done && self.inside(me.x, me.y) {"
+ ],
+ [
+  "unplace-flag-mask",
+  "let flags = self.tiles[self.cell(me.x, me.y)][1] & 0xfe;",
+  "let flags = self.tiles[self.cell(me.x, me.y)][1] & 0xfd;"
+ ],
+ [
+  "place-owner-match",
+  "e.live && e.map == map && e.x == x && e.y == y && e.owner == owner",
+  "e.live && e.map == map && e.x == x && e.y == y"
+ ],
+ [
+  "place-claims-tile",
+  "self.put_tile(x, y, 1, t[1] | 1);",
+  "self.put_tile(x, y, 1, t[1]);"
+ ],
+ [
+  "place-owner-nibble",
+  "let nibble = if (0..=8).contains(&owner)",
+  "let nibble = if (0..8).contains(&owner)"
+ ]
+]

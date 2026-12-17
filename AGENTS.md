@@ -758,6 +758,14 @@ the civ creation `0x488499` is not run (the new civ copies the victim's technolo
 leader), names/box/redraw/stamps are not modelled; a Campaign and a HumanSession give the new civ the policy player (`adopt_new_civs`/`adopt_new_civ`). Still open: the
 captor word `0x5f68b6`, the notices, per-type unit counts, `0x568860` (session B), the palette routines and map selector.
 
+The sixty-first step ports **the stack integrity check** `0x568860(slot)` with the unlink `0x569547` (`engine::stack_integrity::
+check_stack`, `tools/stack_check_check.py`: 2,000 native contexts, evidence §Stack integrity check; 17 breakages killed, seven
+documented in `mutations/stack-integrity-survivors.json`). The cycle repair runs the unlink and the placement (which runs the check
+again); four walks cut links to dead units and units on another tile. **Trap:** the next-link dead walk tests the unit it stands
+on, not the far end (`0x568a77`). Mutations that only loop forever must be run with a timeout (`tools/mutation_check.py` has none).
+**Not wired:** the refresh and the placement still record the check. Open: `0x49ed55`, the palette routines and the map selector,
+hosting a new civ in the engine's world.
+
 The fifty-eighth step ports **Go To's coarse-region fallback** `0x48dd22` with the region builder `0x523e40`
 (`engine::region`, `tools/region_check.py`: 300 native contexts on 50 x 34 worlds, both region maps byte for byte, 1,670 fallback
 queries and 894 whole-finder queries, evidence §Coarse regions and the Go To fallback; 36 breakages killed, seven unreachable

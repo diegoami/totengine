@@ -1,0 +1,37 @@
+[
+ [
+  "cycle-threshold",
+  "if self.chain_len(slot) >= 0x800 {",
+  "if self.chain_len(slot) > 0x800 {"
+ ],
+ [
+  "chain-cap",
+  "while u >= 0 && n < 0x800 {",
+  "while u >= 0 && n < 0x7ff {"
+ ],
+ [
+  "tile-compare-map",
+  "a.x != b.x || a.y != b.y || a.map != b.map",
+  "a.x != b.x || a.y != b.y"
+ ],
+ [
+  "unplace-parking",
+  "let v = -(25 * (4 * i32::from(me.owner) + 4));",
+  "let v = -(25 * (4 * i32::from(me.owner) + 3));"
+ ],
+ [
+  "unplace-next-to-prev",
+  "self.set_next(me.prev as usize, me.next);",
+  "self.set_next(me.prev as usize, me.prev);"
+ ],
+ [
+  "unplace-prev-to-next",
+  "self.set_prev(me.next as usize, me.prev);",
+  "self.set_prev(me.next as usize, me.next);"
+ ],
+ [
+  "place-checks-found",
+  "            self.check(k as i32);\n",
+  "            let _ = k;\n"
+ ]
+]

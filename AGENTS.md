@@ -860,6 +860,12 @@ else the bit is cleared. Uses `engine::stack_walk::neighbour_foreign` (`0x56b0d3
 as class attributes, so a later block needs a 30-line probe. **Not wired.** Open: the blocks from `0x50f88e` (the next is another
 health-class block `-0xd4` at `0x50f88e`..`0x50fa48`), `0x5057b1`, `0x505b6f`, a ferrying sub-block.
 
+The sixty-eighth step ports **the unit AI's prologue, part D**, `0x50ee31` from `0x50f88e` to `0x50fa48`
+(`engine::unit_ai::WorldState::unit_ai_part_d`, `PartDInputs`, `tools/unit_ai_prologue_d_check.py`: 3,000 native contexts, every local
+written compared; 19 breakages killed, one equivalent survivor, evidence §Unit AI prologue, part D): a damaged unit that has not moved goes
+to heal by its domain's tests (stack count `0x56b64b` mode 2, half the own-city distance, the human mask, the landmass counter, the
+zone-of-control mark or `0x56b0d3`). **Not wired.** Open: the blocks from `0x50fa48`, `0x5057b1`, `0x505b6f`, a ferrying sub-block.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

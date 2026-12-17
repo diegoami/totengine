@@ -510,6 +510,87 @@ impl WorldState {
     }
 }
 
+/// What part D reads: the locals of the frame and the unit's record bytes the engine lacks.
+#[derive(Debug, Clone)]
+pub struct PartDInputs {
+    /// The health class `-0xd4`, the reputation flag `-0xec`, the domain `-0x144`.
+    pub health: i32,
+    pub reputation_flag: i32,
+    pub domain: i32,
+    /// The distance to the own nearest city `-0x38`, the zone-of-control mark `-0x158`, the
+    /// civ's landmass counter `-0xf4`.
+    pub own_distance: i32,
+    pub zoc: i32,
+    pub counter: i32,
+    /// The unit's bytes `+0xa`, `+0xb` and `+0xc` (damage).
+    pub spent: u8,
+    pub byte_b: u8,
+    pub damage: u8,
+}
+
+/// What part D did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartD {
+    /// `51b297` (the unit goes to heal) or `50fa48` (the next block).
+    pub stop: &'static str,
+    /// Every local it wrote.
+    pub frame: BTreeMap<u32, u32>,
+    /// The unit's byte `+0xe` afterwards.
+    pub byte_e: u8,
+}
+
+impl WorldState {
+    /// The unit AI's prologue, part D, `0x50ee31` from `0x50f88e` to `0x50fa48`: whether a damaged
+    /// unit goes to heal (`+0xe` = 100, `-0xc4` = 8, exit `0x51b297`), by the tests of its domain.
+    pub fn unit_ai_part_d(&self, rules: &Rules, unit: usize, inp: &PartDInputs) -> PartD {
+        let u = &self.units[unit];
+        let civ = usize::from(u.owner & 0x0F) & 7;
+        let t = usize::from(u.type_id);
+        let mut out = PartD {
+            stop: "50fa48",
+            frame: BTreeMap::new(),
+            byte_e: 0,
+        };
+        if inp.health == 0 || inp.spent != 0 || inp.reputation_flag != 0 {
+            return out;
+        }
+        if inp.domain != 0 {
+            if inp.domain != 2 || self.stack_sum(rules, unit as i32, 2) > 1 {
+                return out;
+            }
+            if inp.health != 1 {
+                let half = (inp.own_distance - (inp.own_distance >> 31)) >> 1;
+                if i32::from(inp.damage >> 1) > half {
+                    return out;
+                }
+            }
+        }
+        if inp.domain == 2 && self.human_mask & inp.byte_b != 0 {
+            return out;
+        }
+        if inp.health != 3
+            && i32::from(rules.unit_role(t).unwrap_or(0) as i8) == inp.counter
+            && inp.domain != 2
+        {
+            return out;
+        }
+        let gate = if inp.domain == 0 {
+            inp.zoc == 0
+        } else {
+            !self
+                .neighbour_foreign((i32::from(u.x), i32::from(u.y)), civ)
+                .0
+        };
+        out.frame.insert(0x18C, u32::from(gate));
+        if gate {
+            out.byte_e = 100;
+            out.frame.insert(0xC4, 8);
+            out.stop = "51b297";
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -904,6 +985,66 @@ pub(crate) mod tests {
             );
             assert_eq!(got.byte_e, after[1].parse::<u8>().unwrap(), "byte e");
             *seen.entry(f[8].to_string()).or_default() += 1;
+        }
+        eprintln!("{seen:?}");
+    }
+    #[test]
+    fn native_unit_ai_prologue_d_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/unit-ai-prologue-d-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            assert_eq!(f.len(), 12, "{}", &line[..60]);
+            let slot: usize = f[0].parse().unwrap();
+            let humans: u8 = f[5].parse().unwrap();
+            let mut w = build_world(&base, f[3], "-", f[1], slot, 1, 0xFF, humans, 0, false);
+            for (k, v) in f[2].split(',').enumerate() {
+                w.diplomacy[k / 8][k % 8] = hex(v) as u32;
+            }
+            let roles: Vec<Vec<i64>> = list(f[4]).iter().map(|t| numbers(t)).collect();
+            let rules = rules_of(
+                &roles
+                    .iter()
+                    .map(|t| [t[0], 0, t[1], 0, 1, 0, 0])
+                    .collect::<Vec<_>>(),
+            );
+            for u in list(f[1]).iter().map(|u| numbers(u)) {
+                let s = &mut w.units[u[0] as usize];
+                (s.id, s.type_id, s.owner) = (100 + u[0] as u32, u[1] as u8, u[2] as u8);
+                (s.x, s.y) = (u[3] as u16, u[4] as u16);
+            }
+            let ins: Vec<i32> = f[6].split(',').map(|v| v.parse().unwrap()).collect();
+            let unit: Vec<u8> = f[7].split(',').map(|v| v.parse().unwrap()).collect();
+            let inputs = PartDInputs {
+                health: ins[0],
+                reputation_flag: ins[1],
+                domain: ins[2],
+                own_distance: ins[3],
+                zoc: ins[4],
+                counter: ins[5],
+                spent: unit[0],
+                byte_b: unit[1],
+                damage: unit[2],
+            };
+            let got = w.unit_ai_part_d(&rules, slot, &inputs);
+            assert_eq!(got.stop, f[9], "stop\n{}", &line[..80]);
+            let want: BTreeMap<u32, u32> = if f[10] == "-" {
+                BTreeMap::new()
+            } else {
+                f[10]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (hex(o) as u32, hex(v) as u32)
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want, "frame\n{}", &line[..80]);
+            assert_eq!(got.byte_e, f[11].parse::<u8>().unwrap(), "byte e");
+            *seen.entry(f[9].to_string()).or_default() += 1;
         }
         eprintln!("{seen:?}");
     }

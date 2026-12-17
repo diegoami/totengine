@@ -1,0 +1,7 @@
+[
+ [
+  "humans domain",
+  "if inp.domain == 2 && self.human_mask",
+  "if inp.domain >= 1 && self.human_mask"
+ ]
+]

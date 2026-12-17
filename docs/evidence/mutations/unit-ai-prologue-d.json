@@ -1,0 +1,92 @@
+[
+ [
+  "health zero",
+  "if inp.health == 0 || inp.spent != 0",
+  "if inp.health == 9 || inp.spent != 0"
+ ],
+ [
+  "moved",
+  "|| inp.spent != 0 || inp.reputation_flag != 0",
+  "|| inp.spent > 1 || inp.reputation_flag != 0"
+ ],
+ [
+  "reputation",
+  "|| inp.reputation_flag != 0 {\n            return out;\n        }\n        if inp.domain != 0 {",
+  "|| inp.reputation_flag > 1 {\n            return out;\n        }\n        if inp.domain != 0 {"
+ ],
+ [
+  "sea only",
+  "if inp.domain != 2 || self.stack_sum",
+  "if inp.domain != 1 || self.stack_sum"
+ ],
+ [
+  "alone in stack",
+  "self.stack_sum(rules, unit as i32, 2) > 1",
+  "self.stack_sum(rules, unit as i32, 2) > 2"
+ ],
+ [
+  "class 1 skips half test",
+  "if inp.health != 1 {\n                let half",
+  "if inp.health != 2 {\n                let half"
+ ],
+ [
+  "half rounding",
+  "let half = (inp.own_distance - (inp.own_distance >> 31)) >> 1;",
+  "let half = inp.own_distance >> 1;"
+ ],
+ [
+  "damage half",
+  "if i32::from(inp.damage >> 1) > half {",
+  "if i32::from(inp.damage) > half {"
+ ],
+ [
+  "half compare",
+  "i32::from(inp.damage >> 1) > half",
+  "i32::from(inp.damage >> 1) >= half"
+ ],
+ [
+  "humans mask",
+  "if inp.domain == 2 && self.human_mask & inp.byte_b != 0",
+  "if inp.domain == 2 && self.human_mask | inp.byte_b != 0"
+ ],
+ [
+  "class 3 exempt",
+  "if inp.health != 3\n            && i32::from",
+  "if inp.health != 2\n            && i32::from"
+ ],
+ [
+  "role equals counter",
+  "unwrap_or(0) as i8) == inp.counter",
+  "unwrap_or(0) as i8) <= inp.counter"
+ ],
+ [
+  "role not sea",
+  "== inp.counter\n            && inp.domain != 2",
+  "== inp.counter\n            && inp.domain != 1"
+ ],
+ [
+  "land gate",
+  "let gate = if inp.domain == 0 {\n            inp.zoc == 0",
+  "let gate = if inp.domain == 0 {\n            inp.zoc <= 1"
+ ],
+ [
+  "neighbour gate",
+  "!self\n                .neighbour_foreign((i32::from(u.x), i32::from(u.y)), civ)\n                .0\n        };\n        out.frame.insert(0x18C",
+  "!self\n                .neighbour_foreign((i32::from(u.x), i32::from(u.y)), civ + 1)\n                .0\n        };\n        out.frame.insert(0x18C"
+ ],
+ [
+  "gate local",
+  "out.frame.insert(0x18C, u32::from(gate));",
+  "out.frame.insert(0x18C, 1);"
+ ],
+ [
+  "heal byte",
+  "out.byte_e = 100;\n            out.frame.insert(0xC4, 8);\n            out.stop = \"51b297\";",
+  "out.byte_e = 99;\n            out.frame.insert(0xC4, 8);\n            out.stop = \"51b297\";"
+ ],
+ [
+  "heal local",
+  "out.frame.insert(0xC4, 8);\n            out.stop = \"51b297\";",
+  "out.frame.insert(0xC4, 7);\n            out.stop = \"51b297\";"
+ ]
+]

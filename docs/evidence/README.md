@@ -7784,6 +7784,22 @@ Not covered: everything from `0x50f716` on (the type-specific blocks, the healin
 tails); `0x505b1f` is an exit, not run. **Not wired.** The reputation bytes, pair counters and moves left are inputs
 (`PartBInputs`).
 
+## Unit AI prologue, part D (#560, #561)
+
+`tools/unit_ai_prologue_d_check.py` enters the unit AI `0x50ee31` at `0x50f88e` (the probe class of part B, stops `0x51b297` and
+`0x50fa48`) from a sentinel-filled frame, with the human mask `0x60765b`, the unit's `+0xa`/`+0xb`/`+0xc` and the types' role bytes
+set, and lists every local written (`unit-ai-prologue-d-vectors.txt`, `unit-ai-prologue-d.json`): 3,000 contexts, 419 going to heal,
+replayed by `unit_ai::tests::native_unit_ai_prologue_d_vectors` (19 of 19 reachable breakages of `WorldState::unit_ai_part_d`
+killed, `mutations/unit-ai-prologue-d.json`; one equivalent survivor in `unit-ai-prologue-d-survivors.json`). `0x56b64b` mode 2 and
+`0x56b0d3` of `engine::stack_walk` run unchanged.
+
+What it does: a damaged unit (class 1..3) that has not moved and has no reputation flag goes to heal (byte `+0xe` = 100, `-0xc4 = 8`,
+exit `0x51b297`) unless: a unit of domain other than land or sea; a sea unit that is not alone in its stack, or (class above 1) whose
+damage / 2 exceeds half the own-city distance (the half rounds toward zero: `(x - (x >> 31)) >> 1`); a sea unit whose `+0xb` shares a bit
+with the human mask; a unit of class below 3 whose type's role equals the civ's landmass counter `-0xf4` (not for sea). The domain's
+own test then decides and is stored in `-0x18c`: a land unit needs no zone-of-control mark (`-0x158 == 0`), the others no foreign unit
+beside them. **Found:** negative own-city distances were needed for the rounding breakage to die. **Not wired.**
+
 ## Unit AI prologue, part C (#560, #561)
 
 `tools/unit_ai_prologue_c_check.py` enters the unit AI `0x50ee31` at `0x50f716` (the probe of part B with another entry and stops,

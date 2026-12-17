@@ -1,0 +1,11 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x50ee31 (unit AI) from 0x50f88e to 0x50fa48; callees run unchanged",
+  "cases": 3000,
+  "stops": {
+    "50fa48": 2581,
+    "51b297": 419
+  },
+  "vectors_sha256": "361c6236cccb6e33fdd7c4ea9e007109ead1bcf2a5f97965f8fd709bf6010f6d",
+  "scope": "The original unit AI's prologue, part D (#560, #561): `0x50ee31` from `0x50f88e` to `0x50fa48`.\n\nThe probe of part C with another entry and stops (`0x51b297`, `0x50fa48`): the unit AI is entered at `0x50f88e` from a\nsentinel-filled frame with the locals this block reads (health class `-0xd4`, unit `-0x168`, civ `-0x180`, reputation flag\n`-0xec`, domain `-0x144`, own-city distance `-0x38`, the zone-of-control mark `-0x158`, the landmass counter `-0xf4`,\nthe tile `-0xd0`/`-0xe4`), the unit's record (`+0xa`, `+0xb`, `+0xc`), the human mask `0x60765b` and the types' role bytes. A\nwrite hook on the frame lists every local written. `0x56b64b` (the stack count, mode 2) and `0x56b0d3` run unchanged.\n\nWhat it does: a damaged unit that has not moved, with no reputation flag, may go to heal (`+0xe = 100`, `-0xc4 = 8`, exit `0x51b297`)\nby the tests a sea unit meets (alone in its stack; class 1, or damage / 2 not above half the own-city distance; the unit's `+0xb` and\nthe human mask), a role equal to the landmass counter (not for sea), and by the domain's own test (a land unit: no zone-of-control\nmark; others: no foreign unit beside it, `0x56b0d3`), which is stored in `-0x18c`. The vectors hold synthetic maps and numbers only."
+}

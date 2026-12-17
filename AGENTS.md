@@ -739,7 +739,7 @@ apply to an incited city, and its original owner reads the victim afterwards. St
 `0x5f68b6`, the notices, the per-type unit counts, the civil war's caller (`capital_phase` only reports the test) and the
 engine's hosting of a new civ.
 
-The fifty-fifth step ports **the unit refresh** `0x41f704(slot, notify)` whole (`engine::refresh::{refresh_unit, RefreshInputs,
+The fifty-sixth step ports **the unit refresh** `0x41f704(slot, notify)` whole (`engine::refresh::{refresh_unit, RefreshInputs,
 Refresh}`, `tools/refresh_check.py`: 4,000 native contexts from the first instruction, every byte written and the callees not run
 in order, evidence §Unit refresh; 46 breakages killed, two documented survivors). The sight sweep (explored bits, remembered
 improvements), the neighbours' city knowledge and stack visibility, sentry/goto wakes, contacts, AI sighting notes, the outer ring

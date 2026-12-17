@@ -1,18 +1,18 @@
 [
  [
   "no break",
-  "self.treaty_break(rules, civ, owner, -1);\n        }\n        let mut out",
+  "self.treaty_break_with_cascade(rules, civ, owner, -1);\n        }\n        let mut out",
   "}\n        let mut out"
  ],
  [
   "wrong third",
-  "self.treaty_break(rules, civ, owner, -1);\n        }\n        let mut out",
-  "self.treaty_break(rules, civ, owner, 0);\n        }\n        let mut out"
+  "self.treaty_break_with_cascade(rules, civ, owner, -1);\n        }\n        let mut out",
+  "self.treaty_break_with_cascade(rules, civ, owner, 0);\n        }\n        let mut out"
  ],
  [
   "wrong civ",
-  "self.treaty_break(rules, civ, owner, -1);\n        }\n        let mut out",
-  "self.treaty_break(rules, owner, civ, -1);\n        }\n        let mut out"
+  "self.treaty_break_with_cascade(rules, civ, owner, -1);\n        }\n        let mut out",
+  "self.treaty_break_with_cascade(rules, owner, civ, -1);\n        }\n        let mut out"
  ],
  [
   "consequences off in play",

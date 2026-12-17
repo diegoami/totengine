@@ -206,7 +206,7 @@
  ],
  [
   "leader-used-draw",
-  "        if leader.used > 0 {\n            // `rand() % (used + 1)`: drawn, never read in this part.\n            draw(rand);\n        }",
+  "        if leader.used > 0 {\n            // `rand() % (used + 1)`: slice A never reads it, but it stays in the stack slot slice C\n            // tests as its failure flag.\n            o.roll = draw(rand) as i32 % (i32::from(leader.used) + 1);\n        }",
   "        let _ = leader.used;"
  ],
  [

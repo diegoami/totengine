@@ -86,23 +86,23 @@
  ],
  [
   "second test no city count",
-  "if (cities == 0 && f.distance < 8) || f.role == 9 {",
-  "if (cities != 0 && f.distance < 8) || f.role == 9 {"
+  "if (cities == 0 && f.distance < 8) || f.unit_type == 9 {",
+  "if (cities != 0 && f.distance < 8) || f.unit_type == 9 {"
  ],
  [
   "second test distance",
-  "if (cities == 0 && f.distance < 8) || f.role == 9 {",
-  "if (cities == 0 && f.distance < 9) || f.role == 9 {"
+  "if (cities == 0 && f.distance < 8) || f.unit_type == 9 {",
+  "if (cities == 0 && f.distance < 9) || f.unit_type == 9 {"
  ],
  [
   "second test role",
-  "if (cities == 0 && f.distance < 8) || f.role == 9 {",
-  "if (cities == 0 && f.distance < 8) || f.role == 8 {"
+  "if (cities == 0 && f.distance < 8) || f.unit_type == 9 {",
+  "if (cities == 0 && f.distance < 8) || f.unit_type == 8 {"
  ],
  [
   "second test role replaces count",
-  "if (cities == 0 && f.distance < 8) || f.role == 9 {",
-  "if (cities == 0 && f.distance < 8) && f.role == 9 {"
+  "if (cities == 0 && f.distance < 8) || f.unit_type == 9 {",
+  "if (cities == 0 && f.distance < 8) && f.unit_type == 9 {"
  ],
  [
   "landmass index",

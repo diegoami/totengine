@@ -61,13 +61,13 @@
  ],
  [
   "rest byte",
-  "out.byte_e = 100;",
-  "out.byte_e = 99;"
+  "            out.flags |= RESTING;\n            out.byte_e = 100;",
+  "            out.flags |= RESTING;\n            out.byte_e = 99;"
  ],
  [
   "rest local",
-  "out.frame.insert(0xC4, 8);",
-  "out.frame.insert(0xC4, 7);"
+  "            out.byte_e = 100;\n            out.frame.insert(0xC4, 8);\n            out.stop = \"51b29c\";",
+  "            out.byte_e = 100;\n            out.frame.insert(0xC4, 7);\n            out.stop = \"51b29c\";"
  ],
  [
   "bit cleared",

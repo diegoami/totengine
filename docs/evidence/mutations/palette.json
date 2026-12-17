@@ -46,7 +46,7 @@
  ],
  [
   "recolour-call-order",
-  "        calls.push(format!(\"lock:{}\", s.size));\n        writes.insert(0x38, (BUFFER_OFFSET + 0x720000) as u8);\n        calls.push(format!(\"log:{LOG_TEXT}\"));",
-  "        calls.push(format!(\"log:{LOG_TEXT}\"));\n        writes.insert(0x38, (BUFFER_OFFSET + 0x720000) as u8);\n        calls.push(format!(\"lock:{}\", s.size));"
+  "        calls.push(format!(\"lock:{}\", s.size));\n        for (k, b) in (BUFFER_OFFSET + 0x720000)",
+  "        calls.push(format!(\"log:{LOG_TEXT}\"));\n        for (k, b) in (BUFFER_OFFSET + 0x720000)"
  ]
 ]

@@ -22,6 +22,15 @@ routines: all checked natively and **not wired** into the built-in AI (see
 `docs/remote-handoff.md`, "Wiring prerequisites of the unit-AI kernels"). See
 the readiness record.
 
+- **Review round 1 of v0.26.0 (#719) fixes** (#720, #721, behaviour changes; #722, #723): a human captor's captured
+  production is chosen **after** the conquest advance is granted (the dispatcher takes the technology at `0x53e702`
+  before the production part `0x53e8b5`), so a build the new advance unlocks is kept (test
+  `a_captured_build_the_conquest_advance_unlocks_is_kept`); the civil war's world adapter links units **per tile and
+  owner** (the original's placement joins the stack of a unit's own owner), so a third civ's unit sharing a tile with a
+  rebel unit stays its own (`losing_the_palace_city_splits_a_large_civ_in_a_civil_war` now has such a tile); sixteen
+  mutation recipes were refreshed against the current source (`docs/evidence/mutations/`, none stale now); the Go To
+  region probe's scope states its 50 x 34 worlds.
+
 - **A captured city's lone defender is rehomed by its own stack** (#566, behaviour change): when a computer civ's city is
   captured, a unit supported by it that stands in another city is rehomed there only if it is the only role-1 unit of its own
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A

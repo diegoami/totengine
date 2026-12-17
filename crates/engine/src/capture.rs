@@ -429,11 +429,11 @@ impl WorldState {
             )
         };
         let razed = population == 0;
+        let old_building = self.cities[city].building;
         if razed {
             self.destroy_surface_city(rules, city);
         } else {
             self.displace_city_units(rules, city, Some(old_owner));
-            let old_building = self.cities[city].building;
             let c = &mut self.cities[city];
             c.owner = u16::from(owner);
             c.original_owner = old_owner;
@@ -441,11 +441,12 @@ impl WorldState {
             c.building = 0; // the new owner's policy chooses through SetProduction
             c.flags |= crate::founding::CITY_REFRESH;
             self.upgrade_obsolete_units(rules, owner);
-            self.captured_production(rules, city, owner, old_owner, old_building);
         }
-        // The technology the conqueror takes with the city (`0x53e702`, [`crate::conquest_tech`]).
+        // The technology the conqueror takes with the city (`0x53e702`, [`crate::conquest_tech`])
+        // comes before the production part (`0x53e8b5`), so a build the new advance unlocks is kept.
         self.conquest_technology(rules, owner, old_owner);
         if !razed {
+            self.captured_production(rules, city, owner, old_owner, old_building);
             self.raise_partisans(rules, city, owner, old_owner, recapture, mode);
         }
         self.refresh_city_statistics();

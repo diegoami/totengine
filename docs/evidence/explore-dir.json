@@ -1,0 +1,19 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x5057b1 with everything it calls (0x45485b, the map helpers)",
+  "cases": 3000,
+  "answers": {
+    "-1": 360,
+    "0": 129,
+    "1": 166,
+    "2": 152,
+    "3": 172,
+    "4": 170,
+    "5": 213,
+    "6": 197,
+    "7": 229,
+    "8": 1212
+  },
+  "vectors_sha256": "7740e6c5d5aa0c69223c75f0d115daeaa8b5ada8e0a43b8cc304128266557b73",
+  "scope": "The original AI's ship coast-following direction `0x5057b1` and its treaty test `0x45485b` (#560, #561).\n\nExecutes the unpatched civ2.bak routine `0x5057b1(unit)` under Unicorn on the harness and 20x20 wrapping\nmap of tools/pillage_check.py: for each of the nine candidate tiles (the unit's eight neighbours and its own tile,\ntables `0x5d1600`/`0x5d1610`) that is on the map, ocean-free, and (but for the own tile) holds no unit, it\ncounts the eight tiles around it that are land, not landing-table \"-2\" ground, hold no unit and are not claimed by a\nhuman civ the unit's civ has a peace or alliance word with (`0x5703be` < 8, the human mask `0x60765b`, treaty bits\n`0x6`), adding 1 each and 12 more for a city of another civ the own civ is hostile to (`0x45485b`) when the\ncandidate is the own tile; the best score wins, a later direction winning a tie, and the answer is the direction or\n-1. Tiles get random claim bits (byte `+2 >> 5`), fertility (byte `+5` low nibble), terrain and owner nibbles; the treaty\nwords, attitudes and human mask are random; the landing table holds -2 for ocean. Every callee runs unchanged. The vectors\nhold synthetic maps and numbers only."
+}

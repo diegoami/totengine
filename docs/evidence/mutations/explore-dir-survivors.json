@@ -1,0 +1,22 @@
+[
+ [
+  "candidate on map",
+  "if !sites.inside(tx, ty) || !sites.is_ocean(tx, ty, 0) {",
+  "if !sites.is_ocean(tx, ty, 0) {"
+ ],
+ [
+  "neighbour landing",
+  "|| sites.site_c(nx, ny, 0)\n                    || sites.unit_owner",
+  "|| sites.unit_owner"
+ ],
+ [
+  "bonus size",
+  "score += 12;",
+  "score += 11;"
+ ],
+ [
+  "wrap",
+  "let (tx, ty) = (self.wrap_x(x + dx), y + dy);",
+  "let (tx, ty) = (x + dx, y + dy);"
+ ]
+]

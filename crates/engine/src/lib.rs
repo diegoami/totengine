@@ -36,6 +36,7 @@ pub mod conquest_tech;
 pub mod diplomat;
 pub mod effects;
 pub mod events;
+pub mod explore;
 pub mod finance;
 pub mod founding;
 pub mod go_home;

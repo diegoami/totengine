@@ -866,6 +866,13 @@ written compared; 19 breakages killed, one equivalent survivor, evidence §Unit 
 to heal by its domain's tests (stack count `0x56b64b` mode 2, half the own-city distance, the human mask, the landmass counter, the
 zone-of-control mark or `0x56b0d3`). **Not wired.** Open: the blocks from `0x50fa48`, `0x5057b1`, `0x505b6f`, a ferrying sub-block.
 
+The sixty-ninth step ports **the AI's ship coast direction** `0x5057b1` and its hostility test `0x45485b`
+(`engine::explore::{coast_direction, ai_hostile}`, `tools/explore_dir_check.py`: 3,000 native contexts, 17 observable breakages killed,
+four documented survivors, evidence §Coast direction). It is a ship's choice among nine tiles by the unclaimed, unoccupied land beside them
+(a hostile city beside the own tile adds 12) and so belongs to the ferrying/exploration blocks (#114). **Found:** a first port had the
+attitude test the wrong way (`>= 50` is hostile), and the harness's unit placement crashes in the map's outermost rows and columns (survivors).
+**Not wired.** Open: `0x505b6f`, the blocks from `0x50fa48`, a ferrying sub-block.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

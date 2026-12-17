@@ -159,7 +159,7 @@ Doable in a cloud session once section 1 is restored (in this order of value):
    AI attacks ignore treaties, engine policy), ~~Paradrop and the capture path~~, ~~the move's and the events' MAKEAGGRESSION `0x53acd2`~~.
 4. The human Spy's lists: ~~technology `0x53b26b`~~ ported (`AGENTS.md` step 33); ~~Industrial Sabotage's improvement
    list `0x4a69b4`~~ ported (`AGENTS.md` step 34); the computer's pick ported too (step 36, also used by the conquest's technology plunder `0x53e702`).
-5. Second AI pillage block `0x515cf5`; Go To coarse-region fallback `0x48dd22`; the AI's use
+5. Second AI pillage block `0x515cf5`; ~~Go To coarse-region fallback `0x48dd22`~~ ported (`AGENTS.md` step 53); the AI's use
    of the new orders; AI ferrying #114; Automate Settler; the city window's supply/demand
    lines `0x4c5fc4`/`0x4c6208`; the stale overlay follow-up line in `docs/evidence/README.md`
    near the Improvement overlays section.
@@ -179,9 +179,14 @@ single-sitting slice. In rising order of cost:
    `-0x104`, `-0x128` and `-0x178` are set far earlier in `0x50ee31` (thousands of instructions): a
    probe can enter at `0x515b3e` with a crafted frame, but the engine's AI has no such locals, so the
    port needs the unit AI's own state decoded first.
-2. **Go To fallback** `0x48dd22` (with `0x48e33b`, `0x48e297`, `0x48dbe4`): reads the coarse region
-   maps `0x5deaf0`/`0x5deaf4`, which the map loader builds (writers `0x56e46e`, `0x56f5fa`, `0x56f97d`,
-   cleared at `0x56e95d`); the engine builds no regions, so the region builder comes first.
+2. ~~**Go To fallback** `0x48dd22`~~ **PORTED (`AGENTS.md` step 53, `engine::region`)** with the region builder
+   `0x523e40` (the writers the earlier note listed, `0x56e46e`/`0x56f5fa`/`0x56f97d`, only set the pointers (allocate, select per map, free);
+   the contents come from the builder, which two routines at the start of the executable call,
+   `0x4037a5` (at `0x404c15`) and `0x405cf6` (at `0x405e60`), each right after `0x494515` and before
+   `0x40328f`; what those routines are (new game, load, scenario start) is not identified; the loader `0x45ffa1`/`0x46168e` reads and writes the maps as the `2 * ceil(w/4) *
+   ceil(h/4)` block before the landmass table). Wired into the human's Go To through
+   `RegionCache::lazy` (built on a walk's first need). Left open: identifying those two routines, and
+   whether the saved block is ever read instead of rebuilt (the engine builds it).
 3. **Civil war** `0x53b99f` (868 instructions; leads in `AGENTS.md` step 40) needs the new-civ
    initializer **`0x488499(civ)`** (1,605 instructions) and the dialog-queue test `0x4d38ef` (a
    scan of the list at `[0x5f53b0 + 0x698]`, UI only: answer it from the case). **`0x488499` is the

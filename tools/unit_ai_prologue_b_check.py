@@ -59,6 +59,7 @@ ROLES = (0, 1, 2, 3, 4, 5, 5, 5, 6, 7, 8, 9, 0x15)
 class Original(pc.Original):
     ENTRY = ENTRY
     STOPS = STOPS
+    STUB_GOTO = True
 
     def __init__(self, binary):
         super().__init__(binary)
@@ -69,7 +70,8 @@ class Original(pc.Original):
         self.writes = {}
         for address in self.STOPS:
             self.cpu.hook_add(UC_HOOK_CODE, self._stop, begin=address, end=address)
-        self.cpu.hook_add(UC_HOOK_CODE, self._goto, begin=GOTO, end=GOTO)
+        if self.STUB_GOTO:
+            self.cpu.hook_add(UC_HOOK_CODE, self._goto, begin=GOTO, end=GOTO)
         self.cpu.hook_add(UC_HOOK_CODE, self._moves, begin=MOVES_RETURN, end=MOVES_RETURN)
         self.cpu.hook_add(UC_HOOK_MEM_WRITE, self._write, begin=EBP - FRAME, end=EBP)
 

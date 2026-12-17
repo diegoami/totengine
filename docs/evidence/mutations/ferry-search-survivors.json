@@ -1,0 +1,22 @@
+[
+ [
+  "live city",
+  "if city.city_id == 0\n                || city.map_id != 0",
+  "if city.map_id != 0"
+ ],
+ [
+  "active map",
+  "|| city.map_id != 0\n                || i32::from",
+  "|| i32::from"
+ ],
+ [
+  "passenger byte",
+  "inp.byte_f < 0 && i32::from(inp.byte_f)",
+  "inp.byte_f <= 0 && i32::from(inp.byte_f)"
+ ],
+ [
+  "passenger mask",
+  "== -1 - (c as i32 & 0x3F)",
+  "== -1 - (c as i32 & 0x1F)"
+ ]
+]

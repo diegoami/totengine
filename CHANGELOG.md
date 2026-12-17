@@ -10,6 +10,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The AI's search for the own port to ferry to is ported** (#114): `0x50ee31` from `0x512950` to `0x512dba`
+  (`engine::ferry_search`, `tools/ferry_search_check.py`, 3,000 native contexts comparing every local written, evidence §Ferrying port
+  search; 22 of 22 observable breakages killed): the own port city with the lowest score gets the ship's go-to orders. Not wired.
+
 - **Three helpers of the AI's ferrying blocks are ported** (#114): `0x435ca5` (two cities share a body of water),
   `0x50cd73` (a weight of the civ's city count on a landmass) and `0x5691ed` (the head of the stack on a tile)
   (`engine::ferry_helpers`, `tools/ferry_helpers_check.py`, 1,500 native contexts, evidence §Ferrying helpers; 10 of 10 observable

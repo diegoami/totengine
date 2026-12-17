@@ -39,6 +39,7 @@ pub mod effects;
 pub mod events;
 pub mod explore;
 pub mod ferry_helpers;
+pub mod ferry_search;
 pub mod finance;
 pub mod founding;
 pub mod go_home;

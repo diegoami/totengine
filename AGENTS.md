@@ -886,6 +886,14 @@ weight of the civ's city count on a landmass) and `0x5691ed` (the head of the st
 helpers). **Not wired.** Open: the ferrying block `0x512a00`..`0x512dba` (these helpers are its last unported callees), the blocks from
 `0x50fa48`, the settler blocks that avoid the multi-map helpers.
 
+The seventy-second step ports **the AI ship's port search** of the unit AI, `0x50ee31` from `0x512950` to `0x512dba`
+(`engine::ferry_search::WorldState::ferry_port_search`, `FerryTables`, `FerryInputs`, `tools/ferry_search_check.py`: 3,000 native contexts, every local
+written compared, 22 breakages killed, four unreachable or equivalent survivors, evidence §Ferrying port search): over the own ports (city flag
+`0x80`) of the active map that share water with the unit, the lowest score (distance, +16 for a stacked role-4 tile, +16 or minus a quarter of
+the landmass word) gets the go-to orders `0x505b1f(unit, 0x33, x, y)`. The block starts at `0x512950`, not at `0x512a00` (the first filter is the
+loop head). Tables per civ and landmass are inputs. **Not wired.** Open: the other ferrying blocks (entries `0x513464`, `0x514344`), the blocks from
+`0x50fa48`, the settler blocks that avoid the multi-map helpers.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

@@ -7855,6 +7855,23 @@ is only reached from the map's outermost two rows and columns, where this harnes
 the interior); the landing-table test is equivalent under the engine's ocean-only policy; the bonus 12 cannot be told from 9..13 by the
 answer (no candidate scores above 8 without it). **Not wired.**
 
+## Unit AI prologue, part E (#560, #561, #114)
+
+`tools/unit_ai_prologue_e_check.py` enters the unit AI `0x50ee31` at `0x50fa48` (the probe class of part B; stops `0x50fc6d` and the five shared tails
+`0x51b292`, `0x51b28d`, `0x51b288`, `0x51b283`, `0x51b27e`) from a sentinel-filled frame and lists every local written with a write hook
+(`unit-ai-prologue-e-vectors.txt`, `unit-ai-prologue-e.json`): 3,000 contexts (1,184 go on to the next block, 513 leave by the go-home tail, 577 rest,
+399 and 177 leave the sea unit's go-home), replayed by `unit_ai::tests::native_unit_ai_prologue_e_vectors` (21 of 21 breakages of
+`WorldState::unit_ai_part_e` killed, `mutations/unit-ai-prologue-e.json`). The go-home routine `0x4a3a6f` runs **natively** and is replayed by
+**`engine::go_home`** (an independent port, `tools/go_home_check.py`), so these vectors also check that port on land and sea units in 3,000 more worlds.
+The allowance `0x568da2` and the moves left `0x568f99` are read natively before the run (the engine's inputs).
+
+What it does: a damaged **sea** unit of class 2 with role 2 (or role 4 alone in its stack) goes home (`0x4a3a6f`): no moves left ends the unit
+(`0x51b292`), go-to orders end it too (`0x51b28d`, `-0xa0 = 1`). A class 3 unit gets byte `+0xe = 0x44`; a **land** unit of role 0 or 1 on good ground (word
+bit `0x100` or terrain defence above 2) rests (`-0xc4 = 8`, `0x51b288`) when its role is 1, its allowance is not above the move unit, there is no zone-of-control
+mark or its own city is more than 8 away, and no reputation flag; a land unit on a fortress rests too (`0x51b283`); a role-4 unit that is not alone passes
+to the next block; every other class 3 unit goes home and leaves by `0x51b27e` when it has orders `0xc` or no moves, else passes on. **Found:** the
+`0x4a3a6f` ported earlier as `engine::go_home` (not a bigger routine to port, as a first census guessed) is exactly what this block calls. **Not wired.**
+
 ## Unit AI prologue, part D (#560, #561)
 
 `tools/unit_ai_prologue_d_check.py` enters the unit AI `0x50ee31` at `0x50f88e` (the probe class of part B, stops `0x51b297` and

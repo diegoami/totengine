@@ -894,6 +894,13 @@ the landmass word) gets the go-to orders `0x505b1f(unit, 0x33, x, y)`. The block
 loop head). Tables per civ and landmass are inputs. **Not wired.** Open: the other ferrying blocks (entries `0x513464`, `0x514344`), the blocks from
 `0x50fa48`, the settler blocks that avoid the multi-map helpers.
 
+The seventy-third step ports **the unit AI's prologue, part E**, `0x50ee31` from `0x50fa48` to `0x50fc6d`
+(`engine::unit_ai::WorldState::unit_ai_part_e`, `PartEInputs`, `tools/unit_ai_prologue_e_check.py`: 3,000 native contexts, every local written compared;
+21 breakages killed): a damaged sea unit goes home, a land unit rests or fortifies, a class 3 unit goes home and leaves by `0x51b27e`.
+**Correction:** the callee `0x4a3a6f` this block calls is **already ported** (`engine::go_home`, v0.25); my census mistook it for unported
+(grep the engine for a routine's address before sizing it). The vectors double as a check of `go_home` on land and sea units. **Not wired.** Open:
+the blocks from `0x50fc6d`, the other ferrying entries `0x513464`, `0x514344`.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

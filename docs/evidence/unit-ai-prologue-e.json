@@ -1,0 +1,15 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x50ee31 (unit AI) from 0x50fa48 to 0x50fc6d; callees run unchanged",
+  "cases": 3000,
+  "stops": {
+    "50fc6d": 1184,
+    "51b27e": 513,
+    "51b283": 150,
+    "51b288": 577,
+    "51b28d": 399,
+    "51b292": 177
+  },
+  "vectors_sha256": "51d6199bc33c99d5cc0eb717b8da6d907159ffbdcda9694314ae16a3899dd5c6",
+  "scope": "The original unit AI's prologue, part E (#560, #561, #114): `0x50ee31` from `0x50fa48` to `0x50fc6d`.\n\nThe probe class of part B again: the unit AI is entered at `0x50fa48` from a sentinel-filled frame with the locals this block reads (the health\nclass `-0xd4`, the domain `-0x144`, the effective role `-0xe0`, the unit `-0x168`, the zone-of-control mark `-0x158`, the own-city distance `-0x38`,\nthe reputation flag `-0xec`, the fortress mark `-0xb8`, the tile's terrain `-0x7c`), and stops at `0x50fc6d` (the next block) or at the shared\ntails the block leaves by (`0x51b292`, `0x51b28d`, `0x51b288`, `0x51b283`, `0x51b27e`). A write hook on the frame lists every local written.\nEvery callee runs unchanged, the go-home routine `0x4a3a6f` (ported: `engine::go_home`) and the stack sum `0x56b64b` among them. The\nmovement allowance `0x568da2` and the moves left `0x568f99` are read natively before the run (the engine's inputs). Land and sea units\nonly (air units are `engine::go_home`'s own business). The vectors hold synthetic maps and numbers only."
+}

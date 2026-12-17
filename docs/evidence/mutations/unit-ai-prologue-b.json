@@ -1,0 +1,102 @@
+[
+ [
+  "distance 1 gate",
+  "if inp.distance == 1\n            && inp.own != inp.city",
+  "if inp.distance <= 1\n            && inp.own != inp.city"
+ ],
+ [
+  "own city not foreign",
+  "&& inp.own != inp.city\n            && inp.domain == 0",
+  "&& inp.domain == 0"
+ ],
+ [
+  "domain gate",
+  "&& inp.domain == 0\n            && i64::from",
+  "&& inp.domain <= 1\n            && i64::from"
+ ],
+ [
+  "role bound",
+  "as i8) <= 5\n        {",
+  "as i8) <= 6\n        {"
+ ],
+ [
+  "city tile must be empty",
+  "if sites.unit_owner(i32::from(c.x), i32::from(c.y), 0) < 0",
+  "if sites.unit_owner(i32::from(c.x), i32::from(c.y), 0) <= 0"
+ ],
+ [
+  "treaty mask",
+  "self.diplomacy[civ][city_owner] & 0xE == 0",
+  "self.diplomacy[civ][city_owner] & 0xC == 0"
+ ],
+ [
+  "orders cleared",
+  "self.units[unit].orders = 0xFF;\n                    out.orders = 0xFF;",
+  "out.orders = 0xFF;"
+ ],
+ [
+  "enemy global",
+  "out.enemy = (c.owner as u8 as i8).into();",
+  "out.enemy = inp.city.into();"
+ ],
+ [
+  "health damaged",
+  "if damage != 0 {\n            health = 1;",
+  "if damage > 1 {\n            health = 1;"
+ ],
+ [
+  "quarter class",
+  "if (hits >> 2) < damage {",
+  "if (hits >> 2) <= damage {"
+ ],
+ [
+  "half class",
+  "if (hits >> 1) < damage {",
+  "if (hits >> 1) <= damage {"
+ ],
+ [
+  "hold exit",
+  "unit_hold(t).unwrap_or(0) as u8 != 0 && inp.moves == 0",
+  "unit_hold(t).unwrap_or(0) as u8 != 0 && inp.moves <= 1"
+ ],
+ [
+  "moves left zero",
+  "&& inp.moves == 0 {",
+  "|| inp.moves == 0 {"
+ ],
+ [
+  "claim peace bit",
+  "word & 4 != 0 && word & 8 == 0",
+  "word & 4 != 0"
+ ],
+ [
+  "claim civ positive",
+  "if r > 0 && word & 4",
+  "if r >= 0 && word & 4"
+ ],
+ [
+  "reputation margin",
+  "- i32::from(inp.pair_counters[civ][r as usize & 7]) < 6",
+  "- i32::from(inp.pair_counters[civ][r as usize & 7]) < 7"
+ ],
+ [
+  "damaged in city",
+  "if inp.distance == 0 {\n                put(&mut f, 0x8C, 1);",
+  "if inp.distance <= 1 {\n                put(&mut f, 0x8C, 1);"
+ ],
+ [
+  "busy clears health",
+  "if busy != 0 {\n                        put(&mut f, 0xD4, 0);",
+  "if busy == 0 {\n                        put(&mut f, 0xD4, 0);"
+ ],
+ [
+  "goto only in own city",
+  "} else if let Some(c) = &city {\n                    out.stop = \"goto\";",
+  "} else if let Some(c) = city.as_ref().filter(|_| inp.busy == 0) {\n                    out.stop = \"goto\";"
+ ],
+ [
+  "goto argument",
+  "format!(\"goto:{unit}:100:{}:{}\", c.x, c.y)",
+  "format!(\"goto:{unit}:100:{}:{}\", c.y, c.x)"
+ ]
+]

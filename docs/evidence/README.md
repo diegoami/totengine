@@ -7759,6 +7759,31 @@ Not covered: everything from `0x50f377` on (part B and the type-specific blocks)
 the engine's `Unit` has no flag word, so the unit's word `+6`, the rank bytes `0x607772` and the counters
 `0x5f7270` are inputs (`PrologueEnv`).
 
+## Unit AI prologue, part B (#560, #561)
+
+`tools/unit_ai_prologue_b_check.py` enters the unit AI `0x50ee31` of the unpatched `civ2.bak` **at `0x50f377`** under Unicorn
+on the harness of `pillage_check.py` (`unit-ai-prologue-b-vectors.txt`, summary in `unit-ai-prologue-b.json`): 3,000 contexts,
+replayed by `unit_ai::tests::native_unit_ai_prologue_b_vectors` (20 of 20 breakages of `WorldState::unit_ai_part_b` killed,
+`mutations/unit-ai-prologue-b.json`). The frame is sentinel-filled and the ten locals the part reads are set (`-0x178` the nearest
+city's distance, `-0x84` its slot, `-0x3c` the own nearest city, `-0x144` the domain, `-0x168`, `-0x180`, `-0x104`, `-0xd0`,
+`-0xe4`, `-0x128`); a **write hook on the frame** lists every local written with its value (so a write of an unchanged value is
+seen too). The probe compares where it stopped (`0x50f716` 1,680 contexts, `0x51b2ab` 791, `0x51b2a6` 220, the call of
+`0x505b1f` 309), every frame write, the unit's orders, the global `0x6673f4` and the goto call's arguments. `0x568f99` (the moves
+left) is read natively at `0x50f567` and is an input of the replay; every other callee (`0x57054f`, `0x57024c`) runs unchanged.
+Worlds: random treaty words, reputation bytes `0x5f68c6`, pair counters `0x5f68f0`, tile claims, damage values chosen at the
+quarter and half boundaries, per-type role, hit points and hold; half the contexts open every gate of the "next to a foreign city"
+block (371 contexts take it).
+
+What part B does is in the module documentation of `engine::unit_ai` and the table in `docs/remote-handoff.md`. Found by
+running it: the first generator reached the gate in 82 of 3,000 contexts and five breakages survived (the empty-tile test,
+the treaty mask, the clearing of the orders, the half-health class and the hold exit's moves test), so the generator now aims
+at the gate and at the class boundaries; the replay also checks the **world's** unit orders, not only the returned ones.
+The "tile owner" of `0x57024c` is the tile's claim (byte `+2 >> 5`), not the owner nibble.
+
+Not covered: everything from `0x50f716` on (the type-specific blocks, the healing exit's target `0x512067`, the shared
+tails); `0x505b1f` is an exit, not run. **Not wired.** The reputation bytes, pair counters and moves left are inputs
+(`PartBInputs`).
+
 ## Pillage (#561)
 
 `tools/pillage_check.py` executes the unpatched `civ2.bak` command `0x548c61`

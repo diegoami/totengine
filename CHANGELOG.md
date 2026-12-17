@@ -10,6 +10,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The unit AI's prologue, part B, is ported** (#560, #561): `0x50ee31` from `0x50f377` to `0x50f716`
+  (`engine::unit_ai::WorldState::unit_ai_part_b`, `tools/unit_ai_prologue_b_check.py`, 3,000 native contexts comparing every
+  local written, the stop, the unit's orders, the global `0x6673f4` and the goto call, evidence §Unit AI prologue, part B; 20 of
+  20 breakages killed): the "next to a foreign city" busy block, the health class, the hold exit, the reputation test and the exits
+  to healing and to `0x505b1f`. Not wired into the built-in AI.
+
 - **The unit AI's prologue, part A, is ported** (#560, #561): `0x50ee31` from its first instruction to `0x50f377`
   (`engine::unit_ai::WorldState::unit_ai_prologue`, `tools/unit_ai_prologue_check.py`, 3,000 native contexts comparing every
   local written, the stop, the unit's flag word, the treaty words, the attitudes, the replaced calls and two globals, evidence §Unit AI

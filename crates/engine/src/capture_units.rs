@@ -12,7 +12,7 @@
 //!   city: a unit of type 9 loses its home (0xff); under a human victim, or when its tile holds no
 //!   other city of the active map (`0x42fe9b`) or only the captured one, it is deleted (`0x56c652`,
 //!   recorded `delete:slot:1`; the slot is marked dead, as the deletion does, and the walk restarts from
-//!   the top); under a computer victim a lone ship (the type's domain byte `+0x12` equals 1 and it is the
+//!   the top); under a computer victim a lone defender (the type's **role** byte `+0x12`, `unit_role`, equals 1 and it is the
 //!   only such unit in its stack, `0x56b92f`) is rehomed to the city on its tile and any other unit is
 //!   deleted, setting flag `0x20` of that city.
 //!
@@ -60,7 +60,7 @@ pub struct UnitInputs {
     /// The option words `0x607640` and `0x5f5e50`.
     pub option_a: u16,
     pub option_b: u16,
-    /// The unit-type table's domain byte (`0x5f4712 + 40 * type`).
+    /// The unit-type table's role byte (`0x5f4712 + 40 * type`; the kernel calls it a domain).
     pub domains: [i8; 16],
     pub cities: Vec<CapCity>,
     pub units: Vec<CapUnit>,

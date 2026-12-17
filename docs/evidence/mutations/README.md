@@ -26,6 +26,7 @@ when a later fix added breakages.
 | `palette.json` | `crates/engine/src/palette.rs` | `palette::` | 10 |
 | `map-select.json` | `crates/engine/src/map_select.rs` | `map_select::` | 18 |
 | `host-new-civ.json` | `crates/engine/src/civil_war.rs` | `civil_war::tests::hosting` | 10 |
+| `displace-units.json` | `crates/engine/src/removal.rs` | `dispatcher_tests` | 8 |
 | `unit-place-wiring.json` | `crates/engine/src/allocation.rs` | `unit_place::` | 4 |
 | `staged-arrival-claim.json` | `crates/engine/src/player.rs` | `installed_turn49_exchange_approach` (install) | 2 |
 | `unit-create.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 47 |

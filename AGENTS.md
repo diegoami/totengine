@@ -806,7 +806,14 @@ and **slices B and C (start search, first units, refresh, palette) never run in 
 `rand()` (`combat_rng`): mirrored attitudes, cleared treaty row and column, a leader of the civ's own slot (leaders' slots `index % 7 + 1`,
 checked on the install; "used" = held by a civ now; discoverers civ 0, knowers from the technology blocks). The war's block copies follow
 as before; the old "first free leader" policy is the fallback. Evidence §Hosting the civil war's new civ; 10 breakages killed, one
-equivalent. Not done: `0x49ed55` (unreachable from a civil war), names/box/redraw/stamps, the human session adopting the new civ.
+equivalent. Not done: `0x49ed55` (unreachable from a civil war), names/box/redraw/stamps. (The human session adopts the new civ since #698: `HumanSession::adopt_new_civ`.)
+
+The sixty-third step closes **the capture dispatcher's unmodelled words** (docs plus one fix, evidence §Capture dispatcher follow-ups):
+the captor word `0x5f68b6` is only the advice timer (two hint routines read it) and the per-type counts `0x5f6980`/`0x5f6a20` are read by
+UI lists and the original AI only, so none enters `WorldState`; **`displace_city_units` is checked against the native `capture_units`
+kernel** by a 600-world differential test, which found that the lone-defender rehoming counted every owner's role-1 units on the
+tile instead of the unit's own stack (fixed, a behaviour change in CHANGELOG). The kernel's `+0x12` "domain" is the type's **role**
+byte. `0x49ed55` stays unported: slice C runs only for a living civ at `0x488499`, and no engine path starts a game through it.
 
 The sixty-third step starts **Automate Settler** (#560): the command `0x549c81` and the helper `0x56d0eb` are ported
 (`engine::automate`, `tools/automate_check.py`, 1,500 native contexts, evidence §Automate Settler; 11 breakages killed). **Found:**

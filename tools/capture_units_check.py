@@ -11,7 +11,7 @@ from the last slot down for every live unit of the victim supported by the captu
 a unit of type 9 loses its home (0xff); under a human victim, or when the unit's tile holds no other city
 of the map, or holds only the captured one, the unit is deleted (`0x56c652`, recorded as `delete:slot:1`,
 the probe marking the slot dead as the original's deletion does, which restarts the walk from the top);
-under a computer victim a ship (type domain byte `+0x12` of the type table equal to 1) alone in its stack
+under a computer victim a unit of role 1 (the type table's byte `+0x12` is the role, not the domain; first written as "ship") alone in its stack
 (`0x56b92f`, run) is rehomed to the city on its tile, any other unit is deleted and that city's flag
 `0x20` is set. Run unchanged: the part, `0x42fe9b`, `0x57042e` and the tile accessors, `0x56b92f`,
 `0x56909a`, `0x568fdf`. The vectors hold synthetic numbers only.

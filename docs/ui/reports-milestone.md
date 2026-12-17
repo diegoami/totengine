@@ -9,7 +9,7 @@ the engine computes and verifies, shared by the browser and desktop clients.
 | Family | Key | Columns | Source |
 | --- | --- | --- | --- |
 | City status | F1 | city, size, food surplus, shields, science, tax, luxury, build item, shields stored/required, turns | `engine::human::city_status` from the filtered `HumanView` (city economy, production view) |
-| Defense | F2 | unit type, attack, defense, hit points, firepower, movement, active count, in-production count | `engine::human::defense`: own units and own cities' builds, with the loaded rules' unit statistics |
+| Defense | F2 | unit type, attack, defense, hit points, firepower, movement, active count, in-production count; footer: units homed / homeless and the shields the cities pay | `engine::human::defense`: own units and own cities' builds, with the loaded rules' unit statistics; `engine::human::defense_support` for the footer (home city byte, `WorldState::unit_support`) |
 | Attitude (tab *Mood*) | F4 | city, size, happy, content, unhappy citizens, entertainers, tax collectors, scientists | `engine::human::attitude`: `city_economy` mood plus the citizen view's specialist roles; content is the remainder |
 | Trade | F5 | city, credited taxes, science, luxury, improvement maintenance, improvement count; totals row (taxes, upkeep, net, science, luxury, treasury) | `engine::human::trade` |
 | Wonders | F7 | wonder, host city | `engine::human::wonders`: own wonder hosts only, names from the `@ENDWONDER` row comments (physical row ids); expiry and foreign wonders are not shown |
@@ -24,6 +24,24 @@ drill-down behavior were not traced, so no native-parity claim is made (the
 demographics categories in particular are our own selection). The separate
 F3 known-contact panel belongs to milestone 18. The casualty timeline,
 supply/demand and Spaceships (F12) remain outside this package.
+
+## Defense Minister: what the original shows and what the engine has (#202)
+
+What the inspected original F2 screen shows (discovery U23, observed on the reference install): the **Defense**
+branch lists unit types with their statistics and the counts of units in the field and in production; the **Casualties**
+branch was seen **empty** in the inspected game, so its columns and layout are not known. Whether the original also groups
+units by home city is **not verified**; our footer lines (units homed or homeless, the shields the cities pay) use data the
+engine already has and are our own presentation, not a native-parity claim.
+
+What the engine can supply today: unit types and counts (own `HumanView` units), builds in production, the home city byte
+of each own unit (`Unit::home`, saved with the record) and the shield support of each city (`WorldState::unit_support`,
+verified against the original: `0x4c19e0`/`0x4c18af`). What it cannot: the **casualty list**. `engine::losses` raises
+UNITKILLED for each reported death (events), and the original's casualty report `0x556837` is recorded, not ported; no
+per-death record (unit type, killer, turn, place) is stored anywhere, in the world or in a human session. Follow-ups (in
+the coverage matrix): (1) a casualty log in the world (type, owner, killer's owner, turn; appended where `losses` reports a
+death), which changes saved state and needs a checkpoint format decision; (2) its Defense-Minister tab and the Ctrl-D
+timeline once the original's Casualties layout has been inspected with a non-empty log; (3) support cost per unit type
+(the original's support column, if any) once inspected.
 
 ## Rules for the views
 

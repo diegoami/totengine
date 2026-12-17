@@ -14,6 +14,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   original's "Hidden Terrain" box and draws the map without units and cities while it is open (the effect is an
   interpretation of the dialog text). Both clients, presentation only.
 
+- **The Defense Minister (F2) shows its support lines** (#202): below the unit-type table both clients now say how many
+  own units are homed in which cities and what the cities pay for them in shields a turn (`HumanSession::defense_support`,
+  `engine::human::DefenseSupport`, from the home city byte and the verified `WorldState::unit_support`), and how many
+  units have no home city. The casualty list is **not** shown: the engine keeps no record of lost units (see
+  `docs/ui/reports-milestone.md`). Presentation and a filtered own-civ view only; no gameplay or checkpoint change.
+
 ## [0.26.0] — Conquest, civil war and Go To's fallback; the unit AI's groundwork
 
 A captured city now goes through the original's whole capture dispatcher

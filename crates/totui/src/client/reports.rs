@@ -141,10 +141,21 @@ impl Client {
             Report::Defense(rows) => Table {
                 headers: vec!["Unit", "A", "D", "HP", "FP", "Mv", "Active", "Building"],
                 columns: layout(&[170., 36., 36., 44., 44., 44., 84., 100.]),
-                footer: vec![
-                    "Values are the loaded rules' unit statistics; Building counts own cities building the type."
-                        .into(),
-                ],
+                footer: {
+                    let support = l.session.defense_support();
+                    vec![
+                        "Values are the loaded rules' unit statistics; Building counts own cities building the type."
+                            .into(),
+                        format!(
+                            "Support: {} units are homed in {} cities ({} shields a turn); {} have no home city.",
+                            support.homed,
+                            support.cities.iter().filter(|c| c.units > 0).count(),
+                            support.shields,
+                            support.homeless
+                        ),
+                        "Casualties are not recorded yet (the engine keeps no list of lost units).".into(),
+                    ]
+                },
                 rows: rows
                     .into_iter()
                     .map(|r| {

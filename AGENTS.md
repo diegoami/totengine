@@ -732,6 +732,13 @@ buildable defender from type 0x50 down. Computer captors keep production 0; the 
 occupation takes civs 1..7); the per-type count `0x5f6a20`, the eight revealed tiles and the window are not modelled. Still
 unwired from the dispatcher: the captor word `0x5f68b6`, the notices, the tile sweep's claims and Incite a Revolt's transfer.
 
+The fifty-fifth step **wires Incite a Revolt's transfer into the dispatcher** (`WorldState::capture_for_incite`,
+`capture_city` now takes the mode; a behaviour change, in CHANGELOG): the verified mode rules (a size point only above size 1,
+no half-mask, the four improvements lost unless "recaptured", loot, flags and shield box reset, production, half-number partisans)
+apply to an incited city, and its original owner reads the victim afterwards. Still unwired from the dispatcher: the captor word
+`0x5f68b6`, the notices, the per-type unit counts, the civil war's caller (`capital_phase` only reports the test) and the
+engine's hosting of a new civ.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

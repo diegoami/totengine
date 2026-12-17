@@ -5,6 +5,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Incite a Revolt's transfer runs the capture dispatcher** (#566, behaviour change): `0x4a4e19` calls `0x53c765`
+  with the choice (1 or 2) as the mode, and the engine now does too (`WorldState::capture_for_incite`, the same
+  `capture_city` as an occupation with its mode). The incited city loses a size point above size 1 (no draw; a size-1 city
+  stays), loses improvements 1, 4, 7 and 11 unless the thief counts as the old owner (the pay-twice choice marks it first,
+  as the original does), keeps its other improvements (the half-mask is mode 0 only), is stripped of flags `0x3b` and its
+  shield box, and the thief takes the loot `0x53adc6` from the victim like any capture; the city's original owner then reads
+  the victim (the dispatcher's mark, which overwrites the pay-twice mark). A human thief's production is kept when buildable,
+  and the victim's partisans rise at half number. The probe's incite vectors replaced the dispatcher, so the vector test now
+  expects the loot on top of the recorded gold.
+
 - **A human captor's captured city keeps or replaces its production** (#566, behaviour change): `capture_city` runs the
   rule of the dispatcher's production part `0x53e8b5` (`engine::capture_production`, 2,000 native contexts, 29 breakages
   killed) for a human captor: the city gets flag `0x1` (disorder) when the captor's or the victim's government is 5 or

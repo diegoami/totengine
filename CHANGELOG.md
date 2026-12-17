@@ -10,6 +10,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   stack (as the dispatcher's unit pass `0x53e6db` counts); the engine counted the role-1 units of every owner on the tile. A
   differential test against the native-verified `capture_units` kernel on 600 random worlds pins the whole pass.
 
+- **The unit AI's prologue, part F, is ported** (#560, #561): `0x50ee31` from `0x50fc6d` to `0x50fd77`
+  (`engine::unit_ai::WorldState::unit_ai_part_f`, `tools/unit_ai_prologue_f_check.py`, 3,000 native contexts, every local written compared;
+  15 of 15 breakages killed): the early-game rest of civ 1 in an option game and the "land unit in its own city" mark. Not wired.
+
 - **The unit AI's prologue, part E, is ported** (#560, #561, #114): `0x50ee31` from `0x50fa48` to `0x50fc6d`
   (`engine::unit_ai::WorldState::unit_ai_part_e`, `tools/unit_ai_prologue_e_check.py`, 3,000 native contexts, every local written compared,
   evidence §Unit AI prologue, part E; 21 of 21 breakages killed): a damaged sea unit goes home, a land unit rests or fortifies, a class 3 unit

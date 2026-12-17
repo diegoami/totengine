@@ -678,6 +678,65 @@ impl WorldState {
     }
 }
 
+/// What part F reads: the locals of the frame and the words the engine lacks.
+#[derive(Debug, Clone)]
+pub struct PartFInputs {
+    /// The globals `0x607640` and `0x5f5e50` (words) and the turn `0x607648`.
+    pub options: u16,
+    pub rules_word: u16,
+    pub turn: i32,
+    /// The domain `-0x144`, the own-city distance `-0x38`, the own nearest city `-0x3c`, the effective role
+    /// `-0xe0`, the landmass counter `-0xf4` and the unit's word `+6`.
+    pub domain: i32,
+    pub own_distance: i32,
+    pub own: i32,
+    pub role: i32,
+    pub counter: i32,
+    pub flags: u16,
+}
+
+/// What part F did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartF {
+    /// `51b279`, `51b274` or `50fd77` (the air section's test).
+    pub stop: &'static str,
+    /// Every local it wrote.
+    pub frame: BTreeMap<u32, u32>,
+}
+
+impl WorldState {
+    /// The unit AI's prologue, part F, `0x50ee31` from `0x50fc6d` to `0x50fd77`: an early-game
+    /// rest for civ 1 in an option game and the "land unit in its own city" mark.
+    pub fn unit_ai_part_f(&self, unit: usize, inp: &PartFInputs) -> PartF {
+        let u = &self.units[unit];
+        let civ = usize::from(u.owner & 0x0F);
+        let mut out = PartF {
+            stop: "50fd77",
+            frame: BTreeMap::new(),
+        };
+        if inp.options & 0x80 != 0
+            && inp.rules_word & 0x8000 != 0
+            && civ == 1
+            && self.diplomacy[1][3] & 0x2000 == 0
+            && inp.turn < 6
+            && i32::from(u.x) < 0x50
+        {
+            out.frame.insert(0xC4, 8);
+            out.stop = "51b279";
+            return out;
+        }
+        if inp.domain == 0 && inp.own_distance == 0 && inp.flags & 0x100 == 0 {
+            out.frame.insert(0x134, inp.own as u32);
+            let own_flags = self.cities.get(inp.own as usize).map_or(0, |c| c.flags);
+            if own_flags & 0x200 != 0 && inp.counter != inp.role {
+                out.frame.insert(0x12C, 1);
+                out.stop = "51b274";
+            }
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -1222,6 +1281,53 @@ pub(crate) mod tests {
                 "byte e"
             );
             *seen.entry(f[10].to_string()).or_default() += 1;
+        }
+        eprintln!("{seen:?}");
+    }
+    #[test]
+    fn native_unit_ai_prologue_f_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/unit-ai-prologue-f-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            assert_eq!(f.len(), 8, "{}", &line[..60]);
+            let slot: usize = f[0].parse().unwrap();
+            let tiles: String = (0..200).map(|_| "00f2").collect::<Vec<_>>().join(",");
+            let mut w = build_world(&base, &tiles, f[2], f[1], slot, 0, 0xFF, 0, 0, false);
+            let globals: Vec<&str> = f[3].split(',').collect();
+            w.diplomacy[1][3] = hex(globals[3].trim_start_matches("0x")) as u32;
+            let ins: Vec<&str> = f[4].split(',').collect();
+            let cityflags = hex(ins[6].trim_start_matches("0x")) as u32;
+            let own: usize = ins[2].parse().unwrap();
+            if own > 0 {
+                w.cities[own].flags = cityflags;
+            }
+            let inputs = PartFInputs {
+                options: hex(globals[0].trim_start_matches("0x")) as u16,
+                rules_word: hex(globals[1].trim_start_matches("0x")) as u16,
+                turn: globals[2].parse().unwrap(),
+                domain: ins[0].parse().unwrap(),
+                own_distance: ins[1].parse().unwrap(),
+                own: own as i32,
+                role: ins[3].parse().unwrap(),
+                counter: ins[4].parse().unwrap(),
+                flags: hex(ins[5].trim_start_matches("0x")) as u16,
+            };
+            let got = w.unit_ai_part_f(slot, &inputs);
+            assert_eq!(got.stop, f[6], "stop\n{}", &line[..80]);
+            let want: BTreeMap<u32, u32> = f[7]
+                .split('+')
+                .filter(|p| *p != "-")
+                .map(|p| {
+                    let (o, v) = p.split_once('=').unwrap();
+                    (hex(o) as u32, hex(v) as u32)
+                })
+                .collect();
+            assert_eq!(got.frame, want, "frame\n{}", &line[..80]);
+            *seen.entry(f[6].to_string()).or_default() += 1;
         }
         eprintln!("{seen:?}");
     }

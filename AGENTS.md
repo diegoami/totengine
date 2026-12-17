@@ -901,6 +901,11 @@ The seventy-third step ports **the unit AI's prologue, part E**, `0x50ee31` from
 (grep the engine for a routine's address before sizing it). The vectors double as a check of `go_home` on land and sea units. **Not wired.** Open:
 the blocks from `0x50fc6d`, the other ferrying entries `0x513464`, `0x514344`.
 
+The seventy-fourth step ports **the unit AI's prologue, part F**, `0x50ee31` from `0x50fc6d` to `0x50fd77`
+(`engine::unit_ai::unit_ai_part_f`, `tools/unit_ai_prologue_f_check.py`: 3,000 native contexts, 15 breakages killed, `x < 0x50` unreachable on the harness):
+the early-game rest of civ 1 in an option game and the land unit in its own city mark. After it the unit AI branches by domain and role: air units go
+to **`0x50d562`** (large, unported), a missile to `0x50cdf5`, role 6 to a section at `0x50fe86`, the rest to `0x51073e`...  **Not wired.**
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

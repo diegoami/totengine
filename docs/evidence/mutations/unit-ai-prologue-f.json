@@ -1,0 +1,77 @@
+[
+ [
+  "options bit",
+  "if inp.options & 0x80 != 0\n",
+  "if inp.options & 0x40 != 0\n"
+ ],
+ [
+  "rules bit",
+  "&& inp.rules_word & 0x8000 != 0",
+  "&& inp.rules_word & 0x4000 != 0"
+ ],
+ [
+  "civ one",
+  "&& civ == 1\n",
+  "&& civ == 2\n"
+ ],
+ [
+  "war word",
+  "&& self.diplomacy[1][3] & 0x2000 == 0",
+  "&& self.diplomacy[1][3] & 0x1000 == 0"
+ ],
+ [
+  "turn",
+  "&& inp.turn < 6",
+  "&& inp.turn < 7"
+ ],
+ [
+  "rest local",
+  "out.frame.insert(0xC4, 8);\n            out.stop = \"51b279\";",
+  "out.frame.insert(0xC4, 7);\n            out.stop = \"51b279\";"
+ ],
+ [
+  "rest tail",
+  "out.stop = \"51b279\";",
+  "out.stop = \"51b274\";"
+ ],
+ [
+  "land",
+  "if inp.domain == 0 && inp.own_distance == 0",
+  "if inp.domain <= 1 && inp.own_distance == 0"
+ ],
+ [
+  "in city",
+  "inp.own_distance == 0 && inp.flags & 0x100 == 0",
+  "inp.own_distance <= 1 && inp.flags & 0x100 == 0"
+ ],
+ [
+  "word bit",
+  "inp.flags & 0x100 == 0 {",
+  "inp.flags & 0x200 == 0 {"
+ ],
+ [
+  "own local",
+  "out.frame.insert(0x134, inp.own as u32);",
+  "out.frame.insert(0x134, 0);"
+ ],
+ [
+  "city flag",
+  "if own_flags & 0x200 != 0 && inp.counter != inp.role",
+  "if own_flags & 0x100 != 0 && inp.counter != inp.role"
+ ],
+ [
+  "counter",
+  "&& inp.counter != inp.role {",
+  "&& inp.counter == inp.role {"
+ ],
+ [
+  "mark local",
+  "out.frame.insert(0x12C, 1);",
+  "out.frame.insert(0x12C, 2);"
+ ],
+ [
+  "mark tail",
+  "out.frame.insert(0x12C, 1);\n                out.stop = \"51b274\";",
+  "out.frame.insert(0x12C, 1);\n                out.stop = \"51b279\";"
+ ]
+]

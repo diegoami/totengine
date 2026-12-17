@@ -7855,6 +7855,19 @@ is only reached from the map's outermost two rows and columns, where this harnes
 the interior); the landing-table test is equivalent under the engine's ocean-only policy; the bonus 12 cannot be told from 9..13 by the
 answer (no candidate scores above 8 without it). **Not wired.**
 
+## Unit AI prologue, part F (#560, #561)
+
+`tools/unit_ai_prologue_f_check.py` enters the unit AI `0x50ee31` at `0x50fc6d` (the probe class of part B; stops `0x50fd77`, `0x51b279`, `0x51b274`) from a
+sentinel-filled frame, with the globals `0x607640`, `0x5f5e50`, the turn `0x607648`, the treaty word `[1][3]`, the own city's flags and the unit's word `+6`
+set, and lists every local written (`unit-ai-prologue-f-vectors.txt`, `unit-ai-prologue-f.json`): 3,000 contexts (125 rest, 106 mark, 2,769 go on),
+replayed by `unit_ai::tests::native_unit_ai_prologue_f_vectors` (15 of 15 breakages of `WorldState::unit_ai_part_f` killed,
+`mutations/unit-ai-prologue-f.json`). **Not covered:** the unit's `x < 0x50` test (the harness map is 20 wide).
+
+What it does: in an option game (`0x607640 & 0x80` and `0x5f5e50 & 0x8000`) the unit of civ 1 with no `0x2000` in its treaty word to civ 3, before turn 6 and west of
+x = 80, rests (`-0xc4 = 8`, tail `0x51b279`); a land unit in its own city (distance 0) without word bit `0x100`, whose city has flag `0x200` and whose role differs
+from the civ's landmass counter, sets `-0x12c = 1` (`0x51b274`); else control passes to the air section at `0x50fd77` (`0x50d562` for air units: a large
+unported callee; then `0x50cdf5` for a missile; then the role 6 section). **Not wired.**
+
 ## Unit AI prologue, part E (#560, #561, #114)
 
 `tools/unit_ai_prologue_e_check.py` enters the unit AI `0x50ee31` at `0x50fa48` (the probe class of part B; stops `0x50fc6d` and the five shared tails

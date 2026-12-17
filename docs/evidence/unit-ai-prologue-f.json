@@ -1,0 +1,12 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x50ee31 (unit AI) from 0x50fc6d to 0x50fd77",
+  "cases": 3000,
+  "stops": {
+    "50fd77": 2769,
+    "51b274": 106,
+    "51b279": 125
+  },
+  "vectors_sha256": "73474b4d18fac94e355e7973dad6822f6fb1a7998306f0130f34be5fa94a5570",
+  "scope": "The original unit AI's prologue, part F (#560, #561): `0x50ee31` from `0x50fc6d` to `0x50fd77`.\n\nThe probe class of part B again: the unit AI is entered at `0x50fc6d` from a sentinel-filled frame with the locals this block reads (the civ `-0x180`,\nthe domain `-0x144`, the own-city distance `-0x38`, the unit `-0x168`, the own nearest city `-0x3c`, the effective role `-0xe0`, the landmass counter\n`-0xf4`), the globals `0x607640`, `0x5f5e50` and `0x607648` (a game-option word, a rules word and the turn), and stops at `0x50fd77` (the air\nsection's test follows) or at the tails `0x51b279` and `0x51b274`. A write hook on the frame lists every local written. The vectors hold synthetic\nmaps and numbers only.\n\nWhat it does: in an option game (`0x607640 & 0x80`, `0x5f5e50 & 0x8000`) civ 1 with no `0x2000` in its treaty word to civ 3, before turn 6, with its unit west\nof x = 80, rests (`-0xc4 = 8`, `0x51b279`); a land unit in its own city (distance 0) without word bit `0x100`, whose city has flag `0x200` and whose\nrole differs from the civ's landmass counter, sets `-0x12c = 1` (`0x51b274`); else it falls to the air section."
+}

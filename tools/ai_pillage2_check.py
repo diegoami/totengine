@@ -13,7 +13,7 @@ of the unit AI's frame:
   the one the unit AI found nearest (taken as given here: how it came about is
   the unit AI's own business, thousands of instructions earlier);
 * a tile (-0xd0, -0xe4) the block looks at, a landmass index (-0xfc), the unit's
-  role code (-0x104), a busy flag (-0x128) and a distance (-0x178).
+  unit's type id (-0x104), a busy flag (-0x128) and a distance (-0x178).
 
 What it does, in order: it leaves for 0x515d07 (the rest of the unit AI) when
 the unit's movement allowance (0x568da2) exceeds the move unit [0x5f5eb8], when
@@ -23,7 +23,7 @@ has a domain other than 0 or no attack. Otherwise it decides whether to pillage:
 yes when the tile (0x5704fa: its owner when the tile's flags & 0x82 == 0x82, else
 -1) has an owner that is not the AI civ, or its flags hold irrigation/mine/fortress
 (& 0x4c) with the distance under 4, or any of & 0x5c with the civ having no city
-on the landmass (0x5f6e70) and the distance under 8, or the role code 9 (the
+on the landmass (0x5f6e70) and the distance under 8, or the unit type 9, Partisans (the
 road/rail bit 0x10 counts only in this second test). A busy flag then stops it;
 else the worker 0x4a35da(unit, 0) runs (the auto choice) and the unit AI ends
 for this unit (0x51b1bb).
@@ -76,7 +76,7 @@ class Original(ap1.Original):
         self.popups, self.draws, self.exit, self.worked = [], 0, None, None
         locals_ = {0x168: case["slot"], 0x84: case["city"], 0x180: case["civ"],
                    0xD0: case["at"][0], 0xE4: case["at"][1], 0xFC: case["landmass"],
-                   0x104: case["role"], 0x128: case["busy"], 0x178: case["distance"],
+                   0x104: case["unit_type"], 0x128: case["busy"], 0x178: case["distance"],
                    0xC8: 0, 0x10: 0, 0x134: 0}
         for offset, value in locals_.items():
             self.w(EBP - offset, value, "<i")
@@ -140,7 +140,7 @@ def random_case(rng):
         case["tile_owner"] = rng.choice((15, 15, case["civ"], 1, 2, 3))
     case["landmass"] = rng.choice((0, 1, 1, 2, 3))
     case["counts"] = [rng.choice((0, 0, 1, 2, 5)) for _ in range(4)]
-    case["role"] = rng.choice((9, 9, 0, 1, 5, 7, 2, 4))
+    case["unit_type"] = rng.choice((9, 9, 0, 1, 5, 7, 2, 4))
     case["busy"] = rng.choice((0, 0, 0, 0, 1, 2))
     case["distance"] = rng.choice((0, 1, 2, 3, 4, 5, 7, 8, 9, 12, 20))
     return case
@@ -171,7 +171,7 @@ def run_case(o, case):
         "tile": ap.tile_word(o, here),
         "memory": [o.r(pc.KNOWN + 0x200 * civ + index, "<B") for civ in range(4)],
         "words": words})
-    extra = (f"{case['civ']},{case['city']},{at[0]},{at[1]},{case['landmass']},{case['role']},"
+    extra = (f"{case['civ']},{case['city']},{at[0]},{at[1]},{case['landmass']},{case['unit_type']},"
              f"{case['busy']},{case['distance']},{mover['damage']},"
              f"{','.join(map(str, case['counts']))},{block_flags},{block_owner}")
     return (f"{line} {extra} {exit_} {'work:%d,%d' % worked if worked else 'none'}"), exit_
@@ -182,7 +182,7 @@ HEADER = (
     "unit's tile) owner_nibble human_mask verdict,pick,choice,slot0 treaties(civ>civ:word) "
     "cities(x,y,owner) remembered(civ 0..3, before) -> popups unit_after(alive,x,y,orders,spent,"
     "damage,counter,flags) tile_flags(after, unit's tile) remembered(after) treaty_words_after "
-    "locals(civ,city_slot,tile_x,tile_y,landmass,role,busy,distance,unit_damage,"
+    "locals(civ,city_slot,tile_x,tile_y,landmass,unit_type,busy,distance,unit_damage,"
     "landmass_city_counts_civ0..3,block_tile_flags,block_tile_owner_nibble) exit worker_call(work:unit,choice | none)\n"
     "# exits: pillaged (0x51b1bb, after the worker), pass (0x515d07)\n")
 

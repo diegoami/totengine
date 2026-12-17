@@ -726,6 +726,12 @@ it. Not wired from the dispatcher yet: the human captor's production keep/replac
 and the captor word `0x5f68b6` (the engine has no such words). Parallel sessions were started for the new-civ helpers
 (`0x41f704`, `0x568860`, palette) and the AI-side ports (Go To fallback, second pillage block, ferrying, Automate Settler).
 
+The fifty-fourth step **wires the production part** for a human captor (`WorldState::captured_production`, a behaviour
+change, in CHANGELOG): flag `0x1` under governments >= 5 at difficulty > 0, the production kept when buildable, else the first
+buildable defender from type 0x50 down. Computer captors keep production 0; the barbarian branch is unreachable (the engine's
+occupation takes civs 1..7); the per-type count `0x5f6a20`, the eight revealed tiles and the window are not modelled. Still
+unwired from the dispatcher: the captor word `0x5f68b6`, the notices, the tile sweep's claims and Incite a Revolt's transfer.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

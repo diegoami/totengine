@@ -349,6 +349,61 @@ fn a_captured_city_raises_the_victims_partisans_around_it() {
 }
 
 #[test]
+fn a_human_captor_keeps_a_buildable_production_or_takes_a_defender() {
+    use engine::player::{Order, OrderResult};
+    let rules = rules();
+    for (item, keeps) in [(2i8, true), (60i8, false)] {
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = 3;
+        city.x = 8;
+        city.y = 4;
+        city.size = 6;
+        city.building = item;
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = vec![city, refuge];
+        let mut army = w.units[0].clone();
+        army.id = 1;
+        army.type_id = 1;
+        army.owner = 1;
+        army.x = 6;
+        army.y = 4;
+        army.moves_left = 3;
+        army.home = 255;
+        w.units = vec![army];
+        w.human_mask |= 1 << 1;
+        w.governments[1] = 6;
+        w.difficulty = 2;
+        w.refresh_city_statistics();
+        let occupy = Order::OccupyCity { unit: 0, city: 0 };
+        assert!(matches!(
+            w.apply_order(&rules, None, 1, occupy),
+            OrderResult::Occupied { razed: false, .. }
+        ));
+        let c = &w.cities[0];
+        assert_eq!(c.owner, 1);
+        assert!(c.flags & 1 != 0, "a republic's capture starts in disorder");
+        if keeps {
+            assert_eq!(c.building, item);
+        } else {
+            assert!(
+                c.building >= 0 && w.can_build_unit(&rules, 1, c.building as usize),
+                "{}",
+                c.building
+            );
+            assert_ne!(c.building, item);
+        }
+    }
+}
+
+#[test]
 fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker() {
     use engine::player::{Order, OrderResult};
     let rules = rules();

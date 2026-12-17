@@ -8998,6 +8998,11 @@ window bracket sets and clears is not modelled.
   [`mutations/capture-production.json`](mutations/capture-production.json) are killed.
 - **Not wired.**
 
+**Wired** (`WorldState::captured_production`, called by `capture_city` after the owner change): for a human captor the flag,
+the kept or replaced production (`can_set_production` for `0x49ed55`/`0x49f381`, role 1 for the table's byte `+0x12`, the Rules
+defence and cost for `+0x0d` and `+0x10`); other captors are unchanged. Not modelled: the `+5 & 4` point, the sweep, the
+per-type count and the window.
+
 ## Capture partisans (#566)
 
 [`capture-partisans.json`](capture-partisans.json) and [`capture-partisans-vectors.txt`](capture-partisans-vectors.txt) retain 2,000

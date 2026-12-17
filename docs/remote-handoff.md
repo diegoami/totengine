@@ -293,6 +293,20 @@ So the frame the ported blocks read is built here: the second pillage block's `c
 `unit_ai_part_b`), both unwired. **Next slice:** the type-specific blocks that begin at `0x50f716` (settler section
 `0x516a4b`..`0x518337`, ferrying `0x512a00`..`0x515af3`), each entered with a sentinel frame like part B.
 
+### Findings after the prologue (2026-12-17)
+
+- **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks
+  whether a unit may cross to another map at the same x, y: it walks the map-link pair table `0x5f5380` (3 bytes an entry, count
+  `0x5f5a94`), the type's map masks `0x5f4722` and `0x5f4715`, the other map's tile (`0x57054f`, `0x57042e`, `0x5700ff`,
+  `0x57073a` on that map) and the cargo stack. `0x573c1f`, `0x573e89` and `0x574505` read the same table, so the settler section's
+  first block (`0x516a6e`..`0x516b58`), which calls them, is multi-map work. The engine models map 0 only, so none of this has data
+  to run on; ferrying (#114) does not use it. Skip them unless the engine grows more than one map.
+- **`0x512067` is not a small "healing exit".** It is the head of a large block (garrison/defence counts: `0x56b92f(unit, 1)`, the
+  city's `0x43002e`, `0x53fa30`, the AI note `0x4796d0`, with exits `0x51b1f2`, `0x51b1ed`, `0x51b1e8` and the shared jump to
+  `0x512478`) that runs on past `0x5122e5`; it needs its own decode and the callees' ports before a probe.
+  Part B's `0x51b2a6` exit sets `-0x8c = -0x44 = 1` and leaves through the shared tail `0x51b2a6` (the `jmp 0x512067` after it is unreachable);
+  the tail itself is not yet decoded.
+
 ## 4. Fixture maintenance
 
 - On 2026-12-13 both parts were uploaded to an owner-only Google Drive folder and

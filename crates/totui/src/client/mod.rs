@@ -66,6 +66,13 @@ const DEMO_TECH_NAMES: [&str; 12] = [
     "Astronomy",
 ];
 
+/// The zoom presets of the View menu. Standard is 1; `z`/`x` step by 1.25 and
+/// 0.8 between these limits. The original's pixel sizes per level are not
+/// decoded (menu text only), so these are the client's scale factors.
+const ZOOM_MAX_IN: f64 = 2.;
+const ZOOM_MEDIUM_OUT: f64 = 0.64;
+const ZOOM_MAX_OUT: f64 = 0.5;
+
 fn random_seed() -> Result<String, String> {
     let mut bytes = [0; 4];
     getrandom::fill(&mut bytes).map_err(|e| format!("Cannot generate a random seed: {e}"))?;
@@ -599,6 +606,12 @@ enum Action {
     Zoom(f64),
     /// Standard zoom, centred (Shift+Z).
     ZoomReset,
+    /// A zoom preset, centred: Max Zoom In (Ctrl+Z), Medium Zoom Out
+    /// (Shift+X) and Max Zoom Out (Ctrl+X). The original's pixel sizes per
+    /// level are not decoded; the factors are the client's (`ZOOM_*`).
+    ZoomSet(f64),
+    /// View > Show Map Grid (Ctrl+G): the tile outlines over the terrain.
+    Grid,
     /// Opens or closes one menu of the menu bar (#310).
     Menu(usize),
     /// Runs one menu entry: `(menu, row)`.
@@ -731,6 +744,8 @@ pub struct Client {
     enhancements: storage::Enhancements,
     pan: (f64, f64),
     zoom: f64,
+    /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
+    grid: bool,
     /// The open menu of the menu bar (#310) and its highlighted row;
     /// presentation only.
     menu: Option<usize>,
@@ -818,6 +833,7 @@ impl Client {
             enhancements,
             pan: (0., 0.),
             zoom: 1.,
+            grid: false,
             menu: None,
             menu_row: None,
             stage_w: f64::from(WIDTH),
@@ -1849,6 +1865,10 @@ impl Client {
                 "z" | "+" | "=" => self.action(Action::Zoom(1.25)),
                 "x" | "-" => self.action(Action::Zoom(0.8)),
                 "Shift+z" => self.action(Action::ZoomReset),
+                "Ctrl+z" => self.action(Action::ZoomSet(ZOOM_MAX_IN)),
+                "Shift+x" => self.action(Action::ZoomSet(ZOOM_MEDIUM_OUT)),
+                "Ctrl+x" => self.action(Action::ZoomSet(ZOOM_MAX_OUT)),
+                "Ctrl+g" => self.action(Action::Grid),
                 "ArrowLeft" if self.moving => self.step(-2, 0),
                 "ArrowRight" if self.moving => self.step(2, 0),
                 "ArrowUp" if self.moving => self.step(0, -2),
@@ -2989,8 +3009,21 @@ impl Client {
                 .into();
             }
             Action::Zoom(f) => {
-                self.zoom = (self.zoom * f).clamp(0.5, 2.);
+                self.zoom = (self.zoom * f).clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
                 self.center();
+            }
+            Action::ZoomSet(f) => {
+                self.zoom = f.clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
+                self.center();
+            }
+            Action::Grid => {
+                self.grid = !self.grid;
+                self.status = if self.grid {
+                    "Map grid shown (Ctrl+G hides it)."
+                } else {
+                    "Map grid hidden."
+                }
+                .into();
             }
             Action::Pan(x, y) => {
                 self.pan.0 += x;
@@ -4969,6 +5002,22 @@ impl Client {
                     h: 32. * self.zoom,
                     sprite: format!("terrain-{}-{variant}", tile.terrain),
                 });
+                if self.grid {
+                    // The tile's diamond outline (View > Show Map Grid).
+                    let (hw, hh) = (32. * self.zoom, 16. * self.zoom);
+                    let corners = [(px, py - hh), (px + hw, py), (px, py + hh), (px - hw, py)];
+                    for k in 0..4 {
+                        let (a, b) = (corners[k], corners[(k + 1) % 4]);
+                        draws.push(Draw::Line {
+                            x: a.0,
+                            y: a.1,
+                            x2: b.0,
+                            y2: b.1,
+                            color: style::INSET.into(),
+                            width: 1.,
+                        });
+                    }
+                }
                 if tile.terrain == 10 && original_art {
                     for (k, (variant, (ox, oy))) in
                         coast_cells(grid, &o.seen, i32::from(x), i32::from(y))

@@ -330,7 +330,10 @@ On wide windows the messages join as their own column:
 - When your units have all moved, the prompt offers **End turn**
   (**Ctrl+N**). Ending the turn is always explicit; your opponents then
   play in bounded steps and control returns to you.
-- **Z / X** zoom out/in, **Shift+Z** restores the standard zoom.
+- **Z / X** zoom in/out, **Shift+Z** restores the standard zoom, **Ctrl+Z** is
+  the maximum zoom in, **Shift+X** a medium zoom out and **Ctrl+X** the maximum
+  zoom out (View menu). **Ctrl+G** shows or hides the map grid, the outline of
+  every tile.
 - The world wraps east to west, as in the original: units, the viewing
   cursor and the map scroll across the edge. A scenario saved as a flat
   world keeps its edges closed.

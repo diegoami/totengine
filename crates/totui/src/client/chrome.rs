@@ -236,7 +236,27 @@ impl Client {
                 item("Center view", "C", Action::Center),
                 item("Zoom in", "Z", Action::Zoom(1.25)),
                 item("Zoom out", "X", Action::Zoom(0.8)),
+                item("Max zoom in", "Ctrl+Z", Action::ZoomSet(super::ZOOM_MAX_IN)),
                 item("Standard zoom", "Shift+Z", Action::ZoomReset),
+                item(
+                    "Medium zoom out",
+                    "Shift+X",
+                    Action::ZoomSet(super::ZOOM_MEDIUM_OUT),
+                ),
+                item(
+                    "Max zoom out",
+                    "Ctrl+X",
+                    Action::ZoomSet(super::ZOOM_MAX_OUT),
+                ),
+                item(
+                    if self.grid {
+                        "Hide map grid"
+                    } else {
+                        "Show map grid"
+                    },
+                    "Ctrl+G",
+                    Action::Grid,
+                ),
                 item(
                     if self.fullscreen {
                         "Window"

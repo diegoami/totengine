@@ -106,12 +106,16 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
             Keycode::S => Some("Ctrl+s".into()),
             Keycode::L => Some("Ctrl+l".into()),
             Keycode::N => Some("Ctrl+n".into()),
+            Keycode::Z => Some("Ctrl+z".into()),
+            Keycode::X => Some("Ctrl+x".into()),
+            Keycode::G => Some("Ctrl+g".into()),
             _ => None,
         };
     }
     if shift {
         match k {
             Keycode::Z => return Some("Shift+z".into()),
+            Keycode::X => return Some("Shift+x".into()),
             Keycode::T => return Some("Shift+t".into()),
             Keycode::R => return Some("Shift+r".into()),
             Keycode::D => return Some("Shift+d".into()),
@@ -1111,6 +1115,10 @@ mod tests {
         assert_eq!(key(Keycode::S, false, true).as_deref(), Some("Ctrl+s"));
         assert_eq!(key(Keycode::L, false, true).as_deref(), Some("Ctrl+l"));
         assert_eq!(key(Keycode::Z, true, false).as_deref(), Some("Shift+z"));
+        assert_eq!(key(Keycode::X, true, false).as_deref(), Some("Shift+x"));
+        assert_eq!(key(Keycode::Z, false, true).as_deref(), Some("Ctrl+z"));
+        assert_eq!(key(Keycode::X, false, true).as_deref(), Some("Ctrl+x"));
+        assert_eq!(key(Keycode::G, false, true).as_deref(), Some("Ctrl+g"));
         assert_eq!(key(Keycode::T, true, false).as_deref(), Some("Shift+t"));
         assert_eq!(key(Keycode::R, true, false).as_deref(), Some("Shift+r"));
         assert_eq!(key(Keycode::D, true, false).as_deref(), Some("Shift+d"));

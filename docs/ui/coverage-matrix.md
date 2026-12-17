@@ -96,16 +96,24 @@ city picker is absent.
 | `VIEW/View Pieces` | v | done | client | U30 | open | |
 | `VIEW/Zoom In` | z | done | client | U30 | open | |
 | `VIEW/Zoom Out` | x | done | client | U30 | open | |
-| `VIEW/Max Zoom In` | Ctrl+Z | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Max Zoom In` | Ctrl+Z | done | client | Menu only; U30 | open | |
 | `VIEW/Standard Zoom` | Shift+Z | done | client | Menu only | open | |
-| `VIEW/Medium Zoom Out` | Shift+X | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
-| `VIEW/Max Zoom Out` | Ctrl+X | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
-| `VIEW/Show Map Grid` | Ctrl+G | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Medium Zoom Out` | Shift+X | done | client | Menu only; U30 | open | |
+| `VIEW/Max Zoom Out` | Ctrl+X | done | client | Menu only; U30 | open | |
+| `VIEW/Show Map Grid` | Ctrl+G | done | client | Menu only; U30 | open | |
 | `VIEW/Arrange Windows` | | out-of-scope | — | single-surface clients have no movable windows | — | |
 | `VIEW/Show Hidden Terrain` | t | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `VIEW/Center View` | c | done | client | Menu only | open | |
 | `VIEW/Map Layout` | | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
 | `VIEW/City Layout` | | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+
+Zoom: the shared client scales the atlas continuously between 0.5 and 2 (Z and X
+step by 1.25 and 0.8). The presets are the client's own factors: Max Zoom In 2,
+Medium Zoom Out 0.64 (two steps out), Max Zoom Out 0.5. The original's tile sizes
+per level are not decoded (its `Menu.txt` names the six levels only), so the
+pixel sizes are not claimed to match. Show Map Grid draws each visible tile's
+outline (the original's grid is a game option; here a session toggle, not in
+checkpoints).
 
 ### Orders
 

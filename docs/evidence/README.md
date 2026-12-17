@@ -7784,6 +7784,22 @@ Not covered: everything from `0x50f716` on (the type-specific blocks, the healin
 tails); `0x505b1f` is an exit, not run. **Not wired.** The reputation bytes, pair counters and moves left are inputs
 (`PartBInputs`).
 
+## Ferrying port search (#114)
+
+`tools/ferry_search_check.py` enters the unit AI `0x50ee31` at `0x512950` (the probe class of part B with a real `0x505b1f`; stop `0x512dba`) with a
+sentinel-filled frame and the locals the loop reads, and lists every local written with a write hook (`ferry-search-vectors.txt`,
+`ferry-search.json`): 3,000 contexts, 1,425 of them improving the best city and giving the unit go-to orders, replayed by
+`ferry_search::tests::native_ferry_search_vectors` (22 of 22 observable breakages of `WorldState::ferry_port_search` killed,
+`mutations/ferry-search.json`; four unreachable or equivalent ones in `ferry-search-survivors.json`: dead city slots and the map word (one map), the
+byte `+0xf` of 0 (never `-1 - x`) and the `& 0x3f` mask (needs a city slot of 32 or more, out of the harness's 16)). Every callee runs unchanged:
+`0x435ca5`, `0x4358f8`, `0x50cd73`, `0x566dad`, `0x5691ed`, `0x56b92f`, `0x505b1f`.
+
+What it is: the AI **ship's choice of the own port to ferry to**. Over the city table in slot order the own cities of the active map with the port flag
+`0x80` (and, with flag `0x200`, the passenger tag `unit.+0xf == -1 - (city & 0x3f)`) that share water with the unit are scored; the **lowest** score wins
+(distance, +16 for a tile with more than one role-4 unit (one at distance 0), +16 when the landmass is wanted else minus a quarter of the landmass word) and
+each improvement gives the unit `0x505b1f(unit, 0x33, x, y)`. Five tables per civ and landmass and the byte `+0xf` are inputs: `0x5f6a70`, `0x5f6c70`
+(words), `0x5f7070`, `0x5f7170`, `0x5f7270`, `0x5f6e70` (bytes). **Not wired.**
+
 ## Ferrying helpers (#114)
 
 `tools/ferry_helpers_check.py` runs three small helpers of the original AI's ferrying blocks, `0x435ca5`, `0x50cd73` and `0x5691ed`, with

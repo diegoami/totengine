@@ -1,0 +1,112 @@
+[
+ [
+  "initial best",
+  "let (mut best, mut count) = (0x3E7i32, 0usize);",
+  "let (mut best, mut count) = (0x3E6i32, 0usize);"
+ ],
+ [
+  "own cities",
+  "i32::from(city.owner as u8 as i8) != civ as i32",
+  "i32::from(city.owner as u8 as i8) == civ as i32"
+ ],
+ [
+  "port flag",
+  "if city.flags & 0x80 == 0 {",
+  "if city.flags & 0x40 == 0 {"
+ ],
+ [
+  "passenger flag",
+  "if city.flags & 0x200 != 0\n",
+  "if city.flags & 0x100 != 0\n"
+ ],
+ [
+  "share at city",
+  "if inp.own_distance == 0 {",
+  "if inp.own_distance <= 1 {"
+ ],
+ [
+  "share own",
+  "inp.own >= 0 && self.cities_share_water(inp.own as usize, c)",
+  "self.cities_share_water(c, c)"
+ ],
+ [
+  "share water body",
+  "self.touches_water(c, inp.unit_landmass as u8)",
+  "self.touches_water(c, (inp.unit_landmass + 1) as u8)"
+ ],
+ [
+  "want vs weight",
+  "i32::from(t.want[civ][lm]) < weight",
+  "i32::from(t.want[civ][lm]) <= weight"
+ ],
+ [
+  "counter four",
+  "&& t.counter[civ][lm] != 4 {\n                if t.allow",
+  "&& t.counter[civ][lm] != 3 {\n                if t.allow"
+ ],
+ [
+  "allow",
+  "if t.allow[civ][lm] != 0 {\n                    put(&mut f, 0xD8, 1);",
+  "if t.allow[civ][lm] == 0 {\n                    put(&mut f, 0xD8, 1);"
+ ],
+ [
+  "flag d8",
+  "put(&mut f, 0xD8, 1);\n                    d8 = 1;",
+  "put(&mut f, 0xD8, 1);\n                    d8 = 0;"
+ ],
+ [
+  "distance",
+  "let mut score = self.step_distance((i32::from(u.x), i32::from(u.y)), (cx, cy));",
+  "let mut score = self.step_distance((i32::from(u.x), i32::from(u.y)), (cx, cx));"
+ ],
+ [
+  "stack role 4",
+  "self.stack_role_count(_rules, head, 4)",
+  "self.stack_role_count(_rules, head, 3)"
+ ],
+ [
+  "stack threshold",
+  "> i32::from(score == 0)",
+  "> i32::from(score == 1)"
+ ],
+ [
+  "stack bonus",
+  "score += 16;\n                put(&mut f, 0x6C, score.into());",
+  "score += 15;\n                put(&mut f, 0x6C, score.into());"
+ ],
+ [
+  "boost",
+  "t.counter[civ][lm] != 4 && t.boost[civ][lm] != 0",
+  "t.counter[civ][lm] != 4 || t.boost[civ][lm] != 0"
+ ],
+ [
+  "boost bonus",
+  "if t.counter[civ][lm] != 4 && t.boost[civ][lm] != 0 {\n                score += 16;",
+  "if t.counter[civ][lm] != 4 && t.boost[civ][lm] != 0 {\n                score += 17;"
+ ],
+ [
+  "fear shift",
+  "score -= i32::from(t.fear[civ][lm] >> 2);",
+  "score -= i32::from(t.fear[civ][lm] >> 1);"
+ ],
+ [
+  "lower wins",
+  "if best > score {",
+  "if best >= score {"
+ ],
+ [
+  "orders",
+  "unit.orders = GOTO_ORDERS;\n                unit.goto = Some((city.x, city.y));",
+  "unit.orders = 0xFF;\n                unit.goto = Some((city.x, city.y));"
+ ],
+ [
+  "goto byte",
+  "out.byte_e = 0x33;",
+  "out.byte_e = 0x32;"
+ ],
+ [
+  "counter local",
+  "put(&mut f, 0x28, t.counter[civ][lm].into());",
+  "put(&mut f, 0x28, t.boost[civ][lm].into());"
+ ]
+]

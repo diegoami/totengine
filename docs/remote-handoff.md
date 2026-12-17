@@ -304,8 +304,8 @@ So the frame the ported blocks read is built here: the second pillage block's `c
 - **`0x512067` is not a small "healing exit".** It is the head of a large block (garrison/defence counts: `0x56b92f(unit, 1)`, the
   city's `0x43002e`, `0x53fa30`, the AI note `0x4796d0`, with exits `0x51b1f2`, `0x51b1ed`, `0x51b1e8` and the shared jump to
   `0x512478`) that runs on past `0x5122e5`; it needs its own decode and the callees' ports before a probe.
-  Part B's `0x51b2a6` exit sets `-0x8c = -0x44 = 1` and leaves through the shared tail; that is all the healing exit does in
-  the prologue.
+  Part B's `0x51b2a6` exit sets `-0x8c = -0x44 = 1` and leaves through the shared tail `0x51b2a6` (the `jmp 0x512067` after it is unreachable);
+  the tail itself is not yet decoded.
 
 ## 4. Fixture maintenance
 

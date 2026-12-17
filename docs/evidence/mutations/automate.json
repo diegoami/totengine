@@ -1,0 +1,57 @@
+[
+ [
+  "role constant",
+  "pub const SETTLERS_ROLE: u8 = 5;",
+  "pub const SETTLERS_ROLE: u8 = 4;"
+ ],
+ [
+  "role test inverted",
+  "!= Some(SETTLERS_ROLE) {\n            return false;",
+  "== Some(SETTLERS_ROLE) {\n            return false;"
+ ],
+ [
+  "mark not set",
+  "        u.automated = true;\n        true",
+  "        u.automated = u.automated;\n        true"
+ ],
+ [
+  "answer for other roles",
+  "            return false;\n        }\n        u.automated = true;",
+  "            return true;\n        }\n        u.automated = true;"
+ ],
+ [
+  "command also clears orders",
+  "        u.automated = true;\n        true",
+  "        u.automated = true;\n        u.orders = 0;\n        true"
+ ],
+ [
+  "bit value",
+  "pub const AUTOMATED: u16 = 0x8000;",
+  "pub const AUTOMATED: u16 = 0x4000;"
+ ],
+ [
+  "helper keeps orders",
+  "            u.orders = crate::unit_orders::NONE;\n",
+  "            u.orders = u.orders;\n"
+ ],
+ [
+  "helper orders wrong",
+  "            u.orders = crate::unit_orders::NONE;\n",
+  "            u.orders = 0;\n"
+ ],
+ [
+  "helper keeps the mark",
+  "            u.automated = false;\n        }\n    }",
+  "            u.automated = u.automated;\n        }\n    }"
+ ],
+ [
+  "helper sets the mark",
+  "            u.automated = false;\n        }\n    }",
+  "            u.automated = true;\n        }\n    }"
+ ],
+ [
+  "helper only with orders",
+  "            u.automated = false;\n        }\n    }",
+  "            u.automated = u.orders == 0xff;\n        }\n    }"
+ ]
+]

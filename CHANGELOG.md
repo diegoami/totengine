@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The Automate Settler command is ported, and the mark it sets found** (#560): `0x549c81` sets bit `0x8000` of the unit record's
+  word `+6` for a Settlers-role unit (role byte 5) and `0x56d0eb` clears it with the orders (`engine::automate`,
+  `Unit::automated`, `tools/automate_check.py`, 1,500 native contexts, evidence §Automate Settler; 11 of 11 breakages killed). The
+  mark is what the human's unit loop `0x473127` tests before it runs the unit AI for the unit; the unit AI is not ported, so an
+  automated unit does nothing yet and no client offers the command: no behaviour changes.
+
 - **The civil war runs when a Palace city falls** (#566, behaviour change): the capture dispatcher's first part now
   calls the verified civil war `0x53b99f` (`WorldState::run_civil_war`, on the world's own cities, units and tiles, with
   the kernel's writes applied) when a computer civ with more than four cities loses its Palace city to a captor it

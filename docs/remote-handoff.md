@@ -250,9 +250,8 @@ single-sitting slice. In rising order of cost:
      terrain-job section is taken to lie: not read through), the
      orders `0x08` (`0x516a4b`), `0x0b` (`0x516fbe`) and `0x05` six times (`0x5176fc`, `0x5177d1`,
      `0x517c12`, `0x517e60`, `0x518029`, `0x518337`), and calls `0x5707a6` three times (`0x517521`,
-     `0x5176a0`, `0x517b1b`). The human command that turns automation on was **not located**: no write of
-     a constant order code from the command region matches (it may set a flag word instead), so the
-     first task is to find it. The dispatcher `0x51b2bf` is the only caller of the unit AI.
+     `0x5176a0`, `0x517b1b`). The human command that turns automation on is **`0x549c81`** (ported, step 60: it sets
+     bit `0x8000` of the unit record's word `+6`, and the human's unit loop `0x473127` runs the unit AI for such a unit). The dispatcher `0x51b2bf` is the only caller of the unit AI.
    - **Size (an estimate).** Ferrying is about 3,300 instructions plus its helpers; the settler section is about
      1,500 more, and the locals they share are the same. Expect eight to fifteen frame-entered blocks
      for ferrying and four to eight for Automate Settler, each a slice of this repository's usual size

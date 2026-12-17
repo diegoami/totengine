@@ -1,0 +1,12 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x549c81 (Automate Settler command), 0x56d0eb (clear orders and automation)",
+  "replacement_callees": {
+    "as tools/pillage_check.py": "its harness's replacements"
+  },
+  "cases": 1500,
+  "flag_set_by_command": 206,
+  "flag_cleared_by_helper": 551,
+  "vectors_sha256": "fc425456c6e5bc56c9db15ab2b1975e02d6f73538dc8ff7e79d93ab7dd7559b8",
+  "scope": "The original's Automate Settler command and the order-clearing helper (#560, Automate Settler first slice).\n\nExecutes the unpatched civ2.bak routines under Unicorn on the harness of\ntools/pillage_check.py:\n\n* `0x549c81()`, the command behind ORDERS/Automate Settler (called from the key\n  handler `0x40f1c4` and the menu `0x4bd377`): for the active unit (word\n  `0x60764e`), when its type's role byte (`0x5f4712`) is 5 (Settlers), it sets\n  bit `0x8000` of the unit record's word `+6`; any other role changes nothing;\n* `0x56d0eb(slot)`, the helper that stops a unit's automation: for a slot of 0\n  or more it writes orders `0xff` (`+0x11`) and clears bit `0x8000` of word `+6`;\n  a negative slot does nothing.\n\nBit `0x8000` is what the human's unit loop `0x473127` tests (`test ah,0x80` at\n`0x47342c`) before it runs the unit AI dispatcher `0x51b2bf` for the unit: it is\nthe \"automated\" mark. The vectors hold synthetic numbers only."
+}

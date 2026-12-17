@@ -783,6 +783,14 @@ built-in AI has no such locals). The assessment of AI ferrying (#114) and Automa
 item 5: both live in the 12,646-instruction unit AI, not one slice each. Open: the AI's other blocks (ferrying in
 `0x512a00`..`0x515af3`), Automate Settler, the capture dispatcher's wiring, the new-civ initializer's callees.
 
+The sixtieth step starts **Automate Settler** (#560): the command `0x549c81` and the helper `0x56d0eb` are ported
+(`engine::automate`, `tools/automate_check.py`, 1,500 native contexts, evidence §Automate Settler; 11 breakages killed). **Found:**
+automation is bit `0x8000` of the unit record's word `+6` (`Unit::automated`); the human's unit loop `0x473127` tests it and runs
+the unit AI dispatcher `0x51b2bf` for the unit (20 runs, then the movement is spent); the "flag `0x8000`" of the Go To step finder
+is this mark. The unit AI's settler section (`0x516a4b`..`0x518337`, unread) is what automation really is: not ported, so an
+automated unit does nothing and no client offers the command. Open: that section (decode the unit AI's prologue locals first), the
+loop `0x473127`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

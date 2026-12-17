@@ -92,10 +92,14 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
-### v0.26.0 candidate (2026-12-17): conquest, civil war and Go To's fallback
+### v0.26.0 release (2026-12-17): conquest, civil war and Go To's fallback
 
-**v0.26.0 is a CANDIDATE**, awaiting the owner-run milestone review (the
-agent never launches it and never tags). Theme: the capture dispatcher
+**v0.26.0 is RELEASED** at exactly reviewed SHA
+`7e614be29a9d0353fc4b663a5b29c4f7fa08dc53` (Codex GPT-6 AGREE on #719, round
+two; round one BLOCKed at `d562d46` on #720-#723, fixed by #724). Follow-up
+#727 (aircraft Go To builds region maps before skipping the fallback) is open.
+The release was created by the owner (the agent session cannot create
+releases). Theme: the capture dispatcher
 `0x53c765` is ported whole and wired into captures (partisans, a human
 captor's production, Incite a Revolt's transfer), the civil war runs when a
 computer civ's Palace city falls and its new civ is hosted with the

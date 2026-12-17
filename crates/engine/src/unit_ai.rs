@@ -436,7 +436,7 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::pathfinder::tests::{list, numbers};
 
@@ -447,7 +447,7 @@ mod tests {
     /// A world from a vector's fields: the tiles (flags byte, owner nibble, third nibble:
     /// terrain, or the tile claim for part B), the cities, the units and the mover.
     #[allow(clippy::too_many_arguments)]
-    fn build_world(
+    pub(crate) fn build_world(
         base: &WorldState,
         tiles: &str,
         cities: &str,

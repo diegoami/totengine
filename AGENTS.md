@@ -845,6 +845,13 @@ generator that reached the gate in 3% of contexts left five breakages alive: aim
 **Not wired.** Open: the type-specific blocks from `0x50f716` (settler section `0x516a4b`.., ferrying `0x512a00`..), the healing exit
 `0x512067`.
 
+The sixty-sixth step ports **the stack walkers and sums** `0x56909a`, `0x568fdf`, `0x56b64b`, `0x56b92f` and `0x56b0d3`
+(`engine::stack_walk`, `tools/stack_walk_check.py`: 1,500 native contexts, 8,508 unit queries, units stacked by the original's own
+placement; 19 of 19 reachable breakages killed, evidence §Stack walkers and sums). The unit AI's blocks all count their stack with
+these (`0x56b64b` has twelve modes; Pillage's `tile_stack().len()` approximates mode 2 across owners). **Found:** the "multi-map"
+helpers `0x57393c`/`0x573c1f`/`0x573e89`/`0x574505` are unreachable in the single-map engine (handoff). **Not wired.** Open: prologue part C
+(`0x50f716`..), `0x5057b1`, `0x505b6f`, then a ferrying sub-block.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

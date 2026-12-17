@@ -7784,6 +7784,28 @@ Not covered: everything from `0x50f716` on (the type-specific blocks, the healin
 tails); `0x505b1f` is an exit, not run. **Not wired.** The reputation bytes, pair counters and moves left are inputs
 (`PartBInputs`).
 
+## Stack walkers and sums (#560, #561, #114)
+
+`tools/stack_walk_check.py` runs the unpatched `civ2.bak` stack routines `0x56909a` (the head of a unit's stack),
+`0x568fdf` (the next unit), `0x56b64b(unit, mode)` (twelve sums), `0x56b92f(unit, role)` (a role count) and `0x56b0d3(x, y,
+civ, map)` (a foreign unit beside a tile, the global `0x6673f4`) under Unicorn on the harness of `pillage_check.py`
+(`stack-walk-vectors.txt`, summary in `stack-walk.json`): 1,500 contexts, 8,508 unit queries (13 sums and 11 role counts
+each; 5,852 on units that are not the head), 384 neighbour hits, replayed by `stack_walk::tests::native_stack_walk_vectors`
+(19 of 19 reachable breakages of `engine::stack_walk` killed, `mutations/stack-walk.json`; the survivor, the `0x800` limit,
+needs a total of exactly 2,048 and is in `mutations/stack-walk-survivors.json`). The units are stacked by the original's own
+placement `0x569856`, so the links are the game's; some tiles hold two civs' stacks; the type records have random attack,
+defence, range, cost, hold, role and flag bits. Every callee, the integrity check `0x568860` included, runs unchanged.
+
+Decoded (the mode table is in the module documentation): `0x56b64b` sums over a stack from its **head** (mode 11 starts at the
+unit and walks without the integrity check) with the type fields by mode; any mode above 11 adds nothing; the loop stops at
+a total of `0x800`. `0x56b92f` counts the stack's units whose role byte equals the argument. `0x56b0d3` is the neighbour test
+of `0x56b1d3` without its same-kind-of-terrain condition. A negative unit comes back unchanged from the walkers and sums to 0.
+
+**The engine's approximations.** Stacks have no links: a unit's stack is the live units of its owner on its tile, head first
+by `Unit::stack_pos` (policy). `pillage`'s `tile_stack(x, y).len() <= 1` for `0x56b64b(unit, 2)` counts every owner's units
+on the tile; the original counts the unit's own stack, which differs only on a tile shared by two civs. Not rewired.
+**Not wired** into the built-in AI.
+
 ## Pillage (#561)
 
 `tools/pillage_check.py` executes the unpatched `civ2.bak` command `0x548c61`

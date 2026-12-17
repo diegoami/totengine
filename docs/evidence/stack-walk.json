@@ -1,0 +1,7 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x56909a, 0x568fdf, 0x56b64b, 0x56b92f, 0x56b0d3 with everything they call",
+  "cases": 1500,
+  "vectors_sha256": "9af013d4c9ef3dcff8f5494fdfc0559ce08cb5888fb8d90bae3ff3ab8ceeb2d7",
+  "scope": "The original's stack walkers and stack sums (#560, #561, #114): `0x56909a`, `0x568fdf`, `0x56b64b`, `0x56b92f`, `0x56b0d3`.\n\nExecutes the unpatched civ2.bak routines under Unicorn on the harness and 20x20 wrapping map of\ntools/pillage_check.py. Units are stacked by the original's own placement `0x569856`, so the\nlinks (`+0x1a` towards the head, `+0x1c` towards the tail) are the game's. For every unit of the\nstack the probe asks the head `0x56909a`, the next `0x568fdf`, the sums `0x56b64b(unit, mode)` for modes\n0..12 (twelve table entries; mode 11 starts at the unit, not the head, and walks without the\nintegrity check; 12 is outside the table), the role counts `0x56b92f(unit, role)` for roles 0..9\nand 0x15, and the neighbour test `0x56b0d3(x, y, civ, map)` (its global `0x6673f4`). The type\nrecords get random attack, defence, range, cost, hold, role and flag bits. Every callee runs unchanged.\nThe vectors hold synthetic maps and numbers only."
+}

@@ -62,6 +62,7 @@ when a later fix added breakages.
 | `ai-pillage-2.json` | `crates/engine/src/pillage.rs` | `native_ai_pillage_block_2` | 25 |
 | `automate.json` | `crates/engine/src/automate.rs` | `native_automate_vectors` | 11 |
 | `unit-ai-prologue.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue_vectors` | 28 |
+| `stack-walk.json` | `crates/engine/src/stack_walk.rs` | `native_stack_walk` | 19 (+1 unreachable: `stack-walk-survivors.json`, the `0x800` limit needs a total of exactly 2048, out of reach of 16 unit slots) |
 | `unit-ai-prologue-b.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue_b_vectors` | 20 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it

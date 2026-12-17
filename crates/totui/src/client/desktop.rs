@@ -1140,7 +1140,7 @@ mod tests {
         ] {
             assert_eq!(key(k, false, false).as_deref(), Some(want));
         }
-        assert_eq!(key(Keycode::T, false, false), None);
+        assert_eq!(key(Keycode::Q, false, false), None);
         assert_eq!(key(Keycode::B, false, true), None);
         assert_eq!(key(Keycode::B, true, false), None);
         assert_eq!(key(Keycode::S, true, true), None);

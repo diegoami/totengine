@@ -259,29 +259,33 @@ impl WorldState {
         }
         // The coarse-region fallback 0x48dd22: a waypoint through the region
         // maps, searched for when it is near; the greedy choice then heads for
-        // it (the finder's destination global is the waypoint).
+        // it (the finder's destination global is the waypoint). An aircraft
+        // skips it, so the ask is guarded by the domain and its cache stays
+        // unbuilt (#727).
         let mut goal = goal;
-        if let (false, Some(regions)) = (air, regions.get(self, rules)) {
-            let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);
-            if fb.found {
-                goal = fb.target;
-                if self.half_distance(from, goal) < FAR {
-                    let found = self.route_search(
-                        rules,
-                        cache,
-                        &Route {
-                            // The distance routine leaves its stand-in type in the global.
-                            type_id: fb.search_type.unwrap_or(u.type_id),
-                            civ: req.civ,
-                            from: (u.x, u.y),
-                            to: (goal.0 as u16, goal.1 as u16),
-                            budget: BUDGET - 1,
-                            by_steps: false,
-                            roads_only: false,
-                        },
-                    );
-                    if found.direction >= 0 {
-                        return StepAnswer::quiet(found.direction);
+        if !air {
+            if let Some(regions) = regions.get(self, rules) {
+                let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);
+                if fb.found {
+                    goal = fb.target;
+                    if self.half_distance(from, goal) < FAR {
+                        let found = self.route_search(
+                            rules,
+                            cache,
+                            &Route {
+                                // The distance routine leaves its stand-in type in the global.
+                                type_id: fb.search_type.unwrap_or(u.type_id),
+                                civ: req.civ,
+                                from: (u.x, u.y),
+                                to: (goal.0 as u16, goal.1 as u16),
+                                budget: BUDGET - 1,
+                                by_steps: false,
+                                roads_only: false,
+                            },
+                        );
+                        if found.direction >= 0 {
+                            return StepAnswer::quiet(found.direction);
+                        }
                     }
                 }
             }
@@ -484,5 +488,71 @@ mod tests {
         let count = |k: &str| seen.get(k).copied().unwrap_or(0);
         assert_eq!(count("cases"), 800, "{seen:?}");
         eprintln!("{seen:?}");
+    }
+
+    /// #727: an aircraft's Go To never enters the coarse-region fallback, so
+    /// a lazy region cache stays unbuilt and the answer is the plain finder's
+    /// (the greedy step). The issue's repro: an air-domain stand-in type on a
+    /// flat land map, seven steps from its destination.
+    #[test]
+    fn aircraft_go_to_leaves_the_region_maps_unbuilt() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        // `rules(&[])`: the stand-in types of the probe, 40 the air one
+        // (domain 1, 10 moves).
+        let rules = rules(&[]);
+        let (w_s, h_s) = (10usize, 20usize);
+        let n = w_s * h_s;
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w: w_s,
+            stored_h: h_s,
+            terrain: vec![1; n],
+            landmass: vec![1; n],
+            landmass_values: vec![0; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements: vec![0; n],
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: vec![0xff; n],
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        (w.human_mask, w.game_flags) = (1, 0x10);
+        w.diplomacy = [[0; 8]; 8];
+        w.cities.clear();
+        let mut unit = w.units[0].clone();
+        unit.id = 0;
+        w.units = vec![unit; 16];
+        {
+            let u = &mut w.units[0];
+            (u.type_id, u.owner, u.id) = (40, 1, 100);
+            (u.x, u.y) = (2, 2);
+            u.goto = Some((9, 2));
+        }
+        // The probe's setup flags the unit's tile as occupied.
+        let tile = w.map.stored_index(2, 2).unwrap();
+        w.map.improvements[tile] = 1;
+        let req = StepRequest {
+            civ: Some(1),
+            last_direction: None,
+            spent: false,
+            flag_8000: false,
+        };
+        let mut cache = PathCache::default();
+        let mut regions = RegionCache::lazy();
+        let a = w.step_finder_regions(&rules, &mut cache, &mut regions, 0, &req);
+        assert!(
+            !regions.maps_built(),
+            "an aircraft's Go To must not build the region maps"
+        );
+        let control = w.step_finder(&rules, &mut PathCache::default(), 0, &req);
+        assert_eq!(a, control, "{a:?} vs {control:?}");
+        assert!(a.direction >= 0, "{a:?}");
     }
 }

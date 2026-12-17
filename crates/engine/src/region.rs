@@ -148,6 +148,13 @@ impl RegionCache {
         }
         self.maps.as_ref()
     }
+
+    /// Whether the maps are there (a test's view of the aircraft Go To fix
+    /// #727: its call leaves a lazy cache unbuilt).
+    #[cfg(test)]
+    pub(crate) fn maps_built(&self) -> bool {
+        self.maps.is_some()
+    }
 }
 
 /// What `0x48dd22` answers.

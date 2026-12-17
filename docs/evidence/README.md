@@ -7732,6 +7732,33 @@ Engine: `Unit::automated` (loaded from the record, **not in the checksum**), `Wo
 and `stop_automation`. The unit AI `0x50ee31` is not ported, so **an automated unit does nothing in
 the engine yet and no client offers the command** (the coverage matrix row stays missing).
 
+## Unit AI prologue, part A (#560, #561)
+
+`tools/unit_ai_prologue_check.py` executes the unit AI `0x50ee31` of the unpatched `civ2.bak` **from its
+first instruction** under Unicorn on the harness of `pillage_check.py` (`unit-ai-prologue-vectors.txt`,
+summary in `unit-ai-prologue.json`): 3,000 contexts, replayed by
+`unit_ai::tests::native_unit_ai_prologue_vectors` (28 of 28 breakages of `WorldState::unit_ai_prologue`
+killed, `mutations/unit-ai-prologue.json`). The frame is filled with a sentinel first, so the vector lists
+**every local the prefix writes** (offset below `ebp` and value); with them the probe compares where it
+stopped (`0x50f377`, the start of part B; `0x509a51` for a barbarian unit, 325 contexts;
+`0x51b2b5` for orders 4..=9 or `0xb`, 310), the unit's flag word, every treaty word and attitude that
+changed, the replaced calls (`0x554aa0`, the original's uniform draw, answered from the case and logged; `0x5692f7`
+removal) and the globals `0x6673f4` and `0x5e6f70`. Every other callee runs unchanged. The worlds have
+ocean among land, foreign units and ships beside the unit, cities of every civ (some far), random treaty
+words, attitudes, ranks, difficulties, human masks, per-type roles and flag dwords. Synthetic numbers only.
+
+What part A does is in the module documentation of `engine::unit_ai`; the frame table is in
+`docs/remote-handoff.md` ("The unit AI's prologue"). Found by running it, beyond the first reading: the
+attitude block's treaty bit `0x20` needs a human enemy, difficulty above 2, an attitude above 60 after the
++1, a rank above the unit's civ's and a draw of 0 (2365 contexts reach part B; the
+probe aims 30% of its contexts at that path); the "far" clearing of the unit's word bit `0x200` applies only to
+computer civs; the nearest-city search keeps the **later** slot on a tie and starts from 9999.
+
+Not covered: everything from `0x50f377` on (part B and the type-specific blocks); the callees `0x554aa0`,
+`0x509a51`, `0x5692f7` are exits or answers, not run. **Not wired**: the built-in AI has none of this frame;
+the engine's `Unit` has no flag word, so the unit's word `+6`, the rank bytes `0x607772` and the counters
+`0x5f7270` are inputs (`PrologueEnv`).
+
 ## Pillage (#561)
 
 `tools/pillage_check.py` executes the unpatched `civ2.bak` command `0x548c61`

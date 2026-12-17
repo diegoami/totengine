@@ -189,12 +189,12 @@ impl WorldState {
     }
 
     /// `0x4030f0`: the tile is inside the map.
-    fn on_map(&self, x: i32, y: i32) -> bool {
+    pub(crate) fn on_map(&self, x: i32, y: i32) -> bool {
         x >= 0 && x < self.logical_width() && y >= 0 && y < self.map.stored_h as i32
     }
 
     /// `0x57012c`: whether the tile is ocean.
-    fn is_ocean_tile(&self, x: i32, y: i32) -> bool {
+    pub(crate) fn is_ocean_tile(&self, x: i32, y: i32) -> bool {
         self.index(x, y)
             .is_some_and(|i| self.map.terrain[i] == crate::pathfinder::OCEAN)
     }

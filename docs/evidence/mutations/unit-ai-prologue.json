@@ -1,0 +1,142 @@
+[
+ [
+  "barbarian test",
+  "if civ == 0 {\n            return finish(out, BARBARIAN, f);",
+  "if civ == 99 {\n            return finish(out, BARBARIAN, f);"
+ ],
+ [
+  "orders upper bound",
+  "(4..=9).contains(&orders)",
+  "(4..=8).contains(&orders)"
+ ],
+ [
+  "orders 0xb",
+  "|| orders == 0xB",
+  "|| orders == 0xA"
+ ],
+ [
+  "zone on a city tile",
+  "if !at_city {",
+  "if true {"
+ ],
+ [
+  "allied is an enemy",
+  "& 8 == 0\n            {\n                return i32::from(owner);",
+  "& 4 == 0\n            {\n                return i32::from(owner);"
+ ],
+ [
+  "terrain kind ignored",
+  "&& self.is_ocean_tile(nx, ny) == ocean",
+  "&& true"
+ ],
+ [
+  "nearest tie to the earlier",
+  "if best >= d {",
+  "if best > d {"
+ ],
+ [
+  "no-city distance",
+  "const NO_CITY_DISTANCE: i32 = 9999;",
+  "const NO_CITY_DISTANCE: i32 = 9998;"
+ ],
+ [
+  "own filter inverted",
+  "(c.owner & 0xFF) as u8 != o",
+  "(c.owner & 0xFF) as u8 == o"
+ ],
+ [
+  "ocean landmass",
+  "Some(i) if self.map.terrain[i] != crate::pathfinder::OCEAN =>",
+  "Some(i) if self.map.terrain[i] == crate::pathfinder::OCEAN =>"
+ ],
+ [
+  "fortress mark",
+  "impr & 0x42 == 0x40",
+  "impr & 0x42 == 0x42"
+ ],
+ [
+  "far distance",
+  "if own_distance > 8 ||",
+  "if own_distance >= 8 ||"
+ ],
+ [
+  "far landmass",
+  "|| i32::from(landmass) != own_landmass",
+  "|| i32::from(landmass) == own_landmass"
+ ],
+ [
+  "far flag for humans",
+  "if !human(civ) {\n                out.flags &= !FAR_FLAG;",
+  "if human(civ) {\n                out.flags &= !FAR_FLAG;"
+ ],
+ [
+  "role 5",
+  "base_role == 5 &&",
+  "base_role == 4 &&"
+ ],
+ [
+  "role value",
+  "        0x15\n        } else",
+  "        0x14\n        } else"
+ ],
+ [
+  "flag dword",
+  "put(&mut f, 0x9C,",
+  "put(&mut f, 0xA0,"
+ ],
+ [
+  "domain",
+  "            0x144,\n            i64::from(rules.unit_domain(t)",
+  "            0x140,\n            i64::from(rules.unit_domain(t)"
+ ],
+ [
+  "counter row",
+  "            .get(civ)\n            .and_then(|r| r.get(usize::from(landmass)))",
+  "            .get(0)\n            .and_then(|r| r.get(usize::from(landmass)))"
+ ],
+ [
+  "peace word bit",
+  "[out.enemy as usize & 7] & 4 != 0",
+  "[out.enemy as usize & 7] & 8 != 0"
+ ],
+ [
+  "barbarian enemy",
+  "            && out.enemy != 0\n",
+  "            && out.enemy != 1\n"
+ ],
+ [
+  "same nearest city",
+  "            && near == own\n",
+  "            && near != own\n"
+ ],
+ [
+  "attitude step",
+  "self.attitude_change(civ, enemy, 1);",
+  "self.attitude_change(civ, enemy, 2);"
+ ],
+ [
+  "difficulty",
+  "self.difficulty > 2",
+  "self.difficulty > 3"
+ ],
+ [
+  "attitude limit",
+  "> 0x3C",
+  "> 0x3D"
+ ],
+ [
+  "rank test",
+  "env.rank[civ] < env.rank[enemy]",
+  "env.rank[civ] <= env.rank[enemy]"
+ ],
+ [
+  "draw",
+  "env.draw.clamp(0, 3) == 0",
+  "env.draw.clamp(0, 3) == 1"
+ ],
+ [
+  "treaty bit",
+  "|= 0x20;",
+  "|= 0x40;"
+ ]
+]

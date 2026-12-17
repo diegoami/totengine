@@ -285,6 +285,70 @@ fn army_occupies_a_cleared_city_and_transfers_its_economy() {
 }
 
 #[test]
+fn a_captured_city_raises_the_victims_partisans_around_it() {
+    for refuge_exists in [true, false] {
+        use engine::player::{Order, OrderResult};
+        let rules = rules();
+        let mut w = engine::newgame::generate(Default::default(), &rules).unwrap();
+        w.map.terrain.fill(1);
+        w.map.visible.fill(255);
+        let mut city = engine::boot(&engine::tests_support::synthetic_save(), 1).cities[0].clone();
+        city.map_id = 0;
+        city.city_id = 1;
+        city.owner = 2;
+        city.original_owner = 3;
+        city.x = 8;
+        city.y = 4;
+        city.size = 14;
+        let mut refuge = city.clone();
+        refuge.city_id = 2;
+        refuge.x = 20;
+        w.cities = if refuge_exists {
+            vec![city, refuge]
+        } else {
+            vec![city]
+        };
+        let mut army = w.units[0].clone();
+        army.id = 1;
+        army.type_id = 1;
+        army.owner = 1;
+        army.x = 6;
+        army.y = 4;
+        army.moves_left = 3;
+        army.home = 255;
+        w.units = vec![army];
+        w.governments[2] = 6;
+        w.governments[1] = 1;
+        // Communism-like rules: advances 0xf, 0x11 and 0x23 and the victim's government 6.
+        for id in [0xfu8, 0x11, 0x23] {
+            w.techs[2][usize::from(id / 8)] |= 1 << (id % 8);
+        }
+        w.refresh_city_statistics();
+        let occupy = Order::OccupyCity { unit: 0, city: 0 };
+        assert!(matches!(
+            w.apply_order(&rules, None, 1, occupy),
+            OrderResult::Occupied { razed: false, .. }
+        ));
+        let partisans: Vec<_> = w
+            .units
+            .iter()
+            .filter(|u| u.id != 0 && u.owner == 2 && u.type_id == 9)
+            .collect();
+        if !refuge_exists {
+            assert!(partisans.is_empty(), "a civ with no city left raises none");
+            continue;
+        }
+        assert!(!partisans.is_empty(), "the victim raises partisans");
+        let mut tiles = std::collections::BTreeSet::new();
+        for u in &partisans {
+            let (dx, dy) = ((i32::from(u.x) - 8).abs(), (i32::from(u.y) - 4).abs());
+            assert!(dx + dy <= 6 && (u.x, u.y) != (8, 4), "{:?}", (u.x, u.y));
+            assert!(tiles.insert((u.x, u.y)), "one partisan to a tile");
+        }
+    }
+}
+
+#[test]
 fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker() {
     use engine::player::{Order, OrderResult};
     let rules = rules();

@@ -211,6 +211,98 @@ impl WorldState {
         self.capture_city(rules, entry)
     }
 
+    /// The victim's partisans (`0x53c765` from `0x53ed5f`, [`crate::capture_partisans`]): the count
+    /// and the best free tile of the 20 around the city are the verified kernel's, each new unit
+    /// is placed before the next tile is chosen (the original's creation `0x56a1c0` marks the
+    /// tile, so a tile takes one partisan). Engine policy where the world lacks the inputs: the
+    /// civ-elimination test `0x48bb52` is "the victim holds no other city" (it refuses then), the
+    /// captor's reputation byte `0x5f68c6` and the option byte `0x607690` are 0 (so the extra
+    /// veteran roll `p` is never drawn) and the screen's civ is none; the unit byte `+0x11`, the
+    /// notices, the AI note and the wonder-14 hook are not modelled.
+    fn raise_partisans(
+        &mut self,
+        rules: &Rules,
+        city: usize,
+        captor: u8,
+        victim: u8,
+        recapture: bool,
+    ) {
+        use crate::capture_partisans::{partisan_count, partisan_tile, FinalInputs};
+        use crate::site::SiteMap;
+        if victim == 0 || usize::from(victim) >= 8 || usize::from(captor) >= 8 {
+            return;
+        }
+        let (c, v) = (usize::from(captor), usize::from(victim));
+        let advance_bits = |w: &WorldState, civ: usize| {
+            [0xf, 0x11, 0x22, 0x23].map(|id| w.knows_advance(civ as u8, id))
+        };
+        let mut advances = [[false; 4]; 8];
+        for (civ, row) in advances.iter_mut().enumerate() {
+            *row = advance_bits(self, civ);
+        }
+        let mut values = [0i8; 16];
+        for (t, value) in values.iter_mut().enumerate() {
+            *value = rules.terrain_defense(t).unwrap_or(0) as i8;
+        }
+        let mut offsets = [(0i8, 0i8); 20];
+        for (k, o) in offsets.iter_mut().enumerate() {
+            *o = (
+                crate::yields::RADIUS_DX[k] as i8,
+                crate::yields::RADIUS_DY[k] as i8,
+            );
+        }
+        let holds_other_city = self
+            .cities
+            .iter()
+            .enumerate()
+            .any(|(i, c)| i != city && c.city_id != 0 && (c.owner & 0x0f) as u8 == victim);
+        let inputs = FinalInputs {
+            city: city as i32,
+            captor: c,
+            victim: v,
+            mode: 0,
+            recapture,
+            x: i32::from(self.cities[city].x),
+            y: i32::from(self.cities[city].y),
+            size: self.cities[city].size as u8,
+            government: self.governments,
+            ranks: self.ai_state.power_ranks,
+            humans: self.human_mask,
+            net: 0,
+            battle: false,
+            current: -1,
+            turn: self.turn as u8,
+            treaty: self.treaty_word(victim, captor),
+            reputation: 0,
+            option: 0,
+            refused: !holds_other_city,
+            advances,
+            wonder_14: -1,
+            offsets,
+            values,
+            slots: Vec::new(),
+            unit_words: Vec::new(),
+        };
+        let Some(count) = partisan_count(&inputs) else {
+            return;
+        };
+        for _ in 0..count {
+            let mut map = SiteMap::from_world(self);
+            for tile in &mut map.active_tiles {
+                tile[1] &= !1;
+            }
+            for u in self.units.iter().filter(|u| u.id != 0) {
+                if let Some(t) = self.map.stored_index(u.x, u.y) {
+                    map.active_tiles[t][1] |= 1;
+                }
+            }
+            let Some((x, y)) = partisan_tile(&inputs, &map) else {
+                continue;
+            };
+            self.spawn_unit(rules, 9, victim, x as u16, y as u16);
+        }
+    }
+
     /// The capture after [`Self::occupation_entry`]: loot, buildings,
     /// population and the change of owner (the native kernels above).
     fn capture_city(&mut self, rules: &Rules, entry: OccupationEntry) -> Occupation {
@@ -275,6 +367,9 @@ impl WorldState {
         }
         // The technology the conqueror takes with the city (`0x53e702`, [`crate::conquest_tech`]).
         self.conquest_technology(rules, owner, old_owner);
+        if !razed {
+            self.raise_partisans(rules, city, owner, old_owner, recapture);
+        }
         self.refresh_city_statistics();
         Occupation {
             city,

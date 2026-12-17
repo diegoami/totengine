@@ -667,12 +667,12 @@ refresh `0x41f704`, `0x568860`, the other recorded callees of the new-civ initia
 The forty-eighth step ports **the second part of the capture dispatcher**, `0x53c765` from `0x53d2ee` to `0x53dee9`
 (`engine::capture_effects::{capture_effects, EffInputs, EffCity, Effects}`, `tools/capture_effects_check.py`: 2,000 native
 contexts, evidence §Capture effects; 50 breakages killed). **The probe enters the routine mid-way with a fabricated frame**:
-everything the part reads from the first part is the three arguments and five locals (victim `[ebp-0x80]`, civil-war answer
-`[ebp-0x78]`, loot `[ebp-0x70]`, column `[ebp-0x720]`, row `[ebp-0x72c]`), so no run from the first instruction is needed; use
+everything the part reads from the first part is the three arguments and five locals (victim `[ebp-0x80]`, recapture flag
+`[ebp-0x78]` (not a civil-war answer), loot `[ebp-0x70]`, column `[ebp-0x720]`, row `[ebp-0x72c]`), so no run from the first instruction is needed; use
 this for the rest of the dispatcher (about 2,000 instructions remain: the notices `0x53dee9`..`0x53e267`, the allies' reactions
 `0x53e267`..`0x53e6db`, the technology `0x53b26b` and the units `0x53e6db`..`0x53e8b5`, the production and rebuild
 `0x53e8b5`..`0x53f522` with `0x56a1c0`, `0x434d81`, `0x49ed55`, and the ownership marks `0x53f522`..`0x53f5eb`). Ported: the
-wonder notices, the loot (`0x566a30` clamp), the city's reset, improvements 1/4/11/7 lost without a civil war and the half-mask at
+wonder notices, the loot (`0x566a30` clamp), the city's reset, improvements 1/4/11/7 lost without a recapture and the half-mask at
 mode 0, the size point (chain of human/rank/landmass tests and `rand()`), size-0 destruction (`0x43456d` recorded), the captor's
 word `0x5f68b6`, the 21-tile sweep, the new owner and the claims. `tools/capture_check.py` (earlier, kernels) is unrelated and
 unchanged. **Not wired.** Open: the rest of the dispatcher, the refresh `0x41f704`, `0x568860`, the recorded callees of the
@@ -716,6 +716,15 @@ step is the wiring (`capture_city` and Incite a Revolt's transfer, with the engi
 changes behaviour and needs its own care (campaign goldens, install-backed staged rounds: run `make test` with the install). Open:
 that wiring, the civil war's caller, the refresh `0x41f704`, `0x568860`, the recorded callees of the new-civ initializer, the second AI
 pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
+
+The fifty-third step **wires the partisans** of the capture dispatcher into `capture_city`
+(`WorldState::raise_partisans`, `engine::capture_partisans::{partisan_count, partisan_tile}` split out of the checked kernel;
+a behaviour change, in CHANGELOG): a victim under government 3/6 or with advance `0xf` raises type-9 units on the best free
+tiles of the 20 around the city, one to a tile. Engine policy: `0x48bb52` = "no other city", reputation and option bytes 0
+(no roll), no screen civ; unit byte `+0x11`, notices and the wonder-14 hook not modelled; Incite a Revolt's transfer does not run
+it. Not wired from the dispatcher yet: the human captor's production keep/replace and flag `0x1`, the captor's per-type unit count
+and the captor word `0x5f68b6` (the engine has no such words). Parallel sessions were started for the new-civ helpers
+(`0x41f704`, `0x568860`, palette) and the AI-side ports (Go To fallback, second pillage block, ferrying, Automate Settler).
 
 ### v0.23.0 release (2026-12-03) and next work
 

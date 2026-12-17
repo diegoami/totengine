@@ -5,7 +5,7 @@
 //! callees not ported.
 //!
 //! **Partisans.** Unless `0x48bb52(victim, captor)` says no, the city survived (slot not -1) and no
-//! civil war happened, a victim under government 3 or 6, the option byte `0x607690` or the advance
+//! the capture is not a recapture, a victim under government 3 or 6, the option byte `0x607690` or the advance
 //! `0xf` raises units of type 9 (`0x56a1c0`, recorded as `create:`) around the city. Their number is
 //! `(t * (|gov diff| + |rank diff| + 1)) / 2`, with `t = (size + 5) / 8`, halved at a non-zero mode,
 //! minus one without advance `0x11`, then by advance `0x22` (doubled when the captor lacks it, plus one
@@ -34,7 +34,7 @@ pub struct FinalInputs {
     pub captor: usize,
     pub victim: usize,
     pub mode: i32,
-    pub war: bool,
+    pub recapture: bool,
     pub x: i32,
     pub y: i32,
     /// The city's size byte `+0xb`.
@@ -84,15 +84,9 @@ fn wrap_x(flat: bool, width: i32, x: i32) -> i32 {
     }
 }
 
-pub fn capture_partisans(
-    i: &FinalInputs,
-    map: &SiteMap,
-    rand: &mut dyn FnMut() -> i32,
-) -> FinalEffects {
+/// The number of partisans the victim raises (`0x53ed5f`..): `None` when the rules do not apply.
+pub fn partisan_count(i: &FinalInputs) -> Option<i32> {
     let (k, v) = (i.captor, i.victim);
-    let active = map.active as i32;
-    let human = |civ: usize| i.humans & (1u8 << civ) != 0;
-    let screen = i.current == k as i32 || i.current == v as i32;
     let advance = |civ: usize, id: u8| {
         let n = match id {
             0xf => 0,
@@ -102,6 +96,79 @@ pub fn capture_partisans(
         };
         i.advances[civ][n]
     };
+    let eligible = i.government[v] == 3 || i.government[v] == 6 || i.option != 0 || advance(v, 0xf);
+    if i.refused || i.city < 0 || i.recapture || !eligible {
+        return None;
+    }
+    let size = i32::from(i.size as i8);
+    let t = (size + 5) / 8;
+    let a = (i32::from(i.government[v]) - i32::from(i.government[k])).abs();
+    let b = (i32::from(i.ranks[v]) - i32::from(i.ranks[k])).abs();
+    let mut n = (t * (a + b + 1)) / 2;
+    if i.mode != 0 {
+        n /= 2;
+    }
+    if !advance(v, 0x11) {
+        n -= 1;
+    }
+    if advance(v, 0x22) {
+        if !advance(k, 0x22) {
+            n <<= 1;
+        } else {
+            n += 1;
+        }
+    } else {
+        if !advance(v, 0xf) {
+            n = 0;
+        }
+        if !advance(v, 0x23) {
+            n = 0;
+        }
+    }
+    Some(n.max(0))
+}
+
+/// The best free tile among the 20 around the city (`0x53ed5f`..), if any.
+pub fn partisan_tile(i: &FinalInputs, map: &SiteMap) -> Option<(i32, i32)> {
+    let (mut best, mut bx, mut by) = (0i32, 0i32, 0i32);
+    for (dx, dy) in i.offsets {
+        let tx = wrap_x(map.flat, map.width, i32::from(dx) + i.x);
+        let ty = i32::from(dy) + i.y;
+        if !map.inside(tx, ty)
+            || map.is_ocean(tx, ty, map.active)
+            || map.site_c(tx, ty, map.active)
+            || map.site_b(tx, ty, map.active) >= 0
+        {
+            continue;
+        }
+        let terrain = usize::from(map.terrain(tx, ty, map.active));
+        let mut value = i32::from(i.values[terrain]) * 2;
+        let flags = map.record(tx, ty, map.active)[1];
+        if flags & 0x10 != 0 {
+            value += 1;
+        }
+        if flags & 0x20 != 0 {
+            value += 1;
+        }
+        if flags & 0x42 == 0x40 {
+            value <<= 1;
+        }
+        if best < value {
+            (best, bx, by) = (value, tx, ty);
+        }
+    }
+    (best != 0).then_some((bx, by))
+}
+
+pub fn capture_partisans(
+    i: &FinalInputs,
+    map: &SiteMap,
+    rand: &mut dyn FnMut() -> i32,
+) -> FinalEffects {
+    let (k, v) = (i.captor, i.victim);
+    let active = map.active as i32;
+    let human = |civ: usize| i.humans & (1u8 << civ) != 0;
+    let screen = i.current == k as i32 || i.current == v as i32;
     let mut writes: BTreeMap<u32, u8> = BTreeMap::new();
     let mut calls: Vec<String> = Vec::new();
     let put = |w: &mut BTreeMap<u32, u8>, address: u32, bytes: &[u8]| {
@@ -109,67 +176,14 @@ pub fn capture_partisans(
             w.insert(address + n as u32, *b);
         }
     };
-    let eligible = i.government[v] == 3 || i.government[v] == 6 || i.option != 0 || advance(v, 0xf);
-    if !i.refused && i.city >= 0 && !i.war && eligible {
-        let size = i32::from(i.size as i8);
-        let t = (size + 5) / 8;
-        let a = (i32::from(i.government[v]) - i32::from(i.government[k])).abs();
-        let b = (i32::from(i.ranks[v]) - i32::from(i.ranks[k])).abs();
-        let mut n = (t * (a + b + 1)) / 2;
-        if i.mode != 0 {
-            n /= 2;
-        }
-        if !advance(v, 0x11) {
-            n -= 1;
-        }
-        if advance(v, 0x22) {
-            if !advance(k, 0x22) {
-                n <<= 1;
-            } else {
-                n += 1;
-            }
-        } else {
-            if !advance(v, 0xf) {
-                n = 0;
-            }
-            if !advance(v, 0x23) {
-                n = 0;
-            }
-        }
+    if let Some(count) = partisan_count(i) {
         let bonus = if i.treaty & 0x10 != 0 { 2 } else { 0 };
         let p = (bonus + i32::from(i.reputation) - 4).max(0);
         let (mut spawned, mut created, mut last) = (0, 0usize, 0i32);
-        for _ in 0..n.max(0) {
-            let (mut best, mut bx, mut by) = (0i32, 0i32, 0i32);
-            for (dx, dy) in i.offsets {
-                let tx = wrap_x(map.flat, map.width, i32::from(dx) + i.x);
-                let ty = i32::from(dy) + i.y;
-                if !map.inside(tx, ty)
-                    || map.is_ocean(tx, ty, map.active)
-                    || map.site_c(tx, ty, map.active)
-                    || map.site_b(tx, ty, map.active) >= 0
-                {
-                    continue;
-                }
-                let terrain = usize::from(map.terrain(tx, ty, map.active));
-                let mut value = i32::from(i.values[terrain]) * 2;
-                let flags = map.record(tx, ty, map.active)[1];
-                if flags & 0x10 != 0 {
-                    value += 1;
-                }
-                if flags & 0x20 != 0 {
-                    value += 1;
-                }
-                if flags & 0x42 == 0x40 {
-                    value <<= 1;
-                }
-                if best < value {
-                    (best, bx, by) = (value, tx, ty);
-                }
-            }
-            if best == 0 {
+        for _ in 0..count {
+            let Some((bx, by)) = partisan_tile(i, map) else {
                 continue;
-            }
+            };
             calls.push(format!("create:9:{v}:{bx}:{by}:{active}"));
             let u = i.slots[created % i.slots.len()];
             created += 1;
@@ -259,7 +273,7 @@ mod tests {
             captor = (captor + 1) % 8;
         }
         let mode = g.below(3) as i32;
-        let war = g.below(5) == 0;
+        let recapture = g.below(5) == 0;
         let x = g.below(width as u32) as i32;
         let y = g.below(height as u32) as i32;
         let city = if g.below(6) == 0 { -1 } else { 0 };
@@ -349,7 +363,7 @@ mod tests {
             captor,
             victim,
             mode,
-            war,
+            recapture,
             x,
             y,
             size,

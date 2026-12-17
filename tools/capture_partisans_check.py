@@ -3,9 +3,9 @@
 ownership marks, from 0x53ed5f to 0x53f5db, executed from the unpatched civ2.bak under Unicorn.
 
 Entered at 0x53ed5f with a fabricated frame (`tools/capture_effects_check.py`): the arguments city (-1 when it was
-destroyed) and captor and mode, the locals victim `[ebp-0x80]`, civil-war answer `[ebp-0x78]`, column
+destroyed) and captor and mode, the locals victim `[ebp-0x80]`, recapture flag `[ebp-0x78]`, column
 `[ebp-0x720]` and row `[ebp-0x72c]`. Unless the test `0x48bb52(victim, captor)` says otherwise, the city
-survived and no civil war happened, a victim with government 3 or 6, option byte `0x607690` or the advance
+survived and the capture is not a recapture, a victim with government 3 or 6, option byte `0x607690` or the advance
 `0xf` raises **partisans** (unit type 9, `0x56a1c0`) on empty land tiles around the city: their number
 follows the governments' and ranks' differences, the city size and four advances; each goes on the best free
 tile of the 21 around (value by the terrain table `0x5d11f1`, plus the tile flags), and gets byte `+0x11` = 2
@@ -53,7 +53,7 @@ def random_case(seed):
     if captor == victim:
         captor = (captor + 1) % 8
     mode = g.below(3)
-    war = g.below(5) == 0
+    recapture = g.below(5) == 0
     x = g.below(width)
     y = g.below(height)
     city = -1 if g.below(6) == 0 else 0
@@ -80,7 +80,7 @@ def random_case(seed):
     records = [[g.below(16) | (64 if g.below(5) == 0 else 0), g.below(256), g.below(256), g.below(4),
                 g.below(256), g.below(256)] for _ in range(count)]
     return {"seed": seed, "w": width, "h": height, "flat": flat, "victim": victim, "captor": captor,
-            "mode": mode, "war": war, "x": x, "y": y, "city": city, "size": size, "gov": gov,
+            "mode": mode, "recapture": recapture, "x": x, "y": y, "city": city, "size": size, "gov": gov,
             "ranks": ranks, "humans": humans, "net": net, "battle": battle, "current": current,
             "turn": turn, "treaty": treaty, "rep": rep, "option": option, "ans": ans, "adv": adv,
             "wonder14": wonder14, "offsets": offsets, "values": values, "landing": landing,
@@ -176,7 +176,7 @@ class Original(ce.Original):
         self.stopped = None
         self.cpu.mem_write(ce.FRAME, struct.pack("<I", sc.SENTINEL))
         frame = {0x08: c["city"], 0x0C: c["captor"], 0x10: c["mode"], -0x80: c["victim"],
-                 -0x78: int(c["war"]), -0x720: c["x"], -0x72C: c["y"]}
+                 -0x78: int(c["recapture"]), -0x720: c["x"], -0x72C: c["y"]}
         for off, v in frame.items():
             self.cpu.mem_write(ce.FRAME + off, struct.pack("<i", v))
         self.cpu.reg_write(self.bp, ce.FRAME)
@@ -221,7 +221,7 @@ def main():
     cases, lines, outs = run(binary, a.count)
     text = HEADER + "\n".join(lines) + "\n"
     kinds = {"marked": 0, "partisans_raised": 0, "partisans_total": 0, "flagged": 0, "created_failed": 0,
-             "wonder14": 0, "skipped_destroyed": 0, "skipped_war": 0, "network_notice": 0}
+             "wonder14": 0, "skipped_destroyed": 0, "skipped_recapture": 0, "network_notice": 0}
     for c, (writes, calls) in zip(cases, outs):
         made = [x for x in calls if x.startswith("create:")]
         kinds["marked"] += (ce.CITIES + 0x0C) in writes
@@ -231,7 +231,7 @@ def main():
         kinds["flagged"] += any(a in writes for a in range(UNITS + 0x06, UNITS + UNIT_STRIDE * 16, UNIT_STRIDE))
         kinds["wonder14"] += any(x.startswith("wonder14:") for x in calls)
         kinds["skipped_destroyed"] += c["city"] < 0
-        kinds["skipped_war"] += c["war"]
+        kinds["skipped_recapture"] += c["recapture"]
         kinds["network_notice"] += any(x.startswith(("msg:84", "net:1f")) for x in calls)
     report = {"source": "civ2.bak", "source_sha256": hashlib.sha256(binary).hexdigest(),
               "routine": "0x53c765 last part, 0x53ed5f to 0x53f5db", "cases": a.count,

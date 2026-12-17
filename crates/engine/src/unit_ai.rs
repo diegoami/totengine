@@ -435,6 +435,81 @@ impl WorldState {
     }
 }
 
+/// What part C reads: the locals of the frame and the unit's record bytes the engine lacks.
+#[derive(Debug, Clone)]
+pub struct PartCInputs {
+    /// The health class `-0xd4`, the reputation flag `-0xec`, the domain `-0x144`.
+    pub health: i32,
+    pub reputation_flag: i32,
+    pub domain: i32,
+    /// The distance to the own nearest city `-0x38` and to the nearest city of any civ `-0x178`.
+    pub own_distance: i32,
+    pub distance: i32,
+    /// The unit's bytes `+0xa` and `+0xb` and its word `+6`.
+    pub spent: u8,
+    pub byte_b: u8,
+    pub flags: u16,
+}
+
+/// What part C did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartC {
+    /// `51b29c` (the unit rests) or `50f88e` (the next block).
+    pub stop: &'static str,
+    /// Every local it wrote.
+    pub frame: BTreeMap<u32, u32>,
+    /// The unit's word `+6` and byte `+0xe` afterwards.
+    pub flags: u16,
+    pub byte_e: u8,
+}
+
+/// The unit's "resting" bit of the word `+6`.
+pub const RESTING: u16 = 0x8;
+
+impl WorldState {
+    /// The unit AI's prologue, part C, `0x50ee31` from `0x50f716` to `0x50f88e`: a damaged
+    /// air unit with nothing beside it that is far from its cities rests (the word bit `0x8`,
+    /// byte `+0xe` = 100, `-0xc4` = 8, exit `0x51b29c`); otherwise the bit is cleared.
+    pub fn unit_ai_part_c(&self, rules: &Rules, unit: usize, inp: &PartCInputs) -> PartC {
+        let u = &self.units[unit];
+        let civ = usize::from(u.owner & 0x0F) & 7;
+        let t = usize::from(u.type_id);
+        let mut out = PartC {
+            stop: "50f88e",
+            frame: BTreeMap::new(),
+            flags: inp.flags,
+            byte_e: 0,
+        };
+        let range = rules.unit_range(t).unwrap_or(0) as u8 as i8;
+        let may_rest = inp.health != 0
+            && inp.spent == 0
+            && inp.reputation_flag == 0
+            && inp.domain == 1
+            && range == 0
+            && !self
+                .neighbour_foreign((i32::from(u.x), i32::from(u.y)), civ)
+                .0
+            && inp.own_distance > 12
+            && inp.byte_b == 0;
+        let rests = may_rest
+            && (inp.health == 2
+                || inp.flags & RESTING != 0
+                || (inp.health == 3
+                    && inp.own_distance != 0
+                    && inp.own_distance >= 0x18
+                    && inp.distance > 8));
+        if rests {
+            out.flags |= RESTING;
+            out.byte_e = 100;
+            out.frame.insert(0xC4, 8);
+            out.stop = "51b29c";
+        } else {
+            out.flags &= !RESTING;
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -526,22 +601,23 @@ pub(crate) mod tests {
         w
     }
 
-    /// Rules for the vector's types: `[id, domain, role, flags, hits, hold]`.
-    fn rules_of(rows: &[[i64; 6]]) -> Rules {
+    /// Rules for the vector's types: `[id, domain, role, flags, hits, hold, range]`.
+    pub(crate) fn rules_of(rows: &[[i64; 7]]) -> Rules {
         let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
         let mut advanced = String::from("@UNITS_ADVANCED\n");
         for id in 0..50i64 {
-            let [_, dom, role, flags, hits, hold] = rows
+            let [_, dom, role, flags, hits, hold, range] = rows
                 .iter()
                 .find(|t| t[0] == id)
                 .copied()
-                .unwrap_or([id, 0, 0, 0, 1, 0]);
+                .unwrap_or([id, 0, 0, 0, 1, 0, 0]);
             let bits: String = (0..15)
                 .rev()
                 .map(|b| if flags & (1 << b) != 0 { '1' } else { '0' })
                 .collect();
-            text +=
-                &format!("Unit{id},nil,{dom},1,0,1a,1d,{hits}h,1f,1,{hold},{role},nil,{bits}\n");
+            text += &format!(
+                "Unit{id},nil,{dom},1,{range},1a,1d,{hits}h,1f,1,{hold},{role},nil,{bits}\n"
+            );
             advanced += "11111111,0,0,0,0,0,00000000\n";
         }
         text += "\n@TERRAIN\n";
@@ -588,7 +664,7 @@ pub(crate) mod tests {
             let rules = rules_of(
                 &types
                     .iter()
-                    .map(|t| [t[0], t[3], t[1], t[2], 1, 0])
+                    .map(|t| [t[0], t[3], t[1], t[2], 1, 0, 0])
                     .collect::<Vec<_>>(),
             );
             let counters: Vec<Vec<u8>> = f[12]
@@ -720,7 +796,7 @@ pub(crate) mod tests {
             let rules = rules_of(
                 &types
                     .iter()
-                    .map(|t| [t[0], t[1], t[2], 0, t[3], t[4]])
+                    .map(|t| [t[0], t[1], t[2], 0, t[3], t[4], 0])
                     .collect::<Vec<_>>(),
             );
             let inputs = PartBInputs {
@@ -763,6 +839,71 @@ pub(crate) mod tests {
             *seen.entry(f[15].to_string()).or_default() += 1;
             *seen.entry("gate".into()).or_default() += usize::from(want.contains_key(&0x158));
             *seen.entry("ec1".into()).or_default() += usize::from(want.get(&0xEC) == Some(&1));
+        }
+        eprintln!("{seen:?}");
+    }
+    #[test]
+    fn native_unit_ai_prologue_c_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/unit-ai-prologue-c-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            assert_eq!(f.len(), 11, "{}", &line[..60]);
+            let slot: usize = f[0].parse().unwrap();
+            let mut w = build_world(&base, f[3], "-", f[1], slot, 1, 0xFF, 0, 0, false);
+            for (k, v) in f[2].split(',').enumerate() {
+                w.diplomacy[k / 8][k % 8] = hex(v) as u32;
+            }
+            let ranges: Vec<Vec<i64>> = list(f[4]).iter().map(|t| numbers(t)).collect();
+            let rules = rules_of(
+                &ranges
+                    .iter()
+                    .map(|t| [t[0], 0, 0, 0, 1, 0, t[1]])
+                    .collect::<Vec<_>>(),
+            );
+            // The other units of the vector stand where the native ones did.
+            for u in list(f[1]).iter().map(|u| numbers(u)) {
+                let s = &mut w.units[u[0] as usize];
+                (s.id, s.type_id, s.owner) = (100 + u[0] as u32, u[1] as u8, u[2] as u8);
+                (s.x, s.y) = (u[3] as u16, u[4] as u16);
+            }
+            let ins: Vec<i32> = f[5].split(',').map(|v| v.parse().unwrap()).collect();
+            let unit: Vec<&str> = f[6].split(',').collect();
+            let inputs = PartCInputs {
+                health: ins[0],
+                reputation_flag: ins[1],
+                domain: ins[2],
+                own_distance: ins[3],
+                distance: ins[4],
+                spent: unit[0].parse().unwrap(),
+                byte_b: unit[1].parse().unwrap(),
+                flags: hex(unit[2]) as u16,
+            };
+            let got = w.unit_ai_part_c(&rules, slot, &inputs);
+            assert_eq!(got.stop, f[8], "stop\n{}", &line[..80]);
+            let want: BTreeMap<u32, u32> = if f[9] == "-" {
+                BTreeMap::new()
+            } else {
+                f[9].split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (hex(o) as u32, hex(v) as u32)
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want, "frame\n{}", &line[..80]);
+            let after: Vec<&str> = f[10].split(',').collect();
+            assert_eq!(
+                u64::from(got.flags),
+                hex(after[0]),
+                "flags\n{}",
+                &line[..80]
+            );
+            assert_eq!(got.byte_e, after[1].parse::<u8>().unwrap(), "byte e");
+            *seen.entry(f[8].to_string()).or_default() += 1;
         }
         eprintln!("{seen:?}");
     }

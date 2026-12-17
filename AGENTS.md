@@ -852,6 +852,14 @@ these (`0x56b64b` has twelve modes; Pillage's `tile_stack().len()` approximates 
 helpers `0x57393c`/`0x573c1f`/`0x573e89`/`0x574505` are unreachable in the single-map engine (handoff). **Not wired.** Open: prologue part C
 (`0x50f716`..), `0x5057b1`, `0x505b6f`, then a ferrying sub-block.
 
+The sixty-seventh step ports **the unit AI's prologue, part C**, `0x50ee31` from `0x50f716` to `0x50f88e`
+(`engine::unit_ai::WorldState::unit_ai_part_c`, `PartCInputs`, `tools/unit_ai_prologue_c_check.py`: 3,000 native contexts entered at
+`0x50f716`, every local written compared; 15 breakages killed, one equivalent survivor, evidence §Unit AI prologue, part C): a damaged
+air unit far from its cities with nothing beside it rests (word `+6` bit `0x8`, byte `+0xe` = 100, `-0xc4 = 8`, exit `0x51b29c`),
+else the bit is cleared. Uses `engine::stack_walk::neighbour_foreign` (`0x56b0d3`). The probe class of part B takes `ENTRY`/`STOPS`
+as class attributes, so a later block needs a 30-line probe. **Not wired.** Open: the blocks from `0x50f88e` (the next is another
+health-class block `-0xd4` at `0x50f88e`..`0x50fa48`), `0x5057b1`, `0x505b6f`, a ferrying sub-block.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

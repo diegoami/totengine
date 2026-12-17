@@ -7784,6 +7784,23 @@ Not covered: everything from `0x50f716` on (the type-specific blocks, the healin
 tails); `0x505b1f` is an exit, not run. **Not wired.** The reputation bytes, pair counters and moves left are inputs
 (`PartBInputs`).
 
+## Unit AI prologue, part C (#560, #561)
+
+`tools/unit_ai_prologue_c_check.py` enters the unit AI `0x50ee31` at `0x50f716` (the probe of part B with another entry and stops,
+`0x51b29c` and `0x50f88e`) from a sentinel-filled frame with the locals the block reads set, and lists every local written with a
+write hook (`unit-ai-prologue-c-vectors.txt`, `unit-ai-prologue-c.json`): 3,000 contexts, 664 of them rest (the rest are the fall
+through to the next block), replayed by `unit_ai::tests::native_unit_ai_prologue_c_vectors` (15 of 15 reachable breakages of
+`WorldState::unit_ai_part_c` killed, `mutations/unit-ai-prologue-c.json`; the equivalent survivor is in
+`unit-ai-prologue-c-survivors.json`). `0x56b0d3`, the neighbour test ported in `engine::stack_walk`, runs unchanged.
+
+What it does: a **damaged air unit** (health class 1..3; domain 1; the type's range byte `+0xb` 0; the unit's own `+0xa` and `+0xb`
+0; reputation flag 0; no foreign unit beside it; more than 12 from its own city) **rests**: word `+6` gets bit `0x8`, byte `+0xe`
+becomes 100, `-0xc4 = 8`, exit `0x51b29c`; it rests when its class is 2, when it already has bit `0x8`, or when its class is 3 with its
+own city at least 24 away and the nearest city more than 8. Otherwise bit `0x8` is cleared and the next block follows. The unit's
+word `+6`, `+0xa`, `+0xb` and `+0xe` are inputs and outputs (`PartCInputs`/`PartC`): the engine has none of them. **Found:** the
+generator reached the rest 37 times in 3,000 contexts until half the contexts were aimed at the gates (the second sample: 664).
+**Not wired.**
+
 ## Stack walkers and sums (#560, #561, #114)
 
 `tools/stack_walk_check.py` runs the unpatched `civ2.bak` stack routines `0x56909a` (the head of a unit's stack),

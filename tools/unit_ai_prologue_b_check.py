@@ -57,6 +57,9 @@ ROLES = (0, 1, 2, 3, 4, 5, 5, 5, 6, 7, 8, 9, 0x15)
 
 
 class Original(pc.Original):
+    ENTRY = ENTRY
+    STOPS = STOPS
+
     def __init__(self, binary):
         super().__init__(binary)
         from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
@@ -64,14 +67,14 @@ class Original(pc.Original):
         self.calls = []
         self.moves = None
         self.writes = {}
-        for address in STOPS:
+        for address in self.STOPS:
             self.cpu.hook_add(UC_HOOK_CODE, self._stop, begin=address, end=address)
         self.cpu.hook_add(UC_HOOK_CODE, self._goto, begin=GOTO, end=GOTO)
         self.cpu.hook_add(UC_HOOK_CODE, self._moves, begin=MOVES_RETURN, end=MOVES_RETURN)
         self.cpu.hook_add(UC_HOOK_MEM_WRITE, self._write, begin=EBP - FRAME, end=EBP)
 
     def _stop(self, cpu, address, _size, _):
-        self.stop_at = STOPS[address]
+        self.stop_at = self.STOPS[address]
         cpu.emu_stop()
 
     def _goto(self, cpu, _address, _size, _):
@@ -97,7 +100,7 @@ class Original(pc.Original):
             self.w(EBP - offset, value, "<i")
         self.cpu.reg_write(UC_X86_REG_EBP, EBP)
         self.cpu.reg_write(self.sp, EBP - FRAME - 0x100)
-        self.cpu.emu_start(ENTRY, 0, count=2_000_000)
+        self.cpu.emu_start(self.ENTRY, 0, count=2_000_000)
         assert self.stop_at, "part B left through an unknown exit"
         return self.stop_at
 

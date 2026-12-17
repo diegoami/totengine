@@ -1,0 +1,7 @@
+[
+ [
+  "sum limit",
+  "while unit >= 0 && total < SUM_LIMIT",
+  "while unit >= 0 && total <= SUM_LIMIT"
+ ]
+]

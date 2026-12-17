@@ -5,6 +5,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **A captured city now raises the victim's partisans** (#566, behaviour change): `capture_city` (occupation and a paradrop's
+  capture) runs the verified count and tile rules of `0x53ed5f` (`engine::capture_partisans::{partisan_count, partisan_tile}`,
+  split out of the kernel, same 2,000 native contexts and 51 breakages): a victim under government 3 or 6 or knowing advance
+  `0xf`, with the advance rules and the governments' and ranks' differences, gets type-9 units on the best free tiles of the
+  20 around the city, one to a tile (each unit marks its tile before the next is chosen). Engine policy, as the world lacks
+  the inputs: the civ-elimination test `0x48bb52` is "the victim holds no other city", the captor's reputation byte and the
+  option byte are 0 (so the veteran roll is never drawn) and no screen civ is set; the unit byte `+0x11`, notices and the
+  wonder-14 hook are not modelled. Incite a Revolt's transfer does not run it yet.
+
 - **The capture dispatcher is ported in full** (#566): the last part of `0x53c765`, `0x53ed5f` to `0x53f5db`
   (`engine::capture_partisans::capture_partisans`, `tools/capture_partisans_check.py`, 2,000 native contexts entering mid-way
   with a fabricated frame, evidence §Capture partisans; 51 breakages killed): the victim's partisans (their number, their tiles,

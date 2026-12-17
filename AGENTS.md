@@ -717,6 +717,15 @@ changes behaviour and needs its own care (campaign goldens, install-backed stage
 that wiring, the civil war's caller, the refresh `0x41f704`, `0x568860`, the recorded callees of the new-civ initializer, the second AI
 pillage block `0x515cf5`, Go To's fallback `0x48dd22`, AI ferrying (#114), Automate Settler.
 
+The fifty-third step **wires the partisans** of the capture dispatcher into `capture_city`
+(`WorldState::raise_partisans`, `engine::capture_partisans::{partisan_count, partisan_tile}` split out of the checked kernel;
+a behaviour change, in CHANGELOG): a victim under government 3/6 or with advance `0xf` raises type-9 units on the best free
+tiles of the 20 around the city, one to a tile. Engine policy: `0x48bb52` = "no other city", reputation and option bytes 0
+(no roll), no screen civ; unit byte `+0x11`, notices and the wonder-14 hook not modelled; Incite a Revolt's transfer does not run
+it. Not wired from the dispatcher yet: the human captor's production keep/replace and flag `0x1`, the captor's per-type unit count
+and the captor word `0x5f68b6` (the engine has no such words). Parallel sessions were started for the new-civ helpers
+(`0x41f704`, `0x568860`, palette) and the AI-side ports (Go To fallback, second pillage block, ferrying, Automate Settler).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

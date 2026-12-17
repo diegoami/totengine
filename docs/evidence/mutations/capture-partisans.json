@@ -1,18 +1,18 @@
 [
  [
   "refused",
-  "if !i.refused && i.city >= 0",
-  "if i.city >= 0"
+  "i.refused || i.city < 0",
+  "i.city < 0"
  ],
  [
   "city-test",
-  "i.city >= 0 && !i.recapture && eligible",
-  "i.city > 0 && !i.recapture && eligible"
+  "i.city < 0 || i.recapture",
+  "i.city <= 0 || i.recapture"
  ],
  [
   "war",
-  "&& !i.recapture && eligible",
-  "&& true && eligible"
+  "i.recapture || !eligible",
+  "false || !eligible"
  ],
  [
   "gov-3",
@@ -66,8 +66,8 @@
  ],
  [
   "mode",
-  "if i.mode != 0 {\n            n /= 2;",
-  "if i.mode == 0 {\n            n /= 2;"
+  "if i.mode != 0 {\n        n /= 2;",
+  "if i.mode == 0 {\n        n /= 2;"
  ],
  [
   "adv-11",
@@ -91,18 +91,18 @@
  ],
  [
   "plus",
-  "} else {\n                n += 1;",
-  "} else {\n                n += 2;"
+  "} else {\n            n += 1;",
+  "} else {\n            n += 2;"
  ],
  [
   "none-f",
-  "if !advance(v, 0xf) {\n                n = 0;",
-  "if advance(v, 0xf) {\n                n = 0;"
+  "if !advance(v, 0xf) {\n            n = 0;",
+  "if advance(v, 0xf) {\n            n = 0;"
  ],
  [
   "none-23",
-  "if !advance(v, 0x23) {\n                n = 0;",
-  "if advance(v, 0x23) {\n                n = 0;"
+  "if !advance(v, 0x23) {\n            n = 0;",
+  "if advance(v, 0x23) {\n            n = 0;"
  ],
  [
   "bonus",
@@ -156,8 +156,8 @@
  ],
  [
   "best-zero",
-  "if best == 0 {\n                continue;",
-  "if best < 0 {\n                continue;"
+  "(best != 0).then_some",
+  "(best >= 0).then_some"
  ],
  [
   "create-civ",

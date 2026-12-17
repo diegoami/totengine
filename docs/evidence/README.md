@@ -9011,6 +9011,14 @@ and stops at `0x53f5db`, after the routine's cleanup call. Run natively: the par
 (`wonder14:captor`), `0x444a28` and the notices. The terrain table `0x5d11f1`, the landing table `0x66f8c6` and the offsets `0x5d1620`/`0x5d1650`
 are synthetic. **Unit creation is not run**, so every partisan of a case stands on the same tile (the model's, not native).
 
+**Wired** (`WorldState::raise_partisans`, called by `capture_city` after the technology): the kernel's count and tile rules are
+the functions `partisan_count` and `partisan_tile`, which the replay still checks through the whole kernel (51 breakages killed
+again after the split). The engine places each partisan before choosing the next tile, as the original's creation marks the tile
+(the probe's stub does not, so its cases may reuse a tile). Inputs from the world: governments, power ranks, human mask, the
+victim's treaty word towards the captor, advances `0xf/0x11/0x22/0x23`, the Rules defence column as the terrain table `+1`
+(the Rules loader writes the move and defence columns into `0x5d11f0`, §Transport), the first 20 of the city radius offsets and the
+tile unit flags rebuilt from the live units. Engine policy: `0x48bb52` is "the victim holds no other city", reputation 0, option 0.
+
 - **Condition:** `0x48bb52(victim, captor)` false, the city not -1, the capture not a recapture, and the victim under government 3 or 6, or the option byte
   `0x607690` set, or advance `0xf`.
 - **Number:** `n = (t * (|gov diff| + |rank diff| + 1)) / 2` with `t = (signed size + 5) / 8` (a truncating division), halved at a non-zero mode,

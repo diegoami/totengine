@@ -16,6 +16,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   leader is the first one no other civ holds). A `Campaign` gives a living civ without a player the campaign's policy
   player after each round. The human session does not yet adopt such a civ.
 
+- **The stack integrity check is ported** (#566): `0x568860` whole with its unlink `0x569547`
+  (`engine::stack_integrity::check_stack`, `tools/stack_check_check.py`, 2,000 native contexts, evidence §Stack integrity
+  check; 17 breakages killed, seven documented): the cycle test and repair (unlink and place again), the four walks that cut
+  links to dead units and to units on another tile, the log calls and the answer. Nothing calls it (the refresh and the
+  placement still record it); no behaviour changes.
+
 - **Incite a Revolt's transfer runs the capture dispatcher** (#566, behaviour change): `0x4a4e19` calls `0x53c765`
   with the choice (1 or 2) as the mode, and the engine now does too (`WorldState::capture_for_incite`, the same
   `capture_city` as an occupation with its mode). The incited city loses a size point above size 1 (no draw; a size-1 city

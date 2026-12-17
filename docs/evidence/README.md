@@ -9191,3 +9191,40 @@ table behind the `0x45711a` messages `0x80`/`0x7f` stay 0. The calls recorded: `
 - **Not ported / not wired.** Nothing calls `refresh_unit`; the engine's world is not the input. The integrity check
   `0x568860`, the AI note `0x4796d0`, the messages and the conversation are recorded only, and the network
   branches of the tile writers are not run.
+
+## Stack integrity check (#566)
+
+[`stack-check.json`](stack-check.json) and [`stack-check-vectors.txt`](stack-check-vectors.txt) retain 2,000 contexts of
+the whole routine `0x568860(slot)` by `tools/stack_check_check.py`: 1,314 clean stacks, 484 that need a cut or a
+cycle repair and 202 with the busy flag `[0x65be78]` set. Each line is a seed (the Lcg draws the map size, the tile
+records, the unit table with consistent stacks and then 1..4 damages: a dead unit left in a chain, a unit moved off its
+stack's tile, a link pointed at a random slot, a next-link cycle), the answer, every byte written (final values) and the
+logs recorded. Seeds whose previous links form a cycle never finish natively and are left out. Run natively: the
+routine, `0x56b64b`, the unlink `0x569547`, the placement `0x569856` with `0x569113`/`0x56909a` (so a repair runs the
+check again inside it), `0x4030f0` and `0x56fff0`. Recorded: the log `0x58fa59(text, unit)` and the fatal box `0x59769b`
+(a slot outside `0..0x802`; the cases never ask). The network branches (`[0x607652] >= 3`) are not run; one map.
+
+- **The cycle test.** `0x56b64b(slot, 0xb)` counts nodes along the next links (`+0x1c`) up to 0x800 **without**
+  calling the check (the other kinds step with `0x568fdf`, which does). 0x800 or more logs `cycle` and repairs: from
+  the slot, each unit is unlinked and placed again at the position it had (`0x569547`, `0x569856`), continuing with the
+  next unit read **before** the unlink, until it is back at the slot or the chain ends.
+- **The four walks**, in this order, from the slot: previous links to a **dead far unit** (id dword `+0x1e` is 0),
+  next links **from a dead unit** (`0x568a77` tests the unit the walk stands on, not the far end: an asymmetry of the
+  original), previous links and next links to a unit on **another tile** (words `+0`, `+2`, `+4`). A cut logs
+  (`log:prev-dead:unit`, `log:next-dead`, `log:prev-tile`, `log:next-tile`; the texts are at `0x5de6b8`, `0x5de6e8`,
+  `0x5de718`, `0x5de750`, the cycle's at `0x5de68c`), clears the unit's link word, clears the far end's back link
+  when it points at the unit, and the walk moves on to the far end. Any cut or cycle makes the answer 0.
+- **The unlink `0x569547(slot, 0)`:** joins the neighbours (the previous unit's next becomes the unit's next, the next
+  unit's previous the unit's previous), clears both links, clears the unit flag (`& 0xfe`) of its tile when it was
+  alone and the tile is inside the map, and **parks** the unit at x = y = map = `-(25 * (4 * owner + 4))` (a word);
+  the busy word `0x65be38` is set and cleared (final 0). **The placement** is the one of `engine::unit_place`
+  (it runs `0x569113`, the check on the stack it found, the head walk, the links and the tile claim; `0x65be3c` is
+  cleared).
+- `stack_integrity::tests::native_stack_integrity_vectors` replays the 2,000 contexts (answer, every byte, every log
+  in order). 17 breakages in [`mutations/stack-integrity.json`](mutations/stack-integrity.json) are killed. Seven more
+  are in [`stack-integrity-survivors.json`](mutations/stack-integrity-survivors.json): five (the cycle threshold and
+  the cap, the unlink's two joins, the placement's inner check) are detected only as an endless loop, which
+  the tool does not run (each was run with a timeout and hung); two survive (the map-word comparison, since the model
+  has one map, and the parking coordinates, which the placement overwrites before anything reads them).
+- **Not wired.** Nothing calls `check_stack`; `engine::refresh` and `engine::unit_place` record the check instead of
+  running it.

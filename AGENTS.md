@@ -758,6 +758,14 @@ the civ creation `0x488499` is not run (the new civ copies the victim's technolo
 leader), names/box/redraw/stamps are not modelled, the human session does not adopt the new civ's player. Still open: the
 captor word `0x5f68b6`, the notices, per-type unit counts, `0x568860` (session B), the palette routines and map selector.
 
+The fifty-seventh step ports **the stack integrity check** `0x568860(slot)` with the unlink `0x569547` (`engine::stack_integrity::
+check_stack`, `tools/stack_check_check.py`: 2,000 native contexts, evidence §Stack integrity check; 17 breakages killed, seven
+documented in `mutations/stack-integrity-survivors.json`). The cycle repair runs the unlink and the placement (which runs the check
+again); four walks cut links to dead units and units on another tile. **Trap:** the next-link dead walk tests the unit it stands
+on, not the far end (`0x568a77`). Mutations that only loop forever must be run with a timeout (`tools/mutation_check.py` has none).
+**Not wired:** the refresh and the placement still record the check. Open: `0x49ed55`, the palette routines and the map selector,
+hosting a new civ in the engine's world.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

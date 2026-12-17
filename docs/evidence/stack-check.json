@@ -1,0 +1,20 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x568860 stack integrity check",
+  "cases": 2000,
+  "outcomes": {
+    "clean": 1314,
+    "repaired": 484,
+    "busy": 202
+  },
+  "logs": {
+    "prev-tile": 95,
+    "prev-dead": 53,
+    "cycle": 243,
+    "next-tile": 104,
+    "next-dead": 35
+  },
+  "declaration": "Original stack integrity check 0x568860(slot) (#566), executed whole from the unpatched civ2.bak under Unicorn, with its unlink 0x569547 and the placement 0x569856 it uses to repair a cycle. The check is called by the stack walkers (0x56909a, 0x568fdf) and the unit routines before they trust a unit's stack links. For a slot it (1) counts the chain along the next links `+0x1c` (`0x56b64b(slot, 0xb)`): 0x800 or more means a cycle, which is repaired by unlinking (`0x569547`) and placing again (`0x569856`) every unit from the slot round to the slot; (2) walks the previous links `+0x1a` and the next links from the slot, cutting a link whose far end is dead (id word `+0x1e` is 0) or stands on another tile (words `+0`, `+2`, `+4`), and clears the far end's back link when it points at the unit; every cut is logged (`0x58fa59(text, slot)`) and makes the answer 0. A busy flag `[0x65be78]` ends it with 1 at once; a slot outside 0..0x801 raises the fatal box `0x59769b` (recorded). Run unchanged: the routine, `0x56b64b`, `0x569547`, `0x569856` with `0x569113`/`0x56909a` (so a repair calls the check again), `0x4030f0`, `0x56fff0`. Recorded: the log `0x58fa59` (`log:text:slot`, the text is the address). Not run: the network branches (`[0x607652] >= 3`). One map. The seeds are generated cases with consistent stacks and then damage (dead links, other tile, one-sided links, cycles); a seed that does not finish (a cycle of previous links never ends) is left out. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "a47fba4349247e1dd26ed2d0dc6eedd96aa8836fbcae1d451c6e33484034a375"
+}

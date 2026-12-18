@@ -337,7 +337,7 @@ Pitfalls the debugging surfaced (each caught by a vector): the parity penalty's 
   city count word. The port (`engine::ai_diplomat`) implements all of this; the mutation list is
   `mutations/ai-diplomat.json`.
 
-### The role-7 land logic `0x5109a1`..`0x510ee4` (FULLY DECODED 2026-12-18, not ported)
+### The role-7 land logic `0x5109a1`..`0x510ee4` (decoded + probe/vectors 2026-12-18; the Rust port STARTED but unverified — finish it)
 
 **The caravan destination choice** — all tables are city-record fields the engine models (`route_count` +0x3c,
 `route_partners` +0x46, `route_trade` +0x20), so the port reads the world directly. The unit's **home city** is the
@@ -360,6 +360,15 @@ For every live city `i` on the active map sharing the unit's tile's landmass:
 establish-trade-route mission** — tail `51b22e`. No winner (`0x510e19`): the unit's record byte `+0x12`
 (`0x607c6a`, the assigned mission city, −1 → `51b…`/`0x510ee4`): its landmass must equal the unit's (`0x5701d1`),
 then the caravan heads for that city (continues at `0x510e9f`).
+
+**The port status (2026-12-18): the probe and vectors are committed; a first Rust kernel draft diverged and was
+dropped.** The open divergences, for the next session: the vectors' outcome frames contain `[ebp-0x14]` writes from
+`0x505b1f`'s internals (e.g. `0x14=106` after a `0x6c=2` candidate — trace what `0x505b1f` and its callees write to
+the caller's frame); the trade words `0x5fd170 + 92*slot` are keyed by **city slot** (the probe writes
+`trade[CITY_SLOT + k]`, slots 1..); the score is a cost (the lowest wins; the init `[ebp-0x34] = 0`, so a zero-cost
+candidate is never adopted); the parity byte the role-6 section reads (`+0x12`) is the **home city** the caravan
+reads — the probe's `b12` field is the home city slot, not a parity byte. The probe harness and the vector
+generation are verified; the kernel rewrite should start from this decode.
 
 ### Findings after the prologue (2026-12-17)
 

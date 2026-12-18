@@ -439,18 +439,22 @@ loop with `-0x38`/`0x607c62` reads — sized ~0x5e7..`0x511ab1` before the role-
 - Flag set: `-0x38` (the OWN nearest city's distance, the prologue's local) == 0 → `0x511ae4` (in the own city —
   undecoded). Record byte `+0xa` (`0x607c62`) != 0 → `0x511ab1`; orders `+0x11 == 0xc` → `0x511ab1` (a running
   mission stands).
-- **The own-city picker** (`0x511648`..`0x511854`): `-0x34 = 0` best, the loop over live cities of the active map
-  — owner == me, the treaty word `0x5f68c9 + 4*civ` bit `0x20`, the distance `0x566c40(city → unit)` <= the byte
-  `0x5f5ecb` (a global bound), the city tile free of units (`0x57054f < 0`) — scores by the size byte `+0xb` +
-  999, strictly greater wins (`-0x34`, `-0x160` = the slot).
-- **The paradrop ring** (`0x511854`..`0x511a46`): best <= 0 → `0x511aac`; a `-0x5c` loop over the eight
-  neighbours (wrap `0x566ae2`, on-map `0x4030f0`, landable `0x57073a`, the distance `0x566c40` vs the picked
-  score, the unit-count `0x57054f` compared to `-0x74` and >= 0 required, `j == 8` special-cased, the flag byte
-  `0x570f15 == 0x40` and the terrain `0x5700ff` tests, the distance vs `-0x34` compare) picks a tile.
-- **The drop**: `0x511a67` (wrap) then `0x4a9014` — the AI paradrop target helper (the engine's `airdrop` family
-  covers `0x4a9014`'s rules) — then tail `51b2ba`, which is a bare `ret`: the block **exits the whole unit AI**.
+- **One loop over the civ's cities with a nested ring, not two phases.** The city loop (`0x511648`.., counter
+  `-0x134`, exits `0x511ab1` when the count is exhausted) gates each city — live, active map, owner == me, the
+  treaty word `0x5f68c9 + 4*civ` bit `0x20`, the distance `0x566c40(city → unit)` <= the global byte `0x5f5ecb`,
+  the city tile free of units (`0x57054f < 0`) — scores it by the size byte `+0xb` + 999 (`-0x34`, strictly
+  greater, `-0x160` the ring direction for this city, reset per city), and for each passing city tracks its
+  coordinates in `-0x88` (x, wrapped on use) and `-0x108` (y) while an inner `-0x5c` ring over the standard eight
+  offsets `0x5d1600`/`0x5d1610` checks: on-map (`0x4030f0`), landable (`0x57073a`), the distance `0x566c40` vs
+  the global byte again, the unit count `0x57054f` compared to `-0x74` and required >= 0, a `j == 8` special case,
+  the flag byte `0x570f15 == 0x40`, the terrain `0x5700ff`, and the distance vs `-0x34` compare.
+- **The drop**: a ring hit (`0x511a46`: `-0x160 >= 0`) paradrops at `(wrap(city.x + dx[j]), city.y + dy[j])` via
+  `0x4a9014` — the AI paradrop helper (the engine's `airdrop` family covers its rules) — then tail `51b2ba`,
+  which is a bare `ret`: the block **exits the whole unit AI**. No hit: `0x511aac` jumps back into the city loop
+  (`0x51165e`), the next city.
 - The stub technique that worked for the rest slices carries over (the founding/plan-writer stubs); `0x4a9014`
-  runs native or is reported, and the answer feeds the drop.
+  runs native or is reported, and the answer feeds the drop. Probe seeds: `-0x38`, `-0x74`, `0x5f5ecb`, the
+  record's `+0xa`, the treaty words, cities with size bytes, and the type's flag bit 8 (`0x5f4705 & 1`).
 
 ### Findings after the prologue (2026-12-17)
 

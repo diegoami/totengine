@@ -1,0 +1,12 @@
+[
+ [
+  "hostile penalty",
+  "                    score -= 99;",
+  "                    score -= 98;"
+ ],
+ [
+  "embassy stack walk",
+  "let mut head = self.unit_head_at(x, y, false);",
+  "let mut head = self.unit_head_at(x, y, true);"
+ ]
+]

@@ -9701,3 +9701,53 @@ creates no unit of its own; the war hands over the victim's. That decides the sc
   setup, never a civil war (alive bit clear, `0x489235`). No engine path starts a game through `0x488499` (the
   engine builds games with `newgame`), so there is no caller; it waits for a faithful new-game path.
 - **The capture notices** (`capture_notices`) write nothing, so there is nothing to wire.
+
+## The AI's missile launch (#114 groundwork)
+
+The unit AI's dispatch (`0x50ee31`, after prologue part F at `0x50fd77`) calls **`0x50cdf5(unit)`** for a unit whose
+type's attack byte `0x5f470c` is 0x63 or more — the missile and nuclear types — and keeps the answer as the unit's
+direction. Executed whole from its first instruction to the `ret` at `0x50d561` by
+[`tools/ai_missile_check.py`](../ai_missile_check.py) on the pillage probe's 20x20 wrapping world, everything it calls
+runs natively except the movement allowance `0x568da2`, answered per case (2,000 contexts,
+[`ai-missile.json`](ai-missile.json), [`ai-missile-vectors.txt`](ai-missile-vectors.txt)). Ported as
+`engine::ai_missile::missile_launch` with a replay test (`native_missile_launch_vectors`); **not wired** (the built-in
+AI has none of the unit AI's frame). Findings:
+
+- **The stride-92 table at `0x5fd150` is the city table** (`sea.CITIES`), not an AI record: the word `+4` is the city's
+  map id against the active map `0x6762f8`, the byte `+0xa` its owner, `+0xb` its size (signed, must exceed 4), the
+  dword `+0x56` the live marker. `0x43002e(slot, 0x11)` reads the improvement bits at record byte `+0x36 + imp>>3`:
+  improvement 0x11 is **SDI Defense**, and a city holding it is never targeted (step 30's blast rule has its
+  targeting counterpart here).
+- **The gate has a second chance.** A city of another civ is a target when `2 * word[0x5f6916 + 3348*c] > 3 *
+  word[..me]` or the holder is at peace (treaty bit `0x10`); a city that fails both is still scored when the byte
+  `0x5f69ad + 3348*c` is clear and the **re-test `2 * word[c] > word[me]`** passes — the re-test's `xor edx, edx`
+  drops the factor 3, so it compares the plain word (a register-reuse trap; the first port read it as dead code and
+  the vectors caught it). The treaty test is a dword `& 0x104 == 0x100`: an embassy (`0x100`) without the alliance
+  bit (`0x4`).
+- **The score counts the city's own tile.** The scoring loop runs the offset tables `0x5d1600`/`0x5d1610` with their
+  ninth entry `(0, 0)` (`cmp 9; jge`), so a garrison **inside** the city counts: my holder −2, an embassy holder's
+  stack +1 a unit (`0x5691ed`/`0x568fdf`), any other holder −99; the signed size byte is halved towards zero on top.
+  A candidate scoring above the best must also lie within `0x568da2(unit) / byte[0x5f5eb8]` of my first live city —
+  `0x566c40`, the wrapped Manhattan distance halved; the second candidate scan restarts from slot 0 for every
+  improving candidate.
+- **The launch.** The threshold is `10 - max(0, 5 - word[0x5f6910 + 3348*me])` against the best score, then the
+  per-type count `0x5f6980 + 3348*me + type` must exceed 1 (a held-back second missile of the type). The launch scan
+  runs the same tables over **eight** offsets (`cmp 8; jge`, no centre): the first tile that is no city tile
+  (`0x57042e < 0`) and holds no units (`0x57054f < 0`: the unit flag with an owner nibble other than 0xf) takes the
+  missile — `0x569afe`, the unlink `0x569547` plus the placement `0x569856` (both ported; the wiring slice owns them,
+  as it owns the clear of the record byte `+0xb`, which the engine does not model) — and the answer is the direction
+  `j ^ 4` of the tile, so the missile stands ready to step into the city (the move routine's nuclear path, step 37).
+- **The treaty writes only target humans.** When the victim is a human civ (byte `0x60765b`, the human mask), an
+  unmarked holder takes treaty `0x20000`, loses peace `0x10` and gains `0x4545d2(me, c, 0x10000)` (both directions);
+  a holder already carrying the `0x20000` mark (the branch tests byte `+2` of the treaty word — bit `0x20000`, not
+  `0x200`) only drops the stamp word `0x5f7380[c][me]` by 2. A computer victim gets no diplomatic writes. The stamp
+  table is not world state: the engine reports the write (`MissileLaunch::stamp`).
+- **The missile never launches from its own stats**: the block reads no type table beyond the owner byte and the
+  per-type count — the "second missile" rule is the only type-dependent gate. The two self-launch vectors (the launch
+  tile == the unit's tile, possible because `0x57054f` also demands an owner nibble other than 0xf and the harness
+  leaves the mover's tile unowned) are faithful.
+- **22 breakages** ([`mutations/ai-missile.json`](mutations/ai-missile.json)) are killed, 2 documented survivors
+  ([`mutations/ai-missile-survivors.json`](mutations/ai-missile-survivors.json)): the hostile-holder penalty (any
+  value at or above the greatest possible stack-and-size bonus is unobservable — a candidate that pays it can never
+  be adopted, and 16 unit slots cap the ring's bonus far below 99) and the stack walk's `fast` argument (the global
+  `0x5de648` the harness never sets; both paths read the same data).

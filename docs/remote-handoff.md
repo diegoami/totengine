@@ -305,6 +305,40 @@ section `0x50d562` (nine frame arguments, large), the role-6 section from `0x50f
 healing/defence block `0x512067`, the ferrying entries `0x513464`/`0x514344` and the settler section `0x516a4b`..,
 each entered with a sentinel frame like part B.
 
+### The role-6 section `0x50fe86`..`0x51073e` (decode started 2026-12-18, not ported)
+
+A probe exists and is committed (`tools/ai_diplomat_check.py`; 2,000 native contexts in
+`docs/evidence/ai-diplomat-vectors.txt` with stop coverage over all six tails, but **the replay
+test does not exist yet** — the first Rust port draft diverged on several gates and was not
+committed). The probe enters the block from a sentinel frame with the six locals it reads: the
+effective role `-0xe0` (6), the unit `-0x168`, the owner `-0x180`, the tile `-0xd0`/`-0xe4` and
+the landmass `-0xfc`; it stops at the six tails `0x51b242`..`0x51b25b` and stubs `0x5537c9`
+(a compound AI-mode test, answered per case) and the disband `0x56c652` (reported); everything
+else runs natively. What the block does (read from the unpatched `civ2.bak`, hook-verified):
+
+- **Block A** (`0x50fe93`..`0x50ff61`): a unit with go-to orders (`+0x11 == 0xc`) whose destination city
+  (`0x42fe9b`: on map, the tile a city tile with an owner, then the live city's slot) is foreign and untreatied
+  (`& 0xe == 0`) keeps its mission (`-0xa0 = 1`, tail `51b25b`).
+- The unit's tile is ocean (`0x57012c`): exit `51b256`. The in-loop repeat of that test then never branches, so the
+  section's ocean ring scan (`0x5100b1`..`0x5101c1`, neighbour tiles a type may stand on) is **unreachable**.
+- **The selection loop** over live city slots: on land a city must share the unit's tile's landmass. Own cities
+  score `99 - distance`; foreign cities start at 100 and run the adjustment block **only with treaty bits** (`0xe`):
+  the human gate, the city-flag `+6 & 8` gate, the `0x5537c9` halve, the rank gate, the Spy/rates shortcut and the
+  alliance/government/rank-7 goodwill tests, then the wants/fears/land-count halve-or-drop — a city that fails the
+  strategic halve is **dropped**, one that passes it is halved. Then the peace bonus (`0x2000` pays 100, else the
+  attitude `0x4546ae`), the distance divisor (`d + 1`, parity-class mismatches between the record byte `+0x12` and
+  the slot pay 8 unless the tile's road forgives a close city), the flag-8 second halve with the `0x5537c9` force-1,
+  and a final +100. Best city wins (strictly greater).
+- **The mission** (`0x510693`): `0x505b1f(unit, 0x53, x, y)` to the best city; no candidate and no orders: the
+  diplomat is disbanded (`0x56c652(unit, 1)`); no candidate with orders standing: keep them.
+
+Pitfalls the debugging surfaced (each caught by a vector): the parity penalty's road read is `(tile flags & 0x10) >>
+  4`; `0x5537c9(me)` halves inside the adjustment block and forces a flag-8 city's score to 1 later; the wants
+  halve-or-drop applies only to treaty holders; Block A's city search `0x42fe9b` requires the **tile** to carry the
+  city flag with an owner (`0x57042e ≥ 0`) before scanning for the slot — the engine's `city_at` alone is not
+  equivalent. The next session should finish the Rust port from this decode, re-run the vectors, and only then write
+  the mutation recipe.
+
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

@@ -381,16 +381,45 @@ heads for that city (`0x505b1f`, tail `51b229`), else `0x510ee4`.
 A slot past the city table reads the native table's zeroed record (x 0, y 0, owner 0, no trade, no routes) — the
 port models that. **Not wired.**
 
-### The rest block `0x510ee4`..`0x512067` (sized 2026-12-18, not decoded — the next slice family)
+### The rest block `0x510ee4`..`0x512067` (HEAD DECODED 2026-12-18; the role-5 turn-1 founder branch `0x510ffa`..`0x5110ce` is the first sub-slice — probe/vectors/kernel still to do)
 
 ~1,015 instructions, a **multi-role dispatch**, not one slice: role gates at `0x510ee4` (`-0xe0 == 5`),
 `0x5110e9`/`0x51128e` (`== 2`), `0x511f4c` (`== 1`), `0x511fb7` (`== 0`), each guarding a sub-behavior, with the
 shared tail pads `0x51b20b`/`0x51b210`/`0x51b215`/`0x51b21a`/`0x51b21f`/`0x51b224`/`0x51b2ba` (plus `0x51b0bb` and
-`0x51aca2`). Callee profile: `0x566ae2` (x-wrap) ×5, `0x570f15` ×3, `0x566c40` ×3, `0x4a3201` ×3 (undecoded —
-called three times, identify it first), `0x57073a`/`0x57054f`/`0x5703be`/`0x5701d1`/`0x57012c`/`0x56b64b`/`0x505b1f`
-×2 each, and the `0x57093f`/`0x570390`/`0x57024c`/`0x5700ff` site helpers once. Entry writes `-0x150` (role 5) and
-`-0x154` (the type's byte `0x5f4712` role-word == 5) before the gates. Decompose per role gate like the prologue
-parts; enter each with a sentinel frame (part B harness).
+`0x51aca2`). Callee profile: `0x566ae2` (x-wrap) ×5, `0x570f15` ×3, `0x566c40` ×3, `0x4a3201` ×3 (the **founding
+action**: reads the unit's x/y and owner byte `+9`, then `0x432810(x, y, owner, map)` — the founding helper —
+when arg2 < 0; the call site passes `(unit, -1, 0)`), `0x57073a`/`0x57054f`/`0x5703be`/`0x5701d1`/`0x57012c`/
+`0x56b64b`/`0x505b1f` ×2 each, and the `0x57093f`/`0x570390`/`0x57024c`/`0x5700ff` site helpers once.
+
+**The head `0x510ee4`..`0x510fed` (runs for every role, then the branches):**
+- `-0x150 = (role == 5)`; `-0x154 = (the type's role byte `0x5f4712 + 40*type` == 5)` (the @UNITS role field, the
+  same table the effective role `0x505756` reads).
+- `-0x34 = SiteMap::quality(x, y)` (`0x5703be`); when the nearest city's distance `-0x178 <= 3` and its
+  landmass-like `-0x100 == -0xfc`, `-0x34 = min(-0x34, 8)`; an ocean tile (`0x57012c`) zeroes it; a **polluted**
+  tile (`0x570f15` flag byte `& 0x82 == 0x80` — the engine's `polluted()`) zeroes it.
+
+**The role-5 turn-1 founder branch `0x510ffa`..`0x5110ce` (`-0x150 != 0`):**
+- `0x4792e5(me, 5, x, y, 0)`: the AI **plan-slot consumer** — over the civ's 16 plan slots (stride 8 at
+  `0x5f7530`-ish: the slot's role byte `+4` at `0x5f7538`, its words `0x5f7532`/`0x5f7534` the slot's x/y), a slot
+  with role byte == 5 whose `0x566dad(slot → unit tile)` distance <= arg5 has its role byte cleared to `0xff`.
+  **Not modeled** (the per-civ plan table is AI-planner state; the harness leaves it zero, so the consumer clears
+  nothing) — report the call.
+- Then, only when ALL hold: the civ's city-count word `0x5f6910 + 3348*me` == 0; the turn word `0x607648` == 1; the
+  unit stands exactly on its leader's preset (`word [0x5d1508 + 2*leader_id] == x` and
+  `word [0x5d1538 + 2*leader_id] == y`, leader id `0x5f68ae + 3348*me` = `ai_state.leader_ids`); and `-0x34 >= 8`
+  → `0x4a3201(unit, -1, 0)` (the founding) → tail `51b224`; else tail `51b0bb` (the dead `jmp` pad).
+- The preset tables `0x5d1508`/`0x5d1538` are the new-civ initializer's static preset inputs (step 44) — port as
+  inputs, indexed by leader id.
+- Inputs to seed in the probe: role, unit, owner, tile, `-0xfc`, `-0x84` (nearest city), `-0x178` (its distance),
+  `-0x100` (its `0x5701fc`), the turn, the per-civ city counts, the leader ids, and the type-role byte via the
+  unit's type. Stops: `0x51b224`, `0x51b0bb`, `0x5110d3` (the shared continuation — the next sub-slice's entry).
+- **Resolved (was an open question)**: the harness's tile byte `+2` (site bits) is always 0 and byte `+5`'s low
+  nibble (fertility) is always 0, so `SiteMap::quality` is **8 for every land tile** and 0 only via ocean/pollution;
+  the current tiles field (improvements, byte+5 high, byte+0 low) already rebuilds the world the head reads — no
+  vector format change needed. The test build's `fertility: vec![0; n]` and `site_bits: vec![0; n]` match.
+- The shared path continues at `0x5110d3`: `-0x134 = -0x84`; `-0x34 == 0` → `0x511491`; role < 2 or the type-role
+  byte != 5 → `0x511491`; busy (`-0x128`) → `0x511491`; else `-0xc4 = -1`, `-0xdc = 0x14` (role 5) or 8, and a
+  `-0x5c` search loop starts (the next decode chunk, `0x51114f`..).
 
 ### Findings after the prologue (2026-12-17)
 

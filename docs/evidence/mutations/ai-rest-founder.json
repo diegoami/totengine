@@ -1,0 +1,97 @@
+[
+ [
+  "role5 gate",
+  "        if !inp.role5 || inp.difficulty == 0 || inp.nearest_slot < 0 {",
+  "        if inp.role5 || inp.difficulty == 0 || inp.nearest_slot < 0 {"
+ ],
+ [
+  "difficulty gate",
+  "        if !inp.role5 || inp.difficulty == 0 || inp.nearest_slot < 0 {",
+  "        if !inp.role5 || inp.difficulty != 0 || inp.nearest_slot < 0 {"
+ ],
+ [
+  "nearest gate",
+  "        if !inp.role5 || inp.difficulty == 0 || inp.nearest_slot < 0 {",
+  "        if !inp.role5 || inp.difficulty == 0 || inp.nearest_slot > 0 {"
+ ],
+ [
+  "nearest frame",
+  "        let owner = nearest.owner as u8;\n        out.frame.insert(0x134, inp.nearest_slot as u32);",
+  "        let owner = nearest.owner as u8;\n        out.frame.insert(0x134, (inp.nearest_slot + 1) as u32);"
+ ],
+ [
+  "human gate",
+  "        if u32::from(self.human_mask) & 1u32.wrapping_shl(u32::from(owner)) == 0 {",
+  "        if u32::from(self.human_mask) & 1u32.wrapping_shl(u32::from(owner)) != 0 {"
+ ],
+ [
+  "human shift",
+  "        if u32::from(self.human_mask) & 1u32.wrapping_shl(u32::from(owner)) == 0 {",
+  "        if u32::from(self.human_mask) & 1u32.wrapping_shl(u32::from(owner) + 1) == 0 {"
+ ],
+ [
+  "busy gate",
+  "        if inp.busy_city != 0 || inp.near_dist <= 1 {",
+  "        if inp.busy_city == 0 || inp.near_dist <= 1 {"
+ ],
+ [
+  "distance gate",
+  "        if inp.busy_city != 0 || inp.near_dist <= 1 {",
+  "        if inp.busy_city != 0 || inp.near_dist < 1 {"
+ ],
+ [
+  "rates compare",
+  "        if inp.rates[owner as usize & 7] <= inp.rates[me as usize & 7] {",
+  "        if inp.rates[owner as usize & 7] >= inp.rates[me as usize & 7] {"
+ ],
+ [
+  "rates index",
+  "        if inp.rates[owner as usize & 7] <= inp.rates[me as usize & 7] {",
+  "        if inp.rates[me as usize & 7] <= inp.rates[owner as usize & 7] {"
+ ],
+ [
+  "pollution mask",
+  "        let mut value = site.fertility(ux, uy, 0);\n        if i32::from(site.record(ux, uy, 0)[1]) & 0x82 == 0x80 {\n            value = 0;\n        }",
+  "        let mut value = site.fertility(ux, uy, 0);\n        if i32::from(site.record(ux, uy, 0)[1]) & 0x82 == 0x81 {\n            value = 0;\n        }"
+ ],
+ [
+  "fertility frame",
+  "        out.frame.insert(0x14, value as u32);",
+  "        out.frame.insert(0x14, (value + 1) as u32);"
+ ],
+ [
+  "worth gate",
+  "        if value < 9 || 14 - inp.near_dist > value {",
+  "        if value < 10 || 14 - inp.near_dist > value {"
+ ],
+ [
+  "proximity compare",
+  "        if value < 9 || 14 - inp.near_dist > value {",
+  "        if value < 9 || 14 - inp.near_dist >= value {"
+ ],
+ [
+  "founding report",
+  "        out.founded = true;\n        out.stop = \"51b210\";",
+  "        out.founded = false;\n        out.stop = \"51b210\";"
+ ],
+ [
+  "founder stop",
+  "        out.founded = true;\n        out.stop = \"51b210\";",
+  "        out.founded = true;\n        out.stop = \"5115e7\";"
+ ],
+ [
+  "test fertility parse",
+  "            founder_fertility[i] = u8::from_str_radix(&t[3..4], 16).unwrap();",
+  "            founder_fertility[i] = u8::from_str_radix(&t[2..3], 16).unwrap();"
+ ],
+ [
+  "test humans seed",
+  "            w.human_mask = globals[6] as u8;",
+  "            w.human_mask = (!globals[6]) as u8;"
+ ],
+ [
+  "test owner parse",
+  "                globals[3],",
+  "                globals[3] + 1,"
+ ]
+]

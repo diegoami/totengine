@@ -418,10 +418,16 @@ Callee profile: `0x566ae2` (x-wrap) ×5, `0x570f15` ×3, `0x566c40` ×3, `0x4a32
 **Ported (step 79)**: the shared path `0x5110d3`..`0x51148e` — the gates, the ring search over `0x5d1620`/
 `0x5d1650` (20/8 entries), the hut orders `0x55`, the wait counter `+0x10`, the second founding, the `0x32`
 site mission and the plan-slot writer `0x479afc` (evidence §The rest block's shared site-search path).
-**Next slices**: the role-5 section from `0x511491` (the `[0x607658]` mode byte, the nearest city's owner and
-the human-bit test at `0x5114ad`..`0x5114ec`), the role-2 gates at `0x51128e`-adjacent branches, the role-1/0
-gates at `0x511f4c`/`0x511fb7`, the healing block `0x512067`, the ferrying entries `0x513464`/`0x514344`, the
-settler section `0x516a4b`.., the air section `0x50d562`.
+**Ported (step 80)**: the role-5 city-founder branch `0x511491`..`0x5115e2` — difficulty `0x607658` > 0, the
+nearest city human-owned (the `1 << owner` bit of `0x60765b`), more than a tile away, clear of `-0x158`, the
+owner's rates byte `0x5f68b8` above mine, ground worth `0x570390` >= 9 (pollution zeroes it) and
+`14 - distance <= value` → `0x4a3201(unit, -1, 0)` (reported, tail `51b210` → `51b0bb`); else `5115e7`. The
+harness's unwritten city slots read as zeroed records (owner 0) — the vectors carry the effective owner byte
+(evidence §The rest block's role-5 city-founder branch).
+**Next slices**: the non-role-5 continuation from `0x5115e7` (the type flag `0x5f4705 & 1` test, then a city
+loop with `-0x38`/`0x607c62` reads — sized ~0x5e7..`0x511ab1` before the role-2/1/0 gates at `0x511f4c`/
+`0x511fb7`), the healing block `0x512067`, the ferrying entries `0x513464`/`0x514344`, the settler section
+`0x516a4b`.., the air section `0x50d562`.
 
 ### Findings after the prologue (2026-12-17)
 

@@ -1026,6 +1026,21 @@ the land-count byte and a stubbed hut answer. **Not wired.** Open: the role-5 se
 role-2/1/0 gates, the healing block `0x512067`, the ferrying entries, the settler section, the air section
 `0x50d562`, AI ferrying (#114).
 
+The eightieth step ports **the unit AI's role-5 city-founder branch**, the third sub-slice of the rest block,
+`0x50ee31` from `0x511491` to the exits `0x51b210`/`0x5115e7` (`engine::ai_rest::rest_city_founder`,
+`tools/ai_rest_founder_check.py`: 2,000 native contexts from a sentinel frame, the founding `0x4a3201` stubbed,
+evidence §The rest block's role-5 city-founder branch; 19 breakages killed, no survivors; a candidate rates
+mutation proved equivalent — adding one to every rates byte cannot change which is higher — and is not in the
+list). A role-5 unit on difficulty above 0 (`0x607658`) whose nearest city is **human-owned** (the `1 << owner`
+bit of `0x60765b`), more than one tile away and clear of the busy-city flag `-0x158`, whose owner's rates byte
+`0x5f68b8 + 3348*owner` exceeds the unit's own civ's, and standing on ground worth at least 9 (`0x570390`,
+zeroed by a polluted flag byte) with `14 - distance <= value`, founds a city (`0x4a3201(unit, -1, 0)` — reported,
+tail `51b210`); everything else falls through (`5115e7`). The harness's unwritten city slots read as zeroed
+records (owner 0) — the vectors carry the **effective** owner byte read from the record, not the case's city
+list. **Not wired.** Open: the non-role-5 continuation from `0x5115e7` (the type flag `0x5f4705 & 1` test), the
+role-2/1/0 gates, the healing block `0x512067`, the ferrying entries, the settler section, the air section
+`0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

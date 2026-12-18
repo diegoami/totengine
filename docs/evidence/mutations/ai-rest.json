@@ -1,0 +1,22 @@
+[
+ ["role5 test", "        let role5 = inp.role == 5;", "        let role5 = inp.role == 4;"],
+ ["type role test", "        let type_role5 = inp.type_role == 5;", "        let type_role5 = inp.type_role == 4;"],
+ ["role frame polarity", "        out.frame.insert(0x150, u32::from(role5));", "        out.frame.insert(0x150, u32::from(!role5));"],
+ ["type frame polarity", "        out.frame.insert(0x154, u32::from(type_role5));", "        out.frame.insert(0x154, u32::from(!type_role5));"],
+ ["clamp distance gate", "        if inp.nearest_dist <= 3 && inp.nearest_lm == unit_lm as i32 {", "        if inp.nearest_dist < 3 && inp.nearest_lm == unit_lm as i32 {"],
+ ["clamp landmass gate", "        if inp.nearest_dist <= 3 && inp.nearest_lm == unit_lm as i32 {", "        if inp.nearest_dist <= 3 && inp.nearest_lm != unit_lm as i32 {"],
+ ["clamp result", "            value = value.min(8);", "            value = value.min(7);"],
+ ["ocean zero", "        if site.is_ocean(ux, uy, 0) {\n            value = 0;\n        }", "        if !site.is_ocean(ux, uy, 0) {\n            value = 0;\n        }"],
+ ["pollution mask", "        if i32::from(site.record(ux, uy, 0)[1]) & 0x82 == 0x80 {\n            value = 0;\n        }", "        if i32::from(site.record(ux, uy, 0)[1]) & 0x82 == 0x81 {\n            value = 0;\n        }"],
+ ["pollution record byte", "        if i32::from(site.record(ux, uy, 0)[1]) & 0x82 == 0x80 {\n            value = 0;\n        }", "        if i32::from(site.record(ux, uy, 0)[0]) & 0x82 == 0x80 {\n            value = 0;\n        }"],
+ ["tile value frame", "        out.frame.insert(0x34, value as u32);\n        out.tile_value = value;", "        out.frame.insert(0x34, (value + 1) as u32);\n        out.tile_value = value;"],
+ ["founder civ gate", "            if inp.civ_city_count == 0\n                && i32::from(self.turn) == 1", "            if inp.civ_city_count != 0\n                && i32::from(self.turn) == 1"],
+ ["founder turn gate", "                && i32::from(self.turn) == 1", "                && i32::from(self.turn) == 2"],
+ ["founder preset gate", "                && inp.leader_preset == (ux, uy)", "                && inp.leader_preset == (uy, ux)"],
+ ["founder value gate", "                && value >= 8\n            {", "                && value > 8\n            {"],
+ ["founded report", "                out.founded = true;\n                out.stop = \"51b224\";", "                out.founded = false;\n                out.stop = \"51b224\";"],
+ ["founder stop", "                out.founded = true;\n                out.stop = \"51b224\";", "                out.founded = true;\n                out.stop = \"5110d3\";"],
+ ["test fertility seed", "        w.map.fertility[idx] = fert as u8;", "        w.map.fertility[idx] = (fert + 1) as u8;"],
+ ["test preset parse", "            let preset = if globals[4] == 0 {", "            let preset = if globals[4] != 0 {"],
+ ["test turn seed", "            w.turn = globals[0] as i16;", "            w.turn = (globals[0] + 1) as i16;"]
+]

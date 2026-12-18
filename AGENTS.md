@@ -986,6 +986,24 @@ record. **Not wired.** Open: the air section `0x50d562`, the rest `0x510ee4`..`0
 ferrying entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the missile's interception message, AI
 ferrying (#114).
 
+The seventy-eighth step ports **the unit AI's rest head and the role-5 turn-1 founder branch**, the first
+sub-slice of the rest block, `0x50ee31` from `0x510ee4` to the exits `0x51b224`/`0x5110d3`
+(`engine::ai_rest::rest_head`, `tools/ai_rest_check.py`: 2,000 native contexts from a sentinel frame, the founding
+`0x4a3201` stubbed, the plan-slot consumer `0x4792e5` native, evidence §The rest block's head and the role-5
+founder; 20 breakages killed, no survivors). The head writes `-0x150` (role 5), `-0x154` (the type's role byte
+`0x5f4712 + 40*type` == 5) and the tile value `-0x34`: the quality `0x5703be` — the claim bits `0x57024c`, else the
+fertility `0x570390` **when it is not 0** raised to at least 8 (a zero fertility answers 0; the first reading
+missed that guard and the vectors caught it) — clamped to 8 within 3 of a same-landmass nearest city, zeroed by
+ocean or a polluted flag byte. A role-5 unit then founds its first city (`0x4a3201(unit, -1, 0)` → the founding
+helper `0x432810`; reported) when the civ's city-count word `0x5f6910` is 0, the turn is 1, the unit stands exactly
+on its leader's preset (`0x5d1508`/`0x5d1538` at the leader id `0x5f68ae`, a signed word) and the value is at least
+8 (tail `51b224`); every other path, including the dead pad `51b0bb`, falls to the shared continuation `5110d3`.
+The plan-slot consumer (the civ's 16 slots at `0x5f7532`/`0x5f7534`/`0x5f7538`, a role-5 slot within the distance
+bound cleared to `0xff`) is **not modelled** — planner state, zeroed in the harness, its answer discarded. The
+preset tables are static data (step 44) and enter as inputs. **Not wired.** Open: the shared path from `0x5110d3`
+(the `-0x5c` search loop), the role-2/1/0 gates, the healing block `0x512067`, the ferrying entries, the settler
+section, the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

@@ -9829,3 +9829,34 @@ Findings:
   arguments, and a partner-bound off-by-one only ever reads the slot-0/dead partner. **39 breakages**
   ([`mutations/ai-caravan.json`](mutations/ai-caravan.json)) are killed; no survivors.
 
+## The rest block's head and the role-5 founder (the first sub-slice)
+
+The unit AI's dispatch continues past the role-7 section into **the rest block** (`0x510ee4`..`0x512067`, a
+multi-role dispatch with role gates 5/2/1/0 and the tail pads `0x51b20b`..`0x51b224`/`0x51b2ba`). Its first
+sub-slice — the head and the role-5 turn-1 founder branch (`0x510ee4`..`0x5110ce`) — is executed by
+[`tools/ai_rest_check.py`](../../tools/ai_rest_check.py) from a sentinel frame (the role, the unit, the owner, the
+tile, the landmass `-0xfc`, the nearest city's distance `-0x178` and its landmass-like `-0x100`), stopping at the
+founder's exit `0x51b224` and the shared continuation `0x5110d3`, with the founding `0x4a3201` stubbed and reported
+and the plan-slot consumer `0x4792e5` native — 2,000 contexts over the pillage probe's maps
+([`ai-rest.json`](ai-rest.json), [`ai-rest-vectors.txt`](ai-rest-vectors.txt)). Ported as
+`engine::ai_rest::rest_head` with the replay test `native_rest_head_vectors`; **not wired**. Findings:
+
+- **The head** (runs for every role): `-0x150` = (role == 5), `-0x154` = (the type's role byte
+  `0x5f4712 + 40*type` == 5), and the tile value `-0x34` — the quality `0x5703be` (the claim bits `0x57024c`, else
+  the fertility `0x570390` **when it is not 0** raised to at least 8; a zero fertility answers 0), clamped to 8
+  when the nearest city is within 3 on the unit's landmass, zeroed by an ocean tile (`0x57012c`) or a polluted
+  flag byte (`0x570f15 & 0x82 == 0x80`, the engine's `polluted()`).
+- **The role-5 founder**: after the plan-slot consumer `0x4792e5(me, 5, x, y, 0)` — the civ's 16 AI plan slots
+  (role byte `0x5f7538 + 3348*civ + 8*i`, words `0x5f7532`/`0x5f7534` its x/y), a role-5 slot within the distance
+  bound has its role byte cleared to `0xff`; **not modelled** (planner state, zeroed in the harness, the answer
+  discarded) — the unit founds `0x4a3201(unit, -1, 0)` (the founding helper `0x432810`; reported) only when the
+  civ's city-count word `0x5f6910` is 0, the turn `0x607648` is 1, the unit stands exactly on its leader's preset
+  (`0x5d1508`/`0x5d1538` at the leader id `0x5f68ae`, read as a **signed word**) and the tile value is at least 8
+  (tail `51b224`; 103 contexts). Every other path — including the dead pad `0x51b0bb` — falls to the shared
+  continuation `0x5110d3` (1,897 contexts).
+- The harness's tile byte `+2` (the claim bits) and the fertility nibble are zero except where the probe seeds
+  them; the vectors carry the mover's fertility as a unit field, so the replay rebuilds the quality exactly.
+- **20 breakages** ([`mutations/ai-rest.json`](mutations/ai-rest.json)) are killed; no survivors. The next
+  sub-slice is the shared path from `0x5110d3` (the `-0x5c` search loop), then the role-2/1/0 gates.
+
+

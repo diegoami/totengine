@@ -300,8 +300,9 @@ So the frame the ported blocks read is built here: the second pillage block's `c
 `busy`, and `unit_type` are `-0x84`, `-0x178`, `-0xfc`, `-0x128` and `-0x104`. **Done:** part A (`0x50ee31`..`0x50f377`, `engine::unit_ai::unit_ai_prologue`) and part B (`0x50f377`..`0x50f716`,
 `unit_ai_part_b`), both unwired. Parts C (`0x50f716`..`0x50f88e`), D (`0x50f88e`..`0x50fa48`), E
 (`0x50fa48`..`0x50fc6d`) and F (`0x50fc6d`..`0x50fd77`) are ported too (steps 67, 68, 73, 74), and the dispatch's
-first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_missile`). **Next slices:** the air
-section `0x50d562` (nine frame arguments, large), the role-6 section from `0x50fe86`, the rest from `0x51073e`, the
+first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_missile`), and the **role-6 section**
+(step 76, `engine::ai_diplomat`) and the **role-7 land logic** (step 77, `engine::ai_caravan`). **Next slices:**
+the air section `0x50d562` (nine frame arguments, large), the rest block `0x510ee4`..`0x512067`, the
 healing/defence block `0x512067`, the ferrying entries `0x513464`/`0x514344` and the settler section `0x516a4b`..,
 each entered with a sentinel frame like part B.
 
@@ -336,6 +337,49 @@ Pitfalls the debugging surfaced (each caught by a vector): the parity penalty's 
   0`) before scanning for the slot — the engine's `city_at` alone is not equivalent — and the scan is bounded by the
   city count word. The port (`engine::ai_diplomat`) implements all of this; the mutation list is
   `mutations/ai-diplomat.json`.
+
+### The role-7 land logic `0x51073e`..`0x510ee4` (PORTED 2026-12-18: `engine::ai_caravan::caravan_city_choice`)
+
+**The caravan destination choice** — all tables are city-record fields the engine models (`route_count` +0x3c,
+`route_partners` +0x46, `route_trade` +0x20, keyed by **city slot**), so the port reads the world directly.
+Verified: 2,000 native contexts, 39 mutations killed (evidence §The AI's caravan destination choice). The decode
+below is the corrected reading — the earlier notes here had four errors the vectors caught: the score is a **value**
+(the strictly greatest wins, init 0), not a cost; a city **in** the home routes halves; the foreign term scales the
+whole score (not an add of distance only); the near-city term fires on **different** owners (`0x510d3d` jumps past
+the division on equal owners).
+
+Entry `0x51073e`: orders byte `+0x11 == 0xc` → tail `51b23d`. Ocean tile (`0x57012c`) → the disembark ring
+`0x510793`..`0x51099c` (decoded, **not ported**: the neighbour j whose tile is on-map land the type may stand on
+(`0x57073a`) and whose landmass holds own cities (`0x5f7170 + 3348*me + lm`) scores the per-civ city counts
+`0x5f6f70 + 3348*civ + lm` — own civ `(c+1)>>1`, others double, strictly greatest, init `-0x160 = -1`; a winner
+writes the mission byte `+0xe = 0x74` and `-0xc4 = j`, tail `51b238`). The probe's mover never sits on ocean and
+its per-civ tables stay zero, so the ring never fires and falls through to the land path.
+
+The land path `0x5109a1`: `-0x34 = 0` (best), `-0x160 = -1` (best slot) run before the home selection, so the
+disband path's frame carries them. The home city is the **record byte `+0x12`** (`0x607c6a` = `Unit::home`; 255 →
+-1), -1 → the own nearest city `-0x3c`, still negative → the disband `0x56c652(unit, 1)`, tail `51b233`.
+
+For every live city `i` on the active map sharing the unit's tile's landmass:
+- Was `i` in the home city's **established trade routes**? (the route count `+0x3c` at `0x5fd18c + 92*home`, the
+  partner slots `+0x46` at `0x5fd196 + 92*home + 2*j`; a match clears `-0xc0`; the loop counter `-0x5c` ends at
+  max(count, 0)).
+- `d = 0x566dad(i → home)`; `score = d × (route_trade[home] + route_trade[i]) / 24` (all x86 signed trunc).
+- Own city (owner == me): `score /= 2`. Foreign: `score = (200 − clamp(attitude(me, c), 0, 100)) × score / 100`
+  (`0x4546ae` then the `0x566a30` clamp; the clamp is kept in `-0xc8`).
+- `i` **in** the home routes: `score /= 2` (new destinations are worth more). Then
+  `score ×= (5 − route_count[i]) / 5`.
+- The near-city term: if the nearest city (`-0x84`) exists, isn't the own nearest (`-0x3c`), sits on the unit's
+  landmass (`-0x100 == -0xfc`), and its owner **differs** from `i`'s: `score /= 3`, and if that owner is human
+  (`0x60765b`, the `1 << owner` bit): `score /= 2`.
+- Strictly greater wins (`-0x34` the best, `-0x160` the best slot); a zero-value city never wins.
+
+**The mission** (`0x510dae`): a winner → `0x505b1f(unit, 0x63, x, y)` — **arg `0x63` = 99, the
+establish-trade-route mission** — tail `51b22e`. No winner (`0x510e19`): the record byte `+0x12` (255 →
+`0x510ee4`) names the assigned mission city; its landmass must equal the unit's (`0x5701d1`), then the caravan
+heads for that city (`0x505b1f`, tail `51b229`), else `0x510ee4`.
+
+A slot past the city table reads the native table's zeroed record (x 0, y 0, owner 0, no trade, no routes) — the
+port models that. **Not wired.**
 
 ### Findings after the prologue (2026-12-17)
 

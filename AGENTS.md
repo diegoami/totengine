@@ -965,6 +965,27 @@ whose halve/drop fates flip the adoption) and the flag-stripped go-tos pin every
 section `0x50d562`, the rest `0x51073e`, the healing block `0x512067`, the ferrying entries, the settler section,
 the missile's interception message, AI ferrying (#114).
 
+The seventy-seventh step ports **the unit AI's role-7 land logic, the caravan destination choice**, `0x50ee31` from
+`0x51073e` to the tails `0x51b229`..`0x51b23d` (`engine::ai_caravan::caravan_city_choice`,
+`tools/ai_caravan_check.py`: 2,000 native contexts from a sentinel frame, the disband `0x56c652` stubbed, `0x505b1f`
+native, evidence §The AI's caravan destination choice; 39 breakages killed, no survivors; two candidate mutations
+proved equivalent — the symmetric diamond-distance args and a partner-bound off-by-one that only reads slot-0/dead
+partners — and are not in the list). Go-to orders stand (`51b23d`). The home city is the record byte `+0x12`
+(`Unit::home`; none → the own nearest city `-0x3c`; still none → the disband, tail `51b233`). The loop scores every
+live city within the count word sharing the unit's landmass as a **value** (strictly greatest wins, init 0): the
+diamond distance to the home city times the two cities' cached trade over 24, an own city halved, a foreign city
+`(200 − attitude)/100` (the clamp kept in `-0xc8`), a city in the home routes halved, `(5 − route_count[i])/5`, and
+the near-city ÷3 (÷2 human) when the nearest city's owner **differs** (`0x510d3d` jumps past the division on equal
+owners — the first port read it the other way and the vectors caught it). The winner takes
+`0x505b1f(unit, 0x63, x, y)` — the establish-trade-route mission (tail `51b22e`); no winner falls to the record
+byte's mission city (landmass permitting, tail `51b229`; else `510ee4`). The ocean disembark ring `0x510793`..
+`0x51099c` (the neighbour scored by the per-civ city-count tables `0x5f6f70`/`0x5f7170`, mission byte `+0xe = 0x74`,
+answer `-0xc4`, tail `51b238`) is decoded and **not ported**: the probe's mover never sits on ocean (0 ring
+entries in the 2,000 contexts) and its tables stay zero. A slot past the city table reads the native table's zeroed
+record. **Not wired.** Open: the air section `0x50d562`, the rest `0x510ee4`..`0x512067`, the healing block, the
+ferrying entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the missile's interception message, AI
+ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

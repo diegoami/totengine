@@ -1,0 +1,197 @@
+[
+ [
+  "orders gate",
+  "        if u.orders == GOTO_ORDERS {\n            out.stop = \"51b23d\";",
+  "        if u.orders != GOTO_ORDERS {\n            out.stop = \"51b23d\";"
+ ],
+ [
+  "best init",
+  "        let mut best = 0i32;\n        let mut best_city: Option<usize> = None;",
+  "        let mut best = -1i32;\n        let mut best_city: Option<usize> = None;"
+ ],
+ [
+  "best slot init",
+  "        out.frame.insert(0x160, (-1i32) as u32);",
+  "        out.frame.insert(0x160, 0);"
+ ],
+ [
+  "home 255 test",
+  "        let mut home = i32::from(u.home);\n        if home == 0xFF {\n            home = -1;\n        }",
+  "        let mut home = i32::from(u.home);\n        if home == 0xFE {\n            home = -1;\n        }"
+ ],
+ [
+  "own-nearest fallback",
+  "        if home < 0 {\n            home = inp.own_nearest;\n        }",
+  "        if home < 0 {\n            home = 0;\n        }"
+ ],
+ [
+  "disband guard",
+  "        if home < 0 {\n            // No home, no own nearest city: the caravan dies.\n            out.disband = true;",
+  "        if home < 0 {\n            // No home, no own nearest city: the caravan dies.\n            out.disband = false;"
+ ],
+ [
+  "count bound",
+  "        let count = inp.city_count.min(self.cities.len());",
+  "        let count = inp.city_count.max(self.cities.len());"
+ ],
+ [
+  "live city gate",
+  "            if self.cities[i].city_id == 0 || self.cities[i].map_id != 0 {\n                continue;\n            }",
+  "            if self.cities[i].city_id != 0 || self.cities[i].map_id != 0 {\n                continue;\n            }"
+ ],
+ [
+  "map gate",
+  "            if self.cities[i].city_id == 0 || self.cities[i].map_id != 0 {\n                continue;\n            }",
+  "            if self.cities[i].city_id == 0 || self.cities[i].map_id == 0 {\n                continue;\n            }"
+ ],
+ [
+  "landmass gate",
+  "            if city_lm != unit_lm {\n                continue;\n            }",
+  "            if city_lm == unit_lm {\n                continue;\n            }"
+ ],
+ [
+  "route partner match",
+  "                if i32::from(p) == i as i32 {\n                    member = true;\n                }",
+  "                if i32::from(p) == i as i32 + 1 {\n                    member = true;\n                }"
+ ],
+ [
+  "route flag polarity",
+  "            fc0 = Some(u32::from(!member));",
+  "            fc0 = Some(u32::from(member));"
+ ],
+ [
+  "rc final",
+  "            f5c = Some(home_city.route_count.max(0) as u32);",
+  "            f5c = Some(home_city.route_count.max(1) as u32);"
+ ],
+ [
+  "trade sum",
+  "            value = (home_city.trade + city.trade).wrapping_mul(value) / 24;",
+  "            value = (home_city.trade - city.trade).wrapping_mul(value) / 24;"
+ ],
+ [
+  "trade divisor",
+  "            value = (home_city.trade + city.trade).wrapping_mul(value) / 24;",
+  "            value = (home_city.trade + city.trade).wrapping_mul(value) / 25;"
+ ],
+ [
+  "own halve",
+  "            if city.owner == me {\n                value /= 2;\n            } else {",
+  "            if city.owner != me {\n                value /= 2;\n            } else {"
+ ],
+ [
+  "attitude clamp",
+  "                let clamped = att.clamp(0, 100);",
+  "                let clamped = att.clamp(0, 99);"
+ ],
+ [
+  "foreign factor",
+  "                value = (200 - clamped).wrapping_mul(value) / 100;",
+  "                value = (100 - clamped).wrapping_mul(value) / 100;"
+ ],
+ [
+  "member halve polarity",
+  "            if member {\n                value /= 2;\n            }",
+  "            if !member {\n                value /= 2;\n            }"
+ ],
+ [
+  "route-poor term",
+  "            value = (5 - city.route_count).wrapping_mul(value) / 5;",
+  "            value = (4 - city.route_count).wrapping_mul(value) / 5;"
+ ],
+ [
+  "route-poor divisor",
+  "            value = (5 - city.route_count).wrapping_mul(value) / 5;",
+  "            value = (5 - city.route_count).wrapping_mul(value) / 4;"
+ ],
+ [
+  "near nearest gate",
+  "            if inp.nearest >= 0\n                && inp.nearest != inp.own_nearest\n                && inp.nearest_lm == unit_lm as i32\n            {",
+  "            if inp.nearest >= 0\n                && inp.nearest == inp.own_nearest\n                && inp.nearest_lm == unit_lm as i32\n            {"
+ ],
+ [
+  "near landmass gate",
+  "                && inp.nearest_lm == unit_lm as i32\n            {",
+  "                && inp.nearest_lm != unit_lm as i32\n            {"
+ ],
+ [
+  "near owner compare",
+  "                if near_owner != city.owner {\n                    value /= 3;",
+  "                if near_owner == city.owner {\n                    value /= 3;"
+ ],
+ [
+  "near divisor",
+  "                if near_owner != city.owner {\n                    value /= 3;",
+  "                if near_owner != city.owner {\n                    value /= 4;"
+ ],
+ [
+  "human gate",
+  "                    if u32::from(self.human_mask) & 1u32.wrapping_shl(u32::from(near_owner)) != 0 {",
+  "                    if u32::from(self.human_mask) & 1u32.wrapping_shl(u32::from(near_owner)) == 0 {"
+ ],
+ [
+  "human shift",
+  "1u32.wrapping_shl(u32::from(near_owner)) != 0 {",
+  "1u32.wrapping_shl(u32::from(near_owner) + 1) != 0 {"
+ ],
+ [
+  "best compare",
+  "            if value > best {\n                best = value;\n                best_city = Some(i);\n            }",
+  "            if value < best {\n                best = value;\n                best_city = Some(i);\n            }"
+ ],
+ [
+  "counter final",
+  "        out.frame.insert(0x134, count as u32);",
+  "        out.frame.insert(0x134, (count + 1) as u32);"
+ ],
+ [
+  "fallback record test",
+  "            let record = i32::from(u.home);\n            if record == 0xFF {\n                out.stop = \"510ee4\";",
+  "            let record = i32::from(u.home);\n            if record != 0xFF {\n                out.stop = \"510ee4\";"
+ ],
+ [
+  "fallback landmass",
+  "            if site.landmass(mission.x, mission.y, 0) != unit_lm {\n                out.stop = \"510ee4\";",
+  "            if site.landmass(mission.x, mission.y, 0) == unit_lm {\n                out.stop = \"510ee4\";"
+ ],
+ [
+  "winner tail",
+  "        out.target = Some((slot, best));\n        out.stop = \"51b22e\";",
+  "        out.target = Some((slot, best));\n        out.stop = \"51b229\";"
+ ],
+ [
+  "fallback tail",
+  "            out.goto = Some((mission.x, mission.y));\n            out.stop = \"51b229\";",
+  "            out.goto = Some((mission.x, mission.y));\n            out.stop = \"51b22e\";"
+ ],
+ [
+  "winner goto swap",
+  "        self.units[unit].orders = GOTO_ORDERS;\n        self.units[unit].goto = Some((winner.x as u16, winner.y as u16));\n        out.goto = Some((winner.x, winner.y));",
+  "        self.units[unit].orders = GOTO_ORDERS;\n        self.units[unit].goto = Some((winner.y as u16, winner.x as u16));\n        out.goto = Some((winner.y, winner.x));"
+ ],
+ [
+  "fallback goto swap",
+  "            self.units[unit].goto = Some((mission.x as u16, mission.y as u16));\n            out.goto = Some((mission.x, mission.y));\n            out.stop = \"51b229\";",
+  "            self.units[unit].goto = Some((mission.y as u16, mission.x as u16));\n            out.goto = Some((mission.y, mission.x));\n            out.stop = \"51b229\";"
+ ],
+ [
+  "trade slot keying",
+  "                if s > 0 && s < w.cities.len() {\n                    w.cities[s].route_trade = t as i16;\n                }",
+  "                if s >= 0 && s < w.cities.len() {\n                    w.cities[s].route_trade = t as i16;\n                }"
+ ],
+ [
+  "dead slot coords",
+  "        dead.x = 0;\n        dead.y = 0;",
+  "        dead.x = 1;\n        dead.y = 0;"
+ ],
+ [
+  "attitude row",
+  "        for (c, &a) in attitudes.iter().enumerate() {\n            w.ai_state.attitudes[me][c] = a as u8;\n        }",
+  "        for (c, &a) in attitudes.iter().enumerate() {\n            w.ai_state.attitudes[c][me] = a as u8;\n        }"
+ ],
+ [
+  "humans byte",
+  "        w.human_mask = humans as u8;",
+  "        w.human_mask = (!humans) as u8;"
+ ]
+]

@@ -5,6 +5,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The unit AI's role-7 land logic, the caravan destination choice, is ported** (groundwork, not wired): the
+  dispatch's role-7 branch reads the home city from the record byte `+0x12` (`Unit::home`; none → the own nearest
+  city; still none → the caravan is disbanded, reported) and scores every live city sharing the unit's landmass as
+  a value (strictly greatest wins, init 0) — the diamond distance to the home city times the two cities' cached
+  trade over 24, an own city halved, a foreign city scaled by `(200 − attitude)/100`, a city already in the home
+  city's trade routes halved (new destinations preferred), `(5 − route_count)/5`, and the near-city ÷3 (÷2 human)
+  when the nearest city's owner differs. The winner takes the establish-trade-route go-to (`0x505b1f`, arg `0x63`);
+  no winner falls to the record byte's mission city (landmass permitting). The ocean disembark ring is decoded and
+  not ported (unreachable in the probe). 2,000 native contexts (`tools/ai_caravan_check.py`), 39 mutations killed.
 - **The unit AI's role-6 section, the diplomat-target selection, is ported** (groundwork, not wired): the dispatch's
   role-6 branch scores every live city within the count word that shares the unit's landmass — own cities
   `99 - distance`, foreign cities 100 adjusted by treaty/human/flag-8/rank/goodwill gates (the `0x5537c9` halve

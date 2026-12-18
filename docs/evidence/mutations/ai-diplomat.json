@@ -1,0 +1,152 @@
+[
+ [
+  "block a city search",
+  "                if !site.inside(gx, gy) || site.city_owner(gx, gy, 0) < 0 {",
+  "                if !site.inside(gx, gy) {"
+ ],
+ [
+  "block a treaty test",
+  ".map(|c| self.diplomacy[row][c as usize & 7] & 0xe == 0);",
+  ".map(|c| self.diplomacy[row][c as usize & 7] & 0x6 == 0);"
+ ],
+ [
+  "block a foreign test",
+  ".filter(|&c| c != me)",
+  ".filter(|&c| c == me)"
+ ],
+ [
+  "landmass gate",
+  "            if city_lm != unit_lm {\n                continue;\n            }",
+  "            if city_lm == unit_lm {\n                continue;\n            }"
+ ],
+ [
+  "own score",
+  "                score = 0x63 - d;",
+  "                score = 0x64 - d;"
+ ],
+ [
+  "foreign base",
+  "                score = 0x64;\n                out.frame.insert(0x14, score as u32);\n                // The adjustments run only against a treaty holder.",
+  "                score = 0x63;\n                out.frame.insert(0x14, score as u32);\n                // The adjustments run only against a treaty holder."
+ ],
+ [
+  "human gate",
+  "                    if self.human_mask & (1 << (c & 7)) == 0 || city.flags & 0x8 != 0 {",
+  "                    if self.human_mask & (1 << (c & 7)) != 0 || city.flags & 0x8 != 0 {"
+ ],
+ [
+  "flag8 gate",
+  "                    if self.human_mask & (1 << (c & 7)) == 0 || city.flags & 0x8 != 0 {",
+  "                    if self.human_mask & (1 << (c & 7)) == 0 || city.flags & 0x10 != 0 {"
+ ],
+ [
+  "advisor halve",
+  "                        if inp.advisor != 0 {\n                            score >>= 1;\n                            out.frame.insert(0x14, score as u32);\n                            to_peace = true;\n                        }",
+  "                        if inp.advisor != 0 {\n                            out.frame.insert(0x14, score as u32);\n                            to_peace = true;\n                        }"
+ ],
+ [
+  "rank gate",
+  "                        if !to_peace && inp.rank[col] < inp.rank[row] {",
+  "                        if !to_peace && inp.rank[col] > inp.rank[row] {"
+ ],
+ [
+  "spy exemption",
+  "                      && unit_type != SPY",
+  "                      && unit_type == SPY"
+ ],
+ [
+  "rates gap",
+  "i32::from(inp.byte_68b8[col]) - i32::from(inp.byte_68b8[row]) < 10",
+  "i32::from(inp.byte_68b8[col]) - i32::from(inp.byte_68b8[row]) < 9"
+ ],
+ [
+  "gov me gate",
+  "if i32::from(inp.governments[row]) >= 5 || inp.rank[col] < 7 {",
+  "if i32::from(inp.governments[row]) >= 4 || inp.rank[col] < 7 {"
+ ],
+ [
+  "rank7 gate",
+  "if i32::from(inp.governments[row]) >= 5 || inp.rank[col] < 7 {",
+  "if i32::from(inp.governments[row]) >= 5 || inp.rank[col] < 6 {"
+ ],
+ [
+  "alliance rates",
+  "                            } else if word & 8 != 0",
+  "                            } else if word & 4 != 0"
+ ],
+ [
+  "wants alliance",
+  "                    let halve = word & 8 != 0",
+  "                    let halve = word & 4 != 0"
+ ],
+ [
+  "wants gov",
+  "i32::from(inp.governments[col]) < 5",
+  "i32::from(inp.governments[col]) < 4"
+ ],
+ [
+  "wants fears",
+  "i32::from(inp.wants) >= i32::from(inp.fears[col])",
+  "i32::from(inp.wants) > i32::from(inp.fears[col])"
+ ],
+ [
+  "land count",
+  "                        || inp.landmass_count == 0;",
+  "                        || inp.landmass_count == 1;"
+ ],
+ [
+  "peace word",
+  "                if word & 0x2000 != 0 {",
+  "                if word & 0x4000 != 0 {"
+ ],
+ [
+  "attitude add",
+  "                    score += i32::from(self.ai_state.attitudes[row][col]);",
+  "                    score += i32::from(self.ai_state.attitudes[col][row]);"
+ ],
+ [
+  "distance divisor",
+  "                score /= d + 1;",
+  "                score /= d + 2;"
+ ],
+ [
+  "parity byte",
+  "            if i32::from(inp.record_b12) % 3 != (i % 3) as i32 && road + 3 < d {",
+  "            if i32::from(inp.record_b12) % 4 != (i % 3) as i32 && road + 3 < d {"
+ ],
+ [
+  "parity road",
+  "road + 3 < d",
+  "road + 4 < d"
+ ],
+ [
+  "penalty size",
+  "                d += 8;",
+  "                d += 4;"
+ ],
+ [
+  "flag8 halve",
+  "                if city.flags & 0x8 != 0 {\n                    score >>= 1;",
+  "                if city.flags & 0x4 != 0 {\n                    score >>= 1;"
+ ],
+ [
+  "flag8 rates halve",
+  "                    if i32::from(inp.byte_68b8[row]) + 6 < i32::from(inp.byte_68b8[col]) {",
+  "                    if i32::from(inp.byte_68b8[row]) + 7 < i32::from(inp.byte_68b8[col]) {"
+ ],
+ [
+  "final add",
+  "                score += 100;\n                out.frame.insert(0x14, score as u32);",
+  "                score += 101;\n                out.frame.insert(0x14, score as u32);"
+ ],
+ [
+  "advisor force",
+  "                    if inp.advisor != 0 {\n                        score = 1;\n                        out.frame.insert(0x14, score as u32);\n                    }",
+  "                    if inp.advisor != 0 {\n                        score = 2;\n                        out.frame.insert(0x14, score as u32);\n                    }"
+ ],
+ [
+  "city count bound",
+  "        let count = inp.city_count.min(self.cities.len());\n        let mut best = -999i32;",
+  "        let count = self.cities.len();\n        let mut best = -999i32;"
+ ]
+]

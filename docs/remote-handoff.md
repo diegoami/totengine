@@ -305,16 +305,13 @@ section `0x50d562` (nine frame arguments, large), the role-6 section from `0x50f
 healing/defence block `0x512067`, the ferrying entries `0x513464`/`0x514344` and the settler section `0x516a4b`..,
 each entered with a sentinel frame like part B.
 
-### The role-6 section `0x50fe86`..`0x51073e` (decode started 2026-12-18, not ported)
+### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
 
-A probe exists and is committed (`tools/ai_diplomat_check.py`; 2,000 native contexts in
-`docs/evidence/ai-diplomat-vectors.txt` with stop coverage over all six tails, but **the replay
-test does not exist yet** — the first Rust port draft diverged on several gates and was not
-committed). The probe enters the block from a sentinel frame with the six locals it reads: the
-effective role `-0xe0` (6), the unit `-0x168`, the owner `-0x180`, the tile `-0xd0`/`-0xe4` and
-the landmass `-0xfc`; it stops at the six tails `0x51b242`..`0x51b25b` and stubs `0x5537c9`
-(a compound AI-mode test, answered per case) and the disband `0x56c652` (reported); everything
-else runs natively. What the block does (read from the unpatched `civ2.bak`, hook-verified):
+`engine::ai_diplomat::diplomat_city_choice` ports the whole section: 2,000 native contexts replay exactly
+(`tools/ai_diplomat_check.py`, committed with the vectors) and **30 breakages are killed**
+([`mutations/ai-diplomat.json`](mutations/ai-diplomat.json); no survivors). The vector file's crafted duels (two
+competing candidates whose halve/drop fates flip the adoption) and the flag-stripped go-tos pin every gate; the
+decode notes below describe the same semantics the port implements.
 
 - **Block A** (`0x50fe93`..`0x50ff61`): a unit with go-to orders (`+0x11 == 0xc`) whose destination city
   (`0x42fe9b`: on map, the tile a city tile with an owner, then the live city's slot) is foreign and untreatied
@@ -333,11 +330,12 @@ else runs natively. What the block does (read from the unpatched `civ2.bak`, hoo
   diplomat is disbanded (`0x56c652(unit, 1)`); no candidate with orders standing: keep them.
 
 Pitfalls the debugging surfaced (each caught by a vector): the parity penalty's road read is `(tile flags & 0x10) >>
-  4`; `0x5537c9(me)` halves inside the adjustment block and forces a flag-8 city's score to 1 later; the wants
-  halve-or-drop applies only to treaty holders; Block A's city search `0x42fe9b` requires the **tile** to carry the
-  city flag with an owner (`0x57042e ≥ 0`) before scanning for the slot — the engine's `city_at` alone is not
-  equivalent. The next session should finish the Rust port from this decode, re-run the vectors, and only then write
-  the mutation recipe.
+  4`; `0x5537c9(me)` halves inside the adjustment block and jumps straight to the peace block (past the rank and
+  goodwill gates), then forces a flag-8 city's score to 1 later; the wants halve-or-drop applies only to treaty
+  holders; Block A's city search `0x42fe9b` requires the **tile** to carry the city flag with an owner (`0x57042e ≥
+  0`) before scanning for the slot — the engine's `city_at` alone is not equivalent — and the scan is bounded by the
+  city count word. The port (`engine::ai_diplomat`) implements all of this; the mutation list is
+  `mutations/ai-diplomat.json`.
 
 ### Findings after the prologue (2026-12-17)
 

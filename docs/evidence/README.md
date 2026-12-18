@@ -9751,3 +9751,39 @@ AI has none of the unit AI's frame). Findings:
   value at or above the greatest possible stack-and-size bonus is unobservable — a candidate that pays it can never
   be adopted, and 16 unit slots cap the ring's bonus far below 99) and the stack walk's `fast` argument (the global
   `0x5de648` the harness never sets; both paths read the same data).
+
+## The AI's diplomat targets (the role-6 section)
+
+The unit AI's dispatch, after prologue part F and the missile branch, reaches **the role-6 section** (`0x50fe86`..`0x51073e`) for a unit whose effective role `-0xe0` is 6 — the Diplomat family, Spies included. Executed by
+[`tools/ai_diplomat_check.py`](../ai_diplomat_check.py) from a sentinel frame (the role, the unit, the owner, the tile
+and its landmass), stopping at the six shared tails `0x51b242`..`0x51b25b`, with `0x5537c9` (a compound AI-mode test,
+answered per case) and the disband `0x56c652` stubbed and everything else native — 2,000 contexts
+([`ai-diplomat.json`](ai-diplomat.json), [`ai-diplomat-vectors.txt`](ai-diplomat-vectors.txt)). Ported as
+`engine::ai_diplomat::diplomat_city_choice` with the replay test `native_diplomat_target_vectors`; **not wired**.
+Findings:
+
+- **Block A**: a unit with go-to orders (`+0x11 == 0xc`) whose destination city (`0x42fe9b`: on map, the tile a city
+  tile with an owner (`0x57042e`), then the live city's slot — **the scan bounded by the city count word**) is
+  foreign and untreatied (`& 0xe == 0`) keeps its mission (`-0xa0 = 1`, tail `51b25b`).
+- The unit's tile is ocean (`0x57012c`): exit `51b256`. The in-loop repeat of that test never branches (the pre-loop
+  check already exited), so the section's **ocean ring scan is unreachable** and not ported.
+- **The selection loop** over live city slots within the count word: on land a city must share the unit's tile's
+  landmass. Own cities score `99 - distance` (`0x566dad`, the doubled-x diamond). Foreign cities start at 100 and run
+  the adjustments **only against a treaty holder** (`& 0xe`): the human gate, the city flag `+6 & 8`, the `0x5537c9`
+  answer **halving the score and jumping straight to the peace block** (past every rank and goodwill gate), the rank
+  gate, and — for non-Spies (type `0x2f`) without a wide rates gap over the civ bytes `0x5f68b8` — the goodwill
+  tests (my government below 5, the holder at rank 7 or more, alliances at least even on those bytes). Then the
+  strategic tables: a treaty holder is halved, or dropped, unless an alliance, a weak holder government, satisfied
+  wants (`0x5f6a70` vs `0x5f6c70`) or an empty land count (`0x5f6e70`) says otherwise.
+- **The peace block**: the peace word `0x2000` pays 100, else the holder's attitude (`0x4546ae`); the score divides
+  by the distance plus one (parity-class mismatches between the record byte `+0x12` and the slot pay 8 distance
+  unless the tile's road forgives a close city). A holder city with the record flag `+6 & 8` — which only no-treaty
+  cities can carry past the adjustments — is halved again over its flag and civ byte **with the `0x5537c9` answer
+  forcing its score to 1**. Finally the score gains 100; the best city wins (strictly greater).
+- **The mission**: `0x505b1f(unit, 0x53, x, y)` to the best city (the engine applies the go-to orders; the byte
+  `+0xe` the routine also writes is not modelled); no candidate and no orders: the diplomat is disbanded
+  (`0x56c652(unit, 1)` — reported, the deletion kernel stays out of the block); no candidate with orders standing:
+  keep them.
+- The vectors' crafted duels (two competing candidates whose halve/drop fates flip the adoption) pin every gate; the
+  Block A tile-flag test is pinned by cases whose go-to tile's city flag is stripped while the city stays in the
+  table. **30 breakages** ([`mutations/ai-diplomat.json`](mutations/ai-diplomat.json)) are killed; no survivors.

@@ -31,6 +31,7 @@ when a later fix added breakages.
 | `staged-arrival-claim.json` | `crates/engine/src/player.rs` | `installed_turn49_exchange_approach` (install) | 2 |
 | `unit-create.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 47 |
 | `ai-missile.json` | `crates/engine/src/ai_missile.rs` | `native_missile_launch_vectors` | 22 (2 survivors: `ai-missile-survivors.json`) |
+| `ai-diplomat.json` | `crates/engine/src/ai_diplomat.rs` | `native_diplomat_target_vectors` | 30 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |

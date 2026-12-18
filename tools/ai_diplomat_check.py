@@ -86,6 +86,8 @@ def random_case(rng):
     mover["type"] = 0x2F if rng.random() < 0.3 else rng.choice(au.LAND)
     case["slot0"] = 0
     case["orders"] = rng.choice((0xFF, 0xFF, 0xC))
+    for c in case["cities"]:
+        c["flags6"] = rng.choice((0, 0, 8, 8))
     # The ocean-tile exit (0x57012c) now and then: a land unit reported on water.
     if rng.random() < 0.06:
         case["terrain"][mover["at"]] = au.OCEAN
@@ -101,7 +103,7 @@ def random_case(rng):
     case["b12"] = rng.choice((6, 7, 8))  # the parity classes mod 3
     # The gates: a candidate needs rank[c] >= rank[me], rank[c] >= 7, a human
     # holder and my government below 5 — aim the tables at those boundaries.
-    case["rank"] = [7 if rng.random() < 0.45 else rng.randrange(3) for _ in range(8)]
+    case["rank"] = [7 if rng.random() < 0.45 else rng.choice((0, 1, 2, 6, 6)) for _ in range(8)]
     case["rank"][mover["owner"]] = rng.randrange(3)
     case["governments"] = [rng.choice((0, 1, 2, 3, 4)) for _ in range(8)]
     case["rates"] = [rng.randrange(20) for _ in range(8)]
@@ -126,6 +128,72 @@ def random_case(rng):
         case["treaties"][(me, c)] = word
         case["treaties"][(c, me)] = word if rng.random() < 0.5 else \
             rng.choice((0, 0x10, 0x100, 0x104))
+    # A crafted duel (p ~ 0.18): a Spy (or, for the rates gap, a land unit)
+    # whose candidate's fate hinges on the alliance halve, the holder
+    # government, the wants/fears boundary or the land-count gate. Two
+    # competing cities: A wins the adoption when halved, B wins when A is
+    # dropped — the mutant flips the goto.
+    if rng.random() < 0.18:
+        mode = rng.randrange(5)
+        case["cities"] = []
+        case["slot0"] = 0
+        cA = rng.choice([x for x in range(1, 8) if x != me])
+        cB = rng.choice([x for x in range(1, 8) if x not in (me, cA)])
+        tiles_free = [t for t in sea.tiles_on_map()
+                      if all(abs(t[0] - u["at"][0]) + abs(t[1] - u["at"][1]) >= 6
+                             for u in case["units"])]
+        if len(tiles_free) >= 2:
+            tA = tiles_free[0]
+            tB = tiles_free[len(tiles_free) // 2]
+            if tA == tB:
+                tB = tiles_free[1]
+            case["cities"] = [
+                {"at": tB, "owner": cB, "airport": False, "lifted": False, "flags6": 0},
+                {"at": tA, "owner": cA, "airport": False, "lifted": False, "flags6": 0},
+            ]
+            case["city_count"] = au.CITY_SLOT + 2
+            case["stub"] = 0
+            case["wants"] = 0
+            case["count_me"] = 3
+            case["rank"] = [7 if c in (cA, cB) else 1 for c in range(8)]
+            case["rank"][me] = 0
+            case["governments"] = [3] * 8
+            case["rates"] = [0] * 8
+            case["rates"][cA] = 9
+            case["attitudes"] = [0] * 8
+            case["fears"] = [0] * 8
+            if mode == 0:
+                # allied: the halve comes from the alliance bit — the other
+                # halve conditions stay false so the mutant's drop shows.
+                case["governments"][cA] = 6
+                case["fears"][cA] = 15
+            elif mode == 1:
+                case["governments"][cA] = 4  # < 5: the halve; < 4 (mutant): drop
+            elif mode == 2:
+                case["governments"][cA] = 6  # >= 5: no gov halve
+                case["wants"] = 5  # the strategic field
+                case["fears"][cA] = 5  # wants == fears: >= halves, > drops
+            elif mode == 3:
+                case["governments"][cA] = 6
+                case["fears"][cA] = 15  # wants < fears: no strategic halve
+                case["count_me"] = 1  # == 1: the mutant's gate halve; == 0: drop
+            elif mode == 4:
+                case["governments"][me] = 6  # the goodwill drops the candidate
+                mover["type"] = rng.choice(au.LAND)  # not a Spy: the goodwill path
+            word_a = {0: 0x108, 1: 0x102, 2: 0x102, 3: 0x102, 4: 0x2108}[mode]
+            case["treaties"] = {(me, cA): word_a, (cA, me): word_a,
+                                (me, cB): 0x104, (cB, me): 0x104}
+            # The Block A tile-flag test: aim the go-to at A's tile and strip
+            # the tile's city flag — the city stays in the table, the tile
+            # stops saying city, and the two searches disagree. The candidate
+            # untreatied: the original's Block A finds no city (the tile flag
+            # is gone) and falls to the loop, while the mutant finds the city
+            # and the mission stands.
+            if rng.random() < 0.5:
+                case["goto"] = tA
+                case["strip_goto_flag"] = True
+                case["treaties"][(me, cA)] = 0x100
+                case["treaties"][(cA, me)] = 0x100
     return case
 
 
@@ -145,6 +213,9 @@ def run_case(o, case):
     if case["road"]:
         here = sea.TILE_BASE + sea.stored(*mover["at"]) * 6 + 1
         o.w(here, o.r(here, "<B") | 0x10, "<B")
+    if case.get("strip_goto_flag"):
+        there = sea.TILE_BASE + sea.stored(*case["goto"]) * 6 + 1
+        o.w(there, o.r(there, "<B") & ~0x02, "<B")
     # The city record's flags byte +6 (bit 0x8) and the city count word.
     for k, c in enumerate(case["cities"]):
         rec = sea.CITIES + 92 * (au.CITY_SLOT + k)

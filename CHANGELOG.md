@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The unit AI's role-6 section, the diplomat-target selection, is ported** (groundwork, not wired): the dispatch's
+  role-6 branch scores every live city within the count word that shares the unit's landmass — own cities
+  `99 - distance`, foreign cities 100 adjusted by treaty/human/flag-8/rank/goodwill gates (the `0x5537c9` halve
+  jumps past the gates), the strategic wants/fears halve-or-drop, the peace bonus and the distance divisor — and
+  sends the unit to the best city (`0x505b1f`, arg `0x53`) or disbands a useless diplomat (`0x56c652`, reported).
+  2,000 native contexts (`tools/ai_diplomat_check.py`), 30 mutations killed.
 - **The AI's missile launch `0x50cdf5` is ported** (unit-AI groundwork, not wired): the dispatch's branch for a type
   with attack byte 0x63 or more scores every live city as a nuclear target (population gate `2 * word > 3 * word`
   or peace, with a `0x5f69ad`-gated re-test against the plain word; SDI Defense excludes a city; an embassy without

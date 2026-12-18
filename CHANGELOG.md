@@ -5,6 +5,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Aircraft Go To no longer builds the coarse-region maps** (#727): the step finder asked for the walk's lazy
+  `RegionCache` inside the tuple it matched, so an aircraft's Go To built the full land and sea region maps it never
+  reads before taking the greedy step. The ask is now guarded by the domain; the maps stay unbuilt and the answers are
+  unchanged.
 - **View menu: zoom presets and the map grid** (#610): Max Zoom In (Ctrl+Z), Medium Zoom Out (Shift+X), Max Zoom Out (Ctrl+X)
   and Show Map Grid (Ctrl+G) on both clients, from the menu and the keys (the browser and the SDL adapters forward them).
   Presentation only; the preset factors are the client's (the original's tile sizes per zoom level are not decoded). The user

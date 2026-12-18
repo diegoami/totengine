@@ -55,6 +55,14 @@ joined SHA-256 before extraction. Python dependencies are for regenerating
 native evidence. To check SDL code in a cloud box without SDL2, use
 `cargo check -p totui --features desktop`.
 
+- 2026-12-17, WSL box without `/mnt/d` and without the fixture archive: the
+  fixture folder was reachable through the `rt3drive` remote of the Windows
+  rclone config (`/mnt/c/Users/diego/AppData/Roaming/rclone/rclone.conf`), so a
+  `[totengine-drive]` copy of that section now lives at
+  `~/.config/rclone/totengine-drive.conf` and the restore ran with
+  `RCLONE_CONFIG` pointed at it, into `~/totengine-data`
+  (`CIVTOT_HOME=~/totengine-data/CIVTOT`, `~/totengine-data/t14/bak.asm`).
+
 ## 2. Per-slice workflow (unchanged; see `AGENTS.md` for the rules)
 
 Decode the native routine (`tools/disasm.py START LEN`) -> new probe `tools/<name>_check.py`

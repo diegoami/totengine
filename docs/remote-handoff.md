@@ -381,6 +381,44 @@ heads for that city (`0x505b1f`, tail `51b229`), else `0x510ee4`.
 A slot past the city table reads the native table's zeroed record (x 0, y 0, owner 0, no trade, no routes) — the
 port models that. **Not wired.**
 
+### The rest block `0x510ee4`..`0x512067` (HEAD + ROLE-5 FOUNDER PORTED 2026-12-18: `engine::ai_rest::rest_head`, step 78; the rest is sized for the next slices)
+
+**Ported (step 78)**: the head (`0x510ee4`..`0x510fed`, runs for every role) and the role-5 turn-1 founder branch
+(`0x510ffa`..`0x5110ce`) — 2,000 native contexts, 20 mutations killed (evidence §The rest block's head and the
+role-5 founder). The decode below is the corrected reading; the open items at the end are resolved.
+
+The remaining ~900 instructions are a **multi-role dispatch**: the shared path from `0x5110d3` (`-0x134 = -0x84`;
+`-0x34 == 0` → `0x511491`; role < 2 or the type-role byte != 5 → `0x511491`; busy (`-0x128`) → `0x511491`; else
+`-0xc4 = -1`, `-0xdc = 0x14` (role 5) or 8, and a `-0x5c` search loop from `0x51114f`), then role gates at
+`0x5110e9`/`0x51128e` (`== 2`), `0x511f4c` (`== 1`), `0x511fb7` (`== 0`), with the shared tail pads
+`0x51b20b`/`0x51b210`/`0x51b215`/`0x51b21a`/`0x51b21f`/`0x51b224`/`0x51b2ba` (plus `0x51b0bb` and `0x51aca2`).
+Callee profile: `0x566ae2` (x-wrap) ×5, `0x570f15` ×3, `0x566c40` ×3, `0x4a3201` (the **founding action**:
+`0x432810(x, y, owner, map)` when arg2 < 0) ×3, `0x57073a`/`0x57054f`/`0x5703be`/`0x5701d1`/`0x57012c`/`0x56b64b`/
+`0x505b1f` ×2 each, and the `0x57093f`/`0x570390`/`0x57024c`/`0x5700ff` site helpers once.
+
+**The head's decoded facts** (all verified against the vectors):
+- `-0x150` = (role == 5); `-0x154` = (the type's role byte `0x5f4712 + 40*type` == 5).
+- `-0x34` = `0x5703be` quality — the claim bits `0x57024c` (byte `+2 >> 5`) when nonzero, else the fertility
+  `0x570390` (byte `+5 & 15`) **when it is not 0** raised to at least 8; a zero fertility answers 0 (the first
+  reading missed this guard).
+- The nearest city within 3 on the unit's landmass (`-0x178 <= 3`, `-0x100 == -0xfc`) clamps `-0x34` to 8; an
+  ocean tile (`0x57012c`) or a polluted flag byte (`0x570f15 & 0x82 == 0x80`, byte `+1`) zeroes it.
+- The role-5 founder: the plan-slot consumer `0x4792e5(me, 5, x, y, 0)` (the civ's 16 slots: role byte
+  `0x5f7538 + 3348*civ + 8*i`, x/y words `0x5f7532`/`0x5f7534`; a role-5 slot within the distance bound cleared to
+  `0xff`; **not modelled** — planner state, zeroed in the harness, its answer discarded), then the founding
+  `0x4a3201(unit, -1, 0)` (→ `0x432810(x, y, owner, map)`; reported) when the civ's city-count word
+  `0x5f6910 + 3348*me` is 0, the turn `0x607648` (signed word) is 1, the unit stands exactly on its leader's
+  preset (`word [0x5d1508 + 2*leader_id]`/`word [0x5d1538 + 2*leader_id]`, leader id `0x5f68ae + 3348*me` read as
+  a **signed word** = `ai_state.leader_ids`), and `-0x34 >= 8` → tail `51b224`; every other path, including the
+  dead pad `51b0bb`, falls to the shared continuation `5110d3`.
+- The preset tables `0x5d1508`/`0x5d1538` are static data (step 44) — port as inputs. The harness's tile byte `+2`
+  and the fertility nibble are zero except where the probe seeds them; the vectors carry the mover's fertility as
+  a unit field, so the replay rebuilds the quality exactly.
+
+**Next slices**: the shared path from `0x5110d3` (the `-0x5c` search loop `0x51114f`..), the role-2 gates at
+`0x5110e9`/`0x51128e`, the role-1/0 gates at `0x511f4c`/`0x511fb7`, the healing block `0x512067`, the ferrying
+entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`.
+
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

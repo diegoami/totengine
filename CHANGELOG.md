@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The unit AI's rest head and the role-5 turn-1 founder branch are ported** (groundwork, not wired): the rest
+  block's head writes `-0x150`/`-0x154` and the tile value `-0x34` — the quality `0x5703be` (a zero fertility
+  answers 0, else raised to at least 8) clamped to 8 within 3 of a same-landmass city, zeroed by ocean or a
+  polluted flag byte — and a role-5 unit founds its first city when the civ has none, on turn 1, standing exactly
+  on its leader's preset tile, with a value of at least 8 (`0x4a3201` → the founding helper `0x432810`, reported).
+  The plan-slot consumer `0x4792e5` is not modelled (zeroed in the harness). 2,000 native contexts
+  (`tools/ai_rest_check.py`), 20 mutations killed.
 - **The unit AI's role-7 land logic, the caravan destination choice, is ported** (groundwork, not wired): the
   dispatch's role-7 branch reads the home city from the record byte `+0x12` (`Unit::home`; none → the own nearest
   city; still none → the caravan is disbanded, reported) and scores every live city sharing the unit's landmass as

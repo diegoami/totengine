@@ -8,6 +8,7 @@
 //! T1-3..T1-7.
 
 pub mod ai;
+pub mod ai_diplomat;
 pub mod ai_missile;
 pub mod ai_research;
 pub mod air;

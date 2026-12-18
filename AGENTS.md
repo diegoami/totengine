@@ -945,8 +945,25 @@ nibble other than 0xf) takes the missile (`0x569afe` = unlink `0x569547` + place
 record byte `+0xb` clear unmodelled) and the answer is `j ^ 4`. A human victim (byte `0x60765b`) gets treaty
 `0x20000`, peace `0x10` cleared and `0x4545d2(me, c, 0x10000)`, or — already `0x20000`-marked (the test reads byte
 `+2` of the word, so it is bit `0x20000`, not `0x200`) — the stamp `0x5f7380[c][me]` dropped by 2 (reported; the
-table is not world state). **Not wired.** Open: the air section `0x50d562`, the role-6 section `0x50fe86`, the rest
-`0x51073e`, the missile's interception message, AI ferrying (#114).
+table is not world state). **Not wired.** Open: the air section `0x50d562`, the rest `0x51073e`, the missile's
+interception message, AI ferrying (#114).
+
+The seventy-sixth step ports **the unit AI's role-6 section, the diplomat-target selection**, `0x50ee31` from
+`0x50fe86` to the tails `0x51b242`..`0x51b25b` (`engine::ai_diplomat::diplomat_city_choice`,
+`tools/ai_diplomat_check.py`: 2,000 native contexts entered from a sentinel frame, `0x5537c9` and the disband
+`0x56c652` stubbed, everything else native, evidence §The AI's diplomat targets; 30 breakages killed, no
+survivors). Block A: a go-to mission into a foreign, untreatied city stands (`51b25b`). The selection loop scores
+every live city within the count word that shares the unit's tile's landmass: own cities `99 - distance`; foreign
+cities 100 adjusted — only against treaty holders: the human gate, the city flag `+6 & 8`, the `0x5537c9` halve
+**jumping straight to the peace block**, the rank gate, the goodwill tests (Spies skip them), the strategic
+halve-or-drop — then the peace bonus, the distance divisor (parity-class mismatches between the record byte `+0x12`
+and the slot pay 8 unless the tile's road forgives), the flag-8 halve with the `0x5537c9` force-1 (only no-treaty
+cities can carry the flag past the adjustments), and a final +100. The best city takes the unit
+(`0x505b1f(unit, 0x53, x, y)`); a useless diplomat is disbanded (`0x56c652(unit, 1)` — reported). The section's
+ocean ring scan is unreachable (the pre-loop ocean test already exits). The crafted duels (two competing candidates
+whose halve/drop fates flip the adoption) and the flag-stripped go-tos pin every gate. **Not wired.** Open: the air
+section `0x50d562`, the rest `0x51073e`, the healing block `0x512067`, the ferrying entries, the settler section,
+the missile's interception message, AI ferrying (#114).
 
 ### v0.23.0 release (2026-12-03) and next work
 

@@ -1,0 +1,16 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x50ee31 (unit AI) from 0x50fe86 to the 0x51b2xx tails",
+  "cases": 2000,
+  "stops": {
+    "51b242": 1313,
+    "51b247": 36,
+    "51b24c": 287,
+    "51b251": 159,
+    "51b256": 109,
+    "51b25b": 96
+  },
+  "disbanded": 287,
+  "vectors_sha256": "c8e24d5d7246bb54a639d9b019add77a3ccfa5665656f7b04b7c9f9b38f8265e",
+  "scope": "The original unit AI's role-6 section, the diplomat-target selection: `0x50ee31` from\n`0x50fe86` to the tails `0x51b242`..`0x51b25b` (#560, #561, #114).\n\nThe probe class of part B again: the unit AI is entered at `0x50fe86` from a sentinel-filled\nframe with the locals this block reads (the effective role `-0xe0` (always 6, the dispatch's\nbranch), the unit `-0x168`, the owner `-0x180`, the unit tile `-0xd0`/`-0xe4` and its landmass\n`-0xfc`), and stops at the shared tails `0x51b242` (go-to orders issued), `0x51b247` (the best\ncity is mine and the unit already has go-to orders), `0x51b24c` (no candidate: the useless\ndiplomat is disbanded, `0x56c652` \u2014 stubbed and reported), `0x51b251` (no candidate but go-to\norders stand), `0x51b256` (the unit's tile is ocean, `0x57012c`) and `0x51b25b` (go-to orders\ninto a foreign city without treaty bits `0xe`: the mission stands). A write hook on the frame\nlists every local written. `0x5537c9(me)` \u2014 a compound AI-mode test the engine does not model \u2014\nis answered per case; `0x505b1f` runs natively and writes the unit's go-to orders. The vectors\nhold synthetic maps and numbers only.\n\nWhat it does: a unit with go-to orders (`+0x11 == 0xc`) whose destination city (`0x42fe9b`) is\nforeign and untreatied (`& 0xe == 0`) keeps its mission (`-0xa0 = 1`). Otherwise a diplomat on\nland scores every live city it can reach (its own landmass, or a neighbour tile of another\nlandmass its type may stand on, `0x57073a`): 99 - distance for its own cities, else 100\nadjusted for treaties, ranks, governments, the civ bytes `0x5f68b8`, attitudes, the AI's\nwants/fears tables and the distance (parity-class mismatches pay 8 unless the tile has a road\nand the city is close), Spies (`type 0x2f`) skipping the goodwill checks; the best city takes\nthe unit via `0x505b1f(unit, 0x53, x, y)`, a useless diplomat is disbanded."
+}

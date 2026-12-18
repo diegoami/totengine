@@ -337,6 +337,18 @@ Pitfalls the debugging surfaced (each caught by a vector): the parity penalty's 
   city count word. The port (`engine::ai_diplomat`) implements all of this; the mutation list is
   `mutations/ai-diplomat.json`.
 
+### The "rest" section `0x51073e`..`0x512067` (orientation, read 2026-12-18, not ported)
+
+The section opens with the **role-7 branch** (`cmp -0xe0, 7; jne 0x510ee4` — other roles go to `0x510ee4`): a unit
+with go-to orders exits at once (`51b23d`, keep); a unit **on ocean** (`0x57012c != 0`) scans the eight neighbours
+for a standable disembark tile (`0x57073a`) and remembers its landmass (`0x5701d1` → `-0x174`), while a unit **on
+land** continues at `0x5109a1` (the caravan's city logic, unread). The later calls (`0x5703be` the quality bits,
+`0x57093f` the hut test, `0x4792e5`, `0x4a3201` the mission orders) belong to the settler/hut logic that follows.
+Sizes: the role-7 ocean part ≈ 500 instructions; `0x5109a1`..`0x510ee4` (the land logic) unread; `0x510ee4`..`
+0x512067` (the other roles) unread. All callees seen so far are ported (`0x57012c`, `0x566ae2`, `0x4030f0`,
+`0x57073a`, `0x5701d1`, `0x566dad`, `0x4546ae`, `0x566a30`, `0x505b1f`, `0x56c652`, `0x5703be`, `0x57093f`) except
+`0x4792e5` and `0x4a3201` (the mission-order writers, unread).
+
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

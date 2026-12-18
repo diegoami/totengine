@@ -9859,4 +9859,42 @@ and the plan-slot consumer `0x4792e5` native — 2,000 contexts over the pillage
 - **20 breakages** ([`mutations/ai-rest.json`](mutations/ai-rest.json)) are killed; no survivors. The next
   sub-slice is the shared path from `0x5110d3` (the `-0x5c` search loop), then the role-2/1/0 gates.
 
+## The rest block's shared site-search path (the second sub-slice)
+
+The shared path from `0x5110d3` to the exits `0x51b21f`/`0x51b215`/`0x51b21a`/`0x511491` is executed by
+[`tools/ai_rest_site_check.py`](../../tools/ai_rest_site_check.py) from a sentinel frame (the role `-0xe0`, the
+role-5 flag `-0x150`, the type-role-5 flag `-0x154`, the busy flag `-0x128`, the head's tile value `-0x34`, the
+nearest city `-0x84`, its distance `-0x178`, the busy-city flag `-0x158`, the tile, the landmass `-0xfc`), stopping
+at the four exits, with the founding `0x4a3201` and the plan-slot writer `0x479afc` stubbed and reported, the hut
+test `0x57093f` stubbed with a per-case answer, and `0x505b1f` native — 2,000 contexts over the pillage probe's
+maps ([`ai-rest-site.json`](ai-rest-site.json), [`ai-rest-site-vectors.txt`](ai-rest-site-vectors.txt)). Ported as
+`engine::ai_rest::rest_site_search` with the replay test `native_rest_site_vectors`; **not wired**. Findings:
+
+- The gates: a zero head value, or role ≥ 2 without a Settlers-role type (`-0x154`), or the busy flag, all fall
+  through (`511491`); the nearest city is recorded into `-0x134` first.
+- **The ring search** over the static offset tables `0x5d1620` (dx) / `0x5d1650` (dy) — 20 entries for role 5, 8
+  otherwise (the first eight are the standard directions; the twelve more reach distance 3) — keeps land neighbours
+  the type may stand on (`0x57073a`) on the frame's landmass (`-0xfc`, not the tile's own — the probes seed it
+  independently), scores each by `0x5703be` and **replaces the head's tile value with the highest quality**
+  (`-0x34`/`-0xc4`, strictly greater). The counter `-0x5c` ends at the bound (the exit test runs after the
+  increment).
+- **A hut neighbour** (`0x57093f`) takes a role < 2 unit at once when the direction is under 8: the record orders
+  byte `+0xe` becomes `0x55`, tail `51b21f` (86 contexts).
+- After the loop a value under 8 or the busy-city flag `-0x158` falls through; then, when `15 − nearest distance`
+  exceeds the value: a role-5 unit with **no** direction skips the wait when the land-count byte
+  `0x5f6e70 + 3348*me + landmass` is 0, otherwise increments the record's wait counter `+0x10` and keeps waiting
+  while it stays at most 4.
+- **The end block**: role 5 with no direction founds `0x4a3201(unit, -1, 0)` (tail `51b21a`, 190 contexts); role 5
+  with a direction writes orders `0x32` and takes the short hop under direction 8 (tail `51b215`, 13 contexts) or
+  issues `0x505b1f(unit, 0x32, x, y)` (the fall-through; the engine applies the go-to orders); a non-role-5 unit
+  with a direction under 8 writes a role-5 plan slot at the site (`0x479afc(me, x, y, ..., 5, 2)` — the writer
+  counterpart of the consumer `0x4792e5`, find-or-write in the civ's 16-slot table — reported, 9 contexts).
+- The vectors carry `improvements, owner, fertility` per tile (the ring's quality reads the fertility nibble), the
+  mover's wait counter, the land-count byte and a stubbed hut answer; the world wraps east-west (`game_flags` 0),
+  so the ring's x wrap is exercised by edge-column units. **24 breakages**
+  ([`mutations/ai-rest-site.json`](mutations/ai-rest-site.json)) are killed; no survivors. The next sub-slice is
+  the role-5 section from `0x511491` (the `[0x607658]` mode byte and the nearest city's owner), then the
+  role-2/1/0 gates.
+
+
 

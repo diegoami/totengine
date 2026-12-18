@@ -1004,6 +1004,28 @@ preset tables are static data (step 44) and enter as inputs. **Not wired.** Open
 (the `-0x5c` search loop), the role-2/1/0 gates, the healing block `0x512067`, the ferrying entries, the settler
 section, the air section `0x50d562`, AI ferrying (#114).
 
+The seventy-ninth step ports **the unit AI's shared site-search path**, the second sub-slice of the rest block,
+`0x50ee31` from `0x5110d3` to the exits `0x51b21f`/`0x51b215`/`0x51b21a`/`0x511491`
+(`engine::ai_rest::rest_site_search`, `tools/ai_rest_site_check.py`: 2,000 native contexts from a sentinel frame,
+the founding `0x4a3201` and the plan-slot writer `0x479afc` stubbed, the hut test `0x57093f` answered per case,
+`0x505b1f` native, evidence §The rest block's shared site-search path; 24 breakages killed, no survivors). After
+the gates (a zero head value, role >= 2 without a Settlers-role type, or busy), a ring search over the static
+offset tables `0x5d1620`/`0x5d1650` — 20 entries for role 5, 8 otherwise — keeps land neighbours the type may
+stand on (`0x57073a`) on the frame's landmass `-0xfc` (the prologue's local, not the tile's own — the vectors
+caught the difference with an ocean-tile mover), scores each by `0x5703be` and replaces the head's tile value with
+the highest quality; the loop counter ends at the bound (the exit test runs after the increment). A hut neighbour
+takes a role < 2 unit at once (orders `0x55`, tail `51b21f`). A value under 8 or the busy-city flag `-0x158` falls
+through; then, when `15 - nearest distance` exceeds the value, a role-5 unit with no direction skips the wait on
+an empty land count (`0x5f6e70 + 3348*me + landmass`) or increments the record's wait counter `+0x10` and keeps
+waiting while it stays at most 4. The end block: role 5 with no direction founds (`0x4a3201(unit, -1, 0)`, tail
+`51b21a`); with a direction, orders `0x32` and the short hop under direction 8 (tail `51b215`) or the
+`0x505b1f(unit, 0x32, x, y)` mission (the fall-through); a non-role-5 unit with a direction under 8 writes a
+role-5 plan slot at the site (`0x479afc`, the writer counterpart of the consumer `0x4792e5` — reported). The ring
+tables are static data and enter as inputs (`SITE_RING`); the vectors carry the per-tile fertility, the counter,
+the land-count byte and a stubbed hut answer. **Not wired.** Open: the role-5 section from `0x511491`, the
+role-2/1/0 gates, the healing block `0x512067`, the ferrying entries, the settler section, the air section
+`0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

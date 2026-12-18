@@ -429,6 +429,29 @@ loop with `-0x38`/`0x607c62` reads — sized ~0x5e7..`0x511ab1` before the role-
 `0x511fb7`), the healing block `0x512067`, the ferrying entries `0x513464`/`0x514344`, the settler section
 `0x516a4b`.., the air section `0x50d562`.
 
+### The non-role-5 paradrop block `0x5115e7`..`0x511ab1` (+`0x511ae4`/`0x511bc6` branches) (SIZED 2026-12-18, not decoded — the next slice)
+
+~600 instructions, the **air-paradrop AI block** — a full slice on its own. The branch map, from a first read:
+
+- `0x5115e7`: the unit's type byte (`+8`, `0x607c60`) indexes the type flag dword `0x5f4704`;
+  `test byte [type*40 + 0x5f4705], 1` (the dword's bit 8) — clear → `0x511bc6` (the non-paradrop branch, the
+  role-2/1/0 territory).
+- Flag set: `-0x38` (the OWN nearest city's distance, the prologue's local) == 0 → `0x511ae4` (in the own city —
+  undecoded). Record byte `+0xa` (`0x607c62`) != 0 → `0x511ab1`; orders `+0x11 == 0xc` → `0x511ab1` (a running
+  mission stands).
+- **The own-city picker** (`0x511648`..`0x511854`): `-0x34 = 0` best, the loop over live cities of the active map
+  — owner == me, the treaty word `0x5f68c9 + 4*civ` bit `0x20`, the distance `0x566c40(city → unit)` <= the byte
+  `0x5f5ecb` (a global bound), the city tile free of units (`0x57054f < 0`) — scores by the size byte `+0xb` +
+  999, strictly greater wins (`-0x34`, `-0x160` = the slot).
+- **The paradrop ring** (`0x511854`..`0x511a46`): best <= 0 → `0x511aac`; a `-0x5c` loop over the eight
+  neighbours (wrap `0x566ae2`, on-map `0x4030f0`, landable `0x57073a`, the distance `0x566c40` vs the picked
+  score, the unit-count `0x57054f` compared to `-0x74` and >= 0 required, `j == 8` special-cased, the flag byte
+  `0x570f15 == 0x40` and the terrain `0x5700ff` tests, the distance vs `-0x34` compare) picks a tile.
+- **The drop**: `0x511a67` (wrap) then `0x4a9014` — the AI paradrop target helper (the engine's `airdrop` family
+  covers `0x4a9014`'s rules) — then tail `51b2ba`, which is a bare `ret`: the block **exits the whole unit AI**.
+- The stub technique that worked for the rest slices carries over (the founding/plan-writer stubs); `0x4a9014`
+  runs native or is reported, and the answer feeds the drop.
+
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

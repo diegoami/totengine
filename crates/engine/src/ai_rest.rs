@@ -657,3 +657,237 @@ mod site_tests {
         eprintln!("{seen:?}");
     }
 }
+
+/// What the role-5 city-founder branch reads besides the world: the frame
+/// locals and the difficulty/rates bytes.
+#[derive(Debug, Clone)]
+pub struct FounderInputs {
+    /// The role-5 flag `-0x150`.
+    pub role5: bool,
+    /// The nearest city `-0x84` (a slot, -1 none).
+    pub nearest_slot: i32,
+    /// The nearest city's distance `-0x178`.
+    pub near_dist: i32,
+    /// The busy-city flag `-0x158`.
+    pub busy_city: i32,
+    /// The difficulty byte `0x607658`.
+    pub difficulty: u8,
+    /// The civ rates bytes `0x5f68b8 + 3348*civ`.
+    pub rates: [u8; 8],
+}
+
+/// What the founder branch answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RestFounder {
+    /// The exit: `51b210` (the founding issued) or `5115e7` (the fall-through).
+    pub stop: &'static str,
+    /// Every frame local written.
+    pub frame: BTreeMap<u32, u32>,
+    /// The founding `0x4a3201(unit, -1, 0)`, reported.
+    pub founded: bool,
+}
+
+impl WorldState {
+    /// The unit AI's role-5 city-founder branch; see the module documentation.
+    /// The founding is only reported.
+    pub fn rest_city_founder(&self, unit: usize, inp: &FounderInputs) -> RestFounder {
+        let mut out = RestFounder {
+            stop: "5115e7",
+            frame: BTreeMap::new(),
+            founded: false,
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        let site = SiteMap::from_world(self);
+        let me = u.owner;
+        let (ux, uy) = (i32::from(u.x), i32::from(u.y));
+        if !inp.role5 || inp.difficulty == 0 || inp.nearest_slot < 0 {
+            return out;
+        }
+        let nearest = &self.cities[inp.nearest_slot as usize];
+        let owner = nearest.owner as u8;
+        out.frame.insert(0x134, inp.nearest_slot as u32);
+        if u32::from(self.human_mask) & 1u32.wrapping_shl(u32::from(owner)) == 0 {
+            return out;
+        }
+        if inp.busy_city != 0 || inp.near_dist <= 1 {
+            return out;
+        }
+        if inp.rates[owner as usize & 7] <= inp.rates[me as usize & 7] {
+            return out;
+        }
+        // The tile's worth: the fertility, zeroed by pollution.
+        let mut value = site.fertility(ux, uy, 0);
+        if i32::from(site.record(ux, uy, 0)[1]) & 0x82 == 0x80 {
+            value = 0;
+        }
+        out.frame.insert(0x14, value as u32);
+        if value < 9 || 14 - inp.near_dist > value {
+            return out;
+        }
+        // `0x4a3201(unit, -1, 0)`: the founding, reported.
+        out.founded = true;
+        out.stop = "51b210";
+        out
+    }
+}
+
+#[cfg(test)]
+mod founder_tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    /// A decimal or `0x`-prefixed field.
+    fn num(field: &str) -> i64 {
+        match field.strip_prefix("0x") {
+            Some(hex) => i64::from_str_radix(hex, 16).unwrap(),
+            None => field.parse().unwrap_or_else(|_| panic!("num {field}")),
+        }
+    }
+
+    /// The vector's world: 200 tiles of `improvements(2), owner, fertility,
+    /// terrain`, the nearest city and the mover.
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        base: &WorldState,
+        tiles: &str,
+        slot: usize,
+        unit_type: i64,
+        owner: i64,
+        x: i64,
+        y: i64,
+        nearest_slot: i64,
+        nearest_owner: i64,
+    ) -> WorldState {
+        let n = 200;
+        let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
+        let mut terrain = vec![2u8; n];
+        let mut founder_fertility = vec![0u8; n];
+        for (i, t) in tiles.split(',').enumerate() {
+            assert_eq!(t.len(), 5, "{t}");
+            improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+            owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+            founder_fertility[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
+            terrain[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+        }
+        let landmass: Vec<u8> = terrain
+            .iter()
+            .map(|&t| if t == 10 { 2 } else { 1 })
+            .collect();
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass,
+            landmass_values: vec![0; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: founder_fertility,
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: owner_nib,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        w.game_flags = 0;
+        let template = w.cities[0].clone();
+        w.cities.clear();
+        let mut dead = template.clone();
+        dead.city_id = 0;
+        dead.x = 0;
+        dead.y = 0;
+        w.cities.push(dead);
+        if nearest_slot > 0 {
+            while w.cities.len() < nearest_slot as usize {
+                let mut pad = template.clone();
+                pad.city_id = 0;
+                pad.x = 0;
+                pad.y = 0;
+                w.cities.push(pad);
+            }
+            let mut city = template.clone();
+            (city.x, city.y, city.owner, city.map_id, city.city_id) =
+                (1, 1, nearest_owner as u16, 0, 900);
+            w.cities.push(city);
+        }
+        let mut unit_t = w.units[0].clone();
+        unit_t.id = 0;
+        w.units = vec![unit_t; 16];
+        let u = &mut w.units[slot];
+        (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
+        (u.x, u.y) = (x as u16, y as u16);
+        w
+    }
+
+    /// The 2,000 native contexts of `tools/ai_rest_founder_check.py`, replayed.
+    #[test]
+    fn native_rest_founder_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut found_count = 0;
+        for line in include_str!("../../../docs/evidence/ai-rest-founder-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 4, "{}", &line[..60]);
+            let globals: Vec<i64> = f[0].split(',').map(num).collect();
+            let rates: Vec<u8> = f[1].split(',').map(|v| num(v) as u8).collect();
+            let unit: Vec<i64> = f[2].split(',').map(num).collect();
+            let mut w = build(
+                &base,
+                f[3],
+                unit[0] as usize,
+                unit[1],
+                unit[2],
+                unit[3],
+                unit[4],
+                globals[2],
+                globals[3],
+            );
+            w.human_mask = globals[6] as u8;
+            let inp = FounderInputs {
+                role5: globals[0] != 0,
+                nearest_slot: globals[2] as i32,
+                near_dist: globals[4] as i32,
+                busy_city: globals[5] as i32,
+                difficulty: globals[1] as u8,
+                rates: rates.clone().try_into().unwrap(),
+            };
+            let got = w.rest_city_founder(unit[0] as usize, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            assert_eq!(got.stop, want[0], "stop\n{}", &line[..160]);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(v, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", &line[..160]);
+            let founded = want[2] == "1";
+            assert_eq!(got.founded, founded, "founded\n{}", &line[..160]);
+            if founded {
+                found_count += 1;
+            }
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(found_count, 22, "{found_count}");
+        eprintln!("{seen:?}");
+    }
+}

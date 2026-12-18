@@ -9896,5 +9896,26 @@ maps ([`ai-rest-site.json`](ai-rest-site.json), [`ai-rest-site-vectors.txt`](ai-
   the role-5 section from `0x511491` (the `[0x607658]` mode byte and the nearest city's owner), then the
   role-2/1/0 gates.
 
+## The rest block's role-5 city-founder branch (the third sub-slice)
+
+The role-5 branch from `0x511491` to the exits `0x51b210`/`0x5115e7` is executed by
+[`tools/ai_rest_founder_check.py`](../../tools/ai_rest_founder_check.py) from a sentinel frame (the role-5 flag
+`-0x150`, the nearest city `-0x84`, its distance `-0x178`, the busy-city flag `-0x158`), stopping at the founding
+exit and the fall-through, with the founding `0x4a3201` stubbed and reported — 2,000 contexts over the pillage
+probe's maps ([`ai-rest-founder.json`](ai-rest-founder.json),
+[`ai-rest-founder-vectors.txt`](ai-rest-founder-vectors.txt)). Ported as `engine::ai_rest::rest_city_founder` with
+the replay test `native_rest_founder_vectors`; **not wired**. Findings:
+
+- A role-5 unit on difficulty above 0 (`0x607658`) whose nearest city is **human-owned** (the `1 << owner` bit of
+  `0x60765b`), more than one tile away and clear of the busy-city flag `-0x158`, whose owner's rates byte
+  `0x5f68b8 + 3348*owner` exceeds the unit's own civ's, and standing on ground worth at least 9 (`0x570390`,
+  zeroed by a polluted flag byte) with `14 - distance <= value`, founds a city (`0x4a3201(unit, -1, 0)` —
+  reported, tail `51b210`, 22 contexts); everything else falls through (`5115e7`, 1,978 contexts).
+- The harness's unwritten city slots read as zeroed records (owner 0) — the vectors carry the **effective** owner
+  byte read from the record, not the case's city list. **19 breakages**
+  ([`mutations/ai-rest-founder.json`](mutations/ai-rest-founder.json)) are killed; no survivors (a candidate rates
+  mutation proved equivalent: adding one to every rates byte cannot change which is higher). The next sub-slice is
+  the non-role-5 continuation from `0x5115e7` (the type flag `0x5f4705 & 1` test), then the role-2/1/0 gates.
+
 
 

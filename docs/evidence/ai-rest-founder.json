@@ -1,0 +1,12 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x50ee31 (unit AI) from 0x511491 to the 0x5115e7 exits",
+  "cases": 2000,
+  "stops": {
+    "5115e7": 1978,
+    "51b210": 22
+  },
+  "founded": 22,
+  "vectors_sha256": "ef9bdf741a858456c2df5857137fccc03379fe83cd2f33415496720f2d918228",
+  "scope": "The unit AI's rest block, the role-5 city-founder branch: `0x50ee31` from `0x511491` to the\nexits `0x51b210`/`0x5115e7` (#114).\n\nThe probe class of part B again: the unit AI is entered at `0x511491` from a sentinel frame with\nthe locals this branch reads (the role-5 flag `-0x150`, the nearest city `-0x84`, its distance\n`-0x178`, the busy-city flag `-0x158`), and stops at the founding exit `0x51b210` or the\nfall-through `0x5115e7` (the shared path's continuation). The founding `0x4a3201` is stubbed and\nreported.\n\nWhat it does: a role-5 unit whose nearest city is HUMAN-owned (the `1 << owner` bit of\n`0x60765b`), on difficulty `0x607658` > 0, with the busy-city flag clear and the city more than\none tile away, whose owner's rates byte `0x5f68b8 + 3348*owner` exceeds the unit's own civ's,\nstanding on ground worth at least 9 (`0x570390`, zeroed by a polluted flag byte\n`0x570f15 & 0x82 == 0x80`) and far enough (`14 - distance <= value`), founds a city\n(`0x4a3201(unit, -1, 0)` \u2014 reported, tail `51b210`); everything else falls through."
+}

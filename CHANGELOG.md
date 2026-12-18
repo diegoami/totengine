@@ -5,6 +5,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The unit AI's role-5 city-founder branch is ported** (groundwork, not wired): a role-5 unit whose nearest city
+  is human-owned with a higher rates byte, on difficulty above 0, more than a tile away and clear of the busy-city
+  flag, standing on ground worth at least 9 (the fertility, zeroed by pollution) and far enough
+  (`14 - distance <= value`), founds a city (`0x4a3201`, reported). 2,000 native contexts
+  (`tools/ai_rest_founder_check.py`), 19 mutations killed.
 - **The unit AI's shared site-search path is ported** (groundwork, not wired): after the rest head's gates, a ring
   search over the static offset tables `0x5d1620`/`0x5d1650` (20 entries for role 5, 8 otherwise) adopts the
   highest-quality land neighbour (replacing the head's tile value); a hut neighbour takes a low-role unit at once

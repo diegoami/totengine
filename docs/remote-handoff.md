@@ -381,6 +381,17 @@ heads for that city (`0x505b1f`, tail `51b229`), else `0x510ee4`.
 A slot past the city table reads the native table's zeroed record (x 0, y 0, owner 0, no trade, no routes) — the
 port models that. **Not wired.**
 
+### The rest block `0x510ee4`..`0x512067` (sized 2026-12-18, not decoded — the next slice family)
+
+~1,015 instructions, a **multi-role dispatch**, not one slice: role gates at `0x510ee4` (`-0xe0 == 5`),
+`0x5110e9`/`0x51128e` (`== 2`), `0x511f4c` (`== 1`), `0x511fb7` (`== 0`), each guarding a sub-behavior, with the
+shared tail pads `0x51b20b`/`0x51b210`/`0x51b215`/`0x51b21a`/`0x51b21f`/`0x51b224`/`0x51b2ba` (plus `0x51b0bb` and
+`0x51aca2`). Callee profile: `0x566ae2` (x-wrap) ×5, `0x570f15` ×3, `0x566c40` ×3, `0x4a3201` ×3 (undecoded —
+called three times, identify it first), `0x57073a`/`0x57054f`/`0x5703be`/`0x5701d1`/`0x57012c`/`0x56b64b`/`0x505b1f`
+×2 each, and the `0x57093f`/`0x570390`/`0x57024c`/`0x5700ff` site helpers once. Entry writes `-0x150` (role 5) and
+`-0x154` (the type's byte `0x5f4712` role-word == 5) before the gates. Decompose per role gate like the prologue
+parts; enter each with a sentinel frame (part B harness).
+
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

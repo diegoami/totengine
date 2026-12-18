@@ -415,9 +415,13 @@ Callee profile: `0x566ae2` (x-wrap) ×5, `0x570f15` ×3, `0x566c40` ×3, `0x4a32
   and the fertility nibble are zero except where the probe seeds them; the vectors carry the mover's fertility as
   a unit field, so the replay rebuilds the quality exactly.
 
-**Next slices**: the shared path from `0x5110d3` (the `-0x5c` search loop `0x51114f`..), the role-2 gates at
-`0x5110e9`/`0x51128e`, the role-1/0 gates at `0x511f4c`/`0x511fb7`, the healing block `0x512067`, the ferrying
-entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`.
+**Ported (step 79)**: the shared path `0x5110d3`..`0x51148e` — the gates, the ring search over `0x5d1620`/
+`0x5d1650` (20/8 entries), the hut orders `0x55`, the wait counter `+0x10`, the second founding, the `0x32`
+site mission and the plan-slot writer `0x479afc` (evidence §The rest block's shared site-search path).
+**Next slices**: the role-5 section from `0x511491` (the `[0x607658]` mode byte, the nearest city's owner and
+the human-bit test at `0x5114ad`..`0x5114ec`), the role-2 gates at `0x51128e`-adjacent branches, the role-1/0
+gates at `0x511f4c`/`0x511fb7`, the healing block `0x512067`, the ferrying entries `0x513464`/`0x514344`, the
+settler section `0x516a4b`.., the air section `0x50d562`.
 
 ### Findings after the prologue (2026-12-17)
 

@@ -34,6 +34,7 @@ when a later fix added breakages.
 | `ai-diplomat.json` | `crates/engine/src/ai_diplomat.rs` | `native_diplomat_target_vectors` | 30 |
 | `ai-caravan.json` | `crates/engine/src/ai_caravan.rs` | `native_caravan_city_choice_vectors` | 39 |
 | `ai-rest.json` | `crates/engine/src/ai_rest.rs` | `native_rest_head_vectors` | 20 |
+| `ai-rest-site.json` | `crates/engine/src/ai_rest.rs` | `native_rest_site_vectors` | 24 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |

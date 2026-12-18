@@ -21,9 +21,11 @@
 //!
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
+use crate::coast_goto::{GOTO_ORDERS, STANDS_ANYWHERE};
 use crate::site::SiteMap;
 use crate::WorldState;
 use std::collections::BTreeMap;
+use tot_kit::Rules;
 
 /// What the head reads besides the world: the prologue's frame locals, the
 /// type's role byte, the civ's city-count word, and the leader's preset tile.
@@ -55,6 +57,197 @@ pub struct RestHead {
     pub founded: bool,
     /// The tile value `-0x34` (the next sub-slice's gate).
     pub tile_value: i32,
+}
+
+/// The static ring offsets `0x5d1620` (dx) / `0x5d1650` (dy): the first eight
+/// are the standard directions, the twelve more the role-5 search ring.
+pub const SITE_RING: [(i8, i8); 20] = [
+    (1, -1),
+    (2, 0),
+    (1, 1),
+    (0, 2),
+    (-1, 1),
+    (-2, 0),
+    (-1, -1),
+    (0, -2),
+    (2, -2),
+    (2, 2),
+    (-2, 2),
+    (-2, -2),
+    (1, -3),
+    (3, -1),
+    (3, 1),
+    (1, 3),
+    (-1, 3),
+    (-3, 1),
+    (-3, -1),
+    (-1, -3),
+];
+
+/// What the shared site-search path reads besides the world: the frame
+/// locals the head and the prologue left, the record's wait counter, the
+/// land-count byte, the hut-test answer, and the static ring.
+#[derive(Debug, Clone)]
+pub struct SiteInputs {
+    /// The effective role `-0xe0`.
+    pub role: i32,
+    /// The role-5 flag `-0x150`.
+    pub role5: bool,
+    /// The type-role-5 flag `-0x154`.
+    pub type_role5: bool,
+    /// The busy flag `-0x128`.
+    pub busy: i32,
+    /// The head's tile value `-0x34`.
+    pub head_value: i32,
+    /// The nearest city `-0x84`.
+    pub nearest_slot: i32,
+    /// The nearest city's distance `-0x178`.
+    pub near_dist: i32,
+    /// The busy-city flag `-0x158`.
+    pub busy_city: i32,
+    /// The unit's tile landmass `-0xfc` (the frame local the prologue left).
+    pub unit_lm: i32,
+    /// The record's wait counter byte `+0x10`.
+    pub counter: i8,
+    /// The land-count byte `0x5f6e70 + 3348*me + landmass`.
+    pub land_count: u8,
+    /// The hut test's answer (`0x57093f`, stubbed in the probe).
+    pub hut: bool,
+}
+
+/// What the shared path answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SiteSearch {
+    /// The exit: `51b21f` (the hut orders), `51b215` (the short hop), `51b21a`
+    /// (the founding) or `511491` (the fall-through).
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+    /// The founding `0x4a3201(unit, -1, 0)`, reported.
+    pub founded: bool,
+    /// The plan-slot write `0x479afc(me, x, y, ..., 5, 2)`, reported.
+    pub plan_write: bool,
+    /// The record's orders byte `+0xe` write (`0x55` hut, `0x32` site).
+    pub orders_byte: Option<u8>,
+    /// The wait-counter increment (byte `+0x10`).
+    pub counter_inc: bool,
+    /// The go-to the `0x32` mission issued (direction 8 or more).
+    pub goto: Option<(i32, i32)>,
+}
+
+impl WorldState {
+    /// The unit AI's shared site-search path; see the module documentation.
+    /// The founding, the plan write and the orders bytes are only reported;
+    /// the go-to orders are applied.
+    pub fn rest_site_search(&mut self, rules: &Rules, unit: usize, inp: &SiteInputs) -> SiteSearch {
+        let mut out = SiteSearch {
+            stop: "511491",
+            frame: BTreeMap::new(),
+            founded: false,
+            plan_write: false,
+            orders_byte: None,
+            counter_inc: false,
+            goto: None,
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        let site = SiteMap::from_world(self);
+        let (ux, uy) = (i32::from(u.x), i32::from(u.y));
+        out.frame.insert(0x134, inp.nearest_slot as u32);
+        if inp.head_value == 0 || (inp.role >= 2 && !inp.type_role5) || inp.busy != 0 {
+            return out;
+        }
+        let mut value = inp.head_value;
+        let mut best: i32 = -1;
+        let bound = if inp.role5 { 20 } else { 8 };
+        out.frame.insert(0xc4, (-1i32) as u32);
+        out.frame.insert(0xdc, bound as u32);
+        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0;
+        let unit_lm = inp.unit_lm as usize;
+        for (j, &(dx, dy)) in SITE_RING[..bound].iter().enumerate() {
+            let tx = self.wrap_x(ux + i32::from(dx));
+            let ty = uy + i32::from(dy);
+            out.frame.insert(0x17c, tx as u32);
+            out.frame.insert(0x70, ty as u32);
+            out.frame.insert(0x5c, j as u32);
+            if !site.inside(tx, ty)
+                || site.is_ocean(tx, ty, 0)
+                || !(anywhere || !site.site_c(tx, ty, 0))
+                || site.landmass(tx, ty, 0) != unit_lm
+            {
+                continue;
+            }
+            let quality = site.quality(tx, ty);
+            out.frame.insert(0x14, quality as u32);
+            if value < quality {
+                value = quality;
+                best = j as i32;
+                out.frame.insert(0x34, quality as u32);
+                out.frame.insert(0xc4, j as u32);
+            }
+            // A hut beside a low-role unit takes the unit at once.
+            if inp.hut && inp.role < 2 && j < 8 {
+                out.frame.insert(0xc4, j as u32);
+                out.orders_byte = Some(0x55);
+                out.stop = "51b21f";
+                return out;
+            }
+        }
+        // The counter's final value: the exit test runs after the increment.
+        out.frame.insert(0x5c, bound as u32);
+        if value < 8 || inp.busy_city != 0 {
+            return out;
+        }
+        let mut end_block = false;
+        if 15 - inp.near_dist > value {
+            if !inp.role5 {
+                return out;
+            }
+            if best < 0 {
+                if inp.land_count == 0 {
+                    end_block = true;
+                } else {
+                    // The wait counter byte `+0x10`: keep waiting while it
+                    // stays at most 4.
+                    out.counter_inc = true;
+                    if i32::from(inp.counter.wrapping_add(1)) <= 4 {
+                        return out;
+                    }
+                    end_block = true;
+                }
+            } else {
+                return out;
+            }
+        }
+        let _ = end_block;
+        if inp.role5 {
+            if best < 0 {
+                // `0x4a3201(unit, -1, 0)`: the founding, reported.
+                out.founded = true;
+                out.stop = "51b21a";
+                return out;
+            }
+            out.orders_byte = Some(0x32);
+            if best < 8 {
+                out.stop = "51b215";
+                return out;
+            }
+            let tx = self.wrap_x(ux + i32::from(SITE_RING[best as usize].0));
+            let ty = uy + i32::from(SITE_RING[best as usize].1);
+            // `0x505b1f(unit, 0x32, x, y)`: the site mission; the engine
+            // applies the go-to orders.
+            self.units[unit].orders = GOTO_ORDERS;
+            self.units[unit].goto = Some((tx as u16, ty as u16));
+            out.goto = Some((tx, ty));
+            return out;
+        }
+        if (0..8).contains(&best) {
+            // `0x479afc(me, x, y, ..., 5, 2)`: the plan-slot write, reported.
+            out.plan_write = true;
+        }
+        out
+    }
 }
 
 impl WorldState {
@@ -247,6 +440,220 @@ mod tests {
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
         assert_eq!(found_count, 103, "{found_count}");
+        eprintln!("{seen:?}");
+    }
+}
+
+#[cfg(test)]
+mod site_tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    /// A decimal or `0x`-prefixed field.
+    fn num(field: &str) -> i64 {
+        match field.strip_prefix("0x") {
+            Some(hex) => i64::from_str_radix(hex, 16).unwrap(),
+            None => field.parse().unwrap_or_else(|_| panic!("num {field}")),
+        }
+    }
+
+    /// The vector's world: 200 tiles of `improvements(2), owner, fertility,
+    /// terrain` (the harness's landmass: 2 ocean, 1 land).
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        base: &WorldState,
+        tiles: &str,
+        slot: usize,
+        unit_type: i64,
+        owner: i64,
+        x: i64,
+        y: i64,
+    ) -> WorldState {
+        let n = 200;
+        let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
+        let mut terrain = vec![2u8; n];
+        let mut fertility = vec![0u8; n];
+        for (i, t) in tiles.split(',').enumerate() {
+            assert_eq!(t.len(), 5, "{t}");
+            improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+            owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+            fertility[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
+            terrain[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+        }
+        let landmass: Vec<u8> = terrain
+            .iter()
+            .map(|&t| if t == 10 { 2 } else { 1 })
+            .collect();
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass,
+            landmass_values: vec![0; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility,
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: owner_nib,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        // The harness world wraps east-west (the flat flag is clear).
+        w.game_flags = 0;
+        let mut unit_t = w.units[0].clone();
+        unit_t.id = 0;
+        w.units = vec![unit_t; 16];
+        let u = &mut w.units[slot];
+        (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
+        (u.x, u.y) = (x as u16, y as u16);
+        w
+    }
+
+    /// The 2,000 native contexts of `tools/ai_rest_site_check.py`, replayed.
+    #[test]
+    fn native_rest_site_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        // Rules: no advanced flags, so every type lands by the landing table.
+        let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+        let mut advanced = String::from("@UNITS_ADVANCED\n");
+        for _ in 0..50 {
+            text += "Unit,nil,0,1,0,1a,1d,1h,1f,1,0,0,nil,000000000000000\n";
+            advanced += "11111111,0,0,0,0,0,00000000\n";
+        }
+        text += "\n@TERRAIN\n";
+        for _ in 0..11 {
+            text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
+        }
+        text += "\n";
+        text += &advanced;
+        let rules = tot_kit::parse_rules(&text);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut found_count = 0;
+        let mut plan_count = 0;
+        for line in include_str!("../../../docs/evidence/ai-rest-site-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 3, "{}", &line[..60]);
+            let globals: Vec<i64> = f[0].split(',').map(num).collect();
+            let unit: Vec<i64> = f[1].split(',').map(num).collect();
+            let mut w = build(
+                &base,
+                f[2],
+                unit[0] as usize,
+                unit[1],
+                unit[2],
+                unit[3],
+                unit[4],
+            );
+            let inp = SiteInputs {
+                role: globals[0] as i32,
+                role5: globals[0] == 5,
+                type_role5: globals[1] == 5,
+                busy: globals[2] as i32,
+                busy_city: globals[3] as i32,
+                head_value: globals[4] as i32,
+                near_dist: globals[5] as i32,
+                land_count: globals[6] as u8,
+                hut: globals[7] != 0,
+                nearest_slot: 1,
+                unit_lm: 1,
+                counter: unit[5] as i8,
+            };
+            let before = (
+                w.units[unit[0] as usize].orders,
+                w.units[unit[0] as usize].goto,
+            );
+            let got = w.rest_site_search(&rules, unit[0] as usize, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            assert_eq!(got.stop, want[0], "stop\n{}", &line[..160]);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(v, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", &line[..160]);
+            let after: Vec<i64> = want[2].split(',').map(num).collect();
+            let founded = want[3] == "1";
+            let plan_write = want[4] == "1";
+            assert_eq!(got.founded, founded, "founded\n{}", &line[..160]);
+            assert_eq!(got.plan_write, plan_write, "plan write\n{}", &line[..160]);
+            // The record's orders byte +0xe and the wait counter +0x10.
+            let want_orders = after[1];
+            let want_counter = after[4];
+            let got_counter = if got.counter_inc {
+                (unit[5] as i8).wrapping_add(1)
+            } else {
+                unit[5] as i8
+            };
+            assert_eq!(
+                i64::from(got_counter),
+                want_counter,
+                "counter\n{}",
+                &line[..160]
+            );
+            match got.orders_byte {
+                Some(b) => assert_eq!(i64::from(b), want_orders, "orders byte\n{}", &line[..160]),
+                None => assert_eq!(unit[6], want_orders, "orders byte kept\n{}", &line[..160]),
+            }
+            if let Some((gx, gy)) = got.goto {
+                assert_eq!(
+                    w.units[unit[0] as usize].orders,
+                    0xC,
+                    "orders\n{}",
+                    &line[..160]
+                );
+                assert_eq!(
+                    w.units[unit[0] as usize].goto,
+                    Some((gx as u16, gy as u16)),
+                    "goto\n{}",
+                    &line[..160]
+                );
+                assert_eq!(
+                    (after[2], after[3]),
+                    (i64::from(gx), i64::from(gy)),
+                    "record goto\n{}",
+                    &line[..160]
+                );
+            } else {
+                assert_eq!(
+                    (
+                        w.units[unit[0] as usize].orders,
+                        w.units[unit[0] as usize].goto
+                    ),
+                    before,
+                    "the unit is untouched\n{}",
+                    &line[..160]
+                );
+            }
+            if founded {
+                found_count += 1;
+            }
+            if plan_write {
+                plan_count += 1;
+            }
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(found_count, 190, "{found_count}");
+        assert_eq!(plan_count, 9, "{plan_count}");
         eprintln!("{seen:?}");
     }
 }

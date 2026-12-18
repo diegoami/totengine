@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The unit AI's shared site-search path is ported** (groundwork, not wired): after the rest head's gates, a ring
+  search over the static offset tables `0x5d1620`/`0x5d1650` (20 entries for role 5, 8 otherwise) adopts the
+  highest-quality land neighbour (replacing the head's tile value); a hut neighbour takes a low-role unit at once
+  (orders byte `0x55`); a role-5 unit with no site waits on the record counter `+0x10` (or founds outright when the
+  land count is empty or the counter runs out — `0x4a3201`, reported) and with a site writes orders `0x32` (short
+  hop under direction 8, else the go-to mission); a non-role-5 unit on a good site writes a role-5 plan slot
+  (`0x479afc`, reported). 2,000 native contexts (`tools/ai_rest_site_check.py`), 24 mutations killed.
 - **The unit AI's rest head and the role-5 turn-1 founder branch are ported** (groundwork, not wired): the rest
   block's head writes `-0x150`/`-0x154` and the tile value `-0x34` — the quality `0x5703be` (a zero fertility
   answers 0, else raised to at least 8) clamped to 8 within 3 of a same-landmass city, zeroed by ocean or a

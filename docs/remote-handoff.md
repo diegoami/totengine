@@ -298,8 +298,12 @@ locals are** (the names this repository uses for the blocks ported so far are ma
 
 So the frame the ported blocks read is built here: the second pillage block's `city`, `distance`, `landmass`,
 `busy`, and `unit_type` are `-0x84`, `-0x178`, `-0xfc`, `-0x128` and `-0x104`. **Done:** part A (`0x50ee31`..`0x50f377`, `engine::unit_ai::unit_ai_prologue`) and part B (`0x50f377`..`0x50f716`,
-`unit_ai_part_b`), both unwired. **Next slice:** the type-specific blocks that begin at `0x50f716` (settler section
-`0x516a4b`..`0x518337`, ferrying `0x512a00`..`0x515af3`), each entered with a sentinel frame like part B.
+`unit_ai_part_b`), both unwired. Parts C (`0x50f716`..`0x50f88e`), D (`0x50f88e`..`0x50fa48`), E
+(`0x50fa48`..`0x50fc6d`) and F (`0x50fc6d`..`0x50fd77`) are ported too (steps 67, 68, 73, 74), and the dispatch's
+first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_missile`). **Next slices:** the air
+section `0x50d562` (nine frame arguments, large), the role-6 section from `0x50fe86`, the rest from `0x51073e`, the
+healing/defence block `0x512067`, the ferrying entries `0x513464`/`0x514344` and the settler section `0x516a4b`..,
+each entered with a sentinel frame like part B.
 
 ### Findings after the prologue (2026-12-17)
 
@@ -318,13 +322,15 @@ So the frame the ported blocks read is built here: the second pillage block's `c
 ### Wiring prerequisites of the unit-AI kernels (2026-12-17)
 
 The unit-AI kernels ported so far are **unwired**: `engine::unit_ai` (prologue parts A to D), `engine::stack_walk`, `engine::explore`, `engine::coast_goto`,
-`engine::ferry_helpers`, `engine::ferry_search` and `engine::pillage::ai_pillage_block_2`. Each takes the state the engine lacks as an explicit input. A later wiring
+`engine::ferry_helpers`, `engine::ferry_search`, `engine::pillage::ai_pillage_block_2` and `engine::ai_missile`. Each takes the state the engine lacks as an explicit input. A later wiring
 slice has to **model** it first (a `Campaign`/`HumanSession` field, saved in the checkpoint if it changes the run, and checked against a save). What is missing:
 
 | State | Where the original keeps it | Read by | Notes |
 |---|---|---|---|
 | Unit word `+6` flags (bit `0x8` resting, `0x200` far-from-city, `0x8000` automated) | unit record | parts A, C | only `0x8000` is modelled (`Unit::automated`) |
-| Unit bytes `+0xa` (moves spent), `+0xb`, `+0xe` (go-to/orders state), `+0xf` (passenger tag `-1 - city`) | unit record | parts C, D, ferry search | `+0xe` is written by `0x505b1f` (`0x33` for ferrying, `0x64` resting) |
+| Unit bytes `+0xa` (moves spent), `+0xb`, `+0xe` (go-to/orders state), `+0xf` (passenger tag `-1 - city`) | unit record | parts C, D, ferry search, missile launch | `+0xe` is written by `0x505b1f` (`0x33` for ferrying, `0x64` resting); the missile launch clears `+0xb` (`0x50cdf5` at `0x50d3ea`) |
+| Per-civ words `0x5f6916` (the launch gate's count), `0x5f6910` (the threshold's city count), the byte `0x5f69ad` and the per-type counts `0x5f6980` | civ record | missile launch | explicit inputs of `MissileInputs`; the per-type counts are the step-63 tables |
+| Per-pair stamp words `0x5f7380[c][me]` | separate table | missile launch, treaty break, cascade | the writes are reported (`MissileLaunch::stamp`); the table is not world state |
 | Per-civ rank bytes | `0x607772[civ]` | part A | peace-time attitude block |
 | Per-civ, per-landmass counters `0x5f7270` (the "4" counter) | civ record | parts A, D, ferry search | `[civ][landmass]` bytes |
 | Per-civ, per-landmass city counts `0x5f6e70`; wants `0x5f6a70`, fears `0x5f6c70` (words); `0x5f7070`, `0x5f7170` (bytes) | civ record | ferry search (`0x50cd73` weights) | written by the AI's strategic pass (not ported) |

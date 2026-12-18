@@ -30,6 +30,7 @@ when a later fix added breakages.
 | `unit-place-wiring.json` | `crates/engine/src/allocation.rs` | `unit_place::` | 4 |
 | `staged-arrival-claim.json` | `crates/engine/src/player.rs` | `installed_turn49_exchange_approach` (install) | 2 |
 | `unit-create.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 47 |
+| `ai-missile.json` | `crates/engine/src/ai_missile.rs` | `native_missile_launch_vectors` | 22 (2 survivors: `ai-missile-survivors.json`) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -89,4 +90,7 @@ their counts match the prose's 17 and 19.
 re-run green: each is either equivalent (no observable difference) or a case the recorded contexts
 do not hold, as the evidence README says per slice. `steal-tech-survivors.json` (4) and
 `sabotage-survivors.json` (2) run with the same test filters as their lists; `steal-pick-survivors.json`
-(4) with `native_steal_pick_vectors`.
+(4) with `native_steal_pick_vectors`. `ai-missile-survivors.json` (2): the hostile-holder penalty
+(any value at or above the greatest possible stack-and-size bonus is unobservable — a candidate that
+pays it can never be adopted, and 16 unit slots cap the ring's bonus far below 99) and the stack
+walk's `fast` argument (the global `0x5de648` the harness never sets; both paths read the same data).

@@ -928,6 +928,26 @@ The seventy-fourth step ports **the unit AI's prologue, part F**, `0x50ee31` fro
 the early-game rest of civ 1 in an option game and the land unit in its own city mark. After it the unit AI branches by domain and role: air units go
 to **`0x50d562`** (large, unported), a missile to `0x50cdf5`, role 6 to a section at `0x50fe86`, the rest to `0x51073e`...  **Not wired.**
 
+The seventy-fifth step ports **the AI's missile launch**, the dispatch's branch target `0x50cdf5(unit)` for a type
+whose attack byte is 0x63 or more (`engine::ai_missile::missile_launch`, `tools/ai_missile_check.py`: the whole
+routine to its `ret` at `0x50d561`, 2,000 native contexts with everything it calls native except the stubbed
+allowance `0x568da2`, evidence §The AI's missile launch; 22 breakages killed, 2 documented equivalents). The block
+scans the **city table** (stride 92 at `0x5fd150` — live dword `+0x56`, map word `+4`, owner `+0xa`, signed size
+`+0xb`) for a target: another civ's city, no SDI (`0x43002e(slot, 0x11)`), size above 4, the gate `2 *
+word[0x5f6916+3348*c] > 3 * word[..me]` or peace `0x10`, else — byte `0x5f69ad+3348*c` clear — the re-test
+`2 * word[c] > word[me]` (its `xor edx, edx` drops the factor 3: the first port read the branch as dead and the
+vectors caught it), and embassy `& 0x104 == 0x100`. The score runs the offset tables **with the ninth, centre
+entry** (a garrison inside the city counts: mine −2, embassy stack +size, else −99) plus the signed size `>> 1`; a
+candidate above the best needs my first live city within `allowance / byte[0x5f5eb8]` (`0x566c40`). The launch needs
+the best to reach `10 - max(0, 5 - word[0x5f6910+3348*me])` and a second unit of the type (`0x5f6980`), then the
+first of **eight** offsets that is no city tile (`0x57042e`) and holds no units (`0x57054f`: unit flag with an owner
+nibble other than 0xf) takes the missile (`0x569afe` = unlink `0x569547` + placement `0x569856`, reported; the
+record byte `+0xb` clear unmodelled) and the answer is `j ^ 4`. A human victim (byte `0x60765b`) gets treaty
+`0x20000`, peace `0x10` cleared and `0x4545d2(me, c, 0x10000)`, or — already `0x20000`-marked (the test reads byte
+`+2` of the word, so it is bit `0x20000`, not `0x200`) — the stamp `0x5f7380[c][me]` dropped by 2 (reported; the
+table is not world state). **Not wired.** Open: the air section `0x50d562`, the role-6 section `0x50fe86`, the rest
+`0x51073e`, the missile's interception message, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

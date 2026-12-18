@@ -5,6 +5,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The AI's missile launch `0x50cdf5` is ported** (unit-AI groundwork, not wired): the dispatch's branch for a type
+  with attack byte 0x63 or more scores every live city as a nuclear target (population gate `2 * word > 3 * word`
+  or peace, with a `0x5f69ad`-gated re-test against the plain word; SDI Defense excludes a city; an embassy without
+  the alliance bit required), prices the 3x3 around it **including the city's own tile** (my holder −2, an embassy
+  holder's stack +its size, any other holder −99, plus the signed size `>> 1`), demands my first live city within
+  `allowance / move-unit` and a held-back second missile of the type, then teleports the missile beside the chosen
+  city (`0x569afe`) and returns the direction towards it. A human victim takes treaty `0x20000`, peace `0x10`
+  cleared, `0x4545d2(me, c, 0x10000)` — or, already marked, the stamp word drops by 2. Checked against 2,000 native
+  contexts (`tools/ai_missile_check.py`, evidence §The AI's missile launch); 22 breakages killed, 2 documented
+  equivalents. The missile's own move and the record byte `+0xb` clear belong to the later wiring slice.
 - **Aircraft Go To no longer builds the coarse-region maps** (#727): the step finder asked for the walk's lazy
   `RegionCache` inside the tuple it matched, so an aircraft's Go To built the full land and sea region maps it never
   reads before taking the greedy step. The ask is now guarded by the domain; the maps stay unbuilt and the answers are

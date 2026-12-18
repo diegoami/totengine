@@ -9787,3 +9787,45 @@ Findings:
 - The vectors' crafted duels (two competing candidates whose halve/drop fates flip the adoption) pin every gate; the
   Block A tile-flag test is pinned by cases whose go-to tile's city flag is stripped while the city stays in the
   table. **30 breakages** ([`mutations/ai-diplomat.json`](mutations/ai-diplomat.json)) are killed; no survivors.
+
+## The AI's caravan destination choice (the role-7 land logic)
+
+The unit AI's dispatch continues past the role-6 section into **the role-7 land logic** (`0x51073e`..`0x510ee4`, the
+tails `0x51b229`..`0x51b23d`) for a unit whose effective role `-0xe0` is 7 — the Caravan family. Executed by
+[`tools/ai_caravan_check.py`](../../tools/ai_caravan_check.py) from a sentinel frame (the role, the unit, the owner,
+the tile, the landmass `-0xfc`, the own nearest city `-0x3c`, the nearest city `-0x84` and its landmass `-0x100`),
+stopping at the five exits, with the disband `0x56c652` stubbed and reported and `0x505b1f` running natively (it
+writes the unit's go-to orders) — 2,000 contexts over the pillage probe's 20 × 20 maps
+([`ai-caravan.json`](ai-caravan.json), [`ai-caravan-vectors.txt`](ai-caravan-vectors.txt)). Ported as
+`engine::ai_caravan::caravan_city_choice` with the replay test `native_caravan_city_choice_vectors`; **not wired**.
+Findings:
+
+- A unit whose orders byte `+0x11` is already `0xc` keeps them (tail `51b23d`; 678 contexts).
+- The home city is the record byte `+0x12` (`Unit::home`); 255 none → the own nearest city `-0x3c`; still none → the
+  caravan is disbanded (`0x56c652(unit, 1)` — reported; 94 contexts, tail `51b233`). A slot past the city table reads
+  the native table's zeroed record.
+- **The score loop** over live cities of the active map within the count word: on land a city must share the unit's
+  tile's landmass. Each city is scored as a **value** (strictly greatest wins, init 0, so a zero-value city never
+  wins): the diamond distance to the home city (`0x566dad`) times the two cities' cached trade (`route_trade`
+  `+0x20`, the delivery formula's trade term) over 24; an own city halves; a foreign city scales by
+  `(200 − attitude)/100` (the attitude `0x4546ae(me, c)` clamped by `0x566a30` to 0..100, the clamp kept in the
+  frame `-0xc8`); a city **in** the home city's established trade routes (`route_count` `+0x3c`, the partner slots
+  `+0x46`) halves — the caravan prefers new destinations; the value multiplies by `(5 − route_count[i])/5`; and the
+  near-city term: when the nearest city on the unit's landmass (`-0x84`, not the own nearest `-0x3c`) has an owner
+  **different** from the candidate's (`0x510d3d` jumps past the division on equal owners), the value divides by 3,
+  and by 2 again when that owner is human (the `1 << owner` bit of `0x60765b`).
+- **The mission**: `0x505b1f(unit, 0x63, x, y)` — the establish-trade-route mission — to the best city (tail
+  `51b22e`, 797 contexts; the engine applies the go-to orders; the byte `+0xe = 0x63` the routine also writes is not
+  modelled). Without a winner the record byte `+0x12` names the assigned mission city: its landmass equal to the
+  unit's → the same mission heads there (tail `51b229`, 342 contexts); 255 none or a landmass mismatch → the rest of
+  the unit AI (tail `510ee4`, 89 contexts).
+- The section's **ocean branch** (the disembark ring `0x510793`..`0x51099c`: the best of the eight neighbours that
+  are on-map land the type may stand on (`0x57073a`) whose landmass holds own cities
+  (`0x5f7170 + 3348*me + lm`), scored by the per-civ city counts `0x5f6f70 + 3348*civ + lm` — own civ `(c+1)>>1`,
+  others double — mission byte `+0xe = 0x74`, answer `-0xc4 = j`, tail `51b238`) is decoded and **not ported**: the
+  probe's mover never sits on ocean (0 ring entries in the 2,000 contexts) and its per-civ tables stay zero, so the
+  branch never fires and falls through to the land path, which the port runs unconditionally.
+- Two candidate mutations proved equivalent and are not in the list: the diamond distance is symmetric in its
+  arguments, and a partner-bound off-by-one only ever reads the slot-0/dead partner. **39 breakages**
+  ([`mutations/ai-caravan.json`](mutations/ai-caravan.json)) are killed; no survivors.
+

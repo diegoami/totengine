@@ -3,13 +3,13 @@
   "routines": "0x50ee31 (unit AI) from 0x51073e to the 0x51b2xx tails",
   "cases": 2000,
   "stops": {
-    "510ee4": 86,
-    "51b229": 320,
-    "51b22e": 822,
+    "510ee4": 89,
+    "51b229": 342,
+    "51b22e": 797,
     "51b233": 94,
     "51b23d": 678
   },
   "disbanded": 94,
-  "vectors_sha256": "8a4e370467c6e9feb7ec9f911f3c79ab434057fe70d1c337654d20aed7103734",
+  "vectors_sha256": "4bcd20fb3ba6e45e67a9738867a0bc8c490382c788d2f5c9661a663ee016fa80",
   "scope": "The unit AI's role-7 land logic, the caravan destination choice: `0x50ee31` from\n`0x51073e` (the role == 7 branch, land tile) to the tails `0x51b22e`..`0x51b23d` (#114).\n\nThe probe class of part B again: the unit AI is entered at `0x51073e` from a sentinel frame\nwith the locals this block reads (the effective role `-0xe0` (7), the unit `-0x168`, the owner\n`-0x180`, the tile `-0xd0`/`-0xe4`, the landmass `-0xfc`, the own nearest city `-0x3c`, the\nnearest city `-0x84` and its landmass `-0x100`), and stops at the tails `0x51b22e` (the go-to\nissued), `0x51b233` (the disband), `0x51b23d` (go-to orders stand). The disband `0x56c652` is\nstubbed and reported; `0x505b1f` runs natively and writes the unit's go-to orders. A write hook\non the frame lists every local written. The vectors hold synthetic maps and numbers only.\n\nWhat it does: the caravan's home city is the record byte `+0x12` (255 none \u2192 the own nearest\ncity `-0x3c`; still none \u2192 the disband). Every live city on the active map sharing the unit's\ntile's landmass is scored: was the city in the home city's established trade routes\n(`route_count` `+0x3c`, the partner slots `+0x46` \u2014 a match clears `-0xc0`); the distance to the\nhome city (`0x566dad`) times the two cities' cached trade (`+0x20`) over 24; an own city halves,\na foreign city adds `(200 \u2212 attitude) \u00d7 d / 100` (the attitude `0x4546ae` clamped by `0x566a30`);\na city NOT in the home routes halves; the score multiplies by `(5 \u2212 route_count[i]) / 5`; the\nnear-city penalty (the nearest city on the unit's landmass, foreign and human: \u00f73, \u00f72 again);\nthe best city wins and takes `0x505b1f(unit, 0x63, x, y)` \u2014 the establish-trade-route mission."
 }

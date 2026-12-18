@@ -132,7 +132,7 @@ def run_case(o, case):
         o.w(rec + 0x20, case["trade"][au.CITY_SLOT + k] if au.CITY_SLOT + k < 8 else 0, "<h")
     o.w(sea.CITY_COUNT, case["city_count"], "<h")
     for civ in range(8):
-        o.w(0x5F68E8 + 3348 * civ, case["attitudes"][civ], "<B")
+        o.w(0x5F68E8 + 3348 * me + civ, case["attitudes"][civ], "<B")
     o.w(ua.HUMANS, case["humans"], "<B")
     base = au.UNITS + 40 * mover["slot"]
     before = (o.r(base + 0x11, "<B"), o.r(base + 0xE, "<B"), o.r(base + 0x14, "<h"),
@@ -144,10 +144,13 @@ def run_case(o, case):
     stop = o.run_part(locals_)
     after = (o.r(base + 0x11, "<B"), o.r(base + 0xE, "<B"), o.r(base + 0x14, "<h"),
              o.r(base + 0x16, "<h"))
-    return encode(case, stop, o, before, after), (stop, after, o.disband)
+    tiles = ",".join(
+        f"{ap.tile_word(o, t):02x}{o.r(sea.TILE_BASE + sea.stored(*t) * 6 + 5, '<B') >> 4:x}"
+        f"{o.r(sea.TILE_BASE + sea.stored(*t) * 6, '<B') & 15:x}" for t in sea.tiles_on_map())
+    return encode(case, stop, o, before, after, tiles), (stop, after, o.disband)
 
 
-def encode(case, stop, o, before, after):
+def encode(case, stop, o, before, after, tiles):
     mover = case["units"][0]
     j = ua.j
     cities = j(f"{c['at'][0]},{c['at'][1]},{c['owner']},{c.get('flags6', 0)}" for c in case["cities"])
@@ -162,14 +165,14 @@ def encode(case, stop, o, before, after):
         f"{case['attitudes'][0]},{case['attitudes'][1]},{case['attitudes'][2]},"
         f"{case['attitudes'][3]},{case['attitudes'][4]},{case['attitudes'][5]},"
         f"{case['attitudes'][6]},{case['attitudes'][7]}",
-        cities, "->", stop, frame, ",".join(map(str, after)), int(o.disband)]))
+        cities, tiles, "->", stop, frame, ",".join(map(str, after)), int(o.disband)]))
 
 
 HEADER = (
     "# unit AI role 7 land, 0x51073e -> tails: globals(city_count, humans) unit"
     "(slot,type,owner,x,y, orders+0x11,goto_x+0x14,goto_y+0x16, orders arg, home +0x12, "
-    "home routes(count + partner slots), near city) trade(+0x20 per civ 0..7) "
-    "attitudes(me row 0..7) cities(x,y,owner,flags+6) -> stop frame_writes "
+    "home routes(count + partner slots), near city) trade(+0x20 per city slot 0..7) "
+    "attitudes(me row 0..7) cities(x,y,owner,flags+6) tiles(before) -> stop frame_writes "
     "unit_after(+0x11,+0xe,+0x14,+0x16) disband\n")
 
 

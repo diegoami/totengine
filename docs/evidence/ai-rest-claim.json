@@ -1,0 +1,11 @@
+{
+  "probe": "tools/ai_rest_claim_check.py",
+  "entry": "0x511e58",
+  "stops": {
+    "512067": 1274,
+    "511f4c": 726
+  },
+  "count": 2000,
+  "seed": 5825,
+  "vectors_sha256": "3bb255154a9b7ce0ef93010b9da4c86830295b5efda51e485272cb0d2ba724f7"
+}

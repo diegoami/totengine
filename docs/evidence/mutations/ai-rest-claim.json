@@ -1,0 +1,92 @@
+[
+ [
+  "fort gate",
+  "        if inp.fort == 0 {\n            out.stop = \"512067\";",
+  "        if inp.fort != 0 {\n            out.stop = \"512067\";"
+ ],
+ [
+  "claim bound",
+  "        if claim <= 0 || claim == i32::from(u.owner) {",
+  "        if claim < 0 || claim == i32::from(u.owner) {"
+ ],
+ [
+  "own claim",
+  "        if claim <= 0 || claim == i32::from(u.owner) {",
+  "        if claim <= 0 || claim != i32::from(u.owner) {"
+ ],
+ [
+  "claim frame",
+  "        out.frame.insert(0xc8, claim as u32);",
+  "        out.frame.insert(0xc8, (claim + 1) as u32);"
+ ],
+ [
+  "treaty bit 4",
+  "        if word & 0x4 != 0 {",
+  "        if word & 0x4 == 0 {"
+ ],
+ [
+  "treaty mask 4",
+  "        if word & 0x4 != 0 {",
+  "        if word & 0x2 != 0 {"
+ ],
+ [
+  "reputation source",
+  "            let rep = i32::from(self.ai_state.reputation[claim as usize & 7]);",
+  "            let rep = i32::from(self.ai_state.reputation[usize::from(u.owner) & 7]);"
+ ],
+ [
+  "counter sign",
+  "            if rep - inp.pair_counter <= 6",
+  "            if rep + inp.pair_counter <= 6"
+ ],
+ [
+  "threshold",
+  "            if rep - inp.pair_counter <= 6",
+  "            if rep - inp.pair_counter < 6"
+ ],
+ [
+  "counter input",
+  "            if rep - inp.pair_counter <= 6",
+  "            if rep <= 6"
+ ],
+ [
+  "alliance bit",
+  "            if rep - inp.pair_counter <= 6 && (word & 0x8 != 0 || inp.own_dist >= 3) {",
+  "            if rep - inp.pair_counter <= 6 && (word & 0x8 == 0 || inp.own_dist >= 3) {"
+ ],
+ [
+  "alliance mask",
+  "            if rep - inp.pair_counter <= 6 && (word & 0x8 != 0 || inp.own_dist >= 3) {",
+  "            if rep - inp.pair_counter <= 6 && (word & 0x10 != 0 || inp.own_dist >= 3) {"
+ ],
+ [
+  "own-dist bound",
+  "            if rep - inp.pair_counter <= 6 && (word & 0x8 != 0 || inp.own_dist >= 3) {",
+  "            if rep - inp.pair_counter <= 6 && (word & 0x8 != 0 || inp.own_dist > 3) {"
+ ],
+ [
+  "civ mask 7",
+  "        let me = usize::from(u.owner) & 7;",
+  "        let me = usize::from(u.owner) & 3;"
+ ],
+ [
+  "claim mask",
+  "        let word = self.diplomacy[me][claim as usize & 7];",
+  "        let word = self.diplomacy[me][claim as usize & 3];"
+ ],
+ [
+  "default stop",
+  "        let mut out = RestClaim {\n            stop: \"511f4c\",",
+  "        let mut out = RestClaim {\n            stop: \"512067\","
+ ],
+ [
+  "fort frame none",
+  "        if inp.fort == 0 {\n            out.stop = \"512067\";\n            return out;\n        }",
+  "        if inp.fort == 0 {\n            out.frame.insert(0xc8, 0);\n            out.stop = \"512067\";\n            return out;\n        }"
+ ],
+ [
+  "rep read offset",
+  "            let rep = i32::from(self.ai_state.reputation[claim as usize & 7]);",
+  "            let rep = i32::from(self.ai_state.reputation[claim as usize & 7]) + 1;"
+ ]
+]

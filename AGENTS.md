@@ -1077,6 +1077,21 @@ keeping it for an own one. **Not wired.** Open: the claim block from `0x511e58` 
 reputation computation), the role-2/1/0 gates, the healing block `0x512067`, the ferrying entries
 `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
 
+The eighty-third step ports **the rest block's foreign-claim rest exception**, `0x50ee31` from `0x511e58`
+to the fall-through `0x511f4c` (`engine::ai_rest::rest_claim_exception`,
+`tools/ai_rest_claim_check.py`: 2,000 native contexts from a sentinel frame, nothing stubbed, evidence
+§The rest block's foreign-claim rest exception; 18 breakages killed, no survivors). While the fortress
+mark `-0xb8` stands, the tile's claim (`0x57024c`) is read into `-0xc8`; an unclaimed tile or the unit's
+own claim leaves the rest block (`0x512067`). A foreign claim with the treaty word's `0x4` bit set stops
+the resting only when the claimant's reputation byte `0x5f68c6 + 3348*claim` minus the signed pair-counter
+byte is at most 6, and even then an alliance (`0x8`) or an own-city distance of 3 or more keeps the unit
+resting; the vectors caught the counter read's layout (`0x5f68f0 + 3348*me + claim` — a byte-stride row,
+not `claim*4`). The counter table is not world state; the kernel takes the byte as an input. **Not
+wired.** Open: the rest block's gates from `0x511f4c` (the settle block `-0xe0 == 1`, the stack walkers
+`0x56b92f`/`0x56b64b`, the until-advance wake `0x5f4708`/`0x6076d2`), then the healing block `0x512067`,
+the ferrying entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`,
+AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

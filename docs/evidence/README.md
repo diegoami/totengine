@@ -9978,3 +9978,25 @@ Findings:
   ([`mutations/ai-rest-partisan.json`](mutations/ai-rest-partisan.json)) are killed; no survivors (the
   loop's counter init write is always overwritten by the first iteration — the bound `max(1, ..)` never
   yields 0 — so an init mutation would be unobservable and is not in the list).
+
+## The rest block's foreign-claim rest exception
+
+The block from `0x511e58` to the fall-through `0x511f4c` is executed by
+[`tools/ai_rest_claim_check.py`](../../tools/ai_rest_claim_check.py) from a sentinel frame (the fortress mark
+`-0xb8`, the tile `-0xd0`/`-0xe4`, the owner `-0x180`, the own nearest city's distance `-0x38`), stopping at
+the rest block's leave `0x512067` (1,274 contexts) or the gates `0x511f4c` (726) — nothing stubbed, the
+claim accessor `0x57024c` runs native; 2,000 contexts
+([`ai-rest-claim.json`](ai-rest-claim.json), [`ai-rest-claim-vectors.txt`](ai-rest-claim-vectors.txt)).
+Ported as `engine::ai_rest::rest_claim_exception` with the replay test `native_rest_claim_vectors`; **not
+wired**. Findings:
+
+- While the fortress mark stands, the tile's claim (`0x57024c`, byte +2 >> 5) is read into `-0xc8`; an
+  unclaimed tile or the unit's own claim leaves the rest block.
+- A foreign claim with the treaty word's `0x4` bit set toward the claimant stops the resting only when the
+  claimant's reputation byte `0x5f68c6 + 3348*claim` minus the signed pair-counter byte is at most 6, and
+  even then an alliance (`0x8`) or being 3+ tiles from the own nearest city keeps the unit resting; the
+  vectors caught the counter read's layout (`0x5f68f0 + 3348*me + claim`, a byte-stride row of one counter
+  per pair civ — a first write used `claim*4` and diverged). The counter table is not world state in the
+  engine; the kernel takes the byte as an input (`ClaimInputs::pair_counter`), the reputation comes from
+  `ai_state.reputation`. **18 breakages** ([`mutations/ai-rest-claim.json`](mutations/ai-rest-claim.json))
+  are killed; no survivors. The rest block's next uncovered stretch is the gates from `0x511f4c`.

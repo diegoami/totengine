@@ -1174,3 +1174,202 @@ mod partisan_tests {
         eprintln!("{seen:?} loop runs {loop_runs}");
     }
 }
+
+/// What the foreign-claim rest exception reads besides the world: the frame
+/// locals and the pair counter, which the engine does not host (`0x5f68f0`
+/// is not world state).
+#[derive(Debug, Clone)]
+pub struct ClaimInputs {
+    /// The fortress mark `-0xb8`.
+    pub fort: i32,
+    /// The own nearest city's distance `-0x38`.
+    pub own_dist: i32,
+    /// The signed pair-counter byte `0x5f68f0[me][claim]`.
+    pub pair_counter: i32,
+}
+
+/// What the block answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RestClaim {
+    /// The exit: `512067` (the rest block ends) or `511f4c` (the gates).
+    pub stop: &'static str,
+    /// Every frame local written.
+    pub frame: BTreeMap<u32, u32>,
+}
+
+impl WorldState {
+    /// The unit AI's rest block's foreign-claim rest exception
+    /// (`0x511e58`..`0x511f4c`); see the module documentation.
+    pub fn rest_claim_exception(&self, unit: usize, inp: &ClaimInputs) -> RestClaim {
+        let mut out = RestClaim {
+            stop: "511f4c",
+            frame: BTreeMap::new(),
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        if inp.fort == 0 {
+            out.stop = "512067";
+            return out;
+        }
+        let site = SiteMap::from_world(self);
+        let claim = site.quality_bits(i32::from(u.x), i32::from(u.y), 0);
+        out.frame.insert(0xc8, claim as u32);
+        if claim <= 0 || claim == i32::from(u.owner) {
+            out.stop = "512067";
+            return out;
+        }
+        let me = usize::from(u.owner) & 7;
+        let word = self.diplomacy[me][claim as usize & 7];
+        if word & 0x4 != 0 {
+            let rep = i32::from(self.ai_state.reputation[claim as usize & 7]);
+            if rep - inp.pair_counter <= 6 && (word & 0x8 != 0 || inp.own_dist >= 3) {
+                out.stop = "512067";
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod claim_tests {
+    //! The replay of `docs/evidence/ai-rest-claim-vectors.txt`.
+    use super::{ClaimInputs, WorldState};
+    use std::collections::BTreeMap;
+
+    fn num(field: &str) -> i64 {
+        if let Some(hex) = field.strip_prefix("0x") {
+            i64::from_str_radix(hex, 16).unwrap()
+        } else {
+            field.parse::<i64>().unwrap()
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        base: &WorldState,
+        tiles: &str,
+        claim: i64,
+        reps: &[i64],
+        word: u32,
+        me: i64,
+        slot: usize,
+        unit_type: i64,
+        owner: i64,
+        x: i64,
+        y: i64,
+    ) -> WorldState {
+        let n = 200;
+        let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
+        let mut terrain = vec![2u8; n];
+        let mut fertility = vec![0u8; n];
+        for (i, t) in tiles.split(',').enumerate() {
+            assert_eq!(t.len(), 5, "{t}");
+            improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+            owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+            fertility[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
+            terrain[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+        }
+        // The block reads the claim of the mover's tile only; a uniform
+        // claim is indistinguishable here.
+        let claims = vec![claim as u8; n];
+        let landmass: Vec<u8> = terrain
+            .iter()
+            .map(|&t| if t == 10 { 2 } else { 1 })
+            .collect();
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass,
+            landmass_values: vec![0; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: claims,
+            fertility,
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: owner_nib,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        w.game_flags = 0;
+        for (k, r) in reps.iter().enumerate() {
+            w.ai_state.reputation[1 + k] = *r as u8;
+        }
+        w.diplomacy[me as usize & 7][claim as usize & 7] = word;
+        let mut unit_t = w.units[0].clone();
+        unit_t.id = 0;
+        w.units = vec![unit_t; 16];
+        let u = &mut w.units[slot];
+        (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
+        (u.x, u.y) = (x as u16, y as u16);
+        w
+    }
+
+    #[test]
+    fn native_rest_claim_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut left_count = 0;
+        for line in include_str!("../../../docs/evidence/ai-rest-claim-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 4, "{}", &line[..60]);
+            let globals: Vec<i64> = f[0].split(',').map(num).collect();
+            let reps: Vec<i64> = f[1].split('+').map(num).collect();
+            let unit: Vec<i64> = f[2].split(',').map(num).collect();
+            let word = globals[5] as u32;
+            let w = build(
+                &base,
+                f[3],
+                globals[3],
+                &reps,
+                word,
+                globals[1],
+                unit[0] as usize,
+                unit[1],
+                unit[2],
+                unit[3],
+                unit[4],
+            );
+            let inp = ClaimInputs {
+                fort: globals[0] as i32,
+                own_dist: globals[2] as i32,
+                pair_counter: globals[4] as i32,
+            };
+            let got = w.rest_claim_exception(unit[0] as usize, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            assert_eq!(got.stop, want[0], "stop\n{}", &line[..160]);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(v, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", &line[..160]);
+            if got.stop == "512067" {
+                left_count += 1;
+            }
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(left_count, 1274, "{left_count}");
+        eprintln!("{seen:?}");
+    }
+}

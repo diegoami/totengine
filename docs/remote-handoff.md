@@ -478,9 +478,16 @@ The block's not-paratrooper fallthrough (`0x511bc6`, the Partisan rest gate) **i
 Partisan rest gate; 25/25 mutations): only a Partisan with the record byte `+0xa` clear enters; the wait
 counter `+0xf` ticks (busy down, unbusy up to 15) and clears the fortress mark `-0xb8` at 10; while the
 mark stands the scan takes the nearest other live city on the landmass (diamond distance, own civ wins a
-tie), and a foreign one — or none — clears the mark at the tail. The rest block's next uncovered stretch
-is the claim block from `0x511e58` (`0x57024c` claim, then the reputation computation), then the
-role-2/1/0 gates.
+tie), and a foreign one — or none — clears the mark at the tail. The foreign-claim rest exception from `0x511e58` **is ported** (2026-12-19,
+`engine::ai_rest::rest_claim_exception`, `tools/ai_rest_claim_check.py`, evidence §The rest block's
+foreign-claim rest exception; 18/18 mutations): a fortress-resting unit leaves the rest block for a
+foreign-claimed tile only under a `0x4`-treaty whose claimant's reputation minus the pair counter is at
+most 6, and even then only when not allied and within 3 tiles of the own nearest city; the counter byte
+(`0x5f68f0 + 3348*me + claim`, byte-stride) is a kernel input — the engine does not host that table. The
+rest block's next uncovered stretch is the gates from `0x511f4c` (the settle block `-0xe0 == 1` with the
+`+0xe = 0x46` write and the exits `0x51b1fc`/`0x51b1f7`, the stack walkers `0x56b92f`/`0x56b64b` as
+native callees, the until-advance wake reading `0x5f4708 + 40*type` and the knowers masks
+`0x6076d2 + advance`), then the healing block at `0x512067`.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

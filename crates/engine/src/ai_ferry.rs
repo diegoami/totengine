@@ -678,6 +678,139 @@ impl WorldState {
     }
 }
 
+/// What the war-target city picker reads from the unit AI's frame.
+#[derive(Debug, Clone)]
+pub struct FerryWarCityInputs {
+    /// The role mask `-8`.
+    pub mask: u32,
+    /// The own-nearest-city distance `-0x38`.
+    pub own_distance: i32,
+    /// The own nearest city `-0x3c`.
+    pub own_slot: i32,
+    /// The unit's landmass `-0xfc`.
+    pub unit_landmass: i32,
+    /// The city count word `0x607668`.
+    pub city_count: i32,
+}
+
+/// What the war-target city picker answers and does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FerryWarCityPick {
+    /// The only exit label: `514a0f`.
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+    /// The mission byte `0x49` written by `0x505b1f`, reported.
+    pub mission_write: Option<u8>,
+    /// The destinations `0x505b1f(unit, 0x49, x, y)` issued.
+    pub goto_calls: Vec<(i32, i32)>,
+}
+
+impl WorldState {
+    /// The unit AI's war-target city picker (`0x51469d`..`0x514a0f`); see the
+    /// module documentation and `tools/ai_ferry_war_city_check.py`.
+    pub fn ferry_war_city_pick(
+        &mut self,
+        unit: usize,
+        inp: &FerryWarCityInputs,
+    ) -> FerryWarCityPick {
+        fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
+            f.insert(off, v as i32 as u32);
+        }
+        let mut out = FerryWarCityPick {
+            stop: "514a0f",
+            frame: BTreeMap::new(),
+            mission_write: None,
+            goto_calls: Vec::new(),
+        };
+        if self.units.get(unit).is_none_or(|u| u.id == 0) {
+            return out;
+        }
+        let u = self.units[unit].clone();
+        if u.orders == 0x0c || (inp.mask & 3) == 0 {
+            return out;
+        }
+        let me = i32::from(u.owner & 0x0F);
+        let mut best = 999i32;
+        put(&mut out.frame, 0x34, i64::from(best));
+        let sites = crate::site::SiteMap::from_world(self);
+        let (ux, uy) = (i32::from(u.x), i32::from(u.y));
+        let count = inp.city_count.max(0);
+        for idx in 0..count {
+            let slot = idx as usize;
+            let Some(city) = self.cities.get(slot).cloned() else {
+                continue;
+            };
+            if city.city_id == 0 || city.map_id != 0 {
+                continue;
+            }
+            let owner = i32::from(city.owner as u8 as i8);
+            put(&mut out.frame, 0x74, i64::from(owner));
+            if owner == me {
+                continue;
+            }
+            if (me as usize) < 8
+                && (owner as usize) < 8
+                && self.diplomacy[me as usize & 7][owner as usize & 7] & 0x2000 == 0
+            {
+                continue;
+            }
+            let (cx, cy) = (i32::from(city.x), i32::from(city.y));
+            if sites.unit_owner(cx, cy, 0) >= 0 {
+                continue;
+            }
+            let lm = sites.landmass(cx, cy, 0) as i32;
+            put(&mut out.frame, 0x174, i64::from(lm));
+            let water = if inp.own_distance == 0 {
+                inp.own_slot >= 0
+                    && slot < self.cities.len()
+                    && (inp.own_slot as usize) < self.cities.len()
+                    && self.cities_share_water(inp.own_slot as usize, slot)
+            } else {
+                self.touches_water(slot, inp.unit_landmass as u8)
+            };
+            if !water {
+                continue;
+            }
+            let mut score = self.step_distance((ux, uy), (cx, cy));
+            let mut found_ally = None;
+            for ally in 1..8i32 {
+                let ally_bit = 1u16 << (ally as u16 & 7);
+                if u16::from(self.human_mask) & ally_bit == 0 {
+                    continue;
+                }
+                if self.diplomacy[me as usize & 7][ally as usize & 7] & 0x8 == 0 {
+                    continue;
+                }
+                if owner >= 0
+                    && (owner as usize) < 8
+                    && self.diplomacy[ally as usize & 7][owner as usize & 7] & 0x2000 != 0
+                {
+                    score /= 2;
+                    found_ally = Some(ally);
+                    break;
+                }
+            }
+            put(&mut out.frame, 0x14c, i64::from(found_ally.unwrap_or(8)));
+            if city.flags & 0x0800_0000 != 0 {
+                score <<= 1;
+            }
+            put(&mut out.frame, 0x6c, i64::from(score));
+            if best > score {
+                best = score;
+                put(&mut out.frame, 0x34, i64::from(best));
+                self.units[unit].work = (idx & 7) as u8;
+                self.units[unit].orders = 0x0c;
+                self.units[unit].goto = Some((city.x, city.y));
+                out.mission_write = Some(0x49);
+                out.goto_calls.push((cx, cy));
+            }
+        }
+        put(&mut out.frame, 0x134, i64::from(count));
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-ferry-stack-vectors.txt`.
@@ -1413,6 +1546,157 @@ mod tests {
         assert_eq!(seen.get("51b1c0"), Some(&233));
         assert_eq!(seen.get("515af3"), Some(&111));
         assert_eq!(calls, 357);
+        eprintln!("{seen:?} calls {calls}");
+    }
+
+    #[test]
+    fn native_ferry_war_city_vectors() {
+        use super::FerryWarCityInputs;
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut calls = 0usize;
+        for line in include_str!("../../../docs/evidence/ai-ferry-war-city-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 5, "{}", &line[..60.min(line.len())]);
+            let g: Vec<i64> = f[0].split(',').map(num).collect();
+            assert_eq!(g.len(), 6, "{}", &line[60.min(line.len())..]);
+            let n = 200;
+            let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
+            let (mut terrain, mut landmass) = (vec![2u8; n], vec![1u8; n]);
+            for (i, t) in f[3].split(',').enumerate() {
+                assert_eq!(t.len(), 5, "{t}");
+                improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+                owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+                terrain[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
+                landmass[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+            }
+            let mut w = base.clone();
+            w.map = crate::MapState {
+                stored_w: 10,
+                stored_h: 20,
+                terrain,
+                landmass,
+                landmass_values: vec![0; 256],
+                landmass_sizes: Vec::new(),
+                site_bits: vec![0; n],
+                fertility: vec![0; n],
+                special: vec![false; n],
+                river: vec![false; n],
+                road: vec![false; n],
+                rail: vec![false; n],
+                improvements,
+                visible: vec![0; n],
+                known_improvements: std::array::from_fn(|_| vec![0; n]),
+                owner: owner_nib,
+                resource_seed: 0,
+                huts_enabled: false,
+            };
+            let template = w.cities[0].clone();
+            w.cities.clear();
+            let mut dead = template.clone();
+            dead.city_id = 0;
+            dead.owner = 0;
+            dead.flags = 0;
+            w.cities.push(dead);
+            for (i, c) in f[1].split('+').enumerate() {
+                let v: Vec<i64> = c.split(',').map(num).collect();
+                assert_eq!(v.len(), 4, "{c}");
+                let mut city = template.clone();
+                city.x = v[0] as u16;
+                city.y = v[1] as u16;
+                city.owner = v[2] as u16;
+                city.map_id = 0;
+                city.city_id = 901 + i as u32;
+                city.flags = v[3] as u32;
+                w.cities.push(city);
+            }
+            let u: Vec<i64> = f[2].split(',').map(num).collect();
+            assert_eq!(u.len(), 10, "{}", f[2]);
+            let slot = u[0] as usize;
+            let mut proto = w.units[0].clone();
+            proto.id = 0;
+            w.units = vec![proto; 16];
+            let rec = &mut w.units[slot];
+            (rec.type_id, rec.owner, rec.id) = (u[1] as u8, u[2] as u8, 100 + slot as u32);
+            (rec.x, rec.y) = (u[3] as u16, u[4] as u16);
+            rec.work = u[5] as u8;
+            rec.orders = u[6] as u8;
+            let initial_mission = u[7] as u8;
+            rec.goto = if u[8] >= 0 && u[9] >= 0 {
+                Some((u[8] as u16, u[9] as u16))
+            } else {
+                None
+            };
+            let words: Vec<u32> = f[4]
+                .split(',')
+                .map(|v| u32::from_str_radix(v, 16).unwrap())
+                .collect();
+            assert_eq!(words.len(), 64);
+            for (k, &word) in words.iter().enumerate() {
+                w.diplomacy[k / 8][k % 8] = word;
+            }
+            w.human_mask = g[5] as u8;
+            let inp = FerryWarCityInputs {
+                mask: g[0] as u32,
+                own_distance: g[1] as i32,
+                own_slot: g[2] as i32,
+                unit_landmass: g[3] as i32,
+                city_count: g[4] as i32,
+            };
+            let got = w.ferry_war_city_pick(slot, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{}", short);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, val) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(val, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", short);
+            let after: Vec<i64> = want[2].split(',').map(num).collect();
+            assert_eq!(i64::from(w.units[slot].work), after[0], "work\n{}", short);
+            assert_eq!(
+                i64::from(w.units[slot].orders),
+                after[1],
+                "orders\n{}",
+                short
+            );
+            let mission = i64::from(got.mission_write.unwrap_or(initial_mission));
+            assert_eq!(mission, after[2], "mission\n{}", short);
+            let want_goto = if after[3] >= 0 && after[4] >= 0 {
+                Some((after[3] as u16, after[4] as u16))
+            } else {
+                None
+            };
+            assert_eq!(w.units[slot].goto, want_goto, "goto\n{}", short);
+            let got_calls = if got.goto_calls.is_empty() {
+                "-".to_string()
+            } else {
+                got.goto_calls
+                    .iter()
+                    .map(|&(x, y)| format!("{slot}:73:{x}:{y}"))
+                    .collect::<Vec<_>>()
+                    .join("+")
+            };
+            assert_eq!(got_calls, want[3], "calls\n{}", short);
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+            calls += got.goto_calls.len();
+        }
+        assert_eq!(seen.get("514a0f"), Some(&2000));
+        assert_eq!(calls, 820);
         eprintln!("{seen:?} calls {calls}");
     }
 }

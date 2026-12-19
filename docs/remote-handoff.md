@@ -308,9 +308,10 @@ first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_mis
 `engine::ai_ferry::role4_prelude`). The port-search continuation `0x512dba`..`0x513464` is ported too
 (step 88, `engine::ai_ferry::role4_continuation`). The ferry entry prelude `0x513464`..`0x5135f7` is
 ported too (step 89, `engine::ai_ferry::ferry_entry`). The ferry city picker `0x514344`..`0x51469d` is
-ported too (step 90, `engine::ai_ferry::ferry_city_pick`). **Next slices:** the ring search and actions
-`0x5135f7`..`0x514287`, the rest of `0x514344`.., the settler section `0x516a4b`.., the air section
-`0x50d562` (nine frame arguments, large), each entered with a sentinel frame like part B.
+ported too (step 90, `engine::ai_ferry::ferry_city_pick`). The war-target picker `0x51469d`..`0x514a0f`
+is ported too (step 91, `engine::ai_ferry::ferry_war_city_pick`). **Next slices:** the ring search and
+actions `0x5135f7`..`0x514287`, the rest of `0x5146..`/`0x514a0f`.., the settler section `0x516a4b`..,
+the air section `0x50d562` (nine frame arguments, large), each entered with a sentinel frame like part B.
 
 ### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
 
@@ -579,6 +580,16 @@ healing block at `0x512067`.
   `0x41` reported. Frame writes `0x34/0x134/0x174/0x6c`. **35/35 killed** (+2 equivalents: water-sharing
   symmetry, `>`/`>=` same-value tie). **Not wired.** **Next:** the ring search/actions
   `0x5135f7`..`0x514287`, the rest of `0x514344`..
+
+**The war-target city picker `0x51469d`..`0x514a0f` (PORTED 2026-12-20, step 91: `engine::ai_ferry::ferry_war_city_pick`, `tools/ai_ferry_war_city_check.py`, evidence §The war-target city picker; 2,000 vectors, 33/33 mutations):**
+- Orders `0x0c` or mask bits 0/1 clear exit `514a0f` unwritten. The loop keeps live map-0 cities of
+  another owner whose `me -> owner` word has war bit `0x2000`, tile unit owner < 0, and water sharing
+  (`0x435ca5` own distance 0 else `0x4358f8`); distance `0x566dad` is the score.
+- A human civ (loop 1..8) allied to me (`me -> ally` bit 8) and at war with the owner (`ally -> owner`
+  bit `0x2000`) halves the score and breaks (frame `-0x14c` = that ally, else 8); city flag byte `+9`
+  bit `0x08` (dword `0x08000000`) doubles it. Strict improvement sets unit byte `+0xf = city slot & 7`,
+  orders `0x0c`, destination and `0x505b1f(...,0x49,...)` mission `0x49` reported. **33/33 killed.**
+  **Not wired.** **Next:** the ring search/actions `0x5135f7`..`0x514287`, then `0x514a0f`..
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

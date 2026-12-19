@@ -10233,3 +10233,29 @@ Findings:
   swapping `cities_share_water`'s arguments (symmetric) and `>` vs `>=` in the AI-slot maximum. **Not
   wired.** Open: the ring search and actions `0x5135f7`..`0x514287`, the rest of `0x514344`..,
   the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
+## The war-target city picker
+
+The stretch from `0x51469d` to `0x514a0f` is executed by
+[`tools/ai_ferry_war_city_check.py`](../../tools/ai_ferry_war_city_check.py) from a sentinel frame (unit
+`-0x168`, mask `-8`, owner `-0x180`, own distance `-0x38`, own city `-0x3c`, landmass `-0xfc`, tile
+`-0xd0`/`-0xe4`), stopping at `0x514a0f` (both early gates and the loop end; 2,000 contexts, 820
+`0x505b1f` calls). Nothing is stubbed: the city/water/distance/owner accessors and `0x505b1f` run natively
+over the vector's map, cities, units, human mask (`0x60765b`) and full 64-word treaty table (`0x5f68c8`).
+2,000 contexts ([`ai-ferry-war-city.json`](ai-ferry-war-city.json),
+[`ai-ferry-war-city-vectors.txt`](ai-ferry-war-city-vectors.txt)). Ported as
+`engine::ai_ferry::ferry_war_city_pick` with the replay test `native_ferry_war_city_vectors`; **not
+wired**. Findings:
+
+- Running go-to orders (`0x0c`) or a mask without bits 0/1 exits at `0x514a0f` unwritten. The city loop
+  keeps live map-0 cities of ANOTHER owner (`-0x74`) whose `me -> owner` treaty word has war bit `0x2000`,
+  whose tile holds no unit (`0x57054f < 0`), and which share water (`0x435ca5` at own distance 0, else
+  `0x4358f8`), scoring by the diamond distance `0x566dad`.
+- A human civ (`0x60765b` bit, loop 1..7) allied to me (`me -> ally` bit 8) and at war with the city's
+  owner (`ally -> owner` bit `0x2000`) halves the score and stops the ally scan (`-0x14c` ends at that
+  ally, or 8); a city flag byte `+9` bit `0x08` (dword bit `0x08000000`) doubles it. Each strict
+  improvement sets the unit byte `+0xf` to `city slot & 7` and issues `0x505b1f(unit, 0x49, x, y)` (orders
+  `0x0c`, destination, reported mission `0x49`). **33 breakages**
+  ([`mutations/ai-ferry-war-city.json`](mutations/ai-ferry-war-city.json)) are killed; no survivors. **Not
+  wired.** Open: the ring search and actions `0x5135f7`..`0x514287`, the rest of `0x514344`.., the
+  settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).

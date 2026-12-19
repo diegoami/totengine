@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_ferry_war_city_check.py",
+  "entry": "0x51469d",
+  "stops": {
+    "514a0f": 2000
+  },
+  "count": 2000,
+  "seed": 5895,
+  "vectors_sha256": "e3af95654c0ffd1f83ed695efb22cd4134023dd84e7c489e5d3b188463556b41"
+}

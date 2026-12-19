@@ -1197,6 +1197,19 @@ improvement issues `0x505b1f(unit,0x41,x,y)` (orders/destination set, mission re
 Open: the ring search/actions `0x5135f7`..`0x514287`, the rest of `0x514344`.., the settler section
 `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
 
+The ninety-first step ports **the war-target city picker**, `0x50ee31` from `0x51469d` to `0x514a0f`
+(`engine::ai_ferry::ferry_war_city_pick`, `tools/ai_ferry_war_city_check.py`: 2,000 native contexts,
+stop `514a0f`, 820 `0x505b1f` calls, evidence §The war-target city picker; 33/33 breakages killed, no
+survivors). Orders `0x0c` or mask bits 0/1 clear exit unwritten. The city loop keeps live map-0 cities of
+another owner whose `me -> owner` word has war bit `0x2000`, tile unit owner < 0, and water sharing
+(`0x435ca5` at own distance 0 else `0x4358f8`); the diamond distance `0x566dad` is the score. A human civ
+(1..8) allied to me (`me -> ally` bit 8) and at war with the owner (`ally -> owner` bit `0x2000`) halves
+the score and stops the ally scan (frame `-0x14c` that ally else 8); city flag byte `+9` bit `0x08`
+(dword `0x08000000`) doubles it. Strict improvement sets unit byte `+0xf = city slot & 7`, orders `0x0c`,
+destination and reports mission `0x49` from `0x505b1f(unit,0x49,x,y)`. **Not wired.** Open: the ring
+search/actions `0x5135f7`..`0x514287`, the rest of `0x514a0f`.., the settler section `0x516a4b`.., the
+air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

@@ -1,0 +1,167 @@
+[
+  [
+    "orders gate",
+    "        if u.orders == 0x0c || (inp.mask & 3) == 0 {",
+    "        if u.orders != 0x0c || (inp.mask & 3) == 0 {"
+  ],
+  [
+    "mask gate",
+    "        if u.orders == 0x0c || (inp.mask & 3) == 0 {",
+    "        if u.orders == 0x0c || (inp.mask & 3) != 0 {"
+  ],
+  [
+    "city live",
+    "            if city.city_id == 0 || city.map_id != 0 {",
+    "            if city.city_id != 0 || city.map_id != 0 {"
+  ],
+  [
+    "owner frame",
+    "            put(&mut out.frame, 0x74, i64::from(owner));",
+    "            put(&mut out.frame, 0x74, i64::from(owner + 1));"
+  ],
+  [
+    "owner same",
+    "            if owner == me {\n                continue;\n            }",
+    "            if owner != me {\n                continue;\n            }"
+  ],
+  [
+    "war gate",
+    "                && self.diplomacy[me as usize & 7][owner as usize & 7] & 0x2000 == 0",
+    "                && self.diplomacy[me as usize & 7][owner as usize & 7] & 0x1000 == 0"
+  ],
+  [
+    "unit owner gate",
+    "            if sites.unit_owner(cx, cy, 0) >= 0 {\n                continue;\n            }",
+    "            if sites.unit_owner(cx, cy, 0) < 0 {\n                continue;\n            }"
+  ],
+  [
+    "frame landmass",
+    "            if sites.unit_owner(cx, cy, 0) >= 0 {\n                continue;\n            }\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));",
+    "            if sites.unit_owner(cx, cy, 0) >= 0 {\n                continue;\n            }\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm + 1));"
+  ],
+  [
+    "own water gate",
+    "            if sites.unit_owner(cx, cy, 0) >= 0 {\n                continue;\n            }\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0",
+    "            if sites.unit_owner(cx, cy, 0) >= 0 {\n                continue;\n            }\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));\n            let water = if inp.own_distance == 0 {\n                inp.own_slot < 0"
+  ],
+  [
+    "own water neg",
+    "                    && self.cities_share_water(inp.own_slot as usize, slot)\n            } else {\n                self.touches_water(slot, inp.unit_landmass as u8)\n            };\n            if !water {\n                continue;\n            }\n            let mut score = self.step_distance((ux, uy), (cx, cy));\n            let mut found_ally = None;",
+    "                    && !self.cities_share_water(inp.own_slot as usize, slot)\n            } else {\n                self.touches_water(slot, inp.unit_landmass as u8)\n            };\n            if !water {\n                continue;\n            }\n            let mut score = self.step_distance((ux, uy), (cx, cy));\n            let mut found_ally = None;"
+  ],
+  [
+    "touch water neg",
+    "            } else {\n                self.touches_water(slot, inp.unit_landmass as u8)\n            };\n            if !water {\n                continue;\n            }\n            let mut score = self.step_distance((ux, uy), (cx, cy));\n            let mut found_ally = None;",
+    "            } else {\n                !self.touches_water(slot, inp.unit_landmass as u8)\n            };\n            if !water {\n                continue;\n            }\n            let mut score = self.step_distance((ux, uy), (cx, cy));\n            let mut found_ally = None;"
+  ],
+  [
+    "touch water body",
+    "            } else {\n                self.touches_water(slot, inp.unit_landmass as u8)\n            };\n            if !water {\n                continue;\n            }\n            let mut score = self.step_distance((ux, uy), (cx, cy));\n            let mut found_ally = None;",
+    "            } else {\n                self.touches_water(slot, (inp.unit_landmass as u8).wrapping_add(1))\n            };\n            if !water {\n                continue;\n            }\n            let mut score = self.step_distance((ux, uy), (cx, cy));\n            let mut found_ally = None;"
+  ],
+  [
+    "ally human bit",
+    "                let ally_bit = 1u16 << (ally as u16 & 7);",
+    "                let ally_bit = 1u16 << ((ally - 1) as u16 & 7);"
+  ],
+  [
+    "ally human neg",
+    "                if u16::from(self.human_mask) & ally_bit == 0 {\n                    continue;\n                }",
+    "                if u16::from(self.human_mask) & ally_bit != 0 {\n                    continue;\n                }"
+  ],
+  [
+    "ally alliance bit",
+    "                if self.diplomacy[me as usize & 7][ally as usize & 7] & 0x8 == 0 {",
+    "                if self.diplomacy[me as usize & 7][ally as usize & 7] & 0x4 == 0 {"
+  ],
+  [
+    "ally war bit",
+    "                    && self.diplomacy[ally as usize & 7][owner as usize & 7] & 0x2000 != 0",
+    "                    && self.diplomacy[ally as usize & 7][owner as usize & 7] & 0x1000 != 0"
+  ],
+  [
+    "ally half",
+    "                    score /= 2;",
+    "                    score /= 3;"
+  ],
+  [
+    "ally break",
+    "                    found_ally = Some(ally);\n                    break;",
+    "                    found_ally = Some(ally);"
+  ],
+  [
+    "ally frame",
+    "            put(&mut out.frame, 0x14c, i64::from(found_ally.unwrap_or(8)));",
+    "            put(&mut out.frame, 0x14c, i64::from(found_ally.unwrap_or(7)));"
+  ],
+  [
+    "city flag bit",
+    "            if city.flags & 0x0800_0000 != 0 {",
+    "            if city.flags & 0x0400_0000 != 0 {"
+  ],
+  [
+    "double score",
+    "                score <<= 1;",
+    "                score <<= 2;"
+  ],
+  [
+    "double none",
+    "            if city.flags & 0x0800_0000 != 0 {\n                score <<= 1;\n            }",
+    "            if city.flags & 0x0800_0000 != 0 {\n                score += 0;\n            }"
+  ],
+  [
+    "score frame",
+    "            if city.flags & 0x0800_0000 != 0 {\n                score <<= 1;\n            }\n            put(&mut out.frame, 0x6c, i64::from(score));",
+    "            if city.flags & 0x0800_0000 != 0 {\n                score <<= 1;\n            }\n            put(&mut out.frame, 0x6c, i64::from(score + 1));"
+  ],
+  [
+    "best compare",
+    "            put(&mut out.frame, 0x6c, i64::from(score));\n            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].work = (idx & 7) as u8;",
+    "            put(&mut out.frame, 0x6c, i64::from(score));\n            if best >= score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].work = (idx & 7) as u8;"
+  ],
+  [
+    "best frame",
+    "            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].work = (idx & 7) as u8;",
+    "            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(score + 1));\n                self.units[unit].work = (idx & 7) as u8;"
+  ],
+  [
+    "work set",
+    "                self.units[unit].work = (idx & 7) as u8;",
+    "                self.units[unit].work = (idx & 3) as u8;"
+  ],
+  [
+    "orders set",
+    "                self.units[unit].work = (idx & 7) as u8;\n                self.units[unit].orders = 0x0c;\n                self.units[unit].goto = Some((city.x, city.y));\n                out.mission_write = Some(0x49);",
+    "                self.units[unit].work = (idx & 7) as u8;\n                self.units[unit].orders = 0xFF;\n                self.units[unit].goto = Some((city.x, city.y));\n                out.mission_write = Some(0x49);"
+  ],
+  [
+    "goto set",
+    "                self.units[unit].orders = 0x0c;\n                self.units[unit].goto = Some((city.x, city.y));\n                out.mission_write = Some(0x49);",
+    "                self.units[unit].orders = 0x0c;\n                self.units[unit].goto = Some((city.y, city.x));\n                out.mission_write = Some(0x49);"
+  ],
+  [
+    "mission set",
+    "                out.mission_write = Some(0x49);",
+    "                out.mission_write = Some(0x48);"
+  ],
+  [
+    "goto push",
+    "                out.mission_write = Some(0x49);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(count));\n        out\n    }\n}",
+    "                out.mission_write = Some(0x49);\n                out.goto_calls.push((cx + 1, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(count));\n        out\n    }\n}"
+  ],
+  [
+    "final count",
+    "                out.mission_write = Some(0x49);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(count));\n        out\n    }\n}",
+    "                out.mission_write = Some(0x49);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(count + 1));\n        out\n    }\n}"
+  ],
+  [
+    "best init",
+    "        let mut best = 999i32;",
+    "        let mut best = 998i32;"
+  ],
+  [
+    "initial stop",
+    "            stop: \"514a0f\",",
+    "            stop: \"514a0e\","
+  ]
+]

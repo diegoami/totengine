@@ -45,6 +45,7 @@ when a later fix added breakages.
 | `ai-ferry-role4b.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4b_vectors` | 51 |
 | `ai-ferry-entry.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_entry_vectors` | 24 |
 | `ai-ferry-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_city_vectors` | 35 (+2 equivalent: `ai-ferry-city-survivors.json`) |
+| `ai-ferry-war-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_war_city_vectors` | 33 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |

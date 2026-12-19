@@ -1060,6 +1060,20 @@ continuation after the paradrop block (the role-2/1/0 gates), the healing block 
 entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
 (#114).
 
+The eighty-second step ports **the unit AI's rest block's Partisan rest gate**, `0x50ee31` from `0x511bc6`
+to the join `0x511e58` (`engine::ai_rest::rest_partisan_gate`, `tools/ai_rest_partisan_check.py`: 2,000
+native contexts from a sentinel frame, nothing stubbed, evidence §The rest block's Partisan rest gate; 25
+breakages killed, no survivors). Only a Partisan (the type local `-0x104` = 9) with the record byte `+0xa`
+clear enters — everything else joins unwritten (the vectors caught the first draft running the scan for
+all types). The record's wait counter `+0xf` ticks (busy decrements when nonzero, unbusy increments below
+15) and at 10 clears the fortress mark `-0xb8` (the prologue's `0x570f15(tile) & 0x42 == 0x40`); while the
+mark stands the scan takes the nearest other live city of the active map on the tile's landmass (the
+diamond distance `0x566dad`, own civ wins a tie) into `-0x34`/`-0x160`, and the tail — when the own
+nearest city `-0x3c` differs from the nearest city `-0x84` — clears the mark for a foreign city or none,
+keeping it for an own one. **Not wired.** Open: the claim block from `0x511e58` (`0x57024c`, then the
+reputation computation), the role-2/1/0 gates, the healing block `0x512067`, the ferrying entries
+`0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

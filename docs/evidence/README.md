@@ -9946,3 +9946,35 @@ ai_paradrop_check's vectors. A first Rust kernel draft replayed most frames but 
 score bookkeeping and was **dropped, not committed** (the evidence rule). The unit-AI wiring stays behind
 the complete playable clients. Process lesson relearned (the step-73 rule): grep the engine and `tools/`
 for a routine's address before sizing a slice.
+
+## The rest block's Partisan rest gate
+
+The gate from `0x511bc6` to the join `0x511e58` is executed by
+[`tools/ai_rest_partisan_check.py`](../../tools/ai_rest_partisan_check.py) from a sentinel frame (the unit's
+type `-0x104`, the unit `-0x168`, the owner `-0x180`, the busy-city flag `-0x158`, the fortress mark `-0xb8`,
+the nearest city `-0x84`, the own nearest city `-0x3c`, the tile `-0xd0`/`-0xe4`, the landmass `-0xfc`),
+stopping at the join — every path of the block reaches it — with nothing stubbed; the landmass `0x5701d1` and
+the diamond distance `0x566dad` run native. 2,000 contexts over the pillage probe's map
+([`ai-rest-partisan.json`](ai-rest-partisan.json),
+[`ai-rest-partisan-vectors.txt`](ai-rest-partisan-vectors.txt)). Ported as
+`engine::ai_rest::rest_partisan_gate` with the replay test `native_rest_partisan_vectors`; **not wired**.
+Findings:
+
+- Only a Partisan (the type local `-0x104` = 9) with the record byte `+0xa` clear enters; every other unit
+  joins at `0x511e58` unwritten (the vectors caught the first draft running the city scan for all types).
+- The record's wait counter `+0xf` (`0x607c67`): busy decrements it when nonzero, an unbusy unit increments
+  it below 15; once it reaches 10 the fortress mark `-0xb8` (the prologue's `0x570f15(tile) & 0x42 == 0x40`)
+  is cleared — the Partisan stops waiting.
+- While the mark stands the scan runs: the nearest live city of the active map on the tile's landmass
+  except the nearest city (`-0x84`), the smallest diamond distance `0x566dad` to the unit's tile wins
+  (9999 init; on a tie the unit's own civ's city wins), tracked in `-0x34`/`-0x160` (9999/-1 init, the loop
+  counter `-0x134` increment-before-test). At the tail, when the own nearest city `-0x3c` differs from the
+  nearest city: a found city of ANOTHER civ — or no city at all — clears `-0xb8` (the Partisan leaves the
+  rest block to act); a found own city keeps the mark. The rest block continues at `0x511e58` with the
+  claim block (the next uncovered stretch).
+- The harness's landmass labeling is one land landmass (1) and ocean (2) — the replay build derives it from
+  the terrain exactly as the founder build does; the vectors seed `-0xfc` = 2 in 403 contexts to exercise
+  the landmass refusal. **25 breakages**
+  ([`mutations/ai-rest-partisan.json`](mutations/ai-rest-partisan.json)) are killed; no survivors (the
+  loop's counter init write is always overwritten by the first iteration — the bound `max(1, ..)` never
+  yields 0 — so an init mutation would be unobservable and is not in the list).

@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_rest_partisan_check.py",
+  "entry": "0x511bc6",
+  "stops": {
+    "511e58": 2000
+  },
+  "count": 2000,
+  "seed": 5825,
+  "vectors_sha256": "d7c60a0c2a994a4751ff8d0c10b5a8b8449843a4b5cf161715ad903dedd07e28"
+}

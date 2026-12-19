@@ -1,0 +1,127 @@
+[
+ [
+  "type gate",
+  "        if inp.type_seed == 9 && inp.rec_a == 0 {",
+  "        if inp.type_seed != 9 && inp.rec_a == 0 {"
+ ],
+ [
+  "rec gate",
+  "        if inp.type_seed == 9 && inp.rec_a == 0 {",
+  "        if inp.type_seed == 9 && inp.rec_a != 0 {"
+ ],
+ [
+  "busy gate",
+  "            if inp.busy_city != 0 {\n                if counter != 0 {",
+  "            if inp.busy_city == 0 {\n                if counter != 0 {"
+ ],
+ [
+  "dec guard",
+  "                if counter != 0 {\n                    counter -= 1;\n                }",
+  "                if counter == 0 {\n                    counter -= 1;\n                }"
+ ],
+ [
+  "inc guard",
+  "            } else if counter < 15 {\n                counter += 1;\n            }",
+  "            } else if counter < 14 {\n                counter += 1;\n            }"
+ ],
+ [
+  "threshold",
+  "            if counter >= 10 {\n                b8 = 0;",
+  "            if counter >= 11 {\n                b8 = 0;"
+ ],
+ [
+  "threshold clear",
+  "                b8 = 0;\n                out.frame.insert(0xb8, 0);\n            }\n            if b8 != 0 {",
+  "                b8 = 0;\n            }\n            if b8 != 0 {"
+ ],
+ [
+  "b8 join",
+  "            if b8 != 0 {\n                // The city scan:",
+  "            if b8 == 0 {\n                // The city scan:"
+ ],
+ [
+  "best init",
+  "                let mut best = 9999i32;\n                let mut best_i = -1i32;",
+  "                let mut best = 999i32;\n                let mut best_i = -1i32;"
+ ],
+ [
+  "own flag",
+  "                        let own = city.owner as u8 == u.owner;",
+  "                        let own = city.owner as u8 != u.owner;"
+ ],
+ [
+  "live check",
+  "                    let skip = city.city_id == 0\n                        || city.map_id != 0",
+  "                    let skip = city.city_id != 0\n                        || city.map_id != 0"
+ ],
+ [
+  "map check",
+  "                    let skip = city.city_id == 0\n                        || city.map_id != 0",
+  "                    let skip = city.city_id == 0\n                        || city.map_id == 0"
+ ],
+ [
+  "nearest skip",
+  "                        || inp.near_slot == c as i32",
+  "                        || inp.near_slot != c as i32"
+ ],
+ [
+  "landmass gate",
+  "                            != inp.landmass as usize;",
+  "                            == inp.landmass as usize;"
+ ],
+ [
+  "wrap flag",
+  "                            2 * self.map.stored_w as i32,\n                            !self.wraps(),",
+  "                            2 * self.map.stored_w as i32,\n                            self.wraps(),"
+ ],
+ [
+  "adopt compare",
+  "                if best > d || (best == d && own) {",
+  "                if best >= d || (best == d && own) {"
+ ],
+ [
+  "tie own",
+  "                if best > d || (best == d && own) {",
+  "                if best > d || (best == d && !own) {"
+ ],
+ [
+  "distance frame",
+  "                        out.frame.insert(0x6c, d as u32);",
+  "                        out.frame.insert(0x6c, (d + 1) as u32);"
+ ],
+ [
+  "adopt frames",
+  "                    best = d;\n                            best_i = c as i32;\n                            out.frame.insert(0x34, best as u32);\n                            out.frame.insert(0x160, best_i as u32);",
+  "                    best = d;\n                            best_i = c as i32;\n                            out.frame.insert(0x34, (best + 1) as u32);\n                            out.frame.insert(0x160, best_i as u32);"
+ ],
+ [
+  "loop counter",
+  "                    c += 1;\n                    out.frame.insert(0x134, c as u32);",
+  "                    c += 1;\n                    out.frame.insert(0x134, (c - 1) as u32);"
+ ],
+ [
+  "tail own-near",
+  "        if inp.own_near != inp.near_slot\n                    && (best_i < 0 || self.cities[best_i as usize].owner as u8 != u.owner)",
+  "        if inp.own_near == inp.near_slot\n                    && (best_i < 0 || self.cities[best_i as usize].owner as u8 != u.owner)"
+ ],
+ [
+  "tail none",
+  "        if inp.own_near != inp.near_slot\n                    && (best_i < 0 || self.cities[best_i as usize].owner as u8 != u.owner)",
+  "        if inp.own_near != inp.near_slot\n                    && (best_i > 0 || self.cities[best_i as usize].owner as u8 != u.owner)"
+ ],
+ [
+  "tail owner",
+  "        if inp.own_near != inp.near_slot\n                    && (best_i < 0 || self.cities[best_i as usize].owner as u8 != u.owner)",
+  "        if inp.own_near != inp.near_slot\n                    && (best_i < 0 || self.cities[best_i as usize].owner as u8 == u.owner)"
+ ],
+ [
+  "tail clear",
+  "                {\n                    out.frame.insert(0xb8, 0);\n                }\n            }\n        }\n        out",
+  "                {\n                    out.frame.insert(0xb8, 1);\n                }\n            }\n        }\n        out"
+ ],
+ [
+  "counter after",
+  "            out.counter_after = counter;",
+  "            out.counter_after = counter + 1;"
+ ]
+]

@@ -891,3 +891,286 @@ mod founder_tests {
         eprintln!("{seen:?}");
     }
 }
+
+/// What the Partisan rest gate reads besides the world: the frame locals and
+/// the record bytes.
+#[derive(Debug, Clone)]
+pub struct PartisanInputs {
+    /// The unit's type local `-0x104` (the gate keeps only Partisans, 9).
+    pub type_seed: i32,
+    /// The record byte `+0xa`.
+    pub rec_a: i32,
+    /// The busy-city flag `-0x158`.
+    pub busy_city: i32,
+    /// The fortress mark `-0xb8`.
+    pub fort: i32,
+    /// The nearest city `-0x84` (a slot, -1 none).
+    pub near_slot: i32,
+    /// The own nearest city `-0x3c` (a slot, -1 none).
+    pub own_near: i32,
+    /// The record's wait counter `+0xf`, before.
+    pub counter: i32,
+    /// The tile's landmass local `-0xfc`.
+    pub landmass: i32,
+    /// The live-city count word `0x607668`, the loop's bound.
+    pub city_count: i32,
+}
+
+/// What the gate answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RestPartisan {
+    /// The exit: every path joins at `511e58`.
+    pub stop: &'static str,
+    /// Every frame local written.
+    pub frame: BTreeMap<u32, u32>,
+    /// The record's wait counter `+0xf`, after.
+    pub counter_after: i32,
+}
+
+impl WorldState {
+    /// The unit AI's rest block's Partisan gate (`0x511bc6`..`0x511e58`); see
+    /// the module documentation.
+    pub fn rest_partisan_gate(&self, unit: usize, inp: &PartisanInputs) -> RestPartisan {
+        let mut out = RestPartisan {
+            stop: "511e58",
+            frame: BTreeMap::new(),
+            counter_after: inp.counter,
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        let mut b8 = inp.fort;
+        let mut counter = inp.counter;
+        // The gate keeps only Partisans with the record byte clear; every
+        // other unit joins at `0x511e58` unwritten.
+        if inp.type_seed == 9 && inp.rec_a == 0 {
+            // The wait counter `+0xf`: busy decrements it when nonzero, an
+            // unbusy unit increments it below 15.
+            if inp.busy_city != 0 {
+                if counter != 0 {
+                    counter -= 1;
+                }
+            } else if counter < 15 {
+                counter += 1;
+            }
+            out.counter_after = counter;
+            if counter >= 10 {
+                b8 = 0;
+                out.frame.insert(0xb8, 0);
+            }
+            if b8 != 0 {
+                // The city scan: the nearest live city of the active map on
+                // the tile's landmass except the nearest city; the smallest
+                // diamond distance wins, the unit's own civ's city on a tie.
+                let site = SiteMap::from_world(self);
+                let count = (inp.city_count.max(0) as usize).min(self.cities.len());
+                let mut best = 9999i32;
+                let mut best_i = -1i32;
+                out.frame.insert(0x34, best as u32);
+                out.frame.insert(0x160, (-1i32) as u32);
+                let mut c = 0usize;
+                out.frame.insert(0x134, c as u32);
+                while c < count {
+                    let city = &self.cities[c];
+                    let skip = city.city_id == 0
+                        || city.map_id != 0
+                        || inp.near_slot == c as i32
+                        || site.landmass(i32::from(city.x), i32::from(city.y), 0)
+                            != inp.landmass as usize;
+                    if !skip {
+                        let d = crate::placement::diamond_distance(
+                            2 * self.map.stored_w as i32,
+                            !self.wraps(),
+                            i32::from(city.x),
+                            i32::from(city.y),
+                            i32::from(u.x),
+                            i32::from(u.y),
+                        );
+                        out.frame.insert(0x6c, d as u32);
+                        let own = city.owner as u8 == u.owner;
+                        if best > d || (best == d && own) {
+                            best = d;
+                            best_i = c as i32;
+                            out.frame.insert(0x34, best as u32);
+                            out.frame.insert(0x160, best_i as u32);
+                        }
+                    }
+                    c += 1;
+                    out.frame.insert(0x134, c as u32);
+                }
+                // The tail: with the own nearest city distinct from the
+                // nearest city, a foreign nearest-other city - or none at
+                // all - stops the resting.
+                if inp.own_near != inp.near_slot
+                    && (best_i < 0 || self.cities[best_i as usize].owner as u8 != u.owner)
+                {
+                    out.frame.insert(0xb8, 0);
+                }
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod partisan_tests {
+    //! The replay of `docs/evidence/ai-rest-partisan-vectors.txt`.
+    use super::{PartisanInputs, WorldState};
+    use std::collections::BTreeMap;
+
+    fn num(field: &str) -> i64 {
+        if let Some(hex) = field.strip_prefix("0x") {
+            i64::from_str_radix(hex, 16).unwrap()
+        } else {
+            field.parse::<i64>().unwrap()
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        base: &WorldState,
+        tiles: &str,
+        cities: &str,
+        count: i64,
+        slot: usize,
+        unit_type: i64,
+        owner: i64,
+        x: i64,
+        y: i64,
+    ) -> WorldState {
+        let n = 200;
+        let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
+        let mut terrain = vec![2u8; n];
+        let mut fertility = vec![0u8; n];
+        for (i, t) in tiles.split(',').enumerate() {
+            assert_eq!(t.len(), 5, "{t}");
+            improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+            owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+            fertility[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
+            terrain[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+        }
+        let landmass: Vec<u8> = terrain
+            .iter()
+            .map(|&t| if t == 10 { 2 } else { 1 })
+            .collect();
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass,
+            landmass_values: vec![0; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility,
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: owner_nib,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        w.game_flags = 0;
+        let template = w.cities[0].clone();
+        w.cities.clear();
+        if cities != "-" {
+            for (k, c) in cities.split('+').enumerate() {
+                let v: Vec<i64> = c.split(',').map(num).collect();
+                assert_eq!(v.len(), 4, "{c}");
+                let mut city = template.clone();
+                (city.x, city.y, city.owner) = (v[0] as u16, v[1] as u16, v[2] as u16);
+                city.city_id = if v[3] != 0 { 900 + k as u32 } else { 0 };
+                city.map_id = 0;
+                w.cities.push(city);
+            }
+        }
+        while w.cities.len() < count.max(0) as usize {
+            let mut dead = template.clone();
+            dead.city_id = 0;
+            dead.x = 0;
+            dead.y = 0;
+            w.cities.push(dead);
+        }
+        let mut unit_t = w.units[0].clone();
+        unit_t.id = 0;
+        w.units = vec![unit_t; 16];
+        let u = &mut w.units[slot];
+        (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
+        (u.x, u.y) = (x as u16, y as u16);
+        w
+    }
+
+    #[test]
+    fn native_rest_partisan_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut loop_runs = 0;
+        for line in include_str!("../../../docs/evidence/ai-rest-partisan-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 4, "{}", &line[..60]);
+            let globals: Vec<i64> = f[0].split(',').map(num).collect();
+            let unit: Vec<i64> = f[1].split(',').map(num).collect();
+            let w = build(
+                &base,
+                f[3],
+                f[2],
+                globals[7],
+                unit[0] as usize,
+                unit[1],
+                unit[2],
+                unit[3],
+                unit[4],
+            );
+            let inp = PartisanInputs {
+                type_seed: globals[0] as i32,
+                rec_a: globals[1] as i32,
+                busy_city: globals[2] as i32,
+                fort: globals[3] as i32,
+                near_slot: globals[4] as i32,
+                own_near: globals[5] as i32,
+                counter: globals[6] as i32,
+                landmass: globals[8] as i32,
+                city_count: globals[7] as i32,
+            };
+            let got = w.rest_partisan_gate(unit[0] as usize, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            assert_eq!(got.stop, want[0], "stop\n{}", &line[..160]);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(v, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", &line[..160]);
+            assert_eq!(
+                got.counter_after,
+                want[2].parse::<i32>().unwrap(),
+                "counter\n{}",
+                &line[..160]
+            );
+            if got.frame.contains_key(&0x134) {
+                loop_runs += 1;
+            }
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(loop_runs, 298, "{loop_runs}");
+        assert_eq!(seen.get("511e58"), Some(&2000), "{seen:?}");
+        eprintln!("{seen:?} loop runs {loop_runs}");
+    }
+}

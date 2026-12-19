@@ -472,6 +472,15 @@ not committed. The kernelside notes if ever needed: the encode carries the place
 (x, y, owner), the per-tile fertility nibble, the bound byte, the war flag and the stub answers; the
 harness's count word is the loop bound; the base world must wrap east-west (`game_flags` 0) and the
 unit-based tile owners come from the harness's placed units, so the replay build needs them serialized.
+
+The block's not-paratrooper fallthrough (`0x511bc6`, the Partisan rest gate) **is ported** (2026-12-19,
+`engine::ai_rest::rest_partisan_gate`, `tools/ai_rest_partisan_check.py`, evidence §The rest block's
+Partisan rest gate; 25/25 mutations): only a Partisan with the record byte `+0xa` clear enters; the wait
+counter `+0xf` ticks (busy down, unbusy up to 15) and clears the fortress mark `-0xb8` at 10; while the
+mark stands the scan takes the nearest other live city on the landmass (diamond distance, own civ wins a
+tie), and a foreign one — or none — clears the mark at the tail. The rest block's next uncovered stretch
+is the claim block from `0x511e58` (`0x57024c` claim, then the reputation computation), then the
+role-2/1/0 gates.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

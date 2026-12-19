@@ -492,6 +492,25 @@ the unit AI at `0x51b1fc` unless a running go-to stands over a multi-role-1 stac
 **The rest block `0x510ee4..0x512067` is now covered end to end** (head, site search, role-5 founder,
 paradrop via `ai_landing`, Partisan gate, claim exception, gates tail). The unit AI continues at the
 healing block at `0x512067`.
+
+**The healing/defence block `0x512067`.. (decode started 2026-12-19, head read, not probed):**
+- The own nearest city's distance `-0x38 == 0` (the unit stands in its own city) jumps to `0x512478` (the
+  garrison part, unread); the defence part below runs for units away from their own city.
+- `0x56b92f(unit, 1)` (the engine's `stack_role_count`) into `-0xac`; then `-0xe0 == 1` with the role-1
+  count > 1, **or `-0xe0 == 4`** (a third value of the settle flag, previously unknown), route to
+  `0x5120af`; every other `-0xe0` jumps `0x51221f` (leave this part).
+- `0x5120af` sets `-0x15c = 0` and (while it stays 0) calls **`0x56b1d3(map, me, tile.x, tile.y)` — a new,
+  unported callee** (grep found nothing; read it before sizing) — 0 gives `-0x2c = 4`, nonzero `-0x2c = 3`.
+- `0x43002e(-0x3c, 1)` — the OWN nearest city's Palace (improvement 1; the engine models this test in
+  `civil_war`/`ai_missile`) — decrements `-0x2c`; `-0xf4 == 5` (a prologue local, likely the government
+  byte) with `-0x15c == 0` increments it.
+- The requested garrison: `-0x11c = signed_byte[city_table + 92*city + 0xb] / -0x2c + 1` (the city's size
+  byte over the divisor). A second Palace test (`0x43002e(-0x3c, 1)`) gates the rest; then `-0xc8`
+  climbs 1 → 2 when the size byte ≥ 4 → 3 when the civ's city-count word `0x5f6910` ≥ 8. The block
+  continues past `0x5121e0` (unread), with exits `0x51b1f2`/`0x51b1ed`/`0x51b1e8`, the shared jump to
+  `0x512478`, and the callees `0x53fa30` and the AI note `0x4796d0` still to decode (the handoff's older
+  note above). Probe plan when staged: the sentinel-frame class of part B, `0x43002e`/`0x56b1d3` native,
+  the city table and `-0xe0`/`-0xac`/`-0xf4`/`-0x38`/`-0x3c` seeded per the frame table.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

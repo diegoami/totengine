@@ -63,6 +63,9 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 - Continue autonomously through implementation, validation, fixes, and draft PRs
   for the active milestone. Batch progress across steps. Pause for an actual
   review gate or a blocker that requires the owner.
+- **Agent work lands directly on main** (owner, 2026-12-19): commit to main,
+  run the local gates, push — CI runs on main pushes. No agent branch or PR
+  flow; independent milestone review stays owner-launched as below.
 - Releases are tags gated by independent review: read
   `docs/milestone-review.md` before proposing a version. **The main session
   never launches the milestone review** — the owner does. At a milestone,

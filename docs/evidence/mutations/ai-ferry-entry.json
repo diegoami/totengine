@@ -1,0 +1,122 @@
+[
+  [
+    "own distance gate",
+    "        if inp.own_distance == 0 {\n            let mut found = None;",
+    "        if inp.own_distance != 0 {\n            let mut found = None;"
+  ],
+  [
+    "role gate",
+    "                if role == 5 {\n                    found = Some(cur);",
+    "                if role != 5 {\n                    found = Some(cur);"
+  ],
+  [
+    "loop break",
+    "                if role == 5 {\n                    found = Some(cur);\n                    break;",
+    "                if role == 5 {\n                    found = Some(cur);\n                    continue;"
+  ],
+  [
+    "last value",
+    "            let last = found.map_or(-1i32, |c| c as i32);",
+    "            let last = found.map_or(0i32, |c| c as i32);"
+  ],
+  [
+    "frame c8",
+    "            out.frame.insert(0xc8, last as u32);",
+    "            out.frame.insert(0xc8, (last + 1) as u32);"
+  ],
+  [
+    "reorder remove",
+    "                    let first = order.remove(pos);\n                    order.insert(0, first);",
+    "                    let first = order.remove(pos);\n                    order.push(first);"
+  ],
+  [
+    "reorder insert",
+    "                    let first = order.remove(pos);\n                    order.insert(0, first);",
+    "                    let first = order.remove(pos);\n                    order.insert(pos.min(order.len()), first);"
+  ],
+  [
+    "reorder pos",
+    "                        self.units[i].stack_pos = pos as u16;",
+    "                        self.units[i].stack_pos = (pos + 1) as u16;"
+  ],
+  [
+    "c0 gate",
+    "        if c0 != 0 {\n            let u = &self.units[unit];",
+    "        if c0 == 0 {\n            let u = &self.units[unit];"
+  ],
+  [
+    "mission gate",
+    "            if inp.mission == 0x41 && u.orders == 0x0c && inp.nearest_dist != 0 {",
+    "            if inp.mission != 0x41 && u.orders == 0x0c && inp.nearest_dist != 0 {"
+  ],
+  [
+    "orders gate",
+    "            if inp.mission == 0x41 && u.orders == 0x0c && inp.nearest_dist != 0 {",
+    "            if inp.mission == 0x41 && u.orders != 0x0c && inp.nearest_dist != 0 {"
+  ],
+  [
+    "nearest gate",
+    "            if inp.mission == 0x41 && u.orders == 0x0c && inp.nearest_dist != 0 {",
+    "            if inp.mission == 0x41 && u.orders == 0x0c && inp.nearest_dist == 0 {"
+  ],
+  [
+    "dest coords",
+    "                    self.original_city_at(dx as u16, dy as u16)",
+    "                    self.original_city_at(u.x, u.y)"
+  ],
+  [
+    "frame city",
+    "                out.frame\n                    .insert(0x134, city.map_or(-1i32, |c| c as i32) as u32);",
+    "                out.frame\n                    .insert(0x134, 0);"
+  ],
+  [
+    "flags gate",
+    "                    let flags_80 = self.cities.get(city).is_some_and(|c| c.flags & 0x80 != 0);",
+    "                    let flags_80 = self.cities.get(city).is_some_and(|c| c.flags & 0x40 != 0);"
+  ],
+  [
+    "water gate",
+    "                        && self.touches_water(city, inp.unit_landmass as u8)",
+    "                        && !self.touches_water(city, inp.unit_landmass as u8)"
+  ],
+  [
+    "water body",
+    "                        && self.touches_water(city, inp.unit_landmass as u8)",
+    "                        && self.touches_water(city, (inp.unit_landmass as u8).wrapping_add(1))"
+  ],
+  [
+    "turn gate",
+    "                        && (self.turn & 0xf) != 0",
+    "                        && (self.turn & 0xf) == 0"
+  ],
+  [
+    "clear c0",
+    "                        c0 = 0;\n                        out.frame.insert(0xc0, 0);",
+    "                        c0 = 1;\n                        out.frame.insert(0xc0, 0);"
+  ],
+  [
+    "frame c0",
+    "                        out.frame.insert(0xc0, 0);",
+    "                        out.frame.insert(0xc0, 1);"
+  ],
+  [
+    "final c0",
+    "        if c0 != 0 || inp.flag90 != 0 || inp.hold_flag != 0 {",
+    "        if c0 == 0 || inp.flag90 != 0 || inp.hold_flag != 0 {"
+  ],
+  [
+    "final flag90",
+    "        if c0 != 0 || inp.flag90 != 0 || inp.hold_flag != 0 {",
+    "        if c0 != 0 || inp.flag90 == 0 || inp.hold_flag != 0 {"
+  ],
+  [
+    "final hold",
+    "        if c0 != 0 || inp.flag90 != 0 || inp.hold_flag != 0 {",
+    "        if c0 != 0 || inp.flag90 != 0 || inp.hold_flag == 0 {"
+  ],
+  [
+    "initial stop",
+    "            stop: \"514344\",\n            frame: BTreeMap::new(),\n        };\n        if self.units.get(unit).is_none_or(|u| u.id == 0)",
+    "            stop: \"5135f7\",\n            frame: BTreeMap::new(),\n        };\n        if self.units.get(unit).is_none_or(|u| u.id == 0)"
+  ]
+]

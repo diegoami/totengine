@@ -43,6 +43,7 @@ when a later fix added breakages.
 | `ai-ferry-stack.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_stack_vectors` | 31 |
 | `ai-ferry-role4.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4_vectors` | 24 |
 | `ai-ferry-role4b.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4b_vectors` | 51 |
+| `ai-ferry-entry.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_entry_vectors` | 24 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |

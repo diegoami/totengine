@@ -1171,6 +1171,19 @@ set `-0xd8`, allow sets `-0x140`; then `-0x134 = -0x3c`, own city flags `|= 0x60
 and civ/landmass tables are inputs. **Not wired.** Open: the entries `0x513464`/`0x514344`, the settler
 section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
 
+The eighty-ninth step ports **the ferry entry prelude**, `0x50ee31` from `0x513464` to the ring search
+entry `0x5135f7` or the next entry `0x514344` (`engine::ai_ferry::ferry_entry`,
+`tools/ai_ferry_entry_check.py`: 2,000 native contexts, stops `5135f7` 1,579 / `514344` 421, 391 `-0xc0`
+clears, 209 reorders, evidence §The ferry entry prelude; 24/24 breakages killed, no survivors). A unit in
+its own nearest city walks its stack; the first role-5 unit calls `0x569c88` (modelled as moving it to the
+head of its same-owner stack) and stops with its slot left in `-0xc8`, else `-0xc8 = -1`. Nonzero `-0xc0`
+clears (`-0xc0 = 0`) when mission `+0xe == 0x41`, orders `+0x11 == 0x0c`, nearest distance `-0x178 != 0`,
+the destination city (`0x42fe9b`; slot written to `-0x134` even `-1`) has flags `0x80`, `0x4358f8(city,
+-0xfc)` touches the unit's water body and `turn & 0xf != 0`. Continue at `0x5135f7` when final `-0xc0`,
+`-0x90` or `-0x1c` is nonzero, else leave at `0x514344`. **Not wired.** Open: the ring search/actions
+`0x5135f7`..`0x514287`, the entry `0x514344`, the settler section `0x516a4b`.., the air section
+`0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

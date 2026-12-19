@@ -1,0 +1,11 @@
+{
+  "probe": "tools/ai_ferry_entry_check.py",
+  "entry": "0x513464",
+  "stops": {
+    "514344": 421,
+    "5135f7": 1579
+  },
+  "count": 2000,
+  "seed": 5875,
+  "vectors_sha256": "589521c41476fc35314b95fc87deebcd1f8b4972401f97d8ddf0630ff63d8719"
+}

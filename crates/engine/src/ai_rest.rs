@@ -1514,7 +1514,7 @@ impl WorldState {
     /// (`0x57042e`: `& 0xc2 == 2`) and whose owner nibble is not none
     /// (`0x570169`), else none. The engine's city list alone does not check
     /// those tile bytes.
-    fn original_city_at(&self, x: u16, y: u16) -> Option<usize> {
+    pub(crate) fn original_city_at(&self, x: u16, y: u16) -> Option<usize> {
         let i = self.map.stored_index(x, y)?;
         if self.map.improvements[i] & 0xC2 != 2 || self.map.owner[i] == 0x0F {
             return None;

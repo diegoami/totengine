@@ -402,6 +402,107 @@ impl WorldState {
     }
 }
 
+/// What the ferry entry prelude reads from the unit AI's frame.
+#[derive(Debug, Clone)]
+pub struct FerryEntryInputs {
+    /// The own-nearest-city distance `-0x38`.
+    pub own_distance: i32,
+    /// The `-0xc0` flag.
+    pub flag_c0: i32,
+    /// The `-0x90` flag.
+    pub flag90: i32,
+    /// Part B's hold flag `-0x1c`.
+    pub hold_flag: i32,
+    /// The nearest city's distance `-0x178`.
+    pub nearest_dist: i32,
+    /// The unit's landmass `-0xfc`.
+    pub unit_landmass: i32,
+    /// The mover's mission byte `+0xe` (the engine does not host it).
+    pub mission: i32,
+}
+
+/// What the ferry entry prelude answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FerryEntry {
+    /// The exit: `5135f7` (the ring search's entry) or `514344`.
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+}
+
+impl WorldState {
+    /// The unit AI's ferry entry prelude (`0x513464`..`0x5135f7`); see the
+    /// module documentation and `tools/ai_ferry_entry_check.py`.
+    pub fn ferry_entry(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        inp: &FerryEntryInputs,
+    ) -> FerryEntry {
+        let mut out = FerryEntry {
+            stop: "514344",
+            frame: BTreeMap::new(),
+        };
+        if self.units.get(unit).is_none_or(|u| u.id == 0) {
+            return out;
+        }
+        if inp.own_distance == 0 {
+            let mut found = None;
+            for cur in self.stack_chain(unit) {
+                let t = usize::from(self.units[cur].type_id);
+                let role = rules.unit_role(t).unwrap_or(0) as i8;
+                if role == 5 {
+                    found = Some(cur);
+                    break;
+                }
+            }
+            let last = found.map_or(-1i32, |c| c as i32);
+            out.frame.insert(0xc8, last as u32);
+            if let Some(cur) = found {
+                let mut order = self.stack_chain(cur);
+                if let Some(pos) = order.iter().position(|&i| i == cur) {
+                    let first = order.remove(pos);
+                    order.insert(0, first);
+                    for (pos, &i) in order.iter().enumerate() {
+                        self.units[i].stack_pos = pos as u16;
+                    }
+                }
+            }
+        }
+        let mut c0 = inp.flag_c0;
+        if c0 != 0 {
+            let u = &self.units[unit];
+            if inp.mission == 0x41 && u.orders == 0x0c && inp.nearest_dist != 0 {
+                let (dx, dy) = match u.goto {
+                    Some((x, y)) => (i32::from(x), i32::from(y)),
+                    None => (-1, -1),
+                };
+                let city = if dx >= 0 && dy >= 0 {
+                    self.original_city_at(dx as u16, dy as u16)
+                } else {
+                    None
+                };
+                out.frame
+                    .insert(0x134, city.map_or(-1i32, |c| c as i32) as u32);
+                if let Some(city) = city {
+                    let flags_80 = self.cities.get(city).is_some_and(|c| c.flags & 0x80 != 0);
+                    if flags_80
+                        && self.touches_water(city, inp.unit_landmass as u8)
+                        && (self.turn & 0xf) != 0
+                    {
+                        c0 = 0;
+                        out.frame.insert(0xc0, 0);
+                    }
+                }
+            }
+        }
+        if c0 != 0 || inp.flag90 != 0 || inp.hold_flag != 0 {
+            out.stop = "5135f7";
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-ferry-stack-vectors.txt`.
@@ -786,5 +887,169 @@ mod tests {
         assert_eq!(seen.get("51b1d4"), Some(&250));
         assert_eq!(notes, 3569);
         eprintln!("{seen:?} notes {notes}");
+    }
+
+    #[test]
+    fn native_ferry_entry_vectors() {
+        use super::FerryEntryInputs;
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut cleared = 0usize;
+        let mut reordered = 0usize;
+        for line in include_str!("../../../docs/evidence/ai-ferry-entry-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 5, "{}", &line[..60.min(line.len())]);
+            let g: Vec<i64> = f[0].split(',').map(num).collect();
+            assert_eq!(g.len(), 11, "{}", &line[60.min(line.len())..]);
+            let mut rows = BTreeMap::new();
+            for t in f[2].split('+') {
+                let v: Vec<i64> = t.split(',').map(num).collect();
+                assert_eq!(v.len(), 3, "{t}");
+                rows.insert(v[0], (v[1], v[2]));
+            }
+            let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+            let mut advanced = String::from("@UNITS_ADVANCED\n");
+            for id in 0..50i64 {
+                let (dom, role) = rows.get(&id).copied().unwrap_or((0, 0));
+                text +=
+                    &format!("Unit{id},nil,{dom},1,0,1a,1d,1h,1f,1,0,{role},nil,000000000000000\n");
+                advanced += "11111111,0,0,0,0,0,00000000\n";
+            }
+            text += "\n@TERRAIN\n";
+            for _ in 0..11 {
+                text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
+            }
+            text += "\n";
+            text += &advanced;
+            let rules = tot_kit::parse_rules(&text);
+            let n = 200;
+            let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
+            let (mut terrain, mut landmass) = (vec![2u8; n], vec![1u8; n]);
+            for (i, t) in f[4].split(',').enumerate() {
+                assert_eq!(t.len(), 5, "{t}");
+                improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+                owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+                terrain[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
+                landmass[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+            }
+            let mut w = base.clone();
+            w.map = crate::MapState {
+                stored_w: 10,
+                stored_h: 20,
+                terrain,
+                landmass,
+                landmass_values: vec![0; 256],
+                landmass_sizes: Vec::new(),
+                site_bits: vec![0; n],
+                fertility: vec![0; n],
+                special: vec![false; n],
+                river: vec![false; n],
+                road: vec![false; n],
+                rail: vec![false; n],
+                improvements,
+                visible: vec![0; n],
+                known_improvements: std::array::from_fn(|_| vec![0; n]),
+                owner: owner_nib,
+                resource_seed: 0,
+                huts_enabled: false,
+            };
+            let template = w.cities[0].clone();
+            w.cities.clear();
+            let mut dead = template.clone();
+            dead.city_id = 0;
+            dead.owner = 0;
+            dead.flags = 0;
+            w.cities.push(dead);
+            for (i, c) in f[1].split('+').enumerate() {
+                let v: Vec<i64> = c.split(',').map(num).collect();
+                assert_eq!(v.len(), 4, "{c}");
+                let mut city = template.clone();
+                city.x = v[0] as u16;
+                city.y = v[1] as u16;
+                city.owner = v[2] as u16;
+                city.map_id = 0;
+                city.city_id = 901 + i as u32;
+                city.flags = v[3] as u32;
+                w.cities.push(city);
+            }
+            let mut proto = w.units[0].clone();
+            proto.id = 0;
+            w.units = vec![proto; 16];
+            let units: Vec<Vec<i64>> = f[3]
+                .split('+')
+                .map(|u| u.split(',').map(num).collect())
+                .collect();
+            let mover = units[0][0] as usize;
+            for u in &units {
+                let s = &mut w.units[u[0] as usize];
+                (s.type_id, s.owner, s.id) = (u[1] as u8, u[2] as u8, 100 + u[0] as u32);
+                (s.x, s.y) = (u[3] as u16, u[4] as u16);
+                s.stack_pos = u[5] as u16;
+                s.orders = u[6] as u8;
+            }
+            w.turn = g[8] as i16;
+            w.units[mover].goto = if g[9] >= 0 && g[10] >= 0 {
+                Some((g[9] as u16, g[10] as u16))
+            } else {
+                None
+            };
+            let inp = FerryEntryInputs {
+                own_distance: g[0] as i32,
+                flag_c0: g[1] as i32,
+                flag90: g[2] as i32,
+                hold_flag: g[3] as i32,
+                nearest_dist: g[4] as i32,
+                unit_landmass: g[5] as i32,
+                mission: g[6] as i32,
+            };
+            let got = w.ferry_entry(&rules, mover, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{}", short);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, val) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(val, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", short);
+            for p in want[2].split('+') {
+                let (s, pos) = p.split_once(':').unwrap();
+                let slot = s.parse::<usize>().unwrap();
+                assert_eq!(
+                    usize::from(w.units[slot].stack_pos),
+                    pos.parse::<usize>().unwrap(),
+                    "stack pos {slot}\n{}",
+                    short
+                );
+            }
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+            cleared += usize::from(got.frame.contains_key(&0xc0));
+            let before: BTreeMap<usize, u16> =
+                units.iter().map(|u| (u[0] as usize, u[5] as u16)).collect();
+            if units
+                .iter()
+                .any(|u| w.units[u[0] as usize].stack_pos != before[&(u[0] as usize)])
+            {
+                reordered += 1;
+            }
+        }
+        assert_eq!(seen.get("5135f7"), Some(&1579));
+        assert_eq!(seen.get("514344"), Some(&421));
+        assert_eq!(cleared, 391);
+        assert_eq!(reordered, 209);
+        eprintln!("{seen:?} cleared {cleared} reordered {reordered}");
     }
 }

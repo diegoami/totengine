@@ -306,9 +306,10 @@ first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_mis
 `engine::ai_rest`). The sea-domain stack pass `0x5125a8`..`0x5127c8` is ported too (step 86,
 `engine::ai_ferry::sea_stack_pass`). The role-4 prelude `0x5127d5`..`0x512950` is ported too (step 87,
 `engine::ai_ferry::role4_prelude`). The port-search continuation `0x512dba`..`0x513464` is ported too
-(step 88, `engine::ai_ferry::role4_continuation`). **Next slices:** the entries `0x513464`/`0x514344`,
-the settler section `0x516a4b`.., the air section `0x50d562` (nine frame arguments, large), each entered
-with a sentinel frame like part B.
+(step 88, `engine::ai_ferry::role4_continuation`). The ferry entry prelude `0x513464`..`0x5135f7` is
+ported too (step 89, `engine::ai_ferry::ferry_entry`). **Next slices:** the ring search and actions
+`0x5135f7`..`0x514287`, the entry `0x514344`, the settler section `0x516a4b`.., the air section
+`0x50d562` (nine frame arguments, large), each entered with a sentinel frame like part B.
 
 ### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
 
@@ -555,7 +556,17 @@ healing block at `0x512067`.
   `-0xd8 != 0` notes fire for the own city coords (role-5 head count and counter checks 5/0x15/1/0, kind 6
   at destination words for 4/5), always kind 7 value 2 at own coords, then `-0xc4 = 8` exit `51b1d4`.
   **51/51 mutations killed** (vectors include 33–36-city contexts for the `& 0x3f` mask). **Not wired.**
-  **Next:** the entries `0x513464` and `0x514344`.
+
+**The ferry entry prelude `0x513464`..`0x5135f7` (PORTED 2026-12-19, step 89: `engine::ai_ferry::ferry_entry`, `tools/ai_ferry_entry_check.py`, evidence §The ferry entry prelude; 2,000 vectors, 24/24 mutations):**
+- Own distance `-0x38 == 0`: walk the stack; on the first role-5 unit call `0x569c88(unit, 1)` (unlink +
+  place at the same tile -> move it to the head of its same-owner stack) and stop, leaving its slot in
+  `-0xc8`; no role-5 unit leaves `-0xc8 = -1`.
+- Nonzero `-0xc0` clears to 0 when mission `+0xe == 0x41`, orders `+0x11 == 0x0c`, nearest distance
+  `-0x178 != 0`, the city at the destination words `+0x14`/`+0x16` (`0x42fe9b`; its slot goes to `-0x134`
+  even when `-1`) has flags `0x80`, `0x4358f8(city, -0xfc)` touches the unit's water body and
+  `turn & 0xf != 0`. Continue at `0x5135f7` when final `-0xc0`, `-0x90` or `-0x1c` is nonzero, else
+  `0x514344`. **24/24 mutations killed.** **Not wired.** **Next:** the ring search/actions
+  `0x5135f7`..`0x514287`, then `0x514344`.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

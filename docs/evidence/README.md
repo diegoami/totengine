@@ -10176,3 +10176,29 @@ wired**. Findings:
   survivors. A few contexts use 33–36 live cities so the selected slot has bit 5 set (`& 0x3f` vs
   `& 0x1f` is observable). **Not wired.** Open: the entries `0x513464`/`0x514344`, the settler section
   `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
+## The ferry entry prelude
+
+The stretch from `0x513464` to the ring search entry `0x5135f7` (or the next entry `0x514344`) is
+executed by [`tools/ai_ferry_entry_check.py`](../../tools/ai_ferry_entry_check.py) from a sentinel frame
+(own-city distance `-0x38`, unit `-0x168`, flag `-0xc0`, nearest city distance `-0x178`, flag `-0x90`,
+hold flag `-0x1c`, landmass `-0xfc`), stopping at `0x5135f7` (1,579 contexts) or `0x514344` (421).
+Nothing is stubbed: the stack walkers, `0x569c88` (stack-head reorder), `0x42fe9b` and the `0x4358f8`
+water test run natively. The worlds hold placement-linked stacks, original map tiles (improvements,
+owner, terrain, landmass), cities with flags, type roles and the mover's mission/orders/destination
+words. 2,000 contexts ([`ai-ferry-entry.json`](ai-ferry-entry.json),
+[`ai-ferry-entry-vectors.txt`](ai-ferry-entry-vectors.txt)). Ported as `engine::ai_ferry::ferry_entry`
+with the replay test `native_ferry_entry_vectors`; **not wired**. Findings:
+
+- A unit in its own nearest city (`-0x38 == 0`) walks its stack; the first role-5 unit calls
+  `0x569c88(unit, 1)` — the unlink-and-place at the same tile, modelled as moving it to the head of its
+  same-owner stack — and the walk stops with that slot left in `-0xc8`; with no role-5 unit the walk
+  ends with `-0xc8 = -1`.
+- A nonzero `-0xc0` is cleared (`-0xc0 = 0`, written to the frame) when the mover's mission byte `+0xe`
+  is `0x41`, its orders byte `+0x11` is `0x0c`, nearest-city distance `-0x178 != 0`, the city at its
+  destination words `+0x14`/`+0x16` (`0x42fe9b`, whose slot is written to `-0x134` even when `-1`) has
+  flags `0x80`, `0x4358f8(city, -0xfc)` says the city touches the unit's water body, and `turn & 0xf !=
+  0`. The block continues at `0x5135f7` when the final `-0xc0`, `-0x90` or `-0x1c` is nonzero, else
+  leaves at `0x514344`. **24 breakages** ([`mutations/ai-ferry-entry.json`](mutations/ai-ferry-entry.json))
+  are killed; no survivors. **Not wired.** Open: the ring search and actions `0x5135f7`..`0x514287`, the
+  entry `0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).

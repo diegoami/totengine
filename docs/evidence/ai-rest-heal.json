@@ -1,0 +1,13 @@
+{
+  "probe": "tools/ai_rest_heal_check.py",
+  "entry": "0x512067",
+  "stops": {
+    "51b1de": 874,
+    "51b1d9": 529,
+    "51b1e3": 198,
+    "5125a8": 399
+  },
+  "count": 2000,
+  "seed": 5835,
+  "vectors_sha256": "a0a8ded69b5c9ae4e32e3a7c11ddad0e174ca770692783cc3d787e65805591f0"
+}

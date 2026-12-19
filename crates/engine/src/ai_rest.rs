@@ -1461,6 +1461,306 @@ impl WorldState {
     }
 }
 
+/// What the healing/defence block reads besides the world: the frame locals
+/// the prologue and the rest block left, the unit's word `+6` and the active
+/// map's initial `0x6673f4` value.
+#[derive(Debug, Clone)]
+pub struct HealInputs {
+    /// The own-nearest-city distance `-0x38`.
+    pub own_dist: i32,
+    /// The effective role `-0xe0`.
+    pub role: i32,
+    /// The own nearest city `-0x3c` (a slot, -1 none).
+    pub own_slot: i32,
+    /// The civ's landmass counter `-0xf4`.
+    pub counter: i32,
+    /// The type-role-5 flag `-0x154`.
+    pub type_role5: i32,
+    /// The leftover flag `-0x44` (set by part B's damaged unit in a city).
+    pub flag44: i32,
+    /// The leftover flag `-0x8c`.
+    pub flag8c: i32,
+    /// The leftover flag `-0x12c` (set by part F's land unit in an own city).
+    pub flag12c: i32,
+    /// The mover's record word `+6` (only bit `0x100` is read here; the
+    /// veteran bit `0x2000` comes from the world's units).
+    pub word6: u16,
+    /// The civ's city-count word `0x5f6910 + 3348*me`.
+    pub civ_city_count: i32,
+    /// The global `0x6673f4` on entry.
+    pub enemy: i32,
+}
+
+/// What the healing/defence block answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RestHeal {
+    /// The exit: `51b1de` (mission 0x46 and home set), `51b1e3` (attack at
+    /// least defence), `51b1d9` (left through the gate) or `5125a8` (the
+    /// next block).
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+    /// The mission byte `+0xe` (`Some(0x46)` on the action path). The engine
+    /// does not host the AI's mission byte, so the write is reported.
+    pub mission_write: Option<u8>,
+    /// The global `0x6673f4` afterwards.
+    pub enemy: i32,
+    /// The AI notes `0x4796d0` (`me:x:y:d:e:map`), recorded as calls.
+    pub notes: Vec<String>,
+}
+
+impl WorldState {
+    /// `0x42fe9b`: the live city on a tile whose byte `+1` holds the city flag
+    /// (`0x57042e`: `& 0xc2 == 2`) and whose owner nibble is not none
+    /// (`0x570169`), else none. The engine's city list alone does not check
+    /// those tile bytes.
+    fn original_city_at(&self, x: u16, y: u16) -> Option<usize> {
+        let i = self.map.stored_index(x, y)?;
+        if self.map.improvements[i] & 0xC2 != 2 || self.map.owner[i] == 0x0F {
+            return None;
+        }
+        self.city_at(x, y)
+    }
+
+    /// The `0x53f67a(unit, 0, -1)` defence rating of a stack candidate: the
+    /// terrain/fortify/fortress/walls-or-wonder-6 defence strength with the
+    /// city tile flag of `0x42fe9b`.
+    fn heal_defense_rating(&self, rules: &Rules, v: &crate::Unit) -> i32 {
+        let t = usize::from(v.type_id);
+        let terrain = self.map.terrain_at(v.x, v.y).unwrap_or(0);
+        let river = self
+            .map
+            .stored_index(v.x, v.y)
+            .is_some_and(|i| self.map.river[i]);
+        let city_slot = self.original_city_at(v.x, v.y);
+        let input = crate::combat::DefenseInput {
+            defense: rules.unit_defense(t).unwrap_or(0) as u8,
+            flags: rules.unit_flags(t).unwrap_or(0),
+            domain: rules.unit_domain(t).unwrap_or(0),
+            veteran: v.veteran,
+            terrain_defense: rules.terrain_defense(terrain as usize).unwrap_or(2) as u8,
+            river,
+            fortified: v.orders == 2,
+            fortress: self
+                .map
+                .stored_index(v.x, v.y)
+                .is_some_and(|i| self.map.improvements[i] & 0x42 == 0x40),
+            in_city: city_slot.is_some(),
+            city_walls_or_great_wall: self.has_active_wonder(rules, v.owner, 6)
+                || city_slot.is_some_and(|i| self.cities.get(i).is_some_and(|c| c.has_building(8))),
+            attacker: None,
+        };
+        crate::combat::defense_strength(&input, &crate::combat::DefenseMultipliers::default())
+    }
+
+    /// `0x53fa30(unit, -1)`: the defender choice over the unit's stack with no
+    /// attacker — the `0x53f67a` rating (terrain, fortify, fortress, walls or
+    /// wonder 6), persistent damage when the game flag is set, +1 for the
+    /// pikemen and AEGIS flags, halved for a sea unit in a city, and the last
+    /// tie wins. Land units on an ocean tile are skipped.
+    fn defender_choice_alone(&self, rules: &Rules, unit: usize) -> i32 {
+        let u = &self.units[unit];
+        let ocean = self.map.terrain_at(u.x, u.y) == Some(crate::movement::OCEAN_TERRAIN);
+        let in_city = self.original_city_at(u.x, u.y).is_some();
+        let mut best = 0i32;
+        let mut chosen = unit as i32;
+        for cand in self.stack_chain(unit) {
+            let v = &self.units[cand];
+            let t = usize::from(v.type_id);
+            let domain = rules.unit_domain(t).unwrap_or(0);
+            if ocean && domain == 0 {
+                continue;
+            }
+            let mut rating = self.heal_defense_rating(rules, v);
+            if self.game_flags & crate::combat::GAME_FLAG_PERSISTENT_DAMAGE != 0 {
+                let max = i32::from(rules.unit_hits(t).unwrap_or(0) as u8 as i8) * 10;
+                let remaining = (max - i32::from(v.damage)).max(0);
+                if max > 0 {
+                    rating = (remaining * rating) / max;
+                }
+            }
+            let flags = rules.unit_flags(t).unwrap_or(0);
+            if flags & crate::combat::FLAG_PIKEMEN != 0 {
+                rating += 1;
+            }
+            if flags & crate::combat::FLAG_AEGIS != 0 {
+                rating += 1;
+            }
+            if domain == 2 && in_city {
+                rating >>= 1;
+            }
+            if rating >= best {
+                best = rating;
+                chosen = cand as i32;
+            }
+        }
+        chosen
+    }
+
+    /// The unit AI's healing/defence block (`0x512067`..`0x5125a8`); see the
+    /// module documentation and `tools/ai_rest_heal_check.py`.
+    pub fn rest_heal_defence(&mut self, rules: &Rules, unit: usize, inp: &HealInputs) -> RestHeal {
+        fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
+            f.insert(off, v as i32 as u32);
+        }
+        let mut out = RestHeal {
+            stop: "5125a8",
+            frame: BTreeMap::new(),
+            mission_write: None,
+            enemy: inp.enemy,
+            notes: Vec::new(),
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        let me = usize::from(u.owner & 0x0F) & 7;
+        let (ux, uy) = (i32::from(u.x), i32::from(u.y));
+        let type_id = usize::from(u.type_id);
+        let city_has = |slot: i32, n: usize| -> bool {
+            slot >= 0
+                && self
+                    .cities
+                    .get(slot as usize)
+                    .is_some_and(|c| c.has_building(n))
+        };
+        let mut flag44 = inp.flag44;
+        let set44 = |f: &mut BTreeMap<u32, u32>, flag: &mut i32| {
+            *flag = 1;
+            put(f, 0x44, 1);
+        };
+        let mut requested = 0i32;
+        if inp.own_dist == 0 {
+            let ac = self.stack_role_count(rules, unit as i32, 1);
+            put(&mut out.frame, 0xac, i64::from(ac));
+            if inp.role == 4 || (inp.role == 1 && ac > 1) {
+                // The garrison search loop (`-0x15c` stays 0 here).
+                put(&mut out.frame, 0x15c, 0);
+                out.enemy = self.adjacent_enemy((ux, uy), me);
+                let mut divisor = if out.enemy >= 0 { 3 } else { 4 };
+                let palace = city_has(inp.own_slot, 1);
+                if palace {
+                    divisor -= 1;
+                } else if inp.counter == 5 {
+                    divisor += 1;
+                }
+                put(&mut out.frame, 0x2c, i64::from(divisor));
+                let size = if inp.own_slot >= 0 {
+                    self.cities
+                        .get(inp.own_slot as usize)
+                        .map_or(0, |c| i32::from(c.size as u8 as i8))
+                } else {
+                    0
+                };
+                requested = size / divisor + 1;
+                put(&mut out.frame, 0x11c, i64::from(requested));
+                if palace {
+                    let mut c8 = 1;
+                    if size >= 4 {
+                        c8 = 2;
+                    }
+                    if inp.civ_city_count >= 8 {
+                        c8 = 3;
+                    }
+                    if inp.civ_city_count >= 12 {
+                        c8 = 4;
+                    }
+                    put(&mut out.frame, 0xc8, i64::from(c8));
+                    if c8 > requested {
+                        requested = c8;
+                    }
+                    put(&mut out.frame, 0x11c, i64::from(requested));
+                }
+            }
+            if inp.role == 1 {
+                if ac > 1 {
+                    let chosen = self.defender_choice_alone(rules, unit);
+                    put(&mut out.frame, 0x98, i64::from(chosen));
+                    if chosen == unit as i32 {
+                        set44(&mut out.frame, &mut flag44);
+                    } else if requested > ac {
+                        out.notes.push(format!("{me}:{ux}:{uy}:1:3:0"));
+                        set44(&mut out.frame, &mut flag44);
+                    } else if requested >= ac {
+                        set44(&mut out.frame, &mut flag44);
+                    } else {
+                        // `0x5122e5`: fortify, re-choose, then clear orders.
+                        let old_orders = self.units[unit].orders;
+                        put(&mut out.frame, 0xc8, i64::from(old_orders as i8));
+                        self.units[unit].orders = 2;
+                        // The second choice's answer stays in `eax` (it is
+                        // compared with the unit); `-0x98` keeps the first.
+                        let chosen2 = self.defender_choice_alone(rules, unit);
+                        let mut periodic = true;
+                        if chosen2 == unit as i32 {
+                            let mode4 = self.stack_sum(rules, unit as i32, 4);
+                            self.units[unit].orders = old_orders;
+                            if mode4 <= requested {
+                                set44(&mut out.frame, &mut flag44);
+                                periodic = false;
+                            }
+                        } else {
+                            self.units[unit].orders = old_orders;
+                        }
+                        if periodic
+                            && ((i32::from(self.turn) + unit as i32) & 7) == 0
+                            && matches!(old_orders, 1..=3)
+                        {
+                            self.units[unit].orders = 0xff;
+                        }
+                    }
+                } else {
+                    set44(&mut out.frame, &mut flag44);
+                }
+            } else {
+                // `0x5123f8`: the non-role-1 branch.
+                if self.stack_sum(rules, unit as i32, 2) <= 1 {
+                    out.notes.push(format!("{me}:{ux}:{uy}:1:5:0"));
+                    if inp.type_role5 == 0 {
+                        set44(&mut out.frame, &mut flag44);
+                    } else {
+                        out.enemy = self.adjacent_enemy((ux, uy), me);
+                        if out.enemy >= 0 {
+                            set44(&mut out.frame, &mut flag44);
+                        }
+                    }
+                }
+            }
+        }
+        if flag44 != 0 {
+            // `0x512478`: the action block.
+            let mut def = i32::from(rules.unit_defense(type_id).unwrap_or(0) as u8 as i8);
+            if city_has(inp.own_slot, 8) {
+                def <<= 1;
+            } else if inp.word6 & 0x100 != 0 {
+                def = def * 3 / 2;
+            }
+            put(&mut out.frame, 0xc8, i64::from(def));
+            let atk = i32::from(rules.unit_attack(type_id).unwrap_or(0) as u8 as i8);
+            if atk < def {
+                out.mission_write = Some(0x46);
+                self.units[unit].home = inp.own_slot as u8;
+                put(&mut out.frame, 0x12c, 0);
+                put(&mut out.frame, 0xc4, 8);
+                out.stop = "51b1de";
+            } else {
+                put(&mut out.frame, 0x8c, 1);
+                out.stop = "51b1e3";
+            }
+            return out;
+        }
+        // `0x51257a`: the gate tail.
+        let mut f8c = inp.flag8c;
+        if inp.flag12c != 0 {
+            f8c = 1;
+            put(&mut out.frame, 0x8c, 1);
+        }
+        if f8c != 0 {
+            out.stop = "51b1d9";
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod gates_tests {
     //! The replay of `docs/evidence/ai-rest-gates-vectors.txt`.
@@ -1648,6 +1948,246 @@ mod gates_tests {
         }
         assert_eq!(hold_count, 648, "{hold_count}");
         assert_eq!(wake_count, 386, "{wake_count}");
+        eprintln!("{seen:?}");
+    }
+}
+
+#[cfg(test)]
+mod heal_tests {
+    //! The replay of `docs/evidence/ai-rest-heal-vectors.txt`.
+    use super::{HealInputs, WorldState};
+    use std::collections::BTreeMap;
+
+    fn num(field: &str) -> i64 {
+        if let Some(hex) = field.strip_prefix("0x") {
+            i64::from_str_radix(hex, 16).unwrap()
+        } else {
+            field.parse::<i64>().unwrap()
+        }
+    }
+
+    fn rules_of(types: &str) -> tot_kit::Rules {
+        let mut rows: BTreeMap<i64, (i64, i64, i64, i64, i64, i64)> = BTreeMap::new();
+        for t in types.split('+') {
+            let v: Vec<i64> = t.split(',').map(num).collect();
+            assert_eq!(v.len(), 7, "{t}");
+            rows.insert(v[0], (v[1], v[2], v[3], v[4], v[5], v[6]));
+        }
+        let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+        let mut advanced = String::from("@UNITS_ADVANCED\n");
+        for id in 0..50i64 {
+            let (dom, atk, dfn, hp, flags, role) =
+                rows.get(&id).copied().unwrap_or((0, 1, 1, 1, 0, 0));
+            let bits: String = (0..15)
+                .rev()
+                .map(|b| if flags & (1 << b) != 0 { '1' } else { '0' })
+                .collect();
+            text +=
+                &format!("Unit{id},nil,{dom},1,1,{atk}a,{dfn}d,{hp}h,1f,1,0,{role},nil,{bits}\n");
+            advanced += "11111111,0,0,0,0,0,00000000\n";
+        }
+        text += "\n@TERRAIN\n";
+        for def in [2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2] {
+            text += &format!("T,1,{def},0,0,0,no,0,0,0,no,0,0,0,no,no\n");
+        }
+        text += "\n";
+        text += &advanced;
+        tot_kit::parse_rules(&text)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        base: &WorldState,
+        globals: &[i64; 13],
+        cities: &str,
+        units: &str,
+        tiles: &str,
+        words: &str,
+    ) -> WorldState {
+        let n = 200;
+        let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
+        let mut terrain = vec![2u8; n];
+        let mut river = vec![false; n];
+        for (i, t) in tiles.split(',').enumerate() {
+            assert_eq!(t.len(), 5, "{t}");
+            improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+            owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+            terrain[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
+            river[i] = &t[4..5] != "0";
+        }
+        let landmass: Vec<u8> = terrain
+            .iter()
+            .map(|&t| if t == 10 { 2 } else { 1 })
+            .collect();
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass,
+            landmass_values: vec![0; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![false; n],
+            river,
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: owner_nib,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        w.game_flags = crate::combat::GAME_FLAG_PERSISTENT_DAMAGE;
+        w.turn = globals[9] as i16;
+        for (k, v) in words.split(',').enumerate() {
+            w.diplomacy[globals[12] as usize & 7][k] = u32::from_str_radix(v, 16).unwrap();
+        }
+        // Cities: slot 0 dead, live cities from slot 1.
+        let template = w.cities[0].clone();
+        w.cities.clear();
+        let mut dead = template.clone();
+        dead.city_id = 0;
+        dead.owner = 0;
+        dead.size = 0;
+        dead.buildings = [0; 5];
+        w.cities.push(dead);
+        if cities != "-" {
+            for (i, c) in cities.split('+').enumerate() {
+                let v: Vec<i64> = c.split(',').map(num).collect();
+                assert_eq!(v.len(), 5, "{c}");
+                let mut city = template.clone();
+                (city.x, city.y, city.owner, city.map_id, city.city_id) =
+                    (v[0] as u16, v[1] as u16, v[2] as u16, 0, 901 + i as u32);
+                city.size = v[3] as u16;
+                let mask = v[4] as u64;
+                for k in 0..5 {
+                    city.buildings[k] = ((mask >> (8 * k)) & 0xFF) as u8;
+                }
+                w.cities.push(city);
+            }
+        }
+        w.wonders[6] = globals[11] as i16;
+        // Units.
+        let mut unit = w.units[0].clone();
+        unit.id = 0;
+        w.units = vec![unit; 16];
+        for u in units.split('+') {
+            let v: Vec<i64> = u.split(',').map(num).collect();
+            assert_eq!(v.len(), 11, "{u}");
+            let slot = v[0] as usize;
+            let rec = &mut w.units[slot];
+            (rec.type_id, rec.owner, rec.id) = (v[1] as u8, v[2] as u8, 100 + slot as u32);
+            (rec.x, rec.y) = (v[3] as u16, v[4] as u16);
+            rec.stack_pos = v[5] as u16;
+            rec.veteran = v[6] & 0x2000 != 0;
+            rec.orders = v[7] as u8;
+            rec.damage = v[8] as u8;
+            rec.home = v[9] as u8;
+        }
+        w
+    }
+
+    #[test]
+    fn native_rest_heal_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut mission_count = 0;
+        let mut note_count = 0;
+        for line in include_str!("../../../docs/evidence/ai-rest-heal-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 6, "{}", &line[..60]);
+            let g: Vec<i64> = f[0].split(',').map(num).collect();
+            assert_eq!(g.len(), 13, "{}", &line[0..60.min(line.len())]);
+            let globals: [i64; 13] = g.try_into().unwrap();
+            let rules = rules_of(f[2]);
+            let w = build(&base, &globals, f[1], f[3], f[4], f[5]);
+            let u: Vec<i64> = f[3]
+                .split('+')
+                .next()
+                .unwrap()
+                .split(',')
+                .map(num)
+                .collect();
+            let mover = u[0] as usize;
+            let inp = HealInputs {
+                own_dist: globals[0] as i32,
+                role: globals[1] as i32,
+                own_slot: globals[2] as i32,
+                counter: globals[3] as i32,
+                type_role5: globals[4] as i32,
+                flag44: globals[5] as i32,
+                flag8c: globals[6] as i32,
+                flag12c: globals[7] as i32,
+                word6: u[6] as u16,
+                civ_city_count: globals[8] as i32,
+                enemy: globals[10] as i32,
+            };
+            let initial_mission = u[10] as u8;
+            let mut w = w;
+            let got = w.rest_heal_defence(&rules, mover, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{}", short);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(v, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", short);
+            let after: Vec<i64> = want[2].split(',').map(num).collect();
+            assert_eq!(
+                i64::from(w.units[mover].orders),
+                after[0],
+                "orders\n{}",
+                short
+            );
+            assert_eq!(i64::from(w.units[mover].home), after[1], "home\n{}", short);
+            let mission = match got.mission_write {
+                Some(b) => i64::from(b),
+                None => i64::from(initial_mission),
+            };
+            assert_eq!(mission, after[2], "mission\n{}", short);
+            assert_eq!(
+                i64::from(got.enemy),
+                want[3].parse::<i64>().unwrap(),
+                "enemy\n{}",
+                short
+            );
+            let want_notes = want[4];
+            let got_notes = if got.notes.is_empty() {
+                "-".to_string()
+            } else {
+                got.notes.join("+")
+            };
+            assert_eq!(got_notes, want_notes, "notes\n{}", short);
+            if got.mission_write == Some(0x46) {
+                mission_count += 1;
+            }
+            note_count += got.notes.len();
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(mission_count, 874, "{mission_count}");
+        assert_eq!(note_count, 90, "{note_count}");
+        assert_eq!(seen.get("51b1de"), Some(&874));
+        assert_eq!(seen.get("51b1e3"), Some(&198));
+        assert_eq!(seen.get("51b1d9"), Some(&529));
+        assert_eq!(seen.get("5125a8"), Some(&399));
         eprintln!("{seen:?}");
     }
 }

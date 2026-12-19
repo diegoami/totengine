@@ -120,7 +120,7 @@ impl WorldState {
 
     /// `0x56b1d3(x, y, civ)`: the civ of the first neighbour with another civ's units on
     /// the same kind of terrain that is not allied to `civ`.
-    fn adjacent_enemy(&self, at: (i32, i32), civ: usize) -> i32 {
+    pub(crate) fn adjacent_enemy(&self, at: (i32, i32), civ: usize) -> i32 {
         let ocean = self.is_ocean_tile(at.0, at.1);
         for &(dx, dy) in NEIGHBOURS.iter() {
             let (nx, ny) = (self.wrap_x(at.0 + dx), at.1 + dy);

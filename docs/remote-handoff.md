@@ -301,10 +301,11 @@ So the frame the ported blocks read is built here: the second pillage block's `c
 `unit_ai_part_b`), both unwired. Parts C (`0x50f716`..`0x50f88e`), D (`0x50f88e`..`0x50fa48`), E
 (`0x50fa48`..`0x50fc6d`) and F (`0x50fc6d`..`0x50fd77`) are ported too (steps 67, 68, 73, 74), and the dispatch's
 first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_missile`), and the **role-6 section**
-(step 76, `engine::ai_diplomat`) and the **role-7 land logic** (step 77, `engine::ai_caravan`). **Next slices:**
-the air section `0x50d562` (nine frame arguments, large), the rest block `0x510ee4`..`0x512067`, the
-healing/defence block `0x512067`, the ferrying entries `0x513464`/`0x514344` and the settler section `0x516a4b`..,
-each entered with a sentinel frame like part B.
+(step 76, `engine::ai_diplomat`) and the **role-7 land logic** (step 77, `engine::ai_caravan`). The rest block
+`0x510ee4`..`0x512067` and the healing/defence block `0x512067`..`0x5125a8` are ported too (steps 78-84 and 85;
+`engine::ai_rest`). **Next slices:** the unit AI's continuation `0x5125a8` (the domain-2 branch and the
+ferrying entries `0x513464`/`0x514344`), the settler section `0x516a4b`.., the air section `0x50d562`
+(nine frame arguments, large), each entered with a sentinel frame like part B.
 
 ### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
 
@@ -493,24 +494,32 @@ the unit AI at `0x51b1fc` unless a running go-to stands over a multi-role-1 stac
 paradrop via `ai_landing`, Partisan gate, claim exception, gates tail). The unit AI continues at the
 healing block at `0x512067`.
 
-**The healing/defence block `0x512067`.. (decode started 2026-12-19, head read, not probed):**
-- The own nearest city's distance `-0x38 == 0` (the unit stands in its own city) jumps to `0x512478` (the
-  garrison part, unread); the defence part below runs for units away from their own city.
-- `0x56b92f(unit, 1)` (the engine's `stack_role_count`) into `-0xac`; then `-0xe0 == 1` with the role-1
-  count > 1, **or `-0xe0 == 4`** (a third value of the settle flag, previously unknown), route to
-  `0x5120af`; every other `-0xe0` jumps `0x51221f` (leave this part).
-- `0x5120af` sets `-0x15c = 0` and (while it stays 0) calls **`0x56b1d3(map, me, tile.x, tile.y)` — a new,
-  unported callee** (grep found nothing; read it before sizing) — 0 gives `-0x2c = 4`, nonzero `-0x2c = 3`.
-- `0x43002e(-0x3c, 1)` — the OWN nearest city's Palace (improvement 1; the engine models this test in
-  `civil_war`/`ai_missile`) — decrements `-0x2c`; `-0xf4 == 5` (a prologue local, likely the government
-  byte) with `-0x15c == 0` increments it.
-- The requested garrison: `-0x11c = signed_byte[city_table + 92*city + 0xb] / -0x2c + 1` (the city's size
-  byte over the divisor). A second Palace test (`0x43002e(-0x3c, 1)`) gates the rest; then `-0xc8`
-  climbs 1 → 2 when the size byte ≥ 4 → 3 when the civ's city-count word `0x5f6910` ≥ 8. The block
-  continues past `0x5121e0` (unread), with exits `0x51b1f2`/`0x51b1ed`/`0x51b1e8`, the shared jump to
-  `0x512478`, and the callees `0x53fa30` and the AI note `0x4796d0` still to decode (the handoff's older
-  note above). Probe plan when staged: the sentinel-frame class of part B, `0x43002e`/`0x56b1d3` native,
-  the city table and `-0xe0`/`-0xac`/`-0xf4`/`-0x38`/`-0x3c` seeded per the frame table.
+**The healing/defence block `0x512067`..`0x5125a8` (PORTED 2026-12-19, step 85: `engine::ai_rest::rest_heal_defence`, `tools/ai_rest_heal_check.py`, evidence §The healing/defence block; 2,000 vectors, 45/45 mutations):**
+- The old head note had `-0x38` reversed: `-0x38 != 0` (away from the own nearest city) jumps straight to
+  `0x512478`; `-0x38 == 0` counts the role-1 units of the stack (`-0xac = 0x56b92f(unit, 1)`) and runs the
+  garrison/role branching. Role 1 with `-0xac > 1` or role 4 (`-0xe0 == 4`) enter `0x5120af`.
+- `0x56b1d3` is already `unit_ai::adjacent_enemy` (returns owner or -1; original returns boolean and leaves
+  the owner in `0x6673f4`). Nonzero gives divisor 3, zero 4; a Palace in `-0x3c` decrements it, otherwise
+  `-0xf4 == 5` increments it. `-0x11c = signed city size / divisor + 1`; a Palace then raises `-0xc8` to
+  1/2/3/4 on size >= 4, city count >= 8, >= 12 and takes `max(-0xc8, -0x11c)`.
+- The role-1 path: first `0x53fa30(unit, -1)` into `-0x98`; equality, a request above `-0xac` (with AI note
+  `0x4796d0(me,x,y,1,3,map)`) or at/above it flags `-0x44`; below it, orders are temporarily 2 and the
+  second choice's answer stays in `eax` (do **not** overwrite `-0x98`; the vectors caught that). If the
+  re-chosen unit is the mover, mode-4 (`0x56b64b(unit,4)`) <= request flags `-0x44`; otherwise restore
+  orders and clear old orders 1/2/3 to `0xff` when `(turn + slot) & 7 == 0`. The non-role-1 branch notes
+  the AI (`...:1:5:0`) when lone, flags `-0x44` unless type-role-5 with no adjacent enemy. The action block
+  (`-0x44 != 0`): defence byte doubled by City Walls (own city improvement 8) or 3/2 when unit word `+6`
+  bit `0x100`; attack < defence writes mission `+0xe = 0x46` (reported), home `+0x12 = own slot`, `-0x12c = 0`,
+  `-0xc4 = 8` (tail `0x51b1de`), else `-0x8c = 1` (tail `0x51b1e3`). With `-0x44 == 0`, `-0x12c != 0` sets
+  `-0x8c = 1`; nonzero `-0x8c` leaves at `0x51b1d9`, else `0x5125a8`.
+- **Found:** the original city lookup `0x42fe9b` needs the tile byte `+1` city flag (`& 0xc2 == 2`) and an
+  owner nibble != `0xf`; the kernel has `original_city_at` for the defender rating and sea-in-city halving
+  (`0x53fa30(unit,-1)` rates stack units by `0x53f67a`, persistent damage, +1 pikemen/AEGIS, sea-in-city
+  /2, last tie wins, skips land on ocean). Targeted vectors cover that, the fortify rematch, the mode-4
+  boundary and the periodic orders-3 clear.
+- **Next:** the unit AI continues at `0x5125a8` (domain 2 vs `0x515af3`; the sea branch with the ferrying
+  entries `0x513464`/`0x514344`), then the settler section `0x516a4b`.., the air section `0x50d562`, AI
+  ferrying (#114).
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks
@@ -521,7 +530,7 @@ healing block at `0x512067`.
   to run on; ferrying (#114) does not use it. Skip them unless the engine grows more than one map.
 - **`0x512067` is not a small "healing exit".** It is the head of a large block (garrison/defence counts: `0x56b92f(unit, 1)`, the
   city's `0x43002e`, `0x53fa30`, the AI note `0x4796d0`, with exits `0x51b1f2`, `0x51b1ed`, `0x51b1e8` and the shared jump to
-  `0x512478`) that runs on past `0x5122e5`; it needs its own decode and the callees' ports before a probe.
+  `0x512478`) that runs on past `0x5122e5`; ported whole as `engine::ai_rest::rest_heal_defence` (step 85, above).
   Part B's `0x51b2a6` exit sets `-0x8c = -0x44 = 1` and leaves through the shared tail `0x51b2a6` (the `jmp 0x512067` after it is unreachable);
   the tail itself is not yet decoded.
 
@@ -533,7 +542,7 @@ slice has to **model** it first (a `Campaign`/`HumanSession` field, saved in the
 
 | State | Where the original keeps it | Read by | Notes |
 |---|---|---|---|
-| Unit word `+6` flags (bit `0x8` resting, `0x200` far-from-city, `0x8000` automated) | unit record | parts A, C | only `0x8000` is modelled (`Unit::automated`) |
+| Unit word `+6` flags (bit `0x8` resting, `0x100` defence bonus in the healing/defence action, `0x200` far-from-city, `0x8000` automated) | unit record | parts A, C, healing/defence | only `0x8000` is modelled (`Unit::automated`); the healing kernel takes the word as `HealInputs::word6` |
 | Unit bytes `+0xa` (moves spent), `+0xb`, `+0xe` (go-to/orders state), `+0xf` (passenger tag `-1 - city`) | unit record | parts C, D, ferry search, missile launch | `+0xe` is written by `0x505b1f` (`0x33` for ferrying, `0x64` resting); the missile launch clears `+0xb` (`0x50cdf5` at `0x50d3ea`) |
 | Per-civ words `0x5f6916` (the launch gate's count), `0x5f6910` (the threshold's city count), the byte `0x5f69ad` and the per-type counts `0x5f6980` | civ record | missile launch | explicit inputs of `MissileInputs`; the per-type counts are the step-63 tables |
 | Per-pair stamp words `0x5f7380[c][me]` | separate table | missile launch, treaty break, cascade | the writes are reported (`MissileLaunch::stamp`); the table is not world state |

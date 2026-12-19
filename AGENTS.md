@@ -1108,6 +1108,31 @@ initial 0 comes from `0x50ee80` and must be seeded). **The rest block `0x510ee4.
 covered end to end.** **Not wired.** Open: the healing block `0x512067`, the ferrying entries
 `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
 
+The eighty-fifth step ports **the unit AI's healing/defence block**, `0x50ee31` from `0x512067` to the
+next entry `0x5125a8` (`engine::ai_rest::rest_heal_defence`, `tools/ai_rest_heal_check.py`: 2,000 native
+contexts from a sentinel frame, stops `51b1de` 874 / `51b1e3` 198 / `51b1d9` 529 / `5125a8` 399,
+evidence §The healing/defence block; 45/45 breakages killed, no survivors). **Corrected the head note:**
+`-0x38 != 0` (away from the own nearest city) jumps straight to the action block `0x512478`; `-0x38 == 0`
+counts the stack's role-1 units (`0x56b92f(unit,1)`) and runs the garrison/role logic. Role 1 with count
+> 1 or role 4 (`-0xe0 == 4`) call `0x56b1d3` — **already `unit_ai::adjacent_enemy`**, per the grep rule —
+which picks divisor 3/4; a Palace decrements it, else `-0xf4 == 5` increments it; the request `-0x11c`
+is the signed city size byte over the divisor + 1, and a Palace raises `-0xc8` through 1/2/3/4 by size
+>= 4 and city count >= 8/12 then takes the max. Role 1's path: first `0x53fa30(unit,-1)` into `-0x98`;
+equality, request above the count (with AI note `0x4796d0(...,1,3,map)`) or at/above it flags `-0x44`;
+below it, orders temporarily 2, the second choice **stays in `eax` and does not overwrite `-0x98`**
+(vectors caught that), mode-4 non-head role-1 count <= request flags `-0x44`, else restore and clear old
+orders 1/2/3 to `0xff` on `(turn+slot)&7 == 0`. The non-role-1 branch notes the AI (`...:1:5:0`) when
+lone and flags `-0x44` unless type-role-5 with no adjacent foreign unit. The action block takes defence
+doubled by City Walls or 3/2 on unit word `+6` bit `0x100`; attack < defence writes mission `0x46`
+(reported), home = own slot, `-0x12c = 0`, `-0xc4 = 8` (tail `51b1de`), else `-0x8c = 1` (tail `51b1e3`);
+with `-0x44` clear `-0x12c != 0` sets `-0x8c = 1`, nonzero leaves at `51b1d9`, else `5125a8`. The
+defender rating mirrors `0x53f67a` (terrain, fortify, fortress, walls/wonder 6, persistent-damage scaling,
+pikemen/AEGIS +1, sea-in-city /2, tie to last, land on ocean skipped); its city lookup `0x42fe9b` needs
+tile byte `+1` `& 0xc2 == 2` and an owner nibble != `0xf`, which `city_at` lacks, so the kernel adds
+`original_city_at`. **Not wired.** Open: the unit AI continues at `0x5125a8` (the domain-2 branch and
+ferrying entries `0x513464`/`0x514344`), then the settler section `0x516a4b`.., the air section
+`0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

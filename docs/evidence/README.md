@@ -10031,3 +10031,61 @@ with the replay test `native_rest_gates_vectors`; **not wired**. Findings:
   attack 1. **The rest block `0x510ee4..0x512067` is now covered end to end** (head, site search, role-5
   founder, paradrop via `ai_landing`, Partisan gate, claim exception, gates tail); the unit AI continues
   at the healing block `0x512067`.
+
+## The healing/defence block
+
+The stretch from `0x512067` to the next block's entry `0x5125a8` is executed by
+[`tools/ai_rest_heal_check.py`](../../tools/ai_rest_heal_check.py) from a sentinel frame (the own-nearest
+city distance `-0x38`, the effective role `-0xe0`, the own nearest city `-0x3c`, the landmass counter
+`-0xf4`, the type-role-5 flag `-0x154`, the leftover flags `-0x44`/`-0x8c`/`-0x12c`, the unit
+`-0x168`/owner `-0x180` and its tile `-0xd0`/`-0xe4`), stopping at the shared tails `0x51b1de` (874
+contexts), `0x51b1e3` (198), `0x51b1d9` (529) or the next block `0x5125a8` (399) — the AI note
+`0x4796d0` is stubbed and recorded; every other callee runs natively (`0x56b92f`, `0x56b64b`, `0x56b1d3`,
+`0x43002e`, `0x53fa30` with its `0x53f67a`/`0x568d3e`/`0x568d14`/`0x444a61` helpers, the stack walkers).
+The world holds the probe's types, cities, stacks placed with the original `0x569856` (their positions
+read from the original links), tile flags/terrain/river bits, the mover's diplomacy row, wonder 6 and the
+rules' terrain defence column; game flag `0x10` (persistent damage) is set as in every real game. 2,000
+contexts ([`ai-rest-heal.json`](ai-rest-heal.json), [`ai-rest-heal-vectors.txt`](ai-rest-heal-vectors.txt)).
+Ported as `engine::ai_rest::rest_heal_defence` with the replay test `native_rest_heal_vectors`; **not
+wired**. Findings:
+
+- The handoff's first reading of `-0x38` was reversed: a unit **away** from its own nearest city
+  (`-0x38 != 0`) jumps straight to the action block `0x512478`; the unit **in** its own nearest city
+  (`-0x38 == 0`) counts the role-1 units of its stack (`-0xac = 0x56b92f(unit, 1)`). A role-1 unit with
+  more than one such unit, or the role-4 unit (`-0xe0 == 4`, a third settle value), enters the garrison
+  computation; other roles branch at `0x51221f`/`0x5123f8`.
+- `0x56b1d3` was already ported as `unit_ai::adjacent_enemy` (the grep rule again): it clears `0x6673f4`
+  then returns a neighbour owner on the same terrain kind that is not allied (`diplomacy & 8 == 0`); the
+  original returns a boolean while the global keeps the owner. Nonzero picks divisor 3, zero picks 4; a
+  Palace (`0x43002e(own, 1)`) decrements it, otherwise `-0xf4 == 5` increments it. The requested garrison
+  `-0x11c` is the signed city size byte over the divisor plus 1. A Palace then raises `-0xc8` through
+  1/2/3/4 by size >= 4, civ city count (`0x5f6910`) >= 8 and >= 12, and takes `max(-0xc8, -0x11c)`. The
+  0x43002e record reads hit zeroed slots in the harness; the engine's `has_building` matches.
+- A role-1 stack with one role-1 unit flags `-0x44`. With more, the first defender choice
+  `0x53fa30(unit, -1)` writes `-0x98`; equality with the unit, a request above the count (with the AI
+  note `0x4796d0(me, x, y, 1, 3, map)`) or a request at/above it flags `-0x44`. Below it, the unit's
+  orders are temporarily 2, the choice runs again, and **the second answer stays in `eax` only — `-0x98`
+  keeps the first answer** (the vectors caught the first draft overwriting the frame local). The
+  defender choice rates each same-owner stack unit by `0x53f67a(unit, 0, -1)` (terrain factor, fortified
+  orders, fortress, City Walls improvement 8 or wonder 6, veteran bit `0x2000`), scales by persistent
+  damage (`0x568d3e` remaining over `0x568d14` max when game flag `0x10` is set), adds +1 for the
+  pikemen and AEGIS flags, halves a sea unit in a city for the `-1` argument and lets the last tie win;
+  land units on ocean are skipped. If the re-chosen unit is the mover, the mode-4 non-head role-1 count
+  versus the request flags `-0x44`; otherwise (or when mode 4 exceeds the request) orders are restored
+  and `(turn + slot) & 7 == 0` clears old orders 1/2/3 to `0xff`.
+- The non-role-1 branch notes the AI (`...:1:5:0`) for a lone unit and flags `-0x44` unless the
+  type-role-5 flag is set with no adjacent foreign unit. The action block (`-0x44 != 0`) takes the
+  type's defence byte, doubles it for City Walls in the own nearest city or else raises it by 3/2 when
+  unit word `+6` bit `0x100` is set; attack below defence writes the mission byte `0x46` (reported, not
+  hosted), sets home to the own city slot, clears `-0x12c` and sets `-0xc4 = 8` (tail `0x51b1de`);
+  attack at/above defence sets `-0x8c = 1` (tail `0x51b1e3`). With `-0x44` clear, `-0x12c != 0` sets
+  `-0x8c = 1`; a nonzero `-0x8c` leaves at `0x51b1d9`, else `0x5125a8`.
+- The original city lookup behind `0x53fa30` (`0x42fe9b`) needs the tile byte `+1` city flag
+  (`& 0xc2 == 2`) and an owner nibble other than `0xf` (`0x57042e`/`0x570169`), which the engine's
+  `city_at` does not check; the kernel adds `original_city_at` for the defence rating and the
+  sea-in-city halving. The vectors include targeted contexts for that halving, the fortify rematch and
+  the mode-4 request boundary, and the periodic orders-3 clear. **45 breakages**
+  ([`mutations/ai-rest-heal.json`](mutations/ai-rest-heal.json)) are killed; no survivors. **Not
+  wired.** Open: the unit AI continues at `0x5125a8` (the domain-2 branch; the ferrying entries
+  `0x513464`/`0x514344`), then the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
+  (#114).

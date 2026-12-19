@@ -39,6 +39,7 @@ when a later fix added breakages.
 | `ai-rest-partisan.json` | `crates/engine/src/ai_rest.rs` | `native_rest_partisan_vectors` | 25 |
 | `ai-rest-claim.json` | `crates/engine/src/ai_rest.rs` | `native_rest_claim_vectors` | 18 |
 | `ai-rest-gates.json` | `crates/engine/src/ai_rest.rs` | `native_rest_gates_vectors` | 19 |
+| `ai-rest-heal.json` | `crates/engine/src/ai_rest.rs` | `native_rest_heal_vectors` | 45 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |

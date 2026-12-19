@@ -1,0 +1,97 @@
+[
+ [
+  "settle gate",
+  "        if inp.settle == 1 {",
+  "        if inp.settle != 1 {"
+ ],
+ [
+  "role gate",
+  "            if self.stack_role_count(rules, unit as i32, 1) > 1 && u.orders == GOTO_ORDERS {",
+  "            if self.stack_role_count(rules, unit as i32, 1) >= 1 && u.orders == GOTO_ORDERS {"
+ ],
+ [
+  "goto orders",
+  "            if self.stack_role_count(rules, unit as i32, 1) > 1 && u.orders == GOTO_ORDERS {",
+  "            if self.stack_role_count(rules, unit as i32, 1) > 1 && u.orders != GOTO_ORDERS {"
+ ],
+ [
+  "role arg",
+  "            if self.stack_role_count(rules, unit as i32, 1) > 1 && u.orders == GOTO_ORDERS {",
+  "            if self.stack_role_count(rules, unit as i32, 2) > 1 && u.orders == GOTO_ORDERS {"
+ ],
+ [
+  "hold value",
+  "            out.hold_write = Some(0x46);",
+  "            out.hold_write = Some(0x44);"
+ ],
+ [
+  "hold none",
+  "            out.hold_write = Some(0x46);",
+  "            out.hold_write = None;"
+ ],
+ [
+  "settle frame",
+  "            out.frame.insert(0x8c, 1);\n            out.stop = \"51b1fc\";",
+  "            out.frame.insert(0x8c, 2);\n            out.stop = \"51b1fc\";"
+ ],
+ [
+  "settle stop",
+  "            out.stop = \"51b1fc\";\n            return out;",
+  "            out.stop = \"51b1f7\";\n            return out;"
+ ],
+ [
+  "settle-exit guard",
+  "        if inp.settle != 0 {\n            return out;\n        }",
+  "        if inp.settle == 0 {\n            return out;\n        }"
+ ],
+ [
+  "busy gate",
+  "        if inp.busy_city != 0 {\n            f8c = 1;\n            out.frame.insert(0x8c, 1);\n        }",
+  "        if inp.busy_city == 0 {\n            f8c = 1;\n            out.frame.insert(0x8c, 1);\n        }"
+ ],
+ [
+  "lone check",
+  "        if self.stack_sum(rules, unit as i32, 2) == 1 {",
+  "        if self.stack_sum(rules, unit as i32, 2) != 1 {"
+ ],
+ [
+  "until bound",
+  "            if b >= 0 {",
+  "            if b > 0 {"
+ ],
+ [
+  "known any",
+  "            let known = (0..8usize).any(|civ| {",
+  "            let known = (0..8usize).all(|civ| {"
+ ],
+ [
+  "techs bit",
+  "                    self.techs[civ][b as usize / 8] >> (b as usize % 8) & 1 != 0",
+  "                    self.techs[civ][b as usize / 8] >> (b as usize % 8 + 1) & 1 != 0"
+ ],
+ [
+  "civ range",
+  "            let known = (0..8usize).any(|civ| {",
+  "            let known = (1..8usize).any(|civ| {"
+ ],
+ [
+  "known frame",
+  "                if known {\n                    f8c = 1;\n                    out.frame.insert(0x8c, 1);\n                }",
+  "                if known {\n                    f8c = 1;\n                    out.frame.insert(0x8c, 2);\n                }"
+ ],
+ [
+  "wake stop",
+  "        if f8c != 0 {\n            out.stop = \"51b1f7\";",
+  "        if f8c == 0 {\n            out.stop = \"51b1f7\";"
+ ],
+ [
+  "default stop",
+  "        let mut out = RestGates {\n            stop: \"512067\",",
+  "        let mut out = RestGates {\n            stop: \"51b1f7\","
+ ],
+ [
+  "counter frame",
+  "        if inp.busy_city != 0 {\n            f8c = 1;\n            out.frame.insert(0x8c, 1);\n        }",
+  "        if inp.busy_city != 0 {\n            f8c = 1;\n            out.frame.insert(0x8c, 0);\n        }"
+ ]
+]

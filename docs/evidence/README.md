@@ -10000,3 +10000,34 @@ wired**. Findings:
   engine; the kernel takes the byte as an input (`ClaimInputs::pair_counter`), the reputation comes from
   `ai_state.reputation`. **18 breakages** ([`mutations/ai-rest-claim.json`](mutations/ai-rest-claim.json))
   are killed; no survivors. The rest block's next uncovered stretch is the gates from `0x511f4c`.
+
+## The rest block's settle/gates tail
+
+The stretch from `0x511f4c` to the rest block's end `0x512067` is executed by
+[`tools/ai_rest_gates_check.py`](../../tools/ai_rest_gates_check.py) from a sentinel frame (the settle flag
+`-0xe0`, the busy-city flag `-0x158`, the unit `-0x168`, the flag `-0x8c` seeded 0 as the unit AI's first
+instruction `0x50ee80` initializes it), stopping at the settle exit `0x51b1fc` (648 contexts), the wake
+exit `0x51b1f7` (386) and the rest block's leave `0x512067` (966) — the stack walkers `0x56b92f` (role-1
+units of the stack) and `0x56b64b(unit, 2)` (the stack size) run native over placement-linked stacks;
+2,000 contexts ([`ai-rest-gates.json`](ai-rest-gates.json),
+[`ai-rest-gates-vectors.txt`](ai-rest-gates-vectors.txt)). Ported as `engine::ai_rest::rest_block_gates`
+with the replay test `native_rest_gates_vectors`; **not wired**. Findings:
+
+- `-0xe0 == 1` settles the unit: when the stack holds more than one role-1 unit AND the orders byte is a
+  running go-to (`0xc`) the rest block just ends; otherwise the record's mission byte `+0xe` becomes
+  `0x46`, `-0x8c` is set and the unit AI ends at `0x51b1fc`. The engine does not host the mission byte —
+  the write is reported (`RestGates::hold_write`), like the partisan gate's counter.
+- `-0xe0` other than 0/1 ends the rest block unwritten.
+- With `-0xe0 == 0`: a busy unit sets `-0x8c`; a LONE unit (stack size == 1) whose type's until-advance
+  byte (`0x5f4708 + 40*type`, signed, `nil`/`no` negative) names an advance that anyone knows (the
+  knowers mask `0x6076d2 + advance`, modeled from the engine's per-civ tech bits) also sets `-0x8c`;
+  `-0x8c != 0` ends the unit AI at `0x51b1f7`, else the rest block ends at `0x512067`. The vectors caught
+  the sentinel leak: an unseeded `-0x8c` (sentinel, nonzero) routes to the wake exit — the probe seeds
+  the real initial 0. The until advance maps through `Rules::unit_until_raw`/`advance_slot` (`nil` -1,
+  `no` -2, a three-row `@CIVILIZE` fixture's comments name advances 0..2). **19 breakages**
+  ([`mutations/ai-rest-gates.json`](mutations/ai-rest-gates.json)) are killed; one documented survivor
+  ([`mutations/ai-rest-gates-survivors.json`](mutations/ai-rest-gates-survivors.json)): the stack-walk
+  mode (2, the count) read as mode 3 (the attack sum) is equivalent while the rules give every type
+  attack 1. **The rest block `0x510ee4..0x512067` is now covered end to end** (head, site search, role-5
+  founder, paradrop via `ai_landing`, Partisan gate, claim exception, gates tail); the unit AI continues
+  at the healing block `0x512067`.

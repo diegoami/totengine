@@ -1092,6 +1092,22 @@ wired.** Open: the rest block's gates from `0x511f4c` (the settle block `-0xe0 =
 the ferrying entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`,
 AI ferrying (#114).
 
+The eighty-fourth step ports **the rest block's settle/gates tail**, `0x50ee31` from `0x511f4c` to the
+rest block's end `0x512067` (`engine::ai_rest::rest_block_gates`, `tools/ai_rest_gates_check.py`: 2,000
+native contexts from a sentinel frame, the stack walkers `0x56b92f`/`0x56b64b` native over
+placement-linked stacks, evidence §The rest block's settle/gates tail; 19 breakages killed, one
+documented survivor — the stack-walk mode read as the attack sum is equivalent while the rules give
+every type attack 1). Settle (`-0xe0 == 1`): more than one role-1 unit in the stack with a running
+go-to leaves the rest block; otherwise the mission byte `+0xe` becomes `0x46` (reported — the engine
+does not host it) and the unit AI ends at `0x51b1fc`. `-0xe0` other than 0/1 leaves unwritten. The
+gates (`-0xe0 == 0`): busy sets `-0x8c`; a lone unit whose type's until-advance
+(`0x5f4708 + 40*type`, through `Rules::unit_until_raw`/`advance_slot`) is known by anyone (the knowers
+mask `0x6076d2 + advance`, modeled from the per-civ tech bits) sets `-0x8c`; `-0x8c != 0` ends the unit
+AI at `0x51b1f7`, else the rest block ends. The vectors caught the sentinel leak (the flag's real
+initial 0 comes from `0x50ee80` and must be seeded). **The rest block `0x510ee4..0x512067` is now
+covered end to end.** **Not wired.** Open: the healing block `0x512067`, the ferrying entries
+`0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

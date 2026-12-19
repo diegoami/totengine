@@ -1373,3 +1373,281 @@ mod claim_tests {
         eprintln!("{seen:?}");
     }
 }
+
+/// What the settle/gates tail reads besides the world: the frame locals.
+#[derive(Debug, Clone)]
+pub struct GateInputs {
+    /// The settle flag `-0xe0` (1 settles, 0 runs the gates, else leaves).
+    pub settle: i32,
+    /// The busy-city flag `-0x158`.
+    pub busy_city: i32,
+}
+
+/// What the tail answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RestGates {
+    /// The exit: `51b1fc` (the settle hold), `51b1f7` (the wake) or
+    /// `512067` (the rest block ends).
+    pub stop: &'static str,
+    /// Every frame local written.
+    pub frame: BTreeMap<u32, u32>,
+    /// The mission byte `+0xe` the block writes (`Some(0x46)` on the settle
+    /// path). The engine does not host the AI's mission byte, so the write
+    /// is reported, like the partisan gate's counter.
+    pub hold_write: Option<u8>,
+}
+
+/// The unit's until-advance byte (`0x5f4708 + 40*type`) as the rules loader
+/// writes it: `nil` is -1, `no` -2, an advance its slot, an unknown name -3.
+fn until_advance(rules: &Rules, t: usize) -> i32 {
+    match rules.unit_until_raw(t) {
+        None => -1,
+        Some(s) => match s.trim() {
+            "nil" => -1,
+            "no" => -2,
+            raw => rules.advance_slot(raw).map_or(-3, |k| k as i32),
+        },
+    }
+}
+
+impl WorldState {
+    /// The unit AI's rest block's settle/gates tail (`0x511f4c`..`0x512067`);
+    /// see the module documentation.
+    pub fn rest_block_gates(&self, rules: &Rules, unit: usize, inp: &GateInputs) -> RestGates {
+        let mut out = RestGates {
+            stop: "512067",
+            frame: BTreeMap::new(),
+            hold_write: None,
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        let mut f8c = 0i32;
+        if inp.settle == 1 {
+            // More than one role-1 unit in the stack keeps a running go-to;
+            // otherwise the unit settles here (mission byte 0x46) and the
+            // unit AI ends.
+            if self.stack_role_count(rules, unit as i32, 1) > 1 && u.orders == GOTO_ORDERS {
+                return out;
+            }
+            out.hold_write = Some(0x46);
+            out.frame.insert(0x8c, 1);
+            out.stop = "51b1fc";
+            return out;
+        }
+        if inp.settle != 0 {
+            return out;
+        }
+        if inp.busy_city != 0 {
+            f8c = 1;
+            out.frame.insert(0x8c, 1);
+        }
+        // A lone unit whose type's until advance is known by anyone wakes.
+        if self.stack_sum(rules, unit as i32, 2) == 1 {
+            let b = until_advance(rules, usize::from(u.type_id));
+            if b >= 0 {
+                let known = (0..8usize)
+                    .any(|civ| self.techs[civ][b as usize / 8] >> (b as usize % 8) & 1 != 0);
+                if known {
+                    f8c = 1;
+                    out.frame.insert(0x8c, 1);
+                }
+            }
+        }
+        if f8c != 0 {
+            out.stop = "51b1f7";
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod gates_tests {
+    //! The replay of `docs/evidence/ai-rest-gates-vectors.txt`.
+    use super::{GateInputs, WorldState};
+    use std::collections::BTreeMap;
+
+    fn num(field: &str) -> i64 {
+        if let Some(hex) = field.strip_prefix("0x") {
+            i64::from_str_radix(hex, 16).unwrap()
+        } else {
+            field.parse::<i64>().unwrap()
+        }
+    }
+
+    /// The rules text: one `@UNITS` row per id with the vector's until token
+    /// on the mover's type and the role flag on every type, plus a three-row
+    /// `@CIVILIZE` whose comments name advances 0..2 (the short-section
+    /// matcher of `Rules::advance_slot`).
+    fn build_rules(until_type: i64, until: i64, role: i64) -> tot_kit::Rules {
+        let token = match until {
+            -2 => "no",
+            0 => "adv0",
+            1 => "adv1",
+            2 => "adv2",
+            _ => "nil",
+        };
+        let mut text = String::from("@UNITS\n");
+        for id in 0..48i64 {
+            let field1 = if id == until_type { token } else { "nil" };
+            text +=
+                &format!("Unit{id},{field1},0,1,0,1a,1d,1h,1f,1,0,{role},nil,000000000000000\n");
+        }
+        text += "\n@CIVILIZE\n";
+        for k in 0..3 {
+            text += &format!("Advance{k},0,0,0,0,0 ; adv{k}\n");
+        }
+        text += "\n";
+        tot_kit::parse_rules(&text)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        base: &WorldState,
+        tiles: &str,
+        placed: &str,
+        until: i64,
+        knowers: i64,
+        orders: i64,
+        slot: usize,
+        unit_type: i64,
+        owner: i64,
+        x: i64,
+        y: i64,
+    ) -> WorldState {
+        let n = 200;
+        let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
+        let mut terrain = vec![2u8; n];
+        let mut fertility = vec![0u8; n];
+        for (i, t) in tiles.split(',').enumerate() {
+            assert_eq!(t.len(), 5, "{t}");
+            improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
+            owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
+            fertility[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
+            terrain[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+        }
+        let landmass: Vec<u8> = terrain
+            .iter()
+            .map(|&t| if t == 10 { 2 } else { 1 })
+            .collect();
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w: 10,
+            stored_h: 20,
+            terrain,
+            landmass,
+            landmass_values: vec![0; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility,
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements,
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: owner_nib,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        w.game_flags = 0;
+        let mut unit_t = w.units[0].clone();
+        unit_t.id = 0;
+        w.units = vec![unit_t; 16];
+        for (k, c) in placed.split('+').enumerate() {
+            if placed == "-" {
+                break;
+            }
+            let v: Vec<i64> = c.split(',').map(num).collect();
+            assert_eq!(v.len(), 5, "{c}");
+            let u = &mut w.units[v[0] as usize];
+            (u.type_id, u.owner, u.id) = (v[4] as u8, v[1] as u8, 200 + k as u32);
+            (u.x, u.y) = (v[2] as u16, v[3] as u16);
+        }
+        let u = &mut w.units[slot];
+        (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
+        (u.x, u.y) = (x as u16, y as u16);
+        u.orders = orders as u8;
+        // The knowers mask byte: translate it into the civs' tech bits.
+        if until >= 0 {
+            for civ in 0..8usize {
+                if knowers & (1 << civ) != 0 {
+                    w.techs[civ][until as usize / 8] |= 1 << (until as usize % 8);
+                }
+            }
+        }
+        w
+    }
+
+    #[test]
+    fn native_rest_gates_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut hold_count = 0;
+        let mut wake_count = 0;
+        for line in include_str!("../../../docs/evidence/ai-rest-gates-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 4, "{}", &line[..60]);
+            let globals: Vec<i64> = f[0].split(',').map(num).collect();
+            let unit: Vec<i64> = f[2].split(',').map(num).collect();
+            let role = globals[6];
+            let rules = build_rules(unit[1], globals[3], role);
+            let w = build(
+                &base,
+                f[3],
+                f[1],
+                globals[3],
+                globals[4],
+                globals[2],
+                unit[0] as usize,
+                unit[1],
+                unit[2],
+                unit[3],
+                unit[4],
+            );
+            let inp = GateInputs {
+                settle: globals[0] as i32,
+                busy_city: globals[1] as i32,
+            };
+            let got = w.rest_block_gates(&rules, unit[0] as usize, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            assert_eq!(got.stop, want[0], "stop\n{}", &line[..160]);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, v) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(v, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", &line[..160]);
+            assert_eq!(
+                got.hold_write.map(i32::from).unwrap_or(0),
+                want[2].parse::<i32>().unwrap(),
+                "hold\n{}",
+                &line[..160]
+            );
+            if got.hold_write == Some(0x46) {
+                hold_count += 1;
+            }
+            if got.stop == "51b1f7" {
+                wake_count += 1;
+            }
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(hold_count, 648, "{hold_count}");
+        assert_eq!(wake_count, 386, "{wake_count}");
+        eprintln!("{seen:?}");
+    }
+}

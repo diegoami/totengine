@@ -38,6 +38,7 @@ when a later fix added breakages.
 | `ai-rest-founder.json` | `crates/engine/src/ai_rest.rs` | `native_rest_founder_vectors` | 19 |
 | `ai-rest-partisan.json` | `crates/engine/src/ai_rest.rs` | `native_rest_partisan_vectors` | 25 |
 | `ai-rest-claim.json` | `crates/engine/src/ai_rest.rs` | `native_rest_claim_vectors` | 18 |
+| `ai-rest-gates.json` | `crates/engine/src/ai_rest.rs` | `native_rest_gates_vectors` | 19 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -101,3 +102,4 @@ do not hold, as the evidence README says per slice. `steal-tech-survivors.json` 
 (any value at or above the greatest possible stack-and-size bonus is unobservable — a candidate that
 pays it can never be adopted, and 16 unit slots cap the ring's bonus far below 99) and the stack
 walk's `fast` argument (the global `0x5de648` the harness never sets; both paths read the same data).
+`ai-rest-gates-survivors.json` (1) runs with `native_rest_gates_vectors`: the stack-walk mode (0x56b64b mode 2, the stack size, read as mode 3, the attack sum) is equivalent on the harness because the test rules give every type attack 1 — the two modes then agree on every stack.

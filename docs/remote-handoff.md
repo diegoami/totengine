@@ -484,10 +484,14 @@ foreign-claim rest exception; 18/18 mutations): a fortress-resting unit leaves t
 foreign-claimed tile only under a `0x4`-treaty whose claimant's reputation minus the pair counter is at
 most 6, and even then only when not allied and within 3 tiles of the own nearest city; the counter byte
 (`0x5f68f0 + 3348*me + claim`, byte-stride) is a kernel input — the engine does not host that table. The
-rest block's next uncovered stretch is the gates from `0x511f4c` (the settle block `-0xe0 == 1` with the
-`+0xe = 0x46` write and the exits `0x51b1fc`/`0x51b1f7`, the stack walkers `0x56b92f`/`0x56b64b` as
-native callees, the until-advance wake reading `0x5f4708 + 40*type` and the knowers masks
-`0x6076d2 + advance`), then the healing block at `0x512067`.
+settle/gates tail from `0x511f4c` **is ported** (2026-12-19, `engine::ai_rest::rest_block_gates`,
+`tools/ai_rest_gates_check.py`, evidence §The rest block's settle/gates tail; 19/19 mutations plus one
+documented survivor): settle (`-0xe0 == 1`) writes the mission byte `+0xe = 0x46` (reported) and ends
+the unit AI at `0x51b1fc` unless a running go-to stands over a multi-role-1 stack; the gates end it at
+`0x51b1f7` when busy or when a lone unit's until advance is known by anyone, else leave at `0x512067`.
+**The rest block `0x510ee4..0x512067` is now covered end to end** (head, site search, role-5 founder,
+paradrop via `ai_landing`, Partisan gate, claim exception, gates tail). The unit AI continues at the
+healing block at `0x512067`.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

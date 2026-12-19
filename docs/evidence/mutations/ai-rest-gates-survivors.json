@@ -1,0 +1,7 @@
+[
+ [
+  "sum mode",
+  "        if self.stack_sum(rules, unit as i32, 2) == 1 {",
+  "        if self.stack_sum(rules, unit as i32, 3) == 1 {"
+ ]
+]

@@ -1,0 +1,12 @@
+{
+  "probe": "tools/ai_ferry_stack_check.py",
+  "entry": "0x5125a8",
+  "stops": {
+    "515af3": 668,
+    "514344": 1004,
+    "5127d5": 328
+  },
+  "count": 2000,
+  "seed": 5845,
+  "vectors_sha256": "8c352afb610c80f3c09da43601a193425ce6b95f1da046de5fd47e7e1c6ba369"
+}

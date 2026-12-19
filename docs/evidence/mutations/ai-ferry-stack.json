@@ -1,0 +1,157 @@
+[
+  [
+    "domain gate",
+    "        if inp.domain != 2 {\n            return out;\n        }",
+    "        if inp.domain == 2 {\n            return out;\n        }"
+  ],
+  [
+    "domain stop",
+    "            stop: \"515af3\",",
+    "            stop: \"514344\","
+  ],
+  [
+    "land filter",
+    "            if rules.unit_domain(t).unwrap_or(0) != 0 {\n                continue;\n            }",
+    "            if rules.unit_domain(t).unwrap_or(0) == 0 {\n                continue;\n            }"
+  ],
+  [
+    "orders2 gate",
+    "            if self.units[cur].orders == 2 {",
+    "            if self.units[cur].orders != 2 {"
+  ],
+  [
+    "own distance gate",
+    "                if inp.own_distance != 0 {\n                    continue;\n                }",
+    "                if inp.own_distance == 0 {\n                    continue;\n                }"
+  ],
+  [
+    "assigned inc orders2",
+    "                assigned += 1;\n                if assigned <= inp.requested {",
+    "                assigned += 2;\n                if assigned <= inp.requested {"
+  ],
+  [
+    "requested bound orders2",
+    "                if assigned <= inp.requested {",
+    "                if assigned < inp.requested {"
+  ],
+  [
+    "counter four",
+    "                if inp.counter == 4 || cleared == 0 {",
+    "                if inp.counter != 4 || cleared == 0 {"
+  ],
+  [
+    "cleared zero",
+    "                if inp.counter == 4 || cleared == 0 {",
+    "                if inp.counter == 4 || cleared != 0 {"
+  ],
+  [
+    "orders2 clear",
+    "                    self.units[cur].orders = 0xff;\n                    mask |= 1u32 << (role_byte & 31);\n                    cleared += 1;",
+    "                    self.units[cur].orders = 0xfe;\n                    mask |= 1u32 << (role_byte & 31);\n                    cleared += 1;"
+  ],
+  [
+    "orders2 mask",
+    "                    mask |= 1u32 << (role_byte & 31);",
+    "                    mask |= 1u32 << ((role_byte + 1) & 31);"
+  ],
+  [
+    "orders2 cleared inc",
+    "                    cleared += 1;\n                }\n                continue;",
+    "                    cleared += 2;\n                }\n                continue;"
+  ],
+  [
+    "role1 gate",
+    "            if role_byte as i8 == 1 && assigned < inp.requested {",
+    "            if role_byte as i8 != 1 && assigned < inp.requested {"
+  ],
+  [
+    "role1 request bound",
+    "            if role_byte as i8 == 1 && assigned < inp.requested {",
+    "            if role_byte as i8 == 1 && assigned <= inp.requested {"
+  ],
+  [
+    "role1 assigned",
+    "                assigned += 1;\n                self.units[cur].orders = 1;",
+    "                assigned += 2;\n                self.units[cur].orders = 1;"
+  ],
+  [
+    "role1 orders",
+    "                self.units[cur].orders = 1;",
+    "                self.units[cur].orders = 2;"
+  ],
+  [
+    "other clear orders",
+    "            } else {\n                self.units[cur].orders = 0xff;",
+    "            } else {\n                self.units[cur].orders = 0xfe;"
+  ],
+  [
+    "other mask",
+    "                mask |= 1u32 << (role_byte & 31);\n                cleared += 1;\n            }\n        }",
+    "                mask |= 1u32 << ((role_byte + 1) & 31);\n                cleared += 1;\n            }\n        }"
+  ],
+  [
+    "other cleared inc",
+    "                cleared += 1;\n            }\n        }",
+    "                cleared += 2;\n            }\n        }"
+  ],
+  [
+    "frame mask",
+    "        f.insert(0x8, mask);",
+    "        f.insert(0x8, mask | 1);"
+  ],
+  [
+    "frame count",
+    "        f.insert(0x30, cleared as u32);",
+    "        f.insert(0x30, assigned as u32);"
+  ],
+  [
+    "frame assigned",
+    "        f.insert(0x98, assigned as u32);",
+    "        f.insert(0x98, cleared as u32);"
+  ],
+  [
+    "frame unit",
+    "        f.insert(0x94, unit as u32);",
+    "        f.insert(0x94, 0);"
+  ],
+  [
+    "frame own",
+    "        f.insert(0x134, inp.own_slot as u32);",
+    "        f.insert(0x134, inp.role as u32);"
+  ],
+  [
+    "frame restore",
+    "        f.insert(0x168, unit as u32);",
+    "        f.insert(0x168, 0);"
+  ],
+  [
+    "plan role gate",
+    "        if inp.role == 2 {",
+    "        if inp.role != 2 {"
+  ],
+  [
+    "plan kind",
+    "            out.plan_calls.push(format!(\"{me}:2:{x}:{y}:0\"));",
+    "            out.plan_calls.push(format!(\"{me}:3:{x}:{y}:0\"));"
+  ],
+  [
+    "plan second kind",
+    "            out.plan_calls.push(format!(\"{me}:18:{x}:{y}:0\"));",
+    "            out.plan_calls.push(format!(\"{me}:17:{x}:{y}:0\"));"
+  ],
+  [
+    "plan second gone",
+    "            out.plan_calls.push(format!(\"{me}:18:{x}:{y}:0\"));",
+    "            let _ = (x, y);"
+  ],
+  [
+    "role4 stop",
+    "        out.stop = if inp.role == 4 { \"5127d5\" } else { \"514344\" };",
+    "        out.stop = if inp.role == 4 { \"514344\" } else { \"5127d5\" };"
+  ],
+  [
+    "expand role4 stop",
+    "        out.stop = if inp.role == 4 { \"5127d5\" } else { \"514344\" };",
+    "        out.stop = if inp.role == 2 { \"5127d5\" } else { \"514344\" };"
+  ]
+]

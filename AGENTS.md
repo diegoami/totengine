@@ -1133,6 +1133,20 @@ tile byte `+1` `& 0xc2 == 2` and an owner nibble != `0xf`, which `city_at` lacks
 ferrying entries `0x513464`/`0x514344`), then the settler section `0x516a4b`.., the air section
 `0x50d562`, AI ferrying (#114).
 
+The eighty-sixth step ports **the unit AI's sea-domain stack pass**, `0x50ee31` from `0x5125a8` to the
+role dispatch `0x5127c8` (`engine::ai_ferry::sea_stack_pass`, `tools/ai_ferry_stack_check.py`: 2,000
+native contexts from a sentinel frame, stops `515af3` 668 / `5127d5` 328 / `514344` 1,004, evidence §The
+sea-domain stack pass; 31/31 breakages killed, no survivors). `-0x144 != 2` leaves at `0x515af3`
+unwritten; otherwise the unit walks its same-owner stack from the head (`-0x168` restored to `-0x94`),
+processing only land types (`type +9 == 0`). Orders-2 land mates count as assigned at own distance 0;
+once assigned passes `-0x11c` and (`-0xf4 == 4` or `-0x30 == 0`) they clear to `0xff`, add their role bit
+to mask `-8` and raise `-0x30`. Other land mates of role 1 while assigned < request take orders `1`;
+every other mate clears to `0xff` and updates mask/count. Role 2 calls `0x4792e5(me, 2, x, y, 0)` and
+`(me, 0x12, x, y, 0)` (reported); role 4 exits at `0x5127d5`, others at `0x514344`. **Not wired.** Open:
+the role-4 prelude `0x5127d5`..`0x512950`, the port-search continuation `0x512dba`..`0x513464`, the
+entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
+(#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

@@ -10089,3 +10089,31 @@ wired**. Findings:
   wired.** Open: the unit AI continues at `0x5125a8` (the domain-2 branch; the ferrying entries
   `0x513464`/`0x514344`), then the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
   (#114).
+
+## The sea-domain stack pass
+
+The stretch from `0x5125a8` to the role dispatch `0x5127c8` is executed by
+[`tools/ai_ferry_stack_check.py`](../../tools/ai_ferry_stack_check.py) from a sentinel frame (the domain
+`-0x144`, the unit `-0x168`, owner `-0x180`, tile `-0xd0`/`-0xe4`, own nearest city `-0x3c`, requested
+garrison `-0x11c`, own-city distance `-0x38`, landmass counter `-0xf4` and effective role `-0xe0`),
+stopping at `0x515af3` (not a sea unit, 668 contexts), `0x5127d5` (role 4, 328) or `0x514344` (other
+roles, 1,004) — the plan-slot consumer `0x4792e5` is stubbed and its calls recorded; the stack walkers
+`0x56909a`/`0x568fdf` run natively. The worlds hold placement-linked stacks, foreign units on the same
+tile and the vector's type domains/roles. 2,000 contexts ([`ai-ferry-stack.json`](ai-ferry-stack.json),
+[`ai-ferry-stack-vectors.txt`](ai-ferry-stack-vectors.txt)). Ported as `engine::ai_ferry::sea_stack_pass`
+with the replay test `native_ferry_stack_vectors`; **not wired**. Findings:
+
+- A domain-2 unit walks its same-owner stack from the head; only land types (`+9 == 0`) are processed.
+  A land mate with orders `2` counts as assigned when the unit stands in its own city (`-0x38 == 0`);
+  once the assigned count passes the request `-0x11c` and the counter `-0xf4 == 4` or nothing has been
+  cleared yet (`-0x30 == 0`), its orders become `0xff`, its type role joins the mask `-8` and the cleared
+  count rises.
+- Every other land mate of role 1 while the assigned count is below the request takes orders `1`; every
+  other land mate (or a role-1 mate at/above the request) is cleared to `0xff`, with the same role
+  bit/count update. The unit slot is restored (`-0x168 = -0x94`).
+- A role-2 unit calls `0x4792e5(me, 2, x, y, 0)` and `0x4792e5(me, 0x12, x, y, 0)` (reported, not
+  modelled); role 4 leaves at `0x5127d5`, every other role at `0x514344`. **31 breakages**
+  ([`mutations/ai-ferry-stack.json`](mutations/ai-ferry-stack.json)) are killed; no survivors. **Not
+  wired.** Open: the role-4 prelude `0x5127d5`..`0x512950`, the port-search continuation
+  `0x512dba`..`0x513464`, the entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air
+  section `0x50d562`, AI ferrying (#114).

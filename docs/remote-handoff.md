@@ -303,9 +303,11 @@ So the frame the ported blocks read is built here: the second pillage block's `c
 first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_missile`), and the **role-6 section**
 (step 76, `engine::ai_diplomat`) and the **role-7 land logic** (step 77, `engine::ai_caravan`). The rest block
 `0x510ee4`..`0x512067` and the healing/defence block `0x512067`..`0x5125a8` are ported too (steps 78-84 and 85;
-`engine::ai_rest`). **Next slices:** the unit AI's continuation `0x5125a8` (the domain-2 branch and the
-ferrying entries `0x513464`/`0x514344`), the settler section `0x516a4b`.., the air section `0x50d562`
-(nine frame arguments, large), each entered with a sentinel frame like part B.
+`engine::ai_rest`). The sea-domain stack pass `0x5125a8`..`0x5127c8` is ported too (step 86,
+`engine::ai_ferry::sea_stack_pass`). **Next slices:** the role-4 prelude `0x5127d5`..`0x512950`, the
+port-search continuation `0x512dba`..`0x513464` (the search `0x512950`..`0x512dba` is already ported),
+the entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562` (nine
+frame arguments, large), each entered with a sentinel frame like part B.
 
 ### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
 
@@ -517,9 +519,19 @@ healing block at `0x512067`.
   (`0x53fa30(unit,-1)` rates stack units by `0x53f67a`, persistent damage, +1 pikemen/AEGIS, sea-in-city
   /2, last tie wins, skips land on ocean). Targeted vectors cover that, the fortify rematch, the mode-4
   boundary and the periodic orders-3 clear.
-- **Next:** the unit AI continues at `0x5125a8` (domain 2 vs `0x515af3`; the sea branch with the ferrying
-  entries `0x513464`/`0x514344`), then the settler section `0x516a4b`.., the air section `0x50d562`, AI
-  ferrying (#114).
+- **Next:** the unit AI continues at `0x5125a8` (domain 2 vs `0x515af3`; ported in step 86, below), then the
+  role-4 prelude `0x5127d5`..`0x512950`, the port-search continuation `0x512dba`..`0x513464`, the entries
+  `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
+**The sea-domain stack pass `0x5125a8`..`0x5127c8` (PORTED 2026-12-19, step 86: `engine::ai_ferry::sea_stack_pass`, `tools/ai_ferry_stack_check.py`, evidence §The sea-domain stack pass; 2,000 vectors, 31/31 mutations):**
+- `-0x144 != 2` leaves at `0x515af3` unwritten. Otherwise the unit walks its same-owner stack from the
+  head (`-0x168` ends restored to `-0x94`): land types only (`type +9 == 0`). An orders-2 land mate at own
+  distance 0 (`-0x38 == 0`) increments the assigned count `-0x98`; once it passes `-0x11c` and
+  (`-0xf4 == 4` or cleared count `-0x30 == 0`) its orders become `0xff`, mask `-8 |= 1 << role` and
+  `-0x30++`. Every other land mate of role 1 while assigned < request takes orders `1`, incrementing
+  assigned; every other mate clears to `0xff` with the same mask/count update. Role 2 calls the plan-slot
+  consumer twice (`me, 2, x, y, 0` and `me, 0x12, x, y, 0`), reported; the role dispatch exits role 4 at
+  `0x5127d5`, others at `0x514344`. **31/31 mutations killed.** **Not wired.**
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

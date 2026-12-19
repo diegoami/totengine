@@ -429,6 +429,58 @@ loop with `-0x38`/`0x607c62` reads — sized ~0x5e7..`0x511ab1` before the role-
 `0x511fb7`), the healing block `0x512067`, the ferrying entries `0x513464`/`0x514344`, the settler section
 `0x516a4b`.., the air section `0x50d562`.
 
+### The non-role-5 paradrop block `0x5115e7`..`0x511ab1` (+`0x511ae4`/`0x511bc6` branches) (SIZED 2026-12-18, not decoded — the next slice)
+
+~600 instructions, the **air-paradrop AI block** — a full slice on its own. The branch map, from a first read:
+
+- `0x5115e7`: the unit's type byte (`+8`, `0x607c60`) indexes the type flag dword `0x5f4704`;
+  `test byte [type*40 + 0x5f4705], 1` (the dword's bit 8) — clear → `0x511bc6` (the non-paradrop branch, the
+  role-2/1/0 territory).
+- Flag set: `-0x38` (the OWN nearest city's distance, the prologue's local) == 0 → `0x511ae4` (in the own city —
+  undecoded). Record byte `+0xa` (`0x607c62`) != 0 → `0x511ab1`; orders `+0x11 == 0xc` → `0x511ab1` (a running
+  mission stands).
+- **One loop over the civ's cities with a nested ring, not two phases.** The city loop (`0x511648`.., counter
+  `-0x134`, exits `0x511ab1` when the count is exhausted) gates each city — live, active map, owner == me, the
+  treaty word `0x5f68c9 + 4*civ` bit `0x20`, the distance `0x566c40(city → unit)` <= the global byte `0x5f5ecb`,
+  the city tile free of units (`0x57054f < 0`) — scores it by the size byte `+0xb` + 999 (`-0x34`, strictly
+  greater, `-0x160` the ring direction for this city, reset per city), and for each passing city tracks its
+  coordinates in `-0x88` (x, wrapped on use) and `-0x108` (y) while an inner `-0x5c` ring over the standard eight
+  offsets `0x5d1600`/`0x5d1610` checks: on-map (`0x4030f0`), landable (`0x57073a`), the distance `0x566c40` vs
+  the global byte again, the unit count `0x57054f` compared to `-0x74` and required >= 0, a `j == 8` special case,
+  the flag byte `0x570f15 == 0x40`, the terrain `0x5700ff`, and the distance vs `-0x34` compare.
+- **The drop**: a ring hit (`0x511a46`: `-0x160 >= 0`) paradrops at `(wrap(city.x + dx[j]), city.y + dy[j])` via
+  `0x4a9014` — the AI paradrop helper (the engine's `airdrop` family covers its rules) — then tail `51b2ba`,
+  which is a bare `ret`: the block **exits the whole unit AI**. No hit: `0x511aac` jumps back into the city loop
+  (`0x51165e`), the next city.
+- The stub technique that worked for the rest slices carries over; `0x4a9014` is stubbed and reported. Probe
+  seeds: `-0x38`, the record's `+0xa`, the treaty war words, `0x5f5ecb`, cities with size bytes, the type's flag
+  bit 8 (`0x5f4705 & 1`), and ring-special tiles (an own-claimed abort tile, an ocean tile, a fortress flag).
+
+**The port status (2026-12-19, closed as a duplicate): this block is the one
+[`tools/ai_paradrop_check.py`](../tools/ai_paradrop_check.py) already probes — the seventh slice of #564,
+ported and merged as `engine::airdrop::ai_landing` (the landing table there is initialized to the real
+game's `-2`-at-ocean values, so its vectors carry the real-game landing semantics). No second kernel is
+needed; the unit-AI wiring stays behind the complete playable clients as ever.**
+[`tools/ai_rest_drop_check.py`](../tools/ai_rest_drop_check.py) + `docs/evidence/ai-rest-drop*` remain as an
+independent second verification (the exits: `51b2ba` 119, `511ab1` 255, `511ae4` 1,130, `511bc6` 496;
+119 drops; the prologue-locals gates and the `51b2ba` bare-`ret` are the parts ai_paradrop_check's frame
+does not cover). Its harness leaves the landing table `0x66f8c6` zeroed, so its ring rows score
+ocean-terrain tiles a real game would refuse — the docstring records this; the kernel-side lesson stands:
+**grep the engine and `tools/` for an address before sizing a slice** (the step-73 rule, relearned).
+A first kernel draft replayed most frames but diverged on the ring's score bookkeeping and was dropped,
+not committed. The kernelside notes if ever needed: the encode carries the placed units, the cities
+(x, y, owner), the per-tile fertility nibble, the bound byte, the war flag and the stub answers; the
+harness's count word is the loop bound; the base world must wrap east-west (`game_flags` 0) and the
+unit-based tile owners come from the harness's placed units, so the replay build needs them serialized.
+
+The block's not-paratrooper fallthrough (`0x511bc6`, the Partisan rest gate) **is ported** (2026-12-19,
+`engine::ai_rest::rest_partisan_gate`, `tools/ai_rest_partisan_check.py`, evidence §The rest block's
+Partisan rest gate; 25/25 mutations): only a Partisan with the record byte `+0xa` clear enters; the wait
+counter `+0xf` ticks (busy down, unbusy up to 15) and clears the fortress mark `-0xb8` at 10; while the
+mark stands the scan takes the nearest other live city on the landmass (diamond distance, own civ wins a
+tie), and a foreign one — or none — clears the mark at the tail. The rest block's next uncovered stretch
+is the claim block from `0x511e58` (`0x57024c` claim, then the reputation computation), then the
+role-2/1/0 gates.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

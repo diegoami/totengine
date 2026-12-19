@@ -1041,6 +1041,39 @@ list. **Not wired.** Open: the non-role-5 continuation from `0x5115e7` (the type
 role-2/1/0 gates, the healing block `0x512067`, the ferrying entries, the settler section, the air section
 `0x50d562`, AI ferrying (#114).
 
+The eighty-first step closes **the rest block's paradrop continuation as a duplicate** (`0x5115e7`..): the
+block is the one `tools/ai_paradrop_check.py` already probes (the seventh slice of #564) and
+`engine::airdrop::ai_landing` already ports and verifies, so **no second kernel is built** - the unit-AI
+wiring stays behind the complete playable clients as ever. `tools/ai_rest_drop_check.py` +
+`docs/evidence/ai-rest-drop*` (2,000 contexts, exits `51b2ba` 119, `511ab1` 255, `511ae4` 1,130,
+`511bc6` 496, 119 drops) stay as an independent second verification of the unit-AI frame gates (the
+type-flag dword bit 8, the own-city distance `!= 0`, record `+0xa`/orders `0xc`) and the exits beyond
+ai_paradrop_check's four; its decode corrected a draft misreading four times (the `!= 0` gate, foreign
+at-war city targets, the ring tables' runtime entries 8/9 = `(0, 0)` = the city tile with the `j == 8`
++500, the unit-based `0x57054f`, the terrain term's defense table) and then matched the shipped decode
+throughout. Its harness leaves the landing table `0x66f8c6` zeroed (everything landable - a unicorn
+artifact, not real-game semantics; the docstring records it). A first kernel draft replayed most frames
+but diverged on the ring's score bookkeeping and was dropped, not committed. **Lesson (step-73 rule,
+relearned): grep the engine and `tools/` for a routine's address before sizing a slice** - `ai_landing`
+and `ai_paradrop_check.py` were both in the tree when this slice was sized. Open: the rest block's
+continuation after the paradrop block (the role-2/1/0 gates), the healing block `0x512067`, the ferrying
+entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
+(#114).
+
+The eighty-second step ports **the unit AI's rest block's Partisan rest gate**, `0x50ee31` from `0x511bc6`
+to the join `0x511e58` (`engine::ai_rest::rest_partisan_gate`, `tools/ai_rest_partisan_check.py`: 2,000
+native contexts from a sentinel frame, nothing stubbed, evidence §The rest block's Partisan rest gate; 25
+breakages killed, no survivors). Only a Partisan (the type local `-0x104` = 9) with the record byte `+0xa`
+clear enters — everything else joins unwritten (the vectors caught the first draft running the scan for
+all types). The record's wait counter `+0xf` ticks (busy decrements when nonzero, unbusy increments below
+15) and at 10 clears the fortress mark `-0xb8` (the prologue's `0x570f15(tile) & 0x42 == 0x40`); while the
+mark stands the scan takes the nearest other live city of the active map on the tile's landmass (the
+diamond distance `0x566dad`, own civ wins a tie) into `-0x34`/`-0x160`, and the tail — when the own
+nearest city `-0x3c` differs from the nearest city `-0x84` — clears the mark for a foreign city or none,
+keeping it for an own one. **Not wired.** Open: the claim block from `0x511e58` (`0x57024c`, then the
+reputation computation), the role-2/1/0 gates, the healing block `0x512067`, the ferrying entries
+`0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

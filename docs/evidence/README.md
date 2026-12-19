@@ -9919,3 +9919,62 @@ the replay test `native_rest_founder_vectors`; **not wired**. Findings:
 
 
 
+
+## The rest block's paradrop continuation (a second verification; no new kernel)
+
+The non-role-5 continuation from `0x5115e7` is executed by
+[`tools/ai_rest_drop_check.py`](../../tools/ai_rest_drop_check.py) from a sentinel frame (the unit `-0x168`,
+the owner `-0x180`, the tile `-0xd0`/`-0xe4`, the own nearest city's distance `-0x38`), stopping at the five
+exits `51b2ba` (the drop, a bare `ret` that ends the unit AI; 119 contexts, the drop `0x4a9014` stubbed and
+reported), `511ab1` (the city list exhausted or a standing mission; 255), `511ae4` (the own-city distance
+`!= 0`; 1,130) and `511bc6` (the type-flag dword bit 8 clear; 496) — 2,000 contexts
+([`ai-rest-drop.json`](ai-rest-drop.json), [`ai-rest-drop-vectors.txt`](ai-rest-drop-vectors.txt)).
+
+**This block is the one [`tools/ai_paradrop_check.py`](../../tools/ai_paradrop_check.py) already probes (the
+seventh slice of #564) and `engine::airdrop::ai_landing` already ports and verifies — no second kernel is
+built.** This probe is an independent second verification from the rest path's frame; its decode was
+corrected four times by its own vectors (the own-city distance gate is `!= 0`, so the paradrop runs for
+units *in* their own city; the city loop targets **foreign, at-war** cities; the ring tables' runtime
+entries 8/9 are `(0, 0)` — the city tile itself, with the `j == 8` +500 dropping onto the emptied city; the
+tile owner is the unit-based `0x57054f`) and then matched the shipped decode throughout, including the
+score: +500 for `j == 8`, +50 for a fortress-alone flag byte (`& 0x42 == 0x40`), three times the terrain
+defence byte `0x5d11f1 + terrain*24` (the runtime table `[2,2,2,3,4,6,2,2,3,3,2,0,0,0,0,0]`), plus the
+distance `0x566c40` from the unit — strictly greater wins. Harness note: this probe's base setup leaves the
+landing table `0x66f8c6` zeroed, so `0x57073a` refuses nothing here and ocean-terrain ring tiles are
+scored — unlike a real game, where the table holds `-2` at ocean; the real-game landing semantics live in
+ai_paradrop_check's vectors. A first Rust kernel draft replayed most frames but diverged on the ring's
+score bookkeeping and was **dropped, not committed** (the evidence rule). The unit-AI wiring stays behind
+the complete playable clients. Process lesson relearned (the step-73 rule): grep the engine and `tools/`
+for a routine's address before sizing a slice.
+
+## The rest block's Partisan rest gate
+
+The gate from `0x511bc6` to the join `0x511e58` is executed by
+[`tools/ai_rest_partisan_check.py`](../../tools/ai_rest_partisan_check.py) from a sentinel frame (the unit's
+type `-0x104`, the unit `-0x168`, the owner `-0x180`, the busy-city flag `-0x158`, the fortress mark `-0xb8`,
+the nearest city `-0x84`, the own nearest city `-0x3c`, the tile `-0xd0`/`-0xe4`, the landmass `-0xfc`),
+stopping at the join — every path of the block reaches it — with nothing stubbed; the landmass `0x5701d1` and
+the diamond distance `0x566dad` run native. 2,000 contexts over the pillage probe's map
+([`ai-rest-partisan.json`](ai-rest-partisan.json),
+[`ai-rest-partisan-vectors.txt`](ai-rest-partisan-vectors.txt)). Ported as
+`engine::ai_rest::rest_partisan_gate` with the replay test `native_rest_partisan_vectors`; **not wired**.
+Findings:
+
+- Only a Partisan (the type local `-0x104` = 9) with the record byte `+0xa` clear enters; every other unit
+  joins at `0x511e58` unwritten (the vectors caught the first draft running the city scan for all types).
+- The record's wait counter `+0xf` (`0x607c67`): busy decrements it when nonzero, an unbusy unit increments
+  it below 15; once it reaches 10 the fortress mark `-0xb8` (the prologue's `0x570f15(tile) & 0x42 == 0x40`)
+  is cleared — the Partisan stops waiting.
+- While the mark stands the scan runs: the nearest live city of the active map on the tile's landmass
+  except the nearest city (`-0x84`), the smallest diamond distance `0x566dad` to the unit's tile wins
+  (9999 init; on a tie the unit's own civ's city wins), tracked in `-0x34`/`-0x160` (9999/-1 init, the loop
+  counter `-0x134` increment-before-test). At the tail, when the own nearest city `-0x3c` differs from the
+  nearest city: a found city of ANOTHER civ — or no city at all — clears `-0xb8` (the Partisan leaves the
+  rest block to act); a found own city keeps the mark. The rest block continues at `0x511e58` with the
+  claim block (the next uncovered stretch).
+- The harness's landmass labeling is one land landmass (1) and ocean (2) — the replay build derives it from
+  the terrain exactly as the founder build does; the vectors seed `-0xfc` = 2 in 403 contexts to exercise
+  the landmass refusal. **25 breakages**
+  ([`mutations/ai-rest-partisan.json`](mutations/ai-rest-partisan.json)) are killed; no survivors (the
+  loop's counter init write is always overwritten by the first iteration — the bound `max(1, ..)` never
+  yields 0 — so an init mutation would be unobservable and is not in the list).

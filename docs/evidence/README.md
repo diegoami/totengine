@@ -10202,3 +10202,34 @@ with the replay test `native_ferry_entry_vectors`; **not wired**. Findings:
   leaves at `0x514344`. **24 breakages** ([`mutations/ai-ferry-entry.json`](mutations/ai-ferry-entry.json))
   are killed; no survivors. **Not wired.** Open: the ring search and actions `0x5135f7`..`0x514287`, the
   entry `0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
+## The ferry city picker
+
+The stretch from `0x514344` to `0x51469d` is executed by
+[`tools/ai_ferry_city_check.py`](../../tools/ai_ferry_city_check.py) from a sentinel frame (hold flag
+`-0x1c`, role `-0xe0`, busy flag `-0x158`, unit `-0x168`, mask `-8`, owner `-0x180`, own distance
+`-0x38`, own city `-0x3c`, landmass `-0xfc`, tile x/y `-0xd0`/`-0xe4`), stopping at `0x51b1c0` (233
+contexts), `0x515af3` (111) or `0x51469d` (1,656). Nothing is stubbed: the city/water/distance/owner
+accessors, `0x505b1f` and the AI-slot lookup `0x479509` run natively over the vector's map, cities,
+units, counters table (`0x5f7270`) and 48-entry AI slot table (`0x5f73b2` + 8 k); 357 `0x505b1f` calls.
+2,000 contexts ([`ai-ferry-city.json`](ai-ferry-city.json),
+[`ai-ferry-city-vectors.txt`](ai-ferry-city-vectors.txt)). Ported as
+`engine::ai_ferry::ferry_city_pick` with the replay test `native_ferry_city_vectors`; **not wired**.
+Findings:
+
+- A nonzero hold flag leaves at `0x51b1c0`; a non-role-4 unit with a nonzero busy flag leaves at
+  `0x515af3`. Running go-to orders (`0x0c`), a mask without bits 0/1, or a zero type hold byte leaves at
+  `0x51469d` without writes.
+- The city table is walked over `0x607668` slots: live cities of map 0 of the owner pass the counter
+  `0x5f7270[me][landmass] == 1` (`0x5701d1`), then share water with the own city at own distance 0
+  (`0x435ca5`) or touch the unit's water body otherwise (`0x4358f8`). The score is the diamond distance
+  `0x566dad`; a tile without a unit (`0x57054f < 0`) halves it, otherwise the AI-slot lookup
+  `0x479509(me, x, y, map, 1)` subtracts a third when nonzero. Each strictly lower score gives the unit
+  `0x505b1f(unit, 0x41, x, y)` (orders `0x0c`, destination, mission byte `0x41` reported). The AI-slot
+  lookup matches x/y/map/kind over 48 entries and returns the maximum magnitude of the signed value
+  bytes, including the byte-width comparison quirk. **35 breakages**
+  ([`mutations/ai-ferry-city.json`](mutations/ai-ferry-city.json)) are killed; two documented
+  equivalents ([`mutations/ai-ferry-city-survivors.json`](mutations/ai-ferry-city-survivors.json)):
+  swapping `cities_share_water`'s arguments (symmetric) and `>` vs `>=` in the AI-slot maximum. **Not
+  wired.** Open: the ring search and actions `0x5135f7`..`0x514287`, the rest of `0x514344`..,
+  the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).

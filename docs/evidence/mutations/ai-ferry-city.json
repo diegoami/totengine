@@ -1,0 +1,177 @@
+[
+  [
+    "hold gate",
+    "        if inp.hold_flag != 0 {\n            out.stop = \"51b1c0\";",
+    "        if inp.hold_flag == 0 {\n            out.stop = \"51b1c0\";"
+  ],
+  [
+    "role busy gate",
+    "        if inp.role != 4 && inp.busy != 0 {\n            out.stop = \"515af3\";",
+    "        if inp.role == 4 && inp.busy != 0 {\n            out.stop = \"515af3\";"
+  ],
+  [
+    "busy gate",
+    "        if inp.role != 4 && inp.busy != 0 {\n            out.stop = \"515af3\";",
+    "        if inp.role != 4 && inp.busy == 0 {\n            out.stop = \"515af3\";"
+  ],
+  [
+    "orders gate",
+    "        if u.orders == 0x0c || (inp.mask & 3) == 0 || hold == 0 {",
+    "        if u.orders != 0x0c || (inp.mask & 3) == 0 || hold == 0 {"
+  ],
+  [
+    "mask gate",
+    "        if u.orders == 0x0c || (inp.mask & 3) == 0 || hold == 0 {",
+    "        if u.orders == 0x0c || (inp.mask & 3) != 0 || hold == 0 {"
+  ],
+  [
+    "hold gate zero",
+    "        if u.orders == 0x0c || (inp.mask & 3) == 0 || hold == 0 {",
+    "        if u.orders == 0x0c || (inp.mask & 3) == 0 || hold != 0 {"
+  ],
+  [
+    "best init",
+    "        let mut best = 24i32;",
+    "        let mut best = 25i32;"
+  ],
+  [
+    "city live",
+    "            if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) != me {",
+    "            if city.city_id != 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) != me {"
+  ],
+  [
+    "city owner",
+    "            if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) != me {",
+    "            if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) == me {"
+  ],
+  [
+    "frame landmass",
+    "            put(&mut out.frame, 0x174, i64::from(lm));",
+    "            put(&mut out.frame, 0x174, i64::from(lm + 1));"
+  ],
+  [
+    "counter gate",
+    "            if counter != 1 {\n                continue;\n            }",
+    "            if counter == 1 {\n                continue;\n            }"
+  ],
+  [
+    "water own gate",
+    "                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)",
+    "                inp.own_slot < 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)"
+  ],
+  [
+    "share water neg",
+    "                    && self.cities_share_water(inp.own_slot as usize, slot)",
+    "                    && !self.cities_share_water(inp.own_slot as usize, slot)"
+  ],
+  [
+    "touch water neg",
+    "                self.touches_water(slot, inp.unit_landmass as u8)",
+    "                !self.touches_water(slot, inp.unit_landmass as u8)"
+  ],
+  [
+    "touch water body",
+    "                self.touches_water(slot, inp.unit_landmass as u8)",
+    "                self.touches_water(slot, (inp.unit_landmass as u8).wrapping_add(1))"
+  ],
+  [
+    "score frame",
+    "            let mut score = self.step_distance((ux, uy), (cx, cy));\n            put(&mut out.frame, 0x6c, i64::from(score));",
+    "            let mut score = self.step_distance((ux, uy), (cx, cy));\n            put(&mut out.frame, 0x6c, i64::from(score + 1));"
+  ],
+  [
+    "owner branch",
+    "            if owner < 0 {\n                score /= 2;",
+    "            if owner >= 0 {\n                score /= 2;"
+  ],
+  [
+    "owner half",
+    "                score /= 2;",
+    "                score /= 4;"
+  ],
+  [
+    "ai value gate",
+    "            } else if Self::ai_slot_value(",
+    "            } else if false && Self::ai_slot_value("
+  ],
+  [
+    "ai value third",
+    "                score -= score / 3;",
+    "                score -= score / 2;"
+  ],
+  [
+    "ai value zero",
+    "            ) != 0\n            {",
+    "            ) == 0\n            {"
+  ],
+  [
+    "ai match x",
+    "            if i32::from(s.x) != x",
+    "            if i32::from(s.x) == x"
+  ],
+  [
+    "ai match y",
+    "                || i32::from(s.y) != y",
+    "                || i32::from(s.y) == y"
+  ],
+  [
+    "ai match map",
+    "                || i32::from(s.map) != map",
+    "                || i32::from(s.map) == map"
+  ],
+  [
+    "ai match kind",
+    "                || i32::from(s.kind) != kind",
+    "                || i32::from(s.kind) == kind"
+  ],
+  [
+    "ai abs",
+    "            let cur = if v > 0 { v } else { -v };",
+    "            let cur = if v > 0 { v } else { v };"
+  ],
+  [
+    "ai best set",
+    "            best = if v > 0 { v } else { -v };",
+    "            best = cur + 1;"
+  ],
+  [
+    "improve compare",
+    "            if best > score {",
+    "            if best >= score {"
+  ],
+  [
+    "improve frame",
+    "            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(best));",
+    "            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(score + 1));"
+  ],
+  [
+    "set orders",
+    "                self.units[unit].orders = 0x0c;",
+    "                self.units[unit].orders = 0xFF;"
+  ],
+  [
+    "set goto",
+    "                self.units[unit].goto = Some((city.x, city.y));",
+    "                self.units[unit].goto = Some((city.y, city.x));"
+  ],
+  [
+    "mission value",
+    "                out.mission_write = Some(0x41);",
+    "                out.mission_write = Some(0x40);"
+  ],
+  [
+    "goto call push",
+    "                out.goto_calls.push((cx, cy));",
+    "                out.goto_calls.push((cx + 1, cy));"
+  ],
+  [
+    "final counter",
+    "        put(&mut out.frame, 0x134, i64::from(count));",
+    "        put(&mut out.frame, 0x134, i64::from(count + 1));"
+  ],
+  [
+    "initial stop",
+    "            stop: \"51469d\",\n            frame: BTreeMap::new(),\n            mission_write: None,\n            goto_calls: Vec::new(),\n        };\n        if inp.hold_flag != 0 {",
+    "            stop: \"514344\",\n            frame: BTreeMap::new(),\n            mission_write: None,\n            goto_calls: Vec::new(),\n        };\n        if inp.hold_flag != 0 {"
+  ]
+]

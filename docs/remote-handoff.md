@@ -307,8 +307,9 @@ first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_mis
 `engine::ai_ferry::sea_stack_pass`). The role-4 prelude `0x5127d5`..`0x512950` is ported too (step 87,
 `engine::ai_ferry::role4_prelude`). The port-search continuation `0x512dba`..`0x513464` is ported too
 (step 88, `engine::ai_ferry::role4_continuation`). The ferry entry prelude `0x513464`..`0x5135f7` is
-ported too (step 89, `engine::ai_ferry::ferry_entry`). **Next slices:** the ring search and actions
-`0x5135f7`..`0x514287`, the entry `0x514344`, the settler section `0x516a4b`.., the air section
+ported too (step 89, `engine::ai_ferry::ferry_entry`). The ferry city picker `0x514344`..`0x51469d` is
+ported too (step 90, `engine::ai_ferry::ferry_city_pick`). **Next slices:** the ring search and actions
+`0x5135f7`..`0x514287`, the rest of `0x514344`.., the settler section `0x516a4b`.., the air section
 `0x50d562` (nine frame arguments, large), each entered with a sentinel frame like part B.
 
 ### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
@@ -565,8 +566,19 @@ healing block at `0x512067`.
   `-0x178 != 0`, the city at the destination words `+0x14`/`+0x16` (`0x42fe9b`; its slot goes to `-0x134`
   even when `-1`) has flags `0x80`, `0x4358f8(city, -0xfc)` touches the unit's water body and
   `turn & 0xf != 0`. Continue at `0x5135f7` when final `-0xc0`, `-0x90` or `-0x1c` is nonzero, else
-  `0x514344`. **24/24 mutations killed.** **Not wired.** **Next:** the ring search/actions
-  `0x5135f7`..`0x514287`, then `0x514344`.
+  `0x514344`. **24/24 mutations killed.** **Not wired.**
+
+**The ferry city picker `0x514344`..`0x51469d` (PORTED 2026-12-20, step 90: `engine::ai_ferry::ferry_city_pick`, `tools/ai_ferry_city_check.py`, evidence §The ferry city picker; 2,000 vectors, 35/35 mutations + 2 documented equivalents):**
+- Hold flag `-0x1c != 0` exits `51b1c0`; non-role-4 with busy `-0x158 != 0` exits `515af3`; orders `0x0c`,
+  mask bits 0/1 clear or zero type hold byte exits `51469d` unwritten.
+- The city loop over `city_count` slots keeps live map-0 own cities with counter `0x5f7270[me][lm] == 1`
+  and water sharing (`0x435ca5` own city at own distance 0, else `0x4358f8` unit body). Score is
+  `0x566dad` distance: halved on a tile without a unit (`0x57054f < 0`), else minus a third when
+  `0x479509(me,x,y,map,1)` is nonzero (48-entry AI slot table maximum magnitude; byte-width compare
+  quirk). Each strict improvement gives `0x505b1f(unit,0x41,x,y)`: orders `0x0c`, destination, mission
+  `0x41` reported. Frame writes `0x34/0x134/0x174/0x6c`. **35/35 killed** (+2 equivalents: water-sharing
+  symmetry, `>`/`>=` same-value tie). **Not wired.** **Next:** the ring search/actions
+  `0x5135f7`..`0x514287`, the rest of `0x514344`..
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

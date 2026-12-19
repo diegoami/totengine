@@ -1,0 +1,12 @@
+[
+  [
+    "share water args",
+    "                    && self.cities_share_water(inp.own_slot as usize, slot)",
+    "                    && self.cities_share_water(slot, inp.own_slot as usize)"
+  ],
+  [
+    "ai best compare",
+    "            if i32::from((best as u8) as i8) > cur {",
+    "            if i32::from((best as u8) as i8) >= cur {"
+  ]
+]

@@ -1184,6 +1184,19 @@ the destination city (`0x42fe9b`; slot written to `-0x134` even `-1`) has flags 
 `0x5135f7`..`0x514287`, the entry `0x514344`, the settler section `0x516a4b`.., the air section
 `0x50d562`, AI ferrying (#114).
 
+The ninetieth step ports **the ferry city picker**, `0x50ee31` from `0x514344` to `0x51469d`
+(`engine::ai_ferry::ferry_city_pick`, `tools/ai_ferry_city_check.py`: 2,000 native contexts, stops
+`51469d` 1,656 / `51b1c0` 233 / `515af3` 111, 357 `0x505b1f` calls, evidence §The ferry city picker;
+35/35 breakages killed, two documented equivalents in `mutations/ai-ferry-city-survivors.json`: swapping
+the symmetric `cities_share_water` args, and `>`/`>=` on the AI-slot maximum tie). Hold flag `-0x1c`
+exits `51b1c0`; non-role-4 busy exits `515af3`; orders `0x0c`/mask bits 0-1 clear/zero hold exit
+`51469d`. The city loop keeps live map-0 own cities with counter `0x5f7270 == 1` and water sharing
+(`0x435ca5` at own distance 0 else `0x4358f8`), scores by `0x566dad` distance, halves without a unit
+(`0x57054f < 0`), or subtracts a third when the 48-entry AI-slot lookup `0x479509` is nonzero; each strict
+improvement issues `0x505b1f(unit,0x41,x,y)` (orders/destination set, mission reported). **Not wired.**
+Open: the ring search/actions `0x5135f7`..`0x514287`, the rest of `0x514344`.., the settler section
+`0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

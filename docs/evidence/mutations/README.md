@@ -44,6 +44,7 @@ when a later fix added breakages.
 | `ai-ferry-role4.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4_vectors` | 24 |
 | `ai-ferry-role4b.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4b_vectors` | 51 |
 | `ai-ferry-entry.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_entry_vectors` | 24 |
+| `ai-ferry-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_city_vectors` | 35 (+2 equivalent: `ai-ferry-city-survivors.json`) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -108,3 +109,4 @@ do not hold, as the evidence README says per slice. `steal-tech-survivors.json` 
 pays it can never be adopted, and 16 unit slots cap the ring's bonus far below 99) and the stack
 walk's `fast` argument (the global `0x5de648` the harness never sets; both paths read the same data).
 `ai-rest-gates-survivors.json` (1) runs with `native_rest_gates_vectors`: the stack-walk mode (0x56b64b mode 2, the stack size, read as mode 3, the attack sum) is equivalent on the harness because the test rules give every type attack 1 — the two modes then agree on every stack.
+`ai-ferry-city-survivors.json` (2) runs with `native_ferry_city_vectors`: swapping the arguments of `cities_share_water` is equivalent (touching a body of water is symmetric), and `>` versus `>=` in the AI-slot max comparison only differs when the incoming value equals the stored one, where both leave the same answer.

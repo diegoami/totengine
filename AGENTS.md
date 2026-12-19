@@ -14,6 +14,20 @@ Sole exception (owner, 2026-11-12): headless, generated-campaign, experimental
 MCP agent play (#256); decision 0008 §MCP follow-up decisions.
 Exact original-AI #117 remains separate, not a prerequisite for every AI option.
 
+## Cloud environment trigger
+
+If the user says this is a cloud environment / cloud session, or
+`TOTENGINE_RCLONE_CONFIG` is set while `CIVTOT_HOME` is missing or lacks
+`civ2.bak`, run `bash tools/cloud_setup.sh` **before any other work**. It is
+idempotent: it restores the private fixtures from the fixture drive (verified
+archive), installs a local rclone if missing, creates the probe venv with
+`unicorn` and `capstone`, writes `~/.config/totengine-cloud.env`, and runs the
+golden smoke check. Then use `CIVTOT_HOME="$HOME/totengine-data/CIVTOT"` and
+`"$HOME/totengine-probes/bin/python"` (or `source
+"$HOME/.config/totengine-cloud.env"` per shell) for native probes and goldens.
+Never print the rclone secret or commit restored assets. See
+`docs/remote-handoff.md` §1 for the manual fallback.
+
 ## Layout
 
 - `crates/` — Rust workspace: `tot-kit` (format decoders), `engine`,

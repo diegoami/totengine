@@ -1,0 +1,14 @@
+# Claude Code orientation
+
+Read and follow `AGENTS.md` for project orientation, workflow and hard rules.
+
+## Cloud sessions
+
+If the user says this is a cloud environment / cloud session, or
+`TOTENGINE_RCLONE_CONFIG` is set while `CIVTOT_HOME` is missing or lacks
+`civ2.bak`, run `bash tools/cloud_setup.sh` before any other work. It restores
+the private fixtures, prepares `$HOME/totengine-probes/bin/python` with
+`unicorn` and `capstone`, writes `$HOME/.config/totengine-cloud.env`, and runs
+the golden smoke check. Then use `CIVTOT_HOME="$HOME/totengine-data/CIVTOT"`
+and the probe venv (source the env file in each shell). Never print the rclone
+secret or commit restored assets.

@@ -157,11 +157,13 @@ RCLONE_CONFIG="$HOME/.config/rclone/totengine-drive.conf" \
     bash tools/restore-private-fixtures.sh "$HOME/totengine-data"
 ```
 
-In Codex Cloud, supply the fixture-only rclone configuration through the
-setup secret `TOTENGINE_RCLONE_CONFIG`. Install rclone and run the helper
-with only the destination argument. The helper uses a temporary configuration
-with owner-only permissions. An existing `totengine-drive` remote in rclone's
-default config also works. See [the fixture handoff](remote-handoff.md#1-the-private-fixture-drive-google-drive-through-rclone)
+In Codex Cloud (or any cloud session), supply the fixture-only rclone
+configuration through the setup secret `TOTENGINE_RCLONE_CONFIG` and run
+`bash tools/cloud_setup.sh` (or tell the agent this is a cloud environment).
+It installs rclone locally if needed, runs the restore helper, prepares the
+probe venv and golden check, and writes `~/.config/totengine-cloud.env`. The
+restore helper uses a temporary configuration with owner-only permissions. An
+existing `totengine-drive` remote in rclone's default config also works. See [the fixture handoff](remote-handoff.md#1-the-private-fixture-drive-google-drive-through-rclone)
 for the current archive ID and smoke tests.
 
 Set the environment's persistent `CIVTOT_HOME` to the absolute path printed

@@ -32,6 +32,21 @@ request headers, while rclone reads this value inside the session to manage
 OAuth. Start a new session with the edited environment.
 [Claude Code environment variables](https://code.claude.com/docs/en/cloud-environments#set-environment-variables)
 
+In a cloud session, just tell the agent **this is a cloud environment** (or
+run the one-command bootstrap yourself once the environment variables are
+loaded):
+
+```bash
+bash tools/cloud_setup.sh
+source "$HOME/.config/totengine-cloud.env"
+```
+
+`tools/cloud_setup.sh` is idempotent: it restores the private fixtures through
+`tools/restore-private-fixtures.sh` (verified SHA-256), installs rclone into
+`~/.local/bin` if missing, creates `~/.config/totengine-cloud.env`, prepares
+`$HOME/totengine-probes` with `unicorn` and `capstone`, and runs the golden
+smoke check. The manual fallback is below.
+
 Install rclone if needed. Run the restore after the cloud session starts, since
 its environment variables are loaded after the environment setup script. Start
 from `main` and choose a new destination outside the checkout.

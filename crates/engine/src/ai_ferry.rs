@@ -192,6 +192,216 @@ impl WorldState {
     }
 }
 
+/// What the role-4 ferry continuation reads from the unit AI's frame and the
+/// per-civ/landmass tables.
+#[derive(Debug, Clone)]
+pub struct Role4ContInputs {
+    /// The nearest city's distance `-0x178`.
+    pub nearest_dist: i32,
+    /// The sea stack pass's role mask `-8`.
+    pub mask: u32,
+    /// The sea stack pass's cleared count `-0x30`.
+    pub cleared: i32,
+    /// The port search's best score `-0x34`.
+    pub best: i32,
+    /// The selected city's counter `-0x28`.
+    pub counter28: i32,
+    /// The selected city slot `-0x160`.
+    pub selected: i32,
+    /// The port search's allow flag `-0x140`.
+    pub flag140: i32,
+    /// The own-nearest-city distance `-0x38`.
+    pub own_distance: i32,
+    /// The unit's landmass `-0xfc`.
+    pub unit_landmass: i32,
+    /// The civ's landmass counter `-0xf4`.
+    pub counter: i32,
+    /// The own nearest city `-0x3c`.
+    pub own_slot: i32,
+    /// The port search's candidate flag `-0xd8` (read only if not written).
+    pub d8: i32,
+    /// The answer of `0x554aa0(0, 3)`.
+    pub draw: i32,
+    /// The unit's destination words `+0x14`/`+0x16` (signed).
+    pub dest_x: i32,
+    pub dest_y: i32,
+}
+
+/// What the role-4 ferry continuation answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Role4Continuation {
+    /// The exit: `513464` (continue at the next block) or `51b1d4` (unit AI
+    /// end tail).
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+    /// The AI notes `0x4796d0` as `me:x:y:kind:value:0`.
+    pub notes: Vec<String>,
+}
+
+impl WorldState {
+    /// The unit AI's role-4 ferry continuation (`0x512dba`..`0x513464`); see
+    /// the module documentation and `tools/ai_ferry_role4b_check.py`.
+    pub fn role4_continuation(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        inp: &Role4ContInputs,
+        t: &crate::ferry_search::FerryTables,
+    ) -> Role4Continuation {
+        fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
+            f.insert(off, v as i32 as u32);
+        }
+        let mut out = Role4Continuation {
+            stop: "513464",
+            frame: BTreeMap::new(),
+            notes: Vec::new(),
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        let me = i32::from(u.owner & 0x0F);
+        let ty = usize::from(u.type_id);
+        let hold = i32::from(rules.unit_hold(ty).unwrap_or(0) as u8 as i8);
+        let mut best = inp.best;
+        if inp.nearest_dist == 0 {
+            let mismatch =
+                ((i32::from(self.units[unit].work) ^ ((i32::from(self.turn) - 1) & 3)) & 3) != 0;
+            if mismatch {
+                let skip = inp.mask & 0x20 != 0 && inp.mask != 0x20 && hold <= inp.cleared;
+                if !skip {
+                    best = 1000;
+                    put(&mut out.frame, 0x34, i64::from(best));
+                }
+            }
+        }
+        let mult = if inp.counter28 == 4 { 4 } else { 2 };
+        put(&mut out.frame, 0x6c, i64::from(mult));
+        let push_note = |out: &mut Role4Continuation, x: i32, y: i32, kind: i32, value: i32| {
+            out.notes.push(format!("{me}:{x}:{y}:{kind}:{value}:0"));
+        };
+        if 3 * mult > best {
+            let low = (inp.selected & 0x3f) as u32;
+            self.units[unit].work = (0xFF - low) as u8;
+            if inp.selected >= 0 {
+                if let Some(c) = self.cities.get_mut(inp.selected as usize) {
+                    c.flags |= 0x600;
+                }
+            }
+            if inp.flag140 == 0 {
+                let head = self.unit_head_at(inp.dest_x, inp.dest_y, false);
+                let count5 = self.stack_role_count(rules, head, 5);
+                if count5 == 0 {
+                    if inp.counter28 != 5 {
+                        push_note(&mut out, inp.dest_x, inp.dest_y, 5, mult);
+                    }
+                    if inp.counter28 != 5 {
+                        push_note(&mut out, inp.dest_x, inp.dest_y, 0x15, mult - 1);
+                    }
+                }
+                if inp.counter28 != 1 {
+                    push_note(&mut out, inp.dest_x, inp.dest_y, 1, mult);
+                }
+                if inp.counter28 != 0 {
+                    push_note(&mut out, inp.dest_x, inp.dest_y, 0, mult);
+                }
+                if inp.counter28 == 4 || inp.counter28 == 5 {
+                    push_note(&mut out, inp.dest_x, inp.dest_y, 6, mult);
+                }
+            }
+            push_note(&mut out, inp.dest_x, inp.dest_y, 7, 2);
+            return out;
+        }
+        if inp.own_distance != 0 || self.stack_role_count(rules, unit as i32, 4) >= 2 {
+            return out;
+        }
+        if inp.draw == 0 && best != 1000 {
+            return out;
+        }
+        let lm = inp.unit_landmass.max(0) as usize;
+        let want = t
+            .want
+            .get(me as usize)
+            .and_then(|r| r.get(lm))
+            .copied()
+            .unwrap_or(0) as i32;
+        let weight = crate::ferry_helpers::landmass_city_weight(
+            t.cities
+                .get(me as usize)
+                .and_then(|r| r.get(lm))
+                .copied()
+                .unwrap_or(0),
+        );
+        let boost = t
+            .boost
+            .get(me as usize)
+            .and_then(|r| r.get(lm))
+            .copied()
+            .unwrap_or(0);
+        if boost & 0x10 != 0 {
+            return out;
+        }
+        let mut d8 = inp.d8;
+        if want >= weight || inp.counter == 4 {
+            d8 = 1;
+            put(&mut out.frame, 0xd8, 1);
+        }
+        let mut f140 = inp.flag140;
+        let allow = t
+            .allow
+            .get(me as usize)
+            .and_then(|r| r.get(lm))
+            .copied()
+            .unwrap_or(0);
+        if allow != 0 {
+            f140 = 1;
+            put(&mut out.frame, 0x140, 1);
+        }
+        if d8 == 0 && f140 == 0 {
+            return out;
+        }
+        let own = inp.own_slot;
+        put(&mut out.frame, 0x134, i64::from(own));
+        let (cx, cy) = if own >= 0 {
+            self.cities
+                .get(own as usize)
+                .map_or((0, 0), |c| (i32::from(c.x), i32::from(c.y)))
+        } else {
+            (0, 0)
+        };
+        if own >= 0 {
+            if let Some(c) = self.cities.get_mut(own as usize) {
+                c.flags |= 0x600;
+            }
+        }
+        if d8 != 0 {
+            let head = self.unit_head_at(cx, cy, false);
+            let count5 = self.stack_role_count(rules, head, 5);
+            if count5 == 0 {
+                if inp.counter != 5 {
+                    push_note(&mut out, cx, cy, 5, mult);
+                }
+                if inp.counter != 5 {
+                    push_note(&mut out, cx, cy, 0x15, mult - 1);
+                }
+            }
+            if inp.counter != 1 {
+                push_note(&mut out, cx, cy, 1, mult);
+            }
+            if inp.counter != 0 {
+                push_note(&mut out, cx, cy, 0, mult);
+            }
+            if inp.counter == 4 || inp.counter == 5 {
+                push_note(&mut out, inp.dest_x, inp.dest_y, 6, mult);
+            }
+        }
+        push_note(&mut out, cx, cy, 7, 2);
+        put(&mut out.frame, 0xc4, 8);
+        out.stop = "51b1d4";
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-ferry-stack-vectors.txt`.
@@ -409,5 +619,172 @@ mod tests {
         assert_eq!(seen.get("513464"), Some(&1474));
         assert_eq!(seen.get("512950"), Some(&526));
         eprintln!("{seen:?}");
+    }
+
+    #[test]
+    fn native_ferry_role4b_vectors() {
+        use super::Role4ContInputs;
+        use crate::ferry_search::FerryTables;
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        let mut notes = 0usize;
+        for line in include_str!("../../../docs/evidence/ai-ferry-role4b-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 5, "{}", &line[..60.min(line.len())]);
+            let g: Vec<i64> = f[0].split(',').map(num).collect();
+            assert_eq!(g.len(), 16, "{}", &line[60.min(line.len())..]);
+            let mut rows = BTreeMap::new();
+            for t in f[2].split('+') {
+                let v: Vec<i64> = t.split(',').map(num).collect();
+                assert_eq!(v.len(), 4, "{t}");
+                rows.insert(v[0], (v[1], v[2], v[3]));
+            }
+            let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+            let mut advanced = String::from("@UNITS_ADVANCED\n");
+            for id in 0..50i64 {
+                let (dom, hold, role) = rows.get(&id).copied().unwrap_or((0, 0, 0));
+                text += &format!(
+                    "Unit{id},nil,{dom},1,0,1a,1d,1h,1f,1,{hold},{role},nil,000000000000000\n"
+                );
+                advanced += "11111111,0,0,0,0,0,00000000\n";
+            }
+            text += "\n@TERRAIN\n";
+            for _ in 0..11 {
+                text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
+            }
+            text += "\n";
+            text += &advanced;
+            let rules = tot_kit::parse_rules(&text);
+            let mut w = base.clone();
+            let mut proto = w.units[0].clone();
+            proto.id = 0;
+            w.units = vec![proto; 16];
+            let units: Vec<Vec<i64>> = f[3]
+                .split('+')
+                .map(|u| u.split(',').map(num).collect())
+                .collect();
+            let mover = units[0][0] as usize;
+            for u in &units {
+                let s = &mut w.units[u[0] as usize];
+                (s.type_id, s.owner, s.id) = (u[1] as u8, u[2] as u8, 100 + u[0] as u32);
+                (s.x, s.y) = (u[3] as u16, u[4] as u16);
+                s.stack_pos = u[5] as u16;
+                s.work = u[6] as u8;
+                s.orders = u[7] as u8;
+            }
+            w.units[mover].goto = if g[13] >= 0 && g[14] >= 0 {
+                Some((g[13] as u16, g[14] as u16))
+            } else {
+                None
+            };
+            let template = w.cities[0].clone();
+            w.cities.clear();
+            let mut dead = template.clone();
+            dead.city_id = 0;
+            dead.owner = 0;
+            dead.flags = 0;
+            w.cities.push(dead);
+            for (i, c) in f[1].split('+').enumerate() {
+                let v: Vec<i64> = c.split(',').map(num).collect();
+                assert_eq!(v.len(), 4, "{c}");
+                let mut city = template.clone();
+                city.x = v[0] as u16;
+                city.y = v[1] as u16;
+                city.owner = v[2] as u16;
+                city.map_id = 0;
+                city.city_id = 901 + i as u32;
+                city.flags = v[3] as u32;
+                w.cities.push(city);
+            }
+            let grids: Vec<Vec<i64>> = f[4]
+                .split('/')
+                .map(|raw| raw.split(',').map(num).collect())
+                .collect();
+            let to16 = |g: &Vec<i64>| -> Vec<Vec<u16>> {
+                g.chunks(6)
+                    .map(|r| r.iter().map(|&x| x as u16).collect())
+                    .collect()
+            };
+            let to8 = |g: &Vec<i64>| -> Vec<Vec<u8>> {
+                g.chunks(6)
+                    .map(|r| r.iter().map(|&x| x as u8).collect())
+                    .collect()
+            };
+            let tables = FerryTables {
+                want: to16(&grids[0]),
+                fear: vec![vec![0u16; 6]; 8],
+                allow: to8(&grids[1]),
+                boost: to8(&grids[2]),
+                counter: vec![vec![0u8; 6]; 8],
+                cities: to8(&grids[3]),
+            };
+            w.turn = g[15] as i16;
+            let inp = Role4ContInputs {
+                nearest_dist: g[0] as i32,
+                mask: g[1] as u32,
+                cleared: g[2] as i32,
+                best: g[3] as i32,
+                counter28: g[4] as i32,
+                selected: g[5] as i32,
+                flag140: g[6] as i32,
+                own_distance: g[7] as i32,
+                unit_landmass: g[8] as i32,
+                counter: g[9] as i32,
+                own_slot: g[10] as i32,
+                d8: g[11] as i32,
+                draw: g[12] as i32,
+                dest_x: g[13] as i32,
+                dest_y: g[14] as i32,
+            };
+            let got = w.role4_continuation(&rules, mover, &inp, &tables);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{}", short);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, val) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(val, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", short);
+            assert_eq!(
+                i64::from(w.units[mover].work),
+                num(want[2]),
+                "work\n{}",
+                short
+            );
+            for (i, fw) in want[3].split('+').enumerate() {
+                assert_eq!(
+                    i64::from(w.cities[1 + i].flags),
+                    num(fw),
+                    "city flags {i}\n{}",
+                    short
+                );
+            }
+            let calls = if got.notes.is_empty() {
+                "-".to_string()
+            } else {
+                got.notes.join("+")
+            };
+            assert_eq!(calls, want[4], "notes\n{}", short);
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+            notes += got.notes.len();
+        }
+        assert_eq!(seen.get("513464"), Some(&1750));
+        assert_eq!(seen.get("51b1d4"), Some(&250));
+        assert_eq!(notes, 3569);
+        eprintln!("{seen:?} notes {notes}");
     }
 }

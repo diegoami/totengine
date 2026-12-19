@@ -1,0 +1,257 @@
+[
+  [
+    "parity distance",
+    "        if inp.nearest_dist == 0 {",
+    "        if inp.nearest_dist != 0 {"
+  ],
+  [
+    "parity mismatch",
+    "            if mismatch {",
+    "            if !mismatch {"
+  ],
+  [
+    "parity turn dec",
+    "                ((i32::from(self.units[unit].work) ^ ((i32::from(self.turn) - 1) & 3)) & 3) != 0;",
+    "                ((i32::from(self.units[unit].work) ^ (i32::from(self.turn) & 3)) & 3) != 0;"
+  ],
+  [
+    "parity bit",
+    "                let skip = inp.mask & 0x20 != 0 && inp.mask != 0x20 && hold <= inp.cleared;",
+    "                let skip = inp.mask & 0x10 != 0 && inp.mask != 0x20 && hold <= inp.cleared;"
+  ],
+  [
+    "parity exact",
+    "                let skip = inp.mask & 0x20 != 0 && inp.mask != 0x20 && hold <= inp.cleared;",
+    "                let skip = inp.mask & 0x20 != 0 && inp.mask == 0x20 && hold <= inp.cleared;"
+  ],
+  [
+    "parity hold",
+    "                let skip = inp.mask & 0x20 != 0 && inp.mask != 0x20 && hold <= inp.cleared;",
+    "                let skip = inp.mask & 0x20 != 0 && inp.mask != 0x20 && hold < inp.cleared;"
+  ],
+  [
+    "skip invert",
+    "                if !skip {\n                    best = 1000;",
+    "                if skip {\n                    best = 1000;"
+  ],
+  [
+    "best value",
+    "                    best = 1000;",
+    "                    best = 999;"
+  ],
+  [
+    "mult cond",
+    "        let mult = if inp.counter28 == 4 { 4 } else { 2 };",
+    "        let mult = if inp.counter28 != 4 { 4 } else { 2 };"
+  ],
+  [
+    "mult swap",
+    "        let mult = if inp.counter28 == 4 { 4 } else { 2 };",
+    "        let mult = if inp.counter28 == 4 { 2 } else { 4 };"
+  ],
+  [
+    "mult frame",
+    "        put(&mut out.frame, 0x6c, i64::from(mult));",
+    "        put(&mut out.frame, 0x6c, i64::from(mult + 1));"
+  ],
+  [
+    "branch A compare",
+    "        if 3 * mult > best {",
+    "        if 3 * mult >= best {"
+  ],
+  [
+    "branch A factor",
+    "        if 3 * mult > best {",
+    "        if 2 * mult > best {"
+  ],
+  [
+    "work low",
+    "            let low = (inp.selected & 0x3f) as u32;",
+    "            let low = (inp.selected & 0x1f) as u32;"
+  ],
+  [
+    "work value",
+    "            self.units[unit].work = (0xFF - low) as u8;",
+    "            self.units[unit].work = (0xFE - low) as u8;"
+  ],
+  [
+    "city flags A",
+    "                    c.flags |= 0x600;",
+    "                    c.flags |= 0x200;"
+  ],
+  [
+    "flag140 A",
+    "            if inp.flag140 == 0 {",
+    "            if inp.flag140 != 0 {"
+  ],
+  [
+    "head count A",
+    "                if count5 == 0 {",
+    "                if count5 != 0 {"
+  ],
+  [
+    "note kind5 A",
+    "                        push_note(&mut out, inp.dest_x, inp.dest_y, 5, mult);",
+    "                        push_note(&mut out, inp.dest_x, inp.dest_y, 4, mult);"
+  ],
+  [
+    "note 15 A",
+    "                        push_note(&mut out, inp.dest_x, inp.dest_y, 0x15, mult - 1);",
+    "                        push_note(&mut out, inp.dest_x, inp.dest_y, 0x14, mult - 1);"
+  ],
+  [
+    "note 15 val A",
+    "                        push_note(&mut out, inp.dest_x, inp.dest_y, 0x15, mult - 1);",
+    "                        push_note(&mut out, inp.dest_x, inp.dest_y, 0x15, mult);"
+  ],
+  [
+    "note 1 A",
+    "                    push_note(&mut out, inp.dest_x, inp.dest_y, 1, mult);",
+    "                    push_note(&mut out, inp.dest_x, inp.dest_y, 2, mult);"
+  ],
+  [
+    "note 0 A",
+    "                    push_note(&mut out, inp.dest_x, inp.dest_y, 0, mult);",
+    "                    push_note(&mut out, inp.dest_x, inp.dest_y, 3, mult);"
+  ],
+  [
+    "note 6 cond A",
+    "                if inp.counter28 == 4 || inp.counter28 == 5 {",
+    "                if inp.counter28 == 4 {"
+  ],
+  [
+    "note 7 A",
+    "            push_note(&mut out, inp.dest_x, inp.dest_y, 7, 2);",
+    "            push_note(&mut out, inp.dest_x, inp.dest_y, 7, 3);"
+  ],
+  [
+    "own distance B",
+    "        if inp.own_distance != 0 || self.stack_role_count(rules, unit as i32, 4) >= 2 {",
+    "        if inp.own_distance == 0 || self.stack_role_count(rules, unit as i32, 4) >= 2 {"
+  ],
+  [
+    "role4 count",
+    "        if inp.own_distance != 0 || self.stack_role_count(rules, unit as i32, 4) >= 2 {",
+    "        if inp.own_distance != 0 || self.stack_role_count(rules, unit as i32, 4) > 2 {"
+  ],
+  [
+    "draw gate",
+    "        if inp.draw == 0 && best != 1000 {",
+    "        if inp.draw != 0 && best != 1000 {"
+  ],
+  [
+    "best1000 gate",
+    "        if inp.draw == 0 && best != 1000 {",
+    "        if inp.draw == 0 && best == 1000 {"
+  ],
+  [
+    "boost bit",
+    "        if boost & 0x10 != 0 {",
+    "        if boost & 0x20 != 0 {"
+  ],
+  [
+    "want compare",
+    "        if want >= weight || inp.counter == 4 {",
+    "        if want > weight || inp.counter == 4 {"
+  ],
+  [
+    "counter four",
+    "        if want >= weight || inp.counter == 4 {",
+    "        if want >= weight || inp.counter != 4 {"
+  ],
+  [
+    "allow gate",
+    "        if allow != 0 {\n            f140 = 1;",
+    "        if allow == 0 {\n            f140 = 1;"
+  ],
+  [
+    "d8 f140 gate",
+    "        if d8 == 0 && f140 == 0 {",
+    "        if d8 == 0 || f140 == 0 {"
+  ],
+  [
+    "frame d8",
+    "            put(&mut out.frame, 0xd8, 1);",
+    "            put(&mut out.frame, 0xd8, 2);"
+  ],
+  [
+    "frame 140",
+    "            put(&mut out.frame, 0x140, 1);",
+    "            put(&mut out.frame, 0x140, 2);"
+  ],
+  [
+    "frame own",
+    "        put(&mut out.frame, 0x134, i64::from(own));",
+    "        put(&mut out.frame, 0x134, i64::from(own + 1));"
+  ],
+  [
+    "city flags own",
+    "            if let Some(c) = self.cities.get_mut(own as usize) {\n                c.flags |= 0x600;",
+    "            if let Some(c) = self.cities.get_mut(own as usize) {\n                c.flags |= 0x200;"
+  ],
+  [
+    "d8 city gate",
+    "        if d8 != 0 {\n            let head = self.unit_head_at(cx, cy, false);",
+    "        if d8 == 0 {\n            let head = self.unit_head_at(cx, cy, false);"
+  ],
+  [
+    "head count B",
+    "            if count5 == 0 {\n                if inp.counter != 5 {",
+    "            if count5 != 0 {\n                if inp.counter != 5 {"
+  ],
+  [
+    "note 5 B",
+    "                    push_note(&mut out, cx, cy, 5, mult);",
+    "                    push_note(&mut out, cx, cy, 4, mult);"
+  ],
+  [
+    "note 15 B",
+    "                    push_note(&mut out, cx, cy, 0x15, mult - 1);",
+    "                    push_note(&mut out, cx, cy, 0x14, mult - 1);"
+  ],
+  [
+    "note 1 B",
+    "                push_note(&mut out, cx, cy, 1, mult);",
+    "                push_note(&mut out, cx, cy, 2, mult);"
+  ],
+  [
+    "note 0 B",
+    "                push_note(&mut out, cx, cy, 0, mult);",
+    "                push_note(&mut out, cx, cy, 3, mult);"
+  ],
+  [
+    "note 6 cond B",
+    "            if inp.counter == 4 || inp.counter == 5 {\n                push_note(&mut out, inp.dest_x, inp.dest_y, 6, mult);",
+    "            if inp.counter == 4 {\n                push_note(&mut out, inp.dest_x, inp.dest_y, 6, mult);"
+  ],
+  [
+    "note 6 coords B",
+    "            if inp.counter == 4 || inp.counter == 5 {\n                push_note(&mut out, inp.dest_x, inp.dest_y, 6, mult);",
+    "            if inp.counter == 4 || inp.counter == 5 {\n                push_note(&mut out, cx, cy, 6, mult);"
+  ],
+  [
+    "note 7 B",
+    "        push_note(&mut out, cx, cy, 7, 2);",
+    "        push_note(&mut out, cx, cy, 7, 3);"
+  ],
+  [
+    "note 7 coords B",
+    "        push_note(&mut out, cx, cy, 7, 2);",
+    "        push_note(&mut out, inp.dest_x, inp.dest_y, 7, 2);"
+  ],
+  [
+    "frame c4",
+    "        put(&mut out.frame, 0xc4, 8);",
+    "        put(&mut out.frame, 0xc4, 4);"
+  ],
+  [
+    "stop tail",
+    "        out.stop = \"51b1d4\";\n        out",
+    "        out.stop = \"513464\";\n        out"
+  ],
+  [
+    "initial stop",
+    "            stop: \"513464\",\n            frame: BTreeMap::new(),\n            notes: Vec::new(),\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let me = i32::from(u.owner & 0x0F);",
+    "            stop: \"51b1d4\",\n            frame: BTreeMap::new(),\n            notes: Vec::new(),\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let me = i32::from(u.owner & 0x0F);"
+  ]
+]

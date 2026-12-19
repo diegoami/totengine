@@ -10141,3 +10141,38 @@ Findings:
   wired.** Open: the port-search continuation `0x512dba`..`0x513464`, the entries
   `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
   (#114).
+
+## The role-4 ferry continuation
+
+The stretch from `0x512dba` to `0x513464` (the successor of the port search) is executed by
+[`tools/ai_ferry_role4b_check.py`](../../tools/ai_ferry_role4b_check.py) from a sentinel frame with the
+port-search locals (best `-0x34`, selected city `-0x160`, its counter `-0x28`, allow flag `-0x140`,
+candidate flag `-0xd8`), the stack-pass mask `-8` and cleared count `-0x30`, nearest city distance
+`-0x178`, unit `-0x168`, own city `-0x3c`, own distance `-0x38`, landmass `-0xfc`, civ counter `-0xf4`,
+owner `-0x180` and destination words `+0x14`/`+0x16`; the AI note `0x4796d0` and uniform draw
+`0x554aa0(0, 3)` are stubbed and recorded; `0x5691ed`, `0x56b92f` and `0x50cd73` run natively over the
+unit stacks and the per-civ/landmass tables (`0x5f6a70` want, `0x5f7070` allow, `0x5f7170` boost,
+`0x5f6e70` cities). Stops: `0x513464` (1,750 contexts) or `0x51b1d4` (250); 3,569 notes. 2,000 contexts
+([`ai-ferry-role4b.json`](ai-ferry-role4b.json), [`ai-ferry-role4b-vectors.txt`](ai-ferry-role4b-vectors.txt)).
+Ported as `engine::ai_ferry::role4_continuation` with the replay test `native_ferry_role4b_vectors`; **not
+wired**. Findings:
+
+- At nearest-city distance 0 a parity test of unit byte `+0xf` against `(turn - 1) & 3` raises the best
+  score to 1000 unless the mask has bit `0x20` set, is not exactly `0x20`, and the type's signed hold
+  byte is at most the cleared count (the vectors caught the first draft inverting the hold comparison).
+- The score multiplier `-0x6c` is 4 when the selected city's counter `-0x28` is 4, else 2. When
+  `3 * mult > best`, the unit's byte `+0xf` becomes `0xff - (selected & 0x3f)`, the selected city's flags
+  gain `0x600`, and notes fire at the unit's destination words by the counter and destination role-5
+  count (the count-0 pair kinds 5 and 0x15 with `mult`/`mult-1`, kinds 1/0 unless the counter is 1/0,
+  kind 6 for counter 4 or 5, and always kind 7 with value 2); the stub leaves at `0x513464`.
+- Otherwise the own distance must be 0, the unit's stack must hold fewer than two role-4 units, the draw
+  must be nonzero or the best score 1000, and the boost table's `0x10` bit must be clear. `-0xd8` is
+  written to 1 when the want word is at least the landmass city weight (`0x50cd73`) or the civ counter is
+  4; the allow table's nonzero value overwrites `-0x140` to 1; both zero exits at `0x513464`. The own
+  city slot goes to `-0x134`, its flags gain `0x600`, and when `-0xd8` is nonzero notes fire for the own
+  city's tile (head role-5 count, counter checks 5/0x15/1/0, and kind 6 at the destination words for
+  counter 4/5); kind 7 with value 2 always fires at the own city, then `-0xc4 = 8` leaves at `0x51b1d4`.
+  **51 breakages** ([`mutations/ai-ferry-role4b.json`](mutations/ai-ferry-role4b.json)) are killed; no
+  survivors. A few contexts use 33–36 live cities so the selected slot has bit 5 set (`& 0x3f` vs
+  `& 0x1f` is observable). **Not wired.** Open: the entries `0x513464`/`0x514344`, the settler section
+  `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).

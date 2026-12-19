@@ -305,10 +305,10 @@ first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_mis
 `0x510ee4`..`0x512067` and the healing/defence block `0x512067`..`0x5125a8` are ported too (steps 78-84 and 85;
 `engine::ai_rest`). The sea-domain stack pass `0x5125a8`..`0x5127c8` is ported too (step 86,
 `engine::ai_ferry::sea_stack_pass`). The role-4 prelude `0x5127d5`..`0x512950` is ported too (step 87,
-`engine::ai_ferry::role4_prelude`). **Next slices:** the port-search continuation `0x512dba`..`0x513464`
-(the search `0x512950`..`0x512dba` is already ported), the entries `0x513464`/`0x514344`, the settler
-section `0x516a4b`.., the air section `0x50d562` (nine frame arguments, large), each entered with a
-sentinel frame like part B.
+`engine::ai_ferry::role4_prelude`). The port-search continuation `0x512dba`..`0x513464` is ported too
+(step 88, `engine::ai_ferry::role4_continuation`). **Next slices:** the entries `0x513464`/`0x514344`,
+the settler section `0x516a4b`.., the air section `0x50d562` (nine frame arguments, large), each entered
+with a sentinel frame like part B.
 
 ### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
 
@@ -540,7 +540,22 @@ healing block at `0x512067`.
   `-0xc0 = (hold_flag -0x1c == 0)`. A nonzero hold flag leaves at `0x513464` (no `-0x190` write).
   Otherwise `-0x190 = 1` when nearest city distance != 0 and `-0xc8 == 0`, else `min(hold, 3)`; if
   `-0x190 > cleared` or `-0xa4 != 0`, `-0xc0 = -0xa4` and the block continues at `0x512950`, else exits
-  `0x513464`. **24/24 mutations killed.** **Not wired.** **Next:** the continuation `0x512dba`..`0x513464`.
+  `0x513464`. **24/24 mutations killed.** **Not wired.**
+
+**The role-4 ferry continuation `0x512dba`..`0x513464` (PORTED 2026-12-19, step 88: `engine::ai_ferry::role4_continuation`, `tools/ai_ferry_role4b_check.py`, evidence §The role-4 ferry continuation; 2,000 vectors, 51/51 mutations):**
+- At nearest-city distance `-0x178 == 0`, a parity test of unit byte `+0xf` against `(turn-1)&3` raises
+  best `-0x34` to 1000 unless ((mask & 0x20) && mask != 0x20 && hold <= cleared). The multiplier `-0x6c`
+  is 4 when the selected city's counter `-0x28` is 4, else 2. When `3 * mult > best`: unit `+0xf` gets
+  `0xff - (selected & 0x3f)`, selected city flags `|= 0x600`, and (if `-0x140 == 0`) notes fire at the
+  unit's destination words `+0x14`/`+0x16` by the destination role-5 count and `-0x28` (kinds 5/0x15 with
+  `mult`/`mult-1` when count 0, 1/0 unless counter 1/0, 6 for 4/5, always 7 value 2), then exit `513464`.
+- Else own distance must be 0, stack role-4 count < 2, draw !=0 or best==1000, boost table `& 0x10 == 0`;
+  `-0xd8` becomes 1 when want >= landmass weight (`0x50cd73`) or counter `-0xf4 == 4`; nonzero allow sets
+  `-0x140 = 1`; both zero exits `513464`. Common tail: `-0x134 = -0x3c`, own city flags `|= 0x600`, when
+  `-0xd8 != 0` notes fire for the own city coords (role-5 head count and counter checks 5/0x15/1/0, kind 6
+  at destination words for 4/5), always kind 7 value 2 at own coords, then `-0xc4 = 8` exit `51b1d4`.
+  **51/51 mutations killed** (vectors include 33–36-city contexts for the `& 0x3f` mask). **Not wired.**
+  **Next:** the entries `0x513464` and `0x514344`.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

@@ -1158,6 +1158,19 @@ else `min(hold, 3)`; if `-0x190 > cleared || -0xa4` then `-0xc0 = -0xa4` and con
 exit `0x513464`. **Not wired.** Open: the continuation `0x512dba`..`0x513464`, the entries
 `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
 
+The eighty-eighth step ports **the role-4 ferry continuation**, `0x50ee31` from `0x512dba` to `0x513464`
+(`engine::ai_ferry::role4_continuation`, `tools/ai_ferry_role4b_check.py`: 2,000 native contexts, stops
+`513464` 1,750 / `51b1d4` 250, 3,569 notes, evidence §The role-4 ferry continuation; 51/51 breakages
+killed, no survivors). At nearest distance 0 a parity test of unit byte `+0xf` against `(turn-1)&3`
+raises best to 1000 unless `(mask & 0x20) && mask != 0x20 && hold <= cleared`. Multiplier `-0x6c` is 4
+when counter `-0x28 == 4` else 2; when `3*mult > best`, unit `+0xf = 0xff - (selected & 0x3f)`, selected
+city flags `|= 0x600`, destination notes fire by role-5 count/counter, exit `513464`. Else own distance 0,
+role-4 stack count < 2, draw or best==1000, boost `& 0x10` clear, want/weight (`0x50cd73`) / counter 4
+set `-0xd8`, allow sets `-0x140`; then `-0x134 = -0x3c`, own city flags `|= 0x600`, own-city notes and
+`-0xc4 = 8`, exit `51b1d4`. The stub records the AI notes (`0x4796d0`) and draw (`0x554aa0(0,3)`); city
+and civ/landmass tables are inputs. **Not wired.** Open: the entries `0x513464`/`0x514344`, the settler
+section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

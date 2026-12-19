@@ -10117,3 +10117,27 @@ with the replay test `native_ferry_stack_vectors`; **not wired**. Findings:
   wired.** Open: the role-4 prelude `0x5127d5`..`0x512950`, the port-search continuation
   `0x512dba`..`0x513464`, the entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air
   section `0x50d562`, AI ferrying (#114).
+
+## The role-4 prelude
+
+The stretch from `0x5127d5` to the port-search entry `0x512950` or its skip exit `0x513464` is executed
+by [`tools/ai_ferry_role4_check.py`](../../tools/ai_ferry_role4_check.py) from a sentinel frame (nearest
+city distance `-0x178`, unit `-0x168`, stack-pass mask `-8` and cleared count `-0x30`, part-B hold flag
+`-0x1c`, tile `-0xd0`/`-0xe4`, owner `-0x180`), stopping at `0x513464` (1,474 contexts) or `0x512950`
+(526). Nothing is stubbed; the type hold byte and the unit record bytes `+0xf`/`+0x11` are read
+directly. 2,000 contexts ([`ai-ferry-role4.json`](ai-ferry-role4.json),
+[`ai-ferry-role4-vectors.txt`](ai-ferry-role4-vectors.txt)). Ported as
+`engine::ai_ferry::role4_prelude` with the replay test `native_ferry_role4_vectors`; **not wired**.
+Findings:
+
+- At nearest-city distance 0 a negative unit byte `+0xf` (`Unit::work`) becomes `turn & 7`. `-0xa4` is
+  1 when the mask `-8` with bit `0x80` cleared equals `0x20` and the type's signed hold byte exceeds the
+  cleared count; `-0xc8` is 1 when the exact mask is `0x20` and the unit's orders byte is not `0x0c`;
+  `-0xc0` starts at `-0x1c == 0`. A nonzero `-0x1c` leaves at `0x513464`.
+- Otherwise `-0x190` is 1 when the nearest city is not at distance 0 and `-0xc8` is clear, else
+  `min(hold, 3)`; when `-0x190` exceeds the cleared count or `-0xa4` is set, `-0xc0 = -0xa4` and the
+  block continues at `0x512950`, else it leaves at `0x513464`. **24 breakages**
+  ([`mutations/ai-ferry-role4.json`](mutations/ai-ferry-role4.json)) are killed; no survivors. **Not
+  wired.** Open: the port-search continuation `0x512dba`..`0x513464`, the entries
+  `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
+  (#114).

@@ -304,10 +304,11 @@ first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_mis
 (step 76, `engine::ai_diplomat`) and the **role-7 land logic** (step 77, `engine::ai_caravan`). The rest block
 `0x510ee4`..`0x512067` and the healing/defence block `0x512067`..`0x5125a8` are ported too (steps 78-84 and 85;
 `engine::ai_rest`). The sea-domain stack pass `0x5125a8`..`0x5127c8` is ported too (step 86,
-`engine::ai_ferry::sea_stack_pass`). **Next slices:** the role-4 prelude `0x5127d5`..`0x512950`, the
-port-search continuation `0x512dba`..`0x513464` (the search `0x512950`..`0x512dba` is already ported),
-the entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562` (nine
-frame arguments, large), each entered with a sentinel frame like part B.
+`engine::ai_ferry::sea_stack_pass`). The role-4 prelude `0x5127d5`..`0x512950` is ported too (step 87,
+`engine::ai_ferry::role4_prelude`). **Next slices:** the port-search continuation `0x512dba`..`0x513464`
+(the search `0x512950`..`0x512dba` is already ported), the entries `0x513464`/`0x514344`, the settler
+section `0x516a4b`.., the air section `0x50d562` (nine frame arguments, large), each entered with a
+sentinel frame like part B.
 
 ### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
 
@@ -532,6 +533,14 @@ healing block at `0x512067`.
   assigned; every other mate clears to `0xff` with the same mask/count update. Role 2 calls the plan-slot
   consumer twice (`me, 2, x, y, 0` and `me, 0x12, x, y, 0`), reported; the role dispatch exits role 4 at
   `0x5127d5`, others at `0x514344`. **31/31 mutations killed.** **Not wired.**
+
+**The role-4 prelude `0x5127d5`..`0x512950` (PORTED 2026-12-19, step 87: `engine::ai_ferry::role4_prelude`, `tools/ai_ferry_role4_check.py`, evidence §The role-4 prelude; 2,000 vectors, 24/24 mutations):**
+- At nearest-city distance (`-0x178`) 0, a negative unit byte `+0xf` (`Unit::work`) becomes `turn & 7`.
+  `-0xa4 = (mask & ~0x80) == 0x20 && hold > cleared`; `-0xc8 = mask == 0x20 && orders != 0x0c`;
+  `-0xc0 = (hold_flag -0x1c == 0)`. A nonzero hold flag leaves at `0x513464` (no `-0x190` write).
+  Otherwise `-0x190 = 1` when nearest city distance != 0 and `-0xc8 == 0`, else `min(hold, 3)`; if
+  `-0x190 > cleared` or `-0xa4 != 0`, `-0xc0 = -0xa4` and the block continues at `0x512950`, else exits
+  `0x513464`. **24/24 mutations killed.** **Not wired.** **Next:** the continuation `0x512dba`..`0x513464`.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

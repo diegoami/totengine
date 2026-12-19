@@ -127,6 +127,71 @@ impl WorldState {
     }
 }
 
+/// What the role-4 prelude reads from the unit AI's frame.
+#[derive(Debug, Clone)]
+pub struct Role4Inputs {
+    /// The nearest city's distance `-0x178`.
+    pub nearest_dist: i32,
+    /// The stack pass's role mask `-8`.
+    pub mask: u32,
+    /// The stack pass's cleared count `-0x30`.
+    pub cleared: i32,
+    /// Part B's hold flag `-0x1c`.
+    pub hold_flag: i32,
+}
+
+/// What the role-4 prelude answers and writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Role4Prelude {
+    /// The exit: `513464` (skip the ferry search) or `512950` (its entry).
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+}
+
+impl WorldState {
+    /// The unit AI's role-4 prelude (`0x5127d5`..`0x512950`); see the module
+    /// documentation and `tools/ai_ferry_role4_check.py`.
+    pub fn role4_prelude(&mut self, rules: &Rules, unit: usize, inp: &Role4Inputs) -> Role4Prelude {
+        fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
+            f.insert(off, v as i32 as u32);
+        }
+        let mut out = Role4Prelude {
+            stop: "513464",
+            frame: BTreeMap::new(),
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        let ty = usize::from(u.type_id);
+        if inp.nearest_dist == 0 && (self.units[unit].work as i8) < 0 {
+            self.units[unit].work = (self.turn & 7) as u8;
+        }
+        let hold = i32::from(rules.unit_hold(ty).unwrap_or(0) as u8 as i8);
+        let a4 = i32::from((inp.mask & !0x80u32) == 0x20 && hold > inp.cleared);
+        put(&mut out.frame, 0xa4, i64::from(a4));
+        let c8 = i32::from(inp.mask == 0x20 && self.units[unit].orders != 0x0c);
+        put(&mut out.frame, 0xc8, i64::from(c8));
+        let mut c0 = i32::from(inp.hold_flag == 0);
+        put(&mut out.frame, 0xc0, i64::from(c0));
+        if inp.hold_flag != 0 {
+            return out;
+        }
+        let v190 = if inp.nearest_dist != 0 && c8 == 0 {
+            1
+        } else {
+            hold.min(3)
+        };
+        put(&mut out.frame, 0x190, i64::from(v190));
+        if v190 > inp.cleared || a4 != 0 {
+            c0 = a4;
+            put(&mut out.frame, 0xc0, i64::from(c0));
+            out.stop = "512950";
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-ferry-stack-vectors.txt`.
@@ -257,5 +322,92 @@ mod tests {
         assert_eq!(seen.get("5127d5"), Some(&328));
         assert_eq!(seen.get("514344"), Some(&1004));
         eprintln!("{seen:?} plan calls {plan_calls}");
+    }
+
+    #[test]
+    fn native_ferry_role4_vectors() {
+        use super::Role4Inputs;
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/ai-ferry-role4-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 3, "{}", &line[..60.min(line.len())]);
+            let g: Vec<i64> = f[0].split(',').map(num).collect();
+            assert_eq!(g.len(), 5, "{}", &line[60.min(line.len())..]);
+            let mut rows = BTreeMap::new();
+            for t in f[1].split('+') {
+                let v: Vec<i64> = t.split(',').map(num).collect();
+                assert_eq!(v.len(), 2, "{t}");
+                rows.insert(v[0], v[1]);
+            }
+            let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+            let mut advanced = String::from("@UNITS_ADVANCED\n");
+            for id in 0..50i64 {
+                let hold = rows.get(&id).copied().unwrap_or(0);
+                text += &format!("Unit{id},nil,0,1,0,1a,1d,1h,1f,1,{hold},0,nil,000000000000000\n");
+                advanced += "11111111,0,0,0,0,0,00000000\n";
+            }
+            text += "\n@TERRAIN\n";
+            for _ in 0..11 {
+                text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
+            }
+            text += "\n";
+            text += &advanced;
+            let rules = tot_kit::parse_rules(&text);
+            let v: Vec<i64> = f[2].split(',').map(num).collect();
+            assert_eq!(v.len(), 7, "{}", f[2]);
+            let slot = v[0] as usize;
+            let mut w = base.clone();
+            let mut unit = w.units[0].clone();
+            unit.id = 0;
+            w.units = vec![unit; 16];
+            let u = &mut w.units[slot];
+            (u.type_id, u.owner, u.id) = (v[1] as u8, v[2] as u8, 100 + slot as u32);
+            (u.x, u.y) = (v[3] as u16, v[4] as u16);
+            u.work = v[5] as u8;
+            u.orders = v[6] as u8;
+            w.turn = g[4] as i16;
+            let inp = Role4Inputs {
+                nearest_dist: g[0] as i32,
+                mask: g[1] as u32,
+                cleared: g[2] as i32,
+                hold_flag: g[3] as i32,
+            };
+            let got = w.role4_prelude(&rules, slot, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{}", short);
+            let want_frame: BTreeMap<u32, u32> = if want[1] == "-" {
+                BTreeMap::new()
+            } else {
+                want[1]
+                    .split('+')
+                    .map(|p| {
+                        let (o, val) = p.split_once('=').unwrap();
+                        (
+                            u32::from_str_radix(o, 16).unwrap(),
+                            u32::from_str_radix(val, 16).unwrap(),
+                        )
+                    })
+                    .collect()
+            };
+            assert_eq!(got.frame, want_frame, "frame\n{}", short);
+            let after: Vec<i64> = want[2].split(',').map(num).collect();
+            assert_eq!(i64::from(w.units[slot].work), after[0], "work\n{}", short);
+            assert_eq!(
+                i64::from(w.units[slot].orders),
+                after[1],
+                "orders\n{}",
+                short
+            );
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(seen.get("513464"), Some(&1474));
+        assert_eq!(seen.get("512950"), Some(&526));
+        eprintln!("{seen:?}");
     }
 }

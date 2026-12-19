@@ -1,0 +1,122 @@
+[
+  [
+    "work distance gate",
+    "        if inp.nearest_dist == 0 && (self.units[unit].work as i8) < 0 {",
+    "        if inp.nearest_dist != 0 && (self.units[unit].work as i8) < 0 {"
+  ],
+  [
+    "work sign gate",
+    "        if inp.nearest_dist == 0 && (self.units[unit].work as i8) < 0 {",
+    "        if inp.nearest_dist == 0 && (self.units[unit].work as i8) >= 0 {"
+  ],
+  [
+    "work low bits",
+    "            self.units[unit].work = (self.turn & 7) as u8;",
+    "            self.units[unit].work = (self.turn & 15) as u8;"
+  ],
+  [
+    "work write none",
+    "            self.units[unit].work = (self.turn & 7) as u8;",
+    "            let _ = self.turn;"
+  ],
+  [
+    "mask clear bit",
+    "        let a4 = i32::from((inp.mask & !0x80u32) == 0x20 && hold > inp.cleared);",
+    "        let a4 = i32::from((inp.mask & !0x40u32) == 0x20 && hold > inp.cleared);"
+  ],
+  [
+    "mask compare",
+    "        let a4 = i32::from((inp.mask & !0x80u32) == 0x20 && hold > inp.cleared);",
+    "        let a4 = i32::from((inp.mask & !0x80u32) == 0x28 && hold > inp.cleared);"
+  ],
+  [
+    "hold compare",
+    "        let a4 = i32::from((inp.mask & !0x80u32) == 0x20 && hold > inp.cleared);",
+    "        let a4 = i32::from((inp.mask & !0x80u32) == 0x20 && hold >= inp.cleared);"
+  ],
+  [
+    "a4 frame",
+    "        put(&mut out.frame, 0xa4, i64::from(a4));",
+    "        put(&mut out.frame, 0xa4, i64::from(a4 ^ 1));"
+  ],
+  [
+    "c8 mask exact",
+    "        let c8 = i32::from(inp.mask == 0x20 && self.units[unit].orders != 0x0c);",
+    "        let c8 = i32::from((inp.mask & !0x80u32) == 0x20 && self.units[unit].orders != 0x0c);"
+  ],
+  [
+    "c8 orders gate",
+    "        let c8 = i32::from(inp.mask == 0x20 && self.units[unit].orders != 0x0c);",
+    "        let c8 = i32::from(inp.mask == 0x20 && self.units[unit].orders == 0x0c);"
+  ],
+  [
+    "c8 frame",
+    "        put(&mut out.frame, 0xc8, i64::from(c8));",
+    "        put(&mut out.frame, 0xc8, i64::from(c8 ^ 1));"
+  ],
+  [
+    "c0 init",
+    "        let mut c0 = i32::from(inp.hold_flag == 0);",
+    "        let mut c0 = i32::from(inp.hold_flag != 0);"
+  ],
+  [
+    "c0 frame",
+    "        let mut c0 = i32::from(inp.hold_flag == 0);\n        put(&mut out.frame, 0xc0, i64::from(c0));",
+    "        let mut c0 = i32::from(inp.hold_flag == 0);\n        put(&mut out.frame, 0xc0, 1);"
+  ],
+  [
+    "hold flag gate",
+    "        if inp.hold_flag != 0 {\n            return out;\n        }",
+    "        if inp.hold_flag == 0 {\n            return out;\n        }"
+  ],
+  [
+    "v190 condition",
+    "        let v190 = if inp.nearest_dist != 0 && c8 == 0 {",
+    "        let v190 = if inp.nearest_dist != 0 && c8 != 0 {"
+  ],
+  [
+    "v190 nearest gate",
+    "        let v190 = if inp.nearest_dist != 0 && c8 == 0 {",
+    "        let v190 = if inp.nearest_dist == 0 && c8 == 0 {"
+  ],
+  [
+    "v190 cap",
+    "            hold.min(3)",
+    "            hold.max(3)"
+  ],
+  [
+    "v190 frame",
+    "        put(&mut out.frame, 0x190, i64::from(v190));",
+    "        put(&mut out.frame, 0x190, i64::from(c8));"
+  ],
+  [
+    "pass compare",
+    "        if v190 > inp.cleared || a4 != 0 {",
+    "        if v190 > inp.cleared && a4 != 0 {"
+  ],
+  [
+    "pass bound",
+    "        if v190 > inp.cleared || a4 != 0 {",
+    "        if v190 >= inp.cleared || a4 != 0 {"
+  ],
+  [
+    "pass a4 branch",
+    "        if v190 > inp.cleared || a4 != 0 {",
+    "        if v190 > inp.cleared || a4 == 0 {"
+  ],
+  [
+    "c0 override",
+    "            c0 = a4;\n            put(&mut out.frame, 0xc0, i64::from(c0));",
+    "            c0 = 1;\n            put(&mut out.frame, 0xc0, i64::from(c0));"
+  ],
+  [
+    "pass stop",
+    "            out.stop = \"512950\";",
+    "            out.stop = \"513464\";"
+  ],
+  [
+    "initial stop",
+    "            stop: \"513464\",",
+    "            stop: \"512950\","
+  ]
+]

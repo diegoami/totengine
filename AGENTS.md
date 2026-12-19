@@ -1147,6 +1147,17 @@ the role-4 prelude `0x5127d5`..`0x512950`, the port-search continuation `0x512db
 entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
 (#114).
 
+The eighty-seventh step ports **the role-4 prelude**, `0x50ee31` from `0x5127d5` to the port-search
+entry `0x512950` or its skip exit `0x513464` (`engine::ai_ferry::role4_prelude`,
+`tools/ai_ferry_role4_check.py`: 2,000 native contexts, stops `513464` 1,474 / `512950` 526, evidence §The
+role-4 prelude; 24/24 breakages killed, no survivors). At nearest-city distance `-0x178 == 0` a negative
+unit byte `+0xf` (`Unit::work`) becomes `turn & 7`. `-0xa4` is `(mask & ~0x80) == 0x20 && hold >
+cleared`; `-0xc8` is `mask == 0x20 && orders != 0x0c`; `-0xc0` starts at `hold_flag -0x1c == 0`. A
+nonzero `-0x1c` leaves at `0x513464`. Otherwise `-0x190` is 1 when nearest distance != 0 and `-0xc8 == 0`,
+else `min(hold, 3)`; if `-0x190 > cleared || -0xa4` then `-0xc0 = -0xa4` and continue at `0x512950`, else
+exit `0x513464`. **Not wired.** Open: the continuation `0x512dba`..`0x513464`, the entries
+`0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

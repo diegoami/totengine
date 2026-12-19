@@ -452,10 +452,19 @@ loop with `-0x38`/`0x607c62` reads — sized ~0x5e7..`0x511ab1` before the role-
   `0x4a9014` — the AI paradrop helper (the engine's `airdrop` family covers its rules) — then tail `51b2ba`,
   which is a bare `ret`: the block **exits the whole unit AI**. No hit: `0x511aac` jumps back into the city loop
   (`0x51165e`), the next city.
-- The stub technique that worked for the rest slices carries over (the founding/plan-writer stubs); `0x4a9014`
-  runs native or is reported, and the answer feeds the drop. Probe seeds: `-0x38`, `-0x74`, `0x5f5ecb`, the
-  record's `+0xa`, the treaty words, cities with size bytes, and the type's flag bit 8 (`0x5f4705 & 1`).
+- The stub technique that worked for the rest slices carries over; `0x4a9014` is stubbed and reported. Probe
+  seeds: `-0x38`, the record's `+0xa`, the treaty war words, `0x5f5ecb`, cities with size bytes, the type's flag
+  bit 8 (`0x5f4705 & 1`), and ring-special tiles (an own-claimed abort tile, an ocean tile, a fortress flag).
 
+**The port status (2026-12-19): the probe and the 2,000 vectors are committed
+([`tools/ai_rest_drop_check.py`](../tools/ai_rest_drop_check.py), `docs/evidence/ai-rest-drop*` — the exits:
+`51b2ba` 119, `511ab1` 255, `511ae4` 1,130, `511bc6` 496; 119 drops). A first Rust kernel draft
+(`engine::ai_rest::rest_paradrop`) replayed most frames but diverged on the ring's score bookkeeping and was
+dropped, not committed — rebuild from this decode; the probe and vectors are verified.** The kernelside notes:
+the encode carries the placed units, the cities (x, y, owner), the per-tile fertility nibble, the bound byte,
+the war flag and the stub answers; the harness's count word is the loop bound; the base world must wrap
+east-west (`game_flags` 0) and the unit-based tile owners come from the harness's placed units, so the replay
+build needs them serialized.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

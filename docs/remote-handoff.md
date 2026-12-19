@@ -456,15 +456,22 @@ loop with `-0x38`/`0x607c62` reads — sized ~0x5e7..`0x511ab1` before the role-
   seeds: `-0x38`, the record's `+0xa`, the treaty war words, `0x5f5ecb`, cities with size bytes, the type's flag
   bit 8 (`0x5f4705 & 1`), and ring-special tiles (an own-claimed abort tile, an ocean tile, a fortress flag).
 
-**The port status (2026-12-19): the probe and the 2,000 vectors are committed
-([`tools/ai_rest_drop_check.py`](../tools/ai_rest_drop_check.py), `docs/evidence/ai-rest-drop*` — the exits:
-`51b2ba` 119, `511ab1` 255, `511ae4` 1,130, `511bc6` 496; 119 drops). A first Rust kernel draft
-(`engine::ai_rest::rest_paradrop`) replayed most frames but diverged on the ring's score bookkeeping and was
-dropped, not committed — rebuild from this decode; the probe and vectors are verified.** The kernelside notes:
-the encode carries the placed units, the cities (x, y, owner), the per-tile fertility nibble, the bound byte,
-the war flag and the stub answers; the harness's count word is the loop bound; the base world must wrap
-east-west (`game_flags` 0) and the unit-based tile owners come from the harness's placed units, so the replay
-build needs them serialized.
+**The port status (2026-12-19, closed as a duplicate): this block is the one
+[`tools/ai_paradrop_check.py`](../tools/ai_paradrop_check.py) already probes — the seventh slice of #564,
+ported and merged as `engine::airdrop::ai_landing` (the landing table there is initialized to the real
+game's `-2`-at-ocean values, so its vectors carry the real-game landing semantics). No second kernel is
+needed; the unit-AI wiring stays behind the complete playable clients as ever.**
+[`tools/ai_rest_drop_check.py`](../tools/ai_rest_drop_check.py) + `docs/evidence/ai-rest-drop*` remain as an
+independent second verification (the exits: `51b2ba` 119, `511ab1` 255, `511ae4` 1,130, `511bc6` 496;
+119 drops; the prologue-locals gates and the `51b2ba` bare-`ret` are the parts ai_paradrop_check's frame
+does not cover). Its harness leaves the landing table `0x66f8c6` zeroed, so its ring rows score
+ocean-terrain tiles a real game would refuse — the docstring records this; the kernel-side lesson stands:
+**grep the engine and `tools/` for an address before sizing a slice** (the step-73 rule, relearned).
+A first kernel draft replayed most frames but diverged on the ring's score bookkeeping and was dropped,
+not committed. The kernelside notes if ever needed: the encode carries the placed units, the cities
+(x, y, owner), the per-tile fertility nibble, the bound byte, the war flag and the stub answers; the
+harness's count word is the loop bound; the base world must wrap east-west (`game_flags` 0) and the
+unit-based tile owners come from the harness's placed units, so the replay build needs them serialized.
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

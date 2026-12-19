@@ -7,7 +7,14 @@ the locals this path reads (the unit `-0x168`, the owner `-0x180`, the tile `-0x
 own nearest city's distance `-0x38`), and stops at the drop exit `0x51b2ba` (a bare `ret` — the
 block ends the whole unit AI), the loop-exhausted `0x511ab1`, the running-mission `0x511adf`, the
 own-city `0x511ae4`, or the flag-clear `0x511bc6`. The paradrop `0x4a9014` is stubbed and
-reported.
+reported. This block is the one tools/ai_paradrop_check.py already probes (the seventh
+slice of #564, ported as `engine::airdrop::ai_landing`): this second probe independently
+re-verifies the block from the rest path's frame (the prologue locals, the five exits
+beyond ai_paradrop_check's four) and its core matched the shipped decode throughout.
+Harness note: this probe's base setup leaves the landing table `0x66f8c6` zeroed, so
+`0x57073a` refuses nothing here and ocean-terrain ring tiles are scored - unlike a real
+game, where the table holds -2 at ocean. The vectors are gate/exit/ring mechanics
+evidence; the real-game landing semantics live in ai_paradrop_check's vectors.
 
 What it does: a unit whose type flag dword has bit 8 (`0x5f4705 + 40*type` byte 1 bit 0) with the
 own nearest city's distance nonzero, a zero record byte `+0xa` and no running go-to mission, scans

@@ -10430,5 +10430,14 @@ byte index `body >> 3` and the `< 255` bound vary.
   (else `0x515f49`). Equivalents: the loop bound `>=` (the extra slot reads a dead record), the loop variable's frame
   write (restored after), and the default of an unlisted unit's seen-by byte (every live unit is listed).
 
-**Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). Open: `0x515f49`.., the
+- **Type-9 step** `0x515f49`..`0x5161da` ([`tools/ai_ferry_hunt_check.py`](../../tools/ai_ferry_hunt_check.py);
+  [`ai-ferry-hunt.json`](ai-ferry-hunt.json); stops `5161da` 1,524 / `51b1b1` 476; `native_ferry_hunt_vectors`; **28
+  breakages** ([`mutations/ai-ferry-hunt.json`](mutations/ai-ferry-hunt.json)), one documented equivalent). For type id 9
+  with a nearest city (`-0x134 >= 0`; a slot past the table reads the zeroed record) of a human civ the unit's civ has
+  no treaty bits `6` with: of the eight ring tiles the last that holds no unit, is landable (`0x57073a`, the probe's
+  landing table), is no city tile (a city tile ends the scan with no answer), is no further from the city than the unit and
+  whose flag byte (`0x570f15`) has a bit of `0x5c` becomes the answer `-0xc4` (mission byte `0x70`, exit `0x51b1b1`).
+  Equivalent: the `inside` test (an off-map tile reads the outside record, whose flag byte has no `0x5c` bit).
+
+**Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). Open: `0x5161da`.., the
 settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).

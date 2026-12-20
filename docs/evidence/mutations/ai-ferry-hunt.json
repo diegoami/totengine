@@ -1,0 +1,142 @@
+[
+  [
+    "type nine",
+    "        if inp.type_id != 9 || inp.city < 0 {",
+    "        if inp.type_id == 9 || inp.city < 0 {"
+  ],
+  [
+    "city sign",
+    "        if inp.type_id != 9 || inp.city < 0 {",
+    "        if inp.type_id != 9 || inp.city <= 0 {"
+  ],
+  [
+    "city and",
+    "        if inp.type_id != 9 || inp.city < 0 {",
+    "        if inp.type_id != 9 && inp.city < 0 {"
+  ],
+  [
+    "zero record",
+    "map_or((0, 0, 0), |c| {\n            (i32::from(c.x), i32::from(c.y), i32::from(c.owner as u8))",
+    "map_or((0, 0, 1), |c| {\n            (i32::from(c.x), i32::from(c.y), i32::from(c.owner as u8))"
+  ],
+  [
+    "human",
+    "if u32::from(self.human_mask) >> (owner as u32 & 31) & 1 == 0 {\n            return out;\n        }\n        if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
+    "if u32::from(self.human_mask) >> (owner as u32 & 31) & 1 != 0 {\n            return out;\n        }\n        if self.diplomacy[me][owner as usize & 7] & 6 != 0 {"
+  ],
+  [
+    "treaty",
+    "if self.diplomacy[me][owner as usize & 7] & 6 != 0 {\n            return out;\n        }\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let mut sites",
+    "if self.diplomacy[me][owner as usize & 7] & 4 != 0 {\n            return out;\n        }\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let mut sites"
+  ],
+  [
+    "treaty high",
+    "if self.diplomacy[me][owner as usize & 7] & 6 != 0 {\n            return out;\n        }\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let mut sites",
+    "if self.diplomacy[me][owner as usize & 7] & 7 != 0 {\n            return out;\n        }\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let mut sites"
+  ],
+  [
+    "landing row",
+    "        sites.landing[0] = inp.landing;\n        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;\n        let reach",
+    "        sites.landing[0][10] = -2;\n        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;\n        let reach"
+  ],
+  [
+    "anywhere",
+    "        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;\n        let reach",
+    "        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x20 != 0;\n        let reach"
+  ],
+  [
+    "reach frame",
+    "put(&mut out.frame, 0x6c, i64::from(reach));\n        let mut answer",
+    "put(&mut out.frame, 0x6c, i64::from(reach + 1));\n        let mut answer"
+  ],
+  [
+    "answer init",
+    "let mut answer = -1i64;",
+    "let mut answer = 0i64;"
+  ],
+  [
+    "ring index",
+    "put(&mut out.frame, 0x5c, k as i64);\n            let (dx, dy) = RING[k];",
+    "put(&mut out.frame, 0x5c, k as i64 + 1);\n            let (dx, dy) = RING[k];"
+  ],
+  [
+    "column wrap",
+    "let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n            put(&mut out.frame, 0x17c",
+    "let (x, y) = (dx + ux, dy + uy);\n            put(&mut out.frame, 0x17c"
+  ],
+  [
+    "unit tile",
+    "                || sites.unit_owner(x, y, 0) >= 0\n                || !(anywhere",
+    "                || sites.unit_owner(x, y, 0) < 0\n                || !(anywhere"
+  ],
+  [
+    "landable",
+    "                || !(anywhere || !sites.site_c(x, y, 0))\n            {\n                k += 1;",
+    "                || !anywhere\n            {\n                k += 1;"
+  ],
+  [
+    "city tile",
+    "            if sites.city_owner(x, y, 0) >= 0 {\n                answer = -1;",
+    "            if sites.city_owner(x, y, 0) > 0 {\n                answer = -1;"
+  ],
+  [
+    "city clear",
+    "                answer = -1;\n                put(&mut out.frame, 0x160, answer);\n                break;",
+    "                put(&mut out.frame, 0x160, answer);\n                break;"
+  ],
+  [
+    "city break",
+    "                put(&mut out.frame, 0x160, answer);\n                break;\n            }\n            if self.step_distance",
+    "                put(&mut out.frame, 0x160, answer);\n            }\n            if self.step_distance"
+  ],
+  [
+    "distance",
+    "            if self.step_distance((x, y), (cx, cy)) > reach {",
+    "            if self.step_distance((x, y), (cx, cy)) >= reach {"
+  ],
+  [
+    "distance args",
+    "            if self.step_distance((x, y), (cx, cy)) > reach {",
+    "            if self.step_distance((x, y), (cy, cx)) > reach {"
+  ],
+  [
+    "flag bits",
+    "            if sites.record(x, y, 0)[1] & 0x5c != 0 {",
+    "            if sites.record(x, y, 0)[1] & 0x58 != 0 {"
+  ],
+  [
+    "flag bits high",
+    "            if sites.record(x, y, 0)[1] & 0x5c != 0 {",
+    "            if sites.record(x, y, 0)[1] & 0x7c != 0 {"
+  ],
+  [
+    "answer value",
+    "                answer = k as i64;\n                put(&mut out.frame, 0x160, answer);\n            }\n            k += 1;",
+    "                answer = k as i64 + 1;\n                put(&mut out.frame, 0x160, answer);\n            }\n            k += 1;"
+  ],
+  [
+    "last wins",
+    "                answer = k as i64;\n                put(&mut out.frame, 0x160, answer);\n            }",
+    "                if answer < 0 {\n                    answer = k as i64;\n                }\n                put(&mut out.frame, 0x160, answer);\n            }"
+  ],
+  [
+    "end frame",
+    "        if k >= 8 {\n            put(&mut out.frame, 0x5c, 8);",
+    "        if k >= 8 {\n            put(&mut out.frame, 0x5c, 9);"
+  ],
+  [
+    "answer test",
+    "        if answer >= 0 {\n            out.mission_write = Some(0x70);",
+    "        if answer > 0 {\n            out.mission_write = Some(0x70);"
+  ],
+  [
+    "mission",
+    "out.mission_write = Some(0x70);",
+    "out.mission_write = Some(0x71);"
+  ],
+  [
+    "answer frame",
+    "put(&mut out.frame, 0xc4, answer);",
+    "put(&mut out.frame, 0xc4, answer + 1);"
+  ]
+]

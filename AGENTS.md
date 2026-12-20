@@ -1258,6 +1258,13 @@ the unit table is walked over `0x607666`; the first live enemy unit with role at
 (exit `0x51b1b6`). **Not wired.** Open: `0x515f49`.., the settler section `0x516a4b`.., the air section `0x50d562`,
 AI ferrying (#114).
 
+The ninety-fifth step ports **the type-9 step**, `0x50ee31` from `0x515f49` to `0x5161da`
+(`engine::ai_ferry::pickers::ferry_partisan_step`, `tools/ai_ferry_hunt_check.py`: 2,000 native contexts, stops
+`5161da` 1,524 / `51b1b1` 476; 28/28 breakages killed, 1 documented equivalent): for type id 9 next to a human civ's
+nearest city the last ring tile (no unit, landable, no city, no further from the city, flag byte `& 0x5c`) becomes
+the answer `-0xc4` with mission byte `0x70`. **Not wired.** The settler section begins at `0x5161da`. Open: `0x5161da`..
+(settler: `-0xe0 == 1`, `0x49c820`, `0x516a4b`..), the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

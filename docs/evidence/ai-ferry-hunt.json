@@ -1,0 +1,11 @@
+{
+  "probe": "tools/ai_ferry_hunt_check.py",
+  "entry": "0x515f49",
+  "stops": {
+    "5161da": 1524,
+    "51b1b1": 476
+  },
+  "count": 2000,
+  "seed": 5932,
+  "vectors_sha256": "511cf804598efa655a74c35c9aab1693bb81fd3ef023c41f77bc2b5251d57a03"
+}

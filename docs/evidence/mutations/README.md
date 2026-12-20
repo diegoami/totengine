@@ -57,6 +57,7 @@ when a later fix added breakages.
 | `ai-ferry-own.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_own` | 24 |
 | `ai-ferry-explore.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_explore` | 46 (+2 equivalents, below) |
 | `ai-ferry-partisan.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_partisan` | 23 (+3 equivalents, below) |
+| `ai-ferry-hunt.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_hunt` | 28 (+1 equivalent, below) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -136,3 +137,4 @@ engine's ocean-only landing policy, as `engine::coast_goto` needs) and the colum
 
 The type-9 hunt's equivalents: the unit loop bound `>=` for `>` (the extra slot reads a dead record), the loop variable's frame
 write (the restore after the loop overwrites it) and the default of an unlisted unit's seen-by byte (every live unit is listed).
+The type-9 step's equivalent: the `inside` test of a ring tile (an off-map tile reads the outside record, whose flag byte has no `0x5c` bit).

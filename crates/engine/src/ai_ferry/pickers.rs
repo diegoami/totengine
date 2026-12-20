@@ -60,6 +60,14 @@
 //!   civ (byte `+0xb`, bit of the civ) and on the landmass `-0xfc` (`0x5701d1`): the first gives the
 //!   unit `0x505b1f(unit, 0x50, x, y)` and sets `-0xa0`, which leaves at `0x51b1b6` (else `0x515f49`).
 //!
+//! * **the type-9 step** (`0x515f49`..`0x5161da`, [`WorldState::ferry_partisan_step`]): for unit type
+//!   id 9 with a nearest city (`-0x134 >= 0`) of a human civ the unit's civ has no treaty bits `6`
+//!   with, the distance to that city is `-0x6c`; of the eight ring tiles the last that is on the map,
+//!   holds no unit (`0x57054f`), is landable (`0x57073a`), is no city tile (`0x57042e`; a city tile
+//!   ends the scan with no answer), is no further from the city (`0x566dad`) and whose flag byte
+//!   (`0x570f15`) has a bit of `0x5c` is the answer `-0xc4` (mission byte `+0xe` = `0x70`, exit
+//!   `0x51b1b1`); no answer goes on at `0x5161da`.
+//!
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
 use super::ring::RING;
@@ -794,6 +802,106 @@ impl WorldState {
     }
 }
 
+/// What the type-9 step reads from the unit AI's frame and tables.
+#[derive(Debug, Clone)]
+pub struct PartisanStepInputs {
+    /// The type id `-0x104` and the nearest city `-0x134`.
+    pub type_id: i32,
+    pub city: i32,
+    /// The landing table's row of the active map (`0x66f8c6 + 24 * terrain`).
+    pub landing: [i8; 16],
+}
+
+/// What the type-9 step answers and does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartisanStep {
+    /// The exit: `51b1b1` (a step chosen) or `5161da`.
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+    /// The mission byte `+0xe` written (`0x70`), reported.
+    pub mission_write: Option<u8>,
+}
+
+impl WorldState {
+    /// The type-9 step (`0x515f49`..`0x5161da`); see the module documentation.
+    pub fn ferry_partisan_step(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        inp: &PartisanStepInputs,
+    ) -> PartisanStep {
+        let mut out = PartisanStep {
+            stop: "5161da",
+            frame: BTreeMap::new(),
+            mission_write: None,
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        if inp.type_id != 9 || inp.city < 0 {
+            return out;
+        }
+        let me = usize::from(u.owner & 0x0F) & 7;
+        // A slot past the table reads the native table's zeroed record.
+        let (cx, cy, owner) = self.cities.get(inp.city as usize).map_or((0, 0, 0), |c| {
+            (i32::from(c.x), i32::from(c.y), i32::from(c.owner as u8))
+        });
+        if u32::from(self.human_mask) >> (owner as u32 & 31) & 1 == 0 {
+            return out;
+        }
+        if self.diplomacy[me][owner as usize & 7] & 6 != 0 {
+            return out;
+        }
+        let (ux, uy) = (i32::from(u.x), i32::from(u.y));
+        let mut sites = SiteMap::from_world(self);
+        sites.landing[0] = inp.landing;
+        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;
+        let reach = self.step_distance((ux, uy), (cx, cy));
+        put(&mut out.frame, 0x6c, i64::from(reach));
+        let mut answer = -1i64;
+        put(&mut out.frame, 0x160, answer);
+        let mut k = 0usize;
+        while k < 8 {
+            put(&mut out.frame, 0x5c, k as i64);
+            let (dx, dy) = RING[k];
+            let (x, y) = (self.wrap_x(dx + ux), dy + uy);
+            put(&mut out.frame, 0x17c, i64::from(x));
+            put(&mut out.frame, 0x70, i64::from(y));
+            if !sites.inside(x, y)
+                || sites.unit_owner(x, y, 0) >= 0
+                || !(anywhere || !sites.site_c(x, y, 0))
+            {
+                k += 1;
+                continue;
+            }
+            if sites.city_owner(x, y, 0) >= 0 {
+                answer = -1;
+                put(&mut out.frame, 0x160, answer);
+                break;
+            }
+            if self.step_distance((x, y), (cx, cy)) > reach {
+                k += 1;
+                continue;
+            }
+            if sites.record(x, y, 0)[1] & 0x5c != 0 {
+                answer = k as i64;
+                put(&mut out.frame, 0x160, answer);
+            }
+            k += 1;
+        }
+        if k >= 8 {
+            put(&mut out.frame, 0x5c, 8);
+        }
+        if answer >= 0 {
+            out.mission_write = Some(0x70);
+            put(&mut out.frame, 0xc4, answer);
+            out.stop = "51b1b1";
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-ferry-foreign-vectors.txt`.
@@ -1184,6 +1292,46 @@ mod tests {
                 calls
             ),
             (Some(1552), Some(448), 71)
+        );
+    }
+
+    #[test]
+    fn native_ferry_hunt_vectors() {
+        use crate::ai_ferry::ring::tests::types_field;
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../../docs/evidence/ai-ferry-hunt-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 6, "{}", &line[..60.min(line.len())]);
+            let g: Vec<i64> = nums(f[0]);
+            let mut w = ring_world(&base, f[1], f[2], f[3], f[4]);
+            w.human_mask = g[2] as u8;
+            let (rules, landing) = types_field(f[5]);
+            let mover = nums(f[2].split('+').next().unwrap())[0] as usize;
+            let inp = PartisanStepInputs {
+                type_id: g[0] as i32,
+                city: g[1] as i32,
+                landing,
+            };
+            let got = w.ferry_partisan_step(&rules, mover, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{short}");
+            assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");
+            assert_eq!(
+                got.mission_write.map_or(0, i64::from),
+                num(want[2]),
+                "mission\n{short}"
+            );
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(
+            (seen.get("5161da").copied(), seen.get("51b1b1").copied()),
+            (Some(1524), Some(476))
         );
     }
 }

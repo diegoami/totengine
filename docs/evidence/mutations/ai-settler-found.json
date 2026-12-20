@@ -1,0 +1,67 @@
+[
+  [
+    "landing",
+    "        if sites.site_c(ux, uy, 0)\n            && sites.record",
+    "        if !sites.site_c(ux, uy, 0)\n            && sites.record"
+  ],
+  [
+    "landing row",
+    "        sites.landing[0] = landing;\n        let t = usize::from(u.type_id);\n        let adv",
+    "        sites.landing[0][10] = -2;\n        let t = usize::from(u.type_id);\n        let adv"
+  ],
+  [
+    "flag bits",
+    "sites.record(ux, uy, 0)[1] & 0x34 != 0",
+    "sites.record(ux, uy, 0)[1] & 0x30 != 0"
+  ],
+  [
+    "flag bits high",
+    "sites.record(ux, uy, 0)[1] & 0x34 != 0",
+    "sites.record(ux, uy, 0)[1] & 0x3c != 0"
+  ],
+  [
+    "tile",
+    "sites.record(ux, uy, 0)[1] & 0x34 != 0",
+    "sites.record(uy, ux, 0)[1] & 0x34 != 0"
+  ],
+  [
+    "advanced bit",
+    "            && adv & 0x10 != 0\n            && (t == 1",
+    "            && adv & 0x20 != 0\n            && (t == 1"
+  ],
+  [
+    "type one",
+    "&& (t == 1 || (role == 5 && adv & 0x20 != 0))",
+    "&& (t == 2 || (role == 5 && adv & 0x20 != 0))"
+  ],
+  [
+    "role five",
+    "&& (t == 1 || (role == 5 && adv & 0x20 != 0))",
+    "&& (t == 1 || (role == 4 && adv & 0x20 != 0))"
+  ],
+  [
+    "advanced second",
+    "&& (t == 1 || (role == 5 && adv & 0x20 != 0))",
+    "&& (t == 1 || (role == 5 && adv & 0x40 != 0))"
+  ],
+  [
+    "role and",
+    "&& (t == 1 || (role == 5 && adv & 0x20 != 0))",
+    "&& (t == 1 || (role == 5 || adv & 0x20 != 0))"
+  ],
+  [
+    "orders",
+    "self.units[unit].orders = 0x08;",
+    "self.units[unit].orders = 0x09;"
+  ],
+  [
+    "mission",
+    "out.mission_write = Some(0x2a);",
+    "out.mission_write = Some(0x2b);"
+  ],
+  [
+    "stop",
+    "out.stop = \"51b175\";",
+    "out.stop = \"516a6e\";"
+  ]
+]

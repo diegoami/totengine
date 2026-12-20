@@ -631,6 +631,20 @@ healing block at `0x512067`.
   `0x515f49`..`0x5161da` (step 95, `ferry_partisan_step`, 28 mutations) are ported too.
 - **Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). **Next:** the settler section from `0x5161da` (`-0xe0 == 1`/`-0x154`, `0x49c820(civ, 0x12)`...) `0x516a4b`.., the air section `0x50d562`.
 
+**The settler section `0x5161da`.. (STARTED 2026-12-20, steps 96-97: `engine::ai_ferry::settler`, `tools/ai_settler_{site,found}_check.py`, evidence §The settler section; 2,000 vectors each, 50+13 mutations):**
+- Ported: the site look `0x5161da`..`0x51696c` (a coastal settler's ferry request: ring and side marks, the plan note `0x479afc`)
+  and the found-aboard orders `0x51696c`..`0x516a6e` (orders `0x08`, mission `0x2a`).
+- **Decoded, not ported** (size in instructions to the first `push ebp` of the next routine): the multi-map transit family
+  `0x57393c` (210), `0x573c1f` (124), `0x573e89` (157), `0x574505` (179), `0x5743e3` (87) and `0x5704fa` (35) - with the
+  map-link count `0x5f5a94` at 0 they answer "no" (a probe with a zero table settles it, then the engine's single map may treat
+  `0x516a6e`..`0x516d97` as a no-op); the job planner `0x572f47` (82), `0x573090` (115), `0x57427c` (98), `0x574160` (83),
+  `0x572cbd` (110), `0x571fa0` (large), `0x5707a6` (130), `0x56cf7a` (114), `0x56b0d3` (72). The blocks that call them:
+  `0x516d97`..`0x517000` (a job search: `0x572f47`, `0x573090`, `0x57427c`, `0x574160`, rand `0x5b11d0`, orders `0x0b`, mission
+  `0x2b`), `0x517000`.., up to `0x518337` (orders `0x05` six times, `0x5707a6` three times).
+- Suggested order: the zero-link multi-map probe first (one slice), then each job-planner helper as its own routine probe
+  (`tools/ferry_helpers_check.py` style: call the routine with random state), then the frame blocks that use them.
+- **Not wired.** The air section `0x50d562` (nine frame arguments) is also open.
+
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

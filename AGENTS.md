@@ -1265,6 +1265,14 @@ nearest city the last ring tile (no unit, landable, no city, no further from the
 the answer `-0xc4` with mission byte `0x70`. **Not wired.** The settler section begins at `0x5161da`. Open: `0x5161da`..
 (settler: `-0xe0 == 1`, `0x49c820`, `0x516a4b`..), the air section `0x50d562`, AI ferrying (#114).
 
+The ninety-sixth and ninety-seventh steps start **the settler section**, `0x50ee31` from `0x5161da`
+(`engine::ai_ferry::settler`; evidence §The settler section): the site look (`0x5161da`..`0x51696c`, `settler_site`:
+`tools/ai_settler_site_check.py`, 2,000 native contexts, 370 plan notes, 50/50 breakages killed) and the found-aboard orders
+(`0x51696c`..`0x516a6e`, `settler_found_aboard`: `tools/ai_settler_found_check.py`, 13/13). The rest of the section needs the
+job-planner helpers (`0x572f47`, `0x573090`, `0x57427c`, `0x574160`, `0x572cbd`, `0x571fa0`, `0x5707a6`, `0x56cf7a`) and the
+multi-map transit routines (`0x57393c`, `0x573c1f`, `0x573e89`, `0x574505`, `0x5743e3`; the engine has one map); see
+`docs/remote-handoff.md`. **Not wired.** Open: `0x516a6e`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

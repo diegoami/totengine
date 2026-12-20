@@ -1,0 +1,252 @@
+[
+  [
+    "role gate",
+    "if inp.f154 == 0 && inp.role != 1 {",
+    "if inp.f154 == 0 && inp.role == 1 {"
+  ],
+  [
+    "role and",
+    "if inp.f154 == 0 && inp.role != 1 {",
+    "if inp.f154 == 0 || inp.role != 1 {"
+  ],
+  [
+    "advance",
+    "self.knows_advance_native(me, 0x12)",
+    "self.knows_advance_native(me, 0x13)"
+  ],
+  [
+    "own frame",
+    "put(&mut out.frame, 0x80, i64::from(inp.own_dist));\n        let mut near",
+    "put(&mut out.frame, 0x80, i64::from(inp.own_dist) + 1);\n        let mut near"
+  ],
+  [
+    "own slot sign",
+    "if inp.own_slot >= 0 {\n            put",
+    "if inp.own_slot > 0 {\n            put"
+  ],
+  [
+    "own slot frame",
+    "put(&mut out.frame, 0x134, i64::from(inp.own_slot));",
+    "put(&mut out.frame, 0x134, i64::from(inp.own_slot) + 1);"
+  ],
+  [
+    "zero record",
+    "                .map_or((0, 0), |c| (c.x, c.y));\n            near",
+    "                .map_or((1, 1), |c| (c.x, c.y));\n            near"
+  ],
+  [
+    "near frame",
+    "put(&mut out.frame, 0x80, i64::from(near));",
+    "put(&mut out.frame, 0x80, i64::from(near) + 1);"
+  ],
+  [
+    "distance zero",
+    "if inp.own_dist == 0 || inp.own_slot != inp.nearest || inp.b8 != 0 {",
+    "if inp.own_dist != 0 || inp.own_slot != inp.nearest || inp.b8 != 0 {"
+  ],
+  [
+    "nearest",
+    "if inp.own_dist == 0 || inp.own_slot != inp.nearest || inp.b8 != 0 {",
+    "if inp.own_dist == 0 || inp.own_slot == inp.nearest || inp.b8 != 0 {"
+  ],
+  [
+    "b8",
+    "if inp.own_dist == 0 || inp.own_slot != inp.nearest || inp.b8 != 0 {",
+    "if inp.own_dist == 0 || inp.own_slot != inp.nearest || inp.b8 == 0 {"
+  ],
+  [
+    "owned",
+    "if sites.record(ux, uy, 0)[1] & 0x42 == 0x42 {",
+    "if sites.record(ux, uy, 0)[1] & 0x42 == 0x40 {"
+  ],
+  [
+    "owned test",
+    "if owned >= 0 || sites.is_ocean(ux, uy, 0) {",
+    "if owned > 0 || sites.is_ocean(ux, uy, 0) {"
+  ],
+  [
+    "ocean tile",
+    "if owned >= 0 || sites.is_ocean(ux, uy, 0) {",
+    "if owned >= 0 || !sites.is_ocean(ux, uy, 0) {"
+  ],
+  [
+    "ring index",
+    "put(&mut out.frame, 0x5c, k as i64);\n            let (dx, dy) = super::ring::RING[k];",
+    "put(&mut out.frame, 0x5c, k as i64 + 1);\n            let (dx, dy) = super::ring::RING[k];"
+  ],
+  [
+    "inside",
+    "            if !sites.inside(x, y) {\n                continue;\n            }\n            if sites.record(x, y, 0)[1] & 0x42 == 0x40 || sites.city_owner",
+    "            if sites.inside(x, y) {\n                continue;\n            }\n            if sites.record(x, y, 0)[1] & 0x42 == 0x40 || sites.city_owner"
+  ],
+  [
+    "fortress",
+    "sites.record(x, y, 0)[1] & 0x42 == 0x40 || sites.city_owner(x, y, 0) >= 0 {",
+    "sites.record(x, y, 0)[1] & 0x42 == 0x42 || sites.city_owner(x, y, 0) >= 0 {"
+  ],
+  [
+    "city",
+    "|| sites.city_owner(x, y, 0) >= 0 {\n                return out;",
+    "|| sites.city_owner(x, y, 0) > 0 {\n                return out;"
+  ],
+  [
+    "city dropped",
+    "sites.record(x, y, 0)[1] & 0x42 == 0x40 || sites.city_owner(x, y, 0) >= 0 {",
+    "sites.record(x, y, 0)[1] & 0x42 == 0x40 {"
+  ],
+  [
+    "ocean or landing",
+    "            if sites.is_ocean(x, y, 0) || sites.site_c(x, y, 0) {\n                count += 1;",
+    "            if sites.is_ocean(x, y, 0) && sites.site_c(x, y, 0) {\n                count += 1;"
+  ],
+  [
+    "landing only",
+    "            if sites.is_ocean(x, y, 0) || sites.site_c(x, y, 0) {\n                count += 1;",
+    "            if sites.is_ocean(x, y, 0) {\n                count += 1;"
+  ],
+  [
+    "count limit",
+    "                if count > 3 {",
+    "                if count > 4 {"
+  ],
+  [
+    "count limit low",
+    "                if count > 3 {",
+    "                if count > 2 {"
+  ],
+  [
+    "count frame",
+    "put(&mut out.frame, 0x04, count);\n                if count",
+    "put(&mut out.frame, 0x04, count + 1);\n                if count"
+  ],
+  [
+    "north",
+    "                if dy < 0 {\n                    north = 1;",
+    "                if dy > 0 {\n                    north = 1;"
+  ],
+  [
+    "south",
+    "                if dy > 0 {\n                    south = 1;",
+    "                if dy < 0 {\n                    south = 1;"
+  ],
+  [
+    "west",
+    "                if dx < 0 {\n                    west = 1;",
+    "                if dx > 0 {\n                    west = 1;"
+  ],
+  [
+    "east",
+    "                if dx > 0 {\n                    east = 1;",
+    "                if dx < 0 {\n                    east = 1;"
+  ],
+  [
+    "slot kind",
+    "inp.map, 1, &inp.ai_slots) != 0 {",
+    "inp.map, 0, &inp.ai_slots) != 0 {"
+  ],
+  [
+    "slot nonzero",
+    "inp.map, 1, &inp.ai_slots) != 0 {",
+    "inp.map, 1, &inp.ai_slots) == 0 {"
+  ],
+  [
+    "mover bit",
+    "        if sites.record(ux, uy, 0)[1] & 0x10 != 0\n            && (2..=3)",
+    "        if sites.record(ux, uy, 0)[1] & 0x20 != 0\n            && (2..=3)"
+  ],
+  [
+    "distance range",
+    "            && (2..=3).contains(&inp.own_dist)",
+    "            && (2..=4).contains(&inp.own_dist)"
+  ],
+  [
+    "distance range low",
+    "            && (2..=3).contains(&inp.own_dist)",
+    "            && (1..=3).contains(&inp.own_dist)"
+  ],
+  [
+    "mark one",
+    "            mark = 1;\n            put(&mut out.frame, 0xf0, 1);",
+    "            mark = 1;\n            put(&mut out.frame, 0xf0, 0);"
+  ],
+  [
+    "north scan row",
+    "if sites.inside(x, uy - 2) && north == 0 && blocked(x, uy - 2) {",
+    "if sites.inside(x, uy - 2) && north == 0 && blocked(x, uy - 1) {"
+  ],
+  [
+    "south scan row",
+    "if sites.inside(x, uy + 2) && south == 0 && blocked(x, uy + 2) {",
+    "if sites.inside(x, uy + 2) && south == 0 && blocked(x, uy + 1) {"
+  ],
+  [
+    "blocked fortress",
+    "                || sites.record(x, y, 0)[1] & 0x42 == 0x40\n                || sites.site_c",
+    "                || sites.record(x, y, 0)[1] & 0x42 == 0x42\n                || sites.site_c"
+  ],
+  [
+    "blocked landing",
+    "                || sites.site_c(x, y, 0)\n        };",
+    "                || false\n        };"
+  ],
+  [
+    "west column",
+    "            let x = self.wrap_x(ux - 2);",
+    "            let x = self.wrap_x(ux - 1);"
+  ],
+  [
+    "east column",
+    "            let x = self.wrap_x(ux + 2);",
+    "            let x = self.wrap_x(ux + 1);"
+  ],
+  [
+    "row frame",
+    "put(&mut out.frame, 0x70, i64::from(y));\n            let x = self.wrap_x(ux - 2);",
+    "put(&mut out.frame, 0x70, i64::from(y) + 1);\n            let x = self.wrap_x(ux - 2);"
+  ],
+  [
+    "sides vertical",
+    "if south + north >= 2 && (west == 0 || east == 0) {",
+    "if south + north >= 3 && (west == 0 || east == 0) {"
+  ],
+  [
+    "sides vertical free",
+    "if south + north >= 2 && (west == 0 || east == 0) {",
+    "if south + north >= 2 && (west == 0 && east == 0) {"
+  ],
+  [
+    "sides horizontal",
+    "if east + west >= 2 && (north == 0 || south == 0) {",
+    "if east + west >= 3 && (north == 0 || south == 0) {"
+  ],
+  [
+    "sides horizontal free",
+    "if east + west >= 2 && (north == 0 || south == 0) {",
+    "if east + west >= 2 && (north == 0 && south == 0) {"
+  ],
+  [
+    "plan test",
+    "        if mark != 0 {\n            let at",
+    "        if mark > 1 {\n            let at"
+  ],
+  [
+    "plan note",
+    "i32::from(near <= 3) + mark as i32,",
+    "i32::from(near < 3) + mark as i32,"
+  ],
+  [
+    "plan kind",
+    "                    0x15,\n                    i32::from(near <= 3)",
+    "                    0x16,\n                    i32::from(near <= 3)"
+  ],
+  [
+    "plan no f154",
+    "            out.plan = Some(if inp.f154 == 0 {",
+    "            out.plan = Some(if inp.f154 != 0 {"
+  ],
+  [
+    "plan second",
+    "                (at.0, at.1, at.2, at.3, 1, 2)",
+    "                (at.0, at.1, at.2, at.3, 1, 1)"
+  ]
+]

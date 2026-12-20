@@ -10441,3 +10441,33 @@ byte index `body >> 3` and the `< 255` bound vary.
 
 **Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). Open: `0x5161da`.., the
 settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
+## The settler section (`0x5161da`..)
+
+The settler section of `0x50ee31` starts right after the type-9 step. It is the frame logic of the Automate Settler
+command plus a family of job-planner helpers (`0x57xxxx`); the helper routines are the bulk of the remaining work (see
+`docs/remote-handoff.md` for the list). Its first blocks are ported in
+[`engine::ai_ferry::settler`](../../crates/engine/src/ai_ferry/settler.rs) (**not wired**), executed from sentinel frames
+as the ring-search and picker probes are:
+
+- **Site look** `0x5161da`..`0x51696c` ([`tools/ai_settler_site_check.py`](../../tools/ai_settler_site_check.py);
+  [`ai-settler-site.json`](ai-settler-site.json), [`ai-settler-site-vectors.txt`](ai-settler-site-vectors.txt); stop `51696c`
+  2,000 (every early exit `0x51b17a`..`0x51b1ac` is a `jmp` to it), 370 plan notes `0x479afc`; `native_settler_site_vectors`;
+  **50 breakages** ([`mutations/ai-settler-site.json`](mutations/ai-settler-site.json)), 5 documented equivalents). A settler
+  (`-0x154` set, or role 1) of a civ that knows advance `0x12` (`0x49c820`, the civ's technology bytes at `0x5f6900`), at an own-city
+  distance above 0 whose own city is the nearest one, with `-0xb8` clear, on a tile that is no owned fortress-and-city
+  (`0x5704a5`) and no ocean, looks at its eight neighbours: a fortress without a city (flag byte `& 0x42 == 0x40`) or a
+  city ends it; ocean or landing-table "-2" tiles are counted (more than 3 ends it) and mark their side
+  (`-0xb4` north, `-0x114` south, `-0x24` west, `-0x48` east); a tile the AI-slot table holds (`0x479509`) ends it.
+  `-0xf0` is 1 for a flag bit `0x10` at own distance 2..3, the five tiles two rows and columns away raise a free side
+  to 2, two opposite sides with a free third set `-0xf0 = 2`, and the plan note `0x479afc(me, x, y, map, 0x15,
+  (-0x80 <= 3) + -0xf0)` (or `(.., 1, 2)` with `-0x154`) follows. Equivalents: the dead `-0x5c = 8` write, and `!= 1` for `== 0` on
+  the four side marks (a side already at 2 is set to 2 again).
+- **Found-aboard orders** `0x51696c`..`0x516a6e` ([`tools/ai_settler_found_check.py`](../../tools/ai_settler_found_check.py);
+  [`ai-settler-found.json`](ai-settler-found.json); stops `516a6e` 1,720 / `51b175` 280; `native_settler_found_vectors`; **13
+  breakages** ([`mutations/ai-settler-found.json`](mutations/ai-settler-found.json))): a unit on a landing-table "-2" tile
+  (a land unit aboard a ship) whose flag byte has a bit of `0x34`, of a type with advanced bit `0x10` that is type id 1 or
+  has role 5 and advanced bit `0x20`, gets orders `0x08` and mission byte `0x2a`.
+
+**Not wired.** Open: `0x516a6e`.. (multi-map transit `0x57393c`/`0x573c1f`/`0x573e89`/`0x574505`/`0x5743e3`, then the job
+planner `0x572f47`/`0x573090`/`0x57427c`/`0x574160`/`0x572cbd`/`0x571fa0`), the air section `0x50d562`, AI ferrying (#114).

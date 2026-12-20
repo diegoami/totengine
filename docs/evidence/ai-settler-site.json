@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_settler_site_check.py",
+  "entry": "0x5161da",
+  "stops": {
+    "51696c": 2000
+  },
+  "count": 2000,
+  "seed": 5933,
+  "vectors_sha256": "bc46c0d14973e2c486ccb65e0dfefe8ded7c7a4824c681209dc6c9d14fb64080"
+}

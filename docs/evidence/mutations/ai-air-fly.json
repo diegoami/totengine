@@ -1,0 +1,297 @@
+[
+ [
+  "fly no-target branch dropped",
+  "        if inp.no_target {\n            return if inp.own_dist != 0 { go_home(out) } else { out };\n        }\n",
+  ""
+ ],
+ [
+  "fly no-target own dist test inverted",
+  "            return if inp.own_dist != 0 { go_home(out) } else { out };",
+  "            return if inp.own_dist == 0 { go_home(out) } else { out };"
+ ],
+ [
+  "fly no-target never home",
+  "            return if inp.own_dist != 0 { go_home(out) } else { out };",
+  "            return out;"
+ ],
+ [
+  "fly no-target always home",
+  "            return if inp.own_dist != 0 { go_home(out) } else { out };",
+  "            return go_home(out);"
+ ],
+ [
+  "fly home answer",
+  "            out.answer = Some(-1);\n            out.stop = \"50ee2c\";\n            out\n        };",
+  "            out.answer = Some(-2);\n            out.stop = \"50ee2c\";\n            out\n        };"
+ ],
+ [
+  "fly home flag dropped",
+  "        let go_home = |mut out: AirFly| {\n            out.home = true;\n",
+  "        let go_home = |mut out: AirFly| {\n"
+ ],
+ [
+  "fly target x frame offset",
+  "put(&mut out.frame, 0x60, i64::from(px));\n        put(&mut out.frame, 0x28, i64::from(py));\n        let mut near",
+  "put(&mut out.frame, 0x64, i64::from(px));\n        put(&mut out.frame, 0x28, i64::from(py));\n        let mut near"
+ ],
+ [
+  "fly target y frame offset",
+  "put(&mut out.frame, 0x28, i64::from(py));\n        let mut near",
+  "put(&mut out.frame, 0x2c, i64::from(py));\n        let mut near"
+ ],
+ [
+  "fly near start",
+  "let mut near = inp.f0c;",
+  "let mut near = inp.f0c + 1;"
+ ],
+ [
+  "fly near start 9999",
+  "let mut near = inp.f0c;",
+  "let mut near = 9999;"
+ ],
+ [
+  "fly city index frame offset",
+  "            put(&mut out.frame, 0x40, i as i64);\n            let owner = i32::from(city.owner as u8 as i8);\n            if city.city_id == 0\n                || city.map_id != 0\n                || self.human_mask",
+  "            put(&mut out.frame, 0x44, i as i64);\n            let owner = i32::from(city.owner as u8 as i8);\n            if city.city_id == 0\n                || city.map_id != 0\n                || self.human_mask"
+ ],
+ [
+  "fly live test dropped",
+  "            if city.city_id == 0\n                || city.map_id != 0\n                || self.human_mask >> (owner & 7) & 1 == 0",
+  "            if city.map_id != 0 || self.human_mask >> (owner & 7) & 1 == 0"
+ ],
+ [
+  "fly human test inverted",
+  "|| self.human_mask >> (owner & 7) & 1 == 0\n                || (city.flags >> 16) & 1 == 0",
+  "|| self.human_mask >> (owner & 7) & 1 != 0\n                || (city.flags >> 16) & 1 == 0"
+ ],
+ [
+  "fly human test dropped",
+  "                || self.human_mask >> (owner & 7) & 1 == 0\n                || (city.flags >> 16) & 1 == 0",
+  "                || (city.flags >> 16) & 1 == 0"
+ ],
+ [
+  "fly human of the unit's civ",
+  "|| self.human_mask >> (owner & 7) & 1 == 0\n                || (city.flags >> 16) & 1 == 0",
+  "|| self.human_mask >> (inp.f58 & 7) & 1 == 0\n                || (city.flags >> 16) & 1 == 0"
+ ],
+ [
+  "fly city flag bit 0 -> 1",
+  "|| (city.flags >> 16) & 1 == 0\n            {\n                continue;\n            }\n            let mut d",
+  "|| (city.flags >> 16) & 2 == 0\n            {\n                continue;\n            }\n            let mut d"
+ ],
+ [
+  "fly city flag test dropped",
+  "                || self.human_mask >> (owner & 7) & 1 == 0\n                || (city.flags >> 16) & 1 == 0\n            {",
+  "                || self.human_mask >> (owner & 7) & 1 == 0\n            {"
+ ],
+ [
+  "fly city flag byte +9",
+  "|| (city.flags >> 16) & 1 == 0\n            {\n                continue;\n            }\n            let mut d",
+  "|| (city.flags >> 24) & 1 == 0\n            {\n                continue;\n            }\n            let mut d"
+ ],
+ [
+  "fly distance from the unit",
+  "let mut d = self.air_distance((px as u16, py as u16), (city.x, city.y));",
+  "let mut d = self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y));"
+ ],
+ [
+  "fly distance from the target only",
+  "let mut d = self.air_distance((px as u16, py as u16), (city.x, city.y));",
+  "let mut d = self.air_distance((target.x, target.y), (city.x, city.y));"
+ ],
+ [
+  "fly treaty word transposed",
+  "let word = self.diplomacy[inp.f58 as usize & 7][owner as usize & 7];",
+  "let word = self.diplomacy[owner as usize & 7][inp.f58 as usize & 7];"
+ ],
+ [
+  "fly treaty bit 0x10 -> 0x20",
+  "            if word & 0x10 == 0 {",
+  "            if word & 0x20 == 0 {"
+ ],
+ [
+  "fly treaty bit 0x10 inverted",
+  "            if word & 0x10 == 0 {",
+  "            if word & 0x10 != 0 {"
+ ],
+ [
+  "fly treaty bit 0x2000 -> 0x1000",
+  "                if word & 0x2000 == 0 {\n                    d <<= 1;",
+  "                if word & 0x1000 == 0 {\n                    d <<= 1;"
+ ],
+ [
+  "fly treaty doubling dropped",
+  "                if word & 0x2000 == 0 {\n                    d <<= 1;\n                }\n",
+  ""
+ ],
+ [
+  "fly treaty doubling inverted",
+  "                if word & 0x2000 == 0 {\n                    d <<= 1;",
+  "                if word & 0x2000 != 0 {\n                    d <<= 1;"
+ ],
+ [
+  "fly treaty doubling shift 2",
+  "                    d <<= 1;\n                }\n                if word & 4 != 0 {",
+  "                    d <<= 2;\n                }\n                if word & 4 != 0 {"
+ ],
+ [
+  "fly treaty bit 4 -> 8",
+  "                if word & 4 != 0 {\n                    put(&mut out.frame, 0x20, i64::from(d));\n                    continue;",
+  "                if word & 8 != 0 {\n                    put(&mut out.frame, 0x20, i64::from(d));\n                    continue;"
+ ],
+ [
+  "fly treaty skip dropped",
+  "                if word & 4 != 0 {\n                    put(&mut out.frame, 0x20, i64::from(d));\n                    continue;\n                }\n",
+  ""
+ ],
+ [
+  "fly treaty skip frame dropped",
+  "                if word & 4 != 0 {\n                    put(&mut out.frame, 0x20, i64::from(d));\n                    continue;",
+  "                if word & 4 != 0 {\n                    continue;"
+ ],
+ [
+  "fly distance frame offset",
+  "            put(&mut out.frame, 0x20, i64::from(d));\n            if d < near {\n                near = d;\n                put(&mut out.frame, 0xc",
+  "            put(&mut out.frame, 0x24, i64::from(d));\n            if d < near {\n                near = d;\n                put(&mut out.frame, 0xc"
+ ],
+ [
+  "fly near test < -> <=",
+  "            if d < near {\n                near = d;\n                put(&mut out.frame, 0xc, i64::from(near));",
+  "            if d <= near {\n                near = d;\n                put(&mut out.frame, 0xc, i64::from(near));"
+ ],
+ [
+  "fly near frame",
+  "put(&mut out.frame, 0xc, i64::from(near));\n                (px, py)",
+  "put(&mut out.frame, 0x10, i64::from(near));\n                (px, py)"
+ ],
+ [
+  "fly point not moved",
+  "                (px, py) = (i32::from(city.x), i32::from(city.y));\n",
+  ""
+ ],
+ [
+  "fly point swapped",
+  "(px, py) = (i32::from(city.x), i32::from(city.y));",
+  "(px, py) = (i32::from(city.y), i32::from(city.x));"
+ ],
+ [
+  "fly best start 999 -> 998",
+  "let (mut best, mut best_city) = (999i32, -1i32);\n        put(&mut out.frame, 0xc, 999);",
+  "let (mut best, mut best_city) = (998i32, -1i32);\n        put(&mut out.frame, 0xc, 999);"
+ ],
+ [
+  "fly best frame start",
+  "put(&mut out.frame, 0xc, 999);\n        put(&mut out.frame, 0x14, -1);",
+  "put(&mut out.frame, 0xc, 998);\n        put(&mut out.frame, 0x14, -1);"
+ ],
+ [
+  "fly best city frame start",
+  "put(&mut out.frame, 0x14, -1);\n        for (i, city)",
+  "put(&mut out.frame, 0x14, 0);\n        for (i, city)"
+ ],
+ [
+  "fly own city owner test inverted",
+  "                || i32::from(city.owner as u8 as i8) != inp.f58\n                || self.air_distance",
+  "                || i32::from(city.owner as u8 as i8) == inp.f58\n                || self.air_distance"
+ ],
+ [
+  "fly own city owner test dropped",
+  "                || i32::from(city.owner as u8 as i8) != inp.f58\n                || self.air_distance",
+  "                || self.air_distance"
+ ],
+ [
+  "fly own city live test dropped",
+  "            if city.city_id == 0\n                || city.map_id != 0\n                || i32::from(city.owner as u8 as i8) != inp.f58",
+  "            if city.map_id != 0 || i32::from(city.owner as u8 as i8) != inp.f58"
+ ],
+ [
+  "fly reach test > -> >=",
+  "(city.x, city.y)) > inp.f10\n            {",
+  "(city.x, city.y)) >= inp.f10\n            {"
+ ],
+ [
+  "fly reach test dropped",
+  "                || self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) > inp.f10\n            {",
+  "            {"
+ ],
+ [
+  "fly reach distance swapped",
+  "(inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) > inp.f10",
+  "(inp.at.1 as u16, inp.at.0 as u16), (city.x, city.y)) > inp.f10"
+ ],
+ [
+  "fly own city distance from the unit",
+  "            let d = self.air_distance((px as u16, py as u16), (city.x, city.y));\n            put(&mut out.frame, 0x20, i64::from(d));\n            if d < best {",
+  "            let d = self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y));\n            put(&mut out.frame, 0x20, i64::from(d));\n            if d < best {"
+ ],
+ [
+  "fly best test < -> <=",
+  "            if d < best {",
+  "            if d <= best {"
+ ],
+ [
+  "fly best test dropped",
+  "            if d < best {\n                best = d;",
+  "            if true {\n                best = d;"
+ ],
+ [
+  "fly best distance frame",
+  "put(&mut out.frame, 0xc, i64::from(best));\n                put(&mut out.frame, 0x14, i as i64);",
+  "put(&mut out.frame, 0xc, i64::from(best) + 1);\n                put(&mut out.frame, 0x14, i as i64);"
+ ],
+ [
+  "fly best city frame",
+  "put(&mut out.frame, 0x14, i as i64);\n            }\n        }",
+  "put(&mut out.frame, 0x14, i as i64 + 1);\n            }\n        }"
+ ],
+ [
+  "fly best city slot",
+  "                best = d;\n                best_city = i as i32;",
+  "                best = d;\n                best_city = i as i32 + 1;"
+ ],
+ [
+  "fly best city final frame",
+  "            put(&mut out.frame, 0x40, i64::from(best_city));",
+  "            put(&mut out.frame, 0x44, i64::from(best_city));"
+ ],
+ [
+  "fly best city final frame dropped",
+  "            put(&mut out.frame, 0x40, i64::from(best_city));\n",
+  ""
+ ],
+ [
+  "fly goto swapped",
+  "out.goto = Some((i32::from(city.x), i32::from(city.y)));",
+  "out.goto = Some((i32::from(city.y), i32::from(city.x)));"
+ ],
+ [
+  "fly goto answer",
+  "            out.goto = Some((i32::from(city.x), i32::from(city.y)));\n            out.answer = Some(-1);",
+  "            out.goto = Some((i32::from(city.x), i32::from(city.y)));\n            out.answer = Some(8);"
+ ],
+ [
+  "fly best test >= 0 -> > 0",
+  "        if best_city >= 0 {",
+  "        if best_city > 0 {"
+ ],
+ [
+  "fly own dist test inverted",
+  "        if inp.own_dist != 0 {\n            return go_home(out);\n        }\n        out.mission_write",
+  "        if inp.own_dist == 0 {\n            return go_home(out);\n        }\n        out.mission_write"
+ ],
+ [
+  "fly mission byte",
+  "out.mission_write = Some(0x68);",
+  "out.mission_write = Some(0x69);"
+ ],
+ [
+  "fly stay answer",
+  "        out.answer = Some(8);\n        out.stop = \"50ee2c\";\n        out\n    }\n}",
+  "        out.answer = Some(7);\n        out.stop = \"50ee2c\";\n        out\n    }\n}"
+ ],
+ [
+  "fly default stop",
+  "            stop: \"50e989\",\n            answer: None,",
+  "            stop: \"50ee2c\",\n            answer: None,"
+ ]
+]

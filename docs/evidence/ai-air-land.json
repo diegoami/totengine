@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_air_land_check.py",
+  "entry": "0x50dbca",
+  "stops": {
+    "50ee2c": 2000
+  },
+  "count": 2000,
+  "seed": 5952,
+  "vectors_sha256": "55ce2c3725411d5fc7bd6c47ef5dd8cd75a4d42a04c724326ec686ff076d1abc"
+}

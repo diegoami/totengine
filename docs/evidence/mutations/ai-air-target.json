@@ -1,0 +1,257 @@
+[
+ [
+  "target flag 0x10 -> 0x20",
+  "if mine.flag5 & 0x10 == 0 || i32::from(ty(inp.type_arg).attack) >= 0x63 {",
+  "if mine.flag5 & 0x20 == 0 || i32::from(ty(inp.type_arg).attack) >= 0x63 {"
+ ],
+ [
+  "target flag test dropped",
+  "if mine.flag5 & 0x10 == 0 || i32::from(ty(inp.type_arg).attack) >= 0x63 {",
+  "if i32::from(ty(inp.type_arg).attack) >= 0x63 {"
+ ],
+ [
+  "target attack 0x63 -> 0x64",
+  "if mine.flag5 & 0x10 == 0 || i32::from(ty(inp.type_arg).attack) >= 0x63 {",
+  "if mine.flag5 & 0x10 == 0 || i32::from(ty(inp.type_arg).attack) >= 0x64 {"
+ ],
+ [
+  "target attack 0x63 -> 0x62",
+  "if mine.flag5 & 0x10 == 0 || i32::from(ty(inp.type_arg).attack) >= 0x63 {",
+  "if mine.flag5 & 0x10 == 0 || i32::from(ty(inp.type_arg).attack) >= 0x62 {"
+ ],
+ [
+  "target attack test dropped",
+  "if mine.flag5 & 0x10 == 0 || i32::from(ty(inp.type_arg).attack) >= 0x63 {",
+  "if mine.flag5 & 0x10 == 0 {"
+ ],
+ [
+  "target attack of the unit's type",
+  "i32::from(ty(inp.type_arg).attack) >= 0x63 {",
+  "i32::from(mine.attack) >= 0x63 {"
+ ],
+ [
+  "target best start x4 -> x2",
+  "let mut best = i32::from(mine.cost) << 2;",
+  "let mut best = i32::from(mine.cost) << 1;"
+ ],
+ [
+  "target best start x4 -> x8",
+  "let mut best = i32::from(mine.cost) << 2;",
+  "let mut best = i32::from(mine.cost) << 3;"
+ ],
+ [
+  "target best frame offset",
+  "put(&mut out.frame, 0xc, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64);\n            }\n        }\n        out\n    }\n}\n\n/// What the strike and landing block reads.",
+  "put(&mut out.frame, 0x10, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64);\n            }\n        }\n        out\n    }\n}\n\n/// What the strike and landing block reads."
+ ],
+ [
+  "target unit frame",
+  "put(&mut out.frame, 0x54, -1);\n        put(&mut out.frame, 0x34, unit as i64);",
+  "put(&mut out.frame, 0x54, -1);\n        put(&mut out.frame, 0x34, unit as i64 + 1);"
+ ],
+ [
+  "target reach move unit",
+  "let reach = inp.allowance / inp.move_unit;\n        for (i, v)",
+  "let reach = inp.allowance;\n        for (i, v)"
+ ],
+ [
+  "target dead unit test dropped",
+  "let reach = inp.allowance / inp.move_unit;\n        for (i, v) in self.units.iter().enumerate() {\n            if v.id == 0 {\n                continue;\n            }\n",
+  "let reach = inp.allowance / inp.move_unit;\n        for (i, v) in self.units.iter().enumerate() {\n"
+ ],
+ [
+  "target own units not skipped",
+  "let reach = inp.allowance / inp.move_unit;\n        for (i, v) in self.units.iter().enumerate() {\n            if v.id == 0 {\n                continue;\n            }\n            let owner = i32::from(v.owner as i8);\n            if owner == inp.f58\n                || self.diplomacy",
+  "let reach = inp.allowance / inp.move_unit;\n        for (i, v) in self.units.iter().enumerate() {\n            if v.id == 0 {\n                continue;\n            }\n            let owner = i32::from(v.owner as i8);\n            if self.diplomacy"
+ ],
+ [
+  "target war bit 0x2000 -> 0x1000",
+  "self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 0x2000 == 0",
+  "self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 0x1000 == 0"
+ ],
+ [
+  "target war test dropped",
+  "            if owner == inp.f58\n                || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 0x2000 == 0\n            {",
+  "            if owner == inp.f58 {"
+ ],
+ [
+  "target diplomacy transposed",
+  "self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 0x2000 == 0",
+  "self.diplomacy[owner as usize & 7][inp.f58 as usize & 7] & 0x2000 == 0"
+ ],
+ [
+  "target domain 1 -> 2",
+  "if vt.domain == 1 {",
+  "if vt.domain == 2 {"
+ ],
+ [
+  "target domain test dropped",
+  "            if vt.domain == 1 {\n                continue;\n            }\n",
+  ""
+ ],
+ [
+  "target x frame offset",
+  "put(&mut out.frame, 0x60, i64::from(vx));",
+  "put(&mut out.frame, 0x64, i64::from(vx));"
+ ],
+ [
+  "target y frame offset",
+  "put(&mut out.frame, 0x28, i64::from(vy));",
+  "put(&mut out.frame, 0x2c, i64::from(vy));"
+ ],
+ [
+  "target reach test < -> <=",
+  "|| reach < self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (v.x, v.y))",
+  "|| reach <= self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (v.x, v.y))"
+ ],
+ [
+  "target reach test dropped",
+  "            if !sites.inside(vx, vy)\n                || reach < self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (v.x, v.y))\n            {",
+  "            if !sites.inside(vx, vy) {"
+ ],
+ [
+  "target reach distance swapped",
+  "(inp.at.0 as u16, inp.at.1 as u16), (v.x, v.y))\n            {\n                continue;",
+  "(inp.at.1 as u16, inp.at.0 as u16), (v.x, v.y))\n            {\n                continue;"
+ ],
+ [
+  "target worth is the type's attack",
+  "let mut worth = i32::from(vt.cost);",
+  "let mut worth = i32::from(vt.attack);"
+ ],
+ [
+  "target worth frame offset",
+  "put(&mut out.frame, 0x4, i64::from(worth));\n            let flags",
+  "put(&mut out.frame, 0x8, i64::from(worth));\n            let flags"
+ ],
+ [
+  "target airbase owner dropped",
+  "            let airbase = if flags & 0x42 == 0x42 {\n                sites.owner(vx, vy, 0)\n            } else {\n                -1\n            };",
+  "            let airbase = -1;"
+ ],
+ [
+  "target fortress frame offset",
+  "put(&mut out.frame, 0x38, i64::from(fortress));",
+  "put(&mut out.frame, 0x3c, i64::from(fortress));"
+ ],
+ [
+  "target stack mode 0 -> 1",
+  "worth = self.stack_sum(rules, i as i32, 0);",
+  "worth = self.stack_sum(rules, i as i32, 1);"
+ ],
+ [
+  "target ocean double dropped",
+  "            if sites.is_ocean(vx, vy, 0) {\n                worth <<= 1;\n            }",
+  "            if sites.is_ocean(vx, vy, 0) {}"
+ ],
+ [
+  "target ocean inverted",
+  "            if sites.is_ocean(vx, vy, 0) {\n                worth <<= 1;",
+  "            if !sites.is_ocean(vx, vy, 0) {\n                worth <<= 1;"
+ ],
+ [
+  "target fortress double bits 0x42 -> 0x40",
+  "            if flags & 0x42 == 0x40 {\n                worth <<= 1;\n            }\n            worth += ",
+  "            if flags & 0x40 == 0x40 {\n                worth <<= 1;\n            }\n            worth += "
+ ],
+ [
+  "target fortress double dropped",
+  "            if flags & 0x42 == 0x40 {\n                worth <<= 1;\n            }\n            worth += ",
+  "            worth += "
+ ],
+ [
+  "target hold bonus dropped",
+  "            worth += i32::from(vt.hold);",
+  ""
+ ],
+ [
+  "target hold bonus from cost",
+  "            worth += i32::from(vt.hold);",
+  "            worth += i32::from(vt.cost);"
+ ],
+ [
+  "target best >= -> >",
+  "            if worth >= best {",
+  "            if worth > best {"
+ ],
+ [
+  "target best test dropped",
+  "            if worth >= best {",
+  "            if true {"
+ ],
+ [
+  "target best frame offset",
+  "put(&mut out.frame, 0xc, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64);\n            }\n        }\n        out\n    }\n}\n\n/// What the strike and landing block reads.",
+  "put(&mut out.frame, 0x10, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64);\n            }\n        }\n        out\n    }\n}\n\n/// What the strike and landing block reads."
+ ],
+ [
+  "target best unit index",
+  "put(&mut out.frame, 0xc, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64);\n            }\n        }\n        out\n    }\n}\n\n/// What the strike and landing block reads.",
+  "put(&mut out.frame, 0xc, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64 + 1);\n            }\n        }\n        out\n    }\n}\n\n/// What the strike and landing block reads."
+ ],
+ [
+  "target gate stop",
+  "        let mut out = AirTarget {\n            stop: \"50dec5\",",
+  "        let mut out = AirTarget {\n            stop: \"50dbca\","
+ ],
+ [
+  "target done stop",
+  "        out.stop = \"50dbca\";\n        let mut best",
+  "        let mut best"
+ ],
+ [
+  "target airbase owner dropped",
+  "            let airbase = if flags & 0x42 == 0x42 {\n                sites.owner(vx, vy, 0)\n            } else {\n                -1\n            };",
+  "            let airbase = -1;"
+ ],
+ [
+  "target airbase mask 0x42 -> 0x40",
+  "            let airbase = if flags & 0x42 == 0x42 {",
+  "            let airbase = if flags & 0x40 == 0x40 {"
+ ],
+ [
+  "target airbase mask 0x42 -> 0x02",
+  "            let airbase = if flags & 0x42 == 0x42 {",
+  "            let airbase = if flags & 0x02 == 0x02 {"
+ ],
+ [
+  "target airbase owner > 0",
+  "let fortress = airbase != 0;",
+  "let fortress = airbase > 0;"
+ ],
+ [
+  "target airbase owner test dropped",
+  "let fortress = airbase != 0;",
+  "let fortress = true;"
+ ],
+ [
+  "target fortress frame offset",
+  "put(&mut out.frame, 0x38, i64::from(fortress));",
+  "put(&mut out.frame, 0x3c, i64::from(fortress));"
+ ],
+ [
+  "target cost sum inverted",
+  "            if !fortress {\n                worth = self.stack_sum(rules, i as i32, 0);",
+  "            if fortress {\n                worth = self.stack_sum(rules, i as i32, 0);"
+ ],
+ [
+  "target cost sum mode 0 -> 1",
+  "worth = self.stack_sum(rules, i as i32, 0);\n                put(&mut out.frame, 0x4, i64::from(worth));",
+  "worth = self.stack_sum(rules, i as i32, 1);\n                put(&mut out.frame, 0x4, i64::from(worth));"
+ ],
+ [
+  "target cost sum mode 0 -> 2",
+  "worth = self.stack_sum(rules, i as i32, 0);\n                put(&mut out.frame, 0x4, i64::from(worth));",
+  "worth = self.stack_sum(rules, i as i32, 2);\n                put(&mut out.frame, 0x4, i64::from(worth));"
+ ],
+ [
+  "target cost sum frame offset",
+  "worth = self.stack_sum(rules, i as i32, 0);\n                put(&mut out.frame, 0x4, i64::from(worth));",
+  "worth = self.stack_sum(rules, i as i32, 0);\n                put(&mut out.frame, 0x8, i64::from(worth));"
+ ],
+ [
+  "target cost sum of the target unit only",
+  "worth = self.stack_sum(rules, i as i32, 0);",
+  "worth = i32::from(vt.cost);"
+ ]
+]

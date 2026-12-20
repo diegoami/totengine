@@ -646,7 +646,25 @@ healing block at `0x512067`.
   `0x2b`), `0x517000`.., up to `0x518337` (orders `0x05` six times, `0x5707a6` three times).
 - Suggested order: the zero-link multi-map probe first (one slice), then each job-planner helper as its own routine probe
   (`tools/ferry_helpers_check.py` style: call the routine with random state), then the frame blocks that use them.
-- **Not wired.** The air section `0x50d562` (nine frame arguments) is also open.
+- **DONE 2026-12-20 (steps 99-103): the whole settler section `0x5161da`..`0x518349` is ported** (`settler_ask`, `work_value`, `settler_dest`,
+  `settler_work_site`, `settler_city_work`; 2,000 native contexts each; evidence §The settler section). Helpers that were not ported are
+  inputs (terrain-table bytes, civ bytes, resource seed, AI slots) or answered by the existing kernels (`0x5707a6` = `yields::special`,
+  `0x56b0d3` = `neighbour_foreign`, `0x566dad` = `placement::diamond_distance`, `0x547f75` = a water-source test over `SiteMap`); the
+  job planner `0x57427c`/`0x574160`/`0x572cbd`/`0x571fa0`/`0x56b0d3` family was not needed (over an empty link table the section never
+  reaches them). Probes must write the owner nibble of city tiles (`0x57042e` returns -1 for an unowned city tile).
+- **Air section progress (2026-12-20, steps 104-110): every block of `0x50d562` is ported (`..0x50ee2c`)** (`engine::ai_ferry::air`: `air_budget`, `air_target`, `air_land`,
+  `air_bomb`, `air_approach`, `air_fly`, `air_raid`; probes `tools/ai_air_*_check.py` over the frame harness `tools/ai_air_common.py`: `run_air(args, locals, at)` enters
+  the function after its prologue (`0x50d568`) or at any block entry with the nine arguments at `[ebp + 8 + 4k]` (`ac.X`/`ac.Y`/`ac.MISSION` are the pointer
+  targets) and stops at `0x50ee2c` (the answer in `eax`) or a block entry; the go-home `0x4a3a6f` is logged, the mover `0x569afe` and the go-to `0x505b1f`
+  are stubbed and logged per probe). Seventh argument `[ebp + 0x20]` is the own-city distance, the ninth `[ebp + 0x28]` is `-0x158`. Lessons: write the
+  owner nibble of city tiles (`0x57042e`), give dead slots random bytes (the dead-test mutants), and make the probe produce the rare equalities
+  (the budget probe's `tune` and redraw).
+- **Next:** the whole-routine composition check for the air function (a native `0x50d562` call over random worlds against the composed `air_*` kernels: the glue between
+  blocks `0x50d834`, `0x50dec5`, `0x50e989` is untested), then AI ferrying (#114) and the wiring decision. (Old size note: `0x50d562(unit, type, &x, &y, role, &mission, own distance, landmass, -0x158)` (1,705 instructions, one function:
+  nearest own city by `0x566c40`, a movement budget from `0x568da2`/`0x568f99`, then per-role air logic; callees `0x4a3a6f` go-home,
+  `0x505b1f` go-to, `0x509a51`, `0x505756`, `0x4546ae`, `0x447160`, `0x42fe9b`, `0x569afe`, `0x5692f7`, `0x56b307` not ported). Probe it by
+  calling it natively (`o.call`, pointer arguments in scratch memory) and entering mid-function from a prepared frame (`EBP`, arguments at
+  `[ebp+8]`..).
 
 ### Findings after the prologue (2026-12-17)
 

@@ -10483,6 +10483,126 @@ as the ring-search and picker probes are:
   "-2" landing tile, at own distance 2..5 of the nearest city, no flag bit `0x82`) asks the job planner, which answers 0 without
   links (`-0xc8 = 0`); it ends at `0x517000` with the unit untouched in every vector.
 
-**Not wired.** Open: `0x517000`.. (the settler job frame logic: orders `0x05`/`0x0b`, the ferry request `0x4792e5`, `0x5707a6`),
-the air section `0x50d562`, AI ferrying (#114). (Older note: multi-map transit `0x57393c`/`0x573c1f`/`0x573e89`/`0x574505`/`0x5743e3`, then the job
-planner `0x572f47`/`0x573090`/`0x57427c`/`0x574160`/`0x572cbd`/`0x571fa0`), the air section `0x50d562`, AI ferrying (#114).
+- **Go-to destination and ferry request** `0x517000`..`0x517352` ([`tools/ai_settler_job_check.py`](../../tools/ai_settler_job_check.py);
+  [`ai-settler-job.json`](ai-settler-job.json); stops `517352` 904 / `517c24` 709 / `51b15c` 254 / `51b157` 133, 1,291 plan-slot
+  requests `0x4792e5(me, 0x15, x, y, 0)`, 208 AI notes `0x4796d0`; `native_settler_ask_vectors`; **58 breakages**
+  ([`mutations/ai-settler-job.json`](mutations/ai-settler-job.json)), 3 documented equivalents). A role-5 unit with go-to orders
+  (`0x0c`) whose destination holds a city sets `-0xb0`. A unit with `-0x154` set, `-0x128` and `-0xb0` clear, on a tile that is
+  neither ocean nor a city, asks whether its own stack counts above 1 (`0x56b64b(unit, 2)`); if not it looks round the eight ring tiles
+  for one on the map, landable for its type (`0x57073a`) and held by a unit (`0x57054f`), and without one notes the AI
+  (`0x4796d0(me, x, y, 1, 2, map)`). Then the plan-slot request, and a polluted tile (`0x570f15 & 0x82 == 0x80`) gives orders 9 and
+  mission `0x70` (exit `0x51b15c`); a human civ's go-to onto a polluted tile exits at `0x51b157`. The probe writes the owner nibble of
+  every city tile (the city lookup `0x57042e` needs it), puts units on ring tiles that wrap through the seam and a civ-0 city on the
+  unit's tile.
+- **Terrain-work value** `0x56cf7a(civ, x, y, map)` ([`tools/ai_settler_work_check.py`](../../tools/ai_settler_work_check.py);
+  [`ai-settler-work.json`](ai-settler-work.json); answers 0 / 1 / 2 = 16,080 / 9,749 / 4,164 over 2,000 contexts of 14 queries each;
+  `native_settler_work_vectors`; **38 breakages** ([`mutations/ai-settler-work.json`](mutations/ai-settler-work.json))): 0 on a
+  city tile or a flag byte with bit `0x08`, or `0x04` for a civ that does not know advance `0x46`; then two passes (`0x547f75`
+  water source on the pass 0, flag bit `0x04` clear on pass 1): the terrain table's result byte (`0x5d11f6 + pass`) not -1, its turns byte
+  (`0x5d11fc + pass`) nonzero and at most the civ's byte `0x5f68bd` give pass + 1. The terrain table rows, the civ bytes, the advance
+  bits, the flag bytes, rivers and the owner nibbles are random; off-map tiles are queried too. The kernel takes the table as an input
+  (`TerrainBytes`: bytes `+3`, `+6`, `+7`, `+0xa`, `+0xc`, `+0xd`).
+- **Terrain-work orders** `0x517352`..`0x5177f4` ([`tools/ai_settler_dest_check.py`](../../tools/ai_settler_dest_check.py);
+  [`ai-settler-dest.json`](ai-settler-dest.json); stops `5177f4` 927 and exits `51b152` 495, `51b139` 206, `51b13e` 184, `51b143` 100,
+  `51b148` 38, `51b14d` 50; `native_settler_dest_vectors`; **80 breakages**
+  ([`mutations/ai-settler-dest.json`](mutations/ai-settler-dest.json))): with `-0xf0 == 2` and a computer civ, no foreign unit next
+  to the unit (`0x56b0d3`) or a stack above 1 gives orders 4 / mission `0x58`. The wanted-work word `-0x170` is 1 for the unit flag
+  `0x80` (with `-0x150`) or a `0x15` plan note on the tile, and gets 2 near an own city (distance 1..2) when the terrain table's
+  `+0xa / 5 * 3 - 3` fits the city's size or the tile has a special resource (`0x5707a6`) and the work value is nonzero (or `-0xf4 == 4`).
+  Work value 1 / 2 gives orders 6 / 7 (mission `0x49` / `0x4d`); a road without rail (flag bits `0x10`, not `0x20`) for a civ with
+  advance `0x43` gives orders 5 / mission `0x52`; a tile without road (and, with a river, advance 7) with flag bits `0xc` or a river
+  or terrain at most 2 gives orders 5 / mission `0x72`. An own city with flag `0x40` at distance at most 2 and go-to orders exits at
+  `0x51b14d`. The kernel takes the terrain table, the civ byte, the resource seed word and the AI-slot table as inputs.
+- **Work-site search** `0x5177f4`..`0x517c24` ([`tools/ai_settler_site2_check.py`](../../tools/ai_settler_site2_check.py);
+  [`ai-settler-site2.json`](ai-settler-site2.json); stops `517c24` 428 and exits `51b12f` 469, `51b134` 432, `51b12a` 621, `51b125` 50;
+  `native_settler_site2_vectors`; **87 breakages** ([`mutations/ai-settler-site2.json`](mutations/ai-settler-site2.json)), documented
+  equivalents below): a computer civ with `-0xf0 != 0` and no foreign neighbour (or a stack above 1) gets orders 4 / mission `0x58`
+  (`0x51b134`). A unit with go-to orders and flag `0x200` clear leaves at `0x51b12f` when `(table byte + 1) * landmass word >
+  city count << 4` (the civ's word `0x5f68ae` indexes the 60-byte table at `0x606f49`, the landmass words are at `0x61bcaa`, the counts at
+  `0x5f6e70`). At own-city distance at most 1 it walks the ring from the rotation word `0x607648` for a landable, city-free tile
+  with no foreign unit or role-5 stack and a nonzero work value within the city's size (or a special resource): mission `0x73`
+  with the direction in `-0xc4` (`0x51b12a`); else a tile without road, with a river needing advance 7, at distance at most 2 with terrain
+  at most 2 gets orders 5 / mission `0x72` (`0x51b125`). The distance is `0x566dad` (the diamond metric,
+  `placement::diamond_distance`).
+- **Role-0x15 block** `0x517c24`..`0x518349` ([`tools/ai_settler_city_check.py`](../../tools/ai_settler_city_check.py);
+  [`ai-settler-city.json`](ai-settler-city.json); stops `518349` 619 and exits `51b120` 110, `51b116` 282, `51b11b` 563, `51b111` 49,
+  `51b10c` 55, `51b107` 52, `51b102` 71, `51b0fd` 38, `51b0f8` 54, `51b0f3` 33, `51b0ee` 74; `native_settler_city_vectors`;
+  **119 breakages** ([`mutations/ai-settler-city.json`](mutations/ai-settler-city.json)), documented equivalents below): a role-0x15 unit
+  (without go-to orders, `-0x128` and `-0xb0` clear, own-city distance above 0, on land) picks its home city (the `+0x12` byte, or
+  its own city when -1 or on another landmass, `0x5701d1`); more than 4 away (`0x566dad`) it goes there (`0x505b1f(unit, 0x63, x, y)`, exit
+  `0x51b120`, the go-to is logged: the probe runs it natively); a tile without road (or a river with advance 7) gets orders 5 /
+  mission `0x72`; with `-0x158` it goes to its own city (`0x51b116`); at own distance 3 and more a tile without rail for a civ with
+  advance `0x43` gets orders 5 (`0x51b0ee`); nearer, work on the tile (orders 7 / 6 from the terrain table's `+0xd`/`+0xc` bytes, 9 for
+  pollution, 5 for rail) or a scan of the city's 20 radius tiles for a go-to (`0x6d`, `0x69`, `0x72`).
+
+**The settler section is ported whole** (`0x5161da`..`0x518349`), as kernels over inputs the engine does not model; the multi-map
+routines are modelled over an empty link table. **Not wired.** Open: the rest of the air section `0x50d562` (one function, 1,705 instructions:
+`0x50d562(unit, type, &x, &y, role, &mission, own distance, landmass, -0x158)`; every block ported, below), AI ferrying (#114).
+
+## The air-unit routine (`0x50d562`)
+
+`0x50d562(unit, type, &x, &y, role, &mission, own distance, landmass, -0x158)` is one function of 1,705 instructions that the unit AI
+`0x50ee31` calls from `0x50fdc0` for air units (`-0x144 == 1`). It answers -2 (the unit is done), -1 (it went home or has nothing to
+do) or a direction 0..7, and writes the tile it moves to through `&x`/`&y`. The probes enter it after its prologue (or at a block entry)
+from a frame of their own (`tools/ai_air_common.py`: `EBP = 0x10EFFC`, the nine arguments at `[EBP + 8 + 4k]`, the pointer targets at
+`0x10F200`), stop at the next block or at the epilogue `0x50ee2c` (`eax` is the answer) and run everything natively except the
+go-home `0x4a3a6f` (logged `home:unit`) and the mover `0x569afe` (logged `move:unit:x:y:map:flag`). The kernels are in
+[`engine::ai_ferry::air`](../../crates/engine/src/ai_ferry/air.rs) (**not wired**); the type-table bytes, the allowance `0x568da2`, the moves
+left `0x568f99`, the move unit and the unit flag words are explicit inputs.
+
+- **Flight budget** `0x50d568`..`0x50d834` ([`tools/ai_air_budget_check.py`](../../tools/ai_air_budget_check.py);
+  [`ai-air-budget.json`](ai-air-budget.json); stops `50d834` 1,712 / `50ee2c` 288, 288 go-home exits; `native_air_budget_vectors`;
+  **35 breakages**, 2 documented equivalents ([`mutations/ai-air-budget.json`](mutations/ai-air-budget.json))). The budget `-0x10` is twice the allowance for a type without
+  fuel (`0x5f470b`), else `(fuel - (unit byte +0xf + 1)) * allowance + moves left`, divided by the move unit `0x5f5eb8`; the nearest own
+  city (live, on the active map, owner byte equal to the unit's) by `0x566c40` is `-0x30` (-1 for none) at `-0x48` (9999 to start). With fuel 1 a
+  unit without go-to orders whose allowance halved is at least its moves left, with the city exactly as far as the budget, gets mission byte
+  `0x48` and goes home (answer -1); with another fuel the same for `fuel / 2 <= unit byte +0xf` and a city within the budget. A third of the
+  cases are drawn again until the distance equals the budget (the probe's redraw).
+- **Target search** `0x50d834`..`0x50dbca` ([`tools/ai_air_target_check.py`](../../tools/ai_air_target_check.py);
+  [`ai-air-target.json`](ai-air-target.json); stops `50dbca` 984 / `50dec5` 1,016, 234 targets found, 20 on an airbase of civ 0;
+  `native_air_target_vectors`; **51 breakages** ([`mutations/ai-air-target.json`](mutations/ai-air-target.json))). A unit whose type has flag `0x1000` (type
+  byte `+5` bit `0x10`) and whose type argument's attack byte (`+0xc`) is below `0x63` walks the unit table for the best enemy to strike: a
+  live unit of another civ at war with it (treaty word bit `0x2000`), whose type's domain byte (`+9`) is not 1, on the map and within the
+  allowance of `(*x, *y)`. Its worth `-4` is the type's cost byte (`+0x10`); `0x5704a5` (the owner of a fortress-and-city tile, else -1) is "not
+  0" on every tile but an airbase of civ 0, which takes the stack's cost sum (`0x56b64b(u, 0)`). **The original's branch for a city tile
+  (`0x50da94`..`0x50db4a`) is unreachable**: it needs `0x5704a5 == 0` (flag bits `0x42 == 0x42`) and a city (`0xc2 == 2`) on one tile. The worth
+  doubles on an ocean tile and on a fortress tile (`0x42 == 0x40`), the type's hold byte (`+0x11`) is added, and the best (the last on a tie) is
+  `-0x54` with its worth in `-0xc` (which starts at the unit's own cost byte times 4).
+- **Strike and landing** `0x50dbca`..`0x50dec5` ([`tools/ai_air_land_check.py`](../../tools/ai_air_land_check.py);
+  [`ai-air-land.json`](ai-air-land.json); answers 8 / 4 / 5 / 6 / 7 / 1 = 1,344 / 588 / 57 / 8 / 2 / 1, 656 strikes and 351 landings logged as
+  `move:`; `native_air_land_vectors`; **41 breakages**, 2 documented equivalents ([`mutations/ai-air-land.json`](mutations/ai-air-land.json))). With a target (`-0x54 >= 0`) the unit takes
+  the first of the target's eight neighbours that is on the map and holds neither a city nor a unit (`0x570599 < 0`): the move
+  `0x569afe(unit, x, y, 0, 1)`, the unit's byte `+0xb` cleared, `*x`/`*y` set, answer `k ^ 4`. Otherwise a unit whose stack counts above 1 in
+  mode 8 (`0x56b64b(unit, 8)`, the types with flag `0x1000`) takes the first own live city on the active map whose stack counts fewer and that
+  is within the allowance; both end with answer 8 (also when there is no city).
+- **Role-3 target loop** `0x50dec5`..`0x50e288` ([`tools/ai_air_bomb_check.py`](../../tools/ai_air_bomb_check.py);
+  [`ai-air-bomb.json`](ai-air-bomb.json); stops `50e288` 1,674 / `50e989` 326, 690 targets chosen; `native_air_bomb_vectors`; **67 breakages**, 1 documented equivalent ([`mutations/ai-air-bomb.json`](mutations/ai-air-bomb.json))). Argument 5 (the role) other than 3 leaves at `0x50e989`. Else every live unit of another civ with no
+  treaty bits `6` towards it and seen by the civ (its byte `+0xb` has the civ's bit) is a candidate: a land or sea target (domain not 1) with a stack above 1
+  (`0x56b64b` mode 5 for a carrier, mode 2 otherwise) is skipped, and the attacker's strength (the type argument's attack * hit points * firepower, times 2
+  or 3 by the unit's flag `0x2000`) must reach 1.5 times the target's defence (defence * hit points * firepower, times 2 or 3 by the target's flag
+  `0x2000`, doubled for a carrier alone, times the terrain defence byte `0x5d11f1`, halved); the score is twice the distance (`0x566c40`), halved for a
+  human civ's unit, less 1 for a type with fuel and less 1 for a lone unit, and the best (the last on a tie) is `-0x54` with `-0xc` the distance and `-0x4c` the score.
+- **Approach** `0x50e288`..`0x50e58b` ([`tools/ai_air_approach_check.py`](../../tools/ai_air_approach_check.py);
+  [`ai-air-approach.json`](ai-air-approach.json); stops `50e58b` 560 / `50e969` 280 / `50ee2c` 1,160 (all with the go-to `0x505b1f(unit, 0x41, x, y)` logged),
+  472 ring searches; `native_air_approach_vectors`; **56 breakages**, 2 documented equivalents ([`mutations/ai-air-approach.json`](mutations/ai-air-approach.json))). Without a target (`-0x54 < 0`) it leaves at
+  `0x50e969`; with a target farther than the budget and a city within it, at `0x50e58b`; it attacks (the go-to, answer -1) when the budget less the distance
+  covers the city distance and the target is 1 away, or when no city is within the budget; otherwise it looks at the target's eight neighbours that hold no city and no
+  unit of another civ and are within the target's distance less 1 of `(*x, *y)`, finds each one's nearest own city (the global `0x5e6f70`, 0 for none), keeps the nearest
+  (`-0x4c`, with that city in `-0x14`) and attacks if the target's distance and that city's fit the budget, else leaves at `0x50e58b`.
+- **Flight to a city near the target** `0x50e58b`/`0x50e969`..`0x50e989` ([`tools/ai_air_fly_check.py`](../../tools/ai_air_fly_check.py);
+  [`ai-air-fly.json`](ai-air-fly.json); stops `50ee2c` 1,775 (814 go-to `0x61`, 628 go-home, the rest answer 8 with mission byte `0x68`) / `50e989` 225;
+  `native_air_fly_vectors`; **56 breakages**, 3 documented equivalents ([`mutations/ai-air-fly.json`](mutations/ai-air-fly.json))). With a target it looks for the city of a human civ (with city flag byte `+8` bit 1) nearest the
+  target by `0x566c40` (the point moves to each better city; doubled for a civ without treaty bit `0x2000`, skipped with bit 4, taken as is with bit `0x10`), then for the
+  own city within the budget of the unit nearest to that point and flies there (go-to `0x61`, answer -1, `-0x40` the city); with none it goes home when the own distance (`[ebp + 0x20]`) is not 0,
+  else keeps mission byte `0x68` and answers 8. Without a target it goes home when the own distance is not 0, else carries on at `0x50e989`.
+- **Role-0 raid and the epilogue** `0x50e989`..`0x50ee2c` ([`tools/ai_air_raid_check.py`](../../tools/ai_air_raid_check.py);
+  [`ai-air-raid.json`](ai-air-raid.json); answers -99 / -2 / -1 = 1,247 / 391 / 362, 740 go-tos `0x505b1f(unit, 0x42, x, y)` logged; `native_air_raid_vectors`;
+  mutations [`mutations/ai-air-raid.json`](mutations/ai-air-raid.json)). This is the end of the function: only a role-0 unit whose type uses fuel, with a type
+  argument of attack below `0x63`, goes on (anything else answers -99); with go-to orders (`0x0c`) it writes `*mission = 1` and answers -2 when its byte `+0xf`
+  is 0 and `-0x158` is set, else -99. Otherwise, in a scenario (flag `0x80` of `0x607640`, bit 15 of `0x5f5e50`, `0x607648 == 1`, `0x5f5eaa` the civ's) with a unit
+  on the tile (45, 53) it goes there; else every live city of another civ without treaty bits `6`, within the moves left of `(*x, *y)` and holding a unit
+  stack scores ten times its size less 25 for each unit of the stack, 40 more on the unit's landmass, 60 more for each neighbour tile held by the civ;
+  the best (`>=`, the last on a tie) gets the go-to `0x42` and the answer -2 when `*mission` is nonzero (set to 1 with `-0x158`), else -1; no city is -99.
+  **The (45, 53) case cannot be shown by the probe**: the harness map is 20x20 and `0x57054f` of an off-map tile is -1 (the owner of an outside tile), so
+  the mutations of that gate are documented as not reachable by the harness; the kernel reads the tile through `SiteMap::unit_owner`.
+

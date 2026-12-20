@@ -1,0 +1,12 @@
+{
+  "probe": "tools/ai_settler_work_check.py",
+  "routine": "0x56cf7a",
+  "answers": {
+    "0": 16080,
+    "1": 9749,
+    "2": 4164
+  },
+  "count": 2000,
+  "seed": 5941,
+  "vectors_sha256": "d2ed46fd7e87d032f73344431b769003afa508c9833b55b9c5b62c5f7e7aa2e8"
+}

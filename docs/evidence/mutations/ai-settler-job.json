@@ -1,0 +1,307 @@
+[
+ [
+  "role 5 -> 4",
+  "inp.role == 5 && u.orders == 0x0c",
+  "inp.role == 4 && u.orders == 0x0c"
+ ],
+ [
+  "goto orders 0x0c -> 0x0d",
+  "inp.role == 5 && u.orders == 0x0c",
+  "inp.role == 5 && u.orders == 0x0d"
+ ],
+ [
+  "goto city >= 0 -> > 0",
+  "sites.city_owner(goto.0, goto.1, 0) >= 0 {",
+  "sites.city_owner(goto.0, goto.1, 0) > 0 {"
+ ],
+ [
+  "goto city >= 0 -> < 0",
+  "sites.city_owner(goto.0, goto.1, 0) >= 0 {",
+  "sites.city_owner(goto.0, goto.1, 0) < 0 {"
+ ],
+ [
+  "b0 stays 0",
+  "            b0 = 1;\n            put(&mut out.frame, 0xb0, 1);",
+  "            b0 = 0;\n            put(&mut out.frame, 0xb0, 1);"
+ ],
+ [
+  "b0 frame value 0",
+  "            b0 = 1;\n            put(&mut out.frame, 0xb0, 1);",
+  "            b0 = 1;\n            put(&mut out.frame, 0xb0, 0);"
+ ],
+ [
+  "b0 frame not written",
+  "            b0 = 1;\n            put(&mut out.frame, 0xb0, 1);",
+  "            b0 = 1;"
+ ],
+ [
+  "f154 gate inverted",
+  "if inp.f154 == 0 || inp.f128 != 0 || b0 != 0 {",
+  "if inp.f154 != 0 || inp.f128 != 0 || b0 != 0 {"
+ ],
+ [
+  "f128 gate inverted",
+  "if inp.f154 == 0 || inp.f128 != 0 || b0 != 0 {",
+  "if inp.f154 == 0 || inp.f128 == 0 || b0 != 0 {"
+ ],
+ [
+  "b0 gate inverted",
+  "if inp.f154 == 0 || inp.f128 != 0 || b0 != 0 {",
+  "if inp.f154 == 0 || inp.f128 != 0 || b0 == 0 {"
+ ],
+ [
+  "gate f154 and",
+  "if inp.f154 == 0 || inp.f128 != 0 || b0 != 0 {",
+  "if inp.f154 == 0 && inp.f128 != 0 || b0 != 0 {"
+ ],
+ [
+  "gate f128 and",
+  "if inp.f154 == 0 || inp.f128 != 0 || b0 != 0 {",
+  "if inp.f154 == 0 || inp.f128 != 0 && b0 != 0 {"
+ ],
+ [
+  "ocean gate dropped",
+  "if sites.is_ocean(ux, uy, 0) || sites.city_owner(ux, uy, 0) >= 0 {\n            return out;\n        }\n        let mut stacked",
+  "if sites.city_owner(ux, uy, 0) >= 0 {\n            return out;\n        }\n        let mut stacked"
+ ],
+ [
+  "city gate dropped",
+  "if sites.is_ocean(ux, uy, 0) || sites.city_owner(ux, uy, 0) >= 0 {\n            return out;\n        }\n        let mut stacked",
+  "if sites.is_ocean(ux, uy, 0) {\n            return out;\n        }\n        let mut stacked"
+ ],
+ [
+  "city gate > 0",
+  "sites.city_owner(ux, uy, 0) >= 0 {\n            return out;\n        }\n        let mut stacked",
+  "sites.city_owner(ux, uy, 0) > 0 {\n            return out;\n        }\n        let mut stacked"
+ ],
+ [
+  "ocean and city",
+  "if sites.is_ocean(ux, uy, 0) || sites.city_owner(ux, uy, 0) >= 0 {\n            return out;\n        }\n        let mut stacked",
+  "if sites.is_ocean(ux, uy, 0) && sites.city_owner(ux, uy, 0) >= 0 {\n            return out;\n        }\n        let mut stacked"
+ ],
+ [
+  "stack > 1 -> >= 1",
+  "self.stack_sum(rules, unit as i32, 2) > 1;\n        put(&mut out.frame, 0xc0",
+  "self.stack_sum(rules, unit as i32, 2) >= 1;\n        put(&mut out.frame, 0xc0"
+ ],
+ [
+  "stack > 1 -> > 2",
+  "self.stack_sum(rules, unit as i32, 2) > 1;\n        put(&mut out.frame, 0xc0",
+  "self.stack_sum(rules, unit as i32, 2) > 2;\n        put(&mut out.frame, 0xc0"
+ ],
+ [
+  "stack mode 2 -> 1",
+  "self.stack_sum(rules, unit as i32, 2) > 1;\n        put(&mut out.frame, 0xc0",
+  "self.stack_sum(rules, unit as i32, 1) > 1;\n        put(&mut out.frame, 0xc0"
+ ],
+ [
+  "c0 frame inverted",
+  "put(&mut out.frame, 0xc0, i64::from(stacked));",
+  "put(&mut out.frame, 0xc0, i64::from(!stacked));"
+ ],
+ [
+  "c0 frame offset",
+  "put(&mut out.frame, 0xc0, i64::from(stacked));",
+  "put(&mut out.frame, 0xc4, i64::from(stacked));"
+ ],
+ [
+  "ring starts at 1",
+  "            let mut k = 0usize;\n            while k < 8 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere",
+  "            let mut k = 1usize;\n            while k < 8 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere"
+ ],
+ [
+  "ring ends at 7",
+  "            while k < 8 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere",
+  "            while k < 7 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere"
+ ],
+ [
+  "ring index frame +1",
+  "                put(&mut out.frame, 0x5c, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere",
+  "                put(&mut out.frame, 0x5c, k as i64 + 1);\n                let (dx, dy) = super::ring::RING[k];\n                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere"
+ ],
+ [
+  "ring table reversed",
+  "                let (dx, dy) = super::ring::RING[k];\n                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere",
+  "                let (dx, dy) = super::ring::RING[7 - k];\n                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere"
+ ],
+ [
+  "ring tile not wrapped",
+  "                let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere",
+  "                let (x, y) = (dx + ux, dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere"
+ ],
+ [
+  "ring x frame not written",
+  "                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere",
+  "                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere"
+ ],
+ [
+  "ring y frame not written",
+  "                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                if sites.inside(x, y)\n                    && (anywhere",
+  "                put(&mut out.frame, 0x17c, i64::from(x));\n                if sites.inside(x, y)\n                    && (anywhere"
+ ],
+ [
+  "ring inside test dropped",
+  "                if sites.inside(x, y)\n                    && (anywhere || !sites.site_c(x, y, 0))",
+  "                if (anywhere || !sites.site_c(x, y, 0))"
+ ],
+ [
+  "landable and",
+  "&& (anywhere || !sites.site_c(x, y, 0))\n                    && sites.unit_owner(x, y, 0) >= 0",
+  "&& (anywhere && !sites.site_c(x, y, 0))\n                    && sites.unit_owner(x, y, 0) >= 0"
+ ],
+ [
+  "landable dropped",
+  "&& (anywhere || !sites.site_c(x, y, 0))\n                    && sites.unit_owner(x, y, 0) >= 0",
+  "&& sites.unit_owner(x, y, 0) >= 0"
+ ],
+ [
+  "landable inverted",
+  "&& (anywhere || !sites.site_c(x, y, 0))\n                    && sites.unit_owner(x, y, 0) >= 0",
+  "&& (anywhere || sites.site_c(x, y, 0))\n                    && sites.unit_owner(x, y, 0) >= 0"
+ ],
+ [
+  "anywhere bit 0x10 -> 0x20",
+  "let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;\n            let mut k = 0usize;\n            while k < 8 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let (dx, dy) = super::ring::RING[k];",
+  "let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x20 != 0;\n            let mut k = 0usize;\n            while k < 8 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let (dx, dy) = super::ring::RING[k];"
+ ],
+ [
+  "unit holder > 0",
+  "&& sites.unit_owner(x, y, 0) >= 0\n                {\n                    stacked = true;",
+  "&& sites.unit_owner(x, y, 0) > 0\n                {\n                    stacked = true;"
+ ],
+ [
+  "unit holder dropped",
+  "&& sites.unit_owner(x, y, 0) >= 0\n                {\n                    stacked = true;",
+  "&& true\n                {\n                    stacked = true;"
+ ],
+ [
+  "c0 frame 0 on break",
+  "                    stacked = true;\n                    put(&mut out.frame, 0xc0, 1);\n                    break;",
+  "                    stacked = true;\n                    put(&mut out.frame, 0xc0, 0);\n                    break;"
+ ],
+ [
+  "c0 frame not rewritten",
+  "                    stacked = true;\n                    put(&mut out.frame, 0xc0, 1);\n                    break;",
+  "                    stacked = true;\n                    break;"
+ ],
+ [
+  "no break after hit",
+  "                    stacked = true;\n                    put(&mut out.frame, 0xc0, 1);\n                    break;",
+  "                    stacked = true;\n                    put(&mut out.frame, 0xc0, 1);"
+ ],
+ [
+  "ring end index 7",
+  "            if !stacked {\n                put(&mut out.frame, 0x5c, 8);",
+  "            if !stacked {\n                put(&mut out.frame, 0x5c, 7);"
+ ],
+ [
+  "ring end index not written",
+  "            if !stacked {\n                put(&mut out.frame, 0x5c, 8);\n            }\n        }",
+  "            if !stacked {}\n        }"
+ ],
+ [
+  "note when stacked",
+  "        if !stacked {\n            out.note = Some((me, ux, uy));",
+  "        if stacked {\n            out.note = Some((me, ux, uy));"
+ ],
+ [
+  "note swapped coordinates",
+  "out.note = Some((me, ux, uy));",
+  "out.note = Some((me, uy, ux));"
+ ],
+ [
+  "note dropped",
+  "        if !stacked {\n            out.note = Some((me, ux, uy));\n        }",
+  ""
+ ],
+ [
+  "request swapped coordinates",
+  "out.request = Some((me, ux, uy));",
+  "out.request = Some((me, uy, ux));"
+ ],
+ [
+  "request dropped",
+  "        out.request = Some((me, ux, uy));\n",
+  ""
+ ],
+ [
+  "polluted mask 0x82 -> 0x02",
+  "sites.record(ux, uy, 0)[1] & 0x82 == 0x80 {\n            out.orders_write",
+  "sites.record(ux, uy, 0)[1] & 0x02 == 0x80 {\n            out.orders_write"
+ ],
+ [
+  "polluted compare 0x80 -> 0x82",
+  "sites.record(ux, uy, 0)[1] & 0x82 == 0x80 {\n            out.orders_write",
+  "sites.record(ux, uy, 0)[1] & 0x82 == 0x82 {\n            out.orders_write"
+ ],
+ [
+  "polluted != ",
+  "sites.record(ux, uy, 0)[1] & 0x82 == 0x80 {\n            out.orders_write",
+  "sites.record(ux, uy, 0)[1] & 0x82 != 0x80 {\n            out.orders_write"
+ ],
+ [
+  "orders 9 -> 8",
+  "out.orders_write = Some(9);",
+  "out.orders_write = Some(8);"
+ ],
+ [
+  "mission 0x70 -> 0x71",
+  "out.mission_write = Some(0x70);\n            out.stop",
+  "out.mission_write = Some(0x71);\n            out.stop"
+ ],
+ [
+  "polluted exit changed",
+  "            out.stop = \"51b15c\";\n            return out;",
+  "            out.stop = \"517352\";\n            return out;"
+ ],
+ [
+  "polluted no return",
+  "            out.stop = \"51b15c\";\n            return out;",
+  "            out.stop = \"51b15c\";"
+ ],
+ [
+  "human bit 0",
+  "self.human_mask >> me & 1 != 0\n            && u.orders",
+  "self.human_mask >> me & 1 == 0\n            && u.orders"
+ ],
+ [
+  "human bit civ + 1",
+  "self.human_mask >> me & 1 != 0\n            && u.orders",
+  "self.human_mask >> (me + 1) & 1 != 0\n            && u.orders"
+ ],
+ [
+  "human orders dropped",
+  "self.human_mask >> me & 1 != 0\n            && u.orders == 0x0c\n            && sites.inside(goto.0, goto.1)",
+  "self.human_mask >> me & 1 != 0\n            && sites.inside(goto.0, goto.1)"
+ ],
+ [
+  "human orders 0x0c -> 0x0b",
+  "&& u.orders == 0x0c\n            && sites.inside(goto.0, goto.1)",
+  "&& u.orders == 0x0b\n            && sites.inside(goto.0, goto.1)"
+ ],
+ [
+  "human goto inside dropped",
+  "&& u.orders == 0x0c\n            && sites.inside(goto.0, goto.1)\n            && sites.record(goto.0, goto.1, 0)[1] & 0x82 == 0x80",
+  "&& u.orders == 0x0c\n            && sites.record(goto.0, goto.1, 0)[1] & 0x82 == 0x80"
+ ],
+ [
+  "human goto mask 0x82 -> 0x80",
+  "&& sites.record(goto.0, goto.1, 0)[1] & 0x82 == 0x80\n        {\n            out.stop = \"51b157\";",
+  "&& sites.record(goto.0, goto.1, 0)[1] & 0x80 == 0x80\n        {\n            out.stop = \"51b157\";"
+ ],
+ [
+  "human goto exit changed",
+  "            out.stop = \"51b157\";",
+  "            out.stop = \"517352\";"
+ ],
+ [
+  "default exit changed",
+  "        out.stop = \"517352\";\n        if self.human_mask",
+  "        out.stop = \"517c24\";\n        if self.human_mask"
+ ],
+ [
+  "goto swapped",
+  "        let goto = inp.goto;\n        let mut b0",
+  "        let goto = (inp.goto.1, inp.goto.0);\n        let mut b0"
+ ]
+]

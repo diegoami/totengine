@@ -1,0 +1,12 @@
+{
+  "probe": "tools/ai_air_approach_check.py",
+  "entry": "0x50e288",
+  "stops": {
+    "50ee2c": 1160,
+    "50e969": 280,
+    "50e58b": 560
+  },
+  "count": 2000,
+  "seed": 5954,
+  "vectors_sha256": "6feeccc7f5228c889a1d5660b3ec742fe77e163cfa90ac7003834292ed83e4da"
+}

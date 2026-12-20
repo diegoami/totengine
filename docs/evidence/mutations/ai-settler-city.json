@@ -1,0 +1,602 @@
+[
+ [
+  "city role 0x15 -> 0x14",
+  "if inp.role != 0x15\n            || u.orders == 0x0c",
+  "if inp.role != 0x14\n            || u.orders == 0x0c"
+ ],
+ [
+  "city role gate dropped",
+  "if inp.role != 0x15\n            || u.orders == 0x0c",
+  "if u.orders == 0x0c"
+ ],
+ [
+  "city orders 0x0c -> 0x0b",
+  "|| u.orders == 0x0c\n            || inp.f128 != 0",
+  "|| u.orders == 0x0b\n            || inp.f128 != 0"
+ ],
+ [
+  "city orders gate dropped",
+  "|| u.orders == 0x0c\n            || inp.f128 != 0",
+  "|| inp.f128 != 0"
+ ],
+ [
+  "city f128 gate inverted",
+  "|| inp.f128 != 0\n            || inp.b0 != 0",
+  "|| inp.f128 == 0\n            || inp.b0 != 0"
+ ],
+ [
+  "city f128 gate dropped",
+  "|| inp.f128 != 0\n            || inp.b0 != 0",
+  "|| inp.b0 != 0"
+ ],
+ [
+  "city b0 gate inverted",
+  "|| inp.b0 != 0\n            || inp.own_dist == 0\n            || sites.is_ocean",
+  "|| inp.b0 == 0\n            || inp.own_dist == 0\n            || sites.is_ocean"
+ ],
+ [
+  "city b0 gate dropped",
+  "|| inp.b0 != 0\n            || inp.own_dist == 0\n            || sites.is_ocean",
+  "|| inp.own_dist == 0\n            || sites.is_ocean"
+ ],
+ [
+  "city own dist 0 allowed",
+  "|| inp.own_dist == 0\n            || sites.is_ocean(ux, uy, 0)\n        {\n            return out;\n        }\n        let city_at",
+  "|| sites.is_ocean(ux, uy, 0)\n        {\n            return out;\n        }\n        let city_at"
+ ],
+ [
+  "city own dist == 1",
+  "|| inp.own_dist == 0\n            || sites.is_ocean(ux, uy, 0)\n        {\n            return out;\n        }\n        let city_at",
+  "|| inp.own_dist == 1\n            || sites.is_ocean(ux, uy, 0)\n        {\n            return out;\n        }\n        let city_at"
+ ],
+ [
+  "city ocean gate dropped",
+  "|| inp.own_dist == 0\n            || sites.is_ocean(ux, uy, 0)\n        {\n            return out;\n        }\n        let city_at",
+  "|| inp.own_dist == 0\n        {\n            return out;\n        }\n        let city_at"
+ ],
+ [
+  "city ocean gate inverted",
+  "|| inp.own_dist == 0\n            || sites.is_ocean(ux, uy, 0)\n        {\n            return out;\n        }\n        let city_at",
+  "|| inp.own_dist == 0\n            || !sites.is_ocean(ux, uy, 0)\n        {\n            return out;\n        }\n        let city_at"
+ ],
+ [
+  "city landing table ignored",
+  "        sites.landing[0] = inp.landing;\n        if inp.role != 0x15",
+  "        if inp.role != 0x15"
+ ],
+ [
+  "city slot y/x swapped",
+  "map_or((0, 0), |c| (i32::from(c.x as i16), i32::from(c.y as i16)))",
+  "map_or((0, 0), |c| (i32::from(c.y as i16), i32::from(c.x as i16)))"
+ ],
+ [
+  "city slot unsigned x",
+  "map_or((0, 0), |c| (i32::from(c.x as i16), i32::from(c.y as i16)))",
+  "map_or((0, 0), |c| (i32::from(c.x), i32::from(c.y as i16)))"
+ ],
+ [
+  "city home -1 -> 0",
+  "let mut city = if u.home as i8 == -1 {",
+  "let mut city = if u.home as i8 == 0 {"
+ ],
+ [
+  "city home signed",
+  "            i32::from(u.home)\n        };\n        if city >= 0 {\n            let (cx, cy) = city_at(city);\n            if sites.landmass",
+  "            i32::from(u.home as i8)\n        };\n        if city >= 0 {\n            let (cx, cy) = city_at(city);\n            if sites.landmass"
+ ],
+ [
+  "city home ignored",
+  "let mut city = if u.home as i8 == -1 {\n            inp.own_slot\n        } else {\n            i32::from(u.home)\n        };",
+  "let mut city = inp.own_slot;"
+ ],
+ [
+  "city landmass test inverted",
+  "if sites.landmass(cx, cy, 0) as i32 != inp.landmass {\n                city = inp.own_slot;",
+  "if sites.landmass(cx, cy, 0) as i32 == inp.landmass {\n                city = inp.own_slot;"
+ ],
+ [
+  "city landmass test dropped",
+  "            if sites.landmass(cx, cy, 0) as i32 != inp.landmass {\n                city = inp.own_slot;\n            }",
+  "            if false {\n                city = inp.own_slot;\n            }"
+ ],
+ [
+  "city landmass fallback slot",
+  "                city = inp.own_slot;\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(city));",
+  "                city = 0;\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(city));"
+ ],
+ [
+  "city slot test > 0",
+  "        if city >= 0 {\n            let (cx, cy) = city_at(city);\n            if sites.landmass",
+  "        if city > 0 {\n            let (cx, cy) = city_at(city);\n            if sites.landmass"
+ ],
+ [
+  "city city frame offset",
+  "put(&mut out.frame, 0x134, i64::from(city));",
+  "put(&mut out.frame, 0x138, i64::from(city));"
+ ],
+ [
+  "city far test > 4 -> > 3",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, cx, cy) > 4 {",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, cx, cy) > 3 {"
+ ],
+ [
+  "city far test > 4 -> > 5",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, cx, cy) > 4 {",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, cx, cy) > 5 {"
+ ],
+ [
+  "city far test uses halved distance",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, cx, cy) > 4 {",
+  "if self.air_distance((u.x, u.y), (cx as u16, cy as u16)) > 4 {"
+ ],
+ [
+  "city far goto mission",
+  "out.goto = Some((0x63, cx, cy));\n                out.stop = \"51b120\";",
+  "out.goto = Some((0x62, cx, cy));\n                out.stop = \"51b120\";"
+ ],
+ [
+  "city far goto swapped",
+  "out.goto = Some((0x63, cx, cy));\n                out.stop = \"51b120\";",
+  "out.goto = Some((0x63, cy, cx));\n                out.stop = \"51b120\";"
+ ],
+ [
+  "city far stop",
+  "out.stop = \"51b120\";",
+  "out.stop = \"51b116\";"
+ ],
+ [
+  "city far not returned",
+  "out.stop = \"51b120\";\n                return out;",
+  "out.stop = \"51b120\";"
+ ],
+ [
+  "city far slot test",
+  "        if city >= 0 {\n            let (cx, cy) = city_at(city);\n            if diamond_distance",
+  "        if city > 0 {\n            let (cx, cy) = city_at(city);\n            if diamond_distance"
+ ],
+ [
+  "city flags bit 0x10 -> 0x20",
+  "        if flags & 0x10 == 0\n            && (sites.record(ux, uy, 0)[0] & 0x80 == 0",
+  "        if flags & 0x20 == 0\n            && (sites.record(ux, uy, 0)[0] & 0x80 == 0"
+ ],
+ [
+  "city flags test inverted",
+  "        if flags & 0x10 == 0\n            && (sites.record(ux, uy, 0)[0] & 0x80 == 0",
+  "        if flags & 0x10 != 0\n            && (sites.record(ux, uy, 0)[0] & 0x80 == 0"
+ ],
+ [
+  "city river bit 0x80 -> 0x40",
+  "&& (sites.record(ux, uy, 0)[0] & 0x80 == 0 || self.knows_advance_native(me, 7))",
+  "&& (sites.record(ux, uy, 0)[0] & 0x40 == 0 || self.knows_advance_native(me, 7))"
+ ],
+ [
+  "city river and tech",
+  "&& (sites.record(ux, uy, 0)[0] & 0x80 == 0 || self.knows_advance_native(me, 7))",
+  "&& (sites.record(ux, uy, 0)[0] & 0x80 == 0 && self.knows_advance_native(me, 7))"
+ ],
+ [
+  "city river tech 7 -> 6",
+  "&& (sites.record(ux, uy, 0)[0] & 0x80 == 0 || self.knows_advance_native(me, 7))",
+  "&& (sites.record(ux, uy, 0)[0] & 0x80 == 0 || self.knows_advance_native(me, 6))"
+ ],
+ [
+  "city river tech dropped",
+  "&& (sites.record(ux, uy, 0)[0] & 0x80 == 0 || self.knows_advance_native(me, 7))",
+  "&& (sites.record(ux, uy, 0)[0] & 0x80 == 0)"
+ ],
+ [
+  "city 51b11b orders",
+  "leave_city(&mut out, \"51b11b\", 5, Some(0x72));",
+  "leave_city(&mut out, \"51b11b\", 4, Some(0x72));"
+ ],
+ [
+  "city 51b11b mission",
+  "leave_city(&mut out, \"51b11b\", 5, Some(0x72));",
+  "leave_city(&mut out, \"51b11b\", 5, Some(0x73));"
+ ],
+ [
+  "city 51b11b mission dropped",
+  "leave_city(&mut out, \"51b11b\", 5, Some(0x72));",
+  "leave_city(&mut out, \"51b11b\", 5, None);"
+ ],
+ [
+  "city 51b11b not returned",
+  "leave_city(&mut out, \"51b11b\", 5, Some(0x72));\n            return out;",
+  "leave_city(&mut out, \"51b11b\", 5, Some(0x72));"
+ ],
+ [
+  "city home trip slot test",
+  "if inp.own_slot >= 0 && inp.f158 != 0 {",
+  "if inp.own_slot > 0 && inp.f158 != 0 {"
+ ],
+ [
+  "city home trip f158 dropped",
+  "if inp.own_slot >= 0 && inp.f158 != 0 {",
+  "if inp.own_slot >= 0 {"
+ ],
+ [
+  "city home trip f158 inverted",
+  "if inp.own_slot >= 0 && inp.f158 != 0 {",
+  "if inp.own_slot >= 0 && inp.f158 == 0 {"
+ ],
+ [
+  "city home trip slot dropped",
+  "if inp.own_slot >= 0 && inp.f158 != 0 {",
+  "if inp.f158 != 0 {"
+ ],
+ [
+  "city home trip frame offset",
+  "            put(&mut out.frame, 0x134, i64::from(inp.own_slot));\n            let (cx, cy) = city_at(inp.own_slot);\n            out.goto = Some((0x63, cx, cy));",
+  "            put(&mut out.frame, 0x138, i64::from(inp.own_slot));\n            let (cx, cy) = city_at(inp.own_slot);\n            out.goto = Some((0x63, cx, cy));"
+ ],
+ [
+  "city home trip uses home",
+  "            put(&mut out.frame, 0x134, i64::from(inp.own_slot));\n            let (cx, cy) = city_at(inp.own_slot);\n            out.goto = Some((0x63, cx, cy));",
+  "            put(&mut out.frame, 0x134, i64::from(inp.own_slot));\n            let (cx, cy) = city_at(city);\n            out.goto = Some((0x63, cx, cy));"
+ ],
+ [
+  "city home trip mission",
+  "            out.goto = Some((0x63, cx, cy));\n            out.stop = \"51b116\";",
+  "            out.goto = Some((0x64, cx, cy));\n            out.stop = \"51b116\";"
+ ],
+ [
+  "city home trip stop",
+  "out.stop = \"51b116\";",
+  "out.stop = \"51b120\";"
+ ],
+ [
+  "city far dist >= 3 -> >= 2",
+  "if inp.own_dist >= 3 {\n            if flags & 0x20 == 0",
+  "if inp.own_dist >= 2 {\n            if flags & 0x20 == 0"
+ ],
+ [
+  "city far dist >= 3 -> >= 4",
+  "if inp.own_dist >= 3 {\n            if flags & 0x20 == 0",
+  "if inp.own_dist >= 4 {\n            if flags & 0x20 == 0"
+ ],
+ [
+  "city far rail bit 0x20 -> 0x10",
+  "if flags & 0x20 == 0 && self.knows_advance_native(me, 0x43) {\n                leave_city(&mut out, \"51b0ee\"",
+  "if flags & 0x10 == 0 && self.knows_advance_native(me, 0x43) {\n                leave_city(&mut out, \"51b0ee\""
+ ],
+ [
+  "city far rail tech 0x43 -> 0x42",
+  "if flags & 0x20 == 0 && self.knows_advance_native(me, 0x43) {\n                leave_city(&mut out, \"51b0ee\"",
+  "if flags & 0x20 == 0 && self.knows_advance_native(me, 0x42) {\n                leave_city(&mut out, \"51b0ee\""
+ ],
+ [
+  "city far rail tech dropped",
+  "if flags & 0x20 == 0 && self.knows_advance_native(me, 0x43) {\n                leave_city(&mut out, \"51b0ee\"",
+  "if flags & 0x20 == 0 {\n                leave_city(&mut out, \"51b0ee\""
+ ],
+ [
+  "city far rail orders",
+  "leave_city(&mut out, \"51b0ee\", 5, Some(0x72));",
+  "leave_city(&mut out, \"51b0ee\", 4, Some(0x72));"
+ ],
+ [
+  "city far rail mission",
+  "leave_city(&mut out, \"51b0ee\", 5, Some(0x72));",
+  "leave_city(&mut out, \"51b0ee\", 5, Some(0x71));"
+ ],
+ [
+  "city far rail no return",
+  "            }\n            return out;\n        }\n        put(&mut out.frame, 0x10, i64::from(flags));",
+  "            }\n        }\n        put(&mut out.frame, 0x10, i64::from(flags));"
+ ],
+ [
+  "city flags frame offset",
+  "put(&mut out.frame, 0x10, i64::from(flags));\n        let anywhere",
+  "put(&mut out.frame, 0x14, i64::from(flags));\n        let anywhere"
+ ],
+ [
+  "city free test 0xc -> 0x4",
+  "let free_of_work = |flags: u8| flags & 0xc == 0 && flags & 0xc2 != 2;",
+  "let free_of_work = |flags: u8| flags & 0x4 == 0 && flags & 0xc2 != 2;"
+ ],
+ [
+  "city free test 0xc -> 0x8",
+  "let free_of_work = |flags: u8| flags & 0xc == 0 && flags & 0xc2 != 2;",
+  "let free_of_work = |flags: u8| flags & 0x8 == 0 && flags & 0xc2 != 2;"
+ ],
+ [
+  "city free test city bits 0xc2 -> 0x82",
+  "let free_of_work = |flags: u8| flags & 0xc == 0 && flags & 0xc2 != 2;",
+  "let free_of_work = |flags: u8| flags & 0xc == 0 && flags & 0x82 != 2;"
+ ],
+ [
+  "city free test city dropped",
+  "let free_of_work = |flags: u8| flags & 0xc == 0 && flags & 0xc2 != 2;",
+  "let free_of_work = |flags: u8| flags & 0xc == 0;"
+ ],
+ [
+  "city free test or",
+  "let free_of_work = |flags: u8| flags & 0xc == 0 && flags & 0xc2 != 2;",
+  "let free_of_work = |flags: u8| flags & 0xc == 0 || flags & 0xc2 != 2;"
+ ],
+ [
+  "city own tile bytes c/d swapped",
+  "let (c, d) = (row(inp.f7c)[4], row(inp.f7c)[5]);",
+  "let (c, d) = (row(inp.f7c)[5], row(inp.f7c)[4]);"
+ ],
+ [
+  "city own tile byte c -> b",
+  "let (c, d) = (row(inp.f7c)[4], row(inp.f7c)[5]);",
+  "let (c, d) = (row(inp.f7c)[3], row(inp.f7c)[5]);"
+ ],
+ [
+  "city own tile d < c -> <=",
+  "            if d != 0 && d < c {\n                leave_city(&mut out, \"51b111\"",
+  "            if d != 0 && d <= c {\n                leave_city(&mut out, \"51b111\""
+ ],
+ [
+  "city own tile d zero allowed",
+  "            if d != 0 && d < c {\n                leave_city(&mut out, \"51b111\"",
+  "            if d < c {\n                leave_city(&mut out, \"51b111\""
+ ],
+ [
+  "city own tile d < c inverted",
+  "            if d != 0 && d < c {\n                leave_city(&mut out, \"51b111\"",
+  "            if d != 0 && d > c {\n                leave_city(&mut out, \"51b111\""
+ ],
+ [
+  "city own tile 51b111 orders",
+  "leave_city(&mut out, \"51b111\", 7, None);",
+  "leave_city(&mut out, \"51b111\", 6, None);"
+ ],
+ [
+  "city own tile 51b111 mission written",
+  "leave_city(&mut out, \"51b111\", 7, None);",
+  "leave_city(&mut out, \"51b111\", 7, Some(0x72));"
+ ],
+ [
+  "city own tile 51b10c orders",
+  "leave_city(&mut out, \"51b10c\", 6, None);",
+  "leave_city(&mut out, \"51b10c\", 7, None);"
+ ],
+ [
+  "city own tile c zero allowed",
+  "            if c != 0 {\n                leave_city(&mut out, \"51b10c\"",
+  "            if true {\n                leave_city(&mut out, \"51b10c\""
+ ],
+ [
+  "city own tile 51b10c stop",
+  "leave_city(&mut out, \"51b10c\", 6, None);",
+  "leave_city(&mut out, \"51b111\", 6, None);"
+ ],
+ [
+  "city polluted mask 0x82 -> 0x02",
+  "if flags & 0x82 == 0x80 {\n            leave_city(&mut out, \"51b107\"",
+  "if flags & 0x02 == 0x80 {\n            leave_city(&mut out, \"51b107\""
+ ],
+ [
+  "city polluted cmp 0x80 -> 0x82",
+  "if flags & 0x82 == 0x80 {\n            leave_city(&mut out, \"51b107\"",
+  "if flags & 0x82 == 0x82 {\n            leave_city(&mut out, \"51b107\""
+ ],
+ [
+  "city polluted orders",
+  "leave_city(&mut out, \"51b107\", 9, None);",
+  "leave_city(&mut out, \"51b107\", 8, None);"
+ ],
+ [
+  "city rail own bit 0x20 -> 0x10",
+  "        if flags & 0x20 == 0 && self.knows_advance_native(me, 0x43) {\n            leave_city(&mut out, \"51b102\"",
+  "        if flags & 0x10 == 0 && self.knows_advance_native(me, 0x43) {\n            leave_city(&mut out, \"51b102\""
+ ],
+ [
+  "city rail own tech 0x43 -> 0x42",
+  "        if flags & 0x20 == 0 && self.knows_advance_native(me, 0x43) {\n            leave_city(&mut out, \"51b102\"",
+  "        if flags & 0x20 == 0 && self.knows_advance_native(me, 0x42) {\n            leave_city(&mut out, \"51b102\""
+ ],
+ [
+  "city rail own orders",
+  "leave_city(&mut out, \"51b102\", 5, Some(0x72));",
+  "leave_city(&mut out, \"51b102\", 6, Some(0x72));"
+ ],
+ [
+  "city rail own mission",
+  "leave_city(&mut out, \"51b102\", 5, Some(0x72));",
+  "leave_city(&mut out, \"51b102\", 5, Some(0x71));"
+ ],
+ [
+  "city scan slot frame offset",
+  "        put(&mut out.frame, 0x134, i64::from(inp.own_slot));\n        let (cx, cy) = city_at(inp.own_slot);\n        for k in 0..20usize {",
+  "        put(&mut out.frame, 0x138, i64::from(inp.own_slot));\n        let (cx, cy) = city_at(inp.own_slot);\n        for k in 0..20usize {"
+ ],
+ [
+  "city scan uses home city",
+  "        put(&mut out.frame, 0x134, i64::from(inp.own_slot));\n        let (cx, cy) = city_at(inp.own_slot);\n        for k in 0..20usize {",
+  "        put(&mut out.frame, 0x134, i64::from(inp.own_slot));\n        let (cx, cy) = city_at(city);\n        for k in 0..20usize {"
+ ],
+ [
+  "city scan radius 20 -> 19",
+  "for k in 0..20usize {",
+  "for k in 0..19usize {"
+ ],
+ [
+  "city scan radius 20 -> 21",
+  "for k in 0..20usize {",
+  "for k in 0..21usize {"
+ ],
+ [
+  "city scan index frame +1",
+  "put(&mut out.frame, 0x5c, k as i64);\n            let x = self.wrap_x(cx + crate::yields::RADIUS_DX[k]);",
+  "put(&mut out.frame, 0x5c, k as i64 + 1);\n            let x = self.wrap_x(cx + crate::yields::RADIUS_DX[k]);"
+ ],
+ [
+  "city scan x not wrapped",
+  "let x = self.wrap_x(cx + crate::yields::RADIUS_DX[k]);",
+  "let x = cx + crate::yields::RADIUS_DX[k];"
+ ],
+ [
+  "city scan dx swapped with dy",
+  "let x = self.wrap_x(cx + crate::yields::RADIUS_DX[k]);",
+  "let x = self.wrap_x(cx + crate::yields::RADIUS_DY[k]);"
+ ],
+ [
+  "city scan dy swapped with dx",
+  "let y = cy + crate::yields::RADIUS_DY[k];",
+  "let y = cy + crate::yields::RADIUS_DX[k];"
+ ],
+ [
+  "city scan x frame offset",
+  "put(&mut out.frame, 0x17c, i64::from(x));\n            let y = cy",
+  "put(&mut out.frame, 0x178, i64::from(x));\n            let y = cy"
+ ],
+ [
+  "city scan y frame offset",
+  "put(&mut out.frame, 0x70, i64::from(y));\n            if !sites.inside(x, y) || !(anywhere",
+  "put(&mut out.frame, 0x74, i64::from(y));\n            if !sites.inside(x, y) || !(anywhere"
+ ],
+ [
+  "city scan inside dropped",
+  "if !sites.inside(x, y) || !(anywhere || !sites.site_c(x, y, 0)) {",
+  "if !(anywhere || !sites.site_c(x, y, 0)) {"
+ ],
+ [
+  "city scan landable dropped",
+  "if !sites.inside(x, y) || !(anywhere || !sites.site_c(x, y, 0)) {",
+  "if !sites.inside(x, y) {"
+ ],
+ [
+  "city scan landable inverted",
+  "if !sites.inside(x, y) || !(anywhere || !sites.site_c(x, y, 0)) {",
+  "if !sites.inside(x, y) || !(anywhere || sites.site_c(x, y, 0)) {"
+ ],
+ [
+  "city scan landable and",
+  "if !sites.inside(x, y) || !(anywhere || !sites.site_c(x, y, 0)) {",
+  "if !sites.inside(x, y) || !(anywhere && !sites.site_c(x, y, 0)) {"
+ ],
+ [
+  "city scan anywhere bit 0x10 -> 0x20",
+  "let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;\n        let row = |t: i32|",
+  "let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x20 != 0;\n        let row = |t: i32|"
+ ],
+ [
+  "city scan terrain frame offset",
+  "put(&mut out.frame, 0x164, i64::from(terrain));",
+  "put(&mut out.frame, 0x160, i64::from(terrain));"
+ ],
+ [
+  "city scan flags frame offset",
+  "put(&mut out.frame, 0x10, i64::from(record[1]));",
+  "put(&mut out.frame, 0x14, i64::from(record[1]));"
+ ],
+ [
+  "city scan bytes c/d swapped",
+  "let (c, d) = (row(terrain)[4], row(terrain)[5]);",
+  "let (c, d) = (row(terrain)[5], row(terrain)[4]);"
+ ],
+ [
+  "city scan 0x6d mission",
+  "out.goto = Some((0x6d, x, y));",
+  "out.goto = Some((0x6c, x, y));"
+ ],
+ [
+  "city scan 0x6d swapped",
+  "out.goto = Some((0x6d, x, y));",
+  "out.goto = Some((0x6d, y, x));"
+ ],
+ [
+  "city scan 0x6d stop",
+  "out.stop = \"51b0fd\";",
+  "out.stop = \"51b0f8\";"
+ ],
+ [
+  "city scan 0x69 mission",
+  "out.goto = Some((0x69, x, y));",
+  "out.goto = Some((0x68, x, y));"
+ ],
+ [
+  "city scan 0x69 stop",
+  "out.stop = \"51b0f8\";",
+  "out.stop = \"51b0fd\";"
+ ],
+ [
+  "city scan d < c -> <=",
+  "                if d != 0 && d < c {\n                    out.goto",
+  "                if d != 0 && d <= c {\n                    out.goto"
+ ],
+ [
+  "city scan d zero allowed",
+  "                if d != 0 && d < c {\n                    out.goto",
+  "                if d < c {\n                    out.goto"
+ ],
+ [
+  "city scan c zero allowed",
+  "                if c != 0 {\n                    out.goto",
+  "                if true {\n                    out.goto"
+ ],
+ [
+  "city scan free test dropped",
+  "            if free_of_work(record[1]) {\n                let (c, d)",
+  "            if true {\n                let (c, d)"
+ ],
+ [
+  "city scan river bit 0x80 -> 0x40",
+  "if record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7) {\n                continue;",
+  "if record[0] & 0x40 != 0 && !self.knows_advance_native(me, 7) {\n                continue;"
+ ],
+ [
+  "city scan river tech 7 -> 6",
+  "if record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7) {\n                continue;",
+  "if record[0] & 0x80 != 0 && !self.knows_advance_native(me, 6) {\n                continue;"
+ ],
+ [
+  "city scan river tech dropped",
+  "if record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7) {\n                continue;",
+  "if record[0] & 0x80 != 0 {\n                continue;"
+ ],
+ [
+  "city scan road bit 0x10 -> 0x08",
+  "if record[1] & 0x10 != 0\n                && (record[1] & 0x20 != 0 || !self.knows_advance_native(me, 0x43))",
+  "if record[1] & 0x08 != 0\n                && (record[1] & 0x20 != 0 || !self.knows_advance_native(me, 0x43))"
+ ],
+ [
+  "city scan rail bit 0x20 -> 0x40",
+  "&& (record[1] & 0x20 != 0 || !self.knows_advance_native(me, 0x43))",
+  "&& (record[1] & 0x40 != 0 || !self.knows_advance_native(me, 0x43))"
+ ],
+ [
+  "city scan rail tech 0x43 -> 0x42",
+  "&& (record[1] & 0x20 != 0 || !self.knows_advance_native(me, 0x43))",
+  "&& (record[1] & 0x20 != 0 || !self.knows_advance_native(me, 0x42))"
+ ],
+ [
+  "city scan rail tech dropped",
+  "&& (record[1] & 0x20 != 0 || !self.knows_advance_native(me, 0x43))",
+  "&& (record[1] & 0x20 != 0)"
+ ],
+ [
+  "city scan rail and",
+  "&& (record[1] & 0x20 != 0 || !self.knows_advance_native(me, 0x43))",
+  "&& (record[1] & 0x20 != 0 && !self.knows_advance_native(me, 0x43))"
+ ],
+ [
+  "city scan final mission",
+  "out.goto = Some((0x72, x, y));\n            out.stop = \"51b0f3\";",
+  "out.goto = Some((0x73, x, y));\n            out.stop = \"51b0f3\";"
+ ],
+ [
+  "city scan final stop",
+  "out.stop = \"51b0f3\";",
+  "out.stop = \"51b0f8\";"
+ ],
+ [
+  "city scan end index 20 -> 19",
+  "put(&mut out.frame, 0x5c, 20);\n        out",
+  "put(&mut out.frame, 0x5c, 19);\n        out"
+ ],
+ [
+  "city scan end index dropped",
+  "put(&mut out.frame, 0x5c, 20);\n        out",
+  "out"
+ ],
+ [
+  "city default stop",
+  "        let mut out = SettlerCity {\n            stop: \"518349\",",
+  "        let mut out = SettlerCity {\n            stop: \"51b0ee\","
+ ]
+]

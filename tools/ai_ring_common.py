@@ -144,6 +144,9 @@ def base_case(rng, ocean_share=0.3, edge=0.35):
     return case
 
 
+RING_OFFSETS = ((1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
+
+
 def neighbours(at):
     return [(at[0] + dx, at[1] + dy) for dx, dy in
             ((1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))]

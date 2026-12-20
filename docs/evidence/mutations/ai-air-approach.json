@@ -1,0 +1,292 @@
+[
+ [
+  "approach no target stop",
+  "            stop: \"50e969\",\n            frame: BTreeMap::new(),\n            goto: None,",
+  "            stop: \"50e58b\",\n            frame: BTreeMap::new(),\n            goto: None,"
+ ],
+ [
+  "approach target slot unsigned",
+  "let Some(target) = usize::try_from(inp.f54)\n            .ok()\n            .and_then(|t| self.units.get(t))\n        else {\n            return out;\n        };\n        let (tx, ty)",
+  "let Some(target) = usize::try_from(inp.f54.max(0))\n            .ok()\n            .and_then(|t| self.units.get(t))\n        else {\n            return out;\n        };\n        let (tx, ty)"
+ ],
+ [
+  "approach far gate > -> >=",
+  "if inp.f0c > inp.f10 && inp.f48 <= inp.f10 {",
+  "if inp.f0c >= inp.f10 && inp.f48 <= inp.f10 {"
+ ],
+ [
+  "approach far gate city <= -> <",
+  "if inp.f0c > inp.f10 && inp.f48 <= inp.f10 {",
+  "if inp.f0c > inp.f10 && inp.f48 < inp.f10 {"
+ ],
+ [
+  "approach far gate city dropped",
+  "if inp.f0c > inp.f10 && inp.f48 <= inp.f10 {",
+  "if inp.f0c > inp.f10 {"
+ ],
+ [
+  "approach far gate distance dropped",
+  "if inp.f0c > inp.f10 && inp.f48 <= inp.f10 {",
+  "if inp.f48 <= inp.f10 {"
+ ],
+ [
+  "approach far gate and -> or",
+  "if inp.f0c > inp.f10 && inp.f48 <= inp.f10 {",
+  "if inp.f0c > inp.f10 || inp.f48 <= inp.f10 {"
+ ],
+ [
+  "approach far gate stop",
+  "if inp.f0c > inp.f10 && inp.f48 <= inp.f10 {\n            out.stop = \"50e58b\";",
+  "if inp.f0c > inp.f10 && inp.f48 <= inp.f10 {\n            out.stop = \"50e969\";"
+ ],
+ [
+  "approach attack stop",
+  "            out.goto = Some((tx, ty));\n            out.stop = \"50ee2c\";",
+  "            out.goto = Some((tx, ty));\n            out.stop = \"50e58b\";"
+ ],
+ [
+  "approach attack swapped",
+  "            out.goto = Some((tx, ty));",
+  "            out.goto = Some((ty, tx));"
+ ],
+ [
+  "approach attack gate >= f48",
+  "if ((inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 1) || inp.f48 > inp.f10 {",
+  "if ((inp.f10 - inp.f0c) > inp.f48 && inp.f0c == 1) || inp.f48 > inp.f10 {"
+ ],
+ [
+  "approach attack gate f0c == 1 -> 2",
+  "if ((inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 1) || inp.f48 > inp.f10 {",
+  "if ((inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 2) || inp.f48 > inp.f10 {"
+ ],
+ [
+  "approach attack gate f0c test dropped",
+  "if ((inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 1) || inp.f48 > inp.f10 {",
+  "if (inp.f10 - inp.f0c) >= inp.f48 || inp.f48 > inp.f10 {"
+ ],
+ [
+  "approach attack gate margin dropped",
+  "if ((inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 1) || inp.f48 > inp.f10 {",
+  "if inp.f0c == 1 || inp.f48 > inp.f10 {"
+ ],
+ [
+  "approach attack gate city > -> >=",
+  "if ((inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 1) || inp.f48 > inp.f10 {",
+  "if ((inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 1) || inp.f48 >= inp.f10 {"
+ ],
+ [
+  "approach attack gate city test dropped",
+  "if ((inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 1) || inp.f48 > inp.f10 {",
+  "if (inp.f10 - inp.f0c) >= inp.f48 && inp.f0c == 1 {"
+ ],
+ [
+  "approach best frame start",
+  "put(&mut out.frame, 0x14, -1);\n        put(&mut out.frame, 0x4c, 9999);",
+  "put(&mut out.frame, 0x14, 0);\n        put(&mut out.frame, 0x4c, 9999);"
+ ],
+ [
+  "approach best start",
+  "let mut best = 9999i32;\n        put(&mut out.frame, 0x14, -1);",
+  "let mut best = 9998i32;\n        put(&mut out.frame, 0x14, -1);"
+ ],
+ [
+  "approach best score frame start",
+  "put(&mut out.frame, 0x4c, 9999);\n        let mut k = 0usize;",
+  "put(&mut out.frame, 0x4c, 9998);\n        let mut k = 0usize;"
+ ],
+ [
+  "approach loop 8 -> 7",
+  "        let mut k = 0usize;\n        while k < 8 {\n            put(&mut out.frame, 0x1c, k as i64);\n            let (dx, dy) = super::ring::RING[k];\n            let x = self.wrap_x(tx + dx);",
+  "        let mut k = 0usize;\n        while k < 7 {\n            put(&mut out.frame, 0x1c, k as i64);\n            let (dx, dy) = super::ring::RING[k];\n            let x = self.wrap_x(tx + dx);"
+ ],
+ [
+  "approach loop starts at 1",
+  "        let mut k = 0usize;\n        while k < 8 {\n            put(&mut out.frame, 0x1c, k as i64);\n            let (dx, dy) = super::ring::RING[k];\n            let x = self.wrap_x(tx + dx);",
+  "        let mut k = 1usize;\n        while k < 8 {\n            put(&mut out.frame, 0x1c, k as i64);\n            let (dx, dy) = super::ring::RING[k];\n            let x = self.wrap_x(tx + dx);"
+ ],
+ [
+  "approach not wrapped",
+  "let x = self.wrap_x(tx + dx);",
+  "let x = tx + dx;"
+ ],
+ [
+  "approach x frame offset",
+  "put(&mut out.frame, 0x60, i64::from(x));",
+  "put(&mut out.frame, 0x64, i64::from(x));"
+ ],
+ [
+  "approach y frame offset",
+  "put(&mut out.frame, 0x28, i64::from(y));",
+  "put(&mut out.frame, 0x2c, i64::from(y));"
+ ],
+ [
+  "approach index frame offset",
+  "            put(&mut out.frame, 0x1c, k as i64);\n            let (dx, dy) = super::ring::RING[k];\n            let x = self.wrap_x(tx + dx);",
+  "            put(&mut out.frame, 0x18, k as i64);\n            let (dx, dy) = super::ring::RING[k];\n            let x = self.wrap_x(tx + dx);"
+ ],
+ [
+  "approach inside dropped",
+  "            if !sites.inside(x, y) || sites.city_owner(x, y, 0) >= 0 {\n                continue;\n            }\n            let holder",
+  "            if sites.city_owner(x, y, 0) >= 0 {\n                continue;\n            }\n            let holder"
+ ],
+ [
+  "approach city > 0",
+  "            if !sites.inside(x, y) || sites.city_owner(x, y, 0) >= 0 {\n                continue;\n            }\n            let holder",
+  "            if !sites.inside(x, y) || sites.city_owner(x, y, 0) > 0 {\n                continue;\n            }\n            let holder"
+ ],
+ [
+  "approach city dropped",
+  "            if !sites.inside(x, y) || sites.city_owner(x, y, 0) >= 0 {\n                continue;\n            }\n            let holder",
+  "            if !sites.inside(x, y) {\n                continue;\n            }\n            let holder"
+ ],
+ [
+  "approach holder frame offset",
+  "put(&mut out.frame, 0x24, i64::from(holder));",
+  "put(&mut out.frame, 0x20, i64::from(holder));"
+ ],
+ [
+  "approach holder test >= -> >",
+  "if holder >= 0 && inp.f58 != holder {",
+  "if holder > 0 && inp.f58 != holder {"
+ ],
+ [
+  "approach holder own skipped",
+  "if holder >= 0 && inp.f58 != holder {",
+  "if holder >= 0 && inp.f58 == holder {"
+ ],
+ [
+  "approach holder test dropped",
+  "if holder >= 0 && inp.f58 != holder {",
+  "if holder >= 0 {"
+ ],
+ [
+  "approach distance limit f0c - 1",
+  "                > inp.f0c - 1\n            {",
+  "                > inp.f0c\n            {"
+ ],
+ [
+  "approach distance limit f0c - 2",
+  "                > inp.f0c - 1\n            {",
+  "                > inp.f0c - 2\n            {"
+ ],
+ [
+  "approach distance test >=",
+  "                > inp.f0c - 1\n            {",
+  "                >= inp.f0c - 1\n            {"
+ ],
+ [
+  "approach distance swapped",
+  "if self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (x as u16, y as u16))",
+  "if self.air_distance((inp.at.1 as u16, inp.at.0 as u16), (x as u16, y as u16))"
+ ],
+ [
+  "approach city scan start",
+  "let mut scratch = 9999i32;\n            let mut nearest = -1i32;",
+  "let mut scratch = 9998i32;\n            let mut nearest = -1i32;"
+ ],
+ [
+  "approach nearest frame start",
+  "            put(&mut out.frame, 0x8, -1);\n            for (i, city)",
+  "            put(&mut out.frame, 0x8, 0);\n            for (i, city)"
+ ],
+ [
+  "approach city index frame offset",
+  "            put(&mut out.frame, 0x8, -1);\n            for (i, city) in self.cities.iter().enumerate() {\n                put(&mut out.frame, 0x40, i as i64);",
+  "            put(&mut out.frame, 0x8, -1);\n            for (i, city) in self.cities.iter().enumerate() {\n                put(&mut out.frame, 0x44, i as i64);"
+ ],
+ [
+  "approach city live test dropped",
+  "                if city.city_id == 0\n                    || city.map_id != 0\n                    || i32::from(city.owner as u8 as i8) != inp.f58\n                {\n                    continue;\n                }\n                let d = self.air_distance((x as u16, y as u16), (city.x, city.y));",
+  "                if city.map_id != 0 || i32::from(city.owner as u8 as i8) != inp.f58\n                {\n                    continue;\n                }\n                let d = self.air_distance((x as u16, y as u16), (city.x, city.y));"
+ ],
+ [
+  "approach city owner test dropped",
+  "                if city.city_id == 0\n                    || city.map_id != 0\n                    || i32::from(city.owner as u8 as i8) != inp.f58\n                {\n                    continue;\n                }\n                let d = self.air_distance((x as u16, y as u16), (city.x, city.y));",
+  "                if city.city_id == 0 || city.map_id != 0\n                {\n                    continue;\n                }\n                let d = self.air_distance((x as u16, y as u16), (city.x, city.y));"
+ ],
+ [
+  "approach city owner test inverted",
+  "                    || i32::from(city.owner as u8 as i8) != inp.f58\n                {\n                    continue;\n                }\n                let d = self.air_distance((x as u16, y as u16), (city.x, city.y));",
+  "                    || i32::from(city.owner as u8 as i8) == inp.f58\n                {\n                    continue;\n                }\n                let d = self.air_distance((x as u16, y as u16), (city.x, city.y));"
+ ],
+ [
+  "approach city distance swapped",
+  "let d = self.air_distance((x as u16, y as u16), (city.x, city.y));",
+  "let d = self.air_distance((y as u16, x as u16), (city.x, city.y));"
+ ],
+ [
+  "approach city distance frame offset",
+  "put(&mut out.frame, 0x20, i64::from(d));\n                if scratch > d {",
+  "put(&mut out.frame, 0x24, i64::from(d));\n                if scratch > d {"
+ ],
+ [
+  "approach nearer test >= ",
+  "                if scratch > d {",
+  "                if scratch >= d {"
+ ],
+ [
+  "approach nearer frame",
+  "put(&mut out.frame, 0x8, i as i64);\n                }\n            }",
+  "put(&mut out.frame, 0x8, i as i64 + 1);\n                }\n            }"
+ ],
+ [
+  "approach city count frame",
+  "put(&mut out.frame, 0x40, self.cities.len() as i64);\n            if nearest < 0 {",
+  "put(&mut out.frame, 0x40, self.cities.len() as i64 - 1);\n            if nearest < 0 {"
+ ],
+ [
+  "approach no city scratch",
+  "            if nearest < 0 {\n                scratch = 0;\n            }",
+  "            if nearest < 0 {\n                scratch = 9999;\n            }"
+ ],
+ [
+  "approach no city test dropped",
+  "            if nearest < 0 {\n                scratch = 0;\n            }",
+  ""
+ ],
+ [
+  "approach scratch not reported",
+  "            out.scratch = Some(scratch);\n",
+  ""
+ ],
+ [
+  "approach best test < -> <=",
+  "            if scratch < best {",
+  "            if scratch <= best {"
+ ],
+ [
+  "approach best test >",
+  "            if scratch < best {",
+  "            if scratch > best {"
+ ],
+ [
+  "approach best frame",
+  "put(&mut out.frame, 0x4c, i64::from(best));\n                put(&mut out.frame, 0x14, i64::from(nearest));",
+  "put(&mut out.frame, 0x4c, i64::from(scratch + 1));\n                put(&mut out.frame, 0x14, i64::from(nearest));"
+ ],
+ [
+  "approach best city frame",
+  "put(&mut out.frame, 0x14, i64::from(nearest));",
+  "put(&mut out.frame, 0x14, i64::from(nearest) + 1);"
+ ],
+ [
+  "approach end index frame",
+  "        put(&mut out.frame, 0x1c, 8);\n        if inp.f0c + best > inp.f10 {",
+  "        put(&mut out.frame, 0x1c, 7);\n        if inp.f0c + best > inp.f10 {"
+ ],
+ [
+  "approach end test > -> >=",
+  "        if inp.f0c + best > inp.f10 {\n            out.stop = \"50e58b\";\n            return out;\n        }\n        attack(out)",
+  "        if inp.f0c + best >= inp.f10 {\n            out.stop = \"50e58b\";\n            return out;\n        }\n        attack(out)"
+ ],
+ [
+  "approach end distance dropped",
+  "        if inp.f0c + best > inp.f10 {\n            out.stop = \"50e58b\";\n            return out;\n        }\n        attack(out)",
+  "        if best > inp.f10 {\n            out.stop = \"50e58b\";\n            return out;\n        }\n        attack(out)"
+ ],
+ [
+  "approach end stop",
+  "        if inp.f0c + best > inp.f10 {\n            out.stop = \"50e58b\";",
+  "        if inp.f0c + best > inp.f10 {\n            out.stop = \"50e969\";"
+ ]
+]

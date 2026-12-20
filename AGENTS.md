@@ -1280,6 +1280,26 @@ The ninety-eighth step ports **the settler section's multi-map blocks**, `0x516a
 `-0x34 = -1` and `-0x10`/`-0xc8` frame locals. The port is that behaviour; a world with map links is outside it. **Not wired.**
 Open: `0x517000`.. (the settler job frame logic, `0x4792e5`, `0x5707a6`), the air section `0x50d562`, AI ferrying (#114).
 
+The ninety-ninth to hundred-and-third steps finish **the settler section**, `0x50ee31` from `0x517000` to `0x518349`
+(`engine::ai_ferry::settler`; evidence §The settler section): the go-to destination and ferry request (`settler_ask`,
+`tools/ai_settler_job_check.py`: 2,000 native contexts, stops `517352` 904 / `517c24` 709 / `51b15c` 254 / `51b157` 133, 58/58
+breakages killed + 3 documented equivalents), the terrain-work value `0x56cf7a` (`work_value`, `tools/ai_settler_work_check.py`: 2,000
+contexts of 14 queries, 38/38), the terrain-work orders (`settler_dest`, `tools/ai_settler_dest_check.py`: 2,000, 80/80), the work-site
+search (`settler_work_site`, `tools/ai_settler_site2_check.py`: 2,000, 87/87 + equivalents) and the role-0x15 block
+(`settler_city_work`, `tools/ai_settler_city_check.py`: 2,000, 119/119 + equivalents). The terrain table, the civ bytes, the advance bits,
+the resource seed and the AI-slot table are explicit inputs; the distance `0x566dad` is `placement::diamond_distance`. The probes write the
+owner nibble of every city tile (the city lookup `0x57042e` needs it) and test civ-0 owners. **Not wired.** The section is ported whole.
+Open: the air section `0x50d562` (one function of 1,705 instructions), AI ferrying (#114).
+
+The hundred-and-fourth to hundred-and-tenth steps port **the air-unit routine**, `0x50d562` (one function of 1,705 instructions, called
+from `0x50fdc0`; `engine::ai_ferry::air`; evidence §The air-unit routine; `tools/ai_air_common.py` holds the frame harness): the flight budget
+and nearest own city (`air_budget`, `0x50d568`..`0x50d834`), the target search (`air_target`, `..0x50dbca`; its city-tile branch is
+**unreachable**, proven in the module documentation), the strike and landing (`air_land`, `..0x50dec5`), the role-3 target loop
+(`air_bomb`, `..0x50e288`), the approach (`air_approach`, `..0x50e58b`) the flight to a city near the target (`air_fly`, `..0x50e989`) and the role-0 raid with the epilogue (`air_raid`, `..0x50ee2c`):
+2,000 native contexts each, 35/35, 51/51, 41/41, 67/67, 56/56, 56/56 and 60/60 breakages killed, 22 documented equivalents in all (six of them the raid's scenario special case, which the 20x20 harness cannot reach). The type-table bytes, the
+allowance `0x568da2`, the moves left `0x568f99`, the move unit, the unit flag words and the mover `0x569afe`/go-home `0x4a3a6f`/go-to `0x505b1f`
+calls are explicit inputs or reported. **Not wired.** The routine's blocks are all ported; a whole-routine composition check and AI ferrying (#114) remain.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

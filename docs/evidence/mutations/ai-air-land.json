@@ -1,0 +1,217 @@
+[
+ [
+  "land strike gate f54 >= 0 -> > 0",
+  "        if inp.f54 >= 0 {\n            if let Some(t) = self.units.get(inp.f54 as usize) {",
+  "        if inp.f54 > 0 {\n            if let Some(t) = self.units.get(inp.f54 as usize) {"
+ ],
+ [
+  "land strike gate dropped",
+  "        if inp.f54 >= 0 {\n            if let Some(t) = self.units.get(inp.f54 as usize) {",
+  "        if inp.f54 >= -1 {\n            if let Some(t) = self.units.get(inp.f54.max(0) as usize) {"
+ ],
+ [
+  "land target x frame offset",
+  "put(&mut out.frame, 0x60, i64::from(tx));",
+  "put(&mut out.frame, 0x64, i64::from(tx));"
+ ],
+ [
+  "land target y frame offset",
+  "put(&mut out.frame, 0x28, i64::from(ty));",
+  "put(&mut out.frame, 0x2c, i64::from(ty));"
+ ],
+ [
+  "land neighbour index frame offset",
+  "                    put(&mut out.frame, 0x1c, k as i64);\n                    let (dx, dy) = super::ring::RING[k];",
+  "                    put(&mut out.frame, 0x18, k as i64);\n                    let (dx, dy) = super::ring::RING[k];"
+ ],
+ [
+  "land neighbour not wrapped",
+  "let nx = self.wrap_x(dx + tx);",
+  "let nx = dx + tx;"
+ ],
+ [
+  "land neighbour x frame offset",
+  "put(&mut out.frame, 0x3c, i64::from(nx));",
+  "put(&mut out.frame, 0x38, i64::from(nx));"
+ ],
+ [
+  "land neighbour y frame offset",
+  "put(&mut out.frame, 0x44, i64::from(ny));",
+  "put(&mut out.frame, 0x48, i64::from(ny));"
+ ],
+ [
+  "land neighbour inside dropped",
+  "if sites.inside(nx, ny) && sites.site_b(nx, ny, 0) < 0 {",
+  "if sites.site_b(nx, ny, 0) < 0 {"
+ ],
+ [
+  "land neighbour empty test <= 0",
+  "if sites.inside(nx, ny) && sites.site_b(nx, ny, 0) < 0 {",
+  "if sites.inside(nx, ny) && sites.site_b(nx, ny, 0) <= 0 {"
+ ],
+ [
+  "land neighbour empty test inverted",
+  "if sites.inside(nx, ny) && sites.site_b(nx, ny, 0) < 0 {",
+  "if sites.inside(nx, ny) && sites.site_b(nx, ny, 0) >= 0 {"
+ ],
+ [
+  "land neighbour city only",
+  "if sites.inside(nx, ny) && sites.site_b(nx, ny, 0) < 0 {",
+  "if sites.inside(nx, ny) && sites.city_owner(nx, ny, 0) < 0 {"
+ ],
+ [
+  "land neighbour unit only",
+  "if sites.inside(nx, ny) && sites.site_b(nx, ny, 0) < 0 {",
+  "if sites.inside(nx, ny) && sites.unit_owner(nx, ny, 0) < 0 {"
+ ],
+ [
+  "land strike answer k ^ 4 -> k ^ 3",
+  "out.answer = (k as i32 - 1) ^ 4;",
+  "out.answer = (k as i32 - 1) ^ 3;"
+ ],
+ [
+  "land strike answer k ^ 4 -> k",
+  "out.answer = (k as i32 - 1) ^ 4;",
+  "out.answer = k as i32 - 1;"
+ ],
+ [
+  "land strike answer off by one",
+  "out.answer = (k as i32 - 1) ^ 4;",
+  "out.answer = k as i32 ^ 4;"
+ ],
+ [
+  "land strike moved tile",
+  "out.moved = Some((nx, ny));\n                        out.answer",
+  "out.moved = Some((ny, nx));\n                        out.answer"
+ ],
+ [
+  "land strike end index frame",
+  "                put(&mut out.frame, 0x1c, 8);\n            }\n        }\n        let count",
+  "                put(&mut out.frame, 0x1c, 7);\n            }\n        }\n        let count"
+ ],
+ [
+  "land strike end index dropped",
+  "                put(&mut out.frame, 0x1c, 8);\n            }\n        }\n        let count",
+  "            }\n        }\n        let count"
+ ],
+ [
+  "land neighbour loop 8 -> 7",
+  "                let mut k = 0usize;\n                while k < 8 {\n                    put(&mut out.frame, 0x1c, k as i64);",
+  "                let mut k = 0usize;\n                while k < 7 {\n                    put(&mut out.frame, 0x1c, k as i64);"
+ ],
+ [
+  "land neighbour loop starts at 1",
+  "                let mut k = 0usize;\n                while k < 8 {\n                    put(&mut out.frame, 0x1c, k as i64);",
+  "                let mut k = 1usize;\n                while k < 8 {\n                    put(&mut out.frame, 0x1c, k as i64);"
+ ],
+ [
+  "land count mode 8 -> 2",
+  "let count = self.stack_sum(rules, unit as i32, 8);",
+  "let count = self.stack_sum(rules, unit as i32, 2);"
+ ],
+ [
+  "land count frame offset",
+  "put(&mut out.frame, 0x4, i64::from(count));",
+  "put(&mut out.frame, 0x8, i64::from(count));"
+ ],
+ [
+  "land count > 1 -> > 0",
+  "        if count > 1 {\n            let reach",
+  "        if count > 0 {\n            let reach"
+ ],
+ [
+  "land count > 1 -> > 2",
+  "        if count > 1 {\n            let reach",
+  "        if count > 2 {\n            let reach"
+ ],
+ [
+  "land reach move unit dropped",
+  "let reach = inp.allowance / inp.move_unit;\n            for (i, city)",
+  "let reach = inp.allowance;\n            for (i, city)"
+ ],
+ [
+  "land city index frame offset",
+  "            let reach = inp.allowance / inp.move_unit;\n            for (i, city) in self.cities.iter().enumerate() {\n                put(&mut out.frame, 0x40, i as i64);",
+  "            let reach = inp.allowance / inp.move_unit;\n            for (i, city) in self.cities.iter().enumerate() {\n                put(&mut out.frame, 0x44, i as i64);"
+ ],
+ [
+  "land city live test dropped",
+  "                if city.city_id == 0\n                    || city.map_id != 0\n                    || i32::from(city.owner as u8 as i8) != inp.f58\n                {\n                    continue;\n                }\n                let head",
+  "                if city.map_id != 0 || i32::from(city.owner as u8 as i8) != inp.f58 {\n                    continue;\n                }\n                let head"
+ ],
+ [
+  "land city owner test dropped",
+  "                if city.city_id == 0\n                    || city.map_id != 0\n                    || i32::from(city.owner as u8 as i8) != inp.f58\n                {\n                    continue;\n                }\n                let head",
+  "                if city.city_id == 0 || city.map_id != 0 {\n                    continue;\n                }\n                let head"
+ ],
+ [
+  "land city owner test inverted",
+  "                if city.city_id == 0\n                    || city.map_id != 0\n                    || i32::from(city.owner as u8 as i8) != inp.f58\n                {\n                    continue;\n                }\n                let head",
+  "                if city.city_id == 0\n                    || city.map_id != 0\n                    || i32::from(city.owner as u8 as i8) == inp.f58\n                {\n                    continue;\n                }\n                let head"
+ ],
+ [
+  "land head frame offset",
+  "put(&mut out.frame, 0x38, i64::from(head));\n                let held",
+  "put(&mut out.frame, 0x3c, i64::from(head));\n                let held"
+ ],
+ [
+  "land head fast flag",
+  "let head = self.unit_head_at(i32::from(city.x), i32::from(city.y), false);",
+  "let head = self.unit_head_at(i32::from(city.x), i32::from(city.y), true);"
+ ],
+ [
+  "land held mode 8 -> 2",
+  "                    self.stack_sum(rules, head, 8)\n                };",
+  "                    self.stack_sum(rules, head, 2)\n                };"
+ ],
+ [
+  "land held test >= -> >",
+  "                if held >= count {",
+  "                if held > count {"
+ ],
+ [
+  "land held test dropped",
+  "                if held >= count {\n                    continue;\n                }\n",
+  ""
+ ],
+ [
+  "land empty city counts held",
+  "                let held = if head < 0 {\n                    0\n                } else {",
+  "                let held = if head < 0 {\n                    count\n                } else {"
+ ],
+ [
+  "land distance test > -> >=",
+  "(city.x, city.y)) > reach {\n                    continue;\n                }\n                out.moved",
+  "(city.x, city.y)) >= reach {\n                    continue;\n                }\n                out.moved"
+ ],
+ [
+  "land distance test dropped",
+  "                if self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) > reach {\n                    continue;\n                }\n",
+  ""
+ ],
+ [
+  "land distance swapped",
+  "if self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) > reach {\n                    continue;\n                }\n                out.moved",
+  "if self.air_distance((inp.at.1 as u16, inp.at.0 as u16), (city.x, city.y)) > reach {\n                    continue;\n                }\n                out.moved"
+ ],
+ [
+  "land landing tile",
+  "out.moved = Some((i32::from(city.x), i32::from(city.y)));",
+  "out.moved = Some((i32::from(city.y), i32::from(city.x)));"
+ ],
+ [
+  "land default answer",
+  "        let mut out = AirLand {\n            answer: 8,",
+  "        let mut out = AirLand {\n            answer: 7,"
+ ],
+ [
+  "land city end index",
+  "            put(&mut out.frame, 0x40, self.cities.len() as i64);\n        }\n        out",
+  "            put(&mut out.frame, 0x40, self.cities.len() as i64 - 1);\n        }\n        out"
+ ],
+ [
+  "land city end index dropped",
+  "            put(&mut out.frame, 0x40, self.cities.len() as i64);\n        }\n        out",
+  "        }\n        out"
+ ]
+]

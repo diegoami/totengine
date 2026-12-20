@@ -1,0 +1,13 @@
+{
+  "probe": "tools/ai_settler_job_check.py",
+  "entry": "0x517000",
+  "stops": {
+    "517c24": 709,
+    "51b15c": 254,
+    "517352": 904,
+    "51b157": 133
+  },
+  "count": 2000,
+  "seed": 5940,
+  "vectors_sha256": "908695fd4059a4265d66bbabaf462dc7ea3a4f6aaa9f060b3035b3c2d5045455"
+}

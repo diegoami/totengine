@@ -62,6 +62,18 @@ when a later fix added breakages.
 | `ai-settler-found.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_found` | 13 |
 | `ai-settler-maps.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_maps` | 6 |
 | `ai-settler-maps2.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_job` | 15 |
+| `ai-settler-job.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_ask` | 58 (+3 equivalents, below) |
+| `ai-settler-work.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_work` | 38 |
+| `ai-settler-dest.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_dest` | 78 (+1 equivalent, below) |
+| `ai-settler-site2.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_site2` | 81 (+5 equivalents, below) |
+| `ai-settler-city.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_city` | 119 (+1 equivalent, below) |
+| `ai-air-budget.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_budget` | 35 (+2 equivalents, below) |
+| `ai-air-target.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_target` | 51 |
+| `ai-air-land.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_land` | 41 (+2 equivalents, below) |
+| `ai-air-bomb.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_bomb` | 67 (+1 equivalent, below) |
+| `ai-air-approach.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_approach` | 56 (+2 equivalents, below) |
+| `ai-air-fly.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_fly` | 56 (+3 equivalents, below) |
+| `ai-air-raid.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_raid` | 60 (+12 not reachable or equivalent, below) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -143,3 +155,22 @@ The type-9 hunt's equivalents: the unit loop bound `>=` for `>` (the extra slot 
 write (the restore after the loop overwrites it) and the default of an unlisted unit's seen-by byte (every live unit is listed).
 The type-9 step's equivalent: the `inside` test of a ring tile (an off-map tile reads the outside record, whose flag byte has no `0x5c` bit).
 The settler site look's equivalents: the dead `-0x5c = 8` write (the next loop writes it again) and the four side marks' `!= 1` for `== 0` (a side already at 2 is set to 2 again).
+
+The settler go-to block's equivalents (`ai-settler-job.json`): the stack mode (`0x56b64b` mode 2, the count, read as mode 1, the defence sum: the test
+rules give every type defence 1, so the modes agree), the ring tile's `inside` test (an off-map tile reads the outside record, which holds no unit)
+and the human civ's go-to `inside` test (the outside record has no flag bits `0x82`). The terrain-work orders' equivalent: the `return` after the
+road-without-rail branch (the next test, `flags & 0x10`, returns the same). The work-site block's equivalents: the rotation word's sign cast (the
+index is masked with 7), the stack head's fast flag (the harness's tile flags and units agree), the head test `>= 0` for `> 0` (unit slot 0 is
+unused), and the distance test `<= 2` for `<= 1` and `<= 3` (every ring tile is at diamond distance 1 of the unit). The role-0x15 block's equivalent:
+the sign cast of a city's x (at most 127).
+
+The air routine's equivalents (`ai-air-*.json`): the flight budget's start value of the nearest distance (9998 for 9999: a distance never reaches it) and its
+city map test (the engine has one map); the strike block's target slot test `>= 0` for `> 0` (unit slot 0 is unused in the harness) and the stack head's
+fast flag (the tile flags and units agree); the role-3 loop's start score (9998 for 9999); the approach's two start values (the best score and the
+city scan's distance, 9998 for 9999); the flight block's dead-slot test in the human-city loop (the dead slot 0's flags are 0), its start of the best
+distance (998 for 999) and its best-city test `>= 0` for `> 0` (the dead slot 0 never wins). The target search's `inside` test of a candidate unit
+(every unit is on the map) has no entry, and its branch for a city tile is unreachable (see the evidence README).
+The raid block's survivors (`ai-air-raid.json`): the six gates of the scenario special case at the tile (45, 53) (the harness map is 20x20 and `0x57054f` of an
+off-map tile is -1, so no vector reaches them; the port is from the disassembly and the kernel reads the tile through `SiteMap::unit_owner`), the best score's
+start value (-9998 for -9999), the stack head's fast flag, the head test `< 0` for `<= 0` (unit slot 0 is unused), the stack mode (3, the attack sum, equals the count when the test rules
+give every type attack 1), the neighbour `inside` test (an off-map tile is held by nobody) and the best-city test `< 0` for `<= 0` (the dead slot 0 never wins).

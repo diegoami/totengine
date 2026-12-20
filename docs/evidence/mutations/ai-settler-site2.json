@@ -1,0 +1,432 @@
+[
+ [
+  "site2 f0 gate dropped",
+  "        if inp.f0 != 0\n            && self.human_mask >> me & 1 == 0",
+  "        if self.human_mask >> me & 1 == 0"
+ ],
+ [
+  "site2 f0 inverted",
+  "        if inp.f0 != 0\n            && self.human_mask >> me & 1 == 0",
+  "        if inp.f0 == 0\n            && self.human_mask >> me & 1 == 0"
+ ],
+ [
+  "site2 human bit",
+  "        if inp.f0 != 0\n            && self.human_mask >> me & 1 == 0",
+  "        if inp.f0 != 0\n            && self.human_mask >> me & 1 != 0"
+ ],
+ [
+  "site2 foreign inverted",
+  "            && (!self.neighbour_foreign((ux, uy), usize::from(me)).0\n                || self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b134\"",
+  "            && (self.neighbour_foreign((ux, uy), usize::from(me)).0\n                || self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b134\""
+ ],
+ [
+  "site2 foreign or stack and",
+  "            && (!self.neighbour_foreign((ux, uy), usize::from(me)).0\n                || self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b134\"",
+  "            && (!self.neighbour_foreign((ux, uy), usize::from(me)).0\n                && self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b134\""
+ ],
+ [
+  "site2 stack > 1 -> > 2",
+  "|| self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b134\"",
+  "|| self.stack_sum(rules, unit as i32, 2) > 2)\n        {\n            leave!(out, \"51b134\""
+ ],
+ [
+  "site2 stack > 1 -> >= 1",
+  "|| self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b134\"",
+  "|| self.stack_sum(rules, unit as i32, 2) >= 1)\n        {\n            leave!(out, \"51b134\""
+ ],
+ [
+  "site2 orders 4 -> 5",
+  "leave!(out, \"51b134\", 4, 0x58);",
+  "leave!(out, \"51b134\", 5, 0x58);"
+ ],
+ [
+  "site2 mission 0x58 -> 0x57",
+  "leave!(out, \"51b134\", 4, 0x58);",
+  "leave!(out, \"51b134\", 4, 0x57);"
+ ],
+ [
+  "site2 orders 0x0c -> 0x0b",
+  "if u.orders == 0x0c && inp.uflags & 0x200 == 0 {",
+  "if u.orders == 0x0b && inp.uflags & 0x200 == 0 {"
+ ],
+ [
+  "site2 flag 0x200 -> 0x100",
+  "if u.orders == 0x0c && inp.uflags & 0x200 == 0 {",
+  "if u.orders == 0x0c && inp.uflags & 0x100 == 0 {"
+ ],
+ [
+  "site2 flag 0x200 inverted",
+  "if u.orders == 0x0c && inp.uflags & 0x200 == 0 {",
+  "if u.orders == 0x0c && inp.uflags & 0x200 != 0 {"
+ ],
+ [
+  "site2 flag test dropped",
+  "if u.orders == 0x0c && inp.uflags & 0x200 == 0 {",
+  "if u.orders == 0x0c {"
+ ],
+ [
+  "site2 table byte +1 dropped",
+  "if (table + 1).wrapping_mul(word) > count << 4 {",
+  "if table.wrapping_mul(word) > count << 4 {"
+ ],
+ [
+  "site2 table byte +2",
+  "if (table + 1).wrapping_mul(word) > count << 4 {",
+  "if (table + 2).wrapping_mul(word) > count << 4 {"
+ ],
+ [
+  "site2 count shift 4 -> 3",
+  "if (table + 1).wrapping_mul(word) > count << 4 {",
+  "if (table + 1).wrapping_mul(word) > count << 3 {"
+ ],
+ [
+  "site2 count shift 4 -> 5",
+  "if (table + 1).wrapping_mul(word) > count << 4 {",
+  "if (table + 1).wrapping_mul(word) > count << 5 {"
+ ],
+ [
+  "site2 compare >=",
+  "if (table + 1).wrapping_mul(word) > count << 4 {",
+  "if (table + 1).wrapping_mul(word) >= count << 4 {"
+ ],
+ [
+  "site2 compare <",
+  "if (table + 1).wrapping_mul(word) > count << 4 {",
+  "if (table + 1).wrapping_mul(word) < count << 4 {"
+ ],
+ [
+  "site2 stop 51b12f changed",
+  "out.stop = \"51b12f\";",
+  "out.stop = \"517c24\";"
+ ],
+ [
+  "site2 stop 51b12f not returned",
+  "out.stop = \"51b12f\";\n                return out;",
+  "out.stop = \"51b12f\";"
+ ],
+ [
+  "site2 landmass word index",
+  "let word = at(inp.lm_words.get(lm).map(|&w| i32::from(w)));",
+  "let word = at(inp.lm_words.get(lm + 1).map(|&w| i32::from(w)));"
+ ],
+ [
+  "site2 count civ index",
+  "                .get(usize::from(me))\n                .and_then(|row| row.get(lm))",
+  "                .get(usize::from(me) + 1)\n                .and_then(|row| row.get(lm))"
+ ],
+ [
+  "site2 count landmass index",
+  "                .and_then(|row| row.get(lm))\n                .map(|&c| i32::from(c)));",
+  "                .and_then(|row| row.get(lm + 1))\n                .map(|&c| i32::from(c)));"
+ ],
+ [
+  "site2 table civ word index",
+  "                .and_then(|w| inp.city_table.get(w))",
+  "                .and_then(|w| inp.city_table.get(w + 1))"
+ ],
+ [
+  "site2 own dist <= 1 -> <= 2",
+  "        if inp.own_dist <= 1 {\n            put(&mut out.frame, 0x134",
+  "        if inp.own_dist <= 2 {\n            put(&mut out.frame, 0x134"
+ ],
+ [
+  "site2 own dist <= 1 -> <= 0",
+  "        if inp.own_dist <= 1 {\n            put(&mut out.frame, 0x134",
+  "        if inp.own_dist <= 0 {\n            put(&mut out.frame, 0x134"
+ ],
+ [
+  "site2 slot frame offset",
+  "put(&mut out.frame, 0x134, i64::from(inp.own_slot));\n            let size",
+  "put(&mut out.frame, 0x138, i64::from(inp.own_slot));\n            let size"
+ ],
+ [
+  "site2 size unsigned",
+  "map_or(0, |c| i32::from(c.size as u8 as i8));\n            let anywhere",
+  "map_or(0, |c| i32::from(c.size as u8));\n            let anywhere"
+ ],
+ [
+  "site2 anywhere bit 0x10 -> 0x20",
+  ".map_or(0, |c| i32::from(c.size as u8 as i8));\n            let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;",
+  ".map_or(0, |c| i32::from(c.size as u8 as i8));\n            let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x20 != 0;"
+ ],
+ [
+  "site2 ring starts at 1",
+  "            let mut k = 0usize;\n            while k < 8 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let index",
+  "            let mut k = 1usize;\n            while k < 8 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let index"
+ ],
+ [
+  "site2 ring ends at 7",
+  "            while k < 8 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let index",
+  "            while k < 7 {\n                put(&mut out.frame, 0x5c, k as i64);\n                let index"
+ ],
+ [
+  "site2 rotation unsigned",
+  "let index = ((inp.rotation as i16 as i32 + k as i32) & 7) as usize;",
+  "let index = ((inp.rotation as u16 as i32 + k as i32) & 7) as usize;"
+ ],
+ [
+  "site2 rotation dropped",
+  "let index = ((inp.rotation as i16 as i32 + k as i32) & 7) as usize;",
+  "let index = (k as i32 & 7) as usize;"
+ ],
+ [
+  "site2 rotation mask 7 -> 3",
+  "let index = ((inp.rotation as i16 as i32 + k as i32) & 7) as usize;",
+  "let index = ((inp.rotation as i16 as i32 + k as i32) & 3) as usize;"
+ ],
+ [
+  "site2 index frame offset",
+  "put(&mut out.frame, 0x78, index as i64);",
+  "put(&mut out.frame, 0x7c, index as i64);"
+ ],
+ [
+  "site2 ring tile not wrapped",
+  "let (x, y) = (self.wrap_x(dx + ux), dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                k += 1;",
+  "let (x, y) = (dx + ux, dy + uy);\n                put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                k += 1;"
+ ],
+ [
+  "site2 tile x frame offset",
+  "put(&mut out.frame, 0x17c, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                k += 1;",
+  "put(&mut out.frame, 0x178, i64::from(x));\n                put(&mut out.frame, 0x70, i64::from(y));\n                k += 1;"
+ ],
+ [
+  "site2 tile y frame offset",
+  "put(&mut out.frame, 0x70, i64::from(y));\n                k += 1;",
+  "put(&mut out.frame, 0x74, i64::from(y));\n                k += 1;"
+ ],
+ [
+  "site2 inside dropped",
+  "if !sites.inside(x, y)\n                    || !(anywhere || !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0",
+  "if !(anywhere || !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0"
+ ],
+ [
+  "site2 landable dropped",
+  "if !sites.inside(x, y)\n                    || !(anywhere || !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0",
+  "if !sites.inside(x, y) || sites.city_owner(x, y, 0) >= 0"
+ ],
+ [
+  "site2 landable inverted",
+  "|| !(anywhere || !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0",
+  "|| !(anywhere || sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0"
+ ],
+ [
+  "site2 landable and",
+  "|| !(anywhere || !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0",
+  "|| !(anywhere && !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0"
+ ],
+ [
+  "site2 city > 0",
+  "|| !(anywhere || !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0",
+  "|| !(anywhere || !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) > 0"
+ ],
+ [
+  "site2 city dropped",
+  "|| !(anywhere || !sites.site_c(x, y, 0))\n                    || sites.city_owner(x, y, 0) >= 0",
+  "|| !(anywhere || !sites.site_c(x, y, 0))"
+ ],
+ [
+  "site2 head frame offset",
+  "put(&mut out.frame, 0x50, i64::from(head));",
+  "put(&mut out.frame, 0x54, i64::from(head));"
+ ],
+ [
+  "site2 head fast flag",
+  "let head = self.unit_head_at(x, y, false);\n                put",
+  "let head = self.unit_head_at(x, y, true);\n                put"
+ ],
+ [
+  "site2 owner test inverted",
+  "(i32::from(self.units[head as usize].owner as i8) != i32::from(me)\n                        || self.stack_role_count(rules, head, 5) != 0)",
+  "(i32::from(self.units[head as usize].owner as i8) == i32::from(me)\n                        || self.stack_role_count(rules, head, 5) != 0)"
+ ],
+ [
+  "site2 owner and role and",
+  "(i32::from(self.units[head as usize].owner as i8) != i32::from(me)\n                        || self.stack_role_count(rules, head, 5) != 0)",
+  "(i32::from(self.units[head as usize].owner as i8) != i32::from(me)\n                        && self.stack_role_count(rules, head, 5) != 0)"
+ ],
+ [
+  "site2 role 5 -> 4",
+  "self.stack_role_count(rules, head, 5) != 0)",
+  "self.stack_role_count(rules, head, 4) != 0)"
+ ],
+ [
+  "site2 role test inverted",
+  "self.stack_role_count(rules, head, 5) != 0)",
+  "self.stack_role_count(rules, head, 5) == 0)"
+ ],
+ [
+  "site2 head >= 0 -> > 0",
+  "if head >= 0\n                    && (i32::from",
+  "if head > 0\n                    && (i32::from"
+ ],
+ [
+  "site2 owner dropped",
+  "(i32::from(self.units[head as usize].owner as i8) != i32::from(me)\n                        || self.stack_role_count(rules, head, 5) != 0)",
+  "(self.stack_role_count(rules, head, 5) != 0)"
+ ],
+ [
+  "site2 work test inverted",
+  "if self.work_value(&sites, me, (x, y), &inp.terrain, inp.civ_byte) == 0 {",
+  "if self.work_value(&sites, me, (x, y), &inp.terrain, inp.civ_byte) != 0 {"
+ ],
+ [
+  "site2 terrain frame offset",
+  "put(&mut out.frame, 0xc8, i64::from(terrain));",
+  "put(&mut out.frame, 0xcc, i64::from(terrain));"
+ ],
+ [
+  "site2 need byte 3 -> 0",
+  "let need = (i32::from(row(terrain)[3]) / 5) * 3 - 3;\n                if need > size",
+  "let need = (i32::from(row(terrain)[0]) / 5) * 3 - 3;\n                if need > size"
+ ],
+ [
+  "site2 need divisor",
+  "let need = (i32::from(row(terrain)[3]) / 5) * 3 - 3;\n                if need > size",
+  "let need = (i32::from(row(terrain)[3]) / 4) * 3 - 3;\n                if need > size"
+ ],
+ [
+  "site2 need minus 3 -> 2",
+  "let need = (i32::from(row(terrain)[3]) / 5) * 3 - 3;\n                if need > size",
+  "let need = (i32::from(row(terrain)[3]) / 5) * 3 - 2;\n                if need > size"
+ ],
+ [
+  "site2 need >= size",
+  "if need > size && !special(x, y) {",
+  "if need >= size && !special(x, y) {"
+ ],
+ [
+  "site2 special dropped",
+  "if need > size && !special(x, y) {",
+  "if need > size {"
+ ],
+ [
+  "site2 special inverted",
+  "if need > size && !special(x, y) {",
+  "if need > size && special(x, y) {"
+ ],
+ [
+  "site2 distance <= 2 -> <= 1",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, x, y) <= 2 {",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, x, y) <= 1 {"
+ ],
+ [
+  "site2 distance <= 2 -> <= 3",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, x, y) <= 2 {",
+  "if diamond_distance(sites.width, sites.flat, ux, uy, x, y) <= 3 {"
+ ],
+ [
+  "site2 c4 frame offset",
+  "put(&mut out.frame, 0xc4, index as i64);",
+  "put(&mut out.frame, 0xc0, index as i64);"
+ ],
+ [
+  "site2 c4 value k",
+  "put(&mut out.frame, 0xc4, index as i64);",
+  "put(&mut out.frame, 0xc4, k as i64);"
+ ],
+ [
+  "site2 hit stop",
+  "out.stop = \"51b12a\";",
+  "out.stop = \"517c24\";"
+ ],
+ [
+  "site2 hit mission",
+  "out.mission_write = Some(0x73);",
+  "out.mission_write = Some(0x72);"
+ ],
+ [
+  "site2 hit orders written",
+  "out.mission_write = Some(0x73);",
+  "out.mission_write = Some(0x73);\n                    out.orders_write = Some(5);"
+ ],
+ [
+  "site2 hit not returned",
+  "out.mission_write = Some(0x73);\n                    return out;",
+  "out.mission_write = Some(0x73);"
+ ],
+ [
+  "site2 loop end index 8 -> 7",
+  "            put(&mut out.frame, 0x5c, 8);\n        }\n        let record",
+  "            put(&mut out.frame, 0x5c, 7);\n        }\n        let record"
+ ],
+ [
+  "site2 loop end index dropped",
+  "            put(&mut out.frame, 0x5c, 8);\n        }\n        let record",
+  "        }\n        let record"
+ ],
+ [
+  "site2 flag 0x10 -> 0x20",
+  "if record[1] & 0x10 != 0 || (record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7)) {",
+  "if record[1] & 0x20 != 0 || (record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7)) {"
+ ],
+ [
+  "site2 flag test dropped",
+  "if record[1] & 0x10 != 0 || (record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7)) {",
+  "if record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7) {"
+ ],
+ [
+  "site2 river bit 0x80 -> 0x40",
+  "(record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7)) {\n            return out;",
+  "(record[0] & 0x40 != 0 && !self.knows_advance_native(me, 7)) {\n            return out;"
+ ],
+ [
+  "site2 river tech 7 -> 6",
+  "(record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7)) {\n            return out;",
+  "(record[0] & 0x80 != 0 && !self.knows_advance_native(me, 6)) {\n            return out;"
+ ],
+ [
+  "site2 river tech dropped",
+  "if record[1] & 0x10 != 0 || (record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7)) {",
+  "if record[1] & 0x10 != 0 || record[0] & 0x80 != 0 {"
+ ],
+ [
+  "site2 river and flag",
+  "if record[1] & 0x10 != 0 || (record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7)) {",
+  "if record[1] & 0x10 != 0 && (record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7)) {"
+ ],
+ [
+  "site2 own dist <= 2 -> <= 1",
+  "if inp.own_dist <= 2 && inp.f7c <= 2 {\n            leave!(out, \"51b125\"",
+  "if inp.own_dist <= 1 && inp.f7c <= 2 {\n            leave!(out, \"51b125\""
+ ],
+ [
+  "site2 own dist <= 2 -> <= 3",
+  "if inp.own_dist <= 2 && inp.f7c <= 2 {\n            leave!(out, \"51b125\"",
+  "if inp.own_dist <= 3 && inp.f7c <= 2 {\n            leave!(out, \"51b125\""
+ ],
+ [
+  "site2 f7c <= 2 -> <= 3",
+  "if inp.own_dist <= 2 && inp.f7c <= 2 {\n            leave!(out, \"51b125\"",
+  "if inp.own_dist <= 2 && inp.f7c <= 3 {\n            leave!(out, \"51b125\""
+ ],
+ [
+  "site2 f7c <= 2 -> <= 1",
+  "if inp.own_dist <= 2 && inp.f7c <= 2 {\n            leave!(out, \"51b125\"",
+  "if inp.own_dist <= 2 && inp.f7c <= 1 {\n            leave!(out, \"51b125\""
+ ],
+ [
+  "site2 f7c test dropped",
+  "if inp.own_dist <= 2 && inp.f7c <= 2 {\n            leave!(out, \"51b125\"",
+  "if inp.own_dist <= 2 {\n            leave!(out, \"51b125\""
+ ],
+ [
+  "site2 own dist test dropped",
+  "if inp.own_dist <= 2 && inp.f7c <= 2 {\n            leave!(out, \"51b125\"",
+  "if inp.f7c <= 2 {\n            leave!(out, \"51b125\""
+ ],
+ [
+  "site2 final orders",
+  "leave!(out, \"51b125\", 5, 0x72);",
+  "leave!(out, \"51b125\", 4, 0x72);"
+ ],
+ [
+  "site2 final mission",
+  "leave!(out, \"51b125\", 5, 0x72);",
+  "leave!(out, \"51b125\", 5, 0x73);"
+ ],
+ [
+  "site2 default stop",
+  "            stop: \"517c24\",\n            frame: BTreeMap::new(),\n            orders_write: None,\n            mission_write: None,\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let me = u.owner & 0x0F;\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let mut sites = SiteMap::from_world(self);\n        sites.landing[0] = inp.landing;\n        if inp.f0 != 0",
+  "            stop: \"5177f4\",\n            frame: BTreeMap::new(),\n            orders_write: None,\n            mission_write: None,\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let me = u.owner & 0x0F;\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let mut sites = SiteMap::from_world(self);\n        sites.landing[0] = inp.landing;\n        if inp.f0 != 0"
+ ]
+]

@@ -1,0 +1,192 @@
+[
+ [
+  "water offset (1,-1) -> (1,1)",
+  "[(1, -1), (1, 1), (-1, 1), (-1, -1), (0, 0)]",
+  "[(1, 1), (1, 1), (-1, 1), (-1, -1), (0, 0)]"
+ ],
+ [
+  "water offset (-1,1) -> (-1,-1)",
+  "[(1, -1), (1, 1), (-1, 1), (-1, -1), (0, 0)]",
+  "[(1, -1), (1, 1), (-1, -1), (-1, -1), (0, 0)]"
+ ],
+ [
+  "water offset (-1,-1) -> (-1,1)",
+  "[(1, -1), (1, 1), (-1, 1), (-1, -1), (0, 0)]",
+  "[(1, -1), (1, 1), (-1, 1), (-1, 1), (0, 0)]"
+ ],
+ [
+  "water offset (1,1) -> (1,-1)",
+  "[(1, -1), (1, 1), (-1, 1), (-1, -1), (0, 0)]",
+  "[(1, -1), (1, -1), (-1, 1), (-1, -1), (0, 0)]"
+ ],
+ [
+  "water centre dropped",
+  "[(1, -1), (1, 1), (-1, 1), (-1, -1), (0, 0)]",
+  "[(1, -1), (1, 1), (-1, 1), (-1, -1), (2, 0)]"
+ ],
+ [
+  "water column not wrapped",
+  "let (nx, ny) = (self.wrap_x(x + dx), y + dy);\n            sites.inside(nx, ny)\n                && (sites.is_ocean",
+  "let (nx, ny) = (x + dx, y + dy);\n            sites.inside(nx, ny)\n                && (sites.is_ocean"
+ ],
+ [
+  "water ocean dropped",
+  "&& (sites.is_ocean(nx, ny, 0)\n                    || sites.record(nx, ny, 0)[0] & 0x80 != 0",
+  "&& (false\n                    || sites.record(nx, ny, 0)[0] & 0x80 != 0"
+ ],
+ [
+  "water river bit 0x80 -> 0x40",
+  "sites.record(nx, ny, 0)[0] & 0x80 != 0\n                    || sites.record(nx, ny, 0)[1] & 4 != 0)",
+  "sites.record(nx, ny, 0)[0] & 0x40 != 0\n                    || sites.record(nx, ny, 0)[1] & 4 != 0)"
+ ],
+ [
+  "water river dropped",
+  "sites.record(nx, ny, 0)[0] & 0x80 != 0\n                    || sites.record(nx, ny, 0)[1] & 4 != 0)",
+  "false\n                    || sites.record(nx, ny, 0)[1] & 4 != 0)"
+ ],
+ [
+  "water irrigation bit 4 -> 2",
+  "sites.record(nx, ny, 0)[1] & 4 != 0)\n        })",
+  "sites.record(nx, ny, 0)[1] & 2 != 0)\n        })"
+ ],
+ [
+  "water irrigation dropped",
+  "sites.record(nx, ny, 0)[1] & 4 != 0)\n        })",
+  "false)\n        })"
+ ],
+ [
+  "work city > 0",
+  "        if sites.city_owner(x, y, 0) >= 0 {\n            return 0;\n        }\n        let flags",
+  "        if sites.city_owner(x, y, 0) > 0 {\n            return 0;\n        }\n        let flags"
+ ],
+ [
+  "work city dropped",
+  "        if sites.city_owner(x, y, 0) >= 0 {\n            return 0;\n        }\n        let flags",
+  "        let flags"
+ ],
+ [
+  "work flag 8 -> 0x10",
+  "if flags & 8 != 0 || (flags & 4 != 0 && !self.knows_advance_native(civ, 0x46)) {",
+  "if flags & 0x10 != 0 || (flags & 4 != 0 && !self.knows_advance_native(civ, 0x46)) {"
+ ],
+ [
+  "work flag 8 dropped",
+  "if flags & 8 != 0 || (flags & 4 != 0 && !self.knows_advance_native(civ, 0x46)) {",
+  "if flags & 4 != 0 && !self.knows_advance_native(civ, 0x46) {"
+ ],
+ [
+  "work flag 4 -> 2",
+  "|| (flags & 4 != 0 && !self.knows_advance_native(civ, 0x46)) {",
+  "|| (flags & 2 != 0 && !self.knows_advance_native(civ, 0x46)) {"
+ ],
+ [
+  "work tech 0x46 -> 0x45",
+  "!self.knows_advance_native(civ, 0x46)) {",
+  "!self.knows_advance_native(civ, 0x45)) {"
+ ],
+ [
+  "work tech test dropped",
+  "|| (flags & 4 != 0 && !self.knows_advance_native(civ, 0x46)) {",
+  "|| flags & 4 != 0 {"
+ ],
+ [
+  "work tech inverted",
+  "!self.knows_advance_native(civ, 0x46)) {",
+  "self.knows_advance_native(civ, 0x46)) {"
+ ],
+ [
+  "work flag 8 or 4 and",
+  "if flags & 8 != 0 || (flags & 4 != 0 && !self.knows_advance_native(civ, 0x46)) {",
+  "if flags & 8 != 0 && (flags & 4 != 0 && !self.knows_advance_native(civ, 0x46)) {"
+ ],
+ [
+  "work terrain row from flags",
+  "            .get(usize::from(sites.terrain(x, y, 0)))\n            .copied()\n            .unwrap_or([0; 6]);\n        for pass",
+  "            .get(usize::from(sites.terrain(x, y, 0)) + 1)\n            .copied()\n            .unwrap_or([0; 6]);\n        for pass"
+ ],
+ [
+  "work passes 3",
+  "for pass in 0..2usize {\n            if pass == 0 {",
+  "for pass in 0..3usize {\n            if pass == 0 {"
+ ],
+ [
+  "work passes 1",
+  "for pass in 0..2usize {\n            if pass == 0 {",
+  "for pass in 0..1usize {\n            if pass == 0 {"
+ ],
+ [
+  "work water test inverted",
+  "if !self.water_source(sites, x, y) {\n                    return 0;",
+  "if self.water_source(sites, x, y) {\n                    return 0;"
+ ],
+ [
+  "work water test dropped",
+  "                if !self.water_source(sites, x, y) {\n                    return 0;\n                }\n            } else if flags & 4 != 0 {",
+  "                if false {\n                    return 0;\n                }\n            } else if flags & 4 != 0 {"
+ ],
+ [
+  "work mine flag 4 -> 8",
+  "} else if flags & 4 != 0 {\n                return 0;\n            }\n            let (result",
+  "} else if flags & 8 != 0 {\n                return 0;\n            }\n            let (result"
+ ],
+ [
+  "work mine flag dropped",
+  "} else if flags & 4 != 0 {\n                return 0;\n            }\n            let (result",
+  "}\n            let (result"
+ ],
+ [
+  "work result byte 1 -> 2",
+  "let (result, turns) = (row[1 + pass], i32::from(row[4 + pass]));",
+  "let (result, turns) = (row[2 + pass], i32::from(row[4 + pass]));"
+ ],
+ [
+  "work turns byte 4 -> 5",
+  "let (result, turns) = (row[1 + pass], i32::from(row[4 + pass]));",
+  "let (result, turns) = (row[1 + pass], i32::from(row[5 + pass]));"
+ ],
+ [
+  "work result -1 -> -2",
+  "if result != -1 && turns != 0 && turns <= civ_byte {",
+  "if result != -2 && turns != 0 && turns <= civ_byte {"
+ ],
+ [
+  "work result test dropped",
+  "if result != -1 && turns != 0 && turns <= civ_byte {",
+  "if turns != 0 && turns <= civ_byte {"
+ ],
+ [
+  "work turns zero allowed",
+  "if result != -1 && turns != 0 && turns <= civ_byte {",
+  "if result != -1 && turns <= civ_byte {"
+ ],
+ [
+  "work turns < civ byte",
+  "if result != -1 && turns != 0 && turns <= civ_byte {",
+  "if result != -1 && turns != 0 && turns < civ_byte {"
+ ],
+ [
+  "work turns >= civ byte",
+  "if result != -1 && turns != 0 && turns <= civ_byte {",
+  "if result != -1 && turns != 0 && turns >= civ_byte {"
+ ],
+ [
+  "work turns unsigned",
+  "let (result, turns) = (row[1 + pass], i32::from(row[4 + pass]));",
+  "let (result, turns) = (row[1 + pass], i32::from(row[4 + pass] as u8));"
+ ],
+ [
+  "work answer pass",
+  "return pass as i32 + 1;",
+  "return pass as i32;"
+ ],
+ [
+  "work answer swapped",
+  "return pass as i32 + 1;",
+  "return 2 - pass as i32;"
+ ],
+ [
+  "work final answer 1",
+  "        }\n        0\n    }\n\n    /// The terrain-work orders block",
+  "        }\n        1\n    }\n\n    /// The terrain-work orders block"
+ ]
+]

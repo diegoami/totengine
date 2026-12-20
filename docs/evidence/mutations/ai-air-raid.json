@@ -1,0 +1,362 @@
+[
+ [
+  "raid role 0 -> 1",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x63 {",
+  "        if inp.role != 1 || inp.type_fuel == 0 || inp.attack_arg >= 0x63 {"
+ ],
+ [
+  "raid role gate dropped",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x63 {",
+  "        if inp.type_fuel == 0 || inp.attack_arg >= 0x63 {"
+ ],
+ [
+  "raid fuel gate inverted",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x63 {",
+  "        if inp.role != 0 || inp.type_fuel != 0 || inp.attack_arg >= 0x63 {"
+ ],
+ [
+  "raid fuel gate dropped",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x63 {",
+  "        if inp.role != 0 || inp.attack_arg >= 0x63 {"
+ ],
+ [
+  "raid attack gate 0x63 -> 0x64",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x63 {",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x64 {"
+ ],
+ [
+  "raid attack gate 0x63 -> 0x62",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x63 {",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x62 {"
+ ],
+ [
+  "raid attack gate dropped",
+  "        if inp.role != 0 || inp.type_fuel == 0 || inp.attack_arg >= 0x63 {",
+  "        if inp.role != 0 || inp.type_fuel == 0 {"
+ ],
+ [
+  "raid go-to orders 0x0c -> 0x0b",
+  "        if u.orders == 0x0c {\n            if inp.unit_fuel == 0 && inp.f158 != 0 {",
+  "        if u.orders == 0x0b {\n            if inp.unit_fuel == 0 && inp.f158 != 0 {"
+ ],
+ [
+  "raid orders unit fuel test inverted",
+  "            if inp.unit_fuel == 0 && inp.f158 != 0 {\n                out.mission_out = 1;",
+  "            if inp.unit_fuel != 0 && inp.f158 != 0 {\n                out.mission_out = 1;"
+ ],
+ [
+  "raid orders f158 test inverted",
+  "            if inp.unit_fuel == 0 && inp.f158 != 0 {\n                out.mission_out = 1;",
+  "            if inp.unit_fuel == 0 && inp.f158 == 0 {\n                out.mission_out = 1;"
+ ],
+ [
+  "raid orders f158 test dropped",
+  "            if inp.unit_fuel == 0 && inp.f158 != 0 {\n                out.mission_out = 1;",
+  "            if inp.unit_fuel == 0 {\n                out.mission_out = 1;"
+ ],
+ [
+  "raid orders fuel test dropped",
+  "            if inp.unit_fuel == 0 && inp.f158 != 0 {\n                out.mission_out = 1;",
+  "            if inp.f158 != 0 {\n                out.mission_out = 1;"
+ ],
+ [
+  "raid orders mission value",
+  "                out.mission_out = 1;\n                out.answer = -2;",
+  "                out.mission_out = 2;\n                out.answer = -2;"
+ ],
+ [
+  "raid orders answer",
+  "                out.mission_out = 1;\n                out.answer = -2;",
+  "                out.mission_out = 1;\n                out.answer = -1;"
+ ],
+ [
+  "raid best frame start",
+  "put(&mut out.frame, 0x54, -1);\n        put(&mut out.frame, 0xc, -9999);",
+  "put(&mut out.frame, 0x54, 0);\n        put(&mut out.frame, 0xc, -9999);"
+ ],
+ [
+  "raid best score frame start",
+  "put(&mut out.frame, 0xc, -9999);\n        let finish",
+  "put(&mut out.frame, 0xc, -9998);\n        let finish"
+ ],
+ [
+  "raid best score start",
+  "let (mut best, mut best_city) = (-9999i32, -1i32);\n        let reach = inp.moves_left / inp.move_unit;",
+  "let (mut best, mut best_city) = (-9998i32, -1i32);\n        let reach = inp.moves_left / inp.move_unit;"
+ ],
+ [
+  "raid finish mission test",
+  "            if inp.f158 != 0 {\n                out.mission_out = 1;\n            }\n            out.answer = if out.mission_out != 0 { -2 } else { -1 };",
+  "            if inp.f158 == 0 {\n                out.mission_out = 1;\n            }\n            out.answer = if out.mission_out != 0 { -2 } else { -1 };"
+ ],
+ [
+  "raid finish mission not written",
+  "            if inp.f158 != 0 {\n                out.mission_out = 1;\n            }\n            out.answer = if out.mission_out != 0 { -2 } else { -1 };",
+  "            out.answer = if out.mission_out != 0 { -2 } else { -1 };"
+ ],
+ [
+  "raid finish answer swapped",
+  "            out.answer = if out.mission_out != 0 { -2 } else { -1 };",
+  "            out.answer = if out.mission_out != 0 { -1 } else { -2 };"
+ ],
+ [
+  "raid finish mission value",
+  "            if inp.f158 != 0 {\n                out.mission_out = 1;\n            }\n            out.answer = if out.mission_out != 0",
+  "            if inp.f158 != 0 {\n                out.mission_out = 3;\n            }\n            out.answer = if out.mission_out != 0"
+ ],
+ [
+  "raid special word 0 bit 0x80 -> 0x40",
+  "        if inp.words[0] & 0x80 != 0\n            && inp.words[1] & 0x8000 != 0",
+  "        if inp.words[0] & 0x40 != 0\n            && inp.words[1] & 0x8000 != 0"
+ ],
+ [
+  "raid special word 1 bit 0x8000 -> 0x4000",
+  "            && inp.words[1] & 0x8000 != 0\n            && inp.words[2] == 1",
+  "            && inp.words[1] & 0x4000 != 0\n            && inp.words[2] == 1"
+ ],
+ [
+  "raid special word 2 == 1 -> 2",
+  "            && inp.words[2] == 1\n            && inp.words[3] == inp.f58",
+  "            && inp.words[2] == 2\n            && inp.words[3] == inp.f58"
+ ],
+ [
+  "raid special word 3 civ",
+  "            && inp.words[3] == inp.f58\n            && sites.unit_owner(0x2d, 0x35, 0) >= 0",
+  "            && inp.words[3] != inp.f58\n            && sites.unit_owner(0x2d, 0x35, 0) >= 0"
+ ],
+ [
+  "raid special tile test dropped",
+  "            && inp.words[3] == inp.f58\n            && sites.unit_owner(0x2d, 0x35, 0) >= 0",
+  "            && inp.words[3] == inp.f58"
+ ],
+ [
+  "raid special tile x/y swapped",
+  "            && sites.unit_owner(0x2d, 0x35, 0) >= 0",
+  "            && sites.unit_owner(0x35, 0x2d, 0) >= 0"
+ ],
+ [
+  "raid special goto swapped",
+  "            return finish(out, 0x2d, 0x35);",
+  "            return finish(out, 0x35, 0x2d);"
+ ],
+ [
+  "raid reach move unit dropped",
+  "let reach = inp.moves_left / inp.move_unit;",
+  "let reach = inp.moves_left;"
+ ],
+ [
+  "raid city index frame offset",
+  "        for (i, city) in self.cities.iter().enumerate() {\n            put(&mut out.frame, 0x40, i as i64);\n            let owner = i32::from(city.owner as u8 as i8);\n            if city.city_id == 0\n                || city.map_id != 0\n                || owner == inp.f58",
+  "        for (i, city) in self.cities.iter().enumerate() {\n            put(&mut out.frame, 0x44, i as i64);\n            let owner = i32::from(city.owner as u8 as i8);\n            if city.city_id == 0\n                || city.map_id != 0\n                || owner == inp.f58"
+ ],
+ [
+  "raid live test dropped",
+  "            if city.city_id == 0\n                || city.map_id != 0\n                || owner == inp.f58",
+  "            if city.map_id != 0 || owner == inp.f58"
+ ],
+ [
+  "raid own city not skipped",
+  "                || owner == inp.f58\n                || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6 != 0",
+  "                || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6 != 0"
+ ],
+ [
+  "raid treaty mask 6 -> 4",
+  "self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6 != 0\n            {\n                continue;\n            }\n            let (cx, cy)",
+  "self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 4 != 0\n            {\n                continue;\n            }\n            let (cx, cy)"
+ ],
+ [
+  "raid treaty mask 6 -> 2",
+  "self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6 != 0\n            {\n                continue;\n            }\n            let (cx, cy)",
+  "self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 2 != 0\n            {\n                continue;\n            }\n            let (cx, cy)"
+ ],
+ [
+  "raid treaty transposed",
+  "self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6 != 0\n            {\n                continue;\n            }\n            let (cx, cy)",
+  "self.diplomacy[owner as usize & 7][inp.f58 as usize & 7] & 6 != 0\n            {\n                continue;\n            }\n            let (cx, cy)"
+ ],
+ [
+  "raid treaty test dropped",
+  "                || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6 != 0\n            {\n                continue;\n            }\n            let (cx, cy)",
+  "            {\n                continue;\n            }\n            let (cx, cy)"
+ ],
+ [
+  "raid reach test > -> >=",
+  "self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) > reach {\n                continue;\n            }\n            let head",
+  "self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) >= reach {\n                continue;\n            }\n            let head"
+ ],
+ [
+  "raid reach test dropped",
+  "            if self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) > reach {\n                continue;\n            }\n            let head",
+  "            let head"
+ ],
+ [
+  "raid reach distance swapped",
+  "self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y)) > reach {\n                continue;\n            }\n            let head",
+  "self.air_distance((inp.at.1 as u16, inp.at.0 as u16), (city.x, city.y)) > reach {\n                continue;\n            }\n            let head"
+ ],
+ [
+  "raid head fast flag",
+  "let head = self.unit_head_at(cx, cy, false);\n            put(&mut out.frame, 0x38, i64::from(head));\n            if head < 0 {",
+  "let head = self.unit_head_at(cx, cy, true);\n            put(&mut out.frame, 0x38, i64::from(head));\n            if head < 0 {"
+ ],
+ [
+  "raid head frame offset",
+  "put(&mut out.frame, 0x38, i64::from(head));\n            if head < 0 {",
+  "put(&mut out.frame, 0x3c, i64::from(head));\n            if head < 0 {"
+ ],
+ [
+  "raid head test < 0 -> <= 0",
+  "            if head < 0 {\n                continue;\n            }\n            let mut score",
+  "            if head <= 0 {\n                continue;\n            }\n            let mut score"
+ ],
+ [
+  "raid head test dropped",
+  "            if head < 0 {\n                continue;\n            }\n            let mut score",
+  "            let mut score"
+ ],
+ [
+  "raid size factor 10 -> 5",
+  "let mut score = i32::from(city.size as u8 as i8) * 10;",
+  "let mut score = i32::from(city.size as u8 as i8) * 5;"
+ ],
+ [
+  "raid size unsigned",
+  "let mut score = i32::from(city.size as u8 as i8) * 10;",
+  "let mut score = i32::from(city.size as u8) * 10;"
+ ],
+ [
+  "raid size frame offset",
+  "let mut score = i32::from(city.size as u8 as i8) * 10;\n            put(&mut out.frame, 0x4, i64::from(score));",
+  "let mut score = i32::from(city.size as u8 as i8) * 10;\n            put(&mut out.frame, 0x8, i64::from(score));"
+ ],
+ [
+  "raid stack factor 25 -> 10",
+  "score -= self.stack_sum(rules, head, 2) * 25;",
+  "score -= self.stack_sum(rules, head, 2) * 10;"
+ ],
+ [
+  "raid stack mode 2 -> 3",
+  "score -= self.stack_sum(rules, head, 2) * 25;",
+  "score -= self.stack_sum(rules, head, 3) * 25;"
+ ],
+ [
+  "raid stack sign",
+  "score -= self.stack_sum(rules, head, 2) * 25;",
+  "score += self.stack_sum(rules, head, 2) * 25;"
+ ],
+ [
+  "raid landmass bonus 0x28 -> 0x24",
+  "                score += 0x28;",
+  "                score += 0x24;"
+ ],
+ [
+  "raid landmass test inverted",
+  "if sites.landmass(cx, cy, 0) as i32 == inp.landmass {",
+  "if sites.landmass(cx, cy, 0) as i32 != inp.landmass {"
+ ],
+ [
+  "raid landmass of the unit",
+  "if sites.landmass(cx, cy, 0) as i32 == inp.landmass {",
+  "if sites.landmass(inp.at.0, inp.at.1, 0) as i32 == inp.landmass {"
+ ],
+ [
+  "raid neighbour index frame",
+  "                put(&mut out.frame, 0x1c, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let nx = self.wrap_x(cx + dx);\n                put(&mut out.frame, 0x60",
+  "                put(&mut out.frame, 0x18, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let nx = self.wrap_x(cx + dx);\n                put(&mut out.frame, 0x60"
+ ],
+ [
+  "raid neighbour loop 8 -> 7",
+  "            for k in 0..8usize {\n                put(&mut out.frame, 0x1c, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let nx = self.wrap_x(cx + dx);\n                put(&mut out.frame, 0x60",
+  "            for k in 0..7usize {\n                put(&mut out.frame, 0x1c, k as i64);\n                let (dx, dy) = super::ring::RING[k];\n                let nx = self.wrap_x(cx + dx);\n                put(&mut out.frame, 0x60"
+ ],
+ [
+  "raid neighbour not wrapped",
+  "                let nx = self.wrap_x(cx + dx);\n                put(&mut out.frame, 0x60",
+  "                let nx = cx + dx;\n                put(&mut out.frame, 0x60"
+ ],
+ [
+  "raid neighbour x frame",
+  "put(&mut out.frame, 0x60, i64::from(nx));\n                let ny = cy + dy;\n                put(&mut out.frame, 0x28, i64::from(ny));",
+  "put(&mut out.frame, 0x64, i64::from(nx));\n                let ny = cy + dy;\n                put(&mut out.frame, 0x28, i64::from(ny));"
+ ],
+ [
+  "raid neighbour y frame",
+  "                let ny = cy + dy;\n                put(&mut out.frame, 0x28, i64::from(ny));\n                if sites.inside(nx, ny) && sites.unit_owner(nx, ny, 0) == inp.f58 {",
+  "                let ny = cy + dy;\n                put(&mut out.frame, 0x2c, i64::from(ny));\n                if sites.inside(nx, ny) && sites.unit_owner(nx, ny, 0) == inp.f58 {"
+ ],
+ [
+  "raid neighbour inside dropped",
+  "                if sites.inside(nx, ny) && sites.unit_owner(nx, ny, 0) == inp.f58 {\n                    score += 0x3c;",
+  "                if sites.unit_owner(nx, ny, 0) == inp.f58 {\n                    score += 0x3c;"
+ ],
+ [
+  "raid neighbour owner test",
+  "                if sites.inside(nx, ny) && sites.unit_owner(nx, ny, 0) == inp.f58 {\n                    score += 0x3c;",
+  "                if sites.inside(nx, ny) && sites.unit_owner(nx, ny, 0) >= 0 {\n                    score += 0x3c;"
+ ],
+ [
+  "raid neighbour bonus 0x3c -> 0x3b",
+  "                    score += 0x3c;",
+  "                    score += 0x3b;"
+ ],
+ [
+  "raid neighbour end index frame",
+  "            put(&mut out.frame, 0x1c, 8);\n            if score >= best {",
+  "            put(&mut out.frame, 0x1c, 7);\n            if score >= best {"
+ ],
+ [
+  "raid best test >= -> >",
+  "            if score >= best {\n                best = score;\n                best_city = i as i32;",
+  "            if score > best {\n                best = score;\n                best_city = i as i32;"
+ ],
+ [
+  "raid best test dropped",
+  "            if score >= best {\n                best = score;\n                best_city = i as i32;",
+  "            if true {\n                best = score;\n                best_city = i as i32;"
+ ],
+ [
+  "raid best score frame",
+  "put(&mut out.frame, 0xc, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64);\n            }\n        }\n        put(&mut out.frame, 0x40, self.cities.len() as i64);\n        if best_city < 0 {",
+  "put(&mut out.frame, 0xc, i64::from(best) + 1);\n                put(&mut out.frame, 0x54, i as i64);\n            }\n        }\n        put(&mut out.frame, 0x40, self.cities.len() as i64);\n        if best_city < 0 {"
+ ],
+ [
+  "raid best city frame",
+  "put(&mut out.frame, 0xc, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64);\n            }\n        }\n        put(&mut out.frame, 0x40, self.cities.len() as i64);\n        if best_city < 0 {",
+  "put(&mut out.frame, 0xc, i64::from(best));\n                put(&mut out.frame, 0x54, i as i64 + 1);\n            }\n        }\n        put(&mut out.frame, 0x40, self.cities.len() as i64);\n        if best_city < 0 {"
+ ],
+ [
+  "raid count frame dropped",
+  "        put(&mut out.frame, 0x40, self.cities.len() as i64);\n        if best_city < 0 {",
+  "        if best_city < 0 {"
+ ],
+ [
+  "raid count frame value",
+  "        put(&mut out.frame, 0x40, self.cities.len() as i64);\n        if best_city < 0 {",
+  "        put(&mut out.frame, 0x40, self.cities.len() as i64 - 1);\n        if best_city < 0 {"
+ ],
+ [
+  "raid no city test >= 0",
+  "        if best_city < 0 {\n            return out;\n        }",
+  "        if best_city <= 0 {\n            return out;\n        }"
+ ],
+ [
+  "raid best city frame final",
+  "        put(&mut out.frame, 0x40, i64::from(best_city));\n        let city",
+  "        put(&mut out.frame, 0x44, i64::from(best_city));\n        let city"
+ ],
+ [
+  "raid best city frame final dropped",
+  "        put(&mut out.frame, 0x40, i64::from(best_city));\n        let city",
+  "        let city"
+ ],
+ [
+  "raid goto swapped",
+  "        finish(out, i32::from(city.x), i32::from(city.y))",
+  "        finish(out, i32::from(city.y), i32::from(city.x))"
+ ],
+ [
+  "raid default answer",
+  "            answer: -99,\n            frame: BTreeMap::new(),\n            goto: None,\n            mission_out: inp.mission_in,",
+  "            answer: -98,\n            frame: BTreeMap::new(),\n            goto: None,\n            mission_out: inp.mission_in,"
+ ]
+]

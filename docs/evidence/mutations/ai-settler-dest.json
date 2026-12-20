@@ -1,0 +1,397 @@
+[
+ [
+  "dest f0 2 -> 1",
+  "if inp.f0 == 2\n            && self.human_mask",
+  "if inp.f0 == 1\n            && self.human_mask"
+ ],
+ [
+  "dest f0 gate dropped",
+  "if inp.f0 == 2\n            && self.human_mask",
+  "if self.human_mask"
+ ],
+ [
+  "dest human bit",
+  "if inp.f0 == 2\n            && self.human_mask >> me & 1 == 0",
+  "if inp.f0 == 2\n            && self.human_mask >> me & 1 != 0"
+ ],
+ [
+  "dest foreign inverted",
+  "if inp.f0 == 2\n            && self.human_mask >> me & 1 == 0\n            && (!self.neighbour_foreign",
+  "if inp.f0 == 2\n            && self.human_mask >> me & 1 == 0\n            && (self.neighbour_foreign"
+ ],
+ [
+  "dest foreign or stack and",
+  "            && (!self.neighbour_foreign((ux, uy), usize::from(me)).0\n                || self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b152\"",
+  "            && (!self.neighbour_foreign((ux, uy), usize::from(me)).0\n                && self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b152\""
+ ],
+ [
+  "dest stack > 1 -> > 2",
+  "|| self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b152\"",
+  "|| self.stack_sum(rules, unit as i32, 2) > 2)\n        {\n            leave!(out, \"51b152\""
+ ],
+ [
+  "dest stack > 1 -> >= 1",
+  "|| self.stack_sum(rules, unit as i32, 2) > 1)\n        {\n            leave!(out, \"51b152\"",
+  "|| self.stack_sum(rules, unit as i32, 2) >= 1)\n        {\n            leave!(out, \"51b152\""
+ ],
+ [
+  "dest orders 4 -> 3",
+  "leave!(out, \"51b152\", 4, 0x58);",
+  "leave!(out, \"51b152\", 3, 0x58);"
+ ],
+ [
+  "dest mission 0x58 -> 0x59",
+  "leave!(out, \"51b152\", 4, 0x58);",
+  "leave!(out, \"51b152\", 4, 0x59);"
+ ],
+ [
+  "dest exit not returned",
+  "leave!(out, \"51b152\", 4, 0x58);\n            return out;",
+  "leave!(out, \"51b152\", 4, 0x58);"
+ ],
+ [
+  "dest flag 0x80 -> 0x40",
+  "if (inp.f150 != 0 && inp.uflags & 0x80 != 0)",
+  "if (inp.f150 != 0 && inp.uflags & 0x40 != 0)"
+ ],
+ [
+  "dest f150 dropped",
+  "if (inp.f150 != 0 && inp.uflags & 0x80 != 0)",
+  "if (inp.uflags & 0x80 != 0)"
+ ],
+ [
+  "dest f150 inverted",
+  "if (inp.f150 != 0 && inp.uflags & 0x80 != 0)",
+  "if (inp.f150 == 0 && inp.uflags & 0x80 != 0)"
+ ],
+ [
+  "dest plan note kind 0x15 -> 0x14",
+  "Self::ai_slot_value(i32::from(me), ux, uy, inp.map, 0x15, &inp.ai_slots) != 0\n        {\n            want |= 1;\n        }\n        put(&mut out.frame, 0x134",
+  "Self::ai_slot_value(i32::from(me), ux, uy, inp.map, 0x14, &inp.ai_slots) != 0\n        {\n            want |= 1;\n        }\n        put(&mut out.frame, 0x134"
+ ],
+ [
+  "dest plan note map dropped",
+  "Self::ai_slot_value(i32::from(me), ux, uy, inp.map, 0x15, &inp.ai_slots) != 0\n        {\n            want |= 1;\n        }\n        put(&mut out.frame, 0x134",
+  "Self::ai_slot_value(i32::from(me), ux, uy, 0, 0x15, &inp.ai_slots) != 0\n        {\n            want |= 1;\n        }\n        put(&mut out.frame, 0x134"
+ ],
+ [
+  "dest want bit 1 -> 2",
+  "            || Self::ai_slot_value(i32::from(me), ux, uy, inp.map, 0x15, &inp.ai_slots) != 0\n        {\n            want |= 1;",
+  "            || Self::ai_slot_value(i32::from(me), ux, uy, inp.map, 0x15, &inp.ai_slots) != 0\n        {\n            want |= 2;"
+ ],
+ [
+  "dest slot frame offset",
+  "put(&mut out.frame, 0x134, i64::from(inp.own_slot));\n        let (city_flags",
+  "put(&mut out.frame, 0x138, i64::from(inp.own_slot));\n        let (city_flags"
+ ],
+ [
+  "dest city flag 0x40 -> 0x80",
+  "if inp.own_dist <= 2 && city_flags & 0x40 != 0 && inp.f150 != 0 && u.orders == 0x0c {",
+  "if inp.own_dist <= 2 && city_flags & 0x80 != 0 && inp.f150 != 0 && u.orders == 0x0c {"
+ ],
+ [
+  "dest own dist <= 2 -> <= 1",
+  "if inp.own_dist <= 2 && city_flags & 0x40 != 0",
+  "if inp.own_dist <= 1 && city_flags & 0x40 != 0"
+ ],
+ [
+  "dest f150 in city gate",
+  "city_flags & 0x40 != 0 && inp.f150 != 0 && u.orders == 0x0c {",
+  "city_flags & 0x40 != 0 && u.orders == 0x0c {"
+ ],
+ [
+  "dest orders 0x0c -> 0x0b",
+  "city_flags & 0x40 != 0 && inp.f150 != 0 && u.orders == 0x0c {",
+  "city_flags & 0x40 != 0 && inp.f150 != 0 && u.orders == 0x0b {"
+ ],
+ [
+  "dest city gate exit changed",
+  "            put(&mut out.frame, 0x170, want);\n            out.stop = \"51b14d\";",
+  "            put(&mut out.frame, 0x170, want);\n            out.stop = \"5177f4\";"
+ ],
+ [
+  "dest city gate want not written",
+  "            put(&mut out.frame, 0x170, want);\n            out.stop = \"51b14d\";",
+  "            out.stop = \"51b14d\";"
+ ],
+ [
+  "dest size as unsigned",
+  "map_or((0, 0), |c| (c.flags, i32::from(c.size as u8 as i8)));\n        if inp.own_dist <= 2",
+  "map_or((0, 0), |c| (c.flags, i32::from(c.size as u8)));\n        if inp.own_dist <= 2"
+ ],
+ [
+  "dest own dist gate 0 allowed",
+  "if inp.own_dist != 0 && inp.own_dist <= 2 {\n            let need",
+  "if inp.own_dist <= 2 {\n            let need"
+ ],
+ [
+  "dest own dist gate <= 3",
+  "if inp.own_dist != 0 && inp.own_dist <= 2 {\n            let need",
+  "if inp.own_dist != 0 && inp.own_dist <= 3 {\n            let need"
+ ],
+ [
+  "dest need byte 3 -> 0",
+  "let need = (i32::from(row(inp.f7c)[3]) / 5) * 3 - 3;\n            if (need <= city_size",
+  "let need = (i32::from(row(inp.f7c)[0]) / 5) * 3 - 3;\n            if (need <= city_size"
+ ],
+ [
+  "dest need divisor 5 -> 4",
+  "let need = (i32::from(row(inp.f7c)[3]) / 5) * 3 - 3;\n            if (need <= city_size",
+  "let need = (i32::from(row(inp.f7c)[3]) / 4) * 3 - 3;\n            if (need <= city_size"
+ ],
+ [
+  "dest need minus 3 -> 2",
+  "let need = (i32::from(row(inp.f7c)[3]) / 5) * 3 - 3;\n            if (need <= city_size",
+  "let need = (i32::from(row(inp.f7c)[3]) / 5) * 3 - 2;\n            if (need <= city_size"
+ ],
+ [
+  "dest need factor 3 -> 2",
+  "let need = (i32::from(row(inp.f7c)[3]) / 5) * 3 - 3;\n            if (need <= city_size",
+  "let need = (i32::from(row(inp.f7c)[3]) / 5) * 2 - 3;\n            if (need <= city_size"
+ ],
+ [
+  "dest need < size",
+  "if (need <= city_size || special(ux, uy))",
+  "if (need < city_size || special(ux, uy))"
+ ],
+ [
+  "dest special dropped",
+  "if (need <= city_size || special(ux, uy))",
+  "if (need <= city_size)"
+ ],
+ [
+  "dest special only",
+  "if (need <= city_size || special(ux, uy))",
+  "if (special(ux, uy))"
+ ],
+ [
+  "dest work or f4 and",
+  "                && (self.work_value(&sites, me, (ux, uy), &inp.terrain, inp.civ_byte) != 0\n                    || inp.f4 == 4)\n            {\n                want |= 2;",
+  "                && (self.work_value(&sites, me, (ux, uy), &inp.terrain, inp.civ_byte) != 0\n                    && inp.f4 == 4)\n            {\n                want |= 2;"
+ ],
+ [
+  "dest f4 4 -> 3",
+  "|| inp.f4 == 4)\n            {\n                want |= 2;",
+  "|| inp.f4 == 3)\n            {\n                want |= 2;"
+ ],
+ [
+  "dest want bit 2 -> 1",
+  "|| inp.f4 == 4)\n            {\n                want |= 2;",
+  "|| inp.f4 == 4)\n            {\n                want |= 1;"
+ ],
+ [
+  "dest want 0 exit dropped",
+  "        put(&mut out.frame, 0x170, want);\n        if want == 0 {\n            return out;\n        }\n        if want & 2 != 0 {",
+  "        put(&mut out.frame, 0x170, want);\n        if want & 2 != 0 {"
+ ],
+ [
+  "dest want 2 test -> 1",
+  "        if want & 2 != 0 {\n            let value",
+  "        if want & 1 != 0 {\n            let value"
+ ],
+ [
+  "dest value frame offset",
+  "put(&mut out.frame, 0x198, i64::from(value));",
+  "put(&mut out.frame, 0x19c, i64::from(value));"
+ ],
+ [
+  "dest irrigation orders",
+  "leave!(out, \"51b143\", 6, 0x49);",
+  "leave!(out, \"51b143\", 7, 0x49);"
+ ],
+ [
+  "dest irrigation mission",
+  "leave!(out, \"51b143\", 6, 0x49);",
+  "leave!(out, \"51b143\", 6, 0x4a);"
+ ],
+ [
+  "dest mining orders",
+  "leave!(out, \"51b148\", 7, 0x4d);",
+  "leave!(out, \"51b148\", 6, 0x4d);"
+ ],
+ [
+  "dest mining mission",
+  "leave!(out, \"51b148\", 7, 0x4d);",
+  "leave!(out, \"51b148\", 7, 0x4c);"
+ ],
+ [
+  "dest value 1 -> 2",
+  "if value == 1 {\n                leave!",
+  "if value == 2 {\n                leave!"
+ ],
+ [
+  "dest flags frame offset",
+  "put(&mut out.frame, 0x10, flags);",
+  "put(&mut out.frame, 0x14, flags);"
+ ],
+ [
+  "dest road bit 0x10 -> 0x08",
+  "if flags & 0x10 != 0 && flags & 0x20 == 0 {\n            if self.knows_advance_native(me, 0x43)",
+  "if flags & 0x08 != 0 && flags & 0x20 == 0 {\n            if self.knows_advance_native(me, 0x43)"
+ ],
+ [
+  "dest rail bit 0x20 -> 0x40",
+  "if flags & 0x10 != 0 && flags & 0x20 == 0 {",
+  "if flags & 0x10 != 0 && flags & 0x40 == 0 {"
+ ],
+ [
+  "dest rail bit dropped",
+  "if flags & 0x10 != 0 && flags & 0x20 == 0 {",
+  "if flags & 0x10 != 0 {"
+ ],
+ [
+  "dest tech 0x43 -> 0x42",
+  "if self.knows_advance_native(me, 0x43) {",
+  "if self.knows_advance_native(me, 0x42) {"
+ ],
+ [
+  "dest tech 0x43 inverted",
+  "if self.knows_advance_native(me, 0x43) {",
+  "if !self.knows_advance_native(me, 0x43) {"
+ ],
+ [
+  "dest want &= 1 dropped",
+  "            if self.knows_advance_native(me, 0x43) {\n                want &= 1;",
+  "            if self.knows_advance_native(me, 0x43) {"
+ ],
+ [
+  "dest want mask 1 -> 3",
+  "            if self.knows_advance_native(me, 0x43) {\n                want &= 1;",
+  "            if self.knows_advance_native(me, 0x43) {\n                want &= 3;"
+ ],
+ [
+  "dest rail special dropped",
+  "if special(ux, uy) || flags & 8 != 0 || row(inp.f7c)[0] > 1 {",
+  "if flags & 8 != 0 || row(inp.f7c)[0] > 1 {"
+ ],
+ [
+  "dest rail flag 8 -> 4",
+  "if special(ux, uy) || flags & 8 != 0 || row(inp.f7c)[0] > 1 {",
+  "if special(ux, uy) || flags & 4 != 0 || row(inp.f7c)[0] > 1 {"
+ ],
+ [
+  "dest rail byte 0 -> 1",
+  "if special(ux, uy) || flags & 8 != 0 || row(inp.f7c)[0] > 1 {",
+  "if special(ux, uy) || flags & 8 != 0 || row(inp.f7c)[1] > 1 {"
+ ],
+ [
+  "dest rail byte > 1 -> > 0",
+  "if special(ux, uy) || flags & 8 != 0 || row(inp.f7c)[0] > 1 {",
+  "if special(ux, uy) || flags & 8 != 0 || row(inp.f7c)[0] > 0 {"
+ ],
+ [
+  "dest rail want not written",
+  "                put(&mut out.frame, 0x170, want);\n                if want != 0 {\n                    leave!(out, \"51b13e\"",
+  "                if want != 0 {\n                    leave!(out, \"51b13e\""
+ ],
+ [
+  "dest rail orders",
+  "leave!(out, \"51b13e\", 5, 0x52);",
+  "leave!(out, \"51b13e\", 4, 0x52);"
+ ],
+ [
+  "dest rail mission",
+  "leave!(out, \"51b13e\", 5, 0x52);",
+  "leave!(out, \"51b13e\", 5, 0x53);"
+ ],
+ [
+  "dest rail want test inverted",
+  "                if want != 0 {\n                    leave!(out, \"51b13e\"",
+  "                if want == 0 {\n                    leave!(out, \"51b13e\""
+ ],
+ [
+  "dest rail exit dropped",
+  "            return out;\n        }\n        if flags & 0x10 != 0 {\n            return out;\n        }",
+  "        }\n        if flags & 0x10 != 0 {\n            return out;\n        }"
+ ],
+ [
+  "dest road return dropped",
+  "        if flags & 0x10 != 0 {\n            return out;\n        }\n        if record[0] & 0x80 != 0",
+  "        if record[0] & 0x80 != 0"
+ ],
+ [
+  "dest river bit 0x80 -> 0x40",
+  "\n        if record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7) {",
+  "\n        if record[0] & 0x40 != 0 && !self.knows_advance_native(me, 7) {"
+ ],
+ [
+  "dest river tech 7 -> 6",
+  "!self.knows_advance_native(me, 7) {\n            return out;\n        }\n        want &= 1;",
+  "!self.knows_advance_native(me, 6) {\n            return out;\n        }\n        want &= 1;"
+ ],
+ [
+  "dest river tech dropped",
+  "        if record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7) {\n            return out;\n        }\n        want &= 1;",
+  "        want &= 1;"
+ ],
+ [
+  "dest river tech and",
+  "\n        if record[0] & 0x80 != 0 && !self.knows_advance_native(me, 7) {",
+  "\n        if record[0] & 0x80 != 0 || !self.knows_advance_native(me, 7) {"
+ ],
+ [
+  "dest bridge want &= 1 dropped",
+  "        want &= 1;\n        if flags & 0xc != 0",
+  "        if flags & 0xc != 0"
+ ],
+ [
+  "dest bridge flags 0xc -> 0x8",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {",
+  "if flags & 0x8 != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {"
+ ],
+ [
+  "dest bridge flags 0xc -> 0x4",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {",
+  "if flags & 0x4 != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {"
+ ],
+ [
+  "dest bridge river dropped",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {",
+  "if flags & 0xc != 0 && inp.f7c <= 2 {"
+ ],
+ [
+  "dest bridge terrain dropped",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {",
+  "if flags & 0xc != 0 && record[0] & 0x80 != 0 {"
+ ],
+ [
+  "dest bridge f7c <= 2 -> <= 3",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 3) {"
+ ],
+ [
+  "dest bridge f7c <= 2 -> <= 1",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 1) {"
+ ],
+ [
+  "dest bridge river and",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 || inp.f7c <= 2) {",
+  "if flags & 0xc != 0 && (record[0] & 0x80 != 0 && inp.f7c <= 2) {"
+ ],
+ [
+  "dest bridge want not written",
+  "            want |= 2;\n        }\n        put(&mut out.frame, 0x170, want);\n        if want != 0 {\n            leave!(out, \"51b139\"",
+  "            want |= 2;\n        }\n        if want != 0 {\n            leave!(out, \"51b139\""
+ ],
+ [
+  "dest bridge orders",
+  "leave!(out, \"51b139\", 5, 0x72);",
+  "leave!(out, \"51b139\", 6, 0x72);"
+ ],
+ [
+  "dest bridge mission",
+  "leave!(out, \"51b139\", 5, 0x72);",
+  "leave!(out, \"51b139\", 5, 0x71);"
+ ],
+ [
+  "dest bridge want test inverted",
+  "        if want != 0 {\n            leave!(out, \"51b139\"",
+  "        if want == 0 {\n            leave!(out, \"51b139\""
+ ],
+ [
+  "dest default stop changed",
+  "            stop: \"5177f4\",\n            frame: BTreeMap::new(),\n            orders_write: None,\n            mission_write: None,\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let me = u.owner & 0x0F;\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let mut sites = SiteMap::from_world(self);\n        sites.landing[0] = inp.landing;\n        if inp.f0 == 2",
+  "            stop: \"517c24\",\n            frame: BTreeMap::new(),\n            orders_write: None,\n            mission_write: None,\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let me = u.owner & 0x0F;\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let mut sites = SiteMap::from_world(self);\n        sites.landing[0] = inp.landing;\n        if inp.f0 == 2"
+ ]
+]

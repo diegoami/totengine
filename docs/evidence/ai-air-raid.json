@@ -1,0 +1,15 @@
+{
+  "probe": "tools/ai_air_raid_check.py",
+  "entry": "0x50e989",
+  "stops": {
+    "50ee2c": 2000
+  },
+  "answers": {
+    "-99": 1247,
+    "-2": 391,
+    "-1": 362
+  },
+  "count": 2000,
+  "seed": 5956,
+  "vectors_sha256": "f42729376b4c71e3247f1c2cab698dd7f4bfdacd8c454ed621073ba4e93de5eb"
+}

@@ -1,0 +1,11 @@
+{
+  "probe": "tools/ai_air_bomb_check.py",
+  "entry": "0x50dec5",
+  "stops": {
+    "50e288": 1674,
+    "50e989": 326
+  },
+  "count": 2000,
+  "seed": 5953,
+  "vectors_sha256": "c698e821f5f92f2e6e9aba991ed962f31bfe1f9fb057ae07069fa0107c6cd84e"
+}

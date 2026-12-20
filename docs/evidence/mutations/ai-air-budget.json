@@ -1,0 +1,187 @@
+[
+ [
+  "budget owner frame offset",
+  "put(&mut out.frame, 0x58, i64::from(owner));",
+  "put(&mut out.frame, 0x5c, i64::from(owner));"
+ ],
+ [
+  "budget fuel 0 -> 1",
+  "let budget = if inp.type_fuel == 0 {",
+  "let budget = if inp.type_fuel == 1 {"
+ ],
+ [
+  "budget no-fuel twice -> once",
+  "            2 * inp.allowance\n        } else {",
+  "            inp.allowance\n        } else {"
+ ],
+ [
+  "budget unit fuel +1 dropped",
+  "(inp.type_fuel - (inp.unit_fuel + 1)) * inp.allowance + inp.moves_left",
+  "(inp.type_fuel - inp.unit_fuel) * inp.allowance + inp.moves_left"
+ ],
+ [
+  "budget moves left dropped",
+  "(inp.type_fuel - (inp.unit_fuel + 1)) * inp.allowance + inp.moves_left",
+  "(inp.type_fuel - (inp.unit_fuel + 1)) * inp.allowance"
+ ],
+ [
+  "budget allowance factor",
+  "(inp.type_fuel - (inp.unit_fuel + 1)) * inp.allowance + inp.moves_left",
+  "(inp.type_fuel - (inp.unit_fuel + 1)) * inp.moves_left + inp.moves_left"
+ ],
+ [
+  "budget move unit dropped",
+  "        } / inp.move_unit;\n        put(&mut out.frame, 0x10",
+  "        };\n        put(&mut out.frame, 0x10"
+ ],
+ [
+  "budget frame offset",
+  "put(&mut out.frame, 0x10, i64::from(budget));",
+  "put(&mut out.frame, 0x14, i64::from(budget));"
+ ],
+ [
+  "budget near start",
+  "let mut near = 9999i32;",
+  "let mut near = 9998i32;"
+ ],
+ [
+  "budget near frame start",
+  "put(&mut out.frame, 0x48, 9999);",
+  "put(&mut out.frame, 0x48, 9998);"
+ ],
+ [
+  "budget city start frame",
+  "put(&mut out.frame, 0x30, -1);\n        put(&mut out.frame, 0x48, 9999);",
+  "put(&mut out.frame, 0x30, 0);\n        put(&mut out.frame, 0x48, 9999);"
+ ],
+ [
+  "budget live test dropped",
+  "if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) != owner {",
+  "if city.map_id != 0 || i32::from(city.owner as u8 as i8) != owner {"
+ ],
+ [
+  "budget map test dropped",
+  "if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) != owner {",
+  "if city.city_id == 0 || i32::from(city.owner as u8 as i8) != owner {"
+ ],
+ [
+  "budget owner test dropped",
+  "if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) != owner {",
+  "if city.city_id == 0 || city.map_id != 0 {"
+ ],
+ [
+  "budget owner test inverted",
+  "if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) != owner {",
+  "if city.city_id == 0 || city.map_id != 0 || i32::from(city.owner as u8 as i8) == owner {"
+ ],
+ [
+  "budget distance swapped",
+  "let d = self.air_distance((inp.at.0 as u16, inp.at.1 as u16), (city.x, city.y));",
+  "let d = self.air_distance((inp.at.1 as u16, inp.at.0 as u16), (city.x, city.y));"
+ ],
+ [
+  "budget d frame offset",
+  "put(&mut out.frame, 0x20, i64::from(d));\n            if d < near {\n                near = d;\n                put(&mut out.frame, 0x48",
+  "put(&mut out.frame, 0x24, i64::from(d));\n            if d < near {\n                near = d;\n                put(&mut out.frame, 0x48"
+ ],
+ [
+  "budget nearer <= ",
+  "            if d < near {\n                near = d;\n                put(&mut out.frame, 0x48",
+  "            if d <= near {\n                near = d;\n                put(&mut out.frame, 0x48"
+ ],
+ [
+  "budget city slot frame",
+  "put(&mut out.frame, 0x30, i64::from(i as i32));",
+  "put(&mut out.frame, 0x30, i64::from(i as i32 + 1));"
+ ],
+ [
+  "budget count frame",
+  "put(&mut out.frame, 0x40, self.cities.len() as i64);\n        if inp.type_fuel != 0 {",
+  "put(&mut out.frame, 0x40, self.cities.len() as i64 - 1);\n        if inp.type_fuel != 0 {"
+ ],
+ [
+  "budget fuel gate",
+  "        if inp.type_fuel != 0 {\n            let goes_home",
+  "        if inp.type_fuel != 0 && inp.type_fuel != 5 {\n            let goes_home"
+ ],
+ [
+  "budget fuel 1 -> 2",
+  "let goes_home = if inp.type_fuel == 1 {",
+  "let goes_home = if inp.type_fuel == 2 {"
+ ],
+ [
+  "budget orders 0x0c -> 0x0b",
+  "u.orders != 0x0c\n                    && (inp.allowance >> 1)",
+  "u.orders != 0x0b\n                    && (inp.allowance >> 1)"
+ ],
+ [
+  "budget orders test dropped",
+  "u.orders != 0x0c\n                    && (inp.allowance >> 1) >= inp.moves_left",
+  "(inp.allowance >> 1) >= inp.moves_left"
+ ],
+ [
+  "budget half allowance",
+  "(inp.allowance >> 1) >= inp.moves_left",
+  "(inp.allowance >> 2) >= inp.moves_left"
+ ],
+ [
+  "budget half allowance >",
+  "(inp.allowance >> 1) >= inp.moves_left",
+  "(inp.allowance >> 1) > inp.moves_left"
+ ],
+ [
+  "budget near + 1 > budget",
+  "&& near + 1 > budget\n                    && near <= budget",
+  "&& near > budget\n                    && near <= budget"
+ ],
+ [
+  "budget near <= budget (fuel 1)",
+  "&& near + 1 > budget\n                    && near <= budget",
+  "&& near + 1 > budget\n                    && near < budget"
+ ],
+ [
+  "budget near test dropped (fuel 1)",
+  "                    && near + 1 > budget\n                    && near <= budget",
+  "                    && near <= budget"
+ ],
+ [
+  "budget fuel half",
+  "inp.type_fuel / 2 <= inp.unit_fuel && near <= budget",
+  "inp.type_fuel / 3 <= inp.unit_fuel && near <= budget"
+ ],
+ [
+  "budget fuel half test <",
+  "inp.type_fuel / 2 <= inp.unit_fuel && near <= budget",
+  "inp.type_fuel / 2 < inp.unit_fuel && near <= budget"
+ ],
+ [
+  "budget other near <",
+  "inp.type_fuel / 2 <= inp.unit_fuel && near <= budget",
+  "inp.type_fuel / 2 <= inp.unit_fuel && near < budget"
+ ],
+ [
+  "budget other near dropped",
+  "inp.type_fuel / 2 <= inp.unit_fuel && near <= budget",
+  "inp.type_fuel / 2 <= inp.unit_fuel"
+ ],
+ [
+  "budget mission byte",
+  "out.mission_write = Some(0x48);",
+  "out.mission_write = Some(0x49);"
+ ],
+ [
+  "budget home dropped",
+  "                out.home = true;\n",
+  ""
+ ],
+ [
+  "budget answer",
+  "                out.home = true;\n                out.answer = Some(-1);",
+  "                out.home = true;\n                out.answer = Some(-2);"
+ ],
+ [
+  "budget stop",
+  "                out.home = true;\n                out.answer = Some(-1);\n                out.stop = \"50ee2c\";",
+  "                out.home = true;\n                out.answer = Some(-1);\n                out.stop = \"50d834\";"
+ ]
+]

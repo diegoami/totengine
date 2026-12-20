@@ -1,0 +1,15 @@
+{
+  "probe": "tools/ai_strike_check.py",
+  "entries": [
+    "0x51a01d",
+    "0x51a634"
+  ],
+  "stops": {
+    "518c2f": 777,
+    "51a62f": 823,
+    "51a65a": 400
+  },
+  "count": 2000,
+  "seed": 5983,
+  "vectors_sha256": "c2242b12be4c5dd318c0c3bca3cdb75101f85f6fda9df1cce717442c88b62a8c"
+}

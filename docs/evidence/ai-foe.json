@@ -1,0 +1,13 @@
+{
+  "probe": "tools/ai_foe_check.py",
+  "entry": "0x519949",
+  "stops": {
+    "51a634": 752,
+    "518c2f": 451,
+    "51a65f": 293,
+    "519b27": 504
+  },
+  "count": 2000,
+  "seed": 5980,
+  "vectors_sha256": "8c04ae70ba1816a6ff3f49f6f92d0ad2ea3f9662b54ac445057b940391e1152c"
+}

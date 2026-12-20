@@ -1,0 +1,14 @@
+{
+  "probe": "tools/ai_score_check.py",
+  "entries": [
+    "0x518e9b",
+    "0x518ff4"
+  ],
+  "stops": {
+    "518c2f": 188,
+    "519484": 1812
+  },
+  "count": 2000,
+  "seed": 5976,
+  "vectors_sha256": "f96c2a8bf686748540820b06e9d846d0aa245a93b16266c99e7185c57dc0b677"
+}

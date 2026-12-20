@@ -1,0 +1,107 @@
+[
+ [
+  "f38 test",
+  "        if inp.f38 != 0\n",
+  "        if inp.f38 == 0\n"
+ ],
+ [
+  "f38 dropped",
+  "        if inp.f38 != 0\n            && inp.f144 == 2\n",
+  "        if inp.f144 == 2\n"
+ ],
+ [
+  "sea domain",
+  "            && inp.f144 == 2\n",
+  "            && inp.f144 == 1\n"
+ ],
+ [
+  "sea domain dropped",
+  "            && inp.f144 == 2\n",
+  ""
+ ],
+ [
+  "unit test",
+  "(inp.head < 0 || inp.owner == civ)",
+  "(inp.head <= 0 || inp.owner == civ)"
+ ],
+ [
+  "unit owner",
+  "(inp.head < 0 || inp.owner == civ)",
+  "(inp.head < 0 || inp.owner != civ)"
+ ],
+ [
+  "unit dropped",
+  "(inp.head < 0 || inp.owner == civ)",
+  "(inp.owner == civ)"
+ ],
+ [
+  "owner dropped",
+  "(inp.head < 0 || inp.owner == civ)",
+  "(inp.head < 0)"
+ ],
+ [
+  "water test",
+  "sites.landmass(x, y, 0) as i32 == inp.water",
+  "sites.landmass(x, y, 0) as i32 != inp.water"
+ ],
+ [
+  "add ten",
+  "(inp.score + 10) as u32",
+  "(inp.score + 9) as u32"
+ ],
+ [
+  "frame key",
+  "out.frame.insert(0x14, (inp.score + 10) as u32);",
+  "out.frame.insert(0x18, (inp.score + 10) as u32);"
+ ],
+ [
+  "air domain",
+  "        if inp.f144 == 1 {\n            let airbase",
+  "        if inp.f144 == 2 {\n            let airbase"
+ ],
+ [
+  "airbase bits",
+  "i32::from(sites.record(x, y, 0)[1]) & 0x42 == 0x42",
+  "i32::from(sites.record(x, y, 0)[1]) & 0x42 == 0x02"
+ ],
+ [
+  "airbase bits dropped",
+  "if i32::from(sites.record(x, y, 0)[1]) & 0x42 == 0x42 {\n                sites.owner(x, y, 0)\n            } else {\n                -1\n            }",
+  "sites.owner(x, y, 0)"
+ ],
+ [
+  "airbase owner",
+  "                sites.owner(x, y, 0)\n            } else {",
+  "                sites.city_owner(x, y, 0)\n            } else {"
+ ],
+ [
+  "airbase test",
+  "if airbase >= 0 && inp.owner != civ && inp.head < 0 {",
+  "if airbase > 0 && inp.owner != civ && inp.head < 0 {"
+ ],
+ [
+  "airbase own",
+  "if airbase >= 0 && inp.owner != civ && inp.head < 0 {",
+  "if airbase >= 0 && inp.owner == civ && inp.head < 0 {"
+ ],
+ [
+  "airbase own dropped",
+  "if airbase >= 0 && inp.owner != civ && inp.head < 0 {",
+  "if airbase >= 0 && inp.head < 0 {"
+ ],
+ [
+  "airbase unit",
+  "if airbase >= 0 && inp.owner != civ && inp.head < 0 {",
+  "if airbase >= 0 && inp.owner != civ && inp.head >= 0 {"
+ ],
+ [
+  "airbase unit dropped",
+  "if airbase >= 0 && inp.owner != civ && inp.head < 0 {",
+  "if airbase >= 0 && inp.owner != civ {"
+ ],
+ [
+  "airbase stop",
+  "                out.stop = \"518c2f\";",
+  "                out.stop = \"51a820\";"
+ ]
+]

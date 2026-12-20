@@ -1,0 +1,15 @@
+{
+  "probe": "tools/ai_pick_check.py",
+  "entries": [
+    "0x51aade",
+    "0x51abec"
+  ],
+  "stops": {
+    "518c2f": 1000,
+    "51aca2": 713,
+    "51b0d0": 287
+  },
+  "count": 2000,
+  "seed": 5979,
+  "vectors_sha256": "6bf275685b8aaaf7317add06e0924f2c3d113be4d8fc04682841ad22d1fe30b5"
+}

@@ -1,0 +1,282 @@
+[
+ [
+  "loop end bound",
+  "if inp.index >= 8 {",
+  "if inp.index >= 7 {"
+ ],
+ [
+  "loop end bound high",
+  "if inp.index >= 8 {",
+  "if inp.index >= 9 {"
+ ],
+ [
+  "loop end stop",
+  "out.stop = \"51abec\";",
+  "out.stop = \"518c2f\";"
+ ],
+ [
+  "ring index",
+  "RING[inp.index.clamp(0, 7) as usize]",
+  "RING[((inp.index + 1) & 7) as usize]"
+ ],
+ [
+  "column wrap",
+  "let x = self.wrap_x(dx + i32::from(u.x));",
+  "let x = dx + i32::from(u.x);"
+ ],
+ [
+  "column sign",
+  "let x = self.wrap_x(dx + i32::from(u.x));",
+  "let x = self.wrap_x(i32::from(u.x) - dx);"
+ ],
+ [
+  "row sign",
+  "let y = dy + i32::from(u.y);",
+  "let y = i32::from(u.y) - dy;"
+ ],
+ [
+  "frame x",
+  "        put(&mut out.frame, 0x17c, i64::from(x));\n",
+  ""
+ ],
+ [
+  "frame y",
+  "        put(&mut out.frame, 0x70, i64::from(y));\n",
+  ""
+ ],
+ [
+  "on-map test",
+  "        if !sites.inside(x, y) {\n            return out;\n        }\n",
+  ""
+ ],
+ [
+  "landing row",
+  "        sites.landing[0] = inp.landing;\n",
+  "        let _ = inp.landing;\n"
+ ],
+ [
+  "anywhere flag",
+  "rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0",
+  "rules.unit_advanced_flags(usize::from(u.type_id)) & 0x20 != 0"
+ ],
+ [
+  "landable test",
+  "if !(anywhere || !sites.site_c(x, y, 0)) {",
+  "if !(anywhere && !sites.site_c(x, y, 0)) {"
+ ],
+ [
+  "landable dropped",
+  "        if !(anywhere || !sites.site_c(x, y, 0)) {\n            return out;\n        }\n",
+  ""
+ ],
+ [
+  "anywhere dropped",
+  "if !(anywhere || !sites.site_c(x, y, 0)) {",
+  "if sites.site_c(x, y, 0) {"
+ ],
+ [
+  "owner",
+  "let owner = sites.owner(x, y, 0);",
+  "let owner = sites.city_owner(x, y, 0);"
+ ],
+ [
+  "frame owner",
+  "        put(&mut out.frame, 0x74, i64::from(owner));\n",
+  ""
+ ],
+ [
+  "frame terrain",
+  "        put(&mut out.frame, 0x164, i64::from(terrain));\n",
+  ""
+ ],
+ [
+  "ocean terrain",
+  "let ocean = terrain == 10;",
+  "let ocean = terrain == 9;"
+ ],
+ [
+  "frame ocean",
+  "        put(&mut out.frame, 0x68, i64::from(ocean));\n",
+  ""
+ ],
+ [
+  "ocean skip test",
+  "if ocean && inp.f144 == 0 {",
+  "if ocean && inp.f144 != 0 {"
+ ],
+ [
+  "ocean skip dropped",
+  "if ocean && inp.f144 == 0 {",
+  "if ocean {"
+ ],
+ [
+  "ocean skip land",
+  "if ocean && inp.f144 == 0 {",
+  "if inp.f144 == 0 {"
+ ],
+ [
+  "head fast",
+  "let mut cur = self.unit_head_at(x, y, false);",
+  "let mut cur = self.unit_head_at(x, y, true);"
+ ],
+ [
+  "frame head",
+  "        put(&mut out.frame, 0x50, i64::from(cur));\n        while",
+  "        while"
+ ],
+ [
+  "walk link test",
+  "            if self.stack_next(cur) < 0\n",
+  "            if self.stack_next(cur) < 1\n"
+ ],
+ [
+  "walk link dropped",
+  "            if self.stack_next(cur) < 0\n                || ",
+  "            if "
+ ],
+ [
+  "walk role bound",
+  "as i8) < 5",
+  "as i8) < 6"
+ ],
+ [
+  "walk role bound low",
+  "as i8) < 5",
+  "as i8) < 4"
+ ],
+ [
+  "walk role dropped",
+  "            if self.stack_next(cur) < 0\n                || (rules.unit_role(usize::from(member.type_id)).unwrap_or(0) as i8) < 5\n            {",
+  "            if self.stack_next(cur) < 0 {"
+ ],
+ [
+  "walk frame",
+  "            cur = self.stack_next(cur);\n            put(&mut out.frame, 0x50, i64::from(cur));",
+  "            cur = self.stack_next(cur);"
+ ],
+ [
+  "danger f158",
+  "if inp.f158 != 0 && inp.f144 == 0 && cur < 0 {",
+  "if inp.f158 == 0 && inp.f144 == 0 && cur < 0 {"
+ ],
+ [
+  "danger f158 dropped",
+  "if inp.f158 != 0 && inp.f144 == 0 && cur < 0 {",
+  "if inp.f144 == 0 && cur < 0 {"
+ ],
+ [
+  "danger domain",
+  "if inp.f158 != 0 && inp.f144 == 0 && cur < 0 {",
+  "if inp.f158 != 0 && inp.f144 != 0 && cur < 0 {"
+ ],
+ [
+  "danger domain dropped",
+  "if inp.f158 != 0 && inp.f144 == 0 && cur < 0 {",
+  "if inp.f158 != 0 && cur < 0 {"
+ ],
+ [
+  "danger unit",
+  "if inp.f158 != 0 && inp.f144 == 0 && cur < 0 {",
+  "if inp.f158 != 0 && inp.f144 == 0 && cur >= 0 {"
+ ],
+ [
+  "danger unit dropped",
+  "if inp.f158 != 0 && inp.f144 == 0 && cur < 0 {",
+  "if inp.f158 != 0 && inp.f144 == 0 {"
+ ],
+ [
+  "danger city",
+  "sites.city_owner(x, y, 0) < 0 && self.adjacent_enemy((x, y), civ) >= 0",
+  "self.adjacent_enemy((x, y), civ) >= 0"
+ ],
+ [
+  "danger city inverted",
+  "sites.city_owner(x, y, 0) < 0 && self.adjacent_enemy((x, y), civ) >= 0",
+  "sites.city_owner(x, y, 0) >= 0 && self.adjacent_enemy((x, y), civ) >= 0"
+ ],
+ [
+  "danger enemy",
+  "sites.city_owner(x, y, 0) < 0 && self.adjacent_enemy((x, y), civ) >= 0",
+  "sites.city_owner(x, y, 0) < 0 && self.adjacent_enemy((x, y), civ) < 0"
+ ],
+ [
+  "danger bit",
+  "if foreign && inp.f9c & 2 == 0 && !ocean {",
+  "if foreign && inp.f9c & 4 == 0 && !ocean {"
+ ],
+ [
+  "danger bit dropped",
+  "if foreign && inp.f9c & 2 == 0 && !ocean {",
+  "if foreign && !ocean {"
+ ],
+ [
+  "danger ocean",
+  "if foreign && inp.f9c & 2 == 0 && !ocean {",
+  "if foreign && inp.f9c & 2 == 0 {"
+ ],
+ [
+  "sea domain",
+  "        if inp.f144 == 2\n",
+  "        if inp.f144 == 1\n"
+ ],
+ [
+  "sea land",
+  "            && !ocean\n",
+  "            && ocean\n"
+ ],
+ [
+  "sea land dropped",
+  "            && !ocean\n",
+  ""
+ ],
+ [
+  "sea unit",
+  "&& !(cur >= 0 && owner != civ as i32",
+  "&& !(cur < 0 && owner != civ as i32"
+ ],
+ [
+  "sea unit dropped",
+  "&& !(cur >= 0 && owner != civ as i32 && inp.f7c == 10",
+  "&& !(owner != civ as i32 && inp.f7c == 10"
+ ],
+ [
+  "sea owner",
+  "&& !(cur >= 0 && owner != civ as i32",
+  "&& !(cur >= 0 && owner == civ as i32"
+ ],
+ [
+  "sea owner dropped",
+  "&& !(cur >= 0 && owner != civ as i32 && inp.f7c == 10",
+  "&& !(cur >= 0 && inp.f7c == 10"
+ ],
+ [
+  "sea f7c",
+  "inp.f7c == 10 && inp.f9c & 8 == 0",
+  "inp.f7c == 9 && inp.f9c & 8 == 0"
+ ],
+ [
+  "sea f7c dropped",
+  "inp.f7c == 10 && inp.f9c & 8 == 0",
+  "inp.f9c & 8 == 0"
+ ],
+ [
+  "sea bit",
+  "inp.f7c == 10 && inp.f9c & 8 == 0",
+  "inp.f7c == 10 && inp.f9c & 4 == 0"
+ ],
+ [
+  "sea bit dropped",
+  "inp.f7c == 10 && inp.f9c & 8 == 0",
+  "inp.f7c == 10"
+ ],
+ [
+  "sea bit inverted",
+  "inp.f7c == 10 && inp.f9c & 8 == 0",
+  "inp.f7c == 10 && inp.f9c & 8 != 0"
+ ],
+ [
+  "pass stop",
+  "        out.stop = \"518e9b\";",
+  "        out.stop = \"518c2f\";"
+ ]
+]

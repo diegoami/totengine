@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_seize_check.py",
+  "entry": "0x519cc9",
+  "stops": {
+    "518c2f": 2000
+  },
+  "count": 2000,
+  "seed": 5982,
+  "vectors_sha256": "1157b6693755ad090651ac379f53f7e2bc32ae90ac5d2b17eb86bf225f8dc82c"
+}

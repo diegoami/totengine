@@ -46,7 +46,7 @@ fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
 
 impl WorldState {
     /// `0x566c40(x, y, gx, gy)` on signed arguments: the wrapped Manhattan distance, halved.
-    fn goto_distance(&self, a: (i32, i32), b: (i32, i32)) -> i32 {
+    pub(crate) fn goto_distance(&self, a: (i32, i32), b: (i32, i32)) -> i32 {
         let mut dx = (a.0 - b.0).abs();
         if self.wraps() && (self.map.stored_w as i32) < dx {
             dx = 2 * (self.map.stored_w as i32) - dx;

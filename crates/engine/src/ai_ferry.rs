@@ -21,15 +21,28 @@
 //!
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
+pub mod ahead;
 pub mod air;
+pub mod dispatch;
+pub mod empty;
+pub mod foe;
 pub mod goto_block;
+pub mod hold;
 pub mod join;
 pub mod notes;
+pub mod penalty;
+pub mod pick;
 pub mod pickers;
 pub mod ring;
 pub mod role1;
+pub mod score;
+pub mod seize;
 pub mod settler;
+pub mod shore;
+pub mod strike;
 pub mod tail;
+pub mod terr;
+pub mod tile;
 pub mod walk;
 
 use crate::WorldState;

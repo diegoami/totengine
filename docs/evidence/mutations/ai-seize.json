@@ -1,0 +1,307 @@
+[
+ [
+  "owner range",
+  "if (0..8).contains(&b) {",
+  "if (0..7).contains(&b) {"
+ ],
+ [
+  "treaty row",
+  "self.diplomacy[a & 7][b as usize]",
+  "self.diplomacy[b as usize][a & 7]"
+ ],
+ [
+  "present shift",
+  "(u32::from(inp.present) >> (k & 31)) & 1 != 0",
+  "(u32::from(inp.present) >> ((k + 1) & 31)) & 1 != 0"
+ ],
+ [
+  "role 6 test",
+  "        if inp.role == 6 {\n            if inp.f4 != 0",
+  "        if inp.role == 5 {\n            if inp.f4 != 0"
+ ],
+ [
+  "f4 test",
+  "            if inp.f4 != 0 && inp.f4 != 5 && treaty(civ, inp.owner) & 6 != 0 {",
+  "            if inp.f4 == 0 && inp.f4 != 5 && treaty(civ, inp.owner) & 6 != 0 {"
+ ],
+ [
+  "f4 five",
+  "inp.f4 != 0 && inp.f4 != 5 &&",
+  "inp.f4 != 0 && inp.f4 != 4 &&"
+ ],
+ [
+  "f4 five dropped",
+  "inp.f4 != 0 && inp.f4 != 5 &&",
+  "inp.f4 != 0 &&"
+ ],
+ [
+  "treaty bits",
+  "treaty(civ, inp.owner) & 6 != 0 {\n                return out;",
+  "treaty(civ, inp.owner) & 4 != 0 {\n                return out;"
+ ],
+ [
+  "treaty dropped",
+  "inp.f4 != 0 && inp.f4 != 5 && treaty(civ, inp.owner) & 6 != 0 {",
+  "inp.f4 != 0 && inp.f4 != 5 {"
+ ],
+ [
+  "other role",
+  "} else if inp.f4 != 0 || inp.role != 0 {",
+  "} else if inp.f4 != 0 && inp.role != 0 {"
+ ],
+ [
+  "other role f4",
+  "} else if inp.f4 != 0 || inp.role != 0 {",
+  "} else if inp.role != 0 {"
+ ],
+ [
+  "other role role",
+  "} else if inp.f4 != 0 || inp.role != 0 {",
+  "} else if inp.f4 != 0 {"
+ ],
+ [
+  "other role zero",
+  "} else if inp.f4 != 0 || inp.role != 0 {",
+  "} else if inp.f4 != 0 || inp.role != 1 {"
+ ],
+ [
+  "home test",
+  "let at_home = inp.role == 6 || inp.f3c == inp.f84;",
+  "let at_home = inp.role == 5 || inp.f3c == inp.f84;"
+ ],
+ [
+  "home or",
+  "let at_home = inp.role == 6 || inp.f3c == inp.f84;",
+  "let at_home = inp.role == 6 && inp.f3c == inp.f84;"
+ ],
+ [
+  "home city",
+  "let at_home = inp.role == 6 || inp.f3c == inp.f84;",
+  "let at_home = inp.role == 6;"
+ ],
+ [
+  "home bound",
+  "if !(at_home && inp.b658 >= 3) {",
+  "if !(at_home && inp.b658 >= 4) {"
+ ],
+ [
+  "home bound low",
+  "if !(at_home && inp.b658 >= 3) {",
+  "if !(at_home && inp.b658 >= 2) {"
+ ],
+ [
+  "home bound dropped",
+  "if !(at_home && inp.b658 >= 3) {",
+  "if !at_home {"
+ ],
+ [
+  "home inverted",
+  "if !(at_home && inp.b658 >= 3) {",
+  "if at_home && inp.b658 >= 3 {"
+ ],
+ [
+  "head test",
+  "            if inp.head < 0 || inp.head_orders != 2 {",
+  "            if inp.head < 0 || inp.head_orders != 3 {"
+ ],
+ [
+  "head test dropped",
+  "            if inp.head < 0 || inp.head_orders != 2 {",
+  "            if inp.head_orders != 2 {"
+ ],
+ [
+  "head and",
+  "            if inp.head < 0 || inp.head_orders != 2 {",
+  "            if inp.head < 0 && inp.head_orders != 2 {"
+ ],
+ [
+  "hostile loop start",
+  "            for k in 1..8 {\n                if present(k) && self.ai_hostile(civ, k as usize) {",
+  "            for k in 0..8 {\n                if present(k) && self.ai_hostile(civ, k as usize) {"
+ ],
+ [
+  "hostile loop end",
+  "            for k in 1..8 {\n                if present(k) && self.ai_hostile(civ, k as usize) {",
+  "            for k in 1..7 {\n                if present(k) && self.ai_hostile(civ, k as usize) {"
+ ],
+ [
+  "hostile present",
+  "if present(k) && self.ai_hostile(civ, k as usize) {",
+  "if self.ai_hostile(civ, k as usize) {"
+ ],
+ [
+  "hostile test",
+  "if present(k) && self.ai_hostile(civ, k as usize) {",
+  "if present(k) && !self.ai_hostile(civ, k as usize) {"
+ ],
+ [
+  "hostile who",
+  "if present(k) && self.ai_hostile(civ, k as usize) {",
+  "if present(k) && self.ai_hostile(k as usize, civ) {"
+ ],
+ [
+  "hostile frame c8",
+  "                    c8 = 1;\n                    put(&mut out.frame, 0xc8, 1);\n                }\n            }\n            put(&mut out.frame, 0x14c, 8);\n            if c8 == 0 {",
+  "                    c8 = 1;\n                }\n            }\n            put(&mut out.frame, 0x14c, 8);\n            if c8 == 0 {"
+ ],
+ [
+  "hostile frame 14c",
+  "            put(&mut out.frame, 0x14c, 8);\n            if c8 == 0 {",
+  "            if c8 == 0 {"
+ ],
+ [
+  "hostile frame c8 zero",
+  "            let mut c8 = 0;\n            put(&mut out.frame, 0xc8, 0);\n            for k in 1..8 {\n                if present(k) && self.ai_hostile(civ",
+  "            let mut c8 = 0;\n            for k in 1..8 {\n                if present(k) && self.ai_hostile(civ"
+ ],
+ [
+  "hostile none",
+  "            if c8 == 0 {\n                return out;\n            }\n        }\n        if inp.f144 != 0 {",
+  "            if c8 != 0 {\n                return out;\n            }\n        }\n        if inp.f144 != 0 {"
+ ],
+ [
+  "domain test",
+  "        if inp.f144 != 0 {\n            return out;",
+  "        if inp.f144 == 0 {\n            return out;"
+ ],
+ [
+  "domain dropped",
+  "        if inp.f144 != 0 {\n            return out;\n        }\n",
+  ""
+ ],
+ [
+  "owner present",
+  "        if !present(inp.owner) {",
+  "        if present(inp.owner) {"
+ ],
+ [
+  "owner present dropped",
+  "        if !present(inp.owner) {\n            for k in 1..8 {",
+  "        {\n            for k in 1..8 {"
+ ],
+ [
+  "owner hostile who",
+  "self.ai_hostile(inp.owner as usize & 7, k as usize)",
+  "self.ai_hostile(civ, k as usize)"
+ ],
+ [
+  "owner hostile test",
+  "if present(k) && !self.ai_hostile(inp.owner as usize & 7, k as usize) {",
+  "if present(k) && self.ai_hostile(inp.owner as usize & 7, k as usize) {"
+ ],
+ [
+  "owner hostile present",
+  "if present(k) && !self.ai_hostile(inp.owner as usize & 7, k as usize) {",
+  "if !self.ai_hostile(inp.owner as usize & 7, k as usize) {"
+ ],
+ [
+  "owner c8",
+  "        if c8 != 0 {\n            return out;\n        }\n        put(&mut out.frame, 0xc8, 1);",
+  "        if c8 == 0 {\n            return out;\n        }\n        put(&mut out.frame, 0xc8, 1);"
+ ],
+ [
+  "owner frame",
+  "        put(&mut out.frame, 0xc8, 0);\n        if !present(inp.owner) {",
+  "        if !present(inp.owner) {"
+ ],
+ [
+  "counts loop start",
+  "        let mut k = 1;\n",
+  "        let mut k = 0;\n"
+ ],
+ [
+  "counts present",
+  "if present(k) && inp.counts[k as usize] != 0 {",
+  "if inp.counts[k as usize] != 0 {"
+ ],
+ [
+  "counts test",
+  "if present(k) && inp.counts[k as usize] != 0 {",
+  "if present(k) && inp.counts[k as usize] == 0 {"
+ ],
+ [
+  "counts frame c8",
+  "                put(&mut out.frame, 0xc8, 0);\n                break;",
+  "                break;"
+ ],
+ [
+  "counts frame 14c",
+  "            put(&mut out.frame, 0x14c, 8);\n        }\n        if !empty {",
+  "        }\n        if !empty {"
+ ],
+ [
+  "counts empty",
+  "        if !empty {\n            return out;",
+  "        if empty {\n            return out;"
+ ],
+ [
+  "stack bound",
+  "if self.stack_sum(rules, inp.head, 2) > 1 {",
+  "if self.stack_sum(rules, inp.head, 2) > 2 {"
+ ],
+ [
+  "stack bound low",
+  "if self.stack_sum(rules, inp.head, 2) > 1 {",
+  "if self.stack_sum(rules, inp.head, 2) > 0 {"
+ ],
+ [
+  "city test",
+  "if sites.city_owner(inp.tile.0, inp.tile.1, 0) >= 0 {",
+  "if sites.city_owner(inp.tile.0, inp.tile.1, 0) < 0 {"
+ ],
+ [
+  "draw range",
+  "let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 7);",
+  "let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 6);"
+ ],
+ [
+  "draw bounds",
+  "out.draws.push((0, 7));",
+  "out.draws.push((0, 8));"
+ ],
+ [
+  "draw uncounted",
+  "        out.draws.push((0, 7));\n",
+  ""
+ ],
+ [
+  "capture draw",
+  "if draw == 0 || nearest_owner.is_some_and(present) {",
+  "if draw == 1 || nearest_owner.is_some_and(present) {"
+ ],
+ [
+  "capture draw dropped",
+  "if draw == 0 || nearest_owner.is_some_and(present) {",
+  "if nearest_owner.is_some_and(present) {"
+ ],
+ [
+  "capture owner dropped",
+  "if draw == 0 || nearest_owner.is_some_and(present) {",
+  "if draw == 0 {"
+ ],
+ [
+  "capture and",
+  "if draw == 0 || nearest_owner.is_some_and(present) {",
+  "if draw == 0 && nearest_owner.is_some_and(present) {"
+ ],
+ [
+  "capture nearest test",
+  "let nearest_owner = (inp.f84 >= 0)",
+  "let nearest_owner = (inp.f84 > 0)"
+ ],
+ [
+  "capture nearest dropped",
+  "        let nearest_owner = (inp.f84 >= 0).then(|| {\n            self.cities\n                .get(inp.f84 as usize)\n                .map_or(0, |c| i32::from(c.owner as u8))\n        });",
+  "        let nearest_owner = Some(\n            self.cities\n                .get(inp.f84.max(0) as usize)\n                .map_or(0, |c| i32::from(c.owner as u8)),\n        );"
+ ],
+ [
+  "capture args",
+  "out.capture = Some((inp.head, civ as i32));",
+  "out.capture = Some((inp.head, 0));"
+ ],
+ [
+  "capture unit",
+  "out.capture = Some((inp.head, civ as i32));",
+  "out.capture = Some((unit as i32, civ as i32));"
+ ]
+]

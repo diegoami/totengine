@@ -1,0 +1,12 @@
+{
+  "probe": "tools/ai_tile_check.py",
+  "entry": "0x518c32",
+  "stops": {
+    "518e9b": 875,
+    "518c2f": 1023,
+    "51abec": 102
+  },
+  "count": 2000,
+  "seed": 5975,
+  "vectors_sha256": "70f07bf5b9376c6cf6e3402ca5e540f5c5bc4234c828345b12a4f1da297edad9"
+}

@@ -82,6 +82,19 @@ when a later fix added breakages.
 | `ai-role1.json` | `crates/engine/src/ai_ferry/role1.rs` | `native_role1` | 73 |
 | `ai-join.json` | `crates/engine/src/ai_ferry/join.rs` | `native_join` | 31 |
 | `ai-walk.json` | `crates/engine/src/ai_ferry/walk.rs` | `native_walk` | 41 |
+| `ai-tile.json` | `crates/engine/src/ai_ferry/tile.rs` | `native_tile` | 53 (+3 equivalents, below) |
+| `ai-score.json` | `crates/engine/src/ai_ferry/score.rs` | `native_score` | 101 (+1 equivalents, below) |
+| `ai-dir.json` | `crates/engine/src/ai_ferry/penalty.rs` | `native_dir` | 21 (+2 equivalents, below) |
+| `ai-terr.json` | `crates/engine/src/ai_ferry/terr.rs` | `native_terr` | 69 (+1 equivalents, below) |
+| `ai-pick.json` | `crates/engine/src/ai_ferry/pick.rs` | `native_pick` | 48 |
+| `ai-foe.json` | `crates/engine/src/ai_ferry/foe.rs` | `native_foe` | 37 (+2 equivalents, below) |
+| `ai-hold.json` | `crates/engine/src/ai_ferry/hold.rs` | `native_hold` | 42 (+2 equivalents, below) |
+| `ai-seize.json` | `crates/engine/src/ai_ferry/seize.rs` | `native_seize` | 59 (+2 equivalents, below) |
+| `ai-strike.json` | `crates/engine/src/ai_ferry/strike.rs` | `native_strike` | 102 (+1 equivalents, below) |
+| `ai-empty.json` | `crates/engine/src/ai_ferry/empty.rs` | `native_empty` | 29 (+1 equivalents, below) |
+| `ai-shore.json` | `crates/engine/src/ai_ferry/shore.rs` | `native_shore` | 20 (+1 equivalents, below) |
+| `ai-ahead.json` | `crates/engine/src/ai_ferry/ahead.rs` | `native_ahead` | 44 (+1 equivalents, below) |
+| `ai-dispatch.json` | `crates/engine/src/ai_ferry/dispatch.rs` | `native_dispatch` | 22 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -190,3 +203,5 @@ loop (a dead unit has no moves left, which the next test rejects) and the moves 
 
 The apply block's equivalent (`ai-apply.json`): the orders a refused step is given before the finishing block (`0xff` or 1: both are end-turn orders that the finishing block overwrites, and the mission byte depends only on orders `0x10`).
 The go-to block's equivalents (`ai-goto.json`): the wrap threshold `<` for `<=` in the distance (at a column distance equal to half the width the wrapped distance is the same number) and the stack counter's mode 2 for mode 0 (the replay's rules give every type the cost 1, so the sum of costs equals the count; the original's modes differ).
+The direction loop's equivalents: the tile gate's head fetch with the fast flag (`unit_head_at(.., true)`: a tile's unit flag always agrees with its units), the link test `< 1` for `< 0` (slot 0 is the mover, never a neighbour's stack), and the ocean test of the danger skip (an ocean tile is skipped earlier for a unit with `-0x144` clear; the original's own re-test is unreachable); the score block's `head >= 0` test (a missing stack counts 0); the direction penalty's reversed turn and fold at 4 (the absolute value is symmetric and `8 - 4 = 4`); the territory score's owner range (`0..9`: owners are 0..7 or 15, whose treaty read is an unmodelled byte); the pre-checks' empty test (`head < 1`: slot 0 is the mover) and the stack counter's mode 1 for mode 2 (the replay's rules give every type defense 1); the standing block's head test and its `<= 1` stack test (a stack head is never slot 0 and a counted stack is at least 1); the capture block's frame reset of `-0xc8` before the owner loop (the later write of 1 shadows it) and its draw range `0..6` (only a draw of 0 matters); the attack evaluation's first write of the odds value `-0xc` (the final write follows on every path).
+The loop's later equivalents: the empty-tile scoring's local score of 999 (a goody hut needs an unowned tile, so it never follows a seized city tile), the landing terms' unit test `head <= 0` for `< 0` (a stack head is never slot 0, the mover's), and the lookahead terms': the first loop-index write of the lookahead's neighbour scan (the final write of 8 follows it).

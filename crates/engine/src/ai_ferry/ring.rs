@@ -848,6 +848,7 @@ pub(crate) mod tests {
     /// byte (and optionally the hold byte) given by `types` (`id:hexbyte:hexrole[:hexhold]+...`).
     pub(crate) fn ring_rules(types: &str) -> Rules {
         let mut adv = BTreeMap::new();
+        let mut extra = BTreeMap::new();
         for t in types.split('+').filter(|t| *t != "-") {
             let v: Vec<&str> = t.split(':').collect();
             adv.insert(
@@ -858,13 +859,22 @@ pub(crate) mod tests {
                     v.get(3).map_or(0, |h| u8::from_str_radix(h, 16).unwrap()),
                 ),
             );
+            // Optional attack and cost (decimal) for the probes that sum them.
+            if let (Some(a), Some(c)) = (v.get(4), v.get(5)) {
+                extra.insert(
+                    v[0].parse::<usize>().unwrap(),
+                    (a.parse::<i32>().unwrap(), c.parse::<i32>().unwrap()),
+                );
+            }
         }
         let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
         let mut advanced = String::from("@UNITS_ADVANCED\n");
         for id in 0..50usize {
             let (flag, role, hold) = adv.get(&id).copied().unwrap_or((0, 0, 0));
-            text +=
-                &format!("Unit{id},nil,0,1,0,1a,1d,1h,1f,1,{hold},{role},nil,000000000000000\n");
+            let (attack, cost) = extra.get(&id).copied().unwrap_or((1, 1));
+            text += &format!(
+                "Unit{id},nil,0,1,0,{attack}a,1d,1h,1f,{cost},{hold},{role},nil,000000000000000\n"
+            );
             advanced += &format!("11111111,0,0,0,0,0,{flag:08b}\n");
         }
         text += "\n@TERRAIN\n";

@@ -1317,6 +1317,12 @@ The hundred-and-thirteenth step ports **the first four blocks of the generic rol
 tables at `0x5191e6`/`0x519316`, the best-direction pick) up to the apply block, the dispatcher's caller loops (`0x51b414`, `0x473127`) and the wiring decision (the owner's call).
 The unit-AI port is **not complete**.
 
+The hundred-and-fourteenth step ports **most of the unit AI's direction loop** (`engine::ai_ferry::{tile, score, penalty, terr, foe, hold, seize, strike, empty, shore, ahead, pick}`, `tools/ai_{tile,score,dir,terr,foe,hold,seize,strike,empty,shore,ahead,pick}_check.py`:
+`0x518c32..0x51a65a`, `0x51aade..0x51aca2`, 2,000 native contexts each; see the table in the evidence README): the tile gate, the tile score,
+the direction penalty, the territory score, the foreign-stack checks, the standing and the capture blocks, the best-direction update and the pick after the loop. **Not wired.**
+**The generic role code `0x518349`..`0x51aca2` is now ported whole.** The dispatcher `0x51b2bf` is ported too (`engine::ai_ferry::dispatch`, `tools/ai_dispatch_check.py`). **Open:** the caller loops (`0x51b414`, `0x473127`), a composed replay of the whole generic role code and the wiring
+decision (the owner's call). The unit-AI port is **not complete**.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

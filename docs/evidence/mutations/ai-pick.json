@@ -1,0 +1,242 @@
+[
+ [
+  "row first",
+  "if y == 0 || y == sites.height - 1 {",
+  "if y == 1 || y == sites.height - 1 {"
+ ],
+ [
+  "row last",
+  "if y == 0 || y == sites.height - 1 {",
+  "if y == 0 || y == sites.height - 2 {"
+ ],
+ [
+  "row first dropped",
+  "if y == 0 || y == sites.height - 1 {",
+  "if y == sites.height - 1 {"
+ ],
+ [
+  "row last dropped",
+  "if y == 0 || y == sites.height - 1 {",
+  "if y == 0 {"
+ ],
+ [
+  "third",
+  "            score /= 3;\n",
+  "            score /= 2;\n"
+ ],
+ [
+  "third frame",
+  "            score /= 3;\n            put(&mut out.frame, 0x14, i64::from(score));\n",
+  "            score /= 3;\n"
+ ],
+ [
+  "unscaled copy",
+  "        let unscaled = score;\n",
+  "        let unscaled = inp.score;\n"
+ ],
+ [
+  "unscaled frame",
+  "        put(&mut out.frame, 0x120, i64::from(unscaled));\n",
+  ""
+ ],
+ [
+  "scale f118",
+  "if inp.f118 != 0 && inp.moves < inp.move_unit && sites.city_owner(x, y, 0) < 0 {",
+  "if inp.f118 == 0 && inp.moves < inp.move_unit && sites.city_owner(x, y, 0) < 0 {"
+ ],
+ [
+  "scale f118 dropped",
+  "if inp.f118 != 0 && inp.moves < inp.move_unit && sites.city_owner(x, y, 0) < 0 {",
+  "if inp.moves < inp.move_unit && sites.city_owner(x, y, 0) < 0 {"
+ ],
+ [
+  "scale moves",
+  "if inp.f118 != 0 && inp.moves < inp.move_unit && sites.city_owner(x, y, 0) < 0 {",
+  "if inp.f118 != 0 && inp.moves <= inp.move_unit && sites.city_owner(x, y, 0) < 0 {"
+ ],
+ [
+  "scale moves dropped",
+  "if inp.f118 != 0 && inp.moves < inp.move_unit && sites.city_owner(x, y, 0) < 0 {",
+  "if inp.f118 != 0 && sites.city_owner(x, y, 0) < 0 {"
+ ],
+ [
+  "scale city",
+  "if inp.f118 != 0 && inp.moves < inp.move_unit && sites.city_owner(x, y, 0) < 0 {",
+  "if inp.f118 != 0 && inp.moves < inp.move_unit && sites.city_owner(x, y, 0) >= 0 {"
+ ],
+ [
+  "scale city dropped",
+  "if inp.f118 != 0 && inp.moves < inp.move_unit && sites.city_owner(x, y, 0) < 0 {",
+  "if inp.f118 != 0 && inp.moves < inp.move_unit {"
+ ],
+ [
+  "scale cost mode",
+  "let cost = self.stack_sum(rules, unit as i32, 0);",
+  "let cost = self.stack_sum(rules, unit as i32, 1);"
+ ],
+ [
+  "scale attack mode",
+  "let attack = self.stack_sum(rules, unit as i32, 3).clamp(1, 99);",
+  "let attack = self.stack_sum(rules, unit as i32, 1).clamp(1, 99);"
+ ],
+ [
+  "scale clamp low",
+  "self.stack_sum(rules, unit as i32, 3).clamp(1, 99)",
+  "self.stack_sum(rules, unit as i32, 3).clamp(0, 99)"
+ ],
+ [
+  "scale clamp high",
+  "self.stack_sum(rules, unit as i32, 3).clamp(1, 99)",
+  "self.stack_sum(rules, unit as i32, 3).clamp(1, 100)"
+ ],
+ [
+  "scale clamp dropped",
+  "self.stack_sum(rules, unit as i32, 3).clamp(1, 99)",
+  "self.stack_sum(rules, unit as i32, 3).max(1)"
+ ],
+ [
+  "scale order",
+  "score *= cost / attack;",
+  "score = cost * score / attack;"
+ ],
+ [
+  "scale frame",
+  "            score *= cost / attack;\n            put(&mut out.frame, 0x14, i64::from(score));\n",
+  "            score *= cost / attack;\n"
+ ],
+ [
+  "best test",
+  "        if inp.best < score {\n",
+  "        if inp.best <= score {\n"
+ ],
+ [
+  "best test inverted",
+  "        if inp.best < score {\n",
+  "        if inp.best > score {\n"
+ ],
+ [
+  "best frame",
+  "            put(&mut out.frame, 0x34, i64::from(score));\n",
+  ""
+ ],
+ [
+  "best index",
+  "            put(&mut out.frame, 0xc4, i64::from(inp.index));\n",
+  "            put(&mut out.frame, 0xc4, i64::from(inp.index + 1));\n"
+ ],
+ [
+  "best f118",
+  "            put(&mut out.frame, 0x4c, i64::from(inp.f118));\n",
+  "            put(&mut out.frame, 0x4c, i64::from(inp.fa8));\n"
+ ],
+ [
+  "best fa8",
+  "            put(&mut out.frame, 0x60, i64::from(inp.fa8));\n",
+  "            put(&mut out.frame, 0x60, i64::from(inp.f118));\n"
+ ],
+ [
+  "raw test",
+  "        if inp.best_raw < unscaled {\n",
+  "        if inp.best_raw <= unscaled {\n"
+ ],
+ [
+  "raw value",
+  "            put(&mut out.frame, 0xf8, i64::from(unscaled));\n",
+  "            put(&mut out.frame, 0xf8, i64::from(score));\n"
+ ],
+ [
+  "raw frame",
+  "            put(&mut out.frame, 0xf8, i64::from(unscaled));\n",
+  ""
+ ],
+ [
+  "pick f4c",
+  "    if f4c != 0 && inp.moves < inp.move_unit - inp.f60 {",
+  "    if f4c == 0 && inp.moves < inp.move_unit - inp.f60 {"
+ ],
+ [
+  "pick moves",
+  "    if f4c != 0 && inp.moves < inp.move_unit - inp.f60 {",
+  "    if f4c != 0 && inp.moves <= inp.move_unit - inp.f60 {"
+ ],
+ [
+  "pick f60",
+  "    if f4c != 0 && inp.moves < inp.move_unit - inp.f60 {",
+  "    if f4c != 0 && inp.moves < inp.move_unit + inp.f60 {"
+ ],
+ [
+  "pick f60 dropped",
+  "    if f4c != 0 && inp.moves < inp.move_unit - inp.f60 {",
+  "    if f4c != 0 && inp.moves < inp.move_unit {"
+ ],
+ [
+  "pick raw",
+  "    if inp.best_raw != inp.best {",
+  "    if inp.best_raw == inp.best {"
+ ],
+ [
+  "pick raw dropped",
+  "    if inp.best_raw != inp.best {\n        fc4 = 8;\n        put(&mut out.frame, 0xc4, 8);\n    }\n",
+  "    if false {\n        fc4 = 8;\n        put(&mut out.frame, 0xc4, 8);\n    }\n"
+ ],
+ [
+  "pick eight",
+  "    if fc4 == 8 {\n        f4c = 0;",
+  "    if fc4 == 7 {\n        f4c = 0;"
+ ],
+ [
+  "pick f4c clear",
+  "        f4c = 0;\n        put(&mut out.frame, 0x4c, 0);",
+  "        put(&mut out.frame, 0x4c, 0);"
+ ],
+ [
+  "pick f4c frame",
+  "        put(&mut out.frame, 0x4c, 0);\n",
+  ""
+ ],
+ [
+  "pick fa0",
+  "    if inp.fa0 != 0 && f4c == 0 {",
+  "    if inp.fa0 == 0 && f4c == 0 {"
+ ],
+ [
+  "pick fa0 f4c",
+  "    if inp.fa0 != 0 && f4c == 0 {",
+  "    if inp.fa0 != 0 && f4c != 0 {"
+ ],
+ [
+  "pick fa0 f4c dropped",
+  "    if inp.fa0 != 0 && f4c == 0 {",
+  "    if inp.fa0 != 0 {"
+ ],
+ [
+  "pick fa0 stop",
+  "        out.stop = \"51b0d0\";",
+  "        out.stop = \"51aca2\";"
+ ],
+ [
+  "pick f8c",
+  "    if inp.f8c != 0 && f4c == 0 {",
+  "    if inp.f8c == 0 && f4c == 0 {"
+ ],
+ [
+  "pick f8c f4c",
+  "    if inp.f8c != 0 && f4c == 0 {",
+  "    if inp.f8c != 0 && f4c != 0 {"
+ ],
+ [
+  "pick f8c f4c dropped",
+  "    if inp.f8c != 0 && f4c == 0 {",
+  "    if inp.f8c != 0 {"
+ ],
+ [
+  "pick f8c value",
+  "        put(&mut out.frame, 0xc4, 8);\n    }\n    out.mission_write",
+  "        put(&mut out.frame, 0xc4, 7);\n    }\n    out.mission_write"
+ ],
+ [
+  "pick mission",
+  "    out.mission_write = Some(0x39);",
+  "    out.mission_write = Some(0x38);"
+ ]
+]

@@ -1,0 +1,352 @@
+[
+ [
+  "frame 118",
+  "        put(&mut out.frame, 0x118, 0);\n",
+  ""
+ ],
+ [
+  "frame c0",
+  "        put(&mut out.frame, 0xc0, 0);\n        let mut score",
+  "        let mut score"
+ ],
+ [
+  "head test",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 5 {",
+  "if inp.head > 0 && !sites.is_ocean(x, y, 0) && own_role < 5 {"
+ ],
+ [
+  "head test dropped",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 5 {",
+  "if !sites.is_ocean(x, y, 0) && own_role < 5 {"
+ ],
+ [
+  "ocean test",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 5 {",
+  "if inp.head < 0 && sites.is_ocean(x, y, 0) && own_role < 5 {"
+ ],
+ [
+  "ocean test dropped",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 5 {",
+  "if inp.head < 0 && own_role < 5 {"
+ ],
+ [
+  "role bound",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 5 {",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 6 {"
+ ],
+ [
+  "role bound low",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 5 {",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 4 {"
+ ],
+ [
+  "role dropped",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) && own_role < 5 {",
+  "if inp.head < 0 && !sites.is_ocean(x, y, 0) {"
+ ],
+ [
+  "city bound",
+  "            if inp.f178 <= 3 {\n                put(&mut out.frame, 0x134",
+  "            if inp.f178 <= 4 {\n                put(&mut out.frame, 0x134"
+ ],
+ [
+  "city bound low",
+  "            if inp.f178 <= 3 {\n                put(&mut out.frame, 0x134",
+  "            if inp.f178 <= 2 {\n                put(&mut out.frame, 0x134"
+ ],
+ [
+  "frame 134",
+  "                put(&mut out.frame, 0x134, i64::from(inp.f84));\n",
+  ""
+ ],
+ [
+  "city slot",
+  "let city = self.cities.get(inp.f84.max(0) as usize);",
+  "let city = self.cities.get(inp.f84.max(1) as usize);"
+ ],
+ [
+  "city owner",
+  "                        i32::from(c.owner as u8 as i8),\n",
+  "                        i32::from(c.owner as u8 as i8) ^ 1,\n"
+ ],
+ [
+  "city own",
+  "if cowner != civ as i32 {",
+  "if cowner == civ as i32 {"
+ ],
+ [
+  "city own dropped",
+  "                if cowner != civ as i32 {\n                    let word = treaty(cowner);",
+  "                {\n                    let word = treaty(cowner);"
+ ],
+ [
+  "city treaty bits",
+  "                    if word & 6 != 0\n                        && word & 8 == 0",
+  "                    if word & 4 != 0\n                        && word & 8 == 0"
+ ],
+ [
+  "city treaty bits wide",
+  "                    if word & 6 != 0\n                        && word & 8 == 0",
+  "                    if word & 7 != 0\n                        && word & 8 == 0"
+ ],
+ [
+  "city alliance",
+  "                        && word & 8 == 0\n                        && (word & 4 != 0 ||",
+  "                        && (word & 4 != 0 ||"
+ ],
+ [
+  "city alliance inverted",
+  "                        && word & 8 == 0\n                        && (word & 4 != 0 ||",
+  "                        && word & 8 != 0\n                        && (word & 4 != 0 ||"
+ ],
+ [
+  "city bit 4",
+  "&& (word & 4 != 0 || inp.attitude[cowner as usize & 7] < 0x32)",
+  "&& (word & 2 != 0 || inp.attitude[cowner as usize & 7] < 0x32)"
+ ],
+ [
+  "city attitude",
+  "&& (word & 4 != 0 || inp.attitude[cowner as usize & 7] < 0x32)",
+  "&& (word & 4 != 0 || inp.attitude[cowner as usize & 7] < 0x33)"
+ ],
+ [
+  "city attitude low",
+  "&& (word & 4 != 0 || inp.attitude[cowner as usize & 7] < 0x32)",
+  "&& (word & 4 != 0 || inp.attitude[cowner as usize & 7] < 0x31)"
+ ],
+ [
+  "city attitude dropped",
+  "&& (word & 4 != 0 || inp.attitude[cowner as usize & 7] < 0x32)",
+  "&& word & 4 != 0"
+ ],
+ [
+  "city attitude index",
+  "inp.attitude[cowner as usize & 7] < 0x32",
+  "inp.attitude[civ & 7] < 0x32"
+ ],
+ [
+  "distance order",
+  "diamond_distance(sites.width, sites.flat, cx, cy, x, y)",
+  "diamond_distance(sites.width, sites.flat, cx, cy, x + 2, y)"
+ ],
+ [
+  "frame 6c",
+  "                        put(&mut out.frame, 0x6c, i64::from(d));\n",
+  ""
+ ],
+ [
+  "far test",
+  "if d > inp.f178 && inp.f178 <= 2 {",
+  "if d >= inp.f178 && inp.f178 <= 2 {"
+ ],
+ [
+  "far bound",
+  "if d > inp.f178 && inp.f178 <= 2 {",
+  "if d > inp.f178 && inp.f178 <= 3 {"
+ ],
+ [
+  "far bound low",
+  "if d > inp.f178 && inp.f178 <= 2 {",
+  "if d > inp.f178 && inp.f178 <= 1 {"
+ ],
+ [
+  "far bound dropped",
+  "if d > inp.f178 && inp.f178 <= 2 {",
+  "if d > inp.f178 {"
+ ],
+ [
+  "far plus",
+  "                            score += 5;\n",
+  "                            score += 4;\n"
+ ],
+ [
+  "far near",
+  "                            near = true;\n",
+  "                            near = false;\n"
+ ],
+ [
+  "far frame c0",
+  "                            put(&mut out.frame, 0xc0, 1);\n",
+  ""
+ ],
+ [
+  "nearer test",
+  "if d < inp.f178 {",
+  "if d <= inp.f178 {"
+ ],
+ [
+  "nearer test far",
+  "if d < inp.f178 {",
+  "if d < inp.f178 - 1 {"
+ ],
+ [
+  "nearer stop",
+  "                        if d < inp.f178 {\n                            out.stop = \"518c2f\";",
+  "                        if d < inp.f178 {\n                            out.stop = \"519949\";"
+ ],
+ [
+  "equal test",
+  "if d == inp.f178 {\n                            score -= 5;",
+  "if d == inp.f178 + 1 {\n                            score -= 5;"
+ ],
+ [
+  "equal minus",
+  "if d == inp.f178 {\n                            score -= 5;",
+  "if d == inp.f178 {\n                            score -= 4;"
+ ],
+ [
+  "equal written",
+  "                            score -= 5;\n                            written = true;\n                        }\n                    }\n                }\n            }\n            let claim",
+  "                            score -= 5;\n                        }\n                    }\n                }\n            }\n            let claim"
+ ],
+ [
+  "claim frame",
+  "            put(&mut out.frame, 0x58, i64::from(claim));\n",
+  ""
+ ],
+ [
+  "claim test",
+  "if claim > 0 && claim != civ as i32 {",
+  "if claim >= 0 && claim != civ as i32 {"
+ ],
+ [
+  "claim own",
+  "if claim > 0 && claim != civ as i32 {",
+  "if claim > 0 {"
+ ],
+ [
+  "claim treaty",
+  "if word & 6 != 0 && word & 8 == 0 {\n                    let q",
+  "if word & 4 != 0 && word & 8 == 0 {\n                    let q"
+ ],
+ [
+  "claim alliance",
+  "if word & 6 != 0 && word & 8 == 0 {\n                    let q",
+  "if word & 6 != 0 {\n                    let q"
+ ],
+ [
+  "claim pair index",
+  "i32::from(inp.pair[civ & 7]) <= 6",
+  "i32::from(inp.pair[q]) <= 6"
+ ],
+ [
+  "claim within",
+  "i32::from(inp.pair[civ & 7]) <= 6",
+  "i32::from(inp.pair[civ & 7]) <= 7"
+ ],
+ [
+  "claim within low",
+  "i32::from(inp.pair[civ & 7]) <= 6",
+  "i32::from(inp.pair[civ & 7]) <= 5"
+ ],
+ [
+  "claim rep index",
+  "i32::from(inp.reputation[q]) - i32::from(inp.pair[civ & 7]) <= 6",
+  "i32::from(inp.reputation[civ & 7]) - i32::from(inp.pair[civ & 7]) <= 6"
+ ],
+ [
+  "claim skip bit",
+  "if word & 4 != 0 && within && !near {",
+  "if word & 2 != 0 && within && !near {"
+ ],
+ [
+  "claim skip within",
+  "if word & 4 != 0 && within && !near {",
+  "if word & 4 != 0 && !near {"
+ ],
+ [
+  "claim skip near",
+  "if word & 4 != 0 && within && !near {",
+  "if word & 4 != 0 && within && near {"
+ ],
+ [
+  "claim skip near dropped",
+  "if word & 4 != 0 && within && !near {",
+  "if word & 4 != 0 && within {"
+ ],
+ [
+  "claim skip score frame",
+  "                        if written {\n                            put(&mut out.frame, 0x14, i64::from(score));\n                        }\n                        out.stop",
+  "                        out.stop"
+ ],
+ [
+  "claim apply",
+  "if (word & 4 != 0 && within) || inp.attitude[q] < 0x32 {",
+  "if (word & 4 != 0 && within) && inp.attitude[q] < 0x32 {"
+ ],
+ [
+  "claim apply bit",
+  "if (word & 4 != 0 && within) || inp.attitude[q] < 0x32 {",
+  "if (word & 2 != 0 && within) || inp.attitude[q] < 0x32 {"
+ ],
+ [
+  "claim apply within",
+  "if (word & 4 != 0 && within) || inp.attitude[q] < 0x32 {",
+  "if (word & 4 != 0) || inp.attitude[q] < 0x32 {"
+ ],
+ [
+  "claim apply attitude",
+  "if (word & 4 != 0 && within) || inp.attitude[q] < 0x32 {",
+  "if (word & 4 != 0 && within) || inp.attitude[q] < 0x33 {"
+ ],
+ [
+  "claim apply attitude low",
+  "if (word & 4 != 0 && within) || inp.attitude[q] < 0x32 {",
+  "if (word & 4 != 0 && within) || inp.attitude[q] < 0x31 {"
+ ],
+ [
+  "claim apply attitude index",
+  "if (word & 4 != 0 && within) || inp.attitude[q] < 0x32 {",
+  "if (word & 4 != 0 && within) || inp.attitude[civ & 7] < 0x32 {"
+ ],
+ [
+  "claim minus",
+  "                        score -= 5;\n                        written = true;\n                        let flags",
+  "                        score -= 4;\n                        written = true;\n                        let flags"
+ ],
+ [
+  "claim flags frame",
+  "                        put(&mut out.frame, 0x10, i64::from(flags));\n",
+  ""
+ ],
+ [
+  "claim flags mask",
+  "if flags & 0x1c != 0 {",
+  "if flags & 0x18 != 0 {"
+ ],
+ [
+  "claim flags mask high",
+  "if flags & 0x1c != 0 {",
+  "if flags & 0x3c != 0 {"
+ ],
+ [
+  "claim flags minus",
+  "                            score -= 3;\n",
+  "                            score -= 2;\n"
+ ],
+ [
+  "owner treaty",
+  "        if treaty(inp.owner) & 8 != 0 {\n            score -= 6;",
+  "        if treaty(inp.owner) & 4 != 0 {\n            score -= 6;"
+ ],
+ [
+  "owner minus",
+  "            score -= 6;\n            written = true;",
+  "            score -= 5;\n            written = true;"
+ ],
+ [
+  "owner range",
+  "if (0..8).contains(&other) {",
+  "if (0..9).contains(&other) {"
+ ],
+ [
+  "owner written",
+  "            score -= 6;\n            written = true;\n",
+  "            score -= 6;\n"
+ ],
+ [
+  "final frame",
+  "        if written {\n            put(&mut out.frame, 0x14, i64::from(score));\n        }\n        out",
+  "        out"
+ ]
+]

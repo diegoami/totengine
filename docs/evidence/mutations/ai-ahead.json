@@ -1,0 +1,227 @@
+[
+ [
+  "f64 test",
+  "        if inp.f64 == 0 {\n            return out;",
+  "        if inp.f64 != 0 {\n            return out;"
+ ],
+ [
+  "landing row",
+  "        sites.landing[0] = inp.landing;\n",
+  "        let _ = inp.landing;\n"
+ ],
+ [
+  "anywhere flag",
+  "rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0",
+  "rules.unit_advanced_flags(usize::from(u.type_id)) & 0x20 != 0"
+ ],
+ [
+  "landable",
+  "let landable = |x: i32, y: i32| anywhere || !sites.site_c(x, y, 0);",
+  "let landable = |x: i32, y: i32| anywhere && !sites.site_c(x, y, 0);"
+ ],
+ [
+  "seen shift",
+  "(i32::from(sites.record(x, y, 0)[4]) >> (civ & 31)) & 1 != 0",
+  "(i32::from(sites.record(x, y, 0)[4]) >> ((civ + 1) & 31)) & 1 != 0"
+ ],
+ [
+  "seen byte",
+  "(i32::from(sites.record(x, y, 0)[4]) >> (civ & 31)) & 1 != 0",
+  "(i32::from(sites.record(x, y, 0)[3]) >> (civ & 31)) & 1 != 0"
+ ],
+ [
+  "ahead factor",
+  "let x2 = self.wrap_x(dx * 4 + i32::from(u.x));",
+  "let x2 = self.wrap_x(dx * 3 + i32::from(u.x));"
+ ],
+ [
+  "ahead wrap",
+  "let x2 = self.wrap_x(dx * 4 + i32::from(u.x));",
+  "let x2 = dx * 4 + i32::from(u.x);"
+ ],
+ [
+  "ahead row factor",
+  "let y2 = dy * 4 + i32::from(u.y);",
+  "let y2 = dy * 3 + i32::from(u.y);"
+ ],
+ [
+  "ahead index",
+  "let (dx, dy) = RING[inp.index.clamp(0, 7) as usize];",
+  "let (dx, dy) = RING[((inp.index + 1) & 7) as usize];"
+ ],
+ [
+  "ahead frame x",
+  "        put(&mut out.frame, 0x124, i64::from(x2));\n",
+  ""
+ ],
+ [
+  "ahead frame y",
+  "        put(&mut out.frame, 0x138, i64::from(y2));\n",
+  ""
+ ],
+ [
+  "ahead inside",
+  "if sites.inside(x2, y2) && !seen(x2, y2) && landable(x2, y2) {",
+  "if !seen(x2, y2) && landable(x2, y2) {"
+ ],
+ [
+  "ahead seen",
+  "if sites.inside(x2, y2) && !seen(x2, y2) && landable(x2, y2) {",
+  "if sites.inside(x2, y2) && seen(x2, y2) && landable(x2, y2) {"
+ ],
+ [
+  "ahead seen dropped",
+  "if sites.inside(x2, y2) && !seen(x2, y2) && landable(x2, y2) {",
+  "if sites.inside(x2, y2) && landable(x2, y2) {"
+ ],
+ [
+  "ahead landable",
+  "if sites.inside(x2, y2) && !seen(x2, y2) && landable(x2, y2) {",
+  "if sites.inside(x2, y2) && !seen(x2, y2) {"
+ ],
+ [
+  "ahead ocean",
+  "score += if sites.is_ocean(x2, y2, 0) { 2 } else { 8 };",
+  "score += if sites.is_ocean(x2, y2, 0) { 8 } else { 2 };"
+ ],
+ [
+  "ahead ocean plus",
+  "score += if sites.is_ocean(x2, y2, 0) { 2 } else { 8 };",
+  "score += if sites.is_ocean(x2, y2, 0) { 3 } else { 8 };"
+ ],
+ [
+  "ahead land plus",
+  "score += if sites.is_ocean(x2, y2, 0) { 2 } else { 8 };",
+  "score += if sites.is_ocean(x2, y2, 0) { 2 } else { 7 };"
+ ],
+ [
+  "loop bound",
+  "        for k in 0..8usize {",
+  "        for k in 0..7usize {"
+ ],
+ [
+  "loop frame",
+  "            put(&mut out.frame, 0x78, k as i64);\n",
+  ""
+ ],
+ [
+  "loop final",
+  "        put(&mut out.frame, 0x78, 8);\n",
+  ""
+ ],
+ [
+  "ring wrap",
+  "let x3 = self.wrap_x(kx + x2);",
+  "let x3 = kx + x2;"
+ ],
+ [
+  "ring row",
+  "let y3 = ky + y2;",
+  "let y3 = ky + y2 + 1;"
+ ],
+ [
+  "ring frame x",
+  "            put(&mut out.frame, 0xcc, i64::from(x3));\n",
+  ""
+ ],
+ [
+  "ring frame y",
+  "            put(&mut out.frame, 0x148, i64::from(y3));\n",
+  ""
+ ],
+ [
+  "ring inside",
+  "if !sites.inside(x3, y3) || !landable(x3, y3) {",
+  "if !landable(x3, y3) {"
+ ],
+ [
+  "ring landable",
+  "if !sites.inside(x3, y3) || !landable(x3, y3) {",
+  "if !sites.inside(x3, y3) {"
+ ],
+ [
+  "ring unseen",
+  "if !seen(x3, y3) && (!sites.is_ocean(x3, y3, 0) || inp.f144 == 2) {",
+  "if seen(x3, y3) && (!sites.is_ocean(x3, y3, 0) || inp.f144 == 2) {"
+ ],
+ [
+  "ring ocean",
+  "if !seen(x3, y3) && (!sites.is_ocean(x3, y3, 0) || inp.f144 == 2) {",
+  "if !seen(x3, y3) && (sites.is_ocean(x3, y3, 0) || inp.f144 == 2) {"
+ ],
+ [
+  "ring sea",
+  "if !seen(x3, y3) && (!sites.is_ocean(x3, y3, 0) || inp.f144 == 2) {",
+  "if !seen(x3, y3) && (!sites.is_ocean(x3, y3, 0) || inp.f144 == 1) {"
+ ],
+ [
+  "ring sea dropped",
+  "if !seen(x3, y3) && (!sites.is_ocean(x3, y3, 0) || inp.f144 == 2) {",
+  "if !seen(x3, y3) && !sites.is_ocean(x3, y3, 0) {"
+ ],
+ [
+  "ring land dropped",
+  "if !seen(x3, y3) && (!sites.is_ocean(x3, y3, 0) || inp.f144 == 2) {",
+  "if !seen(x3, y3) {"
+ ],
+ [
+  "ring plus",
+  "                score += 2;\n                written = true;\n            }\n            if sites.unit_owner",
+  "                score += 3;\n                written = true;\n            }\n            if sites.unit_owner"
+ ],
+ [
+  "unit test",
+  "if sites.unit_owner(x3, y3, 0) >= 0 {",
+  "if sites.unit_owner(x3, y3, 0) > 0 {"
+ ],
+ [
+  "unit minus",
+  "                score -= 2;\n",
+  "                score -= 3;\n"
+ ],
+ [
+  "f154 test",
+  "            if inp.f154 != 0 {\n                let t",
+  "            if inp.f154 == 0 {\n                let t"
+ ],
+ [
+  "terrain bytes",
+  "inp.terrain_bytes[usize::from(sites.terrain(x3, y3, 0)) & 15]",
+  "inp.terrain_bytes[usize::from(sites.terrain(x2, y2, 0)) & 15]"
+ ],
+ [
+  "terrain add",
+  "                score += t;\n                written = true;\n",
+  "                score -= t;\n                written = true;\n"
+ ],
+ [
+  "scenario b652",
+  "if inp.b652 >= 1 && inp.w31bc != 0 {",
+  "if inp.b652 >= 2 && inp.w31bc != 0 {"
+ ],
+ [
+  "scenario b652 low",
+  "if inp.b652 >= 1 && inp.w31bc != 0 {",
+  "if inp.b652 >= 0 && inp.w31bc != 0 {"
+ ],
+ [
+  "scenario word",
+  "if inp.b652 >= 1 && inp.w31bc != 0 {",
+  "if inp.b652 >= 1 {"
+ ],
+ [
+  "scenario and",
+  "if inp.b652 >= 1 && inp.w31bc != 0 {",
+  "if inp.b652 >= 1 || inp.w31bc != 0 {"
+ ],
+ [
+  "scenario twice",
+  "                if inp.b652 >= 1 && inp.w31bc != 0 {\n                    score += t;",
+  "                if inp.b652 >= 1 && inp.w31bc != 0 {\n                    score += 1;"
+ ],
+ [
+  "final frame",
+  "        if written {\n            put(&mut out.frame, 0x14, i64::from(score));\n        }",
+  "        let _ = written;"
+ ]
+]

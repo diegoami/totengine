@@ -91,7 +91,11 @@ pub struct Prologue {
 impl WorldState {
     /// `0x42fffc(x, y, owner, -1, -1)`: the live city of the active map nearest to the tile,
     /// of `owner` only when it is given, with its distance; the later slot wins a tie.
-    fn unit_ai_nearest_city(&self, at: (i32, i32), owner: Option<u8>) -> (Option<usize>, i32) {
+    pub(crate) fn unit_ai_nearest_city(
+        &self,
+        at: (i32, i32),
+        owner: Option<u8>,
+    ) -> (Option<usize>, i32) {
         let (mut best, mut found) = (NO_CITY_DISTANCE, None);
         for (slot, c) in self.cities.iter().enumerate() {
             if c.city_id == 0 || c.map_id != 0 {

@@ -1,0 +1,112 @@
+[
+ [
+  "view call",
+  "    let mut calls = vec![\"view\".to_string()];",
+  "    let mut calls = vec![];"
+ ],
+ [
+  "spent test",
+  "    if inp.spent != 0 && inp.orders == 0x0c && inp.hold == 0 {",
+  "    if inp.spent == 0 && inp.orders == 0x0c && inp.hold == 0 {"
+ ],
+ [
+  "spent dropped",
+  "    if inp.spent != 0 && inp.orders == 0x0c && inp.hold == 0 {",
+  "    if inp.orders == 0x0c && inp.hold == 0 {"
+ ],
+ [
+  "orders test",
+  "    if inp.spent != 0 && inp.orders == 0x0c && inp.hold == 0 {",
+  "    if inp.spent != 0 && inp.orders == 0x0b && inp.hold == 0 {"
+ ],
+ [
+  "orders dropped",
+  "    if inp.spent != 0 && inp.orders == 0x0c && inp.hold == 0 {",
+  "    if inp.spent != 0 && inp.hold == 0 {"
+ ],
+ [
+  "hold test",
+  "    if inp.spent != 0 && inp.orders == 0x0c && inp.hold == 0 {",
+  "    if inp.spent != 0 && inp.orders == 0x0c && inp.hold != 0 {"
+ ],
+ [
+  "hold dropped",
+  "    if inp.spent != 0 && inp.orders == 0x0c && inp.hold == 0 {",
+  "    if inp.spent != 0 && inp.orders == 0x0c {"
+ ],
+ [
+  "skip ai",
+  "        run_ai = false;\n        if inp.role == 2 {",
+  "        if inp.role == 2 {"
+ ],
+ [
+  "role 2",
+  "        if inp.role == 2 {\n            calls.push",
+  "        if inp.role == 1 {\n            calls.push"
+ ],
+ [
+  "site call",
+  "            calls.push(format!(\"site:{}:{}:{}\", inp.at.0, inp.at.1, inp.owner));\n",
+  ""
+ ],
+ [
+  "site args",
+  "format!(\"site:{}:{}:{}\", inp.at.0, inp.at.1, inp.owner)",
+  "format!(\"site:{}:{}:{}\", inp.at.1, inp.at.0, inp.owner)"
+ ],
+ [
+  "site answer",
+  "            run_ai = inp.site != 0;",
+  "            run_ai = inp.site == 0;"
+ ],
+ [
+  "site answer dropped",
+  "            run_ai = inp.site != 0;",
+  "            run_ai = true;"
+ ],
+ [
+  "ai call",
+  "        calls.push(\"ai\".to_string());\n",
+  ""
+ ],
+ [
+  "ai answer",
+  "        finish = inp.ai == 0 && inp.moves != 0;",
+  "        finish = inp.ai != 0 && inp.moves != 0;"
+ ],
+ [
+  "ai moves",
+  "        finish = inp.ai == 0 && inp.moves != 0;",
+  "        finish = inp.ai == 0 && inp.moves == 0;"
+ ],
+ [
+  "ai moves dropped",
+  "        finish = inp.ai == 0 && inp.moves != 0;",
+  "        finish = inp.ai == 0;"
+ ],
+ [
+  "ai answer dropped",
+  "        finish = inp.ai == 0 && inp.moves != 0;",
+  "        finish = inp.moves != 0;"
+ ],
+ [
+  "job call",
+  "        calls.push(format!(\"job:{}\", inp.slot));\n",
+  ""
+ ],
+ [
+  "job answer",
+  "        if inp.job == 0 {",
+  "        if inp.job != 0 {"
+ ],
+ [
+  "spend call",
+  "        calls.push(format!(\"spend:{}\", inp.slot));\n",
+  ""
+ ],
+ [
+  "spend byte",
+  "            spent = inp.allowance;",
+  "            spent = inp.spent;"
+ ]
+]

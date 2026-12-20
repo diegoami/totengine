@@ -1,0 +1,512 @@
+[
+ [
+  "draw clamp low",
+  "value.clamp(lo, hi)",
+  "value.clamp(lo, hi + 1)"
+ ],
+ [
+  "draw clamp dropped",
+  "            value.clamp(lo, hi)\n",
+  "            value\n"
+ ],
+ [
+  "draw index",
+  "out.draws.len() % inp.rand.len().max(1)",
+  "(out.draws.len() + 1) % inp.rand.len().max(1)"
+ ],
+ [
+  "draw uncounted",
+  "            out.draws.push((lo, hi));\n",
+  "            let _ = (lo, hi);\n"
+ ],
+ [
+  "gate head test",
+  "            if head >= 0\n                && inp.owner == civ\n                && sum(2) >= 2",
+  "            if inp.owner == civ\n                && sum(2) >= 2"
+ ],
+ [
+  "gate owner test",
+  "            if head >= 0\n                && inp.owner == civ\n                && sum(2) >= 2",
+  "            if head >= 0\n                && sum(2) >= 2"
+ ],
+ [
+  "gate owner inverted",
+  "            if head >= 0\n                && inp.owner == civ\n                && sum(2) >= 2",
+  "            if head >= 0\n                && inp.owner != civ\n                && sum(2) >= 2"
+ ],
+ [
+  "gate stack bound",
+  "                && sum(2) >= 2\n",
+  "                && sum(2) >= 3\n"
+ ],
+ [
+  "gate stack bound low",
+  "                && sum(2) >= 2\n",
+  "                && sum(2) >= 1\n"
+ ],
+ [
+  "gate city",
+  "                && sites.city_owner(x, y, 0) < 0\n                && flags & 0x42 != 0x40",
+  "                && flags & 0x42 != 0x40"
+ ],
+ [
+  "gate city inverted",
+  "                && sites.city_owner(x, y, 0) < 0\n                && flags & 0x42 != 0x40",
+  "                && sites.city_owner(x, y, 0) >= 0\n                && flags & 0x42 != 0x40"
+ ],
+ [
+  "gate flags mask",
+  "flags & 0x42 != 0x40",
+  "flags & 0x43 != 0x40"
+ ],
+ [
+  "gate flags value",
+  "flags & 0x42 != 0x40",
+  "flags & 0x42 != 0x42"
+ ],
+ [
+  "gate flags dropped",
+  "                && flags & 0x42 != 0x40\n            {",
+  "            {"
+ ],
+ [
+  "gate stop",
+  "                out.stop = \"518c2f\";\n                return out;\n            }\n            put(&mut out.frame, 0x14, 0);",
+  "                out.stop = \"519484\";\n                return out;\n            }\n            put(&mut out.frame, 0x14, 0);"
+ ],
+ [
+  "initial score frame",
+  "            put(&mut out.frame, 0x14, 0);\n            if inp.f154 != 0 {",
+  "            if inp.f154 != 0 {"
+ ],
+ [
+  "f154 test",
+  "            if inp.f154 != 0 {\n                if inp.f7c == 10",
+  "            if inp.f154 == 0 {\n                if inp.f7c == 10"
+ ],
+ [
+  "f154 f7c test",
+  "if inp.f7c == 10 && self.adjacent_enemy((x, y), civ as usize) >= 0 {",
+  "if inp.f7c == 9 && self.adjacent_enemy((x, y), civ as usize) >= 0 {"
+ ],
+ [
+  "f154 f7c dropped",
+  "if inp.f7c == 10 && self.adjacent_enemy((x, y), civ as usize) >= 0 {",
+  "if self.adjacent_enemy((x, y), civ as usize) >= 0 {"
+ ],
+ [
+  "f154 enemy inverted",
+  "if inp.f7c == 10 && self.adjacent_enemy((x, y), civ as usize) >= 0 {",
+  "if inp.f7c == 10 && self.adjacent_enemy((x, y), civ as usize) < 0 {"
+ ],
+ [
+  "f154 enemy dropped",
+  "if inp.f7c == 10 && self.adjacent_enemy((x, y), civ as usize) >= 0 {",
+  "if inp.f7c == 10 {"
+ ],
+ [
+  "f154 draw range",
+  "                score = draw(0, 4, &mut out);\n                put(&mut out.frame, 0x14, i64::from(score));\n                return out;",
+  "                score = draw(0, 3, &mut out);\n                put(&mut out.frame, 0x14, i64::from(score));\n                return out;"
+ ],
+ [
+  "f154 draw low",
+  "                score = draw(0, 4, &mut out);\n                put(&mut out.frame, 0x14, i64::from(score));\n                return out;",
+  "                score = draw(1, 4, &mut out);\n                put(&mut out.frame, 0x14, i64::from(score));\n                return out;"
+ ],
+ [
+  "f154 frame",
+  "                score = draw(0, 4, &mut out);\n                put(&mut out.frame, 0x14, i64::from(score));\n                return out;",
+  "                score = draw(0, 4, &mut out);\n                return out;"
+ ],
+ [
+  "byte b test",
+  "if inp.b0b == 0 && inp.f7c != 10 {",
+  "if inp.b0b != 0 && inp.f7c != 10 {"
+ ],
+ [
+  "byte b dropped",
+  "if inp.b0b == 0 && inp.f7c != 10 {",
+  "if inp.f7c != 10 {"
+ ],
+ [
+  "byte f7c test",
+  "if inp.b0b == 0 && inp.f7c != 10 {",
+  "if inp.b0b == 0 && inp.f7c == 10 {"
+ ],
+ [
+  "byte f7c dropped",
+  "if inp.b0b == 0 && inp.f7c != 10 {",
+  "if inp.b0b == 0 {"
+ ],
+ [
+  "small draw range",
+  "let r = draw(0, 2, &mut out);",
+  "let r = draw(0, 3, &mut out);"
+ ],
+ [
+  "small draw low",
+  "let r = draw(0, 2, &mut out);",
+  "let r = draw(1, 2, &mut out);"
+ ],
+ [
+  "small role 0",
+  "score = if role == 0 {",
+  "score = if role == 1 {"
+ ],
+ [
+  "small t0 twice",
+  "r - 2 * inp.t0",
+  "r - inp.t0"
+ ],
+ [
+  "small t1",
+  "                    r - inp.t1\n",
+  "                    r - inp.t0\n"
+ ],
+ [
+  "general draw range",
+  "        score = draw(0, 4, &mut out);\n        put(&mut out.frame, 0x14, i64::from(score));\n        if head >= 0 && inp.owner == civ {",
+  "        score = draw(0, 3, &mut out);\n        put(&mut out.frame, 0x14, i64::from(score));\n        if head >= 0 && inp.owner == civ {"
+ ],
+ [
+  "general head test",
+  "        if head >= 0 && inp.owner == civ {\n            if flags",
+  "        if inp.owner == civ {\n            if flags"
+ ],
+ [
+  "general owner test",
+  "        if head >= 0 && inp.owner == civ {\n            if flags",
+  "        if head >= 0 {\n            if flags"
+ ],
+ [
+  "threat flags",
+  "flags & 0x43 == 1 &&",
+  "flags & 0x42 == 1 &&"
+ ],
+ [
+  "threat flags value",
+  "flags & 0x43 == 1 &&",
+  "flags & 0x43 == 0 &&"
+ ],
+ [
+  "threat foreign",
+  "&& self.neighbour_foreign((x, y), civ as usize).0 {",
+  "&& !self.neighbour_foreign((x, y), civ as usize).0 {"
+ ],
+ [
+  "threat foreign dropped",
+  "            if flags & 0x43 == 1 && self.neighbour_foreign((x, y), civ as usize).0 {",
+  "            if flags & 0x43 == 1 {"
+ ],
+ [
+  "threat frame",
+  "                put(&mut out.frame, 0x19c, i64::from(role));\n",
+  ""
+ ],
+ [
+  "threat r0 count",
+  "                        let c8 = count(0);\n",
+  "                        let c8 = count(1);\n"
+ ],
+ [
+  "threat r0 frame",
+  "                        let c8 = count(0);\n                        put(&mut out.frame, 0xc8, i64::from(c8));",
+  "                        let c8 = count(0);"
+ ],
+ [
+  "threat r0 bound",
+  "                        if c8 < 1 && count(1) != 0 {",
+  "                        if c8 < 2 && count(1) != 0 {"
+ ],
+ [
+  "threat r0 mate",
+  "                        if c8 < 1 && count(1) != 0 {",
+  "                        if c8 < 1 && count(2) != 0 {"
+ ],
+ [
+  "threat r0 mate dropped",
+  "                        if c8 < 1 && count(1) != 0 {",
+  "                        if c8 < 1 {"
+ ],
+ [
+  "threat r0 plus",
+  "                            score += 8;\n                        } else {\n                            score -= 8 * c8;",
+  "                            score += 4;\n                        } else {\n                            score -= 8 * c8;"
+ ],
+ [
+  "threat r0 minus",
+  "                            score -= 8 * c8;",
+  "                            score -= 4 * c8;"
+ ],
+ [
+  "threat r1 count",
+  "                        let c8 = count(1);\n                        put(&mut out.frame, 0xc8, i64::from(c8));\n                        if c8 < 1 {",
+  "                        let c8 = count(0);\n                        put(&mut out.frame, 0xc8, i64::from(c8));\n                        if c8 < 1 {"
+ ],
+ [
+  "threat r1 bound",
+  "                        if c8 < 1 {\n                            score += 8;\n                        } else {\n                            score -= 4 * c8;",
+  "                        if c8 < 2 {\n                            score += 8;\n                        } else {\n                            score -= 4 * c8;"
+ ],
+ [
+  "threat r1 plus",
+  "                        if c8 < 1 {\n                            score += 8;\n                        } else {\n                            score -= 4 * c8;",
+  "                        if c8 < 1 {\n                            score += 4;\n                        } else {\n                            score -= 4 * c8;"
+ ],
+ [
+  "threat r1 minus",
+  "                            score -= 4 * c8;",
+  "                            score -= 8 * c8;"
+ ],
+ [
+  "threat r2 plus count",
+  "                        if count(4) != 0 {\n                            score += 8;\n                        }\n                        score -= 4 * count(2);",
+  "                        if count(3) != 0 {\n                            score += 8;\n                        }\n                        score -= 4 * count(2);"
+ ],
+ [
+  "threat r2 plus",
+  "                        if count(4) != 0 {\n                            score += 8;\n                        }\n                        score -= 4 * count(2);",
+  "                        if count(4) != 0 {\n                            score += 4;\n                        }\n                        score -= 4 * count(2);"
+ ],
+ [
+  "threat r2 minus",
+  "                        score -= 4 * count(2);",
+  "                        score -= 8 * count(2);"
+ ],
+ [
+  "threat r2 minus role",
+  "                        score -= 4 * count(2);",
+  "                        score -= 4 * count(1);"
+ ],
+ [
+  "threat r4 plus count",
+  "                        if count(2) != 0 {\n                            score += 8;\n                        }\n                        score -= 8 * count(4);",
+  "                        if count(1) != 0 {\n                            score += 8;\n                        }\n                        score -= 8 * count(4);"
+ ],
+ [
+  "threat r4 plus",
+  "                        if count(2) != 0 {\n                            score += 8;\n                        }\n                        score -= 8 * count(4);",
+  "                        if count(2) != 0 {\n                            score += 4;\n                        }\n                        score -= 8 * count(4);"
+ ],
+ [
+  "threat r4 minus",
+  "                        score -= 8 * count(4);",
+  "                        score -= 4 * count(4);"
+ ],
+ [
+  "threat r4 minus role",
+  "                        score -= 8 * count(4);",
+  "                        score -= 8 * count(2);"
+ ],
+ [
+  "threat r5",
+  "                    5 | 0x15 => score -= 4,",
+  "                    5 | 0x15 => score -= 3,"
+ ],
+ [
+  "threat r5 only",
+  "                    5 | 0x15 => score -= 4,",
+  "                    5 => score -= 4,"
+ ],
+ [
+  "threat r21 only",
+  "                    5 | 0x15 => score -= 4,",
+  "                    0x15 => score -= 4,"
+ ],
+ [
+  "threat r6",
+  "                    6 if count(0) + count(1) != 0 => score += 8,\n                    _ => {}\n                }\n            } else {",
+  "                    6 if count(0) + count(1) != 0 => score += 4,\n                    _ => {}\n                }\n            } else {"
+ ],
+ [
+  "threat r6 count",
+  "                    6 if count(0) + count(1) != 0 => score += 8,\n                    _ => {}\n                }\n            } else {",
+  "                    6 if count(0) != 0 => score += 8,\n                    _ => {}\n                }\n            } else {"
+ ],
+ [
+  "calm frame",
+  "                put(&mut out.frame, 0x1a0, i64::from(role));\n",
+  ""
+ ],
+ [
+  "calm r0 divisor",
+  "0 => score += 4 * sum(0) / (sum(2) + 1),",
+  "0 => score += 4 * sum(0) / (sum(2)),"
+ ],
+ [
+  "calm r0 factor",
+  "0 => score += 4 * sum(0) / (sum(2) + 1),",
+  "0 => score += 2 * sum(0) / (sum(2) + 1),"
+ ],
+ [
+  "calm r0 mode",
+  "0 => score += 4 * sum(0) / (sum(2) + 1),",
+  "0 => score += 4 * sum(1) / (sum(2) + 1),"
+ ],
+ [
+  "calm r1 mode",
+  "1 => score += 2 * sum(3) / (sum(0) + 1),",
+  "1 => score += 2 * sum(1) / (sum(0) + 1),"
+ ],
+ [
+  "calm r1 divisor",
+  "1 => score += 2 * sum(3) / (sum(0) + 1),",
+  "1 => score += 2 * sum(3) / (sum(0)),"
+ ],
+ [
+  "calm r1 factor",
+  "1 => score += 2 * sum(3) / (sum(0) + 1),",
+  "1 => score += 3 * sum(3) / (sum(0) + 1),"
+ ],
+ [
+  "calm r5 factor",
+  "5 => score += 2 * (inp.t1 + sum(0)),",
+  "5 => score += (inp.t1 + sum(0)),"
+ ],
+ [
+  "calm r5 terrain",
+  "5 => score += 2 * (inp.t1 + sum(0)),",
+  "5 => score += 2 * (inp.t0 + sum(0)),"
+ ],
+ [
+  "calm r5 sum",
+  "5 => score += 2 * (inp.t1 + sum(0)),",
+  "5 => score += 2 * (inp.t1 + sum(2)),"
+ ],
+ [
+  "calm r6",
+  "                    6 if count(0) + count(1) != 0 => score += 8,\n                    _ => {}\n                }\n            }\n        } else if role < 6 {",
+  "                    6 if count(0) + count(1) != 0 => score += 4,\n                    _ => {}\n                }\n            }\n        } else if role < 6 {"
+ ],
+ [
+  "far role bound",
+  "        } else if role < 6 {",
+  "        } else if role < 5 {"
+ ],
+ [
+  "far role bound high",
+  "        } else if role < 6 {",
+  "        } else if role < 7 {"
+ ],
+ [
+  "far t1 factor",
+  "            score += 4 * inp.t1;",
+  "            score += 2 * inp.t1;"
+ ],
+ [
+  "far t1 term",
+  "            score += 4 * inp.t1;",
+  "            score += 4 * inp.t0;"
+ ],
+ [
+  "far base",
+  "score += 6 - (inp.t0 - 1) * inp.move_unit;",
+  "score += 5 - (inp.t0 - 1) * inp.move_unit;"
+ ],
+ [
+  "far cost",
+  "score += 6 - (inp.t0 - 1) * inp.move_unit;",
+  "score += 6 - inp.t0 * inp.move_unit;"
+ ],
+ [
+  "far move",
+  "score += 6 - (inp.t0 - 1) * inp.move_unit;",
+  "score += 6 - (inp.t0 - 1);"
+ ],
+ [
+  "far distance bound",
+  "if inp.f178 <= 3 && inp.f3c != inp.f84 {",
+  "if inp.f178 <= 4 && inp.f3c != inp.f84 {"
+ ],
+ [
+  "far distance bound low",
+  "if inp.f178 <= 3 && inp.f3c != inp.f84 {",
+  "if inp.f178 <= 2 && inp.f3c != inp.f84 {"
+ ],
+ [
+  "far home test",
+  "if inp.f178 <= 3 && inp.f3c != inp.f84 {",
+  "if inp.f178 <= 3 && inp.f3c == inp.f84 {"
+ ],
+ [
+  "far home dropped",
+  "if inp.f178 <= 3 && inp.f3c != inp.f84 {",
+  "if inp.f178 <= 3 {"
+ ],
+ [
+  "far f134",
+  "                put(&mut out.frame, 0x134, i64::from(inp.f84));\n",
+  ""
+ ],
+ [
+  "far d frame",
+  "                put(&mut out.frame, 0x6c, i64::from(d));\n",
+  ""
+ ],
+ [
+  "far city slot",
+  "let city = self.cities.get(inp.f84.max(0) as usize);",
+  "let city = self.cities.get(inp.f3c.max(0) as usize);"
+ ],
+ [
+  "far city xy",
+  "let (cx, cy) = city.map_or((0, 0), |c| (i32::from(c.x), i32::from(c.y)));",
+  "let (cx, cy) = city.map_or((0, 0), |c| (i32::from(c.y), i32::from(c.x)));"
+ ],
+ [
+  "far d1",
+  "                if d == 1 {\n                    score += if inp.t0 > inp.move_unit { -4 } else { 8 };",
+  "                if d == 0 {\n                    score += if inp.t0 > inp.move_unit { -4 } else { 8 };"
+ ],
+ [
+  "far d1 cost",
+  "score += if inp.t0 > inp.move_unit { -4 } else { 8 };",
+  "score += if inp.t0 >= inp.move_unit { -4 } else { 8 };"
+ ],
+ [
+  "far d1 minus",
+  "score += if inp.t0 > inp.move_unit { -4 } else { 8 };",
+  "score += if inp.t0 > inp.move_unit { -3 } else { 8 };"
+ ],
+ [
+  "far d1 plus",
+  "score += if inp.t0 > inp.move_unit { -4 } else { 8 };",
+  "score += if inp.t0 > inp.move_unit { -4 } else { 6 };"
+ ],
+ [
+  "far d2",
+  "} else if d == 2 && inp.t0 <= inp.move_unit && flags & 0x10 != 0 {",
+  "} else if d == 3 && inp.t0 <= inp.move_unit && flags & 0x10 != 0 {"
+ ],
+ [
+  "far d2 cost",
+  "} else if d == 2 && inp.t0 <= inp.move_unit && flags & 0x10 != 0 {",
+  "} else if d == 2 && inp.t0 < inp.move_unit && flags & 0x10 != 0 {"
+ ],
+ [
+  "far d2 cost dropped",
+  "} else if d == 2 && inp.t0 <= inp.move_unit && flags & 0x10 != 0 {",
+  "} else if d == 2 && flags & 0x10 != 0 {"
+ ],
+ [
+  "far d2 flag",
+  "} else if d == 2 && inp.t0 <= inp.move_unit && flags & 0x10 != 0 {",
+  "} else if d == 2 && inp.t0 <= inp.move_unit && flags & 0x20 != 0 {"
+ ],
+ [
+  "far d2 flag dropped",
+  "} else if d == 2 && inp.t0 <= inp.move_unit && flags & 0x10 != 0 {",
+  "} else if d == 2 && inp.t0 <= inp.move_unit {"
+ ],
+ [
+  "far d2 plus",
+  "                    score += 4;\n                }\n            }\n        }\n        put",
+  "                    score += 3;\n                }\n            }\n        }\n        put"
+ ],
+ [
+  "final frame",
+  "        put(&mut out.frame, 0x14, i64::from(score));\n        out\n    }",
+  "        out\n    }"
+ ]
+]

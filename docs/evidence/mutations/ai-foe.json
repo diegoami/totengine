@@ -1,0 +1,197 @@
+[
+ [
+  "empty test",
+  "        if inp.head < 0 {\n            out.stop = \"51a65f\";",
+  "        if inp.head < 1 {\n            out.stop = \"51a65f\";"
+ ],
+ [
+  "empty stop",
+  "            out.stop = \"51a65f\";",
+  "            out.stop = \"51a634\";"
+ ],
+ [
+  "own test",
+  "        if inp.owner == civ {\n            out.stop = \"51a634\";",
+  "        if inp.owner != civ {\n            out.stop = \"51a634\";"
+ ],
+ [
+  "own stop",
+  "            out.stop = \"51a634\";",
+  "            out.stop = \"51a65f\";"
+ ],
+ [
+  "frame 118",
+  "        put(&mut out.frame, 0x118, 1);\n",
+  ""
+ ],
+ [
+  "frame 118 value",
+  "        put(&mut out.frame, 0x118, 1);",
+  "        put(&mut out.frame, 0x118, 0);"
+ ],
+ [
+  "frame a8",
+  "        put(&mut out.frame, 0xa8, 0);\n",
+  ""
+ ],
+ [
+  "f154 test",
+  "        if inp.f154 != 0 {\n            return out;",
+  "        if inp.f154 == 0 {\n            return out;"
+ ],
+ [
+  "f154 dropped",
+  "        if inp.f154 != 0 {\n            return out;\n        }\n",
+  ""
+ ],
+ [
+  "role 7",
+  "if rules.unit_role(usize::from(u.type_id)).unwrap_or(0) as i8 == 7 {",
+  "if rules.unit_role(usize::from(u.type_id)).unwrap_or(0) as i8 == 6 {"
+ ],
+ [
+  "role 7 dropped",
+  "        if rules.unit_role(usize::from(u.type_id)).unwrap_or(0) as i8 == 7 {\n            return out;\n        }\n",
+  ""
+ ],
+ [
+  "sea domain",
+  "if inp.f144 == 2 && me.hold != 0 {",
+  "if inp.f144 == 1 && me.hold != 0 {"
+ ],
+ [
+  "sea hold",
+  "if inp.f144 == 2 && me.hold != 0 {",
+  "if inp.f144 == 2 && me.hold == 0 {"
+ ],
+ [
+  "sea hold dropped",
+  "if inp.f144 == 2 && me.hold != 0 {",
+  "if inp.f144 == 2 {"
+ ],
+ [
+  "land tile",
+  "if !sites.is_ocean(inp.tile.0, inp.tile.1, 0) && me.attack <= 2 {",
+  "if sites.is_ocean(inp.tile.0, inp.tile.1, 0) && me.attack <= 2 {"
+ ],
+ [
+  "land tile dropped",
+  "if !sites.is_ocean(inp.tile.0, inp.tile.1, 0) && me.attack <= 2 {",
+  "if me.attack <= 2 {"
+ ],
+ [
+  "land attack",
+  "if !sites.is_ocean(inp.tile.0, inp.tile.1, 0) && me.attack <= 2 {",
+  "if !sites.is_ocean(inp.tile.0, inp.tile.1, 0) && me.attack <= 3 {"
+ ],
+ [
+  "land attack low",
+  "if !sites.is_ocean(inp.tile.0, inp.tile.1, 0) && me.attack <= 2 {",
+  "if !sites.is_ocean(inp.tile.0, inp.tile.1, 0) && me.attack <= 1 {"
+ ],
+ [
+  "land attack dropped",
+  "if !sites.is_ocean(inp.tile.0, inp.tile.1, 0) && me.attack <= 2 {",
+  "if !sites.is_ocean(inp.tile.0, inp.tile.1, 0) {"
+ ],
+ [
+  "stack bound",
+  "if self.stack_sum(rules, unit as i32, 2) > 1 {",
+  "if self.stack_sum(rules, unit as i32, 2) > 2 {"
+ ],
+ [
+  "stack bound low",
+  "if self.stack_sum(rules, unit as i32, 2) > 1 {",
+  "if self.stack_sum(rules, unit as i32, 2) > 0 {"
+ ],
+ [
+  "stack mode",
+  "if self.stack_sum(rules, unit as i32, 2) > 1 {",
+  "if self.stack_sum(rules, unit as i32, 1) > 1 {"
+ ],
+ [
+  "head type",
+  "let foe = stat(self.units[inp.head as usize].type_id);",
+  "let foe = stat(u.type_id);"
+ ],
+ [
+  "head defense",
+  "if foe.defense >= me.attack || foe.attack <= me.defense {",
+  "if foe.defense > me.attack || foe.attack <= me.defense {"
+ ],
+ [
+  "head defense low",
+  "if foe.defense >= me.attack || foe.attack <= me.defense {",
+  "if foe.defense >= me.attack + 1 || foe.attack <= me.defense {"
+ ],
+ [
+  "head attack",
+  "if foe.defense >= me.attack || foe.attack <= me.defense {",
+  "if foe.defense >= me.attack || foe.attack < me.defense {"
+ ],
+ [
+  "head attack high",
+  "if foe.defense >= me.attack || foe.attack <= me.defense {",
+  "if foe.defense >= me.attack || foe.attack <= me.defense + 1 {"
+ ],
+ [
+  "head defense dropped",
+  "if foe.defense >= me.attack || foe.attack <= me.defense {",
+  "if foe.attack <= me.defense {"
+ ],
+ [
+  "head attack dropped",
+  "if foe.defense >= me.attack || foe.attack <= me.defense {",
+  "if foe.defense >= me.attack {"
+ ],
+ [
+  "head and",
+  "if foe.defense >= me.attack || foe.attack <= me.defense {",
+  "if foe.defense >= me.attack && foe.attack <= me.defense {"
+ ],
+ [
+  "head swapped",
+  "if foe.defense >= me.attack || foe.attack <= me.defense {",
+  "if foe.attack >= me.attack || foe.defense <= me.defense {"
+ ],
+ [
+  "own ocean",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 == 0 {",
+  "if !sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 == 0 {"
+ ],
+ [
+  "own ocean dropped",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 == 0 {",
+  "if inp.f144 == 0 && me.flags & 4 == 0 {"
+ ],
+ [
+  "own ocean domain",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 == 0 {",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 != 0 && me.flags & 4 == 0 {"
+ ],
+ [
+  "own ocean domain dropped",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 == 0 {",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && me.flags & 4 == 0 {"
+ ],
+ [
+  "own ocean flag",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 == 0 {",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 8 == 0 {"
+ ],
+ [
+  "own ocean flag inverted",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 == 0 {",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 != 0 {"
+ ],
+ [
+  "own ocean flag dropped",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 && me.flags & 4 == 0 {",
+  "if sites.is_ocean(i32::from(u.x), i32::from(u.y), 0) && inp.f144 == 0 {"
+ ],
+ [
+  "pass stop",
+  "        out.stop = \"519b27\";",
+  "        out.stop = \"518c2f\";"
+ ]
+]

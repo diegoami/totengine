@@ -10681,3 +10681,44 @@ equivalents), `native_role1_vectors` (**73 breakages**), `native_join_vectors` (
 - **Walk set-up** (`0x518a71..0x518c2a`): resets `-0x34`, `-0xf8` to -999, `-0xc4` to 8, `-0x64`, `-0x4c` to 0; a role 4 unit on go-to orders in a stack above 1 away from its city sets `-0xa0`; a
   foreign neighbour on the same terrain kind (`0x56b1d3`) clears the step byte (`+0xd`) else `-0x64` = 1 unless `-0xa0`; a scenario (`0x607640` bit `0x80`, `0x5f5e50` bit 8) zeroes
   `-0x64`; a role 1 unit becomes role 0 by the best type's attack/defense and the landmass mark byte (`0x5f7170`, bit `0x10`) or `-0xf4`. The loop index `-0x5c` starts at 0.
+
+## The unit AI's direction loop (`0x518c2f`..`0x519e19`, `0x51aade`..`0x51aca2`)
+
+The eight-neighbour loop of the generic role code (`-0x5c` the direction index, `-0x34` the best score, `-0xc4` the best direction) is checked block by block from sentinel
+frames, 2,000 native contexts each, over the 20x20 harness map ([`tools/ai_tile_check.py`](../../tools/ai_tile_check.py), `ai_score_check.py`, `ai_dir_check.py`, `ai_terr_check.py`,
+`ai_foe_check.py`, `ai_hold_check.py`, `ai_seize_check.py`, `ai_strike_check.py`, `ai_empty_check.py`, `ai_shore_check.py`, `ai_ahead_check.py`, `ai_pick_check.py`; `ai-tile`, `ai-score`, `ai-dir`, `ai-terr`, `ai-foe`, `ai-hold`, `ai-seize`, `ai-strike`, `ai-empty`, `ai-shore`, `ai-ahead`, `ai-pick` `.json` and `-vectors.txt` here), with
+the kernels in [`engine::ai_ferry::{tile, score, penalty, terr, foe, hold, seize, strike, empty, shore, ahead, pick}`](../../crates/engine/src/ai_ferry/) (**not wired**; every block's replay test and its breakages are in the
+table below). With them the whole generic role code `0x518349`..`0x51aca2` is ported; what is left of the unit AI is the dispatcher `0x51b2bf` and its caller loops `0x51b414`, `0x473127`.
+
+| Block | Range | Replay test | Breakages (+ documented equivalents) |
+|---|---|---|---|
+| Tile gate | `0x518c32..0x518e9b` | `native_tile_vectors` | 53 (+3 equivalents) |
+| Tile score | `0x518e9b`/`0x518ff4`..`0x519484` | `native_score_vectors` | 101 (+1 equivalents) |
+| Direction penalty | `0x519484..0x519547` | `native_dir_vectors` | 21 (+2 equivalents) |
+| Territory score | `0x519547..0x519949` | `native_terr_vectors` | 69 (+1 equivalents) |
+| Foreign-stack pre-checks | `0x519949..0x519b27` | `native_foe_vectors` | 37 (+2 equivalents) |
+| Foreign-stack standing | `0x519b27..0x519cc9` | `native_hold_vectors` | 42 (+2 equivalents) |
+| Stack capture | `0x519cc9..0x518c2f` | `native_seize_vectors` | 59 (+2 equivalents) |
+| Attack evaluation | `0x51a01d..0x51a62f`, `0x51a634..0x51a65a` | `native_strike_vectors` | 102 (+1 equivalents) |
+| Empty-tile scoring | `0x51a65f..0x51a76d` | `native_empty_vectors` | 29 (+1 equivalents) |
+| Landing and airbase terms | `0x51a76d..0x51a820` | `native_shore_vectors` | 20 (+1 equivalents) |
+| Lookahead terms | `0x51a820..0x51aade` | `native_ahead_vectors` | 44 (+1 equivalents) |
+| Best-direction update and the pick | `0x51aade..0x518c2f`, `0x51abec..0x51aca2` | `native_pick_vectors` | 48 |
+
+What the blocks do: the **tile gate** takes the neighbour tile (the table offsets, the column wrapped), skips it when off the map, not landable (`0x57073a`), ocean for a land unit or
+(for a sea unit) land without a foreign stack, and finds the tile's stack unit `-0x50` and owner `-0x74`; the **tile score** draws `rand(0, 4)` (or the terrain-based `rand(0, 2)` terms
+for a unit with a clear step byte) and adds the role's stack terms (own stack, threatened tile) or the terrain and city-distance terms (empty or foreign tile); the **direction
+penalty** takes twice the squared turn from the unit's last step off the score (an air unit draws instead); the **territory score** weighs the tile's claimant and a nearby foreign
+city by treaty, attitude (`0x4546ae`) and reputation; the **foreign-stack pre-checks** send an empty tile to the empty-tile scoring, an own stack to the defense term and skip the
+tiles a transport or a land unit cannot take; the **standing** block keys on the treaty with the owner (attitude, reputation and `rand(0, 19)`) and values a lone role-6 stack next to an
+own city at 60; the **stack capture** seizes a lone fortified stack of a civ at peace (`0x4a7eb3`, reported); the **attack evaluation** chooses the stack's defender (`0x53fa30`, reported), reads the combat odds probe (`0x541425(unit, dir, 0)`, reported), scales it by the stacks' costs, roles, hit points and notes and adds four times it to the score, or takes a lone fortified stack with a draw; the **empty-tile scoring** values a city of another civ (999 when it may be seized) and a goody hut (+20), the **landing and airbase terms** add 10 for the home water body and skip a foreign airbase, the **lookahead terms** score the tile four steps ahead and its neighbours (unseen land 8, ocean 2, units, terrain); the **update** keeps the best scaled score and direction and the **pick** after the
+loop turns a move that would leave too few moves, or a best score that is not the best raw one, into direction 8.
+
+## The unit AI's dispatcher (`0x51b2bf`)
+
+The routine that runs the unit AI for one unit: [`tools/ai_dispatch_check.py`](../../tools/ai_dispatch_check.py) ([`ai-dispatch.json`](ai-dispatch.json), [`ai-dispatch-vectors.txt`](ai-dispatch-vectors.txt))
+calls the unpatched civ2.bak routine whole (`Original.call`) over 2,000 random units with the view refresh `0x46d7ed`, the unit AI `0x50ee31`, the role-2 site test `0x56af1f` and the job test
+`0x4a399a` recorded and answering as the case says, and the moves left `0x568f99` and the spend-all-movement `0x56cddc` native,
+[`engine::ai_ferry::dispatch`](../../crates/engine/src/ai_ferry/dispatch.rs) (**not wired**; `native_dispatch_vectors`, **22 breakages**
+([`mutations/ai-dispatch.json`](mutations/ai-dispatch.json))): a unit with movement spent on go-to orders (`0x0c`) whose type holds nothing skips the AI unless it is a role 2 unit whose tile the
+site test accepts; a unit the AI answered 0 for with moves left, or one that did not run the AI, is finished: with no job (`0x4a399a`) its movement is spent.

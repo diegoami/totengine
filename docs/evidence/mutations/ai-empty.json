@@ -1,0 +1,152 @@
+[
+ [
+  "landing row",
+  "        sites.landing[0] = inp.landing;\n",
+  "        let _ = inp.landing;\n"
+ ],
+ [
+  "city test",
+  "if sites.city_owner(x, y, 0) >= 0 && inp.owner != civ {",
+  "if sites.city_owner(x, y, 0) > 0 && inp.owner != civ {"
+ ],
+ [
+  "city dropped",
+  "if sites.city_owner(x, y, 0) >= 0 && inp.owner != civ {",
+  "if inp.owner != civ {"
+ ],
+ [
+  "own test",
+  "if sites.city_owner(x, y, 0) >= 0 && inp.owner != civ {",
+  "if sites.city_owner(x, y, 0) >= 0 && inp.owner == civ {"
+ ],
+ [
+  "own dropped",
+  "if sites.city_owner(x, y, 0) >= 0 && inp.owner != civ {",
+  "if sites.city_owner(x, y, 0) >= 0 {"
+ ],
+ [
+  "owner range",
+  "if (0..8).contains(&inp.owner) {",
+  "if (0..7).contains(&inp.owner) {"
+ ],
+ [
+  "treaty row",
+  "self.diplomacy[civ as usize & 7][inp.owner as usize]",
+  "self.diplomacy[inp.owner as usize][civ as usize & 7]"
+ ],
+ [
+  "claimed bits",
+  "let claimed = word & 0xe != 0;",
+  "let claimed = word & 0x6 != 0;"
+ ],
+ [
+  "claimed bits wide",
+  "let claimed = word & 0xe != 0;",
+  "let claimed = word & 0x1e != 0;"
+ ],
+ [
+  "claimed bit 8",
+  "let claimed = word & 0xe != 0;",
+  "let claimed = word & 0x6 != 0 && word & 8 == 0;"
+ ],
+ [
+  "seize unclaimed",
+  "            let seize = !claimed\n",
+  "            let seize = claimed\n"
+ ],
+ [
+  "seize reputation",
+  "i32::from(inp.reputation[inp.owner as usize & 7]) > 6",
+  "i32::from(inp.reputation[inp.owner as usize & 7]) > 7"
+ ],
+ [
+  "seize reputation low",
+  "i32::from(inp.reputation[inp.owner as usize & 7]) > 6",
+  "i32::from(inp.reputation[inp.owner as usize & 7]) > 5"
+ ],
+ [
+  "seize reputation dropped",
+  "                || (i32::from(inp.reputation[inp.owner as usize & 7]) > 6\n                    && word & 0x10 != 0\n",
+  "                || (word & 0x10 != 0\n"
+ ],
+ [
+  "seize reputation index",
+  "inp.reputation[inp.owner as usize & 7]",
+  "inp.reputation[civ as usize & 7]"
+ ],
+ [
+  "seize bit",
+  "&& word & 0x10 != 0\n",
+  "&& word & 0x20 != 0\n"
+ ],
+ [
+  "seize bit dropped",
+  "                    && word & 0x10 != 0\n",
+  ""
+ ],
+ [
+  "seize alliance",
+  "                    && word & 8 == 0);",
+  "                    && word & 8 != 0);"
+ ],
+ [
+  "seize alliance dropped",
+  "                    && word & 0x10 != 0\n                    && word & 8 == 0);",
+  "                    && word & 0x10 != 0);"
+ ],
+ [
+  "skip stop",
+  "                out.stop = \"518c2f\";\n                return out;",
+  "                out.stop = \"51a76d\";\n                return out;"
+ ],
+ [
+  "score value",
+  "            score = 999;\n",
+  "            score = 998;\n"
+ ],
+ [
+  "score frame",
+  "            put(&mut out.frame, 0x14, 999);\n",
+  "            put(&mut out.frame, 0x14, 998);\n"
+ ],
+ [
+  "score frame dropped",
+  "            put(&mut out.frame, 0x14, 999);\n",
+  ""
+ ],
+ [
+  "a0 frame",
+  "            put(&mut out.frame, 0xa0, 0);\n",
+  ""
+ ],
+ [
+  "a0 value",
+  "            put(&mut out.frame, 0xa0, 0);",
+  "            put(&mut out.frame, 0xa0, 1);"
+ ],
+ [
+  "8c frame",
+  "            put(&mut out.frame, 0x8c, 0);\n",
+  ""
+ ],
+ [
+  "8c value",
+  "            put(&mut out.frame, 0x8c, 0);",
+  "            put(&mut out.frame, 0x8c, 1);"
+ ],
+ [
+  "hut test",
+  "        if sites.hut(x, y, 0) {",
+  "        if !sites.hut(x, y, 0) {"
+ ],
+ [
+  "hut plus",
+  "            score += 0x14;",
+  "            score += 0x13;"
+ ],
+ [
+  "hut frame",
+  "            put(&mut out.frame, 0x14, i64::from(score));\n        }\n        out",
+  "        }\n        out"
+ ]
+]

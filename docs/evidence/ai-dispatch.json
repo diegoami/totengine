@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_dispatch_check.py",
+  "entry": "0x51b2bf",
+  "stops": {
+    "done": 2000
+  },
+  "count": 2000,
+  "seed": 5987,
+  "vectors_sha256": "a810bc5d3c505abe12d7d7d7e7830f7cd504f0b739fa2dc90ea741032f2a8332"
+}

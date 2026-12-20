@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_dir_check.py",
+  "entry": "0x519484",
+  "stops": {
+    "519547": 2000
+  },
+  "count": 2000,
+  "seed": 5977,
+  "vectors_sha256": "19e7bde261cad1a26d18471d78f675ee578f9f71341b014c714f828c88a10967"
+}

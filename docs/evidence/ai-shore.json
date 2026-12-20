@@ -1,0 +1,11 @@
+{
+  "probe": "tools/ai_shore_check.py",
+  "entry": "0x51a76d",
+  "stops": {
+    "51a820": 1891,
+    "518c2f": 109
+  },
+  "count": 2000,
+  "seed": 5985,
+  "vectors_sha256": "08d1f3cb4797121a4c609dd655ee2c54660b9abddce9e2def5af969ce606d717"
+}

@@ -1,0 +1,222 @@
+[
+ [
+  "owner range",
+  "if (0..8).contains(&inp.owner) {",
+  "if (0..7).contains(&inp.owner) {"
+ ],
+ [
+  "treaty row",
+  "self.diplomacy[civ & 7][inp.owner as usize]",
+  "self.diplomacy[inp.owner as usize][civ & 7]"
+ ],
+ [
+  "treaty bits",
+  "        if treaty & 6 == 0 {\n            if (u32",
+  "        if treaty & 4 == 0 {\n            if (u32"
+ ],
+ [
+  "treaty bits wide",
+  "        if treaty & 6 == 0 {\n            if (u32",
+  "        if treaty & 7 == 0 {\n            if (u32"
+ ],
+ [
+  "present test",
+  "if (u32::from(inp.present) >> (inp.owner & 31)) & 1 == 0 {",
+  "if (u32::from(inp.present) >> (inp.owner & 31)) & 1 != 0 {"
+ ],
+ [
+  "present shift",
+  "if (u32::from(inp.present) >> (inp.owner & 31)) & 1 == 0 {",
+  "if (u32::from(inp.present) >> ((inp.owner + 1) & 31)) & 1 == 0 {"
+ ],
+ [
+  "present dropped",
+  "            if (u32::from(inp.present) >> (inp.owner & 31)) & 1 == 0 {\n                out.stop = \"51a01d\";\n                return out;\n            }\n",
+  ""
+ ],
+ [
+  "present stop",
+  "                out.stop = \"51a01d\";\n                return out;\n            }\n            if inp.role != 6 {",
+  "                out.stop = \"519cc9\";\n                return out;\n            }\n            if inp.role != 6 {"
+ ],
+ [
+  "role 6 test",
+  "            if inp.role != 6 {\n                let who",
+  "            if inp.role == 6 {\n                let who"
+ ],
+ [
+  "role 6 dropped",
+  "            if inp.role != 6 {\n                let who",
+  "            if true {\n                let who"
+ ],
+ [
+  "draw range",
+  "let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 19);",
+  "let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 18);"
+ ],
+ [
+  "draw uncounted",
+  "                out.draws.push((0, 19));\n",
+  ""
+ ],
+ [
+  "draw bounds",
+  "out.draws.push((0, 19));",
+  "out.draws.push((0, 20));"
+ ],
+ [
+  "score reputation factor",
+  "i32::from(inp.reputation[who]) * 5",
+  "i32::from(inp.reputation[who]) * 4"
+ ],
+ [
+  "score reputation index",
+  "i32::from(inp.reputation[who]) * 5",
+  "i32::from(inp.reputation[0]) * 5"
+ ],
+ [
+  "score attitude",
+  "+ i32::from(inp.attitude[who]) + draw - 10",
+  "+ draw - 10"
+ ],
+ [
+  "score attitude index",
+  "i32::from(inp.attitude[who])",
+  "i32::from(inp.attitude[0])"
+ ],
+ [
+  "score draw",
+  "+ i32::from(inp.attitude[who]) + draw - 10",
+  "+ i32::from(inp.attitude[who]) - 10"
+ ],
+ [
+  "score minus",
+  "+ draw - 10;",
+  "+ draw - 9;"
+ ],
+ [
+  "score bound",
+  "if score > 0x32 {",
+  "if score >= 0x32 {"
+ ],
+ [
+  "score bound high",
+  "if score > 0x32 {",
+  "if score > 0x33 {"
+ ],
+ [
+  "score inverted",
+  "if score > 0x32 {",
+  "if score < 0x32 {"
+ ],
+ [
+  "target treaty",
+  "        if treaty & 6 != 0\n            && inp.head >= 0",
+  "        if treaty & 6 == 0\n            && inp.head >= 0"
+ ],
+ [
+  "target treaty bit",
+  "        if treaty & 6 != 0\n            && inp.head >= 0",
+  "        if treaty & 2 != 0\n            && inp.head >= 0"
+ ],
+ [
+  "target head",
+  "&& inp.head >= 0\n",
+  "&& inp.head > 0\n"
+ ],
+ [
+  "target head dropped",
+  "            && inp.head >= 0\n",
+  ""
+ ],
+ [
+  "target role",
+  "as i8\n                == 6",
+  "as i8\n                == 5"
+ ],
+ [
+  "target stack",
+  "            && self.stack_sum(rules, inp.head, 2) == 1\n",
+  "            && self.stack_sum(rules, inp.head, 2) <= 1\n"
+ ],
+ [
+  "target stack dropped",
+  "            && self.stack_sum(rules, inp.head, 2) == 1\n",
+  ""
+ ],
+ [
+  "target attack",
+  "            && inp.attack != 0\n",
+  "            && inp.attack == 0\n"
+ ],
+ [
+  "target attack dropped",
+  "            && inp.attack != 0\n",
+  ""
+ ],
+ [
+  "city search owner",
+  "self.unit_ai_nearest_city(inp.tile, None)",
+  "self.unit_ai_nearest_city(inp.tile, Some(civ as u8))"
+ ],
+ [
+  "city frame",
+  "            put(&mut out.frame, 0x134, i64::from(slot));\n",
+  ""
+ ],
+ [
+  "city own",
+  "if owner == civ as i32 {",
+  "if owner != civ as i32 {"
+ ],
+ [
+  "city own dropped",
+  "            if owner == civ as i32 {\n                put(&mut out.frame, 0x14, 0x3c);",
+  "            {\n                put(&mut out.frame, 0x14, 0x3c);"
+ ],
+ [
+  "city value",
+  "put(&mut out.frame, 0x14, 0x3c);",
+  "put(&mut out.frame, 0x14, 0x3b);"
+ ],
+ [
+  "best test",
+  "                if inp.best < 0x3c {",
+  "                if inp.best <= 0x3c {"
+ ],
+ [
+  "best test inverted",
+  "                if inp.best < 0x3c {",
+  "                if inp.best > 0x3c {"
+ ],
+ [
+  "best raw",
+  "                    put(&mut out.frame, 0xf8, 0x3c);\n",
+  ""
+ ],
+ [
+  "best frame",
+  "                    put(&mut out.frame, 0x34, 0x3c);\n",
+  ""
+ ],
+ [
+  "best index",
+  "put(&mut out.frame, 0xc4, i64::from(inp.index));",
+  "put(&mut out.frame, 0xc4, i64::from(inp.index + 1));"
+ ],
+ [
+  "best f4c",
+  "                    put(&mut out.frame, 0x4c, 1);\n",
+  ""
+ ],
+ [
+  "best f60",
+  "put(&mut out.frame, 0x60, 2);",
+  "put(&mut out.frame, 0x60, 1);"
+ ],
+ [
+  "skip stop",
+  "                out.stop = \"518c2f\";\n            }\n        }\n        out",
+  "                out.stop = \"519cc9\";\n            }\n        }\n        out"
+ ]
+]

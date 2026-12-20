@@ -16,7 +16,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   be shown on the 20x20 harness map.
   The unit AI's shared tails are ported too (the finishing block `0x51add9` and the direction apply `0x51aca2`; `tools/ai_tail_check.py`, `tools/ai_apply_check.py`).
   The first four blocks of the generic role code (`0x518349`..`0x518c2a`: go-to, role-1 want mask, join-a-city, walk set-up) are ported as well.
-  The unit AI is not complete: the direction loop `0x518c2f`..`0x51abec` is still to be decoded and ported.
+  Most of the direction loop (`0x518c2f`..`0x51abec`: tile gate, tile score, direction penalty, territory score, foreign-stack checks, standing and capture blocks, best-direction update, the pick) is ported too.
+  The generic role code `0x518349`..`0x51aca2` is complete with the empty-tile scoring, the landing and airbase terms and the lookahead terms.
+  The unit AI is not complete: the dispatcher `0x51b2bf` and the caller loops `0x51b414`, `0x473127` are still to be ported.
 - **The unit AI's role-5 city-founder branch is ported** (groundwork, not wired): a role-5 unit whose nearest city
   is human-owned with a higher rates byte, on difficulty above 0, more than a tile away and clear of the busy-city
   flag, standing on ground worth at least 9 (the fertility, zeroed by pollution) and far enough

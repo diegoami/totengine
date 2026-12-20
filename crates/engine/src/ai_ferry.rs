@@ -26,6 +26,7 @@ pub mod notes;
 pub mod pickers;
 pub mod ring;
 pub mod settler;
+pub mod tail;
 
 use crate::WorldState;
 use std::collections::BTreeMap;

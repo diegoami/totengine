@@ -76,6 +76,8 @@ when a later fix added breakages.
 | `ai-air-raid.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_raid` | 60 (+12 not reachable or equivalent, below) |
 | `ai-air.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_routine` | 40 (+4 not reachable or equivalent, below) |
 | `ai-notes.json` | `crates/engine/src/ai_ferry/notes.rs` | `native_notes` | 66 (+3 equivalents, below) |
+| `ai-tail.json` | `crates/engine/src/ai_ferry/tail.rs` | `native_tail` | 46 |
+| `ai-apply.json` | `crates/engine/src/ai_ferry/tail.rs` | `native_apply` | 26 (+1 equivalent, below) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -181,3 +183,5 @@ flight always ends it when it has a target), the flight's mission byte `0x68` (i
 budget with an own city within it always finds a city to fly to) and the scenario words passed to the raid (the (45, 53) case is out of the harness's 20x20 map).
 The note tables' equivalents (`ai-notes.json`): the sign cast of a note's kind in the plan clear (every kind in the vectors is at most 127), the dead-unit test of the go-to
 loop (a dead unit has no moves left, which the next test rejects) and the moves test `== 0` for `<= 0` (the moves left are never negative).
+
+The apply block's equivalent (`ai-apply.json`): the orders a refused step is given before the finishing block (`0xff` or 1: both are end-turn orders that the finishing block overwrites, and the mission byte depends only on orders `0x10`).

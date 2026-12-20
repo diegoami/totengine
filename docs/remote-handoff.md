@@ -660,7 +660,7 @@ healing block at `0x512067`.
   owner nibble of city tiles (`0x57042e`), give dead slots random bytes (the dead-test mutants), and make the probe produce the rare equalities
   (the budget probe's `tune` and redraw).
 - **Composed and checked:** `air_routine` against 2,000 native calls of the whole `0x50d562` (`tools/ai_air_check.py`). The AI note tables
-  (`0x4792e5`, `0x479afc`, `0x4796d0`; `engine::ai_ferry::notes`, `tools/ai_notes_check.py`) are ported too (step 111).
+  (`0x4792e5`, `0x479afc`, `0x4796d0`; `engine::ai_ferry::notes`, `tools/ai_notes_check.py`) are ported too (step 111). The two shared tails are ported as well (step 112: `engine::ai_ferry::tail`, `tools/ai_tail_check.py` for `0x51add9` and `tools/ai_apply_check.py` for `0x51aca2`; the vectors hold the spend allowance `0x568da2` and the stack's roles).
 - **THE UNIT AI IS NOT DONE: a large block was never ported or decoded.** `0x518349`..`0x51aca2` (about 2,400 instructions, the code after the settler
   section) is the generic role dispatch for the remaining unit roles: `cmp [ebp-0xe0], N` for N = 0, 1, 2, 4, 5, 6, 7 (so at least roles 0..7 again, per
   orders `0x0c` state), the stack tests `0x56b64b`/`0x56b92f` (28 calls), the AI's own random draws `0x554aa0` (8), the foreign-neighbour test `0x56b0d3`,

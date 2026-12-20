@@ -1306,6 +1306,11 @@ the plan-note writer `0x479afc` and the AI-note writer `0x4796d0` with its recur
 after the settler section, never decoded) and the shared tails it ends in (`0x518a71`, `0x51aca2`, `0x51add9`, `0x51b0bb`; see `docs/remote-handoff.md`), then the dispatcher's
 caller loops (`0x51b414`, `0x473127`) and the wiring decision (the owner's call). The unit-AI port is therefore **not complete**.
 
+The hundred-and-twelfth step ports **the unit AI's two shared tails** (`engine::ai_ferry::tail`: `finish` for `0x51add9`..`0x51b2ba`, checked by `tools/ai_tail_check.py`, and `WorldState::apply_dir` for
+`0x51aca2`..`0x51add9`, checked by `tools/ai_apply_check.py`; 2,000 native contexts each, 46 and 26 breakages killed): the finish ends an idle unit's turn (orders, the air unit's spent byte,
+the arrival mark `0x80`) and the apply block turns the walkers' chosen direction into go-to orders `0x1c` or a spent turn. **Not wired.** **Open:** `0x518349`..`0x51aca2` (the role blocks:
+go-to handling `0x518349..0x518588` first, then the walkers from `0x518a71`), the dispatcher's caller loops (`0x51b414`, `0x473127`) and the wiring decision (the owner's call). The unit-AI port is **not complete**.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

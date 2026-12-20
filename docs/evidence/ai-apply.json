@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_apply_check.py",
+  "entry": "0x51aca2",
+  "stops": {
+    "51b2ba": 2000
+  },
+  "count": 2000,
+  "seed": 5962,
+  "vectors_sha256": "4fde3fe47e98bee1adee2051929cdd77bd35ed2db4cb38dbe7a45e69e722891b"
+}

@@ -1,0 +1,137 @@
+[
+ [
+  "dir 8 test",
+  "        if dir == 8 {\n            rec.orders = 0xff;",
+  "        if dir == 9 {\n            rec.orders = 0xff;"
+ ],
+ [
+  "dir 8 orders left",
+  "        if dir == 8 {\n            rec.orders = 0xff;\n",
+  "        if dir == 8 {\n"
+ ],
+ [
+  "dir 8 step value",
+  "                step: 0xff,\n                tile: None,",
+  "                step: 0xfe,\n                tile: None,"
+ ],
+ [
+  "dir 8 step kept",
+  "                step: 0xff,\n                tile: None,",
+  "                step,\n                tile: None,"
+ ],
+ [
+  "dir 8 finishes",
+  "                tail: finish(rec, inp),\n                step: 0xff,",
+  "                tail: TailOutcome { unit: rec, spends: 0, answer_written: true },\n                step: 0xff,"
+ ],
+ [
+  "direction table index",
+  "RING[dir as usize & 7]",
+  "RING[(dir as usize + 1) & 7]"
+ ],
+ [
+  "column not wrapped",
+  "let x = self.wrap_x(dx + tile.0);",
+  "let x = dx + tile.0;"
+ ],
+ [
+  "column dx sign",
+  "let x = self.wrap_x(dx + tile.0);",
+  "let x = self.wrap_x(tile.0 - dx);"
+ ],
+ [
+  "row dy sign",
+  "let y = dy + tile.1;",
+  "let y = tile.1 - dy;"
+ ],
+ [
+  "row dropped",
+  "let y = dy + tile.1;",
+  "let y = tile.1;"
+ ],
+ [
+  "on-map test dropped",
+  "if sites.inside(x, y) && (anywhere || !sites.site_c(x, y, 0)) {",
+  "if (anywhere || !sites.site_c(x, y, 0)) {"
+ ],
+ [
+  "landable dropped",
+  "if sites.inside(x, y) && (anywhere || !sites.site_c(x, y, 0)) {",
+  "if sites.inside(x, y) {"
+ ],
+ [
+  "anywhere dropped",
+  "if sites.inside(x, y) && (anywhere || !sites.site_c(x, y, 0)) {",
+  "if sites.inside(x, y) && !sites.site_c(x, y, 0) {"
+ ],
+ [
+  "landable inverted",
+  "(anywhere || !sites.site_c(x, y, 0)) {\n            rec.orders = 0x1c;",
+  "(anywhere || sites.site_c(x, y, 0)) {\n            rec.orders = 0x1c;"
+ ],
+ [
+  "anywhere flag",
+  "rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0\n        });",
+  "rules.unit_advanced_flags(usize::from(u.type_id)) & 0x20 != 0\n        });"
+ ],
+ [
+  "landing row dropped",
+  "        sites.landing[0] = landing;\n",
+  "        let _ = landing;\n"
+ ],
+ [
+  "go-to orders value",
+  "            rec.orders = 0x1c;\n",
+  "            rec.orders = 0x1d;\n"
+ ],
+ [
+  "go-to x dropped",
+  "            rec.goto = (x as i16, y as i16);",
+  "            rec.goto = (rec.goto.0, y as i16);"
+ ],
+ [
+  "go-to y dropped",
+  "            rec.goto = (x as i16, y as i16);",
+  "            rec.goto = (x as i16, rec.goto.1);"
+ ],
+ [
+  "go-to swapped",
+  "            rec.goto = (x as i16, y as i16);",
+  "            rec.goto = (y as i16, x as i16);"
+ ],
+ [
+  "refused orders",
+  "        } else {\n            rec.orders = 0xff;\n            rec.spent = inp.allowance;",
+  "        } else {\n            rec.orders = 1;\n            rec.spent = inp.allowance;"
+ ],
+ [
+  "refused spend dropped",
+  "            rec.spent = inp.allowance;\n            pre_spends = 1;",
+  "            pre_spends = 0;"
+ ],
+ [
+  "refused spend uncounted",
+  "            pre_spends = 1;",
+  "            pre_spends = 0;"
+ ],
+ [
+  "refused spend byte",
+  "            rec.spent = inp.allowance;\n            pre_spends = 1;",
+  "            pre_spends = 1;"
+ ],
+ [
+  "tile always reported",
+  "            tile: Some((x, y)),",
+  "            tile: Some((tile.0, y)),"
+ ],
+ [
+  "tile y reported",
+  "            tile: Some((x, y)),",
+  "            tile: Some((x, tile.1)),"
+ ],
+ [
+  "finish dropped after step",
+  "        let mut tail = finish(rec, inp);\n        tail.spends += pre_spends;",
+  "        let mut tail = finish(rec, inp);\n        tail.spends += pre_spends;\n        tail.answer_written = true;"
+ ]
+]

@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_tail_check.py",
+  "entry": "0x51add9",
+  "stops": {
+    "51b2ba": 2000
+  },
+  "count": 2000,
+  "seed": 5961,
+  "vectors_sha256": "f33aae259e90fc2909509f4256672de65ef2000551d7c8f20213aa801dfd97d4"
+}

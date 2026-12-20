@@ -10632,3 +10632,24 @@ values, 2,000 contexts (1,211 AI notes, 402 plan notes, 387 clears; 1,506 change
   starts at the place moves, into the first empty entry after it (an empty entry stops it; the last entry is overwritten), and before the insertion, for the civ the byte `0x607655`
   names, when it is not human and the kind is 2 or 3, every live unit of the civ that `0x56ca80` accepts (on the map, orders not 3, moves left) whose type's role byte
   (`+0x12`) is the kind, on the landmass of the tile (`0x5701d1`) and with moves left at least twice its distance (`0x566dad`), gets go-to orders (`0x0c`) to the tile.
+
+## The unit AI's finishing and apply blocks (`0x51aca2`, `0x51add9`)
+
+Every role block of the unit AI ends in one of two shared tails: **apply the chosen direction** (`0x51aca2`, the walkers' end; `-0xc4` is the direction, 8 = none) and
+**finish the unit's turn** (`0x51add9`, which every closed gate's `jmp 0x51add9` reaches and the apply block runs into).
+[`tools/ai_tail_check.py`](../../tools/ai_tail_check.py) ([`ai-tail.json`](ai-tail.json), [`ai-tail-vectors.txt`](ai-tail-vectors.txt)) and
+[`tools/ai_apply_check.py`](../../tools/ai_apply_check.py) ([`ai-apply.json`](ai-apply.json), [`ai-apply-vectors.txt`](ai-apply-vectors.txt)) enter the unpatched civ2.bak routine
+at those addresses from sentinel frames and stop at the epilogue `0x51b2ba`, 2,000 contexts each (the spend-all-movement `0x56cddc` is recorded and the vector holds the
+allowance `0x568da2` it writes to `+0xa`; the stack counter `0x56b92f` runs natively and the vector holds the stack's roles). The kernels are
+[`engine::ai_ferry::tail`](../../crates/engine/src/ai_ferry/tail.rs) (**not wired**; `native_tail_vectors`, **46 breakages**, and `native_apply_vectors`, **26 breakages**, 1 documented
+equivalent ([`mutations/ai-tail.json`](mutations/ai-tail.json), [`mutations/ai-apply.json`](mutations/ai-apply.json))):
+
+- **Finish** (`finish`): a unit with orders none (`0xff`), `0x10`, 1 or 2 ends its turn: orders `0x10` set the mission byte (`+0xe`) to `0x30`; a unit whose type domain (`+9`) is 1 gets orders
+  `0xff` and its spent byte (`+0xa`) raised by the move unit `0x5f5eb8`, and the routine returns at once (no write of the answer `-0xe8`); any other unit spends its movement
+  (`+0xa` becomes the allowance) and then, without `-0x144` and with a type role other than 5, takes orders 1 (2 when the flag word `+6` has bit `0x100`, `0xff` when `-0x12c` is set);
+  a role 5 unit or one with `-0x144` set takes orders `0xff`. Then, for orders `0x0c` with the go-to (`+0x14`/`+0x16`) at the unit's own tile: flag `0x80`, orders `0xff`, and a unit
+  with `+0xa` nonzero spends its movement again unless it is a role 2 unit whose stack holds no role 4 unit (`0x56b92f(unit, 4)`). The answer `-0xe8` is 0.
+- **Apply** (`WorldState::apply_dir`): direction 8 clears the step byte (`+0xd` = `0xff`) and the orders and finishes. Any other direction adds the tables `0x5d1600`/`0x5d1610` (the ring offsets)
+  to the unit's tile (column wrapped by `0x566ae2`, the frame's `-0xd0`/`-0xe4` take the new tile); a tile on the map (`0x4030f0`) that the unit's type may stand on (`0x57073a`: the
+  advanced-flag bit `0x10`, else the landing table's byte of the terrain is not -2) gives go-to orders `0x1c` with that destination, else orders `0xff` and the movement is spent; the
+  finishing block follows either way.

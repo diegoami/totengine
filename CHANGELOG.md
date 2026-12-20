@@ -14,7 +14,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   `tools/ai_notes_check.py`), every reachable mutation killed, the equivalents documented in `docs/evidence/mutations/README.md`.
   The air target search's city-tile branch is proven unreachable; the raid's scenario special case at the tile (45, 53) cannot
   be shown on the 20x20 harness map.
-  The unit AI is not complete: `0x518349`..`0x51aca2` and its shared tails are still to be decoded and ported.
+  The unit AI's shared tails are ported too (the finishing block `0x51add9` and the direction apply `0x51aca2`; `tools/ai_tail_check.py`, `tools/ai_apply_check.py`).
+  The unit AI is not complete: `0x518349`..`0x51aca2` (the generic role blocks and the walkers) is still to be decoded and ported.
 - **The unit AI's role-5 city-founder branch is ported** (groundwork, not wired): a role-5 unit whose nearest city
   is human-owned with a higher rates byte, on difficulty above 0, more than a tile away and clear of the busy-city
   flag, standing on ground worth at least 9 (the fertility, zeroed by pollution) and far enough

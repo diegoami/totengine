@@ -1,0 +1,232 @@
+[
+ [
+  "orders none dropped from the end-turn set",
+  "matches!(unit.orders, 0xff | 0x10 | 1 | 2)",
+  "matches!(unit.orders, 0x10 | 1 | 2)"
+ ],
+ [
+  "orders 0x10 dropped from the end-turn set",
+  "matches!(unit.orders, 0xff | 0x10 | 1 | 2)",
+  "matches!(unit.orders, 0xff | 1 | 2)"
+ ],
+ [
+  "orders 1 dropped from the end-turn set",
+  "matches!(unit.orders, 0xff | 0x10 | 1 | 2)",
+  "matches!(unit.orders, 0xff | 0x10 | 2)"
+ ],
+ [
+  "orders 2 dropped from the end-turn set",
+  "matches!(unit.orders, 0xff | 0x10 | 1 | 2)",
+  "matches!(unit.orders, 0xff | 0x10 | 1)"
+ ],
+ [
+  "go-to orders added to the end-turn set",
+  "matches!(unit.orders, 0xff | 0x10 | 1 | 2)",
+  "matches!(unit.orders, 0xff | 0x10 | 1 | 2 | 0x0c)"
+ ],
+ [
+  "mission 0x30 on 0x10 dropped",
+  "        if unit.orders == 0x10 {\n            unit.mission = 0x30;\n        }\n",
+  "        if unit.orders == 0x10 {\n        }\n"
+ ],
+ [
+  "mission 0x30 value",
+  "unit.mission = 0x30;",
+  "unit.mission = 0x31;"
+ ],
+ [
+  "mission written for every order",
+  "        if unit.orders == 0x10 {\n            unit.mission = 0x30;",
+  "        if true {\n            unit.mission = 0x30;"
+ ],
+ [
+  "air domain test",
+  "        if i.domain == 1 {\n            unit.orders = 0xff;",
+  "        if i.domain == 2 {\n            unit.orders = 0xff;"
+ ],
+ [
+  "air orders not cleared",
+  "            unit.orders = 0xff;\n            unit.spent = unit.spent.wrapping_add(i.move_unit);",
+  "            unit.spent = unit.spent.wrapping_add(i.move_unit);"
+ ],
+ [
+  "air spent not raised",
+  "            unit.spent = unit.spent.wrapping_add(i.move_unit);\n",
+  "            let _ = i.move_unit;\n"
+ ],
+ [
+  "air spent saturates",
+  "unit.spent.wrapping_add(i.move_unit)",
+  "unit.spent.saturating_add(i.move_unit)"
+ ],
+ [
+  "air spent subtracts",
+  "unit.spent.wrapping_add(i.move_unit)",
+  "unit.spent.wrapping_sub(i.move_unit)"
+ ],
+ [
+  "air exit still writes the answer",
+  "                answer_written: false,",
+  "                answer_written: true,"
+ ],
+ [
+  "air exit spends",
+  "            unit.spent = unit.spent.wrapping_add(i.move_unit);\n            return",
+  "            spend(&mut unit);\n            return"
+ ],
+ [
+  "spend leaves the byte",
+  "        unit.spent = i.allowance;\n",
+  "        unit.spent = unit.spent;\n"
+ ],
+ [
+  "spend not counted",
+  "        spends += 1;\n",
+  "        spends += 0;\n"
+ ],
+ [
+  "end-turn spend dropped",
+  "        spend(&mut unit);\n        if i.f144 == 0",
+  "        if i.f144 == 0"
+ ],
+ [
+  "f144 test inverted",
+  "if i.f144 == 0 && i.role != 5",
+  "if i.f144 != 0 && i.role != 5"
+ ],
+ [
+  "f144 test dropped",
+  "if i.f144 == 0 && i.role != 5",
+  "if i.role != 5"
+ ],
+ [
+  "role 5 test",
+  "if i.f144 == 0 && i.role != 5",
+  "if i.f144 == 0 && i.role != 4"
+ ],
+ [
+  "role 5 test dropped",
+  "if i.f144 == 0 && i.role != 5",
+  "if i.f144 == 0"
+ ],
+ [
+  "fortify orders 1 changed",
+  "            unit.orders = 1;\n",
+  "            unit.orders = 3;\n"
+ ],
+ [
+  "flag 0x100 test",
+  "if unit.flags & 0x100 != 0 {\n                unit.orders = 2;",
+  "if unit.flags & 0x200 != 0 {\n                unit.orders = 2;"
+ ],
+ [
+  "flag 0x100 orders value",
+  "                unit.orders = 2;\n",
+  "                unit.orders = 1;\n"
+ ],
+ [
+  "flag 0x100 ignored",
+  "            if unit.flags & 0x100 != 0 {\n                unit.orders = 2;\n            }\n",
+  ""
+ ],
+ [
+  "f12c test inverted",
+  "            if i.f12c != 0 {\n",
+  "            if i.f12c == 0 {\n"
+ ],
+ [
+  "f12c dropped",
+  "            if i.f12c != 0 {\n                unit.orders = 0xff;\n            }\n",
+  ""
+ ],
+ [
+  "f12c orders",
+  "            if i.f12c != 0 {\n                unit.orders = 0xff;",
+  "            if i.f12c != 0 {\n                unit.orders = 0x0c;"
+ ],
+ [
+  "closed orders 0xff",
+  "        } else {\n            unit.orders = 0xff;\n        }",
+  "        } else {\n            unit.orders = 1;\n        }"
+ ],
+ [
+  "arrival orders test",
+  "if unit.orders == 0x0c && unit.goto == unit.at",
+  "if unit.orders == 0x0b && unit.goto == unit.at"
+ ],
+ [
+  "arrival orders dropped",
+  "if unit.orders == 0x0c && unit.goto == unit.at",
+  "if unit.goto == unit.at"
+ ],
+ [
+  "arrival goto dropped",
+  "if unit.orders == 0x0c && unit.goto == unit.at",
+  "if unit.orders == 0x0c"
+ ],
+ [
+  "arrival x only",
+  "if unit.orders == 0x0c && unit.goto == unit.at",
+  "if unit.orders == 0x0c && unit.goto.0 == unit.at.0"
+ ],
+ [
+  "arrival y only",
+  "if unit.orders == 0x0c && unit.goto == unit.at",
+  "if unit.orders == 0x0c && unit.goto.1 == unit.at.1"
+ ],
+ [
+  "arrival flag bit",
+  "unit.flags |= 0x80;",
+  "unit.flags |= 0x40;"
+ ],
+ [
+  "arrival flag dropped",
+  "        unit.flags |= 0x80;\n",
+  ""
+ ],
+ [
+  "arrival orders cleared",
+  "        unit.flags |= 0x80;\n        unit.orders = 0xff;",
+  "        unit.flags |= 0x80;\n        unit.orders = 1;"
+ ],
+ [
+  "arrival spend gate on spent",
+  "if unit.spent != 0 && (i.role != 2 || i.role4_in_stack)",
+  "if (i.role != 2 || i.role4_in_stack)"
+ ],
+ [
+  "arrival spent test inverted",
+  "if unit.spent != 0 && (i.role != 2 || i.role4_in_stack)",
+  "if unit.spent == 0 && (i.role != 2 || i.role4_in_stack)"
+ ],
+ [
+  "arrival role 2 test",
+  "if unit.spent != 0 && (i.role != 2 || i.role4_in_stack)",
+  "if unit.spent != 0 && (i.role != 3 || i.role4_in_stack)"
+ ],
+ [
+  "arrival role 4 stack test",
+  "if unit.spent != 0 && (i.role != 2 || i.role4_in_stack)",
+  "if unit.spent != 0 && i.role != 2"
+ ],
+ [
+  "arrival role 4 stack inverted",
+  "if unit.spent != 0 && (i.role != 2 || i.role4_in_stack)",
+  "if unit.spent != 0 && (i.role != 2 || !i.role4_in_stack)"
+ ],
+ [
+  "arrival role 2 dropped",
+  "if unit.spent != 0 && (i.role != 2 || i.role4_in_stack)",
+  "if unit.spent != 0 && i.role4_in_stack"
+ ],
+ [
+  "answer never written",
+  "        spends,\n        answer_written: true,",
+  "        spends,\n        answer_written: false,"
+ ],
+ [
+  "test: role 4 count",
+  "f[3].split('/').any(|r| r == \"4\")",
+  "f[3].split('/').any(|r| r == \"5\")"
+ ]
+]

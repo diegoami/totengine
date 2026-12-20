@@ -52,6 +52,10 @@ when a later fix added breakages.
 | `ai-ring-act.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_act` | 47 |
 | `ai-ring-tail.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_tail` | 16 (+1 equivalent, below) |
 | `ai-ring-search.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_search` | 27 (+1 equivalent, below) |
+| `ai-ferry-foreign.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_foreign` | 54 (+2 equivalents, below) |
+| `ai-ferry-trade.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_trade` | 45 (+2 equivalents, below) |
+| `ai-ferry-own.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_own` | 24 |
+| `ai-ferry-explore.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_explore` | 46 (+2 equivalents, below) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -122,3 +126,9 @@ Equivalents of the ring-search lists (not in the files): the composition's holde
 civ above 7), the sign casts of a city's owner, size and route-count bytes (`as u8 as i8`; the probes' bytes never exceed
 127), and the dropped initial `-0x40 = -1` write of the stack scan (the final write always replaces it, and only final
 frame values are compared).
+
+Equivalents of the picker lists (not in the files): the foreign picker's active-civ shift `& 31` vs `& 7` and the ring
+scan's `inside` test of `0x435b65` (an off-map tile is not ocean); the trade picker's initial `-0x40 = -1` write and
+its clamp `home <= 0` (assigning 0 over 0); the exploration walk's landable gate `0x57073a` (the probe uses the
+engine's ocean-only landing policy, as `engine::coast_goto` needs) and the column draw's `width - 1` vs `width - 2`
+(the parity adjustment maps both to the same column).

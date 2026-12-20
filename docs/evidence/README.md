@@ -10360,3 +10360,65 @@ landing) and a hostile-city scenario for the second action block's `mask | 2`. T
 
 **Not wired.** Open: the rest of `0x514a0f`.., the settler section `0x516a4b`.., the air section
 `0x50d562`, AI ferrying (#114).
+
+## The ferry city pickers after the war-target picker
+
+The continuation of `0x50ee31` after the war-target picker, `0x514a0f`..`0x515af3`, is four blocks (a city
+loop each, one of them random), executed from sentinel frames by probes on
+[`tools/ai_ring_common.py`](../../tools/ai_ring_common.py) and ported in
+[`engine::ai_ferry::pickers`](../../crates/engine/src/ai_ferry/pickers.rs) (**not wired**). Nothing is stubbed
+but the AI's `rand(lo, hi)` `0x554aa0`, which the explore probe answers from the case's draws (logged). New
+shared pieces ported with them: `0x570e6e(landmass, body)` (bit `body & 7` of byte `body >> 3` in the landmass
+record's water-body set `0x61bcaf + 40 * landmass`, an input table) and `0x435b65(city, landmass)` (the city's
+tile is on the landmass, or an ocean tile of its ring touches a body the landmass touches; **the scan steps `k`
+by 1 past a skipped tile and by `(2 - (k & 1)) + 1` past a tested one**, visiting 0, 3, 5, 7 after a miss, a
+step the first port read wrong and the native vectors caught). A city slot past the table reads the native
+table's zeroed record (a city at (0, 0), owner 0). Landmass numbers up to 17, 254 and 255 are drawn so the
+byte index `body >> 3` and the `< 255` bound vary.
+
+- **Foreign-city picker** `0x514a0f`..`0x514eaa` ([`tools/ai_ferry_foreign_check.py`](../../tools/ai_ferry_foreign_check.py);
+  [`ai-ferry-foreign.json`](ai-ferry-foreign.json), [`ai-ferry-foreign-vectors.txt`](ai-ferry-foreign-vectors.txt);
+  stop `514eaa` 2,000, 274 `0x505b1f` calls; `native_ferry_foreign_vectors`; **54 breakages**
+  ([`mutations/ai-ferry-foreign.json`](mutations/ai-ferry-foreign.json))). Go-to orders skip it. `-0x110` is the
+  ally scan (the last human ally, else the first ally). It runs for mask bit 0 or no bit `0x20`, over the slots
+  `byte +0xf & 7`, +8, +16, ... below the city count: live active-map cities of a civ the unit's civ is not
+  allied to (`& 8`) nor at peace with without bit `0x20` (`& 4`) (unless the civ `0x607781` is a human other
+  than the unit's), on another landmass than the unit's, reachable (`0x435b65` at own distance 0 else
+  `0x570e6e` with `-0xfc`); the diamond distance, halved when the ally (above 0) is at war with the city's civ,
+  halved for treaty bit `0x800`, halved for a unit-free city of a civ at war, doubled by the city flag `0x08`;
+  the strict best (below 999) issues `0x505b1f(unit, 0x34, x, y)`. Equivalents: the active civ's shift count
+  `& 31` vs `& 7` (a civ byte is at most 7), and the redundant `inside` test of the ring (an off-map tile is
+  not ocean).
+- **Trade-city picker** `0x514eaa`..`0x51544e` ([`tools/ai_ferry_trade_check.py`](../../tools/ai_ferry_trade_check.py);
+  [`ai-ferry-trade.json`](ai-ferry-trade.json); stop `51544e` 2,000, 992 calls; `native_ferry_trade_vectors`;
+  **45 breakages** ([`mutations/ai-ferry-trade.json`](mutations/ai-ferry-trade.json))). Go-to orders, a mask
+  without bit `0x80` and a type with no hold byte skip it. The stack is walked with the frame's unit slot
+  reused (and restored): the last role-7 member with a home (`+0x12` not 255) sets `-0x40`, else the civ's
+  nearest city (`0x42fffc`), at least 0. Live cities not on the unit's landmass and reachable (own cities:
+  `0x435ca5` at own distance 0, `0x4358f8` with `-0xfc`; others: `0x435b65`/`0x570e6e`) get a trade **value**:
+  the distance from the `-0x40` city, halved for an own city, less a third at war, plus a third allied, halved
+  for a human civ of power rank 7 whose city-count word `0x5f6910[-0x74]` is above 4, times the city's route
+  trade (`+0x20`), over the unit's distance / 8 + 1; the strict greatest (from -999) issues
+  `0x505b1f(unit, 0x54, x, y)`. **`-0x74` is the prologue's stale local**: 8 reads `0x5f6910 + 3348 * 8`, which
+  is city slot 1's map word (`+4`), modelled. Equivalents: the initial `-0x40 = -1` write (every path writes it
+  again) and the clamp assigning 0 over 0.
+- **Own-city picker** `0x51544e`..`0x5156f5` ([`tools/ai_ferry_own_check.py`](../../tools/ai_ferry_own_check.py);
+  [`ai-ferry-own.json`](ai-ferry-own.json); stop `5156f5` 2,000, 431 calls; `native_ferry_own_vectors`; **24
+  breakages** ([`mutations/ai-ferry-own.json`](mutations/ai-ferry-own.json))): live own cities at least 8 steps
+  away, off the unit's landmass, with the landmass counter `0x5f7270` not 4 and reachable are scored by the
+  distance, doubled when the mask lacks the counter's bit; the strict lowest issues `0x505b1f(unit, 0x35, x, y)`.
+- **Exploration targets** `0x5156f5`..`0x515af3` ([`tools/ai_ferry_explore_check.py`](../../tools/ai_ferry_explore_check.py);
+  [`ai-ferry-explore.json`](ai-ferry-explore.json); stop `515af3` 2,000, 731 coast go-tos;
+  `native_ferry_explore_vectors`; **46 breakages** ([`mutations/ai-ferry-explore.json`](mutations/ai-ferry-explore.json))):
+  a unit with a hold byte and no go-to aims at its destination (mission `0x56`) or a drawn tile (row, column, parity),
+  needing a landmass above 0 and below 255 with a record word `0x61bcaa` above 16, not its own, with no cities of
+  the civ and reachable, then the coast go-to `0x505b6f(unit, 0x56, x, y)` (ported, `engine::coast_goto`); unless
+  the orders are go-to afterwards a random walk tries `r` = 2..23 steps along a drawn ring direction (rows
+  2..height-3, land, no cities of the civ, reachable) with `0x505b6f(unit, 0x36, x, y)`. `0x5701fc` of an
+  off-map tile is 0 (the outside record is not ocean); the first port returned -1. The probe uses the engine's
+  landing policy (`engine::coast_goto` ports `0x57073a` under it), so the walk's `0x57073a` test is always true
+  there (an equivalent), and the column draw's upper bound `width - 1` vs `width - 2` normalises to the same
+  parity-adjusted column.
+
+**Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). Open: the role-9 loop
+`0x515d07`.., the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).

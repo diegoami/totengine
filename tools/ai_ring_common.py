@@ -39,6 +39,7 @@ LANDING = 0x66F8C6
 ADV_FLAGS = 0x24  # type byte +0x24: @UNITS_ADVANCED field G (bit 0x10 stands anywhere)
 ACTIVE_MAP = 0x6762F8
 SPEND, ORDERS, COAST, GOTO = 0x56CDDC, 0x505A80, 0x5057B1, 0x505B1F
+RAND_RANGE = 0x554AA0
 
 
 class Original(ub.Original):
@@ -54,14 +55,26 @@ class Original(ub.Original):
         self.log = []
         for address in (SPEND, ORDERS, COAST, GOTO):
             self.cpu.hook_add(UC_HOOK_CODE, self._logged, begin=address, end=address)
+        self.cpu.hook_add(UC_HOOK_CODE, self._rand_range, begin=RAND_RANGE, end=RAND_RANGE)
+        self.rand_i = 0
 
     def _logged(self, cpu, address, _size, _):
         count = {SPEND: 1, ORDERS: 3, COAST: 1, GOTO: 4}[address]
         name = {SPEND: "spend", ORDERS: "orders", COAST: "coast", GOTO: "goto"}[address]
         self.log.append(name + ":" + ":".join(str(self._arg(cpu, n)) for n in range(1, count + 1)))
 
+    def _rand_range(self, cpu, _address, _size, _):
+        """The AI's `rand(lo, hi)` `0x554aa0`: the case's draws in turn, clamped to the range, logged."""
+        lo, hi = self._arg(cpu, 1), self._arg(cpu, 2)
+        seq = getattr(self, "rand_seq", None) or [0]
+        value = seq[self.rand_i % len(seq)]
+        self.rand_i += 1
+        self.log.append(f"rand:{lo}:{hi}")
+        self._return(cpu, max(lo, min(hi, value)))
+
     def run_part(self, locals_):
         self.log = []
+        self.rand_i = 0
         return super().run_part(locals_)
 
 

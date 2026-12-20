@@ -21,6 +21,7 @@
 //!
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
+pub mod pickers;
 pub mod ring;
 
 use crate::WorldState;

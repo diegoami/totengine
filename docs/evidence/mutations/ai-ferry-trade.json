@@ -1,0 +1,227 @@
+[
+  [
+    "orders gate",
+    "if u.orders as i8 == 0x0c || inp.mask & 0x80 == 0 || hold == 0 {",
+    "if u.orders as i8 != 0x0c || inp.mask & 0x80 == 0 || hold == 0 {"
+  ],
+  [
+    "mask gate",
+    "if u.orders as i8 == 0x0c || inp.mask & 0x80 == 0 || hold == 0 {",
+    "if u.orders as i8 == 0x0c || inp.mask & 0x80 != 0 || hold == 0 {"
+  ],
+  [
+    "hold gate",
+    "if u.orders as i8 == 0x0c || inp.mask & 0x80 == 0 || hold == 0 {",
+    "if u.orders as i8 == 0x0c || inp.mask & 0x80 == 0 || hold != 0 {"
+  ],
+  [
+    "hold sign",
+    "        };\n        let hold = rules.unit_hold(usize::from(u.type_id)).unwrap_or(0) as u8 as i8;",
+    "        };\n        let hold = rules.unit_hold(usize::from(u.type_id)).unwrap_or(0) as u8 as i8 & 0x7f;"
+  ],
+  [
+    "best init",
+    "let mut best = -999i32;",
+    "let mut best = -998i32;"
+  ],
+  [
+    "unit frame",
+    "put(&mut out.frame, 0x94, unit as i64);",
+    "put(&mut out.frame, 0x94, unit as i64 + 1);"
+  ],
+  [
+    "walk head",
+    "let mut cur = self.stack_head(unit as i32);\n        put(&mut out.frame, 0x168",
+    "let mut cur = unit as i32;\n        put(&mut out.frame, 0x168"
+  ],
+  [
+    "role seven",
+    "as i8 == 7\n                && member.home != 0xff",
+    "as i8 == 6\n                && member.home != 0xff"
+  ],
+  [
+    "home none",
+    "&& member.home != 0xff",
+    "&& member.home != 0xfe"
+  ],
+  [
+    "last home wins",
+    "                home = i32::from(member.home);\n                put(&mut out.frame, 0x40, i64::from(home));",
+    "                if home >= 0 {\n                    cur = self.stack_next(cur);\n                    continue;\n                }\n                home = i32::from(member.home);\n                put(&mut out.frame, 0x40, i64::from(home));"
+  ],
+  [
+    "restore",
+    "put(&mut out.frame, 0x168, unit as i64);\n        if home < 0",
+    "put(&mut out.frame, 0x168, cur as i64);\n        if home < 0"
+  ],
+  [
+    "nearest own",
+    "if home < 0 {\n            home = self\n                .nearest_own_city(me as u8, u.x, u.y)",
+    "if home < 0 {\n            home = self\n                .nearest_own_city(me as u8 ^ 1, u.x, u.y)"
+  ],
+  [
+    "nearest clamp value",
+    "                home = 0;\n                put(&mut out.frame, 0x40, 0);",
+    "                home = 1;\n                put(&mut out.frame, 0x40, 1);"
+  ],
+  [
+    "record zero",
+    "self.cities\n                .get(slot.max(0) as usize)\n                .map_or((0, 0), |c| (i32::from(c.x), i32::from(c.y)))",
+    "self.cities\n                .get(slot.max(0) as usize)\n                .map_or((3, 3), |c| (i32::from(c.x), i32::from(c.y)))"
+  ],
+  [
+    "live",
+    "if city.city_id == 0 || city.map_id != 0 {\n                continue;\n            }\n            let (cx, cy) = (i32::from(city.x), i32::from(city.y));\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));\n            if lm == unit_lm {\n                continue;\n            }\n            let owner",
+    "if city.city_id == 0 && city.map_id != 0 {\n                continue;\n            }\n            let (cx, cy) = (i32::from(city.x), i32::from(city.y));\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));\n            if lm == unit_lm {\n                continue;\n            }\n            let owner"
+  ],
+  [
+    "landmass frame",
+    "put(&mut out.frame, 0x174, i64::from(lm));\n            if lm == unit_lm {\n                continue;\n            }\n            let owner",
+    "put(&mut out.frame, 0x174, i64::from(lm + 1));\n            if lm == unit_lm {\n                continue;\n            }\n            let owner"
+  ],
+  [
+    "same landmass",
+    "if lm == unit_lm {\n                continue;\n            }\n            let owner",
+    "if lm != unit_lm {\n                continue;\n            }\n            let owner"
+  ],
+  [
+    "own distance",
+    "let reach = match (inp.own_dist == 0, own_city) {",
+    "let reach = match (inp.own_dist != 0, own_city) {"
+  ],
+  [
+    "own city",
+    "let own_city = owner == me;",
+    "let own_city = owner != me;"
+  ],
+  [
+    "share water",
+    "(true, true) => self.zero_aware_share_water(inp.own_slot, idx),",
+    "(true, true) => self.zero_aware_share_water(inp.own_slot, idx + 1),"
+  ],
+  [
+    "foreign reach",
+    "(true, false) => self.city_reaches_landmass(&sites, inp.own_slot, lm, &inp.water),",
+    "(true, false) => self.city_reaches_landmass(&sites, inp.own_slot, lm + 1, &inp.water),"
+  ],
+  [
+    "touches body",
+    "(false, true) => self.touches_water(idx, inp.body as u8),",
+    "(false, true) => self.touches_water(idx, inp.body as u8 + 1),"
+  ],
+  [
+    "foreign body",
+    "(false, false) => landmass_water(&inp.water, lm, inp.body),",
+    "(false, false) => landmass_water(&inp.water, lm, inp.body + 1),"
+  ],
+  [
+    "from home",
+    "let mut score = self.step_distance(from, (cx, cy));",
+    "let mut score = self.step_distance((ux, uy), (cx, cy));"
+  ],
+  [
+    "own half",
+    "            if own_city {\n                score /= 2;",
+    "            if !own_city {\n                score /= 2;"
+  ],
+  [
+    "war",
+    "if word & 0x2000 != 0 {\n                score -= score / 3;",
+    "if word & 0x1000 != 0 {\n                score -= score / 3;"
+  ],
+  [
+    "war sign",
+    "score -= score / 3;",
+    "score += score / 3;"
+  ],
+  [
+    "war third",
+    "score -= score / 3;",
+    "score -= score / 2;"
+  ],
+  [
+    "alliance",
+    "if word & 8 != 0 {\n                score += score / 3;",
+    "if word & 4 != 0 {\n                score += score / 3;"
+  ],
+  [
+    "alliance sign",
+    "score += score / 3;",
+    "score -= score / 3;"
+  ],
+  [
+    "human",
+    "if u32::from(self.human_mask) >> (owner as u32 & 31) & 1 != 0",
+    "if u32::from(self.human_mask) >> (owner as u32 & 31) & 1 == 0"
+  ],
+  [
+    "rank",
+    "power_ranks[owner as usize & 7] == 7",
+    "power_ranks[owner as usize & 7] == 6"
+  ],
+  [
+    "stale limit",
+    "&& stale_word > 4",
+    "&& stale_word > 5"
+  ],
+  [
+    "stale limit low",
+    "&& stale_word > 4",
+    "&& stale_word > 3"
+  ],
+  [
+    "stale index",
+    "0..=7 => inp.counts[inp.stale as usize],",
+    "0..=7 => inp.counts[(inp.stale as usize + 1) & 7],"
+  ],
+  [
+    "stale eight",
+    "8 => self.cities.get(1).map_or(0, |c| i32::from(c.map_id as i16)),",
+    "8 => self.cities.get(2).map_or(0, |c| i32::from(c.map_id as i16)),"
+  ],
+  [
+    "trade",
+    "score = score.wrapping_mul(i32::from(city.route_trade));",
+    "score = score.wrapping_mul(i32::from(city.route_trade) + 1);"
+  ],
+  [
+    "distance step",
+    "score /= (d >> 3) + 1;",
+    "score /= (d >> 2) + 1;"
+  ],
+  [
+    "distance plus",
+    "score /= (d >> 3) + 1;",
+    "score /= d >> 3 | 1;"
+  ],
+  [
+    "unit distance",
+    "let d = self.step_distance((ux, uy), (cx, cy));",
+    "let d = self.step_distance(from, (cx, cy));"
+  ],
+  [
+    "score frame",
+    "put(&mut out.frame, 0x6c, i64::from(score));\n            if best < score",
+    "put(&mut out.frame, 0x6c, i64::from(score + 1));\n            if best < score"
+  ],
+  [
+    "best compare",
+    "if best < score {",
+    "if best <= score {"
+  ],
+  [
+    "best compare lt",
+    "if best < score {",
+    "if best > score {"
+  ],
+  [
+    "mission",
+    "out.mission_write = Some(0x54);",
+    "out.mission_write = Some(0x55);"
+  ],
+  [
+    "loop end frame",
+    "                out.mission_write = Some(0x54);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(inp.city_count.max(0)));",
+    "                out.mission_write = Some(0x54);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(inp.city_count.max(0)) + 1);"
+  ]
+]

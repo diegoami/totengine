@@ -1,0 +1,272 @@
+[
+  [
+    "orders gate",
+    "            stop: \"514eaa\",\n            frame: BTreeMap::new(),\n            mission_write: None,\n            goto_calls: Vec::new(),\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0).cloned() else {\n            return out;\n        };\n        if u.orders as i8 == 0x0c {\n            return out;",
+    "            stop: \"514eaa\",\n            frame: BTreeMap::new(),\n            mission_write: None,\n            goto_calls: Vec::new(),\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0).cloned() else {\n            return out;\n        };\n        if u.orders as i8 != 0x0c {\n            return out;"
+  ],
+  [
+    "ally bit",
+    "if self.diplomacy[me][k] & 8 != 0 && (self.human_mask >> k & 1 != 0 || ally < 0) {",
+    "if self.diplomacy[me][k] & 4 != 0 && (self.human_mask >> k & 1 != 0 || ally < 0) {"
+  ],
+  [
+    "ally human",
+    "(self.human_mask >> k & 1 != 0 || ally < 0)",
+    "(self.human_mask >> k & 1 != 0 && ally < 0)"
+  ],
+  [
+    "ally first",
+    "(self.human_mask >> k & 1 != 0 || ally < 0)",
+    "(self.human_mask >> k & 1 != 0 || ally <= 0)"
+  ],
+  [
+    "ally init",
+    "put(&mut out.frame, 0x110, -1);\n        for k",
+    "put(&mut out.frame, 0x110, 0);\n        for k"
+  ],
+  [
+    "ally loop frame",
+    "        put(&mut out.frame, 0x74, 8);\n        if inp.mask",
+    "        put(&mut out.frame, 0x74, 9);\n        if inp.mask"
+  ],
+  [
+    "mask bit zero",
+    "if inp.mask & 1 == 0 && inp.mask & 0x20 != 0 {",
+    "if inp.mask & 1 != 0 && inp.mask & 0x20 != 0 {"
+  ],
+  [
+    "mask bit 20",
+    "if inp.mask & 1 == 0 && inp.mask & 0x20 != 0 {",
+    "if inp.mask & 1 == 0 && inp.mask & 0x20 == 0 {"
+  ],
+  [
+    "mask or",
+    "if inp.mask & 1 == 0 && inp.mask & 0x20 != 0 {",
+    "if inp.mask & 1 == 0 || inp.mask & 0x20 != 0 {"
+  ],
+  [
+    "best init",
+    "        }\n        let sites = SiteMap::from_world(self);\n        let mut best = 999i32;",
+    "        }\n        let sites = SiteMap::from_world(self);\n        let mut best = 998i32;"
+  ],
+  [
+    "unit landmass none",
+    "            -1\n        } else {\n            sites.landmass(x, y, 0) as i32",
+    "            0\n        } else {\n            sites.landmass(x, y, 0) as i32"
+  ],
+  [
+    "unit landmass ocean",
+    "        if sites.is_ocean(x, y, 0) {\n            -1\n        } else {",
+    "        if !sites.is_ocean(x, y, 0) {\n            -1\n        } else {"
+  ],
+  [
+    "start slot",
+    "let mut slot = i32::from(u.work as i8) & 7;",
+    "let mut slot = i32::from(u.work as i8) & 3;"
+  ],
+  [
+    "step",
+    "            slot += 8;",
+    "            slot += 7;"
+  ],
+  [
+    "count",
+    "while inp.city_count > slot {",
+    "while inp.city_count >= slot {"
+  ],
+  [
+    "live",
+    "            put(&mut out.frame, 0x134, i64::from(slot));\n            let Some(city) = self.cities.get(idx).cloned() else {\n                continue;\n            };\n            if city.city_id == 0 || city.map_id != 0 {",
+    "            put(&mut out.frame, 0x134, i64::from(slot));\n            let Some(city) = self.cities.get(idx).cloned() else {\n                continue;\n            };\n            if city.city_id == 0 && city.map_id != 0 {"
+  ],
+  [
+    "map",
+    "            put(&mut out.frame, 0x134, i64::from(slot));\n            let Some(city) = self.cities.get(idx).cloned() else {\n                continue;\n            };\n            if city.city_id == 0 || city.map_id != 0 {",
+    "            put(&mut out.frame, 0x134, i64::from(slot));\n            let Some(city) = self.cities.get(idx).cloned() else {\n                continue;\n            };\n            if city.city_id == 0 {"
+  ],
+  [
+    "owner frame",
+    "put(&mut out.frame, 0x74, i64::from(owner));\n            if owner == me",
+    "put(&mut out.frame, 0x74, i64::from(owner + 1));\n            if owner == me"
+  ],
+  [
+    "owner me",
+    "if owner == me as i32 {",
+    "if owner != me as i32 {"
+  ],
+  [
+    "allied",
+    "if word & 8 != 0 || (word & 4 != 0 && word & 0x20 == 0) {",
+    "if word & 4 != 0 || (word & 4 != 0 && word & 0x20 == 0) {"
+  ],
+  [
+    "peace",
+    "(word & 4 != 0 && word & 0x20 == 0)",
+    "(word & 4 != 0 && word & 0x20 != 0)"
+  ],
+  [
+    "peace and",
+    "(word & 4 != 0 && word & 0x20 == 0)",
+    "(word & 4 != 0 || word & 0x20 == 0)"
+  ],
+  [
+    "peace bit",
+    "(word & 4 != 0 && word & 0x20 == 0)",
+    "(word & 2 != 0 && word & 0x20 == 0)"
+  ],
+  [
+    "active and",
+    "if active_human && inp.active != me as i32 {",
+    "if active_human || inp.active != me as i32 {"
+  ],
+  [
+    "active me",
+    "if active_human && inp.active != me as i32 {",
+    "if active_human && inp.active == me as i32 {"
+  ],
+  [
+    "landmass frame",
+    "            if active_human && inp.active != me as i32 {\n                continue;\n            }\n            let (cx, cy) = (i32::from(city.x), i32::from(city.y));\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));\n            if lm == unit_lm",
+    "            if active_human && inp.active != me as i32 {\n                continue;\n            }\n            let (cx, cy) = (i32::from(city.x), i32::from(city.y));\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm + 1));\n            if lm == unit_lm"
+  ],
+  [
+    "same landmass",
+    "            if active_human && inp.active != me as i32 {\n                continue;\n            }\n            let (cx, cy) = (i32::from(city.x), i32::from(city.y));\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));\n            if lm == unit_lm {",
+    "            if active_human && inp.active != me as i32 {\n                continue;\n            }\n            let (cx, cy) = (i32::from(city.x), i32::from(city.y));\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));\n            if lm != unit_lm {"
+  ],
+  [
+    "own distance",
+    "            if lm == unit_lm {\n                continue;\n            }\n            let reach = if inp.own_dist == 0 {",
+    "            if lm == unit_lm {\n                continue;\n            }\n            let reach = if inp.own_dist != 0 {"
+  ],
+  [
+    "own slot",
+    "                self.city_reaches_landmass(&sites, inp.own_slot, lm, &inp.water)",
+    "                self.city_reaches_landmass(&sites, inp.own_slot + 1, lm, &inp.water)"
+  ],
+  [
+    "body",
+    "                self.city_reaches_landmass(&sites, inp.own_slot, lm, &inp.water)\n            } else {\n                landmass_water(&inp.water, lm, inp.body)",
+    "                self.city_reaches_landmass(&sites, inp.own_slot, lm, &inp.water)\n            } else {\n                landmass_water(&inp.water, lm, inp.body + 1)"
+  ],
+  [
+    "water order",
+    "                self.city_reaches_landmass(&sites, inp.own_slot, lm, &inp.water)\n            } else {\n                landmass_water(&inp.water, lm, inp.body)",
+    "                self.city_reaches_landmass(&sites, inp.own_slot, lm, &inp.water)\n            } else {\n                landmass_water(&inp.water, inp.body, lm)"
+  ],
+  [
+    "water byte",
+    "u32::from(*b) & (1u32 << (body & 7)) != 0)",
+    "u32::from(*b) & (1u32 << (body & 3)) != 0)"
+  ],
+  [
+    "water index",
+    "usize::try_from(body >> 3)",
+    "usize::try_from(body >> 4)"
+  ],
+  [
+    "reach here",
+    "if sites.landmass(cx, cy, 0) as i32 == landmass {\n            return true;",
+    "if sites.landmass(cx, cy, 0) as i32 != landmass {\n            return true;"
+  ],
+  [
+    "reach step",
+    "k += 2 - (k & 1) + 1;",
+    "k += 2 - (k & 1);"
+  ],
+  [
+    "reach step odd",
+    "k += 2 - (k & 1) + 1;",
+    "k += 3;"
+  ],
+  [
+    "reach skip",
+    "                k += 1;\n                continue;",
+    "                k += 2;\n                continue;"
+  ],
+  [
+    "reach ocean",
+    "if !sites.inside(x, y) || !sites.is_ocean(x, y, 0) {\n                k += 1;",
+    "if !sites.inside(x, y) || sites.is_ocean(x, y, 0) {\n                k += 1;"
+  ],
+  [
+    "reach body",
+    "if landmass_water(water, landmass, sites.landmass(x, y, 0) as i32) {",
+    "if landmass_water(water, landmass, sites.landmass(x, y, 0) as i32 + 1) {"
+  ],
+  [
+    "reach zero record",
+    "map_or((0, 0), |c| (i32::from(c.x), i32::from(c.y)));",
+    "map_or((1, 1), |c| (i32::from(c.x), i32::from(c.y)));"
+  ],
+  [
+    "distance",
+    "            }\n            let mut score = self.step_distance((ux, uy), (cx, cy));",
+    "            }\n            let mut score = self.step_distance((ux, uy), (cy, cx));"
+  ],
+  [
+    "ally positive",
+    "if ally > 0 && self.diplomacy[ally as usize][owner as usize & 7] & 0x2000 != 0 {",
+    "if ally >= 0 && self.diplomacy[ally as usize][owner as usize & 7] & 0x2000 != 0 {"
+  ],
+  [
+    "ally war",
+    "if ally > 0 && self.diplomacy[ally as usize][owner as usize & 7] & 0x2000 != 0 {",
+    "if ally > 0 && self.diplomacy[ally as usize][owner as usize & 7] & 0x1000 != 0 {"
+  ],
+  [
+    "ally row",
+    "self.diplomacy[ally as usize][owner as usize & 7] & 0x2000",
+    "self.diplomacy[owner as usize & 7][ally as usize] & 0x2000"
+  ],
+  [
+    "treaty half",
+    "            if word & 0x800 != 0 {\n                score /= 2;",
+    "            if word & 0x400 != 0 {\n                score /= 2;"
+  ],
+  [
+    "war empty",
+    "if word & 0x2000 != 0 && sites.unit_owner(cx, cy, 0) < 0 {",
+    "if word & 0x2000 != 0 && sites.unit_owner(cx, cy, 0) >= 0 {"
+  ],
+  [
+    "war bit",
+    "if word & 0x2000 != 0 && sites.unit_owner(cx, cy, 0) < 0 {",
+    "if word & 0x1000 != 0 && sites.unit_owner(cx, cy, 0) < 0 {"
+  ],
+  [
+    "war and",
+    "if word & 0x2000 != 0 && sites.unit_owner(cx, cy, 0) < 0 {",
+    "if word & 0x2000 != 0 || sites.unit_owner(cx, cy, 0) < 0 {"
+  ],
+  [
+    "flag double",
+    "if city.flags & 0x0800_0000 != 0 {\n                score <<= 1;",
+    "if city.flags & 0x0400_0000 != 0 {\n                score <<= 1;"
+  ],
+  [
+    "flag factor",
+    "            if city.flags & 0x0800_0000 != 0 {\n                score <<= 1;",
+    "            if city.flags & 0x0800_0000 != 0 {\n                score <<= 2;"
+  ],
+  [
+    "score frame",
+    "put(&mut out.frame, 0x6c, i64::from(score));\n            if best > score",
+    "put(&mut out.frame, 0x6c, i64::from(score + 1));\n            if best > score"
+  ],
+  [
+    "best compare",
+    "            put(&mut out.frame, 0x6c, i64::from(score));\n            if best > score {",
+    "            put(&mut out.frame, 0x6c, i64::from(score));\n            if best >= score {"
+  ],
+  [
+    "goto orders",
+    "self.units[unit].orders = 0x0c;\n                self.units[unit].goto = Some((city.x, city.y));\n                out.mission_write = Some(0x34);",
+    "self.units[unit].orders = 0x0b;\n                self.units[unit].goto = Some((city.x, city.y));\n                out.mission_write = Some(0x34);"
+  ],
+  [
+    "goto mission",
+    "out.mission_write = Some(0x34);",
+    "out.mission_write = Some(0x35);"
+  ]
+]

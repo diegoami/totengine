@@ -845,7 +845,7 @@ pub(crate) mod tests {
     }
 
     /// The rules of a ring case: every unit type is a land type with the role and the advanced
-    /// byte given by `types` (`id:hexbyte:hexrole+...`).
+    /// byte (and optionally the hold byte) given by `types` (`id:hexbyte:hexrole[:hexhold]+...`).
     pub(crate) fn ring_rules(types: &str) -> Rules {
         let mut adv = BTreeMap::new();
         for t in types.split('+').filter(|t| *t != "-") {
@@ -855,14 +855,16 @@ pub(crate) mod tests {
                 (
                     u8::from_str_radix(v[1], 16).unwrap(),
                     u8::from_str_radix(v[2], 16).unwrap(),
+                    v.get(3).map_or(0, |h| u8::from_str_radix(h, 16).unwrap()),
                 ),
             );
         }
         let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
         let mut advanced = String::from("@UNITS_ADVANCED\n");
         for id in 0..50usize {
-            let (flag, role) = adv.get(&id).copied().unwrap_or((0, 0));
-            text += &format!("Unit{id},nil,0,1,0,1a,1d,1h,1f,1,0,{role},nil,000000000000000\n");
+            let (flag, role, hold) = adv.get(&id).copied().unwrap_or((0, 0, 0));
+            text +=
+                &format!("Unit{id},nil,0,1,0,1a,1d,1h,1f,1,{hold},{role},nil,000000000000000\n");
             advanced += &format!("11111111,0,0,0,0,0,{flag:08b}\n");
         }
         text += "\n@TERRAIN\n";
@@ -887,11 +889,11 @@ pub(crate) mod tests {
         let (mut improvements, mut owner_nib) = (vec![0u8; n], vec![0xFu8; n]);
         let (mut terrain, mut landmass) = (vec![2u8; n], vec![1u8; n]);
         for (i, t) in tiles.split(',').enumerate() {
-            assert_eq!(t.len(), 5, "{t}");
+            assert!(t.len() >= 5, "{t}");
             improvements[i] = u8::from_str_radix(&t[0..2], 16).unwrap();
             owner_nib[i] = u8::from_str_radix(&t[2..3], 16).unwrap();
             terrain[i] = u8::from_str_radix(&t[3..4], 16).unwrap();
-            landmass[i] = u8::from_str_radix(&t[4..5], 16).unwrap();
+            landmass[i] = u8::from_str_radix(&t[4..], 16).unwrap();
         }
         let mut w = base.clone();
         w.map = crate::MapState {

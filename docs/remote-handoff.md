@@ -620,6 +620,16 @@ healing block at `0x512067`.
 - Mutation lists: `docs/evidence/mutations/ai-ring-*.json`; the equivalents are in `mutations/README.md`.
   **Not wired.** **Next:** the rest of `0x514a0f`.., the settler section `0x516a4b`.., the air section `0x50d562`.
 
+**The ferry city pickers `0x514a0f`..`0x515af3` (PORTED 2026-12-20, step 93: `engine::ai_ferry::pickers`, `tools/ai_ferry_{foreign,trade,own,explore}_check.py`, evidence §The ferry city pickers after the war-target picker; 2,000 vectors each, 54+45+24+46 mutations):**
+- Four blocks: foreign-city (`0x514a0f`..`0x514eaa`), trade-city (`..0x51544e`), own-city (`..0x5156f5`) and exploration
+  targets (`..0x515af3`). New helpers `0x570e6e(landmass, body)` (water-body bit set of a landmass record, input) and
+  `0x435b65(city, landmass)` (its ring scan steps 1 past a skipped tile, 3/2 past a tested one).
+- Inputs the engine does not model: the landmass records' water-body bytes (`0x61bcaf + 40 * lm`) and words (`0x61bcaa`),
+  `0x5f6e70`/`0x5f7270` per landmass, `0x5f6910` (and its civ-8 read into city slot 1), `0x607781`, the AI's
+  `rand(lo, hi)` draws. The probe of the exploration block uses the engine's landing policy (the coast go-to port needs it).
+- **Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). **Next:** the role-9 loop
+  `0x515d07`.., the settler section `0x516a4b`.., the air section `0x50d562`.
+
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

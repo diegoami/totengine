@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_ferry_own_check.py",
+  "entry": "0x51544e",
+  "stops": {
+    "5156f5": 2000
+  },
+  "count": 2000,
+  "seed": 5929,
+  "vectors_sha256": "ed2367f1c1ae1bca44790670c1f817e3141fd5e7c11c33b3ed9194c35934559a"
+}

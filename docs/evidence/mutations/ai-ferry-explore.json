@@ -1,0 +1,232 @@
+[
+  [
+    "first orders",
+    "if u.orders as i8 != 0x0c && hold != 0 {",
+    "if u.orders as i8 == 0x0c && hold != 0 {"
+  ],
+  [
+    "first hold",
+    "if u.orders as i8 != 0x0c && hold != 0 {",
+    "if u.orders as i8 != 0x0c && hold == 0 {"
+  ],
+  [
+    "first and",
+    "if u.orders as i8 != 0x0c && hold != 0 {",
+    "if u.orders as i8 != 0x0c || hold != 0 {"
+  ],
+  [
+    "mission",
+    "if inp.mission == 0x56 {",
+    "if inp.mission == 0x55 {"
+  ],
+  [
+    "goto none",
+    "                    .map_or((-1, -1), |(gx, gy)| (i32::from(gx), i32::from(gy)));\n                put(&mut out.frame, 0x17c",
+    "                    .map_or((0, 0), |(gx, gy)| (i32::from(gx), i32::from(gy)));\n                put(&mut out.frame, 0x17c"
+  ],
+  [
+    "row draw",
+    "y = rand(0, height - 1);",
+    "y = rand(0, height - 2);"
+  ],
+  [
+    "row draw low",
+    "y = rand(0, height - 1);",
+    "y = rand(1, height - 1);"
+  ],
+  [
+    "draw order",
+    "                y = rand(0, height - 1);\n                put(&mut out.frame, 0x70, i64::from(y));\n                x = rand(0, width - 1);",
+    "                x = rand(0, width - 1);\n                y = rand(0, height - 1);\n                put(&mut out.frame, 0x70, i64::from(y));"
+  ],
+  [
+    "odd column",
+    "                if x & 1 != 0 {\n                    x -= 1;\n                    put(&mut out.frame, 0x17c, i64::from(x));",
+    "                if x & 1 == 0 {\n                    x -= 1;\n                    put(&mut out.frame, 0x17c, i64::from(x));"
+  ],
+  [
+    "odd column step",
+    "                    x -= 1;\n                    put(&mut out.frame, 0x17c, i64::from(x));\n                }\n                if y & 1",
+    "                    x += 1;\n                    put(&mut out.frame, 0x17c, i64::from(x));\n                }\n                if y & 1"
+  ],
+  [
+    "odd row",
+    "                if y & 1 != 0 {\n                    x += 1;",
+    "                if y & 1 == 0 {\n                    x += 1;"
+  ],
+  [
+    "odd row step",
+    "                    x += 1;\n                    put(&mut out.frame, 0x17c, i64::from(x));\n                }\n            }\n            let lm",
+    "                    x -= 1;\n                    put(&mut out.frame, 0x17c, i64::from(x));\n                }\n            }\n            let lm"
+  ],
+  [
+    "landmass positive",
+    "            if lm > 0\n                && lm < 255",
+    "            if lm >= 0\n                && lm < 255"
+  ],
+  [
+    "landmass limit",
+    "                && lm < 255\n",
+    "                && lm < 254\n"
+  ],
+  [
+    "record words",
+    "                && inp.lm_cities.get(lm as usize).copied().unwrap_or(0) > 0x10",
+    "                && inp.lm_cities.get(lm as usize).copied().unwrap_or(0) > 0x11"
+  ],
+  [
+    "record words low",
+    "                && inp.lm_cities.get(lm as usize).copied().unwrap_or(0) > 0x10",
+    "                && inp.lm_cities.get(lm as usize).copied().unwrap_or(0) > 0x0f"
+  ],
+  [
+    "same landmass",
+    "                && unit_lm != lm\n",
+    "                && unit_lm == lm\n"
+  ],
+  [
+    "cities here",
+    "                && cities_here(lm) == 0\n            {",
+    "                && cities_here(lm) != 0\n            {"
+  ],
+  [
+    "first reach flag",
+    "                put(&mut out.frame, 0xc0, 1);\n                if !reach(self, lm) {",
+    "                put(&mut out.frame, 0xc0, 0);\n                if !reach(self, lm) {"
+  ],
+  [
+    "first reach",
+    "                if !reach(self, lm) {\n                    put(&mut out.frame, 0xc0, 0);\n                } else {",
+    "                if reach(self, lm) {\n                    put(&mut out.frame, 0xc0, 0);\n                } else {"
+  ],
+  [
+    "first mission",
+    "self.coast_goto_logged(rules, unit, 0x56, x, y, &mut out);",
+    "self.coast_goto_logged(rules, unit, 0x57, x, y, &mut out);"
+  ],
+  [
+    "reach distance",
+    "            if inp.own_dist == 0 {\n                this.city_reaches_landmass",
+    "            if inp.own_dist != 0 {\n                this.city_reaches_landmass"
+  ],
+  [
+    "reach slot",
+    "this.city_reaches_landmass(&sites, inp.own_slot, lm, &inp.water)",
+    "this.city_reaches_landmass(&sites, inp.own_slot + 1, lm, &inp.water)"
+  ],
+  [
+    "reach body",
+    "landmass_water(&inp.water, lm, inp.body)\n            }\n        };",
+    "landmass_water(&inp.water, lm, inp.body + 1)\n            }\n        };"
+  ],
+  [
+    "unit landmass",
+    "let unit_lm = Self::tile_landmass_or_none(&sites, ux, uy);\n            put(&mut out.frame, 0x18, i64::from(unit_lm));\n            if lm > 0",
+    "let unit_lm = Self::tile_landmass_or_none(&sites, uy, uy);\n            put(&mut out.frame, 0x18, i64::from(unit_lm));\n            if lm > 0"
+  ],
+  [
+    "walk orders",
+    "        if self.units[unit].orders as i8 != 0x0c {\n            let mut r = 2;",
+    "        if u.orders as i8 != 0x0c {\n            let mut r = 2;"
+  ],
+  [
+    "walk start",
+    "            let mut r = 2;",
+    "            let mut r = 3;"
+  ],
+  [
+    "walk end",
+    "            while r < 24 {",
+    "            while r < 23 {"
+  ],
+  [
+    "walk end high",
+    "            while r < 24 {",
+    "            while r < 25 {"
+  ],
+  [
+    "walk draw",
+    "let idx = rand(0, 7);",
+    "let idx = rand(0, 6);"
+  ],
+  [
+    "walk index frame",
+    "put(&mut out.frame, 0x78, i64::from(idx));",
+    "put(&mut out.frame, 0x78, i64::from(idx + 1));"
+  ],
+  [
+    "walk column",
+    "let x = self.wrap_x(dx * r as i32 + ux);",
+    "let x = dx * r as i32 + ux;"
+  ],
+  [
+    "walk row",
+    "let y = dy * r as i32 + uy;",
+    "let y = dy * r as i32 + uy + 1;"
+  ],
+  [
+    "walk inside",
+    "if !sites.inside(x, y) || y < 2 || height - 3 < y || sites.is_ocean(x, y, 0) {",
+    "if y < 2 || height - 3 < y || sites.is_ocean(x, y, 0) {"
+  ],
+  [
+    "walk top",
+    "if !sites.inside(x, y) || y < 2 || height - 3 < y || sites.is_ocean(x, y, 0) {",
+    "if !sites.inside(x, y) || y < 1 || height - 3 < y || sites.is_ocean(x, y, 0) {"
+  ],
+  [
+    "walk top high",
+    "if !sites.inside(x, y) || y < 2 || height - 3 < y || sites.is_ocean(x, y, 0) {",
+    "if !sites.inside(x, y) || y < 3 || height - 3 < y || sites.is_ocean(x, y, 0) {"
+  ],
+  [
+    "walk bottom",
+    "if !sites.inside(x, y) || y < 2 || height - 3 < y || sites.is_ocean(x, y, 0) {",
+    "if !sites.inside(x, y) || y < 2 || height - 2 < y || sites.is_ocean(x, y, 0) {"
+  ],
+  [
+    "walk bottom low",
+    "if !sites.inside(x, y) || y < 2 || height - 3 < y || sites.is_ocean(x, y, 0) {",
+    "if !sites.inside(x, y) || y < 2 || height - 4 < y || sites.is_ocean(x, y, 0) {"
+  ],
+  [
+    "walk ocean",
+    "if !sites.inside(x, y) || y < 2 || height - 3 < y || sites.is_ocean(x, y, 0) {",
+    "if !sites.inside(x, y) || y < 2 || height - 3 < y {"
+  ],
+  [
+    "walk landmass frame",
+    "                put(&mut out.frame, 0x174, i64::from(lm));\n                if cities_here(lm) != 0 || !reach(self, lm) {",
+    "                put(&mut out.frame, 0x174, i64::from(lm + 1));\n                if cities_here(lm) != 0 || !reach(self, lm) {"
+  ],
+  [
+    "walk cities",
+    "if cities_here(lm) != 0 || !reach(self, lm) {",
+    "if cities_here(lm) == 0 || !reach(self, lm) {"
+  ],
+  [
+    "walk reach",
+    "if cities_here(lm) != 0 || !reach(self, lm) {",
+    "if cities_here(lm) != 0 || reach(self, lm) {"
+  ],
+  [
+    "walk mission",
+    "self.coast_goto_logged(rules, unit, 0x36, x, y, &mut out);",
+    "self.coast_goto_logged(rules, unit, 0x37, x, y, &mut out);"
+  ],
+  [
+    "walk final frame",
+    "            }\n            put(&mut out.frame, 0x5c, r);\n        }\n        out",
+    "            }\n            put(&mut out.frame, 0x5c, r + 1);\n        }\n        out"
+  ],
+  [
+    "rand clamp",
+    "draws.next().unwrap_or(0).clamp(lo, hi.max(lo))",
+    "draws.next().unwrap_or(0).clamp(lo, hi.max(lo) + 1)"
+  ],
+  [
+    "off-map landmass",
+    "        if sites.is_ocean(x, y, 0) {\n            -1\n        } else {",
+    "        if !sites.inside(x, y) || sites.is_ocean(x, y, 0) {\n            -1\n        } else {"
+  ]
+]

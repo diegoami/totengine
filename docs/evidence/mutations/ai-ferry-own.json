@@ -1,0 +1,122 @@
+[
+  [
+    "orders gate",
+    "        if u.orders as i8 == 0x0c {\n            return out;\n        }\n        let me = i32::from(u.owner & 0x0F);\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let sites = SiteMap::from_world(self);\n        let mut best = 999i32;\n        put(&mut out.frame, 0x34, i64::from(best));\n        let unit_lm = Self::tile_landmass_or_none(&sites, ux, uy);\n        put(&mut out.frame, 0x18, i64::from(unit_lm));\n        for idx in 0..inp.city_count.max(0) as usize {\n            put(&mut out.frame, 0x134, idx as i64);\n            let Some(city) = self.cities.get(idx).cloned() else {\n                continue;\n            };\n            if city.city_id == 0 || city.map_id != 0 {\n                continue;\n            }\n            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {",
+    "        if u.orders as i8 != 0x0c {\n            return out;\n        }\n        let me = i32::from(u.owner & 0x0F);\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let sites = SiteMap::from_world(self);\n        let mut best = 999i32;\n        put(&mut out.frame, 0x34, i64::from(best));\n        let unit_lm = Self::tile_landmass_or_none(&sites, ux, uy);\n        put(&mut out.frame, 0x18, i64::from(unit_lm));\n        for idx in 0..inp.city_count.max(0) as usize {\n            put(&mut out.frame, 0x134, idx as i64);\n            let Some(city) = self.cities.get(idx).cloned() else {\n                continue;\n            };\n            if city.city_id == 0 || city.map_id != 0 {\n                continue;\n            }\n            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {"
+  ],
+  [
+    "best init",
+    "let mut best = 999i32;\n        put(&mut out.frame, 0x34, i64::from(best));\n        let unit_lm = Self::tile_landmass_or_none(&sites, ux, uy);\n        put(&mut out.frame, 0x18, i64::from(unit_lm));\n        for idx in 0..inp.city_count.max(0) as usize {\n            put(&mut out.frame, 0x134, idx as i64);\n            let Some(city) = self.cities.get(idx).cloned() else {\n                continue;\n            };\n            if city.city_id == 0 || city.map_id != 0 {\n                continue;\n            }\n            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {",
+    "let mut best = 998i32;\n        put(&mut out.frame, 0x34, i64::from(best));\n        let unit_lm = Self::tile_landmass_or_none(&sites, ux, uy);\n        put(&mut out.frame, 0x18, i64::from(unit_lm));\n        for idx in 0..inp.city_count.max(0) as usize {\n            put(&mut out.frame, 0x134, idx as i64);\n            let Some(city) = self.cities.get(idx).cloned() else {\n                continue;\n            };\n            if city.city_id == 0 || city.map_id != 0 {\n                continue;\n            }\n            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {"
+  ],
+  [
+    "live",
+    "            if city.city_id == 0 || city.map_id != 0 {\n                continue;\n            }\n            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {",
+    "            if city.city_id == 0 && city.map_id != 0 {\n                continue;\n            }\n            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {"
+  ],
+  [
+    "map",
+    "            if city.city_id == 0 || city.map_id != 0 {\n                continue;\n            }\n            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {",
+    "            if city.city_id == 0 {\n                continue;\n            }\n            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {"
+  ],
+  [
+    "owner",
+    "            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {",
+    "            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner == me {"
+  ],
+  [
+    "owner frame",
+    "            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me {",
+    "            put(&mut out.frame, 0x74, i64::from(owner + 1));\n            if owner != me {"
+  ],
+  [
+    "min distance",
+    "if score < 8 {",
+    "if score < 9 {"
+  ],
+  [
+    "min distance low",
+    "if score < 8 {",
+    "if score < 7 {"
+  ],
+  [
+    "distance frame",
+    "put(&mut out.frame, 0x6c, i64::from(score));\n            if score < 8",
+    "put(&mut out.frame, 0x6c, i64::from(score + 1));\n            if score < 8"
+  ],
+  [
+    "distance args",
+    "let mut score = self.step_distance((ux, uy), (cx, cy));\n            put(&mut out.frame, 0x6c, i64::from(score));\n            if score < 8",
+    "let mut score = self.step_distance((ux, uy), (cy, cx));\n            put(&mut out.frame, 0x6c, i64::from(score));\n            if score < 8"
+  ],
+  [
+    "landmass frame",
+    "put(&mut out.frame, 0x174, i64::from(lm));\n            if lm == unit_lm {\n                continue;\n            }\n            let counter",
+    "put(&mut out.frame, 0x174, i64::from(lm + 1));\n            if lm == unit_lm {\n                continue;\n            }\n            let counter"
+  ],
+  [
+    "same landmass",
+    "if lm == unit_lm {\n                continue;\n            }\n            let counter",
+    "if lm != unit_lm {\n                continue;\n            }\n            let counter"
+  ],
+  [
+    "counter four",
+    "if counter == 4 {",
+    "if counter == 5 {"
+  ],
+  [
+    "counter index",
+    "let counter = inp.counters.get(lm.max(0) as usize).copied().unwrap_or(0);",
+    "let counter = inp.counters.get(lm.max(0) as usize + 1).copied().unwrap_or(0);"
+  ],
+  [
+    "reach distance",
+    "let reach = if inp.own_dist == 0 {\n                self.zero_aware_share_water(inp.own_slot, idx)",
+    "let reach = if inp.own_dist != 0 {\n                self.zero_aware_share_water(inp.own_slot, idx)"
+  ],
+  [
+    "reach own slot",
+    "self.zero_aware_share_water(inp.own_slot, idx)\n            } else {\n                self.touches_water(idx, inp.body as u8)\n            };\n            if !reach {\n                continue;\n            }\n            if (1u32",
+    "self.zero_aware_share_water(inp.own_slot + 1, idx)\n            } else {\n                self.touches_water(idx, inp.body as u8)\n            };\n            if !reach {\n                continue;\n            }\n            if (1u32"
+  ],
+  [
+    "reach body",
+    "self.touches_water(idx, inp.body as u8)\n            };\n            if !reach {\n                continue;\n            }\n            if (1u32",
+    "self.touches_water(idx, inp.body as u8 + 1)\n            };\n            if !reach {\n                continue;\n            }\n            if (1u32"
+  ],
+  [
+    "double",
+    "if (1u32 << (counter & 31)) & inp.mask == 0 {",
+    "if (1u32 << (counter & 31)) & inp.mask != 0 {"
+  ],
+  [
+    "double shift",
+    "if (1u32 << (counter & 31)) & inp.mask == 0 {",
+    "if (1u32 << (counter & 15)) & inp.mask == 0 {"
+  ],
+  [
+    "double factor",
+    "                score <<= 1;\n                put(&mut out.frame, 0x6c, i64::from(score));\n            }\n            if best > score",
+    "                score <<= 2;\n                put(&mut out.frame, 0x6c, i64::from(score));\n            }\n            if best > score"
+  ],
+  [
+    "double frame",
+    "                score <<= 1;\n                put(&mut out.frame, 0x6c, i64::from(score));\n            }\n            if best > score",
+    "                score <<= 1;\n            }\n            if best > score"
+  ],
+  [
+    "best compare",
+    "            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].orders = 0x0c;\n                self.units[unit].goto = Some((city.x, city.y));\n                out.mission_write = Some(0x35);",
+    "            if best >= score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].orders = 0x0c;\n                self.units[unit].goto = Some((city.x, city.y));\n                out.mission_write = Some(0x35);"
+  ],
+  [
+    "mission",
+    "out.mission_write = Some(0x35);",
+    "out.mission_write = Some(0x36);"
+  ],
+  [
+    "loop end",
+    "put(&mut out.frame, 0x134, i64::from(inp.city_count.max(0)));\n        out\n    }\n}\n\n/// What the exploration",
+    "put(&mut out.frame, 0x134, i64::from(inp.city_count.max(0)) + 1);\n        out\n    }\n}\n\n/// What the exploration"
+  ]
+]

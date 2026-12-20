@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_ferry_foreign_check.py",
+  "entry": "0x514a0f",
+  "stops": {
+    "514eaa": 2000
+  },
+  "count": 2000,
+  "seed": 5927,
+  "vectors_sha256": "4db7dffa232096add3c02b79c9efaa06c606df72b9691f4cc5bc85f799eab47e"
+}

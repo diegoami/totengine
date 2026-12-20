@@ -1239,6 +1239,17 @@ checked against the whole routine by `tools/ai_ring_check.py` (2,000 contexts; s
 reads the zeroed record). Per-block mutation lists are `docs/evidence/mutations/ai-ring-*.json`. **Not wired.**
 Open: the rest of `0x514a0f`.., the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
 
+The ninety-third step ports **the four city pickers after the war-target picker**, `0x50ee31` from `0x514a0f` to
+`0x515af3` (`engine::ai_ferry::pickers`; `tools/ai_ferry_{foreign,trade,own,explore}_check.py`: 2,000 native
+contexts each, 169 breakages killed, equivalents documented; evidence §The ferry city pickers after the war-target
+picker): the foreign-city picker (`0x514a0f`..`0x514eaa`, every eighth slot from `byte +0xf & 7`, ally halvings,
+`0x435b65`/`0x570e6e` reachability, `0x505b1f(unit, 0x34, ..)`), the trade-city picker (`0x514eaa`..`0x51544e`, a
+trade value, mission `0x54`, the prologue's stale `-0x74`), the own-city picker (`0x51544e`..`0x5156f5`, mission
+`0x35`) and the exploration targets (`0x5156f5`..`0x515af3`, the AI's `rand(lo, hi)`, the coast go-to `0x505b6f`,
+missions `0x56`/`0x36`). New helpers: `0x570e6e` and `0x435b65` (whose loop steps 1 past a skipped tile and 3 or 2
+past a tested one). **Not wired.** (`0x515af3`..`0x515cfa` is the second pillage block, step 59.) Open: the role-9 loop `0x515d07`.., the settler
+section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

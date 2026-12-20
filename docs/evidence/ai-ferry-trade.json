@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_ferry_trade_check.py",
+  "entry": "0x514eaa",
+  "stops": {
+    "51544e": 2000
+  },
+  "count": 2000,
+  "seed": 5928,
+  "vectors_sha256": "280fb39e4c836e0732c422f7148d7d60f49466545362c2a401ffc01c8d5f4c89"
+}

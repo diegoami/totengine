@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_ferry_explore_check.py",
+  "entry": "0x5156f5",
+  "stops": {
+    "515af3": 2000
+  },
+  "count": 2000,
+  "seed": 5930,
+  "vectors_sha256": "ebacd2db9645c5e7121ad43b7a1c5803c3173ea7eb3deac77ff74d715ddcb54f"
+}

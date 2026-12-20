@@ -16,13 +16,13 @@
   ],
   [
     "flags",
-    "let flags = sites.record(ux, uy, 0)[1];",
-    "let flags = sites.record(ux, uy, 0)[1] & 0x7f;"
+    "        sites.landing[0] = inp.landing;\n        let flags = sites.record(ux, uy, 0)[1];",
+    "        sites.landing[0] = inp.landing;\n        let flags = sites.record(ux, uy, 0)[1] & 0x7f;"
   ],
   [
     "flags frame",
-    "put(&mut out.frame, 0x10, i64::from(flags));",
-    "put(&mut out.frame, 0x10, i64::from(flags) + 1);"
+    "        let flags = sites.record(ux, uy, 0)[1];\n        put(&mut out.frame, 0x10, i64::from(flags));",
+    "        let flags = sites.record(ux, uy, 0)[1];\n        put(&mut out.frame, 0x10, i64::from(flags) + 1);"
   ],
   [
     "landing",

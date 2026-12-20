@@ -26,8 +26,8 @@
   ],
   [
     "own slot frame",
-    "put(&mut out.frame, 0x134, i64::from(inp.own_slot));",
-    "put(&mut out.frame, 0x134, i64::from(inp.own_slot) + 1);"
+    "        if inp.own_slot >= 0 {\n            put(&mut out.frame, 0x134, i64::from(inp.own_slot));",
+    "        if inp.own_slot >= 0 {\n            put(&mut out.frame, 0x134, i64::from(inp.own_slot) + 1);"
   ],
   [
     "zero record",

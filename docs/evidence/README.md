@@ -10729,11 +10729,11 @@ The loop that runs the dispatcher for every unit of the current civ: [`tools/ai_
 [`ai-loop-vectors.txt`](ai-loop-vectors.txt)) calls the unpatched civ2.bak routine whole (`Original.call`) over 2,000 random worlds of up to 16 unit slots with the dispatcher `0x51b2bf` replaced by a
 script of effects (nothing, movement spent, new orders, a changed unit count), the site test `0x56af1f` and the view calls `0x5b0a5c`/`0x468ade` recorded, the map selection `0x56e2c3` recorded, and the
 unit test `0x56ca80`, the stack counter, the ocean test and the spend `0x56cddc` native (the idle `0x40d510` and the sound `0x490851` are the harness's no-op stubs),
-[`engine::ai_ferry::units_loop`](../../crates/engine/src/ai_ferry/units_loop.rs) (**not wired**; `native_loop_vectors`, **52 breakages**, 4 documented equivalents
+[`engine::ai_ferry::units_loop`](../../crates/engine/src/ai_ferry/units_loop.rs) (**not wired**; `native_loop_vectors`, **53 breakages**, 3 documented equivalents
 ([`mutations/ai-loop.json`](mutations/ai-loop.json))). Two passes run over the slots from the highest down (a network game ends the loop when `0x65bbf8`/`0x65bbe5` is set): a live unit of the civ is run
 (`0x51b2bf`) while the unit test holds, until the dispatcher changes the unit count or the twentieth run spends its movement; the scenario case skips non-air units in the first pass; the second pass runs a
 transport at sea with a stack and no moves left once more when its cargo flags meet the civs present or the site test accepts. A unit on another map is unlinked from its stack by the stack walkers
-(`0x568860`), so the probe puts only lone units on another map.
+(`0x568860`), so the probe puts only lone units on another map. About a quarter of the cases put a lone unit of the civ in slot 0, which the native allocator can hand out (#741).
 
 **Where the unit AI stands.** `0x50ee31`..`0x51b2be` and the dispatcher and computer loop are ported block by block and replayed against native vectors; what is not: the human player's unit loop `0x473127`
 (a UI event loop that calls the dispatcher for automated units, counts twenty runs and spends the unit's movement as the computer loop does), a composed replay of the whole function `0x50ee31` (each block is

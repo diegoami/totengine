@@ -41,18 +41,18 @@
   ],
   [
     "treaty",
-    "if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
-    "if self.diplomacy[me][owner as usize & 7] & 4 != 0 {"
+    "            if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
+    "            if self.diplomacy[me][owner as usize & 7] & 4 != 0 {"
   ],
   [
     "treaty high",
-    "if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
-    "if self.diplomacy[me][owner as usize & 7] & 7 != 0 {"
+    "            if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
+    "            if self.diplomacy[me][owner as usize & 7] & 7 != 0 {"
   ],
   [
     "treaty row",
-    "if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
-    "if self.diplomacy[owner as usize & 7][me] & 6 != 0 {"
+    "            if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
+    "            if self.diplomacy[owner as usize & 7][me] & 6 != 0 {"
   ],
   [
     "distance",

@@ -26,8 +26,8 @@
   ],
   [
     "unit frame",
-    "put(&mut out.frame, 0x94, unit as i64);",
-    "put(&mut out.frame, 0x94, unit as i64 + 1);"
+    "        // (`-0x40` starts at -1; every path below writes it again.)\n        put(&mut out.frame, 0x94, unit as i64);",
+    "        // (`-0x40` starts at -1; every path below writes it again.)\n        put(&mut out.frame, 0x94, unit as i64 + 1);"
   ],
   [
     "walk head",

@@ -967,11 +967,23 @@ const HELP: [&[(&str, &str)]; 2] = [
     ],
 ];
 
+/// The first row's y, the last row's largest y (the canvas is 768 high) and the widest row pitch of the help overlay.
+const HELP_TOP: f64 = 162.;
+const HELP_BOTTOM: f64 = 740.;
+const HELP_PITCH: f64 = 22.;
+
+/// The row pitch that keeps the longest column inside the canvas (v0.27.0 review, #742).
+fn help_pitch() -> f64 {
+    let rows = HELP.iter().map(|c| c.len()).max().unwrap_or(1).max(2);
+    HELP_PITCH.min((HELP_BOTTOM - HELP_TOP) / (rows - 1) as f64)
+}
+
 fn help_draws(draws: &mut Vec<Draw>) {
+    let pitch = help_pitch();
     for (col, rows) in HELP.iter().enumerate() {
         let x = 212. + col as f64 * 305.;
         for (i, (key, meaning)) in rows.iter().enumerate() {
-            let y = 162. + i as f64 * 22.;
+            let y = HELP_TOP + i as f64 * pitch;
             if meaning.is_empty() {
                 draws.push(text(x, y, key, style::TYPE_SMALL, style::TEXT_BRIGHT));
             } else {

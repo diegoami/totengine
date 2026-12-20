@@ -86,13 +86,13 @@
   ],
   [
     "owner frame",
-    "put(&mut out.frame, 0x74, i64::from(owner));\n            if owner == me",
-    "put(&mut out.frame, 0x74, i64::from(owner + 1));\n            if owner == me"
+    "            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner == me",
+    "            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner + 1));\n            if owner == me"
   ],
   [
     "owner me",
-    "if owner == me as i32 {",
-    "if owner != me as i32 {"
+    "            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner == me as i32 {",
+    "            let owner = i32::from(city.owner as u8 as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));\n            if owner != me as i32 {"
   ],
   [
     "allied",
@@ -181,8 +181,8 @@
   ],
   [
     "reach skip",
-    "                k += 1;\n                continue;",
-    "                k += 2;\n                continue;"
+    "            if !sites.inside(x, y) || !sites.is_ocean(x, y, 0) {\n                k += 1;\n                continue;",
+    "            if !sites.inside(x, y) || !sites.is_ocean(x, y, 0) {\n                k += 2;\n                continue;"
   ],
   [
     "reach ocean",

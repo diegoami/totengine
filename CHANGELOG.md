@@ -7,6 +7,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [0.27.0] — The original unit AI ported block by block (native-checked, unwired) — 2026-12-20
 
+- **Review round 1 of v0.27.0 (#738) fixes** (#739-#742): the 100-round campaign golden and the two import checkpoint hashes carry the
+  0.27.0 header (the world fingerprint and the order log are unchanged); 33 mutation entries in 12 lists (and 3 in
+  `region-step-finder.json`) were re-anchored to the current source and re-run, all killed; the computer civ's unit-loop vectors put a live unit in
+  slot 0 (the slot-0 bound mutation is now killed, and the other slot-0 equivalences are scoped to the probe worlds in
+  `docs/evidence/mutations/README.md`); the keyboard help overlay fits its rows inside the 768-pixel canvas.
+
 - **The unit AI's settler section is ported whole, the air-unit routine is ported whole and composed, and the AI note tables are
   ported** (groundwork, not wired): the settler section `0x5161da`..`0x518349` (site look, found-aboard orders, multi-map blocks over
   an empty link table, the go-to and ferry request, the terrain-work value `0x56cf7a`, the terrain-work orders, the work-site

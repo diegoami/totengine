@@ -96,6 +96,13 @@ def random_case(rng):
             used_tiles.add(spot)
             owners_at[spot] = me
             rc.add_unit(case, rng.choice(tids), me, spot, cap=16)
+    if rng.random() < 0.3:
+        # A live unit in slot 0 (the native allocator can hand it out): move a lone unit of this civ there.
+        lone = [u for u in case["units"][1:] if sum(1 for v in case["units"] if v["at"] == u["at"]) == 1 and u["owner"] == me]
+        if lone:
+            u = lone[0]
+            case["placement"][case["placement"].index(u["slot"])] = 0
+            u["slot"] = 0
     case["civ"] = me
     case["b652"] = rng.choice((0, 0, 0, 1, 2, 3))
     case["b65bbf8"] = rng.choice((0, 0, 1))

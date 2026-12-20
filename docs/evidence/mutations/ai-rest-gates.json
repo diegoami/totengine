@@ -61,18 +61,18 @@
  ],
  [
   "known any",
-  "            let known = (0..8usize).any(|civ| {",
-  "            let known = (0..8usize).all(|civ| {"
+  "let known = (0..8usize)\n                    .any(|civ| self.techs",
+  "let known = (0..8usize)\n                    .all(|civ| self.techs"
  ],
  [
   "techs bit",
-  "                    self.techs[civ][b as usize / 8] >> (b as usize % 8) & 1 != 0",
-  "                    self.techs[civ][b as usize / 8] >> (b as usize % 8 + 1) & 1 != 0"
+  "self.techs[civ][b as usize / 8] >> (b as usize % 8) & 1 != 0",
+  "self.techs[civ][b as usize / 8] >> (b as usize % 8 + 1) & 1 != 0"
  ],
  [
   "civ range",
-  "            let known = (0..8usize).any(|civ| {",
-  "            let known = (1..8usize).any(|civ| {"
+  "let known = (0..8usize)\n                    .any(|civ| self.techs",
+  "let known = (1..8usize)\n                    .any(|civ| self.techs"
  ],
  [
   "known frame",

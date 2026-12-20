@@ -4667,6 +4667,24 @@ fn keyboard_help_opens_from_map_button_and_city_and_is_inert() {
     assert!(shows(&c, "Keys"));
     assert!(shows(&c, "City status"));
     assert!(shows(&c, "This help (our addition)"));
+    // Every help row, the city-window ones included, is drawn inside the 768-high canvas (#742).
+    for row in [
+        "Pick a tile",
+        "Toggle its worker",
+        "Back to the map",
+        "Go To the released tile",
+    ] {
+        let y = c
+            .frame()
+            .draws
+            .iter()
+            .find_map(|d| match d {
+                Draw::Text { text, y, .. } if text == row => Some(*y),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{row} is drawn"));
+        assert!(y < 760., "{row} at y={y}");
+    }
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
     button(&mut c, "Keys");

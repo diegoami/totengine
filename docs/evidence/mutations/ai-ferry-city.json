@@ -46,8 +46,8 @@
   ],
   [
     "frame landmass",
-    "            put(&mut out.frame, 0x174, i64::from(lm));",
-    "            put(&mut out.frame, 0x174, i64::from(lm + 1));"
+    "            let (cx, cy) = (i32::from(city.x), i32::from(city.y));\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm));",
+    "            let (cx, cy) = (i32::from(city.x), i32::from(city.y));\n            let lm = sites.landmass(cx, cy, 0) as i32;\n            put(&mut out.frame, 0x174, i64::from(lm + 1));"
   ],
   [
     "counter gate",
@@ -56,23 +56,23 @@
   ],
   [
     "water own gate",
-    "                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)",
-    "                inp.own_slot < 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)"
+    "            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)",
+    "            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot < 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)"
   ],
   [
     "share water neg",
-    "                    && self.cities_share_water(inp.own_slot as usize, slot)",
-    "                    && !self.cities_share_water(inp.own_slot as usize, slot)"
+    "            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)",
+    "            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && !self.cities_share_water(inp.own_slot as usize, slot)"
   ],
   [
     "touch water neg",
-    "                self.touches_water(slot, inp.unit_landmass as u8)",
-    "                !self.touches_water(slot, inp.unit_landmass as u8)"
+    "            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)\n            } else {\n                self.touches_water(slot, inp.unit_landmass as u8)",
+    "            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)\n            } else {\n                !self.touches_water(slot, inp.unit_landmass as u8)"
   ],
   [
     "touch water body",
-    "                self.touches_water(slot, inp.unit_landmass as u8)",
-    "                self.touches_water(slot, (inp.unit_landmass as u8).wrapping_add(1))"
+    "            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)\n            } else {\n                self.touches_water(slot, inp.unit_landmass as u8)",
+    "            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)\n            } else {\n                self.touches_water(slot, (inp.unit_landmass as u8).wrapping_add(1))"
   ],
   [
     "score frame",
@@ -86,8 +86,8 @@
   ],
   [
     "owner half",
-    "                score /= 2;",
-    "                score /= 4;"
+    "            if owner < 0 {\n                score /= 2;",
+    "            if owner < 0 {\n                score /= 4;"
   ],
   [
     "ai value gate",
@@ -136,23 +136,23 @@
   ],
   [
     "improve compare",
-    "            if best > score {",
-    "            if best >= score {"
+    "            }\n            if best > score {",
+    "            }\n            if best >= score {"
   ],
   [
     "improve frame",
-    "            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(best));",
-    "            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(score + 1));"
+    "            }\n            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(best));",
+    "            }\n            if best > score {\n                best = score;\n                put(&mut out.frame, 0x34, i64::from(score + 1));"
   ],
   [
     "set orders",
-    "                self.units[unit].orders = 0x0c;",
-    "                self.units[unit].orders = 0xFF;"
+    "                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].orders = 0x0c;",
+    "                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].orders = 0xFF;"
   ],
   [
     "set goto",
-    "                self.units[unit].goto = Some((city.x, city.y));",
-    "                self.units[unit].goto = Some((city.y, city.x));"
+    "                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].orders = 0x0c;\n                self.units[unit].goto = Some((city.x, city.y));",
+    "                put(&mut out.frame, 0x34, i64::from(best));\n                self.units[unit].orders = 0x0c;\n                self.units[unit].goto = Some((city.y, city.x));"
   ],
   [
     "mission value",
@@ -161,13 +161,13 @@
   ],
   [
     "goto call push",
-    "                out.goto_calls.push((cx, cy));",
-    "                out.goto_calls.push((cx + 1, cy));"
+    "                out.mission_write = Some(0x41);\n                out.goto_calls.push((cx, cy));",
+    "                out.mission_write = Some(0x41);\n                out.goto_calls.push((cx + 1, cy));"
   ],
   [
     "final counter",
-    "        put(&mut out.frame, 0x134, i64::from(count));",
-    "        put(&mut out.frame, 0x134, i64::from(count + 1));"
+    "                out.mission_write = Some(0x41);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(count));",
+    "                out.mission_write = Some(0x41);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(count + 1));"
   ],
   [
     "initial stop",

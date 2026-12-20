@@ -61,18 +61,18 @@
  ],
  [
   "gov me gate",
-  "if i32::from(inp.governments[row]) >= 5 || inp.rank[col] < 7 {",
-  "if i32::from(inp.governments[row]) >= 4 || inp.rank[col] < 7 {"
+  "let goodwill_drops = i32::from(inp.governments[row]) >= 5\n                                || inp.rank[col] < 7",
+  "let goodwill_drops = i32::from(inp.governments[row]) >= 4\n                                || inp.rank[col] < 7"
  ],
  [
   "rank7 gate",
-  "if i32::from(inp.governments[row]) >= 5 || inp.rank[col] < 7 {",
-  "if i32::from(inp.governments[row]) >= 5 || inp.rank[col] < 6 {"
+  "let goodwill_drops = i32::from(inp.governments[row]) >= 5\n                                || inp.rank[col] < 7",
+  "let goodwill_drops = i32::from(inp.governments[row]) >= 5\n                                || inp.rank[col] < 6"
  ],
  [
   "alliance rates",
-  "                            } else if word & 8 != 0",
-  "                            } else if word & 4 != 0"
+  "|| (word & 8 != 0\n                                    && i32::from(inp.byte_68b8[col])",
+  "|| (word & 4 != 0\n                                    && i32::from(inp.byte_68b8[col])"
  ],
  [
   "wants alliance",

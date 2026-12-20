@@ -291,7 +291,7 @@ mod tests {
         }
         assert_eq!(
             (dispatches, spends, sites, maps, nets),
-            (27362, 773, 50, 2806, 2439)
+            (26992, 744, 44, 2698, 2199)
         );
     }
 }

@@ -1,8 +1,8 @@
 [
  [
   "fallback ignored",
-  "            let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);\n            if fb.found {",
-  "            let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);\n            if false {"
+  "                let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);\n                if fb.found {",
+  "                let fb = self.region_fallback(rules, cache, regions, from, goal, u.type_id);\n                if false {"
  ],
  [
   "target not used",
@@ -16,12 +16,12 @@
  ],
  [
   "civ of the search",
-  "                            civ: req.civ,\n                            from: (u.x, u.y),\n                            to: (goal.0 as u16, goal.1 as u16),",
-  "                            civ: None,\n                            from: (u.x, u.y),\n                            to: (goal.0 as u16, goal.1 as u16),"
+  "                                civ: req.civ,\n                                from: (u.x, u.y),",
+  "                                civ: None,\n                                from: (u.x, u.y),"
  ],
  [
   "air units use it",
-  "if let (false, Some(regions)) = (air, regions.get(self, rules)) {",
-  "if let (_, Some(regions)) = (air, regions.get(self, rules)) {"
+  "        if !air {\n            if let Some(regions) = regions.get(self, rules) {",
+  "        if true {\n            if let Some(regions) = regions.get(self, rules) {"
  ]
 ]

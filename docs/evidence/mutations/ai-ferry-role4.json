@@ -116,7 +116,7 @@
   ],
   [
     "initial stop",
-    "            stop: \"513464\",",
-    "            stop: \"512950\","
+    "        let mut out = Role4Prelude {\n            stop: \"513464\",",
+    "        let mut out = Role4Prelude {\n            stop: \"512950\","
   ]
 ]

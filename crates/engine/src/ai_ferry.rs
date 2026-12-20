@@ -22,11 +22,15 @@
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
 pub mod air;
+pub mod goto_block;
+pub mod join;
 pub mod notes;
 pub mod pickers;
 pub mod ring;
+pub mod role1;
 pub mod settler;
 pub mod tail;
+pub mod walk;
 
 use crate::WorldState;
 use std::collections::BTreeMap;

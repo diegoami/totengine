@@ -78,6 +78,10 @@ when a later fix added breakages.
 | `ai-notes.json` | `crates/engine/src/ai_ferry/notes.rs` | `native_notes` | 66 (+3 equivalents, below) |
 | `ai-tail.json` | `crates/engine/src/ai_ferry/tail.rs` | `native_tail` | 46 |
 | `ai-apply.json` | `crates/engine/src/ai_ferry/tail.rs` | `native_apply` | 26 (+1 equivalent, below) |
+| `ai-goto.json` | `crates/engine/src/ai_ferry/goto_block.rs` | `native_goto` | 48 (+2 equivalents, below) |
+| `ai-role1.json` | `crates/engine/src/ai_ferry/role1.rs` | `native_role1` | 73 |
+| `ai-join.json` | `crates/engine/src/ai_ferry/join.rs` | `native_join` | 31 |
+| `ai-walk.json` | `crates/engine/src/ai_ferry/walk.rs` | `native_walk` | 41 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -185,3 +189,4 @@ The note tables' equivalents (`ai-notes.json`): the sign cast of a note's kind i
 loop (a dead unit has no moves left, which the next test rejects) and the moves test `== 0` for `<= 0` (the moves left are never negative).
 
 The apply block's equivalent (`ai-apply.json`): the orders a refused step is given before the finishing block (`0xff` or 1: both are end-turn orders that the finishing block overwrites, and the mission byte depends only on orders `0x10`).
+The go-to block's equivalents (`ai-goto.json`): the wrap threshold `<` for `<=` in the distance (at a column distance equal to half the width the wrapped distance is the same number) and the stack counter's mode 2 for mode 0 (the replay's rules give every type the cost 1, so the sum of costs equals the count; the original's modes differ).

@@ -1,0 +1,12 @@
+{
+  "probe": "tools/ai_role1_check.py",
+  "entry": "0x518588",
+  "stops": {
+    "51890d": 1362,
+    "51b0e4": 406,
+    "51b0df": 232
+  },
+  "count": 2000,
+  "seed": 5972,
+  "vectors_sha256": "f326aed27385f4f90b5ccffaeb9ca6635ba6ebe3856db8537da994a913e97502"
+}

@@ -1,0 +1,157 @@
+[
+ [
+  "f150 test",
+  "        if inp.f150 == 0 ||",
+  "        if inp.f150 != 0 ||"
+ ],
+ [
+  "f150 test dropped",
+  "if inp.f150 == 0 || i32::from(inp.counter)",
+  "if i32::from(inp.counter)"
+ ],
+ [
+  "counter bound",
+  "i32::from(inp.counter) <= i32::from(inp.limit) >> 3",
+  "i32::from(inp.counter) < i32::from(inp.limit) >> 3"
+ ],
+ [
+  "counter bound high",
+  "i32::from(inp.counter) <= i32::from(inp.limit) >> 3",
+  "i32::from(inp.counter) <= (i32::from(inp.limit) >> 3) + 1"
+ ],
+ [
+  "counter inverted",
+  "i32::from(inp.counter) <= i32::from(inp.limit) >> 3",
+  "i32::from(inp.counter) >= i32::from(inp.limit) >> 3"
+ ],
+ [
+  "limit shift",
+  "i32::from(inp.limit) >> 3",
+  "i32::from(inp.limit) >> 2"
+ ],
+ [
+  "limit shift logical",
+  "i32::from(inp.limit) >> 3",
+  "i32::from(inp.limit as u16) >> 3"
+ ],
+ [
+  "home test",
+  "|| u.home == 0xff {",
+  "|| u.home == 0xfe {"
+ ],
+ [
+  "home test dropped",
+  " || u.home == 0xff {",
+  " {"
+ ],
+ [
+  "f38 test",
+  "if inp.f38 == 0 && size(inp.f3c) < 10 {",
+  "if inp.f38 != 0 && size(inp.f3c) < 10 {"
+ ],
+ [
+  "f38 test dropped",
+  "if inp.f38 == 0 && size(inp.f3c) < 10 {",
+  "if size(inp.f3c) < 10 {"
+ ],
+ [
+  "join size bound",
+  "if inp.f38 == 0 && size(inp.f3c) < 10 {",
+  "if inp.f38 == 0 && size(inp.f3c) < 11 {"
+ ],
+ [
+  "join size bound low",
+  "if inp.f38 == 0 && size(inp.f3c) < 10 {",
+  "if inp.f38 == 0 && size(inp.f3c) < 9 {"
+ ],
+ [
+  "join size dropped",
+  "if inp.f38 == 0 && size(inp.f3c) < 10 {",
+  "if inp.f38 == 0 {"
+ ],
+ [
+  "join size plus one",
+  "(size(inp.f3c) + 1) as u8",
+  "(size(inp.f3c) + 2) as u8"
+ ],
+ [
+  "join size write dropped",
+  "            out.size_write = Some((inp.f3c as usize, (size(inp.f3c) + 1) as u8));\n",
+  ""
+ ],
+ [
+  "join size slot",
+  "out.size_write = Some((inp.f3c as usize,",
+  "out.size_write = Some((inp.f3c as usize + 1,"
+ ],
+ [
+  "join remove dropped",
+  "            out.removed = Some(inp.f3c);\n",
+  ""
+ ],
+ [
+  "join remove city",
+  "out.removed = Some(inp.f3c);",
+  "out.removed = Some(inp.f3c + 1);"
+ ],
+ [
+  "join stop",
+  "            out.stop = \"51b0da\";",
+  "            out.stop = \"51b0d5\";"
+ ],
+ [
+  "goto city test",
+  "        if inp.f3c < 0 || inp.fc != inp.f54 || size(inp.f3c) >= 10 {",
+  "        if inp.fc != inp.f54 || size(inp.f3c) >= 10 {"
+ ],
+ [
+  "goto city test off by one",
+  "        if inp.f3c < 0 || inp.fc != inp.f54",
+  "        if inp.f3c < -1 || inp.fc != inp.f54"
+ ],
+ [
+  "goto type test",
+  "|| inp.fc != inp.f54 ||",
+  "|| inp.fc == inp.f54 ||"
+ ],
+ [
+  "goto type test dropped",
+  "        if inp.f3c < 0 || inp.fc != inp.f54 || size(inp.f3c) >= 10 {",
+  "        if inp.f3c < 0 || size(inp.f3c) >= 10 {"
+ ],
+ [
+  "goto size bound",
+  "|| size(inp.f3c) >= 10 {\n            return out;",
+  "|| size(inp.f3c) >= 11 {\n            return out;"
+ ],
+ [
+  "goto size bound low",
+  "|| size(inp.f3c) >= 10 {\n            return out;",
+  "|| size(inp.f3c) >= 9 {\n            return out;"
+ ],
+ [
+  "goto size dropped",
+  "        if inp.f3c < 0 || inp.fc != inp.f54 || size(inp.f3c) >= 10 {",
+  "        if inp.f3c < 0 || inp.fc != inp.f54 {"
+ ],
+ [
+  "goto tile swapped",
+  "(i32::from(c.x), i32::from(c.y))",
+  "(i32::from(c.y), i32::from(c.x))"
+ ],
+ [
+  "goto stop",
+  "        out.stop = \"51b0d5\";\n        out\n",
+  "        out.stop = \"51b0da\";\n        out\n"
+ ],
+ [
+  "goto dropped",
+  "        out.goto = Some(city(inp.f3c).map_or((0, 0), |c| (i32::from(c.x), i32::from(c.y))));\n",
+  ""
+ ],
+ [
+  "size signed",
+  "i32::from(c.size as u8 as i8)",
+  "i32::from(c.size as u8)"
+ ]
+]

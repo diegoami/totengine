@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_walk_check.py",
+  "entry": "0x518a71",
+  "stops": {
+    "518c2a": 2000
+  },
+  "count": 2000,
+  "seed": 5974,
+  "vectors_sha256": "938575fccb23ad932b496fc4b449db207dc50bbb5b03ca91f227a74e3412ef20"
+}

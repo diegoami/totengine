@@ -1,0 +1,207 @@
+[
+ [
+  "reset f34",
+  "(0x34, -999)",
+  "(0x34, -998)"
+ ],
+ [
+  "reset ff8",
+  "(0xf8, -999)",
+  "(0xf8, 999)"
+ ],
+ [
+  "reset direction",
+  "(0xc4, 8)",
+  "(0xc4, 7)"
+ ],
+ [
+  "reset f64",
+  "(0x64, 0), (0x4c, 0)]",
+  "(0x64, 1), (0x4c, 0)]"
+ ],
+ [
+  "reset f4c",
+  "(0x64, 0), (0x4c, 0)]",
+  "(0x64, 0), (0x4c, 1)]"
+ ],
+ [
+  "role 4 test",
+  "        if inp.role == 4\n",
+  "        if inp.role == 3\n"
+ ],
+ [
+  "role 4 test dropped",
+  "        if inp.role == 4\n            && inp.f38 != 0",
+  "        if inp.f38 != 0"
+ ],
+ [
+  "f38 test",
+  "            && inp.f38 != 0\n",
+  "            && inp.f38 == 0\n"
+ ],
+ [
+  "f38 test dropped",
+  "            && inp.f38 != 0\n",
+  ""
+ ],
+ [
+  "stack bound",
+  "self.stack_sum(rules, unit as i32, 2) > 1\n",
+  "self.stack_sum(rules, unit as i32, 2) > 2\n"
+ ],
+ [
+  "stack bound low",
+  "self.stack_sum(rules, unit as i32, 2) > 1\n",
+  "self.stack_sum(rules, unit as i32, 2) > 0\n"
+ ],
+ [
+  "stack test dropped",
+  "            && self.stack_sum(rules, unit as i32, 2) > 1\n",
+  ""
+ ],
+ [
+  "orders test",
+  "            && u.orders == 0x0c\n",
+  "            && u.orders == 0x0d\n"
+ ],
+ [
+  "orders test dropped",
+  "            && u.orders == 0x0c\n",
+  ""
+ ],
+ [
+  "fa0 written",
+  "            fa0 = 1;\n            put(&mut out.frame, 0xa0, 1);",
+  "            put(&mut out.frame, 0xa0, 1);"
+ ],
+ [
+  "fa0 frame",
+  "            put(&mut out.frame, 0xa0, 1);\n",
+  ""
+ ],
+ [
+  "enemy test",
+  "self.adjacent_enemy((i32::from(u.x), i32::from(u.y)), civ) >= 0",
+  "self.adjacent_enemy((i32::from(u.x), i32::from(u.y)), civ) > 0"
+ ],
+ [
+  "enemy test inverted",
+  "self.adjacent_enemy((i32::from(u.x), i32::from(u.y)), civ) >= 0",
+  "self.adjacent_enemy((i32::from(u.x), i32::from(u.y)), civ) < 0"
+ ],
+ [
+  "enemy step value",
+  "out.step_write = Some(0xff);",
+  "out.step_write = Some(0xfe);"
+ ],
+ [
+  "enemy step dropped",
+  "            out.step_write = Some(0xff);\n",
+  "            let _ = 0;\n"
+ ],
+ [
+  "f64 value",
+  "put(&mut out.frame, 0x64, i64::from(fa0 == 0));",
+  "put(&mut out.frame, 0x64, i64::from(fa0 != 0));"
+ ],
+ [
+  "f64 uses initial fa0",
+  "put(&mut out.frame, 0x64, i64::from(fa0 == 0));",
+  "put(&mut out.frame, 0x64, i64::from(inp.fa0 == 0));"
+ ],
+ [
+  "f64 frame dropped",
+  "            put(&mut out.frame, 0x64, i64::from(fa0 == 0));\n",
+  "            let _ = fa0;\n"
+ ],
+ [
+  "scenario game bit",
+  "if inp.game_word & 0x80 != 0 && inp.option_word & 8 != 0 {",
+  "if inp.game_word & 0x40 != 0 && inp.option_word & 8 != 0 {"
+ ],
+ [
+  "scenario option bit",
+  "if inp.game_word & 0x80 != 0 && inp.option_word & 8 != 0 {",
+  "if inp.game_word & 0x80 != 0 && inp.option_word & 4 != 0 {"
+ ],
+ [
+  "scenario or",
+  "if inp.game_word & 0x80 != 0 && inp.option_word & 8 != 0 {",
+  "if inp.game_word & 0x80 != 0 || inp.option_word & 8 != 0 {"
+ ],
+ [
+  "scenario game dropped",
+  "if inp.game_word & 0x80 != 0 && inp.option_word & 8 != 0 {",
+  "if inp.option_word & 8 != 0 {"
+ ],
+ [
+  "scenario option dropped",
+  "if inp.game_word & 0x80 != 0 && inp.option_word & 8 != 0 {",
+  "if inp.game_word & 0x80 != 0 {"
+ ],
+ [
+  "scenario value",
+  "        put(&mut out.frame, 0x64, 0);\n        }\n        if inp.role == 1",
+  "        put(&mut out.frame, 0x64, 1);\n        }\n        if inp.role == 1"
+ ],
+ [
+  "role 1 test",
+  "        if inp.role == 1 {\n",
+  "        if inp.role == 0 {\n"
+ ],
+ [
+  "attack above",
+  "if inp.attack > inp.defense && inp.mark & 0x10 == 0 {",
+  "if inp.attack >= inp.defense && inp.mark & 0x10 == 0 {"
+ ],
+ [
+  "attack above low",
+  "if inp.attack > inp.defense && inp.mark & 0x10 == 0 {",
+  "if inp.attack < inp.defense && inp.mark & 0x10 == 0 {"
+ ],
+ [
+  "mark bit",
+  "if inp.attack > inp.defense && inp.mark & 0x10 == 0 {",
+  "if inp.attack > inp.defense && inp.mark & 0x20 == 0 {"
+ ],
+ [
+  "mark inverted",
+  "if inp.attack > inp.defense && inp.mark & 0x10 == 0 {",
+  "if inp.attack > inp.defense && inp.mark & 0x10 != 0 {"
+ ],
+ [
+  "mark dropped",
+  "if inp.attack > inp.defense && inp.mark & 0x10 == 0 {",
+  "if inp.attack > inp.defense {"
+ ],
+ [
+  "attack at least",
+  "if inp.attack >= inp.defense && inp.ff4 == 0 {",
+  "if inp.attack > inp.defense && inp.ff4 == 0 {"
+ ],
+ [
+  "attack at least inverted",
+  "if inp.attack >= inp.defense && inp.ff4 == 0 {",
+  "if inp.attack <= inp.defense && inp.ff4 == 0 {"
+ ],
+ [
+  "f4 test",
+  "if inp.attack >= inp.defense && inp.ff4 == 0 {",
+  "if inp.attack >= inp.defense && inp.ff4 != 0 {"
+ ],
+ [
+  "f4 dropped",
+  "if inp.attack >= inp.defense && inp.ff4 == 0 {",
+  "if inp.attack >= inp.defense {"
+ ],
+ [
+  "role zero value",
+  "                put(&mut out.frame, 0xe0, 0);\n            }\n            if inp.attack >= inp.defense",
+  "                put(&mut out.frame, 0xe0, 2);\n            }\n            if inp.attack >= inp.defense"
+ ],
+ [
+  "loop index",
+  "        put(&mut out.frame, 0x5c, 0);\n        out",
+  "        out"
+ ]
+]

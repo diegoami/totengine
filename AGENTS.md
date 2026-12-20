@@ -1311,6 +1311,12 @@ The hundred-and-twelfth step ports **the unit AI's two shared tails** (`engine::
 the arrival mark `0x80`) and the apply block turns the walkers' chosen direction into go-to orders `0x1c` or a spent turn. **Not wired.** **Open:** `0x518349`..`0x51aca2` (the role blocks:
 go-to handling `0x518349..0x518588` first, then the walkers from `0x518a71`), the dispatcher's caller loops (`0x51b414`, `0x473127`) and the wiring decision (the owner's call). The unit-AI port is **not complete**.
 
+The hundred-and-thirteenth step ports **the first four blocks of the generic role code** (`engine::ai_ferry::{goto_block, role1, join, walk}`, `tools/ai_{goto,role1,join,walk}_check.py`:
+`0x518349..0x518c2a`, 2,000 native contexts each, 48 + 73 + 31 + 41 breakages killed): the go-to block, the role-1 want mask, the join-a-city block and the walk set-up. **Not wired.**
+**Open:** the direction loop `0x518c2f..0x51abec` (eight neighbours: the tile gate `0x518c32..0x518e9b`, the per-role scores with the AI's random draws `0x554aa0`, the jump
+tables at `0x5191e6`/`0x519316`, the best-direction pick) up to the apply block, the dispatcher's caller loops (`0x51b414`, `0x473127`) and the wiring decision (the owner's call).
+The unit-AI port is **not complete**.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

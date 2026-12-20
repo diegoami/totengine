@@ -1,0 +1,367 @@
+[
+ [
+  "role test",
+  "if !(inp.role == 1 && inp.f7c != 10",
+  "if !(inp.role == 2 && inp.f7c != 10"
+ ],
+ [
+  "role test dropped",
+  "if !(inp.role == 1 && inp.f7c != 10 && inp.fa0 == 0 && inp.f128 == 0)",
+  "if !(inp.f7c != 10 && inp.fa0 == 0 && inp.f128 == 0)"
+ ],
+ [
+  "f7c test",
+  "inp.f7c != 10 &&",
+  "inp.f7c != 11 &&"
+ ],
+ [
+  "f7c test dropped",
+  "inp.role == 1 && inp.f7c != 10 && inp.fa0",
+  "inp.role == 1 && inp.fa0"
+ ],
+ [
+  "fa0 test",
+  "inp.fa0 == 0 && inp.f128 == 0)",
+  "inp.fa0 != 0 && inp.f128 == 0)"
+ ],
+ [
+  "fa0 test dropped",
+  "inp.f7c != 10 && inp.fa0 == 0 && inp.f128",
+  "inp.f7c != 10 && inp.f128"
+ ],
+ [
+  "f128 test",
+  "inp.fa0 == 0 && inp.f128 == 0)",
+  "inp.fa0 == 0 && inp.f128 != 0)"
+ ],
+ [
+  "f128 test dropped",
+  "inp.fa0 == 0 && inp.f128 == 0)",
+  "inp.fa0 == 0)"
+ ],
+ [
+  "stack bound",
+  "self.stack_sum(rules, unit as i32, 2) <= 1 && inp.f38 <= 3",
+  "self.stack_sum(rules, unit as i32, 2) <= 2 && inp.f38 <= 3"
+ ],
+ [
+  "stack bound low",
+  "self.stack_sum(rules, unit as i32, 2) <= 1 && inp.f38 <= 3",
+  "self.stack_sum(rules, unit as i32, 2) <= 0 && inp.f38 <= 3"
+ ],
+ [
+  "stack test dropped",
+  "self.stack_sum(rules, unit as i32, 2) <= 1 && inp.f38 <= 3",
+  "inp.f38 <= 3"
+ ],
+ [
+  "f38 bound",
+  "self.stack_sum(rules, unit as i32, 2) <= 1 && inp.f38 <= 3",
+  "self.stack_sum(rules, unit as i32, 2) <= 1 && inp.f38 <= 4"
+ ],
+ [
+  "f38 bound low",
+  "self.stack_sum(rules, unit as i32, 2) <= 1 && inp.f38 <= 3",
+  "self.stack_sum(rules, unit as i32, 2) <= 1 && inp.f38 <= 2"
+ ],
+ [
+  "f38 test dropped",
+  "self.stack_sum(rules, unit as i32, 2) <= 1 && inp.f38 <= 3",
+  "self.stack_sum(rules, unit as i32, 2) <= 1"
+ ],
+ [
+  "alone count",
+  "self.stack_role_count(rules, unit as i32, 1) == 1",
+  "self.stack_role_count(rules, unit as i32, 1) <= 1"
+ ],
+ [
+  "alone role",
+  "self.stack_role_count(rules, unit as i32, 1) == 1",
+  "self.stack_role_count(rules, unit as i32, 2) == 1"
+ ],
+ [
+  "f158 test",
+  "if inp.f158 != 0 && alone {",
+  "if inp.f158 == 0 && alone {"
+ ],
+ [
+  "f158 test dropped",
+  "if inp.f158 != 0 && alone {",
+  "if alone {"
+ ],
+ [
+  "alone test dropped (f158)",
+  "if inp.f158 != 0 && alone {",
+  "if inp.f158 != 0 {"
+ ],
+ [
+  "f84 negative test",
+  "let bad = inp.f84 < 0\n",
+  "let bad = inp.f84 < -1\n"
+ ],
+ [
+  "home city test",
+  "|| inp.f3c == inp.f84\n",
+  "|| inp.f3c == inp.f84 + 1\n"
+ ],
+ [
+  "home city test dropped",
+  "                || inp.f3c == inp.f84\n",
+  ""
+ ],
+ [
+  "far bound",
+  "|| inp.f178 > 4\n",
+  "|| inp.f178 > 5\n"
+ ],
+ [
+  "far bound low",
+  "|| inp.f178 > 4\n",
+  "|| inp.f178 > 3\n"
+ ],
+ [
+  "far test dropped",
+  "                || inp.f178 > 4\n",
+  ""
+ ],
+ [
+  "treaty bit",
+  "self.diplomacy[civ & 7][owner] & 0x2000 != 0",
+  "self.diplomacy[civ & 7][owner] & 0x1000 != 0"
+ ],
+ [
+  "treaty bit dropped",
+  "                || self.diplomacy[civ & 7][owner] & 0x2000 != 0\n",
+  ""
+ ],
+ [
+  "treaty row",
+  "self.diplomacy[civ & 7][owner] & 0x2000 != 0",
+  "self.diplomacy[owner][civ & 7] & 0x2000 != 0"
+ ],
+ [
+  "reputation bound",
+  "i32::from(inp.reputation[owner]) - i32::from(inp.pair[owner]) > 6",
+  "i32::from(inp.reputation[owner]) - i32::from(inp.pair[owner]) > 7"
+ ],
+ [
+  "reputation bound low",
+  "i32::from(inp.reputation[owner]) - i32::from(inp.pair[owner]) > 6",
+  "i32::from(inp.reputation[owner]) - i32::from(inp.pair[owner]) > 5"
+ ],
+ [
+  "reputation pair sign",
+  "i32::from(inp.reputation[owner]) - i32::from(inp.pair[owner]) > 6",
+  "i32::from(inp.reputation[owner]) + i32::from(inp.pair[owner]) > 6"
+ ],
+ [
+  "reputation test dropped",
+  "                || i32::from(inp.reputation[owner]) - i32::from(inp.pair[owner]) > 6;",
+  "                ;"
+ ],
+ [
+  "city owner byte",
+  "usize::from(c.owner as u8 & 7)",
+  "usize::from((c.owner as u8 & 7) ^ 1)"
+ ],
+ [
+  "frame f134",
+  "            put(&mut out.frame, 0x134, i64::from(inp.f84));\n",
+  ""
+ ],
+ [
+  "bit 2 value",
+  "            if bad {\n                c0 |= 2;",
+  "            if bad {\n                c0 |= 1;"
+ ],
+ [
+  "bit 2 dropped",
+  "            if bad {\n                c0 |= 2;\n            }",
+  "            if bad {\n            }"
+ ],
+ [
+  "f0 or b8",
+  "if inp.ff0 != 0 || inp.fb8 != 0 {",
+  "if inp.ff0 != 0 && inp.fb8 != 0 {"
+ ],
+ [
+  "f0 test dropped",
+  "if inp.ff0 != 0 || inp.fb8 != 0 {",
+  "if inp.fb8 != 0 {"
+ ],
+ [
+  "b8 test dropped",
+  "if inp.ff0 != 0 || inp.fb8 != 0 {",
+  "if inp.ff0 != 0 {"
+ ],
+ [
+  "bit 4 alone dropped",
+  "            if alone {\n                c0 |= 4;",
+  "            if true {\n                c0 |= 4;"
+ ],
+ [
+  "bit 4 value",
+  "                c0 |= 4;\n            }\n            if c0 != 0",
+  "                c0 |= 2;\n            }\n            if c0 != 0"
+ ],
+ [
+  "bit 8 mask test",
+  "if c0 != 0 || inp.flags & 0x100 != 0 {",
+  "if inp.flags & 0x100 != 0 {"
+ ],
+ [
+  "bit 8 flag test",
+  "if c0 != 0 || inp.flags & 0x100 != 0 {",
+  "if c0 != 0 || inp.flags & 0x200 != 0 {"
+ ],
+ [
+  "bit 8 flag dropped",
+  "if c0 != 0 || inp.flags & 0x100 != 0 {",
+  "if c0 != 0 {"
+ ],
+ [
+  "bit 8 value",
+  "                c0 |= 8;\n            }\n        }\n        if inp.attack",
+  "                c0 |= 4;\n            }\n        }\n        if inp.attack"
+ ],
+ [
+  "attack test",
+  "        if inp.attack >= inp.defense {\n            c0 &= !1;",
+  "        if inp.attack > inp.defense {\n            c0 &= !1;"
+ ],
+ [
+  "attack test low",
+  "        if inp.attack >= inp.defense {\n            c0 &= !1;",
+  "        if inp.attack <= inp.defense {\n            c0 &= !1;"
+ ],
+ [
+  "bit 1 clear",
+  "            c0 &= !1;\n",
+  "            c0 &= !2;\n"
+ ],
+ [
+  "bit 1 clear dropped",
+  "            c0 &= !1;\n",
+  ""
+ ],
+ [
+  "attack higher test",
+  "if inp.attack > inp.defense {\n                c0 &= !0xa;",
+  "if inp.attack >= inp.defense {\n                c0 &= !0xa;"
+ ],
+ [
+  "attack higher mask",
+  "c0 &= !0xa;",
+  "c0 &= !0x8;"
+ ],
+ [
+  "attack higher mask 2",
+  "c0 &= !0xa;",
+  "c0 &= !0x2;"
+ ],
+ [
+  "claim test",
+  "        if claim > 0\n",
+  "        if claim >= 0\n"
+ ],
+ [
+  "claim own",
+  "            && claim as usize != civ\n",
+  ""
+ ],
+ [
+  "claim treaty bit",
+  "self.diplomacy[civ & 7][claim as usize & 7] & 4 != 0",
+  "self.diplomacy[civ & 7][claim as usize & 7] & 8 != 0"
+ ],
+ [
+  "claim treaty dropped",
+  "            && self.diplomacy[civ & 7][claim as usize & 7] & 4 != 0\n",
+  ""
+ ],
+ [
+  "claim reputation bound",
+  "- i32::from(inp.pair[claim as usize & 7])\n                <= 6",
+  "- i32::from(inp.pair[claim as usize & 7])\n                <= 7"
+ ],
+ [
+  "claim reputation bound low",
+  "- i32::from(inp.pair[claim as usize & 7])\n                <= 6",
+  "- i32::from(inp.pair[claim as usize & 7])\n                <= 5"
+ ],
+ [
+  "claim reputation dropped",
+  "            && i32::from(inp.reputation[claim as usize & 7])\n                - i32::from(inp.pair[claim as usize & 7])\n                <= 6\n",
+  "            && true\n"
+ ],
+ [
+  "claim mask",
+  "            c0 = 0;\n        }\n        put(&mut out.frame, 0xc0",
+  "            c0 &= 1;\n        }\n        put(&mut out.frame, 0xc0"
+ ],
+ [
+  "claim frame",
+  "        put(&mut out.frame, 0x74, i64::from(claim));\n",
+  ""
+ ],
+ [
+  "c0 frame",
+  "        put(&mut out.frame, 0xc0, i64::from(c0));\n",
+  ""
+ ],
+ [
+  "empty mask stop",
+  "        if c0 == 0 {\n            return out;",
+  "        if c0 == 1 {\n            return out;"
+ ],
+ [
+  "clear mask",
+  "if c0 & 0xc != 0 {",
+  "if c0 & 0x8 != 0 {"
+ ],
+ [
+  "clear mask 4",
+  "if c0 & 0xc != 0 {",
+  "if c0 & 0x4 != 0 {"
+ ],
+ [
+  "clear kind",
+  "Some((civ as i32, 1, x, y, 1))",
+  "Some((civ as i32, 2, x, y, 1))"
+ ],
+ [
+  "clear radius",
+  "Some((civ as i32, 1, x, y, 1))",
+  "Some((civ as i32, 1, x, y, 0))"
+ ],
+ [
+  "mission value",
+  "Some(0x46)",
+  "Some(0x45)"
+ ],
+ [
+  "walk test",
+  "        if inp.attack >= inp.defense {\n            put(&mut out.frame, 0x8c, 1);",
+  "        if inp.attack > inp.defense {\n            put(&mut out.frame, 0x8c, 1);"
+ ],
+ [
+  "walk frame",
+  "            put(&mut out.frame, 0x8c, 1);\n",
+  ""
+ ],
+ [
+  "walk stop",
+  "out.stop = \"51b0e4\";",
+  "out.stop = \"51b0df\";"
+ ],
+ [
+  "apply frame",
+  "            put(&mut out.frame, 0xc4, 8);\n",
+  ""
+ ],
+ [
+  "apply frame value",
+  "put(&mut out.frame, 0xc4, 8);",
+  "put(&mut out.frame, 0xc4, 7);"
+ ]
+]

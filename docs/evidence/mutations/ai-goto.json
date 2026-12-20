@@ -1,0 +1,252 @@
+[
+ [
+  "orders test",
+  "if u.orders != 0x0c {",
+  "if u.orders != 0x0d {"
+ ],
+ [
+  "orders test dropped",
+  "        if u.orders != 0x0c {\n            return out;\n        }\n",
+  ""
+ ],
+ [
+  "role 2 test",
+  "if inp.role == 2 && self.neighbour_foreign(at, civ).0 {",
+  "if inp.role == 3 && self.neighbour_foreign(at, civ).0 {"
+ ],
+ [
+  "role 2 test dropped",
+  "if inp.role == 2 && self.neighbour_foreign(at, civ).0 {",
+  "if self.neighbour_foreign(at, civ).0 {"
+ ],
+ [
+  "foreign neighbour dropped for role 2",
+  "if inp.role == 2 && self.neighbour_foreign(at, civ).0 {",
+  "if inp.role == 2 {"
+ ],
+ [
+  "foreign neighbour inverted",
+  "if inp.role == 2 && self.neighbour_foreign(at, civ).0 {",
+  "if inp.role == 2 && !self.neighbour_foreign(at, civ).0 {"
+ ],
+ [
+  "f128 test",
+  "        if inp.f128 != 0 {\n            return out;",
+  "        if inp.f128 == 0 {\n            return out;"
+ ],
+ [
+  "f128 test dropped",
+  "        if inp.f128 != 0 {\n            return out;\n        }\n",
+  ""
+ ],
+ [
+  "distance bound",
+  "self.goto_distance(at, inp.goto) <= 1",
+  "self.goto_distance(at, inp.goto) <= 0"
+ ],
+ [
+  "distance bound wide",
+  "self.goto_distance(at, inp.goto) <= 1",
+  "self.goto_distance(at, inp.goto) <= 2"
+ ],
+ [
+  "distance strict",
+  "self.goto_distance(at, inp.goto) <= 1",
+  "self.goto_distance(at, inp.goto) < 1"
+ ],
+ [
+  "distance no wrap",
+  "if self.wraps() && (self.map.stored_w as i32) < dx {",
+  "if (self.map.stored_w as i32) < dx {"
+ ],
+ [
+  "distance wrap threshold",
+  "if self.wraps() && (self.map.stored_w as i32) < dx {",
+  "if self.wraps() && (self.map.stored_w as i32) <= dx {"
+ ],
+ [
+  "distance wrap width",
+  "dx = 2 * (self.map.stored_w as i32) - dx;",
+  "dx = (self.map.stored_w as i32) - dx;"
+ ],
+ [
+  "distance rows dropped",
+  "(dx + (a.1 - b.1).abs()) >> 1",
+  "dx >> 1"
+ ],
+ [
+  "distance halving",
+  "(dx + (a.1 - b.1).abs()) >> 1",
+  "dx + (a.1 - b.1).abs()"
+ ],
+ [
+  "holder city first",
+  "sites.site_b(inp.goto.0, inp.goto.1, 0)",
+  "sites.unit_owner(inp.goto.0, inp.goto.1, 0)"
+ ],
+ [
+  "holder unit only city",
+  "sites.site_b(inp.goto.0, inp.goto.1, 0)",
+  "sites.city_owner(inp.goto.0, inp.goto.1, 0)"
+ ],
+ [
+  "holder none test",
+  "if holder >= 0 && holder as usize != civ {",
+  "if holder as usize != civ {"
+ ],
+ [
+  "holder own test",
+  "if holder >= 0 && holder as usize != civ {",
+  "if holder >= 0 {"
+ ],
+ [
+  "role 4 test",
+  "if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 1 && inp.f90 == 0 {",
+  "if inp.role == 5 && self.stack_sum(rules, unit as i32, 2) > 1 && inp.f90 == 0 {"
+ ],
+ [
+  "stack test",
+  "if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 1 && inp.f90 == 0 {",
+  "if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 0 && inp.f90 == 0 {"
+ ],
+ [
+  "stack test dropped",
+  "if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 1 && inp.f90 == 0 {",
+  "if inp.role == 4 && inp.f90 == 0 {"
+ ],
+ [
+  "f90 test",
+  "if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 1 && inp.f90 == 0 {",
+  "if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 1 && inp.f90 != 0 {"
+ ],
+ [
+  "f90 test dropped",
+  "if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 1 && inp.f90 == 0 {",
+  "if inp.role == 4 && self.stack_sum(rules, unit as i32, 2) > 1 {"
+ ],
+ [
+  "stack mode",
+  "self.stack_sum(rules, unit as i32, 2) > 1",
+  "self.stack_sum(rules, unit as i32, 0) > 1"
+ ],
+ [
+  "sea pass orders",
+  "                    out.orders_write = Some(0xff);\n                    put(&mut out.frame, 0x90, 1);",
+  "                    put(&mut out.frame, 0x90, 1);"
+ ],
+ [
+  "sea pass f90",
+  "                    put(&mut out.frame, 0x90, 1);\n                    out.stop",
+  "                    out.stop"
+ ],
+ [
+  "sea pass stop",
+  "out.stop = \"5125a8\";",
+  "out.stop = \"51b0e9\";"
+ ],
+ [
+  "treaty bits",
+  "word & 0xe != 0",
+  "word & 0xc != 0"
+ ],
+ [
+  "treaty bits wide",
+  "word & 0xe != 0",
+  "word & 0x1e != 0"
+ ],
+ [
+  "treaty bit 2",
+  "word & 0xe != 0",
+  "word & 0xa != 0"
+ ],
+ [
+  "treaty bit 4",
+  "word & 0xe != 0",
+  "word & 0x6 != 0"
+ ],
+ [
+  "treaty word row",
+  "self.diplomacy[civ & 7][holder as usize & 7]",
+  "self.diplomacy[holder as usize & 7][civ & 7]"
+ ],
+ [
+  "role 7 test",
+  "(inp.role != 7 || sites.city_owner(inp.goto.0, inp.goto.1, 0) < 0)",
+  "(inp.role != 6 || sites.city_owner(inp.goto.0, inp.goto.1, 0) < 0)"
+ ],
+ [
+  "role 7 dropped",
+  "(inp.role != 7 || sites.city_owner(inp.goto.0, inp.goto.1, 0) < 0)",
+  "(inp.role != 7)"
+ ],
+ [
+  "role 7 city inverted",
+  "(inp.role != 7 || sites.city_owner(inp.goto.0, inp.goto.1, 0) < 0)",
+  "(inp.role != 7 || sites.city_owner(inp.goto.0, inp.goto.1, 0) >= 0)"
+ ],
+ [
+  "role 7 city test",
+  "sites.city_owner(inp.goto.0, inp.goto.1, 0) < 0)",
+  "sites.city_owner(inp.goto.0, inp.goto.1, 0) < -1)"
+ ],
+ [
+  "treaty clears b0",
+  "                    b0 = 0;\n                    put(&mut out.frame, 0xc0, 0);\n                    out.orders_write",
+  "                    put(&mut out.frame, 0xc0, 0);\n                    out.orders_write"
+ ],
+ [
+  "treaty frame b0",
+  "                    put(&mut out.frame, 0xc0, 0);\n                    out.orders_write",
+  "                    out.orders_write"
+ ],
+ [
+  "treaty orders",
+  "                    put(&mut out.frame, 0xc0, 0);\n                    out.orders_write = Some(0xff);",
+  "                    put(&mut out.frame, 0xc0, 0);"
+ ],
+ [
+  "far role bound",
+  "} else if inp.role < 5 && self.neighbour_foreign",
+  "} else if inp.role < 6 && self.neighbour_foreign"
+ ],
+ [
+  "far role bound low",
+  "} else if inp.role < 5 && self.neighbour_foreign",
+  "} else if inp.role < 4 && self.neighbour_foreign"
+ ],
+ [
+  "far foreign dropped",
+  "} else if inp.role < 5 && self.neighbour_foreign(at, civ).0 {",
+  "} else if inp.role < 5 {"
+ ],
+ [
+  "far a0",
+  "            put(&mut out.frame, 0xa0, 1);\n            b0 = 0;",
+  "            b0 = 0;"
+ ],
+ [
+  "far b0",
+  "            put(&mut out.frame, 0xa0, 1);\n            b0 = 0;\n            put(&mut out.frame, 0xc0, 0);",
+  "            put(&mut out.frame, 0xa0, 1);\n            put(&mut out.frame, 0xc0, 0);"
+ ],
+ [
+  "far frame b0",
+  "            b0 = 0;\n            put(&mut out.frame, 0xc0, 0);\n        }\n        if b0",
+  "            b0 = 0;\n        }\n        if b0"
+ ],
+ [
+  "finish test",
+  "        if b0 != 0 {\n            out.stop = \"51b0e9\";",
+  "        if b0 == 0 {\n            out.stop = \"51b0e9\";"
+ ],
+ [
+  "initial frame c0",
+  "        put(&mut out.frame, 0xc0, 1);\n        let sites",
+  "        let sites"
+ ],
+ [
+  "holder frame",
+  "            put(&mut out.frame, 0x74, i64::from(holder));\n",
+  ""
+ ]
+]

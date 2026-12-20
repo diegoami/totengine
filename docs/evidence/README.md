@@ -10653,3 +10653,31 @@ equivalent ([`mutations/ai-tail.json`](mutations/ai-tail.json), [`mutations/ai-a
   to the unit's tile (column wrapped by `0x566ae2`, the frame's `-0xd0`/`-0xe4` take the new tile); a tile on the map (`0x4030f0`) that the unit's type may stand on (`0x57073a`: the
   advanced-flag bit `0x10`, else the landing table's byte of the terrain is not -2) gives go-to orders `0x1c` with that destination, else orders `0xff` and the movement is spent; the
   finishing block follows either way.
+
+## The unit AI's role blocks after the settler section (`0x518349`..`0x518c2a`)
+
+The generic role code after the settler section starts with four blocks, each checked by its own probe from a sentinel frame
+([`tools/ai_goto_check.py`](../../tools/ai_goto_check.py), [`tools/ai_role1_check.py`](../../tools/ai_role1_check.py),
+[`tools/ai_join_check.py`](../../tools/ai_join_check.py), [`tools/ai_walk_check.py`](../../tools/ai_walk_check.py); `ai-goto`, `ai-role1`, `ai-join`, `ai-walk` `.json` and
+`-vectors.txt` in this directory), 2,000 native contexts each, with the kernels in
+[`engine::ai_ferry::goto_block`](../../crates/engine/src/ai_ferry/goto_block.rs), [`role1`](../../crates/engine/src/ai_ferry/role1.rs),
+[`join`](../../crates/engine/src/ai_ferry/join.rs) and [`walk`](../../crates/engine/src/ai_ferry/walk.rs) (**not wired**; `native_goto_vectors` (**48 breakages**, 2 documented
+equivalents), `native_role1_vectors` (**73 breakages**), `native_join_vectors` (**31 breakages**), `native_walk_vectors` (**41 breakages**);
+[`mutations/ai-goto.json`](mutations/ai-goto.json), [`ai-role1.json`](mutations/ai-role1.json), [`ai-join.json`](mutations/ai-join.json), [`ai-walk.json`](mutations/ai-walk.json)):
+
+- **Go-to block** (`0x518349..0x518588`; stops `518588`, `5125a8` the sea-domain pass, `51b0e9` the finishing block): a unit on go-to orders (`0x0c`), not a role 2 unit with a foreign
+  neighbour (`0x56b0d3`) and with `-0x128` clear, sets `-0xc0` to 1. A destination within distance 1 (`0x566c40`, the wrapped Manhattan distance halved; the vectors include flat
+  worlds and destinations across the seam) held by another civ (`0x570599`): a role 4 unit in a stack above 1 with `-0x90` clear clears its orders and goes back to the sea pass
+  (`-0x90 = 1`); a treaty bit `0xe` with the holder clears `-0xc0` and the orders, unless it is a role 7 unit and the destination is a city. A farther destination, for a role below 5
+  with a foreign neighbour, sets `-0xa0` and clears `-0xc0`. A set `-0xc0` finishes the turn.
+- **Role-1 block** (`0x518588..0x51890d`; stops `51890d`, `51b0e4` the walk set-up, `51b0df` the direction apply): a role 1 unit builds a want mask `-0xc0` (bit 1 lone and near a city, bit 2
+  its nearest city is unusable: invalid, the home city, far, the treaty bit `0x2000`, or a reputation above the pair counter by more than 6, bit 4/8 from `-0xf0`/`-0xb8`), the best type's
+  attack against its defense clears bits, and a tile claimed (`0x57024c`) by a civ at treaty bit 4 within 6 of the reputation empties the mask. A set mask clears the plan notes
+  (`0x4792e5(me, 1, x, y, 1)`, reported), sets the mission byte `0x46` and either takes the walk (type attack at least defense, `-0x8c = 1`) or applies direction 8. The reputation
+  `0x5f68c6`, pair counters `0x5f68f0` and the best type's attack and defense are vector inputs.
+- **Join-city block** (`0x51890d..0x518a71`; stops `518a71`, `51b0da` the return, `51b0d5` the finishing block): a unit with a home city on a landmass where the civ's city count
+  (`0x5f6e70`) is above the landmass record's word (`0x61bcaa`) shifted right by 3 joins a city smaller than 10 (size + 1, `0x56c652(unit, 1)`, `0x4ee094(city)`, a message)
+  and returns, or goes to a city on its landmass with go-to orders `0x42` (`0x505b1f`). The message `0x467c89` is stubbed by the harness and not modelled.
+- **Walk set-up** (`0x518a71..0x518c2a`): resets `-0x34`, `-0xf8` to -999, `-0xc4` to 8, `-0x64`, `-0x4c` to 0; a role 4 unit on go-to orders in a stack above 1 away from its city sets `-0xa0`; a
+  foreign neighbour on the same terrain kind (`0x56b1d3`) clears the step byte (`+0xd`) else `-0x64` = 1 unless `-0xa0`; a scenario (`0x607640` bit `0x80`, `0x5f5e50` bit 8) zeroes
+  `-0x64`; a role 1 unit becomes role 0 by the best type's attack/defense and the landmass mark byte (`0x5f7170`, bit `0x10`) or `-0xf4`. The loop index `-0x5c` starts at 0.

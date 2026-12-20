@@ -1323,6 +1323,11 @@ the direction penalty, the territory score, the foreign-stack checks, the standi
 **The generic role code `0x518349`..`0x51aca2` is now ported whole.** The dispatcher `0x51b2bf` is ported too (`engine::ai_ferry::dispatch`, `tools/ai_dispatch_check.py`). **Open:** the caller loops (`0x51b414`, `0x473127`), a composed replay of the whole generic role code and the wiring
 decision (the owner's call). The unit-AI port is **not complete**.
 
+The hundred-and-fifteenth step ports **the dispatcher and the computer civ's unit loop** (`engine::ai_ferry::{dispatch, units_loop}`, `tools/ai_dispatch_check.py`, `tools/ai_loop_check.py`: `0x51b2bf`, `0x51b414`, 2,000 native contexts each),
+with the loop's blocks ahead of them (`tile`, `score`, `penalty`, `terr`, `foe`, `hold`, `seize`, `strike`, `empty`, `shore`, `ahead`, `pick`: step 114): the unit AI `0x50ee31`..`0x51b2be`, its dispatcher and the computer loop are ported **block by block**
+and every block replays 2,000 native contexts with every reachable mutation killed. **Not wired.** **Open:** the human player's unit loop `0x473127` (UI), a composed replay of the whole `0x50ee31`
+and the wiring decision (the owner's call); this is the milestone-review gate for the unit-AI port.
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

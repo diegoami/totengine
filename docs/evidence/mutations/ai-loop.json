@@ -1,0 +1,282 @@
+[
+ [
+  "moves left floor",
+  "        let moves_left = |units: &Vec<LoopUnit>, i: usize| allow(units, i).max(0);",
+  "        let moves_left = |units: &Vec<LoopUnit>, i: usize| allow(units, i);"
+ ],
+ [
+  "moves left sign",
+  "i32::from(units[i].allowance) - i32::from(units[i].spent)",
+  "i32::from(units[i].spent) - i32::from(units[i].allowance)"
+ ],
+ [
+  "active lower",
+  "            i >= 0\n                && count > i",
+  "            i > 0\n                && count > i"
+ ],
+ [
+  "active count",
+  "                && count > i\n",
+  "                && count >= i\n"
+ ],
+ [
+  "active alive",
+  "                && units[i as usize].alive\n",
+  ""
+ ],
+ [
+  "active orders",
+  "                && units[i as usize].orders != 3\n",
+  "                && units[i as usize].orders != 2\n"
+ ],
+ [
+  "active orders dropped",
+  "                && units[i as usize].orders != 3\n",
+  ""
+ ],
+ [
+  "active moves",
+  "                && moves_left(units, i as usize) != 0\n",
+  ""
+ ],
+ [
+  "kind default",
+  "                .unwrap_or((0, 0))",
+  "                .unwrap_or((1, 1))"
+ ],
+ [
+  "dispatch call",
+  "            calls.push(format!(\"dispatch:{slot}\"));\n",
+  ""
+ ],
+ [
+  "script index",
+  "                .get(*script_i % inp.script.len().max(1))",
+  "                .get((*script_i + 1) % inp.script.len().max(1))"
+ ],
+ [
+  "script advance",
+  "            *script_i += 1;\n            match effect {",
+  "            match effect {"
+ ],
+ [
+  "effect spend",
+  "                Effect::Spend => units[slot].spent = 255,",
+  "                Effect::Spend => units[slot].spent = 254,"
+ ],
+ [
+  "effect orders",
+  "                Effect::Orders(o) => units[slot].orders = o,",
+  "                Effect::Orders(_) => {}"
+ ],
+ [
+  "effect count",
+  "                Effect::Count(d) => *count += d,",
+  "                Effect::Count(_) => {}"
+ ],
+ [
+  "pass count",
+  "            let mut i = count - 1;",
+  "            let mut i = inp.count - 1;"
+ ],
+ [
+  "network end",
+  "if inp.b652 >= 3 && (inp.b65bbf8 != 0 || inp.b65bbe5 != 0) {",
+  "if inp.b652 >= 4 && (inp.b65bbf8 != 0 || inp.b65bbe5 != 0) {"
+ ],
+ [
+  "network end low",
+  "if inp.b652 >= 3 && (inp.b65bbf8 != 0 || inp.b65bbe5 != 0) {",
+  "if inp.b652 >= 2 && (inp.b65bbf8 != 0 || inp.b65bbe5 != 0) {"
+ ],
+ [
+  "network end or",
+  "if inp.b652 >= 3 && (inp.b65bbf8 != 0 || inp.b65bbe5 != 0) {",
+  "if inp.b652 >= 3 && (inp.b65bbf8 != 0 && inp.b65bbe5 != 0) {"
+ ],
+ [
+  "network end first",
+  "if inp.b652 >= 3 && (inp.b65bbf8 != 0 || inp.b65bbe5 != 0) {",
+  "if inp.b652 >= 3 && inp.b65bbe5 != 0 {"
+ ],
+ [
+  "network end second",
+  "if inp.b652 >= 3 && (inp.b65bbf8 != 0 || inp.b65bbe5 != 0) {",
+  "if inp.b652 >= 3 && inp.b65bbf8 != 0 {"
+ ],
+ [
+  "network end dropped",
+  "if inp.b652 >= 3 && (inp.b65bbf8 != 0 || inp.b65bbe5 != 0) {",
+  "if inp.b65bbf8 != 0 || inp.b65bbe5 != 0 {"
+ ],
+ [
+  "alive test",
+  "                if !units[u].alive\n",
+  "                if units[u].alive\n"
+ ],
+ [
+  "owner test",
+  "i32::from(w.owner) != inp.civ",
+  "i32::from(w.owner) == inp.civ"
+ ],
+ [
+  "map select",
+  "                if units[u].map != 0 {\n                    calls.push(format!(\"map:{}\", units[u].map));\n                }",
+  "                if units[u].map == 0 {\n                    calls.push(format!(\"map:{}\", units[u].map));\n                }"
+ ],
+ [
+  "map select call",
+  "                    calls.push(format!(\"map:{}\", units[u].map));\n",
+  ""
+ ],
+ [
+  "special pass",
+  "if inp.special && pass == 0 && kind(u).0 != 1 {",
+  "if inp.special && pass == 1 && kind(u).0 != 1 {"
+ ],
+ [
+  "special domain",
+  "if inp.special && pass == 0 && kind(u).0 != 1 {",
+  "if inp.special && pass == 0 && kind(u).0 == 1 {"
+ ],
+ [
+  "special dropped",
+  "if inp.special && pass == 0 && kind(u).0 != 1 {",
+  "if pass == 0 && kind(u).0 != 1 {"
+ ],
+ [
+  "special pass dropped",
+  "if inp.special && pass == 0 && kind(u).0 != 1 {",
+  "if inp.special && kind(u).0 != 1 {"
+ ],
+ [
+  "net calls",
+  "                    if inp.b652 >= 3 {\n                        calls.push(\"net2\".into());\n                        calls.push(\"net3\".into());\n                    }",
+  "                    if inp.b652 >= 2 {\n                        calls.push(\"net2\".into());\n                        calls.push(\"net3\".into());\n                    }"
+ ],
+ [
+  "net2 call",
+  "                        calls.push(\"net2\".into());\n",
+  ""
+ ],
+ [
+  "net3 call",
+  "                        calls.push(\"net3\".into());\n",
+  ""
+ ],
+ [
+  "count check",
+  "                    if count != before {\n                        break;\n                    }",
+  "                    if count < before {\n                        break;\n                    }"
+ ],
+ [
+  "count check dropped",
+  "                    if count != before {\n                        break;\n                    }\n",
+  ""
+ ],
+ [
+  "run orders",
+  "if units[u].orders != 0x0c && kind(u).0 != 1 {",
+  "if units[u].orders == 0x0c && kind(u).0 != 1 {"
+ ],
+ [
+  "run domain",
+  "if units[u].orders != 0x0c && kind(u).0 != 1 {",
+  "if units[u].orders != 0x0c && kind(u).0 == 1 {"
+ ],
+ [
+  "run orders dropped",
+  "if units[u].orders != 0x0c && kind(u).0 != 1 {",
+  "if kind(u).0 != 1 {"
+ ],
+ [
+  "run domain dropped",
+  "if units[u].orders != 0x0c && kind(u).0 != 1 {",
+  "if units[u].orders != 0x0c {"
+ ],
+ [
+  "run limit",
+  "if runs > 0x14 {",
+  "if runs > 0x15 {"
+ ],
+ [
+  "run limit low",
+  "if runs > 0x14 {",
+  "if runs > 0x13 {"
+ ],
+ [
+  "spend call",
+  "                        calls.push(format!(\"spend:{u}\"));\n",
+  ""
+ ],
+ [
+  "spend byte",
+  "                        units[u].spent = units[u].allowance;",
+  "                        units[u].spent = 255;"
+ ],
+ [
+  "second pass",
+  "if pass != 0 || inp.civ == 0 || kind(u).1 == 0 || moves_left(&units, u) != 0 {",
+  "if pass == 0 || inp.civ == 0 || kind(u).1 == 0 || moves_left(&units, u) != 0 {"
+ ],
+ [
+  "second civ",
+  "if pass != 0 || inp.civ == 0 || kind(u).1 == 0 || moves_left(&units, u) != 0 {",
+  "if pass != 0 || kind(u).1 == 0 || moves_left(&units, u) != 0 {"
+ ],
+ [
+  "second hold",
+  "if pass != 0 || inp.civ == 0 || kind(u).1 == 0 || moves_left(&units, u) != 0 {",
+  "if pass != 0 || inp.civ == 0 || moves_left(&units, u) != 0 {"
+ ],
+ [
+  "second moves",
+  "if pass != 0 || inp.civ == 0 || kind(u).1 == 0 || moves_left(&units, u) != 0 {",
+  "if pass != 0 || inp.civ == 0 || kind(u).1 == 0 {"
+ ],
+ [
+  "second ocean",
+  "                    if !sites.is_ocean(i32::from(w.x), i32::from(w.y), 0)\n",
+  "                    if sites.is_ocean(i32::from(w.x), i32::from(w.y), 0)\n"
+ ],
+ [
+  "second stack",
+  "                        || self.stack_sum(rules, i, 2) <= 1\n",
+  "                        || self.stack_sum(rules, i, 2) <= 2\n"
+ ],
+ [
+  "second stack low",
+  "                        || self.stack_sum(rules, i, 2) <= 1\n",
+  "                        || self.stack_sum(rules, i, 2) <= 0\n"
+ ],
+ [
+  "second flags",
+  "if units[u].flags_b & inp.present == 0 {",
+  "if units[u].flags_b & inp.present != 0 {"
+ ],
+ [
+  "second site call",
+  "                        calls.push(format!(\"site:{}:{}:{}\", w.x, w.y, inp.civ));\n",
+  ""
+ ],
+ [
+  "second site args",
+  "calls.push(format!(\"site:{}:{}:{}\", w.x, w.y, inp.civ));",
+  "calls.push(format!(\"site:{}:{}:{}\", w.y, w.x, inp.civ));"
+ ],
+ [
+  "second site answer",
+  "                        if answer == 0 {\n                            continue;\n                        }",
+  "                        if answer != 0 {\n                            continue;\n                        }"
+ ],
+ [
+  "second site index",
+  "                        site_i += 1;\n",
+  ""
+ ],
+ [
+  "second dispatch",
+  "                    dispatch(&mut units, &mut count, &mut calls, &mut script_i, u);\n                }\n                i -= 1;",
+  "                }\n                i -= 1;"
+ ]
+]

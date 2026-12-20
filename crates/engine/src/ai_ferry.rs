@@ -43,6 +43,7 @@ pub mod strike;
 pub mod tail;
 pub mod terr;
 pub mod tile;
+pub mod units_loop;
 pub mod walk;
 
 use crate::WorldState;

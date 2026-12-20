@@ -5,6 +5,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+## [0.27.0] — The original unit AI ported block by block (native-checked, unwired) — 2026-12-20
+
 - **The unit AI's settler section is ported whole, the air-unit routine is ported whole and composed, and the AI note tables are
   ported** (groundwork, not wired): the settler section `0x5161da`..`0x518349` (site look, found-aboard orders, multi-map blocks over
   an empty link table, the go-to and ferry request, the terrain-work value `0x56cf7a`, the terrain-work orders, the work-site

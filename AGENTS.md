@@ -1273,6 +1273,13 @@ job-planner helpers (`0x572f47`, `0x573090`, `0x57427c`, `0x574160`, `0x572cbd`,
 multi-map transit routines (`0x57393c`, `0x573c1f`, `0x573e89`, `0x574505`, `0x5743e3`; the engine has one map); see
 `docs/remote-handoff.md`. **Not wired.** Open: `0x516a6e`.., the air section `0x50d562`, AI ferrying (#114).
 
+The ninety-eighth step ports **the settler section's multi-map blocks**, `0x516a6e`..`0x517000`
+(`settler_maps`, `settler_job_gate`; `tools/ai_settler_maps_check.py` and `tools/ai_settler_maps2_check.py`: 2,000 native contexts each,
+6/6 and 15/15 breakages killed): the transit routines and the job planner `0x572f47`/`0x573090` are run natively over an
+**empty map-link table** (the engine has one map), where they answer "no": the blocks leave the unit untouched, storing only
+`-0x34 = -1` and `-0x10`/`-0xc8` frame locals. The port is that behaviour; a world with map links is outside it. **Not wired.**
+Open: `0x517000`.. (the settler job frame logic, `0x4792e5`, `0x5707a6`), the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

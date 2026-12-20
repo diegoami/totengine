@@ -19,6 +19,21 @@
 //!   id 1 or has role 5 with advanced bit `0x20`, gets orders `0x08` (found a city) and the mission
 //!   byte `+0xe = 0x2a` (exit `0x51b175`); anything else goes on at `0x516a6e`.
 //!
+//! * **the multi-map transit block** (`0x516a6e`..`0x516d97`, [`WorldState::settler_maps`]): the
+//!   engine has one map, so the map-link table (`0x5f5380`, count `0x5f5a94`) is empty, and with it
+//!   the transit routines `0x57393c`, `0x573c1f`, `0x573e89`, `0x574505` and `0x5743e3` answer "no
+//!   route": the block falls through to `0x516d97` without touching the unit, except that a unit of
+//!   a type whose map word (`+0x20`) is not 0 and whose orders are not go-to asks `0x5743e3(unit,
+//!   6)`, whose answer -1 is stored in `-0x34`. (`tools/ai_settler_maps_check.py` runs the routines
+//!   natively over an empty table; a world with map links is outside this port.)
+//!
+//! * **the job-search gate** (`0x516d97`..`0x517000`, [`WorldState::settler_job_gate`]): a unit whose
+//!   type map mask (`0x5f471c`, nibble `map`) allows its map reads its tile's flag byte into `-0x10`;
+//!   off a "-2" landing tile, at an own-city distance 2..5 of the nearest city and with no flag bit of
+//!   `0x82` it asks the job planner `0x573090(unit, 0x572f47(unit, 1))` for a job, stored in
+//!   `-0xc8`. Over an empty map-link table (the engine's one map) `0x572f47` answers 0 and so does
+//!   the planner: the block ends at `0x517000` with the unit untouched.
+//!
 //! **Not wired.**
 
 use super::AiSlot;
@@ -270,6 +285,89 @@ impl WorldState {
     }
 }
 
+/// What the multi-map transit block answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettlerMaps {
+    /// The only exit: `516d97`.
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+}
+
+impl WorldState {
+    /// The multi-map transit block (`0x516a6e`..`0x516d97`) over an empty map-link table; see the
+    /// module documentation. `map_word` is the type's word `+0x20`.
+    pub fn settler_maps(&self, unit: usize, map_word: i32) -> SettlerMaps {
+        let mut out = SettlerMaps {
+            stop: "516d97",
+            frame: BTreeMap::new(),
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        if map_word != 0 && u.orders as i8 != 0x0c {
+            put(&mut out.frame, 0x34, -1);
+        }
+        out
+    }
+}
+
+/// What the job-search gate reads.
+#[derive(Debug, Clone)]
+pub struct SettlerJobInputs {
+    /// The type's map mask word `0x5f471c` and the unit's map `-0x10c`.
+    pub type_mask: i32,
+    pub map: i32,
+    /// The own-city distance `-0x38`, slot `-0x3c` and the nearest city `-0x84`.
+    pub own_dist: i32,
+    pub own_slot: i32,
+    pub nearest: i32,
+    /// The landing table's row of the active map.
+    pub landing: [i8; 16],
+}
+
+/// What the job-search gate answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettlerJob {
+    /// The only exit: `517000`.
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+}
+
+impl WorldState {
+    /// The job-search gate (`0x516d97`..`0x517000`) over an empty map-link table; see the module
+    /// documentation.
+    pub fn settler_job_gate(&self, unit: usize, inp: &SettlerJobInputs) -> SettlerJob {
+        let mut out = SettlerJob {
+            stop: "517000",
+            frame: BTreeMap::new(),
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        if inp.type_mask & (0xf << (inp.map << 2)) == 0 {
+            return out;
+        }
+        let (ux, uy) = (i32::from(u.x), i32::from(u.y));
+        let mut sites = SiteMap::from_world(self);
+        sites.landing[0] = inp.landing;
+        let flags = sites.record(ux, uy, 0)[1];
+        put(&mut out.frame, 0x10, i64::from(flags));
+        if sites.site_c(ux, uy, 0)
+            || inp.own_dist <= 1
+            || inp.own_dist >= 6
+            || inp.own_slot != inp.nearest
+            || flags & 0x82 != 0
+        {
+            return out;
+        }
+        // `0x573090(unit, 0x572f47(unit, 1))`: no map link, no job.
+        put(&mut out.frame, 0xc8, 0);
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-settler-site-vectors.txt`.
@@ -378,5 +476,65 @@ mod tests {
             (seen.get("51b175").copied(), seen.get("516a6e").copied()),
             (Some(280), Some(1720))
         );
+    }
+
+    #[test]
+    fn native_settler_maps_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut written = 0usize;
+        for line in include_str!("../../../../docs/evidence/ai-settler-maps-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 5, "{}", &line[..60.min(line.len())]);
+            let mut w = ring_world(&base, f[1], f[2], f[3], f[4]);
+            let mover = nums(f[2].split('+').next().unwrap())[0] as usize;
+            w.units[mover].goto = None;
+            let got = w.settler_maps(mover, nums(f[0])[0] as i32);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{short}");
+            assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");
+            written += usize::from(!got.frame.is_empty());
+        }
+        assert_eq!(written, 1112);
+    }
+
+    #[test]
+    fn native_settler_job_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut gated = 0usize;
+        for line in include_str!("../../../../docs/evidence/ai-settler-maps2-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 6, "{}", &line[..60.min(line.len())]);
+            let g = nums(f[0]);
+            let w = ring_world(&base, f[1], f[2], f[3], f[4]);
+            let mut landing = [0i8; 16];
+            for (i, v) in f[5].split(',').enumerate() {
+                landing[i] = u8::from_str_radix(v, 16).unwrap() as i8;
+            }
+            let mover = nums(f[2].split('+').next().unwrap())[0] as usize;
+            let inp = SettlerJobInputs {
+                type_mask: g[0] as i32,
+                map: g[1] as i32,
+                own_dist: g[2] as i32,
+                own_slot: g[3] as i32,
+                nearest: g[4] as i32,
+                landing,
+            };
+            let got = w.settler_job_gate(mover, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{short}");
+            assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");
+            gated += usize::from(got.frame.contains_key(&0xc8));
+        }
+        assert_eq!(gated, 62);
     }
 }

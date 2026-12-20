@@ -10469,5 +10469,20 @@ as the ring-search and picker probes are:
   (a land unit aboard a ship) whose flag byte has a bit of `0x34`, of a type with advanced bit `0x10` that is type id 1 or
   has role 5 and advanced bit `0x20`, gets orders `0x08` and mission byte `0x2a`.
 
-**Not wired.** Open: `0x516a6e`.. (multi-map transit `0x57393c`/`0x573c1f`/`0x573e89`/`0x574505`/`0x5743e3`, then the job
+- **Multi-map transit** `0x516a6e`..`0x516d97` ([`tools/ai_settler_maps_check.py`](../../tools/ai_settler_maps_check.py);
+  [`ai-settler-maps.json`](ai-settler-maps.json); stop `516d97` 2,000; `native_settler_maps_vectors`; **6 breakages**
+  ([`mutations/ai-settler-maps.json`](mutations/ai-settler-maps.json))) and **job-search gate** `0x516d97`..`0x517000`
+  ([`tools/ai_settler_maps2_check.py`](../../tools/ai_settler_maps2_check.py); [`ai-settler-maps2.json`](ai-settler-maps2.json); stop
+  `517000` 2,000, 62 planner asks; `native_settler_job_vectors`; **15 breakages**
+  ([`mutations/ai-settler-maps2.json`](mutations/ai-settler-maps2.json))). The native routines `0x57393c`, `0x573c1f`, `0x573e89`,
+  `0x574505`, `0x5743e3`, `0x5704fa`, `0x572f47` and `0x573090` run natively over the harness's world, whose **map-link table
+  (`0x5f5380`, count `0x5f5a94`) is empty, as the engine has one map**; the port is the behaviour over an empty table (a
+  world with map links is outside it). The first block then only stores `-0x34 = -1` (the answer of `0x5743e3(unit, 6)`) for a
+  unit of a type whose map word (`+0x20`) is not 0 and whose orders are not go-to, and falls through to `0x516d97`. The second
+  reads the tile's flag byte into `-0x10` for a type whose map mask word `0x5f471c` allows the unit's map nibble, and (off a
+  "-2" landing tile, at own distance 2..5 of the nearest city, no flag bit `0x82`) asks the job planner, which answers 0 without
+  links (`-0xc8 = 0`); it ends at `0x517000` with the unit untouched in every vector.
+
+**Not wired.** Open: `0x517000`.. (the settler job frame logic: orders `0x05`/`0x0b`, the ferry request `0x4792e5`, `0x5707a6`),
+the air section `0x50d562`, AI ferrying (#114). (Older note: multi-map transit `0x57393c`/`0x573c1f`/`0x573e89`/`0x574505`/`0x5743e3`, then the job
 planner `0x572f47`/`0x573090`/`0x57427c`/`0x574160`/`0x572cbd`/`0x571fa0`), the air section `0x50d562`, AI ferrying (#114).

@@ -1,0 +1,32 @@
+[
+  [
+    "map word",
+    "if map_word != 0 && u.orders as i8 != 0x0c {",
+    "if map_word == 0 && u.orders as i8 != 0x0c {"
+  ],
+  [
+    "orders",
+    "if map_word != 0 && u.orders as i8 != 0x0c {",
+    "if map_word != 0 && u.orders as i8 == 0x0c {"
+  ],
+  [
+    "and",
+    "if map_word != 0 && u.orders as i8 != 0x0c {",
+    "if map_word != 0 || u.orders as i8 != 0x0c {"
+  ],
+  [
+    "value",
+    "put(&mut out.frame, 0x34, -1);",
+    "put(&mut out.frame, 0x34, 0);"
+  ],
+  [
+    "local",
+    "put(&mut out.frame, 0x34, -1);",
+    "put(&mut out.frame, 0x38, -1);"
+  ],
+  [
+    "orders go-to",
+    "u.orders as i8 != 0x0c {\n            put(&mut out.frame, 0x34",
+    "u.orders as i8 != 0x0b {\n            put(&mut out.frame, 0x34"
+  ]
+]

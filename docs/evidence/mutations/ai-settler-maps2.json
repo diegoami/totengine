@@ -1,0 +1,77 @@
+[
+  [
+    "mask",
+    "if inp.type_mask & (0xf << (inp.map << 2)) == 0 {",
+    "if inp.type_mask & (0xf << (inp.map << 2)) != 0 {"
+  ],
+  [
+    "mask nibble",
+    "if inp.type_mask & (0xf << (inp.map << 2)) == 0 {",
+    "if inp.type_mask & (0x7 << (inp.map << 2)) == 0 {"
+  ],
+  [
+    "mask shift",
+    "if inp.type_mask & (0xf << (inp.map << 2)) == 0 {",
+    "if inp.type_mask & (0xf << (inp.map << 1)) == 0 {"
+  ],
+  [
+    "flags",
+    "let flags = sites.record(ux, uy, 0)[1];",
+    "let flags = sites.record(ux, uy, 0)[1] & 0x7f;"
+  ],
+  [
+    "flags frame",
+    "put(&mut out.frame, 0x10, i64::from(flags));",
+    "put(&mut out.frame, 0x10, i64::from(flags) + 1);"
+  ],
+  [
+    "landing",
+    "        if sites.site_c(ux, uy, 0)\n            || inp.own_dist <= 1",
+    "        if !sites.site_c(ux, uy, 0)\n            || inp.own_dist <= 1"
+  ],
+  [
+    "landing row",
+    "        sites.landing[0] = inp.landing;\n        let flags",
+    "        sites.landing[0][10] = -2;\n        let flags"
+  ],
+  [
+    "distance low",
+    "            || inp.own_dist <= 1\n",
+    "            || inp.own_dist <= 2\n"
+  ],
+  [
+    "distance low edge",
+    "            || inp.own_dist <= 1\n",
+    "            || inp.own_dist <= 0\n"
+  ],
+  [
+    "distance high",
+    "            || inp.own_dist >= 6\n",
+    "            || inp.own_dist >= 7\n"
+  ],
+  [
+    "distance high edge",
+    "            || inp.own_dist >= 6\n",
+    "            || inp.own_dist >= 5\n"
+  ],
+  [
+    "nearest",
+    "            || inp.own_slot != inp.nearest\n",
+    "            || inp.own_slot == inp.nearest\n"
+  ],
+  [
+    "flag bits",
+    "            || flags & 0x82 != 0\n",
+    "            || flags & 0x02 != 0\n"
+  ],
+  [
+    "flag bits high",
+    "            || flags & 0x82 != 0\n",
+    "            || flags & 0x80 != 0\n"
+  ],
+  [
+    "planner frame",
+    "put(&mut out.frame, 0xc8, 0);",
+    "put(&mut out.frame, 0xc8, 1);"
+  ]
+]

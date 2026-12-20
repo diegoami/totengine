@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_settler_maps_check.py",
+  "entry": "0x516a6e",
+  "stops": {
+    "516d97": 2000
+  },
+  "count": 2000,
+  "seed": 5935,
+  "vectors_sha256": "e0767e6f7db0d6d4552c472eb33734ed67ab80fba592da0febc0b57213d310e1"
+}

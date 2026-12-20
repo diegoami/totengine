@@ -634,6 +634,9 @@ healing block at `0x512067`.
 **The settler section `0x5161da`.. (STARTED 2026-12-20, steps 96-97: `engine::ai_ferry::settler`, `tools/ai_settler_{site,found}_check.py`, evidence §The settler section; 2,000 vectors each, 50+13 mutations):**
 - Ported: the site look `0x5161da`..`0x51696c` (a coastal settler's ferry request: ring and side marks, the plan note `0x479afc`)
   and the found-aboard orders `0x51696c`..`0x516a6e` (orders `0x08`, mission `0x2a`).
+- The multi-map blocks `0x516a6e`..`0x517000` are ported too (step 98): over an empty map-link table the transit routines and the
+  planner `0x572f47`/`0x573090` answer "no" and the blocks leave the unit alone. The next work starts at `0x517000` (role 5 go-to
+  orders, the ferry request `0x4792e5(me, 0x15, x, y, 0)`, then `0x517c24`..).
 - **Decoded, not ported** (size in instructions to the first `push ebp` of the next routine): the multi-map transit family
   `0x57393c` (210), `0x573c1f` (124), `0x573e89` (157), `0x574505` (179), `0x5743e3` (87) and `0x5704fa` (35) - with the
   map-link count `0x5f5a94` at 0 they answer "no" (a probe with a zero table settles it, then the engine's single map may treat

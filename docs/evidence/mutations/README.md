@@ -60,6 +60,8 @@ when a later fix added breakages.
 | `ai-ferry-hunt.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_hunt` | 28 (+1 equivalent, below) |
 | `ai-settler-site.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_site` | 50 (+5 equivalents, below) |
 | `ai-settler-found.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_found` | 13 |
+| `ai-settler-maps.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_maps` | 6 |
+| `ai-settler-maps2.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_job` | 15 |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |

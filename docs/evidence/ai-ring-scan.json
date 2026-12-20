@@ -1,0 +1,11 @@
+{
+  "probe": "tools/ai_ring_scan_check.py",
+  "entry": "0x5137ff",
+  "stops": {
+    "513b77": 1747,
+    "513629": 253
+  },
+  "count": 2000,
+  "seed": 5922,
+  "vectors_sha256": "0c7af2883bd239542d80229727e7e6b6c834afe23795283f11ac35d67e490f1b"
+}

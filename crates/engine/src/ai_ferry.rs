@@ -21,6 +21,8 @@
 //!
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
+pub mod ring;
+
 use crate::WorldState;
 use std::collections::BTreeMap;
 use tot_kit::Rules;

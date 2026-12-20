@@ -1,0 +1,237 @@
+[
+  [
+    "inside lower",
+    "let inside = inp.tile_y > 1 &&",
+    "let inside = inp.tile_y > 0 &&"
+  ],
+  [
+    "inside lower hi",
+    "let inside = inp.tile_y > 1 &&",
+    "let inside = inp.tile_y > 2 &&"
+  ],
+  [
+    "inside upper",
+    "self.map.stored_h as i32 - 2 > inp.tile_y;",
+    "self.map.stored_h as i32 - 1 > inp.tile_y;"
+  ],
+  [
+    "inside upper low",
+    "self.map.stored_h as i32 - 2 > inp.tile_y;",
+    "self.map.stored_h as i32 - 3 > inp.tile_y;"
+  ],
+  [
+    "want",
+    "let landing = inp.want != 0 && inp.lm_cities >= 5 && inside;",
+    "let landing = inp.want == 0 && inp.lm_cities >= 5 && inside;"
+  ],
+  [
+    "record words",
+    "inp.lm_cities >= 5 && inside",
+    "inp.lm_cities >= 6 && inside"
+  ],
+  [
+    "record words low",
+    "inp.lm_cities >= 5 && inside",
+    "inp.lm_cities >= 4 && inside"
+  ],
+  [
+    "record dropped",
+    "inp.want != 0 && inp.lm_cities >= 5 && inside",
+    "inp.want != 0 && inside"
+  ],
+  [
+    "moves",
+    "if inp.moves >= inp.move_byte && !(inp.near_dist == 0 && inp.f4 == 1) {",
+    "if inp.moves > inp.move_byte && !(inp.near_dist == 0 && inp.f4 == 1) {"
+  ],
+  [
+    "moves low",
+    "if inp.moves >= inp.move_byte && !(inp.near_dist == 0 && inp.f4 == 1) {",
+    "if inp.moves >= inp.move_byte + 1 && !(inp.near_dist == 0 && inp.f4 == 1) {"
+  ],
+  [
+    "distance zero",
+    "!(inp.near_dist == 0 && inp.f4 == 1)",
+    "!(inp.near_dist == 1 && inp.f4 == 1)"
+  ],
+  [
+    "f4 one",
+    "!(inp.near_dist == 0 && inp.f4 == 1)",
+    "!(inp.near_dist == 0 && inp.f4 == 2)"
+  ],
+  [
+    "f4 and",
+    "!(inp.near_dist == 0 && inp.f4 == 1)",
+    "!(inp.near_dist == 0 || inp.f4 == 1)"
+  ],
+  [
+    "coast frame",
+    "put(&mut out.frame, 0xc4, i64::from(coast));",
+    "put(&mut out.frame, 0xc4, i64::from(coast + 1));"
+  ],
+  [
+    "coast none",
+    "if coast >= 0 && coast != 8 {",
+    "if coast > 0 && coast != 8 {"
+  ],
+  [
+    "coast own",
+    "if coast >= 0 && coast != 8 {",
+    "if coast >= 0 {"
+  ],
+  [
+    "coast mission",
+    "out.mission_write = Some(0x62);",
+    "out.mission_write = Some(0x61);"
+  ],
+  [
+    "coast stop",
+    "                    out.stop = \"51b1cf\";",
+    "                    out.stop = \"51b1ca\";"
+  ],
+  [
+    "note counter",
+    "            if inp.counter == 0 {\n                out.notes.push((me, at.0, at.1));\n            }\n            out.mission_write = Some(0x55);",
+    "            if inp.counter != 0 {\n                out.notes.push((me, at.0, at.1));\n            }\n            out.mission_write = Some(0x55);"
+  ],
+  [
+    "note counter b",
+    "            if inp.counter == 0 {\n                out.notes.push((me, at.0, at.1));\n            }\n            out.mission_write = Some(0x75);",
+    "            if inp.counter != 0 {\n                out.notes.push((me, at.0, at.1));\n            }\n            out.mission_write = Some(0x75);"
+  ],
+  [
+    "note position",
+    "out.notes.push((me, at.0, at.1));\n            }\n            out.mission_write = Some(0x55);",
+    "out.notes.push((me, at.1, at.0));\n            }\n            out.mission_write = Some(0x55);"
+  ],
+  [
+    "land mission",
+    "out.mission_write = Some(0x55);",
+    "out.mission_write = Some(0x56);"
+  ],
+  [
+    "land spend",
+    "out.mission_write = Some(0x55);\n            out.spent = true;",
+    "out.mission_write = Some(0x55);\n            out.spent = false;"
+  ],
+  [
+    "land orders",
+    "            out.spent = true;\n            self.units[unit].orders = 0xff;",
+    "            out.spent = true;\n            self.units[unit].orders = 0xfe;"
+  ],
+  [
+    "land mask",
+    "            if inp.f140 == 0 {\n                mask &= !0x80;",
+    "            if inp.f140 != 0 {\n                mask &= !0x80;"
+  ],
+  [
+    "land mask bit",
+    "mask &= !0x80;",
+    "mask &= !0x40;"
+  ],
+  [
+    "land mask frame",
+    "                put(&mut out.frame, 0x8, i64::from(mask));\n            }\n            self.ring_clear_stack(rules, unit, mask, inp.bc);\n            out.stop = \"51b1ca\";",
+    "                put(&mut out.frame, 0x8, i64::from(mask | 1));\n            }\n            self.ring_clear_stack(rules, unit, mask, inp.bc);\n            out.stop = \"51b1ca\";"
+  ],
+  [
+    "land clear flag",
+    "self.ring_clear_stack(rules, unit, mask, inp.bc);\n            out.stop = \"51b1ca\";",
+    "self.ring_clear_stack(rules, unit, mask, 0);\n            out.stop = \"51b1ca\";"
+  ],
+  [
+    "land stop",
+    "            out.stop = \"51b1ca\";",
+    "            out.stop = \"51b1c5\";"
+  ],
+  [
+    "second f140",
+    "} else if inp.f140 != 0 && inside {",
+    "} else if inp.f140 == 0 && inside {"
+  ],
+  [
+    "second inside",
+    "} else if inp.f140 != 0 && inside {",
+    "} else if inp.f140 != 0 {"
+  ],
+  [
+    "second mission",
+    "out.mission_write = Some(0x75);",
+    "out.mission_write = Some(0x74);"
+  ],
+  [
+    "second mask",
+    "            mask = 0x80;\n            put(&mut out.frame, 0x8, i64::from(mask));\n            if inp.f130 == 0 {",
+    "            mask = 0x81;\n            put(&mut out.frame, 0x8, i64::from(mask));\n            if inp.f130 == 0 {"
+  ],
+  [
+    "second f130",
+    "            if inp.f130 == 0 {\n                mask |= 2;",
+    "            if inp.f130 != 0 {\n                mask |= 2;"
+  ],
+  [
+    "second mask or",
+    "                mask |= 2;",
+    "                mask |= 4;"
+  ],
+  [
+    "second order",
+    "            self.ring_clear_stack(rules, unit, mask, inp.bc);\n            self.units[unit].orders = 0xff;\n            out.stop = \"51b1c5\";",
+    "            self.units[unit].orders = 0xff;\n            self.ring_clear_stack(rules, unit, mask, inp.bc);\n            out.stop = \"51b1c5\";"
+  ],
+  [
+    "land order",
+    "            out.spent = true;\n            self.units[unit].orders = 0xff;\n            if inp.f140 == 0 {",
+    "            out.spent = true;\n            if inp.f140 == 0 {"
+  ],
+  [
+    "second spend",
+    "            out.mission_write = Some(0x75);\n            out.spent = true;",
+    "            out.mission_write = Some(0x75);\n            out.spent = false;"
+  ],
+  [
+    "turn bits",
+    "} else if self.turn & 3 == 0 {",
+    "} else if self.turn & 1 == 0 {"
+  ],
+  [
+    "turn bits hi",
+    "} else if self.turn & 3 == 0 {",
+    "} else if self.turn & 7 == 0 {"
+  ],
+  [
+    "turn orders",
+    "            self.units[unit].orders = 0xff;\n        }\n        out\n    }\n}\n\n/// What the tail",
+    "            self.units[unit].orders = 0xfe;\n        }\n        out\n    }\n}\n\n/// What the tail"
+  ],
+  [
+    "clear sentry",
+    "if self.units[cur].orders as i8 != 3 {",
+    "if self.units[cur].orders as i8 != 2 {"
+  ],
+  [
+    "clear role bit",
+    "if (1u32 << (u32::from(role) & 31)) & mask != 0 {",
+    "if (1u32 << (u32::from(role) & 15)) & mask != 0 {"
+  ],
+  [
+    "clear role mask",
+    "if (1u32 << (u32::from(role) & 31)) & mask != 0 {",
+    "if (1u32 << (u32::from(role) & 31)) & mask == 0 {"
+  ],
+  [
+    "clear orders",
+    "                self.units[cur].orders = 0xff;\n                if flag != 0 {",
+    "                self.units[cur].orders = 0xfe;\n                if flag != 0 {"
+  ],
+  [
+    "clear flag",
+    "                if flag != 0 {\n                    return;",
+    "                if flag == 0 {\n                    return;"
+  ],
+  [
+    "clear head",
+    "for cur in self.stack_chain(unit) {\n            if self.units[cur].orders as i8 != 3",
+    "for cur in self.stack_chain(unit).into_iter().rev() {\n            if self.units[cur].orders as i8 != 3"
+  ]
+]

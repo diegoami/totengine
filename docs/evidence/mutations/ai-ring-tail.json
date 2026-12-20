@@ -1,0 +1,82 @@
+[
+  [
+    "moves gate",
+    "if inp.moves > inp.move_byte || u.orders as i8 != 0x0c {",
+    "if inp.moves >= inp.move_byte || u.orders as i8 != 0x0c {"
+  ],
+  [
+    "moves gate low",
+    "if inp.moves > inp.move_byte || u.orders as i8 != 0x0c {",
+    "if inp.moves > inp.move_byte + 1 || u.orders as i8 != 0x0c {"
+  ],
+  [
+    "orders gate",
+    "if inp.moves > inp.move_byte || u.orders as i8 != 0x0c {",
+    "if inp.moves > inp.move_byte || u.orders as i8 != 0x0b {"
+  ],
+  [
+    "orders and",
+    "if inp.moves > inp.move_byte || u.orders as i8 != 0x0c {",
+    "if inp.moves > inp.move_byte && u.orders as i8 != 0x0c {"
+  ],
+  [
+    "goto none",
+    "            .map_or((-1, -1), |(x, y)| (i32::from(x), i32::from(y)));\n        let mut x = (gx",
+    "            .map_or((0, 0), |(x, y)| (i32::from(x), i32::from(y)));\n        let mut x = (gx"
+  ],
+  [
+    "midpoint x",
+    "let mut x = (gx + i32::from(u.x)) >> 1;",
+    "let mut x = (gx + i32::from(u.x)) / 2;"
+  ],
+  [
+    "midpoint x sum",
+    "let mut x = (gx + i32::from(u.x)) >> 1;",
+    "let mut x = (gx - i32::from(u.x)) >> 1;"
+  ],
+  [
+    "midpoint y",
+    "let y = (gy + i32::from(u.y)) >> 1;",
+    "let y = (gy + i32::from(u.y)) / 2;"
+  ],
+  [
+    "midpoint y sum",
+    "let y = (gy + i32::from(u.y)) >> 1;",
+    "let y = (gy + i32::from(u.x)) >> 1;"
+  ],
+  [
+    "x frame",
+    "        put(&mut out.frame, 0x17c, i64::from(x));\n        put(&mut out.frame, 0x70, i64::from(y));\n        if x & 1 != 0 {",
+    "        put(&mut out.frame, 0x17c, i64::from(x + 1));\n        put(&mut out.frame, 0x70, i64::from(y));\n        if x & 1 != 0 {"
+  ],
+  [
+    "y frame",
+    "        put(&mut out.frame, 0x70, i64::from(y));\n        if x & 1 != 0 {",
+    "        put(&mut out.frame, 0x70, i64::from(y + 1));\n        if x & 1 != 0 {"
+  ],
+  [
+    "odd x",
+    "        if x & 1 != 0 {\n            x -= 1;",
+    "        if x & 1 == 0 {\n            x -= 1;"
+  ],
+  [
+    "odd x step",
+    "            x -= 1;",
+    "            x += 1;"
+  ],
+  [
+    "odd y",
+    "        if y & 1 != 0 {\n            x += 1;",
+    "        if y & 1 == 0 {\n            x += 1;"
+  ],
+  [
+    "odd y step",
+    "            x += 1;\n            put",
+    "            x -= 1;\n            put"
+  ],
+  [
+    "note xy",
+    "out.note = Some((i32::from(u.owner & 0x0F), x, y));",
+    "out.note = Some((i32::from(u.owner & 0x0F), y, x));"
+  ]
+]

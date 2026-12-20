@@ -1224,6 +1224,21 @@ destination and reports mission `0x49` from `0x505b1f(unit,0x49,x,y)`. **Not wir
 search/actions `0x5135f7`..`0x514287`, the rest of `0x514a0f`.., the settler section `0x516a4b`.., the
 air section `0x50d562`, AI ferrying (#114).
 
+The ninety-second step ports **the whole ferry ring search**, `0x50ee31` from `0x5135f7` to `0x514344`, in five
+blocks (`engine::ai_ferry::ring`, probes sharing `tools/ai_ring_common.py`; evidence §The ferry ring search; each
+2,000 native contexts, 177 breakages killed in all, no survivors but documented equivalents): the tile gate
+(`0x513629`..`0x5137ff`, `ring_gate`: the eight neighbours through `0x5d1600`/`0x5d1610`, on the map, not ocean,
+`0x57073a`, no foreign unit, an own stack under two, `-0x130` from a hostile nearest city), the stack scan
+(`0x5137ff`..`0x513b77`, `ring_scan`: the caravan's home city and the 16-step/size-8/trade-route tests of
+`-0x140`), the tile flag (`0x513b77`..`0x513fef`, `ring_flag`: `-0xd8` from the per-landmass tables, the mark byte
+`0x5f7170`, the hostile city tile, the unit's byte `+0xf`), the actions (`0x513fef`..`0x514287`, `ring_act`: the coast
+direction, landing with the note `0x4796d0`, spent movement, mission `0x55`/`0x75`/`0x62`, the stack clear
+`0x505a80`) and the tail (`0x514287`..`0x514344`, `ring_tail`: the midpoint note). `ring_search` composes them and is
+checked against the whole routine by `tools/ai_ring_check.py` (2,000 contexts; stops `514344` 1,262, `51b1ca` 457,
+`51b1cf` 237, `51b1c5` 44); the composition found a bug the block probes missed (a nearest-city slot past the table
+reads the zeroed record). Per-block mutation lists are `docs/evidence/mutations/ai-ring-*.json`. **Not wired.**
+Open: the rest of `0x514a0f`.., the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

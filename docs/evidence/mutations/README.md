@@ -46,6 +46,12 @@ when a later fix added breakages.
 | `ai-ferry-entry.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_entry_vectors` | 24 |
 | `ai-ferry-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_city_vectors` | 35 (+2 equivalent: `ai-ferry-city-survivors.json`) |
 | `ai-ferry-war-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_war_city_vectors` | 33 |
+| `ai-ring-gate.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_gate` | 30 |
+| `ai-ring-scan.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_scan` | 40 |
+| `ai-ring-flag.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_flag` | 55 |
+| `ai-ring-act.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_act` | 47 |
+| `ai-ring-tail.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_tail` | 16 (+1 equivalent, below) |
+| `ai-ring-search.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_search` | 27 (+1 equivalent, below) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -111,3 +117,8 @@ pays it can never be adopted, and 16 unit slots cap the ring's bonus far below 9
 walk's `fast` argument (the global `0x5de648` the harness never sets; both paths read the same data).
 `ai-rest-gates-survivors.json` (1) runs with `native_rest_gates_vectors`: the stack-walk mode (0x56b64b mode 2, the stack size, read as mode 3, the attack sum) is equivalent on the harness because the test rules give every type attack 1 — the two modes then agree on every stack.
 `ai-ferry-city-survivors.json` (2) runs with `native_ferry_city_vectors`: swapping the arguments of `cities_share_water` is equivalent (touching a body of water is symmetric), and `>` versus `>=` in the AI-slot max comparison only differs when the incoming value equals the stored one, where both leave the same answer.
+
+Equivalents of the ring-search lists (not in the files): the composition's holder default `-1` (`-0x74` is written before a tile is accepted), the tail's note civ masked `& 0x07` instead of `& 0x0f` (no
+civ above 7), the sign casts of a city's owner, size and route-count bytes (`as u8 as i8`; the probes' bytes never exceed
+127), and the dropped initial `-0x40 = -1` write of the stack scan (the final write always replaces it, and only final
+frame values are compared).

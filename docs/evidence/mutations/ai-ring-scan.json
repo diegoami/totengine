@@ -1,0 +1,202 @@
+[
+  [
+    "landmass frame",
+    "put(&mut out.frame, 0x174, i64::from(lm));",
+    "put(&mut out.frame, 0x174, i64::from(lm + 1));"
+  ],
+  [
+    "flags init",
+    "for off in [0xd8, 0x140, 0xbc] {",
+    "for off in [0xd8, 0x140] {"
+  ],
+  [
+    "mask bit",
+    "if inp.mask & 0x80 == 0 {",
+    "if inp.mask & 0x40 == 0 {"
+  ],
+  [
+    "mask inverted",
+    "if inp.mask & 0x80 == 0 {",
+    "if inp.mask & 0x80 != 0 {"
+  ],
+  [
+    "hostile",
+    "            if inp.hostile != 0 {\n                out.stop = \"513629\";",
+    "            if inp.hostile == 0 {\n                out.stop = \"513629\";"
+  ],
+  [
+    "landmass gate",
+    "if lm != inp.nearest_lm {\n            return out;",
+    "if lm == inp.nearest_lm {\n            return out;"
+  ],
+  [
+    "head start",
+    "let mut cur = self.stack_head(unit as i32);",
+    "let mut cur = unit as i32;"
+  ],
+  [
+    "role seven",
+    "as i8 == 7 {",
+    "as i8 == 6 {"
+  ],
+  [
+    "home none",
+    "chosen = if member.home == 0xff {\n                    -1\n                } else {",
+    "chosen = if member.home == 0xfe {\n                    -1\n                } else {"
+  ],
+  [
+    "home value",
+    "                    i32::from(member.home)\n                };",
+    "                    i32::from(member.home) + 1\n                };"
+  ],
+  [
+    "walk next",
+    "cur = self.stack_next(cur);\n            put(&mut out.frame, 0xc8",
+    "cur = -1;\n            put(&mut out.frame, 0xc8"
+  ],
+  [
+    "walk frame",
+    "            put(&mut out.frame, 0xc8, i64::from(cur));\n        }",
+    "            put(&mut out.frame, 0xc8, i64::from(cur) + 1);\n        }"
+  ],
+  [
+    "first caravan wins",
+    "                chosen = if member.home == 0xff",
+    "                if chosen >= 0 {\n                    cur = self.stack_next(cur);\n                    continue;\n                }\n                chosen = if member.home == 0xff"
+  ],
+  [
+    "own city",
+    "if chosen < 0 {\n            chosen = self",
+    "if chosen <= 0 {\n            chosen = self"
+  ],
+  [
+    "own civ",
+    "self\n                .nearest_own_city(me, inp.tile.0",
+    "self\n                .nearest_own_city(me ^ 1, inp.tile.0"
+  ],
+  [
+    "own tile x",
+    "nearest_own_city(me, inp.tile.0 as u16, inp.tile.1 as u16)",
+    "nearest_own_city(me, inp.tile.1 as u16, inp.tile.1 as u16)"
+  ],
+  [
+    "clamp",
+    "let chosen = chosen.max(0);",
+    "let chosen = chosen.max(1);"
+  ],
+  [
+    "chosen frame",
+    "put(&mut out.frame, 0x40, i64::from(chosen));\n        let mut flag",
+    "put(&mut out.frame, 0x40, i64::from(chosen) + 1);\n        let mut flag"
+  ],
+  [
+    "mission",
+    "let mut flag = inp.mission != 0x33;",
+    "let mut flag = inp.mission != 0x34;"
+  ],
+  [
+    "mission inverted",
+    "let mut flag = inp.mission != 0x33;",
+    "let mut flag = inp.mission == 0x33;"
+  ],
+  [
+    "near owner",
+    "if near.2 == i32::from(me) && (near.3 < 8 || apart < 0x10) {",
+    "if near.2 != i32::from(me) && (near.3 < 8 || apart < 0x10) {"
+  ],
+  [
+    "size limit",
+    "(near.3 < 8 || apart < 0x10)",
+    "(near.3 < 9 || apart < 0x10)"
+  ],
+  [
+    "size limit low",
+    "(near.3 < 8 || apart < 0x10)",
+    "(near.3 < 7 || apart < 0x10)"
+  ],
+  [
+    "own distance",
+    "(near.3 < 8 || apart < 0x10)",
+    "(near.3 < 8 || apart < 0x11)"
+  ],
+  [
+    "own distance low",
+    "(near.3 < 8 || apart < 0x10)",
+    "(near.3 < 8 || apart < 0x0f)"
+  ],
+  [
+    "own distance dropped",
+    "(near.3 < 8 || apart < 0x10)",
+    "(near.3 < 8)"
+  ],
+  [
+    "landmass of pick",
+    "if sites.landmass(picked.0, picked.1, 0) as i32 == inp.nearest_lm && apart < 0x10 {",
+    "if sites.landmass(picked.0, picked.1, 0) as i32 != inp.nearest_lm && apart < 0x10 {"
+  ],
+  [
+    "pick distance",
+    "== inp.nearest_lm && apart < 0x10 {",
+    "== inp.nearest_lm && apart < 0x11 {"
+  ],
+  [
+    "pick distance low",
+    "== inp.nearest_lm && apart < 0x10 {",
+    "== inp.nearest_lm && apart < 0x0f {"
+  ],
+  [
+    "pick distance dropped",
+    "== inp.nearest_lm && apart < 0x10 {",
+    "== inp.nearest_lm {"
+  ],
+  [
+    "pick landmass dropped",
+    "if sites.landmass(picked.0, picked.1, 0) as i32 == inp.nearest_lm && apart < 0x10 {",
+    "if apart < 0x10 {"
+  ],
+  [
+    "distance operands",
+    "let apart = self.step_distance((near.0, near.1), (picked.0, picked.1));",
+    "let apart = self.step_distance((near.0, near.1), (picked.0, near.1));"
+  ],
+  [
+    "route count",
+    "while picked.4 > k as i32 {",
+    "while picked.4 > k as i32 + 1 {"
+  ],
+  [
+    "route partner",
+    "is_some_and(|&p| i32::from(p) == inp.nearest)",
+    "is_some_and(|&p| i32::from(p) == inp.nearest + 1)"
+  ],
+  [
+    "route loop frame",
+    "put(&mut out.frame, 0x78, k as i64);\n        }",
+    "put(&mut out.frame, 0x78, k as i64 + 1);\n        }"
+  ],
+  [
+    "route init frame",
+    "put(&mut out.frame, 0x78, 0);\n        let mut k",
+    "let mut k"
+  ],
+  [
+    "flag frame",
+    "put(&mut out.frame, 0x140, i64::from(flag));",
+    "put(&mut out.frame, 0x140, 1);"
+  ],
+  [
+    "nearest frame",
+    "        put(&mut out.frame, 0x134, i64::from(inp.nearest));\n        if lm != inp.nearest_lm {",
+    "        put(&mut out.frame, 0x134, i64::from(inp.nearest + 1));\n        if lm != inp.nearest_lm {"
+  ],
+  [
+    "record zero position",
+    "(0, 0, 0, 0, 0, [0; 3]),",
+    "(10, 17, 0, 0, 0, [0; 3]),"
+  ],
+  [
+    "record zero routes",
+    "(0, 0, 0, 0, 0, [0; 3]),",
+    "(0, 0, 0, 0, 1, [0; 3]),"
+  ]
+]

@@ -10259,3 +10259,104 @@ wired**. Findings:
   ([`mutations/ai-ferry-war-city.json`](mutations/ai-ferry-war-city.json)) are killed; no survivors. **Not
   wired.** Open: the ring search and actions `0x5135f7`..`0x514287`, the rest of `0x514344`.., the
   settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+
+## The ferry ring search
+
+The unit AI's ring search, `0x50ee31` from `0x5135f7` to `0x514344` (the tile scan of the transport
+section: the eight neighbours of the unit's tile through the offset tables `0x5d1600`/`0x5d1610`, index
+`-0x5c`), is executed in five blocks by probes that share
+[`tools/ai_ring_common.py`](../../tools/ai_ring_common.py): the 20x20 wrapping world of the earlier AI probes
+(a mover with a stack, cities with sizes, flags and trade routes, units of the mover's and other civs in
+placement-linked stacks, terrain, landmass and owner nibbles per tile, the landing table `0x66f8c6`, per-type
+advanced bytes and roles, treaty words, the human mask), entered at a mid-routine address from a
+sentinel-filled frame as part B's probe does. Nothing is stubbed: every callee runs natively; the AI note
+`0x4796d0` is the harness's recorded stub, and the spend-all-movement `0x56cddc`, the order issuer `0x505a80`,
+the coast direction `0x5057b1` and `0x505b1f` run natively and are logged. The engine port is
+[`engine::ai_ferry::ring`](../../crates/engine/src/ai_ferry/ring.rs) (one replay test per block); **not wired**.
+The same frame locals are the engine inputs (`-0x84`, `-0x178`, `-0x100`, `-0xd8`, `-0x140`, ...), as in the
+earlier blocks; the tables the engine does not model (`0x5f6a70`, `0x5f6e70`, `0x5f7270`, `0x5f7170`,
+`0x61bca8`) and three answers of unmodelled routines (`0x45485b` for no holder, `0x568f99`, mission byte
+`+0xe`) are inputs read from the vector.
+
+**Tile gate** `0x513629`..`0x5137ff` ([`tools/ai_ring_gate_check.py`](../../tools/ai_ring_gate_check.py);
+[`ai-ring-gate.json`](ai-ring-gate.json), [`ai-ring-gate-vectors.txt`](ai-ring-gate-vectors.txt); stops `5137ff`
+1,527 / `514287` 473; replay `native_ring_gate_vectors`; **30 breakages**
+([`mutations/ai-ring-gate.json`](mutations/ai-ring-gate.json)) killed): from the loop index `-0x5c` a tile passes
+when the wrapped column (`0x566ae2`) and the row are on the map (`0x4030f0`), it is not ocean (`0x57012c`), the
+unit's type may stand on it (`0x57073a`: advanced byte bit `0x10`, else the landing table's byte for the
+terrain is not -2), no foreign unit holds it (`0x57054f`) and an own stack there is under two units
+(`0x5691ed`, `0x56b64b(head, 2)`); `-0x130` is 1 when the nearest city `-0x84` is another civ's with treaty
+bit 4 towards the unit's civ and `-0x178 <= 3`. The probe puts the mover at the map's edge in a third of the
+contexts (the column wraps, the row does not); `sea.DX[0]/DY[0]` are zeroed so the base harness's destination
+marker stays on the map.
+
+**Stack scan** `0x5137ff`..`0x513b77` ([`tools/ai_ring_scan_check.py`](../../tools/ai_ring_scan_check.py);
+[`ai-ring-scan.json`](ai-ring-scan.json), [`ai-ring-scan-vectors.txt`](ai-ring-scan-vectors.txt); stops
+`513b77` 1,747 / `513629` 253; `native_ring_scan_vectors`; **40 breakages**
+([`mutations/ai-ring-scan.json`](mutations/ai-ring-scan.json))): the tile's landmass `-0x174` is read and
+`-0xd8`, `-0x140`, `-0xbc` start at 0. With role-mask bit `0x80` and the tile on the nearest city's landmass
+`-0x100`, the mover's stack is walked from its head: a role-7 member sets `-0x40` to its home city (byte
+`+0x12`, 255 none), the last one winning; else `-0x40` is the civ's own nearest city to the tile (`0x42fffc`),
+at least 0. `-0x140` is 1 unless the mission byte is `0x33`, and drops to 0 for a `-0x40` city on that landmass
+within 16 steps of the nearest city, for an own nearest city below size 8 or within 16 steps, and for a trade
+partner (`+0x3c` count, `+0x46` words). A slot past the city table reads the native table's zeroed record.
+Without bit `0x80` a set `-0x130` goes to the next tile. The probe has a boundary scenario (cities 15..17 steps
+apart, own nearest city of size 7/8) because only those contexts reach the `16`/`8` comparisons.
+
+**Tile flag** `0x513b77`..`0x513fef` ([`tools/ai_ring_flag_check.py`](../../tools/ai_ring_flag_check.py);
+[`ai-ring-flag.json`](ai-ring-flag.json), [`ai-ring-flag-vectors.txt`](ai-ring-flag-vectors.txt); stop `513fef`
+2,000, 684 hostile-test calls, 16 mark writes, 190 work-byte writes; `native_ring_flag_vectors`; **55
+breakages** ([`mutations/ai-ring-flag.json`](mutations/ai-ring-flag.json))): `-0xd8` (land here) is raised when
+the word `0x5f6a70[me][lm]` is below the landmass city weight `0x50cd73` of `0x5f6e70` and the counter
+`0x5f7270` is not 4; when there are no cities and the word is below 8; when the counter's bit meets mask bits
+0/1 (the shift count is the counter's low five bits); when the nearest city (mask bit 0, another city than the
+own, own distance over 10, nearest distance under 4, same landmass) belongs to a human civ at war with this one;
+when go-to orders `0x0c` aim at this landmass with a mission other than `0x33` (`-0x16c = 1`); when the health
+class `-0xd4` is above 1; and when the tile is a city tile (`0x57042e >= 0`) whose holder is not the unit's civ
+and hostile (`0x45485b`; for no holder the routine reads the bytes before the treaty row, so the answer is an
+input, logged from the original). Without mask bit `0x20`, with the mark byte `0x5f7170` clear, a landmass
+with words or under 50 tiles (`0x61bca8`) clears `-0xd8`, any other is marked (`|= 0x80`, `-0xbc = 1`); with
+`-0xa4` set a mark byte with bit 1/4 clears it; `-0x13c` clears it. The unit's byte `+0xf` takes the turn's low
+three bits when `-0x16c` is set and (`-0x13c` clear and `-0xd8` clear, else `-0x140` clear). The probe has three
+focus scenarios (the war gate, the first three raises, a barbarian city tile) because the survivors of its first
+generator sat on those boundaries.
+
+**Actions** `0x513fef`..`0x514287` ([`tools/ai_ring_act_check.py`](../../tools/ai_ring_act_check.py);
+[`ai-ring-act.json`](ai-ring-act.json), [`ai-ring-act-vectors.txt`](ai-ring-act-vectors.txt); stops `51b1c5` 955 /
+`513629` 692 / `51b1cf` 149 / `51b1ca` 204; `native_ring_act_vectors`; **47 breakages**
+([`mutations/ai-ring-act.json`](mutations/ai-ring-act.json))): a wanted tile on a landmass with `0x61bcaa >= 5`
+and a row with `1 < y < height - 2` lets a unit with a full move (`0x568f99 >= 0x5f5eb8`, not at distance 0
+with `-0xf4 == 1`) take the coast direction `0x5057b1` (`-0xc4`; any but none/8 sets mission `0x62` and leaves
+at `0x51b1cf`), else it lands: the AI note `0x4796d0(me, x, y, 2, 5, map)` when the civ's counter is 0, mission
+`0x55`, spent movement, orders `0xff`, mask `&= ~0x80` when `-0x140` is clear, `0x505a80(unit, mask, -0xbc)`
+clearing the sentried stack mates (orders 3) whose role bit is in the mask, only the first when `-0xbc` is set
+(`0x51b1ca`). With `-0x140` set on such a row and no `-0xd8` the same happens with mission `0x75`, mask `0x80`
+(`| 2` when `-0x130` is clear), the stack clear before the orders (`0x51b1c5`). Else a turn with the low two
+bits clear drops the orders to `0xff` and the scan goes on. The map height `0x6705a2` is the world's (20): the
+first probe varied it and so changed what `0x4030f0` accepts, which the engine's coast-direction port does not
+share. The landing table is the engine's policy (-2 for ocean only) in this probe.
+
+**Tail** `0x514287`..`0x514344` ([`tools/ai_ring_tail_check.py`](../../tools/ai_ring_tail_check.py);
+[`ai-ring-tail.json`](ai-ring-tail.json), [`ai-ring-tail-vectors.txt`](ai-ring-tail-vectors.txt); stop `514344`
+2,000, 548 notes; `native_ring_tail_vectors`; **16 breakages**
+([`mutations/ai-ring-tail.json`](mutations/ai-ring-tail.json)) killed, plus one documented equivalent):
+a unit with moves left at most the move unit and go-to orders tells the AI the midpoint of its tile and
+destination (`0x4796d0(me, x, y, 2, 3, map)`), the column reduced by one when odd and increased by one when
+the row is odd. The equivalent: masking the note's civ with `0x07` instead of `0x0f` (no civ above 7 exists).
+
+**The whole ring search** `0x5135f7`..`0x514344` ([`tools/ai_ring_check.py`](../../tools/ai_ring_check.py);
+[`ai-ring.json`](ai-ring.json), [`ai-ring-vectors.txt`](ai-ring-vectors.txt); stops `514344` 1,262 / `51b1ca` 457 /
+`51b1cf` 237 / `51b1c5` 44, 389 notes, 590 contexts that change a mark byte; `native_ring_search_vectors`; **27
+breakages** ([`mutations/ai-ring-search.json`](mutations/ai-ring-search.json)) killed, plus one documented
+equivalent): the original is entered at `0x5135f7` and run to its exits, with the per-landmass tables given for
+landmasses 0..7, and compared with `engine::ai_ferry::ring::ring_search`, which runs the five blocks in order over
+the ring and carries the locals that persist across tiles (`-0x16c`, the mark bytes, the unit's orders, byte
+`+0xf`, `-0x13c = (mask == 0x80)`). The composition found one bug the block probes had missed: a nearest-city
+slot past the city table reads the native table's zeroed record (owner 0), so it can be a hostile city with
+treaty bit 4 (the gate used to ignore it; its probe now draws such slots). The probe has a row-1 scenario (the
+first ring tiles outside the landing rows, the third inside: the mark and `-0xbc` the first tiles leave meet the
+landing) and a hostile-city scenario for the second action block's `mask | 2`. The equivalent: the holder default
+`-1` of `-0x74` (always written before a tile is accepted).
+
+**Not wired.** Open: the rest of `0x514a0f`.., the settler section `0x516a4b`.., the air section
+`0x50d562`, AI ferrying (#114).

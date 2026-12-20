@@ -324,9 +324,10 @@ first branch target, **the missile launch `0x50cdf5`** (step 75, `engine::ai_mis
 (step 88, `engine::ai_ferry::role4_continuation`). The ferry entry prelude `0x513464`..`0x5135f7` is
 ported too (step 89, `engine::ai_ferry::ferry_entry`). The ferry city picker `0x514344`..`0x51469d` is
 ported too (step 90, `engine::ai_ferry::ferry_city_pick`). The war-target picker `0x51469d`..`0x514a0f`
-is ported too (step 91, `engine::ai_ferry::ferry_war_city_pick`). **Next slices:** the ring search and
-actions `0x5135f7`..`0x514287`, the rest of `0x5146..`/`0x514a0f`.., the settler section `0x516a4b`..,
-the air section `0x50d562` (nine frame arguments, large), each entered with a sentinel frame like part B.
+is ported too (step 91, `engine::ai_ferry::ferry_war_city_pick`). The ring search and actions
+`0x5135f7`..`0x514344` are ported too (step 92, `engine::ai_ferry::ring`, five blocks plus `ring_search`).
+**Next slices:** the rest of `0x514a0f`.., the settler section `0x516a4b`.., the air section `0x50d562`
+(nine frame arguments, large), each entered with a sentinel frame like part B.
 
 ### The role-6 section `0x50fe86`..`0x51073e` (PORTED 2026-12-18, step 76)
 
@@ -605,6 +606,20 @@ healing block at `0x512067`.
   bit `0x08` (dword `0x08000000`) doubles it. Strict improvement sets unit byte `+0xf = city slot & 7`,
   orders `0x0c`, destination and `0x505b1f(...,0x49,...)` mission `0x49` reported. **33/33 killed.**
   **Not wired.** **Next:** the ring search/actions `0x5135f7`..`0x514287`, then `0x514a0f`..
+**The ferry ring search `0x5135f7`..`0x514344` (PORTED 2026-12-20, step 92: `engine::ai_ferry::ring`, `tools/ai_ring_{gate,scan,flag,act,tail}_check.py` + `tools/ai_ring_check.py`, evidence §The ferry ring search; 2,000 vectors per block, 30+40+55+47+16+27 mutations):**
+- Five blocks, each entered from a sentinel frame: the tile gate `0x513629`..`0x5137ff` (`ring_gate`), the stack scan
+  `0x5137ff`..`0x513b77` (`ring_scan`), the tile flag `0x513b77`..`0x513fef` (`ring_flag`), the actions
+  `0x513fef`..`0x514287` (`ring_act`) and the tail `0x514287`..`0x514344` (`ring_tail`); `ring_search` composes them
+  and `tools/ai_ring_check.py` compares it with the whole original routine (the composition caught a nearest-city
+  slot past the city table: the original reads a zeroed record, owner 0).
+- Inputs the engine does not model (explicit, from the vectors): the per-civ per-landmass tables `0x5f6a70`,
+  `0x5f6e70`, `0x5f7270`, `0x5f7170` and the landmass records `0x61bca8`; the answers of `0x45485b(me, -1)` (it reads
+  the bytes before the treaty row), `0x568f99` and the unit's mission byte `+0xe`; the move unit `0x5f5eb8` (the
+  original divides by it). The map height `0x6705a2` is the world's; the landing table is the engine's policy
+  where the coast direction `0x5057b1` runs and a vector input elsewhere.
+- Mutation lists: `docs/evidence/mutations/ai-ring-*.json`; the equivalents are in `mutations/README.md`.
+  **Not wired.** **Next:** the rest of `0x514a0f`.., the settler section `0x516a4b`.., the air section `0x50d562`.
+
 ### Findings after the prologue (2026-12-17)
 
 - **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks

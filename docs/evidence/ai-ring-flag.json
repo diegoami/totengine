@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_ring_flag_check.py",
+  "entry": "0x513b77",
+  "stops": {
+    "513fef": 2000
+  },
+  "count": 2000,
+  "seed": 5923,
+  "vectors_sha256": "679b229e25640a2cc36e5c67ff3c6e8533bc29d0ae0949ae56eecac49238a827"
+}

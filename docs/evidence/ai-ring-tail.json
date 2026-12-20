@@ -1,0 +1,10 @@
+{
+  "probe": "tools/ai_ring_tail_check.py",
+  "entry": "0x514287",
+  "stops": {
+    "514344": 2000
+  },
+  "count": 2000,
+  "seed": 5925,
+  "vectors_sha256": "c1cba46a9b2e901ce8e58329a392b839871d1d72b9a09d794efda5c8138a918b"
+}

@@ -1,0 +1,277 @@
+[
+  [
+    "weight word",
+    "if (inp.words as i32) < weight && inp.counter != 4 {",
+    "if (inp.words as i32) <= weight && inp.counter != 4 {"
+  ],
+  [
+    "weight word low",
+    "if (inp.words as i32) < weight && inp.counter != 4 {",
+    "if (inp.words as i32) < weight - 1 && inp.counter != 4 {"
+  ],
+  [
+    "counter four",
+    "if (inp.words as i32) < weight && inp.counter != 4 {",
+    "if (inp.words as i32) < weight && inp.counter != 5 {"
+  ],
+  [
+    "counter four dropped",
+    "if (inp.words as i32) < weight && inp.counter != 4 {",
+    "if (inp.words as i32) < weight {"
+  ],
+  [
+    "weight count",
+    "landmass_city_weight(inp.cities)",
+    "landmass_city_weight(inp.cities + 1)"
+  ],
+  [
+    "no cities",
+    "if inp.cities == 0 && inp.words < 8 {",
+    "if inp.cities == 0 && inp.words < 9 {"
+  ],
+  [
+    "no cities low",
+    "if inp.cities == 0 && inp.words < 8 {",
+    "if inp.cities == 0 && inp.words < 7 {"
+  ],
+  [
+    "no cities zero",
+    "if inp.cities == 0 && inp.words < 8 {",
+    "if inp.cities == 1 && inp.words < 8 {"
+  ],
+  [
+    "counter bit",
+    "if ((1u32 << (inp.counter & 31)) & inp.mask) & 3 != 0 {",
+    "if ((1u32 << (inp.counter & 15)) & inp.mask) & 3 != 0 {"
+  ],
+  [
+    "counter mask",
+    "if ((1u32 << (inp.counter & 31)) & inp.mask) & 3 != 0 {",
+    "if ((1u32 << (inp.counter & 31)) & inp.mask) & 1 != 0 {"
+  ],
+  [
+    "counter mask hi",
+    "if ((1u32 << (inp.counter & 31)) & inp.mask) & 3 != 0 {",
+    "if ((1u32 << (inp.counter & 31)) & inp.mask) & 7 != 0 {"
+  ],
+  [
+    "mask bit one",
+    "        if inp.mask & 1 != 0\n            && inp.nearest >= 0",
+    "        if inp.mask & 2 != 0\n            && inp.nearest >= 0"
+  ],
+  [
+    "nearest sign",
+    "            && inp.nearest >= 0\n            && inp.own_slot",
+    "            && inp.nearest > 0\n            && inp.own_slot"
+  ],
+  [
+    "own slot",
+    "&& inp.own_slot != inp.nearest",
+    "&& inp.own_slot == inp.nearest"
+  ],
+  [
+    "own distance",
+    "&& inp.own_dist > 10",
+    "&& inp.own_dist > 11"
+  ],
+  [
+    "own distance low",
+    "&& inp.own_dist > 10",
+    "&& inp.own_dist >= 10"
+  ],
+  [
+    "nearest distance",
+    "&& inp.nearest_dist < 4",
+    "&& inp.nearest_dist < 5"
+  ],
+  [
+    "nearest distance low",
+    "&& inp.nearest_dist < 4",
+    "&& inp.nearest_dist < 3"
+  ],
+  [
+    "landmass equal",
+    "&& inp.lm == inp.nearest_lm\n        {\n            let owner",
+    "&& inp.lm != inp.nearest_lm\n        {\n            let owner"
+  ],
+  [
+    "human mask",
+    "if u32::from(self.human_mask) & (1u32 << (owner & 31)) != 0",
+    "if u32::from(self.human_mask) & (1u32 << ((owner + 1) & 31)) != 0"
+  ],
+  [
+    "war bit",
+    "&& self.diplomacy[me][owner & 7] & 0x2000 != 0",
+    "&& self.diplomacy[me][owner & 7] & 0x1000 != 0"
+  ],
+  [
+    "war direction",
+    "&& self.diplomacy[me][owner & 7] & 0x2000 != 0",
+    "&& self.diplomacy[owner & 7][me] & 0x2000 != 0"
+  ],
+  [
+    "goto orders",
+    "if u.orders as i8 == 0x0c {",
+    "if u.orders as i8 == 0x0b {"
+  ],
+  [
+    "goto landmass",
+    "if sites.landmass(gx, gy, 0) as i32 == inp.lm && inp.mission != 0x33 {",
+    "if sites.landmass(gx, gy, 0) as i32 != inp.lm && inp.mission != 0x33 {"
+  ],
+  [
+    "goto mission",
+    "if sites.landmass(gx, gy, 0) as i32 == inp.lm && inp.mission != 0x33 {",
+    "if sites.landmass(gx, gy, 0) as i32 == inp.lm && inp.mission == 0x33 {"
+  ],
+  [
+    "goto none",
+    "                .map_or((-1, -1), |(x, y)| (i32::from(x), i32::from(y)));",
+    "                .map_or((0, 0), |(x, y)| (i32::from(x), i32::from(y)));"
+  ],
+  [
+    "goto frame",
+    "                f16c = 1;\n                put(&mut out.frame, 0x16c, 1);",
+    "                f16c = 1;\n                put(&mut out.frame, 0x16c, 0);"
+  ],
+  [
+    "mark mask",
+    "if inp.mask & 0x20 == 0 && mark == 0 {",
+    "if inp.mask & 0x10 == 0 && mark == 0 {"
+  ],
+  [
+    "mark byte",
+    "if inp.mask & 0x20 == 0 && mark == 0 {",
+    "if inp.mask & 0x20 == 0 && mark != 0x80 {"
+  ],
+  [
+    "mark words",
+    "if inp.words != 0 || inp.lm_size < 0x32 {",
+    "if inp.words > 1 || inp.lm_size < 0x32 {"
+  ],
+  [
+    "mark size",
+    "if inp.words != 0 || inp.lm_size < 0x32 {",
+    "if inp.words != 0 || inp.lm_size < 0x33 {"
+  ],
+  [
+    "mark size low",
+    "if inp.words != 0 || inp.lm_size < 0x32 {",
+    "if inp.words != 0 || inp.lm_size < 0x31 {"
+  ],
+  [
+    "mark bit",
+    "mark |= 0x80;",
+    "mark |= 0x40;"
+  ],
+  [
+    "mark frame",
+    "put(&mut out.frame, 0xbc, 1);",
+    "put(&mut out.frame, 0xbc, 0);"
+  ],
+  [
+    "a4 mark",
+    "if inp.a4 != 0 && mark & 5 != 0 {",
+    "if inp.a4 != 0 && mark & 4 != 0 {"
+  ],
+  [
+    "a4 mark one",
+    "if inp.a4 != 0 && mark & 5 != 0 {",
+    "if inp.a4 != 0 && mark & 1 != 0 {"
+  ],
+  [
+    "a4 mark bit",
+    "if inp.a4 != 0 && mark & 5 != 0 {",
+    "if inp.a4 != 0 && mark & 0x85 != 0 {"
+  ],
+  [
+    "a4 zero",
+    "if inp.a4 != 0 && mark & 5 != 0 {",
+    "if inp.a4 == 0 && mark & 5 != 0 {"
+  ],
+  [
+    "health",
+    "if inp.health > 1 {",
+    "if inp.health > 2 {"
+  ],
+  [
+    "health low",
+    "if inp.health > 1 {",
+    "if inp.health > 0 {"
+  ],
+  [
+    "city tile",
+    "&& sites.city_owner(inp.tile.0, inp.tile.1, 0) >= 0",
+    "&& sites.city_owner(inp.tile.0, inp.tile.1, 0) > 0"
+  ],
+  [
+    "city tile x",
+    "sites.city_owner(inp.tile.0, inp.tile.1, 0) >= 0",
+    "sites.city_owner(inp.tile.1, inp.tile.1, 0) >= 0"
+  ],
+  [
+    "holder me",
+    "&& inp.holder != me as i32",
+    "&& inp.holder == me as i32"
+  ],
+  [
+    "a4 branch",
+    "        if inp.a4 == 0\n            && sites.city_owner",
+    "        if inp.a4 != 0\n            && sites.city_owner"
+  ],
+  [
+    "hostile none",
+    "                inp.hostile_none\n",
+    "                !inp.hostile_none\n"
+  ],
+  [
+    "hostile who",
+    "self.ai_hostile(me, inp.holder as usize)",
+    "self.ai_hostile(inp.holder as usize, me)"
+  ],
+  [
+    "f13c clears",
+    "        if inp.f13c != 0 {\n            want = 0;",
+    "        if inp.f13c == 0 {\n            want = 0;"
+  ],
+  [
+    "f16c",
+    "        if f16c != 0 {\n            let turn_bits",
+    "        if inp.f16c != 0 {\n            let turn_bits"
+  ],
+  [
+    "turn bits",
+    "let turn_bits = (self.turn & 7) as u8;",
+    "let turn_bits = (self.turn & 3) as u8;"
+  ],
+  [
+    "turn bits hi",
+    "let turn_bits = (self.turn & 7) as u8;",
+    "let turn_bits = (self.turn & 15) as u8;"
+  ],
+  [
+    "work want",
+    "                if want == 0 {\n                    self.units[unit].work",
+    "                if want != 0 {\n                    self.units[unit].work"
+  ],
+  [
+    "work f140",
+    "            } else if inp.f140 == 0 {",
+    "            } else if inp.f140 != 0 {"
+  ],
+  [
+    "work f13c",
+    "            if inp.f13c == 0 {\n                if want == 0",
+    "            if inp.f13c != 0 {\n                if want == 0"
+  ],
+  [
+    "mark out",
+    "        out.mark = mark;",
+    "        out.mark = inp.mark;"
+  ],
+  [
+    "ring weight sign",
+    "if (inp.words as i32) < weight",
+    "if (inp.words as i16 as i32) < weight"
+  ]
+]

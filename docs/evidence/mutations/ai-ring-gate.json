@@ -1,0 +1,152 @@
+[
+  [
+    "start index",
+    "let mut i = inp.start + 1;",
+    "let mut i = inp.start;"
+  ],
+  [
+    "loop end",
+    "            if i >= 8 {\n                return out;",
+    "            if i > 8 {\n                return out;"
+  ],
+  [
+    "index frame",
+    "put(&mut out.frame, 0x5c, i64::from(i));",
+    "put(&mut out.frame, 0x5c, i64::from(i + 1));"
+  ],
+  [
+    "column wrap",
+    "let x = self.wrap_x(dx + ux);",
+    "let x = dx + ux;"
+  ],
+  [
+    "row offset",
+    "let y = dy + uy;",
+    "let y = dy.abs() + uy;"
+  ],
+  [
+    "x frame",
+    "put(&mut out.frame, 0x17c, i64::from(x));\n            put(&mut out.frame, 0x70, i64::from(y));\n            i += 1;",
+    "put(&mut out.frame, 0x17c, i64::from(x + 1));\n            put(&mut out.frame, 0x70, i64::from(y));\n            i += 1;"
+  ],
+  [
+    "y frame",
+    "put(&mut out.frame, 0x70, i64::from(y));\n            i += 1;",
+    "put(&mut out.frame, 0x70, i64::from(y + 1));\n            i += 1;"
+  ],
+  [
+    "inside gate",
+    "if !sites.inside(x, y) || sites.is_ocean(x, y, 0) {",
+    "if sites.is_ocean(x, y, 0) {"
+  ],
+  [
+    "ocean gate",
+    "if !sites.inside(x, y) || sites.is_ocean(x, y, 0) {",
+    "if !sites.inside(x, y) {"
+  ],
+  [
+    "stand anywhere",
+    "if !(anywhere || !sites.site_c(x, y, 0)) {",
+    "if !sites.site_c(x, y, 0) {"
+  ],
+  [
+    "landing gate",
+    "if !(anywhere || !sites.site_c(x, y, 0)) {",
+    "if !anywhere {"
+  ],
+  [
+    "anywhere bit",
+    "& STANDS_ANYWHERE != 0;",
+    "& 0x20 != 0;"
+  ],
+  [
+    "landing row",
+    "sites.landing[0] = inp.landing;",
+    "sites.landing[0][10] = -2;"
+  ],
+  [
+    "holder frame",
+    "put(&mut out.frame, 0x74, i64::from(holder));",
+    "put(&mut out.frame, 0x74, i64::from(holder + 1));"
+  ],
+  [
+    "foreign holder",
+    "if holder >= 0 && holder != me {",
+    "if holder >= 0 && holder == me {"
+  ],
+  [
+    "any holder",
+    "if holder >= 0 && holder != me {",
+    "if holder >= 0 {"
+  ],
+  [
+    "own stack branch",
+    "            if holder == me {\n                let head",
+    "            if holder != me {\n                let head"
+  ],
+  [
+    "stack limit",
+    "if self.stack_sum(rules, head, 2) >= 2 {",
+    "if self.stack_sum(rules, head, 2) >= 3 {"
+  ],
+  [
+    "stack limit low",
+    "if self.stack_sum(rules, head, 2) >= 2 {",
+    "if self.stack_sum(rules, head, 2) >= 1 {"
+  ],
+  [
+    "stack mode",
+    "self.stack_sum(rules, head, 2) >= 2",
+    "self.stack_sum(rules, head, 5) >= 2"
+  ],
+  [
+    "nearest test",
+    "            if inp.nearest >= 0 {\n                put",
+    "            if inp.nearest > 0 {\n                put"
+  ],
+  [
+    "nearest frame",
+    "put(&mut out.frame, 0x134, i64::from(inp.nearest));\n                // A slot past",
+    "put(&mut out.frame, 0x134, i64::from(inp.nearest + 1));\n                // A slot past"
+  ],
+  [
+    "city owner",
+    "if owner != me && word & 4 != 0 && inp.nearest_dist <= 3 {",
+    "if owner == me && word & 4 != 0 && inp.nearest_dist <= 3 {"
+  ],
+  [
+    "treaty bit",
+    "if owner != me && word & 4 != 0 && inp.nearest_dist <= 3 {",
+    "if owner != me && word & 8 != 0 && inp.nearest_dist <= 3 {"
+  ],
+  [
+    "distance limit",
+    "if owner != me && word & 4 != 0 && inp.nearest_dist <= 3 {",
+    "if owner != me && word & 4 != 0 && inp.nearest_dist <= 4 {"
+  ],
+  [
+    "distance limit low",
+    "if owner != me && word & 4 != 0 && inp.nearest_dist <= 3 {",
+    "if owner != me && word & 4 != 0 && inp.nearest_dist <= 2 {"
+  ],
+  [
+    "near flag frame",
+    "put(&mut out.frame, 0x130, near_hostile);",
+    "put(&mut out.frame, 0x130, 0);"
+  ],
+  [
+    "treaty row",
+    "                    .get(me as usize & 7)\n                    .and_then(|row| row.get(owner as usize & 7))",
+    "                    .get(owner as usize & 7)\n                    .and_then(|row| row.get(me as usize & 7))"
+  ],
+  [
+    "ring order",
+    "    (-1, -1),\n    (0, -2),\n];",
+    "    (0, -2),\n    (-1, -1),\n];"
+  ],
+  [
+    "nearest zero record",
+    "                    .map_or(0, |c| i32::from(c.owner as u8 as i8));\n                let word",
+    "                    .map_or(1, |c| i32::from(c.owner as u8 as i8));\n                let word"
+  ]
+]

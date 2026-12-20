@@ -1,0 +1,137 @@
+[
+  [
+    "f13c",
+    "let f13c = i32::from(inp.mask == 0x80);",
+    "let f13c = i32::from(inp.mask != 0x80);"
+  ],
+  [
+    "f13c value",
+    "let f13c = i32::from(inp.mask == 0x80);",
+    "let f13c = i32::from(inp.mask & 0x80 != 0);"
+  ],
+  [
+    "f16c start",
+    "let mut f16c = inp.f16c;\n        let mut start = -1;",
+    "let mut f16c = 0;\n        let mut start = -1;"
+  ],
+  [
+    "start index",
+    "            start = index;\n            if scan.stop",
+    "            start = index + 1;\n            if scan.stop"
+  ],
+  [
+    "ring end",
+    "if gate.stop == \"514287\" {",
+    "if gate.stop != \"514287\" {"
+  ],
+  [
+    "tail moves",
+    "                        moves: inp.moves,\n                        move_byte: inp.move_byte,\n                    },\n                );\n                if let",
+    "                        moves: inp.moves + 100,\n                        move_byte: inp.move_byte,\n                    },\n                );\n                if let"
+  ],
+  [
+    "tail note kind",
+    "out.notes.push((who, x, y, 3));",
+    "out.notes.push((who, x, y, 4));"
+  ],
+  [
+    "tile x",
+    "let tile = (frame(&gate.frame, 0x17c, 0), frame(&gate.frame, 0x70, 0));",
+    "let tile = (frame(&gate.frame, 0x70, 0), frame(&gate.frame, 0x70, 0));"
+  ],
+  [
+    "hostile flag",
+    "                    hostile: frame(&gate.frame, 0x130, 0),\n                    tile,",
+    "                    hostile: 0,\n                    tile,"
+  ],
+  [
+    "scan continue",
+    "            if scan.stop == \"513629\" {\n                continue;\n            }",
+    "            if scan.stop == \"513630\" {\n                continue;\n            }"
+  ],
+  [
+    "lm frame",
+    "let lm = frame(&scan.frame, 0x174, 0);",
+    "let lm = frame(&scan.frame, 0x174, 0) % 5;"
+  ],
+  [
+    "table index",
+    "let t = inp.tables.get(lm as usize).copied().unwrap_or_default();",
+    "let t = inp.tables.get(0).copied().unwrap_or_default();"
+  ],
+  [
+    "flag mark in",
+    "mark: out.marks.get(lm as usize).copied().unwrap_or(0),",
+    "mark: t.mark,"
+  ],
+  [
+    "flag scan f140",
+    "                    f16c,\n                    f140: frame(&scan.frame, 0x140, 0),",
+    "                    f16c,\n                    f140: 0,"
+  ],
+  [
+    "mark out",
+    "                *m = flag.mark;",
+    "                *m = *m;"
+  ],
+  [
+    "f16c carry",
+    "            if flag.frame.contains_key(&0x16c) {\n                f16c = 1;",
+    "            if flag.frame.contains_key(&0x16c) {\n                f16c = 0;"
+  ],
+  [
+    "act want",
+    "want: frame(&flag.frame, 0xd8, 0),",
+    "want: frame(&scan.frame, 0xd8, 0),"
+  ],
+  [
+    "act tile y",
+    "tile_y: tile.1,",
+    "tile_y: tile.0,"
+  ],
+  [
+    "act counter",
+    "                    counter: t.counter,\n                    f140: frame(&scan.frame, 0x140, 0),\n                    f130",
+    "                    counter: 0,\n                    f140: frame(&scan.frame, 0x140, 0),\n                    f130"
+  ],
+  [
+    "act f140",
+    "                    f140: frame(&scan.frame, 0x140, 0),\n                    f130",
+    "                    f140: 0,\n                    f130"
+  ],
+  [
+    "act f130",
+    "f130: frame(&gate.frame, 0x130, 0),",
+    "f130: 0,"
+  ],
+  [
+    "act bc",
+    "bc: frame(&flag.frame, 0xbc, 0),",
+    "bc: 0,"
+  ],
+  [
+    "note kind",
+    "out.notes.push((who, x, y, 5));",
+    "out.notes.push((who, x, y, 6));"
+  ],
+  [
+    "spend",
+    "out.spends += usize::from(act.spent);",
+    "out.spends += 0;"
+  ],
+  [
+    "mission carry",
+    "            if act.mission_write.is_some() {\n                out.mission_write = act.mission_write;\n            }",
+    "            if act.mission_write.is_some() {\n                out.mission_write = None;\n            }"
+  ],
+  [
+    "exit",
+    "if act.stop != \"513629\" {\n                out.stop = act.stop;",
+    "if act.stop == \"513629\" {\n                out.stop = act.stop;"
+  ],
+  [
+    "exit stop",
+    "                out.stop = act.stop;\n                return out;",
+    "                out.stop = \"514344\";\n                return out;"
+  ]
+]

@@ -1,0 +1,11 @@
+{
+  "probe": "tools/ai_ring_gate_check.py",
+  "entry": "0x513629",
+  "stops": {
+    "5137ff": 1527,
+    "514287": 473
+  },
+  "count": 2000,
+  "seed": 5921,
+  "vectors_sha256": "a623ab22c33632c64a4e0e9389927c50f25e6cfa978afde884af5ba943534dd6"
+}

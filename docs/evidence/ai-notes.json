@@ -1,0 +1,11 @@
+{
+  "probe": "tools/ai_notes_check.py",
+  "routines": {
+    "ai_note": 1211,
+    "plan_clear": 387,
+    "plan_note": 402
+  },
+  "count": 2000,
+  "seed": 5970,
+  "vectors_sha256": "988b7fa9b2ab1b188f38e287747ddb1313850d905b1dbd28182fa773354afda0"
+}

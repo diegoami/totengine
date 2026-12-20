@@ -1,0 +1,222 @@
+[
+ [
+  "routine default answer",
+  "        let mut out = AirRoutine {\n            answer: -99,",
+  "        let mut out = AirRoutine {\n            answer: -98,"
+ ],
+ [
+  "routine budget stop",
+  "        if budget.stop == \"50ee2c\" {\n            out.mission_byte = budget.mission_write;",
+  "        if budget.stop == \"50d834\" {\n            out.mission_byte = budget.mission_write;"
+ ],
+ [
+  "routine budget mission dropped",
+  "            out.mission_byte = budget.mission_write;\n            out.calls.push(format!(\"home:{id}\"));",
+  "            out.calls.push(format!(\"home:{id}\"));"
+ ],
+ [
+  "routine budget home call dropped",
+  "            out.calls.push(format!(\"home:{id}\"));\n            out.answer = budget.answer.unwrap_or(-1);",
+  "            out.answer = budget.answer.unwrap_or(-1);"
+ ],
+ [
+  "routine budget answer",
+  "            out.answer = budget.answer.unwrap_or(-1);",
+  "            out.answer = -2;"
+ ],
+ [
+  "routine owner frame",
+  "            slot(&budget.frame, 0x58),",
+  "            slot(&budget.frame, 0x5c),"
+ ],
+ [
+  "routine budget frame",
+  "            slot(&budget.frame, 0x10),",
+  "            slot(&budget.frame, 0x14),"
+ ],
+ [
+  "routine near frame",
+  "            slot(&budget.frame, 0x48),\n        );",
+  "            slot(&budget.frame, 0x4c),\n        );"
+ ],
+ [
+  "routine mine fuel",
+  "                type_fuel: i32::from(mine.fuel),\n                unit_fuel: inp.unit_fuel,\n                allowance: inp.allowance,",
+  "                type_fuel: i32::from(ty(inp.type_arg).fuel),\n                unit_fuel: inp.unit_fuel,\n                allowance: inp.allowance,"
+ ],
+ [
+  "routine unit fuel",
+  "                unit_fuel: inp.unit_fuel,\n                allowance: inp.allowance,\n                moves_left: inp.moves_left,\n                move_unit: inp.move_unit,\n                at: inp.at,\n            },\n        );\n        if budget.stop",
+  "                unit_fuel: 0,\n                allowance: inp.allowance,\n                moves_left: inp.moves_left,\n                move_unit: inp.move_unit,\n                at: inp.at,\n            },\n        );\n        if budget.stop"
+ ],
+ [
+  "routine target flag5 shift",
+  "                        flag5: (t.flags >> 8) as u8,",
+  "                        flag5: (t.flags >> 4) as u8,"
+ ],
+ [
+  "routine target stop",
+  "        if target.stop == \"50dbca\" {",
+  "        if target.stop == \"50dec5\" {"
+ ],
+ [
+  "routine land target frame",
+  "                    f54: slot(&target.frame, 0x54),",
+  "                    f54: slot(&target.frame, 0xc),"
+ ],
+ [
+  "routine land move call dropped",
+  "                out.calls.push(format!(\"move:{id}:{x}:{y}:0:1\"));\n                out.at = (x, y);",
+  "                out.at = (x, y);"
+ ],
+ [
+  "routine land at dropped",
+  "                out.calls.push(format!(\"move:{id}:{x}:{y}:0:1\"));\n                out.at = (x, y);\n                out.cleared_b = true;",
+  "                out.calls.push(format!(\"move:{id}:{x}:{y}:0:1\"));\n                out.cleared_b = true;"
+ ],
+ [
+  "routine land cleared dropped",
+  "                out.at = (x, y);\n                out.cleared_b = true;",
+  "                out.at = (x, y);"
+ ],
+ [
+  "routine land answer",
+  "            out.answer = land.answer;\n            return out;",
+  "            out.answer = 8;\n            return out;"
+ ],
+ [
+  "routine role 3 -> 4",
+  "        if inp.role == 3 {\n            let bomb",
+  "        if inp.role == 4 {\n            let bomb"
+ ],
+ [
+  "routine bomb best frame",
+  "            let (f54, f0c) = (slot(&bomb.frame, 0x54), slot(&bomb.frame, 0xc));",
+  "            let (f54, f0c) = (slot(&bomb.frame, 0x54), slot(&bomb.frame, 0x4c));"
+ ],
+ [
+  "routine bomb target frame",
+  "            let (f54, f0c) = (slot(&bomb.frame, 0x54), slot(&bomb.frame, 0xc));",
+  "            let (f54, f0c) = (slot(&bomb.frame, 0x5c), slot(&bomb.frame, 0xc));"
+ ],
+ [
+  "routine approach budget",
+  "                f54,\n                f0c,\n                f10,\n                f48,\n                at: inp.at,\n            });",
+  "                f54,\n                f0c,\n                f10: f48,\n                f48: f10,\n                at: inp.at,\n            });"
+ ],
+ [
+  "routine approach attack call",
+  "                out.calls.push(format!(\"goto:{id}:65:{x}:{y}\"));\n                out.answer = -1;",
+  "                out.calls.push(format!(\"goto:{id}:66:{x}:{y}\"));\n                out.answer = -1;"
+ ],
+ [
+  "routine approach attack swapped",
+  "                let (x, y) = approach.goto.unwrap_or((0, 0));",
+  "                let (y, x) = approach.goto.unwrap_or((0, 0));"
+ ],
+ [
+  "routine approach attack answer",
+  "                out.calls.push(format!(\"goto:{id}:65:{x}:{y}\"));\n                out.answer = -1;",
+  "                out.calls.push(format!(\"goto:{id}:65:{x}:{y}\"));\n                out.answer = -2;"
+ ],
+ [
+  "routine approach attack not returned",
+  "                out.answer = -1;\n                return out;\n            }\n            let fly",
+  "                out.answer = -1;\n            }\n            let fly"
+ ],
+ [
+  "routine fly no-target flag",
+  "                no_target: approach.stop == \"50e969\",",
+  "                no_target: approach.stop != \"50e969\","
+ ],
+ [
+  "routine fly target",
+  "                f58,\n                f54,\n                f10,\n                own_dist: inp.own_dist,",
+  "                f58,\n                f54: -1,\n                f10,\n                own_dist: inp.own_dist,"
+ ],
+ [
+  "routine fly own dist",
+  "                own_dist: inp.own_dist,\n                f0c,",
+  "                own_dist: 0,\n                f0c,"
+ ],
+ [
+  "routine fly stop",
+  "            if fly.stop == \"50ee2c\" {",
+  "            if fly.stop == \"50e989\" {"
+ ],
+ [
+  "routine fly goto call",
+  "                    out.calls.push(format!(\"goto:{id}:97:{x}:{y}\"));",
+  "                    out.calls.push(format!(\"goto:{id}:96:{x}:{y}\"));"
+ ],
+ [
+  "routine fly home call",
+  "                    out.calls.push(format!(\"home:{id}\"));\n                }\n                out.mission_byte = fly.mission_write;",
+  "                }\n                out.mission_byte = fly.mission_write;"
+ ],
+ [
+  "routine fly mission dropped",
+  "                out.mission_byte = fly.mission_write;\n                out.answer = fly.answer.unwrap_or(-1);",
+  "                out.answer = fly.answer.unwrap_or(-1);"
+ ],
+ [
+  "routine fly answer",
+  "                out.answer = fly.answer.unwrap_or(-1);\n                return out;",
+  "                out.answer = fly.answer.unwrap_or(-2);\n                return out;"
+ ],
+ [
+  "routine raid fuel",
+  "                type_fuel: i32::from(mine.fuel),\n                attack_arg: i32::from(ty(inp.type_arg).attack),",
+  "                type_fuel: i32::from(ty(inp.type_arg).fuel),\n                attack_arg: i32::from(ty(inp.type_arg).attack),"
+ ],
+ [
+  "routine raid attack of the unit",
+  "                attack_arg: i32::from(ty(inp.type_arg).attack),",
+  "                attack_arg: i32::from(mine.attack),"
+ ],
+ [
+  "routine raid unit fuel",
+  "                unit_fuel: inp.unit_fuel,\n                landmass: inp.landmass,",
+  "                unit_fuel: 0,\n                landmass: inp.landmass,"
+ ],
+ [
+  "routine raid landmass",
+  "                landmass: inp.landmass,\n                f158: inp.f158,",
+  "                landmass: 0,\n                f158: inp.f158,"
+ ],
+ [
+  "routine raid f158",
+  "                f158: inp.f158,\n                f58,\n                at: inp.at,\n                moves_left: inp.moves_left,",
+  "                f158: 0,\n                f58,\n                at: inp.at,\n                moves_left: inp.moves_left,"
+ ],
+ [
+  "routine raid moves",
+  "                moves_left: inp.moves_left,\n                move_unit: inp.move_unit,\n                words: inp.words,",
+  "                moves_left: inp.allowance,\n                move_unit: inp.move_unit,\n                words: inp.words,"
+ ],
+ [
+  "routine raid words",
+  "                words: inp.words,\n                mission_in: inp.mission_in,",
+  "                words: [0; 4],\n                mission_in: inp.mission_in,"
+ ],
+ [
+  "routine raid mission in",
+  "                mission_in: inp.mission_in,\n            },\n        );\n        if let Some((x, y)) = raid.goto",
+  "                mission_in: 0,\n            },\n        );\n        if let Some((x, y)) = raid.goto"
+ ],
+ [
+  "routine raid goto call",
+  "            out.calls.push(format!(\"goto:{id}:66:{x}:{y}\"));",
+  "            out.calls.push(format!(\"goto:{id}:67:{x}:{y}\"));"
+ ],
+ [
+  "routine raid mission ptr",
+  "        out.mission_ptr = raid.mission_out;",
+  "        out.mission_ptr = inp.mission_in;"
+ ],
+ [
+  "routine raid answer",
+  "        out.answer = raid.answer;\n        out\n    }",
+  "        out.answer = -99;\n        out\n    }"
+ ]
+]

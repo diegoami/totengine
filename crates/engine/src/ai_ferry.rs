@@ -22,6 +22,7 @@
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
 pub mod air;
+pub mod notes;
 pub mod pickers;
 pub mod ring;
 pub mod settler;

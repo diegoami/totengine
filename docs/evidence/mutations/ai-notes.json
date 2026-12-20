@@ -1,0 +1,347 @@
+[
+ [
+  "clear kind test inverted",
+  "        if i32::from(slot.kind) == i32::from(kind as i8)\n            && diamond_distance(",
+  "        if i32::from(slot.kind) != i32::from(kind as i8)\n            && diamond_distance("
+ ],
+ [
+  "clear kind test dropped",
+  "        if i32::from(slot.kind) == i32::from(kind as i8)\n            && diamond_distance(",
+  "        if diamond_distance("
+ ],
+ [
+  "clear kind sign",
+  "        if i32::from(slot.kind) == i32::from(kind as i8)",
+  "        if i32::from(slot.kind) == kind"
+ ],
+ [
+  "clear radius <= -> <",
+  "            ) <= radius\n        {\n            slot.kind = -1;",
+  "            ) < radius\n        {\n            slot.kind = -1;"
+ ],
+ [
+  "clear radius dropped",
+  "            && diamond_distance(\n                sites.width,\n                sites.flat,\n                x,\n                y,\n                i32::from(slot.x),\n                i32::from(slot.y),\n            ) <= radius\n        {\n            slot.kind = -1;",
+  "        {\n            slot.kind = -1;"
+ ],
+ [
+  "clear tile swapped",
+  "                x,\n                y,\n                i32::from(slot.x),\n                i32::from(slot.y),\n            ) <= radius",
+  "                y,\n                x,\n                i32::from(slot.x),\n                i32::from(slot.y),\n            ) <= radius"
+ ],
+ [
+  "clear slot y/x swapped",
+  "                i32::from(slot.x),\n                i32::from(slot.y),\n            ) <= radius",
+  "                i32::from(slot.y),\n                i32::from(slot.x),\n            ) <= radius"
+ ],
+ [
+  "clear kind not written",
+  "            slot.kind = -1;\n            slot.value = 0;",
+  "            slot.value = 0;"
+ ],
+ [
+  "clear value kept",
+  "            slot.kind = -1;\n            slot.value = 0;",
+  "            slot.kind = -1;"
+ ],
+ [
+  "clear value 1",
+  "            slot.kind = -1;\n            slot.value = 0;",
+  "            slot.kind = -1;\n            slot.value = 1;"
+ ],
+ [
+  "clear table 16 -> 15",
+  "    for slot in plan.iter_mut().take(16) {",
+  "    for slot in plan.iter_mut().take(15) {"
+ ],
+ [
+  "clear world metric flat",
+  "    let sites = SiteMap::from_world(world);\n    for slot in plan.iter_mut()",
+  "    let mut sites = SiteMap::from_world(world);\n    sites.flat = !sites.flat;\n    for slot in plan.iter_mut()"
+ ],
+ [
+  "insert held test x dropped",
+  "        if i32::from(slot.x) == i32::from(note.x)\n            && i32::from(slot.y) == i32::from(note.y)\n            && i32::from(slot.map) == i32::from(note.map)\n            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {",
+  "        if i32::from(slot.y) == i32::from(note.y)\n            && i32::from(slot.map) == i32::from(note.map)\n            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {"
+ ],
+ [
+  "insert held test y dropped",
+  "        if i32::from(slot.x) == i32::from(note.x)\n            && i32::from(slot.y) == i32::from(note.y)\n            && i32::from(slot.map) == i32::from(note.map)\n            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {",
+  "        if i32::from(slot.x) == i32::from(note.x)\n            && i32::from(slot.map) == i32::from(note.map)\n            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {"
+ ],
+ [
+  "insert held test map dropped",
+  "        if i32::from(slot.x) == i32::from(note.x)\n            && i32::from(slot.y) == i32::from(note.y)\n            && i32::from(slot.map) == i32::from(note.map)\n            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {",
+  "        if i32::from(slot.x) == i32::from(note.x)\n            && i32::from(slot.y) == i32::from(note.y)\n            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {"
+ ],
+ [
+  "insert held test kind dropped",
+  "        if i32::from(slot.x) == i32::from(note.x)\n            && i32::from(slot.y) == i32::from(note.y)\n            && i32::from(slot.map) == i32::from(note.map)\n            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {",
+  "        if i32::from(slot.x) == i32::from(note.x)\n            && i32::from(slot.y) == i32::from(note.y)\n            && i32::from(slot.map) == i32::from(note.map)\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {"
+ ],
+ [
+  "insert held test value >= -> >",
+  "            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {",
+  "            && slot.kind == note.kind\n            && slot.value > note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {"
+ ],
+ [
+  "insert held test value dropped",
+  "            && slot.kind == note.kind\n            && slot.value >= note.value\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {",
+  "            && slot.kind == note.kind\n        {\n            return;\n        }\n    }\n    for i in 0..table.len() {"
+ ],
+ [
+  "insert place test >= -> >",
+  "        if table[i].value >= note.value && table[i].kind != -1 {",
+  "        if table[i].value > note.value && table[i].kind != -1 {"
+ ],
+ [
+  "insert place empty test dropped",
+  "        if table[i].value >= note.value && table[i].kind != -1 {",
+  "        if table[i].value >= note.value {"
+ ],
+ [
+  "insert place value test dropped",
+  "        if table[i].value >= note.value && table[i].kind != -1 {",
+  "        if table[i].kind != -1 {"
+ ],
+ [
+  "insert place and -> or",
+  "        if table[i].value >= note.value && table[i].kind != -1 {",
+  "        if table[i].value >= note.value || table[i].kind != -1 {"
+ ],
+ [
+  "insert 48 uses the plain shift",
+  "        if len == 48 {\n            shift_run(table, i);\n        } else {",
+  "        if len == 0 {\n            shift_run(table, i);\n        } else {"
+ ],
+ [
+  "insert plan uses the run shift",
+  "        if len == 48 {\n            shift_run(table, i);\n        } else {",
+  "        if len > 0 {\n            shift_run(table, i);\n        } else {"
+ ],
+ [
+  "insert plain shift off by one",
+  "            for j in (i..table.len() - 1).rev() {\n                table[j + 1] = table[j];\n            }",
+  "            for j in (i..table.len() - 2).rev() {\n                table[j + 1] = table[j];\n            }"
+ ],
+ [
+  "insert plain shift from i + 1",
+  "            for j in (i..table.len() - 1).rev() {\n                table[j + 1] = table[j];\n            }",
+  "            for j in ((i + 1)..table.len() - 1).rev() {\n                table[j + 1] = table[j];\n            }"
+ ],
+ [
+  "insert note not written",
+  "        table[i] = note;\n        return;",
+  "        return;"
+ ],
+ [
+  "insert note not returned",
+  "        table[i] = note;\n        return;\n    }\n}",
+  "        table[i] = note;\n    }\n}"
+ ],
+ [
+  "shift run end 47 -> 46",
+  "    if i >= 47 || table[i].kind == -1 {\n        return;\n    }\n    shift_run(table, i + 1);",
+  "    if i >= 46 || table[i].kind == -1 {\n        return;\n    }\n    shift_run(table, i + 1);"
+ ],
+ [
+  "shift run end 47 -> 48",
+  "    if i >= 47 || table[i].kind == -1 {\n        return;\n    }\n    shift_run(table, i + 1);",
+  "    if i >= 48 || table[i].kind == -1 {\n        return;\n    }\n    shift_run(table, i + 1);"
+ ],
+ [
+  "shift run empty test dropped",
+  "    if i >= 47 || table[i].kind == -1 {\n        return;\n    }\n    shift_run(table, i + 1);",
+  "    if i >= 47 {\n        return;\n    }\n    shift_run(table, i + 1);"
+ ],
+ [
+  "shift run order",
+  "    shift_run(table, i + 1);\n    table[i + 1] = table[i];",
+  "    table[i + 1] = table[i];\n    shift_run(table, i + 1);"
+ ],
+ [
+  "plan note table 16 -> 15",
+  "    insert(\n        plan,\n        16,",
+  "    insert(\n        plan,\n        15,"
+ ],
+ [
+  "plan note x/y swapped",
+  "        AiSlot {\n            x: x as i16,\n            y: y as i16,\n            map: map as i16,\n            kind: kind as i8,\n            value: value as i8,\n        },\n    );\n}",
+  "        AiSlot {\n            x: y as i16,\n            y: x as i16,\n            map: map as i16,\n            kind: kind as i8,\n            value: value as i8,\n        },\n    );\n}"
+ ],
+ [
+  "plan note kind/value swapped",
+  "        AiSlot {\n            x: x as i16,\n            y: y as i16,\n            map: map as i16,\n            kind: kind as i8,\n            value: value as i8,\n        },\n    );\n}",
+  "        AiSlot {\n            x: x as i16,\n            y: y as i16,\n            map: map as i16,\n            kind: value as i8,\n            value: kind as i8,\n        },\n    );\n}"
+ ],
+ [
+  "ai note table 48 -> 47",
+  "        if ai.iter().take(48).any(|s| {",
+  "        if ai.iter().take(47).any(|s| {"
+ ],
+ [
+  "ai note held test dropped",
+  "                && s.kind == note.kind\n                && s.value >= note.value\n        }) {\n            return Vec::new();",
+  "                && s.kind == note.kind\n        }) {\n            return Vec::new();"
+ ],
+ [
+  "ai note held value >= -> >",
+  "                && s.kind == note.kind\n                && s.value >= note.value\n        }) {",
+  "                && s.kind == note.kind\n                && s.value > note.value\n        }) {"
+ ],
+ [
+  "ai note held map dropped",
+  "                && i32::from(s.map) == i32::from(note.map)\n                && s.kind == note.kind\n                && s.value >= note.value\n        }) {",
+  "                && s.kind == note.kind\n                && s.value >= note.value\n        }) {"
+ ],
+ [
+  "ai note held returns units",
+  "            return Vec::new();\n        }\n        let mut sent",
+  "            return vec![(0, 0, 0)];\n        }\n        let mut sent"
+ ],
+ [
+  "ai note active test inverted",
+  "        if active == civ && self.human_mask",
+  "        if active != civ && self.human_mask"
+ ],
+ [
+  "ai note active test dropped",
+  "        if active == civ && self.human_mask >> (civ & 7) & 1 == 0 && (kind == 2 || kind == 3) {",
+  "        if self.human_mask >> (civ & 7) & 1 == 0 && (kind == 2 || kind == 3) {"
+ ],
+ [
+  "ai note human test inverted",
+  "self.human_mask >> (civ & 7) & 1 == 0 && (kind == 2 || kind == 3) {",
+  "self.human_mask >> (civ & 7) & 1 != 0 && (kind == 2 || kind == 3) {"
+ ],
+ [
+  "ai note human test dropped",
+  "        if active == civ && self.human_mask >> (civ & 7) & 1 == 0 && (kind == 2 || kind == 3) {",
+  "        if active == civ && (kind == 2 || kind == 3) {"
+ ],
+ [
+  "ai note kind 2 -> 1",
+  "&& (kind == 2 || kind == 3) {",
+  "&& (kind == 1 || kind == 3) {"
+ ],
+ [
+  "ai note kind 3 -> 4",
+  "&& (kind == 2 || kind == 3) {",
+  "&& (kind == 2 || kind == 4) {"
+ ],
+ [
+  "ai note kind test dropped",
+  "self.human_mask >> (civ & 7) & 1 == 0 && (kind == 2 || kind == 3) {",
+  "self.human_mask >> (civ & 7) & 1 == 0 {"
+ ],
+ [
+  "ai note dead unit test dropped",
+  "                if unit.id == 0 || i32::from(unit.owner as i8) != civ {",
+  "                if i32::from(unit.owner as i8) != civ {"
+ ],
+ [
+  "ai note owner test inverted",
+  "                if unit.id == 0 || i32::from(unit.owner as i8) != civ {",
+  "                if unit.id == 0 || i32::from(unit.owner as i8) == civ {"
+ ],
+ [
+  "ai note owner test dropped",
+  "                if unit.id == 0 || i32::from(unit.owner as i8) != civ {",
+  "                if unit.id == 0 {"
+ ],
+ [
+  "ai note orders 3 -> 4",
+  "                if unit.orders == 3 || left == 0 {",
+  "                if unit.orders == 4 || left == 0 {"
+ ],
+ [
+  "ai note orders test dropped",
+  "                if unit.orders == 3 || left == 0 {",
+  "                if left == 0 {"
+ ],
+ [
+  "ai note moves test dropped",
+  "                if unit.orders == 3 || left == 0 {",
+  "                if unit.orders == 3 {"
+ ],
+ [
+  "ai note moves test negative",
+  "                if unit.orders == 3 || left == 0 {",
+  "                if unit.orders == 3 || left <= 0 {"
+ ],
+ [
+  "ai note role test dropped",
+  "                if i32::from(rules.unit_role(usize::from(unit.type_id)).unwrap_or(0) as i8) != kind\n                {\n                    continue;\n                }\n",
+  ""
+ ],
+ [
+  "ai note role test inverted",
+  "                if i32::from(rules.unit_role(usize::from(unit.type_id)).unwrap_or(0) as i8) != kind\n                {",
+  "                if i32::from(rules.unit_role(usize::from(unit.type_id)).unwrap_or(0) as i8) == kind\n                {"
+ ],
+ [
+  "ai note landmass test dropped",
+  "                if sites.landmass(ux, uy, 0) != sites.landmass(x, y, 0) {\n                    continue;\n                }\n",
+  ""
+ ],
+ [
+  "ai note landmass test inverted",
+  "                if sites.landmass(ux, uy, 0) != sites.landmass(x, y, 0) {",
+  "                if sites.landmass(ux, uy, 0) == sites.landmass(x, y, 0) {"
+ ],
+ [
+  "ai note distance swapped",
+  "let distance = diamond_distance(sites.width, sites.flat, x, y, ux, uy);",
+  "let distance = diamond_distance(sites.width, sites.flat, y, x, uy, ux);"
+ ],
+ [
+  "ai note distance factor 2 -> 1",
+  "                if left >= 2 * distance {",
+  "                if left >= distance {"
+ ],
+ [
+  "ai note distance factor 2 -> 3",
+  "                if left >= 2 * distance {",
+  "                if left >= 3 * distance {"
+ ],
+ [
+  "ai note distance test >= -> >",
+  "                if left >= 2 * distance {",
+  "                if left > 2 * distance {"
+ ],
+ [
+  "ai note distance test dropped",
+  "                if left >= 2 * distance {\n                    sent.push((u, x, y));\n                }",
+  "                sent.push((u, x, y));"
+ ],
+ [
+  "ai note orders not written",
+  "                self.units[u].orders = 0x0c;\n",
+  ""
+ ],
+ [
+  "ai note orders value",
+  "                self.units[u].orders = 0x0c;",
+  "                self.units[u].orders = 0x0b;"
+ ],
+ [
+  "ai note goto not written",
+  "                self.units[u].goto = Some((gx as u16, gy as u16));\n",
+  ""
+ ],
+ [
+  "ai note goto swapped",
+  "                self.units[u].goto = Some((gx as u16, gy as u16));",
+  "                self.units[u].goto = Some((gy as u16, gx as u16));"
+ ],
+ [
+  "ai note insertion dropped",
+  "        insert(ai, 48, note);\n        sent",
+  "        sent"
+ ],
+ [
+  "ai note insertion table len",
+  "        insert(ai, 48, note);",
+  "        insert(ai, 47, note);"
+ ]
+]

@@ -10605,4 +10605,30 @@ left `0x568f99`, the move unit and the unit flag words are explicit inputs.
   the best (`>=`, the last on a tie) gets the go-to `0x42` and the answer -2 when `*mission` is nonzero (set to 1 with `-0x158`), else -1; no city is -99.
   **The (45, 53) case cannot be shown by the probe**: the harness map is 20x20 and `0x57054f` of an off-map tile is -1 (the owner of an outside tile), so
   the mutations of that gate are documented as not reachable by the harness; the kernel reads the tile through `SiteMap::unit_owner`.
+- **The whole routine** ([`tools/ai_air_check.py`](../../tools/ai_air_check.py); [`ai-air.json`](ai-air.json); 2,000 native calls of `0x50d562` from `0x50d568`;
+  answers -99 / -1 / 8 / -2 / 4 / 5 = 612 / 521 / 633 / 176 / 52 / 6; paths: 283 go-home exits, 408 go-tos (178 approaches `0x41`, 217 raids `0x42`, 13 flights `0x61`), 62 strikes and landings (`move:`),
+  `native_air_routine_vectors`; **40 glue mutations killed**, 4 documented equivalents ([`mutations/ai-air.json`](mutations/ai-air.json))). [`WorldState::air_routine`] strings the blocks together as the function does:
+  the budget may end the call (go home, -1); a type with flag `0x1000` and a type argument of small attack runs the target search and ends in the strike or
+  landing (it never reaches the later blocks); otherwise role 3 runs the role-3 loop, the approach and the flight (which ends the call unless it has no
+  target and no own-city distance), and every other role, or that fall-through, ends in the raid. The locals one block leaves for the next (the budget, the
+  nearest city's distance, the target and its distance) are read from the earlier kernel's frame. The probe stubs the go-home, the go-to and the mover
+  (answered 0, logged) and compares the answer, the tile, the mission dword, the unit's mission byte and byte `+0xb`, and the calls in order.
 
+## The AI note tables (`0x4792e5`, `0x479afc`, `0x4796d0`)
+
+The unit AI and the ported kernels report "AI notes" and "plan notes" (`0x4796d0`, `0x479afc`, `0x4792e5`) instead of writing them; these three routines
+are the writers. A civ keeps two tables of 8-byte entries (x, y, map, kind, value; an empty entry has kind -1): the 48 AI notes at `0x5f73b2` (the
+table the kernels read through `0x479509`) and, right after them, the 16 plan notes at `0x5f7532`, 3,348 bytes a civ.
+[`tools/ai_notes_check.py`](../../tools/ai_notes_check.py) ([`ai-notes.json`](ai-notes.json), [`ai-notes-vectors.txt`](ai-notes-vectors.txt)) calls the
+unpatched civ2.bak routines natively (the base harness stubs the note writer; the probe's subclass lets it run) on the 20x20 harness map with random tables, civs, kinds and
+values, 2,000 contexts (1,211 AI notes, 402 plan notes, 387 clears; 1,506 change a table; 63 AI notes send units),
+[`engine::ai_ferry::notes`](../../crates/engine/src/ai_ferry/notes.rs) (**not wired**; `native_notes_vectors`; **66 breakages**, 3 documented equivalents
+([`mutations/ai-notes.json`](mutations/ai-notes.json))):
+
+- `0x4792e5(civ, kind, x, y, radius)` (`plan_clear`) empties the plan notes of the kind within `radius` (`0x566dad`) of the tile: kind -1, value 0.
+- `0x479afc(civ, x, y, map, kind, value)` (`plan_note`) writes a plan note unless the same x, y, map and kind is held with a value at least as large; the
+  table stays in descending value order: the note goes where the first entry with a smaller value or kind -1 is, the entries from there moved down one by `0x479483` (the last falls off).
+- `0x4796d0(civ, x, y, kind, value, map)` (`WorldState::ai_note`) does the same on the 48 AI notes, with the move `0x4793d9` **recursive**: only the run of held entries that
+  starts at the place moves, into the first empty entry after it (an empty entry stops it; the last entry is overwritten), and before the insertion, for the civ the byte `0x607655`
+  names, when it is not human and the kind is 2 or 3, every live unit of the civ that `0x56ca80` accepts (on the map, orders not 3, moves left) whose type's role byte
+  (`+0x12`) is the kind, on the landmass of the tile (`0x5701d1`) and with moves left at least twice its distance (`0x566dad`), gets go-to orders (`0x0c`) to the tile.

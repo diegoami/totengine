@@ -659,8 +659,20 @@ healing block at `0x512067`.
   are stubbed and logged per probe). Seventh argument `[ebp + 0x20]` is the own-city distance, the ninth `[ebp + 0x28]` is `-0x158`. Lessons: write the
   owner nibble of city tiles (`0x57042e`), give dead slots random bytes (the dead-test mutants), and make the probe produce the rare equalities
   (the budget probe's `tune` and redraw).
-- **Next:** the whole-routine composition check for the air function (a native `0x50d562` call over random worlds against the composed `air_*` kernels: the glue between
-  blocks `0x50d834`, `0x50dec5`, `0x50e989` is untested), then AI ferrying (#114) and the wiring decision. (Old size note: `0x50d562(unit, type, &x, &y, role, &mission, own distance, landmass, -0x158)` (1,705 instructions, one function:
+- **Composed and checked:** `air_routine` against 2,000 native calls of the whole `0x50d562` (`tools/ai_air_check.py`). The AI note tables
+  (`0x4792e5`, `0x479afc`, `0x4796d0`; `engine::ai_ferry::notes`, `tools/ai_notes_check.py`) are ported too (step 111).
+- **THE UNIT AI IS NOT DONE: a large block was never ported or decoded.** `0x518349`..`0x51aca2` (about 2,400 instructions, the code after the settler
+  section) is the generic role dispatch for the remaining unit roles: `cmp [ebp-0xe0], N` for N = 0, 1, 2, 4, 5, 6, 7 (so at least roles 0..7 again, per
+  orders `0x0c` state), the stack tests `0x56b64b`/`0x56b92f` (28 calls), the AI's own random draws `0x554aa0` (8), the foreign-neighbour test `0x56b0d3`,
+  `0x4546ae`/`0x45485b` (city/treaty helpers), `0x56b1d3`, `0x4ee094`, `0x467c89` (a message), `0x53fa30`, `0x42fffc`, `0x4a7eb3`, `0x56c652`. It ends in the shared tails:
+  `0x518a71` (the default walk set-up `-0x34 = -999`, `-0xc4 = 8`, then the walkers up to `0x51aca2`), `0x51aca2` (apply the direction `-0xc4`: x wrap `0x566ae2`, `0x4030f0`,
+  `0x57073a`, orders `0x1c` go-to or step), `0x51add9` (finish: orders -1/0x10/1/2 handling, mission byte `0x30` for orders 0x10, spend the moves `0x56cddc`, the
+  fortify/sentry/idle orders by `-0x144`, the `-0x12c` skip, the "arrived" mark `0x80` of the flag word) and `0x51b0bb`/`0x51b2ba` (the return value `-0xe8`). Every probe so far
+  stops at a `jmp` into one of these (`tools/ai_*_check.py` STOPS: `0x51b0xx`..`0x51b27x`), so none of them is checked yet. Decode them in this order: the tails
+  (`0x51add9`, `0x51aca2`, `0x51b0bb`; about 300 instructions, one entry each: set the locals and compare the unit record, the frame writes and the calls), then `0x518349`..`0x518a71`,
+  then `0x518a71`..`0x51aca2` (sized above) in blocks of 100-150 instructions as for the ferry blocks.
+- **Next:** the tails and that region; then the dispatcher `0x51b2bf` and its callers `0x51b414`/`0x473127`, the wiring decision (an opt-in policy driving the ported kernels:
+  the owner's call) and AI ferrying (#114) as a whole. (Old size note: `0x50d562(unit, type, &x, &y, role, &mission, own distance, landmass, -0x158)` (1,705 instructions, one function:
   nearest own city by `0x566c40`, a movement budget from `0x568da2`/`0x568f99`, then per-role air logic; callees `0x4a3a6f` go-home,
   `0x505b1f` go-to, `0x509a51`, `0x505756`, `0x4546ae`, `0x447160`, `0x42fe9b`, `0x569afe`, `0x5692f7`, `0x56b307` not ported). Probe it by
   calling it natively (`o.call`, pointer arguments in scratch memory) and entering mid-function from a prepared frame (`EBP`, arguments at

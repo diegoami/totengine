@@ -1298,7 +1298,13 @@ and nearest own city (`air_budget`, `0x50d568`..`0x50d834`), the target search (
 (`air_bomb`, `..0x50e288`), the approach (`air_approach`, `..0x50e58b`) the flight to a city near the target (`air_fly`, `..0x50e989`) and the role-0 raid with the epilogue (`air_raid`, `..0x50ee2c`):
 2,000 native contexts each, 35/35, 51/51, 41/41, 67/67, 56/56, 56/56 and 60/60 breakages killed, 22 documented equivalents in all (six of them the raid's scenario special case, which the 20x20 harness cannot reach). The type-table bytes, the
 allowance `0x568da2`, the moves left `0x568f99`, the move unit, the unit flag words and the mover `0x569afe`/go-home `0x4a3a6f`/go-to `0x505b1f`
-calls are explicit inputs or reported. **Not wired.** The routine's blocks are all ported; a whole-routine composition check and AI ferrying (#114) remain.
+calls are explicit inputs or reported. **Not wired.** The routine's blocks are all ported and **composed**: `WorldState::air_routine` replays 2,000 native calls of the whole function (`tools/ai_air_check.py`, 40 glue mutations killed, 4 documented equivalents). AI ferrying (#114) and the wiring decision remain.
+
+The hundred-and-eleventh step ports **the AI note tables** (`engine::ai_ferry::notes`, `tools/ai_notes_check.py`: 2,000 native contexts of the plan-note clear `0x4792e5`,
+the plan-note writer `0x479afc` and the AI-note writer `0x4796d0` with its recursive move `0x4793d9` and the unit test `0x56ca80`): the tables the kernels read as inputs
+(`AiSlot`) have their writers now, including the go-to orders `0x4796d0` gives the active civ's units for a kind-2 or kind-3 note. **Not wired.** **Open, and large:** `0x518349`..`0x51aca2` (about 2,400 instructions: the generic role dispatch
+after the settler section, never decoded) and the shared tails it ends in (`0x518a71`, `0x51aca2`, `0x51add9`, `0x51b0bb`; see `docs/remote-handoff.md`), then the dispatcher's
+caller loops (`0x51b414`, `0x473127`) and the wiring decision (the owner's call). The unit-AI port is therefore **not complete**.
 
 ### v0.23.0 release (2026-12-03) and next work
 

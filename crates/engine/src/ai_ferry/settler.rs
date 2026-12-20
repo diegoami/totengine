@@ -988,7 +988,7 @@ fn leave_city(out: &mut SettlerCity, stop: &'static str, orders: u8, mission: Op
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     //! The replay of `docs/evidence/ai-settler-site-vectors.txt`.
     use super::*;
     use crate::ai_ferry::ring::tests::{frame_of, num, nums, ring_world, types_field};

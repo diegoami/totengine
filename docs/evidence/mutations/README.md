@@ -74,6 +74,8 @@ when a later fix added breakages.
 | `ai-air-approach.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_approach` | 56 (+2 equivalents, below) |
 | `ai-air-fly.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_fly` | 56 (+3 equivalents, below) |
 | `ai-air-raid.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_raid` | 60 (+12 not reachable or equivalent, below) |
+| `ai-air.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_routine` | 40 (+4 not reachable or equivalent, below) |
+| `ai-notes.json` | `crates/engine/src/ai_ferry/notes.rs` | `native_notes` | 66 (+3 equivalents, below) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |
@@ -174,3 +176,8 @@ The raid block's survivors (`ai-air-raid.json`): the six gates of the scenario s
 off-map tile is -1, so no vector reaches them; the port is from the disassembly and the kernel reads the tile through `SiteMap::unit_owner`), the best score's
 start value (-9998 for -9999), the stack head's fast flag, the head test `< 0` for `<= 0` (unit slot 0 is unused), the stack mode (3, the attack sum, equals the count when the test rules
 give every type attack 1), the neighbour `inside` test (an off-map tile is held by nobody) and the best-city test `< 0` for `<= 0` (the dead slot 0 never wins).
+The whole routine's survivors (`ai-air.json`): the default answer (every path of a live unit sets its own), the answer of a flight that did not end the call (the
+flight always ends it when it has a target), the flight's mission byte `0x68` (its "stay" branch cannot be reached from the approach: a target farther than the
+budget with an own city within it always finds a city to fly to) and the scenario words passed to the raid (the (45, 53) case is out of the harness's 20x20 map).
+The note tables' equivalents (`ai-notes.json`): the sign cast of a note's kind in the plan clear (every kind in the vectors is at most 127), the dead-unit test of the go-to
+loop (a dead unit has no moves left, which the next test rejects) and the moves test `== 0` for `<= 0` (the moves left are never negative).

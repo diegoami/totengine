@@ -42,12 +42,6 @@
 //!   nearest the target (doubled without treaty bit `0x2000`, skipped with bit 4), then the own city within the budget nearest to it:
 //!   go-to `0x61`; else go home or mission byte `0x68` and answer 8.
 //!
-//! * **the role-0 raid and the epilogue** (`0x50e989`..`0x50ee2c`, [`WorldState::air_raid`]): a role-0 unit of a type with fuel, with a type
-//!   argument of attack below `0x63`, goes on; with go-to orders it answers -2 (and `*mission = 1`) when its byte `+0xf` is 0 and `-0x158` is
-//!   set, else -99; otherwise a scenario special case (the tile (45, 53)), else the best enemy city holding a stack within the moves left
-//!   (ten times its size less 25 per unit, 40 on the unit's landmass, 60 per neighbour held by the civ): go-to `0x42`, answer -2 or -1.
-//!   The special case is not reachable by the harness (its map is 20x20).
-//!
 //! The values the engine does not host (the fuel bytes, the allowance and the moves left of the unit, the move
 //! unit) are explicit inputs. **Not wired.**
 
@@ -872,6 +866,231 @@ impl WorldState {
     }
 }
 
+/// The type-table bytes of the whole air routine: `+4` (the flag word), `+9` (domain), `+0xb` (fuel), `+0xc` (attack), `+0xd`
+/// (defence), `+0xe` (hit points), `+0xf` (firepower), `+0x10` (cost) and `+0x11` (hold).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct AirFullType {
+    pub flags: u32,
+    pub domain: i8,
+    pub fuel: i8,
+    pub attack: i8,
+    pub defense: i8,
+    pub hp: i8,
+    pub fp: i8,
+    pub cost: i8,
+    pub hold: i8,
+}
+
+/// What the whole routine reads: its arguments and the values the engine does not host.
+#[derive(Debug, Clone)]
+pub struct AirRoutineInputs {
+    /// The type argument, the role, the own-city distance, the landmass and `-0x158` (arguments 2, 5, 7, 8, 9), the pointed-to tile
+    /// and mission dword.
+    pub type_arg: usize,
+    pub role: i32,
+    pub own_dist: i32,
+    pub landmass: i32,
+    pub f158: i32,
+    pub at: (i32, i32),
+    pub mission_in: i32,
+    /// The unit's byte `+0xf`, the allowance, the moves left and the move unit.
+    pub unit_fuel: i32,
+    pub allowance: i32,
+    pub moves_left: i32,
+    pub move_unit: i32,
+    /// The type table, the terrain defence bytes (`0x5d11f1`), each unit's flag word and seen-by byte, and the scenario words.
+    pub types: Vec<AirFullType>,
+    pub terrain_def: Vec<i8>,
+    pub unit_bytes: Vec<(u16, u8)>,
+    pub words: [i32; 4],
+}
+
+/// What the whole routine answers and does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AirRoutine {
+    /// The answer at the epilogue.
+    pub answer: i32,
+    /// The tile written through `&x`/`&y` and the mission dword.
+    pub at: (i32, i32),
+    pub mission_ptr: i32,
+    /// The unit's mission byte `+0xe` (the last write) and whether its byte `+0xb` was cleared.
+    pub mission_byte: Option<i32>,
+    pub cleared_b: bool,
+    /// The calls in order: `home:unit`, `goto:unit:mission:x:y`, `move:unit:x:y:0:1`.
+    pub calls: Vec<String>,
+}
+
+impl WorldState {
+    /// `0x50d562` as a whole, from the first instruction after its prologue: the blocks in the order the function runs them.
+    pub fn air_routine(&self, rules: &Rules, unit: usize, inp: &AirRoutineInputs) -> AirRoutine {
+        let mut out = AirRoutine {
+            answer: -99,
+            at: inp.at,
+            mission_ptr: inp.mission_in,
+            mission_byte: None,
+            cleared_b: false,
+            calls: Vec::new(),
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {
+            return out;
+        };
+        let ty = |t: usize| inp.types.get(t).copied().unwrap_or_default();
+        let mine = ty(usize::from(u.type_id));
+        let id = unit as i32;
+        let budget = self.air_budget(
+            unit,
+            &AirBudgetInputs {
+                type_fuel: i32::from(mine.fuel),
+                unit_fuel: inp.unit_fuel,
+                allowance: inp.allowance,
+                moves_left: inp.moves_left,
+                move_unit: inp.move_unit,
+                at: inp.at,
+            },
+        );
+        if budget.stop == "50ee2c" {
+            out.mission_byte = budget.mission_write;
+            out.calls.push(format!("home:{id}"));
+            out.answer = budget.answer.unwrap_or(-1);
+            return out;
+        }
+        let slot = |frame: &BTreeMap<u32, u32>, off: u32| frame.get(&off).map_or(0, |&v| v as i32);
+        let (f58, f10, f48) = (
+            slot(&budget.frame, 0x58),
+            slot(&budget.frame, 0x10),
+            slot(&budget.frame, 0x48),
+        );
+        let target = self.air_target(
+            rules,
+            unit,
+            &AirTargetInputs {
+                f58,
+                type_arg: inp.type_arg,
+                at: inp.at,
+                allowance: inp.allowance,
+                move_unit: inp.move_unit,
+                types: inp
+                    .types
+                    .iter()
+                    .map(|t| AirType {
+                        flag5: (t.flags >> 8) as u8,
+                        domain: t.domain,
+                        attack: t.attack,
+                        cost: t.cost,
+                        hold: t.hold,
+                    })
+                    .collect(),
+            },
+        );
+        if target.stop == "50dbca" {
+            let land = self.air_land(
+                rules,
+                unit,
+                &AirLandInputs {
+                    f54: slot(&target.frame, 0x54),
+                    f58,
+                    at: inp.at,
+                    allowance: inp.allowance,
+                    move_unit: inp.move_unit,
+                },
+            );
+            if let Some((x, y)) = land.moved {
+                out.calls.push(format!("move:{id}:{x}:{y}:0:1"));
+                out.at = (x, y);
+                out.cleared_b = true;
+            }
+            out.answer = land.answer;
+            return out;
+        }
+        let combat: Vec<AirCombatType> = inp
+            .types
+            .iter()
+            .map(|t| AirCombatType {
+                domain: t.domain,
+                fuel: t.fuel,
+                attack: t.attack,
+                defense: t.defense,
+                hp: t.hp,
+                fp: t.fp,
+                hold: t.hold,
+            })
+            .collect();
+        if inp.role == 3 {
+            let bomb = self.air_bomb(
+                rules,
+                unit,
+                &AirBombInputs {
+                    f58,
+                    role: inp.role,
+                    type_arg: inp.type_arg,
+                    at: inp.at,
+                    types: combat,
+                    terrain_def: inp.terrain_def.clone(),
+                    unit_bytes: inp.unit_bytes.clone(),
+                },
+            );
+            let (f54, f0c) = (slot(&bomb.frame, 0x54), slot(&bomb.frame, 0xc));
+            let approach = self.air_approach(&AirApproachInputs {
+                f58,
+                f54,
+                f0c,
+                f10,
+                f48,
+                at: inp.at,
+            });
+            if approach.stop == "50ee2c" {
+                let (x, y) = approach.goto.unwrap_or((0, 0));
+                out.calls.push(format!("goto:{id}:65:{x}:{y}"));
+                out.answer = -1;
+                return out;
+            }
+            let fly = self.air_fly(&AirFlyInputs {
+                no_target: approach.stop == "50e969",
+                f58,
+                f54,
+                f10,
+                own_dist: inp.own_dist,
+                f0c,
+                at: inp.at,
+            });
+            if fly.stop == "50ee2c" {
+                if let Some((x, y)) = fly.goto {
+                    out.calls.push(format!("goto:{id}:97:{x}:{y}"));
+                } else if fly.home {
+                    out.calls.push(format!("home:{id}"));
+                }
+                out.mission_byte = fly.mission_write;
+                out.answer = fly.answer.unwrap_or(-1);
+                return out;
+            }
+        }
+        let raid = self.air_raid(
+            rules,
+            unit,
+            &AirRaidInputs {
+                role: inp.role,
+                type_fuel: i32::from(mine.fuel),
+                attack_arg: i32::from(ty(inp.type_arg).attack),
+                unit_fuel: inp.unit_fuel,
+                landmass: inp.landmass,
+                f158: inp.f158,
+                f58,
+                at: inp.at,
+                moves_left: inp.moves_left,
+                move_unit: inp.move_unit,
+                words: inp.words,
+                mission_in: inp.mission_in,
+            },
+        );
+        if let Some((x, y)) = raid.goto {
+            out.calls.push(format!("goto:{id}:66:{x}:{y}"));
+        }
+        out.mission_ptr = raid.mission_out;
+        out.answer = raid.answer;
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-air-budget-vectors.txt`.
@@ -1370,6 +1589,143 @@ mod tests {
         assert_eq!(
             (gotos, seen),
             (740, BTreeMap::from([(-99, 1247), (-2, 391), (-1, 362)]))
+        );
+    }
+
+    /// The rules of the whole routine's type table: domain, cost, hold and the flag word (15 bits).
+    fn full_rules(types: &[AirFullType]) -> Rules {
+        let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+        let mut advanced = String::from("@UNITS_ADVANCED\n");
+        for (id, t) in types.iter().enumerate() {
+            text += &format!(
+                "Unit{id},nil,{},1,0,1a,1d,1h,1f,{},{},0,nil,{:015b}\n",
+                t.domain.max(0),
+                t.cost.max(0),
+                t.hold.max(0),
+                t.flags & 0x7fff
+            );
+            advanced += "11111111,0,0,0,0,0,00000000\n";
+        }
+        text += "\n@TERRAIN\n";
+        for _ in 0..11 {
+            text += "T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n";
+        }
+        text += "\n";
+        text += &advanced;
+        tot_kit::parse_rules(&text)
+    }
+
+    #[test]
+    fn native_air_routine_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = BTreeMap::<i32, usize>::new();
+        let mut paths = BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../../docs/evidence/ai-air-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 8, "{}", &line[..60.min(line.len())]);
+            let g = nums(f[0]);
+            let mut w = ring_world(&base, f[1], f[2], f[3], f[4]);
+            w.human_mask = g[11] as u8;
+            let mover = nums(f[2].split('+').next().unwrap())[0] as usize;
+            let mut types = vec![AirFullType::default(); 50];
+            for t in f[5].split('+') {
+                let v: Vec<&str> = t.split(':').collect();
+                let b = |i: usize| v[i].parse::<i8>().unwrap();
+                types[v[0].parse::<usize>().unwrap()] = AirFullType {
+                    flags: u32::from_str_radix(v[1], 16).unwrap(),
+                    domain: b(2),
+                    fuel: b(3),
+                    attack: b(4),
+                    defense: b(5),
+                    hp: b(6),
+                    fp: b(7),
+                    cost: b(8),
+                    hold: b(9),
+                };
+            }
+            let mut unit_bytes = vec![(0u16, 0u8); 16];
+            for u in f[7].split('+') {
+                let v: Vec<&str> = u.split(':').collect();
+                unit_bytes[v[0].parse::<usize>().unwrap()] = (
+                    u16::from_str_radix(v[1], 16).unwrap(),
+                    u8::from_str_radix(v[2], 16).unwrap(),
+                );
+            }
+            let rules = full_rules(&types);
+            w.units[mover].orders = g[18] as u8;
+            let initial_b = unit_bytes[mover].1;
+            let inp = AirRoutineInputs {
+                type_arg: g[1] as usize,
+                role: g[3] as i32,
+                own_dist: g[8] as i32,
+                landmass: g[9] as i32,
+                f158: g[10] as i32,
+                at: (g[6] as i32, g[7] as i32),
+                mission_in: g[20] as i32,
+                unit_fuel: i32::from(g[4] as u8 as i8),
+                allowance: g[12] as i32,
+                moves_left: g[13] as i32,
+                move_unit: g[5] as i32,
+                types,
+                terrain_def: f[6].split(',').map(|v| v.parse::<i8>().unwrap()).collect(),
+                unit_bytes,
+                words: [g[14] as i32, g[15] as i32, g[16] as i32, g[17] as i32],
+            };
+            let got = w.air_routine(&rules, mover, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(want[0], "50ee2c", "stop\n{short}");
+            assert_eq!(i64::from(got.answer), nums(want[1])[0], "answer\n{short}");
+            let after = nums(want[2]);
+            assert_eq!(
+                (
+                    i64::from(got.at.0),
+                    i64::from(got.at.1),
+                    i64::from(got.mission_ptr),
+                    got.mission_byte.map_or(g[19], i64::from),
+                    if got.cleared_b {
+                        0
+                    } else {
+                        i64::from(initial_b)
+                    }
+                ),
+                (after[0], after[1], after[2], after[3], after[4]),
+                "after\n{short}"
+            );
+            let calls = got.calls.join("+");
+            assert_eq!(
+                if calls.is_empty() { "-" } else { &calls },
+                want[3],
+                "calls\n{short}"
+            );
+            *seen.entry(got.answer).or_default() += 1;
+            let path = got
+                .calls
+                .first()
+                .map_or("-", |c| c.split(':').next().unwrap());
+            *paths.entry(format!("{path}:{}", got.answer)).or_default() += 1;
+        }
+        assert_eq!(
+            seen,
+            BTreeMap::from([(-99, 612), (-2, 176), (-1, 521), (4, 52), (5, 6), (8, 633)])
+        );
+        assert_eq!(
+            paths,
+            BTreeMap::from([
+                ("-:-2".to_string(), 6),
+                ("-:-99".to_string(), 612),
+                ("-:8".to_string(), 629),
+                ("goto:-1".to_string(), 238),
+                ("goto:-2".to_string(), 170),
+                ("home:-1".to_string(), 283),
+                ("move:4".to_string(), 52),
+                ("move:5".to_string(), 6),
+                ("move:8".to_string(), 4),
+            ])
         );
     }
 }

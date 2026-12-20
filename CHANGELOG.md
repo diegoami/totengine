@@ -5,6 +5,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The unit AI's settler section is ported whole, the air-unit routine is ported whole and composed, and the AI note tables are
+  ported** (groundwork, not wired): the settler section `0x5161da`..`0x518349` (site look, found-aboard orders, multi-map blocks over
+  an empty link table, the go-to and ferry request, the terrain-work value `0x56cf7a`, the terrain-work orders, the work-site
+  search, the role-0x15 block), the air function `0x50d562` (flight budget, target search, strike and landing, role-3 loop,
+  approach, flight, raid; `air_routine` replays 2,000 native calls of the whole function), and the note writers `0x4792e5`,
+  `0x479afc` and `0x4796d0`. 2,000 native contexts per block (`tools/ai_settler_*_check.py`, `tools/ai_air_*_check.py`,
+  `tools/ai_notes_check.py`), every reachable mutation killed, the equivalents documented in `docs/evidence/mutations/README.md`.
+  The air target search's city-tile branch is proven unreachable; the raid's scenario special case at the tile (45, 53) cannot
+  be shown on the 20x20 harness map.
+  The unit AI is not complete: `0x518349`..`0x51aca2` and its shared tails are still to be decoded and ported.
 - **The unit AI's role-5 city-founder branch is ported** (groundwork, not wired): a role-5 unit whose nearest city
   is human-owned with a higher rates byte, on difficulty above 0, more than a tile away and clear of the busy-city
   flag, standing on ground worth at least 9 (the fertility, zeroed by pollution) and far enough

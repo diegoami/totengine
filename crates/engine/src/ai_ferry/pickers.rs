@@ -52,6 +52,14 @@
 //!   on a landmass with no cities of the civ and reachable: then `0x505b6f(unit, 0x36, x, y)`.
 //!   The AI's `rand(lo, hi)` (`0x554aa0`) is an input: the draws in turn, clamped to the range.
 //!
+//! * **the type-9 hunt** (`0x515d07`..`0x515f49`, [`WorldState::ferry_partisan_scan`]): for the unit
+//!   type id 9 (Partisans) the unit table is walked over the word `0x607666` (the frame's unit slot
+//!   `-0x168` is reused and restored, the unit saved in `-0x94`): live units of the active map whose
+//!   type role (`0x5f4712`) is at least 5, owned by another civ without the treaty bits `6`
+//!   towards it, within 3 (`0x566c40`, the wrapped Manhattan distance halved), seen by the unit's
+//!   civ (byte `+0xb`, bit of the civ) and on the landmass `-0xfc` (`0x5701d1`): the first gives the
+//!   unit `0x505b1f(unit, 0x50, x, y)` and sets `-0xa0`, which leaves at `0x51b1b6` (else `0x515f49`).
+//!
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
 use super::ring::RING;
@@ -687,6 +695,105 @@ impl WorldState {
     }
 }
 
+/// What the type-9 hunt reads from the unit AI's frame and tables.
+#[derive(Debug, Clone)]
+pub struct PartisanInputs {
+    /// The unit's type id `-0x104`, the landmass-like value `-0xfc` and the found flag `-0xa0`.
+    pub type_id: i32,
+    pub landmass: i32,
+    pub found: i32,
+    /// The unit count word `0x607666`.
+    pub unit_count: i32,
+    /// Units on another map (record word `+4`) and each unit's seen-by byte `+0xb`, by slot.
+    pub other_map: Vec<usize>,
+    pub visible: BTreeMap<usize, u8>,
+}
+
+/// What the type-9 hunt answers and does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartisanScan {
+    /// The exit: `51b1b6` (a target found) or `515f49`.
+    pub stop: &'static str,
+    /// Every frame local written (final values).
+    pub frame: BTreeMap<u32, u32>,
+    /// The mission byte `0x50` written by `0x505b1f`, reported.
+    pub mission_write: Option<u8>,
+    /// The destination `0x505b1f(unit, 0x50, x, y)` issued.
+    pub goto_calls: Vec<(i32, i32)>,
+}
+
+impl WorldState {
+    /// The type-9 hunt (`0x515d07`..`0x515f49`); see the module documentation.
+    pub fn ferry_partisan_scan(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        inp: &PartisanInputs,
+    ) -> PartisanScan {
+        let mut out = PartisanScan {
+            stop: "515f49",
+            frame: BTreeMap::new(),
+            mission_write: None,
+            goto_calls: Vec::new(),
+        };
+        let Some(u) = self.units.get(unit).filter(|u| u.id != 0).cloned() else {
+            return out;
+        };
+        if inp.type_id != 9 {
+            return out;
+        }
+        let me = usize::from(u.owner & 0x0F) & 7;
+        let sites = SiteMap::from_world(self);
+        let mut found = inp.found;
+        put(&mut out.frame, 0x94, unit as i64);
+        let mut slot = 0i32;
+        while inp.unit_count > slot {
+            put(&mut out.frame, 0x168, i64::from(slot));
+            let idx = slot as usize;
+            slot += 1;
+            let Some(e) = self.units.get(idx).filter(|e| e.id != 0).cloned() else {
+                continue;
+            };
+            if inp.other_map.contains(&idx) {
+                continue;
+            }
+            if (rules.unit_role(usize::from(e.type_id)).unwrap_or(0) as i8) < 5 {
+                continue;
+            }
+            let owner = i32::from(e.owner as i8);
+            put(&mut out.frame, 0x74, i64::from(owner));
+            if owner == me as i32 {
+                continue;
+            }
+            if self.diplomacy[me][owner as usize & 7] & 6 != 0 {
+                continue;
+            }
+            if self.air_distance((u.x, u.y), (e.x, e.y)) > 3 {
+                continue;
+            }
+            let seen = u32::from(inp.visible.get(&idx).copied().unwrap_or(0xff));
+            if seen & (1u32 << (me as u32 & 31)) == 0 && owner != me as i32 {
+                continue;
+            }
+            if sites.landmass(i32::from(e.x), i32::from(e.y), 0) as i32 != inp.landmass {
+                continue;
+            }
+            self.units[unit].orders = 0x0c;
+            self.units[unit].goto = Some((e.x, e.y));
+            out.mission_write = Some(0x50);
+            out.goto_calls.push((i32::from(e.x), i32::from(e.y)));
+            found = 1;
+            put(&mut out.frame, 0xa0, 1);
+            break;
+        }
+        put(&mut out.frame, 0x168, unit as i64);
+        if found != 0 {
+            out.stop = "51b1b6";
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-ferry-foreign-vectors.txt`.
@@ -996,5 +1103,87 @@ mod tests {
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
         assert_eq!((seen.get("515af3").copied(), calls), (Some(2000), 731));
+    }
+
+    #[test]
+    fn native_ferry_partisan_vectors() {
+        use crate::ai_ferry::ring::tests::types_field;
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut calls, mut seen) = (0usize, BTreeMap::<String, usize>::new());
+        for line in include_str!("../../../../docs/evidence/ai-ferry-partisan-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            assert_eq!(f.len(), 9, "{}", &line[..60.min(line.len())]);
+            let g: Vec<i64> = nums(f[0]);
+            let mut w = ring_world(&base, f[4], f[5], f[6], f[7]);
+            w.human_mask = g[3] as u8;
+            let slots: Vec<usize> = f[5].split('+').map(|u| nums(u)[0] as usize).collect();
+            for slot in f[1].split('/').filter(|s| *s != "-") {
+                w.units[slot.parse::<usize>().unwrap()].id = 0;
+            }
+            let other_map: Vec<usize> = f[2]
+                .split('/')
+                .filter(|s| *s != "-")
+                .map(|s| s.parse().unwrap())
+                .collect();
+            let visible: BTreeMap<usize, u8> = f[3]
+                .split(',')
+                .enumerate()
+                .map(|(i, v)| (slots[i], u8::from_str_radix(v, 16).unwrap()))
+                .collect();
+            let (rules, _) = types_field(f[8]);
+            let mover = slots[0];
+            w.units[mover].goto = None;
+            let inp = PartisanInputs {
+                type_id: g[0] as i32,
+                landmass: g[1] as i32,
+                found: g[2] as i32,
+                unit_count: w.units.len() as i32,
+                other_map,
+                visible,
+            };
+            let got = w.ferry_partisan_scan(&rules, mover, &inp);
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            let short = &line[..line.len().min(200)];
+            assert_eq!(got.stop, want[0], "stop\n{short}");
+            assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");
+            let after: Vec<i64> = want[2].split(',').map(num).collect();
+            assert_eq!(
+                i64::from(w.units[mover].orders),
+                after[0],
+                "orders\n{short}"
+            );
+            assert_eq!(
+                got.mission_write.map_or(0, i64::from),
+                after[1],
+                "mission\n{short}"
+            );
+            let want_goto =
+                (after[2] >= 0 && after[3] >= 0).then_some((after[2] as u16, after[3] as u16));
+            assert_eq!(w.units[mover].goto, want_goto, "goto\n{short}");
+            let got_calls = if got.goto_calls.is_empty() {
+                "-".to_string()
+            } else {
+                got.goto_calls
+                    .iter()
+                    .map(|&(x, y)| format!("goto:{mover}:80:{x}:{y}"))
+                    .collect::<Vec<_>>()
+                    .join("+")
+            };
+            assert_eq!(got_calls, want[3], "calls\n{short}");
+            calls += got.goto_calls.len();
+            *seen.entry(got.stop.to_string()).or_default() += 1;
+        }
+        assert_eq!(
+            (
+                seen.get("515f49").copied(),
+                seen.get("51b1b6").copied(),
+                calls
+            ),
+            (Some(1552), Some(448), 71)
+        );
     }
 }

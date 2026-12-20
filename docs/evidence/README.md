@@ -10420,5 +10420,15 @@ byte index `body >> 3` and the `< 255` bound vary.
   there (an equivalent), and the column draw's upper bound `width - 1` vs `width - 2` normalises to the same
   parity-adjusted column.
 
-**Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). Open: the role-9 loop
-`0x515d07`.., the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
+- **Type-9 hunt** `0x515d07`..`0x515f49` ([`tools/ai_ferry_partisan_check.py`](../../tools/ai_ferry_partisan_check.py);
+  [`ai-ferry-partisan.json`](ai-ferry-partisan.json); stops `515f49` 1,552 / `51b1b6` 448, 71 `0x505b1f` calls;
+  `native_ferry_partisan_vectors`; **23 breakages** ([`mutations/ai-ferry-partisan.json`](mutations/ai-ferry-partisan.json))).
+  Only for unit type id 9 (Partisans). The unit table is walked over the word `0x607666` (the frame's unit slot reused and
+  restored, the unit saved in `-0x94`): live units of the active map with a type role of at least 5, owned by another
+  civ without the treaty bits `6` towards it, within 3 of the unit (`0x566c40`), seen by its civ (record byte `+0xb`)
+  and on the landmass `-0xfc` give the unit `0x505b1f(unit, 0x50, x, y)` and set `-0xa0`, which leaves at `0x51b1b6`
+  (else `0x515f49`). Equivalents: the loop bound `>=` (the extra slot reads a dead record), the loop variable's frame
+  write (restored after), and the default of an unlisted unit's seen-by byte (every live unit is listed).
+
+**Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). Open: `0x515f49`.., the
+settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).

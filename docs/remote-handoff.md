@@ -627,8 +627,8 @@ healing block at `0x512067`.
 - Inputs the engine does not model: the landmass records' water-body bytes (`0x61bcaf + 40 * lm`) and words (`0x61bcaa`),
   `0x5f6e70`/`0x5f7270` per landmass, `0x5f6910` (and its civ-8 read into city slot 1), `0x607781`, the AI's
   `rand(lo, hi)` draws. The probe of the exploration block uses the engine's landing policy (the coast go-to port needs it).
-- **Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). **Next:** the role-9 loop
-  `0x515d07`.., the settler section `0x516a4b`.., the air section `0x50d562`.
+- The type-9 hunt `0x515d07`..`0x515f49` is ported too (step 94, `ferry_partisan_scan`, 23 mutations).
+- **Not wired.** `0x515af3`..`0x515cfa` is the second pillage block (step 59, ported). **Next:** `0x515f49`.., the settler section `0x516a4b`.., the air section `0x50d562`.
 
 ### Findings after the prologue (2026-12-17)
 

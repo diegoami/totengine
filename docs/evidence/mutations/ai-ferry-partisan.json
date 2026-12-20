@@ -1,0 +1,117 @@
+[
+  [
+    "type nine",
+    "        if inp.type_id != 9 {\n            return out;",
+    "        if inp.type_id == 9 {\n            return out;"
+  ],
+  [
+    "unit save",
+    "put(&mut out.frame, 0x94, unit as i64);\n        let mut slot",
+    "put(&mut out.frame, 0x94, unit as i64 + 1);\n        let mut slot"
+  ],
+  [
+    "live",
+    "let Some(e) = self.units.get(idx).filter(|e| e.id != 0).cloned() else {",
+    "let Some(e) = self.units.get(idx).cloned() else {"
+  ],
+  [
+    "other map",
+    "if inp.other_map.contains(&idx) {",
+    "if !inp.other_map.contains(&idx) {"
+  ],
+  [
+    "role",
+    "if (rules.unit_role(usize::from(e.type_id)).unwrap_or(0) as i8) < 5 {",
+    "if (rules.unit_role(usize::from(e.type_id)).unwrap_or(0) as i8) < 6 {"
+  ],
+  [
+    "role low",
+    "if (rules.unit_role(usize::from(e.type_id)).unwrap_or(0) as i8) < 5 {",
+    "if (rules.unit_role(usize::from(e.type_id)).unwrap_or(0) as i8) < 4 {"
+  ],
+  [
+    "owner frame",
+    "let owner = i32::from(e.owner as i8);\n            put(&mut out.frame, 0x74, i64::from(owner));",
+    "let owner = i32::from(e.owner as i8);\n            put(&mut out.frame, 0x74, i64::from(owner + 1));"
+  ],
+  [
+    "own unit",
+    "if owner == me as i32 {\n                continue;\n            }\n            if self.diplomacy",
+    "if owner != me as i32 {\n                continue;\n            }\n            if self.diplomacy"
+  ],
+  [
+    "treaty",
+    "if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
+    "if self.diplomacy[me][owner as usize & 7] & 4 != 0 {"
+  ],
+  [
+    "treaty high",
+    "if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
+    "if self.diplomacy[me][owner as usize & 7] & 7 != 0 {"
+  ],
+  [
+    "treaty row",
+    "if self.diplomacy[me][owner as usize & 7] & 6 != 0 {",
+    "if self.diplomacy[owner as usize & 7][me] & 6 != 0 {"
+  ],
+  [
+    "distance",
+    "if self.air_distance((u.x, u.y), (e.x, e.y)) > 3 {",
+    "if self.air_distance((u.x, u.y), (e.x, e.y)) > 4 {"
+  ],
+  [
+    "distance low",
+    "if self.air_distance((u.x, u.y), (e.x, e.y)) > 3 {",
+    "if self.air_distance((u.x, u.y), (e.x, e.y)) > 2 {"
+  ],
+  [
+    "seen bit",
+    "if seen & (1u32 << (me as u32 & 31)) == 0 && owner != me as i32 {",
+    "if seen & (1u32 << ((me as u32 + 1) & 31)) == 0 && owner != me as i32 {"
+  ],
+  [
+    "seen test",
+    "if seen & (1u32 << (me as u32 & 31)) == 0 && owner != me as i32 {",
+    "if seen & (1u32 << (me as u32 & 31)) != 0 && owner != me as i32 {"
+  ],
+  [
+    "landmass",
+    "if sites.landmass(i32::from(e.x), i32::from(e.y), 0) as i32 != inp.landmass {",
+    "if sites.landmass(i32::from(e.x), i32::from(e.y), 0) as i32 == inp.landmass {"
+  ],
+  [
+    "orders",
+    "self.units[unit].orders = 0x0c;\n            self.units[unit].goto = Some((e.x, e.y));\n            out.mission_write = Some(0x50);",
+    "self.units[unit].orders = 0x0b;\n            self.units[unit].goto = Some((e.x, e.y));\n            out.mission_write = Some(0x50);"
+  ],
+  [
+    "mission",
+    "out.mission_write = Some(0x50);",
+    "out.mission_write = Some(0x51);"
+  ],
+  [
+    "found",
+    "            found = 1;\n            put(&mut out.frame, 0xa0, 1);\n            break;",
+    "            found = 0;\n            put(&mut out.frame, 0xa0, 1);\n            break;"
+  ],
+  [
+    "found frame",
+    "put(&mut out.frame, 0xa0, 1);\n            break;",
+    "put(&mut out.frame, 0xa0, 0);\n            break;"
+  ],
+  [
+    "first only",
+    "            put(&mut out.frame, 0xa0, 1);\n            break;",
+    "            put(&mut out.frame, 0xa0, 1);"
+  ],
+  [
+    "restore",
+    "put(&mut out.frame, 0x168, unit as i64);\n        if found != 0 {",
+    "put(&mut out.frame, 0x168, unit as i64 + 1);\n        if found != 0 {"
+  ],
+  [
+    "exit",
+    "        if found != 0 {\n            out.stop = \"51b1b6\";",
+    "        if found == 0 {\n            out.stop = \"51b1b6\";"
+  ]
+]

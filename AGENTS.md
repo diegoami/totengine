@@ -1250,6 +1250,14 @@ missions `0x56`/`0x36`). New helpers: `0x570e6e` and `0x435b65` (whose loop step
 past a tested one). **Not wired.** (`0x515af3`..`0x515cfa` is the second pillage block, step 59.) Open: the role-9 loop `0x515d07`.., the settler
 section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
 
+The ninety-fourth step ports **the type-9 (Partisans) hunt**, `0x50ee31` from `0x515d07` to `0x515f49`
+(`engine::ai_ferry::pickers::ferry_partisan_scan`, `tools/ai_ferry_partisan_check.py`: 2,000 native contexts, stops
+`515f49` 1,552 / `51b1b6` 448, 71 `0x505b1f` calls; 23/23 breakages killed, 3 documented equivalents): for unit type id 9
+the unit table is walked over `0x607666`; the first live enemy unit with role at least 5, no treaty bits `6`, within
+3 (`0x566c40`), seen by the civ and on the landmass `-0xfc` gets `0x505b1f(unit, 0x50, x, y)` and `-0xa0 = 1`
+(exit `0x51b1b6`). **Not wired.** Open: `0x515f49`.., the settler section `0x516a4b`.., the air section `0x50d562`,
+AI ferrying (#114).
+
 ### v0.23.0 release (2026-12-03) and next work
 
 **v0.23.0 is RELEASED** at exactly reviewed SHA

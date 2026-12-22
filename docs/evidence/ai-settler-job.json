@@ -2,12 +2,17 @@
   "probe": "tools/ai_settler_job_check.py",
   "entry": "0x517000",
   "stops": {
-    "517c24": 709,
-    "51b15c": 254,
-    "517352": 904,
-    "51b157": 133
+    "51b15c": 290,
+    "517c24": 727,
+    "517352": 844,
+    "51b157": 139
+  },
+  "slot0": {
+    "live": 464,
+    "mover": 144,
+    "stack_mate": 233
   },
   "count": 2000,
   "seed": 5940,
-  "vectors_sha256": "908695fd4059a4265d66bbabaf462dc7ea3a4f6aaa9f060b3035b3c2d5045455"
+  "vectors_sha256": "8c6f93c202a46aaf3b99bc88496b68a684f29334394c9fa48d6530de13a833e3"
 }

@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_ring_common as rc  # noqa: E402
+import ai_settler_dest_check as sd  # noqa: E402
 import air_units_check as au  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
 
@@ -34,7 +35,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=0.3, edge=0.2)
+    case = rc.base_case(rng, ocean_share=0.3, edge=0.2, slot0_rate=0.5)
     mover = case["units"][0]
     case["orders"] = mover["orders"] = rng.choice((0xFF, 0xFF, 3, 0x0C))
     case["words"] = {k: rng.choice((0, 0x2000, 0x8)) for k in case["words"]}
@@ -99,8 +100,10 @@ def main():
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
     lines = []
+    slot0 = {"live": 0, "mover": 0, "stack_mate": 0}
     for _ in range(args.count):
         case = random_case(rng)
+        sd.count_slot0(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -108,6 +111,7 @@ def main():
         "probe": "tools/ai_settler_maps2_check.py",
         "entry": hex(ENTRY),
         "stops": stops,
+        "slot0": slot0,
         "count": args.count,
         "seed": args.seed,
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),

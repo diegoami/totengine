@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_ring_common as rc  # noqa: E402
+import ai_settler_dest_check as sd  # noqa: E402
 import air_units_check as au  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
 
@@ -33,7 +34,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=0.4, edge=0.1)
+    case = rc.base_case(rng, ocean_share=0.4, edge=0.1, slot0_rate=0.5)
     mover = case["units"][0]
     case["advanced"][1] = rng.choice((0, 0x10, 0x30, 0x20))
     case["roles"][1] = rng.choice((0, 1, 5))
@@ -82,8 +83,10 @@ def main():
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
     lines = []
+    slot0 = {"live": 0, "mover": 0, "stack_mate": 0}
     for _ in range(args.count):
         case = random_case(rng)
+        sd.count_slot0(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -91,6 +94,7 @@ def main():
         "probe": "tools/ai_settler_found_check.py",
         "entry": hex(ENTRY),
         "stops": stops,
+        "slot0": slot0,
         "count": args.count,
         "seed": args.seed,
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),

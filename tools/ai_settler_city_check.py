@@ -139,8 +139,10 @@ def main():
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
     lines = []
+    slot0 = {"live": 0, "mover": 0, "stack_mate": 0}
     for _ in range(args.count):
         case = random_case(rng)
+        sd.count_slot0(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -148,6 +150,7 @@ def main():
         "probe": "tools/ai_settler_city_check.py",
         "entry": hex(ENTRY),
         "stops": stops,
+        "slot0": slot0,
         "count": args.count,
         "seed": args.seed,
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),

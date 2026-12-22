@@ -91,6 +91,35 @@ async function act(page) {
   await page.mouse.wheel(0, 200);
 }
 
+// A fake host that, like the real one, answers every input with the same
+// picture at a higher revision. A click marks itself as the city gesture.
+async function same(browser) {
+  const world = await open(browser, frame(1, "Map"));
+  const { host } = world;
+  host.post = (body) => {
+    const click = body.input.type === "click" ? body.id : host.state.city_click;
+    host.state = { ...host.state, revision: host.state.revision + 1, city_click: click };
+    return [200, host.state];
+  };
+  await world.page.waitForFunction(() => displaySent && frame.revision > 1 && !busy);
+  await settle(world.page);
+  host.posts.length = 0;
+  return world;
+}
+// Hold the button at one point while `during` happens.
+async function press(page, during) {
+  await page.mouse.move(54, 24);
+  await page.mouse.down();
+  await during();
+  await page.waitForTimeout(90);
+  await page.mouse.up();
+}
+async function expectClicks(page, host, types) {
+  await settle(page);
+  assert.deepEqual(gameplay(host).map((p) => p.input.type), types,
+    await page.locator("#error").textContent());
+}
+
 const cases = {
   // #498: a poll brings a new screen whose sprite is slow.
   async "input is refused while a polled frame loads"(browser) {
@@ -251,6 +280,67 @@ const cases = {
     const { page } = await open(browser, frame(1, "Screen"));
     await painted(page, 1);
     assert.ok(await page.getByText("ToT Engine 9.9.9 0000000").isVisible());
+  },
+  // The host raises the revision on every accepted input, focus and display
+  // included, without changing the picture. A press must survive that: only
+  // what the player sees decides (#498 follow-up).
+  async "the click that focuses the window is sent"(browser) {
+    const { page, host } = await same(browser);
+    await page.evaluate(() => { dispatchEvent(new Event("blur")); });
+    await settle(page);
+    await press(page, () => page.evaluate(() => { dispatchEvent(new Event("focus")); }));
+    await expectClicks(page, host, ["click"]);
+  },
+
+  async "a double click right after focus opens"(browser) {
+    const { page, host } = await same(browser);
+    await page.evaluate(() => { dispatchEvent(new Event("blur")); });
+    await settle(page);
+    await press(page, () => page.evaluate(() => { dispatchEvent(new Event("focus")); }));
+    await page.waitForTimeout(50);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await expectClicks(page, host, ["click", "double_click"]);
+  },
+
+  async "a press survives a display answer"(browser) {
+    const { page, host } = await same(browser);
+    await press(page, () => page.evaluate(() => { sendDisplay(); }));
+    await expectClicks(page, host, ["click"]);
+  },
+
+  async "a press survives a poll with an identical picture"(browser) {
+    const { page, host } = await same(browser);
+    await press(page, async () => {
+      host.state = { ...host.state, revision: host.state.revision + 1 };
+      // The poll's own call, at once: waiting for its timer would hold the
+      // button long enough to make this a drag.
+      await page.evaluate(() => refresh());
+    });
+    await expectClicks(page, host, ["click"]);
+  },
+
+  async "a map drag survives an identical picture"(browser) {
+    const { page, host } = await same(browser);
+    const bump = async () => {
+      host.state = { ...host.state, revision: host.state.revision + 1 };
+      await painted(page, host.state.revision);
+    };
+    await page.keyboard.down("Shift");
+    await press(page, bump);
+    await page.keyboard.up("Shift");
+    await settle(page);
+    await press(page, async () => { await page.waitForTimeout(450); await bump(); });
+    await expectClicks(page, host, ["drag", "drag"]);
+  },
+
+  async "a press is refused when only the text field changed"(browser) {
+    const { page, host } = await same(browser);
+    await press(page, async () => {
+      host.state = { ...host.state, revision: host.state.revision + 1, entry: field("new") };
+      await painted(page, host.state.revision);
+    });
+    await expectClicks(page, host, []);
   },
 };
 

@@ -24,7 +24,7 @@ Under `[Unreleased]`:
 In `source_sha256`:
 
 ```json
-    "crates/totui/src/client/play.js": "548653c57bf4721b06b027ac24448321fe7371ec5addffa9f6ee438335195b20",
+    "crates/totui/src/client/play.js": "a48f361d986f9a11f0b56eee3840e4d464a02efb6a851a915411d688a9c4c1db",
 ```
 
 Change record:

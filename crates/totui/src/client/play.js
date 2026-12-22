@@ -203,7 +203,7 @@ canvas.addEventListener("mouseleave", () => { hover = null; restartHover(); draw
 const MAP_DRAG_HOLD_MS = 400;
 let dragPress = null;
 canvas.addEventListener("mousedown", (e) => {
-  const seen = frame && !loading() ? paintedFrame.revision : undefined;
+  const seen = frame && !loading() ? paintedFrame : null;
   dragPress = e.button === 0 && e.detail <= 1 ? { shift: e.shiftKey, at: performance.now(), seen } : null;
   restartHover();
 });
@@ -290,6 +290,11 @@ function resumeOpponents() {
 // (or nothing), so nothing they do may act on the newer one (#498).
 function loading() {
   return !paintedFrame || paintedFrame.revision !== frame.revision;
+}
+// What the player sees of a frame. The revision also rises for focus and
+// display inputs that change nothing, so it cannot say whether the screen did.
+function picture(f) {
+  return JSON.stringify([f.width, f.draws, f.entry]);
 }
 // Inputs that do not depend on what is on screen.
 const UNSEEN_OK = ["focus", "display", "tick"];
@@ -407,8 +412,8 @@ canvas.addEventListener("click", (e) => {
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
   const press = dragPress;
   dragPress = null;
-  // A press made before the current screen appeared is not a click on it.
-  if (press && (press.seen === undefined || press.seen !== paintedFrame?.revision)) {
+  // A press made on a different picture is not a click on this one.
+  if (press && (!press.seen || picture(press.seen) !== picture(paintedFrame))) {
     showError("The screen changed during the click; try again", true);
     return;
   }

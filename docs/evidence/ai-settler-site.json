@@ -4,7 +4,12 @@
   "stops": {
     "51696c": 2000
   },
+  "slot0": {
+    "live": 237,
+    "mover": 237,
+    "stack_mate": 0
+  },
   "count": 2000,
   "seed": 5933,
-  "vectors_sha256": "bc46c0d14973e2c486ccb65e0dfefe8ded7c7a4824c681209dc6c9d14fb64080"
+  "vectors_sha256": "7a8d64d86eaf8fb455c8a97c8914d442ffd04e8598e963b6aca3ca8e13799ec2"
 }

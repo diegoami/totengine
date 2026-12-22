@@ -37,8 +37,26 @@ class Original(rc.Original):
     STOPS = STOPS
 
 
+def count_slot0(counts, case):
+    """Count the cases with a live unit in slot 0, and where it is the mover or on the mover's tile."""
+    mover = case["units"][0]
+    low = next((u for u in case["units"] if u["slot"] == 0), None)
+    if low is not None:
+        counts["live"] += 1
+        counts["mover"] += low is mover
+        counts["stack_mate"] += low is not mover and low["at"] == mover["at"]
+
+
+def stack_mate_to_slot0(rng, case, rate=0.25):
+    """In a share `rate` of the cases with units stacked on the mover and slot 0 free, one of them takes slot 0."""
+    mover = case["units"][0]
+    mates = [u for u in case["units"][1:] if u["at"] == mover["at"]]
+    if mates and all(u["slot"] != 0 for u in case["units"]) and rng.random() < rate:
+        rc.move_to_low_slot(case, rng.choice(mates), 0)
+
+
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.5)), edge=0.2)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.5)), edge=0.2, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     here = mover["at"]
@@ -89,6 +107,7 @@ def random_case(rng):
     for t in ring:
         if rng.random() < 0.2:
             rc.add_unit(case, rng.choice(sorted(au.UNIT_TYPES)), rng.randrange(8), t)
+    stack_mate_to_slot0(rng, case)
     return case
 
 
@@ -157,8 +176,10 @@ def main():
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
     lines = []
+    slot0 = {"live": 0, "mover": 0, "stack_mate": 0}
     for _ in range(args.count):
         case = random_case(rng)
+        count_slot0(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -166,6 +187,7 @@ def main():
         "probe": "tools/ai_settler_dest_check.py",
         "entry": hex(ENTRY),
         "stops": stops,
+        "slot0": slot0,
         "count": args.count,
         "seed": args.seed,
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),

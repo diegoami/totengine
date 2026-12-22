@@ -2,15 +2,20 @@
   "probe": "tools/ai_settler_dest_check.py",
   "entry": "0x517352",
   "stops": {
-    "51b152": 482,
-    "5177f4": 929,
-    "51b13e": 181,
-    "51b139": 236,
-    "51b143": 76,
-    "51b148": 27,
-    "51b14d": 69
+    "51b152": 504,
+    "51b139": 200,
+    "5177f4": 960,
+    "51b143": 61,
+    "51b13e": 200,
+    "51b14d": 44,
+    "51b148": 31
+  },
+  "slot0": {
+    "live": 436,
+    "mover": 119,
+    "stack_mate": 218
   },
   "count": 2000,
   "seed": 5942,
-  "vectors_sha256": "78e9be6559c59add006194af9ac32583b0b71f272ecb2520b55d365577bfff5d"
+  "vectors_sha256": "eb3c73e38c68cd574b55ad8073f1ea16cb22c8e641bb10d9f0ef08352594f02a"
 }

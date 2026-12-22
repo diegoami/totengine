@@ -1053,7 +1053,7 @@ pub(crate) mod tests {
             plans += usize::from(got.plan.is_some());
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!((seen.get("51696c").copied(), plans), (Some(2000), 370));
+        assert_eq!((seen.get("51696c").copied(), plans), (Some(2000), 360));
     }
 
     #[test]
@@ -1093,7 +1093,7 @@ pub(crate) mod tests {
         }
         assert_eq!(
             (seen.get("51b175").copied(), seen.get("516a6e").copied()),
-            (Some(280), Some(1720))
+            (Some(312), Some(1688))
         );
     }
 
@@ -1118,7 +1118,7 @@ pub(crate) mod tests {
             assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");
             written += usize::from(!got.frame.is_empty());
         }
-        assert_eq!(written, 1112);
+        assert_eq!(written, 1181);
     }
 
     #[test]
@@ -1154,7 +1154,7 @@ pub(crate) mod tests {
             assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");
             gated += usize::from(got.frame.contains_key(&0xc8));
         }
-        assert_eq!(gated, 62);
+        assert_eq!(gated, 61);
     }
 
     #[test]
@@ -1230,9 +1230,9 @@ pub(crate) mod tests {
                 count("51b15c"),
                 count("51b157")
             ),
-            (904, 709, 254, 133)
+            (844, 727, 290, 139)
         );
-        assert_eq!((notes, requests, polluted), (208, 1291, 254));
+        assert_eq!((notes, requests, polluted), (188, 1273, 290));
     }
 
     /// The `a,b,c,d,e,f/...` terrain-table field of a work or destination vector.
@@ -1306,7 +1306,7 @@ pub(crate) mod tests {
                 counts[got as usize] += 1;
             }
         }
-        assert_eq!(counts, [16080, 9749, 4164]);
+        assert_eq!(counts, [15863, 9945, 4158]);
     }
 
     /// The world, rules, inputs, mover slot and initial mission byte of a destination or work-site vector.
@@ -1428,13 +1428,13 @@ pub(crate) mod tests {
         assert_eq!(
             seen,
             BTreeMap::from([
-                ("5177f4".to_string(), 929),
-                ("51b139".to_string(), 236),
-                ("51b13e".to_string(), 181),
-                ("51b143".to_string(), 76),
-                ("51b148".to_string(), 27),
-                ("51b14d".to_string(), 69),
-                ("51b152".to_string(), 482),
+                ("5177f4".to_string(), 960),
+                ("51b139".to_string(), 200),
+                ("51b13e".to_string(), 200),
+                ("51b143".to_string(), 61),
+                ("51b148".to_string(), 31),
+                ("51b14d".to_string(), 44),
+                ("51b152".to_string(), 504),
             ])
         );
     }
@@ -1458,11 +1458,11 @@ pub(crate) mod tests {
         assert_eq!(
             seen,
             BTreeMap::from([
-                ("517c24".to_string(), 549),
-                ("51b125".to_string(), 64),
-                ("51b12a".to_string(), 507),
-                ("51b12f".to_string(), 399),
-                ("51b134".to_string(), 481),
+                ("517c24".to_string(), 547),
+                ("51b125".to_string(), 70),
+                ("51b12a".to_string(), 541),
+                ("51b12f".to_string(), 380),
+                ("51b134".to_string(), 462),
             ])
         );
     }
@@ -1509,18 +1509,18 @@ pub(crate) mod tests {
         assert_eq!(
             seen,
             BTreeMap::from([
-                ("518349".to_string(), 621),
-                ("51b0ee".to_string(), 60),
-                ("51b0f3".to_string(), 46),
-                ("51b0f8".to_string(), 81),
-                ("51b0fd".to_string(), 64),
-                ("51b102".to_string(), 69),
-                ("51b107".to_string(), 72),
-                ("51b10c".to_string(), 52),
-                ("51b111".to_string(), 37),
-                ("51b116".to_string(), 203),
-                ("51b11b".to_string(), 479),
-                ("51b120".to_string(), 216),
+                ("518349".to_string(), 616),
+                ("51b0ee".to_string(), 58),
+                ("51b0f3".to_string(), 48),
+                ("51b0f8".to_string(), 96),
+                ("51b0fd".to_string(), 73),
+                ("51b102".to_string(), 61),
+                ("51b107".to_string(), 69),
+                ("51b10c".to_string(), 78),
+                ("51b111".to_string(), 38),
+                ("51b116".to_string(), 221),
+                ("51b11b".to_string(), 441),
+                ("51b120".to_string(), 201),
             ])
         );
     }

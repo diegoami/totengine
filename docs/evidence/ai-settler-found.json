@@ -2,10 +2,15 @@
   "probe": "tools/ai_settler_found_check.py",
   "entry": "0x51696c",
   "stops": {
-    "51b175": 280,
-    "516a6e": 1720
+    "51b175": 312,
+    "516a6e": 1688
+  },
+  "slot0": {
+    "live": 257,
+    "mover": 257,
+    "stack_mate": 0
   },
   "count": 2000,
   "seed": 5934,
-  "vectors_sha256": "22d90a42c974cff6d3f76adef7a1ebc307d98eff3bcd739e7a6c5fa48a69d4a1"
+  "vectors_sha256": "78940dc6eb04e3d47009b6f8d9b8ef6c973da180dfd1dc1c5d7cf7192e90be61"
 }

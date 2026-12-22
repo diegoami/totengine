@@ -69,7 +69,31 @@ def random_case(rng):
                 case["terrain"][t] = rng.choice((0, 2, 2, 4))
         for t in ring:
             case["flags"].setdefault(t, rng.choice((0, 0, 0x04, 0x10)))
+    if rng.random() < 0.04:
+        lone_ring_city(rng, case)
     return case
+
+
+def lone_ring_city(rng, case):
+    """One ring tile holds a city (often civ 0's) and no other ring tile is landable: the walk's city skip
+    then shows in the frame, where no later tile overwrites the stack head `-0x50`."""
+    mover = case["units"][0]
+    here = mover["at"]
+    taken = {c["at"] for c in case["cities"]}
+    ring = [t for t in rc.neighbours(here) if t in case["terrain"]]
+    spots = [t for t in ring if t not in taken]
+    if not spots:
+        return
+    spot = rng.choice(spots)
+    case["f0"], case["own_dist"] = 0, 1
+    case["orders"] = mover["orders"] = 0xFF
+    case["advanced"][mover["type"]] = 0  # the sea is not landable for this type
+    case["landing"][au.OCEAN] = 0xFE
+    for t in ring:
+        case["terrain"][t] = au.OCEAN
+    case["terrain"][spot] = 2
+    case["cities"].append({"at": spot, "owner": rng.choice((0, 0, mover["owner"])), "airport": False,
+                           "lifted": False, "flags": 0, "size": 3, "routes": []})
 
 
 def run_case(o, case):
@@ -105,8 +129,10 @@ def main():
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
     lines = []
+    slot0 = {"live": 0, "mover": 0, "stack_mate": 0}
     for _ in range(args.count):
         case = random_case(rng)
+        sd.count_slot0(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -114,6 +140,7 @@ def main():
         "probe": "tools/ai_settler_site2_check.py",
         "entry": hex(ENTRY),
         "stops": stops,
+        "slot0": slot0,
         "count": args.count,
         "seed": args.seed,
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),

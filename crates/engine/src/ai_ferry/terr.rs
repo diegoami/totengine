@@ -213,7 +213,7 @@ mod tests {
         }
         assert_eq!(
             (seen["519949"], seen["518c2f"], claims, nears),
-            (1896, 104, 71, 275)
+            (1912, 88, 69, 262)
         );
     }
 }

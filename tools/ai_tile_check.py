@@ -36,7 +36,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.6)), edge=0.3)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.6)), edge=0.3, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     here = mover["at"]

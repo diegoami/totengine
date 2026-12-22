@@ -31,7 +31,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=0.3, edge=0.1)
+    case = rc.base_case(rng, ocean_share=0.3, edge=0.1, slot0_rate=0.5)
     case["step"] = rng.choice((0xFF, 0xFF, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x80, 0x7F))
     case["i"] = rng.randrange(0, 8)
     case["score"] = rng.randrange(-20, 30)

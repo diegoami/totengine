@@ -33,7 +33,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.2, 0.5)), edge=0.5)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.2, 0.5)), edge=0.5, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     tids = sorted(au.UNIT_TYPES)

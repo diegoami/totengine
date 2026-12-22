@@ -6,10 +6,10 @@
   ],
   "stops": {
     "518c2f": 1000,
-    "51aca2": 713,
-    "51b0d0": 287
+    "51aca2": 705,
+    "51b0d0": 295
   },
   "count": 2000,
   "seed": 5979,
-  "vectors_sha256": "6bf275685b8aaaf7317add06e0924f2c3d113be4d8fc04682841ad22d1fe30b5"
+  "vectors_sha256": "8ce489d1e1a6f415269c84ee857b3e586e114e85fdb9de5edba6b1caff23c112"
 }

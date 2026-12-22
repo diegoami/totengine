@@ -108,6 +108,6 @@ mod tests {
                     .is_some_and(|&c| c == 3 || c == 2 || c == 1),
             );
         }
-        assert_eq!((air, stepped, folded), (971, 1560, 1065));
+        assert_eq!((air, stepped, folded), (1015, 1578, 1045));
     }
 }

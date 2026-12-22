@@ -103,6 +103,6 @@ mod tests {
             spends += usize::from(got.calls.iter().any(|c| c.starts_with("spend:")));
             sites += usize::from(got.calls.iter().any(|c| c.starts_with("site:")));
         }
-        assert_eq!((ais, spends, sites), (1745, 329, 140));
+        assert_eq!((ais, spends, sites), (1732, 345, 145));
     }
 }

@@ -125,7 +125,7 @@ mod tests {
         }
         assert_eq!(
             (seen["51a76d"], seen["518c2f"], seized, huts),
-            (1630, 370, 335, 111)
+            (1616, 384, 326, 108)
         );
     }
 }

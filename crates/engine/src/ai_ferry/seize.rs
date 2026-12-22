@@ -223,6 +223,6 @@ mod tests {
             draws_seen += got.draws.len();
             frames += usize::from(got.frame.contains_key(&0x14c));
         }
-        assert_eq!((captures, draws_seen, frames), (658, 795, 1079));
+        assert_eq!((captures, draws_seen, frames), (674, 796, 1096));
     }
 }

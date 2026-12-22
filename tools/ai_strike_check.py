@@ -60,7 +60,7 @@ class Original(rc.Original):
 
 
 def random_case(rng, entry):
-    case = rc.base_case(rng, ocean_share=0.2, edge=0.2)
+    case = rc.base_case(rng, ocean_share=0.2, edge=0.2, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     here = mover["at"]
@@ -136,6 +136,10 @@ def random_case(rng, entry):
             case["civb"][case["tile_owner"]] = case["civb"][me] + rng.choice((1, 2, 5))
             case["civb"] = [min(255, v) for v in case["civb"]]
             case["rand_seq"] = [rng.choice((1, 2, 3)), 0]
+    mates = [u for u in case["units"][1:] if u["at"] == here]
+    if mates and all(u["slot"] != 0 for u in case["units"]) and rng.random() < 0.3:
+        # A stack mate of the mover in slot 0 (the mover's stack is walked by the block).
+        rc.move_to_low_slot(case, rng.choice(mates), 0)
     case["work"] = 0xFF
     case["orders"] = mover["orders"] = 0xFF
     return case

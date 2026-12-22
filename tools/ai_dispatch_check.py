@@ -54,7 +54,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=0.3, edge=0.2)
+    case = rc.base_case(rng, ocean_share=0.3, edge=0.2, slot0_rate=0.5)
     mover = case["units"][0]
     case["spent"] = rng.choice((0, 0, 1, 3, 9))
     case["orders"] = mover["orders"] = rng.choice((0x0C, 0x0C, 0xFF, 3, 1))

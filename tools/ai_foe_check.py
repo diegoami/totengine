@@ -34,7 +34,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.5)), edge=0.2)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.5)), edge=0.2, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     here = mover["at"]
@@ -60,6 +60,10 @@ def random_case(rng):
     case["hold_mover"] = rng.choice((0, 0, 1, 4))
     case["flags_mover"] = rng.choice((0, 4, 0x10, 0x14, 0x80, 0x84))
     case["terrain"][here] = rng.choice((au.OCEAN, 0, 2, 4, 2))
+    mates = [u for u in case["units"][1:] if u["at"] == here]
+    if mates and all(u["slot"] != 0 for u in case["units"]) and rng.random() < 0.3:
+        # A stack mate of the mover in slot 0 (the mover's stack is walked by the block).
+        rc.move_to_low_slot(case, rng.choice(mates), 0)
     case["work"] = 0xFF
     case["orders"] = mover["orders"] = 0xFF
     return case

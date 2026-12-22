@@ -10707,16 +10707,16 @@ table below). With them the whole generic role code `0x518349`..`0x51aca2` is po
 
 | Block | Range | Replay test | Breakages (+ documented equivalents) |
 |---|---|---|---|
-| Tile gate | `0x518c32..0x518e9b` | `native_tile_vectors` | 53 (+3 equivalents) |
-| Tile score | `0x518e9b`/`0x518ff4`..`0x519484` | `native_score_vectors` | 101 (+1 equivalents) |
+| Tile gate | `0x518c32..0x518e9b` | `native_tile_vectors` | 57 (+2 equivalents) |
+| Tile score | `0x518e9b`/`0x518ff4`..`0x519484` | `native_score_vectors` | 103 (+1 equivalents) |
 | Direction penalty | `0x519484..0x519547` | `native_dir_vectors` | 21 (+2 equivalents) |
-| Territory score | `0x519547..0x519949` | `native_terr_vectors` | 69 (+1 equivalents) |
-| Foreign-stack pre-checks | `0x519949..0x519b27` | `native_foe_vectors` | 37 (+2 equivalents) |
-| Foreign-stack standing | `0x519b27..0x519cc9` | `native_hold_vectors` | 42 (+2 equivalents) |
-| Stack capture | `0x519cc9..0x518c2f` | `native_seize_vectors` | 59 (+2 equivalents) |
-| Attack evaluation | `0x51a01d..0x51a62f`, `0x51a634..0x51a65a` | `native_strike_vectors` | 102 (+1 equivalents) |
+| Territory score | `0x519547..0x519949` | `native_terr_vectors` | 70 (+1 equivalents) |
+| Foreign-stack pre-checks | `0x519949..0x519b27` | `native_foe_vectors` | 38 (+1 equivalents) |
+| Foreign-stack standing | `0x519b27..0x519cc9` | `native_hold_vectors` | 43 (+1 equivalents) |
+| Stack capture | `0x519cc9..0x518c2f` | `native_seize_vectors` | 60 (+2 equivalents) |
+| Attack evaluation | `0x51a01d..0x51a62f`, `0x51a634..0x51a65a` | `native_strike_vectors` | 104 (+1 equivalents) |
 | Empty-tile scoring | `0x51a65f..0x51a76d` | `native_empty_vectors` | 29 (+1 equivalents) |
-| Landing and airbase terms | `0x51a76d..0x51a820` | `native_shore_vectors` | 20 (+1 equivalents) |
+| Landing and airbase terms | `0x51a76d..0x51a820` | `native_shore_vectors` | 22 |
 | Lookahead terms | `0x51a820..0x51aade` | `native_ahead_vectors` | 44 (+1 equivalents) |
 | Best-direction update and the pick | `0x51aade..0x518c2f`, `0x51abec..0x51aca2` | `native_pick_vectors` | 48 |
 
@@ -10728,6 +10728,9 @@ city by treaty, attitude (`0x4546ae`) and reputation; the **foreign-stack pre-ch
 tiles a transport or a land unit cannot take; the **standing** block keys on the treaty with the owner (attitude, reputation and `rand(0, 19)`) and values a lone role-6 stack next to an
 own city at 60; the **stack capture** seizes a lone fortified stack of a civ at peace (`0x4a7eb3`, reported); the **attack evaluation** chooses the stack's defender (`0x53fa30`, reported), reads the combat odds probe (`0x541425(unit, dir, 0)`, reported), scales it by the stacks' costs, roles, hit points and notes and adds four times it to the score, or takes a lone fortified stack with a draw; the **empty-tile scoring** values a city of another civ (999 when it may be seized) and a goody hut (+20), the **landing and airbase terms** add 10 for the home water body and skip a foreign airbase, the **lookahead terms** score the tile four steps ahead and its neighbours (unseen land 8, ocean 2, units, terrain); the **update** keeps the best scaled score and direction and the **pick** after the
 loop turns a move that would leave too few moves, or a best score that is not the best raw one, into direction 8.
+
+The direction-loop and dispatcher probes put a live unit in slot 0 in 8-32% of their cases (track B5; shares in each report json's `slot0` field). The `dir` and `dispatch` kernels take no
+unit list, so slot 0 there exercises the original's record addressing only.
 
 ## The unit AI's dispatcher (`0x51b2bf`)
 

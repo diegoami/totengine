@@ -618,8 +618,8 @@ healing block at `0x512067`.
   original divides by it). The map height `0x6705a2` is the world's; the landing table is the engine's policy
   where the coast direction `0x5057b1` runs and a vector input elsewhere.
 - Mutation lists: `docs/evidence/mutations/ai-ring-*.json`; the equivalents are in `mutations/README.md`.
-- Track B1 (slot 0): all ring and ferry probes place live units in slot 0; current breakage counts are in
-  `docs/evidence/mutations/README.md`.
+- Slot 0 (tracks B0-B6): every unit-AI probe group places live units in slot 0, with no kernel mismatch; current breakage counts are in
+  `docs/evidence/mutations/README.md`. A new random stream can lose rare mutation kills: re-run the lists after regenerating vectors.
   **Not wired.** **Next:** the rest of `0x514a0f`.., the settler section `0x516a4b`.., the air section `0x50d562`.
 
 **The ferry city pickers `0x514a0f`..`0x515af3` (PORTED 2026-12-20, step 93: `engine::ai_ferry::pickers`, `tools/ai_ferry_{foreign,trade,own,explore}_check.py`, evidence §The ferry city pickers after the war-target picker; 2,000 vectors each, 54+45+24+46 mutations):**

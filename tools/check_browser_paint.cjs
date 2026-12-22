@@ -171,6 +171,61 @@ const cases = {
     await settle(page);
     assert.deepEqual(gameplay(host), []);
   },
+  // #499: the first frame's sprite fails once, then the host serves it.
+  async "a failed first paint recovers"(browser) {
+    let fail = true;
+    const { page, host } = await open(browser, frame(1, "Choose", { sprites: ["a"] }), {
+      sprite: () => (fail ? 503 : 200),
+    });
+    await page.waitForFunction(() => error.textContent.includes("Artwork unavailable"));
+    fail = false;
+    await painted(page, 1);
+    assert.equal(await page.locator("#error").textContent(), "", "artwork error stayed");
+    assert.ok(host.sprites.a.length === 2, "requests: " + host.sprites.a.length);
+    assert.deepEqual(host.posts.filter((p) => p.input.type !== "display"), [], "recovery sent input");
+  },
+
+  // #499: the same between two frames, with a choice pending.
+  async "a failed transition recovers"(browser) {
+    let fail = true;
+    const { page, host } = await open(browser, frame(1, "Old screen"), {
+      sprite: () => (fail ? 503 : 200),
+    });
+    await painted(page, 1);
+    await settle(page);
+    const pending = frame(2, "Choose research", { sprites: ["a"], entry: field("abc") });
+    host.post = () => { host.state = pending; return [200, pending]; };
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => error.textContent.includes("Artwork unavailable"));
+    // The player still sees the old screen, so nothing may answer the new one.
+    await act(page);
+    assert.equal(gameplay(host).length, 1);
+    fail = false;
+    await painted(page, 2);
+    assert.equal(await page.locator("#error").textContent(), "", "artwork error stayed");
+    assert.equal(await page.locator("#entry").inputValue(), "abc");
+    assert.equal(gameplay(host).length, 1, "recovery answered the pending choice");
+    assert.equal(host.sprites.a.length, 2);
+  },
+
+  // #499: a lasting failure is retried slowly, however often frames arrive.
+  async "repeated failures stay on a bounded cadence"(browser) {
+    const { page, host } = await open(browser, frame(1, "Old screen"), {
+      sprite: () => 503,
+    });
+    await painted(page, 1);
+    host.state = frame(2, "Opponents", { sprites: ["a"] });
+    await page.waitForFunction(() => error.textContent.includes("Artwork unavailable"));
+    // Many responses carrying the same frame, as during opponent ticks.
+    for (let n = 0; n < 40; n++) {
+      await page.evaluate(() => { send({ type: "tick" }); });
+      await page.waitForTimeout(150);
+    }
+    const times = host.sprites.a;
+    const gaps = times.slice(1).map((t, i) => t - times[i]);
+    assert.ok(times.length >= 3, "no retries: " + times.length);
+    assert.ok(Math.min(...gaps) >= 1400, "retries too close: " + gaps.join(","));
+  },
 };
 
 (async () => {

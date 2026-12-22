@@ -70,6 +70,9 @@ function showError(s, transient = false) {
   error.textContent = s;
   error.style.display = s ? "block" : "none";
 }
+// A failed sprite stays cached this long, so however often frames arrive
+// the host is asked again at most this often (#499).
+const SPRITE_RETRY_MS = 1500;
 async function sprite(key) {
   if (sprites.has(key)) return sprites.get(key);
   const promise = (async () => {
@@ -91,6 +94,13 @@ async function sprite(key) {
     return c;
   })();
   sprites.set(key, promise);
+  // Drop a failure afterwards; the next poll's paint then retries it.
+  promise.catch((e) => {
+    e.artwork = true;
+    setTimeout(() => {
+      if (sprites.get(key) === promise) sprites.delete(key);
+    }, SPRITE_RETRY_MS);
+  });
   return promise;
 }
 function drawCanvas() {
@@ -349,7 +359,7 @@ async function send(input, requestId = id()) {
       receivedFrame = true;
     }
   } catch (e) {
-    showError(e.message + " — reconnect to retrieve the pending decision");
+    showError(e.message + " — reconnect to retrieve the pending decision", e.artwork);
   } finally {
     busy = false;
     inFlight = null;
@@ -466,11 +476,11 @@ addEventListener("focus", async () => {
     // A later blur (or focus) owns the state even if this refresh finishes last.
     if (epoch === focusEpoch) send({ type: "focus", focused: true });
   } catch (e) {
-    if (epoch === focusEpoch) showError(e.message);
+    if (epoch === focusEpoch) showError(e.message, e.artwork);
   }
 });
 setInterval(() => {
   if (frame?.phase !== "Closed" && !busy && !editPending)
-    refresh().catch((e) => showError(e.message));
+    refresh().catch((e) => showError(e.message, e.artwork));
 }, 1500);
-refresh().catch((e) => showError(e.message));
+refresh().catch((e) => showError(e.message, e.artwork));

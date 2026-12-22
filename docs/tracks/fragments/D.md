@@ -22,11 +22,13 @@ arguments, in order. A local read before any write fails the run. All 2,000 cont
 Sequence coverage: `0x518349..0x51b2ba`, that is the go-to, role-1 and join-city blocks, the walk set-up, the whole direction loop `0x518c2a..0x51abec`, the
 pick, the apply block `0x51aca2` and the finishing block `0x51add9`. Cases reaching each block entry are in the report (`cases_reaching`). The go-to
 `0x505b1f` runs natively and the driver models its record writes (orders `0x0c`, mission, destination), which the finishing block then reads. A live unit
-is in slot 0 in 584 of the 2,000 cases.
+is in slot 0 in 570 of the 2,000 cases.
 
 What the composed replay does **not** check: `0x50ee31..0x518349` (the prologue and every section before the generic role code), and the sea-domain pass
 behind `0x5125a8`. The entry locals are drawn independently, so combinations the preceding code could not produce are included, and relations it enforces
-between them are not checked. The world does not change during the loop: the capture `0x4a7eb3`, the remover `0x56c652` and the city refresh are
+between them are not checked. Part of the draws are focused
+(the sea-pass exit, the role-1 want mask, empty foreign cities, the two captures, the arrival, a go-to unit at the walk), added where a driver mutation
+survived for lack of cases. The world does not change during the loop: the capture `0x4a7eb3`, the remover `0x56c652` and the city refresh are
 recorded stubs.
 
 One branch of the `strike` kernel has no counterpart in the original: `if def < 0 { return }` after the defender choice. The original does not test the

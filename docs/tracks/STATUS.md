@@ -14,7 +14,7 @@ Kept by the orchestrator. One row per track.
 | B5 | session_01DzM9LPHVAb9vUog6sBnzia | `claude/track-b5-slot0-direction-loop` | merged and registered | 7f9705fe | - |
 | B6 | session_01DzM9LQEhXLXC97NUfmFPiV | `claude/track-b6-slot0-rest-roles` | merged and registered | 5f7cbaf1 | - |
 | C | session_01DzM9LLuqcycg6UEVWtifvE | `claude/track-c-human-unit-loop` | merged and registered | 0e368586 | - |
-| D | session_01DzM9LMTKDWByfkEuZvvDEE | `claude/track-d-composed-replay` | registered, merged through [PR 747](https://github.com/diegoami/totengine/pull/747) (`0x517c24` to the return) | see the PR | `0x50ee31..0x517c24` not replayed in sequence |
+| D | session_01DzM9LMTKDWByfkEuZvvDEE | `claude/track-d-composed-replay` | merged and registered ([PR 747](https://github.com/diegoami/totengine/pull/747), `0x517c24` to the return) | 5ec59ecf | `0x50ee31..0x517c24` not replayed in sequence |
 | E | - | - | waiting for the owner | - | - |
 | F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | one stale anchor left (`region-step-finder-survivors.json`; B1 fixed the other) |
 | G | session_01DzM9LPTi5H7Cqqdkg8YxxR | `claude/track-g-browser-reliability` | merged and registered ([PR 746](https://github.com/diegoami/totengine/pull/746)) | 3e7c948b | #291 (owner acceptance, desktop title), #501 (needs `client/mod.rs`) |
@@ -23,3 +23,5 @@ Kept by the orchestrator. One row per track.
 Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
 
 Wave 2 gate (2026-12-22): full `make test` green at `ae6821ac` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
+
+Milestone gate (2026-12-22): full `make test` green at `9430b3b3` (track D on top of A-C, F, G and K: 791 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green). Only documents changed after it.

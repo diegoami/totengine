@@ -15,7 +15,7 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | E. Wiring design (docs only) | [E-wiring-design.md](E-wiring-design.md) | owner decision before any code | none (docs) |
 | F. Backlog triage (read-only) | [F-backlog-triage.md](F-backlog-triage.md) | none | none |
 
-Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0-B3, C and F ran on Opus).
+Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).
 
 Order: **step 0** smoke test, then A, B0, C, F in parallel; then B1-B6; then D; E only when the owner decides.
 

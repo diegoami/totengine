@@ -1,0 +1,1237 @@
+[
+ [
+  "tail_inputs: -0x144 read as 0",
+  "            role4_in_stack: self.world.stack_role_count(self.rules, self.unit as i32, 4) != 0,\n            f144: self.f(0x144),",
+  "            role4_in_stack: self.world.stack_role_count(self.rules, self.unit as i32, 4) != 0,\n            f144: 0,"
+ ],
+ [
+  "tail_inputs: -0x12c read as 0",
+  "self.f(0x12c)",
+  "0"
+ ],
+ [
+  "apply_direction: -0xc4 read as 0",
+  "        let dir = self.f(0xc4)",
+  "        let dir = 0"
+ ],
+ [
+  "apply_direction: -0xd0 read as 0",
+  "self.f(0xd0)",
+  "0"
+ ],
+ [
+  "apply_direction: -0xe4 read as 0",
+  "self.f(0xe4)",
+  "0"
+ ],
+ [
+  "goto: -0xe0 read as 0",
+  "            &GotoInputs {\n                role: self.f(0xe0),",
+  "            &GotoInputs {\n                role: 0,"
+ ],
+ [
+  "goto: -0x128 read as 0",
+  "                role: self.f(0xe0),\n                f128: self.f(0x128),",
+  "                role: self.f(0xe0),\n                f128: 0,"
+ ],
+ [
+  "goto: -0x90 read as 0",
+  "self.f(0x90)",
+  "0"
+ ],
+ [
+  "goto: -0x104 read as 0",
+  "        self.trace.push(0x518588);\n        let best = self.type_bytes(self.f(0x104));",
+  "        self.trace.push(0x518588);\n        let best = self.type_bytes(0);"
+ ],
+ [
+  "role1: -0xe0 read as 0",
+  "            &Role1Inputs {\n                role: self.f(0xe0),",
+  "            &Role1Inputs {\n                role: 0,"
+ ],
+ [
+  "role1: -0x7c read as 0",
+  "                role: self.f(0xe0),\n                f7c: self.f(0x7c),",
+  "                role: self.f(0xe0),\n                f7c: 0,"
+ ],
+ [
+  "role1: -0xa0 read as 0",
+  "                f7c: self.f(0x7c),\n                fa0: self.f(0xa0),",
+  "                f7c: self.f(0x7c),\n                fa0: 0,"
+ ],
+ [
+  "role1: -0x128 read as 0",
+  "                fa0: self.f(0xa0),\n                f128: self.f(0x128),",
+  "                fa0: self.f(0xa0),\n                f128: 0,"
+ ],
+ [
+  "role1: -0x38 read as 0",
+  "                f128: self.f(0x128),\n                f38: self.f(0x38),",
+  "                f128: self.f(0x128),\n                f38: 0,"
+ ],
+ [
+  "role1: -0x158 read as 0",
+  "                f38: self.f(0x38),\n                f158: self.f(0x158),",
+  "                f38: self.f(0x38),\n                f158: 0,"
+ ],
+ [
+  "role1: -0x84 read as 0",
+  "                f158: self.f(0x158),\n                f84: self.f(0x84),",
+  "                f158: self.f(0x158),\n                f84: 0,"
+ ],
+ [
+  "role1: -0x3c read as 0",
+  "                f84: self.f(0x84),\n                f3c: self.f(0x3c),\n                f178: self.f(0x178),",
+  "                f84: self.f(0x84),\n                f3c: 0,\n                f178: self.f(0x178),"
+ ],
+ [
+  "role1: -0x178 read as 0",
+  "                f3c: self.f(0x3c),\n                f178: self.f(0x178),",
+  "                f3c: self.f(0x3c),\n                f178: 0,"
+ ],
+ [
+  "role1: -0xf0 read as 0",
+  "self.f(0xf0)",
+  "0"
+ ],
+ [
+  "role1: -0xb8 read as 0",
+  "self.f(0xb8)",
+  "0"
+ ],
+ [
+  "join: -0x150 read as 0",
+  "self.f(0x150)",
+  "0"
+ ],
+ [
+  "join: -0xfc read as 0",
+  "self.f(0xfc)",
+  "0"
+ ],
+ [
+  "join: -0x54 read as 0",
+  "self.f(0x54)",
+  "0"
+ ],
+ [
+  "join: -0x38 read as 0",
+  "                f54: self.f(0x54),\n                f38: self.f(0x38),",
+  "                f54: self.f(0x54),\n                f38: 0,"
+ ],
+ [
+  "join: -0x3c read as 0",
+  "                f38: self.f(0x38),\n                f3c: self.f(0x3c),",
+  "                f38: self.f(0x38),\n                f3c: 0,"
+ ],
+ [
+  "walk: -0x104 read as 0",
+  "        self.trace.push(0x518a71);\n        let best = self.type_bytes(self.f(0x104));",
+  "        self.trace.push(0x518a71);\n        let best = self.type_bytes(0);"
+ ],
+ [
+  "walk: -0xe0 read as 0",
+  "            &WalkInputs {\n                role: self.f(0xe0),",
+  "            &WalkInputs {\n                role: 0,"
+ ],
+ [
+  "walk: -0x38 read as 0",
+  "                role: self.f(0xe0),\n                f38: self.f(0x38),",
+  "                role: self.f(0xe0),\n                f38: 0,"
+ ],
+ [
+  "walk: -0xa0 read as 0",
+  "                f38: self.f(0x38),\n                fa0: self.f(0xa0),",
+  "                f38: self.f(0x38),\n                fa0: 0,"
+ ],
+ [
+  "walk: -0xf4 read as 0",
+  "                ff4: self.f(0xf4)",
+  "                ff4: 0"
+ ],
+ [
+  "tile: -0x164 read as 0",
+  "self.f(0x164)",
+  "0"
+ ],
+ [
+  "tile: -0x17c read as 0",
+  "self.f(0x17c)",
+  "0"
+ ],
+ [
+  "tile: -0x70 read as 0",
+  "self.f(0x70)",
+  "0"
+ ],
+ [
+  "tile: -0x74 read as 0",
+  "self.f(0x74)",
+  "0"
+ ],
+ [
+  "score: -0xe0 read as 0",
+  "                from_gate: true,\n                role: self.f(0xe0),",
+  "                from_gate: true,\n                role: 0,"
+ ],
+ [
+  "score: -0x154 read as 0",
+  "                role: self.f(0xe0),\n                f154: self.f(0x154),",
+  "                role: self.f(0xe0),\n                f154: 0,"
+ ],
+ [
+  "score: -0x7c read as 0",
+  "                f154: self.f(0x154),\n                f7c: self.f(0x7c),",
+  "                f154: self.f(0x154),\n                f7c: 0,"
+ ],
+ [
+  "score: -0x178 read as 0",
+  "                f7c: self.f(0x7c),\n                f178: self.f(0x178),",
+  "                f7c: self.f(0x7c),\n                f178: 0,"
+ ],
+ [
+  "score: -0x84 read as 0",
+  "                f178: self.f(0x178),\n                f84: self.f(0x84),\n                f3c: self.f(0x3c),",
+  "                f178: self.f(0x178),\n                f84: 0,\n                f3c: self.f(0x3c),"
+ ],
+ [
+  "score: -0x3c read as 0",
+  "                f84: self.f(0x84),\n                f3c: self.f(0x3c),\n                b0b: self.rec.b0b,",
+  "                f84: self.f(0x84),\n                f3c: 0,\n                b0b: self.rec.b0b,"
+ ],
+ [
+  "score: -0x50 read as 0",
+  "                owner,\n                head: self.f(0x50),\n                t0,",
+  "                owner,\n                head: 0,\n                t0,"
+ ],
+ [
+  "penalty: -0x5c read as 0",
+  "            step: self.rec.step as i8,\n            index: self.f(0x5c),",
+  "            step: self.rec.step as i8,\n            index: 0,"
+ ],
+ [
+  "penalty: -0x14 read as 0",
+  "            index: self.f(0x5c),\n            score: self.f(0x14),",
+  "            index: self.f(0x5c),\n            score: 0,"
+ ],
+ [
+  "penalty: -0x144 read as 0",
+  "            score: self.f(0x14),\n            f144: self.f(0x144),",
+  "            score: self.f(0x14),\n            f144: 0,"
+ ],
+ [
+  "terr: -0x178 read as 0",
+  "            &TerrInputs {\n                f178: self.f(0x178),",
+  "            &TerrInputs {\n                f178: 0,"
+ ],
+ [
+  "terr: -0x84 read as 0",
+  "                f178: self.f(0x178),\n                f84: self.f(0x84),\n                score: self.f(0x14),",
+  "                f178: self.f(0x178),\n                f84: 0,\n                score: self.f(0x14),"
+ ],
+ [
+  "terr: -0x14 read as 0",
+  "                f84: self.f(0x84),\n                score: self.f(0x14),",
+  "                f84: self.f(0x84),\n                score: 0,"
+ ],
+ [
+  "terr: -0x50 read as 0",
+  "                owner,\n                head: self.f(0x50),\n                reputation: self.inp.reputation,",
+  "                owner,\n                head: 0,\n                reputation: self.inp.reputation,"
+ ],
+ [
+  "foe: -0x154 read as 0",
+  "            &FoeInputs {\n                f154: self.f(0x154),",
+  "            &FoeInputs {\n                f154: 0,"
+ ],
+ [
+  "foe: -0x144 read as 0",
+  "                f154: self.f(0x154),\n                f144: self.f(0x144),",
+  "                f154: self.f(0x154),\n                f144: 0,"
+ ],
+ [
+  "foe: -0x50 read as 0",
+  "                owner,\n                head: self.f(0x50),\n                stats,",
+  "                owner,\n                head: 0,\n                stats,"
+ ],
+ [
+  "shore: -0x50 read as 0",
+  "                owner,\n                head: self.f(0x50),\n                score: self.f(0x14),",
+  "                owner,\n                head: 0,\n                score: self.f(0x14),"
+ ],
+ [
+  "shore: -0x14 read as 0",
+  "                head: self.f(0x50),\n                score: self.f(0x14),",
+  "                head: self.f(0x50),\n                score: 0,"
+ ],
+ [
+  "shore: -0x38 read as 0",
+  "                score: self.f(0x14),\n                f38: self.f(0x38),",
+  "                score: self.f(0x14),\n                f38: 0,"
+ ],
+ [
+  "shore: -0x144 read as 0",
+  "                f38: self.f(0x38),\n                f144: self.f(0x144),",
+  "                f38: self.f(0x38),\n                f144: 0,"
+ ],
+ [
+  "ahead: -0x5c read as 0",
+  "            &AheadInputs {\n                index: self.f(0x5c),",
+  "            &AheadInputs {\n                index: 0,"
+ ],
+ [
+  "ahead: -0x64 read as 0",
+  "self.f(0x64)",
+  "0"
+ ],
+ [
+  "ahead: -0x144 read as 0",
+  "                f64: self.f(0x64),\n                f144: self.f(0x144),",
+  "                f64: self.f(0x64),\n                f144: 0,"
+ ],
+ [
+  "ahead: -0x154 read as 0",
+  "                f144: self.f(0x144),\n                f154: self.f(0x154),",
+  "                f144: self.f(0x144),\n                f154: 0,"
+ ],
+ [
+  "ahead: -0x14 read as 0",
+  "                f154: self.f(0x154),\n                score: self.f(0x14),",
+  "                f154: self.f(0x154),\n                score: 0,"
+ ],
+ [
+  "update: -0x14 read as 0",
+  "            &UpdateInputs {\n                score: self.f(0x14),",
+  "            &UpdateInputs {\n                score: 0,"
+ ],
+ [
+  "update: -0x118 read as 0",
+  "self.f(0x118)",
+  "0"
+ ],
+ [
+  "update: -0xa8 read as 0",
+  "                f118: self.f(0x118),\n                fa8: self.f(0xa8),",
+  "                f118: self.f(0x118),\n                fa8: 0,"
+ ],
+ [
+  "update: -0x34 read as 0",
+  "                fa8: self.f(0xa8),\n                best: self.f(0x34),",
+  "                fa8: self.f(0xa8),\n                best: 0,"
+ ],
+ [
+  "update: -0xf8 read as 0",
+  "                best_raw: self.f(0xf8)",
+  "                best_raw: 0"
+ ],
+ [
+  "update: -0x5c read as 0",
+  "                best_raw: self.f(0xf8),\n                index: self.f(0x5c),",
+  "                best_raw: self.f(0xf8),\n                index: 0,"
+ ],
+ [
+  "empty: -0x14 read as 0",
+  "                owner,\n                score: self.f(0x14),",
+  "                owner,\n                score: 0,"
+ ],
+ [
+  "hold: -0xe0 read as 0",
+  "            &HoldInputs {\n                role: self.f(0xe0),",
+  "            &HoldInputs {\n                role: 0,"
+ ],
+ [
+  "hold: -0x50 read as 0",
+  "                owner,\n                head: self.f(0x50),\n                best: self.f(0x34),",
+  "                owner,\n                head: 0,\n                best: self.f(0x34),"
+ ],
+ [
+  "hold: -0x34 read as 0",
+  "                head: self.f(0x50),\n                best: self.f(0x34),",
+  "                head: self.f(0x50),\n                best: 0,"
+ ],
+ [
+  "hold: -0x5c read as 0",
+  "                best: self.f(0x34),\n                index: self.f(0x5c),",
+  "                best: self.f(0x34),\n                index: 0,"
+ ],
+ [
+  "seize: -0x50 read as 0",
+  "        let head = self.f(0x50)",
+  "        let head = 0"
+ ],
+ [
+  "seize: -0xe0 read as 0",
+  "            &SeizeInputs {\n                role: self.f(0xe0),",
+  "            &SeizeInputs {\n                role: 0,"
+ ],
+ [
+  "seize: -0xf4 read as 0",
+  "                role: self.f(0xe0),\n                f4: self.f(0xf4),",
+  "                role: self.f(0xe0),\n                f4: 0,"
+ ],
+ [
+  "seize: -0x84 read as 0",
+  "                f4: self.f(0xf4),\n                f84: self.f(0x84),",
+  "                f4: self.f(0xf4),\n                f84: 0,"
+ ],
+ [
+  "seize: -0x3c read as 0",
+  "                f84: self.f(0x84),\n                f3c: self.f(0x3c),\n                f144: self.f(0x144),",
+  "                f84: self.f(0x84),\n                f3c: 0,\n                f144: self.f(0x144),"
+ ],
+ [
+  "seize: -0x144 read as 0",
+  "                f3c: self.f(0x3c),\n                f144: self.f(0x144),",
+  "                f3c: self.f(0x3c),\n                f144: 0,"
+ ],
+ [
+  "strike: -0xe0 read as 0",
+  "                from_stack,\n                role: self.f(0xe0),",
+  "                from_stack,\n                role: 0,"
+ ],
+ [
+  "strike: -0x44 read as 0",
+  "self.f(0x44)",
+  "0"
+ ],
+ [
+  "strike: -0xf4 read as 0",
+  "                f44: self.f(0x44),\n                f4: self.f(0xf4),",
+  "                f44: self.f(0x44),\n                f4: 0,"
+ ],
+ [
+  "strike: -0x144 read as 0",
+  "                f4: self.f(0xf4),\n                f144: self.f(0x144),",
+  "                f4: self.f(0xf4),\n                f144: 0,"
+ ],
+ [
+  "strike: -0x84 read as 0",
+  "                f144: self.f(0x144),\n                f84: self.f(0x84),",
+  "                f144: self.f(0x144),\n                f84: 0,"
+ ],
+ [
+  "strike: -0x3c read as 0",
+  "                f84: self.f(0x84),\n                f3c: self.f(0x3c),\n                f104: self.f(0x104),",
+  "                f84: self.f(0x84),\n                f3c: 0,\n                f104: self.f(0x104),"
+ ],
+ [
+  "strike: -0x104 read as 0",
+  "                f104: self.f(0x104)",
+  "                f104: 0"
+ ],
+ [
+  "strike: -0x10c read as 0",
+  "self.f(0x10c)",
+  "0"
+ ],
+ [
+  "strike: -0x5c read as 0",
+  "                f10c: self.f(0x10c),\n                index: self.f(0x5c),",
+  "                f10c: self.f(0x10c),\n                index: 0,"
+ ],
+ [
+  "strike: -0x14 read as 0",
+  "                index: self.f(0x5c),\n                score: self.f(0x14),",
+  "                index: self.f(0x5c),\n                score: 0,"
+ ],
+ [
+  "strike: -0x50 read as 0",
+  "                t1,\n                head: self.f(0x50),",
+  "                t1,\n                head: 0,"
+ ],
+ [
+  "tile: -0x5c read as 0",
+  "                    index: self.f(0x5c)",
+  "                    index: 0"
+ ],
+ [
+  "tile: -0x144 read as 0",
+  "                    f144: self.f(0x144)",
+  "                    f144: 0"
+ ],
+ [
+  "tile: -0x158 read as 0",
+  "                    f158: self.f(0x158)",
+  "                    f158: 0"
+ ],
+ [
+  "tile: -0x9c read as 0",
+  "self.f(0x9c)",
+  "0"
+ ],
+ [
+  "tile: -0x7c read as 0",
+  "                    f7c: self.f(0x7c)",
+  "                    f7c: 0"
+ ],
+ [
+  "tile: -0x5c read as 0 #2",
+  "            let next = self.f(0x5c)",
+  "            let next = 0"
+ ],
+ [
+  "pick: -0x4c read as 0",
+  "self.f(0x4c)",
+  "0"
+ ],
+ [
+  "pick: -0x60 read as 0",
+  "self.f(0x60)",
+  "0"
+ ],
+ [
+  "pick: -0x34 read as 0",
+  "            fc4: self.f(0xc4),\n            best: self.f(0x34),",
+  "            fc4: self.f(0xc4),\n            best: 0,"
+ ],
+ [
+  "pick: -0xf8 read as 0",
+  "            best: self.f(0x34),\n            best_raw: self.f(0xf8),",
+  "            best: self.f(0x34),\n            best_raw: 0,"
+ ],
+ [
+  "pick: -0xa0 read as 0",
+  "            best_raw: self.f(0xf8),\n            fa0: self.f(0xa0),",
+  "            best_raw: self.f(0xf8),\n            fa0: 0,"
+ ],
+ [
+  "pick: -0x8c read as 0",
+  "self.f(0x8c)",
+  "0"
+ ],
+ [
+  "unit_ai_roles: -0xe8 read as 0",
+  "run.f(0xe8)",
+  "0"
+ ],
+ [
+  "goto: frame writes dropped",
+  "self.frame.apply(&goto.frame);",
+  ""
+ ],
+ [
+  "role1: frame writes dropped",
+  "self.frame.apply(&role1.frame);",
+  ""
+ ],
+ [
+  "out: frame writes dropped",
+  "        self.frame.apply(&out.frame);\n        if let Some(step) = out.step_write {",
+  "        \n        if let Some(step) = out.step_write {"
+ ],
+ [
+  "score: frame writes dropped",
+  "self.frame.apply(&score.frame);",
+  ""
+ ],
+ [
+  "penalty: frame writes dropped",
+  "self.frame.apply(&penalty.frame);",
+  ""
+ ],
+ [
+  "terr: frame writes dropped",
+  "self.frame.apply(&terr.frame);",
+  ""
+ ],
+ [
+  "foe: frame writes dropped",
+  "self.frame.apply(&foe.frame);",
+  ""
+ ],
+ [
+  "shore: frame writes dropped",
+  "self.frame.apply(&shore.frame);",
+  ""
+ ],
+ [
+  "ahead: frame writes dropped",
+  "self.frame.apply(&ahead.frame);",
+  ""
+ ],
+ [
+  "update: frame writes dropped",
+  "self.frame.apply(&update.frame);",
+  ""
+ ],
+ [
+  "empty: frame writes dropped",
+  "self.frame.apply(&empty.frame);",
+  ""
+ ],
+ [
+  "hold: frame writes dropped",
+  "self.frame.apply(&hold.frame);",
+  ""
+ ],
+ [
+  "out: frame writes dropped #2",
+  "        self.frame.apply(&out.frame);\n        self.log_draws(&out.draws);",
+  "        \n        self.log_draws(&out.draws);"
+ ],
+ [
+  "out: frame writes dropped #3",
+  "        self.frame.apply(&out.frame);\n        for call in &out.calls {",
+  "        \n        for call in &out.calls {"
+ ],
+ [
+  "gate: frame writes dropped",
+  "self.frame.apply(&gate.frame);",
+  ""
+ ],
+ [
+  "out: frame writes dropped #4",
+  "        self.frame.apply(&out.frame);\n        if let Some(mission) = out.mission_write {",
+  "        \n        if let Some(mission) = out.mission_write {"
+ ],
+ [
+  "tail_inputs: domain defaulted",
+  "domain: self.inp.domain,",
+  "domain: Default::default(),"
+ ],
+ [
+  "tail_inputs: role_byte defaulted",
+  "role: self.inp.role_byte,",
+  "role: Default::default(),"
+ ],
+ [
+  "tail_inputs: allowance defaulted",
+  "allowance: self.inp.allowance,",
+  "allowance: Default::default(),"
+ ],
+ [
+  "tail_unit: mission defaulted",
+  "mission: self.rec.mission,",
+  "mission: Default::default(),"
+ ],
+ [
+  "tail_unit: flags defaulted",
+  "            flags: self.rec.flags,\n            spent: self.rec.spent,",
+  "            flags: Default::default(),\n            spent: self.rec.spent,"
+ ],
+ [
+  "tail_unit: spent defaulted",
+  "spent: self.rec.spent,",
+  "spent: Default::default(),"
+ ],
+ [
+  "tail_unit: goto defaulted",
+  "goto: self.rec.goto,",
+  "goto: Default::default(),"
+ ],
+ [
+  "role1: flags defaulted",
+  "                flags: self.rec.flags,",
+  "                flags: Default::default(),"
+ ],
+ [
+  "role1: reputation defaulted",
+  "                flags: self.rec.flags,\n                reputation: self.inp.reputation,\n                pair: self.inp.pair,",
+  "                flags: self.rec.flags,\n                reputation: Default::default(),\n                pair: self.inp.pair,"
+ ],
+ [
+  "role1: pair defaulted",
+  "                pair: self.inp.pair,\n            },",
+  "                pair: Default::default(),\n            },"
+ ],
+ [
+  "join: counts[me & 7] defaulted",
+  "counter: self.inp.counts[me & 7],",
+  "counter: Default::default(),"
+ ],
+ [
+  "join: limit defaulted",
+  "limit: self.inp.limit,",
+  "limit: Default::default(),"
+ ],
+ [
+  "walk: mark defaulted",
+  "mark: self.inp.mark,",
+  "mark: Default::default(),"
+ ],
+ [
+  "walk: game_word defaulted",
+  "game_word: self.inp.game_word,",
+  "game_word: Default::default(),"
+ ],
+ [
+  "walk: option_word defaulted",
+  "option_word: self.inp.option_word,",
+  "option_word: Default::default(),"
+ ],
+ [
+  "score: b0b defaulted",
+  "b0b: self.rec.b0b,",
+  "b0b: Default::default(),"
+ ],
+ [
+  "score: move_unit defaulted",
+  "                move_unit: self.inp.move_unit,\n                tile,",
+  "                move_unit: Default::default(),\n                tile,"
+ ],
+ [
+  "terr: reputation defaulted",
+  "                head: self.f(0x50),\n                reputation: self.inp.reputation,\n                pair: self.inp.pair,",
+  "                head: self.f(0x50),\n                reputation: Default::default(),\n                pair: self.inp.pair,"
+ ],
+ [
+  "terr: pair defaulted",
+  "                pair: self.inp.pair,\n                attitude,",
+  "                pair: Default::default(),\n                attitude,"
+ ],
+ [
+  "shore: water defaulted",
+  "water: self.inp.water,",
+  "water: Default::default(),"
+ ],
+ [
+  "ahead: b652 defaulted",
+  "b652: self.inp.b652,",
+  "b652: Default::default(),"
+ ],
+ [
+  "ahead: w31bc defaulted",
+  "w31bc: self.inp.w31bc,",
+  "w31bc: Default::default(),"
+ ],
+ [
+  "ahead: terrain_bytes[2] defaulted",
+  "terrain_bytes: self.inp.terrain_bytes[2],",
+  "terrain_bytes: Default::default(),"
+ ],
+ [
+  "ahead: landing defaulted",
+  "                terrain_bytes: self.inp.terrain_bytes[2],\n                landing: self.inp.landing,\n            },",
+  "                terrain_bytes: self.inp.terrain_bytes[2],\n                landing: Default::default(),\n            },"
+ ],
+ [
+  "update: move_unit defaulted",
+  "                move_unit: self.inp.move_unit,\n                moves: self.inp.moves,",
+  "                move_unit: Default::default(),\n                moves: self.inp.moves,"
+ ],
+ [
+  "update: moves defaulted",
+  "                moves: self.inp.moves,",
+  "                moves: Default::default(),"
+ ],
+ [
+  "empty: reputation defaulted",
+  "                reputation: self.inp.reputation,\n                landing: self.inp.landing,",
+  "                reputation: Default::default(),\n                landing: self.inp.landing,"
+ ],
+ [
+  "empty: landing defaulted",
+  "                reputation: self.inp.reputation,\n                landing: self.inp.landing,\n            },",
+  "                reputation: self.inp.reputation,\n                landing: Default::default(),\n            },"
+ ],
+ [
+  "hold: present defaulted",
+  "                present: self.inp.present,\n                attack: self.mover_type().attack,",
+  "                present: Default::default(),\n                attack: self.mover_type().attack,"
+ ],
+ [
+  "hold: reputation defaulted",
+  "                reputation: self.inp.reputation,\n                attitude,",
+  "                reputation: Default::default(),\n                attitude,"
+ ],
+ [
+  "seize: present defaulted",
+  "                present: self.inp.present,\n                b658: self.inp.b658,",
+  "                present: Default::default(),\n                b658: self.inp.b658,"
+ ],
+ [
+  "seize: b658 defaulted",
+  "b658: self.inp.b658,",
+  "b658: Default::default(),"
+ ],
+ [
+  "seize: counts defaulted",
+  "counts: self.inp.counts,",
+  "counts: Default::default(),"
+ ],
+ [
+  "strike: present defaulted",
+  "                present: self.inp.present,\n                game_word: self.inp.rules_word,",
+  "                present: Default::default(),\n                game_word: self.inp.rules_word,"
+ ],
+ [
+  "strike: rules_word defaulted",
+  "game_word: self.inp.rules_word,",
+  "game_word: Default::default(),"
+ ],
+ [
+  "strike: civ_byte defaulted",
+  "civ_byte: self.inp.civ_byte,",
+  "civ_byte: Default::default(),"
+ ],
+ [
+  "tile: landing defaulted",
+  "                    landing: self.inp.landing,",
+  "                    landing: Default::default(),"
+ ],
+ [
+  "pick: move_unit defaulted",
+  "            move_unit: self.inp.move_unit,\n            moves: self.inp.moves,",
+  "            move_unit: Default::default(),\n            moves: self.inp.moves,"
+ ],
+ [
+  "pick: moves defaulted",
+  "            moves: self.inp.moves,\n        });",
+  "            moves: Default::default(),\n        });"
+ ],
+ [
+  "log_draws: dropped self.calls.push(format!(\"rand:{lo}:{hi}\"))",
+  "self.calls.push(format!(\"rand:{lo}:{hi}\"));",
+  ""
+ ],
+ [
+  "log_draws: dropped self.drawn += draws.len()",
+  "self.drawn += draws.len();",
+  ""
+ ],
+ [
+  "take_tail: dropped self.set_orders(tail.unit.orders)",
+  "self.set_orders(tail.unit.orders);",
+  ""
+ ],
+ [
+  "take_tail: dropped self.rec.mission = tail.unit.mission",
+  "self.rec.mission = tail.unit.mission;",
+  ""
+ ],
+ [
+  "take_tail: dropped self.rec.flags = tail.unit.flags",
+  "self.rec.flags = tail.unit.flags;",
+  ""
+ ],
+ [
+  "take_tail: dropped self.rec.spent = tail.unit.spent",
+  "self.rec.spent = tail.unit.spent;",
+  ""
+ ],
+ [
+  "take_tail: dropped self.rec.goto = tail.unit.goto",
+  "self.rec.goto = tail.unit.goto;",
+  ""
+ ],
+ [
+  "take_tail: dropped self.calls.push(format!(\"spend:{}\", self.unit))",
+  "self.calls.push(format!(\"spend:{}\", self.unit));",
+  ""
+ ],
+ [
+  "take_tail: dropped self.frame.set(0xe8, 0)",
+  "self.frame.set(0xe8, 0);",
+  ""
+ ],
+ [
+  "apply_direction: dropped self.rec.step = out.step",
+  "self.rec.step = out.step;",
+  ""
+ ],
+ [
+  "apply_direction: dropped self.frame.set(0xd0, x)",
+  "self.frame.set(0xd0, x);",
+  ""
+ ],
+ [
+  "apply_direction: dropped self.frame.set(0xe4, y)",
+  "self.frame.set(0xe4, y);",
+  ""
+ ],
+ [
+  "role_gates: dropped self.set_orders(orders)",
+  "self.set_orders(orders);",
+  ""
+ ],
+ [
+  "role_gates: dropped self.rec.mission = mission",
+  "        if let Some(mission) = role1.mission_write {\n            self.rec.mission = mission;\n        }",
+  "        if let Some(mission) = role1.mission_write {\n            \n        }"
+ ],
+ [
+  "role_gates: dropped city.size = u16::from(size)",
+  "city.size = u16::from(size);",
+  ""
+ ],
+ [
+  "role_gates: dropped self.calls.push(format!(\"rm:{}:1\", self.unit))",
+  "self.calls.push(format!(\"rm:{}:1\", self.unit));",
+  ""
+ ],
+ [
+  "role_gates: dropped self.calls.push(format!(\"refresh:{city}\"))",
+  "self.calls.push(format!(\"refresh:{city}\"));",
+  ""
+ ],
+ [
+  "role_gates: dropped self.calls.push(format!(\"goto:{}:66:{x}:{y}\", self",
+  "self.calls.push(format!(\"goto:{}:66:{x}:{y}\", self.unit));",
+  ""
+ ],
+ [
+  "role_gates: dropped self.set_orders(0x0c)",
+  "self.set_orders(0x0c);",
+  ""
+ ],
+ [
+  "role_gates: dropped self.rec.mission = 0x42",
+  "self.rec.mission = 0x42;",
+  ""
+ ],
+ [
+  "role_gates: dropped self.rec.goto = (x as i16, y as i16)",
+  "self.rec.goto = (x as i16, y as i16);",
+  ""
+ ],
+ [
+  "walk: dropped self.rec.step = step",
+  "self.rec.step = step;",
+  ""
+ ],
+ [
+  "tile: dropped self.log_draws(&score.draws)",
+  "self.log_draws(&score.draws);",
+  ""
+ ],
+ [
+  "tile: dropped self.log_draws(&penalty.draws)",
+  "self.log_draws(&penalty.draws);",
+  ""
+ ],
+ [
+  "foreign_stack: dropped self.log_draws(&hold.draws)",
+  "self.log_draws(&hold.draws);",
+  ""
+ ],
+ [
+  "seize: dropped self.log_draws(&out.draws)",
+  "self.log_draws(&out.draws);",
+  ""
+ ],
+ [
+  "seize: dropped self.calls.push(format!(\"capture:{unit}:{civ}\"))",
+  "self.calls.push(format!(\"capture:{unit}:{civ}\"));",
+  ""
+ ],
+ [
+  "strike counter frozen: Some(\"def\") ",
+  "Some(\"def\") => self.defended += 1",
+  "Some(\"def\") => self.defended += 0"
+ ],
+ [
+  "strike counter frozen: Some(\"odds\")",
+  "Some(\"odds\") => self.odds_asked += 1",
+  "Some(\"odds\") => self.odds_asked += 0"
+ ],
+ [
+  "strike counter frozen: Some(\"note\")",
+  "Some(\"note\") => self.noted += 1",
+  "Some(\"note\") => self.noted += 0"
+ ],
+ [
+  "strike counter frozen: Some(\"rand\")",
+  "Some(\"rand\") => self.drawn += 1",
+  "Some(\"rand\") => self.drawn += 0"
+ ],
+ [
+  "strike: dropped self.calls.extend(out.calls)",
+  "self.calls.extend(out.calls);",
+  ""
+ ],
+ [
+  "walk_loop: dropped self.frame.set(0x5c, next)",
+  "self.frame.set(0x5c, next);",
+  ""
+ ],
+ [
+  "walk_loop: dropped self.rec.mission = mission",
+  "        if let Some(mission) = out.mission_write {\n            self.rec.mission = mission;\n        }",
+  "        if let Some(mission) = out.mission_write {\n            \n        }"
+ ],
+ [
+  "goto 5125a8 falls through",
+  "\"5125a8\" => return Some(\"5125a8\"),",
+  "\"5125a8\" => {}"
+ ],
+ [
+  "goto 51b0e9 does not finish",
+  "\"51b0e9\" => {",
+  "\"51b0e9x\" => {"
+ ],
+ [
+  "role1 51b0df not applied",
+  "\"51b0df\" => {",
+  "\"51b0dfx\" => {"
+ ],
+ [
+  "role1 51b0e4 goes to join",
+  "\"51b0e4\" => return None,",
+  "\"51b0e4\" => {}"
+ ],
+ [
+  "join removal walks on",
+  "\"51b0da\" => Some(\"51b2ba\"),",
+  "\"51b0da\" => None,"
+ ],
+ [
+  "join go-to walks on",
+  "\"51b0d5\" => {",
+  "\"51b0d5x\" => {"
+ ],
+ [
+  "foe skip ignored",
+  "\"518c2f\" => return,",
+  "\"518c2f\" => {}"
+ ],
+ [
+  "score skip ignored",
+  "if score.stop == \"518c2f\" {",
+  "if score.stop == \"x\" {"
+ ],
+ [
+  "territory skip ignored",
+  "if terr.stop == \"518c2f\" {",
+  "if terr.stop == \"x\" {"
+ ],
+ [
+  "shore skip ignored",
+  "if shore.stop == \"518c2f\" {",
+  "if shore.stop == \"x\" {"
+ ],
+ [
+  "empty scoring not run",
+  "if !self.empty(tile, owner) {",
+  "if false && !self.empty(tile, owner) {"
+ ],
+ [
+  "empty skip ignored",
+  "empty.stop != \"518c2f\"",
+  "true"
+ ],
+ [
+  "own stack not scored",
+  "\"51a634\" => self.own_stack(tile, owner, t1),",
+  "\"51a634\" => {}"
+ ],
+ [
+  "hold skip goes on",
+  "\"518c2f\" => false,",
+  "\"518c2f\" => true,"
+ ],
+ [
+  "capture block goes on",
+  "                false\n            }\n            _ => self.strike",
+  "                true\n            }\n            _ => self.strike"
+ ],
+ [
+  "strike result inverted",
+  "== \"51a62f\",",
+  "!= \"51a62f\","
+ ],
+ [
+  "skipped strike goes on",
+  "== \"51a62f\",",
+  "!= \"x\","
+ ],
+ [
+  "skipped tiles scored",
+  "\"51abec\" => break,",
+  "\"51abec\" => break,\n                \"518c2f\" => self.tile(),"
+ ],
+ [
+  "pick always applies",
+  "if out.stop == \"51aca2\" {",
+  "if out.stop != \"x\" {"
+ ],
+ [
+  "pick never applies",
+  "if out.stop == \"51aca2\" {",
+  "if out.stop == \"x\" {"
+ ],
+ [
+  "loop step 2",
+  "let next = self.f(0x5c) + 1;",
+  "let next = self.f(0x5c) + 2;"
+ ],
+ [
+  "exit trace",
+  ".push(if stop == \"5125a8\" { 0x5125a8 } else { 0x51b2ba });",
+  ".push(0x51b2ba);"
+ ],
+ [
+  "answer on the sea-pass exit",
+  "(stop == \"51b2ba\").then(|| run.f(0xe8))",
+  "Some(run.f(0xe8))"
+ ],
+ [
+  "tail allowance off by one",
+  "allowance: self.inp.allowance,",
+  "allowance: self.inp.allowance + 1,"
+ ],
+ [
+  "role 4 mate inverted",
+  ".stack_role_count(self.rules, self.unit as i32, 4) != 0,",
+  ".stack_role_count(self.rules, self.unit as i32, 4) == 0,"
+ ],
+ [
+  "role 4 mate wrong role",
+  ".stack_role_count(self.rules, self.unit as i32, 4)",
+  ".stack_role_count(self.rules, self.unit as i32, 2)"
+ ],
+ [
+  "tail tile swapped",
+  "at: (u.x as i16, u.y as i16),",
+  "at: (u.y as i16, u.x as i16),"
+ ],
+ [
+  "goto destination swapped",
+  "goto: (i32::from(self.rec.goto.0), i32::from(self.rec.goto.1)),",
+  "goto: (i32::from(self.rec.goto.1), i32::from(self.rec.goto.0)),"
+ ],
+ [
+  "role1 attack from defense",
+  "                fb8: self.f(0xb8),\n                attack: best.attack as i8,\n                defense: best.defense as i8,",
+  "                fb8: self.f(0xb8),\n                attack: best.defense as i8,\n                defense: best.defense as i8,"
+ ],
+ [
+  "role1 defense from attack",
+  "                defense: best.defense as i8,\n                flags: self.rec.flags,",
+  "                defense: best.attack as i8,\n                flags: self.rec.flags,"
+ ],
+ [
+  "walk attack from defense",
+  "                ff4: self.f(0xf4),\n                attack: best.attack as i8,\n                defense: best.defense as i8,",
+  "                ff4: self.f(0xf4),\n                attack: best.defense as i8,\n                defense: best.defense as i8,"
+ ],
+ [
+  "walk defense from attack",
+  "                defense: best.defense as i8,\n                mark: self.inp.mark,",
+  "                defense: best.attack as i8,\n                mark: self.inp.mark,"
+ ],
+ [
+  "join reads another civ's counter",
+  "counter: self.inp.counts[me & 7],",
+  "counter: self.inp.counts[(me + 1) & 7],"
+ ],
+ [
+  "join grows the next city",
+  "get_mut(slot)",
+  "get_mut(slot + 1)"
+ ],
+ [
+  "walk step not carried",
+  "self.rec.step = step;",
+  "let _ = step;"
+ ],
+ [
+  "role1 mission not carried",
+  "        if let Some(mission) = role1.mission_write {\n            self.rec.mission = mission;\n        }",
+  "        if let Some(mission) = role1.mission_write {\n            let _ = mission;\n        }"
+ ],
+ [
+  "pick mission not carried",
+  "        if let Some(mission) = out.mission_write {\n            self.rec.mission = mission;\n        }",
+  "        if let Some(mission) = out.mission_write {\n            let _ = mission;\n        }"
+ ],
+ [
+  "goto orders not carried",
+  "self.set_orders(orders);",
+  "let _ = orders;"
+ ],
+ [
+  "terrain bytes of ocean",
+  "(self.f(0x164) & 15) as usize;",
+  "10usize;"
+ ],
+ [
+  "t0 from table 1",
+  "terrain_bytes[0][terrain]",
+  "terrain_bytes[1][terrain]"
+ ],
+ [
+  "t1 from table 0",
+  "terrain_bytes[1][terrain]",
+  "terrain_bytes[0][terrain]"
+ ],
+ [
+  "lookahead table",
+  "terrain_bytes: self.inp.terrain_bytes[2],",
+  "terrain_bytes: self.inp.terrain_bytes[1],"
+ ],
+ [
+  "another civ's attitudes",
+  "attitudes[me];",
+  "attitudes[(me + 1) & 7];"
+ ],
+ [
+  "hold bytes dropped",
+  "hold: self.inp.holds.get(&id).copied().unwrap_or(0),",
+  "hold: 0,"
+ ],
+ [
+  "hold attack from defense",
+  "attack: self.mover_type().attack,",
+  "attack: self.mover_type().defense,"
+ ],
+ [
+  "captured stack orders",
+  ".map_or(0, |u| u.orders);\n        let out = self.world.seize_check",
+  ".map_or(0, |u| u.orders.wrapping_add(1));\n        let out = self.world.seize_check"
+ ],
+ [
+  "defender orders dropped",
+  ".map_or(0, |u| u.orders);\n        let (hp_a",
+  ".map_or(0, |_| 0);\n        let (hp_a"
+ ],
+ [
+  "defender fortified always",
+  ".map_or(0, |u| u.orders);\n        let (hp_a",
+  ".map_or(2, |_| 2);\n        let (hp_a"
+ ],
+ [
+  "hit points swapped",
+  "let (hp_a, hp_b) = self",
+  "let (hp_b, hp_a) = self"
+ ],
+ [
+  "defender flags dropped",
+  "def_flags: self.inp.flags.get(&defender).copied().unwrap_or(0),",
+  "def_flags: 0,"
+ ],
+ [
+  "strike reads the wrong game word",
+  "game_word: self.inp.rules_word,",
+  "game_word: self.inp.game_word,"
+ ],
+ [
+  "walk reads the wrong game word",
+  "game_word: self.inp.game_word,",
+  "game_word: self.inp.rules_word,"
+ ],
+ [
+  "defended: always the first answer",
+  "self.defended)",
+  "0)"
+ ],
+ [
+  "odds_asked: always the first answer",
+  "self.odds_asked)",
+  "0)"
+ ],
+ [
+  "noted: always the first answer",
+  "self.noted)",
+  "0)"
+ ],
+ [
+  "draws restart each block",
+  "(self.drawn + k)",
+  "(k)"
+ ],
+ [
+  "draws skip one",
+  "(self.drawn + k)",
+  "(self.drawn + k + 1)"
+ ]
+]

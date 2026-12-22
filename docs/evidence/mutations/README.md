@@ -67,15 +67,15 @@ when a later fix added breakages.
 | `ai-settler-dest.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_dest` | 78 (+1 equivalent, below) |
 | `ai-settler-site2.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_site2` | 82 (+4 equivalents, below) |
 | `ai-settler-city.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_city` | 119 (+1 equivalent, below) |
-| `ai-air-budget.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_budget` | 35 (+2 equivalents, below) |
-| `ai-air-target.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_target` | 51 |
-| `ai-air-land.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_land` | 41 (+2 equivalents, below) |
-| `ai-air-bomb.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_bomb` | 67 (+1 equivalent, below) |
-| `ai-air-approach.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_approach` | 56 (+2 equivalents, below) |
-| `ai-air-fly.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_fly` | 56 (+3 equivalents, below) |
-| `ai-air-raid.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_raid` | 60 (+12 not reachable or equivalent, below) |
-| `ai-air.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_routine` | 40 (+4 not reachable or equivalent, below) |
-| `ai-notes.json` | `crates/engine/src/ai_ferry/notes.rs` | `native_notes` | 66 (+3 equivalents, below) |
+| `ai-air-budget.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_budget` | 36 (+2 equivalents, below) |
+| `ai-air-target.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_target` | 53 |
+| `ai-air-land.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_land` | 43 (+1 equivalent, below) |
+| `ai-air-bomb.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_bomb` | 68 (+1 equivalent, below) |
+| `ai-air-approach.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_approach` | 57 (+2 equivalents, below) |
+| `ai-air-fly.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_fly` | 57 (+3 equivalents, below) |
+| `ai-air-raid.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_raid` | 62 (+11 not reachable or equivalent, below) |
+| `ai-air.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_routine` | 41 (+4 not reachable or equivalent, below) |
+| `ai-notes.json` | `crates/engine/src/ai_ferry/notes.rs` | `native_notes` | 67 (+3 equivalents, below) |
 | `ai-tail.json` | `crates/engine/src/ai_ferry/tail.rs` | `native_tail` | 46 |
 | `ai-apply.json` | `crates/engine/src/ai_ferry/tail.rs` | `native_apply` | 26 (+1 equivalent, below) |
 | `ai-goto.json` | `crates/engine/src/ai_ferry/goto_block.rs` | `native_goto` | 48 (+2 equivalents, below) |
@@ -188,15 +188,15 @@ test `<= 2` for `<= 1` and `<= 3` (every ring tile is at diamond distance 1 of t
 the sign cast of a city's x (at most 127).
 
 The air routine's equivalents (`ai-air-*.json`): the flight budget's start value of the nearest distance (9998 for 9999: a distance never reaches it) and its
-city map test (the engine has one map); the strike block's target slot test `>= 0` for `> 0` (unit slot 0 is unused in the harness) and the stack head's
+city map test (the engine has one map); the strike block's stack head's
 fast flag (the tile flags and units agree); the role-3 loop's start score (9998 for 9999); the approach's two start values (the best score and the
-city scan's distance, 9998 for 9999); the flight block's dead-slot test in the human-city loop (the dead slot 0's flags are 0), its start of the best
-distance (998 for 999) and its best-city test `>= 0` for `> 0` (the dead slot 0 never wins). The target search's `inside` test of a candidate unit
+city scan's distance, 9998 for 9999); the flight block's dead-slot test in the human-city loop (the dead city slot 0's flags are 0), its start of the best
+distance (998 for 999) and its best-city test `>= 0` for `> 0` (the dead city slot 0 never wins). The target search's `inside` test of a candidate unit
 (every unit is on the map) has no entry, and its branch for a city tile is unreachable (see the evidence README).
 The raid block's survivors (`ai-air-raid.json`): the six gates of the scenario special case at the tile (45, 53) (the harness map is 20x20 and `0x57054f` of an
 off-map tile is -1, so no vector reaches them; the port is from the disassembly and the kernel reads the tile through `SiteMap::unit_owner`), the best score's
-start value (-9998 for -9999), the stack head's fast flag, the head test `< 0` for `<= 0` (unit slot 0 is unused), the stack mode (3, the attack sum, equals the count when the test rules
-give every type attack 1), the neighbour `inside` test (an off-map tile is held by nobody) and the best-city test `< 0` for `<= 0` (the dead slot 0 never wins).
+start value (-9998 for -9999), the stack head's fast flag, the stack mode (3, the attack sum, equals the count when the test rules
+give every type attack 1), the neighbour `inside` test (an off-map tile is held by nobody) and the best-city test `< 0` for `<= 0` (the dead city slot 0 never wins).
 The whole routine's survivors (`ai-air.json`): the default answer (every path of a live unit sets its own), the answer of a flight that did not end the call (the
 flight always ends it when it has a target), the flight's mission byte `0x68` (its "stay" branch cannot be reached from the approach: a target farther than the
 budget with an own city within it always finds a city to fly to) and the scenario words passed to the raid (the (45, 53) case is out of the harness's 20x20 map).
@@ -213,4 +213,4 @@ The human loop's equivalents (`ai-human-loop.json`; not in the file, each run an
 mutation is killed); the round's `game == 0` test at the turn's end (a game that ended after the loops has already returned, and on the other path into the test the turn flag is 0); and the turn's two writes of the waiting flag (`waiting = 1` before the
 loops, which both set it themselves, and `waiting = 0` after them, which both have cleared it). A replay fails after 10,000 recorded calls, so a breakage that never ends is killed quickly instead of filling the memory.
 
-**Scope of the slot-0 equivalents.** Every equivalent above that rests on "unit slot 0 is unused" (the `head >= 0` / `> 0` tests, the stack-head and mover-slot tests of the direction loop, the strike, hold, foe and score blocks) is an equivalence **over the probe worlds**, whose units are allocated from slot 2 (`tools/ai_ring_common.add_unit`); only the unit loop's probe (`tools/ai_loop_check.py`) places a live unit in slot 0. The native allocator can hand out slot 0 (`docs/evidence/unit-create-vectors.txt`), so these claims are narrowed to that input range: they are not proven for a live unit in slot 0, and a kernel wired into the engine must be checked for it (open follow-up, v0.27.0 review #741). Since track B0 the harness can place a unit in slot 0 or 1 (`slot0_rate` of `ai_ring_common.base_case`, or `move_to_low_slot`); it is off by default, so the limit stands for each list until its probe turns the option on and the list is run again (tracks B1-B6). Track B1 turned the option on for the `ai-ring-*` and `ai-ferry-*` lists: their probes hold a live unit in slot 0 and their slot-0 breakages are killed, so the limit no longer applies to them. Track B2 did the same for the `ai-settler-*` lists, which hold no slot-0 equivalent.
+**Scope of the slot-0 equivalents.** Every equivalent above that rests on "unit slot 0 is unused" (the `head >= 0` / `> 0` tests, the stack-head and mover-slot tests of the direction loop, the strike, hold, foe and score blocks) is an equivalence **over the probe worlds**, whose units are allocated from slot 2 (`tools/ai_ring_common.add_unit`); only the unit loop's probe (`tools/ai_loop_check.py`) places a live unit in slot 0. The native allocator can hand out slot 0 (`docs/evidence/unit-create-vectors.txt`), so these claims are narrowed to that input range: they are not proven for a live unit in slot 0, and a kernel wired into the engine must be checked for it (open follow-up, v0.27.0 review #741). Since track B0 the harness can place a unit in slot 0 or 1 (`slot0_rate` of `ai_ring_common.base_case`, or `move_to_low_slot`); it is off by default, so the limit stands for each list until its probe turns the option on and the list is run again (tracks B1-B6). Track B1 turned the option on for the `ai-ring-*` and `ai-ferry-*` lists: their probes hold a live unit in slot 0 and their slot-0 breakages are killed, so the limit no longer applies to them. Track B2 did the same for the `ai-settler-*` lists, which hold no slot-0 equivalent. Track B3 closed it for the air routine and the note tables (`ai-air*`, `ai-notes`).

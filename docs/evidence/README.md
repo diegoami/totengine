@@ -10559,16 +10559,16 @@ go-home `0x4a3a6f` (logged `home:unit`) and the mover `0x569afe` (logged `move:u
 left `0x568f99`, the move unit and the unit flag words are explicit inputs.
 
 - **Flight budget** `0x50d568`..`0x50d834` ([`tools/ai_air_budget_check.py`](../../tools/ai_air_budget_check.py);
-  [`ai-air-budget.json`](ai-air-budget.json); stops `50d834` 1,712 / `50ee2c` 288, 288 go-home exits; `native_air_budget_vectors`;
-  **35 breakages**, 2 documented equivalents ([`mutations/ai-air-budget.json`](mutations/ai-air-budget.json))). The budget `-0x10` is twice the allowance for a type without
+  [`ai-air-budget.json`](ai-air-budget.json); stops `50d834` 1,662 / `50ee2c` 338, 338 go-home exits; `native_air_budget_vectors`;
+  **36 breakages**, 2 documented equivalents ([`mutations/ai-air-budget.json`](mutations/ai-air-budget.json))). The budget `-0x10` is twice the allowance for a type without
   fuel (`0x5f470b`), else `(fuel - (unit byte +0xf + 1)) * allowance + moves left`, divided by the move unit `0x5f5eb8`; the nearest own
   city (live, on the active map, owner byte equal to the unit's) by `0x566c40` is `-0x30` (-1 for none) at `-0x48` (9999 to start). With fuel 1 a
   unit without go-to orders whose allowance halved is at least its moves left, with the city exactly as far as the budget, gets mission byte
   `0x48` and goes home (answer -1); with another fuel the same for `fuel / 2 <= unit byte +0xf` and a city within the budget. A third of the
   cases are drawn again until the distance equals the budget (the probe's redraw).
 - **Target search** `0x50d834`..`0x50dbca` ([`tools/ai_air_target_check.py`](../../tools/ai_air_target_check.py);
-  [`ai-air-target.json`](ai-air-target.json); stops `50dbca` 984 / `50dec5` 1,016, 234 targets found, 20 on an airbase of civ 0;
-  `native_air_target_vectors`; **51 breakages** ([`mutations/ai-air-target.json`](mutations/ai-air-target.json))). A unit whose type has flag `0x1000` (type
+  [`ai-air-target.json`](ai-air-target.json); stops `50dbca` 974 / `50dec5` 1,026, 239 targets found, 21 on an airbase of civ 0;
+  `native_air_target_vectors`; **53 breakages** ([`mutations/ai-air-target.json`](mutations/ai-air-target.json))). A unit whose type has flag `0x1000` (type
   byte `+5` bit `0x10`) and whose type argument's attack byte (`+0xc`) is below `0x63` walks the unit table for the best enemy to strike: a
   live unit of another civ at war with it (treaty word bit `0x2000`), whose type's domain byte (`+9`) is not 1, on the map and within the
   allowance of `(*x, *y)`. Its worth `-4` is the type's cost byte (`+0x10`); `0x5704a5` (the owner of a fortress-and-city tile, else -1) is "not
@@ -10577,35 +10577,35 @@ left `0x568f99`, the move unit and the unit flag words are explicit inputs.
   doubles on an ocean tile and on a fortress tile (`0x42 == 0x40`), the type's hold byte (`+0x11`) is added, and the best (the last on a tie) is
   `-0x54` with its worth in `-0xc` (which starts at the unit's own cost byte times 4).
 - **Strike and landing** `0x50dbca`..`0x50dec5` ([`tools/ai_air_land_check.py`](../../tools/ai_air_land_check.py);
-  [`ai-air-land.json`](ai-air-land.json); answers 8 / 4 / 5 / 6 / 7 / 1 = 1,344 / 588 / 57 / 8 / 2 / 1, 656 strikes and 351 landings logged as
-  `move:`; `native_air_land_vectors`; **41 breakages**, 2 documented equivalents ([`mutations/ai-air-land.json`](mutations/ai-air-land.json))). With a target (`-0x54 >= 0`) the unit takes
+  [`ai-air-land.json`](ai-air-land.json); answers 8 / 4 / 3 / 5 / 2 / 0 / 6 / 1 / 7 = 1,145 / 463 / 218 / 80 / 29 / 22 / 16 / 14 / 13, 855 strikes and 273 landings logged as
+  `move:`; `native_air_land_vectors`; **43 breakages**, 1 documented equivalent ([`mutations/ai-air-land.json`](mutations/ai-air-land.json))). With a target (`-0x54 >= 0`) the unit takes
   the first of the target's eight neighbours that is on the map and holds neither a city nor a unit (`0x570599 < 0`): the move
   `0x569afe(unit, x, y, 0, 1)`, the unit's byte `+0xb` cleared, `*x`/`*y` set, answer `k ^ 4`. Otherwise a unit whose stack counts above 1 in
   mode 8 (`0x56b64b(unit, 8)`, the types with flag `0x1000`) takes the first own live city on the active map whose stack counts fewer and that
   is within the allowance; both end with answer 8 (also when there is no city).
 - **Role-3 target loop** `0x50dec5`..`0x50e288` ([`tools/ai_air_bomb_check.py`](../../tools/ai_air_bomb_check.py);
-  [`ai-air-bomb.json`](ai-air-bomb.json); stops `50e288` 1,674 / `50e989` 326, 690 targets chosen; `native_air_bomb_vectors`; **67 breakages**, 1 documented equivalent ([`mutations/ai-air-bomb.json`](mutations/ai-air-bomb.json))). Argument 5 (the role) other than 3 leaves at `0x50e989`. Else every live unit of another civ with no
+  [`ai-air-bomb.json`](ai-air-bomb.json); stops `50e288` 1,667 / `50e989` 333, 715 targets chosen; `native_air_bomb_vectors`; **68 breakages**, 1 documented equivalent ([`mutations/ai-air-bomb.json`](mutations/ai-air-bomb.json))). Argument 5 (the role) other than 3 leaves at `0x50e989`. Else every live unit of another civ with no
   treaty bits `6` towards it and seen by the civ (its byte `+0xb` has the civ's bit) is a candidate: a land or sea target (domain not 1) with a stack above 1
   (`0x56b64b` mode 5 for a carrier, mode 2 otherwise) is skipped, and the attacker's strength (the type argument's attack * hit points * firepower, times 2
   or 3 by the unit's flag `0x2000`) must reach 1.5 times the target's defence (defence * hit points * firepower, times 2 or 3 by the target's flag
   `0x2000`, doubled for a carrier alone, times the terrain defence byte `0x5d11f1`, halved); the score is twice the distance (`0x566c40`), halved for a
   human civ's unit, less 1 for a type with fuel and less 1 for a lone unit, and the best (the last on a tie) is `-0x54` with `-0xc` the distance and `-0x4c` the score.
 - **Approach** `0x50e288`..`0x50e58b` ([`tools/ai_air_approach_check.py`](../../tools/ai_air_approach_check.py);
-  [`ai-air-approach.json`](ai-air-approach.json); stops `50e58b` 560 / `50e969` 280 / `50ee2c` 1,160 (all with the go-to `0x505b1f(unit, 0x41, x, y)` logged),
-  472 ring searches; `native_air_approach_vectors`; **56 breakages**, 2 documented equivalents ([`mutations/ai-air-approach.json`](mutations/ai-air-approach.json))). Without a target (`-0x54 < 0`) it leaves at
+  [`ai-air-approach.json`](ai-air-approach.json); stops `50e58b` 526 / `50e969` 336 / `50ee2c` 1,138 (all with the go-to `0x505b1f(unit, 0x41, x, y)` logged),
+  418 ring searches; `native_air_approach_vectors`; **57 breakages**, 2 documented equivalents ([`mutations/ai-air-approach.json`](mutations/ai-air-approach.json))). Without a target (`-0x54 < 0`) it leaves at
   `0x50e969`; with a target farther than the budget and a city within it, at `0x50e58b`; it attacks (the go-to, answer -1) when the budget less the distance
   covers the city distance and the target is 1 away, or when no city is within the budget; otherwise it looks at the target's eight neighbours that hold no city and no
   unit of another civ and are within the target's distance less 1 of `(*x, *y)`, finds each one's nearest own city (the global `0x5e6f70`, 0 for none), keeps the nearest
   (`-0x4c`, with that city in `-0x14`) and attacks if the target's distance and that city's fit the budget, else leaves at `0x50e58b`.
 - **Flight to a city near the target** `0x50e58b`/`0x50e969`..`0x50e989` ([`tools/ai_air_fly_check.py`](../../tools/ai_air_fly_check.py);
-  [`ai-air-fly.json`](ai-air-fly.json); stops `50ee2c` 1,775 (814 go-to `0x61`, 628 go-home, the rest answer 8 with mission byte `0x68`) / `50e989` 225;
-  `native_air_fly_vectors`; **56 breakages**, 3 documented equivalents ([`mutations/ai-air-fly.json`](mutations/ai-air-fly.json))). With a target it looks for the city of a human civ (with city flag byte `+8` bit 1) nearest the
+  [`ai-air-fly.json`](ai-air-fly.json); stops `50ee2c` 1,761 (824 go-to `0x61`, 612 go-home, the rest answer 8 with mission byte `0x68`) / `50e989` 239;
+  `native_air_fly_vectors`; **57 breakages**, 3 documented equivalents ([`mutations/ai-air-fly.json`](mutations/ai-air-fly.json))). With a target it looks for the city of a human civ (with city flag byte `+8` bit 1) nearest the
   target by `0x566c40` (the point moves to each better city; doubled for a civ without treaty bit `0x2000`, skipped with bit 4, taken as is with bit `0x10`), then for the
   own city within the budget of the unit nearest to that point and flies there (go-to `0x61`, answer -1, `-0x40` the city); with none it goes home when the own distance (`[ebp + 0x20]`) is not 0,
   else keeps mission byte `0x68` and answers 8. Without a target it goes home when the own distance is not 0, else carries on at `0x50e989`.
 - **Role-0 raid and the epilogue** `0x50e989`..`0x50ee2c` ([`tools/ai_air_raid_check.py`](../../tools/ai_air_raid_check.py);
-  [`ai-air-raid.json`](ai-air-raid.json); answers -99 / -2 / -1 = 1,247 / 391 / 362, 740 go-tos `0x505b1f(unit, 0x42, x, y)` logged; `native_air_raid_vectors`;
-  mutations [`mutations/ai-air-raid.json`](mutations/ai-air-raid.json)). This is the end of the function: only a role-0 unit whose type uses fuel, with a type
+  [`ai-air-raid.json`](ai-air-raid.json); answers -99 / -2 / -1 = 1,235 / 397 / 368, 752 go-tos `0x505b1f(unit, 0x42, x, y)` logged; `native_air_raid_vectors`;
+  **62 breakages** killed, 11 not reachable or equivalent ([`mutations/ai-air-raid.json`](mutations/ai-air-raid.json))). This is the end of the function: only a role-0 unit whose type uses fuel, with a type
   argument of attack below `0x63`, goes on (anything else answers -99); with go-to orders (`0x0c`) it writes `*mission = 1` and answers -2 when its byte `+0xf`
   is 0 and `-0x158` is set, else -99. Otherwise, in a scenario (flag `0x80` of `0x607640`, bit 15 of `0x5f5e50`, `0x607648 == 1`, `0x5f5eaa` the civ's) with a unit
   on the tile (45, 53) it goes there; else every live city of another civ without treaty bits `6`, within the moves left of `(*x, *y)` and holding a unit
@@ -10614,13 +10614,16 @@ left `0x568f99`, the move unit and the unit flag words are explicit inputs.
   **The (45, 53) case cannot be shown by the probe**: the harness map is 20x20 and `0x57054f` of an off-map tile is -1 (the owner of an outside tile), so
   the mutations of that gate are documented as not reachable by the harness; the kernel reads the tile through `SiteMap::unit_owner`.
 - **The whole routine** ([`tools/ai_air_check.py`](../../tools/ai_air_check.py); [`ai-air.json`](ai-air.json); 2,000 native calls of `0x50d562` from `0x50d568`;
-  answers -99 / -1 / 8 / -2 / 4 / 5 = 612 / 521 / 633 / 176 / 52 / 6; paths: 283 go-home exits, 408 go-tos (178 approaches `0x41`, 217 raids `0x42`, 13 flights `0x61`), 62 strikes and landings (`move:`),
-  `native_air_routine_vectors`; **40 glue mutations killed**, 4 documented equivalents ([`mutations/ai-air.json`](mutations/ai-air.json))). [`WorldState::air_routine`] strings the blocks together as the function does:
+  answers -99 / -1 / 8 / -2 / 4 / 5 = 635 / 487 / 670 / 169 / 38 / 1; paths: 262 go-home exits, 387 go-tos (151 approaches `0x41`, 220 raids `0x42`, 16 flights `0x61`), 46 strikes and landings (`move:`),
+  `native_air_routine_vectors`; **41 glue mutations killed**, 4 documented equivalents ([`mutations/ai-air.json`](mutations/ai-air.json))). [`WorldState::air_routine`] strings the blocks together as the function does:
   the budget may end the call (go home, -1); a type with flag `0x1000` and a type argument of small attack runs the target search and ends in the strike or
   landing (it never reaches the later blocks); otherwise role 3 runs the role-3 loop, the approach and the flight (which ends the call unless it has no
   target and no own-city distance), and every other role, or that fall-through, ends in the raid. The locals one block leaves for the next (the budget, the
   nearest city's distance, the target and its distance) are read from the earlier kernel's frame. The probe stubs the go-home, the go-to and the mover
   (answered 0, logged) and compares the answer, the tile, the mission dword, the unit's mission byte and byte `+0xb`, and the calls in order.
+
+The air and note probes put a live unit in slot 0 in 11-40% of their cases (track B3). The chosen target sits there in only 1 case of the target search and 8 of
+the role-3 loop: enough to kill the breakage, thin as evidence.
 
 ## The AI note tables (`0x4792e5`, `0x479afc`, `0x4796d0`)
 
@@ -10629,8 +10632,8 @@ are the writers. A civ keeps two tables of 8-byte entries (x, y, map, kind, valu
 table the kernels read through `0x479509`) and, right after them, the 16 plan notes at `0x5f7532`, 3,348 bytes a civ.
 [`tools/ai_notes_check.py`](../../tools/ai_notes_check.py) ([`ai-notes.json`](ai-notes.json), [`ai-notes-vectors.txt`](ai-notes-vectors.txt)) calls the
 unpatched civ2.bak routines natively (the base harness stubs the note writer; the probe's subclass lets it run) on the 20x20 harness map with random tables, civs, kinds and
-values, 2,000 contexts (1,211 AI notes, 402 plan notes, 387 clears; 1,506 change a table; 63 AI notes send units),
-[`engine::ai_ferry::notes`](../../crates/engine/src/ai_ferry/notes.rs) (**not wired**; `native_notes_vectors`; **66 breakages**, 3 documented equivalents
+values, 2,000 contexts (1,195 AI notes, 383 plan notes, 422 clears; 1,376 change a table; 76 AI notes send units),
+[`engine::ai_ferry::notes`](../../crates/engine/src/ai_ferry/notes.rs) (**not wired**; `native_notes_vectors`; **67 breakages**, 3 documented equivalents
 ([`mutations/ai-notes.json`](mutations/ai-notes.json))):
 
 - `0x4792e5(civ, kind, x, y, radius)` (`plan_clear`) empties the plan notes of the kind within `radius` (`0x566dad`) of the tile: kind -1, value 0.

@@ -2,18 +2,18 @@
   "probe": "tools/ai_settler_site2_check.py",
   "entry": "0x5177f4",
   "stops": {
-    "517c24": 529,
-    "51b12a": 558,
-    "51b134": 460,
-    "51b12f": 396,
-    "51b125": 57
+    "517c24": 547,
+    "51b12a": 541,
+    "51b12f": 380,
+    "51b134": 462,
+    "51b125": 70
   },
   "slot0": {
-    "live": 473,
-    "mover": 132,
-    "stack_mate": 237
+    "live": 420,
+    "mover": 101,
+    "stack_mate": 213
   },
   "count": 2000,
   "seed": 5943,
-  "vectors_sha256": "8f2af754949feb8161077b8efc73e26021cc37aa115623f66ec735c2d241dc83"
+  "vectors_sha256": "03d22817ade8d777b1a7b0b714cda235ec16b42cee43dc22f8d87f61e2862bdb"
 }

@@ -1458,11 +1458,11 @@ pub(crate) mod tests {
         assert_eq!(
             seen,
             BTreeMap::from([
-                ("517c24".to_string(), 529),
-                ("51b125".to_string(), 57),
-                ("51b12a".to_string(), 558),
-                ("51b12f".to_string(), 396),
-                ("51b134".to_string(), 460),
+                ("517c24".to_string(), 547),
+                ("51b125".to_string(), 70),
+                ("51b12a".to_string(), 541),
+                ("51b12f".to_string(), 380),
+                ("51b134".to_string(), 462),
             ])
         );
     }
@@ -1509,18 +1509,18 @@ pub(crate) mod tests {
         assert_eq!(
             seen,
             BTreeMap::from([
-                ("518349".to_string(), 663),
-                ("51b0ee".to_string(), 66),
-                ("51b0f3".to_string(), 56),
-                ("51b0f8".to_string(), 65),
+                ("518349".to_string(), 616),
+                ("51b0ee".to_string(), 58),
+                ("51b0f3".to_string(), 48),
+                ("51b0f8".to_string(), 96),
                 ("51b0fd".to_string(), 73),
                 ("51b102".to_string(), 61),
-                ("51b107".to_string(), 53),
-                ("51b10c".to_string(), 42),
-                ("51b111".to_string(), 46),
-                ("51b116".to_string(), 241),
-                ("51b11b".to_string(), 431),
-                ("51b120".to_string(), 203),
+                ("51b107".to_string(), 69),
+                ("51b10c".to_string(), 78),
+                ("51b111".to_string(), 38),
+                ("51b116".to_string(), 221),
+                ("51b11b".to_string(), 441),
+                ("51b120".to_string(), 201),
             ])
         );
     }

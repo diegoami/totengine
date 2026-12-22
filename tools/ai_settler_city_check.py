@@ -82,6 +82,12 @@ def random_case(rng):
                 case["landmass_map"][case["cities"][other]["at"]] = case["landmass_map"][case["cities"][index]["at"]]
                 mover["home"] = 1 + other
         case["flags"][here] = rng.choice((0, 0x10, 0x10, 0x14, 0x30, 0x04, 0x08, 0x20, 0x80, 0x82))
+        if rng.random() < 0.08 and 0 <= case["f7c"] < len(case["table"]):
+            # Irrigation turns but no mining turns (`+0xc` set, `+0xd` zero) on the unit's own tile.
+            case["table"][case["f7c"]][4] = rng.choice((1, 5, 10))
+            case["table"][case["f7c"]][5] = 0
+            case["flags"][here] = 0x30
+            case["f158"], case["own_dist"] = 0, rng.choice((1, 2))
         case["landmass"] = case["landmass_map"][case["cities"][index]["at"]]
         for t in tiles:
             if abs(t[0] - case["cities"][index]["at"][0]) <= 3 and abs(t[1] - case["cities"][index]["at"][1]) <= 3:

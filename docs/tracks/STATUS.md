@@ -17,3 +17,5 @@ Kept by the orchestrator. One row per track.
 | D | - | - | blocked on B, C | - | - |
 | E | - | - | waiting for the owner | - | - |
 | F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | two stale survivor-list anchors, see the report |
+
+Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).

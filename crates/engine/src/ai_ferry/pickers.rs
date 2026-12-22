@@ -977,7 +977,7 @@ mod tests {
             calls += got.goto_calls.len();
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!((seen.get("514eaa").copied(), calls), (Some(2000), 274));
+        assert_eq!((seen.get("514eaa").copied(), calls), (Some(2000), 263));
     }
 
     #[test]
@@ -1063,7 +1063,7 @@ mod tests {
             calls += got.goto_calls.len();
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!((seen.get("51544e").copied(), calls), (Some(2000), 992));
+        assert_eq!((seen.get("51544e").copied(), calls), (Some(2000), 1008));
     }
 
     #[test]
@@ -1130,7 +1130,7 @@ mod tests {
             calls += got.goto_calls.len();
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!((seen.get("5156f5").copied(), calls), (Some(2000), 431));
+        assert_eq!((seen.get("5156f5").copied(), calls), (Some(2000), 440));
     }
 
     #[test]
@@ -1210,7 +1210,7 @@ mod tests {
             calls += got_calls.len();
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!((seen.get("515af3").copied(), calls), (Some(2000), 731));
+        assert_eq!((seen.get("515af3").copied(), calls), (Some(2000), 793));
     }
 
     #[test]
@@ -1291,7 +1291,7 @@ mod tests {
                 seen.get("51b1b6").copied(),
                 calls
             ),
-            (Some(1552), Some(448), 71)
+            (Some(1550), Some(450), 56)
         );
     }
 
@@ -1331,7 +1331,7 @@ mod tests {
         }
         assert_eq!(
             (seen.get("5161da").copied(), seen.get("51b1b1").copied()),
-            (Some(1524), Some(476))
+            (Some(1551), Some(449))
         );
     }
 }

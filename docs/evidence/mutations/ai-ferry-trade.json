@@ -223,5 +223,15 @@
     "loop end frame",
     "                out.mission_write = Some(0x54);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(inp.city_count.max(0)));",
     "                out.mission_write = Some(0x54);\n                out.goto_calls.push((cx, cy));\n            }\n        }\n        put(&mut out.frame, 0x134, i64::from(inp.city_count.max(0)) + 1);"
+  ],
+  [
+    "slot 0 mover",
+    "        let hold = rules.unit_hold(usize::from(u.type_id)).unwrap_or(0) as u8 as i8;\n        if u.orders",
+    "        if unit == 0 {\n            return out;\n        }\n        let hold = rules.unit_hold(usize::from(u.type_id)).unwrap_or(0) as u8 as i8;\n        if u.orders"
+  ],
+  [
+    "slot 0 walk",
+    "        while cur >= 0 {\n            let member",
+    "        while cur > 0 {\n            let member"
   ]
 ]

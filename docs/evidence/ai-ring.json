@@ -2,12 +2,18 @@
   "probe": "tools/ai_ring_check.py",
   "entry": "0x5135f7",
   "stops": {
-    "514344": 1262,
-    "51b1ca": 457,
-    "51b1c5": 44,
-    "51b1cf": 237
+    "514344": 1193,
+    "51b1c5": 52,
+    "51b1cf": 252,
+    "51b1ca": 503
   },
   "count": 2000,
   "seed": 5926,
-  "vectors_sha256": "09f61113afa1c228f73de470c4f2f3c4ca5ae8d849bab8a0452bb20ec19f3f7d"
+  "slot0": {
+    "live": 649,
+    "mover": 121,
+    "other_tile": 301,
+    "stack_mate": 227
+  },
+  "vectors_sha256": "f538df67cadf148642f73c9b829dcd10a31ebcd7f2512cb39696a579473f4f1c"
 }

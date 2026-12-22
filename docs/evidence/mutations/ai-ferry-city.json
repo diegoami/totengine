@@ -173,5 +173,10 @@
     "initial stop",
     "            stop: \"51469d\",\n            frame: BTreeMap::new(),\n            mission_write: None,\n            goto_calls: Vec::new(),\n        };\n        if inp.hold_flag != 0 {",
     "            stop: \"514344\",\n            frame: BTreeMap::new(),\n            mission_write: None,\n            goto_calls: Vec::new(),\n        };\n        if inp.hold_flag != 0 {"
+  ],
+  [
+    "slot 0 mover",
+    "        let t = usize::from(u.type_id);\n        let hold = i32::from(rules.unit_hold(t).unwrap_or(0) as u8 as i8);\n        if u.orders == 0x0c || (inp.mask & 3)",
+    "        if unit == 0 {\n            return out;\n        }\n        let t = usize::from(u.type_id);\n        let hold = i32::from(rules.unit_hold(t).unwrap_or(0) as u8 as i8);\n        if u.orders == 0x0c || (inp.mask & 3)"
   ]
 ]

@@ -36,6 +36,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_ring_gate_check as low  # noqa: E402
 import air_units_check as au  # noqa: E402
 import pillage_check as pc  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
@@ -169,6 +170,7 @@ def random_case(rng):
         "boost": [rng.choice((0, 0, 0, 0x10, 0x11, 0x01)) for _ in range(8 * LANDMASSES)],
         "cities": [rng.choice((0, 1, 2, 3, 5, 8, 12)) for _ in range(8 * LANDMASSES)],
     }
+    low.low_unit(rng, case, case["units"], 0.35)
     return case
 
 
@@ -266,9 +268,11 @@ def main():
     o = Original(binary)
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
+    slot0: dict[str, int] = {}
     lines = []
     for _ in range(args.count):
         case = random_case(rng)
+        low.tally(slot0, case)
         line, (stop, _notes) = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -278,6 +282,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

@@ -163,5 +163,10 @@
     "initial stop",
     "            stop: \"514a0f\",",
     "            stop: \"514a0e\","
+  ],
+  [
+    "slot 0 mover",
+    "        if u.orders == 0x0c || (inp.mask & 3) == 0 {\n",
+    "        if unit == 0 {\n            return out;\n        }\n        if u.orders == 0x0c || (inp.mask & 3) == 0 {\n"
   ]
 ]

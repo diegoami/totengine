@@ -2,12 +2,17 @@
   "probe": "tools/ai_ring_act_check.py",
   "entry": "0x513fef",
   "stops": {
-    "51b1c5": 955,
-    "513629": 692,
-    "51b1ca": 204,
-    "51b1cf": 149
+    "51b1c5": 926,
+    "513629": 686,
+    "51b1ca": 195,
+    "51b1cf": 193
   },
   "count": 2000,
   "seed": 5924,
-  "vectors_sha256": "ed41e745d7654439a8c5dc0335d03a185d2fc0cccb3bf1658c29a8b4e455b05d"
+  "slot0": {
+    "live": 554,
+    "mover": 234,
+    "stack_mate": 320
+  },
+  "vectors_sha256": "67e22088040b96755b751c616f6f739f1d4cb23bc730956bc01976cce76db0eb"
 }

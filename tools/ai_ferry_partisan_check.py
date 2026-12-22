@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_ring_common as rc  # noqa: E402
+import ai_ring_gate_check as low  # noqa: E402
 import air_units_check as au  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
 
@@ -37,7 +38,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.3)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.3, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     tids = sorted(au.UNIT_TYPES)
@@ -50,6 +51,7 @@ def random_case(rng):
         case["roles"][t] = rng.choice((0, 3, 4, 5, 5, 6, 7, 9))
     case["type_id"] = rng.choice((9, 9, 9, 9, 3))
     case["found"] = rng.choice((0, 0, 0, 1))
+    low.low_unit(rng, case, case["units"][1:], 0.25)
     case["visible"] = {u["slot"]: rng.choice((0xFF, 0x00, 1 << me, rng.randrange(256))) for u in case["units"]}
     for a in range(8):
         for b in range(8):
@@ -107,9 +109,11 @@ def main():
     o = Original(binary)
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
+    slot0: dict[str, int] = {}
     lines = []
     for _ in range(args.count):
         case = random_case(rng)
+        low.tally(slot0, {**case, "dead_units": case["dead"] + case["other_map"]})
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -119,6 +123,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

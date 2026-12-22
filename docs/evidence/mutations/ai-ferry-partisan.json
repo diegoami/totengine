@@ -113,5 +113,15 @@
     "exit",
     "        if found != 0 {\n            out.stop = \"51b1b6\";",
     "        if found == 0 {\n            out.stop = \"51b1b6\";"
+  ],
+  [
+    "slot 0 mover",
+    "        if inp.type_id != 9 {\n",
+    "        if unit == 0 {\n            return out;\n        }\n        if inp.type_id != 9 {\n"
+  ],
+  [
+    "slot 0 target",
+    "        let mut slot = 0i32;\n        while inp.unit_count > slot {",
+    "        let mut slot = 1i32;\n        while inp.unit_count > slot {"
   ]
 ]

@@ -118,5 +118,10 @@
     "initial stop",
     "        let mut out = Role4Prelude {\n            stop: \"513464\",",
     "        let mut out = Role4Prelude {\n            stop: \"512950\","
+  ],
+  [
+    "slot 0 mover",
+    "        if inp.nearest_dist == 0 && (self.units[unit].work as i8) < 0 {\n",
+    "        if unit == 0 {\n            return out;\n        }\n        if inp.nearest_dist == 0 && (self.units[unit].work as i8) < 0 {\n"
   ]
 ]

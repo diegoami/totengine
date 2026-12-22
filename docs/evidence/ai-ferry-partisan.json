@@ -2,10 +2,15 @@
   "probe": "tools/ai_ferry_partisan_check.py",
   "entry": "0x515d07",
   "stops": {
-    "51b1b6": 448,
-    "515f49": 1552
+    "51b1b6": 450,
+    "515f49": 1550
   },
   "count": 2000,
   "seed": 5931,
-  "vectors_sha256": "59c1b86107e441f31914380812afa8f70086510bd871c027b134adbd0721cffd"
+  "slot0": {
+    "live": 494,
+    "mover": 132,
+    "other_tile": 362
+  },
+  "vectors_sha256": "0b52c65db2eadef8f4065f1a01ae285818c1b14aa7eae81ad06e184f7c09eed5"
 }

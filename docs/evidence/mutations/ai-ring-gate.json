@@ -148,5 +148,15 @@
     "nearest zero record",
     "                    .map_or(0, |c| i32::from(c.owner as u8 as i8));\n                let word",
     "                    .map_or(1, |c| i32::from(c.owner as u8 as i8));\n                let word"
+  ],
+  [
+    "slot 0 mover",
+    "        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0;\n",
+    "        if unit == 0 {\n            return out;\n        }\n        let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & STANDS_ANYWHERE != 0;\n"
+  ],
+  [
+    "slot 0 stack head",
+    "if self.stack_sum(rules, head, 2) >= 2 {",
+    "if head > 0 && self.stack_sum(rules, head, 2) >= 2 {"
   ]
 ]

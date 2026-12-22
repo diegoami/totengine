@@ -273,5 +273,10 @@
     "ring weight sign",
     "if (inp.words as i32) < weight",
     "if (inp.words as i16 as i32) < weight"
+  ],
+  [
+    "slot 0 mover",
+    "        let mut want = 0i32;\n",
+    "        if unit == 0 {\n            return out;\n        }\n        let mut want = 0i32;\n"
   ]
 ]

@@ -2,10 +2,15 @@
   "probe": "tools/ai_ring_gate_check.py",
   "entry": "0x513629",
   "stops": {
-    "5137ff": 1527,
-    "514287": 473
+    "514287": 502,
+    "5137ff": 1498
   },
   "count": 2000,
   "seed": 5921,
-  "vectors_sha256": "a623ab22c33632c64a4e0e9389927c50f25e6cfa978afde884af5ba943534dd6"
+  "slot0": {
+    "live": 595,
+    "mover": 117,
+    "other_tile": 478
+  },
+  "vectors_sha256": "3e2b3c3b1bb5ef8d94d556fe1c14e5de1b3f94c9baf92e6d8b620aba53bcebb7"
 }

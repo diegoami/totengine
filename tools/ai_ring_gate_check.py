@@ -39,8 +39,33 @@ class Original(rc.Original):
     STOPS = STOPS
 
 
+def low_unit(rng, case, pool, rate):
+    """With probability `rate`, move one unit of `pool` to unit slot 0 when no unit holds it."""
+    if rng.random() < rate:
+        pool = list(pool)
+        if pool and all(u["slot"] != 0 for u in case["units"]):
+            rc.move_to_low_slot(case, rng.choice(pool), 0)
+
+
+def stack_mates(case):
+    """The other units on the mover's tile."""
+    mover = case["units"][0]
+    return [u for u in case["units"][1:] if u["at"] == mover["at"]]
+
+
+def tally(slot0, case):
+    """Count the case by who holds unit slot 0 (`dead_units`: slots that hold no live unit on the active map)."""
+    gone = set(case.get("dead_units", ()))
+    for u in case["units"]:
+        if u["slot"] == 0 and u["slot"] not in gone:
+            who = ("mover" if u is case["units"][0] else
+                   "stack_mate" if u["at"] == case["units"][0]["at"] else "other_tile")
+            slot0[who] = slot0.get(who, 0) + 1
+            slot0["live"] = slot0.get("live", 0) + 1
+
+
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.5)))
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.5)), slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     # Units around the mover: own and foreign stacks on the ring tiles.
@@ -67,6 +92,7 @@ def random_case(rng):
             owner = case["cities"][case["nearest"] - 1]["owner"]
             case["words"][(me, owner)] = rng.choice((0x4, 0x4, 0x6, 0x2004, 0x14))
             case["near_dist"] = rng.choice((0, 1, 2, 3, 3, 4))
+    low_unit(rng, case, case["units"][1:], 0.25)
     return case
 
 
@@ -100,9 +126,11 @@ def main():
     o = Original(binary)
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
+    slot0: dict[str, int] = {}
     lines = []
     for _ in range(args.count):
         case = random_case(rng)
+        tally(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -112,6 +140,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

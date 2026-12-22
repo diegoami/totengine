@@ -78,5 +78,10 @@
     "note xy",
     "out.note = Some((i32::from(u.owner & 0x0F), x, y));",
     "out.note = Some((i32::from(u.owner & 0x0F), y, x));"
+  ],
+  [
+    "slot 0 mover",
+    "if inp.moves > inp.move_byte ||",
+    "if unit == 0 || inp.moves > inp.move_byte ||"
   ]
 ]

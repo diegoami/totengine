@@ -138,5 +138,10 @@
     "answer frame",
     "put(&mut out.frame, 0xc4, answer);",
     "put(&mut out.frame, 0xc4, answer + 1);"
+  ],
+  [
+    "slot 0 mover",
+    "        if inp.type_id != 9 || inp.city < 0 {\n",
+    "        if unit == 0 {\n            return out;\n        }\n        if inp.type_id != 9 || inp.city < 0 {\n"
   ]
 ]

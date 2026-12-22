@@ -118,5 +118,10 @@
     "loop end",
     "put(&mut out.frame, 0x134, i64::from(inp.city_count.max(0)));\n        out\n    }\n}\n\n/// What the exploration",
     "put(&mut out.frame, 0x134, i64::from(inp.city_count.max(0)) + 1);\n        out\n    }\n}\n\n/// What the exploration"
+  ],
+  [
+    "slot 0 mover",
+    "        let me = i32::from(u.owner & 0x0F);\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let sites = SiteMap::from_world(self);\n        let mut best = 999i32;\n",
+    "        if unit == 0 {\n            return out;\n        }\n        let me = i32::from(u.owner & 0x0F);\n        let (ux, uy) = (i32::from(u.x), i32::from(u.y));\n        let sites = SiteMap::from_world(self);\n        let mut best = 999i32;\n"
   ]
 ]

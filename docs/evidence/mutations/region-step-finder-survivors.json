@@ -6,7 +6,7 @@
  ],
  [
   "near test",
-  "                if self.half_distance(from, goal) < FAR {\n                    let found",
-  "                if self.half_distance(from, goal) <= FAR {\n                    let found"
+  "                    if self.half_distance(from, goal) < FAR {\n                        let found",
+  "                    if self.half_distance(from, goal) <= FAR {\n                        let found"
  ]
 ]

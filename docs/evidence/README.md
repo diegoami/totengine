@@ -9747,7 +9747,7 @@ AI has none of the unit AI's frame). Findings:
   per-type count — the "second missile" rule is the only type-dependent gate. The two self-launch vectors (the launch
   tile == the unit's tile, possible because `0x57054f` also demands an owner nibble other than 0xf and the harness
   leaves the mover's tile unowned) are faithful.
-- **22 breakages** ([`mutations/ai-missile.json`](mutations/ai-missile.json)) are killed, 2 documented survivors
+- **21 breakages** ([`mutations/ai-missile.json`](mutations/ai-missile.json)) are killed, 2 documented survivors
   ([`mutations/ai-missile-survivors.json`](mutations/ai-missile-survivors.json)): the hostile-holder penalty (any
   value at or above the greatest possible stack-and-size bonus is unobservable — a candidate that pays it can never
   be adopted, and 16 unit slots cap the ring's bonus far below 99) and the stack walk's `fast` argument (the global
@@ -10282,7 +10282,8 @@ earlier blocks; the tables the engine does not model (`0x5f6a70`, `0x5f6e70`, `0
 **Low unit slots.** `ai_ring_common.base_case(rng, ..., slot0_rate=r)` puts one unit of a share `r` of the cases in unit slot 0 or 1 (the mover, or the first unit added on an
 empty tile); `move_to_low_slot(case, unit, low)` does it for a unit of the probe's choice. The default 0.0 draws no random number, so the committed vectors of every probe
 regenerate bit-identically. A probe's vectors hold a unit in a low slot only if the probe turns the option on (or, like `tools/ai_loop_check.py`, places one itself).
-Since track B1 every ring and ferry probe turns this on (shares in each report json's `slot0` field). The shared helpers `low_unit`, `stack_mates` and `tally` live in `tools/ai_ring_gate_check.py`.
+Since track B1 every ring and ferry probe turns this on (shares in each report json's `slot0` field). The shared helpers `low_unit`, `stack_mates` and `tally` live in `tools/ai_ring_gate_check.py`. Since track B6 the rest, diplomat, caravan and missile probes do so too (shares in the same field), drawing the slot from a separate random
+stream, so their other cases are unchanged.
 
 **Tile gate** `0x513629`..`0x5137ff` ([`tools/ai_ring_gate_check.py`](../../tools/ai_ring_gate_check.py);
 [`ai-ring-gate.json`](ai-ring-gate.json), [`ai-ring-gate-vectors.txt`](ai-ring-gate-vectors.txt); stops `5137ff`

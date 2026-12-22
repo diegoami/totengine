@@ -12,7 +12,7 @@ Kept by the orchestrator. One row per track.
 | B3 | session_01DzM9LNBC8YvXGy7DV6TjJ5 | `claude/track-b3-slot0-air-notes` | merged and registered | 3f89c8fe | - |
 | B4 | session_01DzM9LQn1BuMQzzDGpRuXU7 | `claude/track-b4-slot0-role-blocks` | merged and registered | b824afaa | - |
 | B5 | session_01DzM9LPHVAb9vUog6sBnzia | `claude/track-b5-slot0-direction-loop` | running (Sonnet) | - | - |
-| B6 | session_01DzM9LQEhXLXC97NUfmFPiV | `claude/track-b6-slot0-rest-roles` | running (Sonnet) | - | - |
+| B6 | session_01DzM9LQEhXLXC97NUfmFPiV | `claude/track-b6-slot0-rest-roles` | merged and registered | 5f7cbaf1 | - |
 | C | session_01DzM9LLuqcycg6UEVWtifvE | `claude/track-c-human-unit-loop` | merged and registered | 0e368586 | - |
 | D | - | - | blocked on B, C | - | - |
 | E | - | - | waiting for the owner | - | - |

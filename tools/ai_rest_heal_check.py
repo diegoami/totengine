@@ -41,6 +41,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_ring_gate_check as low  # noqa: E402
 import air_units_check as au  # noqa: E402
 import airlift_paradrop_check as ap  # noqa: E402
 import pillage_check as pc  # noqa: E402
@@ -133,7 +134,7 @@ def targeted_stack(case, rng, mover_def, comp_def, turn=None):
     return mover
 
 
-def random_case(rng):
+def random_case(rng, slots):
     case = ua.random_case(rng)
     mover = case["units"][0]
     mover["owner"] = rng.randrange(1, 8)
@@ -257,6 +258,14 @@ def random_case(rng):
         turn = ((-mover["slot"]) & 7) + 8
         mover = targeted_stack(case, rng, 1, 9, turn=turn)
         mover["orders"] = 3
+        case["periodic"] = True
+    # Slot 0: a stack mate, a unit on a neighbour, or the mover.
+    low.low_unit(slots, case, low.stack_mates(case), 0.3)
+    others = [u for u in case["units"][1:] if u["at"] != case["units"][0]["at"]]
+    low.low_unit(slots, case, others, 0.15)
+    low.low_unit(slots, case, case["units"][:1], 0.2)
+    if case.get("periodic"):
+        case["turn"] = ((-case["units"][0]["slot"]) & 7) + 8
     return case
 
 
@@ -373,10 +382,13 @@ def main():
     binary = (Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()
     o = Original(binary)
     rng = random.Random(args.seed)
+    slots = random.Random(f"slot0:{args.seed}")  # its own stream: the cases stay as they were
+    slot0: dict[str, int] = {}
     stops: dict[str, int] = {}
     lines = []
     for _ in range(args.count):
-        case = random_case(rng)
+        case = random_case(rng, slots)
+        low.tally(slot0, case)
         line, (stop, _writes) = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -386,6 +398,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

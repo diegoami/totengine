@@ -32,6 +32,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_ring_gate_check as low  # noqa: E402
 import air_units_check as au  # noqa: E402
 import airlift_paradrop_check as ap  # noqa: E402
 import ai_rest_check as ar  # noqa: E402
@@ -57,7 +58,7 @@ class Original(ub.Original):
     }
 
 
-def random_case(rng):
+def random_case(rng, slots):
     case = ua.random_case(rng)
     mover = case["units"][0]
     mover["owner"] = rng.randrange(1, 8)
@@ -77,6 +78,7 @@ def random_case(rng):
     # The tile's landmass local: the harness's map holds one land landmass (1)
     # and ocean (2), so 2 exercises the landmass refusal of every city.
     case["landmass"] = rng.choice((1, 1, 1, 1, 2))
+    low.low_unit(slots, case, [mover], 0.25)
     return case
 
 
@@ -129,10 +131,13 @@ def main():
     binary = (Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()
     o = Original(binary)
     rng = random.Random(args.seed)
+    slots = random.Random(f"slot0:{args.seed}")  # its own stream: the cases stay as they were
+    slot0: dict[str, int] = {}
     stops: dict[str, int] = {}
     lines = []
     for k in range(args.count):
-        case = random_case(rng)
+        case = random_case(rng, slots)
+        low.tally(slot0, case)
         line, (stop, _after) = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -142,6 +147,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

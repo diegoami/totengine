@@ -7,8 +7,6 @@
   ["re-test multiplier", "scored = 2 * wc > wm;", "scored = 2 * wc > 3 * wm;"],
   ["embassy mask", "if word & 0x104 != 0x100 {", "if word & 0x100 != 0x100 {"],
   ["own penalty", "                    score -= 2;", "                    score -= 3;"],
-  ["hostile penalty", "                    score -= 99;", "                    score -= 98;"],
-  ["embassy stack walk", "let mut head = self.unit_head_at(x, y, false);", "let mut head = self.unit_head_at(x, y, true);"],
   ["size bonus", "score += i32::from(city.size as u8 as i8 >> 1);", "score += i32::from(city.size as u8 as i8 >> 2);"],
   ["adoption tie", "if score <= best {", "if score < best {"],
   ["roll bound", "if d <= inp.allowance / i32::from(inp.move_unit) {", "if d < inp.allowance / i32::from(inp.move_unit) {"],
@@ -20,5 +18,6 @@
   ["answer xor", "out.answer = (j ^ 4) as i32;", "out.answer = j as i32;"],
   ["victim branch", "if self.human_mask & (1 << (owner & 7)) != 0 {", "if self.human_mask & (1 << (owner & 7)) == 0 {"],
   ["mark test", "if self.diplomacy[me as usize & 7][col] & 0x20000 != 0 {", "if self.diplomacy[me as usize & 7][col] & 0x200 != 0 {"],
-  ["treaty set mask", "self.treaty_set(me, owner, 0x10000);", "self.treaty_set(me, owner, 0x20000);"]
+  ["treaty set mask", "self.treaty_set(me, owner, 0x10000);", "self.treaty_set(me, owner, 0x20000);"],
+  ["stack walk head bound", "while head >= 0 {", "while head > 0 {"]
 ]

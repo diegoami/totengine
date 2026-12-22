@@ -7,6 +7,10 @@
     "51b224": 103
   },
   "founded": 103,
-  "vectors_sha256": "3a149fc7d8c4a7636a067669d67bc1a3412729d8ef254953ab5ad5917c093509",
+  "slot0": {
+    "live": 500,
+    "mover": 500
+  },
+  "vectors_sha256": "210c86ebd5fb6c5d0fc9410021ad4402afc758f5173d1c80d746a559a8b15a8d",
   "scope": "The unit AI's rest block, the head and the role-5 turn-1 founder branch:\n`0x50ee31` from `0x510ee4` to the exits `0x51b224`/`0x51b0bb`/`0x5110d3` (#114).\n\nThe probe class of part B again: the unit AI is entered at `0x510ee4` from a sentinel frame\nwith the locals the head reads (the effective role `-0xe0`, the unit `-0x168`, the owner\n`-0x180`, the tile `-0xd0`/`-0xe4`, the landmass `-0xfc`, the nearest city's distance `-0x178`\nand its landmass-like `-0x100`), and stops at the role-5 branch's exits `0x51b224` (the founding\nissued) and `0x51b0bb` (its dead pad), or at the shared continuation `0x5110d3` (the next\nsub-slice's entry). The founding `0x4a3201` is stubbed and reported; the plan-slot consumer\n`0x4792e5` runs natively (the harness's plan table is zero, so it clears nothing).\n\nWhat it does: the head writes `-0x150` (role == 5), `-0x154` (the type's role byte\n`0x5f4712 + 40*type` == 5) and `-0x34` \u2014 the tile quality `0x5703be` clamped to 8 when the\nnearest city is within 3 on the unit's landmass, zeroed by an ocean tile (`0x57012c`) or a\npolluted flag byte (`0x570f15 & 0x82 == 0x80`). A role-5 unit then founds (`0x4a3201(unit, -1, 0)`,\ntail `51b224`) only when the civ's city-count word `0x5f6910` is 0, the turn `0x607648` is 1, the\nunit stands exactly on its leader's preset (`0x5d1508`/`0x5d1538` at the leader id `0x5f68ae`) and\n`-0x34 >= 8`; otherwise the branch leaves at `51b0bb` (a dead pad). Any other role passes straight\nto `0x5110d3`."
 }

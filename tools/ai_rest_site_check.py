@@ -36,6 +36,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_ring_gate_check as low  # noqa: E402
 import air_units_check as au  # noqa: E402
 import airlift_paradrop_check as ap  # noqa: E402
 import ai_rest_check as ar  # noqa: E402
@@ -88,7 +89,7 @@ class Original(ub.Original):
         return super().run_part(locals_)
 
 
-def random_case(rng):
+def random_case(rng, slots):
     case = ua.random_case(rng)
     mover = case["units"][0]
     mover["owner"] = rng.randrange(1, 8)
@@ -108,6 +109,7 @@ def random_case(rng):
     # Near the east-west edges the ring's x wrap is exercised.
     if rng.random() < 0.2:
         mover["at"] = (rng.choice((1, 18)), mover["at"][1])
+    low.low_unit(slots, case, [mover], 0.25)
     return case
 
 
@@ -165,10 +167,17 @@ HEADER = (
     " unit_after(+0x11,+0xe,+0x14,+0x16,+0x10) founded plan_write\n")
 
 
-def run(binary, count, seed=5805):
+def run(binary, count, seed=5805, tally=None):
     o = Original(binary)
     rng = random.Random(seed)
-    return [run_case(o, random_case(rng)) for _ in range(count)]
+    slots = random.Random(f"slot0:{seed}")  # its own stream: the cases stay as they were
+    results = []
+    for _ in range(count):
+        case = random_case(rng, slots)
+        if tally is not None:
+            low.tally(tally, case)
+        results.append(run_case(o, case))
+    return results
 
 
 def main():
@@ -181,7 +190,8 @@ def main():
     if not home:
         raise SystemExit("CIVTOT_HOME is not set")
     binary = (Path(home) / "civ2.bak").read_bytes()
-    results = run(binary, args.cases)
+    slot0 = {}
+    results = run(binary, args.cases, tally=slot0)
     text = HEADER + "\n".join(line for line, _ in results) + "\n"
     stops = {}
     founded = plan_writes = 0
@@ -193,7 +203,7 @@ def main():
               "routines": "0x50ee31 (unit AI) from 0x5110d3 to the 0x511491 exits",
               "cases": len(results), "stops": dict(sorted(stops.items())),
               "founded": founded, "plan_writes": plan_writes,
-              "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(), "scope": __doc__.strip()}
+              "slot0": dict(sorted(slot0.items())), "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(), "scope": __doc__.strip()}
     if args.vectors:
         args.vectors.write_text(text)
     if args.report:

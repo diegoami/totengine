@@ -9,5 +9,11 @@
   },
   "count": 2000,
   "seed": 5835,
-  "vectors_sha256": "a0a8ded69b5c9ae4e32e3a7c11ddad0e174ca770692783cc3d787e65805591f0"
+  "slot0": {
+    "live": 895,
+    "mover": 275,
+    "other_tile": 112,
+    "stack_mate": 508
+  },
+  "vectors_sha256": "581d10f79d7212f73fcf0e0744df5179c7f0aba1b3201336dd1f0dc96a327d6c"
 }

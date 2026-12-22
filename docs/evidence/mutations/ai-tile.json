@@ -278,5 +278,8 @@
   "pass stop",
   "        out.stop = \"518e9b\";",
   "        out.stop = \"518c2f\";"
- ]
+ ],
+ ["walk head slot 0", "while cur >= 0 {", "while cur > 0 {"],
+ ["danger head slot 0", "&& cur < 0 {", "&& cur <= 0 {"],
+ ["sea head slot 0", "!(cur >= 0 && owner", "!(cur > 0 && owner"]
 ]

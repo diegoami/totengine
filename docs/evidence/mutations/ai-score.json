@@ -508,5 +508,7 @@
   "final frame",
   "        put(&mut out.frame, 0x14, i64::from(score));\n        out\n    }",
   "        out\n    }"
- ]
+ ],
+ ["gate head slot 0", "if head >= 0\n                && inp.owner == civ", "if head > 0\n                && inp.owner == civ"],
+ ["general head slot 0", "if head >= 0 && inp.owner == civ {", "if head > 0 && inp.owner == civ {"]
 ]

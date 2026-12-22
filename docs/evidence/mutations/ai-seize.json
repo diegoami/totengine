@@ -303,5 +303,6 @@
   "capture unit",
   "out.capture = Some((inp.head, civ as i32));",
   "out.capture = Some((unit as i32, civ as i32));"
- ]
+ ],
+ ["head slot 0", "if inp.head < 0 || inp.head_orders", "if inp.head <= 0 || inp.head_orders"]
 ]

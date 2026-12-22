@@ -513,5 +513,7 @@
   "capture args",
   "out.calls.push(format!(\"capture:{def}:{civ}\"));",
   "out.calls.push(format!(\"capture:{}:{civ}\", inp.head));"
- ]
+ ],
+ ["defender slot 0", "if def < 0 {", "if def <= 0 {"],
+ ["flagged walk slot 0", "while cur >= 0 {", "while cur > 0 {"]
 ]

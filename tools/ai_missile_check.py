@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_ring_gate_check as low  # noqa: E402
 import air_units_check as au  # noqa: E402
 import airlift_paradrop_check as ap  # noqa: E402
 import pillage_check as pc  # noqa: E402
@@ -73,7 +74,15 @@ def stack_units(case, at, owner, n, rng):
         case["placement"].append(slot)
 
 
-def random_case(rng):
+def random_case(rng, slots):
+    case = draw_case(rng)
+    # Slot 0: a unit of a stack (the holder walks must reach it), else now and then the mover.
+    low.low_unit(slots, case, case["units"][1:], 0.5)
+    low.low_unit(slots, case, case["units"][:1], 0.25)
+    return case
+
+
+def draw_case(rng):
     case = ua.random_case(rng)
     mover = case["units"][0]
     mover["owner"] = rng.randrange(1, 8)
@@ -325,10 +334,17 @@ HEADER = (
     "# treaty_words_after(a>b for pairs touching me) stamps_after\n")
 
 
-def run(binary, count, seed=575):
+def run(binary, count, seed=575, tally=None):
     o = Original(binary)
     rng = random.Random(seed)
-    return [run_case(o, random_case(rng)) for _ in range(count)]
+    slots = random.Random(f"slot0:{seed}")  # its own stream: the cases stay as they were
+    results = []
+    for _ in range(count):
+        case = random_case(rng, slots)
+        if tally is not None:
+            low.tally(tally, case)
+        results.append(run_case(o, case))
+    return results
 
 
 def main():
@@ -341,13 +357,14 @@ def main():
     if not home:
         raise SystemExit("CIVTOT_HOME is not set")
     binary = (Path(home) / "civ2.bak").read_bytes()
-    results = run(binary, args.cases)
+    slot0 = {}
+    results = run(binary, args.cases, tally=slot0)
     text = HEADER + "\n".join(line for line, _ in results) + "\n"
     launched = sum(1 for _, a in results if a[0] != 8)
     moved = sum(1 for _, a in results if a[2] >= 0)
     report = {"binary_sha256": hashlib.sha256(binary).hexdigest(),
               "routines": "0x50cdf5 with everything it calls (0x568da2 stubbed per case)",
-              "cases": len(results), "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),
+              "cases": len(results), "slot0": dict(sorted(slot0.items())), "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),
               "scope": __doc__.strip(), "launches": launched, "launch_tiles": moved}
     if args.vectors:
         args.vectors.write_text(text)

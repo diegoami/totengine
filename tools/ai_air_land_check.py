@@ -73,6 +73,25 @@ def random_case(rng):
             if rng.random() < 0.8:
                 c["owner"] = me
         case["strike"] = -1
+        own = [c for c in case["cities"] if c["owner"] == me]
+        if own and all(u["slot"] != 0 for u in case["units"]) and rng.random() < 0.25:
+            # The first own city, next to the unit's point, already holds as many landing types as the mover's stack,
+            # with slot 0 among them (the city the block must pass over).
+            city = own[0]
+            beside = [t for t in rc.neighbours(case["at"])
+                      if t in case["terrain"] and t != mover["at"] and t not in {c["at"] for c in case["cities"]}]
+            if beside:
+                city["at"] = rng.choice(beside)
+            case["units"], case["placement"] = [mover], [mover["slot"]]  # room under the unit cap
+            kind = rng.choice(tids)
+            case["flags_word"][kind] = 0x1000
+            for _ in range(2):
+                rc.add_unit(case, kind, me, mover["at"], cap=au.SLOTS - 2)
+            for _ in range(rng.choice((3, 4, 5))):
+                rc.add_unit(case, kind, me, city["at"], cap=au.SLOTS - 2)
+            held = [u for u in case["units"][1:] if u["at"] == city["at"]]
+            if held and all(u["slot"] != 0 for u in case["units"]):  # `add_unit` may have used it
+                rc.move_to_low_slot(case, held[-1], 0)
         # Slot 0 as a stack mate: of the mover (the landing count walks its stack) or in an own city (its head).
         if all(u["slot"] != 0 for u in case["units"]) and rng.random() < 0.3:
             homes = {c["at"] for c in case["cities"]} | {mover["at"]}
@@ -85,7 +104,12 @@ def random_case(rng):
     case["mission"] = 0
     case["flags"] = {t: rng.choice((0, 0x01, 0x02, 0x40)) for t in near if rng.random() < 0.2}
     if rng.random() < 0.2:
+        for u in case["units"]:  # the whole stack: a mixed one would not count above 1
+            if u["at"] == mover["at"]:
+                u["owner"] = 0
         mover["owner"] = 0  # civ 0 owns the dead city slot 0 too: its live word must be tested
+        if rng.random() < 0.4:  # within reach of the dead city's tile
+            case["at"] = rng.choice(((0, 0), (1, 1), (2, 0), (0, 2)))
     if rng.random() < 0.25:
         # A strike onto a boxed-in target: its neighbours hold units, except (sometimes) one, perhaps the last.
         case["units"] = [mover]

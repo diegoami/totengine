@@ -79,15 +79,6 @@ def random_case(rng):
         case["ai"][i] = (at[0], at[1], case["args"]["map"], case["args"]["kind"], rng.choice((1, 5, 9, 20)))
         j = rng.randrange(16)
         case["plan"][j] = (at[0], at[1], case["args"]["map"], case["args"]["kind"], rng.choice((1, 5, 9, 20)))
-    if case["routine"] == "ai_note" and rng.random() < 0.15:
-        # The table's far end: full and descending, the note belongs near the last entries (the run shift stops at 47), or the
-        # note is held in the last entry.
-        case["ai"] = [(rng.choice(spots)[0], rng.choice(spots)[1], 0, rng.choice((1, 2, 3, 4)), 100 - i) for i in range(48)]
-        if rng.random() < 0.5:
-            case["args"]["value"] = rng.choice((56, 55, 54, 53))
-        else:
-            case["ai"][47] = (at[0], at[1], case["args"]["map"], case["args"]["kind"], 53)
-            case["args"]["value"] = rng.choice((50, 53))
     case["active"] = civ if rng.random() < 0.8 else rng.randrange(8)
     case["humans"] = rng.choice((0, 0, 0, 0xFE, 1 << civ, rng.randrange(256)))
     case["roles"] = {t: rng.choice((0, 1, 2, 3, 4, 5, 5)) for t in tids}
@@ -97,18 +88,33 @@ def random_case(rng):
     if case["routine"] == "ai_note" and rng.random() < 0.7:
         # The go-to part: the active, non-human civ notes a kind-2 or kind-3 task; its units of that role, near, with moves left, go.
         case["active"] = civ if rng.random() < 0.75 else (civ + 1) % 8  # the other civ's note sends nobody
-        case["humans"] &= ~(1 << civ) & 0xFF
+        if rng.random() < 0.85:  # a human civ's note sends nobody
+            case["humans"] &= ~(1 << civ) & 0xFF
+        else:
+            case["humans"] |= 1 << civ
         case["args"]["kind"] = rng.choice((2, 3, 2, 3, 1, 4))  # kinds 1 and 4 send nobody either
         case["args"]["map"] = 0
-        near = [t for t in tiles if abs(t[0] - at[0]) <= 3 and abs(t[1] - at[1]) <= 3] or tiles
+        # Near across the seam too: the distance wraps in x only.
+        near = [t for t in tiles if min(abs(t[0] - at[0]), 20 - abs(t[0] - at[0])) <= 3 and abs(t[1] - at[1]) <= 3] or tiles
         for u in case["units"]:
             if u["owner"] == civ:
                 u["at"] = rng.choice(near)
-                u["spent"] = case["spent"][u["slot"]] = rng.choice((0, 0, 1, 3))
+                u["spent"] = case["spent"][u["slot"]] = rng.choice((0, 0, 1, 2, 3, 4, 5, 6, 30))  # 30: no moves left
                 u["orders"] = rng.choice((0xFF, 0xFF, 5, 3))
+                if rng.random() < 0.6:  # on the note's landmass, so the distance test is reached
+                    case["landmass_map"][u["at"]] = case["landmass_map"][at]
                 if rng.random() < 0.6:
                     case["roles"][u["type"]] = case["args"]["kind"]
         case["ai"] = [(7, 7, 5, -1, 0)] * 48 if rng.random() < 0.5 else case["ai"]
+    if case["routine"] == "ai_note" and rng.random() < 0.25:
+        # The table's far end: full and descending, the note belongs near the last entries (the run shift stops at 47), or the
+        # note is held in the last entry.
+        case["ai"] = [(rng.choice(spots)[0], rng.choice(spots)[1], 0, rng.choice((1, 2, 3, 4)), 100 - i) for i in range(48)]
+        if rng.random() < 0.5:
+            case["args"]["value"] = rng.choice((56, 55, 54, 53))
+        else:
+            case["ai"][47] = (at[0], at[1], case["args"]["map"], case["args"]["kind"], 53)
+            case["args"]["value"] = rng.choice((50, 53))
     case["orders"] = mover["orders"]
     case["mission"] = 0
     case["goto"] = (-1, -1)

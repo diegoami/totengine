@@ -10652,7 +10652,7 @@ Every role block of the unit AI ends in one of two shared tails: **apply the cho
 [`tools/ai_apply_check.py`](../../tools/ai_apply_check.py) ([`ai-apply.json`](ai-apply.json), [`ai-apply-vectors.txt`](ai-apply-vectors.txt)) enter the unpatched civ2.bak routine
 at those addresses from sentinel frames and stop at the epilogue `0x51b2ba`, 2,000 contexts each (the spend-all-movement `0x56cddc` is recorded and the vector holds the
 allowance `0x568da2` it writes to `+0xa`; the stack counter `0x56b92f` runs natively and the vector holds the stack's roles). The kernels are
-[`engine::ai_ferry::tail`](../../crates/engine/src/ai_ferry/tail.rs) (**not wired**; `native_tail_vectors`, **46 breakages**, and `native_apply_vectors`, **26 breakages**, 1 documented
+[`engine::ai_ferry::tail`](../../crates/engine/src/ai_ferry/tail.rs) (**not wired**; `native_tail_vectors`, **46 breakages**, and `native_apply_vectors`, **27 breakages**, 1 documented
 equivalent ([`mutations/ai-tail.json`](mutations/ai-tail.json), [`mutations/ai-apply.json`](mutations/ai-apply.json))):
 
 - **Finish** (`finish`): a unit with orders none (`0xff`), `0x10`, 1 or 2 ends its turn: orders `0x10` set the mission byte (`+0xe`) to `0x30`; a unit whose type domain (`+9`) is 1 gets orders
@@ -10665,6 +10665,9 @@ equivalent ([`mutations/ai-tail.json`](mutations/ai-tail.json), [`mutations/ai-a
   advanced-flag bit `0x10`, else the landing table's byte of the terrain is not -2) gives go-to orders `0x1c` with that destination, else orders `0xff` and the movement is spent; the
   finishing block follows either way.
 
+A live unit is in slot 0 in 29% of the finishing contexts and 31% of the apply contexts (track B4). The finishing vectors carry no slots (`finish` reads the record and the stack's
+roles only), so slot 0 is exercised there on the native side only.
+
 ## The unit AI's role blocks after the settler section (`0x518349`..`0x518c2a`)
 
 The generic role code after the settler section starts with four blocks, each checked by its own probe from a sentinel frame
@@ -10672,9 +10675,9 @@ The generic role code after the settler section starts with four blocks, each ch
 [`tools/ai_join_check.py`](../../tools/ai_join_check.py), [`tools/ai_walk_check.py`](../../tools/ai_walk_check.py); `ai-goto`, `ai-role1`, `ai-join`, `ai-walk` `.json` and
 `-vectors.txt` in this directory), 2,000 native contexts each, with the kernels in
 [`engine::ai_ferry::goto_block`](../../crates/engine/src/ai_ferry/goto_block.rs), [`role1`](../../crates/engine/src/ai_ferry/role1.rs),
-[`join`](../../crates/engine/src/ai_ferry/join.rs) and [`walk`](../../crates/engine/src/ai_ferry/walk.rs) (**not wired**; `native_goto_vectors` (**48 breakages**, 2 documented
-equivalents), `native_role1_vectors` (**73 breakages**), `native_join_vectors` (**31 breakages**), `native_walk_vectors` (**41 breakages**);
-[`mutations/ai-goto.json`](mutations/ai-goto.json), [`ai-role1.json`](mutations/ai-role1.json), [`ai-join.json`](mutations/ai-join.json), [`ai-walk.json`](mutations/ai-walk.json)):
+[`join`](../../crates/engine/src/ai_ferry/join.rs) and [`walk`](../../crates/engine/src/ai_ferry/walk.rs) (**not wired**; `native_goto_vectors` (**49 breakages**, 2 documented
+equivalents), `native_role1_vectors` (**74 breakages**), `native_join_vectors` (**32 breakages**), `native_walk_vectors` (**42 breakages**);
+[`mutations/ai-goto.json`](mutations/ai-goto.json), [`ai-role1.json`](mutations/ai-role1.json), [`ai-join.json`](mutations/ai-join.json), [`ai-walk.json`](mutations/ai-walk.json)). A live unit is in slot 0 in 24% (go-to), 25% (role-1), 12% (join) and 21% (walk) of the contexts (track B4):
 
 - **Go-to block** (`0x518349..0x518588`; stops `518588`, `5125a8` the sea-domain pass, `51b0e9` the finishing block): a unit on go-to orders (`0x0c`), not a role 2 unit with a foreign
   neighbour (`0x56b0d3`) and with `-0x128` clear, sets `-0xc0` to 1. A destination within distance 1 (`0x566c40`, the wrapped Manhattan distance halved; the vectors include flat

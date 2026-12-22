@@ -38,6 +38,17 @@ Order: **step 0** smoke test, then A, B0, C, F in parallel; then B1-B6; then D; 
    fragments written, equivalents documented, anything blocked or surprising. Then stop. Do not start the milestone review, tag or release anything.
 7. **Stop and report instead of guessing** when: the fixtures fail to restore, a gate fails and you cannot fix it, you need a file you do not own, or the brief's premise is wrong.
 
+## Pull requests and the milestone (owner, 2026-12-22; replaces "do not open a PR" above and the direct merge below)
+
+Tracks work towards the GitHub milestone [v0.28.0](https://github.com/diegoami/totengine/milestone/32).
+
+1. Each track opens **one pull request** from its branch to `main` as soon as it has a first green slice: a draft while work remains, ready for review when done. It assigns the PR to the milestone.
+   The body says what changed, the evidence, the checks run with their results, and what is left. It uses `Closes #N` only for an issue whose whole acceptance is met, and `Part of #N` otherwise.
+2. The track still leaves the shared registries to its fragment file, and reports as in rule 6, with the PR link.
+3. The orchestrator verifies the PR, pushes the registry commit (and the baseline refresh, if any) to the PR branch, waits for green CI, and merges with a merge commit. One PR at a time.
+4. When the milestone's tracks are merged and `make test` is green on `main`, the orchestrator tells the owner that the milestone is ready to be proposed. The version bump, the milestone issue, the review, the tag
+   and the release follow `docs/milestone-review.md` and start only when the owner says so.
+
 ## Orchestrator prompt
 
 Paste the block below as the first message of a new session on `diegoami/totengine` (environment: the cloud environment with the rclone credential).

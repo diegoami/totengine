@@ -80,6 +80,9 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 - **Agent work lands directly on main** (owner, 2026-12-19): commit to main,
   run the local gates, push — CI runs on main pushes. No agent branch or PR
   flow; independent milestone review stays owner-launched as below.
+  **Exception: the parallel tracks** (owner, 2026-12-22) land through pull
+  requests assigned to the current GitHub milestone; see
+  `docs/tracks/README.md`, "Pull requests and the milestone".
 - Releases are tags gated by independent review: read
   `docs/milestone-review.md` before proposing a version. **The main session
   never launches the milestone review** — the owner does. At a milestone,

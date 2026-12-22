@@ -6,7 +6,7 @@ Kept by the orchestrator. One row per track.
 |---|---|---|---|---|---|
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
-| B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | #741 (scope) |
+| B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |
 | B1 | session_01DzM9LLiahUVPsikwHoshwP | `claude/track-b1-slot0-ring-ferry` | merged and registered | b5680407 | - |
 | B2 | session_01DzM9LN6gWrh9cKg1mnXQpD | `claude/track-b2-slot0-settler` | merged and registered | ab725365 | - |
 | B3 | session_01DzM9LNBC8YvXGy7DV6TjJ5 | `claude/track-b3-slot0-air-notes` | merged and registered | 3f89c8fe | - |
@@ -14,8 +14,12 @@ Kept by the orchestrator. One row per track.
 | B5 | session_01DzM9LPHVAb9vUog6sBnzia | `claude/track-b5-slot0-direction-loop` | merged and registered | 7f9705fe | - |
 | B6 | session_01DzM9LQEhXLXC97NUfmFPiV | `claude/track-b6-slot0-rest-roles` | merged and registered | 5f7cbaf1 | - |
 | C | session_01DzM9LLuqcycg6UEVWtifvE | `claude/track-c-human-unit-loop` | merged and registered | 0e368586 | - |
-| D | - | - | blocked on B, C | - | - |
+| D | session_01DzM9LMTKDWByfkEuZvvDEE | `claude/track-d-composed-replay` | running (Sonnet) | - | - |
 | E | - | - | waiting for the owner | - | - |
-| F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | two stale survivor-list anchors, see the report |
+| F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | one stale anchor left (`region-step-finder-survivors.json`; B1 fixed the other) |
+| G | session_01DzM9LPTi5H7Cqqdkg8YxxR | `claude/track-g-browser-reliability` | merged and registered ([PR 746](https://github.com/diegoami/totengine/pull/746)) | 3e7c948b | #291 (owner acceptance, desktop title), #501 (needs `client/mod.rs`) |
+| K | session_01DzM9LQ2amLWaJGvLpUu1Mz | `claude/track-k-experiment-batches` | merged and registered ([PR 745](https://github.com/diegoami/totengine/pull/745)) | d35994fe | #204 (scenario starts) |
 
 Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
+
+Wave 2 gate (2026-12-22): full `make test` green at `ae6821ac` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).

@@ -1,4 +1,4 @@
-.PHONY: test rust fmt clippy evidence-regen evidence-check
+.PHONY: test rust fmt clippy evidence-regen evidence-check check-browser
 
 # prefer cargo on PATH, fall back to the rustup default location
 CARGO := $(shell command -v cargo 2>/dev/null || echo $$HOME/.cargo/bin/cargo)
@@ -35,6 +35,10 @@ test: rust
 	python3 -m py_compile tools/city_production_check.py tools/happiness_stages_check.py tools/check_city_panels.py tools/check_city_open.py tools/check_government_route.py tools/pedia_inventory.py
 	python3 -m py_compile tools/totctl.py tools/growth_series.py tools/finance_check.py tools/research_check.py tools/connections_check.py tools/trade_routes_check.py tools/production_check.py tools/wonders_check.py tools/happiness_check.py tools/maintenance_check.py tools/huts_check.py tools/calendar_check.py tools/tech_groups_check.py tools/allocation_check.py tools/hut_fixture.py tools/barbarians_check.py tools/power_check.py tools/statistics_check.py tools/leonardo_check.py tools/diplomatic_wonders_check.py tools/apollo_check.py tools/growth_check.py tools/workers_check.py tools/availability_check.py tools/yields_check.py tools/city_totals_check.py tools/starvation_check.py tools/city_phase_check.py tools/city_destruction_check.py tools/mood_transition_check.py tools/support_disband_check.py tools/anarchy_check.py tools/rates_government_check.py tools/research_choice_check.py tools/government_fixture.py tools/city_route_totals_check.py tools/library_check.py tools/veteran_check.py tools/wonder_yield_check.py tools/movement_allowance_check.py tools/landmass_flags_check.py tools/combat_defense_check.py tools/combat_land_check.py tools/oracle/city_series.py tools/oracle/barbarian_series.py
 	bash tools/golden.sh check
+
+# Browser input and artwork reliability (#498, #499): needs Node, Playwright and Chromium, so not part of `test`.
+check-browser:
+	node tools/check_browser_paint.cjs
 
 evidence-regen:
 	bash tools/golden.sh regen

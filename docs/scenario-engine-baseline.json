@@ -39,7 +39,7 @@
     "crates/totui/src/client/routes.rs": "036c9aa62485bfc2e01d420457a649bede0078d1484293b9d807bae038c2c3ea",
     "crates/totui/src/client/chrome.rs": "6640b4dfde089b0493ebd8e27f09b31e2efdaa74553282f98e3704d532bfa6d1",
     "crates/totui/src/client/desktop.rs": "560844d5163ea0000b58dd495ae3f880e7e8878fd07a22cec6023daa42c45593",
-    "crates/totui/src/client/play.js": "293e4257a8aaebcefb4d3bba0c644a01d76aa184c65462b640344218d996d389",
+    "crates/totui/src/client/play.js": "a48f361d986f9a11f0b56eee3840e4d464a02efb6a851a915411d688a9c4c1db",
     "crates/totui/src/client/pedia.rs": "daaeb8d7b9c34661a2f0cafa9fd0a030fae6bbfb22b897119fc16902c1feeb43",
     "crates/engine/src/movement.rs": "b8413e62f55b0586e69fa6b1cc8a106f6f7515b2b9fc0156af5573bff03ae5e3",
     "crates/engine/src/scenario/opponent_founding.rs": "69afcb5aaad0bd293f82b440a9fdbf59b856873d0d00120e399da20d08f1794a"
@@ -753,6 +753,13 @@
         "crates/totui/src/resources.rs"
       ],
       "finding": "The source label uses the captured Describe.txt path. Enter and Escape in contextual help restore research selection, page and focus. Ordinary browsing preserves the selected entry across paging and reading. Inspection mutates no engine, scenario or checkpoint state."
+    },
+    {
+      "change": "#498/#499/#291 browser input, artwork retry and stale-tab notice",
+      "files": [
+        "crates/totui/src/client/play.js"
+      ],
+      "finding": "Browser adapter only. Screen input carries the painted frame's revision and is refused while a newer frame loads, failed sprite requests are retried, and a refused launch token asks for a reload. No new input kind, order, rule, checkpoint field or scenario coverage."
     }
   ]
 }

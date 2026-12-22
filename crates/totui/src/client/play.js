@@ -63,10 +63,20 @@ addEventListener("resize", () => {
 // Leaving full screen with the browser's own keys reports the real state.
 document.addEventListener("fullscreenchange", sendDisplay);
 resize();
-function showError(s) {
+// An error that the next successful paint clears.
+let transientError = false;
+// The host has restarted since this page loaded: its token is refused, so
+// only a reload can help and no later message replaces that one (#291).
+let staleHost = false;
+function showError(s, transient = false) {
+  if (staleHost) return;
+  transientError = transient;
   error.textContent = s;
   error.style.display = s ? "block" : "none";
 }
+// A failed sprite stays cached this long, so however often frames arrive
+// the host is asked again at most this often (#499).
+const SPRITE_RETRY_MS = 1500;
 async function sprite(key) {
   if (sprites.has(key)) return sprites.get(key);
   const promise = (async () => {
@@ -88,6 +98,13 @@ async function sprite(key) {
     return c;
   })();
   sprites.set(key, promise);
+  // Drop a failure afterwards; the next poll's paint then retries it.
+  promise.catch((e) => {
+    e.artwork = true;
+    setTimeout(() => {
+      if (sprites.get(key) === promise) sprites.delete(key);
+    }, SPRITE_RETRY_MS);
+  });
   return promise;
 }
 function drawCanvas() {
@@ -186,7 +203,8 @@ canvas.addEventListener("mouseleave", () => { hover = null; restartHover(); draw
 const MAP_DRAG_HOLD_MS = 400;
 let dragPress = null;
 canvas.addEventListener("mousedown", (e) => {
-  dragPress = e.button === 0 && e.detail <= 1 ? { shift: e.shiftKey, at: performance.now() } : null;
+  const seen = frame && !loading() ? paintedFrame : null;
+  dragPress = e.button === 0 && e.detail <= 1 ? { shift: e.shiftKey, at: performance.now(), seen } : null;
   restartHover();
 });
 addEventListener("keydown", restartHover, true);
@@ -248,7 +266,7 @@ async function paint(next) {
     if (document.activeElement === entry) canvas.focus();
   }
   paintedRevision = next.revision;
-
+  if (transientError) showError("");
 }
 async function refresh() {
   const r = await fetch("/state");
@@ -261,13 +279,25 @@ async function refresh() {
 }
 let opponentTimer = null;
 function resumeOpponents() {
-  if (opponentTimer !== null || frame?.phase !== "Opponents" || !frame.advancing) return;
+  if (staleHost || opponentTimer !== null || frame?.phase !== "Opponents" || !frame.advancing) return;
   opponentTimer = setTimeout(() => {
     opponentTimer = null;
     // The active request's finally block will rearm this if it is still busy.
     if (!busy && frame?.phase === "Opponents" && frame.advancing) send({ type: "tick" });
   }, 20);
 }
+// The newest frame is not on screen yet: the player still sees an older one
+// (or nothing), so nothing they do may act on the newer one (#498).
+function loading() {
+  return !paintedFrame || paintedFrame.revision !== frame.revision;
+}
+// What the player sees of a frame. The revision also rises for focus and
+// display inputs that change nothing, so it cannot say whether the screen did.
+function picture(f) {
+  return JSON.stringify([f.width, f.draws, f.entry]);
+}
+// Inputs that do not depend on what is on screen.
+const UNSEEN_OK = ["focus", "display", "tick"];
 async function send(input, requestId = id()) {
   if (!frame) return;
   // Locally rejected input is still newer intent. It must cancel an older
@@ -275,6 +305,18 @@ async function send(input, requestId = id()) {
   if (!["double_click", "tick"].includes(input.type)) {
     pendingDoubleClick = null;
     if (input.type !== "click") lastClick = null;
+  }
+  // The second press of a double click belongs to the click in flight; the
+  // host checks that gesture against the screen of the first press.
+  const secondPress = input.type === "double_click" && busy && inFlight?.id === input.first_click;
+  if (!UNSEEN_OK.includes(input.type) && !secondPress && loading()) {
+    if (input.type === "edit") {
+      // Never replayed: put the field back to what the painted screen holds.
+      editPending = false;
+      entry.value = paintedFrame?.entry?.value ?? "";
+    }
+    if (input.type !== "wheel") showError("The screen is still loading; wait for it, then try again", true);
+    return;
   }
   if (busy) {
     if (input.type === "focus") pendingFocus = input.focused;
@@ -293,7 +335,9 @@ async function send(input, requestId = id()) {
     return;
   }
   busy = true;
-  const request = { revision: frame.revision, id: requestId, input };
+  // Screen input carries the revision the player saw.
+  const seen = UNSEEN_OK.includes(input.type) ? frame : paintedFrame || frame;
+  const request = { revision: seen.revision, id: requestId, input };
   inFlight = request;
   let receivedFrame = false;
   try {
@@ -315,7 +359,10 @@ async function send(input, requestId = id()) {
     }
     const data = await r.json();
     if (!r.ok) {
-      showError(data.error || "Input rejected");
+      if (r.status === 403 && data.error === "Origin or launch token differs") {
+        showError("The game server restarted: reload this page (F5) to keep playing.");
+        staleHost = true;
+      } else showError(data.error || "Input rejected");
       await refresh();
       receivedFrame = true;
     } else {
@@ -324,7 +371,7 @@ async function send(input, requestId = id()) {
       receivedFrame = true;
     }
   } catch (e) {
-    showError(e.message + " — reconnect to retrieve the pending decision");
+    showError(e.message + " — reconnect to retrieve the pending decision", e.artwork);
   } finally {
     busy = false;
     inFlight = null;
@@ -365,6 +412,11 @@ canvas.addEventListener("click", (e) => {
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
   const press = dragPress;
   dragPress = null;
+  // A press made on a different picture is not a click on this one.
+  if (press && (!press.seen || picture(press.seen) !== picture(paintedFrame))) {
+    showError("The screen changed during the click; try again", true);
+    return;
+  }
   if (press && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
     send({type:"drag", x, y});
   } else if (e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick)) {
@@ -388,7 +440,7 @@ canvas.addEventListener("wheel", (e) => {
 }, { passive: false });
 entry.addEventListener("input", () => {
   editPending = true;
-  if (!busy) {
+  if (!busy || loading()) {
     editPending = false;
     send({ type: "edit", field: entry.dataset.field, value: entry.value });
   }
@@ -436,11 +488,11 @@ addEventListener("focus", async () => {
     // A later blur (or focus) owns the state even if this refresh finishes last.
     if (epoch === focusEpoch) send({ type: "focus", focused: true });
   } catch (e) {
-    if (epoch === focusEpoch) showError(e.message);
+    if (epoch === focusEpoch) showError(e.message, e.artwork);
   }
 });
 setInterval(() => {
   if (frame?.phase !== "Closed" && !busy && !editPending)
-    refresh().catch((e) => showError(e.message));
+    refresh().catch((e) => showError(e.message, e.artwork));
 }, 1500);
-refresh().catch((e) => showError(e.message));
+refresh().catch((e) => showError(e.message, e.artwork));

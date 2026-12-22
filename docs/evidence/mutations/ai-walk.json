@@ -203,5 +203,6 @@
   "loop index",
   "        put(&mut out.frame, 0x5c, 0);\n        out",
   "        out"
- ]
+ ],
+ ["a mover in unit slot 0 skipped (live slot test > 0)", "self.units.get(unit).filter(|u| u.id != 0) else", "self.units.get(unit).filter(|u| u.id != 0 && unit > 0) else"]
 ]

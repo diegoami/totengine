@@ -133,5 +133,6 @@
   "finish dropped after step",
   "        let mut tail = finish(rec, inp);\n        tail.spends += pre_spends;",
   "        let mut tail = finish(rec, inp);\n        tail.spends += pre_spends;\n        tail.answer_written = true;"
- ]
+ ],
+ ["a mover in unit slot 0 loses its stands-anywhere flag", "self.units.get(unit).is_some_and(|u| {", "self.units.get(unit).filter(|_| unit > 0).is_some_and(|u| {"]
 ]

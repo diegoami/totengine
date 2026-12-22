@@ -236,6 +236,7 @@ const cases = {
     await page.waitForFunction(() => error.textContent.includes("eload this page"));
     // The restarted host counts revisions from zero again.
     host.state = frame(0, "Setup", { phase: "Setup" });
+    await settle(page); // a tick already scheduled may still go out
     const posted = host.posts.length;
     await page.waitForTimeout(3400); // two polls
     await page.keyboard.press("Enter");

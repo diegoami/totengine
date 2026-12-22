@@ -7,5 +7,9 @@
   },
   "count": 2000,
   "seed": 5978,
+  "slot0": {
+    "live": 252,
+    "mover": 252
+  },
   "vectors_sha256": "89ee89a5d7d847ff4f14546cc0e2a4d266fc46859812df002c3557076edb5f07"
 }

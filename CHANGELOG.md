@@ -5,6 +5,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- Browser client: a click or key now applies only to the screen on show. While
+  a newer screen is loading its artwork, gameplay input is refused, never
+  queued (#498).
+- Browser client: a failed artwork request is retried every few seconds
+  instead of staying failed until the page is reloaded (#499).
+- Browser client: a tab left open across a server restart asks to be reloaded
+  (#291).
+- The browser page shows the version and short commit it was built from
+  (`unknown` without git) (#291).
 - **Experiment batches** (#204, generated worlds): `totctl experiment resume`
   finishes an interrupted run byte-identically and refuses a changed manifest;
   `compare` names the first round and order where two campaign recordings

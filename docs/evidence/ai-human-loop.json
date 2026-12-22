@@ -1,0 +1,23 @@
+{
+  "probe": "tools/ai_human_loop_check.py",
+  "entries": [
+    "0x473127",
+    "0x4734b9"
+  ],
+  "count": 2000,
+  "seed": 5989,
+  "calls": {
+    "-": 125,
+    "advice": 232,
+    "box": 36,
+    "dispatch": 2166,
+    "flush": 1714,
+    "idle": 1811,
+    "job": 1048,
+    "message": 895,
+    "poll": 1351,
+    "spend": 147,
+    "timer": 4440
+  },
+  "vectors_sha256": "14371dcbe9357c132841cfe56f37211f9e220a368f109aecef3ed8b9680a4183"
+}

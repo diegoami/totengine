@@ -1,0 +1,36 @@
+{
+  "probe": "tools/ai_human_turn_check.py",
+  "entries": [
+    "0x47355b"
+  ],
+  "count": 2000,
+  "seed": 5990,
+  "calls": {
+    "activate": 2000,
+    "advice": 203,
+    "box": 78,
+    "city": 8181,
+    "dispatch": 1677,
+    "flush": 8010,
+    "idle": 4288,
+    "job": 1776,
+    "log": 1100,
+    "message": 6215,
+    "next": 4315,
+    "poll": 8030,
+    "spend": 12175,
+    "timer": 6614,
+    "viewmode": 3958,
+    "x40d7e7": 76,
+    "x41af00": 1580,
+    "x450421": 2286,
+    "x45a4b0": 1846,
+    "x4bf9b6": 76,
+    "x4eb017": 580,
+    "x524466": 1100,
+    "x5346be": 76,
+    "x56e2c3": 998,
+    "x5b0a5c": 4216
+  },
+  "vectors_sha256": "f546102702fbf9c455260a14f963c26d215bc4afe5ea63c238f82e50e04ba072"
+}

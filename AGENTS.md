@@ -1351,8 +1351,8 @@ and the wiring decision (the owner's call); this is the milestone-review gate fo
 The hundred-and-sixteenth step ports **the human player's unit loop** `0x473127` with the wait loop `0x4734b9` and their caller, the turn `0x47355b` (`engine::ai_ferry::human_loop`, `tools/ai_human_loop_check.py`, `tools/ai_human_turn_check.py`, 2,000 native
 contexts each, 183 breakages killed, evidence §The human player's unit loop). An automated unit's movement is spent after its **twenty-first** dispatcher run, and the block behind `0x60763b & 1` is the tutorial. Callees are a trait (`HumanCallees`) that
 changes the state. **Not wired.** **Not ported:** the settler advice `0x472ce8`, the next-unit choice `0x4728c3`/`0x56cb3d`. **Open:** a composed replay of the whole `0x50ee31` and the wiring decision (the owner's call).
-The hundred-and-seventeenth step replays **the generic role code in sequence**, `0x518349` to the return (`engine::ai_ferry::compose`, `tools/ai_whole_check.py`, 2,000 native contexts, 247 breakages killed, evidence §The unit AI's generic
-role code in sequence); no block kernel needed a fix. Tracks B0-B6 put live units in slot 0 in every unit-AI probe group. **Not wired.** **Open:** the sequence `0x50ee31..0x518349`, and the wiring decision.
+The hundred-and-seventeenth step replays **the role-`0x15` settler block and the generic role code in sequence**, `0x517c24` to the return (`engine::ai_ferry::compose`, `tools/ai_whole_check.py`, 2,000 native contexts, 267 breakages killed, evidence §The unit AI's generic
+role code in sequence); no block kernel needed a fix. Tracks B0-B6 put live units in slot 0 in every unit-AI probe group. **Not wired.** **Open:** the sequence `0x50ee31..0x517c24`, and the wiring decision.
 
 ### v0.23.0 release (2026-12-03) and next work
 

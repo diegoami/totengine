@@ -10732,6 +10732,33 @@ loop turns a move that would leave too few moves, or a best score that is not th
 The direction-loop and dispatcher probes put a live unit in slot 0 in 8-32% of their cases (track B5; shares in each report json's `slot0` field). The `dir` and `dispatch` kernels take no
 unit list, so slot 0 there exercises the original's record addressing only.
 
+## The unit AI's settler block and generic role code in sequence (`0x517c24` to the return)
+
+Each block above is replayed from its own sentinel frame. [`tools/ai_whole_check.py`](../../tools/ai_whole_check.py) checks the hand-over between them:
+it enters the unpatched civ2.bak routine `0x50ee31` once, at `0x517c24`, from a sentinel frame holding only the locals the preceding section writes, and
+lets it run on by itself to the epilogue `0x51b2ba` or to the exit `0x5125a8` ([`ai-whole.json`](ai-whole.json),
+[`ai-whole-vectors.txt`](ai-whole-vectors.txt), 2,000 native contexts). [`engine::ai_ferry::compose`](../../crates/engine/src/ai_ferry/compose.rs)
+(**not wired**; `native_whole_vectors`, **267 breakages**, 2 documented equivalents, [`mutations/ai-whole.json`](mutations/ai-whole.json)) chains the
+block kernels by their stop addresses over one carried frame and compares, per context: the block entries in order (every loop iteration), every frame
+local written, the unit record (orders, mission, flags, spent movement, step byte, go-to), the city sizes, the answer in `eax` and the calls with their
+arguments, in order. A local read before any write fails the run. All 2,000 contexts replay; **no mismatch in a block kernel** was found.
+
+Sequence coverage: `0x517c24..0x51b2ba`, that is the role-`0x15` settler block, the go-to, role-1 and join-city blocks, the walk set-up, the whole direction loop `0x518c2a..0x51abec`, the
+pick, the apply block `0x51aca2` and the finishing block `0x51add9`. Cases reaching each block entry (of 2,000): `0x5125a8` 44, `0x517c24` 2000, `0x518349` 1617, `0x518588` 1403, `0x51890d` 1275, `0x518a71` 1299, `0x518c32` 1299, `0x518e9b` 1130, `0x519484` 1114, `0x519547` 1114, `0x519949` 1112, `0x519b27` 556, `0x519cc9` 421, `0x51a01d` 293, `0x51a634` 302, `0x51a65f` 863, `0x51a76d` 961, `0x51a820` 960, `0x51aade` 960, `0x51abec` 1299, `0x51aca2` 1116, `0x51add9` 1941, `0x51b2ba` 1956. `0x518349` is covered as reached from `0x517c24`, not entered on its own: for a role other than `0x15` the settler block reads that role, writes nothing and jumps there. 488 cases have role `0x15`; 383 end inside the settler block. The go-to
+`0x505b1f` runs natively and the driver models its record writes (orders `0x0c`, mission, destination), which the finishing block then reads. A live unit
+is in slot 0 in 582 of the 2,000 cases.
+
+What the composed replay does **not** check: `0x50ee31..0x517c24` (the prologue and every section before the role-`0x15` block), and the sea-domain pass
+behind `0x5125a8`. The entry locals are drawn independently, so combinations the preceding code could not produce are included, and relations it enforces
+between them are not checked. Part of the draws are focused
+(the sea-pass exit, the role-1 want mask, empty foreign cities, the two captures, the arrival, a go-to unit at the walk, the settler block with its gates open), added where a driver mutation
+survived for lack of cases. The world does not change during the loop: the capture `0x4a7eb3`, the remover `0x56c652` and the city refresh are
+recorded stubs.
+
+One branch of the `strike` kernel has no counterpart in the original: `if def < 0 { return }` after the defender choice. The original does not test the
+answer of `0x53fa30` and reads the record before the unit table. The chooser answers -1 only for an ocean tile whose stack holds no sea or air unit (a
+state the game does not produce), so the probe's chooser stub answers a member of the asked stack, as the block probe's does.
+
 ## The unit AI's dispatcher (`0x51b2bf`)
 
 The routine that runs the unit AI for one unit: [`tools/ai_dispatch_check.py`](../../tools/ai_dispatch_check.py) ([`ai-dispatch.json`](ai-dispatch.json), [`ai-dispatch-vectors.txt`](ai-dispatch-vectors.txt))
@@ -10754,8 +10781,8 @@ transport at sea with a stack and no moves left is run once more when its cargo 
 (`0x568860`), so the probe puts only lone units on another map. About a quarter of the cases put a lone unit of the civ in slot 0, which the native allocator can hand out (#741).
 
 **Where the unit AI stands.** `0x50ee31`..`0x51b2be` and the dispatcher and computer loop are ported block by block and replayed against native vectors; the human player's
-unit loop `0x473127` is ported below; what is not: a composed replay of the whole function `0x50ee31` (each block is
-checked from a sentinel frame at its entry, not in sequence), and the wiring into the engine (the owner's call).
+unit loop `0x473127` is ported below; the code from `0x517c24` to the return is also replayed in sequence (above); what is not:
+a composed replay of `0x50ee31..0x517c24`, and the wiring into the engine (the owner's call).
 
 ## The human player's unit loop (`0x473127`), wait loop (`0x4734b9`) and turn (`0x47355b`)
 

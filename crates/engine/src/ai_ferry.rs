@@ -23,6 +23,7 @@
 
 pub mod ahead;
 pub mod air;
+pub mod compose;
 pub mod dispatch;
 pub mod empty;
 pub mod foe;

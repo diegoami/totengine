@@ -5,6 +5,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The unit AI's generic role code replays in sequence** (groundwork, not wired): the role-`0x15` settler block `0x517c24` to the return of `0x50ee31` as one run of the block kernels over a carried frame
+  (`engine::ai_ferry::compose`, `tools/ai_whole_check.py`), 2,000 native contexts, no mismatch in a block kernel, 267 mutations killed.
+- **Unit slot 0 in the unit-AI evidence** (review #741): every probe group now places live units in slot 0, which the native allocator can hand out; no kernel mismatch was found.
 - Browser client: a click or key now applies only to the screen on show. While
   a newer screen is loading its artwork, gameplay input is refused, never
   queued (#498).

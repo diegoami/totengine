@@ -6,8 +6,13 @@ Kept by the orchestrator. One row per track.
 |---|---|---|---|---|---|
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | #743, #744 |
-| B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | running | - | #741 (scope) |
-| B1-B6 | - | - | blocked on B0 | - | - |
+| B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | #741 (scope) |
+| B1 | - | - | launching | - | - |
+| B2 | - | - | queued (three-child limit) | - | - |
+| B3 | - | - | queued (three-child limit) | - | - |
+| B4 | - | - | queued (three-child limit) | - | - |
+| B5 | - | - | queued (three-child limit) | - | - |
+| B6 | - | - | queued (three-child limit) | - | - |
 | C | session_01DzM9LLuqcycg6UEVWtifvE | `claude/track-c-human-unit-loop` | running | - | - |
 | D | - | - | blocked on B, C | - | - |
 | E | - | - | waiting for the owner | - | - |

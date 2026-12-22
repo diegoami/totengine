@@ -10278,6 +10278,10 @@ earlier blocks; the tables the engine does not model (`0x5f6a70`, `0x5f6e70`, `0
 `0x61bca8`) and three answers of unmodelled routines (`0x45485b` for no holder, `0x568f99`, mission byte
 `+0xe`) are inputs read from the vector.
 
+**Low unit slots.** `ai_ring_common.base_case(rng, ..., slot0_rate=r)` puts one unit of a share `r` of the cases in unit slot 0 or 1 (the mover, or the first unit added on an
+empty tile); `move_to_low_slot(case, unit, low)` does it for a unit of the probe's choice. The default 0.0 draws no random number, so the committed vectors of every probe
+regenerate bit-identically. A probe's vectors hold a unit in a low slot only if the probe turns the option on (or, like `tools/ai_loop_check.py`, places one itself).
+
 **Tile gate** `0x513629`..`0x5137ff` ([`tools/ai_ring_gate_check.py`](../../tools/ai_ring_gate_check.py);
 [`ai-ring-gate.json`](ai-ring-gate.json), [`ai-ring-gate-vectors.txt`](ai-ring-gate-vectors.txt); stops `5137ff`
 1,527 / `514287` 473; replay `native_ring_gate_vectors`; **30 breakages**

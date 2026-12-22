@@ -8,7 +8,7 @@ and the spend-all-movement `0x56cddc` is the harness's recorded call (`spend:uni
 
 What it does: for two passes over the unit slots from the highest down, a live unit of the civ (on the active map: else the map is selected) is run until the test `0x56ca80` (on the
 map, not on orders 3, with moves left) fails, the dispatcher changes the unit count, or twenty runs are spent (the unit's movement is spent); in the scenario case the first
-pass skips the units that are not air units; in the second pass a land-locked transport at sea with a stack of two or more and no moves left is run once more when its cargo
+pass skips the units that are not air units; in the first pass only, a transport at sea with a stack of two or more and no moves left is run once more when its cargo
 flags meet the civs present or the site test `0x56af1f` accepts its tile. A network game (`0x607652` at least 3) ends the loop when `0x65bbf8` or `0x65bbe5` is set.
 """
 

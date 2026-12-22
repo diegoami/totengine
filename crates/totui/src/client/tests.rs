@@ -4667,23 +4667,58 @@ fn keyboard_help_opens_from_map_button_and_city_and_is_inert() {
     assert!(shows(&c, "Keys"));
     assert!(shows(&c, "City status"));
     assert!(shows(&c, "This help (our addition)"));
-    // Every help row, the city-window ones included, is drawn inside the 768-high canvas (#742).
-    for row in [
-        "Pick a tile",
-        "Toggle its worker",
-        "Back to the map",
-        "Go To the released tile",
-    ] {
-        let y = c
-            .frame()
-            .draws
-            .iter()
-            .find_map(|d| match d {
-                Draw::Text { text, y, .. } if text == row => Some(*y),
-                _ => None,
-            })
-            .unwrap_or_else(|| panic!("{row} is drawn"));
-        assert!(y < 760., "{row} at y={y}");
+    // Every help row, both columns, is drawn inside the 768-high canvas (#742) and clear of the dialog's buttons, which are drawn over the rows (#743).
+    // A row's text box is its estimated width by a line of 1.2 times the font size.
+    let draws = c.frame().draws;
+    let buttons = c.buttons();
+    assert_eq!(buttons.len(), 2, "both Close buttons");
+    let mut last: std::collections::BTreeMap<i64, f64> = Default::default();
+    for (key, meaning) in super::routes::HELP.iter().flat_map(|rows| rows.iter()) {
+        for label in [key, meaning] {
+            if label.is_empty() {
+                continue;
+            }
+            let mut found = 0;
+            for d in &draws {
+                let Draw::Text {
+                    x, y, text, size, ..
+                } = d
+                else {
+                    continue;
+                };
+                if text != label || *size != style::TYPE_SMALL {
+                    continue;
+                }
+                found += 1;
+                let (w, h) = (
+                    text.chars().count() as f64 * 0.54 * f64::from(*size),
+                    1.2 * f64::from(*size),
+                );
+                assert!(
+                    *x >= 0. && x + w <= 1024. && *y >= 0. && y + h <= 768.,
+                    "{label} at ({x}, {y}) leaves the canvas"
+                );
+                for b in &buttons {
+                    assert!(
+                        x + w <= b.x || b.x + b.w <= *x || y + h <= b.y || b.y + b.h <= *y,
+                        "{label} at ({x}, {y}) is under the button at ({}, {})",
+                        b.x,
+                        b.y
+                    );
+                }
+            }
+            assert!(found > 0, "{label} is drawn");
+        }
+    }
+    // Rows of one column do not run into each other.
+    for d in &draws {
+        if let Draw::Text { x, y, size, .. } = d {
+            if *size == style::TYPE_SMALL && (*x == 212. || *x == 517.) && *y >= 150. {
+                if let Some(above) = last.insert(*x as i64, *y) {
+                    assert!(y - above >= f64::from(*size), "rows at {above} and {y}");
+                }
+            }
+        }
     }
     key(&mut c, "Escape");
     assert!(c.modal.is_none());

@@ -903,7 +903,7 @@ impl Client {
 
 /// The keyboard help overlay (#284): two columns of key / meaning pairs.
 /// Original Civilization II keys come first; our additions are marked.
-const HELP: [&[(&str, &str)]; 2] = [
+pub(super) const HELP: [&[(&str, &str)]; 2] = [
     &[
         ("Map", ""),
         ("v", "Moving / Viewing"),
@@ -931,11 +931,8 @@ const HELP: [&[(&str, &str)]; 2] = [
         ("Ctrl+N", "End turn"),
         ("Ctrl+S / L", "Save / load checkpoint"),
         ("", ""),
-        ("City window", ""),
-        ("PgUp / PgDn", "Previous / next city"),
-        ("Arrows", "Pick a tile"),
-        ("Space", "Toggle its worker"),
-        ("Esc", "Back to the map"),
+        ("Orders", ""),
+        ("Shift+P", "Pillage (menu from 2 things)"),
     ],
     &[
         ("Advisors", ""),
@@ -952,9 +949,6 @@ const HELP: [&[(&str, &str)]; 2] = [
         ("Shift+T", "Tax / lux / science rates"),
         ("Shift+R", "Revolution"),
         ("", ""),
-        ("Orders", ""),
-        ("Shift+P", "Pillage (menu from 2 things)"),
-        ("", ""),
         ("Dialogs", ""),
         ("Arrows", "Select"),
         ("Enter / Esc", "Accept / cancel"),
@@ -964,15 +958,21 @@ const HELP: [&[(&str, &str)]; 2] = [
         ("", ""),
         ("Mouse", ""),
         ("Shift+drag", "Go To the released tile"),
+        ("", ""),
+        ("City window", ""),
+        ("PgUp / PgDn", "Previous / next city"),
+        ("Arrows", "Pick a tile"),
+        ("Space", "Toggle its worker"),
+        ("Esc", "Back to the map"),
     ],
 ];
 
-/// The first row's y, the last row's largest y (the canvas is 768 high) and the widest row pitch of the help overlay.
-const HELP_TOP: f64 = 162.;
-const HELP_BOTTOM: f64 = 740.;
+/// The first row's y, the last row's largest y (the dialog's two Close buttons start at y 595 and are drawn over the rows) and the widest row pitch of the help overlay.
+const HELP_TOP: f64 = 158.;
+const HELP_BOTTOM: f64 = 578.;
 const HELP_PITCH: f64 = 22.;
 
-/// The row pitch that keeps the longest column inside the canvas (v0.27.0 review, #742).
+/// The row pitch that keeps the longest column above the Close buttons (v0.27.0 review, #742 and #743).
 fn help_pitch() -> f64 {
     let rows = HELP.iter().map(|c| c.len()).max().unwrap_or(1).max(2);
     HELP_PITCH.min((HELP_BOTTOM - HELP_TOP) / (rows - 1) as f64)

@@ -673,8 +673,8 @@ healing block at `0x512067`.
   The human's unit loop `0x473127`, wait loop `0x4734b9` and turn `0x47355b` are ported too (`engine::ai_ferry::human_loop`, step 116).
   The base harness also stubs `0x5346be` and `0x40d7e7` (`airlift_paradrop_check.STUBS`), `0x58fa3b` (`sea_transport_check.STUBS`) and `0x472ada`; to record such a stub, override the method that makes it
   (`_value`, `_fixed`, `_stub`, `_activate`) instead of hooking the address again.
-  `0x518349` to the return is replayed in sequence (`engine::ai_ferry::compose`, `tools/ai_whole_check.py`, track D).
-  Not done: the composed replay of `0x50ee31..0x518349` and the wiring (the owner's call). Lesson: `0x53fa30`'s answer is not tested by the unit AI, so a probe's defender stub must answer a stack member.
+  `0x517c24` to the return is replayed in sequence (`engine::ai_ferry::compose`, `tools/ai_whole_check.py`, track D).
+  Not done: the composed replay of `0x50ee31..0x517c24` and the wiring (the owner's call). Lesson: `0x53fa30`'s answer is not tested by the unit AI, so a probe's defender stub must answer a stack member.
 - **Next:** the owner's decision on a milestone review and on wiring the kernels (an opt-in policy driving them); a composed replay of `0x50ee31` from its prologue would add a sequence check. (Old size note: `0x50d562(unit, type, &x, &y, role, &mission, own distance, landmass, -0x158)` (1,705 instructions, one function:
   nearest own city by `0x566c40`, a movement budget from `0x568da2`/`0x568f99`, then per-role air logic) is ported whole as `air_routine`.)
 

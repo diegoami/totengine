@@ -97,7 +97,7 @@ when a later fix added breakages.
 | `ai-dispatch.json` | `crates/engine/src/ai_ferry/dispatch.rs` | `native_dispatch` | 22 |
 | `ai-loop.json` | `crates/engine/src/ai_ferry/units_loop.rs` | `native_loop` | 53 (+3 equivalents, below) |
 | `ai-human-loop.json` | `crates/engine/src/ai_ferry/human_loop.rs` | `native_human` | 183 (+4 equivalents, below) |
-| `ai-whole.json` | `crates/engine/src/ai_ferry/compose.rs` | `native_whole` | 247 (+2 equivalents, below) |
+| `ai-whole.json` | `crates/engine/src/ai_ferry/compose.rs` | `native_whole` | 267 (+2 equivalents, below) |
 | `unit-create-wiring.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 3 |
 | `new-civ-end.json` | `crates/engine/src/new_civ.rs` | `new_civ::tests` | 57 |
 | `site-helpers.json` | `crates/engine/src/site.rs` | `site::` | 54 |

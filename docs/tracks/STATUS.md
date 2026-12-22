@@ -18,7 +18,7 @@ Kept by the orchestrator. One row per track.
 | E | - | - | waiting for the owner | - | - |
 | F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | one stale anchor left (`region-step-finder-survivors.json`; B1 fixed the other) |
 | G | session_01DzM9LPTi5H7Cqqdkg8YxxR | `claude/track-g-browser-reliability` | running (Sonnet) | - | #498, #499, #291, #501 |
-| K | session_01DzM9LQ2amLWaJGvLpUu1Mz | `claude/track-k-experiment-batches` | running (Sonnet) | - | #204 |
+| K | session_01DzM9LQ2amLWaJGvLpUu1Mz | `claude/track-k-experiment-batches` | merged and registered ([PR 745](https://github.com/diegoami/totengine/pull/745)) | d35994fe | #204 (scenario starts) |
 
 Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
 

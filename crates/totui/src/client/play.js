@@ -205,7 +205,7 @@ let dragPress = null;
 canvas.addEventListener("mousedown", (e) => {
   const seen = frame && !loading() ? paintedFrame : null;
   dragPress = e.button === 0
-    ? { shift: e.shiftKey, at: performance.now(), seen, second: e.detail > 1 }
+    ? { shift: e.shiftKey, at: performance.now(), seen, first: e.detail <= 1 }
     : null;
   restartHover();
 });
@@ -423,7 +423,7 @@ canvas.addEventListener("click", (e) => {
     showError("The screen changed during the click; try again", true);
     return;
   }
-  if (press && !press.second && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
+  if (press?.first && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
     send({type:"drag", x, y});
   } else if (double) {
     send({type:"double_click", x, y, first_click:lastClick});

@@ -385,6 +385,14 @@ const cases = {
     await page.mouse.down({ clickCount: 2 });
     await page.mouse.up({ clickCount: 2 });
     await expectClicks(page, host, ["click", "key", "click"]);
+    // Held or with Shift, it is still no map drag (#623).
+    await page.keyboard.down("Shift");
+    await page.mouse.down({ clickCount: 2 });
+    await page.waitForTimeout(450);
+    await page.mouse.up({ clickCount: 2 });
+    await page.keyboard.up("Shift");
+    await settle(page);
+    assert.ok(!host.posts.some((p) => p.input.type === "drag"), "a second press started a drag");
 
     const city = await same(browser);
     const held = gate();

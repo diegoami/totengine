@@ -63,6 +63,12 @@ def random_case(rng):
     for t in case["roles"]:
         if rng.random() < 0.5:
             case["roles"][t] = rng.choice((0, 1, 2, 3, 4, 5, 6, 7, 0x15))
+    if case["i"] < 8 and all(u["slot"] != 0 for u in case["units"]):
+        # A unit of the gated tile's stack in slot 0 (head or not, as the placement links them).
+        target = rc.neighbours(here)[case["i"]]
+        stack = [u for u in case["units"][1:] if u["at"] == target]
+        if stack and rng.random() < 0.5:
+            rc.move_to_low_slot(case, rng.choice(stack), 0)
     case["work"] = 0xFF
     case["orders"] = mover["orders"] = 0xFF
     return case

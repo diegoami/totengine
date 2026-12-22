@@ -5,7 +5,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
-## [0.27.0] — The original unit AI ported block by block (native-checked, unwired) — 2026-12-20
+- **Keyboard help clear of its buttons** (#743): the help overlay's rows end above both Close buttons. The City window section moved to the
+  right column and Orders to the left, so the columns hold 28 and 29 rows; the layout test checks every row against the canvas and both buttons.
+- **The AI unit loop's transport retry is documented in the first pass** (#744): prose only; the kernel and its vectors already had it there.
+
+## [0.27.0] — The original unit AI ported block by block (native-checked, unwired) — 2026-12-22
 
 - **Review round 1 of v0.27.0 (#738) fixes** (#739-#742): the 100-round campaign golden and the two import checkpoint hashes carry the
   0.27.0 header (the world fingerprint and the order log are unchanged); 33 mutation entries in 12 lists (and 3 in

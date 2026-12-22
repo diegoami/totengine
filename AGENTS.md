@@ -109,6 +109,20 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### v0.27.0 release (2026-12-22): the original unit AI, ported block by block
+
+**v0.27.0 is RELEASED** at exactly reviewed SHA
+`1ede7aaf73c3db5b730bf17db71b12b2251c0424` (Codex (GPT-6) AGREE on #738 round
+2 after round 1's BLOCK at `e8abd30` on #739-#742, fixed by `1ede7aa`).
+Follow-ups #743 (keyboard-help rows under the Close buttons) and #744 (the
+unit loop's transport retry is in the first pass, prose only) are fixed after
+the tag. The release was created by the owner. Theme: the rest of the unit AI
+`0x50ee31`, its dispatcher `0x51b2bf` and the computer civ's unit loop
+`0x51b414` are ported as native-checked kernels under
+`crates/engine/src/ai_ferry/`, **not wired** into the built-in AI (the wiring
+is the owner's decision). Release notes: `CHANGELOG.md` `[0.27.0]`;
+readiness: `docs/v0.27.0-readiness.md`.
+
 ### v0.26.0 release (2026-12-17): conquest, civil war and Go To's fallback
 
 **v0.26.0 is RELEASED** at exactly reviewed SHA

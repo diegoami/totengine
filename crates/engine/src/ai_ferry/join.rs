@@ -148,7 +148,7 @@ mod tests {
         let count = |k: &str| seen.get(k).copied().unwrap_or(0);
         assert_eq!(
             (count("518a71"), count("51b0da"), count("51b0d5")),
-            (1333, 487, 180)
+            (1319, 503, 178)
         );
     }
 }

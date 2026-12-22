@@ -248,7 +248,7 @@ mod tests {
             *seen.entry("51b2ba").or_default() += 1;
         }
         assert_eq!(seen["51b2ba"], 2000);
-        assert_eq!((spent_calls, arrivals, air), (696, 137, 493), "counts");
+        assert_eq!((spent_calls, arrivals, air), (665, 126, 535), "counts");
     }
 
     #[test]
@@ -337,7 +337,7 @@ mod tests {
         }
         assert_eq!(
             (ordered, refused, stepped, blocked_air),
-            (1360, 389, 251, 322),
+            (1305, 468, 227, 339),
             "counts"
         );
     }

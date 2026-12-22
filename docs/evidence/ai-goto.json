@@ -2,11 +2,11 @@
   "probe": "tools/ai_goto_check.py",
   "entry": "0x518349",
   "stops": {
-    "518588": 1259,
-    "5125a8": 63,
-    "51b0e9": 678
+    "51b0e9": 679,
+    "518588": 1271,
+    "5125a8": 50
   },
   "count": 2000,
   "seed": 5971,
-  "vectors_sha256": "714af921a785a6e0e985f6405fb86224b5c5fe9cae6d9531703f71eea15d1318"
+  "vectors_sha256": "ffb9ad5e9ece608b6f78be2966bb4043abc8d4a2160f551e507ab7e952fb1a77"
 }

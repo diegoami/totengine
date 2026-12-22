@@ -135,6 +135,6 @@ mod tests {
             fa0_set += usize::from(got.frame.contains_key(&0xa0));
             scenario += usize::from(inp.game_word & 0x80 != 0 && inp.option_word & 8 != 0);
         }
-        assert_eq!((steps, role_zero, fa0_set, scenario), (611, 241, 112, 426));
+        assert_eq!((steps, role_zero, fa0_set, scenario), (570, 245, 113, 426));
     }
 }

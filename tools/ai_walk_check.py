@@ -34,7 +34,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.6)), edge=0.25)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.6)), edge=0.25, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     here = mover["at"]
@@ -59,6 +59,9 @@ def random_case(rng):
     case["gw"] = rng.choice((0, 0x80, 0x80, 0x1000)) | 0
     case["opt"] = rng.choice((0, 8, 8, 0x8000, 0x7FF7))
     case["work"] = 0xFF
+    mates = [u for u in case["units"][1:] if u["at"] == mover["at"]]
+    if mates and rng.random() < 0.25 and all(u["slot"] != 0 for u in case["units"]):
+        rc.move_to_low_slot(case, rng.choice(mates), 0)
     return case
 
 

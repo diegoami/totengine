@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The unit AI's generic role code run in sequence: `0x50ee31` from `0x518349` to its return (track D, #114).
+"""The unit AI's role-`0x15` settler block and generic role code run in sequence: `0x50ee31` from `0x517c24` to its return (track D, #114).
 
-The block probes each enter the unpatched `civ2.bak` from their own sentinel frame. This one enters once, at `0x518349`, from a
-sentinel frame holding only the locals the preceding section writes, and lets the original run on by itself: the go-to, role-1 and
+The block probes each enter the unpatched `civ2.bak` from their own sentinel frame. This one enters once, at `0x517c24`, from a
+sentinel frame holding only the locals the preceding section writes, and lets the original run on by itself: the role-`0x15` settler block, the go-to, role-1 and
 join-city blocks, the walk set-up, the whole direction loop, the pick, the apply block and the finishing block, up to the epilogue
 `0x51b2ba` (or the exit `0x5125a8` out of the range). The composed Rust driver (`engine::ai_ferry::compose`) replays the same
 context with its block kernels chained; each vector holds the context, the callees' answers in call order, and the outcome: the
@@ -30,15 +30,16 @@ import air_units_check as au  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
 from unicorn.x86_const import UC_X86_REG_EAX  # noqa: E402
 
-ENTRY = 0x518349
+ENTRY = 0x517C24
 STOPS = {0x51B2BA: "51b2ba", 0x5125A8: "5125a8"}
 # The entry address of every composed block, in the order of the code.
-BLOCKS = (0x518349, 0x518588, 0x51890D, 0x518A71, 0x518C32, 0x518E9B, 0x519484, 0x519547, 0x519949, 0x519B27, 0x519CC9,
+BLOCKS = (0x517C24, 0x518349, 0x518588, 0x51890D, 0x518A71, 0x518C32, 0x518E9B, 0x519484, 0x519547, 0x519949, 0x519B27, 0x519CC9,
           0x51A01D, 0x51A634, 0x51A65F, 0x51A76D, 0x51A820, 0x51AADE, 0x51ABEC, 0x51ACA2, 0x51ADD9)
 REQUEST, REMOVE, REFRESH = 0x4792E5, 0x56C652, 0x4EE094
 DEFENDER, ODDS, NOTE, CAPTURE = 0x53FA30, 0x541425, 0x479509, 0x4A7EB3
 MOVE_BYTE, MOVES, ALLOWANCE = 0x5F5EB8, 0x568F99, 0x568DA2
 STRIDE = 3348
+TECHS = 0x5F6900
 
 
 def signed(value):
@@ -241,7 +242,7 @@ def random_case(rng):
         0x54: fc if rng.random() < 0.6 else rng.randrange(0, 40), 0xF4: rng.choice((0, 0, 0, 1, 2, 5)),
         0x9C: rng.choice((0, 0, 2, 8, 10, 0x40, 1)), 0x144: rng.choice((0, 0, 0, 0, 1, 2, 2)),
         0x154: rng.choice((0, 0, 0, 0, 1)), 0x44: rng.choice((0, 0, 0, 1)), 0x10C: rng.randrange(0, 20),
-        0x12C: rng.choice((0, 0, 1)), 0x8C: rng.choice((0, 0, 1)), 0xA8: rng.choice((0, 0, 1, 2)),
+        0x12C: rng.choice((0, 0, 1)), 0xB0: rng.choice((0, 0, 0, 1)), 0x8C: rng.choice((0, 0, 1)), 0xA8: rng.choice((0, 0, 1, 2)),
         0x118: rng.choice((0, 1)), 0x60: rng.choice((0, 1, 2)), 0xE8: rng.choice((0, 1, -1)),
     }
     if rng.random() < 0.06:
@@ -338,6 +339,33 @@ def random_case(rng):
         role = rng.choice((0, 6))
         f3c = case["frame"][0x3C]
         case["frame"].update({0xE0: role, 0xF4: 0, 0x128: 0, 0x154: 0, 0x144: 0, 0x158: 0, 0x84: f3c, 0x150: 0})
+    case["rivers"] = [t for t in tiles if rng.random() < 0.15]
+    case["techs"] = [(rng.choice((0, 0x80, 0xFF, 0x7F)), rng.choice((0, 0x08, 0x40, 0x48, 0xFF))) for _ in range(8)]
+    case["work_bytes"] = [(rng.choice((-1, 0, 0, 1, 2, 5, 10)), rng.choice((-1, 0, 0, 1, 2, 5, 10))) for _ in range(11)]
+    live = len(case["cities"])
+    mover["home"] = rng.choice((0xFF, 0xFF, 0, 1, live, live + 1, 0x80, 0xFE))
+    if rng.random() < 0.2:
+        # The settler block with its gates open: a land tile, its own city a step or so away, work around it.
+        case["orders"] = mover["orders"] = rng.choice((0xFF, 0xFF, 3))
+        case["terrain"][here] = rng.choice((0, 2, 2, 4))
+        free = [t for t in ring if t not in {c["at"] for c in case["cities"]} and not any(u["at"] == t for u in case["units"])]
+        if free:
+            at = rng.choice(free)
+            city(at, me)
+            case["terrain"][at] = 2
+            own = len(case["cities"])
+        else:
+            own = case["frame"][0x3C]
+        mover["home"] = rng.choice((0xFF, 0xFF, 0xFF, own if own >= 0 else 0xFF))
+        base = case["cities"][own - 1]["at"] if 0 < own <= len(case["cities"]) else here
+        for t in tiles:
+            if abs(t[0] - base[0]) <= 3 and abs(t[1] - base[1]) <= 3 and rng.random() < 0.6:
+                case["bits"][t] = rng.choice((0, 0x04, 0x08, 0x10, 0x14, 0x20, 0x30, 0x80, 0x82, 0xC0, 0x02))
+                case["terrain"][t] = case["terrain"][t] if t == here else rng.choice((0, 2, 2, 4, 5, au.OCEAN))
+        case["bits"][here] = rng.choice((0, 0x10, 0x14, 0x30, 0x04, 0x08, 0x20, 0x80, 0x82))
+        case["frame"].update({0xE0: 0x15, 0x128: 0, 0xB0: 0, 0x38: rng.choice((1, 2, 2, 3, 4, 6)), 0x3C: own,
+                              0x158: rng.choice((0, 0, 1)), 0x7C: case["terrain"][here], 0x150: 0,
+                              0xFC: case["landmass_map"][base] if rng.random() < 0.8 else rng.randrange(0, 6)})
     # A stack mate, on the mover's tile or a neighbour, in slot 0 (head or not, as the placement links them).
     others = [u for u in case["units"][1:] if u["at"] == here or u["at"] in ring]
     if others and rng.random() < 0.2 and all(u["slot"] != 0 for u in case["units"]):
@@ -363,6 +391,15 @@ def run_case(o, case):
             o.w(off + 1, o.r(off + 1, "<B") | case["bits"][t], "<B")
         if t in case["quality"]:
             o.w(off + 2, (case["quality"][t] << 5) | 0x0B, "<B")
+    for t in case["rivers"]:
+        off = sea.TILE_BASE + sea.stored(*t) * 6
+        o.w(off, o.r(off, "<B") | 0x80, "<B")
+    for civ in range(8):
+        o.w(TECHS + STRIDE * civ, case["techs"][civ][0], "<B")
+        o.w(TECHS + STRIDE * civ + 8, case["techs"][civ][1], "<B")
+    for terr, (c, d) in enumerate(case["work_bytes"]):
+        o.w(0x5D11F0 + 24 * terr + 0x0C, c, "<b")
+        o.w(0x5D11F0 + 24 * terr + 0x0D, d, "<b")
     for t, (a, d, c, f, fuel, dom, hold) in case["stats"].items():
         record = au.TYPES + 40 * t
         for offset, value in ((0x0C, a), (0x0D, d), (0x10, c), (0x04, f), (0x0B, fuel), (0x09, dom), (0x11, hold)):
@@ -436,6 +473,9 @@ def run_case(o, case):
         "defenders": "/".join(map(str, o.answers["defenders"])) or "-",
         "odds": "/".join(map(str, o.answers["odds"])) or "-", "notes": "/".join(map(str, o.answers["notes"])) or "-",
         "record": "/".join(map(str, record)),
+        "rivers": "/".join(str(i) for i, t in enumerate(sea.tiles_on_map()) if t in set(case["rivers"])) or "-",
+        "techs": "/".join(f"{a}:{b}" for a, b in case["techs"]),
+        "work": "/".join(f"{c}:{d}" for c, d in case["work_bytes"]),
         "frame": rc.j(f"{off:x}={value & 0xFFFFFFFF:x}" for off, value in sorted(case["frame"].items())),
     }
     trace = [*o.trace, int(stop, 16)]

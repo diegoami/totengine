@@ -25,14 +25,54 @@
   "0"
  ],
  [
+  "settlerdest: -0xe0 read as 0",
+  "            &SettlerDestInputs {\n                role: self.f(0xe0),",
+  "            &SettlerDestInputs {\n                role: 0,"
+ ],
+ [
+  "settlerdest: -0x128 read as 0",
+  "                role: self.f(0xe0),\n                f128: self.f(0x128),\n                b0: self.f(0xb0),",
+  "                role: self.f(0xe0),\n                f128: 0,\n                b0: self.f(0xb0),"
+ ],
+ [
+  "settlerdest: -0xb0 read as 0",
+  "self.f(0xb0)",
+  "0"
+ ],
+ [
+  "settlerdest: -0x38 read as 0",
+  "                own_dist: self.f(0x38)",
+  "                own_dist: 0"
+ ],
+ [
+  "settlerdest: -0x3c read as 0",
+  "                own_slot: self.f(0x3c)",
+  "                own_slot: 0"
+ ],
+ [
+  "settlerdest: -0x158 read as 0",
+  "                own_slot: self.f(0x3c),\n                f158: self.f(0x158),",
+  "                own_slot: self.f(0x3c),\n                f158: 0,"
+ ],
+ [
+  "settlerdest: -0x7c read as 0",
+  "                f158: self.f(0x158),\n                f7c: self.f(0x7c),",
+  "                f158: self.f(0x158),\n                f7c: 0,"
+ ],
+ [
+  "settlerdest: -0xfc read as 0",
+  "                landmass: self.f(0xfc)",
+  "                landmass: 0"
+ ],
+ [
   "goto: -0xe0 read as 0",
   "            &GotoInputs {\n                role: self.f(0xe0),",
   "            &GotoInputs {\n                role: 0,"
  ],
  [
   "goto: -0x128 read as 0",
-  "                role: self.f(0xe0),\n                f128: self.f(0x128),",
-  "                role: self.f(0xe0),\n                f128: 0,"
+  "                role: self.f(0xe0),\n                f128: self.f(0x128),\n                f90: self.f(0x90),",
+  "                role: self.f(0xe0),\n                f128: 0,\n                f90: self.f(0x90),"
  ],
  [
   "goto: -0x90 read as 0",
@@ -106,8 +146,8 @@
  ],
  [
   "join: -0xfc read as 0",
-  "self.f(0xfc)",
-  "0"
+  "                fc: self.f(0xfc)",
+  "                fc: 0"
  ],
  [
   "join: -0x54 read as 0",
@@ -500,9 +540,14 @@
   "0"
  ],
  [
-  "unit_ai_roles: -0xe8 read as 0",
+  "unit_ai_from_settler_city: -0xe8 read as 0",
   "run.f(0xe8)",
   "0"
+ ],
+ [
+  "out: frame writes dropped",
+  "        self.frame.apply(&out.frame);\n        if let Some(orders) = out.orders_write {",
+  "        \n        if let Some(orders) = out.orders_write {"
  ],
  [
   "goto: frame writes dropped",
@@ -515,7 +560,7 @@
   ""
  ],
  [
-  "out: frame writes dropped",
+  "out: frame writes dropped #2",
   "        self.frame.apply(&out.frame);\n        if let Some(step) = out.step_write {",
   "        \n        if let Some(step) = out.step_write {"
  ],
@@ -565,12 +610,12 @@
   ""
  ],
  [
-  "out: frame writes dropped #2",
+  "out: frame writes dropped #3",
   "        self.frame.apply(&out.frame);\n        self.log_draws(&out.draws);",
   "        \n        self.log_draws(&out.draws);"
  ],
  [
-  "out: frame writes dropped #3",
+  "out: frame writes dropped #4",
   "        self.frame.apply(&out.frame);\n        for call in &out.calls {",
   "        \n        for call in &out.calls {"
  ],
@@ -580,7 +625,7 @@
   ""
  ],
  [
-  "out: frame writes dropped #4",
+  "out: frame writes dropped #5",
   "        self.frame.apply(&out.frame);\n        if let Some(mission) = out.mission_write {",
   "        \n        if let Some(mission) = out.mission_write {"
  ],
@@ -618,6 +663,11 @@
   "tail_unit: goto defaulted",
   "goto: self.rec.goto,",
   "goto: Default::default(),"
+ ],
+ [
+  "settlerdest: landing defaulted",
+  "                landing: self.inp.landing,\n                terrain: self.inp.work.clone(),",
+  "                landing: Default::default(),\n                terrain: self.inp.work.clone(),"
  ],
  [
   "role1: flags defaulted",
@@ -840,9 +890,34 @@
   ""
  ],
  [
-  "role_gates: dropped self.set_orders(orders)",
-  "self.set_orders(orders);",
+  "go_to: dropped self.set_orders(0x0c)",
+  "self.set_orders(0x0c);",
   ""
+ ],
+ [
+  "go_to: dropped self.rec.mission = mission",
+  "        self.rec.mission = mission;\n        self.rec.goto = (x as i16, y as i16);",
+  "        \n        self.rec.goto = (x as i16, y as i16);"
+ ],
+ [
+  "go_to: dropped self.rec.goto = (x as i16, y as i16)",
+  "self.rec.goto = (x as i16, y as i16);",
+  ""
+ ],
+ [
+  "settler_city: dropped self.set_orders(orders)",
+  "        if let Some(orders) = out.orders_write {\n            self.set_orders(orders);\n        }",
+  "        if let Some(orders) = out.orders_write {\n            \n        }"
+ ],
+ [
+  "settler_city: dropped self.rec.mission = mission as u8",
+  "self.rec.mission = mission as u8;",
+  ""
+ ],
+ [
+  "role_gates: dropped self.set_orders(orders)",
+  "        if let Some(orders) = goto.orders_write {\n            self.set_orders(orders);\n        }",
+  "        if let Some(orders) = goto.orders_write {\n            \n        }"
  ],
  [
   "role_gates: dropped self.rec.mission = mission",
@@ -862,26 +937,6 @@
  [
   "role_gates: dropped self.calls.push(format!(\"refresh:{city}\"))",
   "self.calls.push(format!(\"refresh:{city}\"));",
-  ""
- ],
- [
-  "role_gates: dropped self.calls.push(format!(\"goto:{}:66:{x}:{y}\", self",
-  "self.calls.push(format!(\"goto:{}:66:{x}:{y}\", self.unit));",
-  ""
- ],
- [
-  "role_gates: dropped self.set_orders(0x0c)",
-  "self.set_orders(0x0c);",
-  ""
- ],
- [
-  "role_gates: dropped self.rec.mission = 0x42",
-  "self.rec.mission = 0x42;",
-  ""
- ],
- [
-  "role_gates: dropped self.rec.goto = (x as i16, y as i16)",
-  "self.rec.goto = (x as i16, y as i16);",
   ""
  ],
  [
@@ -1136,8 +1191,8 @@
  ],
  [
   "goto orders not carried",
-  "self.set_orders(orders);",
-  "let _ = orders;"
+  "        if let Some(orders) = goto.orders_write {\n            self.set_orders(orders);\n        }",
+  "        if let Some(orders) = goto.orders_write {\n            let _ = orders;\n        }"
  ],
  [
   "terrain bytes of ocean",
@@ -1233,5 +1288,50 @@
   "draws skip one",
   "(self.drawn + k)",
   "(self.drawn + k + 1)"
+ ],
+ [
+  "settler orders not carried",
+  "        if let Some(orders) = out.orders_write {\n            self.set_orders(orders);\n        }",
+  "        if let Some(orders) = out.orders_write {\n            let _ = orders;\n        }"
+ ],
+ [
+  "settler mission not carried",
+  "self.rec.mission = mission as u8;",
+  "let _ = mission;"
+ ],
+ [
+  "settler go-to dropped",
+  "self.go_to(mission as u8, x, y);",
+  "let _ = (mission, x, y);"
+ ],
+ [
+  "settler go-to swapped",
+  "self.go_to(mission as u8, x, y);",
+  "self.go_to(mission as u8, y, x);"
+ ],
+ [
+  "settler exits fall through",
+  "out.stop != \"518349\"",
+  "false"
+ ],
+ [
+  "settler block always ends the turn",
+  "out.stop != \"518349\"",
+  "true"
+ ],
+ [
+  "settler exit not finished",
+  "let stop = if run.settler_city() {\n            run.finishing();",
+  "let stop = if run.settler_city() {"
+ ],
+ [
+  "work bytes dropped",
+  "terrain: self.inp.work.clone(),",
+  "terrain: Vec::new(),"
+ ],
+ [
+  "join mission byte",
+  "self.go_to(0x42, x, y);",
+  "self.go_to(0x43, x, y);"
  ]
 ]

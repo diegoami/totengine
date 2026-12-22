@@ -1,4 +1,4 @@
-//! The unit AI's generic role code run **in sequence** (track D, #114): `0x50ee31` from `0x518349` to its return, the block kernels
+//! The unit AI's role-`0x15` settler block and generic role code run **in sequence** (track D, #114): `0x50ee31` from `0x517c24` to its return, the block kernels
 //! chained by their stop addresses over one carried frame, replayed against `tools/ai_whole_check.py` (which executes the unpatched
 //! `civ2.bak` routine from the same frame and stops at the epilogue `0x51b2ba` or at the exit `0x5125a8` out of the range).
 //!
@@ -7,7 +7,7 @@
 //! the step byte, the mission byte, the go-to), or from [`ComposeInputs`] (the tables and the answers of the callees the engine does not
 //! model). A local that is read and was never written is a panic, not a default.
 //!
-//! The go-to `0x505b1f(unit, mission, x, y)` (the join-city block's) is modelled here, because the finishing block reads what it writes:
+//! The go-to `0x505b1f(unit, mission, x, y)` (the settler block's and the join-city block's) is modelled here, because the finishing block reads what it writes:
 //! orders `0x0c`, the mission byte and the destination.
 //!
 //! **Not wired.**
@@ -23,6 +23,7 @@ use super::pick::{pick, PickInputs, UpdateInputs};
 use super::role1::Role1Inputs;
 use super::score::ScoreInputs;
 use super::seize::SeizeInputs;
+use super::settler::{SettlerDestInputs, TerrainBytes};
 use super::shore::ShoreInputs;
 use super::strike::{StrikeInputs, StrikeType};
 use super::tail::{finish, TailInputs, TailUnit};
@@ -93,6 +94,8 @@ pub struct ComposeInputs {
     pub terrain_bytes: [[i8; 16]; 3],
     /// The active map's landing row.
     pub landing: [i8; 16],
+    /// The terrain table rows the settler block reads (bytes `+0xc`, `+0xd` of the eleven terrains).
+    pub work: Vec<TerrainBytes>,
     /// The type bytes of every unit type.
     pub types: BTreeMap<u8, StrikeType>,
     /// The hold byte `+0x11` of every unit type.
@@ -285,6 +288,61 @@ impl Run<'_> {
         self.take_tail(out.tail);
     }
 
+    /// `0x505b1f(unit, mission, x, y)`: orders `0x0c`, the mission byte and the destination.
+    fn go_to(&mut self, mission: u8, x: i32, y: i32) {
+        self.calls
+            .push(format!("goto:{}:{mission}:{x}:{y}", self.unit));
+        self.set_orders(0x0c);
+        self.rec.mission = mission;
+        self.rec.goto = (x as i16, y as i16);
+    }
+
+    /// `0x517c24..0x518349`, the role-`0x15` settler block. `true` when it ends the unit's turn.
+    fn settler_city(&mut self) -> bool {
+        self.trace.push(0x517c24);
+        let out = self.world.settler_city_work(
+            self.rules,
+            self.unit,
+            &SettlerDestInputs {
+                role: self.f(0xe0),
+                f128: self.f(0x128),
+                b0: self.f(0xb0),
+                own_dist: self.f(0x38),
+                own_slot: self.f(0x3c),
+                f158: self.f(0x158),
+                f7c: self.f(0x7c),
+                landmass: self.f(0xfc),
+                landing: self.inp.landing,
+                terrain: self.inp.work.clone(),
+                // The rest belongs to the earlier settler blocks.
+                f0: 0,
+                f150: 0,
+                f4: 0,
+                map: 0,
+                uflags: 0,
+                seed: 0,
+                civ_byte: 0,
+                ai_slots: Vec::new(),
+                civ_word: 0,
+                rotation: 0,
+                city_table: [0; 6],
+                lm_words: [0; 6],
+                counts: [[0; 6]; 8],
+            },
+        );
+        self.frame.apply(&out.frame);
+        if let Some(orders) = out.orders_write {
+            self.set_orders(orders);
+        }
+        if let Some(mission) = out.mission_write {
+            self.rec.mission = mission as u8;
+        }
+        if let Some((mission, x, y)) = out.goto {
+            self.go_to(mission as u8, x, y);
+        }
+        out.stop != "518349"
+    }
+
     /// `0x518349..0x518a71`, the gate blocks before the walk. `Some(stop)` when the routine is over.
     fn role_gates(&mut self) -> Option<&'static str> {
         self.trace.push(0x518349);
@@ -377,10 +435,7 @@ impl Run<'_> {
             self.calls.push(format!("refresh:{city}"));
         }
         if let Some((x, y)) = join.goto {
-            self.calls.push(format!("goto:{}:66:{x}:{y}", self.unit));
-            self.set_orders(0x0c);
-            self.rec.mission = 0x42;
-            self.rec.goto = (x as i16, y as i16);
+            self.go_to(0x42, x, y);
         }
         match join.stop {
             "51b0da" => Some("51b2ba"),
@@ -789,8 +844,8 @@ impl Run<'_> {
 }
 
 impl WorldState {
-    /// `0x50ee31` from `0x518349` to its return, for the live unit `unit`; see the module documentation.
-    pub fn unit_ai_roles(
+    /// `0x50ee31` from `0x517c24` to its return, for the live unit `unit`; see the module documentation.
+    pub fn unit_ai_from_settler_city(
         &mut self,
         rules: &Rules,
         unit: usize,
@@ -812,12 +867,17 @@ impl WorldState {
             odds_asked: 0,
             noted: 0,
         };
-        let stop = match run.role_gates() {
-            Some(stop) => stop,
-            None => {
-                run.walk();
-                run.walk_loop();
-                "51b2ba"
+        let stop = if run.settler_city() {
+            run.finishing();
+            "51b2ba"
+        } else {
+            match run.role_gates() {
+                Some(stop) => stop,
+                None => {
+                    run.walk();
+                    run.walk_loop();
+                    "51b2ba"
+                }
             }
         };
         run.trace
@@ -919,7 +979,27 @@ mod tests {
             }
             let mover = nums(f[1].split('+').next().unwrap())[0] as usize;
             let t: Vec<&str> = env["terrain"].split(',').collect();
+            for t in list::<usize>(env["rivers"]) {
+                w.map.river[t] = true;
+            }
+            for (civ, c) in env["techs"].split('/').enumerate() {
+                let (a, b) = c.split_once(':').unwrap();
+                w.techs[civ] = Default::default();
+                w.techs[civ][0] = a.parse().unwrap();
+                w.techs[civ][8] = b.parse().unwrap();
+            }
+            let work = env["work"]
+                .split('/')
+                .map(|row| {
+                    let (c, d) = row.split_once(':').unwrap();
+                    let mut bytes = TerrainBytes::default();
+                    bytes[4] = c.parse().unwrap();
+                    bytes[5] = d.parse().unwrap();
+                    bytes
+                })
+                .collect();
             let inp = ComposeInputs {
+                work,
                 terrain_bytes: [hex_bytes(t[0]), hex_bytes(t[1]), hex_bytes(t[2])],
                 landing,
                 types,
@@ -960,7 +1040,7 @@ mod tests {
                 goto: (rec[5] as i16, rec[6] as i16),
             };
             let entry = UnitAiFrame::new(frame_of(env["frame"]));
-            let got = w.unit_ai_roles(&rules, mover, entry, record, &inp);
+            let got = w.unit_ai_from_settler_city(&rules, mover, entry, record, &inp);
             let sizes: Vec<u16> = w.cities.iter().skip(1).map(|c| c.size).collect();
 
             let want: Vec<&str> = outcome.split_whitespace().collect();
@@ -1007,28 +1087,29 @@ mod tests {
         assert_eq!(
             shares,
             [
-                (0x5125a8, 38),
-                (0x518349, 2000),
-                (0x518588, 1745),
-                (0x51890d, 1581),
-                (0x518a71, 1618),
-                (0x518c32, 1618),
-                (0x518e9b, 1429),
-                (0x519484, 1404),
-                (0x519547, 1404),
-                (0x519949, 1403),
-                (0x519b27, 720),
-                (0x519cc9, 520),
-                (0x51a01d, 406),
-                (0x51a634, 402),
-                (0x51a65f, 1045),
-                (0x51a76d, 1193),
-                (0x51a820, 1193),
-                (0x51aade, 1193),
-                (0x51abec, 1618),
-                (0x51aca2, 1402),
-                (0x51add9, 1944),
-                (0x51b2ba, 1962),
+                (0x5125a8, 44),
+                (0x517c24, 2000),
+                (0x518349, 1617),
+                (0x518588, 1403),
+                (0x51890d, 1275),
+                (0x518a71, 1299),
+                (0x518c32, 1299),
+                (0x518e9b, 1130),
+                (0x519484, 1114),
+                (0x519547, 1114),
+                (0x519949, 1112),
+                (0x519b27, 556),
+                (0x519cc9, 421),
+                (0x51a01d, 293),
+                (0x51a634, 302),
+                (0x51a65f, 863),
+                (0x51a76d, 961),
+                (0x51a820, 960),
+                (0x51aade, 960),
+                (0x51abec, 1299),
+                (0x51aca2, 1116),
+                (0x51add9, 1941),
+                (0x51b2ba, 1956),
             ],
             "cases reaching each block"
         );

@@ -1037,8 +1037,8 @@ pub(crate) mod tests {
             assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!(seen.get("5137ff"), Some(&1527));
-        assert_eq!(seen.get("514287"), Some(&473));
+        assert_eq!(seen.get("5137ff"), Some(&1498));
+        assert_eq!(seen.get("514287"), Some(&502));
     }
 
     #[test]
@@ -1072,8 +1072,8 @@ pub(crate) mod tests {
             assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!(seen.get("513b77"), Some(&1747));
-        assert_eq!(seen.get("513629"), Some(&253));
+        assert_eq!(seen.get("513b77"), Some(&1763));
+        assert_eq!(seen.get("513629"), Some(&237));
     }
 
     #[test]
@@ -1147,7 +1147,7 @@ pub(crate) mod tests {
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
         assert_eq!(seen.get("513fef"), Some(&2000));
-        assert_eq!((hostile_calls, marks, works), (684, 16, 190));
+        assert_eq!((hostile_calls, marks, works), (697, 16, 225));
     }
 
     /// The `moves=` and `NOTE:` entries of a vector's call log.
@@ -1222,10 +1222,10 @@ pub(crate) mod tests {
             assert_eq!(usize::from(got.spent), spends, "spend\n{short}");
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!(seen.get("513629"), Some(&692));
-        assert_eq!(seen.get("51b1c5"), Some(&955));
-        assert_eq!(seen.get("51b1ca"), Some(&204));
-        assert_eq!(seen.get("51b1cf"), Some(&149));
+        assert_eq!(seen.get("513629"), Some(&686));
+        assert_eq!(seen.get("51b1c5"), Some(&926));
+        assert_eq!(seen.get("51b1ca"), Some(&195));
+        assert_eq!(seen.get("51b1cf"), Some(&193));
     }
 
     #[test]
@@ -1261,7 +1261,7 @@ pub(crate) mod tests {
             );
             notes_seen += notes.len();
         }
-        assert_eq!(notes_seen, 548);
+        assert_eq!(notes_seen, 540);
     }
 
     #[test]
@@ -1369,10 +1369,10 @@ pub(crate) mod tests {
                 usize::from(got.marks != inp.tables.iter().map(|t| t.mark).collect::<Vec<_>>());
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!(seen.get("514344"), Some(&1262));
-        assert_eq!(seen.get("51b1c5"), Some(&44));
-        assert_eq!(seen.get("51b1ca"), Some(&457));
-        assert_eq!(seen.get("51b1cf"), Some(&237));
-        assert_eq!((notes_seen, tiles_marked), (389, 590));
+        assert_eq!(seen.get("514344"), Some(&1275));
+        assert_eq!(seen.get("51b1c5"), Some(&55));
+        assert_eq!(seen.get("51b1ca"), Some(&453));
+        assert_eq!(seen.get("51b1cf"), Some(&217));
+        assert_eq!((notes_seen, tiles_marked), (375, 619));
     }
 }

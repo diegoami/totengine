@@ -228,5 +228,10 @@
     "off-map landmass",
     "        if sites.is_ocean(x, y, 0) {\n            -1\n        } else {",
     "        if !sites.inside(x, y) || sites.is_ocean(x, y, 0) {\n            -1\n        } else {"
+  ],
+  [
+    "slot 0 mover",
+    "        let (width, height) = (sites.width, sites.height);\n",
+    "        if unit == 0 {\n            return out;\n        }\n        let (width, height) = (sites.width, sites.height);\n"
   ]
 ]

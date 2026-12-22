@@ -153,5 +153,15 @@
     "expand role4 stop",
     "        out.stop = if inp.role == 4 { \"5127d5\" } else { \"514344\" };",
     "        out.stop = if inp.role == 2 { \"5127d5\" } else { \"514344\" };"
+  ],
+  [
+    "slot 0 mover",
+    "        let chain = self.stack_chain(unit);\n",
+    "        if unit == 0 {\n            return out;\n        }\n        let chain = self.stack_chain(unit);\n"
+  ],
+  [
+    "slot 0 member",
+    "        for cur in chain {\n",
+    "        for cur in chain.into_iter().filter(|&c| c != 0) {\n"
   ]
 ]

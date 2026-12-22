@@ -198,5 +198,15 @@
     "record zero routes",
     "(0, 0, 0, 0, 0, [0; 3]),",
     "(0, 0, 0, 0, 1, [0; 3]),"
+  ],
+  [
+    "slot 0 mover",
+    "        let lm = sites.landmass(inp.tile.0, inp.tile.1, 0) as i32;\n        put(",
+    "        if unit == 0 {\n            return out;\n        }\n        let lm = sites.landmass(inp.tile.0, inp.tile.1, 0) as i32;\n        put("
+  ],
+  [
+    "slot 0 walk",
+    "        while cur >= 0 {\n            let member",
+    "        while cur > 0 {\n            let member"
   ]
 ]

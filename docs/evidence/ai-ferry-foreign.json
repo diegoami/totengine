@@ -6,5 +6,10 @@
   },
   "count": 2000,
   "seed": 5927,
-  "vectors_sha256": "4db7dffa232096add3c02b79c9efaa06c606df72b9691f4cc5bc85f799eab47e"
+  "slot0": {
+    "live": 211,
+    "mover": 118,
+    "other_tile": 93
+  },
+  "vectors_sha256": "77bb820447db03ba074282381dcf4dc50ad3e845a962556a5ae4e171c2e3fd08"
 }

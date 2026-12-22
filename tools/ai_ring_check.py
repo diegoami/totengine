@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_ring_common as rc  # noqa: E402
+import ai_ring_gate_check as low  # noqa: E402
 import ai_ring_flag_check as fl  # noqa: E402
 import air_units_check as au  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
@@ -51,7 +52,7 @@ class Original(fl.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.2, 0.4, 0.6)), edge=0.3)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.2, 0.4, 0.6)), edge=0.3, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     tids = sorted(au.UNIT_TYPES)
@@ -106,6 +107,11 @@ def random_case(rng):
         one_landmass(rng, case)
     if rng.random() < 0.25:
         focus_b(rng, case)
+    if rng.random() < 0.05:
+        focus_c(rng, case)
+    elif rng.random() < 0.05:
+        focus_d(rng, case)
+    low.low_unit(rng, case, case["units"][1:], 0.25)
     return case
 
 
@@ -173,6 +179,58 @@ def focus_b(rng, case):
     case["roles"][mover["type"]] = rng.choice((1, 3))
 
 
+def focus_c(rng, case):
+    """A caravan in unit slot 0 in the unit's stack whose home city has a route to the nearest city, with
+    no own city: walking past slot 0 alone clears `-0x140`."""
+    mover = case["units"][0]
+    me = mover["owner"]
+    if not case["cities"] or any(u["slot"] == 0 for u in case["units"]):
+        return
+    for c in case["cities"]:
+        if c["owner"] == me:
+            c["owner"] = 1 + me % 7
+        c["routes"] = []
+    k = rng.randrange(len(case["cities"]))
+    case["nearest"] = 1 + rng.randrange(len(case["cities"]))
+    case["cities"][k]["routes"] = [case["nearest"]]
+    typ = rng.choice([t for t in sorted(au.UNIT_TYPES) if t != mover["type"]])
+    slot = rc.add_unit(case, typ, me, mover["at"], home=1 + k)
+    if slot is None:
+        return
+    if case["units"][-1]["slot"] != 0:
+        rc.move_to_low_slot(case, case["units"][-1], 0)
+    case["roles"][typ] = 7
+    for t in case["landmass_map"]:
+        case["landmass_map"][t] = 1
+    case["landmass_map"][(0, 0)] = 2
+    case["near_lm"] = 1
+    case["mask"] = 0x80
+    case["mission"] = rng.choice((0, 0x41))
+
+
+def focus_d(rng, case):
+    """A two-unit own stack on a ring tile headed by unit slot 0: the gate refuses the tile, so its
+    own landmass (7) stays unmarked."""
+    mover = case["units"][0]
+    me = mover["owner"]
+    taken = {u["at"] for u in case["units"]} | {c["at"] for c in case["cities"]}
+    ring = [t for t in rc.neighbours(mover["at"]) if t in case["terrain"] and t not in taken]
+    if not ring or len(case["units"]) > 12 or any(u["slot"] == 0 for u in case["units"]):
+        return
+    spot = rng.choice(ring)
+    case["slot0_low"] = None
+    for _ in range(2):
+        rc.add_unit(case, rng.choice(sorted(au.UNIT_TYPES)), me, spot)
+    rc.move_to_low_slot(case, case["units"][-1], 0)  # placed last: the stack's head
+    case["terrain"][spot] = 2
+    case["landmass_map"][spot] = 7
+    case["mask"] = 0x01
+    case["near_dist"] = 5
+    for tab in case["tables"]:
+        tab["n"] = 0
+    case["tables"][7].update(w=0, c=0, m=0, s=200)
+
+
 def run_case(o, case):
     rc.run_setup(o, case)
     mover = case["units"][0]
@@ -233,9 +291,11 @@ def main():
     o = Original(binary)
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
+    slot0: dict[str, int] = {}
     lines = []
     for _ in range(args.count):
         case = random_case(rng)
+        low.tally(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -245,6 +305,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

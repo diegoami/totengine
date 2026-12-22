@@ -2,11 +2,17 @@
   "probe": "tools/ai_ferry_city_check.py",
   "entry": "0x514344",
   "stops": {
-    "51469d": 1656,
-    "51b1c0": 233,
-    "515af3": 111
+    "51469d": 1657,
+    "51b1c0": 249,
+    "515af3": 94
   },
   "count": 2000,
   "seed": 5885,
-  "vectors_sha256": "55a7bb6c939c8d1db48440d3588a1a4fab3599deb83713a4eaa4782047d4fd7f"
+  "slot0": {
+    "live": 814,
+    "mover": 406,
+    "other_tile": 406,
+    "stack_mate": 2
+  },
+  "vectors_sha256": "2354d308ec0c6e8ea42ac2f488c6d7729ee551e47bc772d53da43cb77f279ae5"
 }

@@ -253,5 +253,20 @@
     "initial stop",
     "            stop: \"513464\",\n            frame: BTreeMap::new(),\n            notes: Vec::new(),\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let me = i32::from(u.owner & 0x0F);",
     "            stop: \"51b1d4\",\n            frame: BTreeMap::new(),\n            notes: Vec::new(),\n        };\n        let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let me = i32::from(u.owner & 0x0F);"
+  ],
+  [
+    "slot 0 mover",
+    "        let mut best = inp.best;\n",
+    "        if unit == 0 {\n            return out;\n        }\n        let mut best = inp.best;\n"
+  ],
+  [
+    "slot 0 destination head",
+    "                let head = self.unit_head_at(inp.dest_x, inp.dest_y, false);\n",
+    "                let head = self.unit_head_at(inp.dest_x, inp.dest_y, false);\n                let head = if head > 0 { head } else { -1 };\n"
+  ],
+  [
+    "slot 0 city head",
+    "            let head = self.unit_head_at(cx, cy, false);\n",
+    "            let head = self.unit_head_at(cx, cy, false);\n            let head = if head > 0 { head } else { -1 };\n"
   ]
 ]

@@ -118,5 +118,20 @@
     "initial stop",
     "            stop: \"514344\",\n            frame: BTreeMap::new(),\n        };\n        if self.units.get(unit).is_none_or(|u| u.id == 0)",
     "            stop: \"5135f7\",\n            frame: BTreeMap::new(),\n        };\n        if self.units.get(unit).is_none_or(|u| u.id == 0)"
+  ],
+  [
+    "slot 0 mover",
+    "        if inp.own_distance == 0 {\n            let mut found = None;\n",
+    "        if unit == 0 {\n            return out;\n        }\n        if inp.own_distance == 0 {\n            let mut found = None;\n"
+  ],
+  [
+    "slot 0 role 5",
+    "            let last = found.map_or(-1i32, |c| c as i32);\n",
+    "            let found = found.filter(|&c| c > 0);\n            let last = found.map_or(-1i32, |c| c as i32);\n"
+  ],
+  [
+    "slot 0 reorder",
+    "            if let Some(cur) = found {\n",
+    "            if let Some(cur) = found.filter(|&c| c > 0) {\n"
   ]
 ]

@@ -2,10 +2,15 @@
   "probe": "tools/ai_ferry_entry_check.py",
   "entry": "0x513464",
   "stops": {
-    "514344": 421,
-    "5135f7": 1579
+    "514344": 439,
+    "5135f7": 1561
   },
   "count": 2000,
   "seed": 5875,
-  "vectors_sha256": "589521c41476fc35314b95fc87deebcd1f8b4972401f97d8ddf0630ff63d8719"
+  "slot0": {
+    "live": 701,
+    "mover": 313,
+    "stack_mate": 388
+  },
+  "vectors_sha256": "aa2d3f0715529b4e4c4ba07fe5bdc33a5cb3f0b1028d45ff6f75865d20486562"
 }

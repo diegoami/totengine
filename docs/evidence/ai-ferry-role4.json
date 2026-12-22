@@ -2,10 +2,14 @@
   "probe": "tools/ai_ferry_role4_check.py",
   "entry": "0x5127d5",
   "stops": {
-    "513464": 1474,
-    "512950": 526
+    "513464": 1450,
+    "512950": 550
   },
   "count": 2000,
   "seed": 5855,
-  "vectors_sha256": "00173d814b10ddd2c983b1cd8643a31387cabdb38b20b77c7030085a6ed45f0a"
+  "slot0": {
+    "live": 509,
+    "mover": 509
+  },
+  "vectors_sha256": "9bc314114d2c2ec2c4b351b4830d1d0dc7e818ff889579975db94deb147cbb8c"
 }

@@ -133,5 +133,25 @@
     "exit stop",
     "                out.stop = act.stop;\n                return out;",
     "                out.stop = \"514344\";\n                return out;"
+  ],
+  [
+    "slot 0 mover",
+    "if self.units.get(unit).is_none_or(|u| u.id == 0) {",
+    "if unit == 0 || self.units.get(unit).is_none_or(|u| u.id == 0) {"
+  ],
+  [
+    "slot 0 stack head",
+    "if self.stack_sum(rules, head, 2) >= 2 {",
+    "if head > 0 && self.stack_sum(rules, head, 2) >= 2 {"
+  ],
+  [
+    "slot 0 walk",
+    "        while cur >= 0 {\n            let member",
+    "        while cur > 0 {\n            let member"
+  ],
+  [
+    "slot 0 clear",
+    "            if self.units[cur].orders as i8 != 3 {",
+    "            if cur == 0 || self.units[cur].orders as i8 != 3 {"
   ]
 ]

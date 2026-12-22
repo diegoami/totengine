@@ -962,10 +962,10 @@ mod tests {
             *seen.entry(got.stop.to_string()).or_default() += 1;
             plan_calls += got.plan_calls.len();
         }
-        assert_eq!(plan_calls, 1016, "{plan_calls}");
-        assert_eq!(seen.get("515af3"), Some(&668));
-        assert_eq!(seen.get("5127d5"), Some(&328));
-        assert_eq!(seen.get("514344"), Some(&1004));
+        assert_eq!(plan_calls, 1032, "{plan_calls}");
+        assert_eq!(seen.get("515af3"), Some(&697));
+        assert_eq!(seen.get("5127d5"), Some(&316));
+        assert_eq!(seen.get("514344"), Some(&987));
         eprintln!("{seen:?} plan calls {plan_calls}");
     }
 
@@ -1051,8 +1051,8 @@ mod tests {
             );
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!(seen.get("513464"), Some(&1474));
-        assert_eq!(seen.get("512950"), Some(&526));
+        assert_eq!(seen.get("513464"), Some(&1450));
+        assert_eq!(seen.get("512950"), Some(&550));
         eprintln!("{seen:?}");
     }
 
@@ -1217,9 +1217,9 @@ mod tests {
             *seen.entry(got.stop.to_string()).or_default() += 1;
             notes += got.notes.len();
         }
-        assert_eq!(seen.get("513464"), Some(&1750));
-        assert_eq!(seen.get("51b1d4"), Some(&250));
-        assert_eq!(notes, 3569);
+        assert_eq!(seen.get("513464"), Some(&1791));
+        assert_eq!(seen.get("51b1d4"), Some(&209));
+        assert_eq!(notes, 3284);
         eprintln!("{seen:?} notes {notes}");
     }
 
@@ -1380,10 +1380,10 @@ mod tests {
                 reordered += 1;
             }
         }
-        assert_eq!(seen.get("5135f7"), Some(&1579));
-        assert_eq!(seen.get("514344"), Some(&421));
-        assert_eq!(cleared, 391);
-        assert_eq!(reordered, 209);
+        assert_eq!(seen.get("5135f7"), Some(&1561));
+        assert_eq!(seen.get("514344"), Some(&439));
+        assert_eq!(cleared, 366);
+        assert_eq!(reordered, 234);
         eprintln!("{seen:?} cleared {cleared} reordered {reordered}");
     }
 
@@ -1568,10 +1568,10 @@ mod tests {
             *seen.entry(got.stop.to_string()).or_default() += 1;
             calls += got.goto_calls.len();
         }
-        assert_eq!(seen.get("51469d"), Some(&1656));
-        assert_eq!(seen.get("51b1c0"), Some(&233));
-        assert_eq!(seen.get("515af3"), Some(&111));
-        assert_eq!(calls, 357);
+        assert_eq!(seen.get("51469d"), Some(&1657));
+        assert_eq!(seen.get("51b1c0"), Some(&249));
+        assert_eq!(seen.get("515af3"), Some(&94));
+        assert_eq!(calls, 360);
         eprintln!("{seen:?} calls {calls}");
     }
 
@@ -1722,7 +1722,7 @@ mod tests {
             calls += got.goto_calls.len();
         }
         assert_eq!(seen.get("514a0f"), Some(&2000));
-        assert_eq!(calls, 820);
+        assert_eq!(calls, 762);
         eprintln!("{seen:?} calls {calls}");
     }
 }

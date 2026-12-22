@@ -268,5 +268,10 @@
     "goto mission",
     "out.mission_write = Some(0x34);",
     "out.mission_write = Some(0x35);"
+  ],
+  [
+    "slot 0 mover",
+    "        let mut ally = -1i32;\n",
+    "        if unit == 0 {\n            return out;\n        }\n        let mut ally = -1i32;\n"
   ]
 ]

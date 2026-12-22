@@ -233,5 +233,15 @@
     "clear head",
     "for cur in self.stack_chain(unit) {\n            if self.units[cur].orders as i8 != 3",
     "for cur in self.stack_chain(unit).into_iter().rev() {\n            if self.units[cur].orders as i8 != 3"
+  ],
+  [
+    "slot 0 mover",
+    "        let at = (i32::from(u.x), i32::from(u.y));\n",
+    "        if unit == 0 {\n            return out;\n        }\n        let at = (i32::from(u.x), i32::from(u.y));\n"
+  ],
+  [
+    "slot 0 clear",
+    "            if self.units[cur].orders as i8 != 3 {",
+    "            if cur == 0 || self.units[cur].orders as i8 != 3 {"
   ]
 ]

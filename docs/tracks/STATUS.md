@@ -25,3 +25,5 @@ Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests p
 Wave 2 gate (2026-12-22): full `make test` green at `ae6821ac` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
 
 Milestone gate (2026-12-22): full `make test` green at `9430b3b3` (track D on top of A-C, F, G and K: 791 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green). Only documents changed after it.
+
+v0.28.0: the candidate is on `main` (docs/v0.28.0-readiness.md); the review, the tag and the release are the owner's.

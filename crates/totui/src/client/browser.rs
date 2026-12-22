@@ -8,6 +8,10 @@ use std::time::Duration;
 
 const HTML: &str = include_str!("play.html");
 const SCRIPT: &str = include_str!("play.js");
+/// Version and short commit, shown on the page (#291; see build.rs).
+const BUILD: &str = concat!(env!("CARGO_PKG_VERSION"), " ", env!("TOTENGINE_BUILD"));
+/// The script asks for a reload when it reads this: an older tab's token.
+const TOKEN_REFUSED: &str = "Origin or launch token differs";
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Envelope {
@@ -126,7 +130,9 @@ fn connection(
             stream,
             "200 OK",
             "text/html; charset=utf-8",
-            HTML.replace("__TOKEN__", token).as_bytes(),
+            HTML.replace("__TOKEN__", token)
+                .replace("__BUILD__", BUILD)
+                .as_bytes(),
         ),
         ("GET", "/play.js") => response(
             stream,
@@ -176,7 +182,7 @@ fn connection(
             if headers.get("origin").map(String::as_str) != Some(origin)
                 || headers.get("x-totengine-token").map(String::as_str) != Some(token)
             {
-                return failure(stream, "403 Forbidden", "Origin or launch token differs");
+                return failure(stream, "403 Forbidden", TOKEN_REFUSED);
             }
             if headers.get("content-type").map(String::as_str) != Some("application/json") {
                 return failure(stream, "415 Unsupported Media Type", "Expected JSON");
@@ -304,6 +310,18 @@ mod tests {
         assert_eq!(client.civs, 6);
         assert_eq!(client.human, 1);
         assert_eq!(client.revision, 1);
+    }
+
+    #[test]
+    fn the_page_shows_its_build_and_the_script_knows_the_refused_token() {
+        let mut client = Client::new(String::new(), std::env::temp_dir());
+        let page = exchange(&mut client, "GET", "/", "", "");
+        assert!(
+            page.contains(&format!(">ToT Engine {BUILD}</div>")),
+            "{page}"
+        );
+        assert!(!page.contains("__BUILD__"));
+        assert!(SCRIPT.contains(&format!("\"{TOKEN_REFUSED}\"")));
     }
 
     /// The browser script holds the same map-drag hold as the shared rule.

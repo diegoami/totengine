@@ -56,6 +56,10 @@ make fmt clippy      # CI runs these with -D warnings
 python3 tools/totctl.py save $CIVTOT_HOME/FallRome/ROMFALL.scn -o /tmp/walk.json
 ```
 
+- `totctl experiment check|run|resume|compare|report` runs headless
+  generated-world batches (#203/#204): docs/experiment-manifests.md. Scenario
+  starts wait for #197.
+
 `CIVTOT_HOME` points at the original install (reference box:
 `/mnt/d/games/CIVTOT` — provisioning on a new machine: `docs/environment.md`).
 In its root, **`civ2.bak` is the original unpatched executable** (no ToTPP;
@@ -80,6 +84,9 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 - **Agent work lands directly on main** (owner, 2026-12-19): commit to main,
   run the local gates, push — CI runs on main pushes. No agent branch or PR
   flow; independent milestone review stays owner-launched as below.
+  **Exception: the parallel tracks** (owner, 2026-12-22) land through pull
+  requests assigned to the current GitHub milestone; see
+  `docs/tracks/README.md`, "Pull requests and the milestone".
 - Releases are tags gated by independent review: read
   `docs/milestone-review.md` before proposing a version. **The main session
   never launches the milestone review** — the owner does. At a milestone,
@@ -1344,6 +1351,8 @@ and the wiring decision (the owner's call); this is the milestone-review gate fo
 The hundred-and-sixteenth step ports **the human player's unit loop** `0x473127` with the wait loop `0x4734b9` and their caller, the turn `0x47355b` (`engine::ai_ferry::human_loop`, `tools/ai_human_loop_check.py`, `tools/ai_human_turn_check.py`, 2,000 native
 contexts each, 183 breakages killed, evidence §The human player's unit loop). An automated unit's movement is spent after its **twenty-first** dispatcher run, and the block behind `0x60763b & 1` is the tutorial. Callees are a trait (`HumanCallees`) that
 changes the state. **Not wired.** **Not ported:** the settler advice `0x472ce8`, the next-unit choice `0x4728c3`/`0x56cb3d`. **Open:** a composed replay of the whole `0x50ee31` and the wiring decision (the owner's call).
+The hundred-and-seventeenth step replays **the generic role code in sequence**, `0x518349` to the return (`engine::ai_ferry::compose`, `tools/ai_whole_check.py`, 2,000 native contexts, 247 breakages killed, evidence §The unit AI's generic
+role code in sequence); no block kernel needed a fix. Tracks B0-B6 put live units in slot 0 in every unit-AI probe group. **Not wired.** **Open:** the sequence `0x50ee31..0x518349`, and the wiring decision.
 
 ### v0.23.0 release (2026-12-03) and next work
 

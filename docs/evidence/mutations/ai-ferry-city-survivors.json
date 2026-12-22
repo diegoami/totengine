@@ -1,8 +1,8 @@
 [
   [
     "share water args",
-    "                    && self.cities_share_water(inp.own_slot as usize, slot)",
-    "                    && self.cities_share_water(slot, inp.own_slot as usize)"
+    "            if counter != 1 {\n                continue;\n            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(inp.own_slot as usize, slot)",
+    "            if counter != 1 {\n                continue;\n            }\n            let water = if inp.own_distance == 0 {\n                inp.own_slot >= 0\n                    && slot < self.cities.len()\n                    && (inp.own_slot as usize) < self.cities.len()\n                    && self.cities_share_water(slot, inp.own_slot as usize)"
   ],
   [
     "ai best compare",

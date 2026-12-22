@@ -21,3 +21,5 @@ Kept by the orchestrator. One row per track.
 | K | session_01DzM9LQ2amLWaJGvLpUu1Mz | `claude/track-k-experiment-batches` | running (Sonnet) | - | #204 |
 
 Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
+
+Wave 2 gate (2026-12-22): full `make test` green at `ae6821ac` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).

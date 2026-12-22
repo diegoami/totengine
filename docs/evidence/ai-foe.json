@@ -2,12 +2,18 @@
   "probe": "tools/ai_foe_check.py",
   "entry": "0x519949",
   "stops": {
-    "51a634": 752,
-    "518c2f": 451,
-    "51a65f": 293,
-    "519b27": 504
+    "51a65f": 313,
+    "519b27": 485,
+    "51a634": 712,
+    "518c2f": 490
   },
   "count": 2000,
   "seed": 5980,
-  "vectors_sha256": "8c04ae70ba1816a6ff3f49f6f92d0ad2ea3f9662b54ac445057b940391e1152c"
+  "slot0": {
+    "live": 491,
+    "mover": 126,
+    "other_tile": 99,
+    "stack_mate": 266
+  },
+  "vectors_sha256": "c22cf6b4ef3add7ab00c4f514de62a581abea70c377937d609ddc417a9745988"
 }

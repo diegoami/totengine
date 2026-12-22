@@ -109,6 +109,6 @@ mod tests {
             added += usize::from(got.frame.contains_key(&0x14));
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!((seen["51a820"], seen["518c2f"], added), (1891, 109, 291));
+        assert_eq!((seen["51a820"], seen["518c2f"], added), (1886, 114, 278));
     }
 }

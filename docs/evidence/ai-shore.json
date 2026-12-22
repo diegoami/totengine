@@ -2,10 +2,15 @@
   "probe": "tools/ai_shore_check.py",
   "entry": "0x51a76d",
   "stops": {
-    "51a820": 1891,
-    "518c2f": 109
+    "51a820": 1886,
+    "518c2f": 114
   },
   "count": 2000,
   "seed": 5985,
-  "vectors_sha256": "08d1f3cb4797121a4c609dd655ee2c54660b9abddce9e2def5af969ce606d717"
+  "slot0": {
+    "live": 164,
+    "mover": 111,
+    "other_tile": 53
+  },
+  "vectors_sha256": "81815648d83a040101fc0bcacc21e797e201af12801fff55b8762fcf6178cec5"
 }

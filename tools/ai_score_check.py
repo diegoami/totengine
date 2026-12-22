@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_ring_common as rc  # noqa: E402
+from ai_ring_gate_check import tally  # noqa: E402
 import air_units_check as au  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
 
@@ -38,7 +39,7 @@ class Original(rc.Original):
 
 
 def random_case(rng, entry):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.2)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.2, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     here = mover["at"]
@@ -75,6 +76,51 @@ def random_case(rng, entry):
     case["b13"] = rng.choice((0, 0, 1, 5))
     case["move"] = rng.choice((1, 2, 3, 3, 4, 6))
     case["rand_seq"] = [rng.randrange(0, 6) for _ in range(4)]
+    focus = rng.random()
+    if focus < 0.08 and tile != here:
+        # The distance terms: a role above 5 on a tile of no own stack, its nearest city one or two steps away.
+        case["units"] = [u for u in case["units"] if u["at"] != tile]
+        case["placement"] = [u["slot"] for u in case["units"]]
+        steps = [t for t in rc.neighbours(tile) if t in case["terrain"]]
+        steps += [t for s in steps for t in rc.neighbours(s) if t in case["terrain"]]
+        spots = [t for t in steps if t not in (here, tile) and all(u["at"] != t for u in case["units"])
+                 and t not in {c["at"] for c in case["cities"]}]
+        if spots:
+            spot = rng.choice(spots)
+            case["cities"].append({"at": spot, "owner": rng.randrange(8), "airport": False, "lifted": False, "flags": 0,
+                                   "size": 3, "routes": []})
+            case["f84"] = len(case["cities"])
+            case["f3c"] = rng.choice((-1, 0))
+            case["f178"] = rng.choice((1, 2, 3))
+            case["role"] = rng.choice((6, 7, 0x15))
+            case["f154"] = 0
+            case["entry"] = 0x518FF4
+            if rng.random() < 0.5:
+                # A short move unit and the tile's `0x10` bit: the two-step term's cost test.
+                case["tile_bits"] = 0x10
+                case["move"] = 1
+    elif focus < 0.18 and tile != here and tile not in {c["at"] for c in case["cities"]}:
+        # A threatened own stack: up to two units of the unit's role and one of the role it looks for, a foreign unit beside it.
+        case["units"] = [u for u in case["units"] if u["at"] != tile]
+        case["placement"] = [u["slot"] for u in case["units"]]
+        role, partner = rng.choice(((0, 1), (1, 0), (2, 4), (4, 2)))
+        first, second = rng.sample(tids, 2)
+        case["roles"][first], case["roles"][second] = role, partner
+        kinds = [first] * rng.choice((0, 1, 1, 2)) + [second] * rng.choice((0, 1, 1))
+        for kind in kinds or [second]:
+            rc.add_unit(case, kind, me, tile)
+        beside = [t for t in rc.neighbours(tile) if t in case["terrain"] and t != here
+                  and all(u["at"] != t for u in case["units"])]
+        if beside:
+            rc.add_unit(case, rng.choice(tids), 1 + me % 7, rng.choice(beside))
+        case["tile_bits"] = 0x01
+        case["role"] = role
+        case["f154"] = 0
+        case["entry"] = 0x518FF4
+    stack = [u for u in case["units"][1:] if u["at"] == tile]
+    if stack and all(u["slot"] != 0 for u in case["units"]) and rng.random() < 0.4:
+        # A unit of the tile's stack in slot 0 (head or not, as the placement links them).
+        rc.move_to_low_slot(case, rng.choice(stack), 0)
     case["work"] = 0xFF
     case["orders"] = mover["orders"] = 0xFF
     return case
@@ -139,9 +185,11 @@ def main():
     o = Original(binary)
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
+    slot0: dict[str, int] = {}
     lines = []
     for _ in range(args.count):
         case = random_case(rng, ENTRIES[len(lines) % 2])
+        tally(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -151,6 +199,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

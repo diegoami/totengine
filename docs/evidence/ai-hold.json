@@ -2,11 +2,16 @@
   "probe": "tools/ai_hold_check.py",
   "entry": "0x519b27",
   "stops": {
-    "51a01d": 1046,
-    "519cc9": 926,
-    "518c2f": 28
+    "51a01d": 1096,
+    "519cc9": 874,
+    "518c2f": 30
   },
   "count": 2000,
   "seed": 5981,
-  "vectors_sha256": "072c7053d674081bae3502c7327b28d1a739b926bf24af12b0d60d0f3913cec0"
+  "slot0": {
+    "live": 257,
+    "mover": 146,
+    "other_tile": 111
+  },
+  "vectors_sha256": "a180cd6b70be34500c9f7300ee3fc21390fb9fb779e7535b5a10a378461ec9bb"
 }

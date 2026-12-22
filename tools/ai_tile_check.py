@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_ring_common as rc  # noqa: E402
+from ai_ring_gate_check import tally  # noqa: E402
 import air_units_check as au  # noqa: E402
 import sea_transport_check as sea  # noqa: E402
 
@@ -36,7 +37,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.6)), edge=0.3)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3, 0.6)), edge=0.3, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     here = mover["at"]
@@ -62,6 +63,12 @@ def random_case(rng):
     for t in case["roles"]:
         if rng.random() < 0.5:
             case["roles"][t] = rng.choice((0, 1, 2, 3, 4, 5, 6, 7, 0x15))
+    if case["i"] < 8 and all(u["slot"] != 0 for u in case["units"]):
+        # A unit of the gated tile's stack in slot 0 (head or not, as the placement links them).
+        target = rc.neighbours(here)[case["i"]]
+        stack = [u for u in case["units"][1:] if u["at"] == target]
+        if stack and rng.random() < 0.5:
+            rc.move_to_low_slot(case, rng.choice(stack), 0)
     case["work"] = 0xFF
     case["orders"] = mover["orders"] = 0xFF
     return case
@@ -97,9 +104,11 @@ def main():
     o = Original(binary)
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
+    slot0: dict[str, int] = {}
     lines = []
     for _ in range(args.count):
         case = random_case(rng)
+        tally(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -109,6 +118,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

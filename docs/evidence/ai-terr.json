@@ -2,10 +2,14 @@
   "probe": "tools/ai_terr_check.py",
   "entry": "0x519547",
   "stops": {
-    "518c2f": 104,
-    "519949": 1896
+    "518c2f": 88,
+    "519949": 1912
   },
   "count": 2000,
   "seed": 5978,
-  "vectors_sha256": "ea593695e6c4d130ba6f1d67dedb85f216ad002a14308a53d6fb36707c63ee3a"
+  "slot0": {
+    "live": 252,
+    "mover": 252
+  },
+  "vectors_sha256": "89ee89a5d7d847ff4f14546cc0e2a4d266fc46859812df002c3557076edb5f07"
 }

@@ -348,5 +348,6 @@
   "final frame",
   "        if written {\n            put(&mut out.frame, 0x14, i64::from(score));\n        }\n        out",
   "        out"
- ]
+ ],
+ ["head slot 0", "if inp.head < 0 && !sites", "if inp.head <= 0 && !sites"]
 ]

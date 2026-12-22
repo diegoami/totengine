@@ -103,5 +103,6 @@
   "airbase stop",
   "                out.stop = \"518c2f\";",
   "                out.stop = \"51a820\";"
- ]
+ ],
+ ["airbase unit slot 0", "inp.owner != civ && inp.head < 0 {", "inp.owner != civ && inp.head <= 0 {"]
 ]

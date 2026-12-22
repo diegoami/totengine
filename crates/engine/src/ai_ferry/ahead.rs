@@ -160,6 +160,6 @@ mod tests {
             looked += usize::from(got.frame.contains_key(&0x124));
             scored += usize::from(got.frame.contains_key(&0x14));
         }
-        assert_eq!((looked, scored), (1493, 1204));
+        assert_eq!((looked, scored), (1489, 1182));
     }
 }

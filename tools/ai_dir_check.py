@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_ring_common as rc  # noqa: E402
+from ai_ring_gate_check import tally  # noqa: E402
 import air_units_check as au  # noqa: E402
 
 ENTRY = 0x519484
@@ -31,7 +32,7 @@ class Original(rc.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=0.3, edge=0.1)
+    case = rc.base_case(rng, ocean_share=0.3, edge=0.1, slot0_rate=0.5)
     case["step"] = rng.choice((0xFF, 0xFF, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x80, 0x7F))
     case["i"] = rng.randrange(0, 8)
     case["score"] = rng.randrange(-20, 30)
@@ -67,9 +68,11 @@ def main():
     o = Original(binary)
     rng = random.Random(args.seed)
     stops: dict[str, int] = {}
+    slot0: dict[str, int] = {}
     lines = []
     for _ in range(args.count):
         case = random_case(rng)
+        tally(slot0, case)
         line, stop = run_case(o, case)
         stops[stop] = stops.get(stop, 0) + 1
         lines.append(line)
@@ -79,6 +82,7 @@ def main():
         "stops": stops,
         "count": args.count,
         "seed": args.seed,
+        "slot0": dict(sorted(slot0.items())),
         "vectors_sha256": hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest(),
     }
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")

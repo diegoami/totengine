@@ -367,6 +367,6 @@ mod tests {
             notes += usize::from(calls.contains("note:"));
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!((captures, hits, notes, seen.len()), (54, 783, 649, 3));
+        assert_eq!((captures, hits, notes, seen.len()), (66, 778, 639, 3));
     }
 }

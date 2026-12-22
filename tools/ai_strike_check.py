@@ -141,6 +141,27 @@ def random_case(rng, entry):
     if mates and all(u["slot"] != 0 for u in case["units"]) and rng.random() < 0.3:
         # A stack mate of the mover in slot 0 (the mover's stack is walked by the block).
         rc.move_to_low_slot(case, rng.choice(mates), 0)
+    if entry == 0x51A01D and rng.random() < 0.04:
+        # A barbarian stack whose score lands on either side of its threshold: unit costs that leave the odds unscaled.
+        stack = [u for u in case["units"][1:] if u["at"] == tile]
+        kinds = [t for t in tids if t != mover["type"]]
+        for u in stack:
+            u["type"] = rng.choice(kinds)
+            u["owner"] = 0
+        for u in stack:
+            _a, d, _c, _f, _fuel, _dom = case["stats"][u["type"]]
+            case["stats"][u["type"]] = (_a, d, 1, 0, 0, 0)
+            case["roles"][u["type"]] = rng.choice((1, 3, 4))
+        a_, d_, _c, f_, fuel_, dom_ = case["stats"][mover["type"]]
+        case["stats"][mover["type"]] = (a_, d_, len(stack) + 1, f_, fuel_, dom_)
+        case["cities"] = [c for c in case["cities"] if c["at"] != tile]
+        case["f84"] = case["f3c"] = -1
+        case["tile_owner"] = 0
+        case["role"] = rng.choice((1, 3, 4, 5))
+        case["f44"] = 0
+        case["f104"] = 1
+        case["gflags"] = 0
+        case["odds"] = rng.choice((11, 11, 12))
     case["work"] = 0xFF
     case["orders"] = mover["orders"] = 0xFF
     return case

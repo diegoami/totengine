@@ -5,17 +5,17 @@
     "0x51a634"
   ],
   "stops": {
-    "51a62f": 783,
-    "518c2f": 817,
+    "51a62f": 778,
+    "518c2f": 822,
     "51a65a": 400
   },
   "count": 2000,
   "seed": 5983,
   "slot0": {
-    "live": 445,
-    "mover": 117,
-    "other_tile": 120,
-    "stack_mate": 208
+    "live": 414,
+    "mover": 103,
+    "other_tile": 125,
+    "stack_mate": 186
   },
-  "vectors_sha256": "0262cc9a5557dc2f23090deee327db71b50a92c4fc4b70dabf75e23544b93da8"
+  "vectors_sha256": "cc55a825417dae61e7aee4f651017e50a83ef8cf2ebf869758ba97e0f177c99b"
 }

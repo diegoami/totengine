@@ -5,15 +5,15 @@
     "0x518ff4"
   ],
   "stops": {
-    "518c2f": 191,
-    "519484": 1809
+    "518c2f": 150,
+    "519484": 1850
   },
   "count": 2000,
   "seed": 5976,
   "slot0": {
-    "live": 249,
-    "mover": 138,
-    "other_tile": 111
+    "live": 648,
+    "mover": 128,
+    "other_tile": 520
   },
-  "vectors_sha256": "35d59f2504ba78350b960cfe30bec5af1b4f2d164847a384ef27b7c465ee918a"
+  "vectors_sha256": "e8ae2415693db8b562d43dcc16360e275863f06d318925ae004cd8aa0e3dd5b3"
 }

@@ -11,6 +11,17 @@ flags, treaty words), the world's compact text encoding and the frame-write enco
 Every callee runs natively; the AI note `0x4796d0` is the harness's recorded stub (`popups`), and the
 spend-all-movement `0x56cddc`, the order issuer `0x505a80`, the coast-follow pick `0x5057b1` and the
 go-to `0x505b1f` are logged as they run. The vectors hold synthetic maps and numbers only.
+
+Low unit slots (`slot0_rate`). Units are allocated from slot 2 upwards, but the native allocator can hand
+out slots 0 and 1. `base_case(rng, ..., slot0_rate=0.25)` puts one unit there with that probability: slot 0
+or 1, and either the mover (moved at once, inside `base_case`) or the first unit that `add_unit` places on
+a tile no other unit holds (it gets the low slot when it is created, so the slot `add_unit` returns and any
+table a probe keys by slot stay right). Units added later may join that unit's tile. A case whose probe
+never adds a unit on an empty tile keeps no low slot when the pick was "lone unit", so a probe that only
+has the mover sees about half the rate. `case["slot0_low"]` holds the pending or used slot (`None`:
+none). The default 0.0 draws no random number and leaves every case as it was. A probe that needs another
+unit there (a stack mate), or builds its cases without `base_case`, calls `move_to_low_slot` itself, after
+its last unit is added and before it keys anything by slot. (`case["slot0"]` is unrelated: city slot 0.)
 """
 
 import random
@@ -78,10 +89,22 @@ class Original(ub.Original):
         return super().run_part(locals_)
 
 
+def move_to_low_slot(case, unit, low):
+    """Give `unit` the free unit slot `low` (0 or 1), keeping its place in the placement order."""
+    assert low in (0, 1) and all(u["slot"] != low for u in case["units"])
+    case["placement"][case["placement"].index(unit["slot"])] = low
+    unit["slot"] = low
+
+
 def add_unit(case, typ, owner, at, cap=14, home=0xFF):
     if len(case["units"]) >= cap:
         return None
-    slot = next(s for s in range(2, au.SLOTS) if s not in {u["slot"] for u in case["units"]})
+    used = {u["slot"] for u in case["units"]}
+    low = case.get("slot0_low")
+    if low is not None and low not in used and all(u["at"] != at for u in case["units"]):
+        slot = low
+    else:
+        slot = next(s for s in range(2, au.SLOTS) if s not in used)
     case["units"].append({"type": typ, "owner": owner, "at": at, "orders": 0xFF,
                           "spent": 0, "counter": 0, "damage": 0, "veteran": 0, "slot": slot,
                           "home": home})
@@ -89,8 +112,10 @@ def add_unit(case, typ, owner, at, cap=14, home=0xFF):
     return slot
 
 
-def base_case(rng, ocean_share=0.3, edge=0.35):
-    """A mover on a 20x20 map with cities, units and tiles; every probe tweaks this."""
+def base_case(rng, ocean_share=0.3, edge=0.35, slot0_rate=0.0):
+    """A mover on a 20x20 map with cities, units and tiles; every probe tweaks this.
+
+    `slot0_rate`: the share of cases with one unit in slot 0 or 1 (see the module's docstring)."""
     case = ua.random_case(rng)
     mover = case["units"][0]
     mover["owner"] = rng.randrange(1, 8)
@@ -141,6 +166,11 @@ def base_case(rng, ocean_share=0.3, edge=0.35):
     case["mission"] = 0
     case["work"] = 0xFF
     case["goto"] = (-1, -1)
+    case["slot0_low"] = None
+    if slot0_rate > 0 and rng.random() < slot0_rate:
+        case["slot0_low"] = rng.choice((0, 1))
+        if rng.random() < 0.5:
+            move_to_low_slot(case, mover, case["slot0_low"])
     return case
 
 

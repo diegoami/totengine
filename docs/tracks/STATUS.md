@@ -8,7 +8,7 @@ Kept by the orchestrator. One row per track.
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | #743, #744 (fixed, still open) |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | #741 (scope) |
 | B1 | session_01DzM9LLiahUVPsikwHoshwP | `claude/track-b1-slot0-ring-ferry` | running | - | - |
-| B2 | - | - | queued (three-child limit) | - | - |
+| B2 | session_01DzM9LN6gWrh9cKg1mnXQpD | `claude/track-b2-slot0-settler` | running | - | - |
 | B3 | - | - | queued (three-child limit) | - | - |
 | B4 | - | - | queued (three-child limit) | - | - |
 | B5 | - | - | queued (three-child limit) | - | - |
@@ -16,4 +16,4 @@ Kept by the orchestrator. One row per track.
 | C | session_01DzM9LLuqcycg6UEVWtifvE | `claude/track-c-human-unit-loop` | running | - | - |
 | D | - | - | blocked on B, C | - | - |
 | E | - | - | waiting for the owner | - | - |
-| F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | running | - | - |
+| F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | two stale survivor-list anchors, see the report |

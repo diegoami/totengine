@@ -9,12 +9,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Browser client
 
+- **Review round 1 of v0.28.0 (#748) fixes:** a second press whose double click is no longer valid is held to the same rule as any other click, so it cannot
+  act on a screen that appeared while the button was down (#749); a stale tab leaves every key to the browser, so the F5 its message asks for reloads the page,
+  and sends nothing more (#750). `tools/check_browser_order.cjs` checks the rule over random orderings of presses, polls and answers.
 - **A click or key applies only to the screen on show** (#498). While a newer screen is loading its artwork, gameplay input is refused, never
   queued or replayed. A press counts when the picture is unchanged at the release, so the click that brings the window into focus still works.
 - **A failed artwork request is retried** every few seconds instead of staying failed until the page is reloaded (#499).
 - **A tab left open across a server restart asks to be reloaded**, and the page shows the version and short commit it was built from (`unknown`
   without git) (#291, browser parts).
-- `make check-browser` runs the new Chromium check of these (`tools/check_browser_paint.cjs`; it needs Node and Playwright, so it is not part of `make test`).
+- `make check-browser` runs the new Chromium checks of these (`tools/check_browser_paint.cjs`, `tools/check_browser_order.cjs`; they need Node and Playwright, so they are not part of `make test`).
 
 ### Both clients
 

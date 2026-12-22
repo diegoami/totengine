@@ -39,6 +39,7 @@ test: rust
 # Browser input and artwork reliability (#498, #499): needs Node, Playwright and Chromium, so not part of `test`.
 check-browser:
 	node tools/check_browser_paint.cjs
+	node tools/check_browser_order.cjs
 
 evidence-regen:
 	bash tools/golden.sh regen

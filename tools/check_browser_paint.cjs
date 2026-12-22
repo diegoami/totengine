@@ -272,7 +272,18 @@ const cases = {
     await settle(page);
     assert.match(await page.locator("#error").textContent(), /reload this page/i);
     assert.ok(await page.locator("#error").isVisible());
-    assert.ok(host.posts.length <= posted + 1, "kept ticking: " + host.posts.length);
+    assert.equal(host.posts.length, posted, "kept sending: " + host.posts.length);
+    // #750: the keys the message asks for reach the browser, not the game.
+    await page.evaluate(() => {
+      window.taken = [];
+      addEventListener("keydown", (e) => { taken.push([e.key, e.defaultPrevented]); });
+    });
+    for (const key of ["F5", "F1", "Escape"])
+      await page.evaluate((k) => { dispatchEvent(new KeyboardEvent("keydown", { key: k, cancelable: true })); }, key);
+    await page.mouse.click(54, 24);
+    await settle(page);
+    assert.deepEqual(await page.evaluate(() => taken), [["F5", false], ["F1", false], ["Escape", false]]);
+    assert.equal(host.posts.length, posted, "sent after the refusal");
   },
 
   // #291: the page names its build.
@@ -332,6 +343,62 @@ const cases = {
     await settle(page);
     await press(page, async () => { await page.waitForTimeout(450); await bump(); });
     await expectClicks(page, host, ["drag", "drag"]);
+  },
+
+  // #749: the second press of a double click whose gesture is no longer valid
+  // is an ordinary click, so it too must have started on this picture.
+  async "a second press is refused when the screen changed"(browser) {
+    for (const invalidate of ["before", "during"]) {
+      const { page, host } = await same(browser);
+      const escape = async () => {
+        await page.evaluate(() => { send({ type: "key", key: "Escape" }); });
+        await settle(page);
+      };
+      await page.mouse.click(54, 24);
+      await settle(page);
+      host.post = (body) => {
+        host.state = { ...host.state, revision: host.state.revision + 1, city_click: null };
+        return [200, host.state];
+      };
+      if (invalidate === "before") await escape();
+      await page.mouse.down({ clickCount: 2 });
+      if (invalidate === "during") await escape();
+      host.state = { ...frame(host.state.revision + 1, "Another screen") };
+      await painted(page, host.state.revision);
+      host.posts.length = 0;
+      await page.mouse.up({ clickCount: 2 });
+      await expectClicks(page, host, []);
+      // One fresh click then works.
+      await page.mouse.click(54, 24);
+      await expectClicks(page, host, ["click"]);
+    }
+  },
+
+  // Its two valid outcomes stay: an ordinary click when the picture is the
+  // same, and a validated double click although the first click changed it.
+  async "a second press still works on an unchanged or validated screen"(browser) {
+    const { page, host } = await same(browser);
+    await page.mouse.click(54, 24);
+    await settle(page);
+    await page.evaluate(() => { send({ type: "key", key: "Escape" }); });
+    await settle(page);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await expectClicks(page, host, ["click", "key", "click"]);
+
+    const city = await same(browser);
+    const held = gate();
+    city.host.post = async (body) => {
+      if (body.input.type === "click") await held.wait;
+      city.host.state = { ...frame(city.host.state.revision + 1, "City selected"), city_click: body.id };
+      return [200, city.host.state];
+    };
+    await city.page.mouse.click(54, 24);
+    await city.page.mouse.down({ clickCount: 2 });
+    held.open();
+    await city.page.waitForFunction(() => !busy);
+    await city.page.mouse.up({ clickCount: 2 });
+    await expectClicks(city.page, city.host, ["click", "double_click"]);
   },
 
   async "a press is refused when only the text field changed"(browser) {

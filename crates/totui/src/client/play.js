@@ -204,7 +204,9 @@ const MAP_DRAG_HOLD_MS = 400;
 let dragPress = null;
 canvas.addEventListener("mousedown", (e) => {
   const seen = frame && !loading() ? paintedFrame : null;
-  dragPress = e.button === 0 && e.detail <= 1 ? { shift: e.shiftKey, at: performance.now(), seen } : null;
+  dragPress = e.button === 0
+    ? { shift: e.shiftKey, at: performance.now(), seen, second: e.detail > 1 }
+    : null;
   restartHover();
 });
 addEventListener("keydown", restartHover, true);
@@ -299,7 +301,8 @@ function picture(f) {
 // Inputs that do not depend on what is on screen.
 const UNSEEN_OK = ["focus", "display", "tick"];
 async function send(input, requestId = id()) {
-  if (!frame) return;
+  // Nothing this page sends is accepted any more (#291).
+  if (!frame || staleHost) return;
   // Locally rejected input is still newer intent. It must cancel an older
   // queued gesture even though it cannot safely act on the pending selection.
   if (!["double_click", "tick"].includes(input.type)) {
@@ -412,14 +415,17 @@ canvas.addEventListener("click", (e) => {
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
   const press = dragPress;
   dragPress = null;
-  // A press made on a different picture is not a click on this one.
-  if (press && (!press.seen || picture(press.seen) !== picture(paintedFrame))) {
+  // The host checks a double click against the screen of its first press.
+  // Every other click must have been pressed on the picture it is released
+  // on, a second press whose gesture is no longer valid included (#749).
+  const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
+  if (!double && press && (!press.seen || picture(press.seen) !== picture(paintedFrame))) {
     showError("The screen changed during the click; try again", true);
     return;
   }
-  if (press && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
+  if (press && !press.second && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
     send({type:"drag", x, y});
-  } else if (e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick)) {
+  } else if (double) {
     send({type:"double_click", x, y, first_click:lastClick});
   } else {
     lastClick = id();
@@ -446,6 +452,8 @@ entry.addEventListener("input", () => {
   }
 });
 addEventListener("keydown", (e) => {
+  // Every key is the browser's again, F5 above all: only a reload helps (#750).
+  if (staleHost) return;
   if (!e.repeat && e.altKey && e.key === "Enter") {
     e.preventDefault();
     send({ type: "key", key: "Alt+Enter" });

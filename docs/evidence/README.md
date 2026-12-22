@@ -10097,8 +10097,8 @@ The stretch from `0x5125a8` to the role dispatch `0x5127c8` is executed by
 [`tools/ai_ferry_stack_check.py`](../../tools/ai_ferry_stack_check.py) from a sentinel frame (the domain
 `-0x144`, the unit `-0x168`, owner `-0x180`, tile `-0xd0`/`-0xe4`, own nearest city `-0x3c`, requested
 garrison `-0x11c`, own-city distance `-0x38`, landmass counter `-0xf4` and effective role `-0xe0`),
-stopping at `0x515af3` (not a sea unit, 668 contexts), `0x5127d5` (role 4, 328) or `0x514344` (other
-roles, 1,004) — the plan-slot consumer `0x4792e5` is stubbed and its calls recorded; the stack walkers
+stopping at `0x515af3` (not a sea unit, 697 contexts), `0x5127d5` (role 4, 316) or `0x514344` (other
+roles, 987) — the plan-slot consumer `0x4792e5` is stubbed and its calls recorded; the stack walkers
 `0x56909a`/`0x568fdf` run natively. The worlds hold placement-linked stacks, foreign units on the same
 tile and the vector's type domains/roles. 2,000 contexts ([`ai-ferry-stack.json`](ai-ferry-stack.json),
 [`ai-ferry-stack-vectors.txt`](ai-ferry-stack-vectors.txt)). Ported as `engine::ai_ferry::sea_stack_pass`
@@ -10113,7 +10113,7 @@ with the replay test `native_ferry_stack_vectors`; **not wired**. Findings:
   other land mate (or a role-1 mate at/above the request) is cleared to `0xff`, with the same role
   bit/count update. The unit slot is restored (`-0x168 = -0x94`).
 - A role-2 unit calls `0x4792e5(me, 2, x, y, 0)` and `0x4792e5(me, 0x12, x, y, 0)` (reported, not
-  modelled); role 4 leaves at `0x5127d5`, every other role at `0x514344`. **31 breakages**
+  modelled); role 4 leaves at `0x5127d5`, every other role at `0x514344`. **33 breakages**
   ([`mutations/ai-ferry-stack.json`](mutations/ai-ferry-stack.json)) are killed; no survivors. **Not
   wired.** Open: the role-4 prelude `0x5127d5`..`0x512950`, the port-search continuation
   `0x512dba`..`0x513464`, the entries `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air
@@ -10124,8 +10124,8 @@ with the replay test `native_ferry_stack_vectors`; **not wired**. Findings:
 The stretch from `0x5127d5` to the port-search entry `0x512950` or its skip exit `0x513464` is executed
 by [`tools/ai_ferry_role4_check.py`](../../tools/ai_ferry_role4_check.py) from a sentinel frame (nearest
 city distance `-0x178`, unit `-0x168`, stack-pass mask `-8` and cleared count `-0x30`, part-B hold flag
-`-0x1c`, tile `-0xd0`/`-0xe4`, owner `-0x180`), stopping at `0x513464` (1,474 contexts) or `0x512950`
-(526). Nothing is stubbed; the type hold byte and the unit record bytes `+0xf`/`+0x11` are read
+`-0x1c`, tile `-0xd0`/`-0xe4`, owner `-0x180`), stopping at `0x513464` (1,450 contexts) or `0x512950`
+(550). Nothing is stubbed; the type hold byte and the unit record bytes `+0xf`/`+0x11` are read
 directly. 2,000 contexts ([`ai-ferry-role4.json`](ai-ferry-role4.json),
 [`ai-ferry-role4-vectors.txt`](ai-ferry-role4-vectors.txt)). Ported as
 `engine::ai_ferry::role4_prelude` with the replay test `native_ferry_role4_vectors`; **not wired**.
@@ -10137,7 +10137,7 @@ Findings:
   `-0xc0` starts at `-0x1c == 0`. A nonzero `-0x1c` leaves at `0x513464`.
 - Otherwise `-0x190` is 1 when the nearest city is not at distance 0 and `-0xc8` is clear, else
   `min(hold, 3)`; when `-0x190` exceeds the cleared count or `-0xa4` is set, `-0xc0 = -0xa4` and the
-  block continues at `0x512950`, else it leaves at `0x513464`. **24 breakages**
+  block continues at `0x512950`, else it leaves at `0x513464`. **25 breakages**
   ([`mutations/ai-ferry-role4.json`](mutations/ai-ferry-role4.json)) are killed; no survivors. **Not
   wired.** Open: the port-search continuation `0x512dba`..`0x513464`, the entries
   `0x513464`/`0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying
@@ -10153,7 +10153,7 @@ candidate flag `-0xd8`), the stack-pass mask `-8` and cleared count `-0x30`, nea
 owner `-0x180` and destination words `+0x14`/`+0x16`; the AI note `0x4796d0` and uniform draw
 `0x554aa0(0, 3)` are stubbed and recorded; `0x5691ed`, `0x56b92f` and `0x50cd73` run natively over the
 unit stacks and the per-civ/landmass tables (`0x5f6a70` want, `0x5f7070` allow, `0x5f7170` boost,
-`0x5f6e70` cities). Stops: `0x513464` (1,750 contexts) or `0x51b1d4` (250); 3,569 notes. 2,000 contexts
+`0x5f6e70` cities). Stops: `0x513464` (1,791 contexts) or `0x51b1d4` (209); 3,284 notes. 2,000 contexts
 ([`ai-ferry-role4b.json`](ai-ferry-role4b.json), [`ai-ferry-role4b-vectors.txt`](ai-ferry-role4b-vectors.txt)).
 Ported as `engine::ai_ferry::role4_continuation` with the replay test `native_ferry_role4b_vectors`; **not
 wired**. Findings:
@@ -10173,7 +10173,7 @@ wired**. Findings:
   city slot goes to `-0x134`, its flags gain `0x600`, and when `-0xd8` is nonzero notes fire for the own
   city's tile (head role-5 count, counter checks 5/0x15/1/0, and kind 6 at the destination words for
   counter 4/5); kind 7 with value 2 always fires at the own city, then `-0xc4 = 8` leaves at `0x51b1d4`.
-  **51 breakages** ([`mutations/ai-ferry-role4b.json`](mutations/ai-ferry-role4b.json)) are killed; no
+  **54 breakages** ([`mutations/ai-ferry-role4b.json`](mutations/ai-ferry-role4b.json)) are killed; no
   survivors. A few contexts use 33–36 live cities so the selected slot has bit 5 set (`& 0x3f` vs
   `& 0x1f` is observable). **Not wired.** Open: the entries `0x513464`/`0x514344`, the settler section
   `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
@@ -10183,7 +10183,7 @@ wired**. Findings:
 The stretch from `0x513464` to the ring search entry `0x5135f7` (or the next entry `0x514344`) is
 executed by [`tools/ai_ferry_entry_check.py`](../../tools/ai_ferry_entry_check.py) from a sentinel frame
 (own-city distance `-0x38`, unit `-0x168`, flag `-0xc0`, nearest city distance `-0x178`, flag `-0x90`,
-hold flag `-0x1c`, landmass `-0xfc`), stopping at `0x5135f7` (1,579 contexts) or `0x514344` (421).
+hold flag `-0x1c`, landmass `-0xfc`), stopping at `0x5135f7` (1,561 contexts) or `0x514344` (439).
 Nothing is stubbed: the stack walkers, `0x569c88` (stack-head reorder), `0x42fe9b` and the `0x4358f8`
 water test run natively. The worlds hold placement-linked stacks, original map tiles (improvements,
 owner, terrain, landmass), cities with flags, type roles and the mover's mission/orders/destination
@@ -10200,7 +10200,7 @@ with the replay test `native_ferry_entry_vectors`; **not wired**. Findings:
   destination words `+0x14`/`+0x16` (`0x42fe9b`, whose slot is written to `-0x134` even when `-1`) has
   flags `0x80`, `0x4358f8(city, -0xfc)` says the city touches the unit's water body, and `turn & 0xf !=
   0`. The block continues at `0x5135f7` when the final `-0xc0`, `-0x90` or `-0x1c` is nonzero, else
-  leaves at `0x514344`. **24 breakages** ([`mutations/ai-ferry-entry.json`](mutations/ai-ferry-entry.json))
+  leaves at `0x514344`. **27 breakages** ([`mutations/ai-ferry-entry.json`](mutations/ai-ferry-entry.json))
   are killed; no survivors. **Not wired.** Open: the ring search and actions `0x5135f7`..`0x514287`, the
   entry `0x514344`, the settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
 
@@ -10209,10 +10209,10 @@ with the replay test `native_ferry_entry_vectors`; **not wired**. Findings:
 The stretch from `0x514344` to `0x51469d` is executed by
 [`tools/ai_ferry_city_check.py`](../../tools/ai_ferry_city_check.py) from a sentinel frame (hold flag
 `-0x1c`, role `-0xe0`, busy flag `-0x158`, unit `-0x168`, mask `-8`, owner `-0x180`, own distance
-`-0x38`, own city `-0x3c`, landmass `-0xfc`, tile x/y `-0xd0`/`-0xe4`), stopping at `0x51b1c0` (233
-contexts), `0x515af3` (111) or `0x51469d` (1,656). Nothing is stubbed: the city/water/distance/owner
+`-0x38`, own city `-0x3c`, landmass `-0xfc`, tile x/y `-0xd0`/`-0xe4`), stopping at `0x51b1c0` (249
+contexts), `0x515af3` (94) or `0x51469d` (1,657). Nothing is stubbed: the city/water/distance/owner
 accessors, `0x505b1f` and the AI-slot lookup `0x479509` run natively over the vector's map, cities,
-units, counters table (`0x5f7270`) and 48-entry AI slot table (`0x5f73b2` + 8 k); 357 `0x505b1f` calls.
+units, counters table (`0x5f7270`) and 48-entry AI slot table (`0x5f73b2` + 8 k); 360 `0x505b1f` calls.
 2,000 contexts ([`ai-ferry-city.json`](ai-ferry-city.json),
 [`ai-ferry-city-vectors.txt`](ai-ferry-city-vectors.txt)). Ported as
 `engine::ai_ferry::ferry_city_pick` with the replay test `native_ferry_city_vectors`; **not wired**.
@@ -10228,7 +10228,7 @@ Findings:
   `0x479509(me, x, y, map, 1)` subtracts a third when nonzero. Each strictly lower score gives the unit
   `0x505b1f(unit, 0x41, x, y)` (orders `0x0c`, destination, mission byte `0x41` reported). The AI-slot
   lookup matches x/y/map/kind over 48 entries and returns the maximum magnitude of the signed value
-  bytes, including the byte-width comparison quirk. **35 breakages**
+  bytes, including the byte-width comparison quirk. **36 breakages**
   ([`mutations/ai-ferry-city.json`](mutations/ai-ferry-city.json)) are killed; two documented
   equivalents ([`mutations/ai-ferry-city-survivors.json`](mutations/ai-ferry-city-survivors.json)):
   swapping `cities_share_water`'s arguments (symmetric) and `>` vs `>=` in the AI-slot maximum. **Not
@@ -10240,7 +10240,7 @@ Findings:
 The stretch from `0x51469d` to `0x514a0f` is executed by
 [`tools/ai_ferry_war_city_check.py`](../../tools/ai_ferry_war_city_check.py) from a sentinel frame (unit
 `-0x168`, mask `-8`, owner `-0x180`, own distance `-0x38`, own city `-0x3c`, landmass `-0xfc`, tile
-`-0xd0`/`-0xe4`), stopping at `0x514a0f` (both early gates and the loop end; 2,000 contexts, 820
+`-0xd0`/`-0xe4`), stopping at `0x514a0f` (both early gates and the loop end; 2,000 contexts, 762
 `0x505b1f` calls). Nothing is stubbed: the city/water/distance/owner accessors and `0x505b1f` run natively
 over the vector's map, cities, units, human mask (`0x60765b`) and full 64-word treaty table (`0x5f68c8`).
 2,000 contexts ([`ai-ferry-war-city.json`](ai-ferry-war-city.json),
@@ -10256,7 +10256,7 @@ wired**. Findings:
   owner (`ally -> owner` bit `0x2000`) halves the score and stops the ally scan (`-0x14c` ends at that
   ally, or 8); a city flag byte `+9` bit `0x08` (dword bit `0x08000000`) doubles it. Each strict
   improvement sets the unit byte `+0xf` to `city slot & 7` and issues `0x505b1f(unit, 0x49, x, y)` (orders
-  `0x0c`, destination, reported mission `0x49`). **33 breakages**
+  `0x0c`, destination, reported mission `0x49`). **34 breakages**
   ([`mutations/ai-ferry-war-city.json`](mutations/ai-ferry-war-city.json)) are killed; no survivors. **Not
   wired.** Open: the ring search and actions `0x5135f7`..`0x514287`, the rest of `0x514344`.., the
   settler section `0x516a4b`.., the air section `0x50d562`, AI ferrying (#114).
@@ -10282,10 +10282,11 @@ earlier blocks; the tables the engine does not model (`0x5f6a70`, `0x5f6e70`, `0
 **Low unit slots.** `ai_ring_common.base_case(rng, ..., slot0_rate=r)` puts one unit of a share `r` of the cases in unit slot 0 or 1 (the mover, or the first unit added on an
 empty tile); `move_to_low_slot(case, unit, low)` does it for a unit of the probe's choice. The default 0.0 draws no random number, so the committed vectors of every probe
 regenerate bit-identically. A probe's vectors hold a unit in a low slot only if the probe turns the option on (or, like `tools/ai_loop_check.py`, places one itself).
+Since track B1 every ring and ferry probe turns this on (shares in each report json's `slot0` field). The shared helpers `low_unit`, `stack_mates` and `tally` live in `tools/ai_ring_gate_check.py`.
 
 **Tile gate** `0x513629`..`0x5137ff` ([`tools/ai_ring_gate_check.py`](../../tools/ai_ring_gate_check.py);
 [`ai-ring-gate.json`](ai-ring-gate.json), [`ai-ring-gate-vectors.txt`](ai-ring-gate-vectors.txt); stops `5137ff`
-1,527 / `514287` 473; replay `native_ring_gate_vectors`; **30 breakages**
+1,498 / `514287` 502; replay `native_ring_gate_vectors`; **32 breakages**
 ([`mutations/ai-ring-gate.json`](mutations/ai-ring-gate.json)) killed): from the loop index `-0x5c` a tile passes
 when the wrapped column (`0x566ae2`) and the row are on the map (`0x4030f0`), it is not ocean (`0x57012c`), the
 unit's type may stand on it (`0x57073a`: advanced byte bit `0x10`, else the landing table's byte for the
@@ -10297,7 +10298,7 @@ marker stays on the map.
 
 **Stack scan** `0x5137ff`..`0x513b77` ([`tools/ai_ring_scan_check.py`](../../tools/ai_ring_scan_check.py);
 [`ai-ring-scan.json`](ai-ring-scan.json), [`ai-ring-scan-vectors.txt`](ai-ring-scan-vectors.txt); stops
-`513b77` 1,747 / `513629` 253; `native_ring_scan_vectors`; **40 breakages**
+`513b77` 1,763 / `513629` 237; `native_ring_scan_vectors`; **42 breakages**
 ([`mutations/ai-ring-scan.json`](mutations/ai-ring-scan.json))): the tile's landmass `-0x174` is read and
 `-0xd8`, `-0x140`, `-0xbc` start at 0. With role-mask bit `0x80` and the tile on the nearest city's landmass
 `-0x100`, the mover's stack is walked from its head: a role-7 member sets `-0x40` to its home city (byte
@@ -10310,7 +10311,7 @@ apart, own nearest city of size 7/8) because only those contexts reach the `16`/
 
 **Tile flag** `0x513b77`..`0x513fef` ([`tools/ai_ring_flag_check.py`](../../tools/ai_ring_flag_check.py);
 [`ai-ring-flag.json`](ai-ring-flag.json), [`ai-ring-flag-vectors.txt`](ai-ring-flag-vectors.txt); stop `513fef`
-2,000, 684 hostile-test calls, 16 mark writes, 190 work-byte writes; `native_ring_flag_vectors`; **55
+2,000, 697 hostile-test calls, 16 mark writes, 225 work-byte writes; `native_ring_flag_vectors`; **56
 breakages** ([`mutations/ai-ring-flag.json`](mutations/ai-ring-flag.json))): `-0xd8` (land here) is raised when
 the word `0x5f6a70[me][lm]` is below the landmass city weight `0x50cd73` of `0x5f6e70` and the counter
 `0x5f7270` is not 4; when there are no cities and the word is below 8; when the counter's bit meets mask bits
@@ -10327,8 +10328,8 @@ focus scenarios (the war gate, the first three raises, a barbarian city tile) be
 generator sat on those boundaries.
 
 **Actions** `0x513fef`..`0x514287` ([`tools/ai_ring_act_check.py`](../../tools/ai_ring_act_check.py);
-[`ai-ring-act.json`](ai-ring-act.json), [`ai-ring-act-vectors.txt`](ai-ring-act-vectors.txt); stops `51b1c5` 955 /
-`513629` 692 / `51b1cf` 149 / `51b1ca` 204; `native_ring_act_vectors`; **47 breakages**
+[`ai-ring-act.json`](ai-ring-act.json), [`ai-ring-act-vectors.txt`](ai-ring-act-vectors.txt); stops `51b1c5` 926 /
+`513629` 686 / `51b1cf` 193 / `51b1ca` 195; `native_ring_act_vectors`; **49 breakages**
 ([`mutations/ai-ring-act.json`](mutations/ai-ring-act.json))): a wanted tile on a landmass with `0x61bcaa >= 5`
 and a row with `1 < y < height - 2` lets a unit with a full move (`0x568f99 >= 0x5f5eb8`, not at distance 0
 with `-0xf4 == 1`) take the coast direction `0x5057b1` (`-0xc4`; any but none/8 sets mission `0x62` and leaves
@@ -10343,15 +10344,15 @@ share. The landing table is the engine's policy (-2 for ocean only) in this prob
 
 **Tail** `0x514287`..`0x514344` ([`tools/ai_ring_tail_check.py`](../../tools/ai_ring_tail_check.py);
 [`ai-ring-tail.json`](ai-ring-tail.json), [`ai-ring-tail-vectors.txt`](ai-ring-tail-vectors.txt); stop `514344`
-2,000, 548 notes; `native_ring_tail_vectors`; **16 breakages**
+2,000, 540 notes; `native_ring_tail_vectors`; **17 breakages**
 ([`mutations/ai-ring-tail.json`](mutations/ai-ring-tail.json)) killed, plus one documented equivalent):
 a unit with moves left at most the move unit and go-to orders tells the AI the midpoint of its tile and
 destination (`0x4796d0(me, x, y, 2, 3, map)`), the column reduced by one when odd and increased by one when
 the row is odd. The equivalent: masking the note's civ with `0x07` instead of `0x0f` (no civ above 7 exists).
 
 **The whole ring search** `0x5135f7`..`0x514344` ([`tools/ai_ring_check.py`](../../tools/ai_ring_check.py);
-[`ai-ring.json`](ai-ring.json), [`ai-ring-vectors.txt`](ai-ring-vectors.txt); stops `514344` 1,262 / `51b1ca` 457 /
-`51b1cf` 237 / `51b1c5` 44, 389 notes, 590 contexts that change a mark byte; `native_ring_search_vectors`; **27
+[`ai-ring.json`](ai-ring.json), [`ai-ring-vectors.txt`](ai-ring-vectors.txt); stops `514344` 1,275 / `51b1ca` 453 /
+`51b1cf` 217 / `51b1c5` 55, 375 notes, 619 contexts that change a mark byte; `native_ring_search_vectors`; **31
 breakages** ([`mutations/ai-ring-search.json`](mutations/ai-ring-search.json)) killed, plus one documented
 equivalent): the original is entered at `0x5135f7` and run to its exits, with the per-landmass tables given for
 landmasses 0..7, and compared with `engine::ai_ferry::ring::ring_search`, which runs the five blocks in order over
@@ -10383,7 +10384,7 @@ byte index `body >> 3` and the `< 255` bound vary.
 
 - **Foreign-city picker** `0x514a0f`..`0x514eaa` ([`tools/ai_ferry_foreign_check.py`](../../tools/ai_ferry_foreign_check.py);
   [`ai-ferry-foreign.json`](ai-ferry-foreign.json), [`ai-ferry-foreign-vectors.txt`](ai-ferry-foreign-vectors.txt);
-  stop `514eaa` 2,000, 274 `0x505b1f` calls; `native_ferry_foreign_vectors`; **54 breakages**
+  stop `514eaa` 2,000, 263 `0x505b1f` calls; `native_ferry_foreign_vectors`; **55 breakages**
   ([`mutations/ai-ferry-foreign.json`](mutations/ai-ferry-foreign.json))). Go-to orders skip it. `-0x110` is the
   ally scan (the last human ally, else the first ally). It runs for mask bit 0 or no bit `0x20`, over the slots
   `byte +0xf & 7`, +8, +16, ... below the city count: live active-map cities of a civ the unit's civ is not
@@ -10395,8 +10396,8 @@ byte index `body >> 3` and the `< 255` bound vary.
   `& 31` vs `& 7` (a civ byte is at most 7), and the redundant `inside` test of the ring (an off-map tile is
   not ocean).
 - **Trade-city picker** `0x514eaa`..`0x51544e` ([`tools/ai_ferry_trade_check.py`](../../tools/ai_ferry_trade_check.py);
-  [`ai-ferry-trade.json`](ai-ferry-trade.json); stop `51544e` 2,000, 992 calls; `native_ferry_trade_vectors`;
-  **45 breakages** ([`mutations/ai-ferry-trade.json`](mutations/ai-ferry-trade.json))). Go-to orders, a mask
+  [`ai-ferry-trade.json`](ai-ferry-trade.json); stop `51544e` 2,000, 1,008 calls; `native_ferry_trade_vectors`;
+  **47 breakages** ([`mutations/ai-ferry-trade.json`](mutations/ai-ferry-trade.json))). Go-to orders, a mask
   without bit `0x80` and a type with no hold byte skip it. The stack is walked with the frame's unit slot
   reused (and restored): the last role-7 member with a home (`+0x12` not 255) sets `-0x40`, else the civ's
   nearest city (`0x42fffc`), at least 0. Live cities not on the unit's landmass and reachable (own cities:
@@ -10408,13 +10409,13 @@ byte index `body >> 3` and the `< 255` bound vary.
   is city slot 1's map word (`+4`), modelled. Equivalents: the initial `-0x40 = -1` write (every path writes it
   again) and the clamp assigning 0 over 0.
 - **Own-city picker** `0x51544e`..`0x5156f5` ([`tools/ai_ferry_own_check.py`](../../tools/ai_ferry_own_check.py);
-  [`ai-ferry-own.json`](ai-ferry-own.json); stop `5156f5` 2,000, 431 calls; `native_ferry_own_vectors`; **24
+  [`ai-ferry-own.json`](ai-ferry-own.json); stop `5156f5` 2,000, 440 calls; `native_ferry_own_vectors`; **25
   breakages** ([`mutations/ai-ferry-own.json`](mutations/ai-ferry-own.json))): live own cities at least 8 steps
   away, off the unit's landmass, with the landmass counter `0x5f7270` not 4 and reachable are scored by the
   distance, doubled when the mask lacks the counter's bit; the strict lowest issues `0x505b1f(unit, 0x35, x, y)`.
 - **Exploration targets** `0x5156f5`..`0x515af3` ([`tools/ai_ferry_explore_check.py`](../../tools/ai_ferry_explore_check.py);
-  [`ai-ferry-explore.json`](ai-ferry-explore.json); stop `515af3` 2,000, 731 coast go-tos;
-  `native_ferry_explore_vectors`; **46 breakages** ([`mutations/ai-ferry-explore.json`](mutations/ai-ferry-explore.json))):
+  [`ai-ferry-explore.json`](ai-ferry-explore.json); stop `515af3` 2,000, 793 coast go-tos;
+  `native_ferry_explore_vectors`; **47 breakages** ([`mutations/ai-ferry-explore.json`](mutations/ai-ferry-explore.json))):
   a unit with a hold byte and no go-to aims at its destination (mission `0x56`) or a drawn tile (row, column, parity),
   needing a landmass above 0 and below 255 with a record word `0x61bcaa` above 16, not its own, with no cities of
   the civ and reachable, then the coast go-to `0x505b6f(unit, 0x56, x, y)` (ported, `engine::coast_goto`); unless
@@ -10426,8 +10427,8 @@ byte index `body >> 3` and the `< 255` bound vary.
   parity-adjusted column.
 
 - **Type-9 hunt** `0x515d07`..`0x515f49` ([`tools/ai_ferry_partisan_check.py`](../../tools/ai_ferry_partisan_check.py);
-  [`ai-ferry-partisan.json`](ai-ferry-partisan.json); stops `515f49` 1,552 / `51b1b6` 448, 71 `0x505b1f` calls;
-  `native_ferry_partisan_vectors`; **23 breakages** ([`mutations/ai-ferry-partisan.json`](mutations/ai-ferry-partisan.json))).
+  [`ai-ferry-partisan.json`](ai-ferry-partisan.json); stops `515f49` 1,550 / `51b1b6` 450, 56 `0x505b1f` calls;
+  `native_ferry_partisan_vectors`; **25 breakages** ([`mutations/ai-ferry-partisan.json`](mutations/ai-ferry-partisan.json))).
   Only for unit type id 9 (Partisans). The unit table is walked over the word `0x607666` (the frame's unit slot reused and
   restored, the unit saved in `-0x94`): live units of the active map with a type role of at least 5, owned by another
   civ without the treaty bits `6` towards it, within 3 of the unit (`0x566c40`), seen by its civ (record byte `+0xb`)
@@ -10436,7 +10437,7 @@ byte index `body >> 3` and the `< 255` bound vary.
   write (restored after), and the default of an unlisted unit's seen-by byte (every live unit is listed).
 
 - **Type-9 step** `0x515f49`..`0x5161da` ([`tools/ai_ferry_hunt_check.py`](../../tools/ai_ferry_hunt_check.py);
-  [`ai-ferry-hunt.json`](ai-ferry-hunt.json); stops `5161da` 1,524 / `51b1b1` 476; `native_ferry_hunt_vectors`; **28
+  [`ai-ferry-hunt.json`](ai-ferry-hunt.json); stops `5161da` 1,551 / `51b1b1` 449; `native_ferry_hunt_vectors`; **29
   breakages** ([`mutations/ai-ferry-hunt.json`](mutations/ai-ferry-hunt.json)), one documented equivalent). For type id 9
   with a nearest city (`-0x134 >= 0`; a slot past the table reads the zeroed record) of a human civ the unit's civ has
   no treaty bits `6` with: of the eight ring tiles the last that holds no unit, is landable (`0x57073a`, the probe's

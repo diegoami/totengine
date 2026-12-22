@@ -40,24 +40,24 @@ when a later fix added breakages.
 | `ai-rest-claim.json` | `crates/engine/src/ai_rest.rs` | `native_rest_claim_vectors` | 18 |
 | `ai-rest-gates.json` | `crates/engine/src/ai_rest.rs` | `native_rest_gates_vectors` | 19 |
 | `ai-rest-heal.json` | `crates/engine/src/ai_rest.rs` | `native_rest_heal_vectors` | 45 |
-| `ai-ferry-stack.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_stack_vectors` | 31 |
-| `ai-ferry-role4.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4_vectors` | 24 |
-| `ai-ferry-role4b.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4b_vectors` | 51 |
-| `ai-ferry-entry.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_entry_vectors` | 24 |
-| `ai-ferry-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_city_vectors` | 35 (+2 equivalent: `ai-ferry-city-survivors.json`) |
-| `ai-ferry-war-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_war_city_vectors` | 33 |
-| `ai-ring-gate.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_gate` | 30 |
-| `ai-ring-scan.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_scan` | 40 |
-| `ai-ring-flag.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_flag` | 55 |
-| `ai-ring-act.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_act` | 47 |
-| `ai-ring-tail.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_tail` | 16 (+1 equivalent, below) |
-| `ai-ring-search.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_search` | 27 (+1 equivalent, below) |
-| `ai-ferry-foreign.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_foreign` | 54 (+2 equivalents, below) |
-| `ai-ferry-trade.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_trade` | 45 (+2 equivalents, below) |
-| `ai-ferry-own.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_own` | 24 |
-| `ai-ferry-explore.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_explore` | 46 (+2 equivalents, below) |
-| `ai-ferry-partisan.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_partisan` | 23 (+3 equivalents, below) |
-| `ai-ferry-hunt.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_hunt` | 28 (+1 equivalent, below) |
+| `ai-ferry-stack.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_stack_vectors` | 33 |
+| `ai-ferry-role4.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4_vectors` | 25 |
+| `ai-ferry-role4b.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_role4b_vectors` | 54 |
+| `ai-ferry-entry.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_entry_vectors` | 27 |
+| `ai-ferry-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_city_vectors` | 36 (+2 equivalent: `ai-ferry-city-survivors.json`) |
+| `ai-ferry-war-city.json` | `crates/engine/src/ai_ferry.rs` | `native_ferry_war_city_vectors` | 34 |
+| `ai-ring-gate.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_gate` | 32 |
+| `ai-ring-scan.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_scan` | 42 |
+| `ai-ring-flag.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_flag` | 56 |
+| `ai-ring-act.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_act` | 49 |
+| `ai-ring-tail.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_tail` | 17 (+1 equivalent, below) |
+| `ai-ring-search.json` | `crates/engine/src/ai_ferry/ring.rs` | `native_ring_search` | 31 (+1 equivalent, below) |
+| `ai-ferry-foreign.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_foreign` | 55 (+2 equivalents, below) |
+| `ai-ferry-trade.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_trade` | 47 (+2 equivalents, below) |
+| `ai-ferry-own.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_own` | 25 |
+| `ai-ferry-explore.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_explore` | 47 (+2 equivalents, below) |
+| `ai-ferry-partisan.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_partisan` | 25 (+3 equivalents, below) |
+| `ai-ferry-hunt.json` | `crates/engine/src/ai_ferry/pickers.rs` | `native_ferry_hunt` | 29 (+1 equivalent, below) |
 | `ai-settler-site.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_site` | 50 (+5 equivalents, below) |
 | `ai-settler-found.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_found` | 13 |
 | `ai-settler-maps.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_maps` | 6 |
@@ -213,4 +213,4 @@ The human loop's equivalents (`ai-human-loop.json`; not in the file, each run an
 mutation is killed); the round's `game == 0` test at the turn's end (a game that ended after the loops has already returned, and on the other path into the test the turn flag is 0); and the turn's two writes of the waiting flag (`waiting = 1` before the
 loops, which both set it themselves, and `waiting = 0` after them, which both have cleared it). A replay fails after 10,000 recorded calls, so a breakage that never ends is killed quickly instead of filling the memory.
 
-**Scope of the slot-0 equivalents.** Every equivalent above that rests on "unit slot 0 is unused" (the `head >= 0` / `> 0` tests, the stack-head and mover-slot tests of the direction loop, the strike, hold, foe and score blocks) is an equivalence **over the probe worlds**, whose units are allocated from slot 2 (`tools/ai_ring_common.add_unit`); only the unit loop's probe (`tools/ai_loop_check.py`) places a live unit in slot 0. The native allocator can hand out slot 0 (`docs/evidence/unit-create-vectors.txt`), so these claims are narrowed to that input range: they are not proven for a live unit in slot 0, and a kernel wired into the engine must be checked for it (open follow-up, v0.27.0 review #741). Since track B0 the harness can place a unit in slot 0 or 1 (`slot0_rate` of `ai_ring_common.base_case`, or `move_to_low_slot`); it is off by default, so the limit stands for each list until its probe turns the option on and the list is run again (tracks B1-B6).
+**Scope of the slot-0 equivalents.** Every equivalent above that rests on "unit slot 0 is unused" (the `head >= 0` / `> 0` tests, the stack-head and mover-slot tests of the direction loop, the strike, hold, foe and score blocks) is an equivalence **over the probe worlds**, whose units are allocated from slot 2 (`tools/ai_ring_common.add_unit`); only the unit loop's probe (`tools/ai_loop_check.py`) places a live unit in slot 0. The native allocator can hand out slot 0 (`docs/evidence/unit-create-vectors.txt`), so these claims are narrowed to that input range: they are not proven for a live unit in slot 0, and a kernel wired into the engine must be checked for it (open follow-up, v0.27.0 review #741). Since track B0 the harness can place a unit in slot 0 or 1 (`slot0_rate` of `ai_ring_common.base_case`, or `move_to_low_slot`); it is off by default, so the limit stands for each list until its probe turns the option on and the list is run again (tracks B1-B6). Track B1 turned the option on for the `ai-ring-*` and `ai-ferry-*` lists: their probes hold a live unit in slot 0 and their slot-0 breakages are killed, so the limit no longer applies to them.

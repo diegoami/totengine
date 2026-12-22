@@ -63,7 +63,10 @@ addEventListener("resize", () => {
 // Leaving full screen with the browser's own keys reports the real state.
 document.addEventListener("fullscreenchange", sendDisplay);
 resize();
-function showError(s) {
+// An error that the next successful paint clears.
+let transientError = false;
+function showError(s, transient = false) {
+  transientError = transient;
   error.textContent = s;
   error.style.display = s ? "block" : "none";
 }
@@ -186,7 +189,8 @@ canvas.addEventListener("mouseleave", () => { hover = null; restartHover(); draw
 const MAP_DRAG_HOLD_MS = 400;
 let dragPress = null;
 canvas.addEventListener("mousedown", (e) => {
-  dragPress = e.button === 0 && e.detail <= 1 ? { shift: e.shiftKey, at: performance.now() } : null;
+  const seen = frame && !loading() ? paintedFrame.revision : undefined;
+  dragPress = e.button === 0 && e.detail <= 1 ? { shift: e.shiftKey, at: performance.now(), seen } : null;
   restartHover();
 });
 addEventListener("keydown", restartHover, true);
@@ -248,7 +252,7 @@ async function paint(next) {
     if (document.activeElement === entry) canvas.focus();
   }
   paintedRevision = next.revision;
-
+  if (transientError) showError("");
 }
 async function refresh() {
   const r = await fetch("/state");
@@ -268,6 +272,13 @@ function resumeOpponents() {
     if (!busy && frame?.phase === "Opponents" && frame.advancing) send({ type: "tick" });
   }, 20);
 }
+// The newest frame is not on screen yet: the player still sees an older one
+// (or nothing), so nothing they do may act on the newer one (#498).
+function loading() {
+  return !paintedFrame || paintedFrame.revision !== frame.revision;
+}
+// Inputs that do not depend on what is on screen.
+const UNSEEN_OK = ["focus", "display", "tick"];
 async function send(input, requestId = id()) {
   if (!frame) return;
   // Locally rejected input is still newer intent. It must cancel an older
@@ -275,6 +286,18 @@ async function send(input, requestId = id()) {
   if (!["double_click", "tick"].includes(input.type)) {
     pendingDoubleClick = null;
     if (input.type !== "click") lastClick = null;
+  }
+  // The second press of a double click belongs to the click in flight; the
+  // host checks that gesture against the screen of the first press.
+  const secondPress = input.type === "double_click" && busy && inFlight?.id === input.first_click;
+  if (!UNSEEN_OK.includes(input.type) && !secondPress && loading()) {
+    if (input.type === "edit") {
+      // Never replayed: put the field back to what the painted screen holds.
+      editPending = false;
+      entry.value = paintedFrame?.entry?.value ?? "";
+    }
+    if (input.type !== "wheel") showError("The screen is still loading; wait for it, then try again", true);
+    return;
   }
   if (busy) {
     if (input.type === "focus") pendingFocus = input.focused;
@@ -293,7 +316,9 @@ async function send(input, requestId = id()) {
     return;
   }
   busy = true;
-  const request = { revision: frame.revision, id: requestId, input };
+  // Screen input carries the revision the player saw.
+  const seen = UNSEEN_OK.includes(input.type) ? frame : paintedFrame || frame;
+  const request = { revision: seen.revision, id: requestId, input };
   inFlight = request;
   let receivedFrame = false;
   try {
@@ -365,6 +390,11 @@ canvas.addEventListener("click", (e) => {
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
   const press = dragPress;
   dragPress = null;
+  // A press made before the current screen appeared is not a click on it.
+  if (press && (press.seen === undefined || press.seen !== paintedFrame?.revision)) {
+    showError("The screen changed during the click; try again", true);
+    return;
+  }
   if (press && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
     send({type:"drag", x, y});
   } else if (e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick)) {
@@ -388,7 +418,7 @@ canvas.addEventListener("wheel", (e) => {
 }, { passive: false });
 entry.addEventListener("input", () => {
   editPending = true;
-  if (!busy) {
+  if (!busy || loading()) {
     editPending = false;
     send({ type: "edit", field: entry.dataset.field, value: entry.value });
   }

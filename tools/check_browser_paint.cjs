@@ -1,0 +1,195 @@
+// Browser input and artwork reliability (#498, #499, #291), real Chromium
+// against a fake host: synthetic frames and sprites, no game files and no
+// built binary. Run: node tools/check_browser_paint.cjs
+// TOTENGINE_CLIENT_SOURCE=<dir> takes play.js and play.html from elsewhere
+// (to show a case failing on an older script).
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const source = process.env.TOTENGINE_CLIENT_SOURCE ||
+  path.join(__dirname, "..", "crates", "totui", "src", "client");
+const html = fs.readFileSync(path.join(source, "play.html"), "utf8")
+  .replace("__TOKEN__", "test-token").replace("__BUILD__", "9.9.9 0000000");
+const script = fs.readFileSync(path.join(source, "play.js"), "utf8");
+const origin = "http://paint.test";
+
+// A 2x2 opaque sprite in the host's format: width, height, then RGBA.
+const sprite = Buffer.alloc(8 + 16, 255);
+sprite.writeUInt32LE(2, 0);
+sprite.writeUInt32LE(2, 4);
+
+function frame(revision, label, extra = {}) {
+  const draws = [{ kind: "text", x: 40, y: 20, text: label, size: 18, color: "#fff" }];
+  for (const key of extra.sprites || [])
+    draws.push({ kind: "sprite", x: 100, y: 100, w: 32, h: 32, sprite: key });
+  return {
+    revision, phase: "Human", advancing: false, city_click: null, turn: 1,
+    entry: null, status: label, assets: "synthetic", width: 1024, fullscreen: false,
+    ...extra, draws,
+  };
+}
+const field = (value) => ({ id: "name", value, x: 200, y: 300, w: 300, h: 40 });
+
+function gate() {
+  let open;
+  const wait = new Promise((resolve) => { open = resolve; });
+  return { wait, open };
+}
+
+// One page on a fake host. `host.state` is what GET /state returns, `host.post`
+// answers POST /input, `host.sprite(key)` returns an HTTP status (and may
+// wait). Every POST body and sprite request time is recorded.
+async function open(browser, first, setup = {}) {
+  const host = {
+    state: first, posts: [], sprites: {},
+    post: () => [200, host.state],
+    sprite: () => 200,
+    ...setup,
+  };
+  const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+  host.errors = [];
+  page.on("pageerror", (e) => host.errors.push(e.message));
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    const reply = (status, contentType, body) => route.fulfill({ status, contentType, body });
+    if (url.pathname === "/") return reply(200, "text/html", html);
+    if (url.pathname === "/play.js") return reply(200, "text/javascript", script);
+    if (url.pathname === "/state") return reply(200, "application/json", JSON.stringify(host.state));
+    if (url.pathname === "/input") {
+      const body = route.request().postDataJSON();
+      host.posts.push(body);
+      const [status, data] = await host.post(body);
+      return reply(status, "application/json", JSON.stringify(data));
+    }
+    if (url.pathname.startsWith("/sprite/")) {
+      const key = url.pathname.split("/").pop();
+      (host.sprites[key] ||= []).push(Date.now());
+      const status = await host.sprite(key);
+      return reply(status, "application/octet-stream", status === 200 ? sprite : "");
+    }
+    return reply(404, "text/plain", "");
+  });
+  await page.goto(origin);
+  return { page, host };
+}
+const painted = (page, revision) => page.waitForFunction(
+  (r) => paintedFrame?.revision === r && !busy, revision, { timeout: 8000 });
+// The script has the newer frame but has not painted it.
+const loading = (page, revision) => page.waitForFunction(
+  (r) => frame?.revision === r && paintedFrame?.revision !== r, revision, { timeout: 8000 });
+const gameplay = (host) => host.posts.filter((p) => !["focus", "display", "tick"].includes(p.input.type));
+const settle = (page) => page.waitForTimeout(300);
+
+// Every gameplay input the page can produce.
+async function act(page) {
+  await page.mouse.click(54, 24);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("b");
+  await page.mouse.wheel(0, 200);
+}
+
+const cases = {
+  // #498: a poll brings a new screen whose sprite is slow.
+  async "input is refused while a polled frame loads"(browser) {
+    const held = gate();
+    const { page, host } = await open(browser, frame(1, "Old action"), {
+      sprite: async () => { await held.wait; return 200; },
+    });
+    await painted(page, 1);
+    await settle(page);
+    host.state = frame(2, "New action", { sprites: ["slow"] });
+    await loading(page, 2);
+    await act(page);
+    await settle(page);
+    assert.deepEqual(gameplay(host), [], "input reached an unseen screen");
+    // A press that starts on the old screen and ends on the new one.
+    await page.mouse.move(54, 24);
+    await page.mouse.down();
+    // Focus, display and opponent ticks keep working at the newest revision.
+    // The fake host answers them without a slow sprite, so none stays busy.
+    host.post = () => [200, frame(0, "Ignored")];
+    await page.evaluate(() => { send({ type: "focus", focused: true }); });
+    await settle(page);
+    await page.evaluate(() => sendDisplay());
+    await settle(page);
+    await page.evaluate(() => { send({ type: "tick" }); });
+    await settle(page);
+    for (const type of ["focus", "display", "tick"])
+      assert.ok(host.posts.some((p) => p.input.type === type && p.revision === 2), type + " was dropped");
+    host.post = () => [200, host.state];
+    held.open();
+    await painted(page, 2);
+    await page.mouse.up();
+    await settle(page);
+    assert.deepEqual(gameplay(host), [], "input was replayed against the new screen");
+    await page.mouse.click(54, 24);
+    await settle(page);
+    assert.deepEqual(gameplay(host).map((p) => [p.revision, p.input.type]), [[2, "click"]]);
+  },
+
+  // #498: the same when the new screen answers the player's own input, with a
+  // text field open (keys and edits are queued while a request is in flight).
+  async "keys and edits are not replayed against a loading response"(browser) {
+    const held = gate();
+    const next = frame(2, "Second dialog", { sprites: ["slow"], entry: field("abc") });
+    const { page, host } = await open(browser, frame(1, "First dialog", { entry: field("abc") }), {
+      sprite: async () => { await held.wait; return 200; },
+    });
+    await painted(page, 1);
+    await settle(page);
+    host.post = () => { host.state = next; return [200, next]; };
+    await page.keyboard.press("Enter");
+    await loading(page, 2);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await page.locator("#entry").press("z");
+    await settle(page);
+    held.open();
+    await painted(page, 2);
+    await settle(page);
+    assert.deepEqual(gameplay(host).map((p) => [p.revision, p.input.type]), [[1, "key"]]);
+    assert.equal(await page.locator("#entry").inputValue(), "abc", "refused edit stayed on screen");
+    host.post = () => [200, next];
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.deepEqual(gameplay(host).map((p) => [p.revision, p.input.type]), [[1, "key"], [2, "key"]]);
+  },
+
+  // #498: nothing is painted yet.
+  async "input is refused before the first paint"(browser) {
+    const held = gate();
+    const { page, host } = await open(browser, frame(1, "First", { sprites: ["slow"] }), {
+      sprite: async () => { await held.wait; return 200; },
+    });
+    await loading(page, 1);
+    await act(page);
+    held.open();
+    await painted(page, 1);
+    await settle(page);
+    assert.deepEqual(gameplay(host), []);
+  },
+};
+
+(async () => {
+  const browser = await chromium.launch({
+    args: ["--no-sandbox"],
+    executablePath: process.env.TOTENGINE_BROWSER_EXECUTABLE,
+  });
+  let failed = 0;
+  for (const [name, run] of Object.entries(cases)) {
+    const pages = browser.contexts().length;
+    try {
+      await run(browser);
+      console.log("PASS " + name);
+    } catch (e) {
+      failed++;
+      console.log("FAIL " + name + ": " + e.message.split("\n").slice(0, 12).join("\n  "));
+    }
+    for (const context of browser.contexts().slice(pages)) await context.close();
+  }
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+})();

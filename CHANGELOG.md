@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **Experiment batches** (#204, generated worlds): `totctl experiment resume`
+  finishes an interrupted run byte-identically and refuses a changed manifest;
+  `compare` names the first round and order where two campaign recordings
+  diverge; `report` lists stop reasons, stalls and failures, with objectives
+  left unknown. `run` now also writes `batch.json`; recordings and summaries
+  are unchanged. Scenario starts stay open (#197). See
+  docs/experiment-manifests.md.
 - **The human player's unit loop, wait loop and turn are ported** (groundwork, not wired): `0x473127`, `0x4734b9` and `0x47355b` (`engine::ai_ferry::human_loop`), 4,000 native contexts (`tools/ai_human_loop_check.py`, `tools/ai_human_turn_check.py`),
   183 mutations killed. An automated unit of the human player runs the unit AI at most twenty-one times before its movement is spent.
 - **Keyboard help clear of its buttons** (#743): the help overlay's rows end above both Close buttons. The City window section moved to the

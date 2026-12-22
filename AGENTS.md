@@ -56,6 +56,10 @@ make fmt clippy      # CI runs these with -D warnings
 python3 tools/totctl.py save $CIVTOT_HOME/FallRome/ROMFALL.scn -o /tmp/walk.json
 ```
 
+- `totctl experiment check|run|resume|compare|report` runs headless
+  generated-world batches (#203/#204): docs/experiment-manifests.md. Scenario
+  starts wait for #197.
+
 `CIVTOT_HOME` points at the original install (reference box:
 `/mnt/d/games/CIVTOT` — provisioning on a new machine: `docs/environment.md`).
 In its root, **`civ2.bak` is the original unpatched executable** (no ToTPP;

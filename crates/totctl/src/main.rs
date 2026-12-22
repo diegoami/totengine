@@ -43,6 +43,8 @@ fn main() -> ExitCode {
                         {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
+                        {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
+                        \x20                        — finish an interrupted batch, find the first divergence, report stops and stalls (#204)\n\
                         {prog} record info <bundle.totrec> | verify <bundle.totrec> <Rules.txt> | recover <journal> <out.totrec>\n\
                         \x20                        — inspect, replay-verify or recover session recordings (#206)\n\
                         {prog} mp <file.mp>   — decode an .MP map header and tiles\n\

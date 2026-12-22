@@ -226,6 +226,31 @@ const cases = {
     assert.ok(times.length >= 3, "no retries: " + times.length);
     assert.ok(Math.min(...gaps) >= 1400, "retries too close: " + gaps.join(","));
   },
+  // #291: a tab left open across a server restart holds the old launch token.
+  async "a refused launch token asks for a reload"(browser) {
+    // Mid-opponent round, where the tab would otherwise tick for ever.
+    const running = frame(5, "Opponents", { phase: "Opponents", advancing: true });
+    const { page, host } = await open(browser, running, {
+      post: () => [403, { error: "Origin or launch token differs" }],
+    });
+    await page.waitForFunction(() => error.textContent.includes("eload this page"));
+    // The restarted host counts revisions from zero again.
+    host.state = frame(0, "Setup", { phase: "Setup" });
+    const posted = host.posts.length;
+    await page.waitForTimeout(3400); // two polls
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.match(await page.locator("#error").textContent(), /reload this page/i);
+    assert.ok(await page.locator("#error").isVisible());
+    assert.ok(host.posts.length <= posted + 1, "kept ticking: " + host.posts.length);
+  },
+
+  // #291: the page names its build.
+  async "the page shows its build"(browser) {
+    const { page } = await open(browser, frame(1, "Screen"));
+    await painted(page, 1);
+    assert.ok(await page.getByText("ToT Engine 9.9.9 0000000").isVisible());
+  },
 };
 
 (async () => {

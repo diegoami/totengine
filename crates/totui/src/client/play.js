@@ -65,7 +65,11 @@ document.addEventListener("fullscreenchange", sendDisplay);
 resize();
 // An error that the next successful paint clears.
 let transientError = false;
+// The host has restarted since this page loaded: its token is refused, so
+// only a reload can help and no later message replaces that one (#291).
+let staleHost = false;
 function showError(s, transient = false) {
+  if (staleHost) return;
   transientError = transient;
   error.textContent = s;
   error.style.display = s ? "block" : "none";
@@ -275,7 +279,7 @@ async function refresh() {
 }
 let opponentTimer = null;
 function resumeOpponents() {
-  if (opponentTimer !== null || frame?.phase !== "Opponents" || !frame.advancing) return;
+  if (staleHost || opponentTimer !== null || frame?.phase !== "Opponents" || !frame.advancing) return;
   opponentTimer = setTimeout(() => {
     opponentTimer = null;
     // The active request's finally block will rearm this if it is still busy.
@@ -350,7 +354,10 @@ async function send(input, requestId = id()) {
     }
     const data = await r.json();
     if (!r.ok) {
-      showError(data.error || "Input rejected");
+      if (r.status === 403 && data.error === "Origin or launch token differs") {
+        showError("The game server restarted: reload this page (F5) to keep playing.");
+        staleHost = true;
+      } else showError(data.error || "Input rejected");
       await refresh();
       receivedFrame = true;
     } else {

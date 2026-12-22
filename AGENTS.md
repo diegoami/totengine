@@ -871,7 +871,7 @@ byte. `0x49ed55` stays unported: slice C runs only for a living civ at `0x488499
 The sixty-third step starts **Automate Settler** (#560): the command `0x549c81` and the helper `0x56d0eb` are ported
 (`engine::automate`, `tools/automate_check.py`, 1,500 native contexts, evidence §Automate Settler; 11 breakages killed). **Found:**
 automation is bit `0x8000` of the unit record's word `+6` (`Unit::automated`); the human's unit loop `0x473127` tests it and runs
-the unit AI dispatcher `0x51b2bf` for the unit (20 runs, then the movement is spent); the "flag `0x8000`" of the Go To step finder
+the unit AI dispatcher `0x51b2bf` for the unit (21 runs, then the movement is spent); the "flag `0x8000`" of the Go To step finder
 is this mark. The unit AI's settler section (`0x516a4b`..`0x518337`, unread) is what automation really is: not ported, so an
 automated unit does nothing and no client offers the command. Open: that section (decode the unit AI's prologue locals first), the
 loop `0x473127`, AI ferrying (#114).
@@ -1339,8 +1339,11 @@ decision (the owner's call). The unit-AI port is **not complete**.
 
 The hundred-and-fifteenth step ports **the dispatcher and the computer civ's unit loop** (`engine::ai_ferry::{dispatch, units_loop}`, `tools/ai_dispatch_check.py`, `tools/ai_loop_check.py`: `0x51b2bf`, `0x51b414`, 2,000 native contexts each),
 with the loop's blocks ahead of them (`tile`, `score`, `penalty`, `terr`, `foe`, `hold`, `seize`, `strike`, `empty`, `shore`, `ahead`, `pick`: step 114): the unit AI `0x50ee31`..`0x51b2be`, its dispatcher and the computer loop are ported **block by block**
-and every block replays 2,000 native contexts with every reachable mutation killed. **Not wired.** **Open:** the human player's unit loop `0x473127` (UI), a composed replay of the whole `0x50ee31`
+and every block replays 2,000 native contexts with every reachable mutation killed. **Not wired.** **Open:** a composed replay of the whole `0x50ee31`
 and the wiring decision (the owner's call); this is the milestone-review gate for the unit-AI port.
+The hundred-and-sixteenth step ports **the human player's unit loop** `0x473127` with the wait loop `0x4734b9` and their caller, the turn `0x47355b` (`engine::ai_ferry::human_loop`, `tools/ai_human_loop_check.py`, `tools/ai_human_turn_check.py`, 2,000 native
+contexts each, 183 breakages killed, evidence §The human player's unit loop). An automated unit's movement is spent after its **twenty-first** dispatcher run, and the block behind `0x60763b & 1` is the tutorial. Callees are a trait (`HumanCallees`) that
+changes the state. **Not wired.** **Not ported:** the settler advice `0x472ce8`, the next-unit choice `0x4728c3`/`0x56cb3d`. **Open:** a composed replay of the whole `0x50ee31` and the wiring decision (the owner's call).
 
 ### v0.23.0 release (2026-12-03) and next work
 

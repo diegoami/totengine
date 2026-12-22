@@ -28,6 +28,7 @@ pub mod empty;
 pub mod foe;
 pub mod goto_block;
 pub mod hold;
+pub mod human_loop;
 pub mod join;
 pub mod notes;
 pub mod penalty;

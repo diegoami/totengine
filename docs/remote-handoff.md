@@ -668,7 +668,10 @@ healing block at `0x512067`.
   `0x479509`, the attitude `0x4546ae`, the reputation/pair-counter bytes, the movement allowances). Lessons: base harness stubs (`unit_loss_check.EXTRA_STUBS`: `0x40d510`, `0x467c89`, `0x490851`) must not be hooked again
   (a second hook pops a second return address); a unit of another map is unlinked from its stack by the stack walkers (`0x568860`); units of different civs cannot share a tile in a probe world; a native `add`/`sub` writes its local only
   when it runs (compare final frame writes, not the final values); a replay that cannot differ under the harness's rules (every type cost 1, every defense 1, an all-zero terrain byte) needs the probe to write real values.
-  Not ported: the human's unit loop `0x473127` (UI), a composed whole-function replay of `0x50ee31` and the wiring (the owner's call).
+  The human's unit loop `0x473127`, wait loop `0x4734b9` and turn `0x47355b` are ported too (`engine::ai_ferry::human_loop`, step 116).
+  The base harness also stubs `0x5346be` and `0x40d7e7` (`airlift_paradrop_check.STUBS`), `0x58fa3b` (`sea_transport_check.STUBS`) and `0x472ada`; to record such a stub, override the method that makes it
+  (`_value`, `_fixed`, `_stub`, `_activate`) instead of hooking the address again.
+  Not ported: a composed whole-function replay of `0x50ee31` and the wiring (the owner's call).
 - **Next:** the owner's decision on a milestone review and on wiring the kernels (an opt-in policy driving them); a composed replay of `0x50ee31` from its prologue would add a sequence check. (Old size note: `0x50d562(unit, type, &x, &y, role, &mission, own distance, landmass, -0x158)` (1,705 instructions, one function:
   nearest own city by `0x566c40`, a movement budget from `0x568da2`/`0x568f99`, then per-role air logic) is ported whole as `air_routine`.)
 
@@ -709,8 +712,7 @@ slice has to **model** it first (a `Campaign`/`HumanSession` field, saved in the
 | The landing table `0x66f8c6` | data segment | `0x57073a` (coast go-to), `0x5706e4` | engine policy: ocean only |
 | Multi-map state (`0x5f5380` pairs, `0x5f5a94`) | data segment | settler section's head (`0x57393c` family) | unreachable with one map |
 
-Also not modelled: the unit AI dispatcher `0x51b2bf`'s caller loops (`0x473127` human, `0x51b414` computer) and the 20-run bound of an automated unit; the
-shared tails `0x51b2xx` (what each exit does after the block), `0x4a3a6f` (350 instructions: the unit goes to the nearest friendly base, called by the next
+Also not modelled: the shared tails `0x51b2xx` (what each exit does after the block), `0x4a3a6f` (350 instructions: the unit goes to the nearest friendly base, called by the next
 prologue block `0x50fa48`.., with `0x566c40`, `0x5704a5`, `0x56cddc` under it) and `0x4796d0`.
 
 ### Where the unit-AI chain stands (2026-12-17, owner's call next)

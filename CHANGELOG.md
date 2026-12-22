@@ -5,6 +5,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- **The human player's unit loop, wait loop and turn are ported** (groundwork, not wired): `0x473127`, `0x4734b9` and `0x47355b` (`engine::ai_ferry::human_loop`), 4,000 native contexts (`tools/ai_human_loop_check.py`, `tools/ai_human_turn_check.py`),
+  183 mutations killed. An automated unit of the human player runs the unit AI at most twenty-one times before its movement is spent.
 - **Keyboard help clear of its buttons** (#743): the help overlay's rows end above both Close buttons. The City window section moved to the
   right column and Orders to the left, so the columns hold 28 and 29 rows; the layout test checks every row against the canvas and both buttons.
 - **The AI unit loop's transport retry is documented in the first pass** (#744): prose only; the kernel and its vectors already had it there.

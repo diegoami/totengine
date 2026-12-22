@@ -7721,10 +7721,11 @@ contexts replayed by `automate::tests::native_automate_vectors` (11 of 11 breaka
 
 The bit is the "automated" mark. Found by reading, not run: the human's unit loop **`0x473127`**
 (224 instructions) tests it (`test ah,0x80` at `0x47342c`) and runs the unit AI dispatcher `0x51b2bf`
-for the unit, counting the runs and spending the unit's movement (`0x56cddc`) after 20; a unit
+for the unit, counting the runs and spending the unit's movement (`0x56cddc`) after the twenty-first
+(run natively since: §The human player's unit loop); a unit
 without the bit takes the turn-start order pass `0x4a399a`. Before that, with the game flag
 `[0x60763b] & 1`, an idle Settlers-role unit (orders `0xff`, role 5) that `0x56c960` calls active
-goes to `0x472ce8` (not read). Other writers of the mark's clearing: the Go To step finder's give-up
+goes to the tutorial's settler advice `0x472ce8`. Other writers of the mark's clearing: the Go To step finder's give-up
 (§Go To step finder: the "flag `0x8000`" there **is** this mark), the move routine at `0x550d89`, `0x549139`
 (callers `0x40e3b6`, `0x40f592`, `0x4bd377`) and `0x571fa0` at `0x5727c8`, none ported as such.
 
@@ -10735,10 +10736,38 @@ script of effects (nothing, movement spent, new orders, a changed unit count), t
 unit test `0x56ca80`, the stack counter, the ocean test and the spend `0x56cddc` native (the idle `0x40d510` and the sound `0x490851` are the harness's no-op stubs),
 [`engine::ai_ferry::units_loop`](../../crates/engine/src/ai_ferry/units_loop.rs) (**not wired**; `native_loop_vectors`, **53 breakages**, 3 documented equivalents
 ([`mutations/ai-loop.json`](mutations/ai-loop.json))). Two passes run over the slots from the highest down (a network game ends the loop when `0x65bbf8`/`0x65bbe5` is set): a live unit of the civ is run
-(`0x51b2bf`) while the unit test holds, until the dispatcher changes the unit count or the twentieth run spends its movement; the scenario case skips non-air units in the first pass; in the first pass only, a
+(`0x51b2bf`) while the unit test holds, until the dispatcher changes the unit count or the run count passes twenty (the twenty-first run, or the eleventh of a unit that counts two a run) and its movement is spent; the scenario case skips non-air units in the first pass; in the first pass only, a
 transport at sea with a stack and no moves left is run once more when its cargo flags meet the civs present or the site test accepts (#744). A unit on another map is unlinked from its stack by the stack walkers
 (`0x568860`), so the probe puts only lone units on another map. About a quarter of the cases put a lone unit of the civ in slot 0, which the native allocator can hand out (#741).
 
-**Where the unit AI stands.** `0x50ee31`..`0x51b2be` and the dispatcher and computer loop are ported block by block and replayed against native vectors; what is not: the human player's unit loop `0x473127`
-(a UI event loop that calls the dispatcher for automated units, counts twenty runs and spends the unit's movement as the computer loop does), a composed replay of the whole function `0x50ee31` (each block is
+**Where the unit AI stands.** `0x50ee31`..`0x51b2be` and the dispatcher and computer loop are ported block by block and replayed against native vectors; the human player's
+unit loop `0x473127` is ported below; what is not: a composed replay of the whole function `0x50ee31` (each block is
 checked from a sentinel frame at its entry, not in sequence), and the wiring into the engine (the owner's call).
+
+## The human player's unit loop (`0x473127`), wait loop (`0x4734b9`) and turn (`0x47355b`)
+
+The loop that runs the dispatcher for the human player's automated units, and the two routines around it. [`tools/ai_human_loop_check.py`](../../tools/ai_human_loop_check.py)
+([`ai-human-loop.json`](ai-human-loop.json), [`ai-human-loop-vectors.txt`](ai-human-loop-vectors.txt)) calls `0x473127` and `0x4734b9` whole (`Original.call`) over 2,000 random unit tables;
+[`tools/ai_human_turn_check.py`](../../tools/ai_human_turn_check.py) ([`ai-human-turn.json`](ai-human-turn.json), [`ai-human-turn-vectors.txt`](ai-human-turn-vectors.txt)) calls their caller `0x47355b`
+whole over 2,000 more, with both loops native inside it. The world is a bare table of 16 units (slot 0 live in most cases) and 8 unit types. The dispatcher `0x51b2bf`, the order pass `0x4a399a`, the message
+pump `0x40bf70`, the tutorial's `0x472ce8` and `0x477090`, and in the turn the next-unit choice `0x4728c3` and the cursor modes `0x472ada`/`0x472864` are recorded stubs that take the case's script: an answer and
+one effect on the state (movement spent, orders, the automated mark, another active unit or none, a changed unit count, a gate). An exhausted script ends the turn. All other callees are recorded with their arguments; the unit
+test `0x56c960`, the moves left `0x568f99` and the spend-all-movement `0x56cddc` run natively. Port: [`engine::ai_ferry::human_loop`](../../crates/engine/src/ai_ferry/human_loop.rs) (**not wired**;
+`native_human_loop_vectors`, `native_human_turn_vectors`; **183 breakages**, all killed, and 4 documented equivalents, [`mutations/ai-human-loop.json`](mutations/ai-human-loop.json)).
+
+- **Unit loop.** It serves the active unit `0x60764e` while the unit test holds (alive, on the map, of the civ `0x607655`, orders not 2 or 3, movement left, flag `2` of `+6` clear), the waiting flag `0x5d1574` is set or the resume byte
+  `0x5dd1c4` is 2, the turn and the game run (`0x5f5a6c`, `0x5d156c`), the unit count `0x607666` is unchanged and the player's civ `0x67a6e0` is present (`0x60765b`). An automated unit (bit `0x8000` of `+6`) runs the dispatcher; after the
+  **twenty-first** run (`inc`, `cmp 0x14`, `jle`; every spend in the vectors follows 21 dispatcher calls) its movement is spent. Another unit runs `0x4a399a`, and when that answers 0 the pump `0x40bf70` gives the player the keyboard. The answer is 1 when that
+  happened. With no round run, no unit is active afterwards (`0x60764e` = -1).
+- **Resume.** The move routine sets `0x5dd1c4` to 2 (`0x54f402`, read only). The loop then sets the waiting flag again and clears it in the same round unless the active unit is on go-to orders (`0x0c`).
+- **Native quirk.** The automated test, the order pass and the spending use the slot that was active when the loop began (`[ebp-0x1c]`, not updated in the loop); the unit test and the go-to test read `0x60764e` each round.
+- **Tutorial, not debugging.** The block behind `0x60763b & 1` is the tutorial: the boxes come from the file named at `0x5d0a14` ("TUTORIAL"), and `0x5d5180` is "DAMAGE". For an idle unit that is not automated, a role-5 unit that can move gets the settler advice
+  `0x472ce8` (read, **not ported**: keys FERTILE, TAXES, BUILDCITY, EXPAND1, MINING, IRRIGATE, ROAD in the data beside it); any other attacker with 5 or more damage gets the box once below a third of its hit points (`0x607644` bit `0x80`) and once from a third
+  (`0x40`, which sets both bits), when `0x6031b8` is 0 and its type has no range. The bits are set even when the box is held back.
+- **Wait loop.** `0x4734b9` pumps messages while there is no active unit, until the waiting flag, the turn, the game, the cursor mode `0x67a6e8` (must be 0) or the unit count changes.
+- **Turn.** `0x47355b` starts with no active unit, then per round: chooses the next unit (`0x4728c3`) unless the active one can go on, is on the current map and the unit count is unchanged, else shows it; runs the unit loop or, with no active unit, the wait loop; and stops when
+  the turn or the game ends or the player's civ is gone. With no unit left, the player given the keyboard earlier, `0x60763b & 0x40` clear and mask `2` of `0x60763e` clear, the turn ends at once. At the end, when `0x607652` is not 0, every live unit of the civ has its
+  movement spent. A game that has ended (`0x5d156c` = 0) skips the whole end.
+- **Native quirk.** The turn's postponed network calls (`0x5d4f80`, 8 marks) are meant to test the marked civ, but the mark is cleared before it is read (`0x4735e2`, then `0x4735f5`), so civ 0 is always tested; ported as is.
+
+Not established: what the callees recorded by address do (`0x450421`, `0x5b0a5c`, `0x5346be`, `0x4bf9b6`, `0x524466`, `0x45a4b0`, `0x41af00`). `0x4a399a` is ported elsewhere (`engine::unit_orders`) and is a scripted answer here.

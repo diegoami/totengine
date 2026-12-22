@@ -5,7 +5,7 @@
 //! (`+0x1e`) of the civ (`0x607655`) on another map than the active one selects its map (`0x56e2c3(map, 0, 0)`, reported). In the scenario case (flag `0x80` of `0x607640`, bit `0x8000` of
 //! `0x5f5e50`, `0x607648 == 1` and `0x5f5eaa` equal to the civ) the first pass leaves units that are not of domain 1. The unit is run (`0x51b2bf`, reported, with the view calls
 //! `0x5b0a5c` and `0x468ade` reported in a network game) while the test `0x56ca80` (the slot is valid and alive, its column is not negative, its orders are not 3 and it has moves left) holds;
-//! a run that changed the unit count, or the twentieth run (counted: one for each run, a second for a unit that is neither on go-to orders nor of domain 1), ends it, the twentieth by spending the
+//! a run that changed the unit count, or a run count above twenty (one for each run, a second for a unit that is neither on go-to orders nor of domain 1: the twenty-first run, or the eleventh), ends it, the count by spending the
 //! unit's movement (`0x56cddc`, reported). In the first pass only, when a run ended in neither way, a unit of a civ other than 0 whose type holds something, that has no moves left, stands at sea with a stack of
 //! two or more, and either has a cargo flag byte (`+0xb`) that meets `0x60765b` or is accepted by the site test `0x56af1f(x, y, civ)` (reported), is run once more.
 //!

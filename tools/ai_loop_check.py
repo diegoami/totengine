@@ -7,7 +7,7 @@ are recorded (`dispatch:slot`, `site:x:y:civ`, `net2`, `net3`, `map:n`; the idle
 and the spend-all-movement `0x56cddc` is the harness's recorded call (`spend:unit`).
 
 What it does: for two passes over the unit slots from the highest down, a live unit of the civ (on the active map: else the map is selected) is run until the test `0x56ca80` (on the
-map, not on orders 3, with moves left) fails, the dispatcher changes the unit count, or twenty runs are spent (the unit's movement is spent); in the scenario case the first
+map, not on orders 3, with moves left) fails, the dispatcher changes the unit count, or the run count passes twenty (the unit's movement is spent); in the scenario case the first
 pass skips the units that are not air units; in the first pass only, a transport at sea with a stack of two or more and no moves left is run once more when its cargo
 flags meet the civs present or the site test `0x56af1f` accepts its tile. A network game (`0x607652` at least 3) ends the loop when `0x65bbf8` or `0x65bbe5` is set.
 """
@@ -112,7 +112,7 @@ def random_case(rng):
     case["script"] = [rng.choice((("none",), ("none",), ("spend",), ("spend",), ("orders", 3), ("orders", 0x0C),
                                   ("orders", 0xFF), ("count", 1), ("count", -1))) for _ in range(60)]
     if rng.random() < 0.12:
-        # A dispatcher that changes nothing: a unit with moves left is run until the twentieth run spends them.
+        # A dispatcher that changes nothing: a unit with moves left is run until the run count passes twenty and spends them.
         case["script"] = [("none",)] * 60
     case["sites"] = [rng.choice((0, 1, 5)) for _ in range(10)]
     case["spent"] = {u["slot"]: rng.choice((0, 0, 1, 3, 9, 30)) for u in case["units"]}

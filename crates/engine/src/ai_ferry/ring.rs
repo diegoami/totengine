@@ -1369,10 +1369,10 @@ pub(crate) mod tests {
                 usize::from(got.marks != inp.tables.iter().map(|t| t.mark).collect::<Vec<_>>());
             *seen.entry(got.stop.to_string()).or_default() += 1;
         }
-        assert_eq!(seen.get("514344"), Some(&1193));
-        assert_eq!(seen.get("51b1c5"), Some(&52));
-        assert_eq!(seen.get("51b1ca"), Some(&503));
-        assert_eq!(seen.get("51b1cf"), Some(&252));
-        assert_eq!((notes_seen, tiles_marked), (415, 596));
+        assert_eq!(seen.get("514344"), Some(&1275));
+        assert_eq!(seen.get("51b1c5"), Some(&55));
+        assert_eq!(seen.get("51b1ca"), Some(&453));
+        assert_eq!(seen.get("51b1cf"), Some(&217));
+        assert_eq!((notes_seen, tiles_marked), (375, 619));
     }
 }

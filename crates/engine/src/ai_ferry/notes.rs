@@ -269,12 +269,12 @@ mod tests {
         assert_eq!(
             (sent_cases, changed, seen),
             (
-                63,
-                1506,
+                76,
+                1376,
                 BTreeMap::from([
-                    ("ai_note".to_string(), 1211),
-                    ("plan_clear".to_string(), 387),
-                    ("plan_note".to_string(), 402)
+                    ("ai_note".to_string(), 1195),
+                    ("plan_clear".to_string(), 422),
+                    ("plan_note".to_string(), 383)
                 ])
             )
         );

@@ -183,5 +183,10 @@
   "budget stop",
   "                out.home = true;\n                out.answer = Some(-1);\n                out.stop = \"50ee2c\";",
   "                out.home = true;\n                out.answer = Some(-1);\n                out.stop = \"50d834\";"
+ ],
+ [
+  "budget mover slot 0 ignored",
+  "let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let owner = i32::from(u.owner as i8);",
+  "let Some(u) = self.units.get(unit).filter(|u| u.id != 0 && unit > 0) else {\n            return out;\n        };\n        let owner = i32::from(u.owner as i8);"
  ]
 ]

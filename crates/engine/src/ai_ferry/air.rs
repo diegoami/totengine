@@ -1142,8 +1142,8 @@ mod tests {
         assert_eq!(
             (homes, seen),
             (
-                334,
-                BTreeMap::from([("50d834".to_string(), 1666), ("50ee2c".to_string(), 334)])
+                338,
+                BTreeMap::from([("50d834".to_string(), 1662), ("50ee2c".to_string(), 338)])
             )
         );
     }
@@ -1216,8 +1216,8 @@ mod tests {
         assert_eq!(
             (found, seen),
             (
-                234,
-                BTreeMap::from([("50dbca".to_string(), 984), ("50dec5".to_string(), 1016)])
+                239,
+                BTreeMap::from([("50dbca".to_string(), 974), ("50dec5".to_string(), 1026)])
             )
         );
     }
@@ -1304,18 +1304,18 @@ mod tests {
         assert_eq!(
             (strikes, landings, seen),
             (
-                832,
-                235,
+                855,
+                273,
                 BTreeMap::from([
-                    (0, 19),
-                    (1, 10),
-                    (2, 15),
-                    (3, 208),
-                    (4, 468),
-                    (5, 72),
-                    (6, 27),
+                    (0, 22),
+                    (1, 14),
+                    (2, 29),
+                    (3, 218),
+                    (4, 463),
+                    (5, 80),
+                    (6, 16),
                     (7, 13),
-                    (8, 1168)
+                    (8, 1145)
                 ])
             )
         );
@@ -1400,8 +1400,8 @@ mod tests {
         assert_eq!(
             (found, seen),
             (
-                690,
-                BTreeMap::from([("50e288".to_string(), 1674), ("50e989".to_string(), 326)])
+                715,
+                BTreeMap::from([("50e288".to_string(), 1667), ("50e989".to_string(), 333)])
             )
         );
     }
@@ -1459,12 +1459,12 @@ mod tests {
         assert_eq!(
             (ring, gotos, seen),
             (
-                472,
-                1160,
+                418,
+                1138,
                 BTreeMap::from([
-                    ("50e58b".to_string(), 560),
-                    ("50e969".to_string(), 280),
-                    ("50ee2c".to_string(), 1160)
+                    ("50e58b".to_string(), 526),
+                    ("50e969".to_string(), 336),
+                    ("50ee2c".to_string(), 1138)
                 ])
             )
         );
@@ -1522,9 +1522,9 @@ mod tests {
         assert_eq!(
             (gotos, homes, seen),
             (
-                814,
-                628,
-                BTreeMap::from([("50e989".to_string(), 225), ("50ee2c".to_string(), 1775)])
+                824,
+                612,
+                BTreeMap::from([("50e989".to_string(), 239), ("50ee2c".to_string(), 1761)])
             )
         );
     }
@@ -1588,7 +1588,7 @@ mod tests {
         }
         assert_eq!(
             (gotos, seen),
-            (740, BTreeMap::from([(-99, 1247), (-2, 391), (-1, 362)]))
+            (752, BTreeMap::from([(-99, 1235), (-2, 397), (-1, 368)]))
         );
     }
 
@@ -1711,20 +1711,20 @@ mod tests {
         }
         assert_eq!(
             seen,
-            BTreeMap::from([(-99, 612), (-2, 176), (-1, 521), (4, 52), (5, 6), (8, 633)])
+            BTreeMap::from([(-99, 635), (-2, 169), (-1, 487), (4, 38), (5, 1), (8, 670)])
         );
         assert_eq!(
             paths,
             BTreeMap::from([
-                ("-:-2".to_string(), 6),
-                ("-:-99".to_string(), 612),
-                ("-:8".to_string(), 629),
-                ("goto:-1".to_string(), 238),
-                ("goto:-2".to_string(), 170),
-                ("home:-1".to_string(), 283),
-                ("move:4".to_string(), 52),
-                ("move:5".to_string(), 6),
-                ("move:8".to_string(), 4),
+                ("-:-2".to_string(), 7),
+                ("-:-99".to_string(), 635),
+                ("-:8".to_string(), 663),
+                ("goto:-1".to_string(), 225),
+                ("goto:-2".to_string(), 162),
+                ("home:-1".to_string(), 262),
+                ("move:4".to_string(), 38),
+                ("move:5".to_string(), 1),
+                ("move:8".to_string(), 7),
             ])
         );
     }

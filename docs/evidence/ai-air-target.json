@@ -2,10 +2,10 @@
   "probe": "tools/ai_air_target_check.py",
   "entry": "0x50d834",
   "stops": {
-    "50dbca": 984,
-    "50dec5": 1016
+    "50dbca": 974,
+    "50dec5": 1026
   },
   "count": 2000,
   "seed": 5951,
-  "vectors_sha256": "e06c065c45b830a0520d351522f3f2c335d34eb71cab758514d9fcb6e4fa29f8"
+  "vectors_sha256": "d268227d65c54c666626d3a09a3e8542034200fae00f24aafcf9f6ccc06bcf67"
 }

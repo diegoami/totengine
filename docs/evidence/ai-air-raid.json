@@ -5,11 +5,11 @@
     "50ee2c": 2000
   },
   "answers": {
-    "-99": 1247,
-    "-2": 391,
-    "-1": 362
+    "-99": 1235,
+    "-2": 397,
+    "-1": 368
   },
   "count": 2000,
   "seed": 5956,
-  "vectors_sha256": "f42729376b4c71e3247f1c2cab698dd7f4bfdacd8c454ed621073ba4e93de5eb"
+  "vectors_sha256": "0b28ad3890ebee97690811193d63f0e52df6e8301d50d87a1da1a8cdccc911b5"
 }

@@ -213,5 +213,10 @@
   "land city end index dropped",
   "            put(&mut out.frame, 0x40, self.cities.len() as i64);\n        }\n        out",
   "        }\n        out"
+ ],
+ [
+  "land city head test < 0 -> <= 0 (slot 0 head)",
+  "let held = if head < 0 {",
+  "let held = if head <= 0 {"
  ]
 ]

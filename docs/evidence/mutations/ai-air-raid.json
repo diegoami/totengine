@@ -358,5 +358,10 @@
   "raid default answer",
   "            answer: -99,\n            frame: BTreeMap::new(),\n            goto: None,\n            mission_out: inp.mission_in,",
   "            answer: -98,\n            frame: BTreeMap::new(),\n            goto: None,\n            mission_out: inp.mission_in,"
+ ],
+ [
+  "raid mover slot 0 ignored",
+  "let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        if inp.role != 0",
+  "let Some(u) = self.units.get(unit).filter(|u| u.id != 0 && unit > 0) else {\n            return out;\n        };\n        if inp.role != 0"
  ]
 ]

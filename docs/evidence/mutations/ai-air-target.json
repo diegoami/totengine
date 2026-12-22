@@ -253,5 +253,15 @@
   "target cost sum of the target unit only",
   "worth = self.stack_sum(rules, i as i32, 0);",
   "worth = i32::from(vt.cost);"
+ ],
+ [
+  "target mover slot 0 ignored",
+  "let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let ty = |t: usize| inp.types.get(t).copied().unwrap_or_default();\n        let mine = ty(usize::from(u.type_id));\n        if mine.flag5",
+  "let Some(u) = self.units.get(unit).filter(|u| u.id != 0 && unit > 0) else {\n            return out;\n        };\n        let ty = |t: usize| inp.types.get(t).copied().unwrap_or_default();\n        let mine = ty(usize::from(u.type_id));\n        if mine.flag5"
+ ],
+ [
+  "target unit table skips slot 0",
+  "if v.id == 0 {\n                continue;\n            }\n            let owner = i32::from(v.owner as i8);\n            if owner == inp.f58\n                || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 0x2000",
+  "if v.id == 0 || i == 0 {\n                continue;\n            }\n            let owner = i32::from(v.owner as i8);\n            if owner == inp.f58\n                || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 0x2000"
  ]
 ]

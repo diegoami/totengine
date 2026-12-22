@@ -55,7 +55,7 @@ class Original(ac.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.25)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.25, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     if rng.random() < 0.2:

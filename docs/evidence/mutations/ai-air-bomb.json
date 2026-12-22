@@ -338,5 +338,10 @@
   "bomb best not updated",
   "                best_score = score;\n                put(&mut out.frame, 0xc, i64::from(d));",
   "                put(&mut out.frame, 0xc, i64::from(d));"
+ ],
+ [
+  "bomb unit table skips slot 0",
+  "if v.id == 0 {\n                continue;\n            }\n            let owner = i32::from(v.owner as i8);\n            if owner == inp.f58\n                || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6",
+  "if v.id == 0 || i == 0 {\n                continue;\n            }\n            let owner = i32::from(v.owner as i8);\n            if owner == inp.f58\n                || self.diplomacy[inp.f58 as usize & 7][owner as usize & 7] & 6"
  ]
 ]

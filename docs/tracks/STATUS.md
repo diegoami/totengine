@@ -5,9 +5,9 @@ Kept by the orchestrator. One row per track.
 | Track | Session | Branch | Status | Merged SHA | Open issues |
 |---|---|---|---|---|---|
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
-| A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | #743, #744 |
+| A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | #743, #744 (fixed, still open) |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | #741 (scope) |
-| B1 | - | - | launching | - | - |
+| B1 | session_01DzM9LLiahUVPsikwHoshwP | `claude/track-b1-slot0-ring-ferry` | running | - | - |
 | B2 | - | - | queued (three-child limit) | - | - |
 | B3 | - | - | queued (three-child limit) | - | - |
 | B4 | - | - | queued (three-child limit) | - | - |

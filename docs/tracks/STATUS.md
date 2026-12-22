@@ -8,10 +8,10 @@ Kept by the orchestrator. One row per track.
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | #741 (scope) |
 | B1 | session_01DzM9LLiahUVPsikwHoshwP | `claude/track-b1-slot0-ring-ferry` | merged and registered | b5680407 | - |
-| B2 | session_01DzM9LN6gWrh9cKg1mnXQpD | `claude/track-b2-slot0-settler` | running | - | - |
+| B2 | session_01DzM9LN6gWrh9cKg1mnXQpD | `claude/track-b2-slot0-settler` | merged and registered | ab725365 | - |
 | B3 | session_01DzM9LNBC8YvXGy7DV6TjJ5 | `claude/track-b3-slot0-air-notes` | running | - | - |
 | B4 | session_01DzM9LQn1BuMQzzDGpRuXU7 | `claude/track-b4-slot0-role-blocks` | running (Sonnet) | - | - |
-| B5 | - | - | queued (three-child limit) | - | - |
+| B5 | session_01DzM9LPHVAb9vUog6sBnzia | `claude/track-b5-slot0-direction-loop` | running (Sonnet) | - | - |
 | B6 | - | - | queued (three-child limit) | - | - |
 | C | session_01DzM9LLuqcycg6UEVWtifvE | `claude/track-c-human-unit-loop` | merged and registered | 0e368586 | - |
 | D | - | - | blocked on B, C | - | - |

@@ -10458,7 +10458,7 @@ as the ring-search and picker probes are:
 
 - **Site look** `0x5161da`..`0x51696c` ([`tools/ai_settler_site_check.py`](../../tools/ai_settler_site_check.py);
   [`ai-settler-site.json`](ai-settler-site.json), [`ai-settler-site-vectors.txt`](ai-settler-site-vectors.txt); stop `51696c`
-  2,000 (every early exit `0x51b17a`..`0x51b1ac` is a `jmp` to it), 370 plan notes `0x479afc`; `native_settler_site_vectors`;
+  2,000 (every early exit `0x51b17a`..`0x51b1ac` is a `jmp` to it), 360 plan notes `0x479afc`; `native_settler_site_vectors`;
   **50 breakages** ([`mutations/ai-settler-site.json`](mutations/ai-settler-site.json)), 5 documented equivalents). A settler
   (`-0x154` set, or role 1) of a civ that knows advance `0x12` (`0x49c820`, the civ's technology bytes at `0x5f6900`), at an own-city
   distance above 0 whose own city is the nearest one, with `-0xb8` clear, on a tile that is no owned fortress-and-city
@@ -10470,7 +10470,7 @@ as the ring-search and picker probes are:
   (-0x80 <= 3) + -0xf0)` (or `(.., 1, 2)` with `-0x154`) follows. Equivalents: the dead `-0x5c = 8` write, and `!= 1` for `== 0` on
   the four side marks (a side already at 2 is set to 2 again).
 - **Found-aboard orders** `0x51696c`..`0x516a6e` ([`tools/ai_settler_found_check.py`](../../tools/ai_settler_found_check.py);
-  [`ai-settler-found.json`](ai-settler-found.json); stops `516a6e` 1,720 / `51b175` 280; `native_settler_found_vectors`; **13
+  [`ai-settler-found.json`](ai-settler-found.json); stops `516a6e` 1,688 / `51b175` 312; `native_settler_found_vectors`; **13
   breakages** ([`mutations/ai-settler-found.json`](mutations/ai-settler-found.json))): a unit on a landing-table "-2" tile
   (a land unit aboard a ship) whose flag byte has a bit of `0x34`, of a type with advanced bit `0x10` that is type id 1 or
   has role 5 and advanced bit `0x20`, gets orders `0x08` and mission byte `0x2a`.
@@ -10479,7 +10479,7 @@ as the ring-search and picker probes are:
   [`ai-settler-maps.json`](ai-settler-maps.json); stop `516d97` 2,000; `native_settler_maps_vectors`; **6 breakages**
   ([`mutations/ai-settler-maps.json`](mutations/ai-settler-maps.json))) and **job-search gate** `0x516d97`..`0x517000`
   ([`tools/ai_settler_maps2_check.py`](../../tools/ai_settler_maps2_check.py); [`ai-settler-maps2.json`](ai-settler-maps2.json); stop
-  `517000` 2,000, 62 planner asks; `native_settler_job_vectors`; **15 breakages**
+  `517000` 2,000, 61 planner asks; `native_settler_job_vectors`; **15 breakages**
   ([`mutations/ai-settler-maps2.json`](mutations/ai-settler-maps2.json))). The native routines `0x57393c`, `0x573c1f`, `0x573e89`,
   `0x574505`, `0x5743e3`, `0x5704fa`, `0x572f47` and `0x573090` run natively over the harness's world, whose **map-link table
   (`0x5f5380`, count `0x5f5a94`) is empty, as the engine has one map**; the port is the behaviour over an empty table (a
@@ -10490,8 +10490,8 @@ as the ring-search and picker probes are:
   links (`-0xc8 = 0`); it ends at `0x517000` with the unit untouched in every vector.
 
 - **Go-to destination and ferry request** `0x517000`..`0x517352` ([`tools/ai_settler_job_check.py`](../../tools/ai_settler_job_check.py);
-  [`ai-settler-job.json`](ai-settler-job.json); stops `517352` 904 / `517c24` 709 / `51b15c` 254 / `51b157` 133, 1,291 plan-slot
-  requests `0x4792e5(me, 0x15, x, y, 0)`, 208 AI notes `0x4796d0`; `native_settler_ask_vectors`; **58 breakages**
+  [`ai-settler-job.json`](ai-settler-job.json); stops `517352` 844 / `517c24` 727 / `51b15c` 290 / `51b157` 139, 1,273 plan-slot
+  requests `0x4792e5(me, 0x15, x, y, 0)`, 188 AI notes `0x4796d0`; `native_settler_ask_vectors`; **58 breakages**
   ([`mutations/ai-settler-job.json`](mutations/ai-settler-job.json)), 3 documented equivalents). A role-5 unit with go-to orders
   (`0x0c`) whose destination holds a city sets `-0xb0`. A unit with `-0x154` set, `-0x128` and `-0xb0` clear, on a tile that is
   neither ocean nor a city, asks whether its own stack counts above 1 (`0x56b64b(unit, 2)`); if not it looks round the eight ring tiles
@@ -10501,7 +10501,7 @@ as the ring-search and picker probes are:
   every city tile (the city lookup `0x57042e` needs it), puts units on ring tiles that wrap through the seam and a civ-0 city on the
   unit's tile.
 - **Terrain-work value** `0x56cf7a(civ, x, y, map)` ([`tools/ai_settler_work_check.py`](../../tools/ai_settler_work_check.py);
-  [`ai-settler-work.json`](ai-settler-work.json); answers 0 / 1 / 2 = 16,080 / 9,749 / 4,164 over 2,000 contexts of 14 queries each;
+  [`ai-settler-work.json`](ai-settler-work.json); answers 0 / 1 / 2 = 15,863 / 9,945 / 4,158 over 2,000 contexts of 14 queries each;
   `native_settler_work_vectors`; **38 breakages** ([`mutations/ai-settler-work.json`](mutations/ai-settler-work.json))): 0 on a
   city tile or a flag byte with bit `0x08`, or `0x04` for a civ that does not know advance `0x46`; then two passes (`0x547f75`
   water source on the pass 0, flag bit `0x04` clear on pass 1): the terrain table's result byte (`0x5d11f6 + pass`) not -1, its turns byte
@@ -10509,9 +10509,9 @@ as the ring-search and picker probes are:
   bits, the flag bytes, rivers and the owner nibbles are random; off-map tiles are queried too. The kernel takes the table as an input
   (`TerrainBytes`: bytes `+3`, `+6`, `+7`, `+0xa`, `+0xc`, `+0xd`).
 - **Terrain-work orders** `0x517352`..`0x5177f4` ([`tools/ai_settler_dest_check.py`](../../tools/ai_settler_dest_check.py);
-  [`ai-settler-dest.json`](ai-settler-dest.json); stops `5177f4` 927 and exits `51b152` 495, `51b139` 206, `51b13e` 184, `51b143` 100,
-  `51b148` 38, `51b14d` 50; `native_settler_dest_vectors`; **80 breakages**
-  ([`mutations/ai-settler-dest.json`](mutations/ai-settler-dest.json))): with `-0xf0 == 2` and a computer civ, no foreign unit next
+  [`ai-settler-dest.json`](ai-settler-dest.json); stops `5177f4` 960 and exits `51b152` 504, `51b139` 200, `51b13e` 200, `51b143` 61,
+  `51b148` 31, `51b14d` 44; `native_settler_dest_vectors`; **78 breakages**
+  ([`mutations/ai-settler-dest.json`](mutations/ai-settler-dest.json)), 1 documented equivalent): with `-0xf0 == 2` and a computer civ, no foreign unit next
   to the unit (`0x56b0d3`) or a stack above 1 gives orders 4 / mission `0x58`. The wanted-work word `-0x170` is 1 for the unit flag
   `0x80` (with `-0x150`) or a `0x15` plan note on the tile, and gets 2 near an own city (distance 1..2) when the terrain table's
   `+0xa / 5 * 3 - 3` fits the city's size or the tile has a special resource (`0x5707a6`) and the work value is nonzero (or `-0xf4 == 4`).
@@ -10520,8 +10520,8 @@ as the ring-search and picker probes are:
   or terrain at most 2 gives orders 5 / mission `0x72`. An own city with flag `0x40` at distance at most 2 and go-to orders exits at
   `0x51b14d`. The kernel takes the terrain table, the civ byte, the resource seed word and the AI-slot table as inputs.
 - **Work-site search** `0x5177f4`..`0x517c24` ([`tools/ai_settler_site2_check.py`](../../tools/ai_settler_site2_check.py);
-  [`ai-settler-site2.json`](ai-settler-site2.json); stops `517c24` 428 and exits `51b12f` 469, `51b134` 432, `51b12a` 621, `51b125` 50;
-  `native_settler_site2_vectors`; **87 breakages** ([`mutations/ai-settler-site2.json`](mutations/ai-settler-site2.json)), documented
+  [`ai-settler-site2.json`](ai-settler-site2.json); stops `517c24` 547 and exits `51b12f` 380, `51b134` 462, `51b12a` 541, `51b125` 70;
+  `native_settler_site2_vectors`; **82 breakages** ([`mutations/ai-settler-site2.json`](mutations/ai-settler-site2.json)), documented
   equivalents below): a computer civ with `-0xf0 != 0` and no foreign neighbour (or a stack above 1) gets orders 4 / mission `0x58`
   (`0x51b134`). A unit with go-to orders and flag `0x200` clear leaves at `0x51b12f` when `(table byte + 1) * landmass word >
   city count << 4` (the civ's word `0x5f68ae` indexes the 60-byte table at `0x606f49`, the landmass words are at `0x61bcaa`, the counts at
@@ -10531,8 +10531,8 @@ as the ring-search and picker probes are:
   at most 2 gets orders 5 / mission `0x72` (`0x51b125`). The distance is `0x566dad` (the diamond metric,
   `placement::diamond_distance`).
 - **Role-0x15 block** `0x517c24`..`0x518349` ([`tools/ai_settler_city_check.py`](../../tools/ai_settler_city_check.py);
-  [`ai-settler-city.json`](ai-settler-city.json); stops `518349` 619 and exits `51b120` 110, `51b116` 282, `51b11b` 563, `51b111` 49,
-  `51b10c` 55, `51b107` 52, `51b102` 71, `51b0fd` 38, `51b0f8` 54, `51b0f3` 33, `51b0ee` 74; `native_settler_city_vectors`;
+  [`ai-settler-city.json`](ai-settler-city.json); stops `518349` 616 and exits `51b120` 201, `51b116` 221, `51b11b` 441, `51b111` 38,
+  `51b10c` 78, `51b107` 69, `51b102` 61, `51b0fd` 73, `51b0f8` 96, `51b0f3` 48, `51b0ee` 58; `native_settler_city_vectors`;
   **119 breakages** ([`mutations/ai-settler-city.json`](mutations/ai-settler-city.json)), documented equivalents below): a role-0x15 unit
   (without go-to orders, `-0x128` and `-0xb0` clear, own-city distance above 0, on land) picks its home city (the `+0x12` byte, or
   its own city when -1 or on another landmass, `0x5701d1`); more than 4 away (`0x566dad`) it goes there (`0x505b1f(unit, 0x63, x, y)`, exit
@@ -10540,6 +10540,8 @@ as the ring-search and picker probes are:
   mission `0x72`; with `-0x158` it goes to its own city (`0x51b116`); at own distance 3 and more a tile without rail for a civ with
   advance `0x43` gets orders 5 (`0x51b0ee`); nearer, work on the tile (orders 7 / 6 from the terrain table's `+0xd`/`+0xc` bytes, 9 for
   pollution, 5 for rail) or a scan of the city's 20 radius tiles for a go-to (`0x6d`, `0x69`, `0x72`).
+
+Each settler probe puts a live unit in slot 0 in 11-23% of its cases (track B2; `job`, `dest`, `site2` and `city` also a stack mate; shares in each report json's `slot0` field).
 
 **The settler section is ported whole** (`0x5161da`..`0x518349`), as kernels over inputs the engine does not model; the multi-map
 routines are modelled over an empty link table. **Not wired.** Open: the rest of the air section `0x50d562` (one function, 1,705 instructions:

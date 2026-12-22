@@ -218,5 +218,10 @@
   "routine raid answer",
   "        out.answer = raid.answer;\n        out\n    }",
   "        out.answer = -99;\n        out\n    }"
+ ],
+ [
+  "routine mover slot 0 ignored",
+  "let Some(u) = self.units.get(unit).filter(|u| u.id != 0) else {\n            return out;\n        };\n        let ty = |t: usize| inp.types.get(t).copied().unwrap_or_default();\n        let mine = ty(usize::from(u.type_id));\n        let id = unit as i32;",
+  "let Some(u) = self.units.get(unit).filter(|u| u.id != 0 && unit > 0) else {\n            return out;\n        };\n        let ty = |t: usize| inp.types.get(t).copied().unwrap_or_default();\n        let mine = ty(usize::from(u.type_id));\n        let id = unit as i32;"
  ]
 ]

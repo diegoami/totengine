@@ -47,7 +47,7 @@ class Original(ac.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.2)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.2, slot0_rate=0.25)
     mover = case["units"][0]
     me = mover["owner"]
     tids = sorted(au.UNIT_TYPES)
@@ -73,6 +73,12 @@ def random_case(rng):
             if rng.random() < 0.8:
                 c["owner"] = me
         case["strike"] = -1
+        # Slot 0 as a stack mate: of the mover (the landing count walks its stack) or in an own city (its head).
+        if all(u["slot"] != 0 for u in case["units"]) and rng.random() < 0.3:
+            homes = {c["at"] for c in case["cities"]} | {mover["at"]}
+            mates = [u for u in case["units"][1:] if u["at"] in homes]
+            if mates:
+                rc.move_to_low_slot(case, rng.choice(mates), 0)
     else:
         case["strike"] = rng.choice([-1] + [u["slot"] for u in case["units"]])
     case["orders"] = mover["orders"] = 0xFF

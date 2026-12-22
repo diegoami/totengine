@@ -39,7 +39,7 @@ class Original(ac.Original):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.2)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.2, slot0_rate=0.5)
     mover = case["units"][0]
     if rng.random() < 0.2:
         mover["owner"] = 0  # civ 0 owns the dead city slot 0 too: its live flag must be tested

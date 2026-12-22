@@ -288,5 +288,10 @@
   "approach end stop",
   "        if inp.f0c + best > inp.f10 {\n            out.stop = \"50e58b\";",
   "        if inp.f0c + best > inp.f10 {\n            out.stop = \"50e969\";"
+ ],
+ [
+  "approach target slot 0 is none",
+  ".ok()\n            .and_then(|t| self.units.get(t))\n        else {\n            return out;\n        };\n        let (tx, ty)",
+  ".ok()\n            .filter(|&t| t > 0)\n            .and_then(|t| self.units.get(t))\n        else {\n            return out;\n        };\n        let (tx, ty)"
  ]
 ]

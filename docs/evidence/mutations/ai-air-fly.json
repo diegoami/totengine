@@ -293,5 +293,10 @@
   "fly default stop",
   "            stop: \"50e989\",\n            answer: None,",
   "            stop: \"50ee2c\",\n            answer: None,"
+ ],
+ [
+  "fly target slot 0 is none",
+  ".ok()\n            .and_then(|t| self.units.get(t))\n        else {\n            return out;\n        };\n        let (mut px, mut py)",
+  ".ok()\n            .filter(|&t| t > 0)\n            .and_then(|t| self.units.get(t))\n        else {\n            return out;\n        };\n        let (mut px, mut py)"
  ]
 ]

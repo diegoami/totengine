@@ -343,5 +343,10 @@
   "ai note insertion table len",
   "        insert(ai, 48, note);",
   "        insert(ai, 47, note);"
+ ],
+ [
+  "notes go-to loop skips slot 0",
+  "for u in 0..self.units.len() {",
+  "for u in 1..self.units.len() {"
  ]
 ]

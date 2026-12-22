@@ -2,10 +2,10 @@
   "probe": "tools/ai_air_fly_check.py",
   "entry": "0x50e58b",
   "stops": {
-    "50ee2c": 1775,
-    "50e989": 225
+    "50ee2c": 1761,
+    "50e989": 239
   },
   "count": 2000,
   "seed": 5955,
-  "vectors_sha256": "6ab73b9f4b1ef3633a257c955f5d4ed842171c1c636faf73d0438791bc7c4eb5"
+  "vectors_sha256": "147005ff52dc77217c5045c8b27dfc01745d466fa5997bec92c797f9e597a1fc"
 }

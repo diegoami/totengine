@@ -49,7 +49,7 @@ def random_slots(rng, n, spots, kinds):
 
 
 def random_case(rng):
-    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.2)
+    case = rc.base_case(rng, ocean_share=rng.choice((0.1, 0.3)), edge=0.2, slot0_rate=0.25)
     mover = case["units"][0]
     tids = sorted(au.UNIT_TYPES)
     tiles = list(sea.tiles_on_map())
@@ -59,6 +59,9 @@ def random_case(rng):
         u["orders"] = rng.choice((0xFF, 0xFF, 3, 0x0C, 5))
     civ = rng.choice([u["owner"] for u in case["units"]])
     case["civ"] = civ
+    # Slot 0 as one of the civ's units (the go-to loop walks the table from it), before anything is keyed by slot.
+    if all(u["slot"] != 0 for u in case["units"]) and rng.random() < 0.3:
+        rc.move_to_low_slot(case, rng.choice([u for u in case["units"] if u["owner"] == civ]), 0)
     case["routine"] = rng.choice(("plan_clear", "plan_note", "ai_note", "ai_note", "ai_note"))
     spots = [mover["at"]] + tiles[:6] + [rng.choice(tiles) for _ in range(6)]
     kinds = (-1, 1, 2, 3, 4, 0x15, 0x12)

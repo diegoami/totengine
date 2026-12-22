@@ -153,5 +153,6 @@
   "size signed",
   "i32::from(c.size as u8 as i8)",
   "i32::from(c.size as u8)"
- ]
+ ],
+ ["a mover in unit slot 0 skipped (live slot test > 0)", "self.units.get(unit).filter(|u| u.id != 0) else", "self.units.get(unit).filter(|u| u.id != 0 && unit > 0) else"]
 ]

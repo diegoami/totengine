@@ -2,6 +2,7 @@
 
 Assessed on 2026-12-22 at `main` `98715d1`, which includes the merges of tracks A and B0.
 Orchestrator's note at merge: #738-#742 were closed while this report was being written, so 100 of its 105 issues are open now.
+The 16 other issues marked "fixed already" were closed on 2026-12-22 with the owner's approval.
 
 **None of the 14 open MUST-FIX issues is still real.** All are fixed on `main` and can be closed. Ten review follow-ups are still real, all small.
 The worst open defects a player can meet are two browser bugs, #498 and #499; both reproduce today.

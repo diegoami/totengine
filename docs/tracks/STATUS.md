@@ -14,7 +14,7 @@ Kept by the orchestrator. One row per track.
 | B5 | session_01DzM9LPHVAb9vUog6sBnzia | `claude/track-b5-slot0-direction-loop` | merged and registered | 7f9705fe | - |
 | B6 | session_01DzM9LQEhXLXC97NUfmFPiV | `claude/track-b6-slot0-rest-roles` | merged and registered | 5f7cbaf1 | - |
 | C | session_01DzM9LLuqcycg6UEVWtifvE | `claude/track-c-human-unit-loop` | merged and registered | 0e368586 | - |
-| D | - | - | blocked on B, C | - | - |
+| D | session_01DzM9LMTKDWByfkEuZvvDEE | `claude/track-d-composed-replay` | running (Sonnet) | - | - |
 | E | - | - | waiting for the owner | - | - |
 | F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | two stale survivor-list anchors, see the report |
 

@@ -1,0 +1,917 @@
+[
+ [
+  "test lower",
+  "slot >= 0\n            && slot",
+  "slot > 0\n            && slot"
+ ],
+ [
+  "test count",
+  "            && slot < self.count\n",
+  "            && slot <= self.count\n"
+ ],
+ [
+  "test count dropped",
+  "            && slot < self.count\n",
+  ""
+ ],
+ [
+  "test alive",
+  "            && u.alive\n            && (0",
+  "            && (0"
+ ],
+ [
+  "test column",
+  "(0..self.size.0).contains(&u.x)",
+  "(0..=self.size.0).contains(&u.x)"
+ ],
+ [
+  "test column low",
+  "(0..self.size.0).contains(&u.x)",
+  "(u.x < self.size.0)"
+ ],
+ [
+  "test column zero",
+  "(0..self.size.0).contains(&u.x)",
+  "(1..self.size.0).contains(&u.x)"
+ ],
+ [
+  "test row",
+  "(0..self.size.1).contains(&u.y)",
+  "(0..=self.size.1).contains(&u.y)"
+ ],
+ [
+  "test row low",
+  "(0..self.size.1).contains(&u.y)",
+  "(u.y < self.size.1)"
+ ],
+ [
+  "test row zero",
+  "(0..self.size.1).contains(&u.y)",
+  "(1..self.size.1).contains(&u.y)"
+ ],
+ [
+  "test owner",
+  "            && u.owner == self.civ\n",
+  ""
+ ],
+ [
+  "test orders 3",
+  "            && u.orders != 3\n",
+  ""
+ ],
+ [
+  "test orders 2",
+  "            && u.orders != 2\n",
+  ""
+ ],
+ [
+  "test moves",
+  "u.allowance > i32::from(u.spent)",
+  "u.allowance >= i32::from(u.spent)"
+ ],
+ [
+  "test moves dropped",
+  "            && u.allowance > i32::from(u.spent)\n",
+  ""
+ ],
+ [
+  "test flag",
+  "            && u.flags & 2 == 0\n",
+  ""
+ ],
+ [
+  "present shift",
+  "1u32.wrapping_shl(self.player as u32)",
+  "1u32.checked_shl(self.player as u32).unwrap_or(0)"
+ ],
+ [
+  "present sense",
+  ".wrapping_shl(self.player as u32) != 0",
+  ".wrapping_shl(self.player as u32) == 0"
+ ],
+ [
+  "present civ",
+  "wrapping_shl(self.player as u32)",
+  "wrapping_shl(self.civ as u32)"
+ ],
+ [
+  "spend byte",
+  "u.spent = u.allowance as u8;",
+  "u.spent = 255;"
+ ],
+ [
+  "spend call",
+  "        callees.call(self, Call::Spend(slot));\n",
+  ""
+ ],
+ [
+  "tutorial option",
+  "if self.options & 1 == 0 || u.flags & 0x8000 != 0 || u.orders != 0xff {",
+  "if u.flags & 0x8000 != 0 || u.orders != 0xff {"
+ ],
+ [
+  "tutorial option bit",
+  "if self.options & 1 == 0 || u.flags & 0x8000 != 0 || u.orders != 0xff {",
+  "if self.options & 0x41 == 0 || u.flags & 0x8000 != 0 || u.orders != 0xff {"
+ ],
+ [
+  "tutorial automated",
+  "if self.options & 1 == 0 || u.flags & 0x8000 != 0 || u.orders != 0xff {",
+  "if self.options & 1 == 0 || u.orders != 0xff {"
+ ],
+ [
+  "tutorial orders",
+  "if self.options & 1 == 0 || u.flags & 0x8000 != 0 || u.orders != 0xff {",
+  "if self.options & 1 == 0 || u.flags & 0x8000 != 0 {"
+ ],
+ [
+  "advice role",
+  "if t.role == 5 && self.awaits_orders(slot) {",
+  "if self.awaits_orders(slot) {"
+ ],
+ [
+  "advice role value",
+  "if t.role == 5 && self.awaits_orders(slot) {",
+  "if t.role == 6 && self.awaits_orders(slot) {"
+ ],
+ [
+  "advice test",
+  "if t.role == 5 && self.awaits_orders(slot) {",
+  "if t.role == 5 {"
+ ],
+ [
+  "advice call",
+  "            callees.call(self, Call::Advice(slot));\n",
+  ""
+ ],
+ [
+  "advice return",
+  "            callees.call(self, Call::Advice(slot));\n            return;\n",
+  "            callees.call(self, Call::Advice(slot));\n"
+ ],
+ [
+  "damage attack",
+  "if t.attack == 0 || u.damage < 5 {",
+  "if u.damage < 5 {"
+ ],
+ [
+  "damage floor",
+  "if t.attack == 0 || u.damage < 5 {",
+  "if t.attack == 0 || u.damage < 6 {"
+ ],
+ [
+  "damage floor low",
+  "if t.attack == 0 || u.damage < 5 {",
+  "if t.attack == 0 || u.damage < 4 {"
+ ],
+ [
+  "damage third",
+  "if i32::from(u.damage) >= i32::from(t.hit_points) / 3 {",
+  "if i32::from(u.damage) > i32::from(t.hit_points) / 3 {"
+ ],
+ [
+  "damage divisor",
+  "if i32::from(u.damage) >= i32::from(t.hit_points) / 3 {",
+  "if i32::from(u.damage) >= i32::from(t.hit_points) / 2 {"
+ ],
+ [
+  "damage sign",
+  "if i32::from(u.damage) >= i32::from(t.hit_points) / 3 {",
+  "if i32::from(u.damage) >= i32::from(t.hit_points as u8) / 3 {"
+ ],
+ [
+  "damage serious sets",
+  "(0x40, 0xc0)",
+  "(0x40, 0x40)"
+ ],
+ [
+  "damage serious seen",
+  "(0x40, 0xc0)",
+  "(0x80, 0xc0)"
+ ],
+ [
+  "damage light sets",
+  "(0x80, 0x80)",
+  "(0x80, 0xc0)"
+ ],
+ [
+  "damage light seen",
+  "(0x80, 0x80)",
+  "(0x40, 0x80)"
+ ],
+ [
+  "damage seen",
+  "        if self.tutorial & seen != 0 {\n            return;\n        }\n",
+  ""
+ ],
+ [
+  "damage mark",
+  "        self.tutorial |= sets;\n",
+  ""
+ ],
+ [
+  "damage hush",
+  "if self.hush == 0 && t.range == 0 {",
+  "if t.range == 0 {"
+ ],
+ [
+  "damage range",
+  "if self.hush == 0 && t.range == 0 {",
+  "if self.hush == 0 {"
+ ],
+ [
+  "damage box",
+  "            callees.call(self, Call::DamageBox(slot));\n",
+  ""
+ ],
+ [
+  "loop waiting",
+  "        self.waiting = 1;\n        let count = self.count;\n        self.tutorial_advice(callees);",
+  "        let count = self.count;\n        self.tutorial_advice(callees);"
+ ],
+ [
+  "loop count after advice",
+  "        let count = self.count;\n        self.tutorial_advice(callees);\n",
+  "        self.tutorial_advice(callees);\n        let count = self.count;\n"
+ ],
+ [
+  "loop advice",
+  "        self.tutorial_advice(callees);\n",
+  ""
+ ],
+ [
+  "loop unit before advice",
+  "        self.tutorial_advice(callees);\n        let slot = self.active;\n",
+  "        let slot = self.active;\n        self.tutorial_advice(callees);\n"
+ ],
+ [
+  "loop test unit",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(slot)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n"
+ ],
+ [
+  "loop waiting gate",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(self.active)\n            && (self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n"
+ ],
+ [
+  "loop resume gate",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n"
+ ],
+ [
+  "loop resume value",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume != 0)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n"
+ ],
+ [
+  "loop on",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n"
+ ],
+ [
+  "loop game",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.count == count\n            && self.player_present()\n"
+ ],
+ [
+  "loop count",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.player_present()\n"
+ ],
+ [
+  "loop count order",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count >= count\n            && self.player_present()\n"
+ ],
+ [
+  "loop present",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n            && self.player_present()\n",
+  "while self.awaits_orders(self.active)\n            && (self.waiting != 0 || self.resume == 2)\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n"
+ ],
+ [
+  "loop net low",
+  "        {\n            if self.net >= 3 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::Poll);\n            }\n",
+  "        {\n            if self.net >= 2 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::Poll);\n            }\n"
+ ],
+ [
+  "loop net high",
+  "        {\n            if self.net >= 3 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::Poll);\n            }\n",
+  "        {\n            if self.net >= 4 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::Poll);\n            }\n"
+ ],
+ [
+  "loop message",
+  "        {\n            if self.net >= 3 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::Poll);\n            }\n",
+  "        {\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n"
+ ],
+ [
+  "loop poll",
+  "        {\n            if self.net >= 3 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::Poll);\n            }\n",
+  "        {\n            if self.net >= 3 {\n                callees.call(self, Call::Message);\n            }\n"
+ ],
+ [
+  "resume value",
+  "            if self.resume == 2 {\n                self.waiting = 1;\n                self.resume = 0;\n                resumed = true;\n            }\n",
+  "            if self.resume != 0 {\n                self.waiting = 1;\n                self.resume = 0;\n                resumed = true;\n            }\n"
+ ],
+ [
+  "resume waiting",
+  "            if self.resume == 2 {\n                self.waiting = 1;\n                self.resume = 0;\n                resumed = true;\n            }\n",
+  "            if self.resume == 2 {\n                self.resume = 0;\n                resumed = true;\n            }\n"
+ ],
+ [
+  "resume clear",
+  "            if self.resume == 2 {\n                self.waiting = 1;\n                self.resume = 0;\n                resumed = true;\n            }\n",
+  "            if self.resume == 2 {\n                self.waiting = 1;\n                resumed = true;\n            }\n"
+ ],
+ [
+  "resume mark",
+  "            if self.resume == 2 {\n                self.waiting = 1;\n                self.resume = 0;\n                resumed = true;\n            }\n",
+  "            if self.resume == 2 {\n                self.waiting = 1;\n                self.resume = 0;\n            }\n"
+ ],
+ [
+  "resumed unit",
+  "            if resumed && self.unit(self.active).orders != 0x0c {\n                self.waiting = 0;\n                resumed = false;\n            }\n",
+  "            if resumed && self.unit(slot).orders != 0x0c {\n                self.waiting = 0;\n                resumed = false;\n            }\n"
+ ],
+ [
+  "resumed orders",
+  "            if resumed && self.unit(self.active).orders != 0x0c {\n                self.waiting = 0;\n                resumed = false;\n            }\n",
+  "            if resumed {\n                self.waiting = 0;\n                resumed = false;\n            }\n"
+ ],
+ [
+  "resumed dropped",
+  "            if resumed && self.unit(self.active).orders != 0x0c {\n                self.waiting = 0;\n                resumed = false;\n            }\n",
+  "            if self.unit(self.active).orders != 0x0c {\n                self.waiting = 0;\n                resumed = false;\n            }\n"
+ ],
+ [
+  "resumed waiting",
+  "            if resumed && self.unit(self.active).orders != 0x0c {\n                self.waiting = 0;\n                resumed = false;\n            }\n",
+  "            if resumed && self.unit(self.active).orders != 0x0c {\n                resumed = false;\n            }\n"
+ ],
+ [
+  "resumed clear",
+  "            if resumed && self.unit(self.active).orders != 0x0c {\n                self.waiting = 0;\n                resumed = false;\n            }\n",
+  "            if resumed && self.unit(self.active).orders != 0x0c {\n                self.waiting = 0;\n            }\n"
+ ],
+ [
+  "ran",
+  "            ran = true;\n",
+  ""
+ ],
+ [
+  "loop timer",
+  "            ran = true;\n            callees.call(self, Call::Timer);\n",
+  "            ran = true;\n"
+ ],
+ [
+  "automated unit",
+  "if self.unit(slot).flags & 0x8000 != 0 {",
+  "if self.unit(self.active).flags & 0x8000 != 0 {"
+ ],
+ [
+  "automated bit",
+  "if self.unit(slot).flags & 0x8000 != 0 {",
+  "if self.unit(slot).flags & 0x8040 != 0 {"
+ ],
+ [
+  "dispatch",
+  "                callees.call(self, Call::Dispatch);\n",
+  ""
+ ],
+ [
+  "run count",
+  "                runs += 1;\n",
+  ""
+ ],
+ [
+  "run limit",
+  "runs > 0x14",
+  "runs > 0x15"
+ ],
+ [
+  "run limit low",
+  "runs > 0x14",
+  "runs >= 0x14"
+ ],
+ [
+  "run spend unit",
+  "self.spend(callees, slot);\n                }\n            } else if",
+  "self.spend(callees, self.active);\n                }\n            } else if"
+ ],
+ [
+  "job unit",
+  "} else if callees.call(self, Call::Job(slot)) == 0 {\n                idled = true;\n                callees.call(self, Call::Idle);\n",
+  "} else if callees.call(self, Call::Job(self.active)) == 0 {\n                idled = true;\n                callees.call(self, Call::Idle);\n"
+ ],
+ [
+  "job answer",
+  "} else if callees.call(self, Call::Job(slot)) == 0 {\n                idled = true;\n                callees.call(self, Call::Idle);\n",
+  "} else if callees.call(self, Call::Job(slot)) != 0 {\n                idled = true;\n                callees.call(self, Call::Idle);\n"
+ ],
+ [
+  "job idled",
+  "} else if callees.call(self, Call::Job(slot)) == 0 {\n                idled = true;\n                callees.call(self, Call::Idle);\n",
+  "} else if callees.call(self, Call::Job(slot)) == 0 {\n                callees.call(self, Call::Idle);\n"
+ ],
+ [
+  "job idle",
+  "} else if callees.call(self, Call::Job(slot)) == 0 {\n                idled = true;\n                callees.call(self, Call::Idle);\n",
+  "} else if callees.call(self, Call::Job(slot)) == 0 {\n                idled = true;\n"
+ ],
+ [
+  "end flush",
+  "        callees.call(self, Call::Flush);\n        self.waiting = 0;\n        if !ran {\n            self.active = -1;\n        }\n        idled\n",
+  "        self.waiting = 0;\n        if !ran {\n            self.active = -1;\n        }\n        idled\n"
+ ],
+ [
+  "end waiting",
+  "        callees.call(self, Call::Flush);\n        self.waiting = 0;\n        if !ran {\n            self.active = -1;\n        }\n        idled\n",
+  "        callees.call(self, Call::Flush);\n        if !ran {\n            self.active = -1;\n        }\n        idled\n"
+ ],
+ [
+  "end active",
+  "        callees.call(self, Call::Flush);\n        self.waiting = 0;\n        if !ran {\n            self.active = -1;\n        }\n        idled\n",
+  "        callees.call(self, Call::Flush);\n        self.waiting = 0;\n        idled\n"
+ ],
+ [
+  "end active always",
+  "        callees.call(self, Call::Flush);\n        self.waiting = 0;\n        if !ran {\n            self.active = -1;\n        }\n        idled\n",
+  "        callees.call(self, Call::Flush);\n        self.waiting = 0;\n        if true {\n            self.active = -1;\n        }\n        idled\n"
+ ],
+ [
+  "end answer",
+  "        callees.call(self, Call::Flush);\n        self.waiting = 0;\n        if !ran {\n            self.active = -1;\n        }\n        idled\n",
+  "        callees.call(self, Call::Flush);\n        self.waiting = 0;\n        if !ran {\n            self.active = -1;\n        }\n        ran\n"
+ ],
+ [
+  "wait set",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait waiting",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait on",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait game",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait mode",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait mode value",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode != 1\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait count",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait timer",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait idle",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            self.on = 0;\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait order",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Idle);\n            callees.call(self, Call::Timer);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait net low",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 2 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait net high",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 4 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n"
+ ],
+ [
+  "wait clear",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n        self.waiting = 0;\n",
+  "    pub fn human_wait_loop(&mut self, callees: &mut dyn HumanCallees) {\n        self.waiting = 1;\n        let count = self.count;\n        while self.waiting != 0\n            && self.on != 0\n            && self.game != 0\n            && self.mode == 0\n            && self.count == count\n        {\n            callees.call(self, Call::Timer);\n            callees.call(self, Call::Idle);\n            if self.net >= 3 {\n                callees.call(self, Call::Poll);\n            }\n        }\n"
+ ],
+ [
+  "postponed net",
+  "if self.net < 3 || self.hold != 0 {",
+  "if self.net < 2 || self.hold != 0 {"
+ ],
+ [
+  "postponed net high",
+  "if self.net < 3 || self.hold != 0 {",
+  "if self.net < 4 || self.hold != 0 {"
+ ],
+ [
+  "postponed hold",
+  "if self.net < 3 || self.hold != 0 {",
+  "if self.net < 3 {"
+ ],
+ [
+  "postponed marks",
+  "            if self.pending[i] == 0 {\n                continue;\n            }\n",
+  ""
+ ],
+ [
+  "postponed clear",
+  "            self.pending[i] = 0;\n",
+  ""
+ ],
+ [
+  "postponed humans",
+  "if self.humans & 1 != 0 && self.present & 1 == 0 {",
+  "if self.present & 1 == 0 {"
+ ],
+ [
+  "postponed present",
+  "if self.humans & 1 != 0 && self.present & 1 == 0 {",
+  "if self.humans & 1 != 0 {"
+ ],
+ [
+  "postponed civ",
+  "            self.pending[i] = 0;\n            if self.humans & 1 != 0 && self.present & 1 == 0 {",
+  "            let civ = 1u32.wrapping_shl(self.pending[i] as u8 as u32);\n            self.pending[i] = 0;\n            if u32::from(self.humans) & civ != 0 && u32::from(self.present) & civ == 0 {"
+ ],
+ [
+  "choose test",
+  "if !self.awaits_orders(self.active) || self.count != count || u.map != self.map {",
+  "if self.count != count || u.map != self.map {"
+ ],
+ [
+  "choose count",
+  "if !self.awaits_orders(self.active) || self.count != count || u.map != self.map {",
+  "if !self.awaits_orders(self.active) || u.map != self.map {"
+ ],
+ [
+  "choose map",
+  "if !self.awaits_orders(self.active) || self.count != count || u.map != self.map {",
+  "if !self.awaits_orders(self.active) || self.count != count {"
+ ],
+ [
+  "choose next",
+  "            callees.call(self, Call::Next);\n",
+  ""
+ ],
+ [
+  "choose centred",
+  "        if self.centred != 0 {\n            return;\n        }\n",
+  ""
+ ],
+ [
+  "choose centre",
+  "        self.centre = (u.x, u.y);\n",
+  ""
+ ],
+ [
+  "choose centre swap",
+  "self.centre = (u.x, u.y)",
+  "self.centre = (u.y, u.x)"
+ ],
+ [
+  "choose resume",
+  "if self.resume == 0 || u.orders != 0x0c {",
+  "if u.orders != 0x0c {"
+ ],
+ [
+  "choose resume value",
+  "if self.resume == 0 || u.orders != 0x0c {",
+  "if self.resume != 2 || u.orders != 0x0c {"
+ ],
+ [
+  "choose orders",
+  "if self.resume == 0 || u.orders != 0x0c {",
+  "if self.resume == 0 {"
+ ],
+ [
+  "choose X5346be",
+  "            callees.call(self, Call::X5346be);\n",
+  ""
+ ],
+ [
+  "choose X40d7e7",
+  "            callees.call(self, Call::X40d7e7(u.x, u.y, u.owner));\n",
+  ""
+ ],
+ [
+  "choose X4bf9b6",
+  "            callees.call(self, Call::X4bf9b6);\n",
+  ""
+ ],
+ [
+  "turn active",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.advised = 0;\n        self.postponed_calls(callees);\n",
+  "        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.advised = 0;\n        self.postponed_calls(callees);\n"
+ ],
+ [
+  "turn activate",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.advised = 0;\n        self.postponed_calls(callees);\n",
+  "        self.active = -1;\n        self.on = 1;\n        self.advised = 0;\n        self.postponed_calls(callees);\n"
+ ],
+ [
+  "turn on",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.advised = 0;\n        self.postponed_calls(callees);\n",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.advised = 0;\n        self.postponed_calls(callees);\n"
+ ],
+ [
+  "turn on order",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.advised = 0;\n        self.postponed_calls(callees);\n",
+  "        self.active = -1;\n        self.on = 1;\n        callees.call(self, Call::Activate);\n        self.advised = 0;\n        self.postponed_calls(callees);\n"
+ ],
+ [
+  "turn advised",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.advised = 0;\n        self.postponed_calls(callees);\n",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.postponed_calls(callees);\n"
+ ],
+ [
+  "turn postponed",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.advised = 0;\n        self.postponed_calls(callees);\n",
+  "        self.active = -1;\n        callees.call(self, Call::Activate);\n        self.on = 1;\n        self.advised = 0;\n"
+ ],
+ [
+  "turn net low",
+  "            if self.net >= 3 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::X5b0a5c);\n                callees.call(self, Call::Poll);\n",
+  "            if self.net >= 2 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::X5b0a5c);\n                callees.call(self, Call::Poll);\n"
+ ],
+ [
+  "turn net high",
+  "            if self.net >= 3 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::X5b0a5c);\n                callees.call(self, Call::Poll);\n",
+  "            if self.net >= 4 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::X5b0a5c);\n                callees.call(self, Call::Poll);\n"
+ ],
+ [
+  "turn wait call",
+  "            if self.net >= 3 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::X5b0a5c);\n                callees.call(self, Call::Poll);\n",
+  "            if self.net >= 3 {\n                callees.call(self, Call::Message);\n                callees.call(self, Call::Poll);\n"
+ ],
+ [
+  "turn count start",
+  "let mut count = -1;",
+  "let mut count = self.count;"
+ ],
+ [
+  "turn choose mode",
+  "            if self.mode == 1 {\n                self.choose_unit",
+  "            if self.mode != 0 {\n                self.choose_unit"
+ ],
+ [
+  "log net",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.limit != 0 && self.paused == 0 && self.deadline > 0 {"
+ ],
+ [
+  "log net low",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.net >= 2 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {"
+ ],
+ [
+  "log net high",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.net >= 4 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {"
+ ],
+ [
+  "log limit",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.net >= 3 && self.paused == 0 && self.deadline > 0 {"
+ ],
+ [
+  "log limit sign",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.net >= 3 && self.limit > 0 && self.paused == 0 && self.deadline > 0 {"
+ ],
+ [
+  "log paused",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.net >= 3 && self.limit != 0 && self.deadline > 0 {"
+ ],
+ [
+  "log deadline",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 {"
+ ],
+ [
+  "log deadline zero",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline >= 0 {"
+ ],
+ [
+  "log deadline sign",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline > 0 {",
+  "if self.net >= 3 && self.limit != 0 && self.paused == 0 && self.deadline != 0 {"
+ ],
+ [
+  "turn resume",
+  "            self.resume = 0;\n            count = self.count;\n            self.centred = 0;\n",
+  "            count = self.count;\n            self.centred = 0;\n"
+ ],
+ [
+  "turn count",
+  "            self.resume = 0;\n            count = self.count;\n            self.centred = 0;\n",
+  "            self.resume = 0;\n            self.centred = 0;\n"
+ ],
+ [
+  "turn centred",
+  "            self.resume = 0;\n            count = self.count;\n            self.centred = 0;\n",
+  "            self.resume = 0;\n            count = self.count;\n"
+ ],
+ [
+  "turn no unit",
+  "if self.active < 0 {",
+  "if self.active <= 0 {"
+ ],
+ [
+  "turn view set",
+  "                self.view |= 1;\n",
+  ""
+ ],
+ [
+  "turn prompt",
+  "                if self.mode == 1 {\n                    callees.call(self, Call::X45a4b0);\n                }\n",
+  ""
+ ],
+ [
+  "turn prompt mode",
+  "                if self.mode == 1 {\n                    callees.call(self, Call::X45a4b0);\n                }\n",
+  "                if self.mode != 0 {\n                    callees.call(self, Call::X45a4b0);\n                }\n"
+ ],
+ [
+  "turn view mode",
+  "                callees.call(self, Call::ViewMode);\n",
+  ""
+ ],
+ [
+  "finish idled",
+  "finished = idled && self.options & 0x40 == 0 && self.view & 2 == 0;",
+  "finished = self.options & 0x40 == 0 && self.view & 2 == 0;"
+ ],
+ [
+  "finish option",
+  "finished = idled && self.options & 0x40 == 0 && self.view & 2 == 0;",
+  "finished = idled && self.view & 2 == 0;"
+ ],
+ [
+  "finish view",
+  "finished = idled && self.options & 0x40 == 0 && self.view & 2 == 0;",
+  "finished = idled && self.options & 0x40 == 0;"
+ ],
+ [
+  "finish option bit",
+  "finished = idled && self.options & 0x40 == 0 && self.view & 2 == 0;",
+  "finished = idled && self.options & 0x41 == 0 && self.view & 2 == 0;"
+ ],
+ [
+  "finish on",
+  "            if finished {\n                self.on = 0;\n",
+  "            if finished {\n                self.on = 1;\n"
+ ],
+ [
+  "turn view clear",
+  "                self.view &= !2;\n                if self.active >= 0 {\n                    self.view &= !1;\n                    idled |= self.human_unit_loop(callees);\n",
+  "                if self.active >= 0 {\n                    self.view &= !1;\n                    idled |= self.human_unit_loop(callees);\n"
+ ],
+ [
+  "turn unit zero",
+  "                self.view &= !2;\n                if self.active >= 0 {\n                    self.view &= !1;\n                    idled |= self.human_unit_loop(callees);\n",
+  "                self.view &= !2;\n                if self.active > 0 {\n                    self.view &= !1;\n                    idled |= self.human_unit_loop(callees);\n"
+ ],
+ [
+  "turn view unit",
+  "                self.view &= !2;\n                if self.active >= 0 {\n                    self.view &= !1;\n                    idled |= self.human_unit_loop(callees);\n",
+  "                self.view &= !2;\n                if self.active >= 0 {\n                    idled |= self.human_unit_loop(callees);\n"
+ ],
+ [
+  "turn idled overwrite",
+  "                self.view &= !2;\n                if self.active >= 0 {\n                    self.view &= !1;\n                    idled |= self.human_unit_loop(callees);\n",
+  "                self.view &= !2;\n                if self.active >= 0 {\n                    self.view &= !1;\n                    idled = self.human_unit_loop(callees);\n"
+ ],
+ [
+  "turn map test",
+  "                    if self.shown != self.map {\n                        callees.call(self, Call::Map(self.shown));\n                    }\n                    self.human_wait_loop(callees);\n",
+  "                    if self.shown != 0 {\n                        callees.call(self, Call::Map(self.shown));\n                    }\n                    self.human_wait_loop(callees);\n"
+ ],
+ [
+  "turn map arg",
+  "                    if self.shown != self.map {\n                        callees.call(self, Call::Map(self.shown));\n                    }\n                    self.human_wait_loop(callees);\n",
+  "                    if self.shown != self.map {\n                        callees.call(self, Call::Map(self.map));\n                    }\n                    self.human_wait_loop(callees);\n"
+ ],
+ [
+  "turn wait loop",
+  "                    if self.shown != self.map {\n                        callees.call(self, Call::Map(self.shown));\n                    }\n                    self.human_wait_loop(callees);\n",
+  "                    if self.shown != self.map {\n                        callees.call(self, Call::Map(self.shown));\n                    }\n"
+ ],
+ [
+  "turn city view",
+  "                if callees.call(self, Call::OpenCity) == -1 {\n                    self.view &= !2;\n                }\n",
+  "                if callees.call(self, Call::OpenCity) == -1 {\n                }\n"
+ ],
+ [
+  "turn city test",
+  "                if callees.call(self, Call::OpenCity) == -1 {\n                    self.view &= !2;\n                }\n",
+  "                if callees.call(self, Call::OpenCity) <= 0 {\n                    self.view &= !2;\n                }\n"
+ ],
+ [
+  "turn game over",
+  "                if self.game == 0 {\n                    return;\n                }\n",
+  ""
+ ],
+ [
+  "turn idled reset",
+  "                if self.view & 2 != 0 {\n                    idled = false;\n                }\n",
+  ""
+ ],
+ [
+  "turn blink",
+  "                if self.blink != 0 {\n                    callees.call(self, Call::Flush);\n                }\n",
+  ""
+ ],
+ [
+  "turn blink always",
+  "                if self.blink != 0 {\n                    callees.call(self, Call::Flush);\n                }\n",
+  "                if true {\n                    callees.call(self, Call::Flush);\n                }\n"
+ ],
+ [
+  "round on",
+  "if self.game == 0 || self.on == 0 || !self.player_present() {",
+  "if self.game == 0 || !self.player_present() {"
+ ],
+ [
+  "round present",
+  "if self.game == 0 || self.on == 0 || !self.player_present() {",
+  "if self.game == 0 || self.on == 0 {"
+ ],
+ [
+  "window test",
+  "        if self.window == 0 {\n",
+  "        if true {\n"
+ ],
+ [
+  "window owner",
+  "callees.city_owner(city) != self.player",
+  "callees.city_owner(city) != self.civ"
+ ],
+ [
+  "window owner sense",
+  "callees.city_owner(city) != self.player",
+  "callees.city_owner(city) == self.player"
+ ],
+ [
+  "window city test",
+  "callees.city_owner(city) != self.player",
+  "city >= 0 && callees.city_owner(city) != self.player"
+ ],
+ [
+  "window close",
+  "                callees.call(self, Call::CloseCity);\n",
+  ""
+ ],
+ [
+  "end call",
+  "        callees.call(self, Call::X41af00);\n        self.on = 0;\n",
+  "        self.on = 0;\n"
+ ],
+ [
+  "end on",
+  "        callees.call(self, Call::X41af00);\n        self.on = 0;\n",
+  "        callees.call(self, Call::X41af00);\n"
+ ],
+ [
+  "spend net",
+  "        if self.net != 0 {\n            for slot in 0..self.count {\n                let u = self.unit(slot);\n                if u.alive && u.owner == self.civ {\n",
+  "        if self.net >= 3 {\n            for slot in 0..self.count {\n                let u = self.unit(slot);\n                if u.alive && u.owner == self.civ {\n"
+ ],
+ [
+  "spend first",
+  "        if self.net != 0 {\n            for slot in 0..self.count {\n                let u = self.unit(slot);\n                if u.alive && u.owner == self.civ {\n",
+  "        if self.net != 0 {\n            for slot in 1..self.count {\n                let u = self.unit(slot);\n                if u.alive && u.owner == self.civ {\n"
+ ],
+ [
+  "spend last",
+  "        if self.net != 0 {\n            for slot in 0..self.count {\n                let u = self.unit(slot);\n                if u.alive && u.owner == self.civ {\n",
+  "        if self.net != 0 {\n            for slot in 0..self.count - 1 {\n                let u = self.unit(slot);\n                if u.alive && u.owner == self.civ {\n"
+ ],
+ [
+  "spend alive",
+  "        if self.net != 0 {\n            for slot in 0..self.count {\n                let u = self.unit(slot);\n                if u.alive && u.owner == self.civ {\n",
+  "        if self.net != 0 {\n            for slot in 0..self.count {\n                let u = self.unit(slot);\n                if u.owner == self.civ {\n"
+ ],
+ [
+  "spend owner",
+  "        if self.net != 0 {\n            for slot in 0..self.count {\n                let u = self.unit(slot);\n                if u.alive && u.owner == self.civ {\n",
+  "        if self.net != 0 {\n            for slot in 0..self.count {\n                let u = self.unit(slot);\n                if u.alive {\n"
+ ]
+]

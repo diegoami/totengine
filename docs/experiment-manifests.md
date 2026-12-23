@@ -168,7 +168,7 @@ verifies). Per run it prints, or with `--json`
 | Field | Meaning |
 | --- | --- |
 | `status` | `completed`, `failed` (with the error from the summary), `unfinished` (no recording) or `unreadable` |
-| `stop` | the recording's stop reason: `turn-limit`, `one-civilization <c>` or `no-civilizations` |
+| `stop` | the recording's stop reason: `turn-limit`, `date-limit` (the year 2020 ended the game first), `one-civilization <c>` or `no-civilizations` |
 | `rounds`, `rounds_played` | rounds the campaign counted, and rounds the engine logged; `halted` is true when the game ended inside the engine and later rounds played nothing |
 | `last_action_round`, `idle_rounds` | the last round with an accepted order other than ending a turn, and the rounds played after it |
 | `stalled` | `idle_rounds` is at least `--stall-rounds` (default 10) |

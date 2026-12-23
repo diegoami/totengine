@@ -210,3 +210,30 @@ fn nightly_generated_campaigns_resume_and_replay_across_seeds() {
         }
     }
 }
+
+/// The year 2020 ends a campaign: no empty rounds are counted after it, and it resumes and
+/// restores as finished.
+#[test]
+fn a_campaign_stops_at_the_date_limit() {
+    use engine::campaign::{Campaign, Outcome};
+    let mut config = configured(1);
+    config.world.width = 32;
+    config.world.height = 16;
+    config.world.land_percent = 30;
+    config.civilizations = 2;
+    config.difficulty = 5;
+    let mut campaign = Campaign::new(config, tot_kit::parse_rules(RULES)).unwrap();
+    assert_eq!(campaign.advance(600).unwrap(), Outcome::DateLimit);
+    assert_eq!(campaign.game.world.year, 2020);
+    let rounds = campaign.rounds();
+    assert!(rounds < 600);
+    let closed = |c: &Campaign| c.game.log().lines().filter(|l| l.starts_with("R ")).count();
+    assert_eq!(closed(&campaign), rounds as usize);
+    let text = campaign.checkpoint();
+    assert_eq!(campaign.advance(10).unwrap(), Outcome::DateLimit);
+    assert_eq!(campaign.checkpoint(), text);
+    let restored = Campaign::restore(tot_kit::parse_rules(RULES), &text).unwrap();
+    assert_eq!(restored.rounds(), rounds);
+    assert_eq!(restored.outcome(), Outcome::DateLimit);
+    assert_eq!(restored.checkpoint(), text);
+}

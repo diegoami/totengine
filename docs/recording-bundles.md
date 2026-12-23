@@ -36,7 +36,7 @@ rules <len> <fnv64>
 producer <free text, e.g. totctl campaign>
 content reproducible|view-only
 progress <rounds completed (campaign) / world turn (human)>
-stop turn-limit|one-civilization <c>|no-civilizations|stopped|interrupted
+stop turn-limit|date-limit|one-civilization <c>|no-civilizations|stopped|interrupted
 section <name> <label> <len> <fnv64>
 <len bytes>
 ...

@@ -94,6 +94,8 @@ impl Content {
 pub enum StopReason {
     /// The requested number of rounds completed.
     TurnLimit,
+    /// The original's date limit ended the game before the requested rounds.
+    DateLimit,
     OneCivilizationRemaining(u8),
     NoCivilizationsRemaining,
     /// The user or caller stopped the recording.
@@ -106,6 +108,7 @@ impl StopReason {
     fn encode(self) -> String {
         match self {
             StopReason::TurnLimit => "turn-limit".into(),
+            StopReason::DateLimit => "date-limit".into(),
             StopReason::OneCivilizationRemaining(c) => format!("one-civilization {c}"),
             StopReason::NoCivilizationsRemaining => "no-civilizations".into(),
             StopReason::Stopped => "stopped".into(),
@@ -115,6 +118,7 @@ impl StopReason {
     fn parse(s: &str) -> Result<Self, String> {
         Ok(match s {
             "turn-limit" => StopReason::TurnLimit,
+            "date-limit" => StopReason::DateLimit,
             "no-civilizations" => StopReason::NoCivilizationsRemaining,
             "stopped" => StopReason::Stopped,
             "interrupted" => StopReason::Interrupted,
@@ -133,6 +137,7 @@ impl From<Outcome> for StopReason {
     fn from(outcome: Outcome) -> Self {
         match outcome {
             Outcome::TurnLimit => StopReason::TurnLimit,
+            Outcome::DateLimit => StopReason::DateLimit,
             Outcome::OneCivilizationRemaining(c) => StopReason::OneCivilizationRemaining(c),
             Outcome::NoCivilizationsRemaining => StopReason::NoCivilizationsRemaining,
         }

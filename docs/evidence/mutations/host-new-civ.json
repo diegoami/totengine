@@ -21,8 +21,8 @@
  ],
  [
   "host-human-mask",
-  "human_mask: self.human_mask,\n            alive_mask: self.ai_state.alive_mask & !(1u8 << civ),",
-  "human_mask: 0,\n            alive_mask: self.ai_state.alive_mask & !(1u8 << civ),"
+  "human_mask: self.human_mask,\n            alive_mask,",
+  "human_mask: 0,\n            alive_mask,"
  ],
  [
   "host-difficulty",

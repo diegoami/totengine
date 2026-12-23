@@ -5,6 +5,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+## [0.29.0] — Ending a game — 2026-12-23
+
 ### Ending a game
 
 - A game is won by conquest, lost when your civilization is destroyed, ended by the date limit (warning in 2000,
@@ -13,6 +15,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - A destroyed computer civilization is restarted by a new tribe in its slot, as in the original, unless the
   scenario forbids it, the game is too far on or there is no leader or start position for it (#97). Saved
   checkpoints of games in which a computer tribe was destroyed no longer restore.
+- A generated campaign stops at the date limit: no empty rounds are counted after 2020, and the outcome and a recording's stop reason say
+  `DateLimit` / `date-limit`.
 
 ### City window
 

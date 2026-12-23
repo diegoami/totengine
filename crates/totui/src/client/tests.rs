@@ -10420,7 +10420,7 @@ fn inspection_picker_lists_original_saves_and_keeps_its_page_under_a_report() {
         use std::os::unix::fs::PermissionsExt;
         let locked = home.join("Original/Unreadable.sav");
         fs::write(&locked, b"invalid").unwrap();
-        fs::set_permissions(&locked, fs::Permissions::from_mode(0)).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
         if fs::File::open(&locked).is_ok() {
             fs::remove_file(&locked).unwrap();
         }

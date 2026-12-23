@@ -2109,16 +2109,13 @@ impl Game {
             if self.world.game_over.is_some() {
                 break;
             }
-            if !self.world.civ_alive(civ) {
-                continue;
-            }
+            let tribe = self.restarts(civ);
             let Some(mut player) = self.players.get_mut(civ as usize).and_then(Option::take) else {
                 continue;
             };
             let mut last = None;
-            let tribe = self.restarts(civ);
-            self.world.begin_civ_turn(&self.rules, civ);
-            for _ in 0..ACTION_CAP {
+            let orders = if self.begin_turn(civ) { ACTION_CAP } else { 0 };
+            for _ in 0..orders {
                 let obs = self.world.observe(&self.rules, civ, last.take());
                 let order = player.act(&obs);
                 let result = self.submit(civ, order);
@@ -2182,7 +2179,7 @@ impl Game {
         Self::replay_records(g, lines, observer)
     }
 
-    fn replay_records<'a>(
+    pub(crate) fn replay_records<'a>(
         mut g: Game,
         lines: impl Iterator<Item = (usize, &'a str)>,
         mut observer: impl FnMut(&Game),
@@ -2206,6 +2203,13 @@ impl Game {
                 let f: Vec<&str> = rest.split_whitespace().collect();
                 let applied = match f.as_slice() {
                     [_, civ, "retire"] => civ.parse().ok().map(|c| g.retire(c)),
+                    [_, civ, "lost-at-start"] => civ.parse().ok().map(|c| {
+                        if g.begin_turn(c) {
+                            Err("the turn goes on")
+                        } else {
+                            Ok(())
+                        }
+                    }),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
                     _ => None,
                 };

@@ -64,5 +64,6 @@
   ["after-windows-bit", "score_windows: flags & 0x20 == 0,", "score_windows: flags & 0x22 == 0,"],
   ["after-quit-answer", "(asks && !keep)", "(asks && keep)"],
   ["after-defeat-quits", "quits: reason == 4 || ", "quits: "],
-  ["after-flag", "flags: if closes { flags | 0x20 } else { flags },", "flags: flags | 0x20,"]
+  ["after-flag", "flags: if closes { flags | 0x20 } else { flags },", "flags: flags | 0x20,"],
+  ["retire-without-turn-start", "        self.world.begin_civ_turn(&self.rules, civ);\n        self.log\n            .push_str(&format!(\"Q {} {civ} retire", "        self.log\n            .push_str(&format!(\"Q {} {civ} retire"]
 ]

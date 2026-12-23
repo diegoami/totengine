@@ -623,11 +623,40 @@ impl Game {
         self.end.peace_turns = self.end.peace_turns.map(|_| 0);
     }
 
+    /// Begin `civ`'s turn: its turn-start order pass, which can lose its last units (a Go To that
+    /// sinks a ship), then the endings. False when the civ has no turn to play: it is destroyed,
+    /// a new tribe has its slot, or the game is over. Such a turn has no order for a replay to
+    /// begin it with, so the log gets a line of its own.
+    pub(crate) fn begin_turn(&mut self, civ: u8) -> bool {
+        if self.world.turn_has_begun(civ) {
+            // Every order since then was followed by the check.
+            return self.world.game_over.is_none() && self.world.civ_alive(civ);
+        }
+        // Whatever ran since the last check, a staged city pass for one.
+        self.check_endings();
+        if self.world.game_over.is_some() || !self.world.civ_alive(civ) {
+            return false;
+        }
+        let tribe = self.restarts(civ);
+        self.world.begin_civ_turn(&self.rules, civ);
+        self.check_endings();
+        let plays = self.world.game_over.is_none()
+            && self.restarts(civ) == tribe
+            && self.world.civ_alive(civ);
+        if !plays {
+            self.log
+                .push_str(&format!("Q {} {civ} lost-at-start\n", self.world.turn));
+        }
+        plays
+    }
+
     /// The player `civ` retires (`0x4bcebd`).
     pub(crate) fn retire(&mut self, civ: u8) -> Result<(), &'static str> {
         if self.world.game_over.is_some() {
             return Err("game over");
         }
+        // Already done in a session; a replay has no order to begin the turn with.
+        self.world.begin_civ_turn(&self.rules, civ);
         self.log
             .push_str(&format!("Q {} {civ} retire\n", self.world.turn));
         self.end_game(Cause::Retired, Some(civ));

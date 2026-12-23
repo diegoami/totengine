@@ -2724,3 +2724,87 @@ fn restart_gives_the_new_tribe_a_player_and_replays() {
     FALLS_AT_CLOSE.set(None);
     FALLS_AND_RESTARTS.set(false);
 }
+
+/// #764: a Go To step at the start of the human's turn can lose the last unit. The game ends
+/// there, before the player is asked for anything.
+#[test]
+fn victory_losing_the_last_unit_at_the_turn_start_is_a_defeat() {
+    for human in [1u8, 2] {
+        let mut cfg = config();
+        cfg.civilizations = 2;
+        let mut s = HumanSession::generated(cfg, rules(), human).unwrap();
+        ready(&mut s, 256);
+        choose(&mut s);
+        // The human's only unit becomes a boat that sinks on the open sea, under way there.
+        let text = tot_kit::emit_rules(&s.game.rules);
+        let boats = text
+            .lines()
+            .map(|l| {
+                if l.starts_with("Pioneers,") {
+                    "Pioneers, nil, 2, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 5, nil, 000000000100000"
+                } else {
+                    l
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+            .replacen("@COSMIC\n3\n2\n", "@COSMIC\n3\n1\n", 1);
+        assert_ne!(boats, text);
+        s.game.rules = tot_kit::parse_rules(&boats);
+        assert_eq!(s.game.rules.cosmic_trireme_loss_chance(), 1, "{boats:.80}");
+        let world = &mut s.game.world;
+        let unit = world
+            .units
+            .iter()
+            .position(|u| u.id != 0 && u.owner == human)
+            .unwrap();
+        let (x, y) = (20, 20);
+        for tile in 0..world.map.terrain.len() {
+            let w = usize::from(world.map.stored_w as u16);
+            let (tx, ty) = (2 * (tile % w) + (tile / w) % 2, tile / w);
+            if tx.abs_diff(x) < 8 && ty.abs_diff(y) < 8 {
+                world.map.terrain[tile] = 10;
+            }
+        }
+        let u = &mut world.units[unit];
+        (u.x, u.y) = (x as u16, y as u16);
+        (u.orders, u.goto) = (crate::goto::GOTO, Some((x as u16 + 4, y as u16)));
+        send(&mut s, Command::EndTurn);
+        ready(&mut s, 256);
+        assert_eq!(s.phase(), Phase::GameOver, "human {human}");
+        assert_eq!(
+            s.view().ending.unwrap().cause,
+            crate::victory::Cause::Defeat
+        );
+        assert_eq!(s.decision, None);
+        assert!(s
+            .game
+            .log()
+            .ends_with(&format!("Q 2 {human} lost-at-start\n")));
+    }
+}
+
+/// A retirement before the first order of a turn replays with the turn's start: the log has no
+/// order to begin it with.
+#[test]
+fn victory_retiring_before_any_order_replays_the_turn_start() {
+    let mut s = duel();
+    choose(&mut s);
+    let slot = s.view().units[0].slot;
+    let unit = Entity {
+        slot,
+        id: s.game.world.units[slot].id,
+    };
+    send(&mut s, Command::Fortify { unit });
+    send(&mut s, Command::EndTurn);
+    ready(&mut s, 256);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(s.game.world.units[slot].orders, 2, "Fortified");
+    send(&mut s, Command::Retire);
+    let mut cfg = config();
+    cfg.civilizations = 2;
+    let replayed = Game::replay_human(cfg, rules(), 1, s.game.log()).unwrap();
+    assert_eq!(replayed.log(), s.game.log());
+    assert_eq!(replayed.world.units[slot].orders, 2);
+    assert_eq!(replayed.world.checksum(), s.game.world.checksum());
+}

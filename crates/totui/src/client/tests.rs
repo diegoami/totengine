@@ -1645,6 +1645,28 @@ fn city_population_follows_the_original_people_table() {
 }
 
 #[test]
+fn city_population_matches_the_native_text_at_every_size() {
+    let mut sizes = 0;
+    for line in include_str!("../../../../docs/evidence/population-text-vectors.txt").lines() {
+        let fields: Vec<_> = line.split_whitespace().collect();
+        if fields[0] != "city" {
+            continue;
+        }
+        let size: u16 = fields[1].parse().unwrap();
+        if size == 0 {
+            continue;
+        }
+        assert_eq!(
+            chrome::group_digits(style::city_population(size)),
+            fields[3],
+            "size {size}"
+        );
+        sizes += 1;
+    }
+    assert_eq!(sizes, 127);
+}
+
+#[test]
 fn installed_ph_auto2_size_two_city_reports_thirty_thousand_people() {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
         return;

@@ -137,8 +137,9 @@ and chose the experimental route over waiting for full admission:
    fallbacks). The player starts only after seeing it. Nothing is presented as
    faithful scenario play.
 3. **Files the engine cannot decode are still rejected** with an actionable
-   message (for example extended multi-map framing). Experimental entry never
-   coerces data.
+   message (for example a truncated file, or a ToTPP 0x33 variant other than
+   the decoded one; its multi-map framing decodes since v0.21.0, #331).
+   Experimental entry never coerces data.
 4. **classic-surface-032-v1 stays the faithful target.** #197/#198 keep their
    admission predicates; experimental entry is not native-import acceptance and
    closes neither. The gaps are then closed release by release, events first.

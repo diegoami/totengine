@@ -60,6 +60,7 @@ async function open(browser, first, setup = {}) {
     if (url.pathname === "/input") {
       const body = route.request().postDataJSON();
       host.posts.push(body);
+      if (host.fail?.(body)) return route.abort();
       const [status, data] = await host.post(body);
       return reply(status, "application/json", JSON.stringify(data));
     }
@@ -118,6 +119,35 @@ async function expectClicks(page, host, types) {
   await settle(page);
   assert.deepEqual(gameplay(host).map((p) => p.input.type), types,
     await page.locator("#error").textContent());
+}
+
+// An open name dialog on a host that, like the real one, draws the text it
+// holds and the focused button, and closes on Enter.
+async function dialog(browser, value = "") {
+  const world = await open(browser, frame(1, "Save game", { entry: field(value) }));
+  const { host } = world;
+  let now = { value, focus: "Save" };
+  host.confirmed = [];
+  host.show = (change) => {
+    now = { ...now, ...change };
+    const next = frame(host.state.revision + 1, "Save game", { entry: field(now.value) });
+    next.draws.push({ kind: "text", x: 207, y: 310, text: now.value, size: 20, color: "#fff" });
+    next.draws.push({ kind: "rect", x: 1, y: now.focus === "Save" ? 1 : 2, w: 9, h: 9, color: "#fff" });
+    host.state = next;
+  };
+  host.show({});
+  host.post = async (body) => {
+    await host.hold?.(body);
+    const { type, key, value: text } = body.input;
+    if (type !== "display" && body.revision !== host.state.revision) return [409, { error: "Stale input" }];
+    if (type === "key" && key === "Enter") host.confirmed.push(now.value);
+    host.show(type === "edit" ? { value: text } : {});
+    return [200, host.state];
+  };
+  await world.page.waitForFunction(() => displaySent && !busy && frame.revision > 1);
+  await settle(world.page);
+  host.posts.length = 0;
+  return world;
 }
 
 const cases = {
@@ -371,6 +401,99 @@ const cases = {
       // One fresh click then works.
       await page.mouse.click(54, 24);
       await expectClicks(page, host, ["click"]);
+    }
+  },
+
+  // #752: Enter confirms the text and the dialog the player saw, or nothing.
+  async "a queued Enter confirms only the text it was pressed on"(browser) {
+    for (const change of ["text", "focus", "nothing"]) {
+      const { page, host } = await dialog(browser);
+      await page.locator("#entry").pressSequentially("alpha");
+      await page.waitForFunction(() => !busy && paintedFrame.entry.value === "alpha");
+      host.posts.length = 0;
+      const held = gate();
+      host.hold = (body) => (body.input.type === "display" ? held.wait : null);
+      await page.evaluate(() => { sendDisplay(); });
+      await page.locator("#entry").press("Enter");
+      // Another tab changes the open dialog before the held request arrives.
+      if (change === "text") host.show({ value: "beta" });
+      if (change === "focus") host.show({ focus: "Cancel" });
+      held.open();
+      await page.waitForFunction(() => !busy && pendingKey === null);
+      await settle(page);
+      assert.deepEqual(gameplay(host).map((p) => p.input.key), change === "nothing" ? ["Enter"] : [], change);
+      assert.deepEqual(host.confirmed, change === "nothing" ? ["alpha"] : []);
+      if (change === "nothing") continue;
+      assert.match(await page.locator("#error").textContent(), /changed/);
+      // One fresh Enter confirms what is on show now.
+      await page.locator("#entry").press("Enter");
+      await settle(page);
+      assert.deepEqual(host.confirmed, [change === "text" ? "beta" : "alpha"]);
+    }
+  },
+
+  async "typing fast and pressing Enter confirms the whole text"(browser) {
+    const { page, host } = await dialog(browser);
+    host.hold = () => new Promise((r) => setTimeout(r, 40));
+    await page.locator("#entry").pressSequentially("checkpoint", { delay: 5 });
+    await page.locator("#entry").press("Enter");
+    await page.waitForFunction(() => !busy && pendingKey === null && !editPending);
+    await settle(page);
+    assert.deepEqual(host.confirmed, ["checkpoint"]);
+  },
+
+  // The answer to a first edit arrives while more text waits to be sent: an
+  // Enter right then must not confirm the shorter text the host has.
+  async "Enter between an answer and the waiting text confirms the whole text"(browser) {
+    const { page, host } = await dialog(browser);
+    const held = gate();
+    host.hold = (body) => (body.input.value === "a" ? held.wait : null);
+    await page.locator("#entry").pressSequentially("alpha");
+    await page.evaluate(() => {
+      // Press at the first moment the page is free, or once all is sent.
+      const timer = window.setTimeout;
+      const press = () => dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", cancelable: true }));
+      window.setTimeout = (run, ms, ...rest) => {
+        if (ms === 0 && !busy) { window.setTimeout = timer; press(); }
+        return timer(run, ms, ...rest);
+      };
+    });
+    held.open();
+    await settle(page);
+    if (!host.confirmed.length) await page.locator("#entry").press("Enter");
+    await settle(page);
+    assert.deepEqual(host.confirmed, ["alpha"]);
+  },
+
+  async "a click is refused when the shown text changed under it"(browser) {
+    const { page, host } = await dialog(browser, "old");
+    host.fail = (body) => body.input.type === "edit";
+    await page.locator("#entry").pressSequentially("er");
+    await page.waitForFunction(() => !busy && !editPending);
+    host.posts.length = 0;
+    await page.mouse.move(54, 24);
+    await page.mouse.down();
+    await page.evaluate(() => refresh()); // the host still holds "old"
+    await page.mouse.up();
+    await settle(page);
+    assert.equal(await page.locator("#entry").inputValue(), "old");
+    assert.deepEqual(gameplay(host), []);
+    await page.mouse.click(54, 24);
+    await settle(page);
+    assert.deepEqual(gameplay(host).map((p) => p.input.type), ["click"]);
+  },
+
+  async "text that never reached the host is not confirmed"(browser) {
+    for (const act of ["Enter", "click"]) {
+      const { page, host } = await dialog(browser, "old");
+      host.fail = (body) => body.input.type === "edit";
+      await page.locator("#entry").pressSequentially("er");
+      await page.waitForFunction(() => !busy && !editPending);
+      host.posts.length = 0;
+      if (act === "Enter") await page.locator("#entry").press("Enter");
+      else await page.mouse.click(54, 24);
+      await settle(page);
+      assert.deepEqual(gameplay(host), [], act + " acted on text the host does not have");
     }
   },
 

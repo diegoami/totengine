@@ -1,8 +1,11 @@
-// Random orderings of presses, releases, polls, answers, slow sprites, keys and
-// focus changes against the browser client (#498, #749), real Chromium, no game
-// files. The rule checked at every request: a click or drag is sent only for the
-// picture the button was pressed on, a key only for the picture on show. A double
-// click is left out: the host checks it against the screen of its first press.
+// Random orderings of presses, releases, polls, answers, slow sprites, keys,
+// typing, focus changes, failed requests and a second tab's changes against the
+// browser client (#498, #749, #752), real Chromium, no game files. The rule
+// checked at every request: a click or drag is sent only for the screen the
+// button was pressed on, a key only for the screen it was pressed on. A screen
+// is the picture and, with a dialog open, the dialog, its focused button and the
+// text in its field. A double click is held to the text only: the host checks it
+// against the screen of its first press.
 // Run: node tools/check_browser_order.cjs [seeds] (a seed is one page, 250 steps).
 // TOTENGINE_CLIENT_SOURCE=<dir> takes play.js and play.html from elsewhere.
 const { chromium } = require("playwright");
@@ -30,27 +33,60 @@ async function play({ script, seed, steps }) {
   const below = (n) => Math.floor(random() * n);
 
   // The host: one frame per revision, showing one of a few pictures. Every third
-  // picture needs a sprite of its own, which may be slow.
-  const pictures = {};
-  const show = (revision, picture, cityClick) => {
-    pictures[revision] = picture;
-    const draws = [{ kind: "text", x: 1, y: 1, text: "picture " + picture, size: 9, color: "#fff" }];
-    if (picture % 3 === 0)
+  // picture needs a sprite of its own, which may be slow. Pictures 4 to 6 are a
+  // dialog with a text field; a new dialog gets a new field id, as in the game.
+  const screens = {};
+  let dialogs = 0;
+  const show = (revision, screen, cityClick) => {
+    screens[revision] = screen;
+    const draws = [{ kind: "text", x: 1, y: 1, text: "picture " + screen.picture, size: 9, color: "#fff" }];
+    if (screen.picture % 3 === 0)
       draws.push({ kind: "sprite", x: 1, y: 1, w: 2, h: 2, sprite: "s" + revision });
+    let entry = null;
+    if (screen.dialog) {
+      entry = { id: "dialog-" + screen.dialog, value: screen.text, x: 200, y: 300, w: 300, h: 40 };
+      draws.push({ kind: "text", x: 207, y: 310, text: screen.text, size: 9, color: "#fff" });
+      draws.push({ kind: "rect", x: 1 + screen.focus, y: 1, w: 1, h: 1, color: "#fff" });
+    }
     return {
-      revision, phase: "Human", advancing: false, city_click: cityClick, turn: 1, entry: null,
+      revision, phase: "Human", advancing: false, city_click: cityClick, turn: 1, entry,
       status: "", assets: "test", width: 1024, fullscreen: false, draws,
     };
   };
-  let host = show(1, 1, null);
-  // An accepted input or another tab moves the host on, often to the same picture.
-  const advance = (request) => {
-    let cityClick = host.city_click;
-    if (!request) cityClick = random() < 0.5 ? cityClick : null;
-    else if (request.input.type === "click") cityClick = random() < 0.6 ? request.id : null;
-    else if (!["double_click", "display"].includes(request.input.type)) cityClick = null;
-    host = show(host.revision + 1, random() < 0.5 ? host.draws[0].text.split(" ")[1] * 1 : 1 + below(6), cityClick);
+  const another = () => {
+    const picture = 1 + below(6);
+    return picture > 3 ? { picture, dialog: ++dialogs, focus: 0, text: "" } : { picture };
   };
+  let host = show(1, { picture: 1 }, null);
+  // An accepted input or a second tab moves the host on, often to the same screen.
+  const advance = (request) => {
+    const now = screens[host.revision], input = request?.input;
+    let next = now, cityClick = host.city_click;
+    if (!request) {
+      const what = random();
+      if (what < 0.25) next = another();
+      else if (what < 0.5 && now.dialog) next = { ...now, text: "other" + below(3) };
+      else if (what < 0.6 && now.dialog) next = { ...now, focus: 1 - now.focus };
+      if (random() < 0.5) cityClick = null;
+    } else if (input.type === "edit") {
+      if (now.dialog && input.field === "dialog-" + now.dialog) next = { ...now, text: input.value };
+      cityClick = null;
+    } else if (input.type === "key" && input.key === "Tab" && now.dialog) {
+      next = { ...now, focus: 1 - now.focus };
+      cityClick = null;
+    } else if (input.type === "click") {
+      if (random() < 0.5) next = another();
+      cityClick = random() < 0.6 ? request.id : null;
+    } else if (!["double_click", "display", "focus"].includes(input.type)) {
+      if (random() < 0.5) next = another();
+      cityClick = null;
+    }
+    host = show(host.revision + 1, next, cityClick);
+  };
+  // What the player sees: the screen painted last, with the field's own text.
+  const same = (a, b) => a && b && a.picture === b.picture && a.dialog === b.dialog &&
+    a.focus === b.focus && a.text === b.text;
+  const name = (a) => (a ? JSON.stringify(a) : "nothing");
 
   // Held answers, released one at a time in any order.
   const held = [];
@@ -64,8 +100,8 @@ async function play({ script, seed, steps }) {
   new DataView(sprite).setUint32(0, 2, true);
   new DataView(sprite).setUint32(4, 2, true);
 
-  const violations = [], sent = [];
-  let releasing = null, keyPicture = null;
+  const violations = [], sent = [], receipts = new Set();
+  let releasing = null, keyScreen = null, pressingKey = false;
   window.fetch = async (url, options) => {
     if (String(url).startsWith("/sprite")) {
       await maybeHold(0.6);
@@ -77,14 +113,26 @@ async function play({ script, seed, steps }) {
       return answer(200, now);
     }
     const request = JSON.parse(options.body), type = request.input.type;
-    const picture = pictures[request.revision];
-    sent.push(type);
-    if (["click", "drag"].includes(type) && releasing?.picture !== picture)
-      violations.push(`${type} sent for picture ${picture}, pressed on ${releasing?.picture} (press ${releasing?.count})`);
-    if (type === "key" && keyPicture !== picture)
-      violations.push(`key sent for picture ${picture}, pressed on ${keyPicture}`);
-    const current = request.revision === host.revision || type === "display";
-    if (current) advance(request);
+    const screen = screens[request.revision];
+    const text = document.querySelector("#entry");
+    // A resent request keeps its id: judge it once.
+    if (!receipts.has("seen" + request.id)) {
+      receipts.add("seen" + request.id);
+      sent.push(type);
+      if (["click", "drag"].includes(type) && !same(releasing?.screen, screen))
+        violations.push(`${type} sent for ${name(screen)}, pressed on ${name(releasing?.screen)} (press ${releasing?.count})`);
+      if (type === "key" && !same(keyScreen, screen))
+        violations.push(`key ${request.input.key} sent for ${name(screen)}, pressed on ${name(keyScreen)}`);
+      if (type === "double_click" && screen.dialog && !text.hidden && text.value !== screen.text)
+        violations.push(`double_click sent for ${name(screen)} while the field shows ${text.value}`);
+      if (type === "key" && screen.dialog) sent.push(pressingKey ? "dialog key" : "queued dialog key");
+    }
+    // The network may fail before the host acts or after.
+    const fails = random() < 0.08 ? (random() < 0.5 ? "before" : "after") : null;
+    if (fails === "before") throw new TypeError("network");
+    const current = request.revision === host.revision || type === "display" || receipts.has(request.id);
+    if (current && !receipts.has(request.id)) { receipts.add(request.id); advance(request); }
+    if (fails === "after") throw new TypeError("network");
     const now = host;
     await maybeHold(0.6);
     return current ? answer(200, now) : answer(409, { error: "Stale input" });
@@ -93,7 +141,11 @@ async function play({ script, seed, steps }) {
   const tag = document.createElement("script");
   tag.textContent = script + "\nwindow.shown = () => paintedFrame && paintedFrame.revision;";
   document.head.append(tag);
-  const onShow = () => pictures[shown()] ?? null;
+  const text = document.querySelector("#entry");
+  const onShow = () => {
+    const screen = screens[shown()];
+    return screen ? (screen.dialog ? { ...screen, text: text.value } : screen) : null;
+  };
   const settle = () => new Promise((r) => setTimeout(r, 0));
   const canvas = document.querySelector("#game");
   const mouse = (type, count, shiftKey = false) => canvas.dispatchEvent(new MouseEvent(type, {
@@ -106,7 +158,7 @@ async function play({ script, seed, steps }) {
     const step = random();
     if (step < 0.25 && !down) {
       const count = lastCount === 1 && random() < 0.7 ? 2 : 1;
-      down = { picture: onShow(), count };
+      down = { screen: onShow(), count };
       mouse("mousedown", count, random() < 0.1);
     } else if (step < 0.45 && down) {
       releasing = down;
@@ -114,13 +166,21 @@ async function play({ script, seed, steps }) {
       down = null;
       mouse("click", releasing.count);
       releasing = null;
-    } else if (step < 0.6) {
+    } else if (step < 0.55) {
       advance(null);
       refresh().catch(() => {});
-    } else if (step < 0.7) {
-      keyPicture = onShow();
-      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
-    } else if (step < 0.75) dispatchEvent(new Event(random() < 0.5 ? "focus" : "blur"));
+    } else if (step < 0.65) {
+      keyScreen = onShow();
+      const keys = ["Enter", "Enter", "Escape", "Tab"];
+      pressingKey = true;
+      dispatchEvent(new KeyboardEvent("keydown", { key: keys[below(4)], cancelable: true }));
+      pressingKey = false;
+    } else if (step < 0.75) {
+      if (!text.hidden) {
+        text.value += "abc"[below(3)];
+        text.dispatchEvent(new Event("input"));
+      }
+    } else if (step < 0.79) dispatchEvent(new Event(random() < 0.5 ? "focus" : "blur"));
     else if (held.length) held.splice(below(held.length), 1)[0]();
     if (random() < 0.6) await settle();
   }
@@ -151,8 +211,8 @@ async function play({ script, seed, steps }) {
   console.log(`${seeds} seeds, ${STEPS} steps each; sent ${JSON.stringify(sent)}`);
   for (const text of bad.slice(0, 10)) console.log("FAIL " + text);
   // A run that sends too little of something would prove nothing about it.
-  const thin = ["click", "drag", "double_click", "key"].filter((type) => !(sent[type] >= seeds / 10));
+  const thin = ["click", "drag", "double_click", "key", "edit", "dialog key", "queued dialog key"].filter((type) => !(sent[type] >= seeds / 10));
   if (thin.length) console.log("FAIL too few inputs of: " + thin.join(", "));
-  console.log(bad.length || thin.length ? `${bad.length} violations` : "PASS no input reached a picture the player was not seeing");
+  console.log(bad.length || thin.length ? `${bad.length} violations` : "PASS no input reached a screen the player was not seeing");
   process.exit(bad.length || thin.length ? 1 : 0);
 })();

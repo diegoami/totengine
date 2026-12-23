@@ -205,7 +205,7 @@ let dragPress = null;
 canvas.addEventListener("mousedown", (e) => {
   const seen = frame && !loading() ? paintedFrame : null;
   dragPress = e.button === 0
-    ? { shift: e.shiftKey, at: performance.now(), seen, first: e.detail <= 1 }
+    ? { shift: e.shiftKey, at: performance.now(), seen, text: shownText(), first: e.detail <= 1 }
     : null;
   restartHover();
 });
@@ -298,6 +298,22 @@ function loading() {
 function picture(f) {
   return JSON.stringify([f.width, f.draws, f.entry]);
 }
+// The same without the text field's value, which the frame also draws: while
+// the player types, the page shows newer text than the frame does.
+function pictureAroundText(f) {
+  const t = f.entry;
+  if (!t) return picture(f);
+  const echo = (d) => d.kind === "text" && d.text === t.value &&
+    d.x >= t.x && d.x < t.x + t.w && d.y >= t.y && d.y < t.y + t.h;
+  return JSON.stringify([f.width, f.draws.filter((d) => !echo(d)), { ...t, value: "" }]);
+}
+// The open field shows text the host does not hold.
+function textUnsent() {
+  return !entry.hidden && entry.value !== paintedFrame?.entry?.value;
+}
+function shownText() {
+  return entry.hidden ? null : entry.value;
+}
 // Inputs that do not depend on what is on screen.
 const UNSEEN_OK = ["focus", "display", "tick"];
 async function send(input, requestId = id()) {
@@ -309,6 +325,8 @@ async function send(input, requestId = id()) {
     pendingDoubleClick = null;
     if (input.type !== "click") lastClick = null;
   }
+  // So does a newer key or click for a queued key.
+  if (["key", "click", "drag", "double_click"].includes(input.type)) pendingKey = null;
   // The second press of a double click belongs to the click in flight; the
   // host checks that gesture against the screen of the first press.
   const secondPress = input.type === "double_click" && busy && inFlight?.id === input.first_click;
@@ -329,12 +347,18 @@ async function send(input, requestId = id()) {
       pendingDoubleClick ??= input;
     else if (input.type === "edit") editPending = true;
     else if (input.type === "key" && !entry.hidden)
-      pendingKey = { input, field: entry.dataset.field };
+      pendingKey = { input, seen: pictureAroundText(paintedFrame), value: entry.value };
     // Wheel notches only scroll lists; dropping one while busy is harmless.
     else if (input.type === "wheel") return;
     // Re-sent once the request in flight finishes.
     else if (input.type === "display") { pendingDisplay = true; return; }
     else if (input.type !== "tick") showError("Input is pending; wait for the refreshed selection");
+    return;
+  }
+  // A key or click may confirm the open field, so it is refused unless the
+  // host holds the text on show (#752). Only a failed request leaves such text.
+  if (["key", "click", "drag", "double_click"].includes(input.type) && textUnsent()) {
+    showError("The text has not reached the game yet; wait for the refreshed screen", true);
     return;
   }
   busy = true;
@@ -391,15 +415,17 @@ async function send(input, requestId = id()) {
       pendingDoubleClick = null;
       if (frame.city_click === pending.first_click) send(pending);
     } else if (editPending && !entry.hidden) {
+      // Begin immediately here too: a key pressed before a delayed edit would
+      // confirm the shorter text the host still has.
       editPending = false;
-      const field = entry.dataset.field,
-        value = entry.value;
-      setTimeout(() => send({ type: "edit", field, value }), 0);
+      send({ type: "edit", field: entry.dataset.field, value: entry.value });
     } else if (pendingKey) {
-      const pending = pendingKey;
+      // The key was meant for the dialog, focus and text the player saw (#752).
+      const { input: key, seen, value } = pendingKey;
       pendingKey = null;
-      if (!entry.hidden && entry.dataset.field === pending.field)
-        setTimeout(() => send(pending.input), 0);
+      if (!loading() && !entry.hidden && entry.value === value && pictureAroundText(paintedFrame) === seen)
+        send(key);
+      else showError("The screen changed before the key was sent; try again", true);
     }
     if (pendingDisplay) {
       pendingDisplay = false;
@@ -419,7 +445,8 @@ canvas.addEventListener("click", (e) => {
   // Every other click must have been pressed on the picture it is released
   // on, a second press whose gesture is no longer valid included (#749).
   const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
-  if (!double && press && (!press.seen || picture(press.seen) !== picture(paintedFrame))) {
+  if (!double && press && (!press.seen || press.text !== shownText() ||
+      picture(press.seen) !== picture(paintedFrame))) {
     showError("The screen changed during the click; try again", true);
     return;
   }

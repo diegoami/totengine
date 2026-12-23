@@ -60,6 +60,7 @@ struct UnitInfo {
 
 pub struct AiV0 {
     rng: Lcg64,
+    start: Lcg64,
     units: Vec<UnitInfo>,
     turn: i16,
     done: HashSet<usize>,
@@ -84,9 +85,24 @@ impl AiV0 {
                 },
             })
             .collect();
+        let start =
+            Lcg64::new((seed as u32) ^ 0x5eed_0000 ^ (civ as u32).wrapping_mul(0x0101_0101));
         AiV0 {
-            rng: Lcg64::new((seed as u32) ^ 0x5eed_0000 ^ (civ as u32).wrapping_mul(0x0101_0101)),
+            rng: start.clone(),
+            start,
             units,
+            turn: i16::MIN,
+            done: HashSet::new(),
+            production_done: false,
+        }
+    }
+
+    /// This player as [`AiV0::new`] made it.
+    fn anew(&self) -> Self {
+        AiV0 {
+            rng: self.start.clone(),
+            start: self.start.clone(),
+            units: self.units.clone(),
             turn: i16::MIN,
             done: HashSet::new(),
             production_done: false,
@@ -248,6 +264,10 @@ impl AiV0 {
 }
 
 impl Player for AiV0 {
+    fn fresh(&self) -> Box<dyn Player> {
+        Box::new(self.anew())
+    }
+
     fn act(&mut self, obs: &Observation) -> Order {
         if obs.turn != self.turn {
             self.turn = obs.turn;
@@ -291,6 +311,18 @@ impl AiV1 {
             terrain_food: (0..33)
                 .map(|t| rules.terrain_yield(t, 0).unwrap_or(0))
                 .collect(),
+            visited: HashSet::new(),
+            pending_unit: None,
+        }
+    }
+
+    /// This player as it was built.
+    fn anew(&self) -> Self {
+        Self {
+            base: self.base.anew(),
+            strategic: self.strategic,
+            research_values: self.research_values.clone(),
+            terrain_food: self.terrain_food.clone(),
             visited: HashSet::new(),
             pending_unit: None,
         }
@@ -688,6 +720,10 @@ impl AiV1 {
 }
 
 impl Player for AiV1 {
+    fn fresh(&self) -> Box<dyn Player> {
+        Box::new(self.anew())
+    }
+
     fn act(&mut self, obs: &Observation) -> Order {
         self.act_with_research(obs, true)
     }
@@ -704,6 +740,7 @@ pub struct BuiltInAi {
     groups: Vec<i8>,
     leader_groups: Vec<[u8; 8]>,
     rng: crate::combat::CrtRand,
+    start: crate::combat::CrtRand,
     terrain_defense: Vec<i32>,
     /// Unit types with the paratrooper flag, the paradrop range and the
     /// (unit, turn) drops already tried: the observation-limited paradrop
@@ -758,6 +795,9 @@ impl BuiltInAi {
                 }
             }
         }
+        let start = crate::combat::CrtRand::new(
+            (seed as u32) ^ ((seed >> 32) as u32) ^ u32::from(civ).wrapping_mul(0x9e37_79b9),
+        );
         Ok(Self {
             base: {
                 let mut base = AiV1::new(rules, seed, civ);
@@ -782,9 +822,8 @@ impl BuiltInAi {
             pillage_tried: Vec::new(),
             groups,
             leader_groups,
-            rng: crate::combat::CrtRand::new(
-                (seed as u32) ^ ((seed >> 32) as u32) ^ u32::from(civ).wrapping_mul(0x9e37_79b9),
-            ),
+            rng: start.clone(),
+            start,
         })
     }
 
@@ -870,6 +909,24 @@ impl BuiltInAi {
 }
 
 impl Player for BuiltInAi {
+    fn fresh(&self) -> Box<dyn Player> {
+        Box::new(Self {
+            base: self.base.anew(),
+            tables: self.tables.clone(),
+            leaders: self.leaders.clone(),
+            domains: self.domains.clone(),
+            groups: self.groups.clone(),
+            leader_groups: self.leader_groups.clone(),
+            rng: self.start.clone(),
+            start: self.start.clone(),
+            terrain_defense: self.terrain_defense.clone(),
+            paratroopers: self.paratroopers.clone(),
+            paradrop_range: self.paradrop_range,
+            paradrop_tried: Vec::new(),
+            pillage_tried: Vec::new(),
+        })
+    }
+
     fn act(&mut self, obs: &Observation) -> Order {
         if let Some(order) = self.research(obs) {
             return order;

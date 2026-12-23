@@ -137,7 +137,7 @@ whose behaviour is unchanged (no outcome or score is attached to it).
 
 Differences from the original, by choice or not ported:
 
-- **Gap:** a destroyed computer tribe is not restarted by a new one, so **conquest comes earlier than in the
+- **Gap, closed by track M ([M.md](M.md)):** a destroyed computer tribe is not restarted by a new one, so **conquest comes earlier than in the
   original**, at the last rival's destruction. `engine::new_civ` has the three parts (`new_civ_setup`,
   `start_search`, `finish_civ`, and `WorldState::apply_new_civ_writes`). Wiring them needs: building `NewCivInputs`,
   `StartInputs` and `FinishInputs` from the world (leader table, start scoring), a `FinishEnv`, the restart limits

@@ -854,6 +854,10 @@ pub struct Observation {
 /// action cap is reached).
 pub trait Player {
     fn act(&mut self, obs: &Observation) -> Order;
+
+    /// A player of the same kind as it was built, with none of what it has seen or done since:
+    /// the player of a new tribe in the same slot.
+    fn fresh(&self) -> Box<dyn Player>;
 }
 
 /// Engine guard against a player that never ends its turn.
@@ -1687,6 +1691,8 @@ pub struct Game {
     pub events: Option<EventEngine>,
     /// Index = civ; `None` = no player (the civ only sits through turns).
     pub players: Vec<Option<Box<dyn Player>>>,
+    /// The players of restarted tribes, seated by [`Game::play_turn`] in the next round.
+    pub(crate) heirs: Vec<Option<Box<dyn Player>>>,
     pub(crate) log: String,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
@@ -1744,6 +1750,7 @@ impl Game {
             rules,
             events: None,
             players: (0..8).map(|_| None).collect(),
+            heirs: (0..8).map(|_| None).collect(),
             log,
         })
     }
@@ -1803,6 +1810,7 @@ impl Game {
             rules,
             events,
             players: (0..8).map(|_| None).collect(),
+            heirs: (0..8).map(|_| None).collect(),
             log,
         })
     }
@@ -1887,6 +1895,7 @@ impl Game {
                 rules,
                 events,
                 players: (0..8).map(|_| None).collect(),
+                heirs: (0..8).map(|_| None).collect(),
                 log,
             },
             resumed,
@@ -2046,6 +2055,11 @@ impl Game {
         if self.world.game_over.is_some() {
             return;
         }
+        for (slot, heir) in self.players.iter_mut().zip(&mut self.heirs) {
+            if let Some(player) = heir.take() {
+                slot.get_or_insert(player);
+            }
+        }
         for civ in self.world.living_civs() {
             if self.world.game_over.is_some() {
                 break;
@@ -2054,17 +2068,25 @@ impl Game {
                 continue;
             };
             let mut last = None;
+            let tribe = self.restarts(civ);
             self.world.begin_civ_turn(&self.rules, civ);
             for _ in 0..ACTION_CAP {
                 let obs = self.world.observe(&self.rules, civ, last.take());
                 let order = player.act(&obs);
                 let result = self.submit(civ, order);
-                if order == Order::EndTurn || self.world.game_over.is_some() {
+                if order == Order::EndTurn
+                    || self.world.game_over.is_some()
+                    || self.restarts(civ) != tribe
+                {
                     break;
                 }
                 last = Some(result);
             }
-            self.players[civ as usize] = Some(player);
+            if self.restarts(civ) == tribe {
+                self.players[civ as usize] = Some(player);
+            } else {
+                self.heirs[civ as usize] = Some(player.fresh());
+            }
         }
         self.close_turn();
     }
@@ -2171,14 +2193,17 @@ impl Game {
 /// from the game seed and the civ, never the world's generators.
 pub struct RandomPlayer {
     rng: Lcg64,
+    start: Lcg64,
     actions: u32,
     turn: i16,
 }
 
 impl RandomPlayer {
     pub fn new(seed: u64, civ: u8) -> Self {
+        let start = Lcg64::new((seed as u32) ^ (0x9e37_79b9u32.wrapping_mul(civ as u32 + 1)));
         RandomPlayer {
-            rng: Lcg64::new((seed as u32) ^ (0x9e37_79b9u32.wrapping_mul(civ as u32 + 1))),
+            rng: start.clone(),
+            start,
             actions: 0,
             turn: i16::MIN,
         }
@@ -2194,6 +2219,15 @@ impl RandomPlayer {
 }
 
 impl Player for RandomPlayer {
+    fn fresh(&self) -> Box<dyn Player> {
+        Box::new(RandomPlayer {
+            rng: self.start.clone(),
+            start: self.start.clone(),
+            actions: 0,
+            turn: i16::MIN,
+        })
+    }
+
     fn act(&mut self, obs: &Observation) -> Order {
         if obs.turn != self.turn {
             self.turn = obs.turn;

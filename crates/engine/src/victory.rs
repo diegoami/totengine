@@ -375,12 +375,33 @@ pub struct EndState {
     standing: u8,
     /// The last round close raised the year-2000 warning.
     warning: bool,
+    /// How often each leader has been taken ([`crate::restart`]).
+    leader_uses: [u8; crate::restart::LEADERS],
+    /// How often each civ slot has been restarted by a new tribe.
+    restarts: [u8; 8],
 }
 
 impl EndState {
+    #[cfg(test)]
+    pub(crate) fn leader_uses_for_tests(&self, leader: usize) -> u8 {
+        self.leader_uses[leader]
+    }
+
+    #[cfg(test)]
+    pub(crate) fn standing_for_tests(&mut self, standing: u8) {
+        self.standing = standing;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn mark_leader_for_tests(&mut self, leader: i16) {
+        crate::restart::mark_used(&mut self.leader_uses, leader);
+    }
+
     pub(crate) fn new(world: &WorldState, rules: &Rules) -> Self {
+        let standing = standing(world, rules);
         Self {
-            standing: standing(world, rules),
+            standing,
+            leader_uses: crate::restart::initial_uses(world, rules, standing),
             ..Self::default()
         }
     }
@@ -505,31 +526,67 @@ impl Game {
         });
     }
 
-    /// Removes the units of a civilization that has just been destroyed (`0x48bb52`) and ends
-    /// the game if it is over: the human's own loss is a defeat, and fewer than two
-    /// civilizations left a conquest. The engine does not restart a destroyed tribe, so a
-    /// conquest comes with the last rival's destruction, earlier than in the original.
+    /// How often the slot `civ` has been restarted by a new tribe. A player made for an
+    /// earlier tribe is stale once this changes.
+    pub(crate) fn restarts(&self, civ: u8) -> u8 {
+        self.end.restarts[usize::from(civ & 7)]
+    }
+
+    /// The destruction of civilizations (`0x48bb52`): each one that has just lost its last city
+    /// and settler loses its units, and a computer civilization is restarted by a new tribe in
+    /// its slot ([`crate::restart`]), whose player is dropped. Then the game may be over: the
+    /// human's own loss is a defeat, and fewer than two civilizations left a conquest.
     pub(crate) fn check_endings(&mut self) {
         let now = standing(&self.world, &self.rules);
         let lost = self.end.standing & !now;
+        // A civil war's new civ took a leader.
+        for civ in (1..8u8).filter(|c| now & !self.end.standing & (1 << c) != 0) {
+            let leader = self.world.ai_state.leader_ids[usize::from(civ)];
+            crate::restart::mark_used(&mut self.end.leader_uses, leader);
+        }
         self.end.standing = now;
-        if lost != 0 {
+        if lost == 0 {
+            return;
+        }
+        let mut restarted = 0u8;
+        for civ in (1..8u8).filter(|c| lost & (1 << c) != 0) {
+            let bit = 1u8 << civ;
             // Highest slot first, as the original walks them.
             let units: Vec<usize> = (0..self.world.units.len())
                 .rev()
                 .filter(|&i| {
                     let u = &self.world.units[i];
-                    u.id != 0 && lost & (1 << (u.owner & 7)) != 0
+                    u.id != 0 && u.owner == civ
                 })
                 .collect();
             self.world.kill_units(&units);
+            crate::restart::forget_cities(&mut self.world, civ);
+            let all_ai = self.world.human_mask == 0;
+            if self.world.human_mask & bit != 0
+                || (all_ai && !crate::restart::RESTART_IN_ALL_AI_GAMES)
+            {
+                continue;
+            }
+            crate::restart::hide_map(&mut self.world, civ);
+            if crate::restart::restart(&mut self.world, &self.rules, civ, &mut self.end.leader_uses)
+            {
+                restarted |= bit;
+                self.end.restarts[usize::from(civ)] =
+                    self.end.restarts[usize::from(civ)].saturating_add(1);
+                let slot = usize::from(civ);
+                if let Some(player) = self.players.get_mut(slot).and_then(Option::take) {
+                    self.heirs[slot] = Some(player.fresh());
+                }
+            }
         }
-        if lost == 0 || self.world.game_over.is_some() {
+        let now = standing(&self.world, &self.rules);
+        self.end.standing = now;
+        if self.world.game_over.is_some() {
             return;
         }
         match self.human() {
             Some(human) if lost & (1 << human) != 0 => self.end_game(Cause::Defeat, Some(human)),
-            human if now.count_ones() < 2 && !self.end.continued => {
+            human if (now | restarted).count_ones() < 2 && !self.end.continued => {
                 let winner = human
                     .filter(|&c| now & (1 << c) != 0)
                     .or_else(|| (1..8).find(|&c| now & (1 << c) != 0));

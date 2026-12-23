@@ -197,4 +197,39 @@ mod tests {
         assert!(Game::replay("test.sav", &save, rules(), None, &partial).is_ok());
         assert!(Observer::replay("test.sav", &save, rules(), None, &partial).is_err());
     }
+
+    /// Disbands everything it has; the player of the tribe that follows founds its city.
+    struct Heir(bool);
+
+    impl engine::player::Player for Heir {
+        fn act(&mut self, obs: &engine::player::Observation) -> engine::player::Order {
+            use engine::player::Order;
+            match obs.units.iter().find(|u| u.owner == obs.civ) {
+                Some(u) if self.0 => Order::FoundCity { unit: u.index },
+                Some(u) => Order::Disband { unit: u.index },
+                None => Order::EndTurn,
+            }
+        }
+
+        fn fresh(&self) -> Box<dyn engine::player::Player> {
+            Box::new(Heir(true))
+        }
+    }
+
+    #[test]
+    fn the_live_observer_seats_a_restarted_tribes_player() {
+        let rules = tot_kit::parse_rules(include_str!(
+            "../../engine/tests/fixtures/campaign-rules.txt"
+        ));
+        let config = engine::newgame::NewGameConfig {
+            civilizations: 2,
+            ..Default::default()
+        };
+        let mut game = Game::generated(config, rules).unwrap();
+        game.players[2] = Some(Box::new(Heir(false)));
+        let mut observer = Observer::live(game, 2);
+        observer.export(Vec::new()).unwrap();
+        let cities = &observer.game.world.cities;
+        assert!(cities.iter().any(|c| c.city_id != 0 && c.owner & 15 == 2));
+    }
 }

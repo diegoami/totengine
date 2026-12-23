@@ -20,7 +20,8 @@ Kept by the orchestrator. One row per track.
 | G | session_01DzM9LPTi5H7Cqqdkg8YxxR | `claude/track-g-browser-reliability` | merged and registered ([PR 746](https://github.com/diegoami/totengine/pull/746)) | 3e7c948b | #291 (owner acceptance, desktop title), #501 (needs `client/mod.rs`) |
 | H | session_01DzM9LPnRxTeMwz6SnftnzJ | `claude/track-h-ending-a-game` | merged and registered ([PR 755](https://github.com/diegoami/totengine/pull/755)) | 7714ae25 | #97 (spaceship: owner's decision; tribe restart: follow-up slice) |
 | I | session_01DzM9LMksu2LvRawgqe5gbb | `claude/track-i-follow-up-sweep` | merged and registered ([PR 756](https://github.com/diegoami/totengine/pull/756)) | 70c6bb5f | #500 (Windows download not launched), #569 (`AGENTS.md`: owner) |
-| M | session_01DzM9LNS7Zf7eYQAud5x6fN | `claude/track-m-tribe-restart` | running (2026-12-23) | - | part of #97 |
+| M | session_01DzM9LNS7Zf7eYQAud5x6fN | `claude/track-m-tribe-restart` | verified and registered on the PR ([PR 757](https://github.com/diegoami/totengine/pull/757)) | - | player for a civil-war civ in the plain game loop; tribe names (#567) |
+| J | session_01DzM9LQqaFUhty5Jyg9NNLH | `claude/track-j-city-window-gaps` | running (2026-12-23) | - | parts of #561, #566, #568, #610 |
 | K | session_01DzM9LQ2amLWaJGvLpUu1Mz | `claude/track-k-experiment-batches` | merged and registered ([PR 745](https://github.com/diegoami/totengine/pull/745)) | d35994fe | #204 (scenario starts) |
 
 Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).

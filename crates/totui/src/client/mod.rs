@@ -296,6 +296,10 @@ pub(crate) enum Enhancement {
 #[derive(Clone)]
 enum Modal {
     Name,
+    /// The city window's Rename: a text field holding the current name.
+    Rename {
+        city: Entity,
+    },
     Research,
     /// `review` is the pending `Decision::Rates` id after a government change.
     Rates {
@@ -575,6 +579,7 @@ enum Action {
     RateLock(usize),
     City,
     OpenCity,
+    RenameCity(Entity),
     CloseCity,
     CityStep(i32),
     CityPanel(CityPanel),
@@ -2164,6 +2169,20 @@ impl Client {
                 self.focus_button = 0;
                 self.status = "City inspection. Citizen edits commit immediately.".into();
             }
+            Action::RenameCity(city) => {
+                let name = self
+                    .view()
+                    .and_then(|v| {
+                        v.observation
+                            .cities
+                            .into_iter()
+                            .find(|c| c.index == city.slot && c.owner == v.observation.civ)
+                    })
+                    .ok_or("Select an own city first")?
+                    .name;
+                self.open(Modal::Rename { city });
+                self.entry = name;
+            }
             Action::CloseCity => {
                 self.close_city_production()?;
                 self.city_open = false;
@@ -2348,6 +2367,19 @@ impl Client {
                         self.editing = "home".into();
                         self.status = "Choose setup for a new game.".into();
                         return Ok(());
+                    }
+                    Modal::Rename { city } => {
+                        // The original's dialog turns leading blanks into
+                        // underscores (`0x4f695b`); trailing ones are dropped.
+                        let typed = self.entry.trim_end();
+                        let rest = typed.trim_start_matches([' ', '\t']);
+                        let name = "_".repeat(typed.len() - rest.len()) + rest;
+                        let name = CityName::new(&name)
+                            .ok()
+                            .filter(CityName::fits_record)
+                            .ok_or("A city name has 1 to 15 Latin-1 characters.")?;
+                        self.order(Command::RenameCity { city, name })?;
+                        self.status = format!("City renamed to {}.", name.as_str());
                     }
                     Modal::Name => {
                         let Some(Decision::Founding { id, .. }) =
@@ -3936,7 +3968,7 @@ impl Client {
             });
         }
         match self.modal {
-            Some(Modal::Name | Modal::Save | Modal::Load) => Some(Entry {
+            Some(Modal::Name | Modal::Rename { .. } | Modal::Save | Modal::Load) => Some(Entry {
                 id: format!("dialog-{}", self.modal_id),
                 value: self.entry.clone(),
                 x: 212. + self.dx(),
@@ -4193,7 +4225,7 @@ impl Client {
                         } => "Cancel pillage [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
-                        Modal::Revolution => "Cancel [Esc]",
+                        Modal::Revolution | Modal::Rename { .. } => "Cancel [Esc]",
                         Modal::Goal
                         | Modal::ScenarioStart(_)
                         | Modal::OriginalSaveReport { .. } => "Back [Esc]",
@@ -4533,6 +4565,7 @@ impl Client {
                 }
                 _ => match modal {
                     Modal::Name => "Name your city",
+                    Modal::Rename { .. } => "Rename city",
                     Modal::Research => "Choose research",
                     Modal::Rates { review: None, .. } => "Tax, luxury and science rates",
                     Modal::Rates { .. } => "Review your rates",
@@ -4588,6 +4621,15 @@ impl Client {
                 style::TYPE_TITLE,
                 style::TEXT_BRIGHT,
             ));
+            if matches!(modal, Modal::Rename { .. }) {
+                draws.push(text(
+                    212.,
+                    200.,
+                    "New city name (up to 15 characters):",
+                    style::TYPE_SMALL,
+                    style::TEXT,
+                ));
+            }
             self.route_draws(modal, &mut draws);
             self.report_draws(&mut draws);
             self.pedia_draws(&mut draws);

@@ -248,7 +248,7 @@ so keep them current by hand.
 | `CITY/Info Support Improvements Happy panes` | done | `engine::city_info` | U21 | v0.15 | |
 | `CITY/Yield and improvement icons` | done | client | original-frame.md §City window | — | [#568](https://github.com/diegoami/totengine/issues/568) |
 | `CITY/Activate or disband unit from Support` | done | `Order::Disband` and unit activation; a row's `Unit…` popup in the Support list and the units present (ours: the native Support-list popup `@CHILDCLICK` offers map and go-home choices, the unit popup `0x4e5643` activates and disbands) | U21 limit; original-frame.md §City window | — | [#561](https://github.com/diegoami/totengine/issues/561) |
-| `CITY/Rename city` | missing | — | — | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `CITY/Rename city` | done | `Order::RenameCity` | client; engine `rename_city_is_validated_replayed_and_seen_by_others` | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 
 ### Map and units
 

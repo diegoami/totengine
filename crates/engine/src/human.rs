@@ -120,6 +120,12 @@ pub enum Command {
     CloseProduction {
         city: Entity,
     },
+    /// The city window's Rename: a new name the original's record could hold
+    /// ([`CityName::fits_record`]).
+    RenameCity {
+        city: Entity,
+        name: CityName,
+    },
     Buy {
         city: Entity,
         quote: crate::city_production::HurryQuote,
@@ -2540,6 +2546,17 @@ impl HumanSession {
                 }
                 new_goal = Some(advance);
                 None
+            }
+            (None, Command::RenameCity { city, name }) => {
+                self.city(city, true)?;
+                if !name.fits_record() {
+                    return Err("city name must be at most 15 Latin-1 characters");
+                }
+                Some(Order::RenameCity {
+                    city: city.slot,
+                    city_id: city.id,
+                    name,
+                })
             }
             (_, Command::CloseProduction { city }) => {
                 self.city(city, true)?;

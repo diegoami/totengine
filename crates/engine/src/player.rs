@@ -28,6 +28,20 @@ use crate::WorldState;
 pub struct CityName([u8; 64]);
 
 impl CityName {
+    /// The most characters a renamed city may have: the original's dialog
+    /// takes 15 (`0x4ecf8a`) and its city record holds them NUL-terminated.
+    pub const RECORD_CHARS: usize = 15;
+
+    /// Whether the original's city record could hold this name: at most
+    /// [`Self::RECORD_CHARS`] printable Latin-1 characters.
+    pub fn fits_record(&self) -> bool {
+        let name = self.as_str();
+        name.chars().count() <= Self::RECORD_CHARS
+            && name
+                .chars()
+                .all(|c| matches!(c, ' '..='~' | '\u{a0}'..='\u{ff}'))
+    }
+
     pub fn new(name: &str) -> Result<Self, &'static str> {
         if name.is_empty()
             || name.len() > 63
@@ -43,6 +57,10 @@ impl CityName {
 
     pub fn as_str(&self) -> &str {
         std::str::from_utf8(&self.0[..self.0.iter().position(|&b| b == 0).unwrap()]).unwrap()
+    }
+
+    pub(crate) fn to_hex(self) -> String {
+        self.as_str().bytes().map(|b| format!("{b:02x}")).collect()
     }
 
     pub(crate) fn from_hex(hex: &str) -> Option<Self> {
@@ -107,6 +125,12 @@ pub enum Order {
     BuyProduction {
         city: usize,
         quote: crate::city_production::HurryQuote,
+    },
+    /// Rename an own city (the city window's Rename, `0x4ecf8a`).
+    RenameCity {
+        city: usize,
+        city_id: u32,
+        name: CityName,
     },
     SellImprovement {
         city: usize,
@@ -286,6 +310,7 @@ pub enum OrderResult {
     ProductionSet,
     ProductionContextClosed,
     ProductionBought,
+    CityRenamed,
     ImprovementSold(u8),
     ResearchSet,
     RatesSet,
@@ -357,6 +382,11 @@ impl fmt::Display for Order {
             }
             Order::CloseProduction { city, city_id } => write!(f, "prod-close {city} {city_id}"),
             Order::BuyProduction { city, quote } => write!(f, "buy {city} {}", quote.encode()),
+            Order::RenameCity {
+                city,
+                city_id,
+                name,
+            } => write!(f, "rename {city} {city_id} {}", name.to_hex()),
             Order::SellImprovement { city, quote } => write!(f, "sell {city} {}", quote.encode()),
             Order::SetResearch { advance } => write!(f, "research {advance}"),
             Order::SetRates { science, tax } => write!(f, "rates {science} {tax}"),
@@ -460,6 +490,7 @@ impl fmt::Display for OrderResult {
             OrderResult::ProductionSet => write!(f, "prod-set"),
             OrderResult::ProductionContextClosed => write!(f, "production-closed"),
             OrderResult::ProductionBought => write!(f, "production-bought"),
+            OrderResult::CityRenamed => write!(f, "city-renamed"),
             OrderResult::ImprovementSold(id) => write!(f, "improvement-sold {id}"),
             OrderResult::ResearchSet => write!(f, "research-set"),
             OrderResult::RatesSet => write!(f, "rates-set"),
@@ -570,6 +601,11 @@ impl Order {
             ["prod-close", city, id] => Some(Order::CloseProduction {
                 city: city.parse().ok()?,
                 city_id: id.parse().ok()?,
+            }),
+            ["rename", city, id, name] => Some(Order::RenameCity {
+                city: city.parse().ok()?,
+                city_id: id.parse().ok()?,
+                name: CityName::from_hex(name)?,
             }),
             ["buy", city, terms @ ..] => Some(Order::BuyProduction {
                 city: city.parse().ok()?,
@@ -1507,6 +1543,14 @@ impl WorldState {
                     Err(why) => OrderResult::Rejected(why),
                 }
             }
+            Order::RenameCity {
+                city,
+                city_id,
+                name,
+            } => match self.rename_city(civ, city, city_id, name) {
+                Ok(()) => OrderResult::CityRenamed,
+                Err(why) => OrderResult::Rejected(why),
+            },
             Order::BuyProduction { city, quote } => {
                 match self.buy_production(rules, civ, city, quote) {
                     Ok(()) => OrderResult::ProductionBought,

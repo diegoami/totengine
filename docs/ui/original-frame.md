@@ -129,6 +129,16 @@ list, where the original shows `@CHILDCLICK` (centre the map, return home).
 Disbanding here cannot leave the civilization without a city, so it cannot end
 the game.
 
+**Rename (track J, #610).** The original's `Rename` key (label 42,
+`0x4edd41` to `0x4ecf8a`, the human's own cities only) opens `@RENAMECITY`, a
+field holding the current name with a 15-character limit; the dialog turns
+leading blanks into underscores (`0x4f695b`) and the city record holds the name
+NUL-terminated. Ours does the same through a checkpointed `RenameCity` command:
+1 to 15 printable Latin-1 characters, leading blanks to underscores, trailing
+blanks dropped and an empty name refused (the original's caller does not check;
+ours). The key sits below the panel keys, and the dialog's title and prompt are
+our words. Names given at founding keep the engine's 63-byte limit.
+
 **Yield and improvement icons (track J, #568).** The radius map draws each
 worked square's yields, and the centre's, as the original's icons: the 10x10
 food, shield and trade cells of `Icons.bmp` at (49, 60, 71; 334), drawn 15x15

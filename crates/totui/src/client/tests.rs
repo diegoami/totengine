@@ -10607,3 +10607,57 @@ fn city_window_unit_rows_activate_or_disband() {
     );
     assert!(c.city_open && c.modal.is_none(), "{}", c.status);
 }
+
+/// Rename in the city window (#610): the field starts with the current name,
+/// Cancel leaves it, a name the record cannot hold is refused, and the new
+/// name reaches the title, the map label and a restored checkpoint.
+#[test]
+fn city_window_rename_changes_the_name_everywhere_and_replays() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let name = |c: &Client| c.view().unwrap().observation.cities[0].name.clone();
+    button(&mut c, "Rename");
+    assert_eq!(c.entry_meta().unwrap().value, "Athena");
+    assert_no_overlaps(&c, "rename");
+    edit(&mut c, "Sparta");
+    key(&mut c, "Escape");
+    assert!(c.city_open && c.modal.is_none(), "{}", c.status);
+    assert_eq!(name(&c), "Athena");
+    button(&mut c, "Rename");
+    for bad in ["", "   ", "Sixteen letters!", "Αθήνα"] {
+        edit(&mut c, bad);
+        let id = c.receipts.len() as u64 + 1;
+        let _ = c.input(
+            c.revision,
+            id,
+            Input::Key {
+                key: "Enter".into(),
+            },
+        );
+        assert!(matches!(c.modal, Some(Modal::Rename { .. })), "{bad:?}");
+        assert_eq!(name(&c), "Athena", "{bad:?}");
+    }
+    // Leading blanks become underscores, as in the original's dialog.
+    edit(&mut c, "  Málaga ");
+    key(&mut c, "Enter");
+    assert!(c.city_open && c.modal.is_none(), "{}", c.status);
+    assert_eq!(name(&c), "__Málaga");
+    assert!(texts_of(&c).iter().any(|t| t == "__Málaga"));
+    let saved = c.checkpoint().unwrap();
+    key(&mut c, "Escape");
+    assert!(
+        texts_of(&c).iter().any(|t| t.contains("__Málaga")),
+        "map label"
+    );
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "renamed");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "renamed");
+    key(&mut c, "Enter");
+    assert_eq!(name(&c), "__Málaga", "{}", c.status);
+    assert_eq!(c.checkpoint().unwrap(), saved);
+}

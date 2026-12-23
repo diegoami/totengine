@@ -178,7 +178,7 @@ impl Client {
         // the first focus target; it draws at the bottom of the stack.
         add(
             PANEL_KEY.0,
-            PANEL_KEY.1 + 4. * 38.,
+            PANEL_KEY.1 + 5. * 38.,
             136.,
             34.,
             "Close [Esc]",
@@ -201,6 +201,16 @@ impl Client {
                 34.,
                 panel.label(),
                 Action::CityPanel(panel),
+            );
+        }
+        if let Some(city) = self.city {
+            add(
+                PANEL_KEY.0,
+                PANEL_KEY.1 + 4. * 38.,
+                136.,
+                34.,
+                "Rename",
+                Action::RenameCity(city),
             );
         }
         // City cycling arrows in the title panel (PgUp/PgDn keep working).

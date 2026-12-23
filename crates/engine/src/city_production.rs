@@ -288,6 +288,25 @@ impl WorldState {
         Ok(())
     }
 
+    /// Give an own city a new name. Only the name changes.
+    pub(crate) fn rename_city(
+        &mut self,
+        civ: u8,
+        index: usize,
+        city_id: u32,
+        name: crate::player::CityName,
+    ) -> Result<(), &'static str> {
+        self.production_city(civ, index)?;
+        if self.cities[index].city_id != city_id {
+            return Err("stale city identity");
+        }
+        if !name.fits_record() {
+            return Err("city name must be at most 15 Latin-1 characters");
+        }
+        self.cities[index].name = name.as_str().to_owned();
+        Ok(())
+    }
+
     fn sale_effects(&self, rules: &Rules, civ: u8, index: usize) -> SaleEffects {
         let output = self.city_output(rules, index);
         let support = self.unit_support(rules, index);

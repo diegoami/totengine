@@ -11,6 +11,9 @@
 - Both clients: the radius map shows worked squares' yields as the original's food, shield and trade icons (other squares no longer show
   figures; the Info panel has the selected square's), and the Improvements panel shows each improvement's picture (#568).
 
+- Both clients: a city can be renamed from its window (1 to 15 Latin-1 characters, as the original's record holds); the new name shows
+  on the map and in the reports and survives a checkpoint (#610).
+
 ## docs/evidence/README.md (§Supply and demand, replace the paragraph starting "Other readers of the bytes")
 
 Other readers of the bytes: the city window's Info pane `0x4e5d1e` (drawn as `Supplies: A, B, C` / `Demands: D, E, F` once `0x49c820(owner,

@@ -364,12 +364,8 @@ impl Client {
                     y += 4.;
                 }
                 let lines = [
-                    format!(
-                        "Tile {} · {}",
-                        self.city_tile,
-                        t.position
-                            .map_or_else(|| "off map".into(), |(x, y)| format!("{x}, {y}"))
-                    ),
+                    // Its own text: the client route checks look for it.
+                    format!("Tile {}", self.city_tile),
                     format!("Food {} · shields {}", t.yields[0], t.yields[1]),
                     format!(
                         "Trade {} · {}",
@@ -383,6 +379,10 @@ impl Client {
                         }
                     ),
                 ];
+                let at = t
+                    .position
+                    .map_or_else(|| "off map".into(), |(x, y)| format!("at {x}, {y}"));
+                draws.push(text(x + 80., y, &at, style::TYPE_SMALL, style::TEXT));
                 for line in &lines {
                     draws.push(text(x, y, line, style::TYPE_SMALL, style::TEXT));
                     y += 18.;

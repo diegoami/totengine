@@ -32,3 +32,11 @@ and `0x40d29f`.
 8), 1 + 21 * (id / 8))`. The radius map's layout is read from `0x4de52e..0x4de8c7`: worked squares only (`0x4c135f`), counts food
 `0x653838`, shields `0x65383c`, trade `0x653840`, step `0x51b770(n, icon + 1, width - 2 * margin)`, centred, one row. The 15x15 size at the
 reference window matches `docs/manual/screenshots/original/city.png` (nearest-neighbour 150% of the 10x10 cells).
+
+## docs/evidence/README.md (new section, "City rename, unit popup and Game Options (#561, #610)")
+
+Read statically from `civ2.bak`, not executed. Rename: the city window's key (`0x4edd41`) calls `0x4ecf8a`, which for the human's own city
+opens `@RENAMECITY` through `0x41b1f0(name, 15, current, out)` and copies the result into the record name (`0x5fd150 + 0x22`); the dialog
+`0x4f68bb` rewrites leading spaces and tabs to `_` (`0x4f695b`). Unit popup: `0x4e5643` builds `Unit Information` with, among others,
+Disband and "Activate and Close". Ours accepts 1 to 15 printable Latin-1 characters and refuses an empty name, which the original's caller
+does not check. Game Options: two of `@GAMEOPTIONS`'s rows are offered; the original's defaults are not established.

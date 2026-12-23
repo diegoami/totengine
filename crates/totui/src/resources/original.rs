@@ -101,6 +101,17 @@ pub struct OriginalCapture {
     identity: String,
 }
 
+/// The paths an [`OriginalCapture`] accepts, `/`-separated and relative to the install: a SAV
+/// directly in `Original` with a plain ASCII name. The save picker offers exactly these.
+pub fn selectable_save(relative: &str) -> bool {
+    let parts: Vec<_> = relative.split('/').collect();
+    parts.len() == 2
+        && parts[0].eq_ignore_ascii_case("Original")
+        && parts[1].is_ascii()
+        && !parts[1].chars().any(|c| c.is_control() || c == ':')
+        && parts[1].to_ascii_lowercase().ends_with(".sav")
+}
+
 impl OriginalCapture {
     pub const SET: &'static str = "original-reference-dependencies-v1";
     pub const PRESENTATION: &'static str = "terminal-text-no-avi-or-ending-screens-v1";
@@ -160,15 +171,10 @@ impl OriginalCapture {
         snapshot: Option<Vec<u8>>,
     ) -> Result<Self, String> {
         let selected = relative.replace('\\', "/");
-        let parts: Vec<_> = selected.split('/').collect();
-        if parts.len() != 2
-            || !parts[0].eq_ignore_ascii_case("Original")
-            || !parts[1].is_ascii()
-            || parts[1].chars().any(|c| c.is_control() || c == ':')
-            || !parts[1].to_ascii_lowercase().ends_with(".sav")
-        {
+        if !selectable_save(&selected) {
             return Err("this dependency set requires a SAV directly in Original".into());
         }
+        let file_name = selected.split_once('/').map_or("", |(_, name)| name);
         let root = home
             .canonicalize()
             .map_err(|e| format!("installation directory: {e}"))?;
@@ -222,7 +228,7 @@ impl OriginalCapture {
                 buffers.insert(role.to_owned(), data.clone());
                 Ok(data)
             };
-        let snapshot = load("scenario", parts[1], snapshot)?;
+        let snapshot = load("scenario", file_name, snapshot)?;
         for pin in pins {
             let data = load(pin.role, pin.file, None)?;
             if data.len() != pin.bytes || sha256(&data) != pin.sha256 {

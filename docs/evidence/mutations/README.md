@@ -143,6 +143,7 @@ when a later fix added breakages.
 | `victory.json` | `crates/engine/src/victory.rs` | `victory` | 66 |
 | `tribe-restart.json` | `crates/engine/src/restart.rs` | `restart` | 46 |
 | `tribe-restart-endings.json` | `crates/engine/src/victory.rs` | `restart` | 10 |
+| `round-liveness.json` | `crates/engine/src/player.rs` | `a_civ_destroyed` | 2 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

@@ -6,7 +6,7 @@
 //! presented as faithful scenario play (`docs/scenario-entry-contract.md`
 //! remains the faithful target).
 use super::*;
-use crate::resources::original::OriginalCapture;
+use crate::resources::original::{selectable_save, OriginalCapture};
 use engine::campaign::AiPolicy;
 use engine::scenario::Preflight;
 
@@ -56,15 +56,6 @@ fn restore_loaded(
     })
 }
 
-/// Whether the Original SAV inspector accepts this install-relative path.
-fn inspectable(path: &str) -> bool {
-    path.split_once('/').is_some_and(|(folder, name)| {
-        folder.eq_ignore_ascii_case("Original")
-            && !name.contains('/')
-            && name.to_ascii_lowercase().ends_with(".sav")
-    })
-}
-
 impl Client {
     fn scenario_home(&self) -> Result<&Path, String> {
         if self.home.trim().is_empty() {
@@ -90,13 +81,12 @@ impl Client {
         self.scenarios = crate::resources::list_scenarios(&home);
         let inspecting = matches!(modal, Modal::OriginalSaves);
         if inspecting {
-            // The inspector reads only a SAV directly in Original; offer
-            // nothing it would refuse.
-            self.scenarios.retain(|path| inspectable(path));
+            // The inspector's own path rule: offer nothing it would refuse.
+            self.scenarios.retain(|path| selectable_save(path));
         }
         if self.scenarios.is_empty() {
             return Err(if inspecting {
-                "No saved game (.sav) found directly in the installation's Original folder"
+                "No saved game (.sav, plain ASCII name) found directly in the installation's Original folder"
             } else {
                 "No scenario (.scn) or saved game (.sav) found in the installation's folders"
             }

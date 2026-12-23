@@ -7,6 +7,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [0.29.0] — Ending a game — 2026-12-23
 
+### Review round 1 of v0.29.0 (#760) fixes
+
+- In the plain game loop (`totctl play`, `observe`, campaigns) a civilization destroyed for good gives no more orders: it gets no turn later in the
+  same round, and one that destroys itself stops there (#762). Human sessions already checked this before every order.
+- The inspection picker and the inspector share one path rule, so a save with a name the inspector refuses is not offered (#761).
+
 ### Ending a game
 
 - A game is won by conquest, lost when your civilization is destroyed, ended by the date limit (warning in 2000,

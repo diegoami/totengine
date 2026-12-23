@@ -2094,7 +2094,8 @@ impl Game {
     }
 
     /// One full turn: every living civ with a player acts until it ends its
-    /// turn (or [`ACTION_CAP`]), in civ order; then the world turn runs.
+    /// turn (or [`ACTION_CAP`]), in civ order; then the world turn runs. A civ destroyed for good
+    /// earlier in the round gets no turn, and one that destroys itself ends its own there.
     pub fn play_turn(&mut self) {
         if self.world.game_over.is_some() {
             return;
@@ -2107,6 +2108,9 @@ impl Game {
         for civ in self.world.living_civs() {
             if self.world.game_over.is_some() {
                 break;
+            }
+            if !self.world.civ_alive(civ) {
+                continue;
             }
             let Some(mut player) = self.players.get_mut(civ as usize).and_then(Option::take) else {
                 continue;
@@ -2121,6 +2125,7 @@ impl Game {
                 if order == Order::EndTurn
                     || self.world.game_over.is_some()
                     || self.restarts(civ) != tribe
+                    || !self.world.civ_alive(civ)
                 {
                     break;
                 }

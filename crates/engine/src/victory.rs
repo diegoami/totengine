@@ -404,8 +404,10 @@ fn standing(world: &WorldState, rules: &Rules) -> u8 {
                     .cities
                     .iter()
                     .map(|c| (c.city_id != 0, (c.owner & 15) as u8)),
+                // The role is read from the rules' text: only for this civ's own units.
                 world.units.iter().map(|u| {
-                    let settler = rules.unit_role(usize::from(u.type_id)) == Some(5);
+                    let own = u.id != 0 && u.owner == civ;
+                    let settler = own && rules.unit_role(usize::from(u.type_id)) == Some(5);
                     (u.id != 0, u.owner, if settler { 5 } else { 0 })
                 }),
             )

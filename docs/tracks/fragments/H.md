@@ -170,6 +170,11 @@ Omitted or different:
 Behaviour change seen by an existing test: `disband_asks_first_and_home_city_needs_a_city` disbands a new game's only
 Settlers unit, which now destroys the civilization, as in the original. No golden changed.
 
+AI-only runs against the base commit `6a5a104`: `totctl campaign`, 200 turns, 7 civs, seeds 1..3, both policies,
+gave identical order logs; `totctl play --builtin` on the installed scenarios printed identical checksums (a scenario
+without a `Rules.txt` beside it does not run that way, on either build). No civilization is destroyed in these runs
+that changes them, and no golden changed.
+
 ## `CHANGELOG.md` (under `[Unreleased]`)
 
 ```markdown

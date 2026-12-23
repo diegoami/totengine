@@ -246,7 +246,7 @@ so keep them current by hand.
 | `CITY/Buy` | done | `Order::BuyProduction` | U20 | v0.14 | |
 | `CITY/Sell improvement` | done | `Order::SellImprovement` | U21 | v0.14 | |
 | `CITY/Info Support Improvements Happy panes` | done | `engine::city_info` | U21 | v0.15 | |
-| `CITY/Yield and improvement icons` | partial | client | original-frame.md §City window | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CITY/Yield and improvement icons` | implemented | client | original-frame.md §City window | — | [#568](https://github.com/diegoami/totengine/issues/568) |
 | `CITY/Activate or disband unit from Support` | missing | — | U21 limit | — | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `CITY/Rename city` | missing | — | — | — | [#610](https://github.com/diegoami/totengine/issues/610) |
 

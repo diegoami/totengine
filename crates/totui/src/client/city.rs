@@ -45,6 +45,55 @@ pub(super) fn spot(k: usize) -> (f64, f64) {
     )
 }
 
+/// Drawn size of a yield icon: the original's 10x10 cell at its city window's
+/// 150% (measured in `docs/manual/screenshots/original/city.png`).
+const YIELD_ICON: f64 = 15.;
+/// Inset of the icon row from the tile's left and right points.
+const YIELD_MARGIN: f64 = 12.;
+
+/// Where each icon of one tile's row starts and what it shows (`0x4de6c5..0x4de8a6`):
+/// food, then shields, then trade, centred on the tile. The step is one icon
+/// plus a pixel; a longer row overlaps (`0x51b770`), each icon drawn over the
+/// one before it.
+pub(super) fn yield_row(yields: [i32; 3]) -> Vec<(f64, &'static str)> {
+    let kinds: Vec<&'static str> = ["yield-food", "yield-shield", "yield-trade"]
+        .into_iter()
+        .zip(yields)
+        .flat_map(|(sprite, n)| std::iter::repeat_n(sprite, n.max(0) as usize))
+        .collect();
+    let n = kinds.len().max(1) as i32;
+    let avail = (RADIUS_SIZE.0 - 2. * YIELD_MARGIN) as i32;
+    let full = YIELD_ICON as i32 + 1;
+    let step = if n == 1 {
+        full
+    } else {
+        ((avail - full) / (n - 1)).clamp(1, full)
+    };
+    let left = f64::from((avail - step * n).max(0) / 2) + YIELD_MARGIN - RADIUS_SIZE.0 / 2.;
+    let kinds = if kinds.is_empty() {
+        vec!["yield-none"]
+    } else {
+        kinds
+    };
+    kinds
+        .into_iter()
+        .enumerate()
+        .map(|(i, sprite)| (left + f64::from(step * i as i32), sprite))
+        .collect()
+}
+
+fn yield_icons(draws: &mut Vec<Draw>, x: f64, y: f64, yields: [i32; 3]) {
+    for (dx, sprite) in yield_row(yields) {
+        draws.push(Draw::Sprite {
+            x: x + dx,
+            y: y - 7.,
+            w: YIELD_ICON,
+            h: YIELD_ICON,
+            sprite: sprite.into(),
+        });
+    }
+}
+
 /// Food Storage status: famine/deficit/blocked growth take precedence over
 /// the next-citizen estimate. The engine's growth phase keeps the current size
 /// when an Aqueduct/Sewer requirement blocks growth, so a finite estimate would
@@ -652,9 +701,6 @@ impl Client {
                     sprite: format!("city-{}", usize::from(c.size >= 8)),
                 });
             }
-            if t.worked {
-                draws.push(rect(x - 6., y - 28., 12., 10., style::GOLD));
-            }
             if !t.available && k != 20 {
                 draws.push(text(x - 22., y - 18., "×", style::TYPE_TITLE, style::WARN));
             }
@@ -675,16 +721,11 @@ impl Client {
                     });
                 }
             }
-            // Yields: the numeric triple is a deliberate compact choice; the
-            // measured 20x20 resource crops power the resources rows, but the
-            // per-tile icon layout is not implemented.
-            draws.push(text(
-                x - 30.,
-                y + 6.,
-                &format!("{}/{}/{}", t.yields[0], t.yields[1], t.yields[2]),
-                style::TYPE_SMALL,
-                style::WHITE,
-            ));
+            // Yields as the original's icons, on worked squares and the centre
+            // only (`0x4de661`); the Info pane has the selected square's figures.
+            if t.worked || k == 20 {
+                yield_icons(draws, x, y, t.yields);
+            }
         }
         // The information pane and its content.
         self.city_panel(draws, INFO_PANE);
@@ -698,5 +739,33 @@ impl Client {
                 style::WARN,
             ));
         }
+    }
+}
+
+#[cfg(test)]
+mod yield_tests {
+    use super::yield_row;
+
+    #[test]
+    fn a_tiles_icons_are_centred_and_overlap_when_they_do_not_fit() {
+        // Food, shields, trade, centred: three icons 16 apart over x - 60.
+        assert_eq!(
+            yield_row([2, 0, 1]),
+            [
+                (-24., "yield-food"),
+                (-8., "yield-food"),
+                (8., "yield-trade")
+            ]
+        );
+        // Six still fit the 96 between the margins; twelve step (96 - 16) / 11.
+        let six = yield_row([2, 2, 2]);
+        assert_eq!(six[1].0 - six[0].0, 16.);
+        let twelve = yield_row([5, 3, 4]);
+        assert_eq!(twelve.len(), 12);
+        assert!(twelve.windows(2).all(|w| w[1].0 - w[0].0 == 7.));
+        assert!(twelve[11].0 + 15. <= 60.);
+        // Nothing at all draws the original's marker.
+        assert_eq!(yield_row([0, 0, 0]), [(-8., "yield-none")]);
+        assert_eq!(yield_row([0, 0, 1]), [(-8., "yield-trade")]);
     }
 }

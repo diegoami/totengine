@@ -1757,7 +1757,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v3.json"
+        "../../../../docs/evidence/client-atlas-v4.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1766,7 +1766,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        150 + resources.rules.unit_names().len().min(80)
+        221 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -10492,4 +10492,39 @@ fn info_pane_lists_supplies_and_demands_once_the_owner_knows_trade() {
     assert!(shown.contains("Supplies: ?, (?), ?"), "{shown}");
     assert!(shown.contains("Demands: ?, ?, (?)"), "{shown}");
     assert_no_overlaps(&c, "Info with supplies");
+}
+
+#[test]
+fn radius_map_draws_yield_icons_on_worked_squares_and_the_centre_only() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let detail = c.view().unwrap().city_citizens[0].clone();
+    let expected: usize = detail
+        .radius
+        .iter()
+        .enumerate()
+        .filter(|(k, t)| t.worked || *k == 20)
+        .map(|(_, t)| city::yield_row(t.yields).len())
+        .sum();
+    let drawn = c
+        .frame()
+        .draws
+        .iter()
+        .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("yield-")))
+        .count();
+    assert_eq!(drawn, expected);
+    assert!(!texts_of(&c).iter().any(|t| t.matches('/').count() == 2));
+}
+fn texts_of(c: &Client) -> Vec<String> {
+    c.frame()
+        .draws
+        .into_iter()
+        .filter_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect()
 }

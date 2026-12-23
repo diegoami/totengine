@@ -219,7 +219,7 @@ impl Client {
                         if saleable {
                             b.push(Button {
                                 x: px + pw - 74.,
-                                y: py + 42. + row as f64 * 46.,
+                                y: py + 54. + row as f64 * 46.,
                                 w: 66.,
                                 h: 24.,
                                 label: "Sell…".into(),
@@ -425,10 +425,17 @@ impl Client {
                     .enumerate()
                 {
                     let y = py + 42. + row as f64 * 46.;
-                    draws.push(text(
+                    draws.push(Draw::Sprite {
                         x,
+                        y: y + 4.,
+                        w: 36.,
+                        h: 20.,
+                        sprite: format!("improvement-{}", item.id),
+                    });
+                    draws.push(text(
+                        x + 42.,
                         y,
-                        &short(&self.item_name(-(item.id as i8)), 20),
+                        &short(&self.item_name(-(item.id as i8)), 22),
                         style::TYPE_SMALL,
                         style::TEXT,
                     ));
@@ -442,7 +449,7 @@ impl Client {
                         format!("Upkeep: {} gold", item.upkeep)
                     };
                     draws.push(text(
-                        x,
+                        x + 42.,
                         y + 17.,
                         &status,
                         style::TYPE_SMALL,
@@ -460,7 +467,7 @@ impl Client {
                 }
                 draws.push(text(
                     x,
-                    py + 300.,
+                    py + 282.,
                     "Sale requires confirmation.",
                     style::TYPE_SMALL,
                     style::TEXT_DIM,

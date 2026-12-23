@@ -87,7 +87,7 @@ The city screen floats stone panels over the map, as the original:
   shields and turns, and `Choose production` / `Buy production` with its
   price / `Improvements / sell`.
 - **Radius map** in the centre, enlarged toward the original's size, with the
-  worker markers, the selected-tile outline and per-tile yields.
+  selected-tile outline and the yield icons of the worked squares.
 - **Title** top right: the name, `Population N`, `Treasury: N Gold` and the
   PgUp/PgDn city keys.
 - **Info / Support / Improvements / Happy** stacked keys and the information
@@ -119,12 +119,23 @@ Trade, so it has no lines to compare. Ours: the lines share the pane with the
 selected-tile text, a long list breaks after a comma, and the pane does not
 list the city's trade routes below them as the original does.
 
-Gaps: the measured `Icons.bmp` 20x20 crops draw the five City Resources
-markers and the map's research flask. Per-tile yield icons and improvement
-icons are deliberately not wired yet, so the radius keeps the numeric triple;
-that is an explicit choice, not a missing sheet. The city bitmap font is the
-same gap as the map screen; the exact panel stone crop is approximated as on
-the map screen.
+**Yield and improvement icons (track J, #568).** The radius map draws each
+worked square's yields, and the centre's, as the original's icons: the 10x10
+food, shield and trade cells of `Icons.bmp` at (49, 60, 71; 334), drawn 15x15
+as in `city.png` (matched there at pitch 16: food at x = 455, 471, shield at
+487). The layout is the original's (`0x4de52e..0x4de8c7`, step `0x51b770`):
+food, shields, trade in one row centred on the square, one icon plus a pixel
+apart; a row that does not fit between the margins (12 pixels, ours of a
+120-wide square) overlaps, each icon over the one before. A square with no
+output draws the sheet's fourth cell. The other squares show none, as the
+original; the `Info` panel keeps the selected square's figures. The gold
+worked marker of the earlier window is gone. The `Improvements` panel shows
+each improvement's and wonder's 36x20 picture (cells in `@IMPROVE` order,
+eight to a row from (343, 1)) beside its name; the original's list layout is
+not measured. The Isotrident fallback authors both sets of pictures. The
+measured 20x20 crops still draw the five City Resources markers and the map's
+research flask. The city bitmap font is the same gap as the map screen; the
+exact panel stone crop is approximated as on the map screen.
 
 ## Type and texture
 
@@ -251,9 +262,8 @@ City window:
       worker/specialist edit kept; footer-only buttons removed with their keys
       (keyboard shortcuts stay; a pointer user closes the city to reach the
       menus);
-- [x] the five City Resources markers and the map research flask from the
-      measured `Icons.bmp` crops; per-tile yield and improvement icons are
-      explicitly deferred;
+- [x] the five City Resources markers, the map research flask, the per-tile
+      yield icons and the improvement pictures from measured `Icons.bmp` crops;
 - [ ] the exact panel stone crop.
 
 Both clients:

@@ -10414,6 +10414,17 @@ fn inspection_picker_lists_original_saves_and_keeps_its_page_under_a_report() {
         link("Original/Save00.sav", "Original/Save99.sav");
         offered += 1;
     }
+    // One the player may not read (#768); root reads it all the same, and is offered it.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let locked = home.join("Original/Unreadable.sav");
+        fs::write(&locked, b"invalid").unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0)).unwrap();
+        if fs::File::open(&locked).is_ok() {
+            fs::remove_file(&locked).unwrap();
+        }
+    }
     let mut c = f.client();
     button(&mut c, "Inspect ToT save / scenario");
     assert_eq!(c.scenarios.len(), offered);

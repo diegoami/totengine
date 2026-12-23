@@ -5,6 +5,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+- The inspection picker does not offer a save the player may not read (#768).
+
 ## [0.29.0] — Ending a game — 2026-12-23
 
 ### Review round 2 of v0.29.0 (#760) fixes

@@ -133,3 +133,54 @@ Differences from the original, by choice or not ported:
 - Kill counters are not tracked (casualty weight is 0 by default). A loaded save starts with 0 turns of peace.
 - The spaceship is out of scope: its statistics `0x5519b3`, score lines `0x486bf6..0x486c87`, screen `0x45d360`
   and end reasons `0x470762`/`0x470771`.
+
+## Slice 4: clients
+
+- `Ctrl+R` and Game > Retire ask first (`@REALLYRETIRE`, No first and focused). Command+R stays the browser's reload,
+  and after the stale-host notice every key is the browser's (#750).
+- One ending screen: outcome, year, the `@SCORE` text (date limit, retirement), the score lines, the rating and title,
+  and after a conquest or the year 2020 the `@KEEPPLAYING` choices. The words come from the installation's `Game.txt`
+  and `Labels.txt` when the box opens; without them the client uses its own.
+- `desktop.rs` (not on the brief's list) got one line so that `Ctrl+R` reaches the desktop client.
+
+Omitted or different:
+
+- The videos (`0x4f3ec2`, `0x45c870`), the power graph `0x428681` and the hall of fame `0x42da0c`.
+- The rating title is taken from `@MALEFAME`: the engine records no leader gender.
+- After a defeat, a retirement or "No, I'm done." the client stays on the finished game; the original quits.
+- The future-technology score line is labelled in our words (its original label comes from the rules).
+
+## `CHANGELOG.md` (under `[Unreleased]`)
+
+```markdown
+### Ending a game
+
+- A game is won by conquest, lost when your civilization is destroyed, ended by the date limit (warning in 2000,
+  end in 2020) or retired from (`Ctrl+R`, Game > Retire), and shows the original's final score and rating
+  (#97, without the spaceship).
+```
+
+## `docs/evidence/README.md`
+
+```markdown
+## Ending a game (#97)
+
+`victory.json` and `victory-vectors.txt`: the original's final score `0x486a80`, date limit `0x473e70`,
+destroyed-civ test `0x48bb52` and rating `0x42c848`, run under Unicorn on synthetic worlds
+(`tools/victory_check.py`), replayed by `native_victory_*`.
+```
+
+## `docs/evidence/mutations/README.md` (table row)
+
+```markdown
+| `victory.json` | `crates/engine/src/victory.rs` | `victory` | 57 |
+```
+
+## `docs/ui/coverage-matrix.md`
+
+Replace the two rows:
+
+```markdown
+| `GAME/Retire` | Ctrl+R | partial | `engine::victory`, client | Menu and key; asks first; final score | open | [#97](https://github.com/diegoami/totengine/issues/97) |
+| `FLOW/Victory, defeat and score` | partial | `engine::victory` | U24 | — | [#97](https://github.com/diegoami/totengine/issues/97) |
+```

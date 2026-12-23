@@ -8,6 +8,7 @@ mod city_panels;
 pub mod desktop;
 #[cfg(any(feature = "desktop", test))]
 mod editor;
+mod ending;
 mod isotrident;
 mod paths;
 mod scenario;
@@ -446,6 +447,10 @@ enum Modal {
         path: String,
         lines: Vec<String>,
     },
+    /// The retirement confirmation ([`ending`]).
+    Retire(ending::Question),
+    /// The ending screen ([`ending`]).
+    Ending(ending::Screen),
 }
 /// A G list row: the city name and the native item's decoration
 /// (`0x5493c7`: the Settlers' polluted-tile count and the Airport marker);
@@ -551,6 +556,8 @@ enum Action {
     Research,
     Rates,
     Revolution,
+    /// Retire (`Ctrl+R`): asks first.
+    Retire,
     Science,
     Pedia,
     PediaSection(usize),
@@ -712,6 +719,9 @@ pub struct Client {
     /// the session's `event_serial` already taken into the queue.
     event_boxes: Vec<String>,
     event_seen: u64,
+    /// The end whose screen already opened, and the turn whose warning did ([`ending`]).
+    ending_seen: Option<(i16, &'static str)>,
+    warning_seen: Option<i16>,
     pub closed: bool,
     advancing: bool,
     saves: PathBuf,
@@ -802,6 +812,8 @@ impl Client {
             notice_turn: None,
             notice_unread: false,
             event_boxes: Vec::new(),
+            ending_seen: None,
+            warning_seen: None,
             event_seen: 0,
             saves,
             // An explicit home (e.g. CIVTOT_HOME) wins; otherwise the last
@@ -1012,6 +1024,8 @@ impl Client {
         self.notice_unread = false;
         self.event_boxes.clear();
         self.event_seen = 0;
+        self.ending_seen = None;
+        self.warning_seen = None;
     }
     /// Queues new scenario event TEXT boxes (#326) and opens the oldest as a
     /// pop-up once the human's turn has no other dialog or city window open
@@ -1053,6 +1067,7 @@ impl Client {
             self.reset_notices();
             return;
         };
+        self.sync_ending(&v);
         self.sync_event_boxes(&v);
         let turn = v.observation.turn;
         if v.notices.is_empty() || self.notice_turn == Some(turn) {
@@ -1611,7 +1626,7 @@ impl Client {
                         if self.view().is_some_and(|v| v.phase != Phase::Opponents) {
                             self.advancing = false;
                             self.schedule_turn_from_inspection();
-                            self.status=match self.view().unwrap().phase {Phase::Human=>"Your turn. Choose actions or resolve the required choice.",Phase::Eliminated=>"Your civilization has no units or cities. Load a checkpoint or start a new game.",Phase::TurnLimit=>"Turn limit reached. Save a checkpoint to preserve this game.",Phase::GameOver=>"Game over: scenario event. You can save a checkpoint, load a game or start a new game.",Phase::Opponents=>"Opponents playing"}.into();
+                            self.status=match self.view().unwrap().phase {Phase::Human=>"Your turn. Choose actions or resolve the required choice.",Phase::Eliminated=>"Your civilization has no units or cities. Load a checkpoint or start a new game.",Phase::TurnLimit=>"Turn limit reached. Save a checkpoint to preserve this game.",Phase::GameOver=>"Game over. You can save a checkpoint, load a game or start a new game.",Phase::Opponents=>"Opponents playing"}.into();
                             self.required();
                         }
                     }
@@ -1861,6 +1876,7 @@ impl Client {
                 "Shift+c" => self.action(Action::FindCity),
                 "t" => self.action(Action::HiddenTerrain),
                 "Shift+r" => self.action(Action::Revolution),
+                "Ctrl+r" => self.action(Action::Retire),
                 "F6" => self.action(Action::Science),
                 "F1" => self.action(Action::Report(ReportFamily::CityStatus)),
                 "F2" => self.action(Action::Report(ReportFamily::Defense)),
@@ -2078,6 +2094,7 @@ impl Client {
             Action::ReportFamily(family) => self.report_family(family),
             Action::ReportSort(column) => self.report_sort(Some(column)),
             Action::Revolution => self.open_revolution()?,
+            Action::Retire => self.open_retire()?,
             Action::Science => self.open_science()?,
             Action::GoalList => self.open_goal_list()?,
             Action::ClearGoal => self.set_goal(None)?,
@@ -2283,6 +2300,8 @@ impl Client {
                     | Modal::OriginalSaveReport { .. }
                     | Modal::Report { .. }
                     | Modal::Pedia { .. }
+                    | Modal::Retire(_)
+                    | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Quit => {
                         self.closed = true;
@@ -3985,6 +4004,7 @@ impl Client {
                 .chain(self.report_buttons())
                 .chain(self.pedia_buttons())
                 .chain(self.scenario_buttons(modal))
+                .chain(self.ending_buttons(modal))
             {
                 add(rb.x, rb.y, rb.w, rb.h, rb.label, rb.action);
             }
@@ -4036,6 +4056,8 @@ impl Client {
                         | Modal::OriginalSaves
                         | Modal::OriginalSaveReport { .. }
                         | Modal::Talks
+                        | Modal::Retire(_)
+                        | Modal::Ending(_)
                 )
             {
                 add(
@@ -4080,7 +4102,10 @@ impl Client {
                 );
             }
             // A required government choice has no cancel button (owner decision).
-            if !matches!(modal, Modal::Government { .. } | Modal::Talks) {
+            if !matches!(
+                modal,
+                Modal::Government { .. } | Modal::Talks | Modal::Retire(_) | Modal::Ending(_)
+            ) {
                 add(
                     572.,
                     595.,
@@ -4487,6 +4512,8 @@ impl Client {
                     Modal::OriginalSaveReport { .. } => "ToT save inspection",
                     Modal::NewGame => "Start a new game? Unsaved progress will be lost.",
                     Modal::Quit => "Close client? Save first if you want to resume.",
+                    Modal::Retire(question) => &question.title,
+                    Modal::Ending(screen) => screen.title,
                 }
                 .to_string(),
             };

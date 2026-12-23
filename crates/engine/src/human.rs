@@ -1634,6 +1634,19 @@ impl HumanSession {
         }
     }
 
+    /// What the ending screen names the human by: leader, civilization and difficulty.
+    pub fn score_names(&self) -> (String, String, u8) {
+        let world = &self.game.world;
+        let civ = world.civ_name(self.human);
+        let leader = world
+            .civs
+            .iter()
+            .find(|c| c.id == self.human)
+            .and_then(|c| c.names.first().cloned())
+            .unwrap_or_else(|| civ.clone());
+        (leader, civ, world.difficulty)
+    }
+
     pub fn phase(&self) -> Phase {
         if self.game.world.game_over.is_some() {
             Phase::GameOver

@@ -10156,3 +10156,176 @@ fn hidden_terrain_and_find_city_are_presentation_only() {
     assert!(js.contains("\"Shift+c\""), "play.js forwards Shift+c");
     assert!(js.contains("\"t\""));
 }
+
+/// Ending a game (#97): each end through the input path a player uses.
+mod endings {
+    use super::*;
+    use engine::victory::Cause;
+
+    fn game(f: &Fixture) -> Client {
+        let mut c = f.client();
+        c.civs = 2;
+        start(&mut c);
+        c
+    }
+    fn shown(c: &Client, needle: &str) -> bool {
+        c.frame()
+            .draws
+            .iter()
+            .any(|d| matches!(d, Draw::Text { text, .. } if text.contains(needle)))
+    }
+    fn cause(c: &Client) -> Option<Cause> {
+        c.view().unwrap().ending.map(|e| e.cause)
+    }
+    fn end_round(c: &mut Client) {
+        key(c, "Ctrl+n");
+        // Ending with a unit still to move asks first.
+        if matches!(c.modal, Some(Modal::Confirm { .. })) {
+            key(c, "Enter");
+        }
+        for _ in 0..2000 {
+            if c.view().unwrap().phase != Phase::Opponents {
+                return;
+            }
+            input(c, Input::Tick);
+        }
+        panic!("opponents never returned control");
+    }
+    fn edit_world(c: &mut Client, edit: impl FnOnce(&mut engine::WorldState)) {
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        session.edit_world_for_tests(|w, _| edit(w));
+    }
+
+    #[test]
+    fn retiring_asks_first_then_shows_the_score_and_survives_a_load() {
+        let f = Fixture::new();
+        let mut c = game(&f);
+        key(&mut c, "Ctrl+r");
+        assert!(matches!(c.modal, Some(Modal::Retire(_))), "{}", c.status);
+        // No is first and focused: Enter keeps the game.
+        key(&mut c, "Enter");
+        assert!(c.modal.is_none());
+        assert_eq!(cause(&c), None);
+
+        // The Game menu entry reaches the same question.
+        button(&mut c, "Retire…");
+        button(&mut c, "Yes");
+        assert_eq!(cause(&c), Some(Cause::Retired));
+        assert!(matches!(c.modal, Some(Modal::Ending(_))), "{}", c.status);
+        for needle in [
+            "You have retired.",
+            "Year: ",
+            "CIVILIZATION SCORE",
+            "Citizens",
+            "Achievements",
+            "Barbarians",
+            "Total Score",
+            "CIVILIZATION RATING",
+        ] {
+            assert!(shown(&c, needle), "{needle}");
+        }
+        let saved = c.checkpoint().unwrap();
+        key(&mut c, "Enter");
+        assert!(c.modal.is_none());
+        key(&mut c, "Ctrl+r");
+        assert!(c.modal.is_none(), "a finished game cannot retire again");
+        assert_eq!(c.checkpoint().unwrap(), saved);
+
+        storage::save(&f.saves(), "retired", &saved).unwrap();
+        let mut restored = f.client();
+        button(&mut restored, "Load engine checkpoint");
+        edit(&mut restored, "retired");
+        key(&mut restored, "Enter");
+        assert_eq!(restored.checkpoint().unwrap(), saved);
+        assert!(matches!(restored.modal, Some(Modal::Ending(_))));
+    }
+
+    #[test]
+    fn retiring_uses_the_installations_words_in_their_order() {
+        let f = Fixture::new();
+        fs::write(
+            f.rules_root().join("Original/Game.txt"),
+            "@REALLYRETIRE\n@title=Synthetic title\nSynthetic question?\n\nSynthetic stay\nSynthetic leave\n\n@SCORE\nIn %STRING2 ended %STRING0 of the %STRING1.\n",
+        )
+        .unwrap();
+        let mut c = game(&f);
+        key(&mut c, "Ctrl+r");
+        assert!(shown(&c, "Synthetic title") && shown(&c, "Synthetic question?"));
+        let labels: Vec<_> = c.buttons().into_iter().map(|b| b.label).collect();
+        let at = |l: &str| labels.iter().position(|x| x == l).unwrap();
+        assert!(at("Synthetic stay") < at("Synthetic leave"));
+        button(&mut c, "Synthetic leave");
+        assert!(shown(&c, "ended "), "the history line");
+        assert!(!shown(&c, "%STRING"));
+    }
+
+    #[test]
+    fn disbanding_every_settler_shows_the_defeat() {
+        let f = Fixture::new();
+        let mut c = game(&f);
+        for _ in 0..8 {
+            if cause(&c).is_some() {
+                break;
+            }
+            key(&mut c, "Shift+d");
+            key(&mut c, "Enter");
+        }
+        assert_eq!(cause(&c), Some(Cause::Defeat), "{}", c.status);
+        assert!(shown(&c, "Your civilization has been destroyed."));
+        let labels: Vec<_> = c.buttons().into_iter().map(|b| b.label).collect();
+        assert!(labels.iter().any(|l| l == "Close [Enter]"), "{labels:?}");
+    }
+
+    #[test]
+    fn the_last_rivals_loss_shows_the_conquest_and_play_may_go_on() {
+        let f = Fixture::new();
+        let mut c = game(&f);
+        edit_world(&mut c, |w| {
+            for u in w.units.iter_mut().filter(|u| u.owner == 2) {
+                u.id = 0;
+            }
+        });
+        key(&mut c, " ");
+        assert_eq!(cause(&c), Some(Cause::Conquest), "{}", c.status);
+        assert!(shown(&c, "You have conquered the world."));
+        assert!(shown(&c, "Bonus Score"));
+        button(&mut c, "Yes, keep playing.");
+        assert_eq!(cause(&c), None);
+        assert_eq!(c.view().unwrap().phase, Phase::Human);
+        assert!(c.modal.is_none());
+    }
+
+    #[test]
+    fn the_year_2000_warns_and_2020_ends_the_game() {
+        let f = Fixture::new();
+        let mut c = game(&f);
+        let turn_of = |c: &Client, year| {
+            let mut found = None;
+            let session = &c.loaded.as_ref().unwrap().session;
+            let v = session.view();
+            let difficulty = session.score_names().2;
+            for t in 1..2000i16 {
+                let y = engine::calendar::year(t, difficulty, 0, Default::default());
+                if y == year {
+                    found = Some(t);
+                    break;
+                }
+            }
+            assert_eq!(v.observation.turn, 1);
+            found.unwrap()
+        };
+        let (warn, end) = (turn_of(&c, 2000), turn_of(&c, 2020));
+        edit_world(&mut c, |w| w.turn = warn - 1);
+        end_round(&mut c);
+        assert!(shown(&c, "Your retirement is planned"), "{}", c.status);
+        key(&mut c, "Enter");
+        edit_world(&mut c, |w| w.turn = end - 1);
+        end_round(&mut c);
+        assert_eq!(cause(&c), Some(Cause::DateLimit), "{}", c.status);
+        assert!(shown(&c, "Your reign has reached its final year."));
+        assert!(shown(&c, "CIVILIZATION SCORE"));
+        button(&mut c, "No, I'm done.");
+        assert_eq!(cause(&c), Some(Cause::DateLimit));
+        assert!(c.modal.is_none());
+    }
+}

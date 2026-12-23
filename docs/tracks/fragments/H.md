@@ -98,3 +98,14 @@ Rating window (`0x42c848`..`0x42c919`): `rating = factor * final / 100` with fac
   destroys a civ already when it has no city and no Settlers unit.
 - A destroyed computer civ is not restarted by a new tribe (only the civil war hosts a new civ), and its other units stay.
 - Turns of peace are not tracked. The scenario turn limit `0x5f5ea8` is not parsed (`tot-kit`).
+
+## Slice 2: kernel and probe
+
+`tools/victory_check.py` runs the unpatched `0x486a80`, `0x473e70`, the head of `0x48bb52` and `0x42c848..0x42c91e`
+under Unicorn on synthetic worlds (city slot 0 and unit slot 0 live included) and writes
+`docs/evidence/victory-vectors.txt` and `victory.json` (1500 score, 500 date, 750 destroyed-civ, 500 rating cases;
+two runs are byte-identical). `engine::victory` is the port; `native_victory_*` replays every vector.
+
+Mutations (`docs/evidence/mutations/victory.json`, 57): all killed. One equivalent left out of the list:
+`rating`'s `.unwrap_or(1)` is never taken, since the final score is not negative (`total` is floored at 0) and
+`1*1/3 == 0`. The clamp of `difficulty` to 5 only guards an out-of-range byte.

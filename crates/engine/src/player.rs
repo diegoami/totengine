@@ -2054,17 +2054,23 @@ impl Game {
                 continue;
             };
             let mut last = None;
+            let tribe = self.restarts(civ);
             self.world.begin_civ_turn(&self.rules, civ);
             for _ in 0..ACTION_CAP {
                 let obs = self.world.observe(&self.rules, civ, last.take());
                 let order = player.act(&obs);
                 let result = self.submit(civ, order);
-                if order == Order::EndTurn || self.world.game_over.is_some() {
+                if order == Order::EndTurn
+                    || self.world.game_over.is_some()
+                    || self.restarts(civ) != tribe
+                {
                     break;
                 }
                 last = Some(result);
             }
-            self.players[civ as usize] = Some(player);
+            if self.restarts(civ) == tribe {
+                self.players[civ as usize] = Some(player);
+            }
         }
         self.close_turn();
     }

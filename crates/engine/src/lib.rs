@@ -78,6 +78,7 @@ pub mod region;
 pub mod reinforce;
 pub mod removal;
 pub mod research;
+mod restart;
 pub mod rng;
 pub mod sabotage;
 pub mod saved_knowledge;

@@ -1,0 +1,403 @@
+use super::*;
+use crate::ai::AiV1;
+use crate::campaign::{AiPolicy, Campaign};
+use crate::newgame::NewGameConfig;
+use crate::player::Game;
+use crate::victory::Cause;
+
+const CAMPAIGN: &str = include_str!("../../tests/fixtures/campaign-rules.txt");
+
+/// Twenty-one leaders, leader `i` of colour `colour(i)`, male and female names, trait by `i`.
+fn leaders(colour: impl Fn(usize) -> usize) -> String {
+    let mut text = String::from("\n@LEADERS\n");
+    for i in 0..21 {
+        text.push_str(&format!(
+            "Man {i}, Woman {i}, {}, {}, 0, People {i}, Own {i}, 0, 0, {}\n",
+            i % 2,
+            colour(i),
+            i % 3,
+        ));
+    }
+    text
+}
+
+fn rules_with(extra: &str) -> Rules {
+    tot_kit::parse_rules(&format!("{CAMPAIGN}{extra}"))
+}
+
+fn rules() -> Rules {
+    rules_with(&leaders(|i| i % 7 + 1))
+}
+
+fn config(civilizations: u8) -> NewGameConfig {
+    NewGameConfig {
+        civilizations,
+        gameplay_seed: 7,
+        world: crate::worldgen::WorldConfig {
+            seed: 7,
+            ..Default::default()
+        },
+        ..NewGameConfig::default()
+    }
+}
+
+fn game(civilizations: u8, rules: Rules) -> Game {
+    let mut g = Game::generated(config(civilizations), rules).unwrap();
+    for civ in 1..=civilizations {
+        g.players[usize::from(civ)] = Some(Box::new(AiV1::new(&g.rules, 7, civ)));
+    }
+    g
+}
+
+/// The civ loses every unit and city, without anybody noticing yet.
+fn wipe(g: &mut Game, civ: u8) {
+    for u in g.world.units.iter_mut().filter(|u| u.owner == civ) {
+        u.id = 0;
+    }
+    for c in g.world.cities.iter_mut() {
+        if c.owner & 15 == u16::from(civ) {
+            c.city_id = 0;
+        }
+    }
+}
+
+fn units_of(g: &Game, civ: u8) -> Vec<&Unit> {
+    g.world
+        .units
+        .iter()
+        .filter(|u| u.id != 0 && u.owner == civ)
+        .collect()
+}
+
+#[test]
+fn a_destroyed_tribe_is_restarted_in_its_slot() {
+    let mut g = game(3, rules());
+    g.world.diplomacy[1][2] = 0x2005;
+    g.world.diplomacy[2][1] = 0x2005;
+    g.world.treasury[2] = 90;
+    g.world.governments[2] = 4;
+    g.world.research[2].progress = 17;
+    g.world.techs[2] = [0xff; 13];
+    g.world.ai_state.reputation[2] = 3;
+    g.world.ai_state.leader_ids = [0, 0, 1, 2, 0, 0, 0, 0];
+    g.world.map.visible.iter_mut().for_each(|t| *t |= 0b100);
+    g.world.map.known_improvements[1]
+        .iter_mut()
+        .for_each(|t| *t = 3);
+    wipe(&mut g, 2);
+    let tiles = g.world.map.visible.len();
+    g.check_endings();
+
+    assert_eq!(g.world.living_civs(), [1, 2, 3]);
+    assert_eq!(g.ending(), None);
+    let units = units_of(&g, 2);
+    assert_eq!(units.len(), 1, "one unit before turn 20");
+    let u = units[0];
+    assert_eq!(g.rules.unit_role(usize::from(u.type_id)), Some(5));
+    assert_eq!((u.home, u.damage, u.veteran), (0xff, 0, false));
+    assert!(u.moves_left > 0);
+    // The record is the initializer's.
+    assert_eq!(
+        g.world.diplomacy[1][2], 0,
+        "no contact or treaty carries over"
+    );
+    assert_eq!(g.world.diplomacy[2][1], 0);
+    assert_eq!(g.world.treasury[2], 0);
+    assert_eq!(g.world.governments[2], 1);
+    assert_eq!(g.world.research[2], tot_kit::ResearchState::default());
+    assert_eq!(g.world.techs[2], [0; 13]);
+    assert_eq!(g.world.ai_state.reputation[2], 0);
+    assert!(g.world.ai_state.attitudes[1][2] >= 10);
+    assert_eq!(
+        g.world.ai_state.attitudes[1][2],
+        g.world.ai_state.attitudes[2][1]
+    );
+    assert!(g.world.ai_state.alive_mask & 0b100 != 0);
+    // A new leader of the slot's colour (2), not used yet, and its rates.
+    let leader = g.world.ai_state.leader_ids[2];
+    assert!(leader == 8 || leader == 15, "{leader}");
+    assert_eq!(g.world.science_rates[2], (leader % 3 + 3) as u8);
+    assert_eq!(g.world.tax_rates[2], 9 - g.world.science_rates[2]);
+    // The map is hidden but for the start, and nothing is remembered.
+    let seen = g
+        .world
+        .map
+        .visible
+        .iter()
+        .filter(|&&t| t & 0b100 != 0)
+        .count();
+    assert!(seen > 0 && seen <= 21 && seen < tiles, "{seen}");
+    assert!(g.world.map.known_improvements[1].iter().all(|&t| t == 0));
+    assert!(g.players[2].is_none(), "the old tribe's plans go with it");
+    assert_eq!(g.restarts(2), 1);
+    assert_eq!(g.restarts(1), 0);
+    // A generated game keeps its labels.
+    assert_eq!(g.world.civ_name(2), "Civilization 2");
+}
+
+#[test]
+fn other_civs_forget_the_old_tribes_cities_knowledge() {
+    let mut g = game(2, rules());
+    let settler = g.world.units.iter().position(|u| u.owner == 1).unwrap();
+    let city = g.world.found_city(&g.rules, settler).unwrap();
+    g.world.cities[city].known_to |= 0b100;
+    g.end.standing_for_tests(0b110);
+    wipe(&mut g, 2);
+    g.check_endings();
+    assert_eq!(g.world.cities[city].known_to & 0b100, 0);
+}
+
+#[test]
+fn a_named_game_takes_the_new_leaders_names() {
+    let mut g = game(2, rules());
+    for c in &mut g.world.civs {
+        c.plural = format!("Scenario people {}", c.id);
+    }
+    wipe(&mut g, 2);
+    g.check_endings();
+    let leader = g.world.ai_state.leader_ids[2];
+    let civ = g.world.civs.iter().find(|c| c.id == 2).unwrap();
+    assert_eq!(civ.plural, format!("People {leader}"));
+    let female = g.world.ai_state.civ_flags[2] & 0x200 != 0;
+    let who = if female { "Woman" } else { "Man" };
+    assert_eq!(
+        civ.names,
+        [
+            format!("{who} {leader}"),
+            format!("People {leader}"),
+            format!("Own {leader}")
+        ]
+    );
+}
+
+#[test]
+fn the_no_restart_bit_keeps_the_slot_dead() {
+    let mut g = game(3, rules());
+    g.world.game_flags |= 0x100;
+    wipe(&mut g, 2);
+    g.check_endings();
+    assert_eq!(g.world.living_civs(), [1, 3]);
+    assert_eq!(g.world.ai_state.alive_mask & 0b100, 0);
+    assert!(g.players[2].is_some(), "no new tribe, nothing to replace");
+    assert_eq!(g.restarts(2), 0);
+    assert_eq!(g.ending(), None, "two civilizations are left");
+}
+
+#[test]
+fn a_failed_restart_then_counts_for_conquest() {
+    let mut g = game(2, rules());
+    g.world.game_flags |= 0x100;
+    wipe(&mut g, 2);
+    g.check_endings();
+    let ending = g.ending().unwrap();
+    assert_eq!((ending.cause, ending.civ), (Cause::Conquest, Some(1)));
+}
+
+#[test]
+fn no_tribe_starts_after_the_turn_limit() {
+    // `350 - 35 * difficulty` is 280 at difficulty 2.
+    for (turn, restarted) in [(280, true), (281, false)] {
+        let mut g = game(2, rules());
+        g.world.turn = turn;
+        wipe(&mut g, 2);
+        g.check_endings();
+        assert_eq!(g.restarts(2) == 1, restarted, "turn {turn}");
+        assert_eq!(g.ending().is_none(), restarted);
+    }
+}
+
+#[test]
+fn a_late_tribe_gets_more_units_where_no_human_sees() {
+    let extra = format!(
+        "{}\n@INITIAL_SETTINGS\n{}",
+        leaders(|i| i % 7 + 1),
+        "0, 0, 2\n".repeat(21)
+    );
+    for (turn, expected) in [(20, vec![0]), (21, vec![0, 0]), (41, vec![0, 0, 2])] {
+        let mut g = game(2, rules_with(&extra));
+        g.world.turn = turn;
+        wipe(&mut g, 2);
+        g.check_endings();
+        let mut kinds: Vec<u8> = units_of(&g, 2).iter().map(|u| u.type_id).collect();
+        kinds.sort_unstable();
+        assert_eq!(kinds, expected, "turn {turn}");
+    }
+}
+
+#[test]
+fn a_slot_without_a_leader_stays_dead() {
+    // Every leader has colour 1: civ 2 has none.
+    let mut g = game(3, rules_with(&leaders(|_| 1)));
+    wipe(&mut g, 2);
+    g.check_endings();
+    assert_eq!(g.world.living_civs(), [1, 3]);
+    assert_eq!(g.restarts(2), 0);
+}
+
+#[test]
+fn a_leader_used_before_fails_the_restart() {
+    // All three leaders of colour 2 have been used 200 times: the roll `rand() % 201` is not 0.
+    let mut g = game(2, rules());
+    for l in [1, 8, 15] {
+        for _ in 0..200 {
+            g.end.mark_leader_for_tests(l);
+        }
+    }
+    wipe(&mut g, 2);
+    g.check_endings();
+    assert_eq!(g.restarts(2), 0);
+    assert_eq!(g.ending().unwrap().cause, Cause::Conquest);
+}
+
+#[test]
+fn no_start_position_keeps_the_slot_dead() {
+    let mut g = game(2, rules());
+    g.world.map.terrain.iter_mut().for_each(|t| *t = 10);
+    wipe(&mut g, 2);
+    g.check_endings();
+    assert_eq!(g.restarts(2), 0);
+    assert_eq!(g.ending().unwrap().cause, Cause::Conquest);
+}
+
+#[test]
+fn the_human_is_never_restarted() {
+    let mut g = game(3, rules());
+    g.world.human_mask = 0b100;
+    g.world.map.visible.iter_mut().for_each(|t| *t |= 0b100);
+    wipe(&mut g, 2);
+    g.check_endings();
+    assert_eq!(g.ending().unwrap().cause, Cause::Defeat);
+    assert_eq!(g.world.living_civs(), [1, 3]);
+    assert!(
+        g.world.map.visible.iter().all(|&t| t & 0b100 != 0),
+        "the human keeps the map"
+    );
+}
+
+#[test]
+fn the_barbarians_are_never_restarted() {
+    let mut g = game(2, rules());
+    let before = g.world.checksum();
+    let mut uses = [0; LEADERS];
+    assert!(!restart(&mut g.world, &g.rules, 0, 0b110, &mut uses));
+    assert_eq!(uses, [0; LEADERS]);
+    assert_eq!(g.world.living_civs(), [1, 2]);
+    assert_eq!(g.world.checksum(), before);
+}
+
+#[test]
+fn two_destructions_in_one_round_both_restart() {
+    let mut g = game(3, rules());
+    wipe(&mut g, 2);
+    wipe(&mut g, 3);
+    g.check_endings();
+    assert_eq!(g.world.living_civs(), [1, 2, 3]);
+    assert_eq!((g.restarts(2), g.restarts(3)), (1, 1));
+    assert_eq!(g.ending(), None);
+    let at: Vec<(u16, u16)> = [2, 3]
+        .iter()
+        .flat_map(|&c| units_of(&g, c).into_iter().map(|u| (u.x, u.y)))
+        .collect();
+    assert_ne!(at[0], at[1]);
+}
+
+#[test]
+fn two_destructions_with_no_restart_are_a_conquest() {
+    let mut g = game(3, rules());
+    g.world.game_flags |= 0x100;
+    wipe(&mut g, 2);
+    wipe(&mut g, 3);
+    g.check_endings();
+    let ending = g.ending().unwrap();
+    assert_eq!((ending.cause, ending.civ), (Cause::Conquest, Some(1)));
+}
+
+#[test]
+fn one_restart_and_one_failure_leave_the_game_on() {
+    // Civ 3 has no leader of its colour; civ 2 has.
+    let mut g = game(3, rules_with(&leaders(|i| 1 + i % 2)));
+    wipe(&mut g, 2);
+    wipe(&mut g, 3);
+    g.check_endings();
+    assert_eq!(g.world.living_civs(), [1, 2]);
+    assert_eq!(g.ending(), None);
+}
+
+#[test]
+fn boot_counts_one_leader_per_civ() {
+    let g = game(2, rules());
+    let mut world = g.world.clone();
+    world.ai_state.leader_ids = [0, 7, 15, 0, 0, 0, 0, 0];
+    let uses = initial_uses(&world, &g.rules, 0b110);
+    let taken: Vec<usize> = (0..LEADERS).filter(|&l| uses[l] != 0).collect();
+    // Leader 7 is of colour 1 and leader 15 of colour 2.
+    assert_eq!(taken, [7, 15]);
+    // A leader of another colour: the first of the civ's own.
+    world.ai_state.leader_ids = [0, 1, 0, 0, 0, 0, 0, 0];
+    let uses = initial_uses(&world, &g.rules, 0b110);
+    let taken: Vec<usize> = (0..LEADERS).filter(|&l| uses[l] != 0).collect();
+    assert_eq!(taken, [0, 1]);
+}
+
+#[test]
+fn rules_without_leaders_give_each_civ_three() {
+    let rows = leader_rows(&rules_with(""));
+    for civ in 1..=7i16 {
+        assert_eq!(rows.iter().filter(|r| r.colour == civ).count(), 3);
+    }
+}
+
+/// The destruction comes through orders, so a replay of the log meets it again.
+#[test]
+fn an_order_log_replays_the_restart() {
+    let mut g = game(2, rules());
+    let settler = g.world.units.iter().position(|u| u.owner == 2).unwrap();
+    let unit_id = g.world.units[settler].id;
+    let cfg = config(2);
+    g.world.begin_civ_turn(&g.rules, 2);
+    g.submit(2, crate::player::Order::Disband { unit: settler });
+    assert!(g.world.units[settler].id != unit_id);
+    assert_eq!(g.restarts(2), 1);
+    g.close_turn();
+    let replayed = Game::replay_generated(cfg, rules(), g.log()).unwrap();
+    assert_eq!(replayed.world.checksum(), g.world.checksum());
+    assert_eq!(replayed.restarts(2), 1);
+}
+
+/// An AI-only campaign in which a tribe is destroyed in play and restarted, and its checkpoint.
+/// The units hit hard and defend weakly, so that a tribe falls early.
+#[test]
+fn a_campaign_with_a_restart_replays() {
+    let settings = include_str!("../../tests/fixtures/builtin-settings.txt");
+    let settings = settings.split("@LEADERS").next().unwrap();
+    let fierce = format!(
+        "{}{}{settings}",
+        CAMPAIGN.replace("1a, 2d", "9a, 1d"),
+        leaders(|i| i % 7 + 1)
+    );
+    let rules = || tot_kit::parse_rules(&fierce);
+    let mut cfg = config(7);
+    cfg.world.width = 32;
+    cfg.world.height = 24;
+    cfg.world.land_percent = 70;
+    cfg.world.seed = 1;
+    cfg.gameplay_seed = 1;
+    let mut campaign = Campaign::with_policy(cfg, rules(), AiPolicy::BuiltIn1).unwrap();
+    let restarts = |c: &Campaign| (1..8).map(|civ| c.game.restarts(civ)).sum::<u8>();
+    while restarts(&campaign) == 0 {
+        assert!(campaign.rounds() < 80, "no tribe fell");
+        campaign.advance(1).unwrap();
+    }
+    let civ = (1..8).find(|&c| campaign.game.restarts(c) != 0).unwrap();
+    assert!(campaign.game.world.living_civs().contains(&civ));
+    assert!(
+        campaign.game.players[usize::from(civ)].is_some(),
+        "the new tribe has a player"
+    );
+    // On into the new tribe's life, which includes its own end in this setup.
+    campaign.advance(10).unwrap();
+    let text = campaign.checkpoint();
+    let restored = Campaign::restore(rules(), &text).unwrap();
+    assert_eq!(restored.checkpoint(), text);
+    assert_eq!(restarts(&restored), restarts(&campaign));
+}

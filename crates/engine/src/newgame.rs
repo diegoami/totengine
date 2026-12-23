@@ -146,7 +146,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
                 && rules.unit_move(t).is_some_and(|m| m > 0)
         })
         .ok_or("Rules need an initially available land settler for all active civs")?;
-    let generated = worldgen::generate(config.world)?;
+    let generated = worldgen::generate_shaped(config.world, config.options.shape)?;
     let n = generated.terrain.len();
     let mut landmass = vec![0u8; n];
     let mut values = vec![0i16; 256];

@@ -13,6 +13,7 @@ use tot_kit::Rules;
 use crate::combat::CrtRand;
 use crate::newgame::NewGameConfig;
 use crate::restart::{leader_rows, LeaderRow, LEADERS};
+use crate::worldgen::Shape;
 use crate::{Civ, WorldState};
 
 /// The original's name box holds 23 characters.
@@ -90,10 +91,12 @@ pub struct Options {
     /// The original's barbarian activity 0..=3.
     pub barbarians: u8,
     pub tribes: Tribes,
+    pub shape: Shape,
 }
 
 impl Options {
     pub fn validate(&self) -> Result<(), String> {
+        self.shape.validate()?;
         if self.barbarians > 3 {
             return Err("barbarian activity is 0..3".into());
         }
@@ -130,6 +133,17 @@ impl Options {
                 }
             }
         }
+        let s = self.shape;
+        for (key, value) in [
+            ("form", s.form),
+            ("climate", s.climate),
+            ("temperature", s.temperature),
+            ("age", s.age),
+        ] {
+            if value != 0 {
+                words.push(format!("{key}={value}"));
+            }
+        }
         words
     }
 
@@ -140,7 +154,16 @@ impl Options {
                 .parse::<u8>()
                 .map_err(|_| "invalid generated-game setup".to_string())
         };
+        let setting = || {
+            value
+                .parse::<i8>()
+                .map_err(|_| "invalid generated-game setup".to_string())
+        };
         match key {
+            "form" => self.shape.form = setting()?,
+            "climate" => self.shape.climate = setting()?,
+            "temperature" => self.shape.temperature = setting()?,
+            "age" => self.shape.age = setting()?,
             "barbarians" => self.barbarians = number()?,
             "tribes" if value == "1" => self.tribes = Tribes::Rivals,
             "tribe" => {

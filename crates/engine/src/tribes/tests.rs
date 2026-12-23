@@ -2,7 +2,7 @@ use super::*;
 use crate::campaign::{AiPolicy, Campaign};
 use crate::human::HumanSession;
 use crate::player::Game;
-use crate::worldgen::WorldConfig;
+use crate::worldgen::{Shape, WorldConfig};
 
 const CAMPAIGN: &str = include_str!("../../tests/fixtures/campaign-rules.txt");
 const SETTINGS: &str = include_str!("../../tests/fixtures/builtin-settings.txt");
@@ -41,6 +41,7 @@ fn config(options: Options) -> NewGameConfig {
 fn player(leader: u8) -> Options {
     Options {
         barbarians: 2,
+        shape: Default::default(),
         tribes: Tribes::Player(Player {
             leader,
             female: true,
@@ -68,6 +69,7 @@ fn choices_give_a_canonical_version_two_descriptor() {
     assert_eq!(NewGameConfig::from_descriptor(&text).unwrap(), c);
     let rivals = config(Options {
         barbarians: 0,
+        shape: Default::default(),
         tribes: Tribes::Rivals,
     });
     assert_eq!(rivals.descriptor(), "2 2 80 50 47 7 7 3 2 tribes=1");
@@ -110,6 +112,7 @@ fn every_rival_gets_a_tribe_of_its_slot() {
     for seed in 0..20 {
         let mut c = config(Options {
             barbarians: 1,
+            shape: Default::default(),
             tribes: Tribes::Rivals,
         });
         c.gameplay_seed = seed;
@@ -138,6 +141,7 @@ fn rivals_vary_with_the_seed_and_sometimes_change_gender() {
     for seed in 0..60 {
         let mut c = config(Options {
             barbarians: 0,
+            shape: Default::default(),
             tribes: Tribes::Rivals,
         });
         c.gameplay_seed = seed;
@@ -184,6 +188,7 @@ fn the_players_tribe_takes_its_slot_and_rivals_take_the_others() {
 fn the_defaults_of_a_chosen_tribe_are_the_leaders() {
     let c = config(Options {
         barbarians: 0,
+        shape: Default::default(),
         tribes: Tribes::Player(Player {
             leader: 6,
             female: false,
@@ -228,6 +233,7 @@ fn a_tribe_campaign_replays_and_differs_from_the_plain_one() {
     let rules = rules();
     let c = config(Options {
         barbarians: 3,
+        shape: Default::default(),
         tribes: Tribes::Rivals,
     });
     let mut a = Campaign::with_policy(c, rules.clone(), AiPolicy::BuiltIn1).unwrap();
@@ -320,6 +326,7 @@ fn barbarian_activity_reaches_the_world() {
         let mut g = Game::generated(
             config(Options {
                 barbarians: level,
+                shape: Default::default(),
                 tribes: Tribes::None,
             }),
             rules.clone(),
@@ -340,6 +347,7 @@ fn a_civil_war_names_the_new_civ_after_its_leader() {
     let rules = rules();
     let mut c = config(Options {
         barbarians: 0,
+        shape: Default::default(),
         tribes: Tribes::Rivals,
     });
     c.civilizations = 3;
@@ -375,4 +383,30 @@ fn a_civil_war_names_the_new_civ_after_its_leader() {
         .iter()
         .filter(|c| c.id != new)
         .all(|c| c.plural != w.civ_name(new)));
+}
+
+#[test]
+fn world_shape_words_round_trip_and_the_neutral_setting_adds_none() {
+    let c = config(Options {
+        shape: Shape {
+            form: -1,
+            climate: 1,
+            temperature: -1,
+            age: 1,
+        },
+        ..Options::default()
+    });
+    let text = c.descriptor();
+    assert_eq!(
+        text,
+        "2 2 80 50 47 7 7 3 2 form=-1 climate=1 temperature=-1 age=1"
+    );
+    assert_eq!(NewGameConfig::from_descriptor(&text).unwrap(), c);
+    for bad in ["form=2", "form=0", "age=-2", "climate=x"] {
+        let text = format!("2 2 80 50 47 7 7 3 2 {bad}");
+        assert!(NewGameConfig::from_descriptor(&text).is_err(), "{bad}");
+    }
+    let g = Game::generated(c, rules()).unwrap();
+    let plain = Game::generated(config(Options::default()), rules()).unwrap();
+    assert_ne!(g.world.map.terrain, plain.world.map.terrain);
 }

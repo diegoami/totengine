@@ -4,6 +4,10 @@
 //! sea level and latitude/moisture biomes are engine policy. `.MP` export
 //! uses the already decoded stock slot layout; original-game import is not
 //! claimed by a successful round trip through our format decoder.
+//!
+//! [`Shape`] carries the choices of the original's "Customize World" boxes (#567). Only the
+//! questions are the original's: what each setting does here is our own shift of this
+//! generator's parameters, and the neutral setting is exactly the unshaped world.
 use crate::rng::{GameRng, OrigRng};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -30,6 +34,45 @@ impl Default for WorldConfig {
             land_percent: 47,
         }
     }
+}
+
+/// The world-shape choices, each -1, 0 (today's world) or 1, in the order of the original's boxes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Shape {
+    /// Archipelago, varied, continents.
+    pub form: i8,
+    /// Arid, normal, wet.
+    pub climate: i8,
+    /// Cool, temperate, warm.
+    pub temperature: i8,
+    /// 3, 4 or 5 billion years: a young world is rough, an old one worn down.
+    pub age: i8,
+}
+
+impl Shape {
+    pub fn validate(&self) -> Result<(), String> {
+        if [self.form, self.climate, self.temperature, self.age]
+            .iter()
+            .any(|v| !(-1..=1).contains(v))
+        {
+            return Err("world shape settings are -1, 0 or 1".into());
+        }
+        Ok(())
+    }
+}
+
+/// Elevation smoothing passes for archipelago, varied and continents: more passes give fewer,
+/// larger landmasses.
+const FORM_PASSES: [usize; 3] = [4, 12, 40];
+/// Moisture (0..1000) added per step of climate.
+const CLIMATE_MOISTURE: i32 = 150;
+/// Latitude (0 at the equator, 1000 at the poles) removed per step of temperature.
+const TEMPERATURE_LATITUDE: i32 = 100;
+/// Relief (0..1000) removed per step of age.
+const AGE_RELIEF: i32 = 90;
+
+fn shift(value: u32, delta: i32) -> u32 {
+    (value as i32 + delta).clamp(0, 1000) as u32
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,6 +131,11 @@ fn field(config: WorldConfig, rng: &mut OrigRng, passes: usize) -> Vec<u32> {
 }
 
 pub fn generate(config: WorldConfig) -> Result<GeneratedWorld, String> {
+    generate_shaped(config, Shape::default())
+}
+
+pub fn generate_shaped(config: WorldConfig, shape: Shape) -> Result<GeneratedWorld, String> {
+    shape.validate()?;
     if !(32..=256).contains(&config.width)
         || !config.width.is_multiple_of(2)
         || !(16..=256).contains(&config.height)
@@ -98,9 +146,17 @@ pub fn generate(config: WorldConfig) -> Result<GeneratedWorld, String> {
         );
     }
     let mut rng = OrigRng::new(config.seed);
-    let elevation = field(config, &mut rng, 12);
+    let elevation = field(config, &mut rng, FORM_PASSES[(shape.form + 1) as usize]);
     let moisture = field(config, &mut rng, 5);
     let relief = field(config, &mut rng, 2);
+    let moisture: Vec<u32> = moisture
+        .into_iter()
+        .map(|m| shift(m, CLIMATE_MOISTURE * i32::from(shape.climate)))
+        .collect();
+    let relief: Vec<u32> = relief
+        .into_iter()
+        .map(|r| shift(r, -AGE_RELIEF * i32::from(shape.age)))
+        .collect();
     let count = elevation.len();
     let land_count = (count * usize::from(config.land_percent) + 50) / 100;
     let mut order: Vec<usize> = (0..count).collect();
@@ -110,6 +166,10 @@ pub fn generate(config: WorldConfig) -> Result<GeneratedWorld, String> {
         let y = i / usize::from(config.width / 2);
         let latitude = (2 * y as i32 + 1 - i32::from(config.height)).unsigned_abs() * 1000
             / u32::from(config.height);
+        let latitude = shift(
+            latitude,
+            -TEMPERATURE_LATITUDE * i32::from(shape.temperature),
+        );
         terrain[i] = if latitude > 940 || (latitude > 900 && moisture[i] > 500) {
             7
         } else if latitude > 880 {
@@ -338,5 +398,119 @@ mod tests {
                 (256 * usize::from(land_percent) + 50) / 100
             );
         }
+    }
+
+    fn shaped(seed: u32, shape: Shape) -> GeneratedWorld {
+        let config = WorldConfig {
+            seed,
+            ..WorldConfig::default()
+        };
+        generate_shaped(config, shape).unwrap()
+    }
+
+    /// The land tiles of the four terrains, summed over eight seeds.
+    fn count(shape: Shape, terrains: &[u8]) -> usize {
+        (1..=8)
+            .map(|seed| {
+                let h = shaped(seed, shape).terrain_histogram();
+                terrains.iter().map(|&t| h[usize::from(t)]).sum::<usize>()
+            })
+            .sum()
+    }
+
+    /// The land regions, and the share of the land in the largest one, over eight seeds.
+    fn regions(shape: Shape) -> (usize, usize) {
+        let (mut regions, mut largest) = (0, 0);
+        for seed in 1..=8 {
+            let world = shaped(seed, shape);
+            let mut seen: Vec<bool> = world.terrain.iter().map(|&t| t == 10).collect();
+            let mut biggest = 0;
+            for i in 0..seen.len() {
+                if seen[i] {
+                    continue;
+                }
+                seen[i] = true;
+                regions += 1;
+                let (mut stack, mut size) = (vec![i], 0);
+                while let Some(at) = stack.pop() {
+                    size += 1;
+                    for j in neighbors(world.config, at) {
+                        if !seen[j] {
+                            seen[j] = true;
+                            stack.push(j);
+                        }
+                    }
+                }
+                biggest = biggest.max(size);
+            }
+            let land = world.terrain.iter().filter(|&&t| t != 10).count();
+            largest += biggest * 100 / land;
+        }
+        (regions, largest / 8)
+    }
+
+    fn with(edit: impl Fn(&mut Shape)) -> Shape {
+        let mut shape = Shape::default();
+        edit(&mut shape);
+        shape
+    }
+
+    #[test]
+    fn the_neutral_shape_is_the_unshaped_world() {
+        for seed in [0, 1, 7, u32::MAX] {
+            let config = WorldConfig {
+                seed,
+                ..WorldConfig::default()
+            };
+            assert_eq!(
+                generate(config).unwrap(),
+                generate_shaped(config, Shape::default()).unwrap()
+            );
+        }
+        assert!(generate_shaped(WorldConfig::default(), with(|s| s.age = 2)).is_err());
+    }
+
+    #[test]
+    fn land_form_moves_the_landmasses() {
+        let (arch, mid, continents) = (
+            regions(with(|s| s.form = -1)),
+            regions(Shape::default()),
+            regions(with(|s| s.form = 1)),
+        );
+        assert!(
+            arch.0 > mid.0 && mid.0 > continents.0,
+            "{arch:?} {mid:?} {continents:?}"
+        );
+        assert!(
+            arch.1 < mid.1 && mid.1 < continents.1,
+            "{arch:?} {mid:?} {continents:?}"
+        );
+    }
+
+    /// Desert and plains are dry, forest, jungle and swamp wet; tundra and glacier cold;
+    /// hills and mountains rough.
+    #[test]
+    fn climate_temperature_and_age_move_the_terrain_mix() {
+        const DRY: &[u8] = &[0, 1];
+        const WET: &[u8] = &[3, 8, 9];
+        const COLD: &[u8] = &[6, 7];
+        const ROUGH: &[u8] = &[4, 5];
+        for (set, rising, falling) in [
+            (
+                (|s: &mut Shape, v| s.climate = v) as fn(&mut Shape, i8),
+                WET,
+                DRY,
+            ),
+            (|s: &mut Shape, v| s.temperature = v, &[9][..], COLD),
+        ] {
+            let at = |v| with(|s| set(s, v));
+            for (low, high) in [(-1, 0), (0, 1)] {
+                assert!(count(at(low), rising) < count(at(high), rising));
+                assert!(count(at(low), falling) > count(at(high), falling));
+            }
+        }
+        let age = |v: i8| with(|s| s.age = v);
+        assert!(count(age(-1), ROUGH) > count(age(0), ROUGH));
+        assert!(count(age(0), ROUGH) > count(age(1), ROUGH));
     }
 }

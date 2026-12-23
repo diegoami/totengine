@@ -2614,6 +2614,71 @@ fn victory_peace_turns_count_from_turn_200() {
     assert_eq!(s.game.score(1).peace, 6);
 }
 
+/// Rename (#610): a checkpointed command that changes only the name, holds
+/// what the original's record holds, and is seen by other civilizations.
+#[test]
+fn rename_city_is_validated_replayed_and_seen_by_others() {
+    let mut s = session(1);
+    choose(&mut s);
+    let unit = s.view().units[0];
+    send(&mut s, Command::BeginFound { unit });
+    let Some(Decision::Founding { id, .. }) = s.decision else {
+        panic!()
+    };
+    send(
+        &mut s,
+        Command::NameCity {
+            decision: id,
+            name: CityName::new("Athena").unwrap(),
+        },
+    );
+    choose(&mut s);
+    let city = s.view().cities[0];
+    let before = s.checkpoint("authored-test-resources-v1");
+    let refused = [
+        (city, "Sixteen letters!"),
+        (city, "Αθήνα"),
+        (
+            Entity {
+                slot: city.slot,
+                id: city.id + 1,
+            },
+            "Sparta",
+        ),
+    ];
+    for (city, name) in refused {
+        let request = Request {
+            civ: 1,
+            revision: s.revision,
+            id: 900,
+            command: Command::RenameCity {
+                city,
+                name: CityName::new(name).unwrap(),
+            },
+        };
+        assert!(s.submit(request).is_err(), "{name}");
+        assert_eq!(s.checkpoint("authored-test-resources-v1"), before);
+    }
+    let mut expected = s.game.world.cities[city.slot].clone();
+    expected.name = "Fifteen chars é".into();
+    send(
+        &mut s,
+        Command::RenameCity {
+            city,
+            name: CityName::new("Fifteen chars é").unwrap(),
+        },
+    );
+    assert_eq!(s.game.world.cities[city.slot], expected);
+    assert_eq!(s.view().observation.cities[0].name, "Fifteen chars é");
+    let resumed = round_trip(&s);
+    assert_eq!(resumed.view().observation.cities[0].name, "Fifteen chars é");
+    let c = &s.game.world.cities[city.slot];
+    let tile = s.game.world.map.stored_index(c.x, c.y).unwrap();
+    s.game.world.map.visible[tile] |= 1 << 2;
+    let other = s.game.world.observe(&s.game.rules, 2, None);
+    assert!(other.cities.iter().any(|c| c.name == "Fifteen chars é"));
+}
+
 /// The campaign rules give every leader colour 1, so civ 1 is the one that can restart.
 #[test]
 fn restart_gives_the_new_tribe_a_player_and_replays() {

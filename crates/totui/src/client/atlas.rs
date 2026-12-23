@@ -9,6 +9,8 @@ pub struct Sprite {
 pub struct Atlas {
     pub sprites: BTreeMap<String, Sprite>,
 }
+/// Improvements 1..=39 and wonders 40..=67.
+pub(super) const IMPROVEMENT_PICTURES: u32 = 68;
 impl Atlas {
     pub fn load(resources: &Resources) -> Result<Self, String> {
         if resources.isotrident.is_some() {
@@ -246,6 +248,47 @@ impl Atlas {
                     pink: true,
                     ..Default::default()
                 },
+            )?;
+        }
+        // The radius map's per-tile yields (#568): the 10x10 cells of food,
+        // shields, trade and the "no output" marker the original draws
+        // (`0x4de529..0x4de8c7`, sprite arrays `0x5ee0f0` and `0x5efac8`).
+        for (name, x) in [
+            ("yield-food", 49),
+            ("yield-shield", 60),
+            ("yield-trade", 71),
+            ("yield-none", 82),
+        ] {
+            add(
+                name.into(),
+                "icons",
+                Rect {
+                    x,
+                    y: 334,
+                    w: 10,
+                    h: 10,
+                },
+                Mask {
+                    matte: true,
+                    pink: true,
+                    ..Default::default()
+                },
+            )?;
+        }
+        // The improvement and wonder pictures (#568): 36x20 cells of
+        // `Icons.bmp` in `@IMPROVE` order, eight to a row from (343, 1) with a
+        // one-pixel magenta grid.
+        for id in 1..IMPROVEMENT_PICTURES {
+            add(
+                format!("improvement-{id}"),
+                "icons",
+                Rect {
+                    x: 343 + (id % 8) * 37,
+                    y: 1 + (id / 8) * 21,
+                    w: 36,
+                    h: 20,
+                },
+                Mask::default(),
             )?;
         }
         for size in 0..2 {

@@ -1466,6 +1466,25 @@ fn shift_drag_sends_the_selected_unit_to_the_released_tile() {
     assert_eq!(pos(&c), start_at);
     assert_ne!(orders(&c), Some(engine::goto::GOTO));
 
+    // Game Options, mouse movement off (#610): a drag and a click on the
+    // neighbouring tile only inspect.
+    c.moving = true;
+    c.options.mouse_move = false;
+    let id = c.receipts.len() as u64 + 1;
+    c.input(c.revision, id, Input::Drag { x: px, y: py })
+        .unwrap();
+    assert_eq!(pos(&c), start_at, "{}", c.status);
+    let near = known_land(&c)
+        .iter()
+        .rev()
+        .map(|&(at, _)| at)
+        .next()
+        .expect("a neighbouring tile");
+    let (nx, ny) = pixel(&mut c, near);
+    input(&mut c, Input::Click { x: nx, y: ny });
+    assert_eq!(pos(&c), start_at, "{}", c.status);
+    c.options.mouse_move = true;
+
     // Off the map a drag is a click on whatever it lands on: a menu title.
     let title = c
         .buttons()
@@ -1757,7 +1776,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v3.json"
+        "../../../../docs/evidence/client-atlas-v4.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1766,7 +1785,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        150 + resources.rules.unit_names().len().min(80)
+        221 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -10449,4 +10468,250 @@ fn city_window_reaches_every_editable_specialist() {
         .buttons()
         .iter()
         .any(|b| matches!(b.action, Action::SpecialistPage)));
+}
+
+#[test]
+fn info_pane_lists_supplies_and_demands_once_the_owner_knows_trade() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.cities[0].route_supply = [0, -8, 13];
+            w.cities[0].route_demand = [15, 4, -2];
+        });
+    c.refresh();
+    open_city(&mut c);
+    let lines = |c: &Client| -> Vec<String> {
+        c.frame()
+            .draws
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Text { text, .. } => Some(text),
+                _ => None,
+            })
+            .collect()
+    };
+    assert!(!lines(&c).iter().any(|t| t.starts_with("Supplies")));
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let civ = (w.cities[0].owner & 15) as usize;
+            w.techs[civ][84 / 8] |= 1 << (84 % 8);
+        });
+    c.refresh();
+    let shown = lines(&c).join("\n");
+    // The synthetic rules carry no @CARAVAN names; a used good is bracketed.
+    assert!(shown.contains("Supplies: ?, (?), ?"), "{shown}");
+    assert!(shown.contains("Demands: ?, ?, (?)"), "{shown}");
+    assert_no_overlaps(&c, "Info with supplies");
+}
+
+#[test]
+fn radius_map_draws_yield_icons_on_worked_squares_and_the_centre_only() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let detail = c.view().unwrap().city_citizens[0].clone();
+    let expected: usize = detail
+        .radius
+        .iter()
+        .enumerate()
+        .filter(|(k, t)| t.worked || *k == 20)
+        .map(|(_, t)| city::yield_row(t.yields).len())
+        .sum();
+    let drawn = c
+        .frame()
+        .draws
+        .iter()
+        .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("yield-")))
+        .count();
+    assert_eq!(drawn, expected);
+    assert!(!texts_of(&c).iter().any(|t| t.matches('/').count() == 2));
+}
+fn texts_of(c: &Client) -> Vec<String> {
+    c.frame()
+        .draws
+        .into_iter()
+        .filter_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Homes a second unit of the founder's type at city 0, on the city tile.
+fn add_supported_unit(c: &mut Client) -> u32 {
+    let id = 9001;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let city = w.cities[0].clone();
+            let mut unit = w.units[0].clone();
+            unit.id = id;
+            unit.type_id = 0;
+            unit.owner = (city.owner & 15) as u8;
+            unit.home = 0;
+            unit.x = city.x;
+            unit.y = city.y;
+            unit.moves_left = 3;
+            unit.orders = 0xff;
+            w.units.push(unit);
+        });
+    c.refresh();
+    id
+}
+
+#[test]
+fn city_window_unit_rows_activate_or_disband() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let id = add_supported_unit(&mut c);
+    let slot = c
+        .view()
+        .unwrap()
+        .units
+        .iter()
+        .find(|u| u.id == id)
+        .unwrap()
+        .slot;
+    open_city(&mut c);
+    for panel in ["Info", "Support"] {
+        button(&mut c, panel);
+        assert_no_overlaps(&c, panel);
+        assert!(c.buttons().iter().any(|b| b.label == "Unit…"), "{panel}");
+    }
+    // Activate closes the window and selects the unit where it can act.
+    button(&mut c, "Unit…");
+    assert!(matches!(c.modal, Some(Modal::CityUnit { .. })));
+    button(&mut c, "Activate ");
+    key(&mut c, "Enter");
+    assert!(!c.city_open && c.modal.is_none(), "{}", c.status);
+    assert_eq!(c.active.map(|e| e.slot), Some(slot));
+    assert!(c.moving, "{}", c.status);
+    // Disband asks first; "No" keeps the unit, "Yes" removes it.
+    open_city(&mut c);
+    button(&mut c, "Support");
+    button(&mut c, "Unit…");
+    button(&mut c, "Disband ");
+    key(&mut c, "Enter");
+    assert!(
+        matches!(c.modal, Some(Modal::Confirm { .. })),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    assert!(c.view().unwrap().units.iter().any(|u| u.id == id));
+    assert!(c.city_open);
+    button(&mut c, "Unit…");
+    button(&mut c, "Disband ");
+    key(&mut c, "Enter");
+    key(&mut c, "Enter");
+    assert!(
+        !c.view().unwrap().units.iter().any(|u| u.id == id),
+        "{}",
+        c.status
+    );
+    assert!(c.city_open && c.modal.is_none(), "{}", c.status);
+}
+
+/// Rename in the city window (#610): the field starts with the current name,
+/// Cancel leaves it, a name the record cannot hold is refused, and the new
+/// name reaches the title, the map label and a restored checkpoint.
+#[test]
+fn city_window_rename_changes_the_name_everywhere_and_replays() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let name = |c: &Client| c.view().unwrap().observation.cities[0].name.clone();
+    button(&mut c, "Rename");
+    assert_eq!(c.entry_meta().unwrap().value, "Athena");
+    assert_no_overlaps(&c, "rename");
+    edit(&mut c, "Sparta");
+    key(&mut c, "Escape");
+    assert!(c.city_open && c.modal.is_none(), "{}", c.status);
+    assert_eq!(name(&c), "Athena");
+    button(&mut c, "Rename");
+    for bad in ["", "   ", "Sixteen letters!", "Αθήνα"] {
+        edit(&mut c, bad);
+        let id = c.receipts.len() as u64 + 1;
+        let _ = c.input(
+            c.revision,
+            id,
+            Input::Key {
+                key: "Enter".into(),
+            },
+        );
+        assert!(matches!(c.modal, Some(Modal::Rename { .. })), "{bad:?}");
+        assert_eq!(name(&c), "Athena", "{bad:?}");
+    }
+    // Leading blanks become underscores, as in the original's dialog.
+    edit(&mut c, "  Málaga ");
+    key(&mut c, "Enter");
+    assert!(c.city_open && c.modal.is_none(), "{}", c.status);
+    assert_eq!(name(&c), "__Málaga");
+    assert!(texts_of(&c).iter().any(|t| t == "__Málaga"));
+    let saved = c.checkpoint().unwrap();
+    key(&mut c, "Escape");
+    assert!(
+        texts_of(&c).iter().any(|t| t.contains("__Málaga")),
+        "map label"
+    );
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "renamed");
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    edit(&mut c, "renamed");
+    key(&mut c, "Enter");
+    assert_eq!(name(&c), "__Málaga", "{}", c.status);
+    assert_eq!(c.checkpoint().unwrap(), saved);
+}
+
+/// Game Options (#610): Ctrl+O and the Game menu open it, both rows start on,
+/// switching them off stops mouse movement and Enter closing the city, and
+/// the choice is kept for the next client.
+#[test]
+fn game_options_act_and_persist() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    key(&mut c, "Ctrl+o");
+    assert!(matches!(c.modal, Some(Modal::Options)), "{}", c.status);
+    assert_no_overlaps(&c, "options");
+    button(&mut c, "[x] Move units with the mouse");
+    button(&mut c, "[x] Enter closes the city window");
+    assert!(!c.options.mouse_move && !c.options.enter_closes_city);
+    key(&mut c, "Escape");
+    button(&mut c, "Game options…");
+    assert!(matches!(c.modal, Some(Modal::Options)));
+    key(&mut c, "Escape");
+    let again = f.client();
+    assert!(!again.options.mouse_move && !again.options.enter_closes_city);
+    open_city(&mut c);
+    key(&mut c, "Enter");
+    assert!(c.city_open, "Enter leaves the window open");
+    key(&mut c, "Escape");
+    assert!(!c.city_open);
+    // Back on, Enter closes it again.
+    key(&mut c, "Ctrl+o");
+    button(&mut c, "[ ] Enter closes the city window");
+    key(&mut c, "Escape");
+    open_city(&mut c);
+    key(&mut c, "Enter");
+    assert!(!c.city_open, "{}", c.status);
 }

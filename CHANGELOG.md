@@ -14,6 +14,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   scenario forbids it, the game is too far on or there is no leader or start position for it (#97). Saved
   checkpoints of games in which a computer tribe was destroyed no longer restore.
 
+### City window
+
+- Both clients: the city window's Info panel lists the three commodities the city supplies and demands once the owner knows Trade, a
+  commodity already carried by a route in parentheses (#566).
+- Both clients: a unit in the city window's Support list or among the units present can be activated (closing the window) or disbanded
+  after a confirmation (#561).
+- Both clients: the radius map shows worked squares' yields as the original's food, shield and trade icons (other squares no longer show
+  figures; the Info panel has the selected square's), and the Improvements panel shows each improvement's picture (#568).
+- Both clients: a city can be renamed from its window (1 to 15 Latin-1 characters, as the original's record holds); the new name shows
+  on the map and in the reports and survives a checkpoint (#610).
+- Both clients: Game Options (`Ctrl+O`, Game menu) turns mouse movement and "Enter closes the city window" on or off (#610); the
+  choice is saved beside the saves.
+
 ### Follow-ups
 
 - Both clients: paging inside a save inspection report keeps the file list's page (#372); the inspection picker lists only the SAV files directly in `Original`

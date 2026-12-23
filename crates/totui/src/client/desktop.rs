@@ -110,6 +110,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
             Keycode::X => Some("Ctrl+x".into()),
             Keycode::G => Some("Ctrl+g".into()),
             Keycode::R => Some("Ctrl+r".into()),
+            Keycode::O => Some("Ctrl+o".into()),
             _ => None,
         };
     }

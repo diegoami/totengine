@@ -21,6 +21,56 @@ const ROWS: [&str; 3] = ["Tax", "Luxury", "Science"];
 /// Vertical step between Settings rows (seven rows fit above the footer note).
 const SETTINGS_STEP: f64 = 52.;
 
+const OPTIONS_FORMAT: &str = "totengine-game-options 1";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GameOption {
+    MouseMove,
+    EnterClosesCity,
+}
+
+/// The original's Game Options that have an effect here. Both start on, which
+/// is how the client behaved without them. Client preferences: nothing here
+/// reaches the engine or a checkpoint.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct GameOptions {
+    format: String,
+    pub(super) mouse_move: bool,
+    pub(super) enter_closes_city: bool,
+}
+
+impl GameOptions {
+    fn path(saves: &std::path::Path) -> Option<std::path::PathBuf> {
+        saves.parent().map(|p| p.join("game-options.json"))
+    }
+
+    /// Any failure to read means the defaults.
+    pub(super) fn load(saves: &std::path::Path) -> Self {
+        Self::path(saves)
+            .filter(|p| std::fs::metadata(p).is_ok_and(|m| m.len() <= 4096))
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|bytes| serde_json::from_slice::<Self>(&bytes).ok())
+            .filter(|o| o.format == OPTIONS_FORMAT)
+            .unwrap_or_else(|| Self {
+                format: OPTIONS_FORMAT.into(),
+                mouse_move: true,
+                enter_closes_city: true,
+            })
+    }
+
+    /// Write then rename; a failure leaves the previous file in place.
+    fn save(&self, saves: &std::path::Path) -> Result<(), String> {
+        let path = Self::path(saves).ok_or("no options path")?;
+        let text = serde_json::to_string(self).map_err(|e| e.to_string())?;
+        let temp = path.with_extension("json.new");
+        std::fs::create_dir_all(path.parent().ok_or("no parent")?)
+            .and_then(|_| std::fs::write(&temp, text))
+            .and_then(|_| std::fs::rename(&temp, &path))
+            .map_err(|e| e.to_string())
+    }
+}
+
 pub(super) fn government_name(id: u8) -> String {
     GOVERNMENTS
         .get(id as usize)
@@ -287,7 +337,8 @@ impl Client {
             | Modal::Help
             | Modal::Contacts
             | Modal::Messages
-            | Modal::Settings => Ok(Some(true)),
+            | Modal::Settings
+            | Modal::Options => Ok(Some(true)),
             Modal::Pedia { .. } => {
                 self.pedia_accept()?;
                 Ok(Some(false))
@@ -375,7 +426,8 @@ impl Client {
                 | Modal::Help
                 | Modal::Contacts
                 | Modal::Messages
-                | Modal::Settings,
+                | Modal::Settings
+                | Modal::Options,
             ) => {
                 self.modal = None;
                 true
@@ -528,6 +580,18 @@ impl Client {
                     );
                 }
             }
+            Modal::Options => {
+                for (i, (option, label, on)) in self.option_rows().into_iter().enumerate() {
+                    add(
+                        212.,
+                        162. + i as f64 * SETTINGS_STEP,
+                        600.,
+                        30.,
+                        format!("[{}] {label}", if on { "x" } else { " " }),
+                        Action::ToggleOption(option),
+                    );
+                }
+            }
             Modal::Messages => {
                 if self.notice_log.len() > super::MESSAGE_ROWS {
                     add(212., 529., 120., 28., "Newer".into(), Action::Page(-1));
@@ -584,6 +648,63 @@ impl Client {
                 self.enhancements.message_dock,
             ),
         ]
+    }
+
+    /// Game Options rows in the original's order (`@GAMEOPTIONS`).
+    fn option_rows(&self) -> [(GameOption, &'static str, bool); 2] {
+        [
+            (
+                GameOption::MouseMove,
+                "Move units with the mouse",
+                self.options.mouse_move,
+            ),
+            (
+                GameOption::EnterClosesCity,
+                "Enter closes the city window",
+                self.options.enter_closes_city,
+            ),
+        ]
+    }
+
+    fn option_draws(&self, draws: &mut Vec<Draw>) {
+        for (i, line) in [
+            "A click beside the selected unit, or a drag, moves it. Keys always move.",
+            "Enter on a newly opened city window closes it. Esc always closes it.",
+        ]
+        .iter()
+        .enumerate()
+        {
+            draws.push(text(
+                222.,
+                196. + i as f64 * SETTINGS_STEP,
+                line,
+                style::TYPE_SMALL,
+                style::TEXT_DIM,
+            ));
+        }
+        draws.push(text(
+            212.,
+            196. + 2. * SETTINGS_STEP,
+            "Saved beside your saves for both clients.",
+            style::TYPE_SMALL,
+            style::TEXT,
+        ));
+    }
+
+    pub(super) fn toggle_option(&mut self, option: GameOption) {
+        let (flag, name) = match option {
+            GameOption::MouseMove => (&mut self.options.mouse_move, "Mouse movement"),
+            GameOption::EnterClosesCity => (
+                &mut self.options.enter_closes_city,
+                "Enter closes the city window",
+            ),
+        };
+        *flag = !*flag;
+        let state = if *flag { "on" } else { "off" };
+        self.status = match self.options.save(&self.saves) {
+            Ok(()) => format!("{name}: {state}."),
+            Err(why) => format!("{name}: {state} for this session (not saved: {why})."),
+        };
     }
 
     fn settings_draws(&self, draws: &mut Vec<Draw>) {
@@ -674,6 +795,10 @@ impl Client {
         // Settings also opens from the setup screen, before any game exists.
         if matches!(modal, Modal::Settings) {
             self.settings_draws(draws);
+            return;
+        }
+        if matches!(modal, Modal::Options) {
+            self.option_draws(draws);
             return;
         }
         if matches!(
@@ -876,7 +1001,7 @@ impl Client {
             }
             Modal::Help => help_draws(draws),
             Modal::Messages => self.message_draws(draws),
-            Modal::Settings => {}
+            Modal::Settings | Modal::Options => {}
             Modal::Notice { lines, .. } => {
                 // Long scenario event boxes (#326) use a tighter step.
                 let step = if lines.len() > 8 { 26. } else { 40. };

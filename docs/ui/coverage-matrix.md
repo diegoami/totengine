@@ -58,7 +58,7 @@ screens:
 
 | Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- | --- |
-| `GAME/Game Options` | Ctrl+O | missing | — | U25 (end-turn, mouse movement, advice, Enter closes city) | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `GAME/Game Options` | Ctrl+O | partial | client preference | U25; two of `@GAMEOPTIONS`'s eleven rows (mouse movement, Enter closes city) | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `GAME/Graphic Options` | Ctrl+P | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `GAME/City Report Options` | Ctrl+E | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `GAME/Multiplayer Options` | Ctrl+Y | out-of-scope | — | [feasibility](../feasibility.md): DirectPlay multiplayer out of scope | — | |
@@ -246,9 +246,9 @@ so keep them current by hand.
 | `CITY/Buy` | done | `Order::BuyProduction` | U20 | v0.14 | |
 | `CITY/Sell improvement` | done | `Order::SellImprovement` | U21 | v0.14 | |
 | `CITY/Info Support Improvements Happy panes` | done | `engine::city_info` | U21 | v0.15 | |
-| `CITY/Yield and improvement icons` | partial | client | original-frame.md §City window | — | [#568](https://github.com/diegoami/totengine/issues/568) |
-| `CITY/Activate or disband unit from Support` | missing | — | U21 limit | — | [#561](https://github.com/diegoami/totengine/issues/561) |
-| `CITY/Rename city` | missing | — | — | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `CITY/Yield and improvement icons` | done | client | original-frame.md §City window | — | [#568](https://github.com/diegoami/totengine/issues/568) |
+| `CITY/Activate or disband unit from Support` | done | `Order::Disband` and unit activation; a row's `Unit…` popup in the Support list and the units present (ours: the native Support-list popup `@CHILDCLICK` offers map and go-home choices, the unit popup `0x4e5643` activates and disbands) | U21 limit; original-frame.md §City window | — | [#561](https://github.com/diegoami/totengine/issues/561) |
+| `CITY/Rename city` | done | `Order::RenameCity` | client; engine `rename_city_is_validated_replayed_and_seen_by_others` | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 
 ### Map and units
 
@@ -258,7 +258,7 @@ so keep them current by hand.
 | `MAP-SCREEN/Move and attack` | done | `Order::Move`; naval battles and stack kill (`0x541425`); a human's attack on a civ under treaty and capture of its city ask the incident check `0x53aede` (masks `0xD`/`0xE`, `engine::treatymove`, `Order::MoveSure`/`OccupySure`), an alliance is refused, an attack ends the treaties (MAKEAGGRESSION); AI attacks keep ignoring treaties (engine policy); a land unit's step onto an ally's city is the original's rest (`allied_rest`); aircraft and ships never rested natively; not ported: the treaty-break consequences `0x44af04` | U30; evidence §T1-6 combat, §Unit losses | v0.12 | |
 | `MAP-SCREEN/Capture city` | partial | `Order::OccupyCity` | evidence §Military capture subkernels | v0.12 | [#113](https://github.com/diegoami/totengine/issues/113) |
 | `MAP-SCREEN/Stack activation chooser` | done | client selection | U30 | open | |
-| `MAP-SCREEN/Mouse movement preference` | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `MAP-SCREEN/Mouse movement preference` | done | client preference | U25; Game Options | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `MAP-SCREEN/Edge and drag scrolling` | missing | — | discovery §Known gaps | — | [#610](https://github.com/diegoami/totengine/issues/610) |
 
 ### Mechanics without a menu entry
@@ -269,7 +269,7 @@ so keep them current by hand.
 | `MECH/Sea cargo` | partial | `engine::transport` (boarding, carrying, landfall: `0x54c69b`); `engine::losses` (cargo lost with its ship, Trireme loss) | evidence §Sea transport, §Unit losses | open | [#563](https://github.com/diegoami/totengine/issues/563) |
 | `MECH/Air fuel and range` | partial | `engine::air` (one-point steps, turns aloft, refuelling, crashes, `FIGHTER`/`OCCUPY`, missiles, Carriers: `0x54c69b`); helicopter attrition in `engine::upkeep` (`0x471cdf`); helicopter capture in `engine::capture` and the missile strike in `engine::air` (`0x54e6e8`); airlift and paradrop in `engine::airdrop` (`0x54a474`, `0x549316`); fuel on the unit panel in `chrome` (`0x533329`); the Go To fuel budget missing | evidence §Air units, §Turn-start unit upkeep, §Taking an undefended city, §Airlift and Paradrop, §Unit panel fuel | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `MECH/Unit healing` | done | `engine::upkeep` (turn-start pass `0x471cdf`: fortress, nearest city, Barracks/Airport/Port Facility, airbases, sentries waking); resting in an allied city (`0x54d1ca`) missing | evidence §Turn-start unit upkeep | — | [#564](https://github.com/diegoami/totengine/issues/564) |
-| `MECH/Caravan routes and wonder help` | partial | `engine::caravan` (the arrival menu `0x54bf25`, also at a Go To's destination, Help build wonder; the menu-less route at a foreign city on a step or a Go To), `engine::trade_route` (Establish trade route `0x4338a8`: the bonus and the slots), `engine::supply_demand` (the supply/demand refresh `0x430232`; the city window's supply/demand lines `0x4c6208` not shown) on both clients; `engine::trade_routes` (recurring income) | evidence §Caravan arrival, §Establish trade route, §Supply and demand, §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |
+| `MECH/Caravan routes and wonder help` | partial | `engine::caravan` (the arrival menu `0x54bf25`, also at a Go To's destination, Help build wonder; the menu-less route at a foreign city on a step or a Go To), `engine::trade_route` (Establish trade route `0x4338a8`: the bonus and the slots), `engine::supply_demand` (the supply/demand refresh `0x430232`; the city window's Info pane lines `Supplies:` / `Demands:` `0x4e5d1e` for an owner who knows Trade, a carried commodity in parentheses; the pane's trade-route list after them is not shown) on both clients; `engine::trade_routes` (recurring income) | evidence §Caravan arrival, §Establish trade route, §Supply and demand, §Recurring trade-route arrows | — | [#566](https://github.com/diegoami/totengine/issues/566) |
 | `MECH/Diplomat and spy missions` | partial | `engine::diplomat` (the Spy Options menu `0x4a53ab`, the computer's choice, Establish Embassy, Investigate City, Steal Technology `0x4a5f29`, Industrial Sabotage `0x4a67b2`, Poison Water `0x4a7053`, Plant Nuclear `0x4a7247` with the blast `0x540a13`/`0x570b62` (`engine::nuclear`) and Incite a Revolt `0x4a7596` (price menu, transfer `0x4a4e19`; capture dispatcher `0x53c765` engine policy) with the Spy escape `0x4a46c6`) on both clients; the incident `0x4a411a` after a lost thief, (the technology list `0x53b26b`, `engine::steal::steal_list`, and the improvement list `0x4a69b4`, `engine::sabotage::sabotage_list`, are ported for the human Spy), the missile's nuclear path and the tile routine `0x4a88c9` not ported | evidence §Diplomat missions, §Steal Technology, §Industrial Sabotage, §Sabotage improvement list, §Poison Water Supply, §Incite a Revolt, §Nuclear detonation, §Plant Nuclear Device, §Capital relocation, §Technology pick | — | [#566](https://github.com/diegoami/totengine/issues/566) |
 | `MECH/Pollution and global warming` | partial | clean-up in `engine::terrain_work`; generation and warming missing (`turn.rs`) | evidence §Settlers and Engineers terrain work | — | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `MECH/Barbarians` | partial | `engine::barbarians` | evidence §Round-end barbarian arrival phase | — | [#23](https://github.com/diegoami/totengine/issues/23) |

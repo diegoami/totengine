@@ -22,6 +22,19 @@ pub struct CityImprovementInfo {
     pub active: bool,
 }
 
+/// The advance that shows a civ its cities' supplies and demands (`0x49c820(owner, 0x54)`
+/// at `0x4e5f2a`): Trade.
+const TRADE_ADVANCE: usize = 0x54;
+
+/// The city window's supply and demand bytes (`0x4e5d1e`): the commodity numbers of
+/// [`crate::City::route_supply`] and [`crate::City::route_demand`]; a negative entry is
+/// one a route already carries, drawn in parentheses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CityTrade {
+    pub supply: [i8; 3],
+    pub demand: [i8; 3],
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CityInfo {
     pub index: usize,
@@ -31,6 +44,8 @@ pub struct CityInfo {
     pub improvements: Vec<CityImprovementInfo>,
     /// Normalized base/luxury/building/military/wonder stages, not differences.
     pub happiness: [Happiness; 5],
+    /// `None` until the owner knows Trade, as the original's Info pane.
+    pub trade: Option<CityTrade>,
 }
 
 impl WorldState {
@@ -116,6 +131,10 @@ impl WorldState {
                 index,
                 self.city_finance(rules, index).luxuries,
             ),
+            trade: self.civ_has_tech(civ, TRADE_ADVANCE).then_some(CityTrade {
+                supply: city.route_supply,
+                demand: city.route_demand,
+            }),
         })
     }
 }
@@ -169,6 +188,31 @@ mod tests {
                 ]
             );
         }
+    }
+
+    #[test]
+    fn supply_and_demand_show_only_to_an_owner_who_knows_trade() {
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = tot_kit::parse_rules("@IMPROVE\nNothing,0,0,nil\n");
+        world.wonders = [-1; 28];
+        world.techs = [[0; 13]; 8];
+        world.cities[1].owner = 1;
+        world.cities[1].city_id = 77;
+        world.cities[1].map_id = 0;
+        world.cities[1].route_supply = [0, -8, 13];
+        world.cities[1].route_demand = [15, 4, -2];
+        assert_eq!(world.city_info(&rules, 1, 1).unwrap().trade, None);
+        // Another civ's Trade does not show this civ its cities' goods.
+        world.techs[2][84 / 8] |= 1 << (84 % 8);
+        assert_eq!(world.city_info(&rules, 1, 1).unwrap().trade, None);
+        world.techs[1][84 / 8] |= 1 << (84 % 8);
+        assert_eq!(
+            world.city_info(&rules, 1, 1).unwrap().trade,
+            Some(super::CityTrade {
+                supply: [0, -8, 13],
+                demand: [15, 4, -2]
+            })
+        );
     }
 
     #[test]

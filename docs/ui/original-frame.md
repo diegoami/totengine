@@ -87,7 +87,7 @@ The city screen floats stone panels over the map, as the original:
   shields and turns, and `Choose production` / `Buy production` with its
   price / `Improvements / sell`.
 - **Radius map** in the centre, enlarged toward the original's size, with the
-  worker markers, the selected-tile outline and per-tile yields.
+  selected-tile outline and the yield icons of the worked squares.
 - **Title** top right: the name, `Population N`, `Treasury: N Gold` and the
   PgUp/PgDn city keys.
 - **Info / Support / Improvements / Happy** stacked keys and the information
@@ -108,12 +108,69 @@ surface; the surface then covers the band before the panels begin. The cut
 sits on a band text line boundary (`city::CITY_TOP`) so no prompt is left
 half-visible between panels; a client test pins that.
 
-Gaps: the measured `Icons.bmp` 20x20 crops draw the five City Resources
-markers and the map's research flask. Per-tile yield icons and improvement
-icons are deliberately not wired yet, so the radius keeps the numeric triple;
-that is an explicit choice, not a missing sheet. The city bitmap font is the
-same gap as the map screen; the exact panel stone crop is approximated as on
-the map screen.
+**Supplies and demands (track J, #566).** The information pane's `Info` panel
+starts with `Supplies: A, B, C` and `Demands: D, E, F`, with the commodity
+names from the rules' `@CARAVAN`, once the city's owner knows Trade. This is the
+original's Info pane (`0x4e5d1e`): labels 86 and 87, `': '`, `', '` and, for a
+negative byte (a commodity a route already carries), `(` `)`; the gate is
+`0x49c820(owner, 0x54)`. Zero cannot be negated, so the first commodity
+(Hides) is never bracketed. The committed `city.png` shows a new city before
+Trade, so it has no lines to compare. Ours: the lines share the pane with the
+selected-tile text, a long list breaks after a comma, and the pane does not
+list the city's trade routes below them as the original does.
+
+**Unit rows (track J, #561).** Each row of the `Support` list and of the units
+present in `Info` has a `Unit…` key. It opens a `Unit Information` choice:
+activate the unit and close the city screen (the original's choice 9 of the
+popup `0x4e5643` builds, `0x5d16b0` label 191), or disband it, which asks first
+and issues the ordinary `Disband` order. Ours: the key (the original clicks the
+unit), only these two of the popup's choices, and offering them in the Support
+list, where the original shows `@CHILDCLICK` (centre the map, return home).
+Disbanding here cannot leave the civilization without a city, so it cannot end
+the game.
+
+**Rename (track J, #610).** The original's `Rename` key (label 42,
+`0x4edd41` to `0x4ecf8a`, the human's own cities only) opens `@RENAMECITY`, a
+field holding the current name with a 15-character limit; the dialog turns
+leading blanks into underscores (`0x4f695b`) and the city record holds the name
+NUL-terminated. Ours does the same through a checkpointed `RenameCity` command:
+1 to 15 printable Latin-1 characters, leading blanks to underscores, trailing
+blanks dropped and an empty name refused (the original's caller does not check;
+ours). The key sits below the panel keys, and the dialog's title and prompt are
+our words. Names given at founding keep the engine's 63-byte limit.
+
+**Game Options (track J, #610).** `Ctrl+O` and the Game menu open a dialog
+with the two rows of `@GAMEOPTIONS` that have an effect here: moving units with
+the mouse, and Enter closing the city window. Both start on, the client's
+behaviour before the dialog existed (the original's defaults are not
+established). The other nine rows are not offered:
+
+| `@GAMEOPTIONS` row | What it would need here |
+| --- | --- |
+| Sound Effects, Music | an audio path in both adapters and sound assets from the install |
+| Always wait at end of turn | an automatic end of turn when no unit has moves (today the player always ends it) |
+| Autosave each turn | a checkpoint written at each turn start, with a naming and overwrite rule |
+| Show enemy moves, No pause after enemy moves | animation or replay of opponents' moves during their turns |
+| Fast piece slide | a movement animation at all |
+| Instant advice, Tutorial help | the advice and tutorial texts and their triggers |
+
+**Yield and improvement icons (track J, #568).** The radius map draws each
+worked square's yields, and the centre's, as the original's icons: the 10x10
+food, shield and trade cells of `Icons.bmp` at (49, 60, 71; 334), drawn 15x15
+as in `city.png` (matched there at pitch 16: food at x = 455, 471, shield at
+487). The layout is the original's (`0x4de52e..0x4de8c7`, step `0x51b770`):
+food, shields, trade in one row centred on the square, one icon plus a pixel
+apart; a row that does not fit between the margins (12 pixels, ours of a
+120-wide square) overlaps, each icon over the one before. A square with no
+output draws the sheet's fourth cell. The other squares show none, as the
+original; the `Info` panel keeps the selected square's figures. The gold
+worked marker of the earlier window is gone. The `Improvements` panel shows
+each improvement's and wonder's 36x20 picture (cells in `@IMPROVE` order,
+eight to a row from (343, 1)) beside its name; the original's list layout is
+not measured. The Isotrident fallback authors both sets of pictures. The
+measured 20x20 crops still draw the five City Resources markers and the map's
+research flask. The city bitmap font is the same gap as the map screen; the
+exact panel stone crop is approximated as on the map screen.
 
 ## Type and texture
 
@@ -240,9 +297,8 @@ City window:
       worker/specialist edit kept; footer-only buttons removed with their keys
       (keyboard shortcuts stay; a pointer user closes the city to reach the
       menus);
-- [x] the five City Resources markers and the map research flask from the
-      measured `Icons.bmp` crops; per-tile yield and improvement icons are
-      explicitly deferred;
+- [x] the five City Resources markers, the map research flask, the per-tile
+      yield icons and the improvement pictures from measured `Icons.bmp` crops;
 - [ ] the exact panel stone crop.
 
 Both clients:

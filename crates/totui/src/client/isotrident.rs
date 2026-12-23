@@ -92,6 +92,113 @@ fn resource_icon(kind: u8) -> RgbaImage {
     image
 }
 
+/// Authored 10x10 fallback for the radius map's yield crops: a wheat ear, a
+/// shield, a trade arrow and a cross for "no output", each with a dark rim so
+/// overlapping icons stay countable.
+fn yield_icon(kind: u8) -> RgbaImage {
+    const SHAPES: [[&str; 10]; 4] = [
+        [
+            "..........",
+            "..##..##..",
+            "..######..",
+            "...####...",
+            "..######..",
+            "...####...",
+            "....##....",
+            "....##....",
+            "..######..",
+            "..........",
+        ],
+        [
+            "..........",
+            ".########.",
+            ".########.",
+            ".########.",
+            ".########.",
+            "..######..",
+            "..######..",
+            "...####...",
+            "....##....",
+            "..........",
+        ],
+        [
+            "..........",
+            "..####....",
+            ".##..##...",
+            ".##...##..",
+            "......##..",
+            "...##.##..",
+            "....####..",
+            ".....###..",
+            "...#####..",
+            "..........",
+        ],
+        [
+            "..........",
+            ".##....##.",
+            "..##..##..",
+            "...####...",
+            "....##....",
+            "...####...",
+            "..##..##..",
+            ".##....##.",
+            "..........",
+            "..........",
+        ],
+    ];
+    let color = [
+        [236, 196, 60, 255],
+        [90, 120, 230, 255],
+        [240, 140, 30, 255],
+        [200, 60, 60, 255],
+    ][usize::from(kind)];
+    let shape = SHAPES[usize::from(kind)];
+    let on = |x: i32, y: i32| {
+        (0..10).contains(&x)
+            && (0..10).contains(&y)
+            && shape[y as usize].as_bytes()[x as usize] == b'#'
+    };
+    RgbaImage::from_fn(10, 10, |x, y| {
+        let (x, y) = (x as i32, y as i32);
+        if on(x, y) {
+            Rgba(color)
+        } else if on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1) {
+            Rgba([10, 10, 10, 255])
+        } else {
+            Rgba([0, 0, 0, 0])
+        }
+    })
+}
+
+/// Authored 36x20 fallback for an improvement or wonder picture: a framed
+/// plate with a plain building, wonders framed in gold, the colour set by the
+/// number so neighbouring rows differ.
+fn improvement_picture(id: u32) -> RgbaImage {
+    let hue = [
+        [120, 90, 70],
+        [70, 110, 90],
+        [80, 90, 130],
+        [125, 110, 60],
+        [105, 75, 110],
+    ][id as usize % 5];
+    let frame = if id >= 40 {
+        [212, 176, 90, 255]
+    } else {
+        [150, 150, 140, 255]
+    };
+    RgbaImage::from_fn(36, 20, |x, y| {
+        let roof = (4..9).contains(&y) && x.abs_diff(18) <= (y - 4) * 3;
+        let body = (9..17).contains(&y) && (8..29).contains(&x) && x % 5 != 0;
+        Rgba(if x == 0 || y == 0 || x == 35 || y == 19 {
+            frame
+        } else if roof || body {
+            [222, 214, 190, 255]
+        } else {
+            [hue[0], hue[1], hue[2], 255]
+        })
+    })
+}
+
 fn sprite(image: RgbaImage) -> Sprite {
     Sprite {
         w: image.width(),
@@ -241,6 +348,15 @@ pub(super) fn atlas(r: &Resources) -> Result<Atlas, String> {
         (5, "resource-support"),
     ] {
         sprites.insert(key.into(), sprite(resource_icon(kind)));
+    }
+    for (kind, key) in ["yield-food", "yield-shield", "yield-trade", "yield-none"]
+        .into_iter()
+        .enumerate()
+    {
+        sprites.insert(key.into(), sprite(yield_icon(kind as u8)));
+    }
+    for id in 1..super::atlas::IMPROVEMENT_PICTURES {
+        sprites.insert(format!("improvement-{id}"), sprite(improvement_picture(id)));
     }
     Ok(Atlas { sprites })
 }

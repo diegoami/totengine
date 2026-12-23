@@ -379,6 +379,9 @@ impl Command {
                 format!("sell {} {} {}", city.slot, city.id, quote.encode())
             }
             Self::BeginFound { unit } => format!("found {} {}", unit.slot, unit.id),
+            Self::RenameCity { city, name } => {
+                format!("rename {} {} {}", city.slot, city.id, name.to_hex())
+            }
             Self::NameCity { decision, name } => {
                 let hex = name
                     .as_str()
@@ -712,6 +715,13 @@ impl Command {
                     slot: slot.parse().ok()?,
                     id: id.parse().ok()?,
                 },
+            }),
+            ["rename", slot, id, name] => Some(Self::RenameCity {
+                city: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                name: CityName::from_hex(name)?,
             }),
             ["name", decision, name] => Some(Self::NameCity {
                 decision: decision.parse().ok()?,

@@ -296,6 +296,10 @@ pub(crate) enum Enhancement {
 #[derive(Clone)]
 enum Modal {
     Name,
+    /// The city window's Rename: a text field holding the current name.
+    Rename {
+        city: Entity,
+    },
     Research,
     /// `review` is the pending `Decision::Rates` id after a government change.
     Rates {
@@ -327,6 +331,8 @@ enum Modal {
     Messages,
     /// Opt-in enhancements (#284): the B-layer settings, all off by default.
     Settings,
+    /// The original's Game Options (`Ctrl+O`): the two that act here.
+    Options,
     Goal,
     /// Civilopedia reference text; `back` is the dialog (and research choice) to
     /// return to when it was opened from one.
@@ -359,6 +365,10 @@ enum Modal {
         city: Entity,
         preview: engine::city_production::SalePreview,
         revision: u64,
+    },
+    /// The city window's unit popup (#561; Game.txt @UNITOPTIONS).
+    CityUnit {
+        unit: Entity,
     },
     Units {
         at: (u16, u16),
@@ -544,6 +554,10 @@ enum Action {
     Settings,
     /// Flips one enhancement.
     Toggle(Enhancement),
+    /// Opens Game Options.
+    Options,
+    /// Flips one game option.
+    ToggleOption(routes::GameOption),
     /// Opens the message log.
     Messages,
     /// Hides the new-messages overlay on the map.
@@ -571,6 +585,7 @@ enum Action {
     RateLock(usize),
     City,
     OpenCity,
+    RenameCity(Entity),
     CloseCity,
     CityStep(i32),
     CityPanel(CityPanel),
@@ -599,6 +614,8 @@ enum Action {
     Disband,
     /// Make the active unit's city its home (`H`; #561).
     HomeCity,
+    /// A unit row of the city window (#561).
+    CityUnit(Entity),
     /// A Settlers/Engineers terrain job (#560): 4 fortress, 5 road,
     /// 6 irrigation, 7 mine, 8 transform, 9 pollution, 10 airbase.
     Job(u8),
@@ -766,6 +783,8 @@ pub struct Client {
     moving: bool,
     /// Opt-in enhancements (#284), persisted beside the saves; all off by default.
     enhancements: storage::Enhancements,
+    /// The original's Game Options, persisted beside the saves.
+    options: routes::GameOptions,
     pan: (f64, f64),
     zoom: f64,
     /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
@@ -800,6 +819,7 @@ impl Client {
     pub fn with_fallback(home: String, saves: PathBuf, fallback_pack: Option<PathBuf>) -> Self {
         let enhancements = storage::load_enhancements(&saves);
         let memory = storage::load_setup_memory(&saves);
+        let options = routes::GameOptions::load(&saves);
         let (seed, status) = match random_seed() {
             Ok(seed) => (
                 seed,
@@ -819,6 +839,7 @@ impl Client {
             warning_seen: None,
             event_seen: 0,
             saves,
+            options,
             // An explicit home (e.g. CIVTOT_HOME) wins; otherwise the last
             // successfully started ToT directory is remembered (#266).
             home: if home.is_empty() {
@@ -1809,7 +1830,10 @@ impl Client {
                 self.action(Action::Accept)
             } else {
                 let buttons = self.buttons();
-                if let Some(b) = buttons.get(self.focus_button) {
+                if let Some(b) = buttons.get(self.focus_button).filter(|b| {
+                    // "ENTER key closes City Screen", switched off.
+                    self.options.enter_closes_city || !matches!(b.action, Action::CloseCity)
+                }) {
                     self.action(b.action.clone())
                 } else {
                     Ok(())
@@ -1906,6 +1930,7 @@ impl Client {
                 "Shift+x" => self.action(Action::ZoomSet(ZOOM_MEDIUM_OUT)),
                 "Ctrl+x" => self.action(Action::ZoomSet(ZOOM_MAX_OUT)),
                 "Ctrl+g" => self.action(Action::Grid),
+                "Ctrl+o" => self.action(Action::Options),
                 "ArrowLeft" if self.moving => self.step(-2, 0),
                 "ArrowRight" if self.moving => self.step(2, 0),
                 "ArrowUp" if self.moving => self.step(0, -2),
@@ -2052,6 +2077,8 @@ impl Client {
             }
             Action::Toggle(e) => self.toggle_enhancement(e),
             Action::Settings => self.open(Modal::Settings),
+            Action::Options => self.open(Modal::Options),
+            Action::ToggleOption(option) => self.toggle_option(option),
             Action::Contacts => {
                 self.view().ok_or("Start a game first")?;
                 self.open(Modal::Contacts);
@@ -2157,6 +2184,20 @@ impl Client {
                 self.city_tile = 20;
                 self.focus_button = 0;
                 self.status = "City inspection. Citizen edits commit immediately.".into();
+            }
+            Action::RenameCity(city) => {
+                let name = self
+                    .view()
+                    .and_then(|v| {
+                        v.observation
+                            .cities
+                            .into_iter()
+                            .find(|c| c.index == city.slot && c.owner == v.observation.civ)
+                    })
+                    .ok_or("Select an own city first")?
+                    .name;
+                self.open(Modal::Rename { city });
+                self.entry = name;
             }
             Action::CloseCity => {
                 self.close_city_production()?;
@@ -2312,6 +2353,7 @@ impl Client {
                     | Modal::Talks
                     | Modal::Messages
                     | Modal::Settings
+                    | Modal::Options
                     | Modal::Scenarios
                     | Modal::ScenarioStart(_)
                     | Modal::OriginalSaves
@@ -2343,6 +2385,19 @@ impl Client {
                         self.status = "Choose setup for a new game.".into();
                         return Ok(());
                     }
+                    Modal::Rename { city } => {
+                        // The original's dialog turns leading blanks into
+                        // underscores (`0x4f695b`); trailing ones are dropped.
+                        let typed = self.entry.trim_end();
+                        let rest = typed.trim_start_matches([' ', '\t']);
+                        let name = "_".repeat(typed.len() - rest.len()) + rest;
+                        let name = CityName::new(&name)
+                            .ok()
+                            .filter(CityName::fits_record)
+                            .ok_or("A city name has 1 to 15 Latin-1 characters.")?;
+                        self.order(Command::RenameCity { city, name })?;
+                        self.status = format!("City renamed to {}.", name.as_str());
+                    }
                     Modal::Name => {
                         let Some(Decision::Founding { id, .. }) =
                             self.view().and_then(|v| v.decision)
@@ -2363,6 +2418,19 @@ impl Client {
                             advance: self.choice.ok_or("Select a research topic explicitly")?
                                 as usize,
                         })?;
+                    }
+                    Modal::CityUnit { unit } => {
+                        match self.choice.ok_or("Choose an order explicitly")? {
+                            0 => {
+                                self.modal = None;
+                                // Activating leaves the city, and any report behind it, for the map.
+                                self.report_return = None;
+                                self.action(Action::CloseCity)?;
+                                self.action(Action::Unit(unit))?;
+                            }
+                            _ => self.confirm_disband(unit)?,
+                        }
+                        return Ok(());
                     }
                     Modal::Units { at, units } => {
                         let slot = self.choice.ok_or("Choose a unit explicitly")? as usize;
@@ -2919,27 +2987,13 @@ impl Client {
             }
             Action::Disband => {
                 let unit = self.active.ok_or("Select an own unit first")?;
-                let v = self.view().ok_or("Start a game first")?;
-                let name = v
-                    .observation
-                    .units
-                    .iter()
-                    .find(|u| u.index == unit.slot)
-                    .and_then(|u| {
-                        let l = self.loaded.as_ref()?;
-                        l.resources
-                            .rules
-                            .unit_names()
-                            .get(usize::from(u.type_id))
-                            .map(|n| n.to_string())
-                    })
-                    .unwrap_or_else(|| "this unit".into());
-                // The original asks first (Game.txt @DISBAND, 0x547d6b).
-                self.open(Modal::Confirm {
-                    command: Command::Disband { unit },
-                    revision: v.revision,
-                    label: format!("Really disband {name}?"),
-                });
+                self.confirm_disband(unit)?;
+            }
+            Action::CityUnit(unit) => {
+                if !self.view().is_some_and(|v| v.units.contains(&unit)) {
+                    return Err("Unit selection changed".into());
+                }
+                self.open(Modal::CityUnit { unit });
             }
             Action::HomeCity => {
                 self.order(Command::SetHomeCity {
@@ -3189,6 +3243,33 @@ impl Client {
                 .into();
             }
         }
+        Ok(())
+    }
+    fn unit_label(&self, slot: usize) -> Option<String> {
+        let u = self
+            .view()?
+            .observation
+            .units
+            .into_iter()
+            .find(|u| u.index == slot)?;
+        let l = self.loaded.as_ref()?;
+        l.resources
+            .rules
+            .unit_names()
+            .get(usize::from(u.type_id))
+            .map(|n| n.to_string())
+    }
+    /// The original asks first (Game.txt @DISBAND, 0x547d6b).
+    fn confirm_disband(&mut self, unit: Entity) -> Result<(), String> {
+        let revision = self.view().ok_or("Start a game first")?.revision;
+        let name = self
+            .unit_label(unit.slot)
+            .unwrap_or_else(|| "this unit".into());
+        self.open(Modal::Confirm {
+            command: Command::Disband { unit },
+            revision,
+            label: format!("Really disband {name}?"),
+        });
         Ok(())
     }
     /// Whether the active unit has the settler role (Rules role 5), whose
@@ -3580,7 +3661,11 @@ impl Client {
             .active
             .and_then(|e| v.observation.units.iter().find(|u| u.index == e.slot))
             .map(|u| (u.x, u.y));
-        if drag && self.moving && best.map(|(x, y, _)| (x, y)) != own_tile {
+        if drag
+            && self.moving
+            && self.options.mouse_move
+            && best.map(|(x, y, _)| (x, y)) != own_tile
+        {
             if let Some(unit) = self.active {
                 // The original's map drag (`0x40e83b`): the released tile is
                 // the destination, with one step at once. No target check
@@ -3630,7 +3715,7 @@ impl Client {
                 .any(|u| u.owner == v.observation.civ && (u.x, u.y) == (x, y))
             {
                 self.select_at((x, y))?;
-            } else if self.moving && own_city.is_none() {
+            } else if self.moving && own_city.is_none() && self.options.mouse_move {
                 self.move_to((x, y))?;
             }
             if let Some(city) = own_city {
@@ -3683,6 +3768,17 @@ impl Client {
                 } else {
                     Vec::new()
                 }
+            }
+            Some(Modal::CityUnit { unit }) => {
+                let name = format!(
+                    "{} #{}",
+                    self.unit_label(unit.slot).unwrap_or_else(|| "unit".into()),
+                    unit.slot
+                );
+                vec![
+                    (0, format!("Activate {name} and close city screen")),
+                    (1, format!("Disband {name}")),
+                ]
             }
             Some(Modal::Units { at, units }) => v
                 .observation
@@ -3893,7 +3989,7 @@ impl Client {
             });
         }
         match self.modal {
-            Some(Modal::Name | Modal::Save | Modal::Load) => Some(Entry {
+            Some(Modal::Name | Modal::Rename { .. } | Modal::Save | Modal::Load) => Some(Entry {
                 id: format!("dialog-{}", self.modal_id),
                 value: self.entry.clone(),
                 x: 212. + self.dx(),
@@ -3934,6 +4030,7 @@ impl Client {
                 | Modal::Goal
                 | Modal::Government { .. }
                 | Modal::Production { .. }
+                | Modal::CityUnit { .. }
                 | Modal::Units { .. }
                 | Modal::Airlift { .. }
                 | Modal::GoTo { .. }
@@ -4093,7 +4190,8 @@ impl Client {
                         | Modal::Help
                         | Modal::Contacts
                         | Modal::Messages
-                        | Modal::Settings => "Close [Enter]",
+                        | Modal::Settings
+                        | Modal::Options => "Close [Enter]",
                         Modal::Report { .. } => "Open city [Enter]",
                         // Game.txt @FINDCITY's button.
                         Modal::FindCity => "Zoom To City [Enter]",
@@ -4149,7 +4247,7 @@ impl Client {
                         } => "Cancel pillage [Esc]",
                         Modal::Rates { review: None, .. } => "Discard [Esc]",
                         Modal::Rates { .. } => "Reset split [Esc]",
-                        Modal::Revolution => "Cancel [Esc]",
+                        Modal::Revolution | Modal::Rename { .. } => "Cancel [Esc]",
                         Modal::Goal
                         | Modal::ScenarioStart(_)
                         | Modal::OriginalSaveReport { .. } => "Back [Esc]",
@@ -4160,6 +4258,7 @@ impl Client {
                         | Modal::Contacts
                         | Modal::Messages
                         | Modal::Settings
+                        | Modal::Options
                         | Modal::Report { .. }
                         | Modal::Pedia { .. } => "Close [Esc]",
                         _ => "Cancel / inspect [Esc]",
@@ -4489,6 +4588,7 @@ impl Client {
                 }
                 _ => match modal {
                     Modal::Name => "Name your city",
+                    Modal::Rename { .. } => "Rename city",
                     Modal::Research => "Choose research",
                     Modal::Rates { review: None, .. } => "Tax, luxury and science rates",
                     Modal::Rates { .. } => "Review your rates",
@@ -4501,6 +4601,7 @@ impl Client {
                     Modal::Talks => "Peace talks",
                     Modal::Messages => "Messages",
                     Modal::Settings => "Enhancements (optional, off by default)",
+                    Modal::Options => "Game options",
                     Modal::Report { .. } => "Reports",
                     Modal::Pedia { .. } => "Civilopedia",
                     Modal::Goal => "Choose a research goal",
@@ -4508,6 +4609,7 @@ impl Client {
                     Modal::Improvements { .. } => "Improvements — select a building to sell",
                     Modal::Purchase { .. } => "Confirm purchase",
                     Modal::Sale { .. } => "Confirm improvement sale",
+                    Modal::CityUnit { .. } => "Unit Information",
                     Modal::Units { .. } => "Activate a unit",
                     Modal::Airlift { .. } => "Select Target City For Airlift",
                     Modal::GoTo { .. } => "Select Destination",
@@ -4543,6 +4645,15 @@ impl Client {
                 style::TYPE_TITLE,
                 style::TEXT_BRIGHT,
             ));
+            if matches!(modal, Modal::Rename { .. }) {
+                draws.push(text(
+                    212.,
+                    200.,
+                    "New city name (up to 15 characters):",
+                    style::TYPE_SMALL,
+                    style::TEXT,
+                ));
+            }
             self.route_draws(modal, &mut draws);
             self.report_draws(&mut draws);
             self.pedia_draws(&mut draws);
@@ -4685,6 +4796,7 @@ impl Client {
                 modal,
                 Modal::Research
                     | Modal::Production { .. }
+                    | Modal::CityUnit { .. }
                     | Modal::Units { .. }
                     | Modal::Airlift { .. }
                     | Modal::GoTo { .. }

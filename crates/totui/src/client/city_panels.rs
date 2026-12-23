@@ -59,6 +59,35 @@ const ROWS: usize = 5;
 fn pane() -> (f64, f64, f64, f64) {
     super::city::INFO_PANE
 }
+/// The original's `Supplies: A, (B), C` line (`0x4e5d1e`): a commodity a route already
+/// carries (a negative byte) is bracketed. Broken after a comma so it fits the pane.
+fn trade_lines(label: &str, goods: [i8; 3], names: &[&str]) -> Vec<String> {
+    let mut lines = vec![format!("{label}:")];
+    for (i, &value) in goods.iter().enumerate() {
+        let name = names
+            .get(usize::from(value.unsigned_abs()))
+            .copied()
+            .unwrap_or("?");
+        let mut word = if value < 0 {
+            format!("({name})")
+        } else {
+            name.to_string()
+        };
+        if i + 1 < goods.len() {
+            word.push(',');
+        }
+        let last = lines.last_mut().expect("starts with the label");
+        if last.chars().count() + 1 + word.chars().count() <= TRADE_LINE {
+            last.push(' ');
+            last.push_str(&word);
+        } else {
+            lines.push(format!("  {word}"));
+        }
+    }
+    lines
+}
+/// Characters of `TYPE_SMALL` text that fit across the information pane.
+const TRADE_LINE: usize = 30;
 fn short(value: &str, max: usize) -> String {
     let mut chars = value.chars();
     let mut s = chars.by_ref().take(max).collect::<String>();
@@ -167,6 +196,44 @@ impl Client {
                 action: Action::CityPanelPage(1),
             });
         }
+        // A unit row's popup (#561): the Support list and the units present.
+        if matches!(self.city_panel, CityPanel::Support | CityPanel::Info) {
+            if let (Some(city), Some(v)) = (self.city, self.view()) {
+                if let Some(d) = v.city_info.iter().find(|d| d.index == city.slot) {
+                    let info = self.city_panel == CityPanel::Info;
+                    let (units, rows) = if info {
+                        (&d.present, 4)
+                    } else {
+                        (&d.supported, ROWS)
+                    };
+                    let page = self.city_panel_page.min(pages - 1);
+                    for (row, u) in self
+                        .sorted_units(units)
+                        .into_iter()
+                        .skip(page * rows)
+                        .take(rows)
+                        .enumerate()
+                    {
+                        let Some(&unit) = v.units.iter().find(|e| e.slot == u.slot) else {
+                            continue;
+                        };
+                        let (y, h) = if info {
+                            (py + 221. + row as f64 * 22., 19.)
+                        } else {
+                            (py + 92. + row as f64 * 38., 24.)
+                        };
+                        b.push(Button {
+                            x: px + pw - 62.,
+                            y,
+                            w: 54.,
+                            h,
+                            label: "Unit…".into(),
+                            action: Action::CityUnit(unit),
+                        });
+                    }
+                }
+            }
+        }
         if self.city_panel == CityPanel::Improvements {
             if let (Some(city), Some(v)) = (self.city, self.view()) {
                 if let Some(d) = v.city_info.iter().find(|d| d.index == city.slot) {
@@ -190,7 +257,7 @@ impl Client {
                         if saleable {
                             b.push(Button {
                                 x: px + pw - 74.,
-                                y: py + 42. + row as f64 * 46.,
+                                y: py + 54. + row as f64 * 46.,
                                 w: 66.,
                                 h: 24.,
                                 label: "Sell…".into(),
@@ -280,43 +347,56 @@ impl Client {
                     return;
                 };
                 let t = &detail.radius[self.city_tile as usize];
-                let lines = [
-                    format!("Tile {}", self.city_tile),
-                    format!(
-                        "Position: {}",
-                        t.position
-                            .map_or_else(|| "off map".into(), |(x, y)| format!("{x}, {y}"))
-                    ),
-                    format!("Food {} / shields {}", t.yields[0], t.yields[1]),
-                    format!("Trade {}", t.yields[2]),
-                    if t.worked {
-                        "Worked"
-                    } else if t.available {
-                        "Available"
-                    } else {
-                        "Unavailable"
+                let mut y = py + 36.;
+                if let Some(trade) = d.trade {
+                    let names = self
+                        .loaded
+                        .as_ref()
+                        .map(|l| l.resources.rules.caravan_commodities())
+                        .unwrap_or_default();
+                    for line in trade_lines("Supplies", trade.supply, &names)
+                        .into_iter()
+                        .chain(trade_lines("Demands", trade.demand, &names))
+                    {
+                        draws.push(text(x, y, &line, style::TYPE_SMALL, style::TEXT_BRIGHT));
+                        y += 16.;
                     }
-                    .into(),
+                    y += 4.;
+                }
+                let lines = [
+                    // Its own text: the client route checks look for it.
+                    format!("Tile {}", self.city_tile),
+                    format!("Food {} · shields {}", t.yields[0], t.yields[1]),
+                    format!(
+                        "Trade {} · {}",
+                        t.yields[2],
+                        if t.worked {
+                            "worked"
+                        } else if t.available {
+                            "available"
+                        } else {
+                            "unavailable"
+                        }
+                    ),
                 ];
-                for (i, line) in lines.iter().enumerate() {
-                    draws.push(text(
-                        x,
-                        py + 40. + i as f64 * 22.,
-                        line,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
+                let at = t
+                    .position
+                    .map_or_else(|| "off map".into(), |(x, y)| format!("at {x}, {y}"));
+                draws.push(text(x + 80., y, &at, style::TYPE_SMALL, style::TEXT));
+                for line in &lines {
+                    draws.push(text(x, y, line, style::TYPE_SMALL, style::TEXT));
+                    y += 18.;
                 }
                 draws.push(text(
                     x,
-                    py + 158.,
+                    y + 2.,
                     "Arrows select; Space edits.",
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));
                 draws.push(text(
                     x,
-                    py + 176.,
+                    y + 18.,
                     "Edits commit immediately.",
                     style::TYPE_SMALL,
                     style::GOLD,
@@ -368,8 +448,8 @@ impl Client {
                 }
                 draws.push(text(
                     x,
-                    py + 300.,
-                    "Inspection only; no unit orders.",
+                    py + 282.,
+                    "Activate or disband with Unit…",
                     style::TYPE_SMALL,
                     style::TEXT_DIM,
                 ));
@@ -383,10 +463,17 @@ impl Client {
                     .enumerate()
                 {
                     let y = py + 42. + row as f64 * 46.;
-                    draws.push(text(
+                    draws.push(Draw::Sprite {
                         x,
+                        y: y + 4.,
+                        w: 36.,
+                        h: 20.,
+                        sprite: format!("improvement-{}", item.id),
+                    });
+                    draws.push(text(
+                        x + 42.,
                         y,
-                        &short(&self.item_name(-(item.id as i8)), 20),
+                        &short(&self.item_name(-(item.id as i8)), 22),
                         style::TYPE_SMALL,
                         style::TEXT,
                     ));
@@ -400,7 +487,7 @@ impl Client {
                         format!("Upkeep: {} gold", item.upkeep)
                     };
                     draws.push(text(
-                        x,
+                        x + 42.,
                         y + 17.,
                         &status,
                         style::TYPE_SMALL,
@@ -418,7 +505,7 @@ impl Client {
                 }
                 draws.push(text(
                     x,
-                    py + 300.,
+                    py + 282.,
                     "Sale requires confirmation.",
                     style::TYPE_SMALL,
                     style::TEXT_DIM,
@@ -485,5 +572,24 @@ impl Client {
                 style::TEXT_DIM,
             ));
         }
+    }
+}
+
+#[cfg(test)]
+mod trade_line_tests {
+    use super::trade_lines;
+
+    #[test]
+    fn a_used_commodity_is_bracketed_and_long_lists_wrap_after_commas() {
+        let names = ["Hides", "Wool", "Uranium"];
+        assert_eq!(
+            trade_lines("Supplies", [0, -1, 2], &names),
+            ["Supplies: Hides, (Wool),", "  Uranium"]
+        );
+        // Zero cannot be negated: the first commodity is never bracketed.
+        assert_eq!(
+            trade_lines("Demands", [0, 0, 0], &names),
+            ["Demands: Hides, Hides, Hides"]
+        );
     }
 }

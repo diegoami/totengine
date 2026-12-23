@@ -214,6 +214,7 @@ impl Client {
                     "",
                     Action::InspectOriginalSaves,
                 ),
+                item("Game options…", "Ctrl+O", Action::Options),
                 item("Settings…", "", Action::Settings),
                 item("Keys…", "?", Action::Help),
                 order("Retire…", "Ctrl+R", Action::Retire, false),

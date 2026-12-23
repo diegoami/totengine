@@ -261,6 +261,7 @@ impl Client {
                 }
                 Ok(Some(true))
             }
+            Modal::Retire(_) | Modal::Ending(_) => self.ending_accept(modal),
             Modal::Revolution => {
                 self.order(Command::Revolution)?;
                 self.status = "The old government has fallen. Anarchy has begun.".into();
@@ -347,6 +348,17 @@ impl Client {
             Some(Modal::Rates { review: None, .. }) => {
                 self.modal = None;
                 self.status = "Rate changes discarded.".into();
+                true
+            }
+            Some(Modal::Retire(_)) => {
+                self.modal = None;
+                self.status = "You do not retire.".into();
+                true
+            }
+            Some(Modal::Ending(_)) => {
+                self.modal = None;
+                self.status =
+                    "Game over. Save a checkpoint, load a game or start a new game.".into();
                 true
             }
             Some(Modal::Revolution) => {
@@ -679,6 +691,7 @@ impl Client {
             draws.push(text(212., y, s, size, color));
         };
         match modal {
+            Modal::Retire(_) | Modal::Ending(_) => self.ending_draws(modal, draws),
             Modal::Contacts => {
                 use engine::human::ContactRelationship;
                 if v.contacts.is_empty() {
@@ -948,6 +961,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("F11", "Demographics"),
         ("Shift+T", "Tax / lux / science rates"),
         ("Shift+R", "Revolution"),
+        ("Ctrl+R", "Retire (asks first)"),
         ("", ""),
         ("Dialogs", ""),
         ("Arrows", "Select"),

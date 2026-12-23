@@ -377,6 +377,11 @@ impl WorldState {
         true
     }
 
+    /// Whether `civ`'s turn already began this round.
+    pub(crate) fn turn_has_begun(&self, civ: u8) -> bool {
+        civ < 8 && self.turn_begun & (1 << civ) != 0
+    }
+
     /// Record that `civ`'s turn already began this round (a resumed save):
     /// its turn-start order pass must not run again.
     pub(crate) fn mark_turn_begun(&mut self, civ: u8) {

@@ -16,6 +16,7 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | F. Backlog triage (read-only) | [F-backlog-triage.md](F-backlog-triage.md) | none | none |
 | G. Browser reliability | [G-browser-reliability.md](G-browser-reliability.md) | none (added 2026-12-22, owner) | `play.js`, the scenario baseline |
 | K. Experiment batches | [K-experiment-batches.md](K-experiment-batches.md) | none (added 2026-12-22, owner) | none |
+| H. Ending a game | [H-ending-a-game.md](H-ending-a-game.md) | the v0.28.0 review's AGREE; merges after the tag | `turn.rs`, `human.rs`, `client/mod.rs`, `play.js`, the scenario baseline |
 
 Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).
 

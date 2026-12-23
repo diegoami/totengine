@@ -109,6 +109,7 @@ fn key(k: Keycode, shift: bool, ctrl: bool) -> Option<String> {
             Keycode::Z => Some("Ctrl+z".into()),
             Keycode::X => Some("Ctrl+x".into()),
             Keycode::G => Some("Ctrl+g".into()),
+            Keycode::R => Some("Ctrl+r".into()),
             _ => None,
         };
     }
@@ -1116,6 +1117,7 @@ mod tests {
         assert_eq!(key(Keycode::N, false, true).as_deref(), Some("Ctrl+n"));
         assert_eq!(key(Keycode::S, false, true).as_deref(), Some("Ctrl+s"));
         assert_eq!(key(Keycode::L, false, true).as_deref(), Some("Ctrl+l"));
+        assert_eq!(key(Keycode::R, false, true).as_deref(), Some("Ctrl+r"));
         assert_eq!(key(Keycode::Z, true, false).as_deref(), Some("Shift+z"));
         assert_eq!(key(Keycode::X, true, false).as_deref(), Some("Shift+x"));
         assert_eq!(key(Keycode::Z, false, true).as_deref(), Some("Ctrl+z"));

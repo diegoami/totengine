@@ -216,6 +216,7 @@ impl Client {
                 ),
                 item("Settings…", "", Action::Settings),
                 item("Keys…", "?", Action::Help),
+                order("Retire…", "Ctrl+R", Action::Retire, false),
                 item("Close client", "", Action::Quit),
             ],
             1 => vec![

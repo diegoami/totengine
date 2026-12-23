@@ -1,0 +1,20 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": [
+    "0x486a80 (final score)",
+    "0x473e70 (date limit)",
+    "0x48bb52 head (destroyed civ)",
+    "0x42c848..0x42c91e (rating)",
+    "0x4740f9 (after an end, keep playing)"
+  ],
+  "cases": {
+    "score": 1500,
+    "date": 500,
+    "destroy": 750,
+    "rating": 500,
+    "after": 750
+  },
+  "declaration": "Original end-of-game decisions (#97), executed from the unpatched civ2.bak under Unicorn on synthetic worlds: the final score 0x486a80, the date limit 0x473e70, the destroyed-civ test at the head of 0x48bb52, the civilization rating 0x42c848..0x42c91e and what follows an end 0x4740f9 (single player: its screens are replaced and recorded, and the keep-playing box answers as given). Run unchanged: those five pieces and the clamp 0x566a30. Replaced callees: 0x5519b3 (the spaceship's statistics, out of scope: 0x65b658 stays 0, so the spaceship terms are 0), and the name, box and network helpers of 0x473e70 (the box keys are recorded). Scenario objectives (0x607640 & 0x80 with 0x5f5e50 & 2) are not exercised. The vectors hold synthetic numbers only.",
+  "vectors_sha256": "a86dc72233e8e3d89c19eed584e9b4562c654894bbe20dccc9726f0cc478fb23"
+}

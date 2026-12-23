@@ -2276,3 +2276,323 @@ fn a_civ_born_of_a_civil_war_is_adopted_by_the_session() {
         assert!(s.game.players[1].is_none(), "the human seat stays empty");
     }
 }
+
+fn duel() -> HumanSession {
+    let mut cfg = config();
+    cfg.civilizations = 2;
+    HumanSession::generated(cfg, rules(), 1).unwrap()
+}
+/// Answer what is asked and end the turn, until the human is asked again or the game ends.
+fn end_round(s: &mut HumanSession) {
+    choose(s);
+    send(s, Command::EndTurn);
+    ready(s, 256);
+}
+fn remove_civ(s: &mut HumanSession, civ: u8) {
+    for u in s.game.world.units.iter_mut().filter(|u| u.owner == civ) {
+        u.id = 0;
+    }
+}
+thread_local! {
+    /// A civilization that falls at the next round close. Unlike an edit made by a test
+    /// between two steps, a restore that replays the journal meets it again.
+    static FALLS_AT_CLOSE: std::cell::Cell<Option<u8>> = const { std::cell::Cell::new(None) };
+}
+pub(super) fn before_round_close(world: &mut crate::WorldState) {
+    if let Some(civ) = FALLS_AT_CLOSE.get() {
+        for u in world.units.iter_mut().filter(|u| u.owner == civ) {
+            u.id = 0;
+        }
+        // Its Settlers may have founded a city during the round.
+        for c in world
+            .cities
+            .iter_mut()
+            .filter(|c| c.owner == u16::from(civ))
+        {
+            c.city_id = 0;
+        }
+    }
+}
+/// Fortify the human's first unit, end the turn and play on to the round close, where `rival`
+/// falls and the game ends.
+fn conquer_at_round_close(s: &mut HumanSession, rival: u8) -> usize {
+    choose(s);
+    let human = s.human;
+    let slot = s
+        .game
+        .world
+        .units
+        .iter()
+        .position(|u| u.id != 0 && u.owner == human)
+        .unwrap();
+    let unit = Entity {
+        slot,
+        id: s.game.world.units[slot].id,
+    };
+    send(s, Command::Fortify { unit });
+    assert_eq!(s.game.world.units[slot].orders, 1);
+    FALLS_AT_CLOSE.set(Some(rival));
+    send(s, Command::EndTurn);
+    while s.phase() == Phase::Opponents {
+        assert_eq!(s.advance(1), 1);
+    }
+    assert_eq!(s.phase(), Phase::GameOver);
+    assert_eq!(
+        s.view().ending.unwrap().cause,
+        crate::victory::Cause::Conquest
+    );
+    assert_eq!(s.game.world.turn, 2, "it fell at the round close");
+    assert_eq!(s.game.world.units[slot].orders, 1);
+    slot
+}
+
+#[test]
+fn victory_a_conquest_at_the_round_close_holds_the_turn_start_for_keep_playing() {
+    let mut s = duel();
+    let unit = conquer_at_round_close(&mut s, 2);
+    send(&mut s, Command::KeepPlaying);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(
+        s.game.world.units[unit].orders, 2,
+        "Fortified at turn start"
+    );
+
+    let text = s.checkpoint("assets");
+    let restored = HumanSession::restore(rules(), "assets", &text).unwrap();
+    assert_eq!(restored.checkpoint("assets"), text);
+    assert_eq!(restored.game.world.checksum(), s.game.world.checksum());
+    assert_eq!(restored.game.world.units[unit].orders, 2);
+    FALLS_AT_CLOSE.set(None);
+}
+
+#[test]
+fn victory_a_conquest_within_the_turn_does_not_start_it_again() {
+    let mut s = duel();
+    choose(&mut s);
+    remove_civ(&mut s, 2);
+    s.game.check_endings();
+    assert_eq!(s.phase(), Phase::GameOver);
+    // In anarchy after unrest, each turn start on an aligned turn acts: the first uses up
+    // the unrest bit, a second would open the government choice.
+    let c = usize::from(s.human);
+    s.game.world.turn = 4;
+    s.game.world.governments[c] = 0;
+    s.game.world.ai_state.civ_flags[c] = 1;
+    send(&mut s, Command::KeepPlaying);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(s.game.world.ai_state.civ_flags[c], 1);
+    assert_eq!(s.view().decision, None);
+}
+
+#[test]
+fn victory_a_later_human_starts_its_turn_after_a_conquest_at_the_round_close() {
+    let mut cfg = config();
+    cfg.civilizations = 2;
+    let mut s = HumanSession::generated(cfg, rules(), 2).unwrap();
+    ready(&mut s, 256);
+    let unit = conquer_at_round_close(&mut s, 1);
+    send(&mut s, Command::KeepPlaying);
+    assert_eq!(s.phase(), Phase::Opponents);
+    assert_eq!(s.game.world.units[unit].orders, 1);
+    ready(&mut s, 256);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(s.game.world.units[unit].orders, 2);
+    FALLS_AT_CLOSE.set(None);
+}
+
+#[test]
+fn victory_retiring_ends_the_game_with_a_score_and_replays() {
+    let mut s = duel();
+    choose(&mut s);
+    let before = s.checkpoint("assets");
+    send(&mut s, Command::Retire);
+    assert_eq!(s.phase(), Phase::GameOver);
+    let ending = s.view().ending.unwrap();
+    assert_eq!(ending.cause, crate::victory::Cause::Retired);
+    assert_eq!((ending.civ, ending.turn, ending.year), (Some(1), 1, -4000));
+    assert_eq!(ending.score.unwrap(), s.game.score(1));
+    assert_ne!(s.checkpoint("assets"), before);
+
+    let text = s.checkpoint("assets");
+    let restored = HumanSession::restore(rules(), "assets", &text).unwrap();
+    assert_eq!(restored.checkpoint("assets"), text);
+    assert_eq!(restored.view().ending, Some(ending));
+    assert_eq!(restored.game.world.checksum(), s.game.world.checksum());
+    let replayed = Game::replay_human(
+        {
+            let mut cfg = config();
+            cfg.civilizations = 2;
+            cfg
+        },
+        rules(),
+        1,
+        s.game.log(),
+    )
+    .unwrap();
+    assert_eq!(replayed.log(), s.game.log());
+    assert_eq!(replayed.ending(), Some(ending));
+
+    let again = Request {
+        civ: 1,
+        revision: s.revision,
+        id: s.next_request_id().unwrap(),
+        command: Command::Retire,
+    };
+    assert!(s.submit(again).is_err());
+    let on = Request {
+        command: Command::KeepPlaying,
+        ..again
+    };
+    assert_eq!(s.submit(on), Err("play cannot go on"));
+}
+
+#[test]
+fn victory_disbanding_the_last_settler_is_a_defeat() {
+    let mut s = duel();
+    choose(&mut s);
+    let settlers: Vec<Entity> = s
+        .view()
+        .units
+        .into_iter()
+        .filter(|e| {
+            s.game
+                .rules
+                .unit_role(usize::from(s.game.world.units[e.slot].type_id))
+                == Some(5)
+        })
+        .collect();
+    assert!(!settlers.is_empty());
+    for unit in settlers {
+        assert_eq!(s.phase(), Phase::Human);
+        send(&mut s, Command::Disband { unit });
+    }
+    assert_eq!(s.phase(), Phase::GameOver);
+    let ending = s.view().ending.unwrap();
+    assert_eq!(ending.cause, crate::victory::Cause::Defeat);
+    assert_eq!(ending.civ, Some(1));
+    assert_eq!(ending.score.unwrap().bonus, 0);
+    let text = s.checkpoint("assets");
+    let restored = HumanSession::restore(rules(), "assets", &text).unwrap();
+    assert_eq!(restored.view().ending, Some(ending));
+    assert_eq!(restored.checkpoint("assets"), text);
+}
+
+#[test]
+fn victory_losing_the_last_rival_is_a_conquest_and_play_may_go_on() {
+    let mut s = duel();
+    remove_civ(&mut s, 2);
+    // Any order notices it: here the answer to the first research question.
+    choose(&mut s);
+    assert_eq!(s.phase(), Phase::GameOver);
+    let ending = s.view().ending.unwrap();
+    assert_eq!(ending.cause, crate::victory::Cause::Conquest);
+    let score = ending.score.unwrap();
+    // 100 per opponent, 2 per turn left of 570, and 400.
+    assert_eq!(score.bonus, 100 + 2 * (570 - i32::from(ending.turn)) + 400);
+    assert!(score.is_bonus());
+    assert_eq!(s.game.world.research_settings.flags & 0x22, 2);
+
+    send(&mut s, Command::KeepPlaying);
+    assert_eq!(s.view().ending, None);
+    ready(&mut s, 256);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(s.game.world.research_settings.flags & 0x22, 0x22);
+    end_round(&mut s);
+    assert_eq!(s.phase(), Phase::Human);
+    send(&mut s, Command::Retire);
+    assert_eq!(s.view().ending.unwrap().score, None);
+}
+
+#[test]
+fn victory_the_year_2000_warns_and_2020_ends_the_game() {
+    let mut s = duel();
+    let calendar = s.game.world.calendar.unwrap();
+    let (difficulty, flags) = (
+        s.game.world.difficulty,
+        s.game.world.research_settings.flags,
+    );
+    let turn_of = |year| {
+        (1..2000i16)
+            .find(|&t| crate::calendar::year(t, difficulty, flags, calendar) == year)
+            .unwrap()
+    };
+    s.game.world.turn = turn_of(2000) - 1;
+    end_round(&mut s);
+    assert!(s.view().retirement_warning);
+    assert_eq!(s.phase(), Phase::Human);
+    end_round(&mut s);
+    assert!(!s.view().retirement_warning);
+
+    s.game.world.turn = turn_of(2020) - 1;
+    end_round(&mut s);
+    assert_eq!(s.phase(), Phase::GameOver);
+    let ending = s.view().ending.unwrap();
+    assert_eq!(ending.cause, crate::victory::Cause::DateLimit);
+    assert_eq!(ending.year, 2020);
+    assert!(ending.score.is_some());
+
+    let turn = s.game.world.turn;
+    send(&mut s, Command::KeepPlaying);
+    assert_eq!(s.phase(), Phase::Human);
+    end_round(&mut s);
+    assert_eq!((s.phase(), s.game.world.turn), (Phase::Human, turn + 1));
+}
+
+#[test]
+fn victory_a_scenario_gets_no_standard_date_limit() {
+    let mut s = duel();
+    choose(&mut s);
+    s.game.world.research_settings.flags |= 0x80;
+    let calendar = s.game.world.calendar.unwrap();
+    let (difficulty, flags) = (
+        s.game.world.difficulty,
+        s.game.world.research_settings.flags,
+    );
+    for year in [2000, 2020] {
+        s.game.world.turn = (1..2000i16)
+            .find(|&t| crate::calendar::year(t, difficulty, flags, calendar) == year)
+            .unwrap()
+            - 1;
+        end_round(&mut s);
+        assert_eq!(i32::from(s.game.world.year), year);
+        assert_eq!(s.phase(), Phase::Human);
+        assert!(!s.view().retirement_warning);
+        assert_eq!(s.view().ending, None);
+    }
+}
+
+#[test]
+fn victory_a_destroyed_civilization_loses_its_remaining_units() {
+    let mut cfg = config();
+    cfg.civilizations = 3;
+    let mut s = HumanSession::generated(cfg, rules(), 1).unwrap();
+    // Leave the second civilization one unit that cannot found a city.
+    let settler = |s: &HumanSession, u: &crate::Unit| {
+        s.game.rules.unit_role(usize::from(u.type_id)) == Some(5)
+    };
+    let warrior = (0..64usize)
+        .find(|&t| s.game.rules.unit_role(t).is_some_and(|r| r != 5))
+        .unwrap();
+    let mine: Vec<usize> = (0..s.game.world.units.len())
+        .filter(|&i| s.game.world.units[i].owner == 2 && s.game.world.units[i].id != 0)
+        .collect();
+    assert!(mine.iter().any(|&i| settler(&s, &s.game.world.units[i])));
+    for &i in &mine {
+        s.game.world.units[i].type_id = warrior as u8;
+    }
+    assert!(s.game.world.living_civs().contains(&2));
+    choose(&mut s);
+    assert!(!s.game.world.living_civs().contains(&2));
+    assert_eq!(s.phase(), Phase::Human, "another rival is left");
+}
+
+#[test]
+fn victory_peace_turns_count_from_turn_200() {
+    let mut s = duel();
+    end_round(&mut s);
+    assert_eq!(s.game.score(1).peace, 0);
+    s.game.world.turn = 199;
+    end_round(&mut s);
+    end_round(&mut s);
+    assert_eq!(s.game.score(1).peace, 6);
+}

@@ -50,7 +50,7 @@ screens:
 | Multi-turn movement | `ORDERS/Go To` works (native step, dispatch, arrival, the step finder `0x48e615` with its coarse-region fallback `0x48dd22` (the region maps are built on a walk's first need, `engine::region`), and G's city list `0x5493c7` with its pollution and Airport decoration on both clients); the original's map drag is bound on both clients, as Shift + drag and as its 400 ms hold (the list's "Pick on map" is an opt-in stand-in) | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | Crossing water | Boarding, carrying, landfall and `ORDERS/Unload` work (native `0x54c69b`/`0x549b3d`); naval battles, cargo lost with its ship, Trireme loss and Marines attacking from ships work (`0x541425`); AI ferrying remains | [#563](https://github.com/diegoami/totengine/issues/563) |
 | World topology | map wrap done, path preview included; AI routes across the seam remain | [#565](https://github.com/diegoami/totengine/issues/565) |
-| Ending a game | victory and score (Game end) | [#97](https://github.com/diegoami/totengine/issues/97) |
+| Ending a game | conquest, defeat, the date limit, retirement and the final score are done; the spaceship, scenario turn limits and objective scores, the restart of destroyed tribes, the videos and the hall of fame remain | [#97](https://github.com/diegoami/totengine/issues/97) |
 
 ## Menu entries (`Menu.txt`)
 
@@ -70,7 +70,7 @@ screens:
 | `GAME/Set Password` | Ctrl+W | out-of-scope | — | multiplayer | — | |
 | `GAME/Set EMAIL Address` | Ctrl+A | out-of-scope | — | play-by-email | — | |
 | `GAME/Change Timer` | Ctrl+T | out-of-scope | — | multiplayer | — | |
-| `GAME/Retire` | Ctrl+R | missing | — | Menu only | — | [#97](https://github.com/diegoami/totengine/issues/97) |
+| `GAME/Retire` | Ctrl+R | partial | `engine::victory`, client | Menu and key; asks first; final score | open | [#97](https://github.com/diegoami/totengine/issues/97) |
 | `GAME/Quit` | Ctrl+Q | done | client | Menu only | open | |
 
 Save writes an engine checkpoint, not an original `.SAV`; Load opens
@@ -282,6 +282,6 @@ so keep them current by hand.
 | `FLOW/New game wizard` | partial | `engine::newgame` | U15 | v0.12 | [#567](https://github.com/diegoami/totengine/issues/567) |
 | `FLOW/Required research and government choices` | done | `engine::human` decisions | U17, U31 | open | [#196](https://github.com/diegoami/totengine/issues/196) |
 | `FLOW/Scenario event text and dialogs` | partial | `engine::events` | U28 | — | [#350](https://github.com/diegoami/totengine/issues/350) |
-| `FLOW/Victory, defeat and score` | missing | — | U24 | — | [#97](https://github.com/diegoami/totengine/issues/97) |
+| `FLOW/Victory, defeat and score` | partial | `engine::victory` | U24 | — | [#97](https://github.com/diegoami/totengine/issues/97) |
 | `FLOW/Sound effects` | missing | — | install `Sound/` | — | [#322](https://github.com/diegoami/totengine/issues/322) |
 | `FLOW/Hotseat play` | missing | — | U01 limit | — | [#610](https://github.com/diegoami/totengine/issues/610) |

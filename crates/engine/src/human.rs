@@ -166,6 +166,10 @@ pub enum Command {
         tax: u8,
     },
     EndTurn,
+    /// Retire (`Ctrl+R`), sent after the player confirms: the game ends with its score.
+    Retire,
+    /// The yes to "keep playing" after a conquest or the year 2020 ([`crate::victory`]).
+    KeepPlaying,
     Skip {
         unit: Entity,
     },
@@ -357,6 +361,10 @@ pub struct HumanView {
     pub revision: u64,
     pub phase: Phase,
     pub game_over: Option<crate::events::EventGameOver>,
+    /// The outcome of a finished game ([`crate::victory`]); `None` for a scenario ENDGAME.
+    pub ending: Option<crate::victory::Ending>,
+    /// The last round close raised the year-2000 warning.
+    pub retirement_warning: bool,
     pub observation: Observation,
     /// Contact identities and recorded relationships visible to this seat.
     pub contacts: Vec<KnownContact>,
@@ -445,6 +453,8 @@ pub struct HumanSession {
     event_serial: u64,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
+    /// A staged round close found the game over, so the barbarians' city pass has yet to run.
+    barbarian_pass_held: bool,
     journal: Vec<Operation>,
 }
 
@@ -1601,6 +1611,7 @@ impl HumanSession {
             event_texts: Vec::new(),
             event_serial: 0,
             event_cursor: 0,
+            barbarian_pass_held: false,
             journal: Vec::new(),
         };
         match initial {
@@ -1624,6 +1635,19 @@ impl HumanSession {
             Origin::Scenario(s) => Some(s),
             Origin::Generated(_) => None,
         }
+    }
+
+    /// What the ending screen names the human by: leader, civilization and difficulty.
+    pub fn score_names(&self) -> (String, String, u8) {
+        let world = &self.game.world;
+        let civ = world.civ_name(self.human);
+        let leader = world
+            .civs
+            .iter()
+            .find(|c| c.id == self.human)
+            .and_then(|c| c.names.first().cloned())
+            .unwrap_or_else(|| civ.clone());
+        (leader, civ, world.difficulty)
     }
 
     pub fn phase(&self) -> Phase {
@@ -1999,6 +2023,8 @@ impl HumanSession {
         );
         observation.cities.sort_by_key(|c| c.index);
         HumanView {
+            ending: self.game.ending(),
+            retirement_warning: self.game.retirement_warning(),
             contacts: diplomacy::known_contacts(&self.game.world, self.human),
             goal: self.goal,
             goal_choices: self.game.world.goal_choices(&self.game.rules, self.human),
@@ -2465,6 +2491,9 @@ impl HumanSession {
         if request.revision != self.revision {
             return Err("stale session revision");
         }
+        if matches!(request.command, Command::Retire | Command::KeepPlaying) {
+            return self.submit_ending(request);
+        }
         if self.phase() != Phase::Human {
             return Err("not awaiting human input");
         }
@@ -2900,6 +2929,56 @@ impl HumanSession {
         Ok(response)
     }
 
+    /// Retire while the game awaits the human, or play on after an end that allows it.
+    fn submit_ending(&mut self, request: Request) -> Result<Response, &'static str> {
+        if self.receipts.len() >= 100_000 {
+            return Err("session request limit reached");
+        }
+        if request.command == Command::Retire {
+            if self.phase() != Phase::Human {
+                return Err("not awaiting human input");
+            }
+            self.game.retire(self.human)?;
+        } else {
+            self.game.play_on(self.human)?;
+            self.resume_held_turn();
+        }
+        self.remember();
+        self.revision += 1;
+        self.require_research();
+        let response = Response {
+            revision: self.revision,
+            phase: self.phase(),
+            decision: self.decision.clone(),
+            result: None,
+        };
+        self.journal.push(Operation::Input(request));
+        self.receipts
+            .insert(request.id, (request, response.clone()));
+        Ok(response)
+    }
+
+    /// Run what an end held back, wherever it fell: the barbarians' pass after a round close,
+    /// and the human's turn start if the turn has arrived without it. An end inside the
+    /// human's own turn held nothing back.
+    fn resume_held_turn(&mut self) {
+        if std::mem::take(&mut self.barbarian_pass_held) {
+            self.run_staged_city_pass(0);
+        }
+        if self.cursor != self.human || self.game.world.turn_has_begun(self.human) {
+            return;
+        }
+        if self
+            .staged_round
+            .as_ref()
+            .is_some_and(|stage| stage.pending_city_pass)
+        {
+            self.run_staged_city_pass(self.human);
+            self.staged_round.as_mut().unwrap().pending_city_pass = false;
+        }
+        self.begin_human_turn();
+    }
+
     fn next_civ(&mut self) {
         self.cursor += 1;
         self.actions = 0;
@@ -2917,6 +2996,8 @@ impl HumanSession {
         while steps < budget.min(256) && self.phase() == Phase::Opponents {
             self.adopt_new_civ(self.cursor);
             if self.cursor == 8 {
+                #[cfg(test)]
+                tests::before_round_close(&mut self.game.world);
                 self.close_round();
                 self.cursor = 1;
                 self.last_human = None;
@@ -2925,7 +3006,9 @@ impl HumanSession {
                         pending_city_pass: true,
                         ..StagedRound::default()
                     };
-                    if self.game.world.game_over.is_none() && self.game.world.turn < 30_001 {
+                    if self.game.world.game_over.is_some() {
+                        self.barbarian_pass_held = true;
+                    } else if self.game.world.turn < 30_001 {
                         self.run_staged_city_pass(0);
                     }
                 }
@@ -2965,6 +3048,7 @@ impl HumanSession {
             } else {
                 self.next_civ();
             }
+            self.game.check_endings();
             if self.cursor == self.human
                 && self
                     .staged_round

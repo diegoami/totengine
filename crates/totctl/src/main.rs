@@ -1302,10 +1302,13 @@ fn cmd_play(args: &[String]) -> ExitCode {
                 g.world.checksum()
             );
             if let Some(over) = g.world.game_over {
-                println!(
-                    "game-over: scenario ENDGAME (endscreens={})",
-                    over.endscreens
-                );
+                match g.ending() {
+                    Some(end) => println!("game-over: {}", outcome(&end)),
+                    None => println!(
+                        "game-over: scenario ENDGAME (endscreens={})",
+                        over.endscreens
+                    ),
+                }
                 break;
             }
         }
@@ -1327,6 +1330,20 @@ fn cmd_play(args: &[String]) -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+/// One line for how a game ended ([`engine::victory`]).
+fn outcome(end: &engine::victory::Ending) -> String {
+    let civ = end.civ.map_or("-".into(), |c| c.to_string());
+    let score = end
+        .score
+        .map_or("-".into(), |s| s.final_score().to_string());
+    format!(
+        "{} turn {} year {} civ {civ} score {score}",
+        end.cause.name(),
+        end.turn,
+        end.year
+    )
 }
 
 /// `totctl replay`: re-drive a game from its order log.

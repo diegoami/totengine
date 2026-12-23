@@ -1,0 +1,362 @@
+//! Retiring and the ending screen ([`engine::victory`]).
+//!
+//! The wording of the boxes, the score labels and the rating titles come from the player's own
+//! installation (`Game.txt`, `Labels.txt`), read when the box opens. Without it, as with the open
+//! demo, the client's own words are shown. The videos, the power graph and the hall of fame are
+//! not shown.
+
+use std::path::Path;
+
+use engine::victory::{rating, Cause, Ending, Score};
+
+use super::style;
+use super::*;
+
+/// One `@KEY` box of `Game.txt`: its title, its text and its choices.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct GameBox {
+    title: Option<String>,
+    text: Vec<String>,
+    options: Vec<String>,
+}
+
+fn game_box(file: &str, key: &str) -> Option<GameBox> {
+    let mut lines = file.lines().map(str::trim_end);
+    lines.find(|l| l.strip_prefix('@') == Some(key))?;
+    let mut out = GameBox::default();
+    let mut options = false;
+    for line in lines {
+        if let Some(directive) = line.strip_prefix('@') {
+            if let Some(title) = directive.strip_prefix("title=") {
+                out.title = Some(title.into());
+            } else if !directive.contains('=') && directive != "options" {
+                break;
+            }
+        } else if line.is_empty() {
+            if options {
+                break;
+            }
+            options = !out.text.is_empty();
+        } else if options {
+            out.options.push(line.into());
+        } else {
+            out.text.push(line.into());
+        }
+    }
+    Some(out)
+}
+
+/// The ending screen, composed when it opens.
+#[derive(Clone, Debug)]
+pub(super) struct Screen {
+    pub(super) title: &'static str,
+    /// Heading flag and text, top to bottom.
+    lines: Vec<(bool, String)>,
+    /// The "keep playing" choices `(no, yes)`, when play can go on.
+    keep: Option<(String, String)>,
+}
+
+/// The retirement confirmation.
+#[derive(Clone, Debug)]
+pub(super) struct Question {
+    pub(super) title: String,
+    text: Vec<String>,
+    no: String,
+    yes: String,
+}
+
+impl Client {
+    fn game_text(&self) -> Option<String> {
+        let profile = self.loaded.as_ref()?.resources.profile.clone();
+        let home = Path::new(self.home.trim());
+        if self.home.trim().is_empty() {
+            return None;
+        }
+        [profile.as_str(), "Original"].iter().find_map(|folder| {
+            std::fs::read(home.join(folder).join("Game.txt"))
+                .ok()
+                .map(|bytes| tot_kit::latin1(&bytes))
+        })
+    }
+
+    fn game_box(&self, key: &str) -> Option<GameBox> {
+        game_box(&self.game_text()?, key)
+    }
+
+    fn label(&self, index: usize, ours: &str) -> String {
+        self.loaded
+            .as_ref()
+            .and_then(|l| l.resources.labels.as_ref())
+            .and_then(|l| l.get(index))
+            .unwrap_or(ours)
+            .to_string()
+    }
+
+    /// Retire (`Ctrl+R`, Game menu): the confirmation; nothing changes until Yes.
+    pub(super) fn open_retire(&mut self) -> Result<(), String> {
+        if self.view().is_none_or(|v| v.phase != Phase::Human) {
+            return Err("Wait for your turn".into());
+        }
+        let native = self
+            .game_box("REALLYRETIRE")
+            .filter(|b| b.options.len() == 2 && !b.text.is_empty());
+        let question = match native {
+            Some(b) => Question {
+                title: b.title.unwrap_or_else(|| "Retire".into()),
+                text: b.text,
+                no: b.options[0].clone(),
+                yes: b.options[1].clone(),
+            },
+            None => Question {
+                title: "Retire".into(),
+                text: vec!["Retire and end this game?".into()],
+                no: "No".into(),
+                yes: "Yes".into(),
+            },
+        };
+        self.open(Modal::Retire(question));
+        Ok(())
+    }
+
+    /// Opens the ending screen once for each end, and the year-2000 warning once.
+    pub(super) fn sync_ending(&mut self, v: &HumanView) {
+        let now = v.ending.map(|e| (e.turn, e.cause.name()));
+        if now != self.ending_seen {
+            self.ending_seen = now;
+            if let Some(end) = v.ending {
+                self.open_ending(v, end);
+            }
+        }
+        if v.retirement_warning
+            && self.warning_seen != Some(v.observation.turn)
+            && self.modal.is_none()
+            && v.phase == Phase::Human
+        {
+            self.warning_seen = Some(v.observation.turn);
+            let lines = self.game_box("PLANRETIRE").map(|b| b.text).map_or_else(
+                || vec!["Your retirement is planned in 20 years.".into()],
+                |text| {
+                    let (leader, civ, _) = self.names();
+                    text.iter()
+                        .map(|l| l.replace("%STRING0", &leader).replace("%STRING1", &civ))
+                        .collect()
+                },
+            );
+            self.open(Modal::Notice {
+                title: "Retirement planned",
+                lines,
+            });
+        }
+    }
+
+    fn names(&self) -> (String, String, u8) {
+        self.loaded
+            .as_ref()
+            .map(|l| l.session.score_names())
+            .unwrap_or_default()
+    }
+
+    fn open_ending(&mut self, v: &HumanView, end: Ending) {
+        let (leader, civ, difficulty) = self.names();
+        let year = self.date_label(&v.observation).unwrap_or_else(|| {
+            if end.year < 0 {
+                format!("{} BC", -i32::from(end.year))
+            } else {
+                format!("{} AD", end.year)
+            }
+        });
+        let fill = |text: &str| {
+            text.replace("%STRING0", &leader)
+                .replace("%STRING1", &civ)
+                .replace("%STRING2", &year)
+        };
+        let (title, outcome) = match end.cause {
+            Cause::Conquest => ("Conquest", "You have conquered the world."),
+            Cause::Defeat => ("Defeat", "Your civilization has been destroyed."),
+            Cause::DateLimit => ("Retirement", "Your reign has reached its final year."),
+            Cause::Retired => ("Retirement", "You have retired."),
+        };
+        let mut lines = vec![
+            (false, outcome.to_string()),
+            (false, format!("Year: {year}")),
+        ];
+        if matches!(end.cause, Cause::DateLimit | Cause::Retired) {
+            if let Some(b) = self.game_box("SCORE") {
+                lines.extend(b.text.iter().map(|l| (false, fill(l))));
+            }
+        }
+        match end.score {
+            Some(score) => self.score_lines(&mut lines, difficulty, &leader, &score),
+            None => lines.push((false, "No further score is recorded.".into())),
+        }
+        let keep = end.may_play_on().then(|| {
+            self.game_box("KEEPPLAYING")
+                .filter(|b| b.options.len() == 2)
+                .map_or_else(
+                    || ("No, I'm done.".into(), "Yes, keep playing.".into()),
+                    |b| (b.options[0].clone(), b.options[1].clone()),
+                )
+        });
+        self.city_open = false;
+        self.menu = None;
+        self.open(Modal::Ending(Screen { title, lines, keep }));
+        self.status = format!("Game over: {outcome}");
+    }
+
+    /// The score window's lines in its order (`0x42c848`), then the rating window's.
+    fn score_lines(
+        &self,
+        lines: &mut Vec<(bool, String)>,
+        difficulty: u8,
+        leader: &str,
+        score: &Score,
+    ) {
+        lines.push((true, self.label(343, "CIVILIZATION SCORE")));
+        // Zero lines are left out, except citizens, achievements and barbarians.
+        for (value, always, index, ours) in [
+            (score.citizens, true, Some(403), "Citizens"),
+            (score.achievements, true, Some(404), "Achievements"),
+            (score.pollution, false, Some(380), "Pollution:"),
+            (score.peace, false, Some(406), "Peace"),
+            (score.future, false, None, "Future Technology"),
+            (score.barbarians, true, Some(15), "Barbarians"),
+            (score.casualties, false, Some(345), "Casualties"),
+            (score.betrayals, false, Some(851), "Betrayals"),
+        ] {
+            if always || value != 0 {
+                let name = index.map_or_else(|| ours.into(), |i| self.label(i, ours));
+                lines.push((false, format!("{name}  {value}")));
+            }
+        }
+        let last = if score.is_bonus() {
+            self.label(408, "Bonus Score")
+        } else {
+            self.label(407, "Total Score")
+        };
+        lines.push((false, format!("{last}  {}", score.final_score())));
+        let (percent, title) = rating(difficulty, score);
+        lines.push((true, self.label(412, "CIVILIZATION RATING")));
+        lines.push((false, format!("{percent}%")));
+        // The engine does not record a leader's gender: the first list is used.
+        let fame = self.game_box("MALEFAME").and_then(|b| {
+            let names: Vec<_> = b.text.into_iter().chain(b.options).collect();
+            names.get(usize::from(title)).cloned()
+        });
+        if let Some(fame) = fame {
+            let (first, second) = (
+                self.label(413, "Looking back on your reign,"),
+                self.label(414, "your people remember you as . . ."),
+            );
+            lines.push((false, format!("{first} {second}")));
+            lines.push((false, fame.replace("%STRING0", leader)));
+        }
+    }
+
+    pub(super) fn ending_buttons(&self, modal: &Modal) -> Vec<Button> {
+        let button = |x, label: String, action| Button {
+            x,
+            y: 595.,
+            w: 240.,
+            h: 40.,
+            label,
+            action,
+        };
+        match modal {
+            // The original's order: No first, and it has the focus.
+            Modal::Retire(q) => vec![
+                button(212., q.no.clone(), Action::Cancel),
+                button(572., q.yes.clone(), Action::Accept),
+            ],
+            Modal::Ending(s) => match &s.keep {
+                Some((no, yes)) => vec![
+                    button(212., no.clone(), Action::Cancel),
+                    button(572., yes.clone(), Action::Accept),
+                ],
+                None => vec![button(212., "Close [Enter]".into(), Action::Accept)],
+            },
+            _ => Vec::new(),
+        }
+    }
+
+    pub(super) fn ending_draws(&self, modal: &Modal, draws: &mut Vec<Draw>) {
+        match modal {
+            Modal::Retire(q) => {
+                for (i, s) in q.text.iter().enumerate() {
+                    draws.push(text(
+                        212.,
+                        200. + i as f64 * 32.,
+                        s,
+                        style::TYPE_BODY,
+                        style::TEXT,
+                    ));
+                }
+            }
+            Modal::Ending(s) => {
+                // Up to 21 lines fit between the title and the buttons.
+                for (i, (heading, line)) in s.lines.iter().enumerate() {
+                    let color = if *heading {
+                        style::TEXT_BRIGHT
+                    } else {
+                        style::TEXT
+                    };
+                    draws.push(text(
+                        212.,
+                        156. + i as f64 * 20.,
+                        line,
+                        style::TYPE_SMALL,
+                        color,
+                    ));
+                }
+            }
+            _ => (),
+        }
+    }
+
+    /// Yes to retiring, or the accept button of the ending screen.
+    pub(super) fn ending_accept(&mut self, modal: &Modal) -> Result<Option<bool>, String> {
+        match modal {
+            Modal::Retire(_) => {
+                // The ending screen replaces this box when the frame is synced.
+                self.order(Command::Retire)?;
+                Ok(Some(true))
+            }
+            Modal::Ending(s) => {
+                if s.keep.is_some() {
+                    self.order(Command::KeepPlaying)?;
+                    self.status = "You keep playing; no further score is recorded.".into();
+                    if self
+                        .loaded
+                        .as_ref()
+                        .is_some_and(|l| l.session.phase() == Phase::Opponents)
+                    {
+                        self.advancing = true;
+                    }
+                }
+                Ok(Some(true))
+            }
+            _ => Ok(None),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn game_boxes_split_into_title_text_and_options() {
+        let file =
+            "@OTHER\nno\n\n@ASK\n@width=320\n@title=A title\nOne?\n\nFirst\nSecond\n\n@NEXT\nx\n";
+        assert_eq!(
+            game_box(file, "ASK"),
+            Some(GameBox {
+                title: Some("A title".into()),
+                text: vec!["One?".into()],
+                options: vec!["First".into(), "Second".into()],
+            })
+        );
+        let list = "@LIST\na\nb\n@NEXT\nc\n";
+        assert_eq!(game_box(list, "LIST").unwrap().text, ["a", "b"]);
+        assert_eq!(game_box(file, "MISSING"), None);
+    }
+}

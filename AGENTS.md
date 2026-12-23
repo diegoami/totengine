@@ -116,6 +116,19 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### v0.29.0 release (2026-12-23): ending a game
+
+**v0.29.0 is RELEASED** at exactly reviewed SHA
+`cf869e7328e3b2bcd1750bac1daa02ce988cf447` (Codex (GPT-6) AGREE on #760 round
+3, after BLOCKs at `3fbdc54f` on #762 and at `c861345c` on #764, both fixed
+before the tag). The release was created by the owner. Theme: conquest, defeat,
+the date limit and retirement with the original's final score (`engine::victory`,
+#97 without the spaceship), a destroyed tribe restarted by a new one
+(`engine::restart`), and city-window work (#561, #566, #568, #610 in part).
+Rule learned: every turn starts through `Game::begin_turn`, and any code that can
+kill outside an order must be followed by `check_endings`. Release notes:
+`CHANGELOG.md` `[0.29.0]`; readiness: `docs/v0.29.0-readiness.md`.
+
 ### v0.28.0 release (2026-12-23): browser reliability, experiment batches
 
 **v0.28.0 is RELEASED** at exactly reviewed SHA

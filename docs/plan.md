@@ -30,9 +30,9 @@ T0–T4 schedule; historical evidence and released tags remain unchanged.
 
 ## Baseline and remaining work
 
-Latest release: **v0.28.0** (2026-12-23), independently reviewed and tagged at
-`2d8357f736f128d400d740110d14e58caa3aed73`. See
-[readiness](v0.28.0-readiness.md). It is a source release; v0.16.0 remains the
+Latest release: **v0.29.0** (2026-12-23), independently reviewed and tagged at
+`cf869e7328e3b2bcd1750bac1daa02ce988cf447`. See
+[readiness](v0.29.0-readiness.md). It is a source release; v0.16.0 remains the
 packaged-client baseline. Several released routes still wait for owner
 acceptance on both clients. The [changelog](../CHANGELOG.md) and the
 `v*-readiness.md` records hold the earlier releases.

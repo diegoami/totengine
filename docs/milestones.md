@@ -12,8 +12,8 @@ Milestone 16 is released as v0.18.0 after first-round AGREE #244 (stories stay o
 pending owner acceptance). Milestones 17–29 were planned then and are still open
 with no version or date, although later releases delivered parts of several.
 Releases v0.19.0–v0.27.0 were scoped outside this map except milestones 30 and
-31; v0.28.0 is milestone 32. The current package is milestone 33, for v0.29.0.
-Latest release: v0.28.0 (2026-12-23). Exact release/review state comes from the
+31; v0.28.0 is milestone 32 and v0.29.0 is milestone 33. The current package is
+milestone 34, for v0.30.0. Latest release: v0.29.0 (2026-12-23). Exact release/review state comes from the
 live queue and the [changelog](../CHANGELOG.md).
 This is a planning horizon, not a fixed count of remaining releases or a claim
 of complete client delivery after the listed UI slices.
@@ -41,7 +41,8 @@ of complete client delivery after the listed UI slices.
 | [30 — Layout B: classic frame with optional panels — both clients](https://github.com/diegoami/totengine/milestone/30) | Closed; released in [v0.21.0](../CHANGELOG.md) | Presentation only. |
 | [31 — Experimental scenario entry — both clients](https://github.com/diegoami/totengine/milestone/31) | Closed; released in [v0.21.0](../CHANGELOG.md) | [Decision 0008](decisions/0008-scenario-platform.md); not native-import admission (#197/#198). |
 | [32 — v0.28.0: Browser reliability, experiment batches and the unit AI in sequence](https://github.com/diegoami/totengine/milestone/32) | Closed; [readiness](v0.28.0-readiness.md) | [Parallel tracks](tracks/README.md). |
-| [33 — v0.29.0: Ending a game](https://github.com/diegoami/totengine/milestone/33) | Open; first half of [#97](https://github.com/diegoami/totengine/issues/97) | The spaceship is the owner's open decision. |
+| [33 — v0.29.0: Ending a game](https://github.com/diegoami/totengine/milestone/33) | Closed; [readiness](v0.29.0-readiness.md); first half of [#97](https://github.com/diegoami/totengine/issues/97) | The spaceship is the owner's open decision. |
+| [34 — v0.30.0: New-game choices](https://github.com/diegoami/totengine/milestone/34) | Open; [#567](https://github.com/diegoami/totengine/issues/567) | [Parallel tracks](tracks/README.md). |
 
 ## Selection and completion rules
 

@@ -20,6 +20,7 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | I. Follow-up sweep | [I-follow-up-sweep.md](I-follow-up-sweep.md) | none | `client/mod.rs`, `client/scenario.rs`, `engine/src/scenario.rs`, the scenario baseline |
 | M. A destroyed tribe is restarted | [M-tribe-restart.md](M-tribe-restart.md) | H merged | `human.rs`, `player.rs`, the scenario baseline |
 | J. City window and small client gaps | [J-city-window-gaps.md](J-city-window-gaps.md) | I merged; M before its slice 4 | `client/mod.rs`, `human.rs`, `player.rs`, `checkpoint.rs`, the scenario baseline |
+| L. New-game choices | [L-new-game-wizard.md](L-new-game-wizard.md) | v0.29.0 released | `human.rs`, `player.rs`, `lib.rs`, `client/mod.rs`, `checkpoint.rs`, the scenario baseline |
 
 Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).
 
@@ -44,7 +45,7 @@ Order: **step 0** smoke test, then A, B0, C, F in parallel; then B1-B6; then D; 
 
 ## Pull requests and the milestone (owner, 2026-12-22; replaces "do not open a PR" above and the direct merge below)
 
-Tracks work towards the open GitHub milestone, now [v0.29.0](https://github.com/diegoami/totengine/milestone/33).
+Tracks work towards the open GitHub milestone, now [v0.30.0](https://github.com/diegoami/totengine/milestone/34).
 
 1. Each track opens **one pull request** from its branch to `main` as soon as it has a first green slice: a draft while work remains, ready for review when done. It assigns the PR to the milestone.
    The body says what changed, the evidence, the checks run with their results, and what is left. It uses `Closes #N` only for an issue whose whole acceptance is met, and `Part of #N` otherwise.

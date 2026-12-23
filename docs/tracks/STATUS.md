@@ -40,4 +40,4 @@ Track M gate (2026-12-23): full `make test` green at `0fa52e76` (856 Rust tests 
 
 Track J gate (2026-12-23): full `make test` green at `01c417bc` (865 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green), desktop suite 165 passed, `make check-browser` green. The merge has the same tree.
 
-v0.29.0: the candidate is prepared in docs/v0.29.0-readiness.md; the review, the tag and the release are the owner's.
+v0.29.0: released by the owner on 2026-12-23 at `cf869e73` (review #760, round 3 AGREE).

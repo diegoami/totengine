@@ -30,14 +30,12 @@ event work. An adopted AI or client cannot compensate for absent ToT mechanics.
 State at 2026-12-23. The live queue is GitHub; [track status](docs/tracks/STATUS.md)
 records the parallel work in progress.
 
-1. **v0.29.0, "Ending a game"** ([milestone 33](https://github.com/diegoami/totengine/milestone/33)):
-   conquest, defeat, the date limit and retirement with the final score are on
-   `main` (first half of #97). Around it: restarting a destroyed tribe and a
-   sweep of review follow-ups ([tracks](docs/tracks/README.md)). The version,
-   tag and independent review stay with the owner.
-2. **Client gaps** that need no new native mechanics (#561, #566, #568, #610)
-   and a new-game wizard (#567) are the next candidates in the
-   [track F triage](docs/tracks/triage-report.md).
+1. **v0.30.0, new-game choices** ([milestone 34](https://github.com/diegoami/totengine/milestone/34)):
+   barbarians, tribe, leader, city style and world shape in both clients (#567,
+   [track L](docs/tracks/L-new-game-wizard.md)). The version, tag and
+   independent review stay with the owner.
+2. **What v0.29.0 left open:** scenario turn limits and objective scores (#97),
+   the rest of #561, #566, #568 and #610.
 3. **Owner decisions that gate work:** the spaceship (#97), wiring the ported
    unit AI into the built-in opponent ([track E](docs/tracks/E-wiring-design.md)),
    and per-turn staging of one save against general mechanics (#570).
@@ -45,7 +43,7 @@ records the parallel work in progress.
    the scenario, headless, observation and recording programs above remain
    open. Full AI ports and the plugin protocol still wait for the client gate.
 
-[The package map](docs/milestones.md) records milestones 14–33, their
+[The package map](docs/milestones.md) records milestones 14–34, their
 dependencies and AI gates. No calendar or release count is assigned. Umbrella
 programs link to their child milestones and remain open across slices; an
 unassigned program is not an abandoned target. Older T0–T4/RG identifiers remain
@@ -88,10 +86,10 @@ the owner or applicable instructions request it.
 
 ## Releases and standing work
 
-Latest released tag: **v0.28.0** (2026-12-23): browser reliability, experiment
-batches and the unit AI replayed in sequence. It is a source release; the newest
+Latest released tag: **v0.29.0** (2026-12-23): ending a game, restarted tribes
+and city-window work. It is a source release; the newest
 packaged clients are v0.16.0. [Changelog](CHANGELOG.md) and
-[release readiness](docs/v0.28.0-readiness.md) record it and earlier slices; [GitHub milestones](https://github.com/diegoami/totengine/milestones)
+[release readiness](docs/v0.29.0-readiness.md) record it and earlier slices; [GitHub milestones](https://github.com/diegoami/totengine/milestones)
 and issues carry current state.
 
 Release small, coherent themes, with the applicable human routes on both clients,

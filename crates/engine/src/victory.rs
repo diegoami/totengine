@@ -573,8 +573,9 @@ impl Game {
                 restarted |= bit;
                 self.end.restarts[usize::from(civ)] =
                     self.end.restarts[usize::from(civ)].saturating_add(1);
-                if let Some(player) = self.players.get_mut(usize::from(civ)) {
-                    *player = None;
+                let slot = usize::from(civ);
+                if let Some(player) = self.players.get_mut(slot).and_then(Option::take) {
+                    self.heirs[slot] = Some(player.fresh());
                 }
             }
         }

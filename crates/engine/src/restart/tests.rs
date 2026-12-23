@@ -2,7 +2,7 @@ use super::*;
 use crate::ai::AiV1;
 use crate::campaign::{AiPolicy, Campaign};
 use crate::newgame::NewGameConfig;
-use crate::player::Game;
+use crate::player::{Game, Player};
 use crate::victory::Cause;
 
 const CAMPAIGN: &str = include_str!("../../tests/fixtures/campaign-rules.txt");
@@ -625,4 +625,107 @@ fn the_landmass_tables_count_open_ground_and_cities() {
         .count();
     assert_eq!(fertile[1] as usize, open);
     assert_eq!(cities[1], 1);
+}
+
+/// Rules every policy accepts: the built-in one reads its leader and technology tables.
+fn all_policy_rules() -> Rules {
+    let settings = include_str!("../../tests/fixtures/builtin-settings.txt");
+    let settings = settings.split("@LEADERS").next().unwrap();
+    tot_kit::parse_rules(&format!("{CAMPAIGN}{}{settings}", leaders(|i| i % 7 + 1)))
+}
+
+fn policies(rules: &Rules, civ: u8) -> [Box<dyn Player>; 4] {
+    [
+        Box::new(crate::player::RandomPlayer::new(7, civ)),
+        Box::new(crate::ai::AiV0::new(rules, 7, civ)),
+        Box::new(AiV1::new(rules, 7, civ)),
+        Box::new(crate::ai::BuiltInAi::new(rules, 7, civ).unwrap()),
+    ]
+}
+
+#[test]
+fn the_plain_game_loop_seats_the_new_tribes_player() {
+    let mut g = game(3, rules());
+    for civ in 1..=7 {
+        g.players[usize::from(civ)] = Some(Box::new(AiV1::new(&g.rules, 7, civ)));
+    }
+    wipe(&mut g, 2);
+    g.check_endings();
+    for _ in 0..3 {
+        g.play_turn();
+    }
+    assert!(g.players[2].is_some());
+    assert!(g
+        .world
+        .cities
+        .iter()
+        .any(|c| c.city_id != 0 && c.owner & 15 == 2));
+}
+
+#[test]
+fn a_fresh_player_of_every_policy_repeats_a_new_one() {
+    for kind in 0..4 {
+        let mut g = game(2, all_policy_rules());
+        let mut used = policies(&g.rules, 1).into_iter().nth(kind).unwrap();
+        // Give the old player a life to forget.
+        g.world.begin_civ_turn(&g.rules, 1);
+        for _ in 0..12 {
+            let obs = g.world.observe(&g.rules, 1, None);
+            let order = used.act(&obs);
+            g.submit(1, order);
+        }
+        let mut heir = used.fresh();
+        let mut new = policies(&g.rules, 1).into_iter().nth(kind).unwrap();
+        g.world.turn += 1;
+        g.world.begin_civ_turn(&g.rules, 1);
+        for step in 0..12 {
+            let obs = g.world.observe(&g.rules, 1, None);
+            let order = heir.act(&obs);
+            assert_eq!(order, new.act(&obs), "policy {kind}, step {step}");
+            g.submit(1, order);
+        }
+    }
+}
+
+#[test]
+fn a_slot_that_never_had_a_player_gets_none() {
+    let mut g = game(3, rules());
+    g.players[2] = None;
+    wipe(&mut g, 2);
+    g.check_endings();
+    assert_eq!(g.restarts(2), 1);
+    g.play_turn();
+    assert!(g.players[2].is_none());
+}
+
+/// Disbands everything it has, once; its heir only ends turns.
+struct Quitter(bool);
+
+impl Player for Quitter {
+    fn act(&mut self, obs: &crate::player::Observation) -> crate::player::Order {
+        match obs.units.iter().find(|u| u.owner == obs.civ) {
+            Some(u) if self.0 => crate::player::Order::Disband { unit: u.index },
+            _ => crate::player::Order::EndTurn,
+        }
+    }
+
+    fn fresh(&self) -> Box<dyn Player> {
+        Box::new(Quitter(false))
+    }
+}
+
+#[test]
+fn a_tribe_lost_on_its_own_turn_is_seated_next_round_and_replays() {
+    let mut g = game(2, rules());
+    g.players[2] = Some(Box::new(Quitter(true)));
+    g.play_turn();
+    assert_eq!(g.restarts(2), 1);
+    assert!(g.players[2].is_none(), "not before the next round");
+    g.play_turn();
+    assert!(g.players[2].is_some());
+    assert_eq!(units_of(&g, 2).len(), 1, "the heir keeps its unit");
+    g.play_turn();
+    let replayed = Game::replay_generated(config(2), rules(), g.log()).unwrap();
+    assert_eq!(replayed.world.checksum(), g.world.checksum());
+    assert_eq!(replayed.restarts(2), 1);
 }

@@ -117,8 +117,10 @@ three parts of `0x488499` are the existing probe-checked ports.
 
 ## Slice 3: sessions
 
-A restarted slot loses its player; campaigns give the new tribe one at the next round (as after a civil war), human
-sessions at once. If the restart happens during the civ's own turn, that turn ends. One existing test helper changed:
+A restarted slot loses its player. In the plain game loop (`Game::play_turn`: `totctl play` and `observe`, the MCP
+observe route, the `totui` observer) the game keeps a fresh copy of it (`Player::fresh`, built from nothing the old
+tribe saw) and seats it at the next round; campaigns do the same with their policy, human sessions give one at once.
+A slot that never had a player stays without one. If the restart happens during the civ's own turn, that turn ends. One existing test helper changed:
 `before_round_close` in `human/tests.rs` now sets the no-restart bit, because the conquest tests that use it destroy
 a civ the restart would otherwise bring back.
 
@@ -129,8 +131,8 @@ destruction restores (checked for a campaign: seed 4, builtin-1, 30 rounds).
 
 ## Slice 4: evidence
 
-- `restart::tests` and `human::tests::restart_*`.
-- Mutations: `tribe-restart.json` (46) and `tribe-restart-endings.json` (9), all killed. Left out as equivalent: the
+- `restart::tests`, `human::tests::restart_*` and `totui`'s `the_live_observer_seats_a_restarted_tribes_player`.
+- Mutations: `tribe-restart.json` (46) and `tribe-restart-endings.json` (10), all killed. Left out as equivalent: the
   barbarian bit of the boot count (no leader has colour 0, so civ 0 never counts one).
 - Installed scenarios: 22 of the 23 `.scn` files set `0x607638 & 0x100` (no restart); only `Midgard.SCN` does not.
   Loaded through `Game::new` with a civ wiped by hand: Midgard restarted it; `RomCivWars.SCN` and `Const.scn` refused.
@@ -160,6 +162,8 @@ generated map's end rows are ice and tundra, and late on they are often the only
 - **Gap:** a generated game's civ labels stay `Civilization N`, so a player cannot tell the new tribe from the dead
   one by name. To be solved with the tribe choice of #567.
 - The conquest test counts the civs in play after the restarts, not the original's alive mask.
+- **Gap (older than this track):** in the plain game loop a civil war's new civ is driven by whatever player its
+  slot holds, including an earlier dead tribe's memory; a slot with no player stays idle.
 
 ## `CHANGELOG.md` (under `[Unreleased]`, `### Ending a game`)
 
@@ -181,7 +185,7 @@ The inputs the world does not hold and the policy for each are in `docs/tracks/f
 
 ```markdown
 | `tribe-restart.json` | `crates/engine/src/restart.rs` | `restart` | 46 |
-| `tribe-restart-endings.json` | `crates/engine/src/victory.rs` | `restart` | 9 |
+| `tribe-restart-endings.json` | `crates/engine/src/victory.rs` | `restart` | 10 |
 ```
 
 ## `docs/ui/coverage-matrix.md`

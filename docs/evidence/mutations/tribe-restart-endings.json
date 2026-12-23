@@ -3,9 +3,10 @@
   ["forget-skipped", "crate::restart::forget_cities(&mut self.world, civ);", ""],
   ["human-restarted", "if self.world.human_mask & bit != 0\n", "if false\n"],
   ["hide-skipped", "crate::restart::hide_map(&mut self.world, civ);", ""],
-  ["player-kept", "*player = None;", "let _ = player;"],
-  ["restart-uncounted", ".saturating_add(1);\n                if let Some(player)", ".saturating_add(0);\n                if let Some(player)"],
+  ["restart-uncounted", ".saturating_add(1);\n                let slot", ".saturating_add(0);\n                let slot"],
   ["standing-stale", "let now = standing(&self.world, &self.rules);\n        self.end.standing = now;\n        if", "if"],
   ["conquest-ignores-restarted", "(now | restarted).count_ones() < 2", "now.count_ones() < 2"],
-  ["units-kept", "u.id != 0 && u.owner == civ\n", "u.id != 0 && u.owner == 0xfe\n"]
+  ["units-kept", "u.id != 0 && u.owner == civ\n", "u.id != 0 && u.owner == 0xfe\n"],
+  ["player-kept", "self.heirs[slot] = Some(player.fresh());", "self.players[slot] = Some(player);"],
+  ["heir-dropped", "self.heirs[slot] = Some(player.fresh());", "let _ = player;"]
 ]

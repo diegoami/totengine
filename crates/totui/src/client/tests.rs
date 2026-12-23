@@ -10528,3 +10528,82 @@ fn texts_of(c: &Client) -> Vec<String> {
         })
         .collect()
 }
+
+/// Homes a second unit of the founder's type at city 0, on the city tile.
+fn add_supported_unit(c: &mut Client) -> u32 {
+    let id = 9001;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let city = w.cities[0].clone();
+            let mut unit = w.units[0].clone();
+            unit.id = id;
+            unit.type_id = 0;
+            unit.owner = (city.owner & 15) as u8;
+            unit.home = 0;
+            unit.x = city.x;
+            unit.y = city.y;
+            unit.moves_left = 3;
+            unit.orders = 0xff;
+            w.units.push(unit);
+        });
+    c.refresh();
+    id
+}
+
+#[test]
+fn city_window_unit_rows_activate_or_disband() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let id = add_supported_unit(&mut c);
+    let slot = c
+        .view()
+        .unwrap()
+        .units
+        .iter()
+        .find(|u| u.id == id)
+        .unwrap()
+        .slot;
+    open_city(&mut c);
+    for panel in ["Info", "Support"] {
+        button(&mut c, panel);
+        assert_no_overlaps(&c, panel);
+        assert!(c.buttons().iter().any(|b| b.label == "Unit…"), "{panel}");
+    }
+    // Activate closes the window and selects the unit where it can act.
+    button(&mut c, "Unit…");
+    assert!(matches!(c.modal, Some(Modal::CityUnit { .. })));
+    button(&mut c, "Activate ");
+    key(&mut c, "Enter");
+    assert!(!c.city_open && c.modal.is_none(), "{}", c.status);
+    assert_eq!(c.active.map(|e| e.slot), Some(slot));
+    assert!(c.moving, "{}", c.status);
+    // Disband asks first; "No" keeps the unit, "Yes" removes it.
+    open_city(&mut c);
+    button(&mut c, "Support");
+    button(&mut c, "Unit…");
+    button(&mut c, "Disband ");
+    key(&mut c, "Enter");
+    assert!(
+        matches!(c.modal, Some(Modal::Confirm { .. })),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
+    assert!(c.view().unwrap().units.iter().any(|u| u.id == id));
+    assert!(c.city_open);
+    button(&mut c, "Unit…");
+    button(&mut c, "Disband ");
+    key(&mut c, "Enter");
+    key(&mut c, "Enter");
+    assert!(
+        !c.view().unwrap().units.iter().any(|u| u.id == id),
+        "{}",
+        c.status
+    );
+    assert!(c.city_open && c.modal.is_none(), "{}", c.status);
+}

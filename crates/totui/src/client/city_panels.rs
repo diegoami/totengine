@@ -196,6 +196,44 @@ impl Client {
                 action: Action::CityPanelPage(1),
             });
         }
+        // A unit row's popup (#561): the Support list and the units present.
+        if matches!(self.city_panel, CityPanel::Support | CityPanel::Info) {
+            if let (Some(city), Some(v)) = (self.city, self.view()) {
+                if let Some(d) = v.city_info.iter().find(|d| d.index == city.slot) {
+                    let info = self.city_panel == CityPanel::Info;
+                    let (units, rows) = if info {
+                        (&d.present, 4)
+                    } else {
+                        (&d.supported, ROWS)
+                    };
+                    let page = self.city_panel_page.min(pages - 1);
+                    for (row, u) in self
+                        .sorted_units(units)
+                        .into_iter()
+                        .skip(page * rows)
+                        .take(rows)
+                        .enumerate()
+                    {
+                        let Some(&unit) = v.units.iter().find(|e| e.slot == u.slot) else {
+                            continue;
+                        };
+                        let (y, h) = if info {
+                            (py + 221. + row as f64 * 22., 19.)
+                        } else {
+                            (py + 92. + row as f64 * 38., 24.)
+                        };
+                        b.push(Button {
+                            x: px + pw - 62.,
+                            y,
+                            w: 54.,
+                            h,
+                            label: "Unit…".into(),
+                            action: Action::CityUnit(unit),
+                        });
+                    }
+                }
+            }
+        }
         if self.city_panel == CityPanel::Improvements {
             if let (Some(city), Some(v)) = (self.city, self.view()) {
                 if let Some(d) = v.city_info.iter().find(|d| d.index == city.slot) {
@@ -410,8 +448,8 @@ impl Client {
                 }
                 draws.push(text(
                     x,
-                    py + 300.,
-                    "Inspection only; no unit orders.",
+                    py + 282.,
+                    "Activate or disband with Unit…",
                     style::TYPE_SMALL,
                     style::TEXT_DIM,
                 ));

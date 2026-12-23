@@ -6,6 +6,8 @@
 
 - Both clients: the city window's Info panel lists the three commodities the city supplies and demands once the owner knows Trade, a
   commodity already carried by a route in parentheses (#566).
+- Both clients: a unit in the city window's Support list or among the units present can be activated (closing the window) or disbanded
+  after a confirmation (#561).
 - Both clients: the radius map shows worked squares' yields as the original's food, shield and trade icons (other squares no longer show
   figures; the Info panel has the selected square's), and the Improvements panel shows each improvement's picture (#568).
 

@@ -360,6 +360,10 @@ enum Modal {
         preview: engine::city_production::SalePreview,
         revision: u64,
     },
+    /// The city window's unit popup (#561; Game.txt @UNITOPTIONS).
+    CityUnit {
+        unit: Entity,
+    },
     Units {
         at: (u16, u16),
         units: Vec<Entity>,
@@ -599,6 +603,8 @@ enum Action {
     Disband,
     /// Make the active unit's city its home (`H`; #561).
     HomeCity,
+    /// A unit row of the city window (#561).
+    CityUnit(Entity),
     /// A Settlers/Engineers terrain job (#560): 4 fortress, 5 road,
     /// 6 irrigation, 7 mine, 8 transform, 9 pollution, 10 airbase.
     Job(u8),
@@ -2364,6 +2370,19 @@ impl Client {
                                 as usize,
                         })?;
                     }
+                    Modal::CityUnit { unit } => {
+                        match self.choice.ok_or("Choose an order explicitly")? {
+                            0 => {
+                                self.modal = None;
+                                // Activating leaves the city, and any report behind it, for the map.
+                                self.report_return = None;
+                                self.action(Action::CloseCity)?;
+                                self.action(Action::Unit(unit))?;
+                            }
+                            _ => self.confirm_disband(unit)?,
+                        }
+                        return Ok(());
+                    }
                     Modal::Units { at, units } => {
                         let slot = self.choice.ok_or("Choose a unit explicitly")? as usize;
                         let v = self.view().ok_or("No running game")?;
@@ -2919,27 +2938,13 @@ impl Client {
             }
             Action::Disband => {
                 let unit = self.active.ok_or("Select an own unit first")?;
-                let v = self.view().ok_or("Start a game first")?;
-                let name = v
-                    .observation
-                    .units
-                    .iter()
-                    .find(|u| u.index == unit.slot)
-                    .and_then(|u| {
-                        let l = self.loaded.as_ref()?;
-                        l.resources
-                            .rules
-                            .unit_names()
-                            .get(usize::from(u.type_id))
-                            .map(|n| n.to_string())
-                    })
-                    .unwrap_or_else(|| "this unit".into());
-                // The original asks first (Game.txt @DISBAND, 0x547d6b).
-                self.open(Modal::Confirm {
-                    command: Command::Disband { unit },
-                    revision: v.revision,
-                    label: format!("Really disband {name}?"),
-                });
+                self.confirm_disband(unit)?;
+            }
+            Action::CityUnit(unit) => {
+                if !self.view().is_some_and(|v| v.units.contains(&unit)) {
+                    return Err("Unit selection changed".into());
+                }
+                self.open(Modal::CityUnit { unit });
             }
             Action::HomeCity => {
                 self.order(Command::SetHomeCity {
@@ -3189,6 +3194,33 @@ impl Client {
                 .into();
             }
         }
+        Ok(())
+    }
+    fn unit_label(&self, slot: usize) -> Option<String> {
+        let u = self
+            .view()?
+            .observation
+            .units
+            .into_iter()
+            .find(|u| u.index == slot)?;
+        let l = self.loaded.as_ref()?;
+        l.resources
+            .rules
+            .unit_names()
+            .get(usize::from(u.type_id))
+            .map(|n| n.to_string())
+    }
+    /// The original asks first (Game.txt @DISBAND, 0x547d6b).
+    fn confirm_disband(&mut self, unit: Entity) -> Result<(), String> {
+        let revision = self.view().ok_or("Start a game first")?.revision;
+        let name = self
+            .unit_label(unit.slot)
+            .unwrap_or_else(|| "this unit".into());
+        self.open(Modal::Confirm {
+            command: Command::Disband { unit },
+            revision,
+            label: format!("Really disband {name}?"),
+        });
         Ok(())
     }
     /// Whether the active unit has the settler role (Rules role 5), whose
@@ -3684,6 +3716,17 @@ impl Client {
                     Vec::new()
                 }
             }
+            Some(Modal::CityUnit { unit }) => {
+                let name = format!(
+                    "{} #{}",
+                    self.unit_label(unit.slot).unwrap_or_else(|| "unit".into()),
+                    unit.slot
+                );
+                vec![
+                    (0, format!("Activate {name} and close city screen")),
+                    (1, format!("Disband {name}")),
+                ]
+            }
             Some(Modal::Units { at, units }) => v
                 .observation
                 .units
@@ -3934,6 +3977,7 @@ impl Client {
                 | Modal::Goal
                 | Modal::Government { .. }
                 | Modal::Production { .. }
+                | Modal::CityUnit { .. }
                 | Modal::Units { .. }
                 | Modal::Airlift { .. }
                 | Modal::GoTo { .. }
@@ -4508,6 +4552,7 @@ impl Client {
                     Modal::Improvements { .. } => "Improvements — select a building to sell",
                     Modal::Purchase { .. } => "Confirm purchase",
                     Modal::Sale { .. } => "Confirm improvement sale",
+                    Modal::CityUnit { .. } => "Unit Information",
                     Modal::Units { .. } => "Activate a unit",
                     Modal::Airlift { .. } => "Select Target City For Airlift",
                     Modal::GoTo { .. } => "Select Destination",
@@ -4685,6 +4730,7 @@ impl Client {
                 modal,
                 Modal::Research
                     | Modal::Production { .. }
+                    | Modal::CityUnit { .. }
                     | Modal::Units { .. }
                     | Modal::Airlift { .. }
                     | Modal::GoTo { .. }

@@ -119,6 +119,16 @@ Trade, so it has no lines to compare. Ours: the lines share the pane with the
 selected-tile text, a long list breaks after a comma, and the pane does not
 list the city's trade routes below them as the original does.
 
+**Unit rows (track J, #561).** Each row of the `Support` list and of the units
+present in `Info` has a `Unit…` key. It opens a `Unit Information` choice:
+activate the unit and close the city screen (the original's choice 9 of the
+popup `0x4e5643` builds, `0x5d16b0` label 191), or disband it, which asks first
+and issues the ordinary `Disband` order. Ours: the key (the original clicks the
+unit), only these two of the popup's choices, and offering them in the Support
+list, where the original shows `@CHILDCLICK` (centre the map, return home).
+Disbanding here cannot leave the civilization without a city, so it cannot end
+the game.
+
 **Yield and improvement icons (track J, #568).** The radius map draws each
 worked square's yields, and the centre's, as the original's icons: the 10x10
 food, shield and trade cells of `Icons.bmp` at (49, 60, 71; 334), drawn 15x15

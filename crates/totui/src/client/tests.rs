@@ -1150,8 +1150,13 @@ fn disband_asks_first_and_home_city_needs_a_city() {
     assert_eq!(c.active, Some(unit), "the unit is still the active one");
     key(&mut c, "Shift+d");
     key(&mut c, "Enter");
-    assert!(c.status.starts_with("disbanded"), "{}", c.status);
-    assert!(!c.view().unwrap().units.contains(&unit));
+    let v = c.view().unwrap();
+    assert!(!v.units.contains(&unit));
+    // It was the only Settlers unit and there is no city: the civilization is destroyed.
+    assert_eq!(
+        v.ending.map(|e| e.cause),
+        Some(engine::victory::Cause::Defeat)
+    );
 }
 
 /// #560: a Settlers unit's terrain job from the original keys, out of the

@@ -150,6 +150,9 @@ Omitted or different:
 - After a defeat, a retirement or "No, I'm done." the client stays on the finished game; the original quits.
 - The future-technology score line is labelled in our words (its original label comes from the rules).
 
+Behaviour change seen by an existing test: `disband_asks_first_and_home_city_needs_a_city` disbands a new game's only
+Settlers unit, which now destroys the civilization, as in the original. No golden changed.
+
 ## `CHANGELOG.md` (under `[Unreleased]`)
 
 ```markdown

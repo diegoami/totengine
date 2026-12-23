@@ -129,6 +129,9 @@ whose behaviour is unchanged (no outcome or score is attached to it).
   year-2000 warning, the year-2020 end.
 - `Command::Retire` and `Command::KeepPlaying` (checkpoint words `retire`, `keep-playing`; order-log lines
   `Q <turn> <civ> retire|play-on`). Existing checkpoints and logs are unchanged and load as before.
+- Keeping play going runs what the end held back, judged by where the end fell and not by its cause: after a round
+  close, the barbarians' city pass of a staged round and the human's turn start; after an end inside the human's own
+  turn, nothing. The staged barbarian pass has no test of its own (staged sessions need the installed files).
 - `HumanView` gains `ending` and `retirement_warning`; `totctl play` prints the outcome; the MCP agent summary gets
   an `ending` object.
 

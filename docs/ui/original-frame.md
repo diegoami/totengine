@@ -108,6 +108,17 @@ surface; the surface then covers the band before the panels begin. The cut
 sits on a band text line boundary (`city::CITY_TOP`) so no prompt is left
 half-visible between panels; a client test pins that.
 
+**Supplies and demands (track J, #566).** The information pane's `Info` panel
+starts with `Supplies: A, B, C` and `Demands: D, E, F`, with the commodity
+names from the rules' `@CARAVAN`, once the city's owner knows Trade. This is the
+original's Info pane (`0x4e5d1e`): labels 86 and 87, `': '`, `', '` and, for a
+negative byte (a commodity a route already carries), `(` `)`; the gate is
+`0x49c820(owner, 0x54)`. Zero cannot be negated, so the first commodity
+(Hides) is never bracketed. The committed `city.png` shows a new city before
+Trade, so it has no lines to compare. Ours: the lines share the pane with the
+selected-tile text, a long list breaks after a comma, and the pane does not
+list the city's trade routes below them as the original does.
+
 Gaps: the measured `Icons.bmp` 20x20 crops draw the five City Resources
 markers and the map's research flask. Per-tile yield icons and improvement
 icons are deliberately not wired yet, so the radius keeps the numeric triple;

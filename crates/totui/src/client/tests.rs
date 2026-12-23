@@ -10450,3 +10450,46 @@ fn city_window_reaches_every_editable_specialist() {
         .iter()
         .any(|b| matches!(b.action, Action::SpecialistPage)));
 }
+
+#[test]
+fn info_pane_lists_supplies_and_demands_once_the_owner_knows_trade() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.cities[0].route_supply = [0, -8, 13];
+            w.cities[0].route_demand = [15, 4, -2];
+        });
+    c.refresh();
+    open_city(&mut c);
+    let lines = |c: &Client| -> Vec<String> {
+        c.frame()
+            .draws
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Text { text, .. } => Some(text),
+                _ => None,
+            })
+            .collect()
+    };
+    assert!(!lines(&c).iter().any(|t| t.starts_with("Supplies")));
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let civ = (w.cities[0].owner & 15) as usize;
+            w.techs[civ][84 / 8] |= 1 << (84 % 8);
+        });
+    c.refresh();
+    let shown = lines(&c).join("\n");
+    // The synthetic rules carry no @CARAVAN names; a used good is bracketed.
+    assert!(shown.contains("Supplies: ?, (?), ?"), "{shown}");
+    assert!(shown.contains("Demands: ?, ?, (?)"), "{shown}");
+    assert_no_overlaps(&c, "Info with supplies");
+}

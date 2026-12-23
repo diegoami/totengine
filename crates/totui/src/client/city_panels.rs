@@ -59,6 +59,35 @@ const ROWS: usize = 5;
 fn pane() -> (f64, f64, f64, f64) {
     super::city::INFO_PANE
 }
+/// The original's `Supplies: A, (B), C` line (`0x4e5d1e`): a commodity a route already
+/// carries (a negative byte) is bracketed. Broken after a comma so it fits the pane.
+fn trade_lines(label: &str, goods: [i8; 3], names: &[&str]) -> Vec<String> {
+    let mut lines = vec![format!("{label}:")];
+    for (i, &value) in goods.iter().enumerate() {
+        let name = names
+            .get(usize::from(value.unsigned_abs()))
+            .copied()
+            .unwrap_or("?");
+        let mut word = if value < 0 {
+            format!("({name})")
+        } else {
+            name.to_string()
+        };
+        if i + 1 < goods.len() {
+            word.push(',');
+        }
+        let last = lines.last_mut().expect("starts with the label");
+        if last.chars().count() + 1 + word.chars().count() <= TRADE_LINE {
+            last.push(' ');
+            last.push_str(&word);
+        } else {
+            lines.push(format!("  {word}"));
+        }
+    }
+    lines
+}
+/// Characters of `TYPE_SMALL` text that fit across the information pane.
+const TRADE_LINE: usize = 30;
 fn short(value: &str, max: usize) -> String {
     let mut chars = value.chars();
     let mut s = chars.by_ref().take(max).collect::<String>();
@@ -280,43 +309,56 @@ impl Client {
                     return;
                 };
                 let t = &detail.radius[self.city_tile as usize];
+                let mut y = py + 36.;
+                if let Some(trade) = d.trade {
+                    let names = self
+                        .loaded
+                        .as_ref()
+                        .map(|l| l.resources.rules.caravan_commodities())
+                        .unwrap_or_default();
+                    for line in trade_lines("Supplies", trade.supply, &names)
+                        .into_iter()
+                        .chain(trade_lines("Demands", trade.demand, &names))
+                    {
+                        draws.push(text(x, y, &line, style::TYPE_SMALL, style::TEXT_BRIGHT));
+                        y += 16.;
+                    }
+                    y += 4.;
+                }
                 let lines = [
-                    format!("Tile {}", self.city_tile),
                     format!(
-                        "Position: {}",
+                        "Tile {} · {}",
+                        self.city_tile,
                         t.position
                             .map_or_else(|| "off map".into(), |(x, y)| format!("{x}, {y}"))
                     ),
-                    format!("Food {} / shields {}", t.yields[0], t.yields[1]),
-                    format!("Trade {}", t.yields[2]),
-                    if t.worked {
-                        "Worked"
-                    } else if t.available {
-                        "Available"
-                    } else {
-                        "Unavailable"
-                    }
-                    .into(),
+                    format!("Food {} · shields {}", t.yields[0], t.yields[1]),
+                    format!(
+                        "Trade {} · {}",
+                        t.yields[2],
+                        if t.worked {
+                            "worked"
+                        } else if t.available {
+                            "available"
+                        } else {
+                            "unavailable"
+                        }
+                    ),
                 ];
-                for (i, line) in lines.iter().enumerate() {
-                    draws.push(text(
-                        x,
-                        py + 40. + i as f64 * 22.,
-                        line,
-                        style::TYPE_BODY,
-                        style::TEXT,
-                    ));
+                for line in &lines {
+                    draws.push(text(x, y, line, style::TYPE_SMALL, style::TEXT));
+                    y += 18.;
                 }
                 draws.push(text(
                     x,
-                    py + 158.,
+                    y + 2.,
                     "Arrows select; Space edits.",
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));
                 draws.push(text(
                     x,
-                    py + 176.,
+                    y + 18.,
                     "Edits commit immediately.",
                     style::TYPE_SMALL,
                     style::GOLD,
@@ -485,5 +527,24 @@ impl Client {
                 style::TEXT_DIM,
             ));
         }
+    }
+}
+
+#[cfg(test)]
+mod trade_line_tests {
+    use super::trade_lines;
+
+    #[test]
+    fn a_used_commodity_is_bracketed_and_long_lists_wrap_after_commas() {
+        let names = ["Hides", "Wool", "Uranium"];
+        assert_eq!(
+            trade_lines("Supplies", [0, -1, 2], &names),
+            ["Supplies: Hides, (Wool),", "  Uranium"]
+        );
+        // Zero cannot be negated: the first commodity is never bracketed.
+        assert_eq!(
+            trade_lines("Demands", [0, 0, 0], &names),
+            ["Demands: Hides, Hides, Hides"]
+        );
     }
 }

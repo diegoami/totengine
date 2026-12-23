@@ -27,35 +27,57 @@ These are product targets, not a statement that all are implemented.
 [Mission and boundaries](docs/mission.md) · [Delivery plan](docs/plan.md) ·
 [Live backlog](BACKLOG.md) · [Planned milestones](docs/milestones.md).
 
+## Play it
+
+There are two routes. They show different versions of the game.
+
+| | Download | Current source |
+| --- | --- | --- |
+| What you get | [v0.16.0](https://github.com/diegoami/totengine/releases/tag/v0.16.0), the newest release with packaged `totplay` and `totdesktop` (Windows and Linux x86-64) | What is on `main`. [Releases](https://github.com/diegoami/totengine/releases/latest) after v0.16.0 are source only |
+| Interface | The earlier toolbar layout | The original's top band, circular overview, menu bar and floating city window |
+| Scenarios and saves | Not offered | **Open scenario (experimental)** and the read-only **Inspect ToT save / scenario**; faithful import is not done |
+| Demo without a ToT install | Works as unpacked: the artwork pack is included | Needs the Isotrident artwork pack (below) |
+
+With your own Test of Time installation, both routes need only its directory:
+enter it on the setup screen or set `CIVTOT_HOME`. No original resources are
+included in either. A checkpoint loads only in the version that wrote it.
+
+**Download.** Unpack the archive and run `totplay` (opens your browser) or
+`totdesktop` (own window; on Linux it needs the system SDL2 runtime). Leave the
+directory blank and press **Start open demo** to try it without ToT.
+
+**Current source.** You need a Rust toolchain; the desktop client also needs
+the SDL2 development files (`libsdl2-dev` on Debian/Ubuntu).
+
+```bash
+git clone https://github.com/diegoami/totengine && cd totengine
+cargo run --release -p totui --bin totplay                          # browser
+cargo run --release -p totui --features desktop --bin totdesktop    # window
+```
+
+For the demo without ToT, the simplest pack is the `isotrident/` folder of the
+v0.16.0 download: point `TOTENGINE_ISOTRIDENT` at it, or copy it beside the
+built programs (`target/release/isotrident/`). `tools/prepare_isotrident.py`
+builds the same kind of pack from a Freeciv 3.2.7 source tree. The pack is
+GPL-2.0-or-later, separate from the MIT engine.
+
+[Launch and controls](docs/playable-clients.md) · [User guide](docs/manual.md) ·
+[Changelog](CHANGELOG.md).
+
 ## Status
-
-[v0.22.0](https://github.com/diegoami/totengine/releases/tag/v0.22.0) is a source release.
-The browser and desktop clients draw the original top band, circular overview and floating
-city window. See the [v0.22.0 readiness record](docs/v0.22.0-readiness.md) for the scope
-and outstanding owner acceptance.
-
-The packaged-client baseline remains v0.16.0:
-[Windows/Linux downloads](https://github.com/diegoami/totengine/releases/tag/v0.16.0)
-include `totplay` and `totdesktop`, runtime/dependency notices and no original
-resources. See [launch/controls](docs/playable-clients.md),
-[readiness](docs/v0.16.0-readiness.md) and [changelog](CHANGELOG.md).
 
 | Available foundation | Current boundary |
 | --- | --- |
-| Both playable clients: generated single-map games, unit input, founding/research, workers/specialists, quoted production/buy/sell, city panels and checkpoints | Complete original UI, original-save/scenario import, diplomacy/government/report depth and sustained scenario campaigns remain unfinished |
+| Both playable clients: generated single-map games, unit input, founding/research, city management, reports, government and checkpoints; experimental scenario entry in current source | Complete original UI, faithful original-save/scenario import, diplomacy depth and sustained scenario campaigns remain unfinished |
 | Headless save/scenario boot and modeled turns/events, deterministic order replay, generated campaigns | A successful parse/boot is not full scenario compatibility; general scenario parameter sweeps and objective-aware reports remain planned |
 | Browser observer: live turns, cached replay, full/per-civ views, turn controls and archives | Scenario-specific presentation, complete event/objective inspection and recording integration need further work |
 | Versioned built-in opponent and legacy policies | Original-derived research and supported land campaigns are partial; full native AI and external plugins are not shipped |
 | Format inspection/diff, order logs, observer archives and replay checkpoints | Full scenario authoring and unified play/observation recording are future programs |
 
-v0.16 adds optional artwork/resources, input/reconnect recovery, Quick Start,
-random editable seeds and named demo research after both-client owner acceptance
-and first-round independent AGREE. [Release evidence](docs/evidence/client-v016-release.json)
-records archive hashes and the 53 Original/seven demo checkpoints matching
-across packaged Chromium, Linux and Windows. Milestone 14 is closed.
-The approved Isotrident artwork fallback is optional and separately licensed;
-Open demo is a small authored demonstration, not full redistributable ToT rules.
-Public hosting and a complete independent rules profile remain separate scope.
+Which release added what is in the [changelog](CHANGELOG.md) and the
+`docs/v*-readiness.md` records. The Open demo is a small authored
+demonstration, not full redistributable ToT rules; public hosting and a
+complete independent rules profile remain separate scope.
 
 Freeciv and C-evo are concrete sources for AI, client and UI-workflow assessment,
 not ToT rules oracles. Their playing strength and adaptation cost have not been

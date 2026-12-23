@@ -18,11 +18,15 @@ three-unit profile, not full original ToT balance. Prepare the pack with
 `tools/prepare_isotrident.py`; set `TOTENGINE_ISOTRIDENT` to its directory, or
 place it in `isotrident/` beside the executables. It retains GPL-2.0-or-later and
 artist credits separately from the MIT engine. No original ToT resources are
-included. The published v0.15 packages predate this candidate.
+included. The v0.16.0 download carries the pack; a source build does not, and
+without it the Open demo stops with "Isotrident artwork pack missing". See the
+[README](../README.md#play-it) for both routes.
 
 The clients support generated single-map games with the Original rules,
-one human civilization and the existing built-in opponents. Both clients use
-the same validated human session, presentation, owned artwork and checkpoints.
+one human civilization and the existing built-in opponents, and, in current
+source, [experimental scenario entry](#experimental-scenario-entry). Both
+clients use the same validated human session, presentation, owned artwork and
+checkpoints.
 
 Run **totplay** (Windows: **totplay.exe**) for the local browser client, or
 **totdesktop** (**totdesktop.exe**) for a standalone game window. The browser
@@ -60,10 +64,14 @@ default for the display — 2× on 4K, 1.5× on 1440p, the logical size on
 
 ## Checkpoint versions
 
-Engine checkpoints are version-bound. The v0.16 candidate loads v0.16 engine
-checkpoints; v0.15 preview checkpoints require their preserved preview binaries.
-Demo display-name changes keep Rules/art identity unchanged within an engine
-version. Original SAV/SCN import remains a separate, unimplemented client route.
+Engine checkpoints are version-bound: one loads only in the engine version that
+wrote it. Keep the binaries that made a checkpoint you want to resume. Demo
+display-name changes keep Rules/art identity unchanged within an engine
+version.
+
+**Open scenario (experimental)** starts a `.scn` or `.sav` from your
+installation after listing its gaps; **Inspect ToT save / scenario** only
+reads a SAV in `Original`. Neither is faithful import, and no SAV is written.
 
 ## Quick Start and reproducible seeds
 
@@ -279,8 +287,11 @@ folder lacks come from `Original`, then the install root. Files the decoders
 cannot frame are rejected with a reason. Starting replaces a running game.
 
 Engine checkpoints of a scenario game record the scenario's install-relative
-path, size and fingerprint, and the seed. Loading one re-reads that file from
-the chosen installation and refuses if it changed. This is **not** native
+path, size and fingerprint, and the seed. Save checkpoint also keeps a private
+copy of the file under `.scenario-inputs` beside the checkpoints, so loading one
+works after the file is replaced or removed (the scenario folder's other inputs
+must be unchanged). Without that copy, loading re-reads the file from the chosen
+installation and refuses if it changed. This is **not** native
 scenario import: the faithful target stays `classic-surface-032-v1`
 ([scenario-entry-contract.md](scenario-entry-contract.md), #197/#198).
 

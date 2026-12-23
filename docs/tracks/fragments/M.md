@@ -23,7 +23,7 @@ A destroyed human is never restarted (brief; also the original's `turn != 0` hea
 | Input | Engine value / policy |
 | --- | --- |
 | civ, human_mask, turn, difficulty | world |
-| alive_mask | civs 1..7 the destroyed test keeps, civs destroyed in the same check and not yet processed, civs already restarted, the civ itself, bit 0 |
+| alive_mask | the saved mask with the civ's own bit set: nothing else in it has an effect the engine keeps (it only picks a return code and a game-end write, which the engine's own conquest test replaces) |
 | net_mode, game_mode, box_word | 0 (single player; box words unused) |
 | leaders: owner | `@LEADERS` column 3 (the colour, 1..7), as the loader `0x414664` stores it; rules without 21 leaders: `index % 7 + 1` (the civil war's policy) |
 | leaders: used | engine history, see below |
@@ -101,3 +101,86 @@ give the slot a new one.
 
 Every input that decides whether or where a tribe restarts is derivable from the world, the rules and the engine's
 own history, with the one policy above for the initial leader use counts.
+
+## Slice 2: engine
+
+`crates/engine/src/restart.rs` wires the three ported kernels; `Game::check_endings` (`victory.rs`) walks the
+destroyed civs in ascending order, removes units and city knowledge, hides the map and runs the restart. The test for
+conquest counts restarted civs, so a tribe whose first unit is not a settler still keeps the game on.
+`civil_war.rs` only shares its input builder (`new_civ_inputs`); civil war results and tests are unchanged.
+
+No new native claim and no new probe: the order of effects and the human test are read from the disassembly, the
+three parts of `0x488499` are the existing probe-checked ports.
+
+## Slice 3: sessions
+
+A restarted slot loses its player; campaigns give the new tribe one at the next round (as after a civil war), human
+sessions at once. If the restart happens during the civ's own turn, that turn ends. One existing test helper changed:
+`before_round_close` in `human/tests.rs` now sets the no-restart bit, because the conquest tests that use it destroy
+a civ the restart would otherwise bring back.
+
+Checkpoints replay their order log and carry the engine version, which is **not** bumped here. A checkpoint of the
+base build whose game destroyed a computer tribe is refused on restore ("checkpoint differs from deterministic
+campaign playback" for a campaign; a human checkpoint fails one of its reconstruction checks). One without a
+destruction restores (checked for a campaign: seed 4, builtin-1, 30 rounds).
+
+## Slice 4: evidence
+
+- `restart::tests` and `human::tests::restart_*`.
+- Mutations: `tribe-restart.json` (46) and `tribe-restart-endings.json` (9), all killed. Left out as equivalent: the
+  barbarian bit of the boot count (no leader has colour 0, so civ 0 never counts one).
+- Installed scenarios: 22 of the 23 `.scn` files set `0x607638 & 0x100` (no restart); only `Midgard.SCN` does not.
+  Loaded through `Game::new` with a civ wiped by hand: Midgard restarted it; `RomCivWars.SCN` and `Const.scn` refused.
+
+`totctl campaign`, 300 rounds, default setup, base `03d64ca` against this branch (rounds are where the destruction
+was seen; "stays dead" = the initializer refused):
+
+| Policy, seed | Base: destroyed | Branch |
+| --- | --- | --- |
+| ai-v1, 1..6 | nobody | nobody; same fingerprints as the base |
+| builtin-1, 1 | civ 1 (42), civ 3 (112) | civ 1 (42) restarted; five civs at the end (base: three) |
+| builtin-1, 2 | civ 1 (243), 6 (250), 7 (254) | 1 (243) and 6 (251) restarted, 7 (254) stays dead |
+| builtin-1, 3 | civ 7 (212) | 7 (212) restarted |
+| builtin-1, 4 | civ 5 (35), 1 (201), 7 (213), 4 (259) | 5 (35) restarted, 5 (134) stays dead; 1 (205) restarted, 7 (218) stays dead |
+| builtin-1, 5 | civ 3 (66) | 3 (66) and 2 (140) stay dead; 6 (152) restarted, again destroyed (158) and stays dead; 7 (213) restarted |
+| builtin-1, 6 | civ 5 (81), 7 (195), 6 (205), 3 (231) | 5 (81) stays dead; 3 (259) restarted; 7 (267) stays dead |
+
+After the first restart the two runs are different games, so later entries do not pair up. Every "stays dead" above
+is the initializer's position test (start row within 3 of the top or bottom, or more than 2000 attempts): the
+generated map's end rows are ice and tundra, and late on they are often the only tiles far enough from every city.
+
+## Differences from the original, by choice
+
+- An AI-only game restarts tribes (see slice 1).
+- The leader use counts are rebuilt from the engine's own history (see slice 1).
+- A campaign's new tribe first acts in the next round; a restart during the civ's own turn ends that turn.
+- A generated game's civ labels stay `Civilization N`.
+- The conquest test counts the civs in play after the restarts, not the original's alive mask.
+
+## `CHANGELOG.md` (under `[Unreleased]`, `### Ending a game`)
+
+```markdown
+- A destroyed computer civilization is restarted by a new tribe in its slot, as in the original, unless the
+  scenario forbids it, the game is too far on or there is no leader or start position for it (#97). Saved
+  checkpoints of games in which a computer tribe was destroyed no longer restore.
+```
+
+## `docs/evidence/README.md` (under `## Ending a game (#97)`)
+
+```markdown
+The restart of a destroyed computer tribe (`engine::restart`) composes the probe-checked new-civ kernels; its wiring
+is covered by `restart::tests` and by `mutations/tribe-restart.json` and `tribe-restart-endings.json`, not by a probe.
+The inputs the world does not hold and the policy for each are in `docs/tracks/fragments/M.md`.
+```
+
+## `docs/evidence/mutations/README.md` (table rows)
+
+```markdown
+| `tribe-restart.json` | `crates/engine/src/restart.rs` | `restart` | 46 |
+| `tribe-restart-endings.json` | `crates/engine/src/victory.rs` | `restart` | 9 |
+```
+
+## `docs/ui/coverage-matrix.md`
+
+In the "Ending a game" row, drop "the restart of destroyed tribes" from what remains. In
+`docs/tracks/fragments/H.md` the gap "a destroyed computer tribe is not restarted" is closed by this track.

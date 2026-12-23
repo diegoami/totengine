@@ -383,6 +383,11 @@ pub struct EndState {
 
 impl EndState {
     #[cfg(test)]
+    pub(crate) fn leader_uses_for_tests(&self, leader: usize) -> u8 {
+        self.leader_uses[leader]
+    }
+
+    #[cfg(test)]
     pub(crate) fn standing_for_tests(&mut self, standing: u8) {
         self.standing = standing;
     }
@@ -560,15 +565,8 @@ impl Game {
                 continue;
             }
             crate::restart::hide_map(&mut self.world, civ);
-            // Civs still to be handled are in play, as the original handles each in turn.
-            let later = lost & !(bit | (bit - 1));
-            if crate::restart::restart(
-                &mut self.world,
-                &self.rules,
-                civ,
-                now | later | restarted,
-                &mut self.end.leader_uses,
-            ) {
+            if crate::restart::restart(&mut self.world, &self.rules, civ, &mut self.end.leader_uses)
+            {
                 restarted |= bit;
                 self.end.restarts[usize::from(civ)] =
                     self.end.restarts[usize::from(civ)].saturating_add(1);

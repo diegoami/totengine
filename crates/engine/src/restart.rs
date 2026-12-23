@@ -171,20 +171,20 @@ fn apply_rates(world: &mut WorldState, writes: &std::collections::BTreeMap<u32, 
 }
 
 /// Run `0x488499(civ)` for the destroyed computer civilization `civ`, whose units are gone.
-/// `alive` is the original's alive mask `0x60765a` at that moment (bit `civ` included or not).
 /// Returns true when a new tribe stands in the slot; otherwise the slot stays dead. Draws from
 /// the CRT generator in the original's order.
 pub(crate) fn restart(
     world: &mut WorldState,
     rules: &Rules,
     civ: u8,
-    alive: u8,
     uses: &mut [u8; LEADERS],
 ) -> bool {
     let c = usize::from(civ);
     let bit = 1u8 << civ;
     let alive_before = world.ai_state.alive_mask;
-    let alive = alive | bit | 1;
+    // Of the alive mask the kernels read only the civ's own bit to any effect here: the rest
+    // decides a return code and a game-end write that the caller's own conquest test replaces.
+    let alive = alive_before | bit;
     let rows = leader_rows(rules);
     let leaders = std::array::from_fn(|i| Leader {
         owner: rows[i].colour,

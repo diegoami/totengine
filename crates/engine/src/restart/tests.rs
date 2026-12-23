@@ -78,6 +78,11 @@ fn a_destroyed_tribe_is_restarted_in_its_slot() {
     g.world.governments[2] = 4;
     g.world.research[2].progress = 17;
     g.world.techs[2] = [0xff; 13];
+    g.world.free_research[2] = 5;
+    g.world.ai_state.city_landmasses[2][3] = 1;
+    g.world.ai_state.landmass_flags[2][3] = 1;
+    g.world.tax_rates[2] = 0;
+    g.world.ai_state.alive_mask &= !0b100;
     g.world.ai_state.reputation[2] = 3;
     g.world.ai_state.leader_ids = [0, 0, 1, 2, 0, 0, 0, 0];
     g.world.map.visible.iter_mut().for_each(|t| *t |= 0b100);
@@ -106,6 +111,9 @@ fn a_destroyed_tribe_is_restarted_in_its_slot() {
     assert_eq!(g.world.governments[2], 1);
     assert_eq!(g.world.research[2], tot_kit::ResearchState::default());
     assert_eq!(g.world.techs[2], [0; 13]);
+    assert_eq!(g.world.free_research[2], 0);
+    assert_eq!(g.world.ai_state.city_landmasses[2], [0; 256]);
+    assert_eq!(g.world.ai_state.landmass_flags[2], [0; 256]);
     assert_eq!(g.world.ai_state.reputation[2], 0);
     assert!(g.world.ai_state.attitudes[1][2] >= 10);
     assert_eq!(
@@ -279,7 +287,7 @@ fn the_barbarians_are_never_restarted() {
     let mut g = game(2, rules());
     let before = g.world.checksum();
     let mut uses = [0; LEADERS];
-    assert!(!restart(&mut g.world, &g.rules, 0, 0b110, &mut uses));
+    assert!(!restart(&mut g.world, &g.rules, 0, &mut uses));
     assert_eq!(uses, [0; LEADERS]);
     assert_eq!(g.world.living_civs(), [1, 2]);
     assert_eq!(g.world.checksum(), before);
@@ -400,4 +408,221 @@ fn a_campaign_with_a_restart_replays() {
     let restored = Campaign::restore(rules(), &text).unwrap();
     assert_eq!(restored.checkpoint(), text);
     assert_eq!(restarts(&restored), restarts(&campaign));
+}
+
+/// The restart of civ 2 from the start of a two-civ game, after `prepare`.
+fn restarted_after(rules: Rules, prepare: impl FnOnce(&mut Game)) -> Game {
+    let mut g = game(2, rules);
+    wipe(&mut g, 2);
+    prepare(&mut g);
+    g.check_endings();
+    g
+}
+
+fn settings(row: &str) -> Rules {
+    rules_with(&format!(
+        "{}\n@INITIAL_SETTINGS\n{}",
+        leaders(|i| i % 7 + 1),
+        format!("{row}\n").repeat(21)
+    ))
+}
+
+#[test]
+fn the_settings_name_the_units_and_only_buildable_ones_come() {
+    let kinds = |g: &Game| {
+        let mut k: Vec<u8> = units_of(g, 2).iter().map(|u| u.type_id).collect();
+        k.sort_unstable();
+        k
+    };
+    // Without the section the second type is 3, which these rules let nobody build.
+    for r in [rules(), settings("0, 0, 3")] {
+        assert_eq!(kinds(&restarted_after(r, |g| g.world.turn = 41)), [0, 0]);
+    }
+    let g = restarted_after(settings("0, 1, 2"), |g| g.world.turn = 1);
+    assert_eq!(kinds(&g), [1]);
+    // A tribe without a settler is still a tribe: no conquest.
+    assert_eq!(g.restarts(2), 1);
+    assert_eq!(g.ending(), None);
+}
+
+#[test]
+fn the_old_tribes_other_units_go_first() {
+    let mut g = game(2, rules());
+    let settler = g.world.units.iter().position(|u| u.owner == 2).unwrap();
+    let mut runner = g.world.units[settler].clone();
+    runner.type_id = 1;
+    runner.id = 0;
+    g.world.allocate_unit(&g.rules, runner);
+    g.world.units[settler].id = 0;
+    g.check_endings();
+    let kinds: Vec<u8> = units_of(&g, 2).iter().map(|u| u.type_id).collect();
+    assert_eq!(kinds, [0]);
+}
+
+#[test]
+fn barbarians_at_the_start_are_removed() {
+    let first = restarted_after(rules(), |g| g.world.turn = 5);
+    let at = (units_of(&first, 2)[0].x, units_of(&first, 2)[0].y);
+    let g = restarted_after(rules(), |g| {
+        g.world.turn = 5;
+        let mut raider = g.world.units.iter().find(|u| u.owner == 1).unwrap().clone();
+        (raider.owner, raider.id, raider.x, raider.y) = (0, 0, at.0, at.1);
+        g.world.allocate_unit(&g.rules, raider);
+    });
+    assert_eq!((units_of(&g, 2)[0].x, units_of(&g, 2)[0].y), at);
+    assert!(units_of(&g, 0).is_empty());
+}
+
+#[test]
+fn at_turn_zero_the_start_keeps_away_from_units() {
+    let start = |g: &Game| (units_of(g, 2)[0].x, units_of(g, 2)[0].y);
+    let first = restarted_after(rules(), |g| g.world.turn = 0);
+    let at = start(&first);
+    let g = restarted_after(rules(), |g| {
+        g.world.turn = 0;
+        for u in g.world.units.iter_mut().filter(|u| u.owner == 1) {
+            (u.x, u.y) = at;
+        }
+    });
+    assert_ne!(start(&g), at);
+}
+
+#[test]
+fn late_in_the_game_a_tribe_needs_a_landmass_without_cities() {
+    let found = |turn| {
+        let g = restarted_after(rules(), |g| {
+            let settler = g.world.units.iter().position(|u| u.owner == 1).unwrap();
+            g.world.found_city(&g.rules, settler).unwrap();
+            g.world.map.landmass.iter_mut().for_each(|l| *l = 1);
+            g.world.difficulty = 0;
+            g.world.turn = turn;
+        });
+        g.restarts(2)
+    };
+    assert_eq!((found(150), found(210)), (1, 0));
+}
+
+#[test]
+fn a_flat_map_keeps_the_start_off_its_edges() {
+    for seed in 0..24 {
+        let g = restarted_after(rules(), |g| {
+            g.world.turn = 5;
+            g.world.game_flags |= 0x8000;
+            g.world.combat_rng = crate::combat::CrtRand::new(seed * 97 + 1);
+        });
+        if let Some(u) = units_of(&g, 2).first() {
+            let height = g.world.map.stored_h as u16;
+            assert!((8..height - 8).contains(&u.y), "seed {seed}: {}", u.y);
+        }
+    }
+}
+
+#[test]
+fn a_female_leader_gives_her_own_name() {
+    let mut female = 0;
+    for seed in 0..8 {
+        let g = restarted_after(rules(), |g| {
+            g.world.combat_rng = crate::combat::CrtRand::new(seed * 97 + 1);
+            for c in &mut g.world.civs {
+                c.plural = format!("Scenario people {}", c.id);
+            }
+        });
+        let flag = g.world.ai_state.civ_flags[2] & 0x200 != 0;
+        female += u32::from(flag);
+        let civ = g.world.civs.iter().find(|c| c.id == 2).unwrap();
+        assert_eq!(civ.names[0].starts_with("Woman"), flag, "seed {seed}");
+    }
+    assert!(female > 0 && female < 8, "{female}");
+}
+
+#[test]
+fn a_tribe_refused_at_the_end_keeps_its_old_leader_and_counts_the_pick() {
+    let mut g = game(2, rules());
+    g.world.ai_state.leader_ids[2] = 1;
+    g.world.turn = 281;
+    wipe(&mut g, 2);
+    for u in g.world.units.iter_mut().filter(|u| u.owner == 2) {
+        u.id = 0;
+    }
+    let mut uses = [0; LEADERS];
+    assert!(!restart(&mut g.world, &g.rules, 2, &mut uses));
+    assert_eq!(g.world.ai_state.leader_ids[2], 1);
+    assert_eq!(uses.iter().sum::<u8>(), 1);
+}
+
+#[test]
+fn a_tribe_starts_with_what_a_human_knows() {
+    let g = restarted_after(rules(), |g| {
+        g.world.human_mask = 0b010;
+        g.world.difficulty = 5;
+        g.world.turn = 100;
+        g.world.techs[1][0] = 0xff;
+        g.world.techs[1][1] = 0xff;
+    });
+    assert_eq!(g.restarts(2), 1);
+    let known = g.world.techs[2];
+    assert!(known[0] != 0 || known[1] != 0, "nothing granted");
+    assert!(known[2..].iter().all(|&b| b == 0));
+}
+
+#[test]
+fn a_civil_war_takes_a_leader() {
+    let mut g = game(2, rules());
+    g.world.ai_state.leader_ids[2] = 15;
+    let before = g.end.leader_uses_for_tests(15);
+    g.end.standing_for_tests(0b010);
+    g.check_endings();
+    assert_eq!(g.end.leader_uses_for_tests(15), before + 1);
+}
+
+#[test]
+fn a_restarted_tribe_can_be_destroyed_and_restarted_again() {
+    let mut g = restarted_after(rules(), |_| ());
+    wipe(&mut g, 2);
+    g.check_endings();
+    assert_eq!(g.restarts(2), 2);
+}
+
+#[test]
+fn the_leader_table_needs_all_its_rows() {
+    let rows = leader_rows(&rules());
+    assert_eq!((rows[0].female, rows[1].female), (false, true));
+    let short = rules_with("\n@LEADERS\nMan, Woman, 1, 5, 0, People, Own, 0, 0, 2\n");
+    let rows = leader_rows(&short);
+    assert_eq!((rows[0].colour, rows[0].names[2].as_str()), (1, ""));
+}
+
+#[test]
+fn the_landmass_tables_count_open_ground_and_cities() {
+    let mut g = game(2, rules());
+    g.world.map.landmass.iter_mut().for_each(|l| *l = 1);
+    g.world.map.terrain.iter_mut().for_each(|t| *t = 10);
+    for (tile, terrain) in [1, 2, 3, 0].into_iter().enumerate() {
+        g.world.map.terrain[tile] = terrain;
+    }
+    let settler = g.world.units.iter().position(|u| u.owner == 1).unwrap();
+    g.world
+        .map
+        .terrain
+        .iter_mut()
+        .enumerate()
+        .for_each(|(i, t)| {
+            if i >= 4 {
+                *t = 10;
+            }
+        });
+    let u = &g.world.units[settler];
+    let at = g.world.map.stored_index(u.x, u.y).unwrap();
+    g.world.map.terrain[at] = 2;
+    g.world.found_city(&g.rules, settler).unwrap();
+    let (fertile, cities) = landmass_tables(&g.world);
+    let open = g
+        .world
+        .map
+        .terrain
+        .iter()
+        .filter(|&&t| matches!(t, 1 | 2))
+        .count();
+    assert_eq!(fertile[1] as usize, open);
+    assert_eq!(cities[1], 1);
 }

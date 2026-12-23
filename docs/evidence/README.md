@@ -10811,3 +10811,9 @@ test `0x56c960`, the moves left `0x568f99` and the spend-all-movement `0x56cddc`
 - **Native quirk.** The turn's postponed network calls (`0x5d4f80`, 8 marks) are meant to test the marked civ, but the mark is cleared before it is read (`0x4735e2`, then `0x4735f5`), so civ 0 is always tested; ported as is.
 
 Not established: what the callees recorded by address do (`0x450421`, `0x5b0a5c`, `0x5346be`, `0x4bf9b6`, `0x524466`, `0x45a4b0`, `0x41af00`). `0x4a399a` is ported elsewhere (`engine::unit_orders`) and is a scripted answer here.
+
+## Ending a game (#97)
+
+`victory.json` and `victory-vectors.txt`: the original's final score `0x486a80`, date limit `0x473e70`,
+destroyed-civ test `0x48bb52`, rating `0x42c848` and the keep-playing dispatcher `0x4740f9`, run under Unicorn on synthetic worlds
+(`tools/victory_check.py`), replayed by `native_victory_*`.

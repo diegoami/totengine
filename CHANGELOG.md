@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Ending a game
+
+- A game is won by conquest, lost when your civilization is destroyed, ended by the date limit (warning in 2000,
+  end in 2020) or retired from (`Ctrl+R`, Game > Retire), and shows the original's final score and rating
+  (#97, without the spaceship).
+
 ## [0.28.0] — Browser reliability, experiment batches and the unit AI in sequence — 2026-12-22
 
 ### Browser client

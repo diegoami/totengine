@@ -126,7 +126,7 @@ impl AgentGame {
             Report::Score { rows, .. } => rows.iter().map(|r| r.civ).collect::<Vec<_>>(),
             _ => Vec::new(),
         };
-        json!({
+        let mut summary = json!({
             "turn": o.turn,
             "cities": own.len(),
             "population": own.iter().map(|c| u32::from(c.size)).sum::<u32>(),
@@ -137,7 +137,17 @@ impl AgentGame {
             "government": o.government,
             "living_civs": living,
             "phase": phase_name(self.session.phase()),
-        })
+        });
+        if let Some(end) = view.ending {
+            summary["ending"] = json!({
+                "cause": end.cause.name(),
+                "turn": end.turn,
+                "year": end.year,
+                "civ": end.civ,
+                "score": end.score.map(|s| s.final_score()),
+            });
+        }
+        summary
     }
 
     /// Turn-by-turn summary and command statistics. Observed state only; no

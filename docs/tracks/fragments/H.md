@@ -109,3 +109,27 @@ two runs are byte-identical). `engine::victory` is the port; `native_victory_*` 
 Mutations (`docs/evidence/mutations/victory.json`, 57): all killed. One equivalent left out of the list:
 `rating`'s `.unwrap_or(1)` is never taken, since the final score is not negative (`total` is floored at 0) and
 `1*1/3 == 0`. The clamp of `difficulty` to 5 only guards an out-of-range byte.
+
+## Slice 3: engine wiring
+
+`engine::victory` keeps the end state in `player::Game`; the world only gets `game_over`, as for a scenario ENDGAME,
+whose behaviour is unchanged (no outcome or score is attached to it).
+
+- After every order, round close and session step: a civ that just lost its last city and settler ends the game
+  (the human: defeat; fewer than two left: conquest).
+- After a round close: turns of peace (from turn 200, cleared by an attack between two non-barbarian civs), the
+  year-2000 warning, the year-2020 end.
+- `Command::Retire` and `Command::KeepPlaying` (checkpoint words `retire`, `keep-playing`; order-log lines
+  `Q <turn> <civ> retire|play-on`). Existing checkpoints and logs are unchanged and load as before.
+- `HumanView` gains `ending` and `retirement_warning`; `totctl play` prints the outcome; the MCP agent summary gets
+  an `ending` object.
+
+Differences from the original, by choice or not ported:
+
+- A destroyed computer tribe is not restarted by a new one, so a conquest comes with the last rival's destruction.
+  Its remaining units stay on the map.
+- A scenario's turn limit (`0x5f5ea8`) is not parsed, so scenarios have no date end; scenario objective scoring
+  (`0x486f3b`) is not ported.
+- Kill counters are not tracked (casualty weight is 0 by default). A loaded save starts with 0 turns of peace.
+- The spaceship is out of scope: its statistics `0x5519b3`, score lines `0x486bf6..0x486c87`, screen `0x45d360`
+  and end reasons `0x470762`/`0x470771`.

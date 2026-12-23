@@ -166,6 +166,10 @@ pub enum Command {
         tax: u8,
     },
     EndTurn,
+    /// Retire (`Ctrl+R`), sent after the player confirms: the game ends with its score.
+    Retire,
+    /// The yes to "keep playing" after a conquest or the year 2020 ([`crate::victory`]).
+    KeepPlaying,
     Skip {
         unit: Entity,
     },
@@ -357,6 +361,10 @@ pub struct HumanView {
     pub revision: u64,
     pub phase: Phase,
     pub game_over: Option<crate::events::EventGameOver>,
+    /// The outcome of a finished game ([`crate::victory`]); `None` for a scenario ENDGAME.
+    pub ending: Option<crate::victory::Ending>,
+    /// The last round close raised the year-2000 warning.
+    pub retirement_warning: bool,
     pub observation: Observation,
     /// Contact identities and recorded relationships visible to this seat.
     pub contacts: Vec<KnownContact>,
@@ -1999,6 +2007,8 @@ impl HumanSession {
         );
         observation.cities.sort_by_key(|c| c.index);
         HumanView {
+            ending: self.game.ending(),
+            retirement_warning: self.game.retirement_warning(),
             contacts: diplomacy::known_contacts(&self.game.world, self.human),
             goal: self.goal,
             goal_choices: self.game.world.goal_choices(&self.game.rules, self.human),
@@ -2465,6 +2475,9 @@ impl HumanSession {
         if request.revision != self.revision {
             return Err("stale session revision");
         }
+        if matches!(request.command, Command::Retire | Command::KeepPlaying) {
+            return self.submit_ending(request);
+        }
         if self.phase() != Phase::Human {
             return Err("not awaiting human input");
         }
@@ -2900,6 +2913,51 @@ impl HumanSession {
         Ok(response)
     }
 
+    /// Retire while the game awaits the human, or play on after an end that allows it.
+    fn submit_ending(&mut self, request: Request) -> Result<Response, &'static str> {
+        if self.receipts.len() >= 100_000 {
+            return Err("session request limit reached");
+        }
+        if request.command == Command::Retire {
+            if self.phase() != Phase::Human {
+                return Err("not awaiting human input");
+            }
+            self.game.retire(self.human)?;
+        } else {
+            let date = self
+                .game
+                .ending()
+                .is_some_and(|e| e.cause == crate::victory::Cause::DateLimit);
+            self.game.play_on(self.human)?;
+            // A date end fell between two rounds: run what the end held back.
+            if date {
+                if self.staged_round.is_some() {
+                    self.run_staged_city_pass(0);
+                    if self.cursor == self.human {
+                        self.run_staged_city_pass(self.human);
+                        if let Some(staged) = &mut self.staged_round {
+                            staged.pending_city_pass = false;
+                        }
+                    }
+                }
+                self.begin_human_turn();
+            }
+        }
+        self.remember();
+        self.revision += 1;
+        self.require_research();
+        let response = Response {
+            revision: self.revision,
+            phase: self.phase(),
+            decision: self.decision.clone(),
+            result: None,
+        };
+        self.journal.push(Operation::Input(request));
+        self.receipts
+            .insert(request.id, (request, response.clone()));
+        Ok(response)
+    }
+
     fn next_civ(&mut self) {
         self.cursor += 1;
         self.actions = 0;
@@ -2965,6 +3023,7 @@ impl HumanSession {
             } else {
                 self.next_civ();
             }
+            self.game.check_endings();
             if self.cursor == self.human
                 && self
                     .staged_round

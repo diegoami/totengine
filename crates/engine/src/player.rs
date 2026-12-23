@@ -1687,7 +1687,9 @@ pub struct Game {
     pub events: Option<EventEngine>,
     /// Index = civ; `None` = no player (the civ only sits through turns).
     pub players: Vec<Option<Box<dyn Player>>>,
-    log: String,
+    pub(crate) log: String,
+    /// The original's end conditions ([`crate::victory`]).
+    pub(crate) end: crate::victory::EndState,
 }
 
 impl Game {
@@ -1737,6 +1739,7 @@ impl Game {
             world.checksum()
         );
         Ok(Game {
+            end: crate::victory::EndState::new(&world, &rules),
             world,
             rules,
             events: None,
@@ -1795,6 +1798,7 @@ impl Game {
             fnv64(save)
         );
         Ok(Game {
+            end: crate::victory::EndState::new(&world, &rules),
             world,
             rules,
             events,
@@ -1878,6 +1882,7 @@ impl Game {
         );
         Ok((
             Game {
+                end: crate::victory::EndState::new(&world, &rules),
                 world,
                 rules,
                 events,
@@ -1894,10 +1899,26 @@ impl Game {
     }
 
     pub(crate) fn submit(&mut self, civ: u8, order: Order) -> OrderResult {
+        let attacked = match order {
+            Order::Move { to, .. } | Order::MoveSure { to, .. } => self
+                .world
+                .units
+                .iter()
+                .find(|u| u.id != 0 && u.owner != civ && (u.x, u.y) == to)
+                .map(|u| u.owner),
+            _ => None,
+        };
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
         self.record_order(civ, order, &result);
+        if matches!(result, OrderResult::Attacked { .. })
+            && civ != 0
+            && attacked.is_some_and(|other| other != 0)
+        {
+            self.break_peace();
+        }
+        self.check_endings();
         result
     }
 
@@ -1917,6 +1938,7 @@ impl Game {
     ) -> OrderResult {
         self.world = world;
         self.record_order(civ, order, &result);
+        self.check_endings();
         result
     }
 
@@ -1930,11 +1952,13 @@ impl Game {
         let world = self.world.clone();
         let events = self.events.clone();
         let len = self.log.len();
+        let end = self.end;
         let result = self.submit(civ, order);
         if let OrderResult::Rejected(why) = result {
             self.world = world;
             self.events = events;
             self.log.truncate(len);
+            self.end = end;
             Err(why)
         } else {
             Ok(result)
@@ -1942,7 +1966,9 @@ impl Game {
     }
 
     pub(crate) fn close_turn(&mut self) -> crate::turn::TurnSummary {
+        let turn = self.world.turn;
         let summary = self.world.run_turn(&self.rules, self.events.as_mut());
+        self.after_round(turn);
         self.record_round_end(None);
         summary
     }
@@ -1953,6 +1979,7 @@ impl Game {
         stage_arrivals: impl FnOnce(&WorldState, &mut WorldState, &[usize]) -> bool,
     ) -> (crate::turn::TurnSummary, bool) {
         let before = saved_viewer.map(|_| self.world.clone());
+        let turn = self.world.turn;
         let summary = self.world.finish_round(
             &self.rules,
             self.events.as_mut(),
@@ -1997,6 +2024,7 @@ impl Game {
         for &(t, owner) in &claimed {
             self.world.map.owner[t] = owner;
         }
+        self.after_round(turn);
         self.record_round_end(saved_viewer.filter(|_| keep_view));
         (summary, keep_view)
     }
@@ -2101,6 +2129,18 @@ impl Game {
                     return Err(format!("line {at}: turn record differs"));
                 }
                 observer(&g);
+                continue;
+            }
+            if let Some(rest) = line.strip_prefix("Q ") {
+                let f: Vec<&str> = rest.split_whitespace().collect();
+                let applied = match f.as_slice() {
+                    [_, civ, "retire"] => civ.parse().ok().map(|c| g.retire(c)),
+                    [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
+                    _ => None,
+                };
+                if applied != Some(Ok(())) || g.log.lines().next_back() != Some(line) {
+                    return Err(format!("line {at}: end record differs"));
+                }
                 continue;
             }
             let (head, want) = line

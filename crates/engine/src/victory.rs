@@ -5,6 +5,10 @@
 
 use tot_kit::Rules;
 
+use crate::events::EventGameOver;
+use crate::player::Game;
+use crate::WorldState;
+
 /// The score weights, the signed bytes `0x5f5ece..0x5f5ed5` (`@COSMIC` rows 22..29). The third
 /// is the spaceship's and is not used here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -269,6 +273,250 @@ pub fn rating(difficulty: u8, score: &Score) -> (i32, u8) {
     let rating = FACTOR[usize::from(difficulty).min(5)] * score.final_score() / 100;
     let steps = (1..=24i32).rev().find(|i| i * i / 3 <= rating).unwrap_or(1);
     (rating, (steps - 1) as u8)
+}
+
+/// How a game ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cause {
+    /// Fewer than two civilizations are left (reason 3).
+    Conquest,
+    /// The human civilization was destroyed (reason 4).
+    Defeat,
+    /// The year 2020 (reason 5).
+    DateLimit,
+    /// The player retired.
+    Retired,
+}
+
+impl Cause {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Conquest => "conquest",
+            Self::Defeat => "defeat",
+            Self::DateLimit => "date-limit",
+            Self::Retired => "retired",
+        }
+    }
+}
+
+/// The outcome of a game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ending {
+    pub cause: Cause,
+    pub turn: i16,
+    pub year: i16,
+    /// The civilization the ending is about: the human, else the conqueror.
+    pub civ: Option<u8>,
+    /// `None` without such a civilization, and after play went on past an earlier end.
+    pub score: Option<Score>,
+}
+
+/// What [`Game`] keeps to end a game. None of it is in the save; an order-log or checkpoint
+/// replay rebuilds it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EndState {
+    ending: Option<Ending>,
+    /// Play went on past an end: no further conquest or date end, no further score.
+    continued: bool,
+    /// The original's `0x607664`. A loaded save starts at 0.
+    peace_turns: i16,
+    /// Civilizations with a city or a settler when last looked at (bit n = civ n).
+    standing: u8,
+    /// The last round close raised the year-2000 warning.
+    warning: bool,
+}
+
+impl EndState {
+    pub(crate) fn new(world: &WorldState, rules: &Rules) -> Self {
+        Self {
+            standing: standing(world, rules),
+            ..Self::default()
+        }
+    }
+}
+
+/// Civilizations the destroyed test would keep: bit n = civ n of 1..7.
+fn standing(world: &WorldState, rules: &Rules) -> u8 {
+    (1..8u8)
+        .filter(|&civ| {
+            !civ_destroyed(
+                civ,
+                world
+                    .cities
+                    .iter()
+                    .map(|c| (c.city_id != 0, (c.owner & 15) as u8)),
+                world.units.iter().map(|u| {
+                    let settler = rules.unit_role(usize::from(u.type_id)) == Some(5);
+                    (u.id != 0, u.owner, if settler { 5 } else { 0 })
+                }),
+            )
+        })
+        .fold(0, |mask, civ| mask | 1 << civ)
+}
+
+/// The score's inputs for `civ` as this engine holds them. The kill counters and the spaceship
+/// are not tracked, and the one map has no counted computer-city pollution.
+pub fn score_inputs(world: &WorldState, rules: &Rules, civ: u8, peace_turns: i16) -> ScoreInputs {
+    let c = usize::from(civ);
+    let polluted = world
+        .map
+        .improvements
+        .iter()
+        .filter(|&&i| i & 0x82 == 0x80)
+        .count();
+    let in_play = world.living_civs();
+    ScoreInputs {
+        civ,
+        turn: world.turn,
+        peace_turns,
+        flags: world.research_settings.flags,
+        options: world.game_flags,
+        barbarians: (world.seed_word & 255) as u8,
+        opponents: world.rivals,
+        alive_mask: in_play.iter().fold(1, |mask, &civ| mask | 1 << civ),
+        future: world.research[c].future,
+        reputation: world.ai_state.reputation[c],
+        kills: 0,
+        weights: Weights::from_rules(rules),
+        cities: world
+            .cities
+            .iter()
+            .map(|k| ScoreCity {
+                live: k.city_id != 0,
+                owner: (k.owner & 15) as u8,
+                size: k.size as i8,
+                happy: k.happy as i8,
+                unhappy: k.unhappy as i8,
+            })
+            .collect(),
+        wonders: world.wonders,
+        maps: vec![(polluted.min(i16::MAX as usize) as i16, 0)],
+    }
+}
+
+impl Game {
+    /// How the game ended; `None` while it is being played.
+    pub fn ending(&self) -> Option<Ending> {
+        self.world.game_over.and(self.end.ending)
+    }
+
+    /// Whether play went on past an end.
+    pub fn played_on(&self) -> bool {
+        self.end.continued
+    }
+
+    /// Whether the last round close raised the year-2000 warning.
+    pub fn retirement_warning(&self) -> bool {
+        self.end.warning
+    }
+
+    /// The score `civ` would have now.
+    pub fn score(&self, civ: u8) -> Score {
+        final_score(&score_inputs(
+            &self.world,
+            &self.rules,
+            civ,
+            self.end.peace_turns,
+        ))
+    }
+
+    fn human(&self) -> Option<u8> {
+        (1..8u8).find(|&c| self.world.human_mask & (1 << c) != 0)
+    }
+
+    fn end_game(&mut self, cause: Cause, civ: Option<u8>) {
+        let score = civ
+            .filter(|_| !self.end.continued)
+            .map(|civ| self.score(civ));
+        self.end.ending = Some(Ending {
+            cause,
+            turn: self.world.turn,
+            year: self.world.year,
+            civ,
+            score,
+        });
+        if matches!(cause, Cause::Conquest | Cause::DateLimit) {
+            self.world.research_settings.flags |= 2;
+        }
+        self.world.game_over = Some(EventGameOver {
+            turn: self.world.turn,
+            endscreens: true,
+        });
+    }
+
+    /// Ends the game when a civilization has just been destroyed: the human's own loss is a
+    /// defeat, and fewer than two civilizations left a conquest. The engine does not restart a
+    /// destroyed tribe, so a conquest comes with the last rival's destruction.
+    pub(crate) fn check_endings(&mut self) {
+        let now = standing(&self.world, &self.rules);
+        let lost = self.end.standing & !now;
+        self.end.standing = now;
+        if lost == 0 || self.world.game_over.is_some() {
+            return;
+        }
+        match self.human() {
+            Some(human) if lost & (1 << human) != 0 => self.end_game(Cause::Defeat, Some(human)),
+            human if now.count_ones() < 2 && !self.end.continued => {
+                let winner = human
+                    .filter(|&c| now & (1 << c) != 0)
+                    .or_else(|| (1..8).find(|&c| now & (1 << c) != 0));
+                self.end_game(Cause::Conquest, winner);
+            }
+            _ => {}
+        }
+    }
+
+    /// After a round close that began at `turn`: the peace count, destroyed civilizations,
+    /// then the date limit. A scenario's turn limit is not parsed, so scenarios have no date end.
+    pub(crate) fn after_round(&mut self, turn: i16) {
+        if self.world.turn == turn {
+            return;
+        }
+        if self.world.turn >= 200 {
+            self.end.peace_turns = self.end.peace_turns.saturating_add(1);
+        }
+        self.end.warning = false;
+        self.check_endings();
+        let flags = self.world.research_settings.flags;
+        if self.world.game_over.is_some() || flags & 0x80 != 0 {
+            return;
+        }
+        match date_step(flags, 0, 0, self.world.turn, self.world.year) {
+            DateStep::RetireWarning => self.end.warning = true,
+            DateStep::Retire => self.end_game(Cause::DateLimit, self.human()),
+            _ => {}
+        }
+    }
+
+    /// An attack between two civilizations other than the barbarians ends the peace.
+    pub(crate) fn break_peace(&mut self) {
+        self.end.peace_turns = 0;
+    }
+
+    /// The player `civ` retires (`0x4bcebd`).
+    pub(crate) fn retire(&mut self, civ: u8) -> Result<(), &'static str> {
+        if self.world.game_over.is_some() {
+            return Err("game over");
+        }
+        self.log
+            .push_str(&format!("Q {} {civ} retire\n", self.world.turn));
+        self.end_game(Cause::Retired, Some(civ));
+        Ok(())
+    }
+
+    /// The yes to "keep playing", offered after a conquest and after the year 2020.
+    pub(crate) fn play_on(&mut self, civ: u8) -> Result<(), &'static str> {
+        match self.ending().map(|e| e.cause) {
+            Some(Cause::Conquest | Cause::DateLimit) => {}
+            _ => return Err("play cannot go on"),
+        }
+        self.log
+            .push_str(&format!("Q {} {civ} play-on\n", self.world.turn));
+        self.end.continued = true;
+        self.world.research_settings.flags |= 0x20;
+        self.world.game_over = None;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

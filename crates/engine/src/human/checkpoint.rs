@@ -406,6 +406,8 @@ impl Command {
                 tax,
             } => format!("rate-review {decision} {science} {tax}"),
             Self::EndTurn => "end".into(),
+            Self::Retire => "retire".into(),
+            Self::KeepPlaying => "keep-playing".into(),
         }
     }
 
@@ -741,6 +743,8 @@ impl Command {
                 tax: tax.parse().ok()?,
             }),
             ["end"] => Some(Self::EndTurn),
+            ["retire"] => Some(Self::Retire),
+            ["keep-playing"] => Some(Self::KeepPlaying),
             _ => None,
         }
     }

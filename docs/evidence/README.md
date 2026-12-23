@@ -10818,6 +10818,10 @@ Not established: what the callees recorded by address do (`0x450421`, `0x5b0a5c`
 destroyed-civ test `0x48bb52`, rating `0x42c848` and the keep-playing dispatcher `0x4740f9`, run under Unicorn on synthetic worlds
 (`tools/victory_check.py`), replayed by `native_victory_*`.
 
+The restart of a destroyed computer tribe (`engine::restart`) composes the probe-checked new-civ kernels; its wiring
+is covered by `restart::tests` and by `mutations/tribe-restart.json` and `tribe-restart-endings.json`, not by a probe.
+The inputs the world does not hold and the policy for each are in `docs/tracks/fragments/M.md`.
+
 ## City population figure (#463)
 
 `tools/population_text_check.py` executes unpatched `civ2.bak` `0x42fb9b` (a city's count: the sum 1..size, at least 1), `0x42fc04` (a civilization's total,

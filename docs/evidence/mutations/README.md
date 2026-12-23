@@ -141,6 +141,8 @@ when a later fix added breakages.
 | `stack-walk.json` | `crates/engine/src/stack_walk.rs` | `native_stack_walk` | 19 (+1 unreachable: `stack-walk-survivors.json`, the `0x800` limit needs a total of exactly 2048, out of reach of 16 unit slots) |
 | `unit-ai-prologue-b.json` | `crates/engine/src/unit_ai.rs` | `native_unit_ai_prologue_b_vectors` | 20 |
 | `victory.json` | `crates/engine/src/victory.rs` | `victory` | 66 |
+| `tribe-restart.json` | `crates/engine/src/restart.rs` | `restart` | 46 |
+| `tribe-restart-endings.json` | `crates/engine/src/victory.rs` | `restart` | 10 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

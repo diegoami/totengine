@@ -14,10 +14,10 @@
   },
   "golden": {
     "file": "generated-campaign-v1.ctc",
-    "sha256": "82d85b6e23cfe0734962de07b4c8ed32c6721753d887aebd076c029fb632e805",
-    "engine_version": "0.28.0",
+    "sha256": "c213e129cafb0926f4e5f55a223ce40731407edb0c0fbccbacb42fb9c250dc5b",
+    "engine_version": "0.29.0",
     "kind": "engine replay checkpoint, not native SAV",
-    "refresh": "v0.28 candidate: only the engine version header differs from the v0.27 line, which differed from the v0.26 line only by its header, which differed from the v0.25 line only by its header; the v0.25 line was the v0.24 line with its version header changed, itself the line rederived for sea transport (#563), where every order and result of the authored 100-round campaign stayed unchanged. Round fingerprints from round 46 change because a unit entering a tile now goes to the head of its stack (native 0x569856), and stack positions are fingerprinted. Final fingerprint c58c699ec25f924a (was b22e4340b6ab8bf6). The trajectories keep every count; only fingerprints change."
+    "refresh": "v0.29 candidate: only the engine version header differs from the v0.28 line, which differed from the v0.27 line only by its header, which differed from the v0.26 line only by its header, which differed from the v0.25 line only by its header; the v0.25 line was the v0.24 line with its version header changed, itself the line rederived for sea transport (#563), where every order and result of the authored 100-round campaign stayed unchanged. Round fingerprints from round 46 change because a unit entering a tile now goes to the head of its stack (native 0x569856), and stack positions are fingerprinted. Final fingerprint c58c699ec25f924a (was b22e4340b6ab8bf6). The trajectories keep every count; only fingerprints change."
   },
   "authored_100_round_result": {
     "round": "100",
@@ -50,6 +50,6 @@
     "Restoring is O(recorded rounds), replaying AI to restore private state.",
     "No native game save loading/import or original victory-rule claim."
   ],
-  "engine_version": "0.28.0",
-  "refresh": "v0.28 candidate: only the engine version header differs from the v0.27 line, which differed from the v0.26 line only by its header, which differed from the v0.25 line only by its header; the v0.25 line was the v0.24 line with its version header changed, itself the line rederived for sea transport (#563), where every order and result of the authored 100-round campaign stayed unchanged. Round fingerprints from round 46 change because a unit entering a tile now goes to the head of its stack (native 0x569856), and stack positions are fingerprinted. Final fingerprint c58c699ec25f924a (was b22e4340b6ab8bf6). The trajectories keep every count; only fingerprints change."
+  "engine_version": "0.29.0",
+  "refresh": "v0.29 candidate: only the engine version header differs from the v0.28 line, which differed from the v0.27 line only by its header, which differed from the v0.26 line only by its header, which differed from the v0.25 line only by its header; the v0.25 line was the v0.24 line with its version header changed, itself the line rederived for sea transport (#563), where every order and result of the authored 100-round campaign stayed unchanged. Round fingerprints from round 46 change because a unit entering a tile now goes to the head of its stack (native 0x569856), and stack positions are fingerprinted. Final fingerprint c58c699ec25f924a (was b22e4340b6ab8bf6). The trajectories keep every count; only fingerprints change."
 }

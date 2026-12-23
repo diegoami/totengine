@@ -881,7 +881,7 @@ fn campaign_report(req: CampaignRequest) -> Result<CampaignReport, String> {
             let before = campaign.rounds();
             outcome = campaign.advance(1)?;
             if campaign.rounds() == before {
-                break; // fewer than two civilizations remain
+                break; // the game is over or fewer than two civilizations remain
             }
             if req.observe {
                 frames.push(recorder.capture(&campaign.game));

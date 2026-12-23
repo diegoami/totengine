@@ -763,6 +763,7 @@ fn stop_text(stop: tot_record::StopReason) -> String {
     use tot_record::StopReason as S;
     match stop {
         S::TurnLimit => "turn-limit".into(),
+        S::DateLimit => "date-limit".into(),
         S::OneCivilizationRemaining(c) => format!("one-civilization {c}"),
         S::NoCivilizationsRemaining => "no-civilizations".into(),
         S::Stopped => "stopped".into(),

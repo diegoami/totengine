@@ -15,7 +15,10 @@ pub const MAX_ROUNDS: u32 = 30_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
+    /// The requested rounds were played.
     TurnLimit,
+    /// The original's date limit ended the game ([`crate::victory`]).
+    DateLimit,
     OneCivilizationRemaining(u8),
     NoCivilizationsRemaining,
 }
@@ -97,11 +100,12 @@ impl Campaign {
         self.config
     }
 
-    /// These outcomes describe observed state, not the original victory rules.
+    /// The civilization counts describe observed state, not the original victory rules.
     pub fn outcome(&self) -> Outcome {
         match self.game.world.living_civs().as_slice() {
             [] => Outcome::NoCivilizationsRemaining,
             [civ] => Outcome::OneCivilizationRemaining(*civ),
+            _ if self.game.world.game_over.is_some() => Outcome::DateLimit,
             _ => Outcome::TurnLimit,
         }
     }
@@ -111,7 +115,8 @@ impl Campaign {
             return Err(format!("campaign supports at most {MAX_ROUNDS} rounds"));
         }
         for _ in 0..additional_rounds {
-            if self.game.world.living_civs().len() < 2 {
+            // A finished game plays no more rounds: do not count them.
+            if self.game.world.game_over.is_some() || self.game.world.living_civs().len() < 2 {
                 break;
             }
             self.game.play_turn();

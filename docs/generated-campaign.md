@@ -82,8 +82,9 @@ are rejected. Checkpoints are reproducible for the same supported build;
 cross-version compatibility is not promised.
 
 `TurnLimit` means the requested rounds were consumed with multiple civs
-remaining. The other outcomes report one or zero civilizations remaining.
-These are observed conditions, not claims that the original's victory
+remaining. `DateLimit` means the original's date limit (the year 2020) ended the
+game first; no further round is played or counted. The other outcomes report one
+or zero civilizations remaining. Those are observed conditions, not claims that the original's victory
 rules have fired.
 
 ## Verification

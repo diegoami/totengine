@@ -432,3 +432,26 @@ fn human_recordings_bind_resources_and_replay() {
     assert!(recovered.verify(&rules()).is_ok());
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_campaign_ended_by_the_date_limit_round_trips_and_verifies() {
+    let mut cfg = config(1);
+    cfg.world.width = 32;
+    cfg.world.height = 16;
+    cfg.world.land_percent = 30;
+    cfg.civilizations = 2;
+    cfg.difficulty = 5;
+    let mut c = Campaign::with_policy(cfg, rules(), AiPolicy::AiV1).unwrap();
+    c.advance(600).unwrap();
+    let b = Bundle::campaign(&c, c.outcome().into(), "test", None);
+    assert_eq!(b.manifest.stop, StopReason::DateLimit);
+    let text = b.encode().unwrap();
+    assert!(text.contains(&format!("\nprogress {}\nstop date-limit\n", c.rounds())));
+    let decoded = Bundle::decode(&text).unwrap();
+    assert_eq!(decoded, b);
+    decoded.verify(&rules()).unwrap();
+    // The label is checked against the replayed game.
+    let mut wrong = b;
+    wrong.manifest.stop = StopReason::TurnLimit;
+    assert!(wrong.verify(&rules()).is_err());
+}

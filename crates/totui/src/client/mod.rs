@@ -331,6 +331,8 @@ enum Modal {
     Messages,
     /// Opt-in enhancements (#284): the B-layer settings, all off by default.
     Settings,
+    /// The original's Game Options (`Ctrl+O`): the two that act here.
+    Options,
     Goal,
     /// Civilopedia reference text; `back` is the dialog (and research choice) to
     /// return to when it was opened from one.
@@ -552,6 +554,10 @@ enum Action {
     Settings,
     /// Flips one enhancement.
     Toggle(Enhancement),
+    /// Opens Game Options.
+    Options,
+    /// Flips one game option.
+    ToggleOption(routes::GameOption),
     /// Opens the message log.
     Messages,
     /// Hides the new-messages overlay on the map.
@@ -777,6 +783,8 @@ pub struct Client {
     moving: bool,
     /// Opt-in enhancements (#284), persisted beside the saves; all off by default.
     enhancements: storage::Enhancements,
+    /// The original's Game Options, persisted beside the saves.
+    options: routes::GameOptions,
     pan: (f64, f64),
     zoom: f64,
     /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
@@ -811,6 +819,7 @@ impl Client {
     pub fn with_fallback(home: String, saves: PathBuf, fallback_pack: Option<PathBuf>) -> Self {
         let enhancements = storage::load_enhancements(&saves);
         let memory = storage::load_setup_memory(&saves);
+        let options = routes::GameOptions::load(&saves);
         let (seed, status) = match random_seed() {
             Ok(seed) => (
                 seed,
@@ -830,6 +839,7 @@ impl Client {
             warning_seen: None,
             event_seen: 0,
             saves,
+            options,
             // An explicit home (e.g. CIVTOT_HOME) wins; otherwise the last
             // successfully started ToT directory is remembered (#266).
             home: if home.is_empty() {
@@ -1820,7 +1830,10 @@ impl Client {
                 self.action(Action::Accept)
             } else {
                 let buttons = self.buttons();
-                if let Some(b) = buttons.get(self.focus_button) {
+                if let Some(b) = buttons.get(self.focus_button).filter(|b| {
+                    // "ENTER key closes City Screen", switched off.
+                    self.options.enter_closes_city || !matches!(b.action, Action::CloseCity)
+                }) {
                     self.action(b.action.clone())
                 } else {
                     Ok(())
@@ -1917,6 +1930,7 @@ impl Client {
                 "Shift+x" => self.action(Action::ZoomSet(ZOOM_MEDIUM_OUT)),
                 "Ctrl+x" => self.action(Action::ZoomSet(ZOOM_MAX_OUT)),
                 "Ctrl+g" => self.action(Action::Grid),
+                "Ctrl+o" => self.action(Action::Options),
                 "ArrowLeft" if self.moving => self.step(-2, 0),
                 "ArrowRight" if self.moving => self.step(2, 0),
                 "ArrowUp" if self.moving => self.step(0, -2),
@@ -2063,6 +2077,8 @@ impl Client {
             }
             Action::Toggle(e) => self.toggle_enhancement(e),
             Action::Settings => self.open(Modal::Settings),
+            Action::Options => self.open(Modal::Options),
+            Action::ToggleOption(option) => self.toggle_option(option),
             Action::Contacts => {
                 self.view().ok_or("Start a game first")?;
                 self.open(Modal::Contacts);
@@ -2337,6 +2353,7 @@ impl Client {
                     | Modal::Talks
                     | Modal::Messages
                     | Modal::Settings
+                    | Modal::Options
                     | Modal::Scenarios
                     | Modal::ScenarioStart(_)
                     | Modal::OriginalSaves
@@ -3644,7 +3661,11 @@ impl Client {
             .active
             .and_then(|e| v.observation.units.iter().find(|u| u.index == e.slot))
             .map(|u| (u.x, u.y));
-        if drag && self.moving && best.map(|(x, y, _)| (x, y)) != own_tile {
+        if drag
+            && self.moving
+            && self.options.mouse_move
+            && best.map(|(x, y, _)| (x, y)) != own_tile
+        {
             if let Some(unit) = self.active {
                 // The original's map drag (`0x40e83b`): the released tile is
                 // the destination, with one step at once. No target check
@@ -3694,7 +3715,7 @@ impl Client {
                 .any(|u| u.owner == v.observation.civ && (u.x, u.y) == (x, y))
             {
                 self.select_at((x, y))?;
-            } else if self.moving && own_city.is_none() {
+            } else if self.moving && own_city.is_none() && self.options.mouse_move {
                 self.move_to((x, y))?;
             }
             if let Some(city) = own_city {
@@ -4169,7 +4190,8 @@ impl Client {
                         | Modal::Help
                         | Modal::Contacts
                         | Modal::Messages
-                        | Modal::Settings => "Close [Enter]",
+                        | Modal::Settings
+                        | Modal::Options => "Close [Enter]",
                         Modal::Report { .. } => "Open city [Enter]",
                         // Game.txt @FINDCITY's button.
                         Modal::FindCity => "Zoom To City [Enter]",
@@ -4236,6 +4258,7 @@ impl Client {
                         | Modal::Contacts
                         | Modal::Messages
                         | Modal::Settings
+                        | Modal::Options
                         | Modal::Report { .. }
                         | Modal::Pedia { .. } => "Close [Esc]",
                         _ => "Cancel / inspect [Esc]",
@@ -4578,6 +4601,7 @@ impl Client {
                     Modal::Talks => "Peace talks",
                     Modal::Messages => "Messages",
                     Modal::Settings => "Enhancements (optional, off by default)",
+                    Modal::Options => "Game options",
                     Modal::Report { .. } => "Reports",
                     Modal::Pedia { .. } => "Civilopedia",
                     Modal::Goal => "Choose a research goal",

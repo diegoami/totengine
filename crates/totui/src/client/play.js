@@ -496,7 +496,7 @@ addEventListener("keydown", (e) => {
   // translate these while a text field owns input or a modifier is held.
   if (!editing && !modified && /^Numpad[1-9]$/.test(e.code)) key = e.code.slice(6);
   if (modified) {
-    if (editing || !["s", "l", "n", "z", "x", "g", "r"].includes(key) || e.shiftKey) return;
+    if (editing || !["s", "l", "n", "z", "x", "g", "r", "o"].includes(key) || e.shiftKey) return;
     // Retire is Ctrl+R; Command+R stays the browser's reload.
     if (key === "r" && !e.ctrlKey) return;
     key = "Ctrl+" + key;
@@ -505,7 +505,7 @@ addEventListener("keydown", (e) => {
   // "?" (Shift+/ on most layouts) opens the keyboard help (#284).
   if (["Enter", "Escape", "Tab", "ShiftTab", "ArrowLeft", "ArrowRight",
        "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "+", "-", "=",
-       "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Shift+z", "Shift+x",
+       "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o", "Shift+z", "Shift+x",
        "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p",
        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11"].includes(key) ||
       (!editing && /^[abvcwzxfghiprmeostl123456789?]$/.test(key))) {

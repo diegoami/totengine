@@ -139,6 +139,21 @@ blanks dropped and an empty name refused (the original's caller does not check;
 ours). The key sits below the panel keys, and the dialog's title and prompt are
 our words. Names given at founding keep the engine's 63-byte limit.
 
+**Game Options (track J, #610).** `Ctrl+O` and the Game menu open a dialog
+with the two rows of `@GAMEOPTIONS` that have an effect here: moving units with
+the mouse, and Enter closing the city window. Both start on, the client's
+behaviour before the dialog existed (the original's defaults are not
+established). The other nine rows are not offered:
+
+| `@GAMEOPTIONS` row | What it would need here |
+| --- | --- |
+| Sound Effects, Music | an audio path in both adapters and sound assets from the install |
+| Always wait at end of turn | an automatic end of turn when no unit has moves (today the player always ends it) |
+| Autosave each turn | a checkpoint written at each turn start, with a naming and overwrite rule |
+| Show enemy moves, No pause after enemy moves | animation or replay of opponents' moves during their turns |
+| Fast piece slide | a movement animation at all |
+| Instant advice, Tutorial help | the advice and tutorial texts and their triggers |
+
 **Yield and improvement icons (track J, #568).** The radius map draws each
 worked square's yields, and the centre's, as the original's icons: the 10x10
 food, shield and trade cells of `Icons.bmp` at (49, 60, 71; 334), drawn 15x15

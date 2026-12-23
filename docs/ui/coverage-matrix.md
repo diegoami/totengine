@@ -58,7 +58,7 @@ screens:
 
 | Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- | --- |
-| `GAME/Game Options` | Ctrl+O | missing | — | U25 (end-turn, mouse movement, advice, Enter closes city) | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `GAME/Game Options` | Ctrl+O | partial | client preference | U25; two of `@GAMEOPTIONS`'s eleven rows (mouse movement, Enter closes city) | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `GAME/Graphic Options` | Ctrl+P | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `GAME/City Report Options` | Ctrl+E | missing | — | Menu only | — | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `GAME/Multiplayer Options` | Ctrl+Y | out-of-scope | — | [feasibility](../feasibility.md): DirectPlay multiplayer out of scope | — | |
@@ -258,7 +258,7 @@ so keep them current by hand.
 | `MAP-SCREEN/Move and attack` | done | `Order::Move`; naval battles and stack kill (`0x541425`); a human's attack on a civ under treaty and capture of its city ask the incident check `0x53aede` (masks `0xD`/`0xE`, `engine::treatymove`, `Order::MoveSure`/`OccupySure`), an alliance is refused, an attack ends the treaties (MAKEAGGRESSION); AI attacks keep ignoring treaties (engine policy); a land unit's step onto an ally's city is the original's rest (`allied_rest`); aircraft and ships never rested natively; not ported: the treaty-break consequences `0x44af04` | U30; evidence §T1-6 combat, §Unit losses | v0.12 | |
 | `MAP-SCREEN/Capture city` | partial | `Order::OccupyCity` | evidence §Military capture subkernels | v0.12 | [#113](https://github.com/diegoami/totengine/issues/113) |
 | `MAP-SCREEN/Stack activation chooser` | done | client selection | U30 | open | |
-| `MAP-SCREEN/Mouse movement preference` | missing | — | U25 | — | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `MAP-SCREEN/Mouse movement preference` | done | client preference | U25; Game Options | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `MAP-SCREEN/Edge and drag scrolling` | missing | — | discovery §Known gaps | — | [#610](https://github.com/diegoami/totengine/issues/610) |
 
 ### Mechanics without a menu entry

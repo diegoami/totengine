@@ -1466,6 +1466,25 @@ fn shift_drag_sends_the_selected_unit_to_the_released_tile() {
     assert_eq!(pos(&c), start_at);
     assert_ne!(orders(&c), Some(engine::goto::GOTO));
 
+    // Game Options, mouse movement off (#610): a drag and a click on the
+    // neighbouring tile only inspect.
+    c.moving = true;
+    c.options.mouse_move = false;
+    let id = c.receipts.len() as u64 + 1;
+    c.input(c.revision, id, Input::Drag { x: px, y: py })
+        .unwrap();
+    assert_eq!(pos(&c), start_at, "{}", c.status);
+    let near = known_land(&c)
+        .iter()
+        .rev()
+        .map(|&(at, _)| at)
+        .next()
+        .expect("a neighbouring tile");
+    let (nx, ny) = pixel(&mut c, near);
+    input(&mut c, Input::Click { x: nx, y: ny });
+    assert_eq!(pos(&c), start_at, "{}", c.status);
+    c.options.mouse_move = true;
+
     // Off the map a drag is a click on whatever it lands on: a menu title.
     let title = c
         .buttons()
@@ -10660,4 +10679,39 @@ fn city_window_rename_changes_the_name_everywhere_and_replays() {
     key(&mut c, "Enter");
     assert_eq!(name(&c), "__Málaga", "{}", c.status);
     assert_eq!(c.checkpoint().unwrap(), saved);
+}
+
+/// Game Options (#610): Ctrl+O and the Game menu open it, both rows start on,
+/// switching them off stops mouse movement and Enter closing the city, and
+/// the choice is kept for the next client.
+#[test]
+fn game_options_act_and_persist() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    key(&mut c, "Ctrl+o");
+    assert!(matches!(c.modal, Some(Modal::Options)), "{}", c.status);
+    assert_no_overlaps(&c, "options");
+    button(&mut c, "[x] Move units with the mouse");
+    button(&mut c, "[x] Enter closes the city window");
+    assert!(!c.options.mouse_move && !c.options.enter_closes_city);
+    key(&mut c, "Escape");
+    button(&mut c, "Game options…");
+    assert!(matches!(c.modal, Some(Modal::Options)));
+    key(&mut c, "Escape");
+    let again = f.client();
+    assert!(!again.options.mouse_move && !again.options.enter_closes_city);
+    open_city(&mut c);
+    key(&mut c, "Enter");
+    assert!(c.city_open, "Enter leaves the window open");
+    key(&mut c, "Escape");
+    assert!(!c.city_open);
+    // Back on, Enter closes it again.
+    key(&mut c, "Ctrl+o");
+    button(&mut c, "[ ] Enter closes the city window");
+    key(&mut c, "Escape");
+    open_city(&mut c);
+    key(&mut c, "Enter");
+    assert!(!c.city_open, "{}", c.status);
 }

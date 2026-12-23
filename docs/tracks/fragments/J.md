@@ -14,6 +14,9 @@
 - Both clients: a city can be renamed from its window (1 to 15 Latin-1 characters, as the original's record holds); the new name shows
   on the map and in the reports and survives a checkpoint (#610).
 
+- Both clients: Game Options (`Ctrl+O`, Game menu) turns mouse movement and "Enter closes the city window" on or off (#610); the
+  choice is saved beside the saves.
+
 ## docs/evidence/README.md (§Supply and demand, replace the paragraph starting "Other readers of the bytes")
 
 Other readers of the bytes: the city window's Info pane `0x4e5d1e` (drawn as `Supplies: A, B, C` / `Demands: D, E, F` once `0x49c820(owner,

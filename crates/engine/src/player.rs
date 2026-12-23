@@ -1739,7 +1739,7 @@ impl Game {
             world.checksum()
         );
         Ok(Game {
-            end: crate::victory::EndState::new(&world, &rules),
+            end: crate::victory::EndState::generated(&world, &rules),
             world,
             rules,
             events: None,

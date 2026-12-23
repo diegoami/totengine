@@ -103,10 +103,17 @@ Rating window (`0x42c848`..`0x42c919`): `rating = factor * final / 100` with fac
 
 `tools/victory_check.py` runs the unpatched `0x486a80`, `0x473e70`, the head of `0x48bb52` and `0x42c848..0x42c91e`
 under Unicorn on synthetic worlds (city slot 0 and unit slot 0 live included) and writes
-`docs/evidence/victory-vectors.txt` and `victory.json` (1500 score, 500 date, 750 destroyed-civ, 500 rating cases;
-two runs are byte-identical). `engine::victory` is the port; `native_victory_*` replays every vector.
+`docs/evidence/victory-vectors.txt` and `victory.json` (1500 score, 500 date, 750 destroyed-civ, 500 rating and 750
+after-an-end cases; two runs are byte-identical). `engine::victory` is the port; `native_victory_*` replays every
+vector.
 
-Mutations (`docs/evidence/mutations/victory.json`, 57): all killed. One equivalent left out of the list:
+Native-checked (executed by the probe): the score parts and the final score as the larger of score and conquest
+bonus; the date test with its equality tests at 2000 and 2020; the destroyed test; the rating; and, in `0x4740f9`
+for a single player, which end asks to keep playing, the answer, the score windows and bit `0x20`. Read only, not
+executed: retirement `0x4bcebd`, the setters of reasons 3 and 4, the unit removal in `0x48bb52` and the peace
+counter.
+
+Mutations (`docs/evidence/mutations/victory.json`, 66): all killed. One equivalent left out of the list:
 `rating`'s `.unwrap_or(1)` is never taken, since the final score is not negative (`total` is floored at 0) and
 `1*1/3 == 0`. The clamp of `difficulty` to 5 only guards an out-of-range byte.
 
@@ -115,8 +122,9 @@ Mutations (`docs/evidence/mutations/victory.json`, 57): all killed. One equivale
 `engine::victory` keeps the end state in `player::Game`; the world only gets `game_over`, as for a scenario ENDGAME,
 whose behaviour is unchanged (no outcome or score is attached to it).
 
-- After every order, round close and session step: a civ that just lost its last city and settler ends the game
-  (the human: defeat; fewer than two left: conquest).
+- After every order, round close and session step: a civ with no city and no unit of role 5 that had one before is
+  destroyed and its units are removed, computer or human; the human's loss is a defeat, and fewer than two left is a
+  conquest.
 - After a round close: turns of peace (from turn 200, cleared by an attack between two non-barbarian civs), the
   year-2000 warning, the year-2020 end.
 - `Command::Retire` and `Command::KeepPlaying` (checkpoint words `retire`, `keep-playing`; order-log lines
@@ -126,11 +134,20 @@ whose behaviour is unchanged (no outcome or score is attached to it).
 
 Differences from the original, by choice or not ported:
 
-- A destroyed computer tribe is not restarted by a new one, so a conquest comes with the last rival's destruction.
-  Its remaining units stay on the map.
-- A scenario's turn limit (`0x5f5ea8`) is not parsed, so scenarios have no date end; scenario objective scoring
-  (`0x486f3b`) is not ported.
-- Kill counters are not tracked (casualty weight is 0 by default). A loaded save starts with 0 turns of peace.
+- **Gap:** a destroyed computer tribe is not restarted by a new one, so **conquest comes earlier than in the
+  original**, at the last rival's destruction. `engine::new_civ` has the three parts (`new_civ_setup`,
+  `start_search`, `finish_civ`, and `WorldState::apply_new_civ_writes`). Wiring them needs: building `NewCivInputs`,
+  `StartInputs` and `FinishInputs` from the world (leader table, start scoring), a `FinishEnv`, the restart limits
+  (`0x607638 & 0x100`, `350 - 35*difficulty < turn`), a player for the new tribe, and the conquest count taken from
+  `finish_civ`.
+- The branch of `0x48bb52` at `0x48bf0d` that handles other civs' units with attribute 2 naming the destroyed civ is
+  not ported.
+- A scenario's turn limit (`0x5f5ea8`) is not parsed, so a scenario (`0x607640 & 0x80`, set in all 23 installed
+  `.scn` files) has no date end, not the standard one; the original uses 2000/2020 for a scenario without a limit.
+  Scenario objective scoring (`0x486f3b`) is not ported.
+- Kill counters are not tracked (casualty weight is 0 by default).
+- Turns of peace are counted for generated games. For a game booted from a save the count (`0x607664`) is not read,
+  so the peace term is **missing** from its score, not guessed.
 - The spaceship is out of scope: its statistics `0x5519b3`, score lines `0x486bf6..0x486c87`, screen `0x45d360`
   and end reasons `0x470762`/`0x470771`.
 
@@ -169,14 +186,14 @@ Settlers unit, which now destroys the civilization, as in the original. No golde
 ## Ending a game (#97)
 
 `victory.json` and `victory-vectors.txt`: the original's final score `0x486a80`, date limit `0x473e70`,
-destroyed-civ test `0x48bb52` and rating `0x42c848`, run under Unicorn on synthetic worlds
+destroyed-civ test `0x48bb52`, rating `0x42c848` and the keep-playing dispatcher `0x4740f9`, run under Unicorn on synthetic worlds
 (`tools/victory_check.py`), replayed by `native_victory_*`.
 ```
 
 ## `docs/evidence/mutations/README.md` (table row)
 
 ```markdown
-| `victory.json` | `crates/engine/src/victory.rs` | `victory` | 57 |
+| `victory.json` | `crates/engine/src/victory.rs` | `victory` | 66 |
 ```
 
 ## `docs/ui/coverage-matrix.md`

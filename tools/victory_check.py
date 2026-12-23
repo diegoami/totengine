@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Original end-of-game decisions (#97), executed from the unpatched civ2.bak under Unicorn on
 synthetic worlds: the final score 0x486a80, the date limit 0x473e70, the destroyed-civ test at the
-head of 0x48bb52 and the civilization rating 0x42c848..0x42c91e.
+head of 0x48bb52, the civilization rating 0x42c848..0x42c91e and what follows an end 0x4740f9
+(single player: its screens are replaced and recorded, and the keep-playing box answers as given).
 
-Run unchanged: the four pieces and the clamp 0x566a30. Replaced callees: 0x5519b3 (the spaceship's
+Run unchanged: those five pieces and the clamp 0x566a30. Replaced callees: 0x5519b3 (the spaceship's
 statistics, out of scope: 0x65b658 stays 0, so the spaceship terms are 0), and the name, box and
 network helpers of 0x473e70 (the box keys are recorded). Scenario objectives (0x607640 & 0x80 with
 0x5f5e50 & 2) are not exercised. The vectors hold synthetic numbers only.
@@ -56,6 +57,7 @@ class Original:
                 cpu.mem_write(0x400000 + address, binary[raw:raw + size])
         self.pristine = bytes(cpu.mem_read(0x400000, 0x400000))
         self.boxes = []
+        self.answer = 0
         for address, value in STUBS.items():
             cpu.hook_add(UC_HOOK_CODE, self._stub(value), begin=address, end=address)
         cpu.hook_add(UC_HOOK_CODE, self._box, begin=BOX, end=BOX)
@@ -74,7 +76,7 @@ class Original:
     def _box(self, cpu, _address, _size, _):
         key = struct.unpack("<I", cpu.mem_read(cpu.reg_read(self.sp) + 4, 4))[0]
         self.boxes.append(bytes(cpu.mem_read(key, 24)).split(b"\0")[0].decode("latin1"))
-        self._return(cpu, 0)
+        self._return(cpu, self.answer)
 
     def reset(self):
         self.cpu.mem_write(0x400000, self.pristine)
@@ -246,11 +248,50 @@ def rating_case(o, rng):
         difficulty, bonus, score, o.r(0x5E5E00, "<i"), o.r(0x5E5114, "<i"))))
 
 
+DISPATCH, PLAYER = 0x4740F9, 0x67A6E0
+# The screens 0x4740f9 calls, by name.
+SCREENS = {0x45D360: "spaceship", 0x4F3EC2: "video", 0x45C870: "defeat", 0x4F304B: "history",
+           0x428681: "graph", 0x42C741: "score", 0x42CBFA: "rating", 0x42DA0C: "fame"}
+
+
+def after_case(o, rng):
+    o.reset()
+    reason = rng.randrange(1, 7)
+    year = rng.choice((1500, 2000, 2019, 2020, 2021))
+    flags = rng.choice((0, 2, 0x20, 0x22, 0x80))
+    answer = rng.randrange(2)
+    o.w(REASON, reason, "<I")
+    o.w(YEAR, year, "<h")
+    o.w(FLAGS, flags, "<H")
+    o.w(PLAYER, 1, "<I")
+    calls = []
+    from unicorn import UC_HOOK_CODE
+
+    def screen(name, value):
+        def hook(cpu, _address, _size, _):
+            calls.append(name)
+            o._return(cpu, value)
+        return hook
+    hooks = [o.cpu.hook_add(UC_HOOK_CODE, screen(name, 0), begin=a, end=a)
+             for a, name in SCREENS.items()]
+    hooks += [o.cpu.hook_add(UC_HOOK_CODE, screen(None, 0), begin=a, end=a)
+              for a in (0x45ABA2, 0x5748D0)]
+    o.answer = answer
+    quits = o.call(DISPATCH)
+    o.answer = 0
+    for hook in hooks:
+        o.cpu.hook_del(hook)
+    return "after " + " ".join(map(str, (
+        reason, year, flags, answer, quits, o.r(FLAGS, "<H"), o.r(REASON, "<I"),
+        joined([c for c in calls if c]), joined(o.boxes))))
+
+
 HEADER = """# Vectors of tools/victory_check.py (unpatched civ2.bak under Unicorn); synthetic numbers.
 # score civ turn peace flags options difficulty barbarians opponents alive future reputation kills weights cities(live,owner,size,happy,unhappy) wonders maps(polluted,counted) parts(citizens,wonders,pollution,peace,future,barbarians,casualties,betrayals,score,bonus)
 # date flags reason limit turn year answer flags_after reason_after box
 # destroy civ cities(live,owner) roles units(live,owner,type) destroyed
 # rating difficulty bonus score rating title
+# after reason year flags answer quits flags_after reason_after screens boxes
 """
 
 
@@ -267,13 +308,15 @@ def main():
     o = Original(binary)
     rng = random.Random(97)
     kinds = {"score": (score_case, a.count), "date": (date_case, a.count // 3),
-             "destroy": (destroy_case, a.count // 2), "rating": (rating_case, a.count // 3)}
+             "destroy": (destroy_case, a.count // 2), "rating": (rating_case, a.count // 3),
+             "after": (after_case, a.count // 2)}
     lines = [fn(o, rng) for fn, count in kinds.values() for _ in range(count)]
     text = HEADER + "\n".join(lines) + "\n"
     report = {
         "source": "civ2.bak", "source_sha256": hashlib.sha256(binary).hexdigest(),
         "routines": ["0x486a80 (final score)", "0x473e70 (date limit)",
-                     "0x48bb52 head (destroyed civ)", "0x42c848..0x42c91e (rating)"],
+                     "0x48bb52 head (destroyed civ)", "0x42c848..0x42c91e (rating)",
+                     "0x4740f9 (after an end, keep playing)"],
         "cases": {name: count for name, (_, count) in kinds.items()},
         "declaration": " ".join(__doc__.split()),
         "vectors_sha256": hashlib.sha256(text.encode()).hexdigest(),

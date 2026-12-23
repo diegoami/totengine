@@ -2433,6 +2433,54 @@ fn victory_the_year_2000_warns_and_2020_ends_the_game() {
 }
 
 #[test]
+fn victory_a_scenario_gets_no_standard_date_limit() {
+    let mut s = duel();
+    choose(&mut s);
+    s.game.world.research_settings.flags |= 0x80;
+    let calendar = s.game.world.calendar.unwrap();
+    let (difficulty, flags) = (
+        s.game.world.difficulty,
+        s.game.world.research_settings.flags,
+    );
+    for year in [2000, 2020] {
+        s.game.world.turn = (1..2000i16)
+            .find(|&t| crate::calendar::year(t, difficulty, flags, calendar) == year)
+            .unwrap()
+            - 1;
+        end_round(&mut s);
+        assert_eq!(i32::from(s.game.world.year), year);
+        assert_eq!(s.phase(), Phase::Human);
+        assert!(!s.view().retirement_warning);
+        assert_eq!(s.view().ending, None);
+    }
+}
+
+#[test]
+fn victory_a_destroyed_civilization_loses_its_remaining_units() {
+    let mut cfg = config();
+    cfg.civilizations = 3;
+    let mut s = HumanSession::generated(cfg, rules(), 1).unwrap();
+    // Leave the second civilization one unit that cannot found a city.
+    let settler = |s: &HumanSession, u: &crate::Unit| {
+        s.game.rules.unit_role(usize::from(u.type_id)) == Some(5)
+    };
+    let warrior = (0..64usize)
+        .find(|&t| s.game.rules.unit_role(t).is_some_and(|r| r != 5))
+        .unwrap();
+    let mine: Vec<usize> = (0..s.game.world.units.len())
+        .filter(|&i| s.game.world.units[i].owner == 2 && s.game.world.units[i].id != 0)
+        .collect();
+    assert!(mine.iter().any(|&i| settler(&s, &s.game.world.units[i])));
+    for &i in &mine {
+        s.game.world.units[i].type_id = warrior as u8;
+    }
+    assert!(s.game.world.living_civs().contains(&2));
+    choose(&mut s);
+    assert!(!s.game.world.living_civs().contains(&2));
+    assert_eq!(s.phase(), Phase::Human, "another rival is left");
+}
+
+#[test]
 fn victory_peace_turns_count_from_turn_200() {
     let mut s = duel();
     end_round(&mut s);

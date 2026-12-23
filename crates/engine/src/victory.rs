@@ -251,6 +251,37 @@ pub fn date_step(flags: u16, reason: u32, limit: i16, turn: i16, year: i16) -> D
     }
 }
 
+/// What `0x4740f9` does after an end of reason `reason` in a single-player game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AfterEnd {
+    /// The score, rating and hall-of-fame windows are shown.
+    pub score_windows: bool,
+    /// The `KEEPPLAYING` question is asked.
+    pub asks: bool,
+    /// The game ends for good: a defeat, or the first answer to the question.
+    pub quits: bool,
+    /// `0x607640` afterwards: bit `0x20` records that the score has been taken.
+    pub flags: u16,
+}
+
+/// Whether play may go on after an end of reason `reason` in `year`: not after a defeat
+/// (reason 4), and after the date limit (5) only in the year 2020.
+pub fn asks_to_keep_playing(reason: u32, year: i16) -> bool {
+    matches!(reason, 1..=3 | 6) || (reason == 5 && year == 2020)
+}
+
+/// `keep` is the answer to the question, where it is asked.
+pub fn after_end(reason: u32, year: i16, flags: u16, keep: bool) -> AfterEnd {
+    let asks = asks_to_keep_playing(reason, year);
+    let closes = asks || reason == 4;
+    AfterEnd {
+        score_windows: flags & 0x20 == 0,
+        asks,
+        quits: reason == 4 || (asks && !keep),
+        flags: if closes { flags | 0x20 } else { flags },
+    }
+}
+
 /// The test at the head of `0x48bb52`: civ 0, the owner of a live city and the owner of a live
 /// settler (role 5) are not destroyed. `cities` are `(live, owner)`, `units`
 /// `(live, owner, role)`.
@@ -289,6 +320,16 @@ pub enum Cause {
 }
 
 impl Cause {
+    /// The original's end reason `0x5f46f4`; retirement does not pass through it.
+    pub fn reason(self) -> Option<u32> {
+        match self {
+            Self::Conquest => Some(3),
+            Self::Defeat => Some(4),
+            Self::DateLimit => Some(5),
+            Self::Retired => None,
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Conquest => "conquest",
@@ -311,6 +352,15 @@ pub struct Ending {
     pub score: Option<Score>,
 }
 
+impl Ending {
+    /// Whether the original offers to keep playing after this end.
+    pub fn may_play_on(&self) -> bool {
+        self.cause
+            .reason()
+            .is_some_and(|r| asks_to_keep_playing(r, self.year))
+    }
+}
+
 /// What [`Game`] keeps to end a game. None of it is in the save; an order-log or checkpoint
 /// replay rebuilds it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -318,8 +368,9 @@ pub struct EndState {
     ending: Option<Ending>,
     /// Play went on past an end: no further conquest or date end, no further score.
     continued: bool,
-    /// The original's `0x607664`. A loaded save starts at 0.
-    peace_turns: i16,
+    /// The original's `0x607664`; `None` for a game booted from a save, whose count is not
+    /// read, so that the score leaves the term out.
+    peace_turns: Option<i16>,
     /// Civilizations with a city or a settler when last looked at (bit n = civ n).
     standing: u8,
     /// The last round close raised the year-2000 warning.
@@ -331,6 +382,14 @@ impl EndState {
         Self {
             standing: standing(world, rules),
             ..Self::default()
+        }
+    }
+
+    /// A new game, whose turns of peace are counted from the start.
+    pub(crate) fn generated(world: &WorldState, rules: &Rules) -> Self {
+        Self {
+            peace_turns: Some(0),
+            ..Self::new(world, rules)
         }
     }
 }
@@ -416,7 +475,7 @@ impl Game {
             &self.world,
             &self.rules,
             civ,
-            self.end.peace_turns,
+            self.end.peace_turns.unwrap_or(0),
         ))
     }
 
@@ -444,13 +503,25 @@ impl Game {
         });
     }
 
-    /// Ends the game when a civilization has just been destroyed: the human's own loss is a
-    /// defeat, and fewer than two civilizations left a conquest. The engine does not restart a
-    /// destroyed tribe, so a conquest comes with the last rival's destruction.
+    /// Removes the units of a civilization that has just been destroyed (`0x48bb52`) and ends
+    /// the game if it is over: the human's own loss is a defeat, and fewer than two
+    /// civilizations left a conquest. The engine does not restart a destroyed tribe, so a
+    /// conquest comes with the last rival's destruction, earlier than in the original.
     pub(crate) fn check_endings(&mut self) {
         let now = standing(&self.world, &self.rules);
         let lost = self.end.standing & !now;
         self.end.standing = now;
+        if lost != 0 {
+            // Highest slot first, as the original walks them.
+            let units: Vec<usize> = (0..self.world.units.len())
+                .rev()
+                .filter(|&i| {
+                    let u = &self.world.units[i];
+                    u.id != 0 && lost & (1 << (u.owner & 7)) != 0
+                })
+                .collect();
+            self.world.kill_units(&units);
+        }
         if lost == 0 || self.world.game_over.is_some() {
             return;
         }
@@ -473,7 +544,7 @@ impl Game {
             return;
         }
         if self.world.turn >= 200 {
-            self.end.peace_turns = self.end.peace_turns.saturating_add(1);
+            self.end.peace_turns = self.end.peace_turns.map(|n| n.saturating_add(1));
         }
         self.end.warning = false;
         self.check_endings();
@@ -490,7 +561,7 @@ impl Game {
 
     /// An attack between two civilizations other than the barbarians ends the peace.
     pub(crate) fn break_peace(&mut self) {
-        self.end.peace_turns = 0;
+        self.end.peace_turns = self.end.peace_turns.map(|_| 0);
     }
 
     /// The player `civ` retires (`0x4bcebd`).
@@ -506,9 +577,8 @@ impl Game {
 
     /// The yes to "keep playing", offered after a conquest and after the year 2020.
     pub(crate) fn play_on(&mut self, civ: u8) -> Result<(), &'static str> {
-        match self.ending().map(|e| e.cause) {
-            Some(Cause::Conquest | Cause::DateLimit) => {}
-            _ => return Err("play cannot go on"),
+        if !self.ending().is_some_and(|e| e.may_play_on()) {
+            return Err("play cannot go on");
         }
         self.log
             .push_str(&format!("Q {} {civ} play-on\n", self.world.turn));
@@ -643,6 +713,22 @@ mod tests {
                     .map(|u| (u[0] != 0, u[1], roles[usize::from(u[2])])),
             );
             assert_eq!(destroyed, f[4] == "1", "{f:?}");
+        }
+    }
+
+    #[test]
+    fn native_victory_after_an_end() {
+        for f in cases("after") {
+            let (reason, year, flags): (u32, i16, u16) = (num(f[0]), num(f[1]), num(f[2]));
+            let got = after_end(reason, year, flags, f[3] == "1");
+            assert_eq!(got.quits, f[4] == "1", "{f:?}");
+            assert_eq!(got.flags, num::<u16>(f[5]), "{f:?}");
+            assert_eq!(f[6], "0", "the reason is cleared");
+            let screens: Vec<&str> = f[7].split('+').collect();
+            for window in ["score", "rating", "fame"] {
+                assert_eq!(screens.contains(&window), got.score_windows, "{f:?}");
+            }
+            assert_eq!(f[8] == "KEEPPLAYING", got.asks, "{f:?}");
         }
     }
 

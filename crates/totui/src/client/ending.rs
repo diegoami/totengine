@@ -189,10 +189,7 @@ impl Client {
             Some(score) => self.score_lines(&mut lines, difficulty, &leader, &score),
             None => lines.push((false, "No further score is recorded.".into())),
         }
-        // The original asks after a conquest and after the year 2020.
-        let asks = matches!(end.cause, Cause::Conquest)
-            || (end.cause == Cause::DateLimit && end.year == 2020);
-        let keep = asks.then(|| {
+        let keep = end.may_play_on().then(|| {
             self.game_box("KEEPPLAYING")
                 .filter(|b| b.options.len() == 2)
                 .map_or_else(

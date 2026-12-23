@@ -21,7 +21,7 @@ Kept by the orchestrator. One row per track.
 | H | session_01DzM9LPnRxTeMwz6SnftnzJ | `claude/track-h-ending-a-game` | merged and registered ([PR 755](https://github.com/diegoami/totengine/pull/755)) | 7714ae25 | #97 (spaceship: owner's decision; tribe restart: follow-up slice) |
 | I | session_01DzM9LMksu2LvRawgqe5gbb | `claude/track-i-follow-up-sweep` | merged and registered ([PR 756](https://github.com/diegoami/totengine/pull/756)) | 70c6bb5f | #500 (Windows download not launched), #569 (`AGENTS.md`: owner) |
 | M | session_01DzM9LNS7Zf7eYQAud5x6fN | `claude/track-m-tribe-restart` | merged and registered ([PR 757](https://github.com/diegoami/totengine/pull/757)) | 96b36fe0 | player for a civil-war civ in the plain game loop; tribe names (#567) |
-| J | session_01DzM9LQqaFUhty5Jyg9NNLH | `claude/track-j-city-window-gaps` | verified and registered on the PR ([PR 758](https://github.com/diegoami/totengine/pull/758)) | - | parts of #561, #566, #568, #610 |
+| J | session_01DzM9LQqaFUhty5Jyg9NNLH | `claude/track-j-city-window-gaps` | merged and registered ([PR 758](https://github.com/diegoami/totengine/pull/758)) | 0642a659 | parts of #561, #566, #568, #610 |
 | K | session_01DzM9LQ2amLWaJGvLpUu1Mz | `claude/track-k-experiment-batches` | merged and registered ([PR 745](https://github.com/diegoami/totengine/pull/745)) | d35994fe | #204 (scenario starts) |
 
 Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
@@ -37,3 +37,5 @@ Track H gate (2026-12-23): full `make test` green at `6d51d9c3` (814 Rust tests 
 Track I gate (2026-12-23): full `make test` green at `8c1df24e` (818 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green), desktop suite 157 passed, `make check-browser` green. The merge has the same tree.
 
 Track M gate (2026-12-23): full `make test` green at `0fa52e76` (856 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green), desktop suite 158 passed, `make check-browser` green. The merge has the same tree.
+
+Track J gate (2026-12-23): full `make test` green at `01c417bc` (865 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green), desktop suite 165 passed, `make check-browser` green. The merge has the same tree.

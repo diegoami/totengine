@@ -8030,7 +8030,8 @@ signed axes and under 3 px off axis, for both rows). The Rust test
 `installed_road_pieces_point_where_the_sheet_order_says` re-derives this from
 the shared atlas, and `client-atlas-v3.json` pins every crop's size, opaque
 pixel count and RGBA hash (74 new crops; the 153 of `client-atlas-v2.json`
-are byte-identical in it). No pixels are committed.
+are byte-identical in it; the tests now read its successor `client-atlas-v4.json`,
+§City window icons). No pixels are committed.
 
 Rivers are the sixteen cells of `Terrain2` rows 2 and 3 (`x = 1 + 65 * (i % 8)`,
 `y = 1 + 33 * (2 + i / 8)`). Rows 0 and 1 of that sheet are the "tile

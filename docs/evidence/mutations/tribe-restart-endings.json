@@ -1,7 +1,7 @@
 [
   ["war-leader-unmarked", "crate::restart::mark_used(&mut self.end.leader_uses, leader);", "let _ = leader;"],
   ["forget-skipped", "crate::restart::forget_cities(&mut self.world, civ);", ""],
-  ["human-restarted", "if self.world.human_mask & bit != 0 {\n                continue;", "if false {\n                continue;"],
+  ["human-restarted", "if self.world.human_mask & bit != 0\n", "if false\n"],
   ["hide-skipped", "crate::restart::hide_map(&mut self.world, civ);", ""],
   ["player-kept", "*player = None;", "let _ = player;"],
   ["restart-uncounted", ".saturating_add(1);\n                if let Some(player)", ".saturating_add(0);\n                if let Some(player)"],

@@ -4,6 +4,15 @@
 //! kernels of [`crate::new_civ`]; this module supplies their inputs from the world and applies
 //! their writes and recorded calls. The inputs the world lacks and the policy for each are listed
 //! in `docs/tracks/fragments/M.md` (and the evidence index once registered).
+//!
+//! **Departure from the original:** an all-AI game restarts tribes too
+//! ([`RESTART_IN_ALL_AI_GAMES`]). The original returns before the initializer unless some human
+//! other than the destroyed civ is in the game (`~(1 << civ) & human_mask != 0`,
+//! `0x48c09b..0x48c09f`, read from the disassembly, not executed).
+//!
+//! The leader use counts and the landmass words are engine policy, not native-checked. A
+//! generated game's new tribe keeps the label `Civilization N`, so a player cannot tell it from
+//! the dead one by name (a gap, for the tribe choice of #567).
 
 use tot_kit::Rules;
 
@@ -14,6 +23,9 @@ use crate::new_civ::{
 use crate::site::SiteMap;
 use crate::yields::{RADIUS_DX, RADIUS_DY};
 use crate::{Unit, WorldState};
+
+/// Engine policy: restart destroyed tribes in a game with no human, which the original does not.
+pub(crate) const RESTART_IN_ALL_AI_GAMES: bool = true;
 
 /// Records of the leader table.
 pub(crate) const LEADERS: usize = 21;

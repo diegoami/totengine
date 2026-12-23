@@ -15,7 +15,8 @@ with no other human in the game stops here; otherwise every tile's visibility bi
 
 **Contradiction with the brief:** the test at `0x48c09b..0x48c09f` is `~(1 << civ) & human_mask != 0`. With **no human
 at all** the original also returns before `0x488499`, so an all-AI game would restart nobody. The original has no
-normal all-AI mode; the brief asks for AI-only restarts, so **engine policy: an all-AI game restarts too**.
+normal all-AI mode; the brief asks for AI-only restarts, so **engine policy: an all-AI game restarts too**, a
+departure held in one condition (`restart::RESTART_IN_ALL_AI_GAMES`).
 A destroyed human is never restarted (brief; also the original's `turn != 0` head of `0x488499`).
 
 ### Inputs of `new_civ_setup` (slice A)
@@ -40,6 +41,8 @@ A destroyed human is never restarted (brief; also the original's `turn != 0` hea
 `rand() % (used + 1) != 0`. The `.SAV` keeps only the human leaders' records and the engine picks no leaders for a
 generated game, so **policy**: at boot, each civ in play counts one leader once (its saved leader id when that leader
 is of its colour, else the first leader of its colour); every civil war or restart adds its pick. A replay rebuilds it.
+The counts feed the restart only: a civil war keeps its own `used` input and results. This policy and the landmass
+words below are **not native-checked**. The counts and the restart counters are not part of the world fingerprint.
 
 ### Inputs of `start_search` (slice B)
 
@@ -154,7 +157,8 @@ generated map's end rows are ice and tundra, and late on they are often the only
 - An AI-only game restarts tribes (see slice 1).
 - The leader use counts are rebuilt from the engine's own history (see slice 1).
 - A campaign's new tribe first acts in the next round; a restart during the civ's own turn ends that turn.
-- A generated game's civ labels stay `Civilization N`.
+- **Gap:** a generated game's civ labels stay `Civilization N`, so a player cannot tell the new tribe from the dead
+  one by name. To be solved with the tribe choice of #567.
 - The conquest test counts the civs in play after the restarts, not the original's alive mask.
 
 ## `CHANGELOG.md` (under `[Unreleased]`, `### Ending a game`)

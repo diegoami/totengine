@@ -561,7 +561,10 @@ impl Game {
                 .collect();
             self.world.kill_units(&units);
             crate::restart::forget_cities(&mut self.world, civ);
-            if self.world.human_mask & bit != 0 {
+            let all_ai = self.world.human_mask == 0;
+            if self.world.human_mask & bit != 0
+                || (all_ai && !crate::restart::RESTART_IN_ALL_AI_GAMES)
+            {
                 continue;
             }
             crate::restart::hide_map(&mut self.world, civ);

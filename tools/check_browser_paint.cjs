@@ -413,6 +413,13 @@ const cases = {
       host.posts.length = 0;
       const held = gate();
       host.hold = (body) => (body.input.type === "display" ? held.wait : null);
+      // Any repaint, a poll's included, clears the notice: record each one as it appears (#766).
+      await page.evaluate(() => {
+        const notice = document.querySelector("#error");
+        window.notices = [];
+        new MutationObserver(() => notice.textContent && window.notices.push(notice.textContent))
+          .observe(notice, { childList: true, characterData: true, subtree: true });
+      });
       await page.evaluate(() => { sendDisplay(); });
       await page.locator("#entry").press("Enter");
       // Another tab changes the open dialog before the held request arrives.
@@ -424,7 +431,7 @@ const cases = {
       assert.deepEqual(gameplay(host).map((p) => p.input.key), change === "nothing" ? ["Enter"] : [], change);
       assert.deepEqual(host.confirmed, change === "nothing" ? ["alpha"] : []);
       if (change === "nothing") continue;
-      assert.match(await page.locator("#error").textContent(), /changed/);
+      assert.ok((await page.evaluate(() => window.notices)).some((n) => /changed/.test(n)), change);
       // One fresh Enter confirms what is on show now.
       await page.locator("#entry").press("Enter");
       await settle(page);

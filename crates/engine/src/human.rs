@@ -2432,8 +2432,7 @@ impl HumanSession {
         }
         // The owner's turn-start order pass (`unit_orders`): Fortifying
         // units are Fortified before the human sees the turn.
-        self.game.world.begin_civ_turn(&self.game.rules, self.human);
-        if self.decision.is_some() {
+        if !self.game.begin_turn(self.human) || self.decision.is_some() {
             return;
         }
         if self
@@ -3040,25 +3039,26 @@ impl HumanSession {
                 self.staged_round.as_mut().unwrap().pending_city_pass = false;
             } else if let Some(mut player) = self.game.players[self.cursor as usize].take() {
                 let tribe = self.game.restarts(self.cursor);
-                self.game
-                    .world
-                    .begin_civ_turn(&self.game.rules, self.cursor);
-                let obs =
-                    self.game
-                        .world
-                        .observe(&self.game.rules, self.cursor, self.last_ai.take());
-                let order = player.act(&obs);
-                let result = if let Some(result) = self.try_saved_opponent_order(self.cursor, order)
-                {
-                    result
-                } else {
-                    if !self.keeps_city_view_for_opponent_order(self.cursor, order) {
-                        self.finish_saved_movement();
-                    }
-                    self.game.submit(self.cursor, order)
-                };
-                self.last_ai = Some(result);
-                // The order may have destroyed its own tribe: the new one gets a new player.
+                // A turn start that loses the civ's last units leaves it no order to give.
+                let mut order = Order::EndTurn;
+                if self.game.begin_turn(self.cursor) {
+                    let obs =
+                        self.game
+                            .world
+                            .observe(&self.game.rules, self.cursor, self.last_ai.take());
+                    order = player.act(&obs);
+                    let result =
+                        if let Some(result) = self.try_saved_opponent_order(self.cursor, order) {
+                            result
+                        } else {
+                            if !self.keeps_city_view_for_opponent_order(self.cursor, order) {
+                                self.finish_saved_movement();
+                            }
+                            self.game.submit(self.cursor, order)
+                        };
+                    self.last_ai = Some(result);
+                }
+                // The turn may have destroyed its own tribe: the new one gets a new player.
                 let same_tribe = self.game.restarts(self.cursor) == tribe;
                 if same_tribe {
                     self.game.players[self.cursor as usize] = Some(player);

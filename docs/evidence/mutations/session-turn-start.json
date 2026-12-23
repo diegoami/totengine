@@ -1,0 +1,3 @@
+[
+  ["human-start-unchecked", "if !self.game.begin_turn(self.human) || self.decision.is_some() {", "self.game.world.begin_civ_turn(&self.game.rules, self.human);\n        if self.decision.is_some() {"]
+]

@@ -818,3 +818,115 @@ fn a_civ_destroyed_by_its_own_order_gives_no_more() {
     g.play_turn();
     assert_eq!(orders_of(&g, 2).len(), 1);
 }
+
+/// Rules whose settlers are boats that sink on the open sea: a Go To can lose a human's last
+/// unit during the turn-start order pass.
+fn boat_rules() -> Rules {
+    let campaign = CAMPAIGN
+        .replacen(
+            "Pioneers, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 5, nil, 000000000000000",
+            "Pioneers, nil, 2, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 5, nil, 000000000100000",
+            1,
+        )
+        .replacen("@COSMIC\n3\n2\n", "@COSMIC\n3\n1\n", 1);
+    assert_ne!(campaign, CAMPAIGN);
+    tot_kit::parse_rules(&format!("{campaign}{}", leaders(|i| i % 7 + 1)))
+}
+
+/// A game whose every unit is such a boat, on the open sea near its start.
+fn boats(config: NewGameConfig, human: u8) -> Game {
+    let mut g = Game::generated_human(config, rules(), human).unwrap();
+    g.rules = boat_rules();
+    let open = |g: &Game, x: u16, y: u16| {
+        let ocean = |x: i32, y: i32| {
+            u16::try_from(x)
+                .ok()
+                .zip(u16::try_from(y).ok())
+                .and_then(|(x, y)| g.world.map.stored_index(x, y))
+                .is_some_and(|t| g.world.map.terrain[t] & 15 == 10)
+        };
+        ocean(x.into(), y.into())
+            && crate::movement::NEIGHBOURS
+                .iter()
+                .all(|&(dx, dy)| ocean(i32::from(x) + dx, i32::from(y) + dy))
+    };
+    for i in 0..g.world.units.len() {
+        let (x, y) = (g.world.units[i].x, g.world.units[i].y);
+        let at = (0..g.world.map.stored_h as u16)
+            .flat_map(|y| (0..g.world.map.stored_w as u16).map(move |x| (2 * x + y % 2, y)))
+            .filter(|&(x, y)| open(&g, x, y))
+            .filter(|&at| g.world.units.iter().all(|u| (u.x, u.y) != at))
+            .min_by_key(|at| at.0.abs_diff(x) + at.1.abs_diff(y));
+        if let Some(at) = at {
+            (g.world.units[i].x, g.world.units[i].y) = at;
+        }
+    }
+    g
+}
+
+fn replayed(start: Game, log: &str) -> Result<Game, String> {
+    Game::replay_records(start, log.lines().enumerate().skip(3), |_| {})
+}
+
+/// Sends every idle unit to a tile drawn from a counter, then ends the turn.
+struct Wanderer(u32, i16);
+
+impl Player for Wanderer {
+    fn act(&mut self, obs: &crate::player::Observation) -> crate::player::Order {
+        use crate::player::Order;
+        let own = obs.units.iter().filter(|u| u.owner == obs.civ);
+        self.1 = if self.1 / 100 == obs.turn {
+            self.1 + 1
+        } else {
+            obs.turn * 100
+        };
+        match own.clone().nth(0) {
+            Some(u) if self.1 % 100 < 6 => {
+                self.0 = self.0.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                let y = (self.0 >> 8) % 50;
+                let x = 2 * ((self.0 >> 18) % 40) + y % 2;
+                Order::GoTo {
+                    unit: u.index,
+                    to: (x as u16, y as u16),
+                }
+            }
+            _ => Order::EndTurn,
+        }
+    }
+    fn fresh(&self) -> Box<dyn Player> {
+        Box::new(Wanderer(self.0 ^ 0x55, 0))
+    }
+}
+
+/// #764: the turn-start order pass itself can lose a civ's last units. It then gives no order,
+/// and the log still replays, since the loss has a line of its own.
+#[test]
+fn a_civ_lost_at_its_turn_start_gives_no_orders_and_replays() {
+    let mut losses = 0;
+    for seed in 1..=8 {
+        let mut cfg = config(3);
+        (cfg.world.seed, cfg.gameplay_seed) = (seed, seed);
+        cfg.world.land_percent = 25;
+        let human = (seed % 3 + 1) as u8;
+        let mut g = boats(cfg, human);
+        for civ in 1..=3u8 {
+            g.players[usize::from(civ)] = Some(Box::new(Wanderer(seed * 7 + u32::from(civ), 0)));
+        }
+        for _ in 0..12 {
+            g.play_turn();
+        }
+        let line = |l: &&str| l.starts_with("Q ") && l.ends_with(" lost-at-start");
+        if let Some(at) = g.log().lines().position(|l| line(&l)) {
+            losses += 1;
+            let after = g.log().lines().skip(at + 1);
+            let own = format!(" C {human} ");
+            assert_eq!(after.filter(|l| l.contains(&own)).count(), 0, "{}", g.log());
+            assert_eq!(g.ending().map(|e| e.cause), Some(Cause::Defeat));
+        }
+        let r = replayed(boats(cfg, human), g.log()).unwrap();
+        assert_eq!(r.log(), g.log());
+        assert_eq!(r.world.checksum(), g.world.checksum());
+        assert_eq!(r.ending(), g.ending());
+    }
+    assert!(losses > 0, "no seed lost a civ at its turn start");
+}

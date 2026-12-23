@@ -7,6 +7,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [0.29.0] — Ending a game — 2026-12-23
 
+### Review round 2 of v0.29.0 (#760) fixes
+
+- A civilization that loses its last units while its turn is being set up (a Go To that sinks its ship) gives no order: the end is noticed there, in
+  the plain game loop and in human sessions, and gets an order-log line of its own so that a replay repeats it. A retirement before the first order
+  of a turn replays the turn's start too (#764).
+- The inspection picker uses the inspector's own lookup on disk, so two saves whose names differ only in case, or a link out of `Original`, are not
+  offered (#765). The browser check records the notice it waits for as it appears (#766).
+
 ### Review round 1 of v0.29.0 (#760) fixes
 
 - In the plain game loop (`totctl play`, `observe`, campaigns) a civilization destroyed for good gives no more orders: it gets no turn later in the

@@ -6,7 +6,7 @@
 //! presented as faithful scenario play (`docs/scenario-entry-contract.md`
 //! remains the faithful target).
 use super::*;
-use crate::resources::original::{selectable_save, OriginalCapture};
+use crate::resources::original::{retain_selectable_saves, OriginalCapture};
 use engine::campaign::AiPolicy;
 use engine::scenario::Preflight;
 
@@ -81,8 +81,8 @@ impl Client {
         self.scenarios = crate::resources::list_scenarios(&home);
         let inspecting = matches!(modal, Modal::OriginalSaves);
         if inspecting {
-            // The inspector's own path rule: offer nothing it would refuse.
-            self.scenarios.retain(|path| selectable_save(path));
+            // The inspector's own name rule and lookup: offer nothing they refuse.
+            retain_selectable_saves(&home, &mut self.scenarios);
         }
         if self.scenarios.is_empty() {
             return Err(if inspecting {

@@ -10400,18 +10400,44 @@ fn inspection_picker_lists_original_saves_and_keeps_its_page_under_a_report() {
     ] {
         fs::write(home.join(name), b"invalid").unwrap();
     }
+    // Names the inspector's lookup on disk refuses (#765): two of one spelling, and a link that
+    // leaves the profile. A link inside it is fine.
+    let mut offered = 2 * scenario::SCENARIO_ROWS;
+    #[cfg(target_os = "linux")]
+    {
+        fs::write(home.join("Original/Duplicate.SAV"), b"invalid").unwrap();
+        fs::write(home.join("Original/duplicate.sav"), b"invalid").unwrap();
+        let link = |to: &str, name: &str| {
+            std::os::unix::fs::symlink(home.join(to), home.join(name)).unwrap();
+        };
+        link("Other/Elsewhere.sav", "Original/Leaves.sav");
+        link("Original/Save00.sav", "Original/Save99.sav");
+        offered += 1;
+    }
     let mut c = f.client();
     button(&mut c, "Inspect ToT save / scenario");
-    assert_eq!(c.scenarios.len(), 2 * scenario::SCENARIO_ROWS);
+    assert_eq!(c.scenarios.len(), offered);
     assert!(c.scenarios.iter().all(|p| p.starts_with("Original/Save")));
     // The picker and the inspector use one rule: every offered path gets past it.
     let refused = |path: &str| {
         crate::resources::original::OriginalCapture::capture(&home, path)
             .err()
-            .is_some_and(|e| e.contains("requires a SAV directly in Original"))
+            .is_some_and(|e| {
+                [
+                    "requires a SAV directly in Original",
+                    "ambiguous",
+                    "leaves the selected",
+                ]
+                .iter()
+                .any(|why| e.contains(why))
+            })
     };
     assert!(c.scenarios.iter().all(|p| !refused(p)));
     assert!(refused("Original/Été.SAV"));
+    #[cfg(target_os = "linux")]
+    for path in ["Original/duplicate.sav", "Original/Leaves.sav"] {
+        assert!(refused(path), "{path}");
+    }
     key(&mut c, "PageDown");
     assert_eq!(c.page, 1);
     let picked = c.scenarios[scenario::SCENARIO_ROWS].clone();

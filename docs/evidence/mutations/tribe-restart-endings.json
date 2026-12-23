@@ -8,5 +8,7 @@
   ["conquest-ignores-restarted", "(now | restarted).count_ones() < 2", "now.count_ones() < 2"],
   ["units-kept", "u.id != 0 && u.owner == civ\n", "u.id != 0 && u.owner == 0xfe\n"],
   ["player-kept", "self.heirs[slot] = Some(player.fresh());", "self.players[slot] = Some(player);"],
-  ["heir-dropped", "self.heirs[slot] = Some(player.fresh());", "let _ = player;"]
+  ["heir-dropped", "self.heirs[slot] = Some(player.fresh());", "let _ = player;"],
+  ["start-loss-unlogged", "        if !plays {\n", "        if false {\n"],
+  ["start-check-skipped", "        self.world.begin_civ_turn(&self.rules, civ);\n        self.check_endings();\n        let plays", "        self.world.begin_civ_turn(&self.rules, civ);\n        let plays"]
 ]

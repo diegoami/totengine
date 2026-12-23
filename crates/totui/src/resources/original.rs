@@ -101,15 +101,73 @@ pub struct OriginalCapture {
     identity: String,
 }
 
-/// The paths an [`OriginalCapture`] accepts, `/`-separated and relative to the install: a SAV
-/// directly in `Original` with a plain ASCII name. The save picker offers exactly these.
-pub fn selectable_save(relative: &str) -> bool {
+/// The path rule of an [`OriginalCapture`], `/`-separated and relative to the install: a SAV
+/// directly in `Original` with a plain ASCII name.
+fn save_name_allowed(relative: &str) -> bool {
     let parts: Vec<_> = relative.split('/').collect();
     parts.len() == 2
         && parts[0].eq_ignore_ascii_case("Original")
         && parts[1].is_ascii()
         && !parts[1].chars().any(|c| c.is_control() || c == ':')
         && parts[1].to_ascii_lowercase().ends_with(".sav")
+}
+
+/// The install root and its `Original` folder, both resolved.
+fn profile(home: &Path) -> Result<(PathBuf, PathBuf), String> {
+    let root = home
+        .canonicalize()
+        .map_err(|e| format!("installation directory: {e}"))?;
+    let folder = contained(
+        &root,
+        child(&root, "Original")?.ok_or("Original directory missing")?,
+    )?;
+    Ok((root, folder))
+}
+
+/// `file` of the profile `folder`: one name whatever its case, inside the folder once resolved.
+fn profile_file(root: &Path, folder: &Path, file: &str) -> Result<PathBuf, String> {
+    let path = contained(
+        root,
+        child(folder, file)?
+            .ok_or_else(|| format!("Original/{file}: required dependency missing"))?,
+    )?;
+    if !path.starts_with(folder) {
+        return Err(format!(
+            "Original/{file}: dependency leaves the selected profile"
+        ));
+    }
+    Ok(path)
+}
+
+/// Its name in the identity, which must be plain ASCII.
+fn resolved_name(root: &Path, path: &Path, file: &str) -> Result<String, String> {
+    let relative = path
+        .strip_prefix(root)
+        .unwrap()
+        .to_string_lossy()
+        .replace('\\', "/");
+    if !relative.is_ascii() || relative.chars().any(|c| c.is_control()) {
+        return Err(format!("Original/{file}: unsupported resolved path"));
+    }
+    Ok(relative)
+}
+
+/// Keep the paths an [`OriginalCapture`] can resolve and read: the name rule, then the same
+/// lookup on disk. The capture repeats these checks when a save is chosen.
+pub fn retain_selectable_saves(home: &Path, paths: &mut Vec<String>) {
+    let Ok((root, folder)) = profile(home) else {
+        paths.clear();
+        return;
+    };
+    paths.retain(|path| {
+        let Some((_, file)) = path.split_once('/').filter(|_| save_name_allowed(path)) else {
+            return false;
+        };
+        profile_file(&root, &folder, file).is_ok_and(|resolved| {
+            resolved_name(&root, &resolved, file).is_ok()
+                && fs::metadata(&resolved).is_ok_and(|m| m.is_file() && m.len() <= MAX_FILE)
+        })
+    });
 }
 
 impl OriginalCapture {
@@ -171,17 +229,11 @@ impl OriginalCapture {
         snapshot: Option<Vec<u8>>,
     ) -> Result<Self, String> {
         let selected = relative.replace('\\', "/");
-        if !selectable_save(&selected) {
+        if !save_name_allowed(&selected) {
             return Err("this dependency set requires a SAV directly in Original".into());
         }
         let file_name = selected.split_once('/').map_or("", |(_, name)| name);
-        let root = home
-            .canonicalize()
-            .map_err(|e| format!("installation directory: {e}"))?;
-        let folder = contained(
-            &root,
-            child(&root, "Original")?.ok_or("Original directory missing")?,
-        )?;
+        let (root, folder) = profile(home)?;
         reject_lua(&folder)?;
         let mut buffers = BTreeMap::new();
         let mut sources = BTreeMap::new();
@@ -193,28 +245,11 @@ impl OriginalCapture {
                     // together with these private bytes. The live SAV may be gone.
                     (folder.join(file), data)
                 } else {
-                    let path = contained(
-                        &root,
-                        child(&folder, file)?.ok_or_else(|| {
-                            format!("Original/{file}: required dependency missing")
-                        })?,
-                    )?;
-                    if !path.starts_with(&folder) {
-                        return Err(format!(
-                            "Original/{file}: dependency leaves the selected profile"
-                        ));
-                    }
+                    let path = profile_file(&root, &folder, file)?;
                     let data = read(&path).map_err(|e| format!("Original/{file}: {e}"))?;
                     (path, data)
                 };
-                let relative = path
-                    .strip_prefix(&root)
-                    .unwrap()
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                if !relative.is_ascii() || relative.chars().any(|c| c.is_control()) {
-                    return Err(format!("Original/{file}: unsupported resolved path"));
-                }
+                let relative = resolved_name(&root, &path, file)?;
                 let source = Source {
                     relative,
                     bytes: data.len(),

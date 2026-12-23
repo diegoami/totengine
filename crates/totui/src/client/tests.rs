@@ -6567,9 +6567,12 @@ fn installed_original_inspection_reports_the_saved_human_view() {
         .any(|l| l.contains("still requires verified saved-round continuation")));
     assert!(c.checkpoint().is_none());
     assert!(!scratch.path().join("saves").exists());
+    // Paging inside the report leaves the list's page for Back (#372).
+    key(&mut c, "PageDown");
     key(&mut c, "Escape");
     assert!(matches!(c.modal, Some(Modal::OriginalSaves)));
     assert_eq!(c.page, index / scenario::SCENARIO_ROWS);
+    assert!(c.buttons().iter().any(|b| b.label == source));
 }
 
 #[test]
@@ -10333,4 +10336,95 @@ mod endings {
         assert_eq!(cause(&c), Some(Cause::DateLimit));
         assert!(c.modal.is_none());
     }
+}
+
+#[test]
+fn inspection_picker_lists_original_saves_and_keeps_its_page_under_a_report() {
+    let f = Fixture::new();
+    let home = f.rules_root();
+    for i in 0..2 * scenario::SCENARIO_ROWS {
+        fs::write(home.join(format!("Original/Save{i:02}.sav")), b"invalid").unwrap();
+    }
+    // Files the inspector refuses: another extension, folder or depth.
+    fs::create_dir_all(home.join("Original/Sub")).unwrap();
+    fs::create_dir_all(home.join("Other")).unwrap();
+    for name in [
+        "Original/Campaign.scn",
+        "Original/Sub/Deep.sav",
+        "Other/Elsewhere.sav",
+    ] {
+        fs::write(home.join(name), b"invalid").unwrap();
+    }
+    let mut c = f.client();
+    button(&mut c, "Inspect ToT save / scenario");
+    assert_eq!(c.scenarios.len(), 2 * scenario::SCENARIO_ROWS);
+    assert!(c.scenarios.iter().all(|p| p.starts_with("Original/Save")));
+    key(&mut c, "PageDown");
+    assert_eq!(c.page, 1);
+    let picked = c.scenarios[scenario::SCENARIO_ROWS].clone();
+    button(&mut c, &picked);
+    assert!(matches!(c.modal, Some(Modal::OriginalSaveReport { .. })));
+    for paging in ["PageDown", "PageUp", "PageUp"] {
+        key(&mut c, paging);
+        assert_eq!(c.page, 1, "{paging}");
+    }
+    key(&mut c, "Escape");
+    assert!(matches!(c.modal, Some(Modal::OriginalSaves)));
+    assert_eq!(c.page, 1);
+    assert!(c.buttons().iter().any(|b| b.label == picked));
+}
+
+#[test]
+fn city_window_reaches_every_editable_specialist() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    // A size-20 city with every citizen a specialist: sixteen editable
+    // entertainers and four fixed ones beyond the packed slots.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            w.cities[0].size = 20;
+            w.cities[0].worked = 20 << 26;
+            w.cities[0].specialists = 0x5555_5555;
+        });
+    c.refresh();
+    open_city(&mut c);
+    assert_eq!(c.view().unwrap().city_citizens[0].specialists.len(), 20);
+    let shown = |c: &Client| -> Vec<String> {
+        c.buttons()
+            .into_iter()
+            .filter(|b| matches!(b.action, Action::Specialist(..)))
+            .map(|b| b.label)
+            .collect()
+    };
+    let first: Vec<_> = (1..=11).map(|i| format!("{i}: Entertainer")).collect();
+    assert_eq!(shown(&c), first);
+    assert!(c
+        .frame()
+        .draws
+        .iter()
+        .any(|d| matches!(d, Draw::Text{text,..} if text.contains("17-20 stay entertainers"))));
+    button(&mut c, "More: 12-16");
+    let rest: Vec<_> = (12..=16).map(|i| format!("{i}: Entertainer")).collect();
+    assert_eq!(shown(&c), rest);
+    button(&mut c, "16: Entertainer");
+    assert_eq!(c.view().unwrap().city_citizens[0].specialists[15], 2);
+    button(&mut c, "Back: 1-11");
+    assert_eq!(shown(&c), first);
+    // Twelve specialists fit one page, without a paging key.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| w.cities[0].worked = 12 << 26);
+    c.refresh();
+    assert_eq!(shown(&c).len(), 12);
+    assert!(!c
+        .buttons()
+        .iter()
+        .any(|b| matches!(b.action, Action::SpecialistPage)));
 }

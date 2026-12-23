@@ -56,6 +56,15 @@ fn restore_loaded(
     })
 }
 
+/// Whether the Original SAV inspector accepts this install-relative path.
+fn inspectable(path: &str) -> bool {
+    path.split_once('/').is_some_and(|(folder, name)| {
+        folder.eq_ignore_ascii_case("Original")
+            && !name.contains('/')
+            && name.to_ascii_lowercase().ends_with(".sav")
+    })
+}
+
 impl Client {
     fn scenario_home(&self) -> Result<&Path, String> {
         if self.home.trim().is_empty() {
@@ -79,11 +88,19 @@ impl Client {
     fn open_scenario_list(&mut self, modal: Modal) -> Result<(), String> {
         let home = self.scenario_home()?.to_path_buf();
         self.scenarios = crate::resources::list_scenarios(&home);
+        let inspecting = matches!(modal, Modal::OriginalSaves);
+        if inspecting {
+            // The inspector reads only a SAV directly in Original; offer
+            // nothing it would refuse.
+            self.scenarios.retain(|path| inspectable(path));
+        }
         if self.scenarios.is_empty() {
-            return Err(
+            return Err(if inspecting {
+                "No saved game (.sav) found directly in the installation's Original folder"
+            } else {
                 "No scenario (.scn) or saved game (.sav) found in the installation's folders"
-                    .into(),
-            );
+            }
+            .into());
         }
         self.open(modal);
         Ok(())
@@ -540,8 +557,13 @@ impl Client {
                     212.,
                     150.,
                     &format!(
-                        "{} files in the installation · page {} of {pages} · {mode}",
+                        "{} {} · page {} of {pages} · {mode}",
                         self.scenarios.len(),
+                        if matches!(modal, Modal::OriginalSaves) {
+                            "saves in Original"
+                        } else {
+                            "files in the installation"
+                        },
                         self.page + 1
                     ),
                     style::TYPE_SMALL,

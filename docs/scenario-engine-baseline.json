@@ -24,7 +24,7 @@
     "crates/engine/src/saved_knowledge/city_memory.rs": "82951cf9147f2e61397150f4c1d471ca5d152d3fd6a28eee7422bd8791319efe",
     "crates/engine/src/human/saved_view.rs": "2f40314e28cce72cabe8770cb40333ec3db9ff09e51e6536a4909cf07e6f696a",
     "crates/engine/src/human/staged_round.rs": "2dee2c29a7c68ee58f2633fdb70a3fe1e2a033fbaad94b4cb05629617284e3ff",
-    "crates/totui/src/resources/original.rs": "4ed38e5236fe770e2770c48a007993ab7c8fbd05f4a75c03da8bb3ab4b5eeff2",
+    "crates/totui/src/resources/original.rs": "5e98278234f94ad847a85dd2e8d65d411f47e1d9513e05ac56a649f7cc51b4b8",
     "crates/engine/src/scenario/phase.rs": "f919b6adeab6b2beed51bca5bf57de45387d65351bb779938595d68ce5bde9c9",
     "crates/engine/src/scenario/snapshot.rs": "a3ab9b15b67fe5efe38c0107cd935d8f2dc36bba071ef4083b009976a7b4e0e0",
     "crates/engine/src/scenario/opponent_stack.rs": "ebe1df9d2b00c13a11b00e273ab69c5c2701fc414747a5029cb7c99d9d3ed682",

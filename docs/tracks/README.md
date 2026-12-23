@@ -19,6 +19,7 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | H. Ending a game | [H-ending-a-game.md](H-ending-a-game.md) | the v0.28.0 review's AGREE; merges after the tag | `turn.rs`, `human.rs`, `client/mod.rs`, `play.js`, the scenario baseline |
 | I. Follow-up sweep | [I-follow-up-sweep.md](I-follow-up-sweep.md) | none | `client/mod.rs`, `client/scenario.rs`, `engine/src/scenario.rs`, the scenario baseline |
 | M. A destroyed tribe is restarted | [M-tribe-restart.md](M-tribe-restart.md) | H merged | `human.rs`, `player.rs`, the scenario baseline |
+| J. City window and small client gaps | [J-city-window-gaps.md](J-city-window-gaps.md) | I merged; M before its slice 4 | `client/mod.rs`, `human.rs`, `player.rs`, `checkpoint.rs`, the scenario baseline |
 
 Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).
 

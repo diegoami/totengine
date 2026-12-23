@@ -729,3 +729,92 @@ fn a_tribe_lost_on_its_own_turn_is_seated_next_round_and_replays() {
     assert_eq!(replayed.world.checksum(), g.world.checksum());
     assert_eq!(replayed.restarts(2), 1);
 }
+
+/// Attacks once, then ends its turns.
+struct Raider(crate::player::Order);
+
+impl Player for Raider {
+    fn act(&mut self, _: &crate::player::Observation) -> crate::player::Order {
+        std::mem::replace(&mut self.0, crate::player::Order::EndTurn)
+    }
+
+    fn fresh(&self) -> Box<dyn Player> {
+        unreachable!()
+    }
+}
+
+/// The orders civ `civ` gave, from the log.
+fn orders_of(g: &Game, civ: u8) -> Vec<&str> {
+    g.log()
+        .lines()
+        .filter(|l| l.starts_with("T ") && l.contains(&format!(" C {civ} ")))
+        .collect()
+}
+
+/// #762: a civ destroyed for good by an earlier civ of the round gets no turn.
+#[test]
+fn a_civ_destroyed_before_its_turn_gives_no_orders() {
+    let fierce = tot_kit::parse_rules(&format!(
+        "{}{}",
+        CAMPAIGN.replace("1a, 2d", "99a, 1d"),
+        leaders(|i| i % 7 + 1)
+    ));
+    let mut g = game(3, fierce);
+    g.world.game_flags |= 0x100;
+    let role = |g: &Game, u: &Unit| g.rules.unit_role(usize::from(u.type_id));
+    let find = |g: &Game, civ: u8, settler: bool| {
+        (0..g.world.units.len())
+            .find(|&i| {
+                let u = &g.world.units[i];
+                u.id != 0 && u.owner == civ && (role(g, u) == Some(5)) == settler
+            })
+            .unwrap()
+    };
+    let settler = find(&g, 2, true);
+    // Civ 2 keeps a second unit far from the fight; civ 1's soldier stands beside the settler.
+    let guard = (0..64)
+        .find(|&t| g.rules.unit_role(t).is_some_and(|r| r != 5))
+        .unwrap() as u8;
+    let mut far = g.world.units[settler].clone();
+    far.type_id = guard;
+    let at = (g.world.units[settler].x, g.world.units[settler].y);
+    far.x = (at.0 + 20) % (2 * g.world.map.stored_w as u16);
+    let tile = g.world.map.stored_index(far.x, far.y).unwrap();
+    g.world.map.terrain[tile] = 2;
+    g.world.allocate_unit(&g.rules.clone(), far).unwrap();
+    let mut soldier = g.world.units[find(&g, 1, true)].clone();
+    soldier.type_id = guard;
+    soldier.x = at.0 - 2;
+    soldier.y = at.1;
+    soldier.moves_left = 3;
+    let tile = g.world.map.stored_index(soldier.x, soldier.y).unwrap();
+    g.world.map.terrain[tile] = 2;
+    let unit = g.world.allocate_unit(&g.rules.clone(), soldier).unwrap();
+    g.players[1] = Some(Box::new(Raider(crate::player::Order::MoveSure {
+        unit,
+        to: at,
+    })));
+    g.play_turn();
+    assert!(g.log().contains("= attack won"), "{}", g.log());
+    assert!(!g.world.civ_alive(2));
+    assert_eq!(orders_of(&g, 2), Vec::<&str>::new());
+    assert!(!orders_of(&g, 3).is_empty(), "the round goes on");
+    assert!(g.world.game_over.is_none());
+}
+
+/// #762: a civ that destroys itself for good ends its turn there.
+#[test]
+fn a_civ_destroyed_by_its_own_order_gives_no_more() {
+    let mut g = game(3, rules());
+    g.world.game_flags |= 0x100;
+    let unit = (0..g.world.units.len())
+        .find(|&i| g.world.units[i].id != 0 && g.world.units[i].owner == 2)
+        .unwrap();
+    assert_eq!(units_of(&g, 2).len(), 1);
+    g.players[2] = Some(Box::new(Raider(crate::player::Order::Disband { unit })));
+    g.play_turn();
+    assert_eq!(orders_of(&g, 2).len(), 1, "{}", g.log());
+    assert!(!orders_of(&g, 3).is_empty());
+    g.play_turn();
+    assert_eq!(orders_of(&g, 2).len(), 1);
+}

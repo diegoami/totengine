@@ -1,0 +1,4 @@
+[
+  ["dead-seat-plays", "if !self.world.civ_alive(civ) {\n                continue;", "if false {\n                continue;"],
+  ["self-destroyed-goes-on", "|| self.restarts(civ) != tribe\n                    || !self.world.civ_alive(civ)", "|| self.restarts(civ) != tribe"]
+]

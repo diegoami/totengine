@@ -10393,6 +10393,10 @@ fn inspection_picker_lists_original_saves_and_keeps_its_page_under_a_report() {
         "Original/Campaign.scn",
         "Original/Sub/Deep.sav",
         "Other/Elsewhere.sav",
+        // The inspector takes plain ASCII names only (#761).
+        "Original/Été.SAV",
+        #[cfg(unix)]
+        "Original/A:B.sav",
     ] {
         fs::write(home.join(name), b"invalid").unwrap();
     }
@@ -10400,6 +10404,14 @@ fn inspection_picker_lists_original_saves_and_keeps_its_page_under_a_report() {
     button(&mut c, "Inspect ToT save / scenario");
     assert_eq!(c.scenarios.len(), 2 * scenario::SCENARIO_ROWS);
     assert!(c.scenarios.iter().all(|p| p.starts_with("Original/Save")));
+    // The picker and the inspector use one rule: every offered path gets past it.
+    let refused = |path: &str| {
+        crate::resources::original::OriginalCapture::capture(&home, path)
+            .err()
+            .is_some_and(|e| e.contains("requires a SAV directly in Original"))
+    };
+    assert!(c.scenarios.iter().all(|p| !refused(p)));
+    assert!(refused("Original/Été.SAV"));
     key(&mut c, "PageDown");
     assert_eq!(c.page, 1);
     let picked = c.scenarios[scenario::SCENARIO_ROWS].clone();

@@ -3022,6 +3022,7 @@ impl HumanSession {
                 self.run_staged_city_pass(self.cursor);
                 self.staged_round.as_mut().unwrap().pending_city_pass = false;
             } else if let Some(mut player) = self.game.players[self.cursor as usize].take() {
+                let tribe = self.game.restarts(self.cursor);
                 self.game
                     .world
                     .begin_civ_turn(&self.game.rules, self.cursor);
@@ -3040,9 +3041,13 @@ impl HumanSession {
                     self.game.submit(self.cursor, order)
                 };
                 self.last_ai = Some(result);
-                self.game.players[self.cursor as usize] = Some(player);
+                // The order may have destroyed its own tribe: the new one gets a new player.
+                let same_tribe = self.game.restarts(self.cursor) == tribe;
+                if same_tribe {
+                    self.game.players[self.cursor as usize] = Some(player);
+                }
                 self.actions += 1;
-                if order == Order::EndTurn || self.actions >= ACTION_CAP {
+                if !same_tribe || order == Order::EndTurn || self.actions >= ACTION_CAP {
                     self.next_civ();
                 }
             } else {
@@ -3073,14 +3078,15 @@ impl HumanSession {
         steps
     }
 
-    /// A civ born of a civil war (`WorldState::run_civil_war`) has no player: it takes the
-    /// session's opponent policy, seeded as the others are, when its turn comes.
+    /// A civ born of a civil war (`WorldState::run_civil_war`) or restarted by a new tribe has
+    /// no player: it takes the session's opponent policy, seeded as the others are, when its turn
+    /// comes.
     fn adopt_new_civ(&mut self, civ: u8) {
         let c = usize::from(civ);
         if !(1..8).contains(&civ)
             || civ == self.human
             || self.game.players[c].is_some()
-            || self.initial_living.contains(&civ)
+            || (self.initial_living.contains(&civ) && self.game.restarts(civ) == 0)
             || !self.game.world.living_civs().contains(&civ)
         {
             return;

@@ -1,0 +1,7 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x42fb9b, 0x42fc04, 0x42fcc9, 0x42fd7d",
+  "cases": 132,
+  "vectors_sha256": "48c3e529f42915e063af5f27b7614f99141aab4a8a611c677b66d85bed657b54",
+  "scope": "The original's city and civilization population numbers and their text (#463).\n\nExecutes the unpatched civ2.bak routines under Unicorn on synthetic city records:\n\n* 0x42fb9b(city): the city's population count, the sum 1..size (at least 1);\n* 0x42fc04(civ): the civ's total, that count over its live cities, in 1..32000;\n* 0x42fd7d(text, city) and 0x42fcc9(text, civ, -1): the displayed text, the count\n  with a thousands comma from 100 on, followed by \"0,000\" (count x 10,000 people).\n\nThe CRT integer formatting and string append run natively. Only the city size,\nowner and id bytes and the city count are written; no game data is retained."
+}

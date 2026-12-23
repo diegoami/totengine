@@ -2452,6 +2452,31 @@ Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
         assert_eq!(g.world.cities[city].building, -2);
     }
 
+    /// Unit order bytes are reported for the observer's own units only: a
+    /// foreign unit in plain sight has no entry (#462).
+    #[test]
+    fn observation_reports_orders_of_own_units_only() {
+        let mut g = game(1);
+        let own = g.world.units.iter().position(|u| u.owner == 1).unwrap();
+        let foreign = g
+            .world
+            .units
+            .iter()
+            .position(|u| u.id != 0 && u.owner != 1)
+            .unwrap();
+        let at = (g.world.units[own].x, g.world.units[own].y);
+        (g.world.units[foreign].x, g.world.units[foreign].y) = at;
+        g.world.units[own].orders = 1;
+        g.world.units[foreign].orders = 2;
+        let obs = g.world.observe(&g.rules, 1, None);
+        assert!(obs.units.iter().any(|u| u.index == foreign), "visible");
+        assert!(obs.unit_orders.contains(&(own, 1)));
+        assert!(obs
+            .unit_orders
+            .iter()
+            .all(|(i, _)| g.world.units[*i].owner == 1));
+    }
+
     /// The observation hides foreign units out of sight and shows only seen
     /// terrain.
     #[test]

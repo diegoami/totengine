@@ -1,0 +1,20 @@
+{
+  "source": {
+    "path": "Original/Ph_Auto2.SAV",
+    "length": 72247,
+    "sha256": "5a09001f4068503704ec7353092ea5cf1fbfa501240ace4b5779f98d47087eef"
+  },
+  "checkpoint": {
+    "length": 2366,
+    "sha256": "be2aa245a9adda43cb6fe88cee53dbf65bc2395fe2ea3db1617b78eb1d19975a"
+  },
+  "chromium_after_replacement": {
+    "length": 2366,
+    "sha256": "be2aa245a9adda43cb6fe88cee53dbf65bc2395fe2ea3db1617b78eb1d19975a"
+  },
+  "sdl_after_removal": {
+    "length": 2366,
+    "sha256": "be2aa245a9adda43cb6fe88cee53dbf65bc2395fe2ea3db1617b78eb1d19975a"
+  },
+  "control_without_private_copy": "restore refused"
+}

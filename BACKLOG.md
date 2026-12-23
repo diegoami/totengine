@@ -27,37 +27,30 @@ event work. An adopted AI or client cannot compensate for absent ToT mechanics.
 
 ## Near-term selection
 
-1. v0.16.0 / milestone 14 is released after explicit both-client owner acceptance
-   #210 and independent AGREE #216. Post-tag follow-ups #217–#219 are fixed on
-   main without moving the tag. [Release record](docs/v0.16.0-readiness.md).
-   Milestone 15 is released as v0.17.0 after third-round independent AGREE #224, with
-   [inspection](docs/scenario-inspection.md) and
-   the [conditional first-entry contract](docs/scenario-entry-contract.md), not
-   playable imports. None of the reference corpus is admitted for full simulation.
-2. Milestone 16, science/rates/government on both clients (#194–#196), is
-   released as v0.18.0 after first-round independent AGREE #244; its stories stay open until
-   the owner accepts the routes on both clients ([readiness](docs/v0.18.0-readiness.md);
-   from [client milestones](docs/ui/client-milestones.md); client look and layout follow
-   [decision 0009](docs/decisions/0009-client-design-direction.md): the original game is the
-   target, earlier chrome was provisional). Original-save/scenario entry remains a
-   separate package with its conditional import gates. Complete remaining original
-   features in further
-   coherent slices, not a single optimistic full-client milestone.
-3. Scope the scenario capability corpus/import dependencies (#183), headless
-   manifest/reporting (#184), observation (#185) and recording foundation (#186)
-   as related packages. Existing policies permit useful scenario tests before
-   external plugins. Parsing Roman Civil Wars is not a campaign pass.
-4. Evaluate Freeciv/C-evo workflows and optional enhancements against the ToT
-   baseline; retain #187 source assessment now. Do not launch full AI ports or
-   the external plugin implementation before the client gate.
+State at 2026-12-23. The live queue is GitHub; [track status](docs/tracks/STATUS.md)
+records the parallel work in progress.
 
-Named planning milestones 14–29 now carry bounded stories from this backlog;
-[the package map](docs/milestones.md) records their dependencies and AI gates.
-Milestones 14/15 are released as v0.16.0/v0.17.0 after their applicable acceptance
-and independent review. No future versions, calendar schedule or fixed remaining release
-count are assigned. Umbrella programs link to their child milestones and remain open
-across slices; an unassigned program is not an abandoned target. Older T0–T4/RG identifiers remain useful history; they no
-longer impose the old sequence or defer all authoring/QoL to T4.
+1. **v0.29.0, "Ending a game"** ([milestone 33](https://github.com/diegoami/totengine/milestone/33)):
+   conquest, defeat, the date limit and retirement with the final score are on
+   `main` (first half of #97). Around it: restarting a destroyed tribe and a
+   sweep of review follow-ups ([tracks](docs/tracks/README.md)). The version,
+   tag and independent review stay with the owner.
+2. **Client gaps** that need no new native mechanics (#561, #566, #568, #610)
+   and a new-game wizard (#567) are the next candidates in the
+   [track F triage](docs/tracks/triage-report.md).
+3. **Owner decisions that gate work:** the spaceship (#97), wiring the ported
+   unit AI into the built-in opponent ([track E](docs/tracks/E-wiring-design.md)),
+   and per-turn staging of one save against general mechanics (#570).
+4. Faithful save/scenario import (#197/#198), acceptance of released routes and
+   the scenario, headless, observation and recording programs above remain
+   open. Full AI ports and the plugin protocol still wait for the client gate.
+
+[The package map](docs/milestones.md) records milestones 14–33, their
+dependencies and AI gates. No calendar or release count is assigned. Umbrella
+programs link to their child milestones and remain open across slices; an
+unassigned program is not an abandoned target. Older T0–T4/RG identifiers remain
+useful history; they no longer impose the old sequence or defer all
+authoring/QoL to T4.
 
 ## Story contract
 
@@ -95,9 +88,10 @@ the owner or applicable instructions request it.
 
 ## Releases and standing work
 
-Latest released tag: **v0.18.0**, science, rates and government on both clients.
-[Changelog](CHANGELOG.md) and [release readiness](docs/v0.18.0-readiness.md)
-record earlier slices; [GitHub milestones](https://github.com/diegoami/totengine/milestones)
+Latest released tag: **v0.28.0** (2026-12-23): browser reliability, experiment
+batches and the unit AI replayed in sequence. It is a source release; the newest
+packaged clients are v0.16.0. [Changelog](CHANGELOG.md) and
+[release readiness](docs/v0.28.0-readiness.md) record it and earlier slices; [GitHub milestones](https://github.com/diegoami/totengine/milestones)
 and issues carry current state.
 
 Release small, coherent themes, with the applicable human routes on both clients,

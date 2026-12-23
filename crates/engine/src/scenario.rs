@@ -352,7 +352,7 @@ pub fn preflight(
 ) -> Result<Preflight, String> {
     let sav = tot_kit::parse_sav(save).map_err(|e| {
         if save.get(10..12) == Some(&[0x33, 0][..]) {
-            format!("This file cannot be decoded yet ({e}); its ToTPP-extended (0x33) layout is not supported")
+            format!("This file cannot be decoded yet ({e}); this variant of the ToTPP-extended (0x33) layout is not supported yet")
         } else {
             format!("This file cannot be decoded yet ({e})")
         }

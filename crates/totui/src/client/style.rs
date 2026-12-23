@@ -155,10 +155,11 @@ pub fn modal(draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, h: f64, stone: bool)
     }
 }
 
-/// The original's city population text: size 1 is 10,000, size 2 is 30,000
-/// and size 3 is 60,000 (the captured `Original/Ph_Auto2.SAV` Madrid is size
-/// 2; the native formatter gives 60,000/150,000 at sizes 3/5). It is the
-/// triangular sum, not a linear per-citizen count.
+/// The original's city population figure: 10,000 times the sum 1..size (size 1
+/// is 10,000, 2 is 30,000, 3 is 60,000), not a linear per-citizen count. Native
+/// evidence: `0x42fb9b` and `0x42fd7d`, executed for every size 0..127
+/// (`docs/evidence/population-text.json`). The original shows 10,000 at size 0;
+/// no live city has that size.
 pub fn city_population(size: u16) -> u64 {
     let n = u64::from(size);
     n.saturating_mul(n + 1) / 2 * 10_000

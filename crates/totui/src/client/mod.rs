@@ -580,6 +580,8 @@ enum Action {
     InspectSale(Entity, u8),
     Worker(Entity, u8),
     Specialist(Entity, u8),
+    /// Flip the citizen strip between its two pages of specialist keys.
+    SpecialistPage,
     Production(Entity),
     Buy(Entity),
     Improvements(Entity),
@@ -753,6 +755,7 @@ pub struct Client {
     paradrop_pick: Option<Entity>,
     city_panel: CityPanel,
     city_panel_page: usize,
+    specialist_page: bool,
     city_panel_sort: city_panels::CitySort,
     /// Slider locks persist for the client session only (the original keeps
     /// them in globals); they are never engine state or checkpointed.
@@ -848,6 +851,7 @@ impl Client {
             paradrop_pick: None,
             city_panel: CityPanel::Info,
             city_panel_page: 0,
+            specialist_page: false,
             city_panel_sort: city_panels::CitySort::Listed,
             rate_locks: [false; 3],
             report_return: None,
@@ -2013,6 +2017,7 @@ impl Client {
                 );
                 self.city_panel = CityPanel::Info;
                 self.city_panel_page = 0;
+                self.specialist_page = false;
                 self.editing.clear();
                 self.refresh();
                 self.schedule_unit(None, true);
@@ -2143,7 +2148,10 @@ impl Client {
                     .view()
                     .is_some_and(|v| v.city_citizens.iter().any(|d| d.index == city.slot))
                 {
-                    return Err("This city is outside the supported surface context".into());
+                    return Err(
+                        "This city is not on the first map; its city window is not supported yet"
+                            .into(),
+                    );
                 }
                 self.city_open = true;
                 self.city_tile = 20;
@@ -2160,6 +2168,7 @@ impl Client {
             Action::CityPanel(panel) => {
                 self.city_panel = panel;
                 self.city_panel_page = 0;
+                self.specialist_page = false;
                 self.city_panel_sort = city_panels::CitySort::Listed;
                 self.focus_button = 0;
             }
@@ -2195,6 +2204,7 @@ impl Client {
                 }
                 self.city_tile = 20;
                 self.city_panel_page = 0;
+                self.specialist_page = false;
                 self.focus_button = 0;
             }
             Action::Worker(city, tile) => {
@@ -2202,6 +2212,10 @@ impl Client {
             }
             Action::Specialist(city, slot) => {
                 self.order(Command::Specialist { city, slot })?;
+            }
+            Action::SpecialistPage => {
+                self.specialist_page = !self.specialist_page;
+                self.focus_button = 0;
             }
             Action::Production(city) => self.open(Modal::Production { city }),
             Action::Improvements(city) => self.open(Modal::Improvements { city }),
@@ -2234,7 +2248,11 @@ impl Client {
                 } else {
                     self.current_choices().len().saturating_sub(1) / 12
                 };
-                self.page = self.page.saturating_add_signed(delta as isize).min(last)
+                // A report has no pages of its own: `page` still holds the
+                // file list's page, for Back.
+                if !matches!(self.modal, Some(Modal::OriginalSaveReport { .. })) {
+                    self.page = self.page.saturating_add_signed(delta as isize).min(last)
+                }
             }
             Action::Accept => {
                 let modal = self.modal.clone().ok_or("No dialog to accept")?;
@@ -2786,6 +2804,7 @@ impl Client {
                         if !self.city_open {
                             self.city_panel = CityPanel::Info;
                             self.city_panel_page = 0;
+                            self.specialist_page = false;
                         }
                         self.advancing = false;
                         self.active = focus;
@@ -4793,7 +4812,7 @@ impl Client {
             } else if matches!(b.action, Action::ReportSort(_)) {
                 // Column headers match the table cells beneath them.
                 style::TYPE_SMALL
-            } else if matches!(b.action, Action::Specialist(..)) {
+            } else if matches!(b.action, Action::Specialist(..) | Action::SpecialistPage) {
                 // The citizen strip's role keys are narrow: the fine step
                 // keeps the whole role name inside its key.
                 style::TYPE_FINE

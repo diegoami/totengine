@@ -10817,3 +10817,17 @@ Not established: what the callees recorded by address do (`0x450421`, `0x5b0a5c`
 `victory.json` and `victory-vectors.txt`: the original's final score `0x486a80`, date limit `0x473e70`,
 destroyed-civ test `0x48bb52`, rating `0x42c848` and the keep-playing dispatcher `0x4740f9`, run under Unicorn on synthetic worlds
 (`tools/victory_check.py`), replayed by `native_victory_*`.
+
+## City population figure (#463)
+
+`tools/population_text_check.py` executes unpatched `civ2.bak` `0x42fb9b` (a city's count: the sum 1..size, at least 1), `0x42fc04` (a civilization's total,
+1..32000), `0x42fd7d` and `0x42fcc9` (the text: the count, with a thousands comma from 100 on, followed by `0,000`) on synthetic city records, for sizes 0..127
+and four civilizations: `population-text.json`, `population-text-vectors.txt`. So the figure is 10,000 × n(n+1)/2 at every size (10,000 at size 0, which no live
+city has). `city_population_matches_the_native_text_at_every_size` holds the client to it. The client does not clamp the civilization total at 32000.
+
+## Scenario source recovery through both clients (#371)
+
+`tools/check_scenario_recovery.py` (with `check_scenario_recovery.cjs`) copies the install to a private folder, saves an `Original/Ph_Auto2.SAV` checkpoint in
+Chromium, overwrites the save and restores in Chromium, removes it and restores in SDL on a private Xvfb; both re-saved checkpoints equal the first byte for byte,
+and without the private `.scenario-inputs` copy the restore fails. `scenario-source-recovery.json` records lengths and SHA-256 values of one run; the checkpoint
+hash differs between runs because scenario entry draws a random seed.

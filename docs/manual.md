@@ -64,9 +64,8 @@ that difference is the remaining work, not the intent
   Linux, Arial on Windows); `TOTENGINE_FONT` can point at another
   font you own.
 
-Without a ToT installation you can still run the small, independently
-authored **Open demo** profile, optionally with the separately licensed
-[Isotrident artwork pack](ui/freeciv-assessment.md). The demo is a tiny
+Without a ToT installation you can still run the small, independently authored **Open demo** profile. It needs the separately licensed
+[Isotrident artwork pack](ui/freeciv-assessment.md), which the v0.16.0 download includes; a build from source does not (see the README's "Play it"). The demo is a tiny
 three-unit profile — it is not full Test of Time balance.
 
 ## Starting a game

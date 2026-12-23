@@ -30,16 +30,12 @@ T0–T4 schedule; historical evidence and released tags remain unchanged.
 
 ## Baseline and remaining work
 
-Latest release: **v0.18.0**, independently reviewed and tagged at
-`a43dda0985bcb378bc6182522ed23b6880bd1269`. See
-[readiness](v0.18.0-readiness.md) and [release evidence](evidence/client-v018-release.json).
-Milestone 16's stories stay open pending owner acceptance of the new routes on both clients.
-v0.17.0 (`70dea8d7e61e74125c9faa027bf7a6abb7cbdaff`):
-[readiness](v0.17.0-readiness.md), [release evidence](evidence/scenario-v017-release.json).
-Milestone 15 is closed after third-round independent AGREE. This source/CLI
-release ships read-only inspection and a conditional entry boundary; it grants
-zero runtime admissions. v0.16.0 remains the packaged-client baseline, with
-milestone 14's owner acceptance and independent review unchanged.
+Latest release: **v0.28.0** (2026-12-23), independently reviewed and tagged at
+`2d8357f736f128d400d740110d14e58caa3aed73`. See
+[readiness](v0.28.0-readiness.md). It is a source release; v0.16.0 remains the
+packaged-client baseline. Several released routes still wait for owner
+acceptance on both clients. The [changelog](../CHANGELOG.md) and the
+`v*-readiness.md` records hold the earlier releases.
 
 | Capability | Available foundation | Remaining target |
 | --- | --- | --- |

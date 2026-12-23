@@ -22,6 +22,7 @@ pub struct AdvanceValue {
     pub prerequisites: [i8; 2],
 }
 
+#[derive(Clone)]
 pub struct ValueRules {
     pub advances: [AdvanceValue; 100],
     pub unit_prerequisites: [i8; 80],

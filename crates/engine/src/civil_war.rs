@@ -576,13 +576,30 @@ impl WorldState {
     /// technology blocks, and the civ's slot and note records are empty. The advances the routine would
     /// grant are not applied (the war's block copy covers them).
     pub(crate) fn host_new_civ(&mut self, civ: usize) -> bool {
-        use crate::new_civ::{new_civ_setup, Leader, NewCivInputs};
+        use crate::new_civ::{new_civ_setup, Leader};
         let held: Vec<i16> = (1..8).map(|c| self.ai_state.leader_ids[c]).collect();
         let mut leaders = [Leader::default(); 21];
         for (i, l) in leaders.iter_mut().enumerate() {
             l.owner = (i % 7 + 1) as i16;
             l.used = u8::from(held.contains(&(i as i16)));
         }
+        let inputs = self.new_civ_inputs(civ, leaders, self.ai_state.alive_mask & !(1u8 << civ));
+        let rng = &mut self.combat_rng;
+        let init = new_civ_setup(&inputs, &mut || rng.rand(), &|_| false);
+        let picked = init.writes.contains_key(&(0x5f68ae + civ as u32 * CIV));
+        self.apply_new_civ_writes(&init.writes);
+        picked
+    }
+
+    /// What the world supplies of the initializer's inputs ([`crate::new_civ::NewCivInputs`]):
+    /// the discoverers are civ 0, the knowers come from the technology blocks, and the slot and
+    /// note records are empty.
+    pub(crate) fn new_civ_inputs(
+        &self,
+        civ: usize,
+        leaders: [crate::new_civ::Leader; 21],
+        alive_mask: u8,
+    ) -> crate::new_civ::NewCivInputs {
         let mut knowers = [0u8; 100];
         for (k, m) in knowers.iter_mut().enumerate() {
             for c in 0..8 {
@@ -591,10 +608,10 @@ impl WorldState {
                 }
             }
         }
-        let inputs = NewCivInputs {
+        crate::new_civ::NewCivInputs {
             civ: civ as u8,
             human_mask: self.human_mask,
-            alive_mask: self.ai_state.alive_mask & !(1u8 << civ),
+            alive_mask,
             turn: self.turn,
             difficulty: self.difficulty,
             net_mode: 0,
@@ -608,12 +625,7 @@ impl WorldState {
             name_byte: 0,
             slots: [0; 48],
             notes: [(0, 0, -1, 0); 16],
-        };
-        let rng = &mut self.combat_rng;
-        let init = new_civ_setup(&inputs, &mut || rng.rand(), &|_| false);
-        let picked = init.writes.contains_key(&(0x5f68ae + civ as u32 * CIV));
-        self.apply_new_civ_writes(&init.writes);
-        picked
+        }
     }
 
     fn apply_war(&mut self, war: &War, victim: usize, new: usize, picked_leader: bool) {

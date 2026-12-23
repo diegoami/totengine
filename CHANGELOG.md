@@ -10,6 +10,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - A game is won by conquest, lost when your civilization is destroyed, ended by the date limit (warning in 2000,
   end in 2020) or retired from (`Ctrl+R`, Game > Retire), and shows the original's final score and rating
   (#97, without the spaceship).
+- A destroyed computer civilization is restarted by a new tribe in its slot, as in the original, unless the
+  scenario forbids it, the game is too far on or there is no leader or start position for it (#97). Saved
+  checkpoints of games in which a computer tribe was destroyed no longer restore.
 
 ### Follow-ups
 

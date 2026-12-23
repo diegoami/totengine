@@ -2297,9 +2297,26 @@ thread_local! {
     /// A civilization that falls at the next round close. Unlike an edit made by a test
     /// between two steps, a restore that replays the journal meets it again.
     static FALLS_AT_CLOSE: std::cell::Cell<Option<u8>> = const { std::cell::Cell::new(None) };
+    /// The civilization of `FALLS_AT_CLOSE` falls at the first round close only, and a new
+    /// tribe may take its slot.
+    static FALLS_AND_RESTARTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 pub(super) fn before_round_close(world: &mut crate::WorldState) {
-    if let Some(civ) = FALLS_AT_CLOSE.get() {
+    let restarts = FALLS_AND_RESTARTS.get();
+    if let Some(civ) = FALLS_AT_CLOSE
+        .get()
+        .filter(|_| !restarts || world.turn == 1)
+    {
+        if restarts {
+            // Contact and a peace treaty with everyone, which must not carry over.
+            for other in 0..8 {
+                world.diplomacy[usize::from(civ)][other] |= 0x2005;
+                world.diplomacy[other][usize::from(civ)] |= 0x2005;
+            }
+        } else {
+            // No new tribe takes the slot (`0x607638 & 0x100`), so that the game ends.
+            world.game_flags |= 0x100;
+        }
         for u in world.units.iter_mut().filter(|u| u.owner == civ) {
             u.id = 0;
         }
@@ -2660,4 +2677,50 @@ fn rename_city_is_validated_replayed_and_seen_by_others() {
     s.game.world.map.visible[tile] |= 1 << 2;
     let other = s.game.world.observe(&s.game.rules, 2, None);
     assert!(other.cities.iter().any(|c| c.name == "Fifteen chars é"));
+}
+
+/// The campaign rules give every leader colour 1, so civ 1 is the one that can restart.
+#[test]
+fn restart_gives_the_new_tribe_a_player_and_replays() {
+    let mut cfg = config();
+    cfg.civilizations = 2;
+    let mut s = HumanSession::generated(cfg, rules(), 2).unwrap();
+    ready(&mut s, 256);
+    choose(&mut s);
+    let old_units: Vec<u32> = s
+        .game
+        .world
+        .units
+        .iter()
+        .filter(|u| u.id != 0 && u.owner == 1)
+        .map(|u| u.id)
+        .collect();
+    FALLS_AT_CLOSE.set(Some(1));
+    FALLS_AND_RESTARTS.set(true);
+    end_round(&mut s);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(s.view().ending, None);
+    assert_eq!(s.game.restarts(1), 1);
+    assert!(s.game.world.living_civs().contains(&1));
+    assert!(s
+        .game
+        .world
+        .units
+        .iter()
+        .all(|u| u.owner != 1 || u.id == 0 || !old_units.contains(&u.id)));
+    assert!(s.game.players[1].is_some(), "the new tribe has a player");
+    assert!(s.view().contacts.is_empty(), "no contact carries over");
+    assert_eq!(s.game.world.diplomacy[2][1], 0);
+    // The new tribe plays on.
+    end_round(&mut s);
+    assert_eq!(s.phase(), Phase::Human);
+
+    let text = s.checkpoint("assets");
+    let restored = HumanSession::restore(rules(), "assets", &text).unwrap();
+    assert_eq!(restored.checkpoint("assets"), text);
+    assert_eq!(restored.game.world.checksum(), s.game.world.checksum());
+    assert_eq!(restored.game.restarts(1), 1);
+    assert!(restored.game.players[1].is_some());
+    FALLS_AT_CLOSE.set(None);
+    FALLS_AND_RESTARTS.set(false);
 }

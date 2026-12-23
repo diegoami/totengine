@@ -98,6 +98,7 @@ pub mod transport;
 pub mod treasury;
 pub mod treaty_break;
 pub mod treatymove;
+pub mod tribes;
 pub mod turn;
 pub mod unit_ai;
 pub mod unit_create;
@@ -129,6 +130,8 @@ pub struct Civ {
     pub plural: String,
     /// Unit count at boot (measured, not yet a maintained roster).
     pub unit_count: usize,
+    /// The city style of a generated game with tribes ([`tribes`]); `None` otherwise.
+    pub style: Option<u8>,
 }
 
 /// Engine-side unit: the proven 40-B record fields, keyed by stable data
@@ -422,6 +425,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
                 .iter()
                 .filter(|u| u.owner() & 0x0F == i as u8 + 1 && u.map_id() == 0)
                 .count(),
+            style: None,
         })
         .collect();
     WorldState {
@@ -795,6 +799,11 @@ impl WorldState {
             let _ = write!(buf, "civ|{}|{}|{}|", c.id, c.names.join("\x1f"), c.plural);
             mix(&mut h, buf.as_bytes());
             mix(&mut h, &c.unit_count.to_le_bytes());
+            // Only games with tribes have a style: other fingerprints are unchanged.
+            if let Some(style) = c.style {
+                mix(&mut h, b"style");
+                mix(&mut h, &[style]);
+            }
         }
         mix(&mut h, &self.map.stored_w.to_le_bytes());
         mix(&mut h, &self.map.stored_h.to_le_bytes());

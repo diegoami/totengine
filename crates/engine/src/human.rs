@@ -544,7 +544,8 @@ impl HumanSession {
         human: u8,
         policy: crate::campaign::AiPolicy,
     ) -> Result<Self, String> {
-        if !(1..=config.civilizations).contains(&human) {
+        let slots = config.slots(&rules)?;
+        if !slots.contains(&human) || config.tribe_slot(&rules).is_some_and(|slot| slot != human) {
             return Err("human civilization is outside the generated setup".into());
         }
         let game = Game::generated_human(config, rules, human)?;
@@ -555,7 +556,7 @@ impl HumanSession {
             human,
             policy,
             seed,
-            1..=config.civilizations,
+            slots,
             InitialKnowledge::Engine { resumed: false },
         )
     }
@@ -1519,7 +1520,7 @@ impl HumanSession {
         human: u8,
         policy: crate::campaign::AiPolicy,
         seed: u64,
-        opponents: std::ops::RangeInclusive<u8>,
+        opponents: impl IntoIterator<Item = u8>,
         initial: InitialKnowledge,
     ) -> Result<Self, String> {
         let resumed = match &initial {

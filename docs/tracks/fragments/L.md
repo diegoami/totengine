@@ -25,12 +25,13 @@ Order: size (`@SIZEOFMAP`, `0x417670`), difficulty, competition, barbarians, rul
 
 ### What a chosen leader changes in this engine
 
-`ai_state.leader_ids` is read by: the built-in AI's research valuation (`@LEADERS` column 10), the technology-group flag (`@LEADERS2`, all zero in the standard rules), the trade-commodity supply/demand (`supply_demand`), the restart and civil-war leader choice. `civ_flags` bit 0x200 is "female". No other behaviour changes: every tribe game keeps the engine's initialization policy (one settler, no advances, Despotism, 60/40), which is **not** the original's (the original grants starting advances and units through `0x488499`).
+`ai_state.leader_ids` is read by: the built-in AI's research valuation (`@LEADERS` column 10; it runs only with scenario flags, which a generated game lacks, so it does not change a generated game), the technology-group flag (`@LEADERS2`, all zero in the standard rules), the trade-commodity supply/demand (`supply_demand`), the restart and civil-war leader choice. `civ_flags` bit 0x200 is "female". No other behaviour changes: every tribe game keeps the engine's initialization policy (one settler, no advances, Despotism, 60/40), which is **not** the original's (the original grants starting advances and units through `0x488499`).
 
 ### Descriptor
 
 - A game with no new choice keeps today's nine-field version 1 text, world, order log and fingerprint byte for byte. Version 1 texts keep their meaning.
 - Any new choice gives version 2: `2` followed by the same eight fields, then `key=value` words in this fixed order, only those that differ from neutral: `barbarians=1..3`, `tribes=1` (rivals get tribes), `tribe=0..20` (the human's leader id), `female=1`, `style=0..3`, `name=<percent-encoded, at most 23 bytes>`, `form=-1|1`, `climate=-1|1`, `temperature=-1|1`, `age=-1|1`. Parsing accepts only the canonical spelling.
+- A new civil-war civ takes the name of its leader (`tribes::name_new_civ`, called from `capital_phase`); a restarted tribe takes a leader of its slot's colour. Both only in games with tribes.
 - The `human N` line of checkpoints and logs must equal the chosen tribe's slot.
 
 ### What is ours (policy)

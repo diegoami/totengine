@@ -2014,6 +2014,7 @@ impl Client {
                         gameplay_seed: seed,
                         civilizations: self.civs,
                         difficulty: self.difficulty,
+                        options: Default::default(),
                     },
                     resources.rules.clone(),
                     self.human,

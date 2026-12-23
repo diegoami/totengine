@@ -1,0 +1,378 @@
+use super::*;
+use crate::campaign::{AiPolicy, Campaign};
+use crate::human::HumanSession;
+use crate::player::Game;
+use crate::worldgen::WorldConfig;
+
+const CAMPAIGN: &str = include_str!("../../tests/fixtures/campaign-rules.txt");
+const SETTINGS: &str = include_str!("../../tests/fixtures/builtin-settings.txt");
+
+/// Twenty-one leaders: leader `i` of colour `i % 7 + 1`, city style `i % 4`, female by default
+/// when `i` is odd.
+fn rules() -> Rules {
+    let mut text = String::from("\n@LEADERS\n");
+    for i in 0..21 {
+        text.push_str(&format!(
+            "Man {i}, Woman {i}, {}, {}, {}, People {i}, Own {i}, 0, 0, {}\n",
+            i % 2,
+            i % 7 + 1,
+            i % 4,
+            i % 3,
+        ));
+    }
+    // The built-in AI's settings, with this leader table in place of theirs.
+    let settings = SETTINGS.split("@LEADERS").next().unwrap();
+    tot_kit::parse_rules(&format!("{CAMPAIGN}\n{settings}{text}"))
+}
+
+fn config(options: Options) -> NewGameConfig {
+    NewGameConfig {
+        civilizations: 3,
+        gameplay_seed: 7,
+        world: WorldConfig {
+            seed: 7,
+            ..WorldConfig::default()
+        },
+        options,
+        ..NewGameConfig::default()
+    }
+}
+
+fn player(leader: u8) -> Options {
+    Options {
+        barbarians: 2,
+        tribes: Tribes::Player(Player {
+            leader,
+            female: true,
+            style: Some(3),
+            name: Some(Name::new("Ann of 100% Fame").unwrap()),
+        }),
+    }
+}
+
+#[test]
+fn a_game_without_choices_keeps_the_version_one_descriptor() {
+    let c = config(Options::default());
+    assert_eq!(c.descriptor(), "1 2 80 50 47 7 7 3 2");
+    assert_eq!(NewGameConfig::from_descriptor(&c.descriptor()).unwrap(), c);
+}
+
+#[test]
+fn choices_give_a_canonical_version_two_descriptor() {
+    let c = config(player(9));
+    let text = c.descriptor();
+    assert_eq!(
+        text,
+        "2 2 80 50 47 7 7 3 2 barbarians=2 tribe=9 female=1 style=3 name=Ann%20of%20100%25%20Fame"
+    );
+    assert_eq!(NewGameConfig::from_descriptor(&text).unwrap(), c);
+    let rivals = config(Options {
+        barbarians: 0,
+        tribes: Tribes::Rivals,
+    });
+    assert_eq!(rivals.descriptor(), "2 2 80 50 47 7 7 3 2 tribes=1");
+    assert_eq!(
+        NewGameConfig::from_descriptor(&rivals.descriptor()).unwrap(),
+        rivals
+    );
+    for bad in [
+        "2 2 80 50 47 7 7 3 2",
+        "2 2 80 50 47 7 7 3 2 barbarians=0",
+        "2 2 80 50 47 7 7 3 2 barbarians=4",
+        "2 2 80 50 47 7 7 3 2 tribe=21",
+        "2 2 80 50 47 7 7 3 2 tribe=1 style=4",
+        "2 2 80 50 47 7 7 3 2 female=1",
+        "2 2 80 50 47 7 7 3 2 tribe=1 female=0",
+        "2 2 80 50 47 7 7 3 2 tribes=1 barbarians=1",
+        "2 2 80 50 47 7 7 3 2 barbarians=1 barbarians=1",
+        "2 2 80 50 47 7 7 3 2 tribe=1 name=%20",
+        "2 2 80 50 47 7 7 3 2 tribe=1 name=abcdefghijklmnopqrstuvwx",
+        "2 2 80 50 47 7 7 3 2 colour=1",
+        "1 2 80 50 47 7 7 3 2 barbarians=1",
+    ] {
+        assert!(NewGameConfig::from_descriptor(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn the_default_game_has_no_tribe_and_no_barbarians() {
+    let g = Game::generated(config(Options::default()), rules()).unwrap();
+    assert_eq!(g.world.seed_word, 0);
+    assert_eq!(g.world.ai_state.leader_ids, [0; 8]);
+    assert!(g.world.civs.iter().all(|c| c.style.is_none()));
+    assert_eq!(g.world.civ_name(2), "Civilization 2");
+    assert_eq!(g.world.city_row(2), None);
+}
+
+#[test]
+fn every_rival_gets_a_tribe_of_its_slot() {
+    let rules = rules();
+    for seed in 0..20 {
+        let mut c = config(Options {
+            barbarians: 1,
+            tribes: Tribes::Rivals,
+        });
+        c.gameplay_seed = seed;
+        c.civilizations = 7;
+        let g = Game::generated(c, rules.clone()).unwrap();
+        assert_eq!(g.world.seed_word, 1);
+        for civ in &g.world.civs {
+            let leader = g.world.ai_state.leader_ids[usize::from(civ.id)] as usize;
+            assert_eq!(leader % 7 + 1, usize::from(civ.id));
+            assert_eq!(civ.plural, format!("People {leader}"));
+            assert_eq!(civ.style, Some((leader % 4) as u8));
+            let female = g.world.ai_state.civ_flags[usize::from(civ.id)] & 0x200 != 0;
+            let who = if female { "Woman" } else { "Man" };
+            assert_eq!(civ.names[0], format!("{who} {leader}"));
+        }
+        assert_eq!(g.world.civs.len(), 7);
+    }
+}
+
+#[test]
+fn rivals_vary_with_the_seed_and_sometimes_change_gender() {
+    let rules = rules();
+    let mut leaders = std::collections::BTreeSet::new();
+    let mut flipped = 0;
+    let mut pairs = 0;
+    for seed in 0..60 {
+        let mut c = config(Options {
+            barbarians: 0,
+            tribes: Tribes::Rivals,
+        });
+        c.gameplay_seed = seed;
+        let g = Game::generated(c, rules.clone()).unwrap();
+        let leader = g.world.ai_state.leader_ids[1] as usize;
+        leaders.insert(leader);
+        let female = g.world.ai_state.civ_flags[1] & 0x200 != 0;
+        flipped += usize::from(female != (leader % 2 == 1));
+        pairs += 1;
+    }
+    assert_eq!(leaders, [0, 7, 14].into());
+    assert!(flipped > pairs / 6 && flipped < pairs / 2, "{flipped}");
+}
+
+#[test]
+fn the_players_tribe_takes_its_slot_and_rivals_take_the_others() {
+    let rules = rules();
+    // Leader 9 has colour 3, outside slots 1..3 only by chance of the rival draw.
+    let c = config(player(9));
+    assert_eq!(c.tribe_slot(&rules), Some(3));
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 0..30 {
+        let mut c = c;
+        c.gameplay_seed = seed;
+        let slots = c.slots(&rules).unwrap();
+        assert_eq!(slots.len(), 3);
+        assert!(slots.contains(&3));
+        seen.extend(slots);
+    }
+    assert_eq!(seen, (1..8).collect());
+    let g = Game::generated(c, rules.clone()).unwrap();
+    let me = g.world.civs.iter().find(|e| e.id == 3).unwrap();
+    assert_eq!(me.names, ["Ann of 100% Fame", "People 9", "Own 9"]);
+    assert_eq!(me.style, Some(3));
+    assert_eq!(g.world.ai_state.leader_ids[3], 9);
+    assert_ne!(g.world.ai_state.civ_flags[3] & 0x200, 0);
+    assert_eq!(g.world.ai_state.alive_mask.count_ones(), 3);
+    for u in &g.world.units {
+        assert_ne!(g.world.ai_state.alive_mask >> u.owner & 1, 0);
+    }
+}
+
+#[test]
+fn the_defaults_of_a_chosen_tribe_are_the_leaders() {
+    let c = config(Options {
+        barbarians: 0,
+        tribes: Tribes::Player(Player {
+            leader: 6,
+            female: false,
+            style: None,
+            name: None,
+        }),
+    });
+    let g = Game::generated(c, rules()).unwrap();
+    let me = g.world.civs.iter().find(|e| e.id == 7).unwrap();
+    assert_eq!((me.names[0].as_str(), me.style), ("Man 6", Some(2)));
+    assert_eq!(g.world.ai_state.civ_flags[7] & 0x200, 0);
+}
+
+#[test]
+fn tribes_need_the_leader_table() {
+    let rules = tot_kit::parse_rules(CAMPAIGN);
+    assert!(tribes(&rules).is_empty());
+    assert!(Game::generated(config(player(1)), rules).is_err());
+}
+
+#[test]
+fn a_tribe_session_replays_from_its_checkpoint() {
+    let rules = rules();
+    let c = config(player(9));
+    for wrong in 1..8 {
+        if wrong != 3 {
+            assert!(HumanSession::generated(c, rules.clone(), wrong).is_err());
+        }
+    }
+    let mut s = HumanSession::generated(c, rules.clone(), 3).unwrap();
+    s.advance(10_000);
+    let text = s.checkpoint("x");
+    assert!(text.contains(&format!("setup {}\nhuman 3\n", c.descriptor())));
+    let restored = HumanSession::restore(rules, "x", &text).unwrap();
+    assert_eq!(restored.checkpoint("x"), text);
+    assert_eq!(restored.score_names().0, "Ann of 100% Fame");
+    assert_eq!(restored.score_names().1, "People 9");
+}
+
+#[test]
+fn a_tribe_campaign_replays_and_differs_from_the_plain_one() {
+    let rules = rules();
+    let c = config(Options {
+        barbarians: 3,
+        tribes: Tribes::Rivals,
+    });
+    let mut a = Campaign::with_policy(c, rules.clone(), AiPolicy::BuiltIn1).unwrap();
+    a.advance(5).unwrap();
+    let b = Campaign::restore(rules.clone(), &a.checkpoint()).unwrap();
+    assert_eq!(b.checkpoint(), a.checkpoint());
+    let plain =
+        Campaign::with_policy(config(Options::default()), rules, AiPolicy::BuiltIn1).unwrap();
+    assert!(!plain.checkpoint().contains("tribes"));
+}
+
+#[test]
+fn a_restarted_tribe_takes_a_name_no_living_tribe_has() {
+    let rules = rules();
+    let c = config(player(9));
+    let mut g = Game::generated(c, rules.clone()).unwrap();
+    let victim = c
+        .slots(&rules)
+        .unwrap()
+        .into_iter()
+        .find(|&s| s != 3)
+        .unwrap();
+    let old = g.world.civ_name(victim);
+    for u in g.world.units.iter_mut().filter(|u| u.owner == victim) {
+        u.id = 0;
+    }
+    g.world.ai_state.alive_mask &= !(1 << victim);
+    let mut uses = crate::restart::initial_uses(&g.world, &g.rules, 1 << victim | 1 << 3);
+    assert!(crate::restart::restart(
+        &mut g.world,
+        &rules,
+        victim,
+        &mut uses
+    ));
+    let new = g.world.civs.iter().find(|e| e.id == victim).unwrap();
+    assert_ne!(new.plural, old);
+    let leader = g.world.ai_state.leader_ids[usize::from(victim)] as usize;
+    assert_eq!(new.style, Some((leader % 4) as u8));
+    assert_eq!(leader % 7 + 1, usize::from(victim));
+    let living: Vec<_> = g.world.civs.iter().filter(|e| e.id != victim).collect();
+    assert!(living.iter().all(|e| e.plural != new.plural));
+}
+
+#[test]
+fn a_new_civ_is_named_only_in_a_game_with_tribes() {
+    let rules = rules();
+    for (options, named) in [(player(9), true), (Options::default(), false)] {
+        let mut g = Game::generated(config(options), rules.clone()).unwrap();
+        g.world.civs.retain(|c| c.id != 6);
+        g.world.ai_state.leader_ids[6] = 12;
+        name_new_civ(&mut g.world, &rules, 6);
+        assert_eq!(g.world.civ_name(6) == "People 12", named);
+        // The list stays in slot order.
+        assert!(g.world.civs.windows(2).all(|w| w[0].id < w[1].id));
+    }
+}
+
+#[test]
+fn the_city_row_follows_the_style_and_then_the_eras() {
+    let mut g = Game::generated(config(player(9)), rules()).unwrap();
+    assert_eq!(g.world.city_row(3), Some(3));
+    let learn = |g: &mut Game, a: usize| g.world.techs[3][a / 8] |= 1 << (a % 8);
+    learn(&mut g, INVENTION);
+    assert_eq!(g.world.city_row(3), Some(6));
+    learn(&mut g, INDUSTRIALIZATION);
+    assert_eq!(g.world.city_row(3), Some(4));
+    learn(&mut g, AUTOMOBILE);
+    assert_eq!(g.world.city_row(3), Some(4));
+    learn(&mut g, ELECTRONICS);
+    assert_eq!(g.world.city_row(3), Some(5));
+}
+
+/// The log of this game as `main` wrote it before the new-game choices: the rules fingerprint
+/// and the initial state have not moved.
+#[test]
+fn a_default_game_is_the_same_as_before_the_choices() {
+    let rules = tot_kit::parse_rules(CAMPAIGN);
+    let g = Game::generated(config(Options::default()), rules).unwrap();
+    assert_eq!(
+        g.log(),
+        "totengine-generated-orderlog 1\nsetup 1 2 80 50 47 7 7 3 2\n\
+         rules 9535 1ccad4603a4ff062 initial 697aa345066823af\n"
+    );
+}
+
+#[test]
+fn barbarian_activity_reaches_the_world() {
+    let rules = rules();
+    for (level, arrive) in [(0, false), (3, true)] {
+        let mut g = Game::generated(
+            config(Options {
+                barbarians: level,
+                tribes: Tribes::None,
+            }),
+            rules.clone(),
+        )
+        .unwrap();
+        let mut created = 0;
+        for turn in 1..400 {
+            g.world.turn = turn;
+            created += g.world.barbarian_arrivals(&rules).len();
+        }
+        assert_eq!(created > 0, arrive, "level {level}: {created}");
+    }
+}
+
+/// The civil war of a captured capital names its new civ (the capture code runs it).
+#[test]
+fn a_civil_war_names_the_new_civ_after_its_leader() {
+    let rules = rules();
+    let mut c = config(Options {
+        barbarians: 0,
+        tribes: Tribes::Rivals,
+    });
+    c.civilizations = 3;
+    let mut g = Game::generated(c, rules.clone()).unwrap();
+    let w = &mut g.world;
+    let sites: Vec<(u16, u16)> = (0..w.map.stored_h as u16)
+        .flat_map(|y| (0..w.map.stored_w as u16).map(move |x| (2 * x + (y & 1), y)))
+        .filter(|&(x, y)| w.map.terrain_at(x, y) != Some(10))
+        .step_by(37)
+        .take(8)
+        .collect();
+    for &(x, y) in &sites {
+        w.create_city(&rules, 2, x, y).unwrap();
+    }
+    w.refresh_city_statistics();
+    w.ai_state.power_ranks = [0, 1, 7, 3, 4, 5, 6, 0];
+    w.ai_state.power_reference = 1;
+    let capital = w
+        .cities
+        .iter()
+        .position(|c| c.has_building(crate::founding::PALACE))
+        .unwrap();
+    let alive = w.ai_state.alive_mask;
+    let ctx = w.capture_context(2);
+    w.capital_phase(&rules, capital, 1, 0, &ctx);
+    let born = w.ai_state.alive_mask & !alive;
+    assert_eq!(born.count_ones(), 1, "a civil war");
+    let new = born.trailing_zeros() as u8;
+    let leader = w.ai_state.leader_ids[usize::from(new)] as usize;
+    assert_eq!(w.civ_name(new), format!("People {leader}"));
+    assert!(w
+        .civs
+        .iter()
+        .filter(|c| c.id != new)
+        .all(|c| c.plural != w.civ_name(new)));
+}

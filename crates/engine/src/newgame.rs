@@ -2,7 +2,8 @@
 //!
 //! Initialization policy v1 is deliberately explicit: all players AI, one
 //! unhomed land settler each, Despotism, zero treasury/advances, 60/40 science/
-//! tax, no improvements/cities. Names are engine labels. Land/sea components
+//! tax, no improvements/cities. Names are engine labels unless tribes are
+//! chosen ([`crate::tribes`]). Land/sea components
 //! are engine-defined regions, not a port of original landmass assignment.
 //! Start placement uses the decoded original sampler after deriving its
 //! inputs; fertility is an engine estimate from Rules food, not native parity.
@@ -10,10 +11,13 @@ use tot_kit::{CalendarSettings, ResearchSettings, ResearchState, Rules, SavedAiS
 
 use crate::combat::CrtRand;
 use crate::placement::{place_starts, StartMap};
+use crate::tribes::{self, Options};
 use crate::worldgen::{self, WorldConfig};
 use crate::{Civ, MapState, Unit, WorldState};
 
 pub const INITIALIZATION_VERSION: u32 = 1;
+/// The descriptor version of a game with new-game choices.
+pub const OPTIONS_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NewGameConfig {
@@ -21,6 +25,8 @@ pub struct NewGameConfig {
     pub gameplay_seed: u32,
     pub civilizations: u8,
     pub difficulty: u8,
+    /// The new-game choices; the default is today's game.
+    pub options: Options,
 }
 
 impl Default for NewGameConfig {
@@ -30,15 +36,25 @@ impl Default for NewGameConfig {
             gameplay_seed: 1,
             civilizations: 5,
             difficulty: 2,
+            options: Options::default(),
         }
     }
 }
 
 impl NewGameConfig {
+    /// Version 1 is the nine-field text of a game with no new-game choice; any choice gives
+    /// version 2: the same fields followed by `key=value` words for the choices, in a fixed
+    /// order.
     pub fn descriptor(self) -> String {
-        format!(
+        let words = self.options.words();
+        let version = if words.is_empty() {
+            INITIALIZATION_VERSION
+        } else {
+            OPTIONS_VERSION
+        };
+        let mut text = format!(
             "{} {} {} {} {} {} {} {} {}",
-            INITIALIZATION_VERSION,
+            version,
             worldgen::ALGORITHM_VERSION,
             self.world.width,
             self.world.height,
@@ -47,19 +63,35 @@ impl NewGameConfig {
             self.gameplay_seed,
             self.civilizations,
             self.difficulty
-        )
+        );
+        for word in words {
+            text.push(' ');
+            text.push_str(&word);
+        }
+        text
     }
 
     pub fn from_descriptor(text: &str) -> Result<Self, String> {
+        let unsupported = || "unsupported generated-game setup version".to_string();
         let fields: Vec<_> = text.split_whitespace().collect();
-        if fields.len() != 9
-            || fields[0] != INITIALIZATION_VERSION.to_string()
+        let options_form = fields.first() == Some(&OPTIONS_VERSION.to_string().as_str());
+        if fields.len() < 9
+            || (!options_form
+                && (fields.len() != 9 || fields[0] != INITIALIZATION_VERSION.to_string()))
             || fields[1] != worldgen::ALGORITHM_VERSION.to_string()
         {
-            return Err("unsupported generated-game setup version".into());
+            return Err(unsupported());
         }
         let bad = || "invalid generated-game setup".to_string();
-        Ok(Self {
+        let mut options = Options::default();
+        for word in &fields[9..] {
+            let (key, value) = word.split_once('=').ok_or_else(bad)?;
+            if !options.set(key, value)? {
+                return Err(bad());
+            }
+        }
+        options.validate()?;
+        let config = Self {
             world: WorldConfig {
                 width: fields[2].parse().map_err(|_| bad())?,
                 height: fields[3].parse().map_err(|_| bad())?,
@@ -69,7 +101,18 @@ impl NewGameConfig {
             gameplay_seed: fields[6].parse().map_err(|_| bad())?,
             civilizations: fields[7].parse().map_err(|_| bad())?,
             difficulty: fields[8].parse().map_err(|_| bad())?,
-        })
+            options,
+        };
+        // One spelling per game: version 2 text is canonical.
+        if options_form
+            && config
+                .descriptor()
+                .split_whitespace()
+                .ne(fields.iter().copied())
+        {
+            return Err(bad());
+        }
+        Ok(config)
     }
 }
 
@@ -91,7 +134,9 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
     {
         return Err("generated games support at most 80 unit types and 100 advances".into());
     }
-    let mask = ((1u16 << (config.civilizations + 1)) - 2) as u8;
+    config.options.validate()?;
+    let slots = config.slots(rules)?;
+    let mask = slots.iter().fold(0u8, |m, &c| m | 1 << c);
     let settler = (0..rules.unit_names().len().min(80))
         .find(|&t| {
             rules.unit_role(t) == Some(crate::founding::ROLE_SETTLE)
@@ -232,7 +277,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         year: -4000,
         difficulty: config.difficulty,
         rivals: config.civilizations - 1,
-        seed_word: 0,
+        seed_word: u16::from(config.options.barbarians),
         game_flags: 0x10,
         human_mask: 0,
         power_order: std::array::from_fn(|i| i as u8),
@@ -268,12 +313,14 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
             ..ResearchSettings::default()
         },
         techs: [[0; 13]; 8],
-        civs: (1..=config.civilizations)
-            .map(|id| Civ {
+        civs: slots
+            .iter()
+            .map(|&id| Civ {
                 id,
                 names: vec![format!("Civilization {id}")],
                 plural: format!("Civilization {id}"),
                 unit_count: 1,
+                style: None,
             })
             .collect(),
         next_unit_id: units.len() as u32 + 1,
@@ -286,6 +333,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         rng_seed: config.gameplay_seed as u64,
         turn_begun: 0,
     };
+    tribes::apply(&mut world, rules, &config, &slots)?;
     world.refresh_city_statistics();
     world.refresh_power();
     world.refresh_landmass_flags(rules);

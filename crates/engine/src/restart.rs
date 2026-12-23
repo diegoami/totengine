@@ -10,9 +10,10 @@
 //! other than the destroyed civ is in the game (`~(1 << civ) & human_mask != 0`,
 //! `0x48c09b..0x48c09f`, read from the disassembly, not executed).
 //!
-//! The leader use counts and the landmass words are engine policy, not native-checked. A
-//! generated game's new tribe keeps the label `Civilization N`, so a player cannot tell it from
-//! the dead one by name (a gap, for the tribe choice of #567).
+//! The leader use counts and the landmass words are engine policy, not native-checked. In a
+//! generated game without tribes the new tribe keeps the label `Civilization N`, so a player cannot
+//! tell it from the dead one by name; with tribes ([`crate::tribes`]) it takes a leader of its
+//! slot's colour, so no living tribe has its name.
 
 use tot_kit::Rules;
 
@@ -43,6 +44,8 @@ pub(crate) struct LeaderRow {
     pub colour: i16,
     /// Column 2.
     pub female: bool,
+    /// Column 4: the city style.
+    pub style: u8,
     /// Column 9, the byte the initializer turns into the science and tax rates.
     pub trait_civilize: i8,
     /// Columns 0, 1, 5 and 6 (male and female name, plural, adjective); empty without the row.
@@ -69,6 +72,7 @@ pub(crate) fn leader_rows(rules: &Rules) -> [LeaderRow; LEADERS] {
         LeaderRow {
             colour: number(3).map_or(fallback.colour, |v| v.clamp(1, 7) as i16),
             female: number(2) == Some(1),
+            style: number(4).map_or(0, |v| v.clamp(0, 3) as u8),
             trait_civilize: number(9).map_or(0, |v| v as i8),
             names: [text(0), text(1), text(5), text(6)],
         }
@@ -387,7 +391,7 @@ fn apply_call(world: &mut WorldState, rules: &Rules, civ: u8, call: &str) {
     }
 }
 
-/// The new tribe's names. A generated game's engine labels (`Civilization N`) stay.
+/// The new tribe's names. A generated game without tribes keeps its engine labels (`Civilization N`).
 fn rename(world: &mut WorldState, civ: u8, row: &LeaderRow, female: bool) {
     let [male_name, female_name, plural, adjective] = &row.names;
     let label = format!("Civilization {civ}");
@@ -400,6 +404,7 @@ fn rename(world: &mut WorldState, civ: u8, row: &LeaderRow, female: bool) {
     let leader = if female { female_name } else { male_name };
     entry.names = vec![leader.clone(), plural.clone(), adjective.clone()];
     entry.plural = plural.clone();
+    entry.style = entry.style.map(|_| row.style);
 }
 
 #[cfg(test)]

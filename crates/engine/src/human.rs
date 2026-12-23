@@ -453,6 +453,8 @@ pub struct HumanSession {
     event_serial: u64,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
+    /// A staged round close found the game over, so the barbarians' city pass has yet to run.
+    barbarian_pass_held: bool,
     journal: Vec<Operation>,
 }
 
@@ -1609,6 +1611,7 @@ impl HumanSession {
             event_texts: Vec::new(),
             event_serial: 0,
             event_cursor: 0,
+            barbarian_pass_held: false,
             journal: Vec::new(),
         };
         match initial {
@@ -2937,24 +2940,8 @@ impl HumanSession {
             }
             self.game.retire(self.human)?;
         } else {
-            let date = self
-                .game
-                .ending()
-                .is_some_and(|e| e.cause == crate::victory::Cause::DateLimit);
             self.game.play_on(self.human)?;
-            // A date end fell between two rounds: run what the end held back.
-            if date {
-                if self.staged_round.is_some() {
-                    self.run_staged_city_pass(0);
-                    if self.cursor == self.human {
-                        self.run_staged_city_pass(self.human);
-                        if let Some(staged) = &mut self.staged_round {
-                            staged.pending_city_pass = false;
-                        }
-                    }
-                }
-                self.begin_human_turn();
-            }
+            self.resume_held_turn();
         }
         self.remember();
         self.revision += 1;
@@ -2969,6 +2956,27 @@ impl HumanSession {
         self.receipts
             .insert(request.id, (request, response.clone()));
         Ok(response)
+    }
+
+    /// Run what an end held back, wherever it fell: the barbarians' pass after a round close,
+    /// and the human's turn start if the turn has arrived without it. An end inside the
+    /// human's own turn held nothing back.
+    fn resume_held_turn(&mut self) {
+        if std::mem::take(&mut self.barbarian_pass_held) {
+            self.run_staged_city_pass(0);
+        }
+        if self.cursor != self.human || self.game.world.turn_has_begun(self.human) {
+            return;
+        }
+        if self
+            .staged_round
+            .as_ref()
+            .is_some_and(|stage| stage.pending_city_pass)
+        {
+            self.run_staged_city_pass(self.human);
+            self.staged_round.as_mut().unwrap().pending_city_pass = false;
+        }
+        self.begin_human_turn();
     }
 
     fn next_civ(&mut self) {
@@ -2988,6 +2996,8 @@ impl HumanSession {
         while steps < budget.min(256) && self.phase() == Phase::Opponents {
             self.adopt_new_civ(self.cursor);
             if self.cursor == 8 {
+                #[cfg(test)]
+                tests::before_round_close(&mut self.game.world);
                 self.close_round();
                 self.cursor = 1;
                 self.last_human = None;
@@ -2996,7 +3006,9 @@ impl HumanSession {
                         pending_city_pass: true,
                         ..StagedRound::default()
                     };
-                    if self.game.world.game_over.is_none() && self.game.world.turn < 30_001 {
+                    if self.game.world.game_over.is_some() {
+                        self.barbarian_pass_held = true;
+                    } else if self.game.world.turn < 30_001 {
                         self.run_staged_city_pass(0);
                     }
                 }

@@ -2293,6 +2293,112 @@ fn remove_civ(s: &mut HumanSession, civ: u8) {
         u.id = 0;
     }
 }
+thread_local! {
+    /// A civilization that falls at the next round close. Unlike an edit made by a test
+    /// between two steps, a restore that replays the journal meets it again.
+    static FALLS_AT_CLOSE: std::cell::Cell<Option<u8>> = const { std::cell::Cell::new(None) };
+}
+pub(super) fn before_round_close(world: &mut crate::WorldState) {
+    if let Some(civ) = FALLS_AT_CLOSE.get() {
+        for u in world.units.iter_mut().filter(|u| u.owner == civ) {
+            u.id = 0;
+        }
+        // Its Settlers may have founded a city during the round.
+        for c in world
+            .cities
+            .iter_mut()
+            .filter(|c| c.owner == u16::from(civ))
+        {
+            c.city_id = 0;
+        }
+    }
+}
+/// Fortify the human's first unit, end the turn and play on to the round close, where `rival`
+/// falls and the game ends.
+fn conquer_at_round_close(s: &mut HumanSession, rival: u8) -> usize {
+    choose(s);
+    let human = s.human;
+    let slot = s
+        .game
+        .world
+        .units
+        .iter()
+        .position(|u| u.id != 0 && u.owner == human)
+        .unwrap();
+    let unit = Entity {
+        slot,
+        id: s.game.world.units[slot].id,
+    };
+    send(s, Command::Fortify { unit });
+    assert_eq!(s.game.world.units[slot].orders, 1);
+    FALLS_AT_CLOSE.set(Some(rival));
+    send(s, Command::EndTurn);
+    while s.phase() == Phase::Opponents {
+        assert_eq!(s.advance(1), 1);
+    }
+    assert_eq!(s.phase(), Phase::GameOver);
+    assert_eq!(
+        s.view().ending.unwrap().cause,
+        crate::victory::Cause::Conquest
+    );
+    assert_eq!(s.game.world.turn, 2, "it fell at the round close");
+    assert_eq!(s.game.world.units[slot].orders, 1);
+    slot
+}
+
+#[test]
+fn victory_a_conquest_at_the_round_close_holds_the_turn_start_for_keep_playing() {
+    let mut s = duel();
+    let unit = conquer_at_round_close(&mut s, 2);
+    send(&mut s, Command::KeepPlaying);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(
+        s.game.world.units[unit].orders, 2,
+        "Fortified at turn start"
+    );
+
+    let text = s.checkpoint("assets");
+    let restored = HumanSession::restore(rules(), "assets", &text).unwrap();
+    assert_eq!(restored.checkpoint("assets"), text);
+    assert_eq!(restored.game.world.checksum(), s.game.world.checksum());
+    assert_eq!(restored.game.world.units[unit].orders, 2);
+    FALLS_AT_CLOSE.set(None);
+}
+
+#[test]
+fn victory_a_conquest_within_the_turn_does_not_start_it_again() {
+    let mut s = duel();
+    choose(&mut s);
+    remove_civ(&mut s, 2);
+    s.game.check_endings();
+    assert_eq!(s.phase(), Phase::GameOver);
+    // In anarchy after unrest, each turn start on an aligned turn acts: the first uses up
+    // the unrest bit, a second would open the government choice.
+    let c = usize::from(s.human);
+    s.game.world.turn = 4;
+    s.game.world.governments[c] = 0;
+    s.game.world.ai_state.civ_flags[c] = 1;
+    send(&mut s, Command::KeepPlaying);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(s.game.world.ai_state.civ_flags[c], 1);
+    assert_eq!(s.view().decision, None);
+}
+
+#[test]
+fn victory_a_later_human_starts_its_turn_after_a_conquest_at_the_round_close() {
+    let mut cfg = config();
+    cfg.civilizations = 2;
+    let mut s = HumanSession::generated(cfg, rules(), 2).unwrap();
+    ready(&mut s, 256);
+    let unit = conquer_at_round_close(&mut s, 1);
+    send(&mut s, Command::KeepPlaying);
+    assert_eq!(s.phase(), Phase::Opponents);
+    assert_eq!(s.game.world.units[unit].orders, 1);
+    ready(&mut s, 256);
+    assert_eq!(s.phase(), Phase::Human);
+    assert_eq!(s.game.world.units[unit].orders, 2);
+    FALLS_AT_CLOSE.set(None);
+}
 
 #[test]
 fn victory_retiring_ends_the_game_with_a_score_and_replays() {

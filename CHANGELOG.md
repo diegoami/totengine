@@ -9,6 +9,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Browser client
 
+- **Review round 2 of v0.28.0 (#748) fixes:** a key pressed while a request is pending is sent only if the dialog, its focused button and the text in its field are still what the
+  player saw, so a queued Enter can no longer confirm a name another tab put there; text waiting to be sent goes out before any later key, and neither a key nor a click confirms
+  text the game has not received (#752). The browser route's helpers wait for a resize to be acknowledged (#753).
 - **Review round 1 of v0.28.0 (#748) fixes:** a second press whose double click is no longer valid is held to the same rule as any other click, so it cannot
   act on a screen that appeared while the button was down (#749); a stale tab leaves every key to the browser, so the F5 its message asks for reloads the page,
   and sends nothing more (#750). `tools/check_browser_order.cjs` checks the rule over random orderings of presses, polls and answers.

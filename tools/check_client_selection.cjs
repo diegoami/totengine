@@ -1,7 +1,7 @@
 // Real pointer/keyboard selection regression. The fixture is generated through
 // normal play; metadata is used only to locate visible units and assert results.
 const fs=require('fs'),path=require('path');
-exports.run=async({page,state,key,click,save,load,idle,fixture,saves,out})=>{
+exports.run=async({page,resizeViewport,state,key,click,save,load,idle,fixture,saves,out})=>{
  const meta=JSON.parse(fs.readFileSync(path.join(fixture,'route.json')));
  for(const name of ['before','stack'])fs.copyFileSync(path.join(fixture,name+'.cth'),path.join(saves,'selection'+name+'.cth'));
  const a=meta.source.slot,b=meta.target.slot;
@@ -28,9 +28,9 @@ exports.run=async({page,state,key,click,save,load,idle,fixture,saves,out})=>{
  await pointer(a,2);await expect(a);await key('v');await expect(a,false);
  await pointer(b,2);await expect(b);
  await compare('selectioninert','before');
- await page.setViewportSize({width:1360,height:900});await key('z');
+ await resizeViewport(1360,900);await key('z');
  await pointer(a,1);await expect(a);await pointer(b,1);await expect(b);
- await key('Shift+z');await page.setViewportSize({width:1024,height:768});
+ await key('Shift+z');await resizeViewport(1024,768);
  await compare('selectionresized','before');
  // Stack chooser selects a stable member and has no gameplay side effect.
  await load('selectionstack');const stackUnit=(await state()).draws.find(d=>d.kind==='unit_sprite'&&d.own);

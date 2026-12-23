@@ -116,6 +116,19 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### v0.28.0 release (2026-12-23): browser reliability, experiment batches
+
+**v0.28.0 is RELEASED** at exactly reviewed SHA
+`2d8357f736f128d400d740110d14e58caa3aed73` (Codex (GPT-6) AGREE on #748 round
+3, after BLOCKs at `68a37308` on #749/#750 and at `0742b36f` on #752/#753, all
+fixed before the tag). The release was created by the owner. Theme: a browser
+click or key acts only on the screen the player saw (`play.js`, `make
+check-browser`), `totctl experiment resume/compare/report`, and the unit AI
+replayed in sequence from `0x517c24` to its return, still **not wired**.
+Release notes: `CHANGELOG.md` `[0.28.0]`; readiness:
+`docs/v0.28.0-readiness.md`. On `main` after the tag: ending a game (#97
+without the spaceship, PR 755).
+
 ### v0.27.0 release (2026-12-22): the original unit AI, ported block by block
 
 **v0.27.0 is RELEASED** at exactly reviewed SHA

@@ -18,7 +18,7 @@ Kept by the orchestrator. One row per track.
 | E | - | - | waiting for the owner | - | - |
 | F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | one stale anchor left (`region-step-finder-survivors.json`; B1 fixed the other) |
 | G | session_01DzM9LPTi5H7Cqqdkg8YxxR | `claude/track-g-browser-reliability` | merged and registered ([PR 746](https://github.com/diegoami/totengine/pull/746)) | 3e7c948b | #291 (owner acceptance, desktop title), #501 (needs `client/mod.rs`) |
-| H | session_01DzM9LPnRxTeMwz6SnftnzJ | `claude/track-h-ending-a-game` | verified and registered on the PR ([PR 755](https://github.com/diegoami/totengine/pull/755)); merges after the v0.28.0 tag | - | #97 (spaceship: owner's decision; tribe restart: follow-up slice) |
+| H | session_01DzM9LPnRxTeMwz6SnftnzJ | `claude/track-h-ending-a-game` | merged and registered ([PR 755](https://github.com/diegoami/totengine/pull/755)) | 7714ae25 | #97 (spaceship: owner's decision; tribe restart: follow-up slice) |
 | K | session_01DzM9LQ2amLWaJGvLpUu1Mz | `claude/track-k-experiment-batches` | merged and registered ([PR 745](https://github.com/diegoami/totengine/pull/745)) | d35994fe | #204 (scenario starts) |
 
 Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
@@ -27,4 +27,6 @@ Wave 2 gate (2026-12-22): full `make test` green at `ae6821ac` (784 Rust tests p
 
 Milestone gate (2026-12-22): full `make test` green at `9430b3b3` (track D on top of A-C, F, G and K: 791 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green). Only documents changed after it.
 
-v0.28.0: the candidate is on `main` (docs/v0.28.0-readiness.md); the review, the tag and the release are the owner's.
+v0.28.0: released by the owner on 2026-12-23 at `2d8357f7` (review #748, round 3 AGREE).
+
+Track H gate (2026-12-23): full `make test` green at `6d51d9c3` (814 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green), desktop suite 154 passed, `make check-browser` green. The merge has the same tree.

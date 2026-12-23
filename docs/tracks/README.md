@@ -17,6 +17,8 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | G. Browser reliability | [G-browser-reliability.md](G-browser-reliability.md) | none (added 2026-12-22, owner) | `play.js`, the scenario baseline |
 | K. Experiment batches | [K-experiment-batches.md](K-experiment-batches.md) | none (added 2026-12-22, owner) | none |
 | H. Ending a game | [H-ending-a-game.md](H-ending-a-game.md) | the v0.28.0 review's AGREE; merges after the tag | `turn.rs`, `human.rs`, `client/mod.rs`, `play.js`, the scenario baseline |
+| I. Follow-up sweep | [I-follow-up-sweep.md](I-follow-up-sweep.md) | none | `client/mod.rs`, `client/scenario.rs`, `engine/src/scenario.rs`, the scenario baseline |
+| M. A destroyed tribe is restarted | [M-tribe-restart.md](M-tribe-restart.md) | H merged | `human.rs`, `player.rs`, the scenario baseline |
 
 Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).
 
@@ -41,7 +43,7 @@ Order: **step 0** smoke test, then A, B0, C, F in parallel; then B1-B6; then D; 
 
 ## Pull requests and the milestone (owner, 2026-12-22; replaces "do not open a PR" above and the direct merge below)
 
-Tracks work towards the GitHub milestone [v0.28.0](https://github.com/diegoami/totengine/milestone/32).
+Tracks work towards the open GitHub milestone, now [v0.29.0](https://github.com/diegoami/totengine/milestone/33).
 
 1. Each track opens **one pull request** from its branch to `main` as soon as it has a first green slice: a draft while work remains, ready for review when done. It assigns the PR to the milestone.
    The body says what changed, the evidence, the checks run with their results, and what is left. It uses `Closes #N` only for an issue whose whole acceptance is met, and `Part of #N` otherwise.

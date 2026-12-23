@@ -50,9 +50,11 @@ def main():
     report["limits"] = (
         "Only the known twelve-file Original dependency set and an owned SAV capture. "
         "No root/GIF/translation/alternate-art/custom/Lua dependency admission. "
-        "Current constructors, checkpoints and client routes are unchanged. "
-        "Record/phase/pending-state and knowledge-continuation admission, an admitted "
-        "initializer and private snapshot lifecycle/#198 entry still remain."
+        "The capture serves only the read-only CLI and client inspection routes. "
+        "Explicit checkpoints of experimental scenario sessions keep a private source "
+        "copy (docs/import-initializer.md). Playable admission is still closed: "
+        "record/phase/pending-state and knowledge-continuation admission, an admitted "
+        "initializer and #198 entry still remain."
     )
     args.out.write_text(json.dumps(report, indent=2) + "\n")
     print(f"Original capture: {len(report['inputs']) - 1} dependencies plus save; "

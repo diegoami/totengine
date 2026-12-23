@@ -11,6 +11,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   end in 2020) or retired from (`Ctrl+R`, Game > Retire), and shows the original's final score and rating
   (#97, without the spaceship).
 
+### Follow-ups
+
+- Both clients: paging inside a save inspection report keeps the file list's page (#372); the inspection picker lists only the SAV files directly in `Original`
+  (#373); the citizen strip pages the sixteen editable specialist slots and says that later slots stay entertainers (#349); the city-window refusal no longer says
+  "surface" (#347).
+- The preflight names the 0x33 variant, not the whole layout, as unsupported (#348).
+- Evidence: the city population figure is native at every size (#463); the dependency-capture limits are current (#370); a scripted route restores a scenario
+  checkpoint in Chromium and SDL after the source save is replaced and removed (#371). Observations have a test for own-unit orders only (#462).
+
 ## [0.28.0] — Browser reliability, experiment batches and the unit AI in sequence — 2026-12-22
 
 ### Browser client

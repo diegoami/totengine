@@ -29,6 +29,9 @@ pub(super) const INFO_PANE: (f64, f64, f64, f64) = (766., 176., 230., 348.);
 pub(super) const FOOD: (f64, f64, f64, f64) = (770., 584., 226., 122.);
 /// Citizen strip along the bottom left.
 pub(super) const STRIP: (f64, f64, f64, f64) = (44., 682., 590., 74.);
+/// Role keys the citizen strip holds, and the slots whose role can change.
+const STRIP_KEYS: usize = 12;
+const EDITABLE_SPECIALISTS: usize = 16;
 /// Centre of the city-radius diamonds and the step between tiles.
 const RADIUS_CENTRE: (f64, f64) = (500., 466.);
 const RADIUS_STEP: (f64, f64) = (60., 33.);
@@ -219,16 +222,46 @@ impl Client {
                 .and_then(|v| v.city_citizens.into_iter().find(|c| c.index == city.slot))
             {
                 // The citizens strip: specialists as role keys, six a row.
-                for (i, role) in detail.specialists.iter().take(12).enumerate() {
+                // Only the first sixteen have editable roles (the rest are
+                // fixed entertainers); past twelve they take a second page,
+                // flipped by the last key.
+                let editable = detail.specialists.len().min(EDITABLE_SPECIALISTS);
+                let paged = editable > STRIP_KEYS;
+                let first = if paged && self.specialist_page {
+                    STRIP_KEYS - 1
+                } else {
+                    0
+                };
+                let shown = if paged { STRIP_KEYS - 1 } else { STRIP_KEYS };
+                let at = |key: usize| (84. + (key % 6) as f64 * 90., 708. + (key / 6) as f64 * 22.);
+                if paged {
+                    let (x, y) = at(STRIP_KEYS - 1);
+                    let other = if first == 0 {
+                        format!("More: {}-{editable}", STRIP_KEYS)
+                    } else {
+                        format!("Back: 1-{}", STRIP_KEYS - 1)
+                    };
+                    add(x, y, 88., 20., &other, Action::SpecialistPage);
+                }
+                for (key, (i, role)) in detail
+                    .specialists
+                    .iter()
+                    .enumerate()
+                    .take(editable)
+                    .skip(first)
+                    .take(shown)
+                    .enumerate()
+                {
                     let name = match role {
                         1 => "Entertainer",
                         2 => "Tax collector",
                         3 => "Scientist",
                         _ => "Unused",
                     };
+                    let (x, y) = at(key);
                     add(
-                        84. + (i % 6) as f64 * 90.,
-                        708. + (i / 6) as f64 * 22.,
+                        x,
+                        y,
                         88.,
                         20.,
                         &format!("{}: {name}", i + 1),
@@ -552,13 +585,19 @@ impl Client {
             sprite: "citizen-0".into(),
         });
         let workers = detail.radius.iter().take(20).filter(|t| t.worked).count();
+        let specialists = detail.specialists.len();
+        let hint = if specialists > EDITABLE_SPECIALISTS {
+            format!(
+                "click to cycle a role · {}-{specialists} stay entertainers",
+                EDITABLE_SPECIALISTS + 1
+            )
+        } else {
+            "click a specialist to cycle its role".into()
+        };
         draws.push(text(
             STRIP.0 + 46.,
             STRIP.1 + 6.,
-            &format!(
-                "Workers {workers} · specialists {} · click a specialist to cycle its role",
-                detail.specialists.len()
-            ),
+            &format!("Workers {workers} · specialists {specialists} · {hint}"),
             style::TYPE_SMALL,
             style::TEXT_BRIGHT,
         ));

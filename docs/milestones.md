@@ -9,8 +9,12 @@ closed with released v0.16.0 after owner acceptance and independent AGREE.
 Milestone 15 is closed with released v0.17.0 after third-round AGREE #224,
 shipping inspection and a conditional entry contract with zero runtime admissions.
 Milestone 16 is released as v0.18.0 after first-round AGREE #244 (stories stay open
-pending owner acceptance); remaining packages (17–29) retain unassigned versions/dates. Exact release/review state
-comes from the live queue.
+pending owner acceptance). Milestones 17–29 were planned then and are still open
+with no version or date, although later releases delivered parts of several.
+Releases v0.19.0–v0.27.0 were scoped outside this map except milestones 30 and
+31; v0.28.0 is milestone 32. The current package is milestone 33, for v0.29.0.
+Latest release: v0.28.0 (2026-12-23). Exact release/review state comes from the
+live queue and the [changelog](../CHANGELOG.md).
 This is a planning horizon, not a fixed count of remaining releases or a claim
 of complete client delivery after the listed UI slices.
 
@@ -34,6 +38,10 @@ of complete client delivery after the listed UI slices.
 | [27 — Pluggable AI protocol and reference player](https://github.com/diegoami/totengine/milestone/27) | [#92](https://github.com/diegoami/totengine/issues/92) | Existing engine/reference/design prerequisites. **Blocked on complete clients #21/#94/#125.** |
 | [28 — AI tournaments and scenario policy comparisons](https://github.com/diegoami/totengine/milestone/28) | [#93](https://github.com/diegoami/totengine/issues/93) | After [27](https://github.com/diegoami/totengine/milestone/27), [20](https://github.com/diegoami/totengine/milestone/20). **Blocked on complete clients #21/#94/#125.** |
 | [29 — Original-AI fidelity: inventory and integration boundary](https://github.com/diegoami/totengine/milestone/29) | [#118](https://github.com/diegoami/totengine/issues/118) | Existing engine/reference/design prerequisites. **Blocked on complete clients #21/#94/#125.** |
+| [30 — Layout B: classic frame with optional panels — both clients](https://github.com/diegoami/totengine/milestone/30) | Closed; released in [v0.21.0](../CHANGELOG.md) | Presentation only. |
+| [31 — Experimental scenario entry — both clients](https://github.com/diegoami/totengine/milestone/31) | Closed; released in [v0.21.0](../CHANGELOG.md) | [Decision 0008](decisions/0008-scenario-platform.md); not native-import admission (#197/#198). |
+| [32 — v0.28.0: Browser reliability, experiment batches and the unit AI in sequence](https://github.com/diegoami/totengine/milestone/32) | Closed; [readiness](v0.28.0-readiness.md) | [Parallel tracks](tracks/README.md). |
+| [33 — v0.29.0: Ending a game](https://github.com/diegoami/totengine/milestone/33) | Open; first half of [#97](https://github.com/diegoami/totengine/issues/97) | The spaceship is the owner's open decision. |
 
 ## Selection and completion rules
 
@@ -43,8 +51,7 @@ of complete client delivery after the listed UI slices.
    at exactly the reviewed SHA and milestone 14 is closed.
    See [the release record](v0.16.0-readiness.md).
 2. Inspection/entry boundary (15) is released; it grants no runtime admission.
-   Science/government (16) is the next planned client package, scoped from current
-   references. Classic entry (17) waits for an actually admitted profile; the
+   Science/government (16) is released as v0.18.0. Classic entry (17) waits for an actually admitted profile; the
    headless/observer/recording chain then validates that same supported profile.
 3. Diplomacy (18) and reports/help (19) are bounded first slices. Advanced orders,
    remaining native screens, sound, sea/air/cargo, endgame, Lua and multiple-map

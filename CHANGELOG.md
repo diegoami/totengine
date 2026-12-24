@@ -35,6 +35,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   civil war and that the event's actions do not run. Before, such events were listed as an unsupported trigger.
 - Research: `engine::no_schism` (when a scenario prevents a civil war) and `engine::map_transit` (who may cross to another map without a transporter), checked
   against the original and not yet used by the game.
+- Research: `engine::map_choice`, `engine::map_crossing` and `engine::map_transporter` (where a unit crosses to, what the crossing does, who may use a
+  transporter), checked against the original and not yet used by the game (#22, #183).
 
 ## [0.30.0] — New-game choices — 2026-12-24
 

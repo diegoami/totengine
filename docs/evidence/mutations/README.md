@@ -149,6 +149,9 @@ when a later fix added breakages.
 | `pollution.json` | `crates/engine/src/pollution.rs` | `pollution` | 81 |
 | `ai-purchase.json` | `crates/engine/src/ai_purchase.rs` | `ai_purchase` | 44 (one equivalent, below) |
 | `map-transit.json` | `crates/engine/src/map_transit.rs` | `map_transit::` | 37 (+2 equivalents: `map-transit-survivors.json`) |
+| `map-choice.json` | `crates/engine/src/map_choice.rs` | `map_choice::` | 26 |
+| `map-crossing.json` | `crates/engine/src/map_crossing.rs` | `map_crossing::` | 111 |
+| `map-transporter.json` | `crates/engine/src/map_transporter.rs` | `map_transporter::` | 18 |
 | `no-schism.json` | `crates/engine/src/no_schism.rs` | `no_schism::` | 26 |
 | `movement-step.json` | `crates/engine/src/movement.rs` | `movement::` | 33 |
 | `movement-step-ai.json` | `crates/engine/src/ai.rs` | `a_refused_step` | 2 |

@@ -13,10 +13,10 @@ Kept by the orchestrator. One row per track.
 | Q | session_01DzM9LQk863Q3xTJ67QvcWk (Opus) | `claude/track-q-tot-specific` | merged and registered ([PR 802](https://github.com/diegoami/totengine/pull/802)); both kernels uncalled | f372e845 | #799 (wiring), #22, #183, #16 |
 | R | session_01DzM9LPfwHLADVgyDJBimMq (Opus) | `claude/track-r-movement-costs` | merged and registered ([PR 805](https://github.com/diegoami/totengine/pull/805)); **owner acceptance open** on both clients | 5e12dc36 | #803 (Go To's search reads stale unit bits; three computer-only refusals; v0.30.0 saves) |
 | E | session_01DzM9LQP3KV5HSsp3CYgvo7 (Opus) | `claude/track-e-wiring-design` | design merged ([PR 806](https://github.com/diegoami/totengine/pull/806), decision 0010); slices E1 to E12 not started | 63994449 | #117; owner choices in the record |
-| E1 | - | `claude/track-e1-unit-ai-campaign` | launching | - | #117 |
+| E1 | session_01DzM9LR7BMncyC8stcNk6oi (Opus) | `claude/track-e1-unit-ai-campaign` | running | - | #117 |
 | E3 | session_01DzM9LPtfmHjyWLgVFmwpwS (Opus) | `claude/track-e3-strategy-tables` | running (kernel only) | - | #117 |
 | S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808)); slice 3 waits for E1 | 3cdddf2a | #799 |
-| T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | running | - | #22, #183 |
+| T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | merged and registered ([PR 807](https://github.com/diegoami/totengine/pull/807)); three kernels uncalled | 88e274e6 | #22, #183: whether several maps become a milestone (owner) |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

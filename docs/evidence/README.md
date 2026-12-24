@@ -11117,3 +11117,55 @@ Not reached: link entries outside -1..3 and more than 16 links (the loader `0x41
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_transit_check.py --report docs/evidence/map-transit.json --vectors docs/evidence/map-transit-vectors.txt
 ```
+
+## Choice of map (#22, #183)
+
+`tools/map_choice_check.py` executes `0x573e89(unit, x, y, map)` whole: 2,000 contexts, 824 with a map, 212 with a menu. The arguments x, y and map are not read.
+
+* Reachable are the other ends of the links field F allows; open are those without an owned city, without a foreign unit and with sea or
+  land as here (aircraft: either) at the unit's x, y.
+* A human gets a menu of the reachable maps, closed ones greyed and the first open one chosen, when there are two or more; a single one is
+  taken without a question, or is no map when closed.
+* A computer civ takes the only open map, or the first open one from `(turn + unit number) mod maps` on.
+* Field B (barred) and impassable terrain are not asked.
+
+`engine::map_choice` replays it (`native_map_choice_vectors`; 43 contexts without the menu's text are checked for the original's answer only); 26 of 26
+mutations killed. **Not wired.**
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_choice_check.py --report docs/evidence/map-choice.json --vectors docs/evidence/map-choice-vectors.txt
+```
+
+## Crossing to another map (#22, #183)
+
+`tools/map_crossing_check.py` executes `0x571fa0(unit, map, mode)` whole on up to about fifteen units and four maps: 2,000 contexts, 913 crossings, 236 of them
+with company. Recorded or answered: the refresh, the hut's outcome, the question, texts and redraws.
+
+* Refused, in order: impassable terrain for land and sea units (unless field G has `0x10`), a unit on a tile of another civ, land unit to
+  sea, ship to land. A city refuses nobody.
+* A crossing costs no movement. A ship takes its cargo (own sentries first, up to the hold; 20 for barbarians; carriers and
+  submarines air units and missiles); the group heads the stack there, an unarmed unit goes to the bottom.
+* The group's seen-by byte is cleared, then the tile's owner sees it. The current map changes; the refresh explores the new map only (400 contexts).
+* Byte `+0xd` keeps the map number. For a unit on automatic orders each crossing counts 1, and 16 when that byte with bit 2 flipped is the
+  new map; at 48 the player is asked whether it shall stop.
+* A refusal cancels the order; a computer civ's unit loses its movement at the twentieth, one on automatic orders at once.
+* Map -1 spends the movement and answers yes.
+
+`engine::map_crossing` replays all contexts with tiles, units, calls and their order (`native_map_crossing_vectors`); 111 of 111 mutations killed. **Not wired.** The report
+also lists what the change of map `0x56e2c3` copies.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_crossing_check.py --sight 400 --switch --report docs/evidence/map-crossing.json --vectors docs/evidence/map-crossing-vectors.txt
+```
+
+## Transporters between maps (#22, #183)
+
+`tools/map_transporter_check.py` executes `0x573c1f(unit, x, y, map)` (1,498 contexts, 500 allowed) and `0x572cbd(1, x, y, map)` (2,000 contexts, 1,421 with a far end) whole, with nothing replaced.
+A unit may use a transporter when a link that field E allows joins its two maps, no foreign unit stands at the unit's x, y on the other map, and the terrain
+there is not impassable for it. City, sea or land, field B and byte `+11` (except -1, removed) are not asked.
+
+`engine::map_transporter` replays it (`native_map_transporter_vectors`); 18 of 18 mutations killed. **Not wired.**
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_transporter_check.py --report docs/evidence/map-transporter.json --vectors docs/evidence/map-transporter-vectors.txt
+```

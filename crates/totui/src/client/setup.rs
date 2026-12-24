@@ -9,7 +9,7 @@
 
 use std::path::Path;
 
-use engine::tribes::{self, Name, Options, Player, Tribe, Tribes, NAME_BYTES};
+use engine::tribes::{self, Name, Options, Player, Tribe, Tribes, NAME_CHARS};
 use engine::worldgen::{Shape, WorldConfig};
 
 use super::ending::{game_box, GameBox};
@@ -531,7 +531,7 @@ impl Client {
                     let typed = self.entry.trim();
                     if !typed.is_empty() && Name::new(typed).is_err() {
                         return Err(format!(
-                            "A leader name has at most {NAME_BYTES} bytes, without control characters."
+                            "A leader name has at most {NAME_CHARS} characters, without control characters."
                         ));
                     }
                     keep_name(w, &self.entry);

@@ -233,7 +233,7 @@ impl NewGameMemory {
             && self.barbarians <= 3
             && self.tribe < 21
             && self.style.is_none_or(|s| s < 4)
-            && self.name.as_ref().is_none_or(|n| n.len() <= 23)
+            && self.name.as_ref().is_none_or(|n| n.chars().count() <= 23)
     }
 }
 

@@ -1941,6 +1941,41 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    /// More civilizations than slots, with a tribe, once drew rival slots for ever.
+    #[test]
+    fn agent_start_refuses_too_many_civilizations_and_does_not_hang() {
+        let (done, wait) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let read = |name: &str| std::fs::read_to_string(fixtures().join(name)).unwrap();
+            let dir = std::env::temp_dir().join(format!("totctl-civs-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(
+                dir.join("Rules.txt"),
+                format!(
+                    "{}\n{}",
+                    read("campaign-rules.txt"),
+                    read("builtin-settings.txt")
+                ),
+            )
+            .unwrap();
+            let s = Server::new(vec![std::fs::canonicalize(&dir).unwrap()]);
+            let rules = dir.join("Rules.txt").to_string_lossy().into_owned();
+            let response = call(
+                &s,
+                "agent_start",
+                json!({"rules": rules, "agent": "t", "civs": 8, "choices": {"tribe": 9}}),
+            );
+            assert!(
+                error_text(&response).contains("2..7 civilizations"),
+                "{response}"
+            );
+            std::fs::remove_dir_all(dir).unwrap();
+            done.send(()).unwrap();
+        });
+        wait.recv_timeout(std::time::Duration::from_secs(60))
+            .expect("agent_start did not return");
+    }
+
     #[test]
     fn campaign_run_is_byte_identical_and_resumes_from_inline_checkpoints() {
         let rules = fixtures()

@@ -18,6 +18,7 @@ use crate::{Civ, MapState, Unit, WorldState};
 pub const INITIALIZATION_VERSION: u32 = 1;
 /// The descriptor version of a game with new-game choices.
 pub const OPTIONS_VERSION: u32 = 2;
+pub(crate) const SETUP_RANGE: &str = "new game requires 2..7 civilizations and difficulty 0..5";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NewGameConfig {
@@ -118,7 +119,7 @@ impl NewGameConfig {
 
 pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, String> {
     if !(2..=7).contains(&config.civilizations) || config.difficulty > 5 {
-        return Err("new game requires 2..7 civilizations and difficulty 0..5".into());
+        return Err(SETUP_RANGE.into());
     }
     if !rules.terrain_semantic_ok() {
         return Err("generated surface games require the standard 11 base terrain IDs".into());

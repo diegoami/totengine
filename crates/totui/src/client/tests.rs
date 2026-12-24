@@ -10971,7 +10971,7 @@ mod new_game {
         walk_to(&mut c, Step::LeaderName);
         edit(&mut c, "abcdefghijklmnopqrstuvwx");
         key(&mut c, "Enter");
-        assert!(c.status.contains("at most 23 bytes"), "{}", c.status);
+        assert!(c.status.contains("at most 23 characters"), "{}", c.status);
         assert_eq!(step(&c), Step::LeaderName);
         edit(&mut c, "  ");
         key(&mut c, "Enter");
@@ -10982,25 +10982,39 @@ mod new_game {
     #[test]
     fn a_long_name_leaves_the_tribe_alone_in_the_menu_bar() {
         let f = Fixture::new();
-        let c = f.client();
-        let shown = |title: &str| {
-            let mut draws = Vec::new();
-            c.menu_bar_draw(&mut draws, title);
-            draws
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::LeaderName);
+        edit(&mut c, "Ann of the Hill");
+        finish(&mut c);
+        ready(&mut c);
+        let bar = |c: &Client| {
+            c.frame()
+                .draws
                 .iter()
                 .find_map(|d| match d {
-                    Draw::Text { text, .. } => Some(text.clone()),
+                    Draw::Text { text, y, .. } if *y == 8. => Some(text.clone()),
                     _ => None,
                 })
                 .unwrap()
         };
-        assert_eq!(
-            shown("Caesar of the Romans · 4000 B.C."),
-            "Caesar of the Romans · 4000 B.C."
+        assert!(
+            bar(&c).starts_with("Ann of the Hill of the People 0"),
+            "{}",
+            bar(&c)
         );
-        assert_eq!(
-            shown("Maximiliana Wilhelmina of the Carthaginians · 4000 B.C."),
-            "Carthaginians · 4000 B.C."
+        // A tribe name long enough to overflow, which the fixture's are not.
+        c.loaded
+            .as_mut()
+            .unwrap()
+            .session
+            .edit_world_for_tests(|w, _| {
+                let me = w.civs.iter_mut().find(|e| e.style.is_some() && e.id == 1);
+                me.unwrap().plural = "Carthaginians of the Far Shore".into();
+            });
+        assert!(
+            bar(&c).starts_with("Carthaginians of the Far Shore"),
+            "{}",
+            bar(&c)
         );
     }
 

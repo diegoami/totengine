@@ -279,16 +279,21 @@ fn a_restarted_tribe_takes_a_name_no_living_tribe_has() {
 }
 
 #[test]
-fn a_new_civ_is_named_only_in_a_game_with_tribes() {
+fn a_new_civ_takes_its_leaders_name_or_the_label_of_its_slot() {
     let rules = rules();
     for (options, named) in [(player(9), true), (Options::default(), false)] {
         let mut g = Game::generated(config(options), rules.clone()).unwrap();
         g.world.civs.retain(|c| c.id != 6);
         g.world.ai_state.leader_ids[6] = 12;
         name_new_civ(&mut g.world, &rules, 6);
-        assert_eq!(g.world.civ_name(6) == "People 12", named);
+        let wanted = if named { "People 12" } else { "Civilization 6" };
+        assert_eq!(g.world.civ_name(6), wanted);
         // The list stays in slot order.
         assert!(g.world.civs.windows(2).all(|w| w[0].id < w[1].id));
+        // An entry the slot already has is left alone without tribes.
+        let before = g.world.civs.clone().len();
+        name_new_civ(&mut g.world, &rules, 6);
+        assert_eq!(g.world.civs.len(), before);
     }
 }
 
@@ -342,18 +347,9 @@ fn barbarian_activity_reaches_the_world() {
     }
 }
 
-/// The civil war of a captured capital names its new civ (the capture code runs it).
-#[test]
-fn a_civil_war_names_the_new_civ_after_its_leader() {
-    let rules = rules();
-    let mut c = config(Options {
-        barbarians: 0,
-        shape: Default::default(),
-        tribes: Tribes::Rivals,
-    });
-    c.civilizations = 3;
-    let mut g = Game::generated(c, rules.clone()).unwrap();
-    let w = &mut g.world;
+/// Give civ 2 eight cities and capture its capital for civ 1, which starts a civil war; returns
+/// the new civ's slot.
+fn start_civil_war(w: &mut crate::WorldState, rules: &Rules) -> u8 {
     let sites: Vec<(u16, u16)> = (0..w.map.stored_h as u16)
         .flat_map(|y| (0..w.map.stored_w as u16).map(move |x| (2 * x + (y & 1), y)))
         .filter(|&(x, y)| w.map.terrain_at(x, y) != Some(10))
@@ -361,7 +357,7 @@ fn a_civil_war_names_the_new_civ_after_its_leader() {
         .take(8)
         .collect();
     for &(x, y) in &sites {
-        w.create_city(&rules, 2, x, y).unwrap();
+        w.create_city(rules, 2, x, y).unwrap();
     }
     w.refresh_city_statistics();
     w.ai_state.power_ranks = [0, 1, 7, 3, 4, 5, 6, 0];
@@ -373,10 +369,22 @@ fn a_civil_war_names_the_new_civ_after_its_leader() {
         .unwrap();
     let alive = w.ai_state.alive_mask;
     let ctx = w.capture_context(2);
-    w.capital_phase(&rules, capital, 1, 0, &ctx);
+    w.capital_phase(rules, capital, 1, 0, &ctx);
     let born = w.ai_state.alive_mask & !alive;
     assert_eq!(born.count_ones(), 1, "a civil war");
-    let new = born.trailing_zeros() as u8;
+    born.trailing_zeros() as u8
+}
+
+#[test]
+fn a_civil_war_names_the_new_civ_after_its_leader() {
+    let rules = rules();
+    let c = config(Options {
+        tribes: Tribes::Rivals,
+        ..Options::default()
+    });
+    let mut g = Game::generated(c, rules.clone()).unwrap();
+    let new = start_civil_war(&mut g.world, &rules);
+    let w = &g.world;
     let leader = w.ai_state.leader_ids[usize::from(new)] as usize;
     assert_eq!(w.civ_name(new), format!("People {leader}"));
     assert!(w
@@ -384,6 +392,86 @@ fn a_civil_war_names_the_new_civ_after_its_leader() {
         .iter()
         .filter(|c| c.id != new)
         .all(|c| c.plural != w.civ_name(new)));
+}
+
+/// #771: without tribes the new civ is labelled like the others, and can be a contact.
+#[test]
+fn a_civil_war_without_tribes_labels_the_new_civ() {
+    let rules = rules();
+    let mut s = HumanSession::generated(config(Options::default()), rules.clone(), 1).unwrap();
+    settle(&mut s);
+    let mut new = 0;
+    s.edit_world_for_tests(|w, _| {
+        new = start_civil_war(w, &rules);
+        w.diplomacy[1][usize::from(new)] |= 1;
+    });
+    assert!(new > 3, "a slot the game started without: {new}");
+    let label = format!("Civilization {new}");
+    let (name, names, ordered) = peek(&mut s, |w| {
+        let entry = w.civs.iter().find(|e| e.id == new).unwrap();
+        (
+            w.civ_name(new),
+            entry.names.clone(),
+            w.civs.windows(2).all(|p| p[0].id < p[1].id),
+        )
+    });
+    assert_eq!(
+        (name.as_str(), names),
+        (label.as_str(), vec![label.clone()])
+    );
+    assert!(ordered);
+    let contacts = s.view().contacts;
+    assert!(
+        contacts
+            .iter()
+            .any(|k| k.civilization == new && k.name == label),
+        "{contacts:?}"
+    );
+}
+
+/// A damaged setup with more civilizations than slots is refused, not drawn for ever.
+#[test]
+fn too_many_civilizations_are_refused_and_never_hang() {
+    let (done, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let rules = rules();
+        let good = config(player(9));
+        let checkpoint = HumanSession::generated(good, rules.clone(), 3)
+            .unwrap()
+            .checkpoint("x");
+        for civilizations in [8, 255, 0, 1] {
+            let mut c = good;
+            c.civilizations = civilizations;
+            let read = NewGameConfig::from_descriptor(&c.descriptor()).unwrap();
+            assert!(c.slots(&rules).is_err());
+            assert!(HumanSession::generated(read, rules.clone(), 3).is_err());
+            assert!(Game::generated_human(read, rules.clone(), 3).is_err());
+            let damaged = checkpoint.replace(&good.descriptor(), &c.descriptor());
+            assert_ne!(damaged, checkpoint);
+            let why = HumanSession::restore(rules.clone(), "x", &damaged)
+                .err()
+                .unwrap();
+            assert!(why.contains("2..7 civilizations"), "{why}");
+        }
+        done.send(()).unwrap();
+    });
+    wait.recv_timeout(std::time::Duration::from_secs(60))
+        .expect("the slot draw did not end");
+}
+
+/// 23 characters, as the original's one byte per letter allows.
+#[test]
+fn a_leader_name_is_counted_in_characters() {
+    let name = "é".repeat(23);
+    assert_eq!(Name::new(&name).unwrap().as_str(), name);
+    assert!(Name::new(&"é".repeat(24)).is_err());
+    let mut c = config(player(9));
+    let Tribes::Player(mut p) = c.options.tribes else {
+        unreachable!()
+    };
+    p.name = Some(Name::new(&name).unwrap());
+    c.options.tribes = Tribes::Player(p);
+    assert_eq!(NewGameConfig::from_descriptor(&c.descriptor()).unwrap(), c);
 }
 
 #[test]

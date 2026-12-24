@@ -16,8 +16,10 @@ use crate::restart::{leader_rows, LeaderRow, LEADERS};
 use crate::worldgen::Shape;
 use crate::{Civ, WorldState};
 
-/// The original's name box holds 23 characters.
-pub const NAME_BYTES: usize = 23;
+/// The original's name box holds 23 characters (one byte each in its Latin-1 text).
+pub const NAME_CHARS: usize = 23;
+/// What 23 characters can take in UTF-8.
+const NAME_BYTES: usize = 4 * NAME_CHARS;
 
 /// City styles the original's dialog offers (rows of the `Cities` sheet).
 pub const CITY_STYLES: u8 = 4;
@@ -43,11 +45,14 @@ pub struct Name {
 }
 
 impl Name {
-    /// 1 to 23 bytes, no control characters, not only blanks.
+    /// 1 to 23 characters, no control characters, not only blanks.
     pub fn new(text: &str) -> Result<Self, String> {
-        if text.trim().is_empty() || text.len() > NAME_BYTES || text.chars().any(char::is_control) {
+        if text.trim().is_empty()
+            || text.chars().count() > NAME_CHARS
+            || text.chars().any(char::is_control)
+        {
             return Err(format!(
-                "a leader name is 1 to {NAME_BYTES} bytes without control characters"
+                "a leader name is 1 to {NAME_CHARS} characters without control characters"
             ));
         }
         let mut bytes = [0; NAME_BYTES];
@@ -304,6 +309,11 @@ impl NewGameConfig {
         if tribes(rules).is_empty() {
             return Err("tribes need the 21-row leader table of the rules".into());
         }
+        // Refused here too, with `generate`'s words: the sessions ask for the slots before they
+        // generate, and the draw below never ends with more civilizations than slots.
+        if !(2..=7).contains(&self.civilizations) {
+            return Err(crate::newgame::SETUP_RANGE.into());
+        }
         let Some(human) = self.tribe_slot(rules) else {
             return Ok((1..=self.civilizations).collect());
         };
@@ -337,13 +347,7 @@ fn seat(world: &mut WorldState, civ: u8, leader: u8, row: &LeaderRow, female: bo
         unit_count: world.units.iter().filter(|u| u.owner == civ).count(),
         style: Some(row.style),
     };
-    match world.civs.iter_mut().find(|e| e.id == civ) {
-        Some(e) => *e = entry,
-        None => {
-            let at = world.civs.partition_point(|e| e.id < civ);
-            world.civs.insert(at, entry);
-        }
-    }
+    insert(world, entry);
 }
 
 fn leader_name(row: &LeaderRow, female: bool) -> &str {
@@ -400,30 +404,49 @@ pub(crate) fn apply(
     Ok(())
 }
 
-/// In a game with tribes, name the tribe of `civ` after its leader id and gender flag: the civil
-/// war's new civ. Games without tribes are left alone.
+/// Name the civil war's new civ: in a game with tribes after its leader id and gender flag; else,
+/// when the slot has no entry (#771), `Civilization N` like the others. A save or scenario has an
+/// entry for every slot, so this changes nothing there.
 pub(crate) fn name_new_civ(world: &mut WorldState, rules: &Rules, civ: u8) {
-    if !world.has_tribes() {
-        return;
-    }
     let c = usize::from(civ);
-    let rows = tribe_rows(rules);
-    let Some(leader) = usize::try_from(world.ai_state.leader_ids[c])
-        .ok()
-        .filter(|&l| l < LEADERS && !rows[l].names[2].is_empty())
-    else {
-        return;
-    };
-    let female = world.ai_state.civ_flags[c] & 0x200 != 0;
-    let row = &rows[leader];
-    seat(
-        world,
-        civ,
-        leader as u8,
-        row,
-        female,
-        leader_name(row, female),
-    );
+    if world.has_tribes() {
+        let rows = tribe_rows(rules);
+        if let Some(leader) = usize::try_from(world.ai_state.leader_ids[c])
+            .ok()
+            .filter(|&l| l < LEADERS && !rows[l].names[2].is_empty())
+        {
+            let female = world.ai_state.civ_flags[c] & 0x200 != 0;
+            let row = &rows[leader];
+            let name = leader_name(row, female);
+            seat(world, civ, leader as u8, row, female, name);
+            return;
+        }
+    }
+    if world.civs.iter().all(|e| e.id != civ) {
+        let label = format!("Civilization {civ}");
+        let unit_count = world.units.iter().filter(|u| u.owner == civ).count();
+        insert(
+            world,
+            Civ {
+                id: civ,
+                names: vec![label.clone()],
+                plural: label,
+                unit_count,
+                style: None,
+            },
+        );
+    }
+}
+
+/// Replace the entry of its slot, or add one; the list stays in slot order.
+fn insert(world: &mut WorldState, entry: Civ) {
+    match world.civs.iter_mut().find(|e| e.id == entry.id) {
+        Some(e) => *e = entry,
+        None => {
+            let at = world.civs.partition_point(|e| e.id < entry.id);
+            world.civs.insert(at, entry);
+        }
+    }
 }
 
 impl WorldState {

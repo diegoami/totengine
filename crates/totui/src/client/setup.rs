@@ -1,0 +1,728 @@
+//! The original's new-game boxes, one after another (#567): size, the custom-world boxes,
+//! difficulty, competition, barbarians, gender, tribe, leader name and city style, with Back.
+//! The order is the original's (`docs/tracks/fragments/L.md`); the game is started from the
+//! choices at the end, and they are remembered for the next time.
+//!
+//! The wording is read from the player's installation (`Game.txt`, `Labels.txt`) when the
+//! sequence opens; without it, as with the open demo, the client's own words are shown. The
+//! world settings are ours, as the generator is, and the boxes say so.
+
+use std::path::Path;
+
+use engine::tribes::{self, Name, Options, Player, Tribe, Tribes, NAME_CHARS};
+use engine::worldgen::{Shape, WorldConfig};
+
+use super::ending::{game_box, GameBox};
+use super::style;
+use super::*;
+
+/// The original's map sizes (`@SIZEOFMAP`), as this engine's logical width and height.
+const SIZES: [(u16, u16); 3] = [(80, 50), (100, 80), (150, 120)];
+/// The land percentages of the land-mass box; the middle one is today's default.
+const LAND: [u8; 3] = [30, 47, 65];
+
+/// The rows preselected the first time: the original's own dialog defaults (owner decision,
+/// 2026-12-23), so accepting every box is not Quick Start's game. Barbarians are the one that
+/// differs from it in play (row 2, Restless Tribes); `barbarians: 0` would make it neutral.
+const PRESELECTED: storage::NewGameMemory = storage::NewGameMemory {
+    size: 1,
+    mass: 1,
+    form: 1,
+    climate: 1,
+    temperature: 1,
+    age: 1,
+    barbarians: 2,
+    female: false,
+    tribe: 0,
+    name: None,
+    style: None,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Step {
+    Size,
+    LandMass,
+    LandForm,
+    Climate,
+    Temperature,
+    Age,
+    Difficulty,
+    Competition,
+    Barbarians,
+    Gender,
+    Tribe,
+    LeaderName,
+    CityStyle,
+}
+
+/// Everything the boxes choose.
+pub(super) struct Wizard {
+    steps: Vec<Step>,
+    at: usize,
+    resources: Resources,
+    atlas: Atlas,
+    words: Option<String>,
+    tribes: Vec<Tribe>,
+    pub(super) size: usize,
+    pub(super) mass: usize,
+    pub(super) form: usize,
+    pub(super) climate: usize,
+    pub(super) temperature: usize,
+    pub(super) age: usize,
+    pub(super) difficulty: u8,
+    pub(super) civs: u8,
+    pub(super) barbarians: u8,
+    pub(super) female: bool,
+    pub(super) tribe: usize,
+    /// `None`: the tribe's own name for the gender.
+    pub(super) name: Option<String>,
+    pub(super) style: u8,
+}
+
+impl Wizard {
+    pub(super) fn step(&self) -> Step {
+        self.steps[self.at]
+    }
+
+    fn default_name(&self) -> String {
+        self.tribes.get(self.tribe).map_or_else(String::new, |t| {
+            if self.female {
+                t.female_name.clone()
+            } else {
+                t.male_name.clone()
+            }
+        })
+    }
+
+    fn box_of(&self, key: &str) -> Option<GameBox> {
+        game_box(self.words.as_deref()?, key)
+    }
+
+    /// The box's title and its `count` choices, from the install when it has them.
+    fn wording(&self, key: &str, title: &str, ours: &[&str]) -> (String, Vec<String>) {
+        let found = self.box_of(key);
+        let title = found
+            .as_ref()
+            .and_then(|b| b.title.clone())
+            .unwrap_or_else(|| title.into());
+        let choices = found
+            .map(|b| {
+                if b.options.is_empty() {
+                    b.text
+                } else {
+                    b.options
+                }
+            })
+            .filter(|c| c.len() == ours.len())
+            .unwrap_or_else(|| ours.iter().map(|&s| s.into()).collect());
+        (title, choices)
+    }
+
+    /// Title and rows of the current step; empty rows for the name box.
+    fn page(&self) -> (String, Vec<String>) {
+        match self.step() {
+            Step::Size => self.wording(
+                "SIZEOFMAP",
+                "Select Size of World",
+                &["Small (40x50)", "Normal (50x80)", "Large (75x120)"],
+            ),
+            Step::LandMass => self.wording(
+                "CUSTOMLAND",
+                "Customize: Land Mass",
+                &["Small", "Normal", "Large"],
+            ),
+            Step::LandForm => self.wording(
+                "CUSTOMFORM",
+                "Customize: Land Form",
+                &["Archipelago", "Varied", "Continents"],
+            ),
+            Step::Climate => self.wording(
+                "CUSTOMCLIMATE",
+                "Customize: Climate",
+                &["Arid", "Normal", "Wet"],
+            ),
+            Step::Temperature => self.wording(
+                "CUSTOMTEMP",
+                "Customize: Temperature",
+                &["Cool", "Temperate", "Warm"],
+            ),
+            Step::Age => self.wording(
+                "CUSTOMAGE",
+                "Customize: Age",
+                &["3 billion years", "4 billion years", "5 billion years"],
+            ),
+            Step::Difficulty => self.wording(
+                "DIFFICULTY",
+                "Select Difficulty Level",
+                &[
+                    "Chieftain (easiest)",
+                    "Warlord",
+                    "Prince",
+                    "King",
+                    "Emperor",
+                    "Deity (toughest)",
+                ],
+            ),
+            Step::Competition => {
+                let (title, mut rows) = self.wording(
+                    "ENEMIES",
+                    "Select Level Of Competition",
+                    &[
+                        "7 Civilizations",
+                        "6 Civilizations",
+                        "5 Civilizations",
+                        "4 Civilizations",
+                        "3 Civilizations",
+                    ],
+                );
+                // ToTEngine also allows a game of two.
+                rows.push("2 Civilizations".into());
+                (title, rows)
+            }
+            Step::Barbarians => self.wording(
+                "BARBARITY",
+                "Select Level Of Barbarian Activity",
+                &[
+                    "Villages Only",
+                    "Roving Bands",
+                    "Restless Tribes",
+                    "Raging Hordes",
+                ],
+            ),
+            Step::Gender => self.wording("GENDER", "Select Gender", &["Male", "Female"]),
+            Step::Tribe => (
+                self.box_of("TRIBE")
+                    .and_then(|b| b.title)
+                    .unwrap_or_else(|| "Select Your Tribe".into()),
+                self.tribes.iter().map(|t| t.plural.clone()).collect(),
+            ),
+            Step::LeaderName => (
+                self.box_of("NAME")
+                    .and_then(|b| b.title)
+                    .unwrap_or_else(|| "Please Enter Your Name".into()),
+                Vec::new(),
+            ),
+            Step::CityStyle => {
+                let ours = [
+                    "Bronze Age Monolith",
+                    "Classical Forum",
+                    "Far East Pavilion",
+                    "Medieval Castle",
+                ];
+                let rows = ours
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &ours)| {
+                        self.resources
+                            .labels
+                            .as_ref()
+                            .and_then(|l| l.get(246 + i))
+                            .unwrap_or(ours)
+                            .to_string()
+                    })
+                    .collect();
+                (
+                    self.box_of("CUSTOMCITY")
+                        .and_then(|b| b.title)
+                        .unwrap_or_else(|| "Select Your City Style".into()),
+                    rows,
+                )
+            }
+        }
+    }
+
+    pub(super) fn title(&self) -> String {
+        self.page().0
+    }
+
+    /// The row of the current step's choice.
+    fn selected(&self) -> usize {
+        match self.step() {
+            Step::Size => self.size,
+            Step::LandMass => self.mass,
+            Step::LandForm => self.form,
+            Step::Climate => self.climate,
+            Step::Temperature => self.temperature,
+            Step::Age => self.age,
+            Step::Difficulty => usize::from(self.difficulty),
+            Step::Competition => usize::from(7 - self.civs),
+            Step::Barbarians => usize::from(self.barbarians),
+            Step::Gender => usize::from(self.female),
+            Step::Tribe => self.tribe,
+            Step::LeaderName => 0,
+            Step::CityStyle => usize::from(self.style),
+        }
+    }
+
+    fn select(&mut self, row: usize) {
+        if row >= self.page().1.len() {
+            return;
+        }
+        match self.step() {
+            Step::Size => self.size = row,
+            Step::LandMass => self.mass = row,
+            Step::LandForm => self.form = row,
+            Step::Climate => self.climate = row,
+            Step::Temperature => self.temperature = row,
+            Step::Age => self.age = row,
+            Step::Difficulty => self.difficulty = row as u8,
+            Step::Competition => self.civs = 7 - row as u8,
+            Step::Barbarians => self.barbarians = row as u8,
+            Step::Gender => self.female = row == 1,
+            Step::Tribe => {
+                if row != self.tribe {
+                    self.tribe = row;
+                    // Both boxes that follow are prefilled from the tribe.
+                    self.name = None;
+                    self.style = self.tribes[row].style;
+                }
+            }
+            Step::LeaderName => {}
+            Step::CityStyle => self.style = row as u8,
+        }
+    }
+
+    /// Whether the box has the original's "Random" button.
+    fn random(&self) -> bool {
+        matches!(
+            self.step(),
+            Step::LandMass
+                | Step::LandForm
+                | Step::Climate
+                | Step::Temperature
+                | Step::Age
+                | Step::Competition
+                | Step::Barbarians
+        )
+    }
+
+    /// The "Random" button, with the original's ranges; `draw` is a random number.
+    fn pick_random(&mut self, draw: u32) {
+        let three = (draw % 3) as usize;
+        match self.step() {
+            Step::LandMass => self.mass = three,
+            Step::LandForm => self.form = three,
+            Step::Climate => self.climate = three,
+            Step::Temperature => self.temperature = three,
+            Step::Age => self.age = three,
+            Step::Competition => self.civs = (draw % 5) as u8 + 3,
+            Step::Barbarians => {
+                self.barbarians = match self.difficulty {
+                    0 | 1 => self.difficulty + (draw % 2) as u8,
+                    2..=4 => 1 + (draw % 3) as u8,
+                    _ => 2 + (draw % 2) as u8,
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The lines under the box, for what is not in it.
+    fn notes(&self) -> &'static [&'static str] {
+        match self.step() {
+            Step::Size => &[
+                "Not supported: the Extended, Fantasy and Science Fiction games, custom",
+                "rules and ready-made maps.",
+            ],
+            Step::LandMass | Step::LandForm | Step::Climate | Step::Temperature | Step::Age => &[
+                "ToTEngine's world generator is its own, not the original's: what each",
+                "setting does here is our design. The middle one is the usual world.",
+            ],
+            Step::Tribe => &["Custom tribes are not supported."],
+            Step::LeaderName => &["Up to 23 characters; leave it empty for the tribe's own."],
+            _ if self.tribes.is_empty() && self.step() == Step::Barbarians => {
+                &["These rules have no full leader table: no tribe to choose."]
+            }
+            _ => &[],
+        }
+    }
+
+    fn options(&self) -> Result<Options, String> {
+        let shape = Shape {
+            form: self.form as i8 - 1,
+            climate: self.climate as i8 - 1,
+            temperature: self.temperature as i8 - 1,
+            age: self.age as i8 - 1,
+        };
+        let tribes = match self.tribes.get(self.tribe) {
+            None => Tribes::None,
+            Some(t) => Tribes::Player(Player {
+                leader: t.leader,
+                female: self.female,
+                style: (self.style != t.style).then_some(self.style),
+                name: match &self.name {
+                    Some(n) if *n != self.default_name() => Some(Name::new(n)?),
+                    _ => None,
+                },
+            }),
+        };
+        Ok(Options {
+            barbarians: self.barbarians,
+            tribes,
+            shape,
+        })
+    }
+}
+
+/// The column of a city picture: the original's size steps, which differ by row (the extra
+/// step it gives a capital is not drawn).
+fn city_column(row: u8, size: u16) -> u8 {
+    let steps = match row {
+        0..=3 => [3, 5, 7],
+        4 => [4, 7, 10],
+        _ => [4, 10, 18],
+    };
+    steps.iter().filter(|&&s| size > s).count() as u8
+}
+
+/// Two columns of tribes, and one of everything else.
+fn row_rect(step: Step, row: usize) -> (f64, f64, f64, f64) {
+    if step == Step::Tribe {
+        (
+            212. + (row / 11) as f64 * 302.,
+            170. + (row % 11) as f64 * 29.,
+            298.,
+            27.,
+        )
+    } else {
+        (212., 170. + row as f64 * 29., 600., 27.)
+    }
+}
+
+impl Client {
+    /// The player's `Game.txt`, for the boxes before a game is loaded.
+    fn setup_words(&self, resources: &Resources) -> Option<String> {
+        let home = self.home.trim();
+        if home.is_empty() {
+            return None;
+        }
+        [resources.profile.as_str(), "Original"]
+            .iter()
+            .find_map(|folder| {
+                std::fs::read(Path::new(home).join(folder).join("Game.txt"))
+                    .ok()
+                    .map(|bytes| tot_kit::latin1(&bytes))
+            })
+    }
+
+    /// The sprite of a city of `owner`: the picture of its style and era in a game with tribes,
+    /// else the plain one for `large`.
+    pub(super) fn city_sprite(&self, owner: u8, size: u16, large: bool) -> String {
+        let styled = self.loaded.as_ref().and_then(|l| {
+            let row = l.session.city_rows()[usize::from(owner & 7)]?;
+            let name = format!("city-{row}-{}", city_column(row, size));
+            l.atlas.sprites.contains_key(&name).then_some(name)
+        });
+        styled.unwrap_or_else(|| format!("city-{}", u8::from(large)))
+    }
+
+    /// "Leader of the People" for the title, in a game with tribes.
+    pub(super) fn tribe_name(&self) -> Option<String> {
+        let (leader, plural) = self.loaded.as_ref()?.session.tribe()?;
+        Some(format!("{leader} of the {plural}"))
+    }
+
+    /// Open the sequence; `custom_world` adds the original's "Customize World" boxes.
+    pub(super) fn open_wizard(&mut self, custom_world: bool) -> Result<(), String> {
+        if self.loaded.is_some() {
+            return Err("Start a new game from the Game menu first".into());
+        }
+        let (resources, atlas) = self.load_resources()?;
+        let words = self.setup_words(&resources);
+        let tribes = tribes::tribes(&resources.rules);
+        let memory = storage::load_setup_memory(&self.saves).and_then(|m| m.new_game);
+        // The last choices, else the preselected rows.
+        let m = memory.unwrap_or(PRESELECTED);
+        let tribe = usize::from(m.tribe).min(tribes.len().saturating_sub(1));
+        let style = m
+            .style
+            .or_else(|| tribes.get(tribe).map(|t| t.style))
+            .unwrap_or(0);
+        let mut steps = vec![Step::Size];
+        if custom_world {
+            steps.extend([
+                Step::LandMass,
+                Step::LandForm,
+                Step::Climate,
+                Step::Temperature,
+                Step::Age,
+            ]);
+        }
+        steps.extend([Step::Difficulty, Step::Competition, Step::Barbarians]);
+        if !tribes.is_empty() {
+            steps.extend([Step::Gender, Step::Tribe, Step::LeaderName, Step::CityStyle]);
+        }
+        // Without the custom-world boxes the world is the usual one.
+        let shaped = |v: u8| if custom_world { usize::from(v) } else { 1 };
+        self.wizard = Some(Box::new(Wizard {
+            steps,
+            at: 0,
+            resources,
+            atlas,
+            words,
+            tribes,
+            size: usize::from(m.size),
+            mass: shaped(m.mass),
+            form: shaped(m.form),
+            climate: shaped(m.climate),
+            temperature: shaped(m.temperature),
+            age: shaped(m.age),
+            difficulty: self.difficulty,
+            civs: self.civs,
+            barbarians: m.barbarians,
+            female: m.female,
+            tribe,
+            name: m.name,
+            style,
+        }));
+        self.editing = "home".into();
+        self.open(Modal::Wizard);
+        self.enter_step();
+        Ok(())
+    }
+
+    /// Prepare the field and focus of the step just shown.
+    fn enter_step(&mut self) {
+        self.modal_id += 1;
+        let Some(w) = self.wizard.as_deref() else {
+            return;
+        };
+        self.entry = match w.step() {
+            Step::LeaderName => w.name.clone().unwrap_or_else(|| w.default_name()),
+            _ => String::new(),
+        };
+        // Focus starts on OK, after the rows.
+        self.focus_button = w.page().1.len();
+    }
+
+    pub(super) fn wizard_action(&mut self, a: Action) -> Result<(), String> {
+        let Some(w) = self.wizard.as_deref_mut() else {
+            self.modal = None;
+            return Ok(());
+        };
+        match a {
+            Action::Pick(row) => {
+                w.select(row);
+                // The rows do not move; focus stays where the click or Tab put it.
+                Ok(())
+            }
+            Action::WizardRandom => {
+                let mut bytes = [0; 4];
+                getrandom::fill(&mut bytes).map_err(|e| format!("Randomness unavailable: {e}"))?;
+                w.pick_random(u32::from_le_bytes(bytes));
+                Ok(())
+            }
+            Action::Cancel => {
+                if w.step() == Step::LeaderName {
+                    keep_name(w, &self.entry);
+                }
+                if w.at == 0 {
+                    self.wizard = None;
+                    self.modal = None;
+                    self.focus_button = 0;
+                } else {
+                    w.at -= 1;
+                    self.enter_step();
+                }
+                Ok(())
+            }
+            Action::Accept => {
+                if w.step() == Step::LeaderName {
+                    let typed = self.entry.trim();
+                    if !typed.is_empty() && Name::new(typed).is_err() {
+                        return Err(format!(
+                            "A leader name has at most {NAME_CHARS} characters, without control characters."
+                        ));
+                    }
+                    keep_name(w, &self.entry);
+                }
+                if w.at + 1 < w.steps.len() {
+                    w.at += 1;
+                    self.enter_step();
+                    Ok(())
+                } else {
+                    self.start_wizard_game()
+                }
+            }
+            _ => Ok(()),
+        }
+    }
+
+    pub(super) fn wizard_key(&mut self, key: &str) -> Result<(), String> {
+        match key {
+            "Enter" => {
+                let action = self
+                    .buttons()
+                    .get(self.focus_button)
+                    .map(|b| b.action.clone());
+                match action {
+                    Some(Action::Pick(row)) => {
+                        self.wizard_action(Action::Pick(row))?;
+                        self.wizard_action(Action::Accept)
+                    }
+                    Some(a @ (Action::Cancel | Action::WizardRandom)) => self.wizard_action(a),
+                    _ => self.wizard_action(Action::Accept),
+                }
+            }
+            "Escape" => self.wizard_action(Action::Cancel),
+            "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" => {
+                let Some(w) = self.wizard.as_deref_mut() else {
+                    return Ok(());
+                };
+                let count = w.page().1.len();
+                if count == 0 {
+                    return Ok(());
+                }
+                let at = w.selected() as isize;
+                let step: isize = match key {
+                    "ArrowUp" => -1,
+                    "ArrowDown" => 1,
+                    "ArrowLeft" if w.step() == Step::Tribe => -11,
+                    "ArrowRight" if w.step() == Step::Tribe => 11,
+                    _ => 0,
+                };
+                let to = (at + step).clamp(0, count as isize - 1);
+                w.select(to as usize);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    pub(super) fn wizard_buttons(&self) -> Vec<Button> {
+        let Some(w) = self.wizard.as_deref() else {
+            return Vec::new();
+        };
+        let step = w.step();
+        let selected = w.selected();
+        let mut out: Vec<Button> = w
+            .page()
+            .1
+            .iter()
+            .enumerate()
+            .map(|(row, label)| {
+                let (x, y, width, h) = row_rect(step, row);
+                let mark = if row == selected { "●" } else { "○" };
+                Button {
+                    x,
+                    y,
+                    w: width,
+                    h,
+                    label: format!("{mark} {label}"),
+                    action: Action::Pick(row),
+                }
+            })
+            .collect();
+        let mut add = |x: f64, width: f64, label: &str, action| {
+            out.push(Button {
+                x,
+                y: 595.,
+                w: width,
+                h: 40.,
+                label: label.into(),
+                action,
+            })
+        };
+        let last = w.at + 1 == w.steps.len();
+        add(
+            212.,
+            240.,
+            if last {
+                "Start game [Enter]"
+            } else {
+                "OK [Enter]"
+            },
+            Action::Accept,
+        );
+        if w.random() {
+            add(462., 100., "Random", Action::WizardRandom);
+        }
+        add(
+            572.,
+            240.,
+            if w.at == 0 {
+                "Close [Esc]"
+            } else {
+                "Back [Esc]"
+            },
+            Action::Cancel,
+        );
+        out
+    }
+
+    pub(super) fn wizard_draws(&self, draws: &mut Vec<Draw>) {
+        let Some(w) = self.wizard.as_deref() else {
+            return;
+        };
+        for (i, line) in w.notes().iter().enumerate() {
+            draws.push(text(
+                212.,
+                530. + i as f64 * 20.,
+                line,
+                style::TYPE_SMALL,
+                style::TEXT,
+            ));
+        }
+        if w.step() == Step::LeaderName {
+            draws.push(text(212., 200., "Name:", style::TYPE_BODY, style::TEXT));
+        }
+    }
+
+    fn start_wizard_game(&mut self) -> Result<(), String> {
+        let seed = self
+            .seed
+            .parse::<u32>()
+            .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
+        let Some(w) = self.wizard.as_deref() else {
+            return Ok(());
+        };
+        let (width, height) = SIZES[w.size.min(2)];
+        let config = NewGameConfig {
+            world: WorldConfig {
+                width,
+                height,
+                seed,
+                land_percent: LAND[w.mass.min(2)],
+            },
+            gameplay_seed: seed,
+            civilizations: w.civs,
+            difficulty: w.difficulty,
+            options: w.options()?,
+        };
+        let human = config
+            .tribe_slot(&w.resources.rules)
+            .unwrap_or_else(|| self.human.min(w.civs));
+        // A failed start (no room for every civilization, say) keeps the boxes open.
+        let session = HumanSession::generated(config, w.resources.rules.clone(), human)?;
+        let memory = storage::NewGameMemory {
+            size: w.size as u8,
+            mass: w.mass as u8,
+            form: w.form as u8,
+            climate: w.climate as u8,
+            temperature: w.temperature as u8,
+            age: w.age as u8,
+            barbarians: w.barbarians,
+            female: w.female,
+            tribe: w.tribe as u8,
+            name: w.name.clone(),
+            style: (!w.tribes.is_empty()).then_some(w.style),
+        };
+        let (civs, difficulty) = (w.civs, w.difficulty);
+        let w = self.wizard.take().ok_or("no new game")?;
+        // The tribe decides this game's slot; the setup screen keeps its own "Human" choice,
+        // within the civilizations of a plain start.
+        (self.civs, self.difficulty) = (civs, difficulty);
+        self.human = self.human.min(civs);
+        self.modal = None;
+        self.entry.clear();
+        self.begin(session, w.resources, w.atlas)?;
+        self.remember_setup(Some(memory));
+        Ok(())
+    }
+}
+
+/// The typed name; empty, or the tribe's own, is "not chosen".
+fn keep_name(w: &mut Wizard, typed: &str) {
+    let typed = typed.trim();
+    w.name = (!typed.is_empty() && typed != w.default_name()).then(|| typed.to_string());
+}

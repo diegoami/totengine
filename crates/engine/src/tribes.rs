@@ -1,0 +1,482 @@
+//! The original's new-game choices that concern civilizations (#567): barbarian activity, tribes,
+//! the human's leader, gender and city style. The native meanings (dialog writes at `0x415b74`,
+//! rival slots at `0x417258`, the rival leader pick inside `0x488499`, the city-picture row at
+//! `0x5381a5`) are read in the disassembly, not executed by a probe; the design is in
+//! `docs/tracks/fragments/L.md`.
+//!
+//! **Engine policy:** the rival slot and leader draws use their own stream seeded from the
+//! gameplay seed, so placement and combat draws do not move; a game without tribes keeps the
+//! labels `Civilization N`.
+
+use tot_kit::Rules;
+
+use crate::combat::CrtRand;
+use crate::newgame::NewGameConfig;
+use crate::restart::{leader_rows, LeaderRow, LEADERS};
+use crate::worldgen::Shape;
+use crate::{Civ, WorldState};
+
+/// The original's name box holds 23 characters (one byte each in its Latin-1 text).
+pub const NAME_CHARS: usize = 23;
+/// What 23 characters can take in UTF-8.
+const NAME_BYTES: usize = 4 * NAME_CHARS;
+
+/// City styles the original's dialog offers (rows of the `Cities` sheet).
+pub const CITY_STYLES: u8 = 4;
+
+/// The city-picture rows the era overrides select.
+const ROW_INDUSTRIAL: u8 = 4;
+const ROW_MODERN: u8 = 5;
+const ROW_RENAISSANCE: u8 = 6;
+
+/// The advances of the era overrides.
+const AUTOMOBILE: usize = 5;
+const ELECTRONICS: usize = 24;
+const INDUSTRIALIZATION: usize = 37;
+const INVENTION: usize = 38;
+
+const STREAM: u32 = 0x7269_6265;
+
+/// A leader name typed by the player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Name {
+    len: u8,
+    bytes: [u8; NAME_BYTES],
+}
+
+impl Name {
+    /// 1 to 23 characters, no control characters, not only blanks.
+    pub fn new(text: &str) -> Result<Self, String> {
+        if text.trim().is_empty()
+            || text.chars().count() > NAME_CHARS
+            || text.chars().any(char::is_control)
+        {
+            return Err(format!(
+                "a leader name is 1 to {NAME_CHARS} characters without control characters"
+            ));
+        }
+        let mut bytes = [0; NAME_BYTES];
+        bytes[..text.len()].copy_from_slice(text.as_bytes());
+        Ok(Self {
+            len: text.len() as u8,
+            bytes,
+        })
+    }
+
+    pub fn as_str(&self) -> &str {
+        std::str::from_utf8(&self.bytes[..usize::from(self.len)]).unwrap_or_default()
+    }
+}
+
+/// The human's choice of tribe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Player {
+    /// Leader record 0..=20; its colour is the civ slot the player takes.
+    pub leader: u8,
+    pub female: bool,
+    /// `None`: the leader's own style.
+    pub style: Option<u8>,
+    /// `None`: the leader's own name for the gender.
+    pub name: Option<Name>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Tribes {
+    /// Today's labels `Civilization N`.
+    #[default]
+    None,
+    /// Every civilization gets a tribe, in slots 1..=n.
+    Rivals,
+    /// The player's tribe takes its colour's slot; rivals get tribes in other slots.
+    Player(Player),
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Options {
+    /// The original's barbarian activity 0..=3.
+    pub barbarians: u8,
+    pub tribes: Tribes,
+    pub shape: Shape,
+}
+
+impl Options {
+    pub fn validate(&self) -> Result<(), String> {
+        self.shape.validate()?;
+        if self.barbarians > 3 {
+            return Err("barbarian activity is 0..3".into());
+        }
+        if let Tribes::Player(p) = self.tribes {
+            if usize::from(p.leader) >= LEADERS {
+                return Err("the leader id is 0..20".into());
+            }
+            if p.style.is_some_and(|s| s >= CITY_STYLES) {
+                return Err("the city style is 0..3".into());
+            }
+        }
+        Ok(())
+    }
+
+    /// The descriptor words for the options that differ from neutral, in canonical order.
+    pub(crate) fn words(&self) -> Vec<String> {
+        let mut words = Vec::new();
+        if self.barbarians != 0 {
+            words.push(format!("barbarians={}", self.barbarians));
+        }
+        match self.tribes {
+            Tribes::None => {}
+            Tribes::Rivals => words.push("tribes=1".into()),
+            Tribes::Player(p) => {
+                words.push(format!("tribe={}", p.leader));
+                if p.female {
+                    words.push("female=1".into());
+                }
+                if let Some(s) = p.style {
+                    words.push(format!("style={s}"));
+                }
+                if let Some(name) = p.name {
+                    words.push(format!("name={}", encode(name.as_str())));
+                }
+            }
+        }
+        let s = self.shape;
+        for (key, value) in [
+            ("form", s.form),
+            ("climate", s.climate),
+            ("temperature", s.temperature),
+            ("age", s.age),
+        ] {
+            if value != 0 {
+                words.push(format!("{key}={value}"));
+            }
+        }
+        words
+    }
+
+    /// Set one descriptor word; false when the key is not an option of this group.
+    pub(crate) fn set(&mut self, key: &str, value: &str) -> Result<bool, String> {
+        let number = || {
+            value
+                .parse::<u8>()
+                .map_err(|_| "invalid generated-game setup".to_string())
+        };
+        let setting = || {
+            value
+                .parse::<i8>()
+                .map_err(|_| "invalid generated-game setup".to_string())
+        };
+        match key {
+            "form" => self.shape.form = setting()?,
+            "climate" => self.shape.climate = setting()?,
+            "temperature" => self.shape.temperature = setting()?,
+            "age" => self.shape.age = setting()?,
+            "barbarians" => self.barbarians = number()?,
+            "tribes" if value == "1" => self.tribes = Tribes::Rivals,
+            "tribe" => {
+                self.tribes = Tribes::Player(Player {
+                    leader: number()?,
+                    female: false,
+                    style: None,
+                    name: None,
+                });
+            }
+            "female" | "style" | "name" => {
+                let Tribes::Player(mut p) = self.tribes else {
+                    return Err("invalid generated-game setup".into());
+                };
+                match key {
+                    "female" => p.female = value == "1",
+                    "style" => p.style = Some(number()?),
+                    _ => p.name = Some(Name::new(&decode(value)?)?),
+                }
+                self.tribes = Tribes::Player(p);
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+}
+
+fn plain(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')
+}
+
+fn encode(text: &str) -> String {
+    let mut out = String::new();
+    for &b in text.as_bytes() {
+        if plain(b) {
+            out.push(char::from(b));
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+fn decode(text: &str) -> Result<String, String> {
+    let bad = || "invalid generated-game setup".to_string();
+    let mut out = Vec::new();
+    let mut rest = text.as_bytes();
+    while let Some((&b, tail)) = rest.split_first() {
+        if b == b'%' {
+            let hex = tail.get(..2).ok_or_else(bad)?;
+            let hex = std::str::from_utf8(hex).map_err(|_| bad())?;
+            out.push(u8::from_str_radix(hex, 16).map_err(|_| bad())?);
+            rest = &tail[2..];
+        } else {
+            out.push(b);
+            rest = tail;
+        }
+    }
+    String::from_utf8(out).map_err(|_| bad())
+}
+
+/// What the dialogs show of one leader.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tribe {
+    pub leader: u8,
+    /// The civ slot the tribe takes.
+    pub slot: u8,
+    pub female: bool,
+    pub style: u8,
+    pub male_name: String,
+    pub female_name: String,
+    pub plural: String,
+    pub adjective: String,
+}
+
+/// The leader table as tribe games read it. A table that leaves a civ slot without any leader
+/// (the open demo's gives every leader colour 1) is read with leader `i` in slot `i % 7 + 1`.
+pub(crate) fn tribe_rows(rules: &Rules) -> [LeaderRow; LEADERS] {
+    let mut rows = leader_rows(rules);
+    if (1..8).any(|c| rows.iter().all(|r| r.colour != c)) {
+        for (i, row) in rows.iter_mut().enumerate() {
+            row.colour = (i % 7 + 1) as i16;
+        }
+    }
+    rows
+}
+
+/// The 21 tribes of the rules, or nothing when the rules have no full leader table.
+pub fn tribes(rules: &Rules) -> Vec<Tribe> {
+    if rules
+        .section("LEADERS")
+        .is_none_or(|s| s.rows.len() < LEADERS)
+    {
+        return Vec::new();
+    }
+    let rows = tribe_rows(rules);
+    if rows.iter().any(|r| r.names[2].is_empty()) {
+        return Vec::new();
+    }
+    rows.into_iter()
+        .enumerate()
+        .map(|(i, r)| {
+            let [male_name, female_name, plural, adjective] = r.names;
+            Tribe {
+                leader: i as u8,
+                slot: r.colour as u8,
+                female: r.female,
+                style: r.style,
+                male_name,
+                female_name,
+                plural,
+                adjective,
+            }
+        })
+        .collect()
+}
+
+fn warmed(seed: u32) -> CrtRand {
+    let mut rng = CrtRand::new(seed ^ STREAM);
+    rng.rand();
+    rng
+}
+
+impl NewGameConfig {
+    /// The civ slot of the player's tribe, when one is chosen.
+    pub fn tribe_slot(&self, rules: &Rules) -> Option<u8> {
+        match self.options.tribes {
+            Tribes::Player(p) => tribes(rules).get(usize::from(p.leader)).map(|t| t.slot),
+            _ => None,
+        }
+    }
+
+    /// The civ slots in play, ascending.
+    pub fn slots(&self, rules: &Rules) -> Result<Vec<u8>, String> {
+        if self.options.tribes == Tribes::None {
+            return Ok((1..=self.civilizations).collect());
+        }
+        if tribes(rules).is_empty() {
+            return Err("tribes need the 21-row leader table of the rules".into());
+        }
+        // Refused here too, with `generate`'s words: the sessions ask for the slots before they
+        // generate, and the draw below never ends with more civilizations than slots.
+        if !(2..=7).contains(&self.civilizations) {
+            return Err(crate::newgame::SETUP_RANGE.into());
+        }
+        let Some(human) = self.tribe_slot(rules) else {
+            return Ok((1..=self.civilizations).collect());
+        };
+        // `0x417258..0x4172d5`: the human's bit, then `rand() & 7` until every rival has a slot.
+        let mut rng = warmed(self.gameplay_seed);
+        let mut mask = 1u8 | 1 << human;
+        for _ in 1..self.civilizations {
+            loop {
+                let slot = rng.rand() & 7;
+                if mask >> slot & 1 == 0 {
+                    mask |= 1 << slot;
+                    break;
+                }
+            }
+        }
+        Ok((1..8).filter(|c| mask >> c & 1 != 0).collect())
+    }
+}
+
+/// Put a tribe in slot `civ`: names, leader id, gender flag and city style.
+fn seat(world: &mut WorldState, civ: u8, leader: u8, row: &LeaderRow, female: bool, name: &str) {
+    let c = usize::from(civ);
+    world.ai_state.leader_ids[c] = i16::from(leader);
+    world.ai_state.civ_flags[c] =
+        (world.ai_state.civ_flags[c] & !0x200) | if female { 0x200 } else { 0 };
+    let [_, _, plural, adjective] = &row.names;
+    let entry = Civ {
+        id: civ,
+        names: vec![name.to_string(), plural.clone(), adjective.clone()],
+        plural: plural.clone(),
+        unit_count: world.units.iter().filter(|u| u.owner == civ).count(),
+        style: Some(row.style),
+    };
+    insert(world, entry);
+}
+
+fn leader_name(row: &LeaderRow, female: bool) -> &str {
+    &row.names[usize::from(female)]
+}
+
+/// Give every civilization of a new generated world its tribe.
+pub(crate) fn apply(
+    world: &mut WorldState,
+    rules: &Rules,
+    config: &NewGameConfig,
+    slots: &[u8],
+) -> Result<(), String> {
+    if config.options.tribes == Tribes::None {
+        return Ok(());
+    }
+    let rows = tribe_rows(rules);
+    let human = config.tribe_slot(rules);
+    if let (Some(slot), Tribes::Player(p)) = (human, config.options.tribes) {
+        let row = &rows[usize::from(p.leader)];
+        let name = p.name.map_or_else(
+            || leader_name(row, p.female).into(),
+            |n| n.as_str().to_string(),
+        );
+        seat(world, slot, p.leader, row, p.female, &name);
+        if let Some(style) = p.style {
+            if let Some(e) = world.civs.iter_mut().find(|e| e.id == slot) {
+                e.style = Some(style);
+            }
+        }
+    }
+    let mut rng = warmed(!config.gameplay_seed);
+    for &civ in slots.iter().filter(|&&c| Some(c) != human) {
+        // The new-civ initializer's pick: the slot's colour, one draw among them, and the
+        // default gender flipped one time in three.
+        let list: Vec<usize> = (0..LEADERS)
+            .filter(|&l| rows[l].colour == i16::from(civ))
+            .collect();
+        if list.is_empty() {
+            continue;
+        }
+        let leader = list[rng.rand() as usize % list.len()];
+        let row = &rows[leader];
+        let female = row.female != (rng.rand().is_multiple_of(3));
+        seat(
+            world,
+            civ,
+            leader as u8,
+            row,
+            female,
+            leader_name(row, female),
+        );
+    }
+    Ok(())
+}
+
+/// Name the civil war's new civ: in a game with tribes after its leader id and gender flag; else,
+/// when the slot has no entry (#771), `Civilization N` like the others. A save or scenario has an
+/// entry for every slot, so this changes nothing there.
+pub(crate) fn name_new_civ(world: &mut WorldState, rules: &Rules, civ: u8) {
+    let c = usize::from(civ);
+    if world.has_tribes() {
+        let rows = tribe_rows(rules);
+        if let Some(leader) = usize::try_from(world.ai_state.leader_ids[c])
+            .ok()
+            .filter(|&l| l < LEADERS && !rows[l].names[2].is_empty())
+        {
+            let female = world.ai_state.civ_flags[c] & 0x200 != 0;
+            let row = &rows[leader];
+            let name = leader_name(row, female);
+            seat(world, civ, leader as u8, row, female, name);
+            return;
+        }
+    }
+    if world.civs.iter().all(|e| e.id != civ) {
+        let label = format!("Civilization {civ}");
+        let unit_count = world.units.iter().filter(|u| u.owner == civ).count();
+        insert(
+            world,
+            Civ {
+                id: civ,
+                names: vec![label.clone()],
+                plural: label,
+                unit_count,
+                style: None,
+            },
+        );
+    }
+}
+
+/// Replace the entry of its slot, or add one; the list stays in slot order.
+fn insert(world: &mut WorldState, entry: Civ) {
+    match world.civs.iter_mut().find(|e| e.id == entry.id) {
+        Some(e) => *e = entry,
+        None => {
+            let at = world.civs.partition_point(|e| e.id < entry.id);
+            world.civs.insert(at, entry);
+        }
+    }
+}
+
+impl WorldState {
+    /// Whether this is a generated game with tribes.
+    pub fn has_tribes(&self) -> bool {
+        self.civs.iter().any(|c| c.style.is_some())
+    }
+
+    /// The row of the `Cities` sheet for `civ`'s cities, in a game with tribes: the style, then
+    /// Invention, Industrialization and Automobile with Electronics, each replacing the last.
+    pub fn city_row(&self, civ: u8) -> Option<u8> {
+        let style = self.civs.iter().find(|c| c.id == civ)?.style?;
+        let knows = |a: usize| {
+            self.techs
+                .get(usize::from(civ))
+                .is_some_and(|t| t[a / 8] >> (a % 8) & 1 != 0)
+        };
+        let mut row = style;
+        if knows(INVENTION) {
+            row = ROW_RENAISSANCE;
+        }
+        if knows(INDUSTRIALIZATION) {
+            row = ROW_INDUSTRIAL;
+        }
+        if knows(AUTOMOBILE) && knows(ELECTRONICS) {
+            row = ROW_MODERN;
+        }
+        Some(row)
+    }
+}
+
+#[cfg(test)]
+mod tests;

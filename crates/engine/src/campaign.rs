@@ -69,7 +69,7 @@ impl Campaign {
         policy: AiPolicy,
     ) -> Result<Self, String> {
         let mut game = Game::generated(config, rules)?;
-        for civ in 1..=config.civilizations {
+        for civ in config.slots(&game.rules)? {
             game.players[civ as usize] = Some(match policy {
                 AiPolicy::AiV1 => {
                     Box::new(AiV1::new(&game.rules, u64::from(config.gameplay_seed), civ))

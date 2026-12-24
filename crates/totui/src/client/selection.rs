@@ -166,10 +166,8 @@ impl Client {
                 if !(0.0..1.0).contains(&sx) || !(0.0..1.0).contains(&sy) {
                     continue;
                 }
-                let sprite = self
-                    .atlas()?
-                    .sprites
-                    .get(&format!("city-{}", u8::from(c.size > 4)))?;
+                let name = self.city_sprite(c.owner, c.size, c.size > 4);
+                let sprite = self.atlas()?.sprites.get(&name)?;
                 let col = (sx * f64::from(sprite.w)) as usize;
                 let row = (sy * f64::from(sprite.h)) as usize;
                 if sprite.rgba[(row * sprite.w as usize + col) * 4 + 3] > 0 {

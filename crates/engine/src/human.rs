@@ -544,7 +544,8 @@ impl HumanSession {
         human: u8,
         policy: crate::campaign::AiPolicy,
     ) -> Result<Self, String> {
-        if !(1..=config.civilizations).contains(&human) {
+        let slots = config.slots(&rules)?;
+        if !slots.contains(&human) || config.tribe_slot(&rules).is_some_and(|slot| slot != human) {
             return Err("human civilization is outside the generated setup".into());
         }
         let game = Game::generated_human(config, rules, human)?;
@@ -555,7 +556,7 @@ impl HumanSession {
             human,
             policy,
             seed,
-            1..=config.civilizations,
+            slots,
             InitialKnowledge::Engine { resumed: false },
         )
     }
@@ -1519,7 +1520,7 @@ impl HumanSession {
         human: u8,
         policy: crate::campaign::AiPolicy,
         seed: u64,
-        opponents: std::ops::RangeInclusive<u8>,
+        opponents: impl IntoIterator<Item = u8>,
         initial: InitialKnowledge,
     ) -> Result<Self, String> {
         let resumed = match &initial {
@@ -1656,6 +1657,24 @@ impl HumanSession {
         (leader, civ, world.difficulty)
     }
 
+    /// The human's leader and tribe, in a generated game with tribes.
+    pub fn tribe(&self) -> Option<(String, String)> {
+        let world = &self.game.world;
+        let entry = world.civs.iter().find(|c| c.id == self.human)?;
+        entry.style?;
+        Some((entry.names.first()?.clone(), entry.plural.clone()))
+    }
+
+    /// Whether the human's leader is a woman (the original's title lists differ).
+    pub fn female_leader(&self) -> bool {
+        self.game.world.ai_state.civ_flags[usize::from(self.human)] & 0x200 != 0
+    }
+
+    /// The `Cities` sheet row of each civ's cities, in a game with tribes.
+    pub fn city_rows(&self) -> [Option<u8>; 8] {
+        std::array::from_fn(|civ| self.game.world.city_row(civ as u8))
+    }
+
     pub fn phase(&self) -> Phase {
         if self.game.world.game_over.is_some() {
             Phase::GameOver
@@ -1688,7 +1707,7 @@ impl HumanSession {
     /// edit the world in place, then refresh the human's sight and the view
     /// as an accepted order does. The edit is not an order, so a checkpoint
     /// taken afterwards does not replay it.
-    #[cfg(feature = "test-hooks")]
+    #[cfg(any(test, feature = "test-hooks"))]
     #[doc(hidden)]
     pub fn edit_world_for_tests(&mut self, edit: impl FnOnce(&mut crate::WorldState, &Rules)) {
         edit(&mut self.game.world, &self.game.rules);

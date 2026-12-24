@@ -471,6 +471,12 @@ impl Server {
             config.difficulty = difficulty;
             changed_setup = true;
         }
+        if let Some(choices) = &setup.choices {
+            choices
+                .apply(&mut config)
+                .map_err(|e| format!("invalid choices: {e}"))?;
+            changed_setup = true;
+        }
         Ok(crate::CampaignRequest {
             rules_path: self.path(rules)?.to_string(),
             policy,
@@ -492,6 +498,7 @@ impl Server {
             land_percent: a.land_percent,
             civs: a.civs,
             difficulty: a.difficulty,
+            choices: a.choices,
         };
         let request =
             self.campaign_request(&a.rules, a.turns, setup, a.resume_checkpoint, false)?;
@@ -523,6 +530,7 @@ impl Server {
             land_percent: a.land_percent,
             civs: a.civs,
             difficulty: a.difficulty,
+            choices: a.choices,
         };
         let request = self.campaign_request(&a.rules, a.turns, setup, a.resume_checkpoint, true)?;
         let report = crate::campaign_report(request)?;
@@ -635,6 +643,7 @@ impl Server {
             land_percent: a.land_percent,
             civs: a.civs,
             difficulty: a.difficulty,
+            choices: a.choices,
         };
         let request = self.campaign_request(&a.rules, 0, setup, a.resume_checkpoint, false)?;
         let campaign = crate::campaign_open(&request)?;
@@ -666,6 +675,7 @@ impl Server {
             land_percent: a.land_percent,
             civs: a.civs,
             difficulty: a.difficulty,
+            choices: a.choices.clone(),
         };
         let changed = a.seed.is_some()
             || a.width.is_some()
@@ -673,6 +683,7 @@ impl Server {
             || a.land_percent.is_some()
             || a.civs.is_some()
             || a.difficulty.is_some()
+            || a.choices.is_some()
             || a.civ.is_some();
         if a.resume_checkpoint.is_some() && (changed || a.opponents.is_some()) {
             return Err("resume uses the checkpoint setup; omit setup options".into());
@@ -682,10 +693,12 @@ impl Server {
         let bytes = std::fs::read(&request.rules_path)
             .map_err(|e| format!("read {}: {e}", request.rules_path))?;
         let rules = tot_kit::parse_rules(&tot_kit::latin1(&bytes));
+        // A chosen tribe decides the slot the agent plays.
+        let civ = a.civ.or_else(|| request.config.tribe_slot(&rules));
         let game = crate::mcp_agent::AgentGame::start(
             request.config,
             rules,
-            a.civ.unwrap_or(1),
+            civ.unwrap_or(1),
             a.agent,
             opponents,
             a.resume_checkpoint.as_deref(),
@@ -945,6 +958,8 @@ struct CampaignArgs {
     civs: Option<u8>,
     #[serde(default)]
     difficulty: Option<u8>,
+    #[serde(default)]
+    choices: Option<crate::Choices>,
     /// Checkpoint text from a previous run's `include_checkpoint` result.
     /// Setup options are rejected when resuming, like the CLI.
     #[serde(default)]
@@ -967,6 +982,7 @@ struct CampaignSetup {
     land_percent: Option<u8>,
     civs: Option<u8>,
     difficulty: Option<u8>,
+    choices: Option<crate::Choices>,
 }
 
 /// Frames per `campaign_observe` call; a full all-views frame of the default
@@ -993,6 +1009,8 @@ struct ObserveArgs {
     civs: Option<u8>,
     #[serde(default)]
     difficulty: Option<u8>,
+    #[serde(default)]
+    choices: Option<crate::Choices>,
     #[serde(default)]
     resume_checkpoint: Option<String>,
     /// "all" (default), "spectator" or a civ number "1".."7".
@@ -1070,6 +1088,8 @@ struct SessionStartArgs {
     #[serde(default)]
     difficulty: Option<u8>,
     #[serde(default)]
+    choices: Option<crate::Choices>,
+    #[serde(default)]
     resume_checkpoint: Option<String>,
 }
 
@@ -1094,6 +1114,8 @@ struct AgentStartArgs {
     civs: Option<u8>,
     #[serde(default)]
     difficulty: Option<u8>,
+    #[serde(default)]
+    choices: Option<crate::Choices>,
     /// The opponents' policy: "builtin-1" (default) or "ai-v1" (#261).
     #[serde(default)]
     opponents: Option<String>,
@@ -1313,6 +1335,7 @@ fn tools() -> Vec<Value> {
                     "land_percent": {"type": "integer", "minimum": 1, "maximum": 100},
                     "civs": {"type": "integer", "minimum": 2, "maximum": 255},
                     "difficulty": {"type": "integer", "minimum": 0, "maximum": 5},
+                    "choices": choices_prop(),
                     "resume_checkpoint": {"type": "string", "description": "checkpoint text from a previous run; rejects setup options like the CLI"},
                     "include_checkpoint": {"type": "boolean", "default": false},
                     "include_log": {"type": "boolean", "default": false},
@@ -1336,6 +1359,7 @@ fn tools() -> Vec<Value> {
                     "land_percent": {"type": "integer", "minimum": 1, "maximum": 100},
                     "civs": {"type": "integer", "minimum": 2, "maximum": 255},
                     "difficulty": {"type": "integer", "minimum": 0, "maximum": 5},
+                    "choices": choices_prop(),
                     "resume_checkpoint": {"type": "string", "description": "checkpoint text from campaign_run; frame 0 is then the resumed state"},
                     "view": {"type": "string", "description": "\"all\" (default), \"spectator\", or a civ number \"1\"..\"7\"", "default": "all"},
                     "from": {"type": "integer", "minimum": 0, "description": "first frame index; default: the last `count` frames"},
@@ -1394,6 +1418,7 @@ fn tools() -> Vec<Value> {
                     "land_percent": {"type": "integer", "minimum": 1, "maximum": 100},
                     "civs": {"type": "integer", "minimum": 2, "maximum": 255},
                     "difficulty": {"type": "integer", "minimum": 0, "maximum": 5},
+                    "choices": choices_prop(),
                     "resume_checkpoint": {"type": "string", "description": "checkpoint text; rejects setup options like the CLI"},
                 },
                 "required": ["rules"],
@@ -1464,6 +1489,7 @@ fn tools() -> Vec<Value> {
                     "land_percent": {"type": "integer", "minimum": 1, "maximum": 100},
                     "civs": {"type": "integer", "minimum": 2, "maximum": 7},
                     "difficulty": {"type": "integer", "minimum": 0, "maximum": 5},
+                    "choices": choices_prop(),
                     "opponents": {"type": "string", "enum": ["builtin-1", "ai-v1"], "default": "builtin-1", "description": "the opponents' policy; recorded in checkpoints"},
                     "resume_checkpoint": {"type": "string", "description": "checkpoint text from agent_checkpoint; rejects setup options (including opponents)"},
                 },
@@ -1575,6 +1601,27 @@ fn tools() -> Vec<Value> {
             }
         }),
     ]
+}
+
+/// The `choices` object: the original's new-game choices (#567).
+fn choices_prop() -> Value {
+    json!({
+        "type": "object",
+        "description": "New-game choices; anything left out keeps the default game. A tribe takes its own civ slot. The world settings are the engine generator's own.",
+        "properties": {
+            "barbarians": {"type": "integer", "minimum": 0, "maximum": 3},
+            "tribes": {"type": "boolean"},
+            "tribe": {"type": "integer", "minimum": 0, "maximum": 20},
+            "female": {"type": "boolean"},
+            "city_style": {"type": "integer", "minimum": 0, "maximum": 3},
+            "leader_name": {"type": "string", "maxLength": 23},
+            "land_form": {"type": "integer", "minimum": -1, "maximum": 1},
+            "climate": {"type": "integer", "minimum": -1, "maximum": 1},
+            "temperature": {"type": "integer", "minimum": -1, "maximum": 1},
+            "age": {"type": "integer", "minimum": -1, "maximum": 1},
+        },
+        "additionalProperties": false,
+    })
 }
 
 #[cfg(test)]
@@ -1839,6 +1886,94 @@ mod tests {
         let response: Value =
             serde_json::from_str(&s.handle(&request.to_string()).unwrap()).unwrap();
         assert_eq!(response["error"]["code"], -32602);
+    }
+
+    #[test]
+    fn new_game_choices_reach_campaigns_and_agent_games() {
+        let read = |name: &str| std::fs::read_to_string(fixtures().join(name)).unwrap();
+        let rules = format!(
+            "{}\n{}",
+            read("campaign-rules.txt"),
+            read("builtin-settings.txt")
+        );
+        let dir = std::env::temp_dir().join(format!("totctl-choices-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("Rules.txt"), rules).unwrap();
+        let s = Server::new(vec![std::fs::canonicalize(&dir).unwrap()]);
+        let rules = dir.join("Rules.txt").to_string_lossy().into_owned();
+        let choices = json!({"barbarians": 2, "tribe": 9, "female": true,
+            "leader_name": "Ada", "climate": 1});
+        let run = call(
+            &s,
+            "campaign_run",
+            json!({"rules": rules, "turns": 2, "seed": 7, "civs": 3, "choices": choices}),
+        );
+        let text = result_text(&run);
+        assert!(
+            text.contains("barbarians=2 tribe=9 female=1 name=Ada climate=1"),
+            "{text}"
+        );
+        // The agent plays the slot of its tribe (leader 9, slot 3).
+        let game = call(
+            &s,
+            "agent_start",
+            json!({"rules": rules, "agent": "t", "civs": 3, "choices": choices}),
+        );
+        assert!(result_text(&game).starts_with("agent game 1"));
+        let wrong = call(
+            &s,
+            "agent_start",
+            json!({"rules": rules, "agent": "t", "civ": 1, "civs": 3, "choices": choices}),
+        );
+        assert!(error_text(&wrong).contains("outside"), "{wrong}");
+        for bad in [
+            json!({"barbarians": 4}),
+            json!({"female": true}),
+            json!({"colour": 1}),
+        ] {
+            let response = call(
+                &s,
+                "campaign_run",
+                json!({"rules": rules, "turns": 0, "choices": bad}),
+            );
+            error_text(&response);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// More civilizations than slots, with a tribe, once drew rival slots for ever.
+    #[test]
+    fn agent_start_refuses_too_many_civilizations_and_does_not_hang() {
+        let (done, wait) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let read = |name: &str| std::fs::read_to_string(fixtures().join(name)).unwrap();
+            let dir = std::env::temp_dir().join(format!("totctl-civs-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(
+                dir.join("Rules.txt"),
+                format!(
+                    "{}\n{}",
+                    read("campaign-rules.txt"),
+                    read("builtin-settings.txt")
+                ),
+            )
+            .unwrap();
+            let s = Server::new(vec![std::fs::canonicalize(&dir).unwrap()]);
+            let rules = dir.join("Rules.txt").to_string_lossy().into_owned();
+            let response = call(
+                &s,
+                "agent_start",
+                json!({"rules": rules, "agent": "t", "civs": 8, "choices": {"tribe": 9}}),
+            );
+            assert!(
+                error_text(&response).contains("2..7 civilizations"),
+                "{response}"
+            );
+            std::fs::remove_dir_all(dir).unwrap();
+            done.send(()).unwrap();
+        });
+        wait.recv_timeout(std::time::Duration::from_secs(60))
+            .expect("agent_start did not return");
     }
 
     #[test]

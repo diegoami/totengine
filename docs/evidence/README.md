@@ -10854,3 +10854,7 @@ opens `@RENAMECITY` through `0x41b1f0(name, 15, current, out)` and copies the re
 `0x4f68bb` rewrites leading spaces and tabs to `_` (`0x4f695b`). Unit popup: `0x4e5643` builds `Unit Information` with, among others,
 Disband and "Activate and Close". Ours accepts 1 to 15 printable Latin-1 characters and refuses an empty name, which the original's caller
 does not check. Game Options: two of `@GAMEOPTIONS`'s rows are offered; the original's defaults are not established.
+
+### City pictures by style and era (#567)
+
+`client-atlas-v5.json` adds to v4 the 28 crops `city-<row>-<column>` of the `Cities` sheet: rows 0..5 at y = 39 + 49 row and row 6 at y = 347, columns at x = 1 + 65 column, each 64 x 48. The 301 sprites of `client-atlas-v4.json` are byte-identical in it, and row 1's first two columns equal the two pictures `city-0` and `city-1` used until now. The tests read v5.

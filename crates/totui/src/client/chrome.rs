@@ -452,6 +452,14 @@ impl Client {
                 }
             }
         }
+        // A long leader name gives way to the tribe alone, which is never cut (#567); the
+        // ending screen still names the leader.
+        // The names come from the session: a leader's may itself hold " of the ".
+        if width(&title) > room {
+            if let Some((leader, people)) = self.loaded.as_ref().and_then(|l| l.session.tribe()) {
+                title = title.replacen(&format!("{leader} of the {people}"), &people, 1);
+            }
+        }
         if width(&title) > room {
             let keep = (room / width("x")).floor().max(1.) as usize - 1;
             title = title.chars().take(keep).collect::<String>() + "…";

@@ -708,7 +708,7 @@ impl Client {
                     y: y - 44.,
                     w: 64.,
                     h: 48.,
-                    sprite: format!("city-{}", usize::from(c.size >= 8)),
+                    sprite: self.city_sprite(c.owner, c.size, c.size >= 8),
                 });
             }
             if !t.available && k != 20 {

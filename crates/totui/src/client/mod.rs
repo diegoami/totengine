@@ -14,6 +14,7 @@ mod paths;
 mod scenario;
 mod science;
 mod selection;
+mod setup;
 pub mod storage;
 mod style;
 mod tips;
@@ -295,6 +296,8 @@ pub(crate) enum Enhancement {
 }
 #[derive(Clone)]
 enum Modal {
+    /// The new-game boxes ([`setup`]).
+    Wizard,
     Name,
     /// The city window's Rename: a text field holding the current name.
     Rename {
@@ -536,6 +539,12 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// Open the new-game boxes; true adds the custom-world ones.
+    NewGameBoxes(bool),
+    /// Select a row of the current new-game box.
+    Pick(usize),
+    /// The box's "Random" button.
+    WizardRandom,
     QuickStart,
     Start,
     /// Opens the experimental scenario list.
@@ -727,6 +736,8 @@ const EVENT_BOX_LINES: usize = 16;
 
 pub struct Client {
     loaded: Option<Loaded>,
+    /// The new-game boxes while they are open.
+    wizard: Option<Box<setup::Wizard>>,
     /// Presentation-only message log (#284): each turn's notices, oldest
     /// first. Not part of checkpoints; a new game or a load starts it empty.
     notice_log: Vec<(i16, String)>,
@@ -829,6 +840,7 @@ impl Client {
         };
         Self {
             loaded: None,
+            wizard: None,
             closed: false,
             advancing: false,
             notice_log: Vec::new(),
@@ -920,6 +932,56 @@ impl Client {
         let r = Resources::load_isotrident(pack, None)?;
         let a = Atlas::load(&r)?;
         Ok((r, a))
+    }
+    /// Enter the game just generated.
+    fn begin(
+        &mut self,
+        session: HumanSession,
+        resources: Resources,
+        atlas: Atlas,
+    ) -> Result<(), String> {
+        let identity = resources.identity();
+        self.reset_notices();
+        self.loaded = Some(Loaded {
+            resources,
+            atlas,
+            session,
+            identity,
+            scenario_snapshot: None,
+        });
+        self.assets = storage::nonce()?;
+        self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
+        self.city_panel = CityPanel::Info;
+        self.city_panel_page = 0;
+        self.specialist_page = false;
+        self.editing.clear();
+        self.refresh();
+        self.schedule_unit(None, true);
+        self.center();
+        self.required();
+        self.status = format!(
+            "Generated game ready. Seed: {}. Required choices are never selected for you.",
+            self.seed
+        );
+        Ok(())
+    }
+    /// Remember this setup for the next launch (#266); best-effort. Without new choices the
+    /// remembered ones stay.
+    fn remember_setup(&self, new_game: Option<storage::NewGameMemory>) {
+        let new_game =
+            new_game.or_else(|| storage::load_setup_memory(&self.saves).and_then(|m| m.new_game));
+        let _ = storage::save_setup_memory(
+            &self.saves,
+            &storage::SetupMemory {
+                format: "totengine-setup 1".into(),
+                home: self.home.clone(),
+                civs: self.civs,
+                human: self.human,
+                difficulty: self.difficulty,
+                size: self.size,
+                new_game,
+            },
+        );
     }
     pub fn atlas(&self) -> Option<&Atlas> {
         self.loaded.as_ref().map(|l| &l.atlas)
@@ -1801,6 +1863,9 @@ impl Client {
             }
             return Ok(());
         }
+        if matches!(self.modal, Some(Modal::Wizard)) {
+            return self.wizard_key(key);
+        }
         if key == "Enter" {
             if self.modal.is_some() {
                 if let Some(b) = self.buttons().get(self.focus_button) {
@@ -1975,7 +2040,17 @@ impl Client {
         }
     }
     fn action(&mut self, a: Action) -> Result<(), String> {
+        if matches!(self.modal, Some(Modal::Wizard))
+            && matches!(
+                a,
+                Action::Pick(_) | Action::WizardRandom | Action::Accept | Action::Cancel
+            )
+        {
+            return self.wizard_action(a);
+        }
         match a {
+            Action::NewGameBoxes(custom_world) => self.open_wizard(custom_world)?,
+            Action::Pick(_) | Action::WizardRandom => {}
             Action::Home => self.editing = "home".into(),
             Action::Seed => self.editing = "seed".into(),
             Action::Civs => {
@@ -2002,7 +2077,6 @@ impl Client {
                     .parse::<u32>()
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
-                let identity = resources.identity();
                 let session = HumanSession::generated(
                     NewGameConfig {
                         world: engine::worldgen::WorldConfig {
@@ -2014,44 +2088,13 @@ impl Client {
                         gameplay_seed: seed,
                         civilizations: self.civs,
                         difficulty: self.difficulty,
+                        options: Default::default(),
                     },
                     resources.rules.clone(),
                     self.human,
                 )?;
-                self.reset_notices();
-                self.loaded = Some(Loaded {
-                    resources,
-                    atlas,
-                    session,
-                    identity,
-                    scenario_snapshot: None,
-                });
-                self.assets = storage::nonce()?;
-                self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
-                // Remember this setup for the next launch (#266); best-effort.
-                let _ = storage::save_setup_memory(
-                    &self.saves,
-                    &storage::SetupMemory {
-                        format: "totengine-setup 1".into(),
-                        home: self.home.clone(),
-                        civs: self.civs,
-                        human: self.human,
-                        difficulty: self.difficulty,
-                        size: self.size,
-                    },
-                );
-                self.city_panel = CityPanel::Info;
-                self.city_panel_page = 0;
-                self.specialist_page = false;
-                self.editing.clear();
-                self.refresh();
-                self.schedule_unit(None, true);
-                self.center();
-                self.required();
-                self.status = format!(
-                    "Generated game ready. Seed: {}. Required choices are never selected for you.",
-                    self.seed
-                );
+                self.begin(session, resources, atlas)?;
+                self.remember_setup(None);
             }
             Action::Work => {
                 if self.view().is_none_or(|v| v.phase != Phase::Opponents) {
@@ -2363,6 +2406,7 @@ impl Client {
                     | Modal::Retire(_)
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
+                    Modal::Wizard => unreachable!("handled by wizard_action"),
                     Modal::Quit => {
                         self.closed = true;
                         self.modal = None;
@@ -3989,6 +4033,21 @@ impl Client {
             });
         }
         match self.modal {
+            Some(Modal::Wizard)
+                if self
+                    .wizard
+                    .as_ref()
+                    .is_some_and(|w| w.step() == setup::Step::LeaderName) =>
+            {
+                Some(Entry {
+                    id: format!("dialog-{}", self.modal_id),
+                    value: self.entry.clone(),
+                    x: 212. + self.dx(),
+                    y: 230.,
+                    w: 600.,
+                    h: 42.,
+                })
+            }
             Some(Modal::Name | Modal::Rename { .. } | Modal::Save | Modal::Load) => Some(Entry {
                 id: format!("dialog-{}", self.modal_id),
                 value: self.entry.clone(),
@@ -4024,6 +4083,9 @@ impl Client {
                 action,
             })
         };
+        if matches!(self.modal, Some(Modal::Wizard)) {
+            return self.wizard_buttons();
+        }
         if let Some(modal) = &self.modal {
             match modal {
                 Modal::Research
@@ -4329,7 +4391,7 @@ impl Client {
             add(
                 100.,
                 480.,
-                824.,
+                272.,
                 50.,
                 if self.home.trim().is_empty() {
                     "Start open demo"
@@ -4338,6 +4400,22 @@ impl Client {
                 }
                 .into(),
                 Action::Start,
+            );
+            add(
+                376.,
+                480.,
+                272.,
+                50.,
+                "New game…".into(),
+                Action::NewGameBoxes(false),
+            );
+            add(
+                652.,
+                480.,
+                272.,
+                50.,
+                "Customize World…".into(),
+                Action::NewGameBoxes(true),
             );
             add(
                 100.,
@@ -4445,8 +4523,11 @@ impl Client {
                         let stem = file.rsplit_once('.').map_or(file, |(s, _)| s);
                         format!("ToT Engine — {stem} · experimental scenario")
                     });
+                let tribe = self.tribe_name();
                 let name = if let Some(name) = &scenario {
                     name.as_str()
+                } else if let Some(tribe) = &tribe {
+                    tribe.as_str()
                 } else if l.resources.profile.starts_with("Open demo") {
                     "ToT Engine — Open demo / Isotrident"
                 } else if l.resources.isotrident.is_some() {
@@ -4552,7 +4633,14 @@ impl Client {
             }
             draws.push(text(
                 100.,
-                604.,
+                531.,
+                "Quick Start and Start game: no barbarians or tribes. New game… asks, as the original does.",
+                style::TYPE_FINE,
+                style::TEXT,
+            ));
+            draws.push(text(
+                100.,
+                690.,
                 "Generated games: land play, cities, research, government, reports and checkpoints.",
                 style::TYPE_SMALL,
                 style::TEXT_DIM,
@@ -4569,6 +4657,13 @@ impl Client {
                 Some(date) => format!("{t} · {date}"),
                 None => t.to_string(),
             };
+            // Reports and advisors name the tribe, in a game with one.
+            let tribe = self.loaded.as_ref().and_then(|l| l.session.tribe());
+            let dated = |t: &str| match &tribe {
+                Some((_, people)) => format!("{} · {people}", dated(t)),
+                None => dated(t),
+            };
+            let wizard_title = self.wizard.as_ref().map(|w| w.title()).unwrap_or_default();
             let title: String = match modal {
                 Modal::Science => dated("Science advisor"),
                 Modal::Report { .. } => dated("Reports"),
@@ -4633,6 +4728,7 @@ impl Client {
                     Modal::OriginalSaveReport { .. } => "ToT save inspection",
                     Modal::NewGame => "Start a new game? Unsaved progress will be lost.",
                     Modal::Quit => "Close client? Save first if you want to resume.",
+                    Modal::Wizard => &wizard_title,
                     Modal::Retire(question) => &question.title,
                     Modal::Ending(screen) => screen.title,
                 }
@@ -4654,6 +4750,7 @@ impl Client {
                     style::TEXT,
                 ));
             }
+            self.wizard_draws(&mut draws);
             self.route_draws(modal, &mut draws);
             self.report_draws(&mut draws);
             self.pedia_draws(&mut draws);
@@ -5431,7 +5528,7 @@ impl Client {
                     y: py - 34. * self.zoom,
                     w: 64. * self.zoom,
                     h: 48. * self.zoom,
-                    sprite: format!("city-{}", u8::from(c.size > 4)),
+                    sprite: self.city_sprite(c.owner, c.size, c.size > 4),
                 });
                 draws.push(rect(px - 5., py - 30., 10., 8., color(c.owner)));
                 draws.push(text(

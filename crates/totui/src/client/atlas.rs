@@ -307,6 +307,28 @@ impl Atlas {
                 },
             )?;
         }
+        // The city pictures by style and era (#567): the sheet's rows of 49 lines from y = 39
+        // (the seventh, below the row numbers, from y = 347), four sizes per row. A sheet
+        // without a row keeps the two pictures above.
+        for row in 0..7 {
+            let y = if row == 6 { 347 } else { 39 + row * 49 };
+            for column in 0..4 {
+                let _ = add(
+                    format!("city-{row}-{column}"),
+                    "cities",
+                    Rect {
+                        x: 1 + column * 65,
+                        y,
+                        w: 64,
+                        h: 48,
+                    },
+                    Mask {
+                        matte: true,
+                        ..Default::default()
+                    },
+                );
+            }
+        }
         for (name, sheet, rect) in [
             (
                 "chrome",

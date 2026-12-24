@@ -1755,7 +1755,9 @@ impl Game {
         rules: Rules,
         human: u8,
     ) -> Result<Game, String> {
-        if !(1..=config.civilizations).contains(&human) {
+        if !config.slots(&rules)?.contains(&human)
+            || config.tribe_slot(&rules).is_some_and(|slot| slot != human)
+        {
             return Err("human civilization is outside the generated setup".into());
         }
         Self::generated_with_human(config, rules, Some(human))

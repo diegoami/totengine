@@ -279,7 +279,7 @@ so keep them current by hand.
 
 | Key | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- |
-| `FLOW/New game wizard` | partial | `engine::newgame` | U15 | v0.12 | [#567](https://github.com/diegoami/totengine/issues/567) |
+| `FLOW/New game wizard` | partial | `engine::newgame`, `engine::tribes`, `client/setup.rs` | U15, `docs/tracks/fragments/L.md` | v0.30 | [#567](https://github.com/diegoami/totengine/issues/567) |
 | `FLOW/Required research and government choices` | done | `engine::human` decisions | U17, U31 | open | [#196](https://github.com/diegoami/totengine/issues/196) |
 | `FLOW/Scenario event text and dialogs` | partial | `engine::events` | U28 | — | [#350](https://github.com/diegoami/totengine/issues/350) |
 | `FLOW/Victory, defeat and score` | partial | `engine::victory` | U24 | — | [#97](https://github.com/diegoami/totengine/issues/97) |

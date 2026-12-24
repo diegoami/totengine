@@ -145,7 +145,14 @@ impl WorldState {
         if mode < 2 {
             self.make_aggression_with(ctx.consequences.then_some(rules), captor, victim);
         }
-        self.capital_part(&tiles, wonder, city, captor, ctx)
+        let alive = self.ai_state.alive_mask;
+        let part = self.capital_part(&tiles, wonder, city, captor, ctx);
+        // A civil war's new civ takes its tribe's name, in a game with tribes (#567).
+        let born = self.ai_state.alive_mask & !alive;
+        for civ in (1..8u8).filter(|c| born >> c & 1 != 0) {
+            crate::tribes::name_new_civ(self, rules, civ);
+        }
+        part
     }
 
     /// The first part of `0x53c765` after its MAKEAGGRESSION, with the map facts given.

@@ -117,7 +117,13 @@ pub(super) fn known_contacts(world: &WorldState, viewer: u8) -> Vec<KnownContact
                 bits if bits == PEACE | ALLIANCE => ContactRelationship::Alliance,
                 _ => ContactRelationship::Unspecified,
             };
-            let name = world.civ_name(civilization);
+            let mut name = world.civ_name(civilization);
+            // A game with tribes names the leader too.
+            if let Some(entry) = world.civs.iter().find(|c| c.id == civilization) {
+                if let (Some(_), Some(leader)) = (entry.style, entry.names.first()) {
+                    name = format!("{leader} of the {name}");
+                }
+            }
             (!name.is_empty()).then_some(KnownContact {
                 civilization,
                 name,

@@ -1,0 +1,20 @@
+{
+  "binary": "civ2.bak, Test of Time 1.1, unpatched",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": "0x540a13 (blast), 0x570b62 (tile effects), 0x5706e4 (closed terrain, called at 0x570e21), 0x570aba (fallout)",
+  "command": "python3 tools/nuclear_impassable_check.py --report docs/evidence/nuclear-impassable.json --vectors docs/evidence/nuclear-impassable-vectors.txt",
+  "cases": 1000,
+  "supplied": "the landing table 0x66f8c6: -2 for the ocean and the masked land terrains, 0 elsewhere",
+  "replacement_callees": "those of tools/nuclear_check.py: animation, notices, network messages, redraws",
+  "reached": {
+    "tiles hit": 3294,
+    "closed land": 1441,
+    "closed land left without fallout": 1079,
+    "closed land polluted before": 362,
+    "open land": 1853,
+    "open land with fallout": 1853
+  },
+  "not_reached": "the current map's number 0x6762f8 other than 0; terrain numbers above 10",
+  "vectors_sha256": "e57c42d7499f249ee35ecf706009766aecec71f3402f388912deafb2efe7875a",
+  "scope": "The nuclear blast 0x540a13 over land that the rules close to all units (#800).\n\nThe contexts of tools/nuclear_check.py (unpatched civ2.bak under Unicorn, the same original callees and\nthe same replaced presentation), with the per-map landing table 0x66f8c6 holding -2 for a random set of\nland terrains as well as for the ocean. The tile effects 0x570b62 ask 0x5706e4 at 0x570e21 and skip the\nfallout 0x570aba there; every other effect stays. That tool's own vectors have only the ocean closed.\n\nEach line is a line of docs/evidence/nuclear-vectors.txt behind the mask of the closed land terrains\n(bit t: terrain t). The vectors hold synthetic maps and numbers only.\n\n  CIVTOT_HOME=... python3 tools/nuclear_impassable_check.py --report docs/evidence/nuclear-impassable.json \\\n      --vectors docs/evidence/nuclear-impassable-vectors.txt"
+}

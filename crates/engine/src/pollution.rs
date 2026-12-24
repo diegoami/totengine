@@ -240,10 +240,15 @@ impl WorldState {
     }
 
     /// `0x570b62`: the tile effects of a blast at `(x, y)`, on the eight neighbours and then the
-    /// tile itself. [`WorldState::detonate`] has them too, behind the units' deaths and without
-    /// the test for impassable land, which gets no fallout. Returns the cities that lost half their
-    /// size and how many tiles were polluted.
-    fn blast_tiles_around(&mut self, x: u16, y: u16, impassable: u16) -> (Vec<usize>, u16) {
+    /// tile itself, for a meltdown and, behind the units' deaths, for [`WorldState::detonate`].
+    /// Impassable land gets no fallout. The road (`0x10`) always stays, so `map.road` does too.
+    /// Returns the cities that lost half their size and how many tiles were polluted.
+    pub(crate) fn blast_tiles_around(
+        &mut self,
+        x: u16,
+        y: u16,
+        impassable: u16,
+    ) -> (Vec<usize>, u16) {
         let (mut cities, mut fallout) = (Vec::new(), 0);
         for &(dx, dy) in crate::movement::NEIGHBOURS.iter().chain(&[(0, 0)]) {
             let Some((tx, ty)) = self.offset_tile(x, y, dx, dy) else {

@@ -255,9 +255,8 @@ impl WorldState {
         x: u16,
         y: u16,
     ) -> crate::nuclear::Blast {
-        let _ = rules;
         let civ = self.units[unit].owner;
-        let blast = self.detonate(civ, x, y, true);
+        let blast = self.detonate(rules, civ, x, y, true);
         if blast.intercepted_by.is_some() {
             self.remove_land_unit(unit);
         }

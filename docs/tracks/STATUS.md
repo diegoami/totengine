@@ -23,7 +23,7 @@ Kept by the orchestrator. One row per track.
 | M | session_01DzM9LNS7Zf7eYQAud5x6fN | `claude/track-m-tribe-restart` | merged and registered ([PR 757](https://github.com/diegoami/totengine/pull/757)) | 96b36fe0 | player for a civil-war civ in the plain game loop; tribe names (#567) |
 | J | session_01DzM9LQqaFUhty5Jyg9NNLH | `claude/track-j-city-window-gaps` | merged and registered ([PR 758](https://github.com/diegoami/totengine/pull/758)) | 0642a659 | parts of #561, #566, #568, #610 |
 | K | session_01DzM9LQ2amLWaJGvLpUu1Mz | `claude/track-k-experiment-batches` | merged and registered ([PR 745](https://github.com/diegoami/totengine/pull/745)) | d35994fe | #204 (scenario starts) |
-| L | session_01DzM9LQXucZ14NNUHsJ8qew | `claude/track-l-new-game-choices` | running (design note accepted at 5177bb2; owner, 2026-12-23: the setup steps preselect the original's defaults, Quick start keeps today's game) | - | - |
+| L | session_01DzM9LQXucZ14NNUHsJ8qew | `claude/track-l-new-game-choices` | merged and registered ([PR 770](https://github.com/diegoami/totengine/pull/770)) | 79ac7050 | rest of #567: custom tribes, custom rules, ready-made maps, other game types, tribe city names and starting advances |
 
 Wave 1 gate (2026-12-22): full `make test` green at `11f0e115` (784 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green).
 
@@ -44,3 +44,5 @@ Track J gate (2026-12-23): full `make test` green at `01c417bc` (865 Rust tests 
 v0.29.0: released by the owner on 2026-12-23 at `cf869e73` (review #760, round 3 AGREE).
 
 After v0.29.0 (2026-12-23): #768 merged as `94049f2a` ([PR 769](https://github.com/diegoami/totengine/pull/769)): 872 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green, desktop suite 165 passed, `make check-browser` green.
+
+Track L gate (2026-12-24): full `make test` green at `932839d3` (910 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green), desktop suite 172 passed, `make check-browser`, `tools/check_client_browser.cjs` (citizens and city-open fixtures) and `tools/new_game_browser.cjs` (install and open demo) green, release builds built. The merge has the same tree.

@@ -27,12 +27,12 @@ event work. An adopted AI or client cannot compensate for absent ToT mechanics.
 
 ## Near-term selection
 
-State at 2026-12-23. The live queue is GitHub; [track status](docs/tracks/STATUS.md)
+State at 2026-12-24. The live queue is GitHub; [track status](docs/tracks/STATUS.md)
 records the parallel work in progress.
 
 1. **v0.30.0, new-game choices** ([milestone 34](https://github.com/diegoami/totengine/milestone/34)):
-   barbarians, tribe, leader, city style and world shape in both clients (#567,
-   [track L](docs/tracks/L-new-game-wizard.md)). The version, tag and
+   barbarians, tribe, leader, city style and world shape in both clients are merged
+   (#567, [track L](docs/tracks/L-new-game-wizard.md)); the version is not prepared. The version, tag and
    independent review stay with the owner.
 2. **What v0.29.0 left open:** scenario turn limits and objective scores (#97),
    the rest of #561, #566, #568 and #610.

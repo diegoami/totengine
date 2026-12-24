@@ -21,6 +21,23 @@ const SIZES: [(u16, u16); 3] = [(80, 50), (100, 80), (150, 120)];
 /// The land percentages of the land-mass box; the middle one is today's default.
 const LAND: [u8; 3] = [30, 47, 65];
 
+/// The rows preselected the first time: the original's own dialog defaults (owner decision,
+/// 2026-12-23), so accepting every box is not Quick Start's game. Barbarians are the one that
+/// differs from it in play (row 2, Restless Tribes); `barbarians: 0` would make it neutral.
+const PRESELECTED: storage::NewGameMemory = storage::NewGameMemory {
+    size: 1,
+    mass: 1,
+    form: 1,
+    climate: 1,
+    temperature: 1,
+    age: 1,
+    barbarians: 2,
+    female: false,
+    tribe: 0,
+    name: None,
+    style: None,
+};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Step {
     Size,
@@ -414,20 +431,8 @@ impl Client {
         let words = self.setup_words(&resources);
         let tribes = tribes::tribes(&resources.rules);
         let memory = storage::load_setup_memory(&self.saves).and_then(|m| m.new_game);
-        // The original's preselected rows, then the last choices.
-        let m = memory.unwrap_or(storage::NewGameMemory {
-            size: 1,
-            mass: 1,
-            form: 1,
-            climate: 1,
-            temperature: 1,
-            age: 1,
-            barbarians: 2,
-            female: false,
-            tribe: 0,
-            name: None,
-            style: None,
-        });
+        // The last choices, else the preselected rows.
+        let m = memory.unwrap_or(PRESELECTED);
         let tribe = usize::from(m.tribe).min(tribes.len().saturating_sub(1));
         let style = m
             .style

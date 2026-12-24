@@ -1,7 +1,8 @@
 use super::*;
 use crate::campaign::{AiPolicy, Campaign};
-use crate::human::HumanSession;
+use crate::human::{Command, Decision, HumanSession, Phase, Request};
 use crate::player::Game;
+use crate::victory::Cause;
 use crate::worldgen::{Shape, WorldConfig};
 
 const CAMPAIGN: &str = include_str!("../../tests/fixtures/campaign-rules.txt");
@@ -428,4 +429,198 @@ fn a_table_of_one_colour_gives_each_slot_three_leaders() {
         .all(|(i, t)| usize::from(t.slot) == i % 7 + 1));
     let g = Game::generated(config(player(1)), rules).unwrap();
     assert!(g.world.civs.iter().all(|c| c.style.is_some()));
+}
+
+/// The player's tribe in `slot` (leader `slot - 1` has that colour), default look.
+fn seated(slot: u8, civilizations: u8, seed: u32) -> NewGameConfig {
+    let mut c = config(Options {
+        tribes: Tribes::Player(Player {
+            leader: slot - 1,
+            female: false,
+            style: None,
+            name: None,
+        }),
+        ..Options::default()
+    });
+    c.civilizations = civilizations;
+    c.gameplay_seed = seed;
+    c
+}
+
+fn send(s: &mut HumanSession, command: Command) {
+    let view = s.view();
+    s.submit(Request {
+        civ: view.observation.civ,
+        revision: view.revision,
+        id: s.next_request_id().unwrap(),
+        command,
+    })
+    .unwrap();
+}
+
+/// Answer the research choices, then run the opponents until the human or the end.
+fn settle(s: &mut HumanSession) {
+    for _ in 0..4000 {
+        if s.phase() == Phase::Opponents {
+            assert!(s.advance(64) > 0);
+        } else if let Some(Decision::Research { id, available, .. }) = s.view().decision {
+            send(
+                s,
+                Command::Research {
+                    decision: id,
+                    advance: available[0],
+                },
+            );
+        } else {
+            return;
+        }
+    }
+    panic!("the opponents never returned control");
+}
+
+fn peek<T>(s: &mut HumanSession, read: impl FnOnce(&crate::WorldState) -> T) -> T {
+    let mut out = None;
+    s.edit_world_for_tests(|w, _| out = Some(read(w)));
+    out.unwrap()
+}
+
+#[test]
+fn a_human_in_any_slot_plays_saves_and_replays_with_gaps_between_the_civs() {
+    let rules = rules();
+    for slot in 1..=7u8 {
+        for civilizations in [2, 3, 7] {
+            let c = seated(slot, civilizations, 11 + u32::from(slot));
+            let slots = c.slots(&rules).unwrap();
+            assert!(slots.contains(&slot));
+            let mut s =
+                HumanSession::generated_with_policy(c, rules.clone(), slot, AiPolicy::BuiltIn1)
+                    .unwrap();
+            settle(&mut s);
+            for _ in 0..4 {
+                assert_eq!(s.phase(), Phase::Human, "slot {slot} of {slots:?}");
+                send(&mut s, Command::EndTurn);
+                settle(&mut s);
+            }
+            assert_eq!(s.view().observation.turn, 5, "slot {slot} of {slots:?}");
+            let checkpoint = s.checkpoint("x");
+            let restored = HumanSession::restore(rules.clone(), "x", &checkpoint).unwrap();
+            assert_eq!(restored.view(), s.view());
+            assert_eq!(restored.checkpoint("x"), checkpoint);
+            // Every civ of the game is still in it, and each rival has moved its own units.
+            let (alive, moved) = peek(&mut s, |w| {
+                let moved: Vec<u8> = slots
+                    .iter()
+                    .copied()
+                    .filter(|&c| {
+                        w.cities.iter().any(|k| k.owner == u16::from(c))
+                            || w.units.iter().any(|u| u.owner == c && u.moved)
+                    })
+                    .collect();
+                (w.living_civs(), moved)
+            });
+            assert_eq!(alive, slots, "slot {slot}");
+            assert!(
+                slots
+                    .iter()
+                    .filter(|&&c| c != slot)
+                    .all(|c| moved.contains(c)),
+                "slot {slot}: {slots:?} moved {moved:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_ending_and_a_restart_work_from_a_later_slot() {
+    let rules = rules();
+    for slot in [1, 4, 7] {
+        let start = || {
+            let c = seated(slot, 3, 5);
+            let mut s =
+                HumanSession::generated_with_policy(c, rules.clone(), slot, AiPolicy::BuiltIn1)
+                    .unwrap();
+            settle(&mut s);
+            (s, c.slots(&rules).unwrap())
+        };
+        let remove = |w: &mut crate::WorldState, civ: u8| {
+            for u in w.units.iter_mut().filter(|u| u.owner == civ) {
+                u.id = 0;
+            }
+            for k in w.cities.iter_mut().filter(|k| k.owner == u16::from(civ)) {
+                k.city_id = 0;
+            }
+        };
+        let cause = |s: &HumanSession| s.view().ending.map(|e| e.cause);
+
+        let (mut s, _) = start();
+        send(&mut s, Command::Retire);
+        assert_eq!(cause(&s), Some(Cause::Retired));
+        let checkpoint = s.checkpoint("x");
+        let restored = HumanSession::restore(rules.clone(), "x", &checkpoint).unwrap();
+        assert_eq!(restored.view(), s.view());
+
+        // Rivals die with no restart: a conquest.
+        let (mut s, slots) = start();
+        s.edit_world_for_tests(|w, _| {
+            w.game_flags |= 0x100;
+            for &civ in slots.iter().filter(|&&c| c != slot) {
+                remove(w, civ);
+            }
+        });
+        send(&mut s, Command::EndTurn);
+        settle(&mut s);
+        assert_eq!(cause(&s), Some(Cause::Conquest), "slot {slot}");
+
+        // The human dies: a defeat. Every code path that kills is followed by
+        // `check_endings`, which this calls as they do.
+        let mut g = Game::generated_human(seated(slot, 3, 5), rules.clone(), slot).unwrap();
+        remove(&mut g.world, slot);
+        g.check_endings();
+        let report = g.ending().map(|e| e.cause);
+        assert_eq!(report, Some(Cause::Defeat), "slot {slot}");
+
+        // A rival dies and a new tribe of its slot takes over, under another name.
+        let (mut s, slots) = start();
+        let rival = *slots.iter().find(|&&c| c != slot).unwrap();
+        let old = peek(&mut s, |w| w.civ_name(rival));
+        s.edit_world_for_tests(|w, _| remove(w, rival));
+        for _ in 0..3 {
+            send(&mut s, Command::EndTurn);
+            settle(&mut s);
+        }
+        assert_eq!(cause(&s), None);
+        let (alive, name, leader, others) = peek(&mut s, |w| {
+            let others: Vec<String> = w
+                .living_civs()
+                .into_iter()
+                .filter(|&c| c != rival)
+                .map(|c| w.civ_name(c))
+                .collect();
+            (
+                w.living_civs(),
+                w.civ_name(rival),
+                w.ai_state.leader_ids[usize::from(rival)],
+                others,
+            )
+        });
+        assert_eq!(alive, slots, "slot {slot}");
+        assert_ne!(name, old);
+        assert_eq!(leader % 7 + 1, i16::from(rival));
+        assert!(!others.contains(&name));
+    }
+}
+
+#[test]
+fn a_campaign_with_gaps_between_its_civs_resumes_equally() {
+    let rules = rules();
+    for slot in [5, 7] {
+        let c = seated(slot, 3, 9);
+        let mut a = Campaign::with_policy(c, rules.clone(), AiPolicy::BuiltIn1).unwrap();
+        a.advance(6).unwrap();
+        let saved = a.checkpoint();
+        let mut b = Campaign::restore(rules.clone(), &saved).unwrap();
+        a.advance(3).unwrap();
+        b.advance(3).unwrap();
+        assert_eq!(a.checkpoint(), b.checkpoint());
+    }
 }

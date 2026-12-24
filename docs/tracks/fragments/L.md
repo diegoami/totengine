@@ -41,6 +41,7 @@ Order: size (`@SIZEOFMAP`, `0x417670`), then for "Customize World" land mass, la
 - World shape: the generator is engine-designed, so each setting is our own parameter shift (land form: smoothing passes of the elevation field; climate: moisture offset; temperature: latitude offset; age: relief offset). Land mass is the existing land percentage (Small/Normal/Large presets in the clients, Normal = today's 47).
 - Without tribes (Quick start, CLI defaults) civilizations stay `Civilization N`, in slots 1..n, with leader id 0 and today's city picture.
 - Wizard preselection follows the original's dialog defaults (barbarians Restless Tribes, middle world settings, male) and then the remembered last choices. So accepting every box is **not** the same game as Quick start: it has barbarians and tribes.
+- **Owner decision, 2026-12-23** (relayed by the orchestrator): the boxes preselect the original's dialog defaults (barbarians Restless Tribes, tribes on). Quick Start, the command line and MCP keep today's game, and the setup screen says so. The preselected rows are one table, `PRESELECTED` in `client/setup.rs`.
 - Rivals stay 2..7 civilizations total, as today (the original offers 3..7).
 
 ### World settings as built

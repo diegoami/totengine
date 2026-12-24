@@ -4633,6 +4633,13 @@ impl Client {
             }
             draws.push(text(
                 100.,
+                531.,
+                "Quick Start and Start game: no barbarians or tribes. New game… asks, as the original does.",
+                style::TYPE_FINE,
+                style::TEXT,
+            ));
+            draws.push(text(
+                100.,
                 690.,
                 "Generated games: land play, cities, research, government, reports and checkpoints.",
                 style::TYPE_SMALL,

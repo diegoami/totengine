@@ -130,9 +130,10 @@ behaviour established, yes in both editions within the record's bounds; C to G d
 
 Readings of the Rust source against native ToT, not Rust runs. To confirm before any issue is opened:
 
-1. **Waste while the first Palace is built** (`crates/engine/src/yields.rs`, `city_output`). Native ToT sets waste to 0 when
-   the city's current production is a Palace and its civ has no capital (`0x4c3cf9`..`0x4c3d17`). The engine has no such
-   test. 14 of 420 city contexts, all with that condition (`causes` in the record). Case C03.
+1. **Waste while a Palace is built** (`crates/engine/src/yields.rs`, `city_output`). Native ToT sets waste to 0 when the
+   city's current production is a Palace and no other city of its civ has one (`0x4c3cf9`..`0x4c3d17`; the capital search at
+   `0x4c13fe` skips the city itself). The engine has no such test. 14 of 420 city contexts, all with that condition
+   (`causes` in the record). Case C03.
 2. **The cost of a step when no route is supplied** (`crates/engine/src/movement.rs`, `move_unit_with_routes` with `None`).
    Native ToT needs a road, railroad or city at both ends, and has a one-third step along a river and for a unit that treats
    all squares as road; the engine reads the destination's road and railroad only. Between two tiles in an enemy's zone of

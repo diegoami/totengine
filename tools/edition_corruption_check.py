@@ -26,7 +26,7 @@ LOSS, RECALCULATE = (0x4c35a2, 0x4e989a), (0x4c5268, 0x4eb4ed)
 ROUTINES = {'loss': LOSS, 'divisor': (0x4c3551, 0x4e9849), 'capital': (0x4c13fe, 0x4e7967),
             'shields': (0x4c3919, 0x4e9c14), 'trade_and_moods': (0x4c45ff, 0x4ea8e4), 'recalculate': RECALCULATE}
 FIELDS = ('lost', 'scores', 'trade_lost', 'shield_waste', 'capital_distance', 'capital_link', 'trade_now',
-          'shields_now', 'shield_support', 'worked')
+          'shields_now', 'shield_support', 'worked', 'capital_city')
 CITY = FIELDS[2:]
 COMMUNISM, FUNDAMENTALISM, DEMOCRACY = 3, 4, 6
 
@@ -185,7 +185,7 @@ def city_rows(pair, world, number):
             world.load(native, state)
             native.run(RECALCULATE[0 if native is pair.tot else 1], (i, 1), count=20_000_000)
             seen = {f: world.get(native, f, i) if f == 'worked' else world.get(native, f) for f in CITY}
-            taken[native.label] = {**seen, 'capital_city': world.get(native, 'capital_city')}
+            taken[native.label] = seen
             return seen
         row = case.paired_row({'case': 'city: world %d, city %d' % (number, i), 'turn': state['world']['turn'],
                                'phase': 'recalculation', 'actor': i},
@@ -198,12 +198,12 @@ def city_rows(pair, world, number):
 
 
 def causes(rows):
-    """The city rows where the engine's waste is not ToT's, by whether the exemption for a first Palace applies."""
+    """The city rows where the engine's waste is not ToT's, by whether the original's Palace exemption applies there."""
     out = {}
     for row in rows:
         if row['phase'] == 'recalculation' and row['engine']['shield_waste'] != row['tot']['shield_waste']:
-            first = row['inputs']['production'] == -1 and row['tot']['capital_distance'] == 32
-            key = 'a city without a capital builds a Palace' if first else 'other'
+            exempt = row['inputs']['production'] == -1 and row['tot']['capital_city'] < 0
+            key = 'the city builds a Palace and no other city of its civ has one' if exempt else 'other'
             out[key] = out.get(key, 0) + 1
     return {'engine_vs_tot': out}
 

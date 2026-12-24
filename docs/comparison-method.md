@@ -239,9 +239,9 @@ railroad discount, and F04's list of event passes, which lacks ToT's three.
 Two places where the reading of our engine differs from native ToT, both to be
 checked in Rust before anything is changed:
 
-- **Waste while the first Palace is built** (`yields.rs`, C03): the original
-  charges no waste in a city whose current production is a Palace while its
-  civilization has no capital (`0x4c3cf9`..`0x4c3d17`); the engine does.
+- **Waste while a Palace is built** (`yields.rs`, C03): the original charges no
+  waste in a city whose current production is a Palace while no other city of its
+  civilization has one (`0x4c3cf9`..`0x4c3d17`); the engine does.
 - **The cost of a step without a supplied route** (`movement.rs`, U02): the
   original needs a road, railroad or city at **both** ends, counts a city as
   either, charges one third for a diagonal step along a river and for a unit

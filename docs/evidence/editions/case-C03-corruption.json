@@ -3,8 +3,7 @@
  "case": "C03-corruption",
  "causes": {
   "engine_vs_tot": {
-   "a city without a capital builds a Palace": 11,
-   "other": 3
+   "the city builds a Palace and no other city of its civ has one": 14
   }
  },
  "classification": "verified-shared",
@@ -51,7 +50,7 @@
  },
  "contexts": {
   "count": 2465,
-  "sha256": "752d92a8c9d117ee4594418f70cf90ca06eae6599aa5bd763d7459f3dcfc1ec7",
+  "sha256": "66728569d29a0b5fa1ecc92dbe3e0852efab38894e7a7548dbdcbdf1ce13e750",
   "shown": [
    {
     "actor": 0,
@@ -412,7 +411,8 @@
   "trade_now",
   "shields_now",
   "shield_support",
-  "worked"
+  "worked",
+  "capital_city"
  ],
  "initial_state": "authored worlds of tools/edition_world_check.py: 40x24, one map, up to six cities; one city for the loss contexts",
  "observation_boundary": "loss: the return and five government scores; city: the shared results after the recalculation. The texts are given the gross amounts of the original they are compared with",

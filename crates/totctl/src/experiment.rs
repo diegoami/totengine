@@ -74,6 +74,9 @@ enum Start {
         civilizations: Option<u8>,
         #[serde(default)]
         difficulty: Option<u8>,
+        /// The new-game choices (#567).
+        #[serde(default)]
+        choices: Option<crate::Choices>,
     },
     Scenario {
         #[allow(dead_code)]
@@ -107,6 +110,8 @@ struct Variant {
     civilizations: Option<u8>,
     #[serde(default)]
     difficulty: Option<u8>,
+    #[serde(default)]
+    choices: Option<crate::Choices>,
     #[serde(default)]
     policy: Option<String>,
 }
@@ -173,6 +178,7 @@ pub(crate) fn plan(manifest_path: &Path) -> Result<Plan, String> {
             land_percent,
             civilizations,
             difficulty,
+            choices,
         } => {
             let mut config = NewGameConfig::default();
             if let Some(v) = width {
@@ -189,6 +195,9 @@ pub(crate) fn plan(manifest_path: &Path) -> Result<Plan, String> {
             }
             if let Some(v) = difficulty {
                 config.difficulty = v;
+            }
+            if let Some(v) = choices {
+                v.apply(&mut config)?;
             }
             (rules, rules_identity, config)
         }
@@ -237,6 +246,7 @@ pub(crate) fn plan(manifest_path: &Path) -> Result<Plan, String> {
             land_percent: None,
             civilizations: None,
             difficulty: None,
+            choices: None,
             policy: None,
         }]
     } else {
@@ -286,6 +296,10 @@ pub(crate) fn plan(manifest_path: &Path) -> Result<Plan, String> {
         if let Some(v) = variant.difficulty {
             config.difficulty = v;
             changed.insert("difficulty", json!(v));
+        }
+        if let Some(v) = &variant.choices {
+            v.apply(&mut config)?;
+            changed.insert("choices", json!(v));
         }
         let run_policy = match &variant.policy {
             Some(id) => {

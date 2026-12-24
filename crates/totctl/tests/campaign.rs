@@ -148,3 +148,46 @@ fn builtin_policy_cli_is_checkpointed_and_replayable() {
     assert!(!run(&["--policy", "unknown"]).status.success());
     std::fs::remove_dir_all(root).unwrap();
 }
+
+/// #567: the new-game choices as command-line options.
+#[test]
+fn campaign_takes_the_new_game_choices() {
+    let rules = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../engine/tests/fixtures/campaign-rules.txt");
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_totctl"))
+            .arg("campaign")
+            .arg(&rules)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let shaped = run(&[
+        "--policy",
+        "ai-v1",
+        "--turns",
+        "2",
+        "--barbarians",
+        "1",
+        "--land-form",
+        "-1",
+        "--age",
+        "1",
+    ]);
+    let text = String::from_utf8(shaped.stdout).unwrap();
+    assert!(
+        text.contains("barbarians=1 form=-1 age=1"),
+        "{text}{}",
+        String::from_utf8_lossy(&shaped.stderr)
+    );
+    // These rules have no leader table.
+    let refused = run(&["--policy", "ai-v1", "--turns", "1", "--tribes", "on"]);
+    assert!(!refused.status.success());
+    for bad in [
+        ["--female", "on"],
+        ["--tribes", "maybe"],
+        ["--climate", "2"],
+    ] {
+        assert!(!run(&bad).status.success(), "{bad:?}");
+    }
+}

@@ -40,7 +40,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: {prog} worldgen <out.mp> [--seed S] [--width W] [--height H] [--land-percent P]\n\
-                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
+                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
                         {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
@@ -641,6 +641,88 @@ fn rules_report(path: &str) -> Result<String, String> {
     Ok(out)
 }
 
+/// The new-game choices (#567), as `totctl campaign` options, experiment manifests and MCP tools
+/// name them. Anything left out keeps what the setup already has.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Choices {
+    /// Barbarian activity 0..=3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub barbarians: Option<u8>,
+    /// Give every civilization a tribe (`false` takes all tribes away).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tribes: Option<bool>,
+    /// The leader id 0..=20 of the player's tribe, which takes that tribe's slot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tribe: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub female: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub city_style: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leader_name: Option<String>,
+    /// World shape, each -1, 0 or 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub land_form: Option<i8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub climate: Option<i8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<i8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub age: Option<i8>,
+}
+
+impl Choices {
+    pub(crate) fn apply(&self, config: &mut engine::newgame::NewGameConfig) -> Result<(), String> {
+        use engine::tribes::{Name, Player, Tribes};
+        let options = &mut config.options;
+        options.barbarians = self.barbarians.unwrap_or(options.barbarians);
+        match self.tribes {
+            Some(false) => options.tribes = Tribes::None,
+            Some(true) if options.tribes == Tribes::None => options.tribes = Tribes::Rivals,
+            _ => {}
+        }
+        if let Some(leader) = self.tribe {
+            let mut player = match options.tribes {
+                Tribes::Player(p) => p,
+                _ => Player {
+                    leader,
+                    female: false,
+                    style: None,
+                    name: None,
+                },
+            };
+            player.leader = leader;
+            options.tribes = Tribes::Player(player);
+        }
+        if self.female.is_some() || self.city_style.is_some() || self.leader_name.is_some() {
+            let Tribes::Player(mut player) = options.tribes else {
+                return Err("female, city_style and leader_name need a tribe".into());
+            };
+            player.female = self.female.unwrap_or(player.female);
+            player.style = self.city_style.or(player.style);
+            if let Some(name) = &self.leader_name {
+                player.name = Some(Name::new(name)?);
+            }
+            options.tribes = Tribes::Player(player);
+        }
+        let shape = &mut options.shape;
+        shape.form = self.land_form.unwrap_or(shape.form);
+        shape.climate = self.climate.unwrap_or(shape.climate);
+        shape.temperature = self.temperature.unwrap_or(shape.temperature);
+        shape.age = self.age.unwrap_or(shape.age);
+        options.validate()
+    }
+}
+
+fn on_off(value: &str) -> Option<bool> {
+    match value {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    }
+}
+
 fn cmd_campaign(args: &[String]) -> ExitCode {
     use std::io::Write;
     let run = || -> Result<(), String> {
@@ -655,6 +737,7 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
         let mut stream_path = None;
         let mut record_path = None;
         let mut record_every = 10u32;
+        let mut choices = Choices::default();
         let (options, remainder) = args[1..].as_chunks::<2>();
         for option in options {
             let key = option[0].as_str();
@@ -702,9 +785,36 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                     config.difficulty = value.parse().map_err(|_| bad())?;
                     changed_setup = true;
                 }
+                "--barbarians" => choices.barbarians = Some(value.parse().map_err(|_| bad())?),
+                "--tribes" => choices.tribes = Some(on_off(value).ok_or_else(bad)?),
+                "--tribe" => choices.tribe = Some(value.parse().map_err(|_| bad())?),
+                "--female" => choices.female = Some(on_off(value).ok_or_else(bad)?),
+                "--city-style" => choices.city_style = Some(value.parse().map_err(|_| bad())?),
+                "--leader-name" => choices.leader_name = Some(value.clone()),
+                "--land-form" => choices.land_form = Some(value.parse().map_err(|_| bad())?),
+                "--climate" => choices.climate = Some(value.parse().map_err(|_| bad())?),
+                "--temperature" => choices.temperature = Some(value.parse().map_err(|_| bad())?),
+                "--age" => choices.age = Some(value.parse().map_err(|_| bad())?),
                 _ => return Err(format!("unknown campaign option {key}")),
             }
+            if [
+                "--barbarians",
+                "--tribes",
+                "--tribe",
+                "--female",
+                "--city-style",
+                "--leader-name",
+                "--land-form",
+                "--climate",
+                "--temperature",
+                "--age",
+            ]
+            .contains(&key)
+            {
+                changed_setup = true;
+            }
         }
+        choices.apply(&mut config)?;
         if !remainder.is_empty() {
             return Err("campaign options need values".into());
         }

@@ -685,3 +685,47 @@ fn reports_state_stops_and_stalls_and_leaves_objectives_unknown() {
     ));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// #567: the new-game choices in the base start and in variants.
+#[test]
+fn manifests_take_the_new_game_choices() {
+    let dir = std::env::temp_dir().join(format!("totengine-choices-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(
+        dir.join("Rules.txt"),
+        format!(
+            "{}\n{}",
+            include_str!("../../engine/tests/fixtures/campaign-rules.txt"),
+            include_str!("../../engine/tests/fixtures/builtin-settings.txt")
+        ),
+    )
+    .unwrap();
+    let manifest = serde_json::json!({
+        "format": "totengine-experiment 1",
+        "name": "choices",
+        "start": {"kind": "generated", "rules": "Rules.txt", "width": 40, "height": 30,
+                  "choices": {"barbarians": 3, "tribes": true}},
+        "rounds": 2,
+        "seeds": [3],
+        "variants": [
+            {"name": "plain"},
+            {"name": "wet", "choices": {"climate": 1, "barbarians": 0}}
+        ]
+    });
+    std::fs::write(dir.join("m.json"), manifest.to_string()).unwrap();
+    let check = ok(&totctl(&["experiment", "check", "m.json"], &dir));
+    assert!(check.contains("barbarians"), "{check}");
+    let text = ok(&totctl(
+        &["experiment", "run", "m.json", "--out", "out"],
+        &dir,
+    ));
+    assert!(
+        text.contains("plain-s3") && text.contains("wet-s3"),
+        "{text}"
+    );
+    let results = std::fs::read_to_string(dir.join("out/summary.json")).unwrap();
+    assert!(results.contains("barbarians=3 tribes=1"), "{results}");
+    assert!(results.contains("tribes=1 climate=1"), "{results}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

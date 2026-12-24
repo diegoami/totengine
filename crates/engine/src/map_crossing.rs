@@ -655,6 +655,6 @@ mod tests {
             count += 1;
             yes += usize::from(answer);
         }
-        assert_eq!((count, yes, moved), (2000, 1407, 966));
+        assert_eq!((count, yes, moved), (2000, 1406, 913));
     }
 }

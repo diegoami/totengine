@@ -100,8 +100,29 @@ def random_case(rng):
         other = rng.choice([c for c in range(8) if c != owner])
         for _ in range(rng.choice((0, 0, 0, 1, 1, 1, 2))):
             add(at, there, other if foreign else owner, rng.randrange(8))
+        if foreign and rng.random() < 0.3:  # one or two submarines nobody has seen
+            for _ in range(rng.choice((1, 2))):
+                add(at, there, other, 0)
+                units[-1].update(live=True, seen=0)
+            for u in units:
+                u["live"] &= u["map"] != there or u["kind"] == 0 and u["owner"] == other
+            kinds[0]["flags"] |= 8
+        elif not foreign and rng.random() < 0.1:    # both civs there, the tile ours
+            add(at, there, other, rng.randrange(8))
+            add(at, there, owner, rng.randrange(8))
+        elif rng.random() < 0.08:           # a foreign city with nobody in it
+            for u in units:
+                u["live"] &= u["map"] != there
+            tiles[there][1], tiles[there][5] = 2, other << 4
     for _ in range(rng.randrange(3)):       # elsewhere
         add((rng.randrange(mt.W), rng.randrange(mt.H)), rng.randrange(MAPS), rng.choice((owner, 5)), rng.randrange(8))
+    bare = there >= 0 and there != here and rng.random() < 0.08
+    if bare:                                # empty land for a hut, impassable, but not for this type
+        for u in units:
+            u["live"] &= u["map"] != there
+        tiles[there][1], tiles[there][5] = 0, 0xF0
+        if kinds[mover]["domain"] != 2:
+            tiles[there][0] = rng.randrange(10)
     # The unit flag and the owner of the tiles agree with the units, most of the time.
     for m in range(MAPS):
         tiles[m][1] &= ~1
@@ -114,6 +135,9 @@ def random_case(rng):
         tiles[there][1] ^= 1
     impassable = [sum(1 << t for t in range(16) if rng.random() < (0.08 if kinds[mover]["domain"] != 2 or t != 10 else 0.05))
                   for _ in range(MAPS)]
+    if bare:
+        impassable[there] |= 1 << (tiles[there][0] & 15)
+        kinds[mover]["any"] |= 0x10
     order = list(range(len(units)))
     rng.shuffle(order)
     last = {}
@@ -128,7 +152,7 @@ def random_case(rng):
             last[key] = i
     # A hut is likely enough to matter: search a seed that puts one on the tile there.
     seeds = [rng.randrange(1 << 16) for _ in range(MAPS)]
-    if rng.random() < 0.65:
+    if bare or rng.random() < 0.65:
         seeds[there] = rng.choice([s for s in range(32) if hut_pattern(*at, s)] or [0]) + 32 * rng.randrange(2048)
         if rng.random() < 0.9:
             tiles[there][5] |= 0xF0 if not tiles[there][1] & 1 else 0

@@ -9,7 +9,7 @@
 //! * no unit of another civ stands at the **unit's** x, y on the other map;
 //! * the terrain there is not impassable for the type.
 //!
-//! It asks for no city, no sea or land, no barred map (field B) and no owner of the transporter.
+//! It asks for no city, no sea or land, no barred map (field B), and not whose the transporter is.
 //!
 //! **Native quirks, ported.** The far end's own x, y are never looked at: the crossing
 //! ([`crate::map_crossing`]) keeps the unit's x, y too. The test takes the *first* live record on the tile,
@@ -29,8 +29,8 @@ const ANY_TERRAIN: u8 = 0x10;
 pub struct Transporter {
     /// x, y and map of each end.
     pub ends: [(i16, i16, i8); 2],
-    /// Byte `+11`: -1 marks a removed transporter.
-    pub owner: i8,
+    /// Byte `+11`: -1 marks a removed transporter; its other values are not decoded.
+    pub tag: i8,
 }
 
 impl Transporter {
@@ -59,9 +59,7 @@ pub struct Passenger {
 /// end on `map`.
 pub fn transporter_at(sites: &[Transporter], x: i16, y: i16, map: i8) -> Option<usize> {
     sites.iter().position(|s| {
-        s.owner != -1
-            && (s.ends[0].0, s.ends[0].1) == (x, y)
-            && s.ends.iter().any(|end| end.2 == map)
+        s.tag != -1 && (s.ends[0].0, s.ends[0].1) == (x, y) && s.ends.iter().any(|end| end.2 == map)
     })
 }
 
@@ -111,7 +109,7 @@ mod tests {
                             (n[0] as i16, n[1] as i16, n[2] as i8),
                             (n[3] as i16, n[4] as i16, n[5] as i8),
                         ],
-                        owner: n[6] as i8,
+                        tag: n[6] as i8,
                     }
                 })
                 .collect();

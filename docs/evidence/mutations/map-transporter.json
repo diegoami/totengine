@@ -11,8 +11,8 @@
  ],
  [
   "removed sites",
-  "s.owner != -1\n",
-  "s.owner != -2\n"
+  "s.tag != -1 &&",
+  "s.tag != -2 &&"
  ],
  [
   "place of the far end",

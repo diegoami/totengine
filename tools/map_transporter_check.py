@@ -135,7 +135,7 @@ def encode(case, may, far):
         "-" if may is None else str(may), str(far)])
 
 
-HEADER_TEXT = ("# map x:y number(-1 by place) use:flags:owner transporters(x:y:map:x:y:map:owner) links(a:b) "
+HEADER_TEXT = ("# map x:y number(-1 by place) use:flags:owner transporters(x:y:map:x:y:map:byte-11) links(a:b) "
                "tile-on-maps-0..3 off-map-record impassable-terrain-masks may-use(- none found, not run) far-end\n")
 
 

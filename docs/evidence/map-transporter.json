@@ -35,5 +35,5 @@
     "0x572cbd modes 2 and 3",
     "a live record behind the last transporter (0x572cbd looks one too far)"
   ],
-  "vectors_sha256": "87032baaff56f9b6a6b2937b5cb908415a863108fbe0045946242a2066b6a3cc"
+  "vectors_sha256": "6f4e16f081a388a600d72f1b638003850084ad1b0f8adbfe27e83033df467239"
 }

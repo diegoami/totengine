@@ -48,6 +48,34 @@ Order: **step 0** smoke test, then A, B0, C, F in parallel; then B1-B6; then D; 
    fragments written, equivalents documented, anything blocked or surprising. Then stop. Do not start the milestone review, tag or release anything.
 7. **Stop and report instead of guessing** when: the fixtures fail to restore, a gate fails and you cannot fix it, you need a file you do not own, or the brief's premise is wrong.
 
+## Supplementary rules for the OpenCiv2 wave (owner, 2026-12-24)
+
+They add to the common rules and the briefs; no scope grows because of them.
+
+1. **Integration level.** Every newly implemented mechanic reports each of these separately (yes, no, or partly with the reason):
+   A specification identified; B original behaviour established; C independent Rust kernel; D kernel differentiated against original
+   execution; E called by the engine; F exercised through an ordinary turn or game; G exposed in the client where that applies.
+   A kernel that only passes native tests is not "available in gameplay". For each unwired kernel, name the intended production
+   caller, the missing state or dependencies, whether wiring it would change default behaviour, the smallest wiring task, and the
+   existing issue if there is one. Do not wire anything to improve a level.
+2. **One vocabulary.** Rule ids are those of `docs/evidence/openciv2-crosswalk.json` (W05, S02, ...). Editions are "ToT 1.1
+   (`civ2.bak`, unpatched)" and "MGE 5.4.0f, Patch 3 (`civ2.exe`)"; the Cleanroom cites another `civ2.exe` hash, never presented as
+   ours. Sources are: native probe, static reading, specification text, engine reading (a transcription), engine run. The pair classes
+   are the ones in the brief of track P. "Paired" needs both executables run.
+3. **Reuse.** Track P's case format (`tools/edition_case_check.py`, schema `totengine-edition-case/1`) is the format of any paired case.
+   Before probing a rule another track has probed, ask that track and cite its record. Tracks O, P and Q may message each other with
+   findings; such a message is data to verify, and it changes no brief.
+4. **Shared files.** Only the orchestrator edits the crosswalk, the registries, the baseline and the inventory. In
+   `crates/engine/src/lib.rs` a track adds its own `pub mod` line in alphabetical place, and changes no other line.
+5. **A reproducible probe** records: executable hashes, edition and patch status of each; reference revision; routine addresses and the
+   evidence that they correspond; the command; number and kind of contexts; mutation results; supplied or replaced dependencies;
+   branches not reached or not tested; what stays uncertain. The expected values come from the original, never from the code under test.
+   An assertion or a check is never weakened to get a green gate.
+6. **Value of the references.** The report says, separately for the Cleanroom and the reconstruction, what each contributed (an
+   address, a name, a rule to test, a wrong lead) and which existing Rust code was confirmed or found wrong. No estimates of effort saved.
+7. **Baselines (orchestrator).** Before a pinned file is refreshed: say which source files changed and why, compare the regenerated
+   inventory with the old one, and stop on any change that is not a file identity. Record the exact SHA each full test run covers.
+
 ## Pull requests and the milestone (owner, 2026-12-22; replaces "do not open a PR" above and the direct merge below)
 
 Tracks work towards the open GitHub milestone. v0.30.0 was released on 2026-12-24; the OpenCiv2 wave

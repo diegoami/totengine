@@ -452,6 +452,13 @@ impl Client {
                 }
             }
         }
+        // A long leader name gives way to the tribe alone, which is never cut (#567); the
+        // ending screen still names the leader.
+        if width(&title) > room {
+            if let Some((_, people)) = title.split_once(" of the ") {
+                title = people.to_string();
+            }
+        }
         if width(&title) > room {
             let keep = (room / width("x")).floor().max(1.) as usize - 1;
             title = title.chars().take(keep).collect::<String>() + "…";

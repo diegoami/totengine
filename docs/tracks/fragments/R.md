@@ -39,12 +39,20 @@ decision ...") with:
 >   and the twentieth refusal above. Static only: `0x54ed2a`, a computer Diplomat's or strong attacker's Go To that waits a square away.
 > - **Not reached:** attacks, villages, caravans' and Diplomats' own branches, ground closed to all units, other maps, a road multiplier other than 3 and a move cost of 0.
 >
+> The recorded turn-50 and turn-51 witnesses agree independently: where an older staged recipe falls back on an ordinary order of the built-in player, that
+> order now does what the original did in `import-turn50-civ7-road.json`, `import-turn50-civ7-arrival.json`, `import-turn51-east.json` and
+> `import-turn51-civ5-exhaustion.json`, down to the random state after a failed roll.
+>
+> **Engine policy, not native:** a person's refused order changes nothing at all, the shown units included, because rejected human commands are rolled back; and once a
+> zone has refused one of its steps, a built-in player leaves out the steps its own view shows a zone would refuse (`AiV1::mark_zones`).
+>
 > Command: `python3 tools/movement_step_check.py --check` (needs both editions for the harness; MGE is never run).
 
 ## `docs/evidence/mutations/README.md` (table row)
 
 ```
 | `movement-step.json` | `crates/engine/src/movement.rs` | `movement::` | 33 |
+| `movement-step-ai.json` | `crates/engine/src/ai.rs` | `a_refused_step` | 2 |
 ```
 
 ## `Makefile`
@@ -64,7 +72,8 @@ scenario code only."
 
 ## `docs/scenario-engine-baseline.json`, `docs/evidence/scenario-inventory-v1.json`
 
-Pinned files this track changed: `crates/engine/src/player.rs` and `crates/totui/src/client/mod.rs`. The staged scenario code is untouched.
+Pinned files this track changed: `crates/engine/src/{effects,movement,player,human/staged_round}.rs` and `crates/totui/src/client/{desktop,mod}.rs`. `scenario/**` is
+untouched and its results are the same; four tests in `human/staged_round.rs` pin ordinary orders that follow the staging, and changed.
 
 ## `docs/evidence/openciv2-crosswalk.json`, row U02
 
@@ -80,7 +89,7 @@ The engine side now follows the native routine. `tools/edition_move_check.py`'s 
 | C independent Rust kernel | yes, `WorldState::step_unit` | yes |
 | D checked against original execution | yes, 2,000 contexts, 33 of 33 mutations killed | yes, the same |
 | E called by the engine | yes, every ordinary order | yes |
-| F exercised in an ordinary game | yes, 16 full generated campaigns | yes |
+| F exercised in an ordinary game | yes, 16 generated campaigns to the 2020 date limit | yes |
 | G exposed in the client | yes, the box, the Go To stop and the path preview, both clients | yes, a line |
 
 ## Follow-ups found, not done here

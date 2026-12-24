@@ -1,0 +1,30 @@
+{
+ "files": {
+  "mge": {
+   "file": "RULES.TXT",
+   "sha256": "8a6f98b8260405091cd41d574c30bb05aa805c99a1f4357c49a73cf382fc2c03"
+  },
+  "tot": {
+   "file": "Original/Rules.txt",
+   "sha256": "640ae61d6c6e871131a01647099983913e1a1bb98ce1e6503be5b9bc9da8adef"
+  }
+ },
+ "items": {
+  "mge": 67,
+  "tot": 68
+ },
+ "items_whose_switch_category_differs_by_name": 0,
+ "label": "static-reading of rules files; categories from the native probe in production-switch.json",
+ "mge_number_35_is_tot_number": 36,
+ "only_in_tot": [
+  {
+   "advance": "no",
+   "cost": "0",
+   "name": "Transporter",
+   "number": 35
+  }
+ ],
+ "rows_with_another_cost_upkeep_or_advance": 0,
+ "same_order_without_it": true,
+ "schema": "totengine-edition-items/1"
+}

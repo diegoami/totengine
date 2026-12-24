@@ -1,0 +1,1292 @@
+{
+ "bounds": "an empty destination, no order, no hut, no cargo, one map; the engine is read for a call without a supplied route",
+ "case": "U02-step",
+ "causes": {
+  "engine_vs_tot": {
+   "a river at both ends": 31,
+   "a road, railroad or city at an end": 441,
+   "a unit that treats all squares as road": 53,
+   "both tiles next to an enemy unit": 302
+  },
+  "mge_vs_tot": {
+   "an airbase at an end of the step": 261
+  }
+ },
+ "classification": "divergent",
+ "command": "python3 tools/edition_move_check.py --check docs/evidence/editions/case-U02-step.json",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 2400,
+   "differing": 827,
+   "expected": "engine",
+   "fields_differing": {
+    "at": 333,
+    "draws": 237,
+    "left": 749
+   },
+   "first_difference": {
+    "actor": 0,
+    "actual": 2,
+    "case": "step 0",
+    "context": 0,
+    "expected": 3,
+    "field": "left",
+    "phase": "move",
+    "turn": 122
+   },
+   "result": "mismatch"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 2400,
+   "differing": 261,
+   "expected": "tot",
+   "fields_differing": {
+    "at": 55,
+    "draws": 97,
+    "left": 251,
+    "spent": 254
+   },
+   "first_difference": {
+    "actor": 0,
+    "actual": 1,
+    "case": "step 14",
+    "context": 14,
+    "expected": 7,
+    "field": "spent",
+    "phase": "move",
+    "turn": 122
+   },
+   "result": "mismatch"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 2400,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  }
+ },
+ "contexts": {
+  "count": 2400,
+  "sha256": "adbb2cc253a683efea5b1a9e024feae8aa1dcec7453a3bd9ce98d25eef5b8ae0",
+  "shown": [
+   {
+    "actor": 0,
+    "case": "step 0",
+    "context": 0,
+    "engine": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 3
+    },
+    "inputs": {
+     "damage": 3,
+     "direction": 7,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      6,
+      0,
+      16
+     ],
+     "hits": 30,
+     "moved": 0,
+     "moves": 1,
+     "seed": 2818969,
+     "to": [
+      9,
+      1,
+      48
+     ]
+    },
+    "mge": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 1
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 1
+    },
+    "tot": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 1
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 1",
+    "context": 1,
+    "engine": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 0,
+     "left": 6
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 2,
+     "domain": 0,
+     "enemies": [
+      [
+       9,
+       11
+      ],
+      [
+       11,
+       15
+      ]
+     ],
+     "flags": 2,
+     "from": [
+      7,
+      0,
+      66
+     ],
+     "hits": 20,
+     "moved": 0,
+     "moves": 2,
+     "seed": 78060591,
+     "to": [
+      10,
+      1,
+      0
+     ]
+    },
+    "mge": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 0,
+     "left": 6,
+     "returned": 0,
+     "spent": 0
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 0,
+     "left": 6,
+     "returned": 0,
+     "spent": 0
+    },
+    "tot": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 0,
+     "left": 6,
+     "returned": 0,
+     "spent": 0
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 2",
+    "context": 2,
+    "engine": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 1,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 5,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      9,
+      0,
+      144
+     ],
+     "hits": 20,
+     "moved": 2,
+     "moves": 2,
+     "seed": 768678982,
+     "to": [
+      8,
+      1,
+      2
+     ]
+    },
+    "mge": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 3,
+     "returned": 1,
+     "spent": 3
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 3,
+     "returned": 1,
+     "spent": 3
+    },
+    "tot": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 3,
+     "returned": 1,
+     "spent": 3
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 3",
+    "context": 3,
+    "engine": {
+     "at": [
+      11,
+      11
+     ],
+     "draws": 0,
+     "left": 2
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 0,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      3,
+      0,
+      16
+     ],
+     "hits": 20,
+     "moved": 0,
+     "moves": 1,
+     "seed": 413448268,
+     "to": [
+      6,
+      0,
+      18
+     ]
+    },
+    "mge": {
+     "at": [
+      11,
+      11
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 1
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      11,
+      11
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 1
+    },
+    "tot": {
+     "at": [
+      11,
+      11
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 1
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 4",
+    "context": 4,
+    "engine": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 0,
+     "left": 3
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 0,
+     "domain": 0,
+     "enemies": [],
+     "flags": 512,
+     "from": [
+      2,
+      1,
+      66
+     ],
+     "hits": 30,
+     "moved": 0,
+     "moves": 1,
+     "seed": 890999905,
+     "to": [
+      10,
+      0,
+      0
+     ]
+    },
+    "mge": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 0,
+     "left": 3,
+     "returned": 0,
+     "spent": 0
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 0,
+     "left": 3,
+     "returned": 0,
+     "spent": 0
+    },
+    "tot": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 0,
+     "left": 3,
+     "returned": 0,
+     "spent": 0
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 5",
+    "context": 5,
+    "engine": {
+     "at": [
+      9,
+      11
+     ],
+     "draws": 0,
+     "left": 1
+    },
+    "inputs": {
+     "damage": 9,
+     "direction": 6,
+     "domain": 0,
+     "enemies": [
+      [
+       12,
+       12
+      ]
+     ],
+     "flags": 0,
+     "from": [
+      2,
+      0,
+      16
+     ],
+     "hits": 10,
+     "moved": 2,
+     "moves": 1,
+     "seed": 567279265,
+     "to": [
+      6,
+      0,
+      48
+     ]
+    },
+    "mge": {
+     "at": [
+      9,
+      11
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      9,
+      11
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "tot": {
+     "at": [
+      9,
+      11
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 14",
+    "context": 14,
+    "engine": {
+     "at": [
+      9,
+      13
+     ],
+     "draws": 0,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 4,
+     "domain": 0,
+     "enemies": [
+      [
+       11,
+       13
+      ]
+     ],
+     "flags": 2,
+     "from": [
+      7,
+      0,
+      2
+     ],
+     "hits": 30,
+     "moved": 1,
+     "moves": 2,
+     "seed": 837386638,
+     "to": [
+      1,
+      1,
+      66
+     ]
+    },
+    "mge": {
+     "at": [
+      9,
+      13
+     ],
+     "draws": 0,
+     "left": 5,
+     "returned": 1,
+     "spent": 1
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      9,
+      13
+     ],
+     "draws": 0,
+     "left": 5,
+     "returned": 1,
+     "spent": 1
+    },
+    "tot": {
+     "at": [
+      9,
+      13
+     ],
+     "draws": 1,
+     "left": 0,
+     "returned": 1,
+     "spent": 7
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 25",
+    "context": 25,
+    "engine": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 3
+    },
+    "inputs": {
+     "damage": 9,
+     "direction": 5,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      9,
+      0,
+      66
+     ],
+     "hits": 30,
+     "moved": 3,
+     "moves": 3,
+     "seed": 39831120,
+     "to": [
+      0,
+      0,
+      48
+     ]
+    },
+    "mge": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 3,
+     "returned": 1,
+     "spent": 3
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 3,
+     "returned": 1,
+     "spent": 3
+    },
+    "tot": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 6
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 29",
+    "context": 29,
+    "engine": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 0,
+     "left": 2
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 1,
+     "domain": 0,
+     "enemies": [
+      [
+       10,
+       14
+      ]
+     ],
+     "flags": 0,
+     "from": [
+      6,
+      0,
+      16
+     ],
+     "hits": 20,
+     "moved": 4,
+     "moves": 3,
+     "seed": 407073338,
+     "to": [
+      3,
+      1,
+      66
+     ]
+    },
+    "mge": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 0,
+     "left": 4,
+     "returned": 1,
+     "spent": 5
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 0,
+     "left": 4,
+     "returned": 1,
+     "spent": 5
+    },
+    "tot": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 7
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 46",
+    "context": 46,
+    "engine": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 1,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 7,
+     "domain": 0,
+     "enemies": [
+      [
+       10,
+       14
+      ]
+     ],
+     "flags": 0,
+     "from": [
+      2,
+      0,
+      66
+     ],
+     "hits": 30,
+     "moved": 3,
+     "moves": 3,
+     "seed": 499021474,
+     "to": [
+      5,
+      0,
+      66
+     ]
+    },
+    "mge": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 6,
+     "returned": 1,
+     "spent": 3
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 6,
+     "returned": 1,
+     "spent": 3
+    },
+    "tot": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 1,
+     "left": 0,
+     "returned": 1,
+     "spent": 12
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 56",
+    "context": 56,
+    "engine": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 1,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 4,
+     "domain": 0,
+     "enemies": [],
+     "flags": 2,
+     "from": [
+      4,
+      1,
+      66
+     ],
+     "hits": 30,
+     "moved": 2,
+     "moves": 1,
+     "seed": 264642492,
+     "to": [
+      8,
+      0,
+      66
+     ]
+    },
+    "mge": {
+     "at": [
+      9,
+      13
+     ],
+     "draws": 0,
+     "left": 1,
+     "returned": 1,
+     "spent": 2
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      9,
+      13
+     ],
+     "draws": 0,
+     "left": 1,
+     "returned": 1,
+     "spent": 2
+    },
+    "tot": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 1,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 94",
+    "context": 94,
+    "engine": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 1,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 1,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      1,
+      0,
+      144
+     ],
+     "hits": 20,
+     "moved": 2,
+     "moves": 1,
+     "seed": 508023672,
+     "to": [
+      6,
+      0,
+      66
+     ]
+    },
+    "mge": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "tot": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 1,
+     "left": 0,
+     "returned": 1,
+     "spent": 5
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 120",
+    "context": 120,
+    "engine": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 1,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 3,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      2,
+      0,
+      48
+     ],
+     "hits": 30,
+     "moved": 4,
+     "moves": 2,
+     "seed": 571028265,
+     "to": [
+      9,
+      1,
+      66
+     ]
+    },
+    "mge": {
+     "at": [
+      10,
+      14
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 4
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      10,
+      14
+     ],
+     "draws": 0,
+     "left": 2,
+     "returned": 1,
+     "spent": 4
+    },
+    "tot": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 1,
+     "left": 0,
+     "returned": 1,
+     "spent": 6
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 156",
+    "context": 156,
+    "engine": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 1,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 1,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      2,
+      1,
+      16
+     ],
+     "hits": 20,
+     "moved": 2,
+     "moves": 1,
+     "seed": 183365483,
+     "to": [
+      9,
+      1,
+      66
+     ]
+    },
+    "mge": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "tot": {
+     "at": [
+      12,
+      12
+     ],
+     "draws": 1,
+     "left": 0,
+     "returned": 1,
+     "spent": 5
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 167",
+    "context": 167,
+    "engine": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 5,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      6,
+      0,
+      66
+     ],
+     "hits": 10,
+     "moved": 2,
+     "moves": 1,
+     "seed": 488681387,
+     "to": [
+      7,
+      0,
+      144
+     ]
+    },
+    "mge": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      8,
+      12
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "tot": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 1,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "step 1059",
+    "context": 1059,
+    "engine": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 0
+    },
+    "inputs": {
+     "damage": 0,
+     "direction": 7,
+     "domain": 0,
+     "enemies": [],
+     "flags": 0,
+     "from": [
+      0,
+      0,
+      66
+     ],
+     "hits": 20,
+     "moved": 2,
+     "moves": 1,
+     "seed": 6653163,
+     "to": [
+      9,
+      0,
+      144
+     ]
+    },
+    "mge": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "phase": "move",
+    "specification": {
+     "at": [
+      10,
+      10
+     ],
+     "draws": 0,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "tot": {
+     "at": [
+      10,
+      12
+     ],
+     "draws": 1,
+     "left": 0,
+     "returned": 1,
+     "spent": 3
+    },
+    "turn": 122
+   }
+  ]
+ },
+ "correspondence": "instruction alignment of both programs (tools/edition_pair_check.py); counts under `routines`",
+ "editions": {
+  "mge": "MGE 5.4.0f, Patch 3 (civ2.exe)",
+  "tot": "ToT 1.1 (civ2.bak, unpatched)"
+ },
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "pe_linked": "1999-04-08T18:33:52Z",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+   "version": [
+    "5.4.0f Multiplayer 26-March-99"
+   ]
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "pe_linked": "1999-09-21T17:13:42Z",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+   "version": [
+    "1.1.0  Test of Time  07-Sep-99"
+   ]
+  }
+ },
+ "fields": [
+  "returned",
+  "at",
+  "spent",
+  "left",
+  "draws"
+ ],
+ "initial_state": "one land unit or ship with authored moves, damage and flags, two authored tiles with terrain, river, road, railroad, own city, airbase, fortress or pollution, and up to two enemy units nearby",
+ "observation_boundary": "the return of the move routine, the unit's tile, its spent and remaining moves",
+ "profile": {
+  "mode": "single player, a computer civilization unseen by the human",
+  "patched": false
+ },
+ "references": {
+  "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
+  "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"
+ },
+ "routines": {
+  "adjacent_zoc_unit": {
+   "changed_places": 7,
+   "equal_instructions": 75,
+   "mge": "0x5b4c63",
+   "mge_instructions": 85,
+   "tot": "0x56b1d3",
+   "tot_instructions": 91
+  },
+  "allowance": {
+   "changed_places": 13,
+   "equal_instructions": 120,
+   "mge": "0x5b2a39",
+   "mge_instructions": 144,
+   "tot": "0x568da2",
+   "tot_instructions": 144
+  },
+  "enemy_zoc": {
+   "changed_places": 2,
+   "equal_instructions": 23,
+   "mge": "0x5b4d8c",
+   "mge_instructions": 32,
+   "tot": "0x56b307",
+   "tot_instructions": 36
+  },
+  "left": {
+   "changed_places": 2,
+   "equal_instructions": 26,
+   "mge": "0x5b2c3d",
+   "mge_instructions": 28,
+   "tot": "0x568f99",
+   "tot_instructions": 28
+  },
+  "move": {
+   "changed_places": 351,
+   "equal_instructions": 3823,
+   "mge": "0x59062c",
+   "mge_instructions": 4464,
+   "tot": "0x54c69b",
+   "tot_instructions": 4696
+  },
+  "relocate": {
+   "changed_places": 5,
+   "equal_instructions": 99,
+   "mge": "0x5b36df",
+   "mge_instructions": 104,
+   "tot": "0x569afe",
+   "tot_instructions": 107
+  }
+ },
+ "rule": {
+  "engine": "crates/engine/src/movement.rs",
+  "issues": [
+   778,
+   779
+  ],
+  "specification": "U02, allowance, enemy zone of control, cost of an ordinary step, charge"
+ },
+ "runs_per_context": 2,
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "copy a name into a message",
+  "copy a label into a message",
+  "put a number into a message",
+  "city notice with a picture",
+  "city picture popup",
+  "city notice",
+  "redraw the map",
+  "close the city window",
+  "play a sound",
+  "play music",
+  "a ruler's title",
+  "handle waiting window messages",
+  "refresh an open city window"
+ ],
+ "supplied_inputs": "the sequence rand() returns; how many values were taken is observed",
+ "unknown": [
+  "a human player's move and its messages",
+  "attacks, boarding, landfall, aircraft and Go To",
+  "moves between ToT's maps",
+  "either game in play"
+ ]
+}

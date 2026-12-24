@@ -1,0 +1,2775 @@
+{
+ "bounds": "six triggers and the ChangeMoney action with whole-number inputs both records can hold; no parser, file, dialog, network, delay or other action",
+ "case": "S02-event-once",
+ "classification": "divergent",
+ "command": "python3 tools/edition_event_once_check.py --check docs/evidence/editions/case-S02-event-once.json",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 3413,
+   "differing": 0,
+   "expected": "engine",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 3410,
+   "differing": 931,
+   "expected": "tot",
+   "fields_differing": {
+    "consumed": 4,
+    "consumed_when_action_began": 430,
+    "gold": 110,
+    "parties": 609,
+    "returned": 26
+   },
+   "first_difference": {
+    "actor": null,
+    "actual": [
+     [
+      0,
+      0
+     ]
+    ],
+    "case": "one-shot at its turn, and the turns around it",
+    "context": 1,
+    "expected": [
+     [
+      0,
+      1
+     ]
+    ],
+    "field": "consumed_when_action_began",
+    "phase": "turn",
+    "turn": 5
+   },
+   "result": "mismatch"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 3410,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  }
+ },
+ "contexts": {
+  "count": 3416,
+  "sha256": "289b363d4d4a0cd50955616de3107d0a66fc044d5fd21e6a2839884d2838e021",
+  "shown": [
+   {
+    "actor": null,
+    "case": "one-shot at its turn, and the turns around it",
+    "context": 0,
+    "engine": {
+     "consumed": [
+      0
+     ],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      4
+     ],
+     "draws": [],
+     "events": [
+      {
+       "amount": 50,
+       "kind": "turn",
+       "once": 1,
+       "receiver": 1,
+       "turn": 5
+      }
+     ],
+     "knowing": [],
+     "living": 254
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "turn": 4
+   },
+   {
+    "actor": null,
+    "case": "one-shot at its turn, and the turns around it",
+    "context": 1,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      5
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       1
+      ]
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": 5
+   },
+   {
+    "actor": null,
+    "case": "one-shot at its turn, and the turns around it",
+    "context": 2,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      5
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": 5
+   },
+   {
+    "actor": null,
+    "case": "one-shot at its turn, and the turns around it",
+    "context": 3,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      6
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "turn": 6
+   },
+   {
+    "actor": null,
+    "case": "every turn: one-shot beside repeating",
+    "context": 4,
+    "engine": {
+     "consumed": [
+      1,
+      0
+     ],
+     "gold": [
+      1050,
+      1007,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      1
+     ],
+     "draws": [],
+     "events": [
+      {
+       "amount": 50,
+       "kind": "turn",
+       "once": 1,
+       "receiver": 1,
+       "turn": -1
+      },
+      {
+       "amount": 7,
+       "kind": "turn",
+       "receiver": 2,
+       "turn": -1
+      }
+     ],
+     "knowing": [],
+     "living": 254
+    },
+    "mge": {
+     "consumed": [
+      1,
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     "gold": [
+      1050,
+      1007,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      1,
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     "gold": [
+      1050,
+      1007,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      1,
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     "gold": [
+      1050,
+      1007,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": 1
+   },
+   {
+    "actor": null,
+    "case": "every turn: one-shot beside repeating",
+    "context": 5,
+    "engine": {
+     "consumed": [
+      1,
+      0
+     ],
+     "gold": [
+      1050,
+      1014,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      2
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      1,
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       1,
+       0
+      ]
+     ],
+     "gold": [
+      1050,
+      1014,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      1,
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       1,
+       0
+      ]
+     ],
+     "gold": [
+      1050,
+      1014,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      1,
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       1,
+       0
+      ]
+     ],
+     "gold": [
+      1050,
+      1014,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": 2
+   },
+   {
+    "actor": null,
+    "case": "a one-shot whose turn has passed, at turns 21, 22, 23",
+    "context": 8,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      22
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       1
+      ]
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": 22
+   },
+   {
+    "actor": null,
+    "case": "a one-shot whose turn has passed, at turns 21, 22, 23",
+    "context": 9,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      23
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "turn": 23
+   },
+   {
+    "actor": null,
+    "case": "a one-shot whose turn has passed, at turns 41, 42, 43",
+    "context": 11,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      42
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       1
+      ]
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": 42
+   },
+   {
+    "actor": null,
+    "case": "a one-shot whose turn has passed, at turns 41, 42, 43",
+    "context": 12,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      43
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1050,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       0
+      ]
+     ],
+     "returned": 0
+    },
+    "turn": 43
+   },
+   {
+    "actor": 1,
+    "case": "a unit killed, anybody by anybody, paid to the attacker: repeating",
+    "context": 24,
+    "engine": {
+     "consumed": [
+      0
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      4,
+      1,
+      2
+     ],
+     "draws": [],
+     "events": [
+      {
+       "amount": 100,
+       "kind": "killed",
+       "once": 0,
+       "receiver": -3,
+       "unit": 4,
+       "who": -2,
+       "whom": -2
+      }
+     ],
+     "knowing": [],
+     "living": 254
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": 1,
+    "case": "a unit killed, anybody by anybody, paid to the attacker: repeating",
+    "context": 25,
+    "engine": {
+     "consumed": [
+      0
+     ],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      4,
+      1,
+      2
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": 3,
+    "case": "a unit killed, anybody by anybody, paid to the attacker: repeating",
+    "context": 26,
+    "engine": {
+     "consumed": [
+      0
+     ],
+     "gold": [
+      1200,
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      4,
+      3,
+      2
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1200,
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": 1,
+    "case": "a unit killed, anybody by anybody, paid to the attacker: repeating",
+    "context": 27,
+    "engine": {
+     "consumed": [
+      0
+     ],
+     "gold": [
+      1300,
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      4,
+      1,
+      5
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1300,
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": 1,
+    "case": "a unit killed, anybody by anybody, paid to the attacker: repeating",
+    "context": 28,
+    "engine": {
+     "consumed": [
+      0
+     ],
+     "gold": [
+      1300,
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      5,
+      1,
+      2
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1200,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1300,
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ]
+     ],
+     "returned": 0
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "a technology received by anybody, paid to the receiver: repeating",
+    "context": 30,
+    "engine": {
+     "consumed": [
+      0
+     ],
+     "gold": [
+      1000,
+      1200,
+      1000,
+      1200,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1000,
+      1100,
+      1000,
+      1200,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       4
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "technology",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1000,
+      1100,
+      1000,
+      1200,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       4
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1000,
+      1200,
+      1000,
+      1200,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "a technology received by anybody, paid to the receiver: repeating",
+    "context": 31,
+    "engine": {
+     "consumed": [
+      0
+     ],
+     "gold": [
+      1000,
+      1300,
+      1000,
+      1300,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1000,
+      1100,
+      1000,
+      1300,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       4
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "technology",
+    "specification": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1000,
+      1100,
+      1000,
+      1300,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       4
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      0
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1000,
+      1300,
+      1000,
+      1300,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": 1,
+    "case": "a unit killed, anybody by anybody, paid to the attacker: one-shot",
+    "context": 32,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      4,
+      1,
+      2
+     ],
+     "draws": [],
+     "events": [
+      {
+       "amount": 100,
+       "kind": "killed",
+       "once": 1,
+       "receiver": -3,
+       "unit": 4,
+       "who": -2,
+       "whom": -2
+      }
+     ],
+     "knowing": [],
+     "living": 254
+    },
+    "mge": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       1
+      ]
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": 3,
+    "case": "a unit killed, anybody by anybody, paid to the attacker: one-shot",
+    "context": 34,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      4,
+      3,
+      2
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": 1,
+    "case": "a unit killed, anybody by anybody, paid to the attacker: one-shot",
+    "context": 35,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      4,
+      1,
+      5
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       2
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "a technology received by anybody, paid to the receiver: one-shot",
+    "context": 37,
+    "engine": {
+     "consumed": [
+      1
+     ],
+     "gold": [
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [],
+     "draws": [],
+     "events": [
+      {
+       "amount": 100,
+       "kind": "technology",
+       "once": 1,
+       "receiver": -4,
+       "technology": 10,
+       "whom": -2
+      }
+     ],
+     "knowing": [
+      [
+       2,
+       10
+      ],
+      [
+       4,
+       10
+      ]
+     ],
+     "living": 254
+    },
+    "mge": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       4
+      ]
+     ],
+     "returned": 1
+    },
+    "phase": "technology",
+    "specification": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       0
+      ]
+     ],
+     "gold": [
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       4
+      ]
+     ],
+     "returned": 1
+    },
+    "tot": {
+     "consumed": [
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       0,
+       1
+      ]
+     ],
+     "gold": [
+      1000,
+      1100,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       0,
+       -2
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "generated 47",
+    "context": 455,
+    "engine": {
+     "consumed": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "gold": [
+      832,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      2
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1205,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       1
+      ],
+      [
+       -2,
+       -2
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "turn",
+    "specification": {
+     "consumed": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      1205,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       1,
+       1
+      ],
+      [
+       -2,
+       -2
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      832,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       -2,
+       -2
+      ],
+      [
+       -2,
+       -2
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "returned": 0
+    },
+    "turn": 2
+   },
+   {
+    "actor": 3,
+    "case": "generated 120",
+    "context": 1084,
+    "engine": {
+     "consumed": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "gold": [
+      604,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ]
+    },
+    "inputs": {
+     "arguments": [
+      3,
+      3,
+      3
+     ],
+     "draws": []
+    },
+    "mge": {
+     "consumed": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      604,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       3
+      ]
+     ],
+     "returned": 0
+    },
+    "phase": "killed",
+    "specification": {
+     "consumed": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "consumed_when_action_began": [],
+     "gold": [
+      604,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       1,
+       3
+      ]
+     ],
+     "returned": 0
+    },
+    "tot": {
+     "consumed": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "consumed_when_action_began": [
+      [
+       2,
+       0
+      ]
+     ],
+     "gold": [
+      604,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+     ],
+     "parties": [
+      [
+       2,
+       -2
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       -2,
+       3
+      ],
+      [
+       1,
+       3
+      ]
+     ],
+     "returned": 1
+    },
+    "turn": null
+   }
+  ]
+ },
+ "correspondence": "instruction alignment of both programs (tools/edition_pair_check.py); counts under `routines`",
+ "editions": {
+  "mge": "MGE 5.4.0f, Patch 3 (civ2.exe)",
+  "tot": "ToT 1.1 (civ2.bak, unpatched)"
+ },
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "pe_linked": "1999-04-08T18:33:52Z",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+   "version": [
+    "5.4.0f Multiplayer 26-March-99"
+   ]
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "pe_linked": "1999-09-21T17:13:42Z",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+   "version": [
+    "1.1.0  Test of Time  07-Sep-99"
+   ]
+  }
+ },
+ "fields": [
+  "returned",
+  "gold",
+  "consumed",
+  "parties",
+  "consumed_when_action_began"
+ ],
+ "initial_state": "the mapped executable, an event list built in memory, seven treasuries of 1,000, the living civs and the advances each context names",
+ "observation_boundary": "the return of one checker call; consumed_when_action_began is read as ChangeMoney starts",
+ "profile": {
+  "mode": "single player",
+  "patched": false
+ },
+ "references": {
+  "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
+  "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"
+ },
+ "routines": {
+  "dispatch": {
+   "changed_places": 7,
+   "equal_instructions": 101,
+   "mge": "0x4fc3ae",
+   "mge_instructions": 104,
+   "tot": "0x4d3ae8",
+   "tot_instructions": 235
+  },
+  "interval": {
+   "changed_places": 6,
+   "equal_instructions": 39,
+   "mge": "0x4fba9c",
+   "mge_instructions": 44,
+   "tot": "0x4d2efa",
+   "tot_instructions": 52
+  },
+  "killed": {
+   "changed_places": 12,
+   "equal_instructions": 40,
+   "mge": "0x4fbd9d",
+   "mge_instructions": 65,
+   "tot": "0x4d32f7",
+   "tot_instructions": 96
+  },
+  "knows": {
+   "changed_places": 1,
+   "equal_instructions": 52,
+   "mge": "0x4bd9f0",
+   "mge_instructions": 56,
+   "tot": "0x49c820",
+   "tot_instructions": 56
+  },
+  "layout": {
+   "mge": {
+    "civ_stride": 1428,
+    "consumed_mark": "0x2000",
+    "offsets": {
+     "amount": "0x17c",
+     "denominator": "0x30",
+     "head": "0x30c",
+     "next": "0x1bc",
+     "receiver": "0x178",
+     "technology": "0x34",
+     "turn": "0x2c",
+     "unit": "0xc",
+     "who": "0x18",
+     "whom": "0x24"
+    }
+   },
+   "tot": {
+    "civ_stride": 3348,
+    "consumed_mark": "0x20000000",
+    "offsets": {
+     "amount": "0xb6",
+     "denominator": "0x2c",
+     "head": "0x698",
+     "next": "0x114",
+     "receiver": "0x101",
+     "technology": "0x30",
+     "turn": "0x2a",
+     "unit": "0x28",
+     "who": "0x1c",
+     "whom": "0x20"
+    }
+   }
+  },
+  "loaded": {
+   "changed_places": 2,
+   "equal_instructions": 33,
+   "mge": "0x4fbd2b",
+   "mge_instructions": 35,
+   "tot": "0x4d3285",
+   "tot_instructions": 35
+  },
+  "money": {
+   "changed_places": 13,
+   "equal_instructions": 71,
+   "mge": "0x4fa944",
+   "mge_instructions": 96,
+   "tot": "0x4d1a81",
+   "tot_instructions": 100
+  },
+  "random": {
+   "changed_places": 7,
+   "equal_instructions": 44,
+   "mge": "0x4fbb2f",
+   "mge_instructions": 50,
+   "tot": "0x4d2fa6",
+   "tot_instructions": 58
+  },
+  "technology": {
+   "changed_places": 21,
+   "equal_instructions": 66,
+   "mge": "0x4fbbdd",
+   "mge_instructions": 94,
+   "tot": "0x4d306f",
+   "tot_instructions": 153
+  },
+  "turn": {
+   "changed_places": 6,
+   "equal_instructions": 37,
+   "mge": "0x4fba0c",
+   "mge_instructions": 42,
+   "tot": "0x4d2df7",
+   "tot_instructions": 70
+  }
+ },
+ "rule": {
+  "engine": "crates/engine/src/events.rs",
+  "issues": [
+   778,
+   779,
+   782
+  ],
+  "specification": "S02 \u00a77, \u00a78"
+ },
+ "runs_per_context": 2,
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "rand() returns the supplied draws; a draw left over or missing refuses the context"
+ ],
+ "supplied_inputs": "the events, the checker arguments and the values rand() returns",
+ "unknown": [
+  "the order of the passes in a real turn of MGE (read, not run)",
+  "whether MGE keeps the consumed mark over save and load (ToT: docs/evidence/import-event-state.json)",
+  "an action that fires the same event again before it returns",
+  "either game observed in play"
+ ]
+}

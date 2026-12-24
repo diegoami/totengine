@@ -1,0 +1,1935 @@
+{
+ "bounds": "no network or hot-seat game, no game over, no retirement; the phases' own work is not run",
+ "case": "F04-turn-order",
+ "classification": "divergent",
+ "command": "python3 tools/edition_turn_order_check.py --check docs/evidence/editions/case-F04-turn-order.json",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 1700,
+   "differing": 0,
+   "expected": "engine",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 2150,
+   "differing": 350,
+   "expected": "tot",
+   "fields_differing": {
+    "only_here": 350
+   },
+   "first_difference": {
+    "actor": null,
+    "actual": [],
+    "case": "round 0",
+    "context": 0,
+    "expected": [
+     "event marks lapse",
+     "delayed event actions",
+     "events: CheckFlag",
+     "event marks lapse",
+     "delayed event actions",
+     "events: CheckFlag",
+     "event marks lapse",
+     "delayed event actions",
+     "events: CheckFlag"
+    ],
+    "field": "only_here",
+    "phase": "round",
+    "turn": 158
+   },
+   "result": "mismatch"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 2000,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  }
+ },
+ "contexts": {
+  "count": 2150,
+  "sha256": "e74daa8252161a2070be37abee4fc5667729a8f455d974818f1cf2e3ebd7e071",
+  "shown": [
+   {
+    "actor": null,
+    "case": "round 0",
+    "context": 0,
+    "inputs": {
+     "events": 1,
+     "humans": 32,
+     "living": 255,
+     "reprocess": 1,
+     "resume": 1,
+     "rounds": 2,
+     "turn": 158
+    },
+    "mge": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       158
+      ],
+      [
+       "events: TurnInterval",
+       158
+      ],
+      [
+       "events: RandomTurn",
+       158
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       159
+      ],
+      [
+       "events: TurnInterval",
+       159
+      ],
+      [
+       "events: RandomTurn",
+       159
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       160
+      ],
+      [
+       "events: TurnInterval",
+       160
+      ],
+      [
+       "events: RandomTurn",
+       160
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "phase": "round",
+    "specification": {
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       158
+      ],
+      [
+       "events: TurnInterval",
+       158
+      ],
+      [
+       "events: RandomTurn",
+       158
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       159
+      ],
+      [
+       "events: TurnInterval",
+       159
+      ],
+      [
+       "events: RandomTurn",
+       159
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       160
+      ],
+      [
+       "events: TurnInterval",
+       160
+      ],
+      [
+       "events: RandomTurn",
+       160
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "tot": {
+     "only_here": [
+      "event marks lapse",
+      "delayed event actions",
+      "events: CheckFlag",
+      "event marks lapse",
+      "delayed event actions",
+      "events: CheckFlag",
+      "event marks lapse",
+      "delayed event actions",
+      "events: CheckFlag"
+     ],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       158
+      ],
+      [
+       "events: TurnInterval",
+       158
+      ],
+      [
+       "events: RandomTurn",
+       158
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       159
+      ],
+      [
+       "events: TurnInterval",
+       159
+      ],
+      [
+       "events: RandomTurn",
+       159
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       160
+      ],
+      [
+       "events: TurnInterval",
+       160
+      ],
+      [
+       "events: RandomTurn",
+       160
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "turn": 158
+   },
+   {
+    "actor": null,
+    "case": "round 1",
+    "context": 1,
+    "inputs": {
+     "events": 0,
+     "humans": 4,
+     "living": 47,
+     "reprocess": 1,
+     "resume": 1,
+     "rounds": 1,
+     "turn": 214
+    },
+    "mge": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "phase": "round",
+    "specification": {
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "tot": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "turn": 214
+   },
+   {
+    "actor": null,
+    "case": "round 2",
+    "context": 2,
+    "inputs": {
+     "events": 1,
+     "humans": 2,
+     "living": 254,
+     "reprocess": 0,
+     "resume": 0,
+     "rounds": 1,
+     "turn": 138
+    },
+    "mge": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       139
+      ],
+      [
+       "events: TurnInterval",
+       139
+      ],
+      [
+       "events: RandomTurn",
+       139
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       140
+      ],
+      [
+       "events: TurnInterval",
+       140
+      ],
+      [
+       "events: RandomTurn",
+       140
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "phase": "round",
+    "specification": {
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       139
+      ],
+      [
+       "events: TurnInterval",
+       139
+      ],
+      [
+       "events: RandomTurn",
+       139
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       140
+      ],
+      [
+       "events: TurnInterval",
+       140
+      ],
+      [
+       "events: RandomTurn",
+       140
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "tot": {
+     "only_here": [
+      "event marks lapse",
+      "delayed event actions",
+      "events: CheckFlag",
+      "event marks lapse",
+      "delayed event actions",
+      "events: CheckFlag"
+     ],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       139
+      ],
+      [
+       "events: TurnInterval",
+       139
+      ],
+      [
+       "events: RandomTurn",
+       139
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       4
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       6
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       7
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       140
+      ],
+      [
+       "events: TurnInterval",
+       140
+      ],
+      [
+       "events: RandomTurn",
+       140
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "turn": 138
+   },
+   {
+    "actor": null,
+    "case": "round 3",
+    "context": 3,
+    "inputs": {
+     "events": 1,
+     "humans": 2,
+     "living": 43,
+     "reprocess": 1,
+     "resume": 0,
+     "rounds": 1,
+     "turn": 70
+    },
+    "mge": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       71
+      ],
+      [
+       "events: TurnInterval",
+       71
+      ],
+      [
+       "events: RandomTurn",
+       71
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       72
+      ],
+      [
+       "events: TurnInterval",
+       72
+      ],
+      [
+       "events: RandomTurn",
+       72
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "phase": "round",
+    "specification": {
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       71
+      ],
+      [
+       "events: TurnInterval",
+       71
+      ],
+      [
+       "events: RandomTurn",
+       71
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       72
+      ],
+      [
+       "events: TurnInterval",
+       72
+      ],
+      [
+       "events: RandomTurn",
+       72
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "tot": {
+     "only_here": [
+      "event marks lapse",
+      "delayed event actions",
+      "events: CheckFlag",
+      "event marks lapse",
+      "delayed event actions",
+      "events: CheckFlag"
+     ],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       71
+      ],
+      [
+       "events: TurnInterval",
+       71
+      ],
+      [
+       "events: RandomTurn",
+       71
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "events: Turn",
+       72
+      ],
+      [
+       "events: TurnInterval",
+       72
+      ],
+      [
+       "events: RandomTurn",
+       72
+      ],
+      [
+       "events: ReceivedTechnology"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "turn": 70
+   },
+   {
+    "actor": null,
+    "case": "round 4",
+    "context": 4,
+    "inputs": {
+     "events": 0,
+     "humans": 2,
+     "living": 15,
+     "reprocess": 1,
+     "resume": 0,
+     "rounds": 1,
+     "turn": 243
+    },
+    "mge": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "phase": "round",
+    "specification": {
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "tot": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       2
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "turn": 243
+   },
+   {
+    "actor": null,
+    "case": "round 5",
+    "context": 5,
+    "inputs": {
+     "events": 0,
+     "humans": 2,
+     "living": 43,
+     "reprocess": 0,
+     "resume": 0,
+     "rounds": 1,
+     "turn": 193
+    },
+    "mge": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "phase": "round",
+    "specification": {
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "tot": {
+     "only_here": [],
+     "order": [
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "civilization turn",
+       0
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       1
+      ],
+      [
+       "human turn notices"
+      ],
+      [
+       "human moves"
+      ],
+      [
+       "civilization turn",
+       3
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "civilization turn",
+       5
+      ],
+      [
+       "computer moves"
+      ],
+      [
+       "wonder counts of the humans"
+      ],
+      [
+       "global advance"
+      ],
+      [
+       "retirement check"
+      ],
+      [
+       "human moves"
+      ]
+     ]
+    },
+    "turn": 193
+   }
+  ]
+ },
+ "correspondence": "instruction alignment of both programs (tools/edition_pair_check.py); counts under `routines`",
+ "editions": {
+  "mge": "MGE 5.4.0f, Patch 3 (civ2.exe)",
+  "tot": "ToT 1.1 (civ2.bak, unpatched)"
+ },
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "pe_linked": "1999-04-08T18:33:52Z",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+   "version": [
+    "5.4.0f Multiplayer 26-March-99"
+   ]
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "pe_linked": "1999-09-21T17:13:42Z",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+   "version": [
+    "1.1.0  Test of Time  07-Sep-99"
+   ]
+  }
+ },
+ "fields": [
+  "order",
+  "only_here",
+  "year"
+ ],
+ "initial_state": "authored worlds of tools/edition_world_check.py with eight city slots, living civs and one human",
+ "observation_boundary": "the sequence of named calls with their first argument; the year returned",
+ "profile": {
+  "mode": "single player, one human",
+  "patched": false
+ },
+ "references": {
+  "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
+  "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"
+ },
+ "routines": {
+  "calendar": {
+   "changed_places": 1,
+   "equal_instructions": 145,
+   "mge": "0x484fec",
+   "mge_instructions": 148,
+   "tot": "0x46da89",
+   "tot_instructions": 148
+  },
+  "cities": {
+   "changed_places": 125,
+   "equal_instructions": 644,
+   "mge": "0x487a41",
+   "mge_instructions": 1048,
+   "tot": "0x4709d1",
+   "tot_instructions": 1089
+  },
+  "civ": {
+   "changed_places": 9,
+   "equal_instructions": 142,
+   "mge": "0x489553",
+   "mge_instructions": 188,
+   "tot": "0x4725c8",
+   "tot_instructions": 188
+  },
+  "global_advance": {
+   "changed_places": 19,
+   "equal_instructions": 402,
+   "mge": "0x487371",
+   "mge_instructions": 475,
+   "tot": "0x4702fc",
+   "tot_instructions": 479
+  },
+  "round": {
+   "changed_places": 90,
+   "equal_instructions": 490,
+   "mge": "0x48b340",
+   "mge_instructions": 696,
+   "tot": "0x47433c",
+   "tot_instructions": 658
+  }
+ },
+ "rule": {
+  "engine": "crates/engine/src/calendar.rs, turn.rs (city order)",
+  "issues": [
+   778,
+   779
+  ],
+  "specification": "F04, session loop, city pass, turn-to-calendar conversion"
+ },
+ "runs_per_context": 2,
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "round, civ, cities: every routine the observed one calls is recorded or answered, not run; the global advance adds one to the turn; the probe ends the loop after one or two rounds"
+ ],
+ "supplied_inputs": "whether events are loaded, the resumed civilization and its reprocess mark",
+ "unknown": [
+  "the order of the steps inside the global advance and inside one city's turn (aligned, not run here)",
+  "hot-seat and network turns",
+  "a scheduled retirement",
+  "either game in play"
+ ]
+}

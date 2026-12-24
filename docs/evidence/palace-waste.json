@@ -1,0 +1,87 @@
+{
+  "binary": "civ2.bak, Test of Time 1.1, unpatched",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "rules_sha256": "97ba60442fe35d659b077448d929b938b977cd85be29ff65872d3e54f4d8976f",
+  "routines": [
+    "0x4c109f",
+    "0x4c13fe",
+    "0x4c1bdf",
+    "0x4c2b1f",
+    "0x4c506e",
+    "0x4c34b6",
+    "0x4c3919"
+  ],
+  "command": "python3 tools/palace_waste_check.py --report docs/evidence/palace-waste.json --vectors docs/evidence/palace-waste-vectors.txt",
+  "replacement_callees": [],
+  "cases": 1000,
+  "contexts": {
+    "builds a Palace, another city has one": {
+      "contexts": 40,
+      "with waste": 38
+    },
+    "builds a Palace, another city has one, has its own": {
+      "contexts": 17,
+      "with waste": 2
+    },
+    "builds a Palace, no other Palace": {
+      "contexts": 114,
+      "with waste": 0
+    },
+    "builds a Palace, no other Palace, has its own": {
+      "contexts": 14,
+      "with waste": 0
+    },
+    "builds a Palace, the other Palace is on another map": {
+      "contexts": 36,
+      "with waste": 34
+    },
+    "builds a Palace, the other Palace is on another map, has its own": {
+      "contexts": 7,
+      "with waste": 0
+    },
+    "builds a Palace, the other Palace was razed": {
+      "contexts": 81,
+      "with waste": 0
+    },
+    "builds a Palace, the other Palace was razed, has its own": {
+      "contexts": 7,
+      "with waste": 0
+    },
+    "builds something else, another city has one": {
+      "contexts": 63,
+      "with waste": 57
+    },
+    "builds something else, another city has one, has its own": {
+      "contexts": 16,
+      "with waste": 1
+    },
+    "builds something else, no other Palace": {
+      "contexts": 226,
+      "with waste": 226
+    },
+    "builds something else, no other Palace, has its own": {
+      "contexts": 28,
+      "with waste": 5
+    },
+    "builds something else, the other Palace is on another map": {
+      "contexts": 56,
+      "with waste": 54
+    },
+    "builds something else, the other Palace is on another map, has its own": {
+      "contexts": 16,
+      "with waste": 1
+    },
+    "civ 0 or government 4 or 6": {
+      "contexts": 279,
+      "with waste": 0
+    }
+  },
+  "not_reached": [
+    "trade routes, wonders, special resources and rivers",
+    "network games",
+    "a worked tile beyond the edge of a flat map (the original gives it nothing)",
+    "a razed Palace in a city whose waste is charged (its distance is another rule)"
+  ],
+  "vectors_sha256": "ab3679138067faa3b478706901fd14dc3c797bb62ef7c6200822514108bceffa",
+  "scope": "Shield waste in a city that builds a Palace (#804): the original's city totals on authored worlds.\n\nExecutes the unpatched civ2.bak (Test of Time 1.1) under Unicorn for one city of a small synthetic world,\nin the order of the recalculation 0x4c5268 with fixed workers: 0x4c109f (radius), 0x4c13fe (the capital\nsearch: distance 0x653808, the other city with a Palace 0x653880, the connection 0x6537f4), 0x4c1bdf (unit\nsupport 0x6537e8), 0x4c2b1f for every worked tile, then 0x4c506e, 0x4c34b6 and 0x4c3919 (the production\nmultipliers and the waste 0x6537ec). No call is replaced and nothing comes from the installation but the\nexecutable: the rules are docs/evidence/palace-waste-rules.txt, authored for this check.\n\nWhat the routine says (0x4c3c9e..0x4c3d17): the waste is dropped for civ 0, governments 6 and 4, and in a\ncity whose production byte is -1 (the Palace) while 0x653880 is negative. 0x4c13fe leaves that word negative\nwhen no other living city of the same owner has a Palace: the city's own Palace, dead slots and other civs'\nPalaces do not count, a Palace on another map does (and, by the instructions at 0x4c1592, one 32 or more\naway: these maps are too small to run that).\n\n  CIVTOT_HOME=... python3 tools/palace_waste_check.py --report docs/evidence/palace-waste.json \\\n      --vectors docs/evidence/palace-waste-vectors.txt"
+}

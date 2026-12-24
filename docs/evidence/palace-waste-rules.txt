@@ -1,0 +1,63 @@
+; authored for tools/palace_waste_check.py; no table of the game
+@COSMIC
+3
+2
+2
+10
+10
+1
+2
+7
+14
+8
+12
+10
+20
+3
+2
+4
+9
+50
+50
+10
+75
+5
+@UNITS
+Fighters, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 0, nil, 000000000000000
+Holders, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000100000000000
+Settlers, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 5, nil, 000000000000000
+Envoys, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 6, nil, 000000000000000
+@TERRAIN
+Dry 0, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 0, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 0, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 0, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 0, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 0, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 0, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 0, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Wet 0, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 0, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 0, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Dry 1, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 1, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 1, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 1, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 1, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 1, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 1, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 1, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Wet 1, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 1, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 1, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Dry 2, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 2, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 2, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 2, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 2, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 2, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 2, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 2, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Wet 2, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 2, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 2, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no

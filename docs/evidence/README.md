@@ -10921,7 +10921,10 @@ formulas, not run. Record: [production-switch.json](editions/production-switch.j
 
 - **Category of an item** (58 bytes in each build, one byte different, the comparison value): units are items
   0 and up; ordinary improvements are items −35…−1 in ToT and −34…−1 in MGE; everything below is the third
-  category. So the 35th improvement is an ordinary improvement to MGE and belongs with wonders to ToT.
+  category.
+  Number −35 is an ordinary improvement to ToT and not to MGE, because it is another item: ToT's list has one more
+  improvement at 35, the Transporter, and its later numbers are one higher. Matched by name, no item changes category
+  ([item-numbering.json](editions/item-numbering.json), `tools/edition_items_check.py`).
 - **Snapshot** (81 bytes): `savedCategory = category(city.item)` and `savedStock = (signed) city.shields`, the
   same logic over a city record of 92 bytes in ToT (`0x5fd18b`, `0x5fd16e`) and 88 in MGE (`0x64f379`, `0x64f35c`).
 - **Switch** (106 bytes, 21 bytes different, all addresses): with difficulty 0 or an unchanged category the saved
@@ -10933,13 +10936,39 @@ formulas, not run. Record: [production-switch.json](editions/production-switch.j
   improvement keeps 101 in ToT and drops to 51 in MGE; C06 (written for MGE) says 51 and the engine (ported from
   ToT) says 101.
 
-Not shown: the city window's own path in play, the ToTPP runtime, any other rule. The 35th improvement's name in
-each edition's rules is not looked up.
+Not shown: the city window's own path in play, the ToTPP runtime, any other rule.
 
 ```sh
 CIVTOT_HOME=... CIVMGE_HOME=... python3 tools/edition_switch_check.py
 python3 tools/edition_switch_check.py --check docs/evidence/editions/production-switch.json
 ```
+
+## Eight rules run in both originals (#778, #779, track P)
+
+Each case runs the same native routine of ToT 1.1 (`civ2.bak`) and MGE 5.4.0f (`civ2.exe`) under Unicorn on one authored
+state. `tools/edition_pair_check.py` aligns the two programs' instructions and learns which operand and which record
+stride stand for which; `tools/edition_world_check.py` writes the state through that. Every context runs twice in each
+program. The specification and the engine are readings of their text, transcribed into the probe: no C# or Rust runs.
+
+| Case | Routine, ToT / MGE | Contexts | MGE against ToT | Record |
+| --- | --- | --- | --- | --- |
+| S02, an event consumed once | `0x4d3ae8` / `0x4fc3ae` and six checkers | 3,416 | divergent | `editions/case-S02-event-once.json` |
+| A02, a computer city's build choice | `0x47e26b` / `0x498e8b` | 2,860 | divergent in one recommendation, by a stray stack byte | `editions/case-A02-ai-build.json` |
+| C05, food and growth | `0x4cb01d` / `0x4f0a9c` up to production, `0x4c19e0` / `0x4e7eb1` | 1,750 | shared | `editions/case-C05-growth.json` |
+| C03, corruption and waste | `0x4c35a2` / `0x4e989a`, `0x4c5268` / `0x4eb4ed` | 2,465 | shared | `editions/case-C03-corruption.json` |
+| C04, moods | `0x4c5268` / `0x4eb4ed`, `0x4c998e` / `0x4ef578` | 1,967 | shared | `editions/case-C04-mood.json` |
+| U06, a battle with fixed draws | `0x541425` / `0x580341` | 1,600 | shared | `editions/case-U06-combat.json` |
+| U02, one step's cost | `0x54c69b` / `0x59062c` | 2,400 | divergent: an airbase and the road discount | `editions/case-U02-step.json` |
+| F04, turn order and calendar | `0x47433c` / `0x48b340`, `0x4725c8` / `0x489553`, `0x4709d1` / `0x487a41`, `0x46da89` / `0x484fec` | 2,150 | divergent: ToT's own event phases | `editions/case-F04-turn-order.json` |
+
+What each case leaves open is in its record (`bounds`, `unknown`). No game window was opened and nothing ran under Wine.
+The matrix of all families is `editions/editions-matrix.json`, shown in `docs/comparison-method.md`; its "likely shared"
+rows are static reading (`tools/edition_static_check.py`: 2,176 routine pairs found through the call graph, 1,901 of them
+at least 90 % alike).
+
+A trap for any Unicorn probe that runs a routine more than once: a block translated before a hook was added runs without
+that hook. The first run of the S02 case silently observed nothing for that reason; `Native.run` now flushes the
+translation cache after it adds its hooks.
 
 ## Pollution and global warming (W05, #23)
 

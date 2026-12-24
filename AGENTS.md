@@ -135,8 +135,10 @@ Cleanroom built from 65 specifications (`OPENCIV2_CLEANROOM_REFERENCE`). How eac
 may be used, and the one question left for the owner, is in
 `docs/openciv2-reuse.md`; the 65 specifications are mapped in
 `docs/evidence/openciv2-crosswalk.json`. The Cleanroom's rules are MGE rules
-until a ToT probe says otherwise (`docs/comparison-method.md`; first paired
-result: the production switch is shared except for the 35th improvement).
+until a ToT probe says otherwise (`docs/comparison-method.md`; paired results for ten
+families: `docs/evidence/editions/editions-matrix.json`; corruption, moods, growth, plain
+battles and the production switch are shared within stated bounds, while one-shot events, an
+airbase's road discount, pollution's blast and tally, and the round's event phases differ).
 `bash tools/cloud_setup.sh all` restores both editions and pins both references.
 
 **Kernels of the OpenCiv2 wave that nothing calls** (track O): `engine::pollution` (W05: pollution, meltdown, warming)

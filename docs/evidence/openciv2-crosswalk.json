@@ -239,7 +239,7 @@
       "title": "AI city production",
       "totengine": {
         "basis": "ai.rs documents heuristic build priorities; tools/ai_production_compare.py executes the complete original selector and docs/evidence/ai-production-comparison.json records 918 compared choices, 228 of which the current built-in policy matches; docs/original-ai-scope.md lists the selector itself as unported",
-        "difference_note": "the original selector 0x47e26b is executed from ToT's civ2.bak for comparison only; ToT's rule file has sections MGE's lacks (see F03), so the candidate lists may differ, and MGE's selector is not compared",
+        "difference_note": "both originals' whole choosers were run on 1,430 authored positions: the same choice every time; one recommendation differs, only where the chooser reads a stray byte of its own stack frame outside the wonder table, and not once that byte is supplied (docs/evidence/editions/case-A02-ai-build.json); ToT's Transporter and unit types 62 to 79 were not candidates",
         "evidence": [
           "docs/evidence/README.md#Built-in campaign cohort (#106)",
           "docs/evidence/README.md#Built-in policy production comparison (#106, v0.10)",
@@ -266,7 +266,7 @@
         ],
         "required_verification": "the upstream A02 cases beside a ToT probe of the selector on the same city states (#781)",
         "reuse_potential": "medium",
-        "tot_difference": "unknown"
+        "tot_difference": "known-divergent"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 7 families whose contract names A02: 2 implemented and 5 partial; the paths are representative sources of those families",
@@ -605,7 +605,7 @@
       "title": "AI research, government and diplomacy",
       "totengine": {
         "basis": "ai_research.rs and its adapter replay the original selector and valuation on saved inputs; docs/original-ai-scope.md lists government, rates and diplomacy decisions as missing",
-        "difference_note": "valuation and selector were executed from ToT's executable; their leader modifier comes from ToT's LEADERS table and the AI government and diplomacy choices are unported in both engines",
+        "difference_note": "not run in both; 12 of 12 cited routines are paired and 11 alike by static reading (docs/evidence/editions/static-correspondence.json); the leader modifier comes from ToT's LEADERS table",
         "evidence": [
           "docs/evidence/README.md#Complete original research valuation (v0.10, #106)",
           "docs/evidence/README.md#Original research selection (v0.10, #106)",
@@ -642,7 +642,7 @@
         ],
         "required_verification": "a ToT probe of one government and one stance decision against the upstream contract",
         "reuse_potential": "medium",
-        "tot_difference": "unknown"
+        "tot_difference": "likely-shared"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 20 families whose contract names A08: 0 implemented and 20 partial; the paths are representative sources of those families",
@@ -774,7 +774,7 @@
       "title": "City economy and corruption",
       "totengine": {
         "basis": "city_totals_install.rs and city_phase_install.rs run the engine against original x86 and original-written saves; 156 fixed-worker shield totals match (docs/evidence/city-totals.json)",
-        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "difference_note": "the paired native run agrees on 2,465 contexts for corruption, waste, capital distance and government scores, without trade routes (docs/evidence/editions/case-C03-corruption.json); a capital on another map is ToT's alone",
         "evidence": [
           "docs/evidence/README.md#Controlled 50-turn city-phase sequence (#13)",
           "docs/evidence/README.md#Recurring trade-route arrows DECODED (#85 slice, 2026-11-05)",
@@ -842,7 +842,7 @@
       "title": "City happiness and disorder",
       "totengine": {
         "basis": "happiness.rs and the stage probe replay original x86 (1,000 synthetic contexts); happiness_install.rs recomputes 156 saved cities' happiness; anarchy_install.rs checks forced human anarchy",
-        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; 15 stored FallRome values also differ under the original's own recomputation",
+        "difference_note": "the paired native run agrees on 1,967 contexts for the five mood stages, disorder, tax and celebration (docs/evidence/editions/case-C04-mood.json); 15 stored FallRome values also differ under the original's own recomputation",
         "evidence": [
           "docs/evidence/README.md#End-of-city unrest and celebrations (#13/#86)",
           "docs/evidence/README.md#Forced human anarchy (#13/#86)",
@@ -894,7 +894,7 @@
       "title": "City growth and support",
       "totengine": {
         "basis": "growth.rs, support.rs and the production shield rows replay original x86; city_phase_install.rs matches 500 controlled native city transitions",
-        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "difference_note": "the paired native run agrees on 1,750 contexts for famine, growth, food collection and the food box's rows, without food routes (docs/evidence/editions/case-C05-growth.json); support disbanding was not run",
         "evidence": [
           "docs/evidence/README.md#City unit support and disband selection (#13)",
           "docs/evidence/README.md#Native growth preparation (#13)",
@@ -948,7 +948,7 @@
       "title": "City production and purchasing",
       "totengine": {
         "basis": "city_production_check.py executes unpatched-original arithmetic on 4,091 compared transactions and docs/evidence/editions/production-switch.json compares both originals, C06's formula and the engine's expression on the switch; the AI purchase phase is a native-checked kernel (2,000 contexts) that the built-in AI does not call",
-        "difference_note": "the switch formula of both originals agrees with the upstream's C06 and with the engine on 14 compared cases; the editions differ at one boundary, where item -35 after an ordinary improvement keeps the saved stock in ToT and loses it in MGE and in C06 (docs/evidence/editions/production-switch.json)",
+        "difference_note": "the switch penalty agrees for every item both games have; the one differing number, -35, is ToT's extra Transporter and MGE's first spaceship part (docs/evidence/editions/production-switch.json, item-numbering.json); the computer purchase phase agrees (docs/evidence/ai-purchase-editions.json); eligibility and completion were not compared",
         "evidence": [
           "docs/evidence/README.md#City production arithmetic and confirmed transactions (v0.14 work)",
           "docs/evidence/README.md#Computer purchase phase (C06, #792)",
@@ -998,7 +998,7 @@
         ],
         "required_verification": "the paired probe extended to buying, selling and completion; the purchase phase is done",
         "reuse_potential": "high",
-        "tot_difference": "known-divergent"
+        "tot_difference": "likely-shared"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 23 families whose contract names C06: 1 implemented and 22 partial; the paths are representative sources of those families",
@@ -1077,7 +1077,7 @@
       "title": "Buildings and wonders",
       "totengine": {
         "basis": "wonders.rs ports the one-off dispatch with native comparisons for Library, Leonardo, Eiffel, Manhattan, Apollo and the Colossus and King Richard yields; pollution-cutting buildings have no effect because pollution is not modelled (W05)",
-        "difference_note": "building and wonder effects are expected to share the MGE rule but were checked against ToT only; the item category table differs at one byte: the 35th improvement is an ordinary improvement in MGE and belongs with wonders in ToT (docs/evidence/editions/production-switch.json); diplomacy, government and transport contexts of wonder effects are explicit limits",
+        "difference_note": "not run in both; every routine the specification cites is paired and alike by static reading (docs/evidence/editions/static-correspondence.json); the differing byte of the item category table only makes room for ToT's extra Transporter, number 35",
         "evidence": [
           "docs/evidence/README.md#Treasury and maintenance (2026-11-05)",
           "docs/evidence/README.md#Wonder integration audit (#88)",
@@ -1118,7 +1118,7 @@
         ],
         "required_verification": "the upstream effect-to-consumer catalog beside the ToT effect probes once pollution exists",
         "reuse_potential": "low",
-        "tot_difference": "known-divergent"
+        "tot_difference": "likely-shared"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 22 families whose contract names C08: 2 implemented and 20 partial; the paths are representative sources of those families",
@@ -1384,7 +1384,7 @@
       "title": "Turn sequencing",
       "totengine": {
         "basis": "turn.rs states that civ scheduling, the initial transient city context and turn-event dispatch are engine policy; calendar.rs and the unit pass replay native vectors; import_resume_install.rs resumes a saved round at the turn-50 and turn-51 boundaries",
-        "difference_note": "the decoded pieces come from ToT; the round order that is engine policy has neither ToT nor MGE evidence",
+        "difference_note": "the shared phases of a round come in the same order, the city pass takes the same slots and the calendar agrees; ToT alone lets event marks lapse, runs delayed actions and checks flags each round, and picks a map in the city pass (docs/evidence/editions/case-F04-turn-order.json)",
         "evidence": [
           "docs/evidence/README.md#Controlled 50-turn city-phase sequence (#13)",
           "docs/evidence/README.md#Integrated surface city phase and controlled full-round replay (#13)",
@@ -1435,7 +1435,7 @@
         ],
         "required_verification": "a native trace of one ToT round against the upstream phase list before adopting its ordering",
         "reuse_potential": "medium",
-        "tot_difference": "unknown"
+        "tot_difference": "known-divergent"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 61 families whose contract names F04: 2 implemented and 59 partial; the paths are representative sources of those families",
@@ -2332,7 +2332,7 @@
       "title": "Event language and execution",
       "totengine": {
         "basis": "events.rs fires eight trigger kinds and effects.rs applies seven state-changing actions (text, track, video and wonder flags change nothing); the scenario preflight names the deviations (unsupported triggers, DELAY with Randomize, unplayed media, NOSCHISM) but still says that a human party's MAKEAGGRESSION consequences are not modelled and that the engine never runs a civil war, although effects.rs and capital.rs run both; crates/engine/tests/events_install.rs fires FallRome's Events.txt against the booted scenario with the install",
-        "difference_note": "ToTPP adds Lua events, which the upstream does not cover and ToTEngine does not host; which of ToT's macro commands MGE lacks was not checked",
+        "difference_note": "ToT sets the consumed mark before the actions, MGE after them; ToT fires a missed one-shot Turn event at turns 22 and 42; MGE keeps an ANYBODY party bound to its first match (docs/evidence/editions/case-S02-event-once.json); @AND, Continuous, delays and flags are ToT's alone; ToTPP adds Lua events",
         "evidence": [
           "docs/evidence/README.md#Original save event trailer (#197)",
           "docs/evidence/README.md#T0-7 findings (2026-11-02, sixth session — 0x33 tail framing)",
@@ -2367,7 +2367,7 @@
         ],
         "required_verification": "the one-time event experiment of #782 on a ToT scenario before any upstream trigger rule is adopted",
         "reuse_potential": "high",
-        "tot_difference": "tot-specific"
+        "tot_difference": "known-divergent"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 55 families whose contract names S02: 2 implemented and 53 partial; the paths are representative sources of those families",
@@ -2529,7 +2529,7 @@
       "title": "Movement and zones of control",
       "totengine": {
         "basis": "the move routine 0x54c69b was executed on 800 to 1,500 contexts per probe; the zone-of-control query itself is the engine's test (0x56b307 is not ported) and its refusal is checked only in native zone contexts (docs/evidence/import-opponent-zone.json)",
-        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; ToT's step routine also serves teleporters and other maps, branches that are not ported",
+        "difference_note": "for the road and railroad discount MGE counts an airbase as a city and ToT does not; allowance, cost, the partial-move lottery and the zone-of-control refusal agree on every other of 2,400 contexts (docs/evidence/editions/case-U02-step.json); ToT's step routine also serves teleporters and other maps",
         "evidence": [
           "docs/evidence/README.md#Incident check (#564)",
           "docs/evidence/README.md#T1-3 movement (2026-11-02 night): Rules columns + kernel",
@@ -2578,7 +2578,7 @@
         ],
         "required_verification": "the upstream U02 cases beside the ToT move vectors on shared terrain",
         "reuse_potential": "low",
-        "tot_difference": "tot-specific"
+        "tot_difference": "known-divergent"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 28 families whose contract names U02: 1 implemented and 27 partial; the paths are representative sources of those families",
@@ -2792,7 +2792,7 @@
       "title": "Combat and veterancy",
       "totengine": {
         "basis": "combat.rs replays six oracle battles bit-exact; losses.rs replays 1,300 native contexts; the post-victory reinforcement 0x540f35 is ported (docs/evidence/reinforce.json) but no battle code calls it",
-        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; unpatched ToT kills a beaten unit's stack as MGE does, while the ToTPP option NoStackKills differs",
+        "difference_note": "the paired native run agrees on 1,600 battles with fixed draws, one unit a side (docs/evidence/editions/case-U06-combat.json); unpatched ToT kills a beaten unit's stack as MGE does, while the ToTPP option NoStackKills differs",
         "evidence": [
           "docs/evidence/README.md#Combat defence context and stable casualty slots (v0.8.0)",
           "docs/evidence/README.md#Reinforcement (#564)",
@@ -3031,7 +3031,7 @@
       "title": "Research and technology",
       "totengine": {
         "basis": "research.rs costs match original x86 on 1,014 advances and the selector and valuation replay complete native runs; the human research list and goal are native rules on both clients (#195)",
-        "difference_note": "the research value's leader modifier comes from ToT's LEADERS table; whether MGE's table has that column was not checked",
+        "difference_note": "not run in both; 16 of 16 cited routines are paired and 15 alike by static reading (docs/evidence/editions/static-correspondence.json); whether MGE's LEADERS table has the modifier's column was not checked",
         "evidence": [
           "docs/evidence/README.md#Complete original research valuation (v0.10, #106)",
           "docs/evidence/README.md#Original calendar and leader technology groups (v0.8 integration)",
@@ -3085,7 +3085,7 @@
         ],
         "required_verification": "a paired MGE/ToT research cost table before reusing upstream prerequisite cases",
         "reuse_potential": "low",
-        "tot_difference": "unknown"
+        "tot_difference": "likely-shared"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 60 families whose contract names V03: 3 implemented and 57 partial; the paths are representative sources of those families",
@@ -3177,7 +3177,7 @@
       "title": "Diplomatic negotiation",
       "totengine": {
         "basis": "only bounded peace talks exist, under the explicit engine-peace-v1 policy on the F3 panel (crates/engine/src/human/diplomacy.rs); tools/diplomacy_peace_check.py covers the native offer and final-status branches",
-        "difference_note": "the peace branches were executed from ToT; the rest of the conversation was never decoded in ToT or compared with MGE",
+        "difference_note": "not run in both; 21 of 22 cited routines are paired and alike by static reading (docs/evidence/editions/static-correspondence.json)",
         "evidence": [
           "docs/evidence/diplomacy-peace-input.json",
           "docs/evidence/diplomacy-peace.json"
@@ -3202,7 +3202,7 @@
         ],
         "required_verification": "a native probe of ToT's audience routine before adopting upstream prices and patience rules",
         "reuse_potential": "medium",
-        "tot_difference": "unknown"
+        "tot_difference": "likely-shared"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 24 families whose contract names V05: 0 implemented and 24 partial; the paths are representative sources of those families",
@@ -3300,7 +3300,7 @@
       "title": "Spaceship",
       "totengine": {
         "basis": "a search for spaceship in crates/engine/src finds only score placeholders in victory.rs and a note in the reports module; coverage matrix row WORLD/Spaceships is missing (#97)",
-        "difference_note": "no spaceship code exists and ToT's spaceship rules were never read",
+        "difference_note": "not run in both; 22 of 22 cited routines are paired and alike by static reading (docs/evidence/editions/static-correspondence.json); no spaceship code exists here",
         "evidence": [],
         "evidence_quality": "none",
         "implementation": "missing",
@@ -3314,7 +3314,7 @@
         ],
         "required_verification": "a native probe of ToT's spaceship arithmetic before reusing upstream capacities",
         "reuse_potential": "medium",
-        "tot_difference": "unknown"
+        "tot_difference": "likely-shared"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 16 families whose contract names V07: 0 implemented and 16 partial; the paths are representative sources of those families",

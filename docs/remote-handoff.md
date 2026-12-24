@@ -31,12 +31,12 @@ A later session needs nothing from that conversation.
   specifications: [`evidence/openciv2-crosswalk.json`](evidence/openciv2-crosswalk.json)
   (#777), checked by `tools/openciv2_crosswalk_check.py`. Of the 65 rows: 8
   verified, 42 partial, 5 ported and unwired, 5 missing, 5 not applicable
-  (networking). Only the production switch rests on a paired MGE/ToT
-  observation; every other "shared" label still needs one.
+  (networking). Ten families rest on a paired
+  MGE/ToT observation (`evidence/editions/editions-matrix.json`); every other "shared" label is
+  static reading and still needs one.
 - **What carries over:** every ToT finding verified against `civ2.bak`. The
-  Cleanroom's rules are MGE rules until a ToT probe says otherwise. First paired
-  experiment, with the one edition difference found so far (the 35th improvement
-  in the production switch): [`comparison-method.md`](comparison-method.md).
+  Cleanroom's rules are MGE rules until a ToT probe says otherwise. Paired cases, the matrix and what
+  differs: [`comparison-method.md`](comparison-method.md).
 - **Drive.** The manifest is [`private-artifacts.json`](private-artifacts.json):
   the ToT snapshot `puma` (unchanged); MGE, separately, at
   `fixtures/civmge/b2390c6e476f2253/`; the official patch installers; the built

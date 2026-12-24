@@ -1,0 +1,531 @@
+{
+ "note": "Hashes, sizes and build facts only. Paths, saves and logs are left out; a data file is shown by the first 16 hex characters of its SHA-256.",
+ "produced": "2026-12-24, by tools/install_inventory.py --edition <tot|mge> --root DIR --label NAME --out FILE, then compacted (paths, saves and logs left out; data files shown by the first 16 hex characters of their SHA-256). The fingerprint table in the tool was printed by its --fingerprint option from the same files.",
+ "roots": [
+  {
+   "cleanroom_target": {
+    "executable_sha256_matches": false,
+    "patch_level_matches": false,
+    "target": "OpenCiv2 Cleanroom names MGE \"5.4.0f Multiplayer 26-March-99\", patch 3",
+    "target_executable_sha256": "edd3cead9eb76eeb49cb29a23029e7717807b626a1c88addf4c3432a21120c5c",
+    "target_source": "PeterJohnson/openciv2-cleanroom b7b57c01, docs/algorithms",
+    "version_string_matches": false
+   },
+   "config_files": [],
+   "data_files_sha256_prefix": {},
+   "edition": "mge",
+   "edition_detected": "mge",
+   "executables": {
+    "civ2.exe": {
+     "build": "mge-5.2.5f-disc",
+     "identity": "recognized",
+     "imports": [
+      "XDaemon.dll",
+      "KERNEL32.dll",
+      "USER32.dll",
+      "GDI32.dll",
+      "comdlg32.dll",
+      "ADVAPI32.dll",
+      "WINMM.dll",
+      "AVIFIL32.dll",
+      "MSVFW32.dll",
+      "DDRAW.dll",
+      "COMCTL32.dll"
+     ],
+     "pe": {
+      "entry_point": "0x1969b0",
+      "image_base": "0x400000",
+      "linked": "1998-11-16T21:31:32Z",
+      "machine": "x86",
+      "sections": [
+       ".text",
+       "ASMGRAF",
+       ".rdata",
+       ".data",
+       ".idata",
+       ".rsrc",
+       ".reloc"
+      ],
+      "text_sha256": "3139ff4fbd4764abe81d602886e70955fbc658296fffafa9d3c30de7bed687c0"
+     },
+     "role": "original",
+     "sha256": "f5196e31a6bc1331e503064b38feafc1353141735650079d90f95079edb04c40",
+     "size": 1970688,
+     "versions": [
+      {
+       "patch": null,
+       "string": "5.2.5f Multiplayer 16-November-98",
+       "va": "0x5b2dac"
+      }
+     ]
+    }
+   },
+   "missing_required": [
+    "tiles.dll",
+    "civ2art.dll",
+    "rules.txt",
+    "game.txt",
+    "labels.txt",
+    "terrain1.gif",
+    "units.gif"
+   ],
+   "root": "installer-payload",
+   "rule_sets": {
+    ".": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   "rules_sha256": "3b251e99e0a8e80057621f55fc982d4caa96e910ce11239c09674f5f933e6208",
+   "save_and_log_files_at_root": 0,
+   "scenario_rule_overrides": 0,
+   "status": "incomplete"
+  },
+  {
+   "cleanroom_target": {
+    "executable_sha256_matches": false,
+    "patch_level_matches": true,
+    "target": "OpenCiv2 Cleanroom names MGE \"5.4.0f Multiplayer 26-March-99\", patch 3",
+    "target_executable_sha256": "edd3cead9eb76eeb49cb29a23029e7717807b626a1c88addf4c3432a21120c5c",
+    "target_source": "PeterJohnson/openciv2-cleanroom b7b57c01, docs/algorithms",
+    "version_string_matches": true
+   },
+   "config_files": {},
+   "data_files_sha256_prefix": {
+    "cities.gif": "a78f6e3736c31d5a",
+    "city.gif": "96d45d56d41bdac1",
+    "civ2art.dll": "9ce4b263fa55f7e8",
+    "civ2map.exe": "32b0b137177515e6",
+    "cv.dll": "f3b96918f09ac281",
+    "editoras.gif": "0d18926ffd3425ab",
+    "editorpt.gif": "56a958b6e3a111ab",
+    "editorsa.gif": "6704308112c422d5",
+    "editorsq.gif": "6b39a291a4c03ed8",
+    "europe.mp": "8ef3dfa730535aa8",
+    "greece.mp": "dad06a074ea7b28e",
+    "icons.gif": "9e5f3f3a98b47022",
+    "intro.dll": "92bfd8a0837a65e3",
+    "mediterr.mp": "a32d5ba4a74a16e8",
+    "mk.dll": "1a1d503e70f411a8",
+    "pacific.mp": "2cd657954bc67d2b",
+    "people.gif": "0818d85567b3567c",
+    "pv.dll": "b06fbcd8dbff7590",
+    "rome.scn": "48ddc0cd7fe911c0",
+    "scredits.gif": "1b5f6e8b8fc0b364",
+    "ss.dll": "2a163a486ccfe90e",
+    "terrain1.gif": "1562bfaf6b0a2982",
+    "terrain2.gif": "c512c451630a3d98",
+    "tiles.dll": "4d76c5abe1d2a3bc",
+    "timerdll.dll": "8ea9ad5807d8d2fc",
+    "tutorial.sav": "21b36d9a00aaf194",
+    "units.gif": "d9bb45540c8faa58",
+    "wonder.dll": "1f5bb79dafbdb602",
+    "world.mp": "bc99986ca2d5ba87",
+    "world_m.mp": "dcdd198fa6c9ab19",
+    "world_s.mp": "b7b12560440b45d6",
+    "wwii.scn": "2947d2079384c38b",
+    "xdaemon.dll": "ae6c1c142cebc04b (version 2.2.0)"
+   },
+   "edition": "mge",
+   "edition_detected": "mge",
+   "executables": {
+    "civ2.exe": {
+     "build": "mge-5.4.0f-patch3",
+     "identity": "recognized",
+     "imports": [
+      "XDaemon.dll",
+      "KERNEL32.dll",
+      "USER32.dll",
+      "GDI32.dll",
+      "comdlg32.dll",
+      "ADVAPI32.dll",
+      "WINMM.dll",
+      "AVIFIL32.dll",
+      "MSVFW32.dll",
+      "DDRAW.dll",
+      "COMCTL32.dll"
+     ],
+     "pe": {
+      "entry_point": "0x1f6e90",
+      "image_base": "0x400000",
+      "linked": "1999-04-08T18:33:52Z",
+      "machine": "x86",
+      "sections": [
+       ".text",
+       "ASMGRAF",
+       ".rdata",
+       ".data",
+       ".idata",
+       ".rsrc",
+       ".reloc"
+      ],
+      "text_sha256": "afae5c9fd9bf845bae379eb41f7f668e26b998451ce24b7d0a0833ff556760ee"
+     },
+     "role": "patched-runtime",
+     "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+     "size": 2489344,
+     "versions": [
+      {
+       "patch": "3",
+       "string": "5.4.0f Multiplayer 26-March-99",
+       "va": "0x62806c"
+      }
+     ]
+    },
+    "civ2map.exe": {
+     "build": "mge-civ2map-patch3",
+     "identity": "recognized",
+     "imports": [
+      "XDaemon.dll",
+      "KERNEL32.dll",
+      "USER32.dll",
+      "GDI32.dll",
+      "comdlg32.dll",
+      "ADVAPI32.dll",
+      "WINMM.dll",
+      "AVIFIL32.dll",
+      "MSVFW32.dll",
+      "DDRAW.dll",
+      "COMCTL32.dll"
+     ],
+     "pe": {
+      "entry_point": "0x1f67e0",
+      "image_base": "0x400000",
+      "linked": "1999-01-28T22:05:07Z",
+      "machine": "x86",
+      "sections": [
+       ".text",
+       "ASMGRAF",
+       ".rdata",
+       ".data",
+       ".idata",
+       ".rsrc",
+       ".reloc"
+      ],
+      "text_sha256": "dc8214e2fb711a9cd944b8023093ad36a46379d57c2c80fc0ce7cb00b23cc301"
+     },
+     "role": "editor",
+     "sha256": "32b0b137177515e6fd7cb3a3281c52de8acd6097d73641088f4c9b26db43d31b",
+     "size": 2487296,
+     "versions": [
+      {
+       "patch": "2",
+       "string": "5.3.0f Multiplayer 1-February-99",
+       "va": "0x62807c"
+      }
+     ]
+    }
+   },
+   "root": "civ2mge-patched",
+   "rule_sets": {
+    ".": "ab7d489110b6dbe438eeb37413a53ebba68adc7d828ea24754ff702bdc4a1b99"
+   },
+   "rules_sha256": "b8e98a2683b809e5f3b0a11d9e852ac3ec8e0bee168ee02dbdc417a59fbfdf5c",
+   "save_and_log_files_at_root": 6,
+   "scenario_rule_overrides": 23,
+   "status": "ok"
+  },
+  {
+   "cleanroom_target": {
+    "executable_sha256_matches": false,
+    "patch_level_matches": false,
+    "target": "OpenCiv2 Cleanroom names MGE \"5.4.0f Multiplayer 26-March-99\", patch 3",
+    "target_executable_sha256": "edd3cead9eb76eeb49cb29a23029e7717807b626a1c88addf4c3432a21120c5c",
+    "target_source": "PeterJohnson/openciv2-cleanroom b7b57c01, docs/algorithms",
+    "version_string_matches": false
+   },
+   "config_files": {},
+   "data_files_sha256_prefix": {
+    "cities.gif": "a78f6e3736c31d5a",
+    "city.gif": "96d45d56d41bdac1",
+    "civ2art.dll": "9ce4b263fa55f7e8",
+    "civ2map.exe": "ae941b36e080cb07",
+    "cv.dll": "f3b96918f09ac281",
+    "editoras.gif": "0d18926ffd3425ab",
+    "editorpt.gif": "56a958b6e3a111ab",
+    "editorsa.gif": "6704308112c422d5",
+    "editorsq.gif": "6b39a291a4c03ed8",
+    "europe.mp": "8ef3dfa730535aa8",
+    "greece.mp": "dad06a074ea7b28e",
+    "icons.gif": "9e5f3f3a98b47022",
+    "intro.dll": "92bfd8a0837a65e3",
+    "mediterr.mp": "a32d5ba4a74a16e8",
+    "mk.dll": "1a1d503e70f411a8",
+    "pacific.mp": "2cd657954bc67d2b",
+    "people.gif": "0818d85567b3567c",
+    "pv.dll": "b06fbcd8dbff7590",
+    "rome.scn": "48ddc0cd7fe911c0",
+    "scredits.gif": "1b5f6e8b8fc0b364",
+    "ss.dll": "2a163a486ccfe90e",
+    "terrain1.gif": "1562bfaf6b0a2982",
+    "terrain2.gif": "c512c451630a3d98",
+    "tiles.dll": "4d76c5abe1d2a3bc",
+    "timerdll.dll": "8ea9ad5807d8d2fc",
+    "tutorial.sav": "21b36d9a00aaf194",
+    "units.gif": "d9bb45540c8faa58",
+    "wonder.dll": "1f5bb79dafbdb602",
+    "world.mp": "bc99986ca2d5ba87",
+    "world_m.mp": "dcdd198fa6c9ab19",
+    "world_s.mp": "b7b12560440b45d6",
+    "wwii.scn": "2947d2079384c38b",
+    "xdaemon.dll": "ae6c1c142cebc04b (version 2.2.0)"
+   },
+   "edition": "mge",
+   "edition_detected": "mge",
+   "executables": {
+    "civ2.exe": {
+     "build": "mge-5.2.5f-disc",
+     "identity": "recognized",
+     "imports": [
+      "XDaemon.dll",
+      "KERNEL32.dll",
+      "USER32.dll",
+      "GDI32.dll",
+      "comdlg32.dll",
+      "ADVAPI32.dll",
+      "WINMM.dll",
+      "AVIFIL32.dll",
+      "MSVFW32.dll",
+      "DDRAW.dll",
+      "COMCTL32.dll"
+     ],
+     "pe": {
+      "entry_point": "0x1969b0",
+      "image_base": "0x400000",
+      "linked": "1998-11-16T21:31:32Z",
+      "machine": "x86",
+      "sections": [
+       ".text",
+       "ASMGRAF",
+       ".rdata",
+       ".data",
+       ".idata",
+       ".rsrc",
+       ".reloc"
+      ],
+      "text_sha256": "3139ff4fbd4764abe81d602886e70955fbc658296fffafa9d3c30de7bed687c0"
+     },
+     "role": "original",
+     "sha256": "f5196e31a6bc1331e503064b38feafc1353141735650079d90f95079edb04c40",
+     "size": 1970688,
+     "versions": [
+      {
+       "patch": null,
+       "string": "5.2.5f Multiplayer 16-November-98",
+       "va": "0x5b2dac"
+      }
+     ]
+    },
+    "civ2map.exe": {
+     "build": "mge-civ2map-disc",
+     "identity": "recognized",
+     "imports": [
+      "XDaemon.dll",
+      "KERNEL32.dll",
+      "USER32.dll",
+      "GDI32.dll",
+      "comdlg32.dll",
+      "ADVAPI32.dll",
+      "WINMM.dll",
+      "AVIFIL32.dll",
+      "MSVFW32.dll",
+      "DDRAW.dll",
+      "COMCTL32.dll"
+     ],
+     "pe": {
+      "entry_point": "0x1ee5f0",
+      "image_base": "0x400000",
+      "linked": "1998-11-02T17:19:21Z",
+      "machine": "x86",
+      "sections": [
+       ".text",
+       "ASMGRAF",
+       ".rdata",
+       ".data",
+       ".idata",
+       ".rsrc",
+       ".reloc"
+      ],
+      "text_sha256": "d8ebfd035a347b5bebec276e86764668dcf2f427db9f8eb9f23a8783beeb1805"
+     },
+     "role": "editor",
+     "sha256": "ae941b36e080cb076c358a64c2203404a2cca869ff733794a7df902289c8f8b3",
+     "size": 2449408,
+     "versions": [
+      {
+       "patch": null,
+       "string": "5.0.0 Multiplayer 2-November-98",
+       "va": "0x620024"
+      }
+     ]
+    }
+   },
+   "root": "civmge-disc",
+   "rule_sets": {
+    ".": "200b8e5d071d4ad5ef69bf3d5b013b3d84d7831f8873b5ad0fd4f01bf87e92d2"
+   },
+   "rules_sha256": "182202874f71cd1343cf51f7d18bc2989db01540af9fb35090d173f9f310ddab",
+   "save_and_log_files_at_root": 3,
+   "scenario_rule_overrides": 23,
+   "status": "ok"
+  },
+  {
+   "config_files": {},
+   "data_files_sha256_prefix": {
+    "battle.mp": "a67283086e3304ad",
+    "cities.gif": "a78f6e3736c31d5a",
+    "city.gif": "96d45d56d41bdac1",
+    "civ2art.dll": "db78cfeff575d1f4",
+    "cloud.mp": "d38cf2f725c17bf4",
+    "cv.dll": "071b8e6e469b3f9e",
+    "eastus.mp": "989b122f7e785508",
+    "editoras.gif": "0d18926ffd3425ab",
+    "editorpt.gif": "be68daa6e4a055df",
+    "editorsa.gif": "6704308112c422d5",
+    "editorsq.gif": "6b39a291a4c03ed8",
+    "europe.mp": "8ef3dfa730535aa8",
+    "greece.mp": "dad06a074ea7b28e",
+    "hicolor.bmp": "e5ff3f8b5b794b51",
+    "icons.gif": "0571733df7074090",
+    "intro.dll": "2ee15ed360b9e58b",
+    "lua.dll": "f53d27f66a8710f5",
+    "mediterr.mp": "a32d5ba4a74a16e8",
+    "mk.dll": "f7bbb82ea7fdb311",
+    "namerica.mp": "0234afdaa492f5a8",
+    "pacific.mp": "2cd657954bc67d2b",
+    "pattern.gif": "d06f08cc501a0b63",
+    "people.gif": "0818d85567b3567c",
+    "pv.dll": "ae070ef8be981e43",
+    "samurai.mp": "a75f6581b632832e",
+    "scredits.gif": "1b5f6e8b8fc0b364",
+    "ss.dll": "fa6fa41a616b47cc",
+    "surface.mp": "858bc2c219113f15",
+    "terrain1.gif": "1562bfaf6b0a2982",
+    "terrain2.gif": "c512c451630a3d98",
+    "tiles.dll": "edefda04d7bae1ba",
+    "timerdll.dll": "8ea9ad5807d8d2fc",
+    "totlauncher.exe": "ddb3fdb1fcab024f",
+    "totpp.dll": "f92c67b1c3e23233 (version 0.18.4.0)",
+    "undersea.mp": "f6f43afd8c03526a",
+    "undrgrnd.mp": "005d4c28b3270960",
+    "units.gif": "64c68e6d99abb83b",
+    "wonder.dll": "2e776bc19c96d2be",
+    "world.mp": "bc99986ca2d5ba87",
+    "world_m.mp": "dcdd198fa6c9ab19",
+    "world_s.mp": "b7b12560440b45d6",
+    "xdaemon.dll": "34e847d292952c1e (version 2.2.0)"
+   },
+   "edition": "tot",
+   "edition_detected": "tot",
+   "executables": {
+    "civ2.bak": {
+     "build": "tot-1.1-original",
+     "identity": "recognized",
+     "imports": [
+      "WINMM.dll",
+      "AVIFIL32.dll",
+      "MSVFW32.dll",
+      "DDRAW.dll",
+      "XDaemon.dll",
+      "KERNEL32.dll",
+      "USER32.dll",
+      "GDI32.dll",
+      "comdlg32.dll",
+      "ADVAPI32.dll",
+      "COMCTL32.dll"
+     ],
+     "pe": {
+      "entry_point": "0x1b54e0",
+      "image_base": "0x400000",
+      "linked": "1999-09-21T17:13:42Z",
+      "machine": "x86",
+      "sections": [
+       ".text",
+       "ASMGRAF",
+       ".rdata",
+       ".data",
+       ".idata",
+       ".rsrc",
+       ".reloc"
+      ],
+      "text_sha256": "ddcda1c59487b69b0dcd7e239ed437546c9036c64de61c3b6807ee5a8e39d128"
+     },
+     "role": "original",
+     "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+     "size": 2119680,
+     "versions": [
+      {
+       "patch": null,
+       "string": "1.1.0  Test of Time  07-Sep-99",
+       "va": "0x5d1594"
+      }
+     ]
+    },
+    "civ2.exe": {
+     "build": "tot-1.1-totpp-loader",
+     "identity": "recognized",
+     "imports": [
+      "WINMM.dll",
+      "AVIFIL32.dll",
+      "MSVFW32.dll",
+      "DDRAW.dll",
+      "XDaemon.dll",
+      "KERNEL32.dll",
+      "USER32.dll",
+      "GDI32.dll",
+      "comdlg32.dll",
+      "ADVAPI32.dll",
+      "COMCTL32.dll",
+      "TOTPP.dll"
+     ],
+     "pe": {
+      "entry_point": "0x2b6128",
+      "image_base": "0x400000",
+      "linked": "1999-09-21T17:13:42Z",
+      "machine": "x86",
+      "sections": [
+       ".text",
+       "ASMGRAF",
+       ".rdata",
+       ".data",
+       ".idata",
+       ".rsrc",
+       ".reloc",
+       "totpp"
+      ],
+      "text_sha256": "ddcda1c59487b69b0dcd7e239ed437546c9036c64de61c3b6807ee5a8e39d128"
+     },
+     "role": "patched-runtime",
+     "sha256": "dbbd24d8b72fd1ac56d81adf3a16273affc6ae3294dd5ad4a2c59d4d781c00b4",
+     "size": 2120192,
+     "versions": [
+      {
+       "patch": null,
+       "string": "1.1.0  Test of Time  07-Sep-99",
+       "va": "0x5d1594"
+      }
+     ]
+    }
+   },
+   "root": "CIVTOT",
+   "rule_sets": {
+    ".": "de42ed545cbb8be65170b8479fb5ba50a4905075a80b1b2d115bb40a0cdaa0ce",
+    "extendedoriginal": "e9e34405bf407aa833cfe42ace0d5cb6dd36b182bd3679e9d465adf9a8883934",
+    "fantasy": "aa83ef21445c1ae3a773e871cb02af3c9d5a89f9102aa81d62fa5885a5670287",
+    "original": "e7318ae1aee02d8ecdcc739bc2b6ec22694464cbc437b501adefc36db29dff65",
+    "scifi": "bf7ccf8cbe2f202857d4b0bf3c00675ed91371f973f84c9c8ebb20f6e5e31dd1"
+   },
+   "rules_sha256": "afd8d86abacd07c3a87502d861046da0e82131e95bfd1c94f535cf46f66911ce",
+   "runtime_patch": {
+    "bytes_appended": 512,
+    "bytes_differing_elsewhere": 21,
+    "code_bytes_differing": 0,
+    "code_identical": true,
+    "original": "civ2.bak",
+    "runtime": "civ2.exe",
+    "same_link_time": true
+   },
+   "save_and_log_files_at_root": 4,
+   "scenario_rule_overrides": 6,
+   "status": "ok"
+  }
+ ],
+ "schema": "totengine-install-inventory/1"
+}

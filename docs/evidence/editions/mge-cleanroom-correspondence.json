@@ -1,0 +1,121 @@
+{
+ "addresses": {
+  "cited": 1360,
+  "code_range": [
+   "0x401000",
+   "0x619e52"
+  ],
+  "executable": "civ2.exe",
+  "inside_code": 1116,
+  "off_boundary": [
+   "0x407651",
+   "0x49d9f2",
+   "0x49da35",
+   "0x49db37",
+   "0x4f0f38",
+   "0x553169",
+   "0x5d2a36"
+  ],
+  "on_instruction_boundary": 1109
+ },
+ "check": "mge-against-cleanroom-citations",
+ "cited_documents": [
+  "docs/algorithms",
+  "docs/testing",
+  "docs/conformance"
+ ],
+ "control": {
+  "code_range": [
+   "0x401000",
+   "0x5a74a4"
+  ],
+  "executable": "civ2.exe",
+  "inside_code": 976,
+  "on_instruction_boundary": 272
+ },
+ "files": [
+  {
+   "cited_sha256": [
+    "0f6a2220dd1afd5f57e22d442aa3f43cb23b8ed2dddb378e1537ea476f7db8cb"
+   ],
+   "file": "ADVICE.TXT",
+   "identical": true,
+   "local_name": "ADVICE.TXT",
+   "local_sha256": "0f6a2220dd1afd5f57e22d442aa3f43cb23b8ed2dddb378e1537ea476f7db8cb"
+  },
+  {
+   "cited_sha256": [
+    "96d45d56d41bdac1bd0b88650cd2338c613cf2d237417dbfccbe2c97c8f2dca9"
+   ],
+   "file": "CITY.GIF",
+   "identical": true,
+   "local_name": "CITY.GIF",
+   "local_sha256": "96d45d56d41bdac1bd0b88650cd2338c613cf2d237417dbfccbe2c97c8f2dca9"
+  },
+  {
+   "cited_sha256": [
+    "edd3cead9eb76eeb49cb29a23029e7717807b626a1c88addf4c3432a21120c5c"
+   ],
+   "file": "civ2.exe",
+   "identical": false,
+   "local_name": "civ2.exe",
+   "local_sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b"
+  },
+  {
+   "cited_sha256": [
+    "f3b96918f09ac281b5480af548084264c845747fdc8a7e3b178df72e1a237c80"
+   ],
+   "file": "cv.dll",
+   "identical": true,
+   "local_name": "cv.dll",
+   "local_sha256": "f3b96918f09ac281b5480af548084264c845747fdc8a7e3b178df72e1a237c80"
+  },
+  {
+   "cited_sha256": [
+    "431132fc67b9f7b917bba0dc6f1f36c546cb55b88d43854bc4e11fc3b74c0ced"
+   ],
+   "file": "Game.txt",
+   "identical": true,
+   "local_name": "Game.txt",
+   "local_sha256": "431132fc67b9f7b917bba0dc6f1f36c546cb55b88d43854bc4e11fc3b74c0ced"
+  },
+  {
+   "cited_sha256": [
+    "b614ab5e34853a10a0d05f1d0b4a1a722936c9b3cd8e1bc75452858fa5fb1fdd"
+   ],
+   "file": "Labels.txt",
+   "identical": true,
+   "local_name": "Labels.txt",
+   "local_sha256": "b614ab5e34853a10a0d05f1d0b4a1a722936c9b3cd8e1bc75452858fa5fb1fdd"
+  },
+  {
+   "cited_sha256": [
+    "1a1d503e70f411a891fdb834011f91bcbdbbafd9750d4aeea2d20e3d7576e196"
+   ],
+   "file": "mk.dll",
+   "identical": true,
+   "local_name": "mk.dll",
+   "local_sha256": "1a1d503e70f411a891fdb834011f91bcbdbbafd9750d4aeea2d20e3d7576e196"
+  },
+  {
+   "cited_sha256": [
+    "8a6f98b8260405091cd41d574c30bb05aa805c99a1f4357c49a73cf382fc2c03"
+   ],
+   "file": "RULES.TXT",
+   "identical": true,
+   "local_name": "RULES.TXT",
+   "local_sha256": "8a6f98b8260405091cd41d574c30bb05aa805c99a1f4357c49a73cf382fc2c03"
+  },
+  {
+   "cited_sha256": [
+    "2a163a486ccfe90ee4adfdb14408d2d7637949a2dfbbe2afc334301b4c86db6a"
+   ],
+   "file": "ss.dll",
+   "identical": true,
+   "local_name": "ss.dll",
+   "local_sha256": "2a163a486ccfe90ee4adfdb14408d2d7637949a2dfbbe2afc334301b4c86db6a"
+  }
+ ],
+ "root": "civ2mge",
+ "schema": "totengine-openciv2-reference/1"
+}

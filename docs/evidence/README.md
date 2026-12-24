@@ -10858,3 +10858,49 @@ does not check. Game Options: two of `@GAMEOPTIONS`'s rows are offered; the orig
 ### City pictures by style and era (#567)
 
 `client-atlas-v5.json` adds to v4 the 28 crops `city-<row>-<column>` of the `Cities` sheet: rows 0..5 at y = 39 + 49 row and row 6 at y = 347, columns at x = 1 + 65 column, each 64 x 48. The 301 sprites of `client-atlas-v4.json` are byte-identical in it, and row 1's first two columns equal the two pictures `city-0` and `city-1` used until now. The tests read v5.
+
+## Installation identity: Test of Time and Multiplayer Gold Edition (#789, #776)
+
+Read from the files, nothing executed. `tools/install_inventory.py` identifies an installation by content;
+[installations.json](editions/installations.json) holds the hashes and build facts of the four roots found on
+2026-12-24, without paths. A build is "recognized" only when its whole-file SHA-256 is in the tool's table.
+
+- **Test of Time 1.1, unpatched** (`civ2.bak`, 2,119,680 B, SHA-256 `f9d20fc0…1fd14`): the embedded string
+  `1.1.0  Test of Time  07-Sep-99` at `0x5d1594`, PE linked 1999-09-21, seven sections, the import list
+  `docs/environment.md` records.
+- **ToTPP-patched ToT** (`civ2.exe`, 2,120,192 B, `dbbd24d8…1c00b4`): the same code byte for byte. It differs
+  from `civ2.bak` in 21 header bytes (one more section, the entry point) and 512 appended bytes of a `totpp`
+  section; zero bytes differ inside `.text`. `TOTPP.dll` carries version resource 0.18.4.0 and imports the
+  Visual C++ 2015-2022 runtime (`MSVCP140.dll`, `VCRUNTIME140.dll`). So an analysis of `civ2.bak` describes the
+  code the oracle rig runs; the patch adds hooks at run time.
+- **MGE, patched** (`civ2.exe` of the installation, 2,489,344 B, `fc8af192…f40c6b`): `5.4.0f Multiplayer
+  26-March-99` at `0x62806c` and `Patch 3` at `0x62808c`; PE linked 1999-04-08. The shipped `Readmev13.txt`
+  calls this "Patch Version 1.3, Internal Version 5.4.0f Multiplayer 26-March-99". `Civ2Map.exe` beside it says
+  `5.3.0f Multiplayer 1-February-99`.
+- **MGE, as shipped on the disc** (`civ2.exe` of the installer payload, 1,970,688 B, `f5196e31…b04c40`):
+  `5.2.5f Multiplayer 16-November-98` at `0x5b2dac`, PE linked 1998-11-16, no patch string. Its `Game.txt` and
+  `Labels.txt` differ from the patched installation's; its `RULES.TXT` is the same file.
+
+**Is the installed MGE the build OpenCiv2 Cleanroom targets?** By version, patch level and every companion
+file the Cleanroom hashes, yes; by the executable's own hash, no.
+[mge-cleanroom-correspondence.json](editions/mge-cleanroom-correspondence.json), from
+`tools/openciv2_reference.py --check-mge` against `PeterJohnson/openciv2-cleanroom` `b7b57c01`:
+
+- Of the nine files its documents cite by SHA-256, eight are byte-identical to the installation
+  (`RULES.TXT`, `Game.txt`, `Labels.txt`, `ADVICE.TXT`, `CITY.GIF`, `cv.dll`, `mk.dll`, `ss.dll`).
+- Its `civ2.exe` is cited as `edd3cead…120c5c`; ours is `fc8af192…`. The Cleanroom says only that it was "the
+  supplied Linux installation" and publishes no size or link time for it, so the cause is **unknown**.
+- The specifications cite 1,360 addresses; 1,116 lie inside this build's `.text`, and 1,109 of those begin an
+  instruction in a linear disassembly of our file (99.4%; the seven others are listed in the record). The
+  unpatched disc build as a control: 272 of 976 (27.9%). The openciv2 reconstruction's committed data image
+  (`data/image/data.bin` at `8b446f5`) equals this build's `.data` byte for byte.
+- Reading: the two executables are the same program build, and whatever differs does not move code or data
+  (another package of the same patch, a byte-patched copy, or header and resource bytes are all still open).
+  The Cleanroom's addresses can be read in our build. This says nothing about whether either implementation
+  behaves like the original.
+
+```sh
+python3 tools/install_inventory.py --edition tot --root "$CIVTOT_HOME" --out /tmp/tot.json
+python3 tools/install_inventory.py --edition mge --root "$CIVMGE_HOME" --out /tmp/mge.json
+python3 tools/openciv2_reference.py --check-mge "$CIVMGE_HOME"   # needs the Cleanroom checkout
+```

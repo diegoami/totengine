@@ -43,12 +43,44 @@ Order: size (`@SIZEOFMAP`, `0x417670`), then for "Customize World" land mass, la
 - Wizard preselection follows the original's dialog defaults (barbarians Restless Tribes, middle world settings, male) and then the remembered last choices. So accepting every box is **not** the same game as Quick start: it has barbarians and tribes.
 - Rivals stay 2..7 civilizations total, as today (the original offers 3..7).
 
+### World settings as built
+
+Elevation smoothing passes 4 / 12 / 40 (archipelago / varied / continents); moisture -150 / 0 / +150 (arid / wet); latitude +100 / 0 / -100 (cool / warm);
+relief +90 / 0 / -90 (young / old). Land percentage 30 / 47 / 65 (land mass, clients only). Sizes in the boxes are the original's: 80x50, 100x80, 150x120.
+Tests in `worldgen.rs` check the direction of each setting over eight seeds; 1,080 generations over the three sizes, three land masses and three forms with
+seven civilizations all placed their starts (a one-off survey, not a committed test).
+
 ### Unsupported (listed, not hidden)
 
-Extended / Fantasy / Science-fiction game types; Customize Rules; the custom tribe box (`@CUSTOMTRIBE`: own tribe and adjective names, titles); pre-made world maps and custom map dimensions; the government titles of leaders (no screen shows them); the capital's extra city-picture column and walled city pictures (the clients draw no walls).
+Extended / Fantasy / Science-fiction game types; Customize Rules; the custom tribe box (`@CUSTOMTRIBE`: own tribe and adjective names, titles); pre-made world maps and custom map dimensions; the government titles of leaders (no screen shows them); the capital's extra city-picture column and walled city pictures (the clients draw no walls); city names by tribe (`City.txt`: cities are still `<tribe> N`); city-style pictures in the box itself and in the Isotrident art.
 
 ## `docs/evidence/README.md`
 
 ### City pictures by style and era (#567)
 
 `client-atlas-v5.json` adds to v4 the 28 crops `city-<row>-<column>` of the `Cities` sheet: rows 0..5 at y = 39 + 49 row and row 6 at y = 347, columns at x = 1 + 65 column, each 64 x 48. The 301 sprites of `client-atlas-v4.json` are byte-identical in it, and row 1's first two columns equal the two pictures `city-0` and `city-1` used until now. The tests read v5.
+
+## `CHANGELOG.md` (under `[Unreleased]`)
+
+### New-game choices
+
+- A generated game can be started with the original's choices: barbarian activity, tribe, leader name and gender, city style, and the world's land
+  mass, land form, climate, temperature and age (#567). Both clients ask them one box after another, with Back ("New game…" and "Customize World…");
+  Quick Start and "Start game" are unchanged. The world settings are ToTEngine's own, as its generator is.
+- The tribe and leader show in the title, report titles, contacts and the ending screen (the women's title list included), and cities are drawn in
+  their style, changing with Invention, Industrialization and Automobile with Electronics.
+- `totctl campaign` (`--barbarians`, `--tribes`, `--tribe`, `--female`, `--city-style`, `--leader-name`, `--land-form`, `--climate`, `--temperature`,
+  `--age`), experiment manifests and the MCP tools (`choices`) accept the same settings.
+- A game with no new choice has the same setup text, world, order log and fingerprint as before.
+
+## `docs/ui/coverage-matrix.md` (replace the `FLOW/New game wizard` row)
+
+`| `FLOW/New game wizard` | partial | `engine::newgame`, `engine::tribes`, `client/setup.rs` | U15, `docs/tracks/fragments/L.md` | v0.30 | [#567](https://github.com/diegoami/totengine/issues/567) |`
+
+Still unsupported: Extended, Fantasy and Science-fiction game types; Customize Rules; custom tribes; pre-made world maps and custom map dimensions;
+starting advances and units by tribe; government titles.
+
+## Checks
+
+- `tools/new_game_browser.cjs` (with a running `totplay`): a leader name confirmed before the host answered reaches the game, and a second fast Enter
+  does not skip the city-style box.

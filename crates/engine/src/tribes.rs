@@ -239,6 +239,18 @@ pub struct Tribe {
     pub adjective: String,
 }
 
+/// The leader table as tribe games read it. A table that leaves a civ slot without any leader
+/// (the open demo's gives every leader colour 1) is read with leader `i` in slot `i % 7 + 1`.
+pub(crate) fn tribe_rows(rules: &Rules) -> [LeaderRow; LEADERS] {
+    let mut rows = leader_rows(rules);
+    if (1..8).any(|c| rows.iter().all(|r| r.colour != c)) {
+        for (i, row) in rows.iter_mut().enumerate() {
+            row.colour = (i % 7 + 1) as i16;
+        }
+    }
+    rows
+}
+
 /// The 21 tribes of the rules, or nothing when the rules have no full leader table.
 pub fn tribes(rules: &Rules) -> Vec<Tribe> {
     if rules
@@ -247,7 +259,7 @@ pub fn tribes(rules: &Rules) -> Vec<Tribe> {
     {
         return Vec::new();
     }
-    let rows = leader_rows(rules);
+    let rows = tribe_rows(rules);
     if rows.iter().any(|r| r.names[2].is_empty()) {
         return Vec::new();
     }
@@ -348,7 +360,7 @@ pub(crate) fn apply(
     if config.options.tribes == Tribes::None {
         return Ok(());
     }
-    let rows = leader_rows(rules);
+    let rows = tribe_rows(rules);
     let human = config.tribe_slot(rules);
     if let (Some(slot), Tribes::Player(p)) = (human, config.options.tribes) {
         let row = &rows[usize::from(p.leader)];
@@ -391,11 +403,11 @@ pub(crate) fn apply(
 /// In a game with tribes, name the tribe of `civ` after its leader id and gender flag: the civil
 /// war's new civ. Games without tribes are left alone.
 pub(crate) fn name_new_civ(world: &mut WorldState, rules: &Rules, civ: u8) {
-    if !world.civs.iter().any(|c| c.style.is_some()) {
+    if !world.has_tribes() {
         return;
     }
     let c = usize::from(civ);
-    let rows = leader_rows(rules);
+    let rows = tribe_rows(rules);
     let Some(leader) = usize::try_from(world.ai_state.leader_ids[c])
         .ok()
         .filter(|&l| l < LEADERS && !rows[l].names[2].is_empty())
@@ -415,6 +427,11 @@ pub(crate) fn name_new_civ(world: &mut WorldState, rules: &Rules, civ: u8) {
 }
 
 impl WorldState {
+    /// Whether this is a generated game with tribes.
+    pub fn has_tribes(&self) -> bool {
+        self.civs.iter().any(|c| c.style.is_some())
+    }
+
     /// The row of the `Cities` sheet for `civ`'s cities, in a game with tribes: the style, then
     /// Invention, Industrialization and Automobile with Electronics, each replacing the last.
     pub fn city_row(&self, civ: u8) -> Option<u8> {

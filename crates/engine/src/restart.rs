@@ -79,10 +79,19 @@ pub(crate) fn leader_rows(rules: &Rules) -> [LeaderRow; LEADERS] {
     })
 }
 
+/// The leader table as this world reads it.
+fn world_rows(world: &WorldState, rules: &Rules) -> [LeaderRow; LEADERS] {
+    if world.has_tribes() {
+        crate::tribes::tribe_rows(rules)
+    } else {
+        leader_rows(rules)
+    }
+}
+
 /// How often each leader has been taken at boot: each civ in `standing` counts one, its saved
 /// leader when that leader is of its colour, else the first of its colour.
 pub(crate) fn initial_uses(world: &WorldState, rules: &Rules, standing: u8) -> [u8; LEADERS] {
-    let rows = leader_rows(rules);
+    let rows = world_rows(world, rules);
     let mut uses = [0u8; LEADERS];
     for civ in (1..8u8).filter(|c| standing & (1 << c) != 0) {
         let colour = i16::from(civ);
@@ -201,7 +210,7 @@ pub(crate) fn restart(
     // Of the alive mask the kernels read only the civ's own bit to any effect here: the rest
     // decides a return code and a game-end write that the caller's own conquest test replaces.
     let alive = alive_before | bit;
-    let rows = leader_rows(rules);
+    let rows = world_rows(world, rules);
     let leaders = std::array::from_fn(|i| Leader {
         owner: rows[i].colour,
         used: uses[i],

@@ -14,13 +14,13 @@ use super::*;
 
 /// One `@KEY` box of `Game.txt`: its title, its text and its choices.
 #[derive(Debug, Default, PartialEq, Eq)]
-struct GameBox {
-    title: Option<String>,
-    text: Vec<String>,
-    options: Vec<String>,
+pub(super) struct GameBox {
+    pub(super) title: Option<String>,
+    pub(super) text: Vec<String>,
+    pub(super) options: Vec<String>,
 }
 
-fn game_box(file: &str, key: &str) -> Option<GameBox> {
+pub(super) fn game_box(file: &str, key: &str) -> Option<GameBox> {
     let mut lines = file.lines().map(str::trim_end);
     lines.find(|l| l.strip_prefix('@') == Some(key))?;
     let mut out = GameBox::default();
@@ -237,8 +237,12 @@ impl Client {
         let (percent, title) = rating(difficulty, score);
         lines.push((true, self.label(412, "CIVILIZATION RATING")));
         lines.push((false, format!("{percent}%")));
-        // The engine does not record a leader's gender: the first list is used.
-        let fame = self.game_box("MALEFAME").and_then(|b| {
+        let female = self
+            .loaded
+            .as_ref()
+            .is_some_and(|l| l.session.female_leader());
+        let list = if female { "FEMALEFAME" } else { "MALEFAME" };
+        let fame = self.game_box(list).and_then(|b| {
             let names: Vec<_> = b.text.into_iter().chain(b.options).collect();
             names.get(usize::from(title)).cloned()
         });

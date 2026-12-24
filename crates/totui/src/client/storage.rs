@@ -195,6 +195,46 @@ pub struct SetupMemory {
     pub difficulty: u8,
     /// Map-size index: 0 standard, 1 medium, 2 small.
     pub size: usize,
+    /// The last choices of the new-game boxes (#567); absent in older files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_game: Option<NewGameMemory>,
+}
+
+/// Rows of the new-game boxes, as chosen last (size 0 small to 2 large; the world settings 0, 1,
+/// 2, with 1 the usual one).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewGameMemory {
+    pub size: u8,
+    pub mass: u8,
+    pub form: u8,
+    pub climate: u8,
+    pub temperature: u8,
+    pub age: u8,
+    pub barbarians: u8,
+    pub female: bool,
+    pub tribe: u8,
+    pub name: Option<String>,
+    pub style: Option<u8>,
+}
+
+impl NewGameMemory {
+    fn valid(&self) -> bool {
+        [
+            self.size,
+            self.mass,
+            self.form,
+            self.climate,
+            self.temperature,
+            self.age,
+        ]
+        .iter()
+        .all(|&v| v <= 2)
+            && self.barbarians <= 3
+            && self.tribe < 21
+            && self.style.is_none_or(|s| s < 4)
+            && self.name.as_ref().is_none_or(|n| n.len() <= 23)
+    }
 }
 
 pub fn setup_memory_path(root: &Path) -> Option<PathBuf> {
@@ -220,8 +260,9 @@ pub fn load_setup_memory(root: &Path) -> Option<SetupMemory> {
         && (1..=7).contains(&m.human)
         && m.difficulty <= 5
         && m.size <= 2
-        && m.home.len() <= 4096)
-        .then_some(m)
+        && m.home.len() <= 4096
+        && m.new_game.as_ref().is_none_or(NewGameMemory::valid))
+    .then_some(m)
 }
 
 /// Best-effort; a failed write leaves the game untouched.

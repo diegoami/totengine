@@ -410,3 +410,22 @@ fn world_shape_words_round_trip_and_the_neutral_setting_adds_none() {
     let plain = Game::generated(config(Options::default()), rules()).unwrap();
     assert_ne!(g.world.map.terrain, plain.world.map.terrain);
 }
+
+/// The open demo's table has one colour for every leader.
+#[test]
+fn a_table_of_one_colour_gives_each_slot_three_leaders() {
+    let mut text = String::from("\n@LEADERS\n");
+    for i in 0..21 {
+        text.push_str(&format!(
+            "Man {i}, Woman {i}, 0, 1, 0, People {i}, Own {i}, 0, 0, 0\n"
+        ));
+    }
+    let rules = tot_kit::parse_rules(&format!("{CAMPAIGN}{text}"));
+    let list = tribes(&rules);
+    assert!(list
+        .iter()
+        .enumerate()
+        .all(|(i, t)| usize::from(t.slot) == i % 7 + 1));
+    let g = Game::generated(config(player(1)), rules).unwrap();
+    assert!(g.world.civs.iter().all(|c| c.style.is_some()));
+}

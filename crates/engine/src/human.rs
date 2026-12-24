@@ -1657,6 +1657,24 @@ impl HumanSession {
         (leader, civ, world.difficulty)
     }
 
+    /// The human's leader and tribe, in a generated game with tribes.
+    pub fn tribe(&self) -> Option<(String, String)> {
+        let world = &self.game.world;
+        let entry = world.civs.iter().find(|c| c.id == self.human)?;
+        entry.style?;
+        Some((entry.names.first()?.clone(), entry.plural.clone()))
+    }
+
+    /// Whether the human's leader is a woman (the original's title lists differ).
+    pub fn female_leader(&self) -> bool {
+        self.game.world.ai_state.civ_flags[usize::from(self.human)] & 0x200 != 0
+    }
+
+    /// The `Cities` sheet row of each civ's cities, in a game with tribes.
+    pub fn city_rows(&self) -> [Option<u8>; 8] {
+        std::array::from_fn(|civ| self.game.world.city_row(civ as u8))
+    }
+
     pub fn phase(&self) -> Phase {
         if self.game.world.game_over.is_some() {
             Phase::GameOver

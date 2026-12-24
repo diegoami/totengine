@@ -1776,7 +1776,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v4.json"
+        "../../../../docs/evidence/client-atlas-v5.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1785,7 +1785,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        221 + resources.rules.unit_names().len().min(80)
+        249 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -10752,4 +10752,272 @@ fn game_options_act_and_persist() {
     open_city(&mut c);
     key(&mut c, "Enter");
     assert!(!c.city_open, "{}", c.status);
+}
+
+/// #567: the new-game boxes.
+mod new_game {
+    use super::super::setup::Step;
+    use super::*;
+    use crate::client::storage::load_setup_memory;
+
+    fn step(c: &Client) -> Step {
+        c.wizard.as_ref().expect("the boxes are open").step()
+    }
+
+    fn setup_line(c: &Client) -> String {
+        c.checkpoint()
+            .unwrap()
+            .lines()
+            .find(|l| l.starts_with("setup "))
+            .unwrap()
+            .into()
+    }
+
+    fn title(c: &Client) -> String {
+        c.wizard.as_ref().unwrap().title()
+    }
+
+    fn open(f: &Fixture, label: &str) -> Client {
+        let mut c = f.client();
+        c.civs = 3;
+        button(&mut c, label);
+        assert!(matches!(c.modal, Some(Modal::Wizard)), "{}", c.status);
+        c
+    }
+
+    /// Accept every box from the current one on.
+    fn finish(c: &mut Client) {
+        for _ in 0..20 {
+            if c.wizard.is_none() {
+                return;
+            }
+            key(c, "Enter");
+        }
+        panic!("the boxes did not end: {}", c.status);
+    }
+
+    fn walk_to(c: &mut Client, wanted: Step) {
+        for _ in 0..20 {
+            if step(c) == wanted {
+                return;
+            }
+            key(c, "Enter");
+        }
+        panic!("no box {wanted:?}");
+    }
+
+    #[test]
+    fn the_boxes_come_in_the_originals_order_and_back_returns() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        let mut seen = vec![step(&c)];
+        while step(&c) != Step::CityStyle {
+            key(&mut c, "Enter");
+            seen.push(step(&c));
+        }
+        use Step::*;
+        assert_eq!(
+            seen,
+            [
+                Size,
+                Difficulty,
+                Competition,
+                Barbarians,
+                Gender,
+                Tribe,
+                LeaderName,
+                CityStyle
+            ]
+        );
+        key(&mut c, "Escape");
+        assert_eq!(step(&c), LeaderName);
+        for _ in 0..6 {
+            key(&mut c, "Escape");
+        }
+        assert_eq!(step(&c), Size);
+        key(&mut c, "Escape");
+        assert!(c.wizard.is_none() && c.modal.is_none() && c.loaded.is_none());
+
+        let mut c = open(&f, "Customize World");
+        let mut seen = vec![step(&c)];
+        while step(&c) != Difficulty {
+            key(&mut c, "Enter");
+            seen.push(step(&c));
+        }
+        assert_eq!(
+            seen,
+            [
+                Size,
+                LandMass,
+                LandForm,
+                Climate,
+                Temperature,
+                Age,
+                Difficulty
+            ]
+        );
+    }
+
+    #[test]
+    fn the_originals_preselected_rows_start_a_game_with_barbarians_and_a_tribe() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        finish(&mut c);
+        assert!(c.loaded.is_some(), "{}", c.status);
+        assert_eq!(
+            setup_line(&c),
+            "setup 2 2 100 80 47 7 7 3 2 barbarians=2 tribe=0"
+        );
+    }
+
+    #[test]
+    fn every_choice_reaches_the_game_and_is_remembered() {
+        let f = Fixture::new();
+        let mut c = open(&f, "Customize World");
+        key(&mut c, "ArrowUp"); // Small
+        walk_to(&mut c, Step::LandMass);
+        key(&mut c, "ArrowDown");
+        walk_to(&mut c, Step::LandForm);
+        key(&mut c, "ArrowUp");
+        walk_to(&mut c, Step::Climate);
+        key(&mut c, "ArrowDown");
+        walk_to(&mut c, Step::Temperature);
+        key(&mut c, "ArrowUp");
+        walk_to(&mut c, Step::Age);
+        key(&mut c, "ArrowDown");
+        walk_to(&mut c, Step::Barbarians);
+        key(&mut c, "ArrowDown");
+        walk_to(&mut c, Step::Gender);
+        key(&mut c, "ArrowDown");
+        walk_to(&mut c, Step::Tribe);
+        key(&mut c, "ArrowRight"); // leader 11
+        walk_to(&mut c, Step::LeaderName);
+        assert_eq!(c.entry, "Partner 11");
+        edit(&mut c, "Ada Lovelace");
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::CityStyle);
+        key(&mut c, "ArrowDown");
+        key(&mut c, "ArrowDown");
+        key(&mut c, "Enter");
+        assert!(c.loaded.is_some(), "{}", c.status);
+        assert_eq!(
+            setup_line(&c),
+            "setup 2 2 80 50 65 7 7 3 2 barbarians=3 tribe=11 female=1 style=2 \
+             name=Ada%20Lovelace form=-1 climate=1 temperature=-1 age=1"
+        );
+        assert_eq!(c.tribe_name().unwrap(), "Ada Lovelace of the People 11");
+        // Slot 5 moves after the lower slots.
+        ready(&mut c);
+        research(&mut c);
+        assert!(has_text(&c, "Ada Lovelace of the People 11"));
+        key(&mut c, "b");
+        assert!(
+            matches!(c.modal, Some(Modal::Name)),
+            "{} {:?}",
+            c.status,
+            c.active
+        );
+        edit(&mut c, "Athena");
+        key(&mut c, "Enter");
+        assert!(c
+            .frame()
+            .draws
+            .iter()
+            .any(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite == "city-2-0")));
+
+        let memory = load_setup_memory(&f.saves()).unwrap().new_game.unwrap();
+        assert_eq!(
+            (memory.tribe, memory.female, memory.style),
+            (11, true, Some(2))
+        );
+        assert_eq!(memory.name.as_deref(), Some("Ada Lovelace"));
+        // The plain start keeps the remembered choices and the old game.
+        let mut c = f.client();
+        start(&mut c);
+        assert!(setup_line(&c).starts_with("setup 1 "), "{}", setup_line(&c));
+        assert_eq!(c.tribe_name(), None);
+        assert_eq!(
+            load_setup_memory(&f.saves()).unwrap().new_game,
+            Some(memory)
+        );
+        // The next sequence starts from them.
+        let mut c = open(&f, "Customize World");
+        finish(&mut c);
+        assert!(setup_line(&c).contains("tribe=11 female=1 style=2 name=Ada%20Lovelace"));
+    }
+
+    fn has_text(c: &Client, needle: &str) -> bool {
+        c.frame()
+            .draws
+            .iter()
+            .any(|d| matches!(d, Draw::Text { text, .. } if text.contains(needle)))
+    }
+
+    #[test]
+    fn a_name_too_long_stays_on_its_box_and_an_emptied_one_is_the_tribes() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::LeaderName);
+        edit(&mut c, "abcdefghijklmnopqrstuvwx");
+        key(&mut c, "Enter");
+        assert!(c.status.contains("at most 23 bytes"), "{}", c.status);
+        assert_eq!(step(&c), Step::LeaderName);
+        edit(&mut c, "  ");
+        key(&mut c, "Enter");
+        finish(&mut c);
+        assert!(!setup_line(&c).contains("name="), "{}", setup_line(&c));
+    }
+
+    #[test]
+    fn the_box_words_come_from_the_install_when_it_has_them() {
+        let f = Fixture::new();
+        fs::write(
+            f.rules_root().join("Original/Game.txt"),
+            "@SIZEOFMAP\n@title=How big?\n@options\nTiny\nMiddling\nHuge\n\n\
+             @BARBARITY\n@title=How rough?\n@options\nOne\nTwo\n\n",
+        )
+        .unwrap();
+        let mut c = open(&f, "New game");
+        assert_eq!(title(&c), "How big?");
+        assert!(has_text(&c, "● Middling"));
+        walk_to(&mut c, Step::Barbarians);
+        // A box with another number of choices keeps the client's own rows.
+        assert_eq!(title(&c), "How rough?");
+        assert!(has_text(&c, "● Restless Tribes"));
+    }
+
+    #[test]
+    fn a_woman_is_remembered_by_the_womens_titles_and_contacts_name_leaders() {
+        let f = Fixture::new();
+        fs::write(
+            f.rules_root().join("Original/Game.txt"),
+            "@MALEFAME\n@options\nHis title\n\n@FEMALEFAME\n@options\nHer title\n\n",
+        )
+        .unwrap();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Gender);
+        key(&mut c, "ArrowDown");
+        finish(&mut c);
+        research(&mut c);
+        let other = {
+            let session = &mut c.loaded.as_mut().unwrap().session;
+            let other = session.view().observation.civ;
+            let mut found = 0;
+            session.edit_world_for_tests(|w, _| {
+                found = w.civs.iter().map(|e| e.id).find(|&i| i != other).unwrap();
+                w.diplomacy[usize::from(other)][usize::from(found)] |= 0x1;
+            });
+            found
+        };
+        let view = c.view().unwrap();
+        let contact = view
+            .contacts
+            .iter()
+            .find(|k| k.civilization == other)
+            .expect("a contact");
+        assert!(contact.name.contains(" of the People "), "{}", contact.name);
+        key(&mut c, "Ctrl+r");
+        button(&mut c, "Yes");
+        assert!(has_text(&c, "Her title"), "{}", c.status);
+    }
 }

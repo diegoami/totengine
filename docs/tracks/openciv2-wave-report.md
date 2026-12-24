@@ -22,8 +22,8 @@ game, G in the client.
 
 | Mechanic | A | B | C | D | E | F | G | Next caller | What is missing | Changes play? | Issue |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Pollution and warming, `engine::pollution` | yes | yes | yes | yes | no | no | no | `run_city_phase`, `finish_round` | saved counters: a checkpoint field | yes, and the random sequence | #23 |
-| Computer purchases, `engine::ai_purchase` | yes | yes | yes | yes | no | no | n/a | `production_step` | the AI decision (track E); three undecoded inputs | yes | #792 |
+| Pollution and warming, `engine::pollution` | yes | yes | yes | yes | no | no | no | `run_city_phase`, `finish_round` | a place for the counters in `WorldState` and its checksum | yes, and the random sequence | #23 |
+| Computer purchases, `engine::ai_purchase` | yes | yes | yes | yes | no | no | n/a | `production_step` | slices E3 and E7 of [decision 0010](../decisions/0010-unit-ai-wiring.md) | yes | #792 |
 | NOSCHISM, `engine::no_schism` | partly | yes | yes | yes | no | no | no | `run_civil_war` | the event engine at a capture | only scenarios that use it | #799 |
 | Map-link transit, `engine::map_transit` | no | yes | yes | yes | no | no | no | the human's crossing command | several maps in `WorldState`: a checkpoint change | no | #22, #183 |
 | Trade-route rows | yes | static | yes | arrows only | yes | partly | yes | done | the owner's acceptance | display only | #566 |
@@ -43,7 +43,7 @@ The smallest wiring step of each is in `fragments/O.md` and `fragments/Q.md`.
 
 There is no measure of effort saved, so none is claimed.
 
-## Proposed next wave (R started 2026-12-24 on the owner's word; S and T not started)
+## Proposed next wave (R started 2026-12-24 on the owner's word; S and T approved the same day)
 
 At most three children at once.
 
@@ -60,17 +60,19 @@ At most three children at once.
 
 **Deferred, in this order**
 
-1. **Wire pollution and warming** (W05, #23). The largest missing rule in long games. Needs the owner's yes to a checkpoint field, and S's
-   `nuclear.rs` fix first, because a blast's fallout feeds the counters.
+1. **Wire pollution and warming** (W05, #23). The largest missing rule in long games. Needs S's `nuclear.rs` fix first, because a
+   blast's fallout feeds the counters, and comes after R, because both change `turn.rs`'s random sequence or its callers.
 2. **Scenario turn limits and objective scores** (#97; V08). A gap ordinary scenario players meet; independent of the rest.
 3. **Paired cases for C02, W04 and U05** (#778): tile yields, terrain work, sea and air moves, the unknown rows a player meets most.
 4. **Computer purchases and the unit AI**: only after the owner's decision on track E.
 
 ## Open decisions for the owner
 
-1. May non-game parts of the C/C++ reconstruction be adapted with notice? (`docs/openciv2-reuse.md`; the stricter reading applies until then.)
-2. Ask the Cleanroom's author which `civ2.exe` is its reference (`edd3cead…`)? Ours is `fc8af192…`: same version and patch level.
-3. Track E: wire the original unit AI, and with it the computer purchases?
-4. A checkpoint field for the pollution counters; later, several maps in `WorldState`.
+1. ~~May non-game parts of the C/C++ reconstruction be adapted with notice?~~ **Yes (owner, 2026-12-24)**, its own tools only: `docs/openciv2-reuse.md`.
+2. ~~Ask~~ **No (owner, 2026-12-24)**: do not ask the Cleanroom's author which `civ2.exe` is its reference (`edd3cead…`)? Ours is `fc8af192…`: same version and patch level.
+3. ~~Track E: wire the original unit AI, and with it the computer purchases?~~ **Yes (owner, 2026-12-24)**: [track E](E-wiring-design.md), design first.
+4. ~~A checkpoint field for the pollution counters.~~ **Not needed (corrected 2026-12-24)**: human and campaign checkpoints hold the recorded orders and
+   fingerprints, and rebuild the world by replay (`human/checkpoint.rs`, `campaign.rs`), so the counters need a place in `WorldState` and in its checksum, not in
+   the file. The same holds for several maps. Pollution still changes play.
 5. ~~#803 changes ordinary movement for everyone. Fix it as the default?~~ **Yes (owner, 2026-12-24)**: [track R](R-movement-costs.md).
 6. Acceptance by hand of the trade-route rows and the capture text, on both clients (`fragments/N2.md` has the steps).

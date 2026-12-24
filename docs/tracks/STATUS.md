@@ -12,6 +12,9 @@ Kept by the orchestrator. One row per track.
 | P | session_01DzM9LLw3J2E4GvqaRoXBsp (Opus) | `claude/track-p-edition-differential` | merged and registered ([PR 796](https://github.com/diegoami/totengine/pull/796)) | 15c54848, 3c09ba3c | #778, #779 (owner to judge); engine defects found: #803, #804 |
 | Q | session_01DzM9LQk863Q3xTJ67QvcWk (Opus) | `claude/track-q-tot-specific` | merged and registered ([PR 802](https://github.com/diegoami/totengine/pull/802)); both kernels uncalled | f372e845 | #799 (wiring), #22, #183, #16 |
 | R | session_01DzM9LPfwHLADVgyDJBimMq (Opus) | `claude/track-r-movement-costs` | running (owner's decision, 2026-12-24) | - | #803 |
+| E | session_01DzM9LQP3KV5HSsp3CYgvo7 (Opus) | `claude/track-e-wiring-design` | design merged ([PR 806](https://github.com/diegoami/totengine/pull/806), decision 0010); slices E1 to E12 not started | 63994449 | #117; owner choices in the record |
+| S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 running; slice 3 after R | - | #800, #804, #799 |
+| T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | running | - | #22, #183 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |
@@ -23,7 +26,6 @@ Kept by the orchestrator. One row per track.
 | B6 | session_01DzM9LQEhXLXC97NUfmFPiV | `claude/track-b6-slot0-rest-roles` | merged and registered | 5f7cbaf1 | - |
 | C | session_01DzM9LLuqcycg6UEVWtifvE | `claude/track-c-human-unit-loop` | merged and registered | 0e368586 | - |
 | D | session_01DzM9LMTKDWByfkEuZvvDEE | `claude/track-d-composed-replay` | merged and registered ([PR 747](https://github.com/diegoami/totengine/pull/747), `0x517c24` to the return) | 5ec59ecf | `0x50ee31..0x517c24` not replayed in sequence |
-| E | - | - | waiting for the owner | - | - |
 | F | session_01DzM9LN4WYjRzqBER6tMtB1 | `claude/track-f-backlog-triage` | merged (report only, no registry text) | 4d7458f1 | one stale anchor left (`region-step-finder-survivors.json`; B1 fixed the other) |
 | G | session_01DzM9LPTi5H7Cqqdkg8YxxR | `claude/track-g-browser-reliability` | merged and registered ([PR 746](https://github.com/diegoami/totengine/pull/746)) | 3e7c948b | #291 (owner acceptance, desktop title), #501 (needs `client/mod.rs`) |
 | H | session_01DzM9LPnRxTeMwz6SnftnzJ | `claude/track-h-ending-a-game` | merged and registered ([PR 755](https://github.com/diegoami/totengine/pull/755)) | 7714ae25 | #97 (spaceship: owner's decision; tribe restart: follow-up slice) |

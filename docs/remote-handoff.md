@@ -97,15 +97,13 @@ overlapped): `AGENTS.md`, `CHANGELOG.md`, `Makefile` (its two lists),
 `docs/evidence/README.md`, this file, `docs/private-artifacts.json`,
 `docs/evidence/openciv2-crosswalk.json`, `docs/scenario-engine-baseline.json`.
 
-**Open owner decisions**
+**Owner decisions of 2026-12-24**
 
-1. May non-game parts of the C/C++ reconstruction be adapted with notice, with
-   its game code kept as a reference and index only? (`docs/prior-art.md` says
-   "yes, with attribution" for what is now a reconstruction of the original
-   program.)
-2. Ask the Cleanroom's author for the size and link time of its reference
-   `civ2.exe`? That is a post outside this repository.
-3. Which track starts first, and whether B and C run as one session.
+1. The C/C++ reconstruction's own tools (`harness/`, `hook/`, `tools/`, `tests/`) may be adapted with notice; its game code stays a reference and an
+   index only ([`openciv2-reuse.md`](openciv2-reuse.md)).
+2. The Cleanroom's author is not asked about the reference `civ2.exe`.
+3. Ordinary steps follow the original (#803, track R); the original unit AI is wired in as a policy of its own and may see the whole world
+   ([decision 0010](decisions/0010-unit-ai-wiring.md)).
 
 ## 1. The private fixture drive (Google Drive through rclone)
 
@@ -792,10 +790,14 @@ healing block at `0x512067`.
 - **`0x512067` is not a small "healing exit".** It is the head of a large block (garrison/defence counts: `0x56b92f(unit, 1)`, the
   city's `0x43002e`, `0x53fa30`, the AI note `0x4796d0`, with exits `0x51b1f2`, `0x51b1ed`, `0x51b1e8` and the shared jump to
   `0x512478`) that runs on past `0x5122e5`; ported whole as `engine::ai_rest::rest_heal_defence` (step 85, above).
-  Part B's `0x51b2a6` exit sets `-0x8c = -0x44 = 1` and leaves through the shared tail `0x51b2a6` (the `jmp 0x512067` after it is unreachable);
+  Part B's `0x51b2a6` exit sets `-0x8c = -0x44 = 1` and leaves through the shared tail `0x51b2a6` (static, decision 0010: that exit is a jump to `0x512067`);
   the tail itself is not yet decoded.
 
 ### Wiring prerequisites of the unit-AI kernels (2026-12-17)
+
+**Superseded by [decision 0010](decisions/0010-unit-ai-wiring.md), §State and §Inputs.** The list below predates steps 75 to 117.
+City counts `0x5f6e70`, marks `0x5f7170` (the hut-facing bits), reputation `0x5f68c6` and ranks `0x607772` are in `ai_state`; the
+note writers and the tails are ported; checkpoints replay and store no state.
 
 The unit-AI kernels ported so far are **unwired**: `engine::unit_ai` (prologue parts A to D), `engine::stack_walk`, `engine::explore`, `engine::coast_goto`,
 `engine::ferry_helpers`, `engine::ferry_search`, `engine::pillage::ai_pillage_block_2` and `engine::ai_missile`. Each takes the state the engine lacks as an explicit input. A later wiring
@@ -822,6 +824,8 @@ Also not modelled: the shared tails `0x51b2xx` (what each exit does after the bl
 prologue block `0x50fa48`.., with `0x566c40`, `0x5704a5`, `0x56cddc` under it) and `0x4796d0`.
 
 ### Where the unit-AI chain stands (2026-12-17, owner's call next)
+
+**Superseded by [decision 0010](decisions/0010-unit-ai-wiring.md), §What is ported.**
 
 Ported, probed against native `civ2.bak` and **unwired** (steps 64 to 74): the unit AI's entry and generic prologue `0x50ee31`..`0x50fd77` (parts A to F,
 `engine::unit_ai`), the stack walkers and sums (`engine::stack_walk`), the AI ship's coast direction (`engine::explore`), go-to-the-coast

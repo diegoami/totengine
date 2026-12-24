@@ -12,7 +12,8 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | B. Slot-0 hardening of the AI probes | [B-slot0-hardening.md](B-slot0-hardening.md) | B0 (harness helper) before B1-B6 | `tools/ai_ring_common.py` (B0 only) |
 | C. The human player's unit loop `0x473127` | [C-human-unit-loop.md](C-human-unit-loop.md) | none | `ai_ferry.rs` mod list (orchestrator) |
 | D. Composed whole-function replay of `0x50ee31` | [D-composed-replay.md](D-composed-replay.md) | B and C merged | shared harness |
-| E. Wiring design (docs only) | [E-wiring-design.md](E-wiring-design.md) | owner decision before any code | none (docs) |
+| E. Wiring design (docs only) | [E-wiring-design.md](E-wiring-design.md) | done: [decision 0010](../decisions/0010-unit-ai-wiring.md); its slices E1 to E12 follow, E1 after track R | none for the design |
+| E1. The original unit AI plays a campaign | [E1-unit-ai-campaign.md](E1-unit-ai-campaign.md) | R merged; not beside S's slice 3 (both edit `player.rs`) | `player.rs`, `human.rs`, `lib.rs`, the scenario baseline |
 | F. Backlog triage (read-only) | [F-backlog-triage.md](F-backlog-triage.md) | none | none |
 | G. Browser reliability | [G-browser-reliability.md](G-browser-reliability.md) | none (added 2026-12-22, owner) | `play.js`, the scenario baseline |
 | K. Experiment batches | [K-experiment-batches.md](K-experiment-batches.md) | none (added 2026-12-22, owner) | none |
@@ -27,6 +28,8 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | P. MGE against ToT, rule by rule | [P-edition-differential.md](P-edition-differential.md) | none | `tools/edition_*_check.py`, `docs/evidence/editions/**` |
 | Q. What only Test of Time has | [Q-tot-specific.md](Q-tot-specific.md) | N's first slice merged | new engine modules; the scenario engine files after that |
 | R. Ordinary steps cost what the original charges | [R-movement-costs.md](R-movement-costs.md) | none (owner's decision, 2026-12-24) | `movement.rs`, `goto.rs`, `player.rs`, `effects.rs`, `client/**`, the scenario baseline |
+| S. Three confirmed defects | [S-small-defects.md](S-small-defects.md) | none; its slice 3 waits for R | `nuclear.rs`, `yields.rs`; later the event and capture files |
+| T. Crossing between maps | [T-map-crossing.md](T-map-crossing.md) | a free slot (three children at most) | new files; `lib.rs` |
 
 Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).
 

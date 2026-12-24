@@ -236,8 +236,8 @@ Three texts must not be adopted for ToT as they stand: S02's order of
 consumption and its lasting wildcard bindings, U02's airbase in the road and
 railroad discount, and F04's list of event passes, which lacks ToT's three.
 
-Two places where the reading of our engine differed from native ToT. **The second is fixed** (#803, track R: `WorldState::step_unit`, 2,000 native contexts
-replayed in Rust); the U02 record's engine column still transcribes the rules before that fix, so its mismatch no longer describes the engine:
+Two places where the reading of our engine differed from native ToT. **Both are fixed**: the first in #804 (track S), the second #803 (track R: `WorldState::step_unit`, 2,000 native contexts
+replayed in Rust). The engine columns of the C03 and U02 records still transcribe the rules before those fixes, so their mismatches no longer describe the engine:
 
 - **Waste while a Palace is built** (`yields.rs`, C03): the original charges no
   waste in a city whose current production is a Palace while no other city of its

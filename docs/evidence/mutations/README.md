@@ -152,6 +152,8 @@ when a later fix added breakages.
 | `no-schism.json` | `crates/engine/src/no_schism.rs` | `no_schism::` | 26 |
 | `movement-step.json` | `crates/engine/src/movement.rs` | `movement::` | 33 |
 | `movement-step-ai.json` | `crates/engine/src/ai.rs` | `a_refused_step` | 2 |
+| `nuclear-blast.json` | `crates/engine/src/nuclear.rs` | `nuclear::` | 21 |
+| `palace-waste.json` | `crates/engine/src/yields.rs` | `yields::` | 19 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the
@@ -237,3 +239,5 @@ always 0 there: the rule before it needs a unit, the wonder rule an improvement 
 
 The transit test's equivalents: the early answer for field F = 0 (no link bit is set then, so no link is tried) and the first side of a link from a map
 to itself (the second side gives the same map).
+
+The ten `blast-*` entries of `pollution.json` were also run with the filter `nuclear::`: all ten killed.

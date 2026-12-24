@@ -1813,6 +1813,8 @@ loop (`0x4c2b81`).
   - `w = w / ((g>>1) + 1)`;
   - capped at the shields;
   - zero for barbarians, Democracy or Fundamentalism.
+- **The only Palace:** no waste is charged in a city whose item is a Palace (-1) while no other living city of its civ has one (`0x4c3cf9..0x4c3d17`):
+  `tools/palace_waste_check.py`, 1,000 authored contexts, `palace-waste-vectors.txt` (#804).
 
   `conn` (`0x6537f4`) is 1 in the capital (+1 with Railroad), 1 when both
   cities have improvement 32, else the road/rail route test `0x471a13` to
@@ -8805,10 +8807,10 @@ flips is checked). Replaced: the animation `0x540633`, the notices and name look
 * **Tile effects** `0x570b62`, tile after tile after all the deaths: a *city tile* is one whose
   flags `& 0xc2 == 2` with an owner nibble below 15 (`0x57042e`); it loses `size - size/2` (signed
   byte) and nothing else; the ocean is skipped whole; any other tile loses a fortress
-  (`& 0x42 == 0x40`), then `rand() & 1` clears `0x20`; with rail and road both present one draw
-  clears the rail, else one draw clears the rail and one the road; the tile is remembered by civs
+  (`& 0x42 == 0x40`), then `rand() & 1` clears the railroad `0x20`; with mine (`0x08`) and irrigation (`0x04`) both present (farmland) one draw clears the mine, else
+  one draw clears the mine and one the irrigation; the road `0x10` always stays. Land the rules close to all units (`0x5706e4`, asked at
+  `0x570e21`) gets no fallout: `tools/nuclear_impassable_check.py`, 1,000 contexts, `nuclear-impassable-vectors.txt` (#800); the tile is remembered by civs
   1 to 7 and gets fallout (`0x80`, unless `& 0x82 == 0x80`) with the counter `0x607662` raised.
-  The landing table `0x66f8c6` is read as "ocean only" (engine policy, as in `engine::airdrop`).
 
 `engine::nuclear` (`WorldState::detonate`, `nuclear_interceptor`) replays them
 (`native_nuclear_vectors`). Not ported: the notices, the animation, the redraws, the per-type unit

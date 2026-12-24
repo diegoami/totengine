@@ -5,9 +5,11 @@ Kept by the orchestrator. One row per track.
 | Track | Session | Branch | Status | Merged SHA | Open issues |
 |---|---|---|---|---|---|
 | **OpenCiv2 wave (2026-12-24), briefs N to Q** | | | | | |
-| N | - | - | not started | - | #793 |
-| O | - | - | not started | - | #775, #777, #780 |
-| P | - | - | not started | - | #778, #779 |
+| wave-0 smoke | session_01DzM9LQbeMJLSHDiC3kWbyE (Sonnet) | - | done: OK (ToT fixtures restore in a child), archived | - | - |
+| N slice 1 | session_01DzM9LRQQSqP3J8aUKMo3MX (Sonnet) | `claude/track-n1-preflight-text` | running | - | #793 |
+| N slice 2 | - | - | not started (after slice 1; at most three children) | - | #561, #566, #568, #610 |
+| O | session_01DzM9LMFt8gZg3qQkdmw6EQ (Opus) | `claude/track-o-openciv2-adaptation` | running | - | #775, #777, #780 |
+| P | session_01DzM9LLw3J2E4GvqaRoXBsp (Opus) | `claude/track-p-edition-differential` | running | - | #778, #779 |
 | Q | - | - | not started (wave 2) | - | #22, #183, #16 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
@@ -53,3 +55,5 @@ After v0.29.0 (2026-12-23): #768 merged as `94049f2a` ([PR 769](https://github.c
 Track L gate (2026-12-24): full `make test` green at `932839d3` (910 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green), desktop suite 172 passed, `make check-browser`, `tools/check_client_browser.cjs` (citizens and city-open fixtures) and `tools/new_game_browser.cjs` (install and open demo) green, release builds built. The merge has the same tree.
 
 v0.30.0 candidate (2026-12-24): [readiness](../v0.30.0-readiness.md); the review, tag and release are the owner's.
+
+OpenCiv2 wave baseline (2026-12-24, both editions restored): 911 Rust tests passed, 0 failed, 14 ignored. Two Python tests failed because they cleared `HOME` or `PATH` on a machine that has MGE and `rclone` in `~/.local/bin`; both tests now bring their own environment, and the rest of the recipe and the golden corpus are green.

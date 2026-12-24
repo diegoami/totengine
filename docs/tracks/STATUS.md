@@ -12,9 +12,9 @@ Kept by the orchestrator. One row per track.
 | P | session_01DzM9LLw3J2E4GvqaRoXBsp (Opus) | `claude/track-p-edition-differential` | merged and registered ([PR 796](https://github.com/diegoami/totengine/pull/796)) | 15c54848, 3c09ba3c | #778, #779 (owner to judge); engine defects found: #803, #804 |
 | Q | session_01DzM9LQk863Q3xTJ67QvcWk (Opus) | `claude/track-q-tot-specific` | merged and registered ([PR 802](https://github.com/diegoami/totengine/pull/802)); both kernels uncalled | f372e845 | #799 (wiring), #22, #183, #16 |
 | R | session_01DzM9LPfwHLADVgyDJBimMq (Opus) | `claude/track-r-movement-costs` | running (owner's decision, 2026-12-24) | - | #803 |
-| E | session_01DzM9LQP3KV5HSsp3CYgvo7 (Opus) | `claude/track-e-wiring-design` | design running (owner said yes, 2026-12-24); wiring after R | - | #117 |
+| E | session_01DzM9LQP3KV5HSsp3CYgvo7 (Opus) | `claude/track-e-wiring-design` | design merged ([PR 806](https://github.com/diegoami/totengine/pull/806), decision 0010); slices E1 to E12 not started | 63994449 | #117; owner choices in the record |
 | S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 running; slice 3 after R | - | #800, #804, #799 |
-| T | - | - | approved; starts when a slot is free | - | #22, #183 |
+| T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | running | - | #22, #183 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

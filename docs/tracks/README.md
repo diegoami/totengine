@@ -12,7 +12,7 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | B. Slot-0 hardening of the AI probes | [B-slot0-hardening.md](B-slot0-hardening.md) | B0 (harness helper) before B1-B6 | `tools/ai_ring_common.py` (B0 only) |
 | C. The human player's unit loop `0x473127` | [C-human-unit-loop.md](C-human-unit-loop.md) | none | `ai_ferry.rs` mod list (orchestrator) |
 | D. Composed whole-function replay of `0x50ee31` | [D-composed-replay.md](D-composed-replay.md) | B and C merged | shared harness |
-| E. Wiring design (docs only) | [E-wiring-design.md](E-wiring-design.md) | the owner said yes on 2026-12-24; design first, then wiring after track R | none for the design (docs) |
+| E. Wiring design (docs only) | [E-wiring-design.md](E-wiring-design.md) | done: [decision 0010](../decisions/0010-unit-ai-wiring.md); its slices E1 to E12 follow, E1 after track R | none for the design |
 | F. Backlog triage (read-only) | [F-backlog-triage.md](F-backlog-triage.md) | none | none |
 | G. Browser reliability | [G-browser-reliability.md](G-browser-reliability.md) | none (added 2026-12-22, owner) | `play.js`, the scenario baseline |
 | K. Experiment batches | [K-experiment-batches.md](K-experiment-batches.md) | none (added 2026-12-22, owner) | none |

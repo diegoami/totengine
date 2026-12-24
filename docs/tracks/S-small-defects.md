@@ -7,6 +7,8 @@ Follow `docs/tracks/README.md`, its supplementary rules included.
 
 - Slices 1 and 2: `crates/engine/src/{nuclear,yields}.rs`; tests elsewhere whose expected numbers the fixes change; new `tools/<name>_check.py`,
   `docs/evidence/<name>*` and `docs/evidence/mutations/<name>*.json`; `docs/tracks/fragments/S.md`.
+- Slice 1 also (approved by the orchestrator, 2026-12-24): passing `rules` through `missile_strike` in `air.rs` and at `diplomat.rs:516`, and `blast_tiles_around` in
+  `pollution.rs` made `pub(crate)`, so that the engine has one blast rule.
 - Slice 3, **only after track R is merged**: `crates/engine/src/{events,effects,capital,capture,civil_war,no_schism,scenario,player,airdrop,incite}.rs`, as far as the wiring needs.
 
 ## Slices, each its own commit and fragment section

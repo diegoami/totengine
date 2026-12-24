@@ -23,7 +23,7 @@ game, G in the client.
 | Mechanic | A | B | C | D | E | F | G | Next caller | What is missing | Changes play? | Issue |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Pollution and warming, `engine::pollution` | yes | yes | yes | yes | no | no | no | `run_city_phase`, `finish_round` | a place for the counters in `WorldState` and its checksum | yes, and the random sequence | #23 |
-| Computer purchases, `engine::ai_purchase` | yes | yes | yes | yes | no | no | n/a | `production_step` | the AI decision (track E); three undecoded inputs | yes | #792 |
+| Computer purchases, `engine::ai_purchase` | yes | yes | yes | yes | no | no | n/a | `production_step` | slices E3 and E7 of [decision 0010](../decisions/0010-unit-ai-wiring.md) | yes | #792 |
 | NOSCHISM, `engine::no_schism` | partly | yes | yes | yes | no | no | no | `run_civil_war` | the event engine at a capture | only scenarios that use it | #799 |
 | Map-link transit, `engine::map_transit` | no | yes | yes | yes | no | no | no | the human's crossing command | several maps in `WorldState`: a checkpoint change | no | #22, #183 |
 | Trade-route rows | yes | static | yes | arrows only | yes | partly | yes | done | the owner's acceptance | display only | #566 |

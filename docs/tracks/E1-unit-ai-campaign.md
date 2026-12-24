@@ -8,7 +8,7 @@ the code disagrees with it, the code is right: say so, and stop if the disagreem
 
 New `crates/engine/src/native_ai.rs` and `crates/engine/src/native_ai/{frame,run,step}.rs`; `crates/engine/src/{campaign,player,human,unit_orders,combat}.rs` and the one `pub mod`
 line in `lib.rs`, with the new block's field and checksum domain; the draw inputs of the kernels the record names (`hold`, `penalty`, `score`, `seize`, `strike`, `pickers`, `unit_ai`,
-`ai_ferry`) and the unit-bit readers in `step_finder.rs`; `crates/totctl/**` only to accept the policy's name; new `tools/ai_odds_check.py` and its evidence and
+`ai_ferry`), their caller `ai_ferry/compose.rs` (added 2026-12-24: a callee trait and countable missing locals, no block logic) and the unit-bit readers in `step_finder.rs`; `crates/totctl/**` only to accept the policy's name; new `tools/ai_odds_check.py` and its evidence and
 mutation record; a new small golden for the new policy; `docs/tracks/fragments/E1.md`.
 
 ## What must hold

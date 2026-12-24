@@ -42,6 +42,8 @@ been tested on Windows 10.
 Enter your original Test of Time installation directory at setup, or set
 `CIVTOT_HOME`. On Windows a typical path is `D:\games\CIVTOT`. Choose the seed,
 map size, civilization count, human civilization and difficulty, then Start.
+**New game…** and **Customize World…** ask the original's new-game questions instead
+([user guide](manual.md)); their last choices are remembered too.
 The installation must include the Original profile and its standard art.
 Missing/incompatible resources produce an error without replacing your game.
 No original artwork, Rules, saves or fonts are included. Desktop reads a system

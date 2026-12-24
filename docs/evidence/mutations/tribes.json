@@ -1,0 +1,127 @@
+[
+ [
+  "barbarian-range",
+  "if self.barbarians > 3 {",
+  "if self.barbarians > 4 {"
+ ],
+ [
+  "leader-range",
+  "if usize::from(p.leader) >= LEADERS {",
+  "if usize::from(p.leader) > LEADERS {"
+ ],
+ [
+  "style-range",
+  "p.style.is_some_and(|s| s >= CITY_STYLES)",
+  "p.style.is_some_and(|s| s > CITY_STYLES)"
+ ],
+ [
+  "name-length",
+  "text.chars().count() > NAME_CHARS",
+  "text.chars().count() >= NAME_CHARS"
+ ],
+ [
+  "name-control",
+  "|| text.chars().any(char::is_control)",
+  "|| false"
+ ],
+ [
+  "neutral-word",
+  "if value != 0 {",
+  "if value > 0 {"
+ ],
+ [
+  "female-word",
+  "                if p.female {\n                    words.push",
+  "                if !p.female {\n                    words.push"
+ ],
+ [
+  "encode-plain",
+  "b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')",
+  "b != b'%'"
+ ],
+ [
+  "one-colour-table",
+  "if (1..8).any(|c| rows.iter().all(|r| r.colour != c)) {",
+  "if false {"
+ ],
+ [
+  "count-guard",
+  "if !(2..=7).contains(&self.civilizations) {\n            return Err",
+  "if self.civilizations == 0 {\n            return Err"
+ ],
+ [
+  "human-slot-taken",
+  "let mut mask = 1u8 | 1 << human;",
+  "let mut mask = 1u8;"
+ ],
+ [
+  "barbarian-slot-taken",
+  "let mut mask = 1u8 | 1 << human;",
+  "let mut mask = 1u8 << human;"
+ ],
+ [
+  "rival-stream",
+  "let mut rng = warmed(!config.gameplay_seed);",
+  "let mut rng = warmed(1);"
+ ],
+ [
+  "slot-stream",
+  "let mut rng = warmed(self.gameplay_seed);",
+  "let mut rng = warmed(1);"
+ ],
+ [
+  "rival-colour",
+  ".filter(|&l| rows[l].colour == i16::from(civ))",
+  ".filter(|_| true)"
+ ],
+ [
+  "rival-gender",
+  "rng.rand().is_multiple_of(3)",
+  "rng.rand().is_multiple_of(1)"
+ ],
+ [
+  "leader-id",
+  "world.ai_state.leader_ids[c] = i16::from(leader);",
+  ""
+ ],
+ [
+  "female-flag",
+  "(world.ai_state.civ_flags[c] & !0x200) | if female { 0x200 } else { 0 };",
+  "world.ai_state.civ_flags[c] & !0x200;"
+ ],
+ [
+  "chosen-style",
+  "e.style = Some(style);",
+  ""
+ ],
+ [
+  "chosen-name",
+  "|n| n.as_str().to_string(),",
+  "|_| leader_name(row, p.female).to_string(),"
+ ],
+ [
+  "plain-label",
+  "if world.civs.iter().all(|e| e.id != civ) {",
+  "if false {"
+ ],
+ [
+  "slot-order",
+  "world.civs.partition_point(|e| e.id < entry.id)",
+  "world.civs.len()"
+ ],
+ [
+  "era-renaissance",
+  "row = ROW_RENAISSANCE;",
+  ""
+ ],
+ [
+  "era-industrial",
+  "row = ROW_INDUSTRIAL;",
+  ""
+ ],
+ [
+  "era-modern",
+  "knows(AUTOMOBILE) && knows(ELECTRONICS)",
+  "knows(AUTOMOBILE) || knows(ELECTRONICS)"
+ ]
+]

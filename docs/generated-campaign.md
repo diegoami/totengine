@@ -26,6 +26,12 @@ Options: `--seed` (sets world and gameplay seeds), `--width`, `--height`,
 `--land-percent`, `--civs` (2–7), `--difficulty` (0–5), `--turns`,
 `--checkpoint`, `--log`, `--stream`, `--policy ai-v1|builtin-1`, and `--resume`. Resume uses its recorded setup and
 rejects setup overrides. Outputs refuse to overwrite an existing file.
+New-game choices (#567), each optional: `--barbarians 0..3`; `--tribes on|off`
+gives every civilization a tribe; `--tribe 0..20` puts that leader in the
+civilization slot of its `@LEADERS` colour, with `--female on|off`, `--city-style 0..3`
+and `--leader-name NAME` (at most 23 characters); `--land-form`, `--climate`,
+`--temperature` and `--age`, each `-1`, `0` or `1`. Any choice gives a version 2
+setup line; without one the setup, world and log are those of version 1.
 `--stream OUT` writes an [observer stream v1](browser-observer.md#stream-v1)
 NDJSON file: one frame for the state this invocation starts from, then one per
 completed round (all fog views plus the full-state spectator view). On resume
@@ -55,9 +61,9 @@ or original-initialization parity.
 The decoded placement sampler chooses one unhomed, initially buildable
 land settler per civ. Each civ starts in Despotism with zero treasury and
 advances, 60% science, 40% tax and no cities or improvements. Names are
-engine labels. Huts and hashed special resources are enabled; recurring
-barbarian arrivals default to the zero activity level. RNG streams for
-terrain, placement, gameplay and AI are separate. Power and landmass caches
+engine labels unless tribes are chosen. Huts and hashed special resources are enabled; recurring
+barbarian arrivals default to the zero activity level (`--barbarians`). RNG streams for
+terrain, placement, tribes, gameplay and AI are separate. Power and landmass caches
 are derived from the fresh world before play.
 
 Only the standard surface terrain IDs and classic unit/advance capacities

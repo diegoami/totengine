@@ -465,6 +465,9 @@ fn a_leader_name_is_counted_in_characters() {
     let name = "é".repeat(23);
     assert_eq!(Name::new(&name).unwrap().as_str(), name);
     assert!(Name::new(&"é".repeat(24)).is_err());
+    for bad in ["Ann\n", "A\u{7f}nn", "\u{85}", "", "  "] {
+        assert!(Name::new(bad).is_err(), "{bad:?}");
+    }
     let mut c = config(player(9));
     let Tribes::Player(mut p) = c.options.tribes else {
         unreachable!()
@@ -472,6 +475,24 @@ fn a_leader_name_is_counted_in_characters() {
     p.name = Some(Name::new(&name).unwrap());
     c.options.tribes = Tribes::Player(p);
     assert_eq!(NewGameConfig::from_descriptor(&c.descriptor()).unwrap(), c);
+}
+
+/// A new civ between two others takes its place in the list, with and without tribes.
+#[test]
+fn a_new_civ_keeps_the_civilizations_in_slot_order() {
+    let rules = rules();
+    for tribes in [Tribes::None, Tribes::Rivals] {
+        let c = config(Options {
+            tribes,
+            ..Options::default()
+        });
+        let mut w = Game::generated(c, rules.clone()).unwrap().world;
+        w.civs.retain(|e| e.id != 2);
+        name_new_civ(&mut w, &rules, 2);
+        let ids: Vec<u8> = w.civs.iter().map(|e| e.id).collect();
+        assert_eq!(ids, [1, 2, 3], "{tribes:?}");
+        assert!(!w.civ_name(2).is_empty());
+    }
 }
 
 #[test]

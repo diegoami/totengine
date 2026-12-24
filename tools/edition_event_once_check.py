@@ -318,11 +318,11 @@ def experiment(pair):
         add(name, events, steps, both=False)
     head = {
         'case': 'S02-event-once',
-        'command': 'python3 tools/edition_event_once_check.py --check '
+        **case.provenance('python3 tools/edition_event_once_check.py --check '
                    'docs/evidence/editions/case-S02-event-once.json',
+                          'single player'),
         'rule': {'specification': 'S02 §7, §8', 'engine': 'crates/engine/src/events.rs',
                  'issues': [778, 779, 782]},
-        'profile': {'mode': 'single player', 'patched': False},
         'executables': case.executables(pair),
         'routines': {**{k: pairing.summary(v) for k, v in aligned.items()},
                      'layout': {label: {'offsets': {k: hex(v) for k, v in lay.offset.items()},

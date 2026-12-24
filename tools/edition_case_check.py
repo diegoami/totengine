@@ -109,10 +109,22 @@ def _where(row, index, field, expected, actual):
             'field': field, 'expected': expected, 'actual': actual}
 
 
+def provenance(command, mode):
+    """The part of a record's head that this track's probes share. `build` adds nothing by itself, so that a
+    record another track wrote with it stays reproducible."""
+    return {'command': command, 'editions': EDITIONS, 'references': REFERENCES, 'correspondence': CORRESPONDENCE,
+            'runs_per_context': 2,
+            'profile': {'mode': mode, 'patched': {'tot': 'no: unpatched 1.1', 'mge': 'yes: the official Patch 3 (5.4.0f)'}},
+            'readings': 'specification and engine are transcriptions of their text into the probe; neither the C# nor '
+                        'the Rust program was run',
+            'mutation_runs': 'none: no engine code was changed; negative controls are in tools/edition_case_check.py',
+            'branches_not_reached': 'coverage was not measured; the branches known to be left out are under bounds and '
+                                    'unknown'}
+
+
 def build(head, rows, fields):
     """The stored record: the head, every comparison, a digest of all contexts and a few of them."""
-    record = {'schema': SCHEMA, 'editions': EDITIONS, 'references': REFERENCES, 'correspondence': CORRESPONDENCE,
-              'runs_per_context': 2, **head, 'fields': list(fields)}
+    record = {'schema': SCHEMA, **head, 'fields': list(fields)}
     record['sources'] = dict(SOURCES)
     record['comparisons'] = {name: compare(rows, a, b, fields) for name, (a, b) in COMPARISONS.items()}
     record['classification'] = CLASSES.get(record['comparisons']['mge_vs_tot']['result'], 'unknown')

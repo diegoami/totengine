@@ -162,11 +162,11 @@ def experiment(pair):
     rows = case.spread(setup, range(240))
     return case.build({
         'case': 'A02-ai-build',
-        'command': 'python3 tools/edition_ai_build_check.py --check '
+        **case.provenance('python3 tools/edition_ai_build_check.py --check '
                    'docs/evidence/editions/case-A02-ai-build.json',
+                          'single player, autoplay (no message)'),
         'rule': {'specification': 'A02 (not evaluated)', 'engine': 'none: the built-in computer player has its own '
                  'policy (crates/engine/src/ai.rs)', 'issues': [778, 779, 119]},
-        'profile': {'mode': 'single player, autoplay (no message)', 'patched': False},
         'executables': case.executables(pair), 'choices': kinds(rows), 'causes': causes(rows),
         'routines': {k: pairing.summary(v) for k, v in aligned.items()},
         'initial_state': 'authored worlds of tools/edition_world_check.py with 4 to 8 cities, up to 24 units, random '

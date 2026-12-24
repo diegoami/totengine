@@ -246,11 +246,11 @@ def experiment(pair):
     rows = case.spread(setup, jobs + [('year', n) for n in range(1500)])
     return case.build({
         'case': 'F04-turn-order',
-        'command': 'python3 tools/edition_turn_order_check.py --check '
+        **case.provenance('python3 tools/edition_turn_order_check.py --check '
                    'docs/evidence/editions/case-F04-turn-order.json',
+                          'single player, one human'),
         'rule': {'specification': 'F04, session loop, city pass, turn-to-calendar conversion',
                  'engine': 'crates/engine/src/calendar.rs, turn.rs (city order)', 'issues': [778, 779]},
-        'profile': {'mode': 'single player, one human', 'patched': False},
         'executables': case.executables(pair),
         'routines': {k: pairing.summary(v) for k, v in aligned.items()},
         'initial_state': 'authored worlds of tools/edition_world_check.py with eight city slots, living civs and one human',

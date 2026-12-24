@@ -221,11 +221,11 @@ def experiment(pair):
     rows = case.spread(setup, range(2400))
     return case.build({
         'case': 'U02-step',
-        'command': 'python3 tools/edition_move_check.py --check '
-                   'docs/evidence/editions/case-U02-step.json', 'causes': causes(rows),
+        **case.provenance('python3 tools/edition_move_check.py --check '
+                   'docs/evidence/editions/case-U02-step.json',
+                          'single player, a computer civilization unseen by the human'), 'causes': causes(rows),
         'rule': {'specification': 'U02, allowance, enemy zone of control, cost of an ordinary step, charge',
                  'engine': 'crates/engine/src/movement.rs', 'issues': [778, 779]},
-        'profile': {'mode': 'single player, a computer civilization unseen by the human', 'patched': False},
         'executables': case.executables(pair),
         'routines': {k: pairing.summary(v) for k, v in aligned.items()},
         'initial_state': 'one land unit or ship with authored moves, damage and flags, two authored tiles with terrain, '

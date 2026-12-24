@@ -252,11 +252,11 @@ def experiment(pair):
     rows = case.spread(setup, [('turn', n) for n in range(110)] + [('rows', n) for n in range(1200)])
     return case.build({
         'case': 'C05-growth',
-        'command': 'python3 tools/edition_growth_check.py --check '
+        **case.provenance('python3 tools/edition_growth_check.py --check '
                    'docs/evidence/editions/case-C05-growth.json',
+                          'single player'),
         'rule': {'specification': 'C05, food-factor entry, food turn and food accumulation; C02, food-stock marker',
                  'engine': 'crates/engine/src/city_phase.rs, growth.rs, production.rs, workers.rs', 'issues': [778, 779]},
-        'profile': {'mode': 'single player', 'patched': False},
         'executables': case.executables(pair),
         'routines': {k: pairing.summary(v) for k, v in aligned.items()},
         'initial_state': 'authored worlds of tools/edition_world_check.py with five cities, settlers and food boxes around '

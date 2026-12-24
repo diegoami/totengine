@@ -1,0 +1,92 @@
+[
+ [
+  "any-terrain bit",
+  "const ANY_TERRAIN: u8 = 0x10;",
+  "const ANY_TERRAIN: u8 = 0x20;"
+ ],
+ [
+  "far end side",
+  "if near.2 == map {",
+  "if near.2 != map {"
+ ],
+ [
+  "removed sites",
+  "s.tag != -1 &&",
+  "s.tag != -2 &&"
+ ],
+ [
+  "place of the far end",
+  "(s.ends[0].0, s.ends[0].1) == (x, y)",
+  "(s.ends[1].0, s.ends[1].1) == (x, y)"
+ ],
+ [
+  "row ignored",
+  "(s.ends[0].0, s.ends[0].1) == (x, y)",
+  "s.ends[0].0 == x"
+ ],
+ [
+  "column ignored",
+  "(s.ends[0].0, s.ends[0].1) == (x, y)",
+  "s.ends[0].1 == y"
+ ],
+ [
+  "last site",
+  "sites.iter().position(|s| {",
+  "sites.iter().rposition(|s| {"
+ ],
+ [
+  "first end's map only",
+  "s.ends.iter().any(|end| end.2 == map)",
+  "s.ends[0].2 == map"
+ ],
+ [
+  "map ignored",
+  "s.ends.iter().any(|end| end.2 == map)",
+  "true"
+ ],
+ [
+  "link bit",
+  "unit.use_site as u16 >> i & 1 != 0",
+  "unit.use_site as u16 >> (i + 1) & 1 != 0"
+ ],
+ [
+  "link forwards",
+  "(link == (a, b) || link == (b, a))",
+  "(link == (b, a))"
+ ],
+ [
+  "link backwards",
+  "(link == (a, b) || link == (b, a))",
+  "(link == (a, b))"
+ ],
+ [
+  "one map enough",
+  "link == (a, b)",
+  "link.0 == a"
+ ],
+ [
+  "foreign unit",
+  "&& unit_owner(&there.tile).is_none_or(|o| o == unit.owner)",
+  "&& true"
+ ],
+ [
+  "own unit refused",
+  "unit_owner(&there.tile).is_none_or(|o| o == unit.owner)",
+  "unit_owner(&there.tile).is_none()"
+ ],
+ [
+  "terrain ignored",
+  "there.impassable >> (there.tile[0] & 0x0F) & 1 == 0",
+  "true"
+ ],
+ [
+  "terrain nibble",
+  "there.tile[0] & 0x0F",
+  "there.tile[0] & 0x07"
+ ],
+ [
+  "eight links",
+  "links.iter().take(MAX_LINKS)",
+  "links.iter().take(8)"
+ ]
+]

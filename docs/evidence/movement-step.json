@@ -98,11 +98,11 @@
     "zone": 11
    },
    "edge": {
-    "moved": 87,
-    "no-moves": 4,
+    "moved": 85,
+    "no-moves": 3,
     "off-map": 29,
-    "roll-failed": 13,
-    "zone": 27
+    "roll-failed": 14,
+    "zone": 29
    },
    "plain": {
     "moved": 605,
@@ -125,25 +125,25 @@
    }
   },
   "failed_rolls": {
-   "computer: result 1, left 0, orders kept": 122,
-   "person: result 1, left 0, orders kept": 99
+   "computer: result 1, left 0, orders kept": 125,
+   "person: result 1, left 0, orders kept": 97
   },
   "partial_move_rolls": {
-   "computer: fails": 118,
-   "computer: passes": 59,
-   "person: fails": 94,
-   "person: passes": 54
+   "computer: fails": 121,
+   "computer: passes": 61,
+   "person: fails": 92,
+   "person: passes": 52
   },
   "zone_refusals": {
    "computer: -, spent all, orders ff, shows nothing": 6,
-   "computer: -, spent unchanged, orders ff, shows nothing": 149,
-   "person: sound:69+ZOC, spent unchanged, orders ff, shows units": 60,
-   "person: sound:69, spent unchanged, orders ff, shows units": 74
+   "computer: -, spent unchanged, orders ff, shows nothing": 147,
+   "person: sound:69+ZOC, spent unchanged, orders ff, shows units": 65,
+   "person: sound:69, spent unchanged, orders ff, shows units": 73
   }
  },
  "uncertain": [
   "a road multiplier other than 3",
   "a terrain whose move cost is 0"
  ],
- "vectors_sha256": "fa064a749c217479b545e46995b2b42885a762eb77a5c358ebf6c299aa3dc6f0"
+ "vectors_sha256": "363cb7374d314f30a42b5a1e51cf2561d26ba80005a94df5169605ee5f7eea26"
 }

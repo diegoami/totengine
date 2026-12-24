@@ -122,11 +122,14 @@ def context(kind, number):
     water_from = kind in ('aboard', 'ship') or kind == 'air' and rng.random() < 0.5
     water_to = kind in ('board', 'ship') or kind == 'air' and rng.random() < 0.5
     empty = kind in ('capture', 'computer', 'stack')
-    tile((x, y), OCEAN if water_from else land(), rng.random() < 0.5, rng.choice(GROUND if domain == 0 else (0, ROAD)))
+    wet, bare = (0.9, 0.5) if kind == 'edge' else (0.5, 0)        # rivers across the seam, seldom beside a road
+    tile((x, y), OCEAN if water_from else land(), rng.random() < wet, rng.choice(GROUND if domain == 0 else (0, ROAD)))
     if there:
         ground = CITY | rng.choice((0, ROAD, ROAD | RAIL)) if kind == 'capture' else \
             rng.choice(WILD if empty else GROUND if domain == 0 else (0, ROAD))
-        tile(there, OCEAN if water_to else land(), rng.random() < 0.5, ground)
+        if kind == 'edge' and rng.random() < bare:
+            ground = 0
+        tile(there, OCEAN if water_to else land(), rng.random() < wet, ground)
     owners = {place: civ for place, (_t, _r, g) in tiles.items() if is_city(g)}
     if kind == 'capture':
         owners[there] = ENEMY

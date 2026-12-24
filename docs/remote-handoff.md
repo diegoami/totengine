@@ -97,15 +97,13 @@ overlapped): `AGENTS.md`, `CHANGELOG.md`, `Makefile` (its two lists),
 `docs/evidence/README.md`, this file, `docs/private-artifacts.json`,
 `docs/evidence/openciv2-crosswalk.json`, `docs/scenario-engine-baseline.json`.
 
-**Open owner decisions**
+**Owner decisions of 2026-12-24**
 
-1. May non-game parts of the C/C++ reconstruction be adapted with notice, with
-   its game code kept as a reference and index only? (`docs/prior-art.md` says
-   "yes, with attribution" for what is now a reconstruction of the original
-   program.)
-2. Ask the Cleanroom's author for the size and link time of its reference
-   `civ2.exe`? That is a post outside this repository.
-3. Which track starts first, and whether B and C run as one session.
+1. The C/C++ reconstruction's own tools (`harness/`, `hook/`, `tools/`, `tests/`) may be adapted with notice; its game code stays a reference and an
+   index only ([`openciv2-reuse.md`](openciv2-reuse.md)).
+2. The Cleanroom's author is not asked about the reference `civ2.exe`.
+3. Ordinary steps follow the original (#803, track R); the original unit AI is wired in as a policy of its own and may see the whole world
+   ([decision 0010](decisions/0010-unit-ai-wiring.md)).
 
 ## 1. The private fixture drive (Google Drive through rclone)
 

@@ -91,7 +91,7 @@ rights. Each file belongs to one class:
 | --- | --- | --- | --- |
 | Project-authored code and tools | Cleanroom `src/`, `tools/`, `tests/`; reconstruction `harness/`, `hook/`, `tools/`, `tests/` | Yes | Yes, with the MIT notice and the attribution record |
 | Behavioural description of the original | Cleanroom `docs/algorithms/*.md`, including appendices that restate original procedures and instruction evidence | Yes, as a reference to verify against the original | Do not paste; re-derive from our own native evidence and cite the document |
-| Reconstruction of the original program | Reconstruction `src/auto/`, `src/game/`, `src/data/`, `src/include/`, `re/` | Yes, as an index (names, addresses, layouts: facts) and as something to run | **No**, by default: it is the game's code expression, and the MIT grant is not the rights holder's. Owner decision |
+| Reconstruction of the original program | Reconstruction `src/auto/`, `src/game/`, `src/data/`, `src/include/`, `re/` | Yes, as an index (names, addresses, layouts: facts) and as something to run | **No**: it is the game's code expression, and the MIT grant is not the rights holder's (owner, 2026-12-24) |
 | Test vectors | Cleanroom `docs/conformance` (declared authored); reconstruction `harness/scripts` (recorded from the original) | Yes | Authored vectors, with notice. Recorded captures are the owner's copy of the original's output: keep them private and derive numbers only |
 | Third-party code and fonts | `THIRD-PARTY.txt`, `THIRD_PARTY_NOTICES.txt` | Yes | Only under each upstream licence and notice: never the GPL Freeciv maps; LGPL parts stay out |
 | Assets | `PeterJohnson/openciv2-assets`, `openciv2/openciv2-assets` (separate repositories) | No need | Not assessed; ToTEngine ships no assets |
@@ -123,14 +123,18 @@ Every adapted file adds one entry to the evidence that names it:
 | Validation source | The ToT probe, observation or test that checks the adapted behaviour |
 | Class | From the table above |
 
-## Conflicts with docs/prior-art.md, for the owner
+## Conflicts with docs/prior-art.md, settled by the owner
+
+**Decided (owner, 2026-12-24):** the project-authored, non-game parts of the reconstruction (`harness/`, `hook/`, `tools/`, `tests/`) may be adapted with the MIT
+notice and the attribution record above. Its game code (`src/auto/`, `src/game/`, `src/data/`, `src/include/`, `re/`) stays a reference and an index only:
+never copied or translated. The decision procedure still applies file by file; recorded captures and third-party parts are not covered by this.
 
 1. The prior-art table lists `richardpenman/civ2` as "MIT: may we copy code? Yes,
    with attribution". That repository is now `openciv2/openciv2`, a
    reconstruction of the original program. Its MIT licence is the authors', not
    the game rights holder's. This document proposes: non-game parts may be
-   adapted with notice; game code is a reference and an index only. Until the
-   owner decides, the stricter reading applies.
+   adapted with notice; game code is a reference and an index only. The owner
+   accepted this on 2026-12-24.
 2. The Cleanroom is not in the prior-art table. Proposed row: MIT; behavioural
    reference, test methodology and project-authored tools adaptable with notice.
 

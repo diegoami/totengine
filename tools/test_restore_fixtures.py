@@ -188,18 +188,19 @@ class RcloneTests(unittest.TestCase):
         for part in thing.art['parts']:
             shutil.copy2(thing.parts / part['name'], remote / part['name'])
         secret = '[fixtures]\ntype = alias\nremote = %s\n' % (tmp / 'remote')
+        environment = {'TOTENGINE_RCLONE_CONFIG': secret, 'PATH': os.environ['PATH']}   # rclone may be in ~/.local/bin
         manifest = tmp / 'manifest.json'
         manifest.write_text(json.dumps({'schema': rf.SCHEMA, 'remote': 'fixtures', 'root': '.',
                                         'artifacts': {'x': thing.art}}))
         root = tmp / 'data'
         command = ['restore', '--manifest', str(manifest), '--editions', 'mge', '--data-root', str(root)]
-        with mock.patch.dict(os.environ, {'TOTENGINE_RCLONE_CONFIG': secret}, clear=True):
+        with mock.patch.dict(os.environ, environment, clear=True):
             status = rf.main(command)
         self.assertEqual(status, 0)
         self.assertEqual((root / 'GAME' / 'civ2.exe').read_bytes(), b'MZ-game')
         self.assertEqual(sorted(os.listdir(root)), ['.downloads', '.totengine-restore.json', 'DISC', 'GAME'])
         self.assertNotIn(secret, json.loads((root / '.totengine-restore.json').read_text()).__str__())
-        with mock.patch.dict(os.environ, {'TOTENGINE_RCLONE_CONFIG': secret}, clear=True):
+        with mock.patch.dict(os.environ, environment, clear=True):
             self.assertEqual(rf.main(command), 0)
             self.assertEqual(rf.main(command[:1] + ['--manifest', str(manifest), '--editions', 'other']
                                      + command[command.index('--data-root'):]), 2)

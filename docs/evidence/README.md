@@ -1170,9 +1170,9 @@ activation as Macro.txt says.
 - Spent events still draw, so they still advance the generator.
 
 **NOSCHISM** sets its action bit and `whom` (parse `0x4d5129`). The engine
-never splits a civilization in civil war (`engine::capture` omits it), so
-NOSCHISM has nothing to prevent. The preflight says so instead of listing
-it as unimplemented.
+does not apply it: its civil war (`capital_part`, on the capture of a computer
+civ's Palace) does not read it, and the preflight says so (#799). Whether the
+original's gate `0x4d38ef` is where it takes effect has not been checked.
 
 **Engine** (`engine::events`):
 - `turn_fires` and `random_turn_roll`.

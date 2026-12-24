@@ -7,10 +7,10 @@ Kept by the orchestrator. One row per track.
 | **OpenCiv2 wave (2026-12-24), briefs N to Q** | | | | | |
 | wave-0 smoke | session_01DzM9LQbeMJLSHDiC3kWbyE (Sonnet) | - | done: OK (ToT fixtures restore in a child), archived | - | - |
 | N slice 1 | session_01DzM9LRQQSqP3J8aUKMo3MX (Sonnet) | `claude/track-n1-preflight-text` | merged and registered ([PR 797](https://github.com/diegoami/totengine/pull/797)) | ddde95e3 | #799 (NOSCHISM); stale comments in `capital.rs`, `pillage.rs`, `treatymove.rs`, `capture.rs` (`fragments/N1.md`) |
-| N slice 2 | - | - | not started (after slice 1; at most three children) | - | #561, #566, #568, #610 |
+| N slice 2 | session_01DzM9LQMz56nQShuzshRbvL (Opus) | `claude/track-n2-client-package` | running | - | #561, #566, #568, #610 |
 | O | session_01DzM9LMFt8gZg3qQkdmw6EQ (Opus) | `claude/track-o-openciv2-adaptation` | merged and registered ([PR 798](https://github.com/diegoami/totengine/pull/798)); both kernels uncalled | b6196db7 | wiring: #23 (W05, needs a checkpoint field), track E (C06) |
 | P | session_01DzM9LLw3J2E4GvqaRoXBsp (Opus) | `claude/track-p-edition-differential` | running | - | #778, #779 |
-| Q | - | - | not started (wave 2) | - | #22, #183, #16 |
+| Q | session_01DzM9LQk863Q3xTJ67QvcWk (Opus) | `claude/track-q-tot-specific` | running | - | #22, #183, #16, #799 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

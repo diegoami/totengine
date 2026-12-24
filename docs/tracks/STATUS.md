@@ -59,3 +59,5 @@ v0.30.0 candidate (2026-12-24): [readiness](../v0.30.0-readiness.md); the review
 OpenCiv2 wave baseline (2026-12-24, both editions restored): 911 Rust tests passed, 0 failed, 14 ignored. Two Python tests failed because they cleared `HOME` or `PATH` on a machine that has MGE and `rclone` in `~/.local/bin`; both tests now bring their own environment, and the rest of the recipe and the golden corpus are green.
 
 OpenCiv2 wave gate, O and N slice 1 (2026-12-24): every step of `make test` green at `6e827690`, run as two parts (`make rust`, and the Python, compile and golden steps): 919 Rust tests passed, 0 failed, 14 ignored.
+
+OpenCiv2 wave final gate (2026-12-24): at `ceaf0959`, all four tracks merged, `make rust` green (925 Rust tests passed, 0 failed, 14 ignored), desktop suite 174 passed, `make check-browser` green. Later commits change no Rust, only track P's records and tools and documents; the Python, compile and golden steps and track P's eight `--check` runs were run again on the commit that adds this line. [Result and proposed next wave](openciv2-wave-report.md).

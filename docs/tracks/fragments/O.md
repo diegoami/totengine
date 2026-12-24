@@ -95,7 +95,7 @@ loop of the map switch and, in `shield`, the waste stage after the intensity is 
 *Static*: the order of these calls in the turn, and the arguments of the drying branch's setters, which are passed in another order than
 the coast's (the current map where the map belongs). The only caller switches to the map first, so both are the same map there.
 
-`engine::pollution` replays all contexts (`native_*` tests). Mutations: 81, MUTPOLL.
+`engine::pollution` replays all contexts (`native_*` tests). Mutations: 81 of 81 killed.
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/pollution_check.py --report docs/evidence/pollution.json \
@@ -122,7 +122,7 @@ recorded: the production chooser `0x434d81(city, 99)`, asked when the city is em
 * One gold per shield, less `difficulty x shields / 10 / (8 - rank)`; when richer than the civ in `0x607771`, half of that
   from 1,000 gold and none from 2,000.
 
-`engine::ai_purchase` replays them (`native_ai_purchase_vectors`). Mutations: 44, MUTBUY. The block in MGE
+`engine::ai_purchase` replays them (`native_ai_purchase_vectors`). Mutations: 43 of 44 killed, one equivalent. The block in MGE
 (`0x4ee5eb..0x4eeecf`, `tools/ai_purchase_editions_check.py`, `ai-purchase-editions.json`) gave the same result in all 1,841 shared
 contexts, with the improvement numbers from ToT's 36th on one lower. Left out: 159 contexts with an item MGE lacks.
 
@@ -136,7 +136,8 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/ai_purchase_check.py --report docs/evi
 | `pollution.json` | `crates/engine/src/pollution.rs` | `pollution` | 81 |
 | `ai-purchase.json` | `crates/engine/src/ai_purchase.rs` | `ai_purchase` | 44 |
 
-MUTEQ
+The computer purchase's equivalent (`ai-purchase.json`): `space-ship`, the spaceship rule adding to the budget instead of replacing it. The budget is
+always 0 there: the rule before it needs a unit, the wonder rule an improvement from 40 on, and this rule improvements 36 to 39.
 
 ## `docs/evidence/openciv2-crosswalk.json`
 

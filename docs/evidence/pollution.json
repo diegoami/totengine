@@ -1,0 +1,66 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "0x4c3919": "pollution intensity",
+    "0x4ca17c": "city pollution and meltdown",
+    "0x570aba": "placement (inside city)",
+    "0x570b62": "blast tile effects (inside city)",
+    "0x4c109f": "computer cities' tally",
+    "0x46fa3e": "warming pressure",
+    "0x46f6a7": "warming terrain pass",
+    "0x56e2c3": "map switch (inside update)"
+  },
+  "replacement_callees": {
+    "0x40d5e0": "CENTER (recorded, UI)",
+    "0x4c52ec": "NOTICE (recorded, UI)",
+    "0x40d7e7": "SHOW (recorded, UI)",
+    "0x540633": "BLAST (recorded, UI)",
+    "0x4cbc30": "CITYNOTICE (recorded, UI)",
+    "0x40cf90": "BOX (recorded, UI)",
+    "0x467d19": "DRAW (recorded, UI)",
+    "0x467c89/0x577774": "redraw, window refresh (UI)",
+    "0x56e76e..0x56e861": "picture loop of the map switch (UI)",
+    "0x4c35a2": "shield waste, `shield` contexts only (runs after the intensity)",
+    "0x46f6a7": "recorded only, `update` contexts only"
+  },
+  "cases": {
+    "shield": 300,
+    "city": 800,
+    "tally": 150,
+    "update": 350,
+    "warm": 100,
+    "terrain": 300,
+    "total": 2000
+  },
+  "shares": {
+    "city BLAST": 166,
+    "city CENTER": 73,
+    "city CITYNOTICE:CHERNOBYL": 120,
+    "city NOTICE:POLLUTION": 58,
+    "city SHOW": 88,
+    "city changed imp": 280,
+    "city changed known": 282,
+    "terrain BOX:GLOBALWARMING": 143,
+    "terrain DRAW": 205,
+    "terrain changed imp": 196,
+    "terrain changed known": 228,
+    "terrain changed own": 219,
+    "terrain changed ter": 253,
+    "update BOX:FEARWARMING": 26,
+    "update EVENT": 153,
+    "warm BOX:GLOBALWARMING": 27,
+    "warm DRAW": 43,
+    "warm EVENT": 53,
+    "warm changed imp": 36,
+    "warm changed known": 41,
+    "warm changed own": 42,
+    "warm changed ter": 47
+  },
+  "impassable_blast": {
+    "fallout_on_the_target": 1,
+    "fallout_on_the_impassable_neighbour": 0,
+    "tiles_counted": 8
+  },
+  "vectors_sha256": "eb3fa014110ba6654bc33a523155d1c6d2082addb1ebf06074bb995caecaeca8",
+  "scope": "Synthetic single-player contexts (network mode 0); the order in which the turn calls these routines is read from the disassembly, not run."
+}

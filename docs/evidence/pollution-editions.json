@@ -1,0 +1,98 @@
+{
+  "sources": {
+    "tot": {
+      "file": "civ2.bak",
+      "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14"
+    },
+    "mge": {
+      "file": "civ2.exe",
+      "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b"
+    }
+  },
+  "label": "native probe, both originals; synthetic state, not observed in play",
+  "entries": {
+    "intensity": {
+      "tot": "0x4c3919",
+      "mge": "0x4e9c14"
+    },
+    "city": {
+      "tot": "0x4ca17c",
+      "mge": "0x4efd44"
+    },
+    "tally": {
+      "tot": "0x4c109f",
+      "mge": "0x4e7641"
+    },
+    "pressure": {
+      "tot": "0x46fa3e",
+      "mge": "0x486c2e"
+    },
+    "terrain": {
+      "tot": "0x46f6a7",
+      "mge": "0x4868fb"
+    }
+  },
+  "kinds": {
+    "shield": {
+      "contexts": 300,
+      "left_out": 0,
+      "equal": 300,
+      "equal_when_neutral": 0,
+      "different_with_a_blast": 0,
+      "unexplained": 0
+    },
+    "city": {
+      "contexts": 800,
+      "left_out": 0,
+      "equal": 623,
+      "equal_when_neutral": 13,
+      "different_with_a_blast": 164,
+      "unexplained": 0
+    },
+    "tally": {
+      "contexts": 150,
+      "left_out": 0,
+      "equal": 126,
+      "equal_when_neutral": 24,
+      "different_with_a_blast": 0,
+      "unexplained": 0
+    },
+    "update": {
+      "contexts": 139,
+      "left_out": 211,
+      "equal": 139,
+      "equal_when_neutral": 0,
+      "different_with_a_blast": 0,
+      "unexplained": 0
+    },
+    "warm": {
+      "contexts": 100,
+      "left_out": 0,
+      "equal": 100,
+      "equal_when_neutral": 0,
+      "different_with_a_blast": 0,
+      "unexplained": 0
+    },
+    "terrain": {
+      "contexts": 300,
+      "left_out": 0,
+      "equal": 300,
+      "equal_when_neutral": 0,
+      "different_with_a_blast": 0,
+      "unexplained": 0
+    }
+  },
+  "fallout": {
+    "tot": 900,
+    "mge": 595,
+    "clean_land_tiles": 900,
+    "note": "polluted by 100 blasts on open land"
+  },
+  "findings": [
+    "Intensity, pressure and the terrain pass give the same results in every shared context.",
+    "ToT pollutes every land tile a blast touches; MGE draws rand() % 3 for each and spares it on 0 (ToT 0x570e13, MGE 0x5b93e8).",
+    "ToT counts and places pollution by flags & 0x82 == 0x80, MGE by the bit 0x80 alone (tally: ToT 0x4c11f7, MGE 0x4e7773; placement: ToT 0x570af4, MGE 0x5b9115).",
+    "ToT refuses impassable terrain for a city's pollution and a blast's fallout; MGE has no such test.",
+    "ToT keeps the warming counters per map; MGE has one set."
+  ]
+}

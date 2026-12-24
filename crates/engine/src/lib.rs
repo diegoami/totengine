@@ -70,6 +70,7 @@ pub mod pillage;
 pub mod placement;
 pub mod player;
 pub mod poison;
+pub mod pollution;
 pub mod power;
 pub mod production;
 pub mod rates;

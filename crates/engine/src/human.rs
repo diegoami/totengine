@@ -397,6 +397,8 @@ pub struct HumanView {
     /// the Defense Minister's support lines (#202).
     pub unit_homes: Vec<(usize, Option<usize>)>,
     pub city_support: Vec<(usize, i32)>,
+    /// (own city slot, its trade routes in slot order) for own cities that have any (#566).
+    pub city_routes: Vec<(usize, Vec<CityRoute>)>,
     /// (visible unit slot, its place in its tile's stack, 0 = head): the
     /// engine keeps the original's stack order (#563); the map draws the
     /// head, as the original's tile lookup `0x5691ed` returns it.
@@ -419,6 +421,20 @@ pub struct HumanView {
     /// While a revolution may be started: the turn counter at which the
     /// government chooser would open if it began now.
     pub revolution_choice_turn: Option<i16>,
+}
+
+/// One trade route of an own city, with what the original's city window shows of it
+/// (`0x4e628c..0x4e6520`, read, not executed; no gate on Trade).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CityRoute {
+    /// The first three characters of the partner city's name (`0x4e6323..0x4e632b`). No more of
+    /// a possibly unknown foreign city is exposed.
+    pub partner: String,
+    /// The commodity number; `None` for food (a negative slot, `0x4e6361`).
+    pub commodity: Option<u8>,
+    /// Trade arrows before corruption ([`crate::WorldState::trade_route_income`]); 0 for food,
+    /// which costs the city one food instead.
+    pub arrows: i32,
 }
 
 /// Owns the game and opponent policies. Adapters cannot bypass recording or
@@ -2152,6 +2168,13 @@ impl HumanSession {
                     )
                 })
                 .collect(),
+            city_routes: observation
+                .cities
+                .iter()
+                .filter(|c| c.owner == self.human)
+                .map(|c| (c.index, self.city_routes(c.index)))
+                .filter(|(_, routes)| !routes.is_empty())
+                .collect(),
             unit_stack: observation
                 .units
                 .iter()
@@ -2223,6 +2246,28 @@ impl HumanSession {
                 .collect(),
             observation,
         }
+    }
+
+    fn city_routes(&self, index: usize) -> Vec<CityRoute> {
+        let w = &self.game.world;
+        let city = &w.cities[index];
+        let count = city.route_count.clamp(0, 3) as usize;
+        if count == 0 {
+            return Vec::new();
+        }
+        let rules = &self.game.rules;
+        let arrows = w.trade_route_income(rules, index, w.pre_route_trade(rules, index));
+        (0..count)
+            .map(|k| CityRoute {
+                partner: usize::try_from(city.route_partners[k])
+                    .ok()
+                    .and_then(|p| w.cities.get(p))
+                    .map(|p| p.name.chars().take(3).collect())
+                    .unwrap_or_default(),
+                commodity: u8::try_from(city.route_commodities[k]).ok(),
+                arrows: arrows[k],
+            })
+            .collect()
     }
 
     /// Takes the event TEXT boxes fired since the last call that the human

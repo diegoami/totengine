@@ -4,6 +4,7 @@ use super::*;
 use engine::{
     city_info::{CityImprovementInfo, CityInfo, CityUnitInfo},
     happiness::Happiness,
+    human::CityRoute,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -85,6 +86,20 @@ fn trade_lines(label: &str, goods: [i8; 3], names: &[&str]) -> Vec<String> {
         }
     }
     lines
+}
+/// The original's route row (`0x4e628c`): `Rom Dye: +3` with the trade icon, or, for a food
+/// route, `Rom Food Supplies: -1` with the food icon.
+fn route_line(route: &CityRoute, names: &[&str]) -> (String, &'static str) {
+    match route.commodity {
+        Some(good) => {
+            let name = names.get(usize::from(good)).copied().unwrap_or("?");
+            (
+                format!("{} {}: +{}", route.partner, short(name, 14), route.arrows),
+                "yield-trade",
+            )
+        }
+        None => (format!("{} Food Supplies: -1", route.partner), "yield-food"),
+    }
 }
 /// Characters of `TYPE_SMALL` text that fit across the information pane.
 const TRADE_LINE: usize = 30;
@@ -329,7 +344,7 @@ impl Client {
         else {
             return;
         };
-        let (px, py, _pw, _ph) = pane();
+        let (px, py, pw, _ph) = pane();
         let x = px + 8.;
         let pages = self.city_panel_pages();
         let page = self.city_panel_page.min(pages - 1);
@@ -348,12 +363,23 @@ impl Client {
                 };
                 let t = &detail.radius[self.city_tile as usize];
                 let mut y = py + 36.;
+                let routes = v
+                    .city_routes
+                    .iter()
+                    .find(|(slot, _)| *slot == city.slot)
+                    .map_or(&[][..], |(_, routes)| routes);
+                let names = self
+                    .loaded
+                    .as_ref()
+                    .map(|l| l.resources.rules.caravan_commodities())
+                    .unwrap_or_default();
+                // With routes the rows close up, to stay above the units present.
+                let (gap, step) = if routes.is_empty() {
+                    (4., 18.)
+                } else {
+                    (2., 16.)
+                };
                 if let Some(trade) = d.trade {
-                    let names = self
-                        .loaded
-                        .as_ref()
-                        .map(|l| l.resources.rules.caravan_commodities())
-                        .unwrap_or_default();
                     for line in trade_lines("Supplies", trade.supply, &names)
                         .into_iter()
                         .chain(trade_lines("Demands", trade.demand, &names))
@@ -361,7 +387,22 @@ impl Client {
                         draws.push(text(x, y, &line, style::TYPE_SMALL, style::TEXT_BRIGHT));
                         y += 16.;
                     }
-                    y += 4.;
+                    y += gap;
+                }
+                for route in routes {
+                    let (line, icon) = route_line(route, &names);
+                    draws.push(text(x, y, &line, style::TYPE_SMALL, style::TEXT_BRIGHT));
+                    draws.push(Draw::Sprite {
+                        x: px + pw - 23.,
+                        y,
+                        w: 15.,
+                        h: 15.,
+                        sprite: icon.into(),
+                    });
+                    y += 16.;
+                }
+                if !routes.is_empty() {
+                    y += gap;
                 }
                 let lines = [
                     // Its own text: the client route checks look for it.
@@ -385,22 +426,24 @@ impl Client {
                 draws.push(text(x + 80., y, &at, style::TYPE_SMALL, style::TEXT));
                 for line in &lines {
                     draws.push(text(x, y, line, style::TYPE_SMALL, style::TEXT));
-                    y += 18.;
+                    y += step;
                 }
-                draws.push(text(
-                    x,
-                    y + 2.,
-                    "Arrows select; Space edits.",
-                    style::TYPE_SMALL,
-                    style::TEXT,
-                ));
-                draws.push(text(
-                    x,
-                    y + 18.,
-                    "Edits commit immediately.",
-                    style::TYPE_SMALL,
-                    style::GOLD,
-                ));
+                if routes.is_empty() || y + 34. <= py + 202. {
+                    draws.push(text(
+                        x,
+                        y + 2.,
+                        "Arrows select; Space edits.",
+                        style::TYPE_SMALL,
+                        style::TEXT,
+                    ));
+                    draws.push(text(
+                        x,
+                        y + 18.,
+                        "Edits commit immediately.",
+                        style::TYPE_SMALL,
+                        style::GOLD,
+                    ));
+                }
                 draws.push(text(
                     x,
                     py + 202.,
@@ -577,7 +620,22 @@ impl Client {
 
 #[cfg(test)]
 mod trade_line_tests {
-    use super::trade_lines;
+    use super::{route_line, trade_lines, CityRoute};
+
+    #[test]
+    fn a_route_row_reads_as_the_originals() {
+        let mut route = CityRoute {
+            partner: "Rom".into(),
+            commodity: Some(1),
+            arrows: 3,
+        };
+        let row = |r: &CityRoute| route_line(r, &["Hides", "Dye"]);
+        assert_eq!(row(&route), ("Rom Dye: +3".into(), "yield-trade"));
+        route.commodity = Some(0);
+        assert_eq!(row(&route).0, "Rom Hides: +3");
+        (route.commodity, route.arrows) = (None, 0);
+        assert_eq!(row(&route), ("Rom Food Supplies: -1".into(), "yield-food"));
+    }
 
     #[test]
     fn a_used_commodity_is_bracketed_and_long_lists_wrap_after_commas() {

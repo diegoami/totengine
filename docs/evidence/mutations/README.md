@@ -150,6 +150,8 @@ when a later fix added breakages.
 | `ai-purchase.json` | `crates/engine/src/ai_purchase.rs` | `ai_purchase` | 44 (one equivalent, below) |
 | `map-transit.json` | `crates/engine/src/map_transit.rs` | `map_transit::` | 37 (+2 equivalents: `map-transit-survivors.json`) |
 | `no-schism.json` | `crates/engine/src/no_schism.rs` | `no_schism::` | 26 |
+| `movement-step.json` | `crates/engine/src/movement.rs` | `movement::` | 33 |
+| `movement-step-ai.json` | `crates/engine/src/ai.rs` | `a_refused_step` | 2 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

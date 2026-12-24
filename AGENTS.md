@@ -149,6 +149,8 @@ computer purchase phase) is slice E7 of decision 0010; its three inputs come fro
 ToT has: `docs/evidence/tot-extensions.md`.
 The wave's result, open owner decisions and the proposed next wave: `docs/tracks/openciv2-wave-report.md`.
 
+**One step for every ordinary order** (track R): `WorldState::step_unit` is the step of every ordinary order (the original's rules, #803); `move_unit` and `move_unit_with_routes` keep the older rules for the staged scenario code only.
+
 **Wiring the original unit AI**: [decision 0010](docs/decisions/0010-unit-ai-wiring.md) is the plan, with slices E1 to E12. It is a new policy, `original-units-1`; `builtin-1` stays
 unchanged. Three facts to know before touching it: the turn-start strategy pass `0x505df1` writes most tables the unit AI reads and is mostly unported; `0x4a399a`, which the dispatcher
 kernel calls a test, carries out the orders; and the tile's unit bit (`improvements & 1`) is not kept by ordinary moves, though the kernels read it.

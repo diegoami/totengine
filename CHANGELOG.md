@@ -5,6 +5,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Rules
+
+- **Steps cost and refuse what the original does** (#803, the owner's decision of 2026-12-24), for people and computer civilizations: roads and railroads need one, or a city, at both
+  ends; a diagonal step along a river costs a third; a unit short of movement rolls to enter a square; and a step from one square in a rival's zone of control to another is refused, with the
+  original's box in both clients. **Games saved by v0.30.0 may not reopen:** a save replays its orders, and one in which a step now goes differently is refused.
+
 ### Clients
 
 - Both clients: the city window's Info panel lists the city's trade routes, as the original does: the first letters of

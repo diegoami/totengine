@@ -1437,9 +1437,8 @@ frozen "Dec 429" for turns).
   relocate-and-zero reading for this class diverges from the native;
   `scenario::opponent_stack` never admitted it (`stage` rejects
   `zoc_ended`), and the staged route drops to engine observation at
-  the refusal. Correcting `engine::movement` itself is an open owner
-  decision because it touches core movement semantics, campaign
-  goldens and AI behavior.
+  the refusal. The owner decided on 2026-12-24 that the original's step rules are the default (#803): §What an ordinary step costs. The staged scenario code
+  keeps the old step (`WorldState::move_unit`), whose results its witnesses pin.
 - In-world input on the rig: winject's SendInput was being discarded
   until a **`winject focus <hwnd>`** command (thread-attach +
   SetForegroundWindow + SetActiveWindow + SetFocus) made the game the
@@ -7516,6 +7515,41 @@ tests and the reinforcement `0x540f35`. The caller leaves the unit type
   reached by any search (the most any pops is 2,304: the ring's size). The Go
   To step finder `0x48e615` that wraps this routine is the next section.
 
+
+## What an ordinary step costs (#803)
+
+`tools/movement_step_check.py` runs the whole move routine `0x54c69b(unit, direction, 3)` of the unpatched `civ2.bak` for 2,000 authored steps
+(`movement-step-vectors.txt`, `movement-step.json`; native probe), half of a person's unit and half of a computer civ's.
+`movement::tests::native_movement_step_vectors` gives each as an order (`Order::Move`; the entry of `OccupyCity` for a foreign city) and compares
+the tile, the movement left, the orders after a stay, the CRT draws and state, the reason and what a refusal shows.
+
+- **Zone of control** (`0x54ccd3`, static and probed). A land unit's step is refused when the unit stands on land, the destination holds **no
+  unit at all**, both tiles are in a zone (`0x56b307`) and the type lacks flag `0x02`. A tile is in a zone when it is no city and a neighbour on
+  the same kind of ground (ocean or land) holds units of another civ, barbarians included, that the **mover's own** diplomacy word does not call an
+  ally (bit 8; the other civ's word does not count). A city without units holds no zone. So the exceptions are: into or out of any city, onto a tile with a
+  friendly unit, ashore from a ship, ships and aircraft, and the types with the flag. An airbase is no exception.
+- **What the refusal does.** Nothing is spent. The orders become `0xff` (`0x550e90`). For the person at the screen it plays sound `0x69`,
+  opens the box `@ZOC` only with the tutorial on (`[0x60763b] & 1`), and shows the units on the neighbours of the refused tile on the same
+  kind of ground (`0x54bde1`). For a computer civ none of these three happen; its unit's counter `+0x10` rises, and the twentieth refusal in a row spends its movement
+  (`0x550f50`).
+- **Cost** (`0x54e93b`). In this order: 0 with a railroad or a city at both ends; a third for a type with flag `0x200`; a third with a road or a city at both ends; a
+  third for a diagonal step with a river at both ends; else the entered terrain's cost. An airbase is no city (track P: it is one in MGE). Ships and aircraft pay one point.
+- **The partial-move roll** (`0x54eb47`). A land unit that has spent movement this turn and has less left than the cost enters only when
+  `rand() % cost` is below what it has. Otherwise it stays, loses the rest, keeps its orders, and the routine answers 1. It is the same for the person at the screen and for a
+  computer civ; static: a second person elsewhere on a network is exempt. A cost of a third or nothing takes no draw, nor does a unit's first step of a turn.
+- **Not modelled**, recorded by the probe's `computer` contexts: a computer civ's unit is refused, and its movement spent, for a step straight
+  back after a move (`0x54ee56`, needs record byte `+0x0d`) and for joining a crowded own tile in the open (`0x54eec4`: four units, or two when the step uses up its movement);
+  and the twentieth refusal above. Static only: `0x54ed2a`, a computer Diplomat's or strong attacker's Go To that waits a square away.
+- **Not reached:** attacks, villages, caravans' and Diplomats' own branches, ground closed to all units, other maps, a road multiplier other than 3 and a move cost of 0.
+
+The recorded turn-50 and turn-51 witnesses agree independently: where an older staged recipe falls back on an ordinary order of the built-in player, that
+order now does what the original did in `import-turn50-civ7-road.json`, `import-turn50-civ7-arrival.json`, `import-turn51-east.json` and
+`import-turn51-civ5-exhaustion.json`, down to the random state after a failed roll.
+
+**Engine policy, not native:** a person's refused order changes nothing at all, the shown units included, because rejected human commands are rolled back; and once a
+zone has refused one of its steps, a built-in player leaves out the steps its own view shows a zone would refuse (`AiV1::mark_zones`).
+
+Command: `python3 tools/movement_step_check.py --check` (needs both editions for the harness; MGE is never run).
 
 ## Go To step finder (#562, #564)
 

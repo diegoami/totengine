@@ -218,11 +218,11 @@ def experiment(pair):
     rows = case.spread(setup, [*loss_contexts(), *range(70)])
     return case.build({
         'case': 'C03-corruption',
-        'command': 'python3 tools/edition_corruption_check.py --check '
-                   'docs/evidence/editions/case-C03-corruption.json', 'causes': causes(rows),
+        **case.provenance('python3 tools/edition_corruption_check.py --check '
+                   'docs/evidence/editions/case-C03-corruption.json',
+                          'single player'), 'causes': causes(rows),
         'rule': {'specification': 'C03, corruption helper, shield waste and final trade corruption',
                  'engine': 'crates/engine/src/yields.rs', 'issues': [778, 779]},
-        'profile': {'mode': 'single player', 'patched': False},
         'executables': case.executables(pair),
         'routines': {k: pairing.summary(v) for k, v in aligned.items()},
         'initial_state': 'authored worlds of tools/edition_world_check.py: 40x24, one map, up to six cities; one city '

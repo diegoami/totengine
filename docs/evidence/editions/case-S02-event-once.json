@@ -1,5 +1,6 @@
 {
  "bounds": "six triggers and the ChangeMoney action with whole-number inputs both records can hold; no parser, file, dialog, network, delay or other action",
+ "branches_not_reached": "coverage was not measured; the branches known to be left out are under bounds and unknown",
  "case": "S02-event-once",
  "classification": "divergent",
  "command": "python3 tools/edition_event_once_check.py --check docs/evidence/editions/case-S02-event-once.json",
@@ -2628,11 +2629,16 @@
   "consumed_when_action_began"
  ],
  "initial_state": "the mapped executable, an event list built in memory, seven treasuries of 1,000, the living civs and the advances each context names",
+ "mutation_runs": "none: no engine code was changed; negative controls are in tools/edition_case_check.py",
  "observation_boundary": "the return of one checker call; consumed_when_action_began is read as ChangeMoney starts",
  "profile": {
   "mode": "single player",
-  "patched": false
+  "patched": {
+   "mge": "yes: the official Patch 3 (5.4.0f)",
+   "tot": "no: unpatched 1.1"
+  }
  },
+ "readings": "specification and engine are transcriptions of their text into the probe; neither the C# nor the Rust program was run",
  "references": {
   "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
   "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"

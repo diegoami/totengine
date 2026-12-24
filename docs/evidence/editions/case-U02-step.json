@@ -1,5 +1,6 @@
 {
  "bounds": "an empty destination, no order, no hut, no cargo, one map; the engine is read for a call without a supplied route",
+ "branches_not_reached": "coverage was not measured; the branches known to be left out are under bounds and unknown",
  "case": "U02-step",
  "causes": {
   "engine_vs_tot": {
@@ -1192,11 +1193,16 @@
   "draws"
  ],
  "initial_state": "one land unit or ship with authored moves, damage and flags, two authored tiles with terrain, river, road, railroad, own city, airbase, fortress or pollution, and up to two enemy units nearby",
+ "mutation_runs": "none: no engine code was changed; negative controls are in tools/edition_case_check.py",
  "observation_boundary": "the return of the move routine, the unit's tile, its spent and remaining moves",
  "profile": {
   "mode": "single player, a computer civilization unseen by the human",
-  "patched": false
+  "patched": {
+   "mge": "yes: the official Patch 3 (5.4.0f)",
+   "tot": "no: unpatched 1.1"
+  }
  },
+ "readings": "specification and engine are transcriptions of their text into the probe; neither the C# nor the Rust program was run",
  "references": {
   "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
   "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"

@@ -1,5 +1,6 @@
 {
  "bounds": "governments 0 to 6, amounts -3 to 500, distance 0 to 32, authored rule tables, at most one Palace a civ, no trade routes, one map",
+ "branches_not_reached": "coverage was not measured; the branches known to be left out are under bounds and unknown",
  "case": "C03-corruption",
  "causes": {
   "engine_vs_tot": {
@@ -415,11 +416,16 @@
   "capital_city"
  ],
  "initial_state": "authored worlds of tools/edition_world_check.py: 40x24, one map, up to six cities; one city for the loss contexts",
+ "mutation_runs": "none: no engine code was changed; negative controls are in tools/edition_case_check.py",
  "observation_boundary": "loss: the return and five government scores; city: the shared results after the recalculation. The texts are given the gross amounts of the original they are compared with",
  "profile": {
   "mode": "single player",
-  "patched": false
+  "patched": {
+   "mge": "yes: the official Patch 3 (5.4.0f)",
+   "tot": "no: unpatched 1.1"
+  }
  },
+ "readings": "specification and engine are transcriptions of their text into the probe; neither the C# nor the Rust program was run",
  "references": {
   "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
   "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"

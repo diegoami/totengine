@@ -255,11 +255,11 @@ def experiment(pair):
     rows = case.spread(setup, range(1600))
     return case.build({
         'case': 'U06-combat',
-        'command': 'python3 tools/edition_combat_check.py --check '
+        **case.provenance('python3 tools/edition_combat_check.py --check '
                    'docs/evidence/editions/case-U06-combat.json',
+                          'single player, every civ at war'),
         'rule': {'specification': 'U06, strength primitives, preparation, damage rounds and promotion',
                  'engine': 'crates/engine/src/combat.rs', 'issues': [778, 779]},
-        'profile': {'mode': 'single player, every civ at war', 'patched': False},
         'executables': case.executables(pair),
         'routines': {k: pairing.summary(v) for k, v in aligned.items()},
         'initial_state': 'one attacker and one defender on neighbouring tiles of an authored map, with authored types, '

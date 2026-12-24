@@ -1,5 +1,6 @@
 {
  "bounds": "sizes 1 to 29, governments 0 to 6, up to 59 cities a civ, no scenario rule against revolution, one map",
+ "branches_not_reached": "coverage was not measured; the branches known to be left out are under bounds and unknown",
  "case": "C04-mood",
  "classification": "verified-shared",
  "command": "python3 tools/edition_mood_check.py --check docs/evidence/editions/case-C04-mood.json",
@@ -810,11 +811,16 @@
   "calls"
  ],
  "initial_state": "authored worlds of tools/edition_world_check.py with 4 to 14 cities of size 1 to 29, armies, wonders and advances; one city for the transition contexts",
+ "mutation_runs": "none: no engine code was changed; negative controls are in tools/edition_case_check.py",
  "observation_boundary": "stages: the five stored stages and the final counters. transition: size, flags, treasury and calls after the phase. The texts get luxury, unassigned citizens and unit counts from the original they are compared with",
  "profile": {
   "mode": "single player, no scenario",
-  "patched": false
+  "patched": {
+   "mge": "yes: the official Patch 3 (5.4.0f)",
+   "tot": "no: unpatched 1.1"
+  }
  },
+ "readings": "specification and engine are transcriptions of their text into the probe; neither the C# nor the Rust program was run",
  "references": {
   "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
   "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"

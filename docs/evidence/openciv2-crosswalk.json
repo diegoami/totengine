@@ -22,7 +22,7 @@
       "why": "ToT scenario compatibility is the project's niche and the upstream grammar is the only complete written contract"
     },
     {
-      "benefit": "players get pollution and global warming in long games; today only clean-up exists",
+      "benefit": "players get pollution and global warming in long games once the kernels are wired; today only clean-up runs",
       "cost": "medium",
       "ids": [
         "W05"
@@ -31,10 +31,10 @@
         23
       ],
       "rank": 2,
-      "why": "no open issue owns it: the regular-game epic #23 is the nearest and the matrix row links the closed #560; a core rule is absent and the upstream has a written contract and a partial implementation to test against"
+      "why": "the rules are native-checked kernels (engine::pollution); what is left is the turn wiring and saved counters, a checkpoint format change for the owner; no issue but the epic #23 owns it"
     },
     {
-      "benefit": "players and authors get a second, independent check of production switching and the AI purchase phase that the built-in AI lacks",
+      "benefit": "players and authors get a second, independent check of production switching; the AI purchase phase is a kernel that the built-in AI does not call",
       "cost": "low",
       "ids": [
         "C06"
@@ -947,13 +947,16 @@
       "subject": "Build eligibility, production changes and their penalties, buying and selling, shield accumulation, completion and the AI purchase phase",
       "title": "City production and purchasing",
       "totengine": {
-        "basis": "city_production_check.py executes unpatched-original arithmetic on 4,091 compared transactions and docs/evidence/editions/production-switch.json compares both originals, C06's formula and the engine's expression on the switch; ai.rs issues no purchase order, so the AI purchase phase does not exist",
+        "basis": "city_production_check.py executes unpatched-original arithmetic on 4,091 compared transactions and docs/evidence/editions/production-switch.json compares both originals, C06's formula and the engine's expression on the switch; the AI purchase phase is a native-checked kernel (2,000 contexts) that the built-in AI does not call",
         "difference_note": "the switch formula of both originals agrees with the upstream's C06 and with the engine on 14 compared cases; the editions differ at one boundary, where item -35 after an ordinary improvement keeps the saved stock in ToT and loses it in MGE and in C06 (docs/evidence/editions/production-switch.json)",
         "evidence": [
           "docs/evidence/README.md#City production arithmetic and confirmed transactions (v0.14 work)",
+          "docs/evidence/README.md#Computer purchase phase (C06, #792)",
           "docs/evidence/README.md#T1-4 production DECODED (2026-11-04): shield box, rows, completion",
           "docs/evidence/README.md#The production switch in both originals (#792, #778)",
           "docs/evidence/README.md#Wonder completion (#88 in progress, 2026-11-05)",
+          "docs/evidence/ai-purchase-editions.json",
+          "docs/evidence/ai-purchase.json",
           "docs/evidence/city-production-v1.json",
           "docs/evidence/client-city-production-v1.json",
           "docs/evidence/editions/production-switch.json",
@@ -970,6 +973,7 @@
           780
         ],
         "modules": [
+          "crates/engine/src/ai_purchase.rs",
           "crates/engine/src/city_production.rs",
           "crates/engine/src/production.rs",
           "crates/engine/src/wonders.rs",
@@ -978,6 +982,8 @@
         "probes_and_tests": [
           "crates/engine/tests/city_phase_install.rs",
           "crates/totui/src/client/tests.rs",
+          "tools/ai_purchase_check.py",
+          "tools/ai_purchase_editions_check.py",
           "tools/city_production_check.py",
           "tools/edition_switch_check.py",
           "tools/production_check.py",
@@ -990,7 +996,7 @@
           "browser",
           "headless"
         ],
-        "required_verification": "the paired probe extended from the switch to buying, selling, completion and the AI purchase phase before the rest of C06 is taken as shared",
+        "required_verification": "the paired probe extended to buying, selling and completion; the purchase phase is done",
         "reuse_potential": "high",
         "tot_difference": "known-divergent"
       },
@@ -3607,10 +3613,19 @@
       "subject": "City pollution and its placement, Nuclear Power Plant meltdowns, global warming pressure and terrain change",
       "title": "Pollution and global warming",
       "totengine": {
-        "basis": "only the clean-up order exists; city_phase.rs and turn.rs say pollution generation is not modelled and a search for warming in crates/engine/src finds nothing; coverage matrix row MECH/Pollution and global warming is partial and links the closed #560, so no open issue owns the gap",
-        "difference_note": "ToT's pollution chance, placement and warming routines were never decoded",
+        "basis": "pollution intensity, placement, meltdown, the computer cities' tally, the warming pressure and the terrain pass are ported as native-checked kernels (2,000 contexts) that the turn does not call yet; the clean-up order works",
+        "difference_note": "native probe of both originals: intensity, pressure and terrain agree; ToT's blast always leaves fallout where MGE draws for it, ToT's pollution test excludes flags 0x82, refuses impassable terrain and counts per map",
         "evidence": [
+          "docs/evidence/README.md#Pollution and global warming (W05, #23)",
           "docs/evidence/README.md#Settlers and Engineers terrain work (#560)",
+          "docs/evidence/pollution-editions-blast-fallout.json",
+          "docs/evidence/pollution-editions-city.json",
+          "docs/evidence/pollution-editions-intensity.json",
+          "docs/evidence/pollution-editions-pressure-and-terrain.json",
+          "docs/evidence/pollution-editions-pressure.json",
+          "docs/evidence/pollution-editions-tally.json",
+          "docs/evidence/pollution-editions-terrain.json",
+          "docs/evidence/pollution.json",
           "docs/evidence/terrain-work.json"
         ],
         "evidence_quality": "native-probe",
@@ -3619,9 +3634,12 @@
           23
         ],
         "modules": [
+          "crates/engine/src/pollution.rs",
           "crates/engine/src/terrain_work.rs"
         ],
         "probes_and_tests": [
+          "tools/pollution_check.py",
+          "tools/pollution_editions_check.py",
           "tools/terrain_work_check.py"
         ],
         "reach": [
@@ -3629,9 +3647,9 @@
           "browser",
           "headless"
         ],
-        "required_verification": "a native probe of ToT's pollution and warming routine before porting; the upstream contract states MGE's rules",
+        "required_verification": "none for the rules; the turn wiring and the counters' saved state",
         "reuse_potential": "high",
-        "tot_difference": "unknown"
+        "tot_difference": "known-divergent"
       },
       "upstream_implementation": {
         "basis": "docs/testing/coverage.json lists 10 families whose contract names W05: 0 implemented and 10 partial; the paths are representative sources of those families",

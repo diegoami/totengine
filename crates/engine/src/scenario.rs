@@ -224,7 +224,7 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     }
     if aggression > 0 {
         gaps.push(format!(
-            "MAKEAGGRESSION declares war, but a human party's treaty-break consequences are not modelled ({aggression} action{})",
+            "MAKEAGGRESSION declares war and applies a human party's treaty-break consequences, but the original's notices of them are not shown ({aggression} action{})",
             plural(aggression)
         ));
     }
@@ -242,7 +242,7 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     }
     if no_schism > 0 {
         gaps.push(format!(
-            "NOSCHISM has nothing to prevent: the engine never splits a civilization in civil war ({no_schism} action{})",
+            "NOSCHISM is not applied: a computer civilization that loses its capital can still split in civil war ({no_schism} action{})",
             plural(no_schism)
         ));
     }
@@ -510,7 +510,9 @@ mod tests {
             "{media:?}"
         );
         assert!(
-            media.iter().any(|g| g.starts_with("NOSCHISM has nothing")),
+            media
+                .iter()
+                .any(|g| g.starts_with("NOSCHISM is not applied")),
             "{media:?}"
         );
         assert!(
@@ -518,7 +520,8 @@ mod tests {
             "{media:?}"
         );
         assert!(
-            gaps.iter().any(|g| g.contains("MAKEAGGRESSION")),
+            gaps.iter()
+                .any(|g| g.contains("MAKEAGGRESSION") && g.contains("notices")),
             "{gaps:?}"
         );
         // Flags (#328): FLAG/CHECKFLAG are supported; an @AND half is

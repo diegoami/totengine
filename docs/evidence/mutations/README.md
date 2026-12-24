@@ -146,6 +146,8 @@ when a later fix added breakages.
 | `round-liveness.json` | `crates/engine/src/player.rs` | `a_civ_` | 2 |
 | `session-turn-start.json` | `crates/engine/src/human.rs` | `victory_` | 1 |
 | `tribes.json` | `crates/engine/src/tribes.rs` | `tribes::` | 25 |
+| `pollution.json` | `crates/engine/src/pollution.rs` | `pollution` | 81 |
+| `ai-purchase.json` | `crates/engine/src/ai_purchase.rs` | `ai_purchase` | 44 (one equivalent, below) |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the
@@ -225,3 +227,6 @@ The composed replay's equivalents (`ai-whole.json`; both inside the composed dri
 best-direction update writes a direction below 8 together with `-0x4c`, so `-0xc4 == 8` never meets a set `-0x4c`; the block's own replay kills it).
 
 **Unit slot 0 (v0.27.0 review #741, closed by tracks B0-B6).** The native allocator can hand out unit slot 0 (`docs/evidence/unit-create-vectors.txt`), but the harness allocates units from slot 2, so until 2026-12-22 every equivalent resting on "unit slot 0 is unused" held over the probe worlds only. The probes of the lists below now put a live unit in slot 0 (`slot0_rate` of `ai_ring_common.base_case`, or `move_to_low_slot`; off by default; shares in the evidence README and the report jsons), and no kernel mismatch was found. Former slot-0 equivalents, all killed now: the settler work-site head test (`ai-settler-site2`), the strike's target slot (`ai-air-land`), the raid's head test (`ai-air-raid`), the tile gate's `< 1` link test, the pre-checks' `head < 1` test, the standing block's head test and the landing terms' `head <= 0` (`ai-tile`, `ai-foe`, `ai-hold`, `ai-shore`); each group also gained slot-0 breakages. Lists covered: `ai-ring-*`, `ai-ferry-*` (B1), `ai-settler-*` (B2), `ai-air*`, `ai-notes` (B3), `ai-tail`, `ai-apply`, `ai-goto`, `ai-role1`, `ai-join`, `ai-walk` (B4), `ai-tile` .. `ai-dispatch` (B5), `ai-rest*`, `ai-diplomat`, `ai-caravan`, `ai-missile` (B6), `ai-loop` and `ai-human-loop`. Remaining limits: `finish`, the direction penalty and the dispatcher take no unit list, and the mover-only rest, diplomat and caravan blocks compare no unit slot, so slot 0 is exercised there on the native side only or only as the mover's slot. (Until track B6 `ai-missile.json` also held its two documented survivors, so its "22 killed" was 20.)
+
+The computer purchase's equivalent (`ai-purchase.json`): `space-ship`, the spaceship rule adding to the budget instead of replacing it. The budget is
+always 0 there: the rule before it needs a unit, the wonder rule an improvement from 40 on, and this rule improvements 36 to 39.

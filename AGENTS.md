@@ -139,6 +139,10 @@ until a ToT probe says otherwise (`docs/comparison-method.md`; first paired
 result: the production switch is shared except for the 35th improvement).
 `bash tools/cloud_setup.sh all` restores both editions and pins both references.
 
+**Kernels of the OpenCiv2 wave that nothing calls** (track O): `engine::pollution` (W05: pollution, meltdown, warming)
+waits for saved counters and so for a checkpoint field; `engine::ai_purchase` (C06's computer purchase phase) waits for
+the owner's AI decision and three undecoded inputs. The wiring steps are in `docs/tracks/fragments/O.md`.
+
 
 ### v0.29.0 release (2026-12-23): ending a game
 

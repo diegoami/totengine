@@ -1,0 +1,252 @@
+{
+ "bounds": "synthetic single-player state; one map",
+ "case": "W05-intensity",
+ "causes_of_the_differences": {
+  "different_with_a_blast": 0,
+  "equal_without_impassable_terrain_and_flags_0x82": 0,
+  "unexplained": 0
+ },
+ "classification": "verified-shared",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 0,
+   "differing": 0,
+   "expected": "engine",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "unavailable"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 300,
+   "differing": 0,
+   "expected": "tot",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 0,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "unavailable"
+  }
+ },
+ "contexts": {
+  "count": 300,
+  "sha256": "7d187278ce58b1f548b9570a731bb10d3d7c8a008abf4f45745b85b7e24e4d44",
+  "shown": [
+   {
+    "actor": 1,
+    "case": "shield",
+    "context": 0,
+    "inputs": {
+     "advances": 281616710631424,
+     "buildings": 6324224,
+     "hoover": 1,
+     "owner": 1,
+     "shields": 19,
+     "size": 200
+    },
+    "mge": {
+     "divisor": 2,
+     "factor": 3,
+     "gross": 37,
+     "intensity": -44
+    },
+    "phase": "shield",
+    "tot": {
+     "divisor": 2,
+     "factor": 3,
+     "gross": 37,
+     "intensity": -44
+    },
+    "turn": null
+   },
+   {
+    "actor": 5,
+    "case": "shield",
+    "context": 1,
+    "inputs": {
+     "advances": 4611686160161308672,
+     "buildings": 3932160,
+     "hoover": 0,
+     "owner": 5,
+     "shields": 1,
+     "size": 40
+    },
+    "mge": {
+     "divisor": 3,
+     "factor": 3,
+     "gross": 1,
+     "intensity": 10
+    },
+    "phase": "shield",
+    "tot": {
+     "divisor": 3,
+     "factor": 3,
+     "gross": 1,
+     "intensity": 10
+    },
+    "turn": null
+   },
+   {
+    "actor": 7,
+    "case": "shield",
+    "context": 2,
+    "inputs": {
+     "advances": 18894077899109491015680,
+     "buildings": 543195136,
+     "hoover": 0,
+     "owner": 7,
+     "shields": 60,
+     "size": 1
+    },
+    "mge": {
+     "divisor": 3,
+     "factor": 1,
+     "gross": 120,
+     "intensity": 0
+    },
+    "phase": "shield",
+    "tot": {
+     "divisor": 3,
+     "factor": 1,
+     "gross": 120,
+     "intensity": 0
+    },
+    "turn": null
+   },
+   {
+    "actor": 7,
+    "case": "shield",
+    "context": 3,
+    "inputs": {
+     "advances": 18894077617497008242688,
+     "buildings": 3440640,
+     "hoover": 2,
+     "owner": 7,
+     "shields": 20,
+     "size": 1
+    },
+    "mge": {
+     "divisor": 3,
+     "factor": 1,
+     "gross": 40,
+     "intensity": -7
+    },
+    "phase": "shield",
+    "tot": {
+     "divisor": 3,
+     "factor": 1,
+     "gross": 40,
+     "intensity": -7
+    },
+    "turn": null
+   },
+   {
+    "actor": 5,
+    "case": "shield",
+    "context": 4,
+    "inputs": {
+     "advances": 4611967630910160928,
+     "buildings": 543227904,
+     "hoover": 1,
+     "owner": 5,
+     "shields": 39,
+     "size": 200
+    },
+    "mge": {
+     "divisor": 3,
+     "factor": 3,
+     "gross": 77,
+     "intensity": -42
+    },
+    "phase": "shield",
+    "tot": {
+     "divisor": 3,
+     "factor": 3,
+     "gross": 77,
+     "intensity": -42
+    },
+    "turn": null
+   },
+   {
+    "actor": 1,
+    "case": "shield",
+    "context": 5,
+    "inputs": {
+     "advances": 281616777740320,
+     "buildings": 542670848,
+     "hoover": 1,
+     "owner": 1,
+     "shields": 41,
+     "size": 128
+    },
+    "mge": {
+     "divisor": 3,
+     "factor": 2,
+     "gross": 81,
+     "intensity": -64
+    },
+    "phase": "shield",
+    "tot": {
+     "divisor": 3,
+     "factor": 2,
+     "gross": 81,
+     "intensity": -64
+    },
+    "turn": null
+   }
+  ]
+ },
+ "engine_run": "crates/engine/src/pollution.rs, native_* tests, on the ToT side",
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b"
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14"
+  }
+ },
+ "fields": [
+  "divisor",
+  "factor",
+  "gross",
+  "intensity"
+ ],
+ "initial_state": "synthetic, written into the mapped image of each executable",
+ "observation_boundary": "the routine's return",
+ "profile": {
+  "mge": "MGE 5.4.0f, Patch 3 (civ2.exe)",
+  "tot": "ToT 1.1 (civ2.bak, unpatched)"
+ },
+ "routines": {
+  "correspondence": "both disassemblies read side by side; MGE entry from the Cleanroom's appendix",
+  "mge": "0x4e9c14",
+  "tot": "0x4c3919"
+ },
+ "rule": {
+  "id": "W05",
+  "reference": "OpenCiv2 Cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6"
+ },
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "notices, views, redraws and the blast's animation: recorded",
+  "the shield waste after the intensity: 0"
+ ],
+ "supplied_inputs": "the seed of the CRT rand(), where a routine draws",
+ "unknown": []
+}

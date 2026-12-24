@@ -1,0 +1,407 @@
+[
+ [
+  "mass-transit",
+  "if !city.has_building(MASS_TRANSIT)",
+  "if city.has_building(MASS_TRANSIT)"
+ ],
+ [
+  "industrial-list",
+  "[usize; 4] = [37, 5, 48, 62]",
+  "[usize; 4] = [37, 5, 48, 61]"
+ ],
+ [
+  "sanitation-ungated",
+  "if factor != 0 && !knows(SANITATION)",
+  "if !knows(SANITATION)"
+ ],
+ [
+  "sanitation-sign",
+  "if factor != 0 && !knows(SANITATION)",
+  "if factor != 0 && knows(SANITATION)"
+ ],
+ [
+  "environmentalism-ungated",
+  "if factor != 0 && knows(ENVIRONMENTALISM)",
+  "if knows(ENVIRONMENTALISM)"
+ ],
+ [
+  "solar-factor-ungated",
+  "if factor != 0 && solar",
+  "if solar"
+ ],
+ [
+  "solar-industry",
+  "let industry = if solar {",
+  "let industry = if false {"
+ ],
+ [
+  "hydro",
+  "city.has_building(HYDRO_PLANT) ||",
+  "false ||"
+ ],
+ [
+  "hoover",
+  "let clean = hoover ||",
+  "let clean = false ||"
+ ],
+ [
+  "recycling",
+  "(true, _) => 3",
+  "(true, _) => 2"
+ ],
+ [
+  "base-20",
+  "shields / divisor - 20",
+  "shields / divisor - 19"
+ ],
+ [
+  "size-signed",
+  "i32::from(city.size as u8 as i8) * factor",
+  "i32::from(city.size as u8) * factor"
+ ],
+ [
+  "size-shift",
+  "* factor) >> 2)",
+  "* factor) / 4)"
+ ],
+ [
+  "cover-shift",
+  "i32::from(self.difficulty)) >> 1",
+  "i32::from(self.difficulty)) >> 2"
+ ],
+ [
+  "scenario-flag",
+  "self.research_settings.flags & SCENARIO != 0\n            &&",
+  "self.research_settings.flags & SCENARIO != 0\n            ||"
+ ],
+ [
+  "scenario-intensity",
+  "(cover, intensity) = (0, 0)",
+  "(cover, intensity) = (0, intensity)"
+ ],
+ [
+  "solar-cover-bound",
+  "while cover >= 256",
+  "while cover >= 255"
+ ],
+ [
+  "solar-cover",
+  "            while cover >= 256 {\n                cover /= 2;\n            }",
+  "            cover = cover.min(255);"
+ ],
+ [
+  "risk-double",
+  "risk < intensity.wrapping_mul(2)",
+  "risk < intensity"
+ ],
+ [
+  "risk-wrap",
+  "risk < intensity.wrapping_mul(2)",
+  "risk < intensity.saturating_mul(2)"
+ ],
+ [
+  "risk-edge",
+  "risk < intensity.wrapping_mul(2)",
+  "risk <= intensity.wrapping_mul(2)"
+ ],
+ [
+  "candidate-count",
+  "self.draw_below(20)",
+  "self.draw_below(21)"
+ ],
+ [
+  "candidate-built",
+  "self.map.improvements[i] & (POLLUTION | BUILT) == 0\n",
+  "self.map.improvements[i] & POLLUTION == 0\n"
+ ],
+ [
+  "candidate-ocean",
+  "                    && terrain != OCEAN\n",
+  "                    && terrain != 11\n"
+ ],
+ [
+  "candidate-impassable",
+  "                    && impassable >> terrain & 1 == 0\n",
+  ""
+ ],
+ [
+  "seen",
+  "out.seen = self.map.visible[i] >> watch.civ",
+  "out.seen = self.map.visible[i] >> (watch.civ - 1)"
+ ],
+ [
+  "message",
+  "out.notice = out.seen && message",
+  "out.notice = out.seen"
+ ],
+ [
+  "disorder",
+  "city.flags & DISORDER != 0 && city",
+  "city"
+ ],
+ [
+  "fusion",
+  "!self.knows_advance_native(civ as u8, FUSION_POWER)",
+  "!false"
+ ],
+ [
+  "melt-odds",
+  "self.draw_below(6 -",
+  "self.draw_below(7 -"
+ ],
+ [
+  "plant-stays",
+  "&= !(1 << (NUCLEAR_PLANT % 8))",
+  "&= !(1 << (HYDRO_PLANT % 8))"
+ ],
+ [
+  "melt-quiet",
+  "notice: !watch.quiet",
+  "notice: watch.quiet"
+ ],
+ [
+  "draw-n1",
+  "        if n > 1 {\n            self.combat",
+  "        if n > 0 {\n            self.combat"
+ ],
+ [
+  "place-again",
+  "if self.map.improvements[i] & (POLLUTION | BUILT) == POLLUTION {\n            return false",
+  "if self.map.improvements[i] & POLLUTION == POLLUTION {\n            return false"
+ ],
+ [
+  "place-forget",
+  "        self.map.improvements[i] |= POLLUTION;\n        self.remember_tile(i);",
+  "        self.map.improvements[i] |= POLLUTION;"
+ ],
+ [
+  "blast-order",
+  ".chain(&[(0, 0)]) {",
+  ".rev().chain(&[(0, 0)]) {"
+ ],
+ [
+  "blast-city-test",
+  "& CITY_TEST == BUILT",
+  "& BUILT == BUILT"
+ ],
+ [
+  "blast-city-owner",
+  " && self.map.owner[i] & 15 != 15",
+  ""
+ ],
+ [
+  "blast-size",
+  "size - (size >> 1)",
+  "size >> 1"
+ ],
+ [
+  "blast-ocean",
+  "            if terrain == OCEAN {\n                continue;\n            }\n            if self.map.improvements[i] & (FORTRESS",
+  "            if self.map.improvements[i] & (FORTRESS"
+ ],
+ [
+  "blast-airbase",
+  "& (FORTRESS | BUILT) == FORTRESS",
+  "& FORTRESS == FORTRESS"
+ ],
+ [
+  "blast-farmland",
+  "if self.map.improvements[i] & IRRIGATION_OR_MINE == IRRIGATION_OR_MINE",
+  "if false"
+ ],
+ [
+  "blast-rail-flag",
+  "self.map.rail[i] = self.map.improvements[i] & RAIL != 0;",
+  ""
+ ],
+ [
+  "blast-remember",
+  "!= 0;\n            self.remember_tile(i);",
+  "!= 0;"
+ ],
+ [
+  "blast-impassable",
+  "            if impassable >> terrain & 1 == 0 {\n                fallout",
+  "            if true {\n                fallout"
+ ],
+ [
+  "tally-human",
+  "if self.human_mask >> civ & 1 != 0 {\n            return 0",
+  "if self.human_mask >> civ & 1 == 0 {\n            return 0"
+ ],
+ [
+  "tally-centre",
+  "(0..21)\n",
+  "(0..20)\n"
+ ],
+ [
+  "tally-seen",
+  "self.map.visible[i] >> civ & 1 != 0\n                    &&",
+  ""
+ ],
+ [
+  "tally-built",
+  "&& self.map.improvements[i] & (POLLUTION | BUILT) == POLLUTION",
+  "&& self.map.improvements[i] & POLLUTION == POLLUTION"
+ ],
+ [
+  "warm-kinds",
+  "if terrain > 3 {",
+  "if terrain > 4 {"
+ ],
+ [
+  "warm-threshold",
+  ">= 7 - severity",
+  ">= 6 - severity"
+ ],
+ [
+  "warm-pattern",
+  "& 7 != severity",
+  "& 3 != severity"
+ ],
+ [
+  "warm-owner",
+  "self.map.owner[i] = 0;",
+  "self.map.owner[i] = 15;"
+ ],
+ [
+  "warm-dry-split",
+  "u8::from(terrain > 1)",
+  "u8::from(terrain > 0)"
+ ],
+ [
+  "warm-dry-seen",
+  "                if self.map.visible[i] >> watcher & 1 != 0 {\n                    drawn.push(at);\n                }",
+  "                drawn.push(at);"
+ ],
+ [
+  "warm-jungle",
+  "if terrain == 3 { 9 } else { 8 }",
+  "if terrain == 2 { 9 } else { 8 }"
+ ],
+ [
+  "warm-improvements",
+  "self.map.improvements[i] &= !IRRIGATION_OR_MINE;",
+  "self.map.improvements[i] &= !IRRIGATION;"
+ ],
+ [
+  "warm-known-gate",
+  "&& *known & IRRIGATION_OR_MINE != 0",
+  ""
+ ],
+ [
+  "warm-known-seen",
+  "self.map.visible[i] >> civ & 1 != 0 && *known",
+  "*known"
+ ],
+ [
+  "sea-twice",
+  "(-1, 1) | (0, 2) | (1, 1) | (2, 0)",
+  "(-1, 1) | (0, 2) | (1, 1) | (1, -1)"
+ ],
+ [
+  "solar-map0",
+  "solar.get_mut(usize::from(city.map_id))",
+  "solar.get_mut(1)"
+ ],
+ [
+  "solar-live",
+  "self.cities.iter().filter(|c| c.city_id != 0) {\n            if let Some(count)",
+  "self.cities.iter() {\n            if let Some(count)"
+ ],
+ [
+  "show-writes-back",
+  "            self.maps[self.current] = self.live;\n            self.live = self.maps[map];",
+  "            self.live = self.maps[map];"
+ ],
+ [
+  "show-loads",
+  "            self.live = self.maps[map];\n            self.current = map;",
+  "            self.current = map;"
+ ],
+ [
+  "update-live-first",
+  "-> Vec<MapWarming> {\n        self.maps[self.current] = self.live;",
+  "-> Vec<MapWarming> {"
+ ],
+ [
+  "tally-half",
+  "- tally + tally / 2",
+  "- tally"
+ ],
+ [
+  "tally-trunc",
+  "+ tally / 2",
+  "+ (tally >> 1)"
+ ],
+ [
+  "humans-one",
+  "if humans > 1 {",
+  "if humans > 2 {"
+ ],
+ [
+  "humans-round",
+  "(polluted + humans - 1) / humans",
+  "polluted / humans"
+ ],
+ [
+  "target-events",
+  "- 4 * i32::from(c.warmed)",
+  "- 3 * i32::from(c.warmed)"
+ ],
+ [
+  "pressure-wrap",
+  "c.pressure.wrapping_add(step)",
+  "c.pressure.saturating_add(step)"
+ ],
+ [
+  "pressure-clamp",
+  ".clamp(0, 99)",
+  ".clamp(0, 98)"
+ ],
+ [
+  "warning-level",
+  "const WARNING: i8 = 12",
+  "const WARNING: i8 = 13"
+ ],
+ [
+  "warning-floor",
+  "&& polluted > 6 &&",
+  "&& polluted > 5 &&"
+ ],
+ [
+  "warning-quiet",
+  "polluted > 6 && !quiet",
+  "polluted > 6"
+ ],
+ [
+  "warms-above",
+  "const WARMS_ABOVE: i8 = 16",
+  "const WARMS_ABOVE: i8 = 15"
+ ],
+ [
+  "fear-switches",
+  "if done.feared || warms {",
+  "if warms {"
+ ],
+ [
+  "severity-old",
+  "done.warmed = Some(c.warmed);\n                c.warmed = c.warmed.wrapping_add(1);",
+  "c.warmed = c.warmed.wrapping_add(1);\n                done.warmed = Some(c.warmed);"
+ ],
+ [
+  "pressure-reset",
+  "                c.pressure = 0;\n",
+  ""
+ ],
+ [
+  "tally-reset",
+  "            c.tally = 0;\n",
+  ""
+ ],
+ [
+  "live-last",
+  "        self.live = self.maps[self.current];\n        steps",
+  "        steps"
+ ]
+]

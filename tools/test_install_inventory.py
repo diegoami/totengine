@@ -186,7 +186,7 @@ class InstallTests(unittest.TestCase):
         self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.home = self.tmp / 'home'
         self.home.mkdir()
-        self.enterContext(mock.patch.dict(os.environ, {}, clear=True))
+        self.enterContext(mock.patch.dict(os.environ, {'HOME': str(self.home)}, clear=True))
         self.bak = build_pe(version=TOT_VERSION, stamp=937934022,
                             imports=('WINMM.dll', 'XDaemon.dll', 'KERNEL32.dll'))
         self.exe = append_loader(self.bak)

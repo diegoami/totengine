@@ -198,7 +198,7 @@ umask 077
     [[ -n "$dotnet_root" ]] && printf 'export DOTNET_ROOT=%q\n' "$dotnet_root"
     printf 'export TOTENGINE_PROBES_VENV=%q\n' "$venv"
     if [[ -n "$dotnet_root" ]]; then
-        printf 'export PATH="$DOTNET_ROOT:%q:"$PATH"\n' "$HOME/.local/bin"
+        printf 'export PATH="$DOTNET_ROOT":%q:"$PATH"\n' "$HOME/.local/bin"
     else
         printf 'export PATH=%q:"$PATH"\n' "$HOME/.local/bin"
     fi

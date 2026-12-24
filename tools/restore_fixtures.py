@@ -23,6 +23,8 @@ under .downloads/ and reused, so a repeated run costs nothing; an incomplete or
 corrupt part is fetched again. Nothing is ever deleted from the Drive: uploads are
 `rclone copy` and this tool only reads.
 
+An artifact with "format": "file" is one file stored as it is (a disc image), not an archive.
+
 `pack` makes a deterministic archive (sorted names, fixed times, no ownership)
 from directories, so the same files always give the same SHA-256 and content
 identity, and prints what the manifest needs. It never follows symlinks.
@@ -225,10 +227,17 @@ def restore(artifact, name, data_root, manifest, parts_dir=None, log=print):
             receipt = json.load(f)
     done = receipt.get(name, {})
     if all(os.path.exists(os.path.join(data_root, r)) for r in required) and not os.environ.get('TOTENGINE_FORCE_RESTORE'):
-        how = 'digest %s' % artifact['sha256'][:12] if done.get('sha256') == artifact['sha256'] \
-            else 'found complete, not restored by this tool'
-        log('%s: already present (%s)' % (name, how))
-        return 'present'
+        # A tree is complete when its files are there; a single file is complete only at its digest.
+        intact = True
+        if artifact.get('format') == 'file':
+            with open(os.path.join(data_root, required[0]), 'rb') as f:
+                intact = hashlib.sha256(f.read()).hexdigest() == artifact['sha256']
+        if intact:
+            how = 'digest %s' % artifact['sha256'][:12] if done.get('sha256') == artifact['sha256'] \
+                else 'found complete, not restored by this tool'
+            log('%s: already present (%s)' % (name, how))
+            return 'present'
+        log('%s: the file in place does not match the digest; it is fetched again' % name)
     if not (os.path.isdir(data_root) or not os.path.exists(data_root)):
         raise RestoreError('%s: data root %s is not a directory' % (name, data_root))
     os.makedirs(data_root, exist_ok=True)
@@ -240,24 +249,36 @@ def restore(artifact, name, data_root, manifest, parts_dir=None, log=print):
         out = os.path.join(stage, 'out')
         os.makedirs(out)
         seen = set()
-        try:
-            with tarfile.open(fileobj=stream, mode='r|gz') as archive:
-                for member in archive:
-                    top = member.name.split('/')[0]
-                    if top not in allowed:
-                        raise RestoreError('%s: unexpected archive member %r (allowed: %s)'
-                                           % (name, member.name, ', '.join(sorted(allowed))))
-                    archive.extract(member, out, filter='data')
-                    seen.add(top)
+        if artifact.get('format') == 'file':
+            target = os.path.join(out, artifact['members'][0])
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, 'wb') as f:
+                for chunk in iter(lambda: stream.read(1 << 20), b''):
+                    f.write(chunk)
             if stream.digest.hexdigest() != artifact['sha256'] or (
                     'bytes' in artifact and stream.size != artifact['bytes']):
-                raise RestoreError('%s: the joined archive does not match its SHA-256 (got %s)'
+                raise RestoreError('%s: the joined file does not match its SHA-256 (got %s)'
                                    % (name, stream.digest.hexdigest()[:12]))
-        except tarfile.TarError as e:
-            raise RestoreError('%s: the archive cannot be read (%s)' % (name, e))
-        missing = [r for r in required if not os.path.exists(os.path.join(out, r))]
-        if missing:
-            raise RestoreError('%s: the restored tree lacks %s' % (name, ', '.join(missing)))
+            seen.add(artifact['members'][0].split('/')[0])
+        else:
+            try:
+                with tarfile.open(fileobj=stream, mode='r|gz') as archive:
+                    for member in archive:
+                        top = member.name.split('/')[0]
+                        if top not in allowed:
+                            raise RestoreError('%s: unexpected archive member %r (allowed: %s)'
+                                               % (name, member.name, ', '.join(sorted(allowed))))
+                        archive.extract(member, out, filter='data')
+                        seen.add(top)
+                if stream.digest.hexdigest() != artifact['sha256'] or (
+                        'bytes' in artifact and stream.size != artifact['bytes']):
+                    raise RestoreError('%s: the joined archive does not match its SHA-256 (got %s)'
+                                       % (name, stream.digest.hexdigest()[:12]))
+            except tarfile.TarError as e:
+                raise RestoreError('%s: the archive cannot be read (%s)' % (name, e))
+            missing = [r for r in required if not os.path.exists(os.path.join(out, r))]
+            if missing:
+                raise RestoreError('%s: the restored tree lacks %s' % (name, ', '.join(missing)))
         make_private(out)   # the fixtures are the owner's copy of the original game
         # Everything is verified: now the swaps, each undoing the one before it on failure.
         stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
@@ -320,13 +341,22 @@ def pack(members, out):
     excluded = {'XDaemon.log', 'smeds.log'}
 
     def add(archive, name, path, stored):
-        if os.path.islink(path) or should_skip(path) or os.path.basename(path) in excluded:
+        if should_skip(path) or os.path.basename(path) in excluded:
             return
+        link = os.path.islink(path)
+        if link:    # a toolchain is held together by its links; none may point out of its tree
+            target = os.readlink(path)
+            if os.path.isabs(target) or not os.path.realpath(path).startswith(
+                    os.path.realpath(folder).rstrip(os.sep) + os.sep):
+                raise RestoreError('pack: the link %s leaves %s' % (path, folder))
         info = archive.gettarinfo(path, stored)
         info.uid = info.gid = 0
         info.uname = info.gname = ''
         info.mtime = 946684800          # 2000-01-01: never the time on this machine
         info.mode = 0o755 if os.access(path, os.X_OK) else 0o644
+        if link:
+            archive.addfile(info)
+            return
         with open(path, 'rb') as f:
             archive.addfile(info, f)
 

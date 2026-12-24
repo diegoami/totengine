@@ -9,7 +9,9 @@
 #   bash tools/cloud_setup.sh              # Test of Time only (what it always did)
 #   bash tools/cloud_setup.sh mge          # Multiplayer Gold Edition only
 #   bash tools/cloud_setup.sh references   # the two OpenCiv2 checkouts at their pins
-#   bash tools/cloud_setup.sh all          # all three
+#   bash tools/cloud_setup.sh tools        # OpenCiv2 binaries, their toolchain and the .NET SDK
+#   bash tools/cloud_setup.sh disc         # the MGE disc image (about 600 MB; not in "all")
+#   bash tools/cloud_setup.sh all          # tot, mge, references and tools
 #   bash tools/cloud_setup.sh tot mge      # any list
 #
 # The editions stay apart: MGE needs nothing from ToT, the ToT golden check needs
@@ -23,9 +25,9 @@ components=("$@")
 chosen=()
 for c in "${components[@]}"; do
     case "$c" in
-        all) chosen+=(tot mge references) ;;
-        tot|mge|references) chosen+=("$c") ;;
-        *) echo "cloud setup: unknown component '$c' (tot, mge, references or all)" >&2; exit 2 ;;
+        all) chosen+=(tot mge references tools) ;;
+        tot|mge|references|tools|disc) chosen+=("$c") ;;
+        *) echo "cloud setup: unknown component '$c' (tot, mge, references, tools, disc or all)" >&2; exit 2 ;;
     esac
 done
 has() { local c; for c in "${chosen[@]}"; do [[ "$c" == "$1" ]] && return 0; done; return 1; }
@@ -40,7 +42,7 @@ envfile="${TOTENGINE_CLOUD_ENV_FILE:-$HOME/.config/totengine-cloud.env}"
 # An earlier run's variables (an edition or a reference not asked for now) are kept.
 if [[ -f "$envfile" ]]; then set +e; source "$envfile" 2>/dev/null; set -e; fi
 
-if has tot || has mge; then
+if has tot || has mge || has tools || has disc; then
     if ! command -v rclone >/dev/null 2>&1; then
         if [[ -x "$HOME/.local/bin/rclone" ]]; then
             export PATH="$HOME/.local/bin:$PATH"
@@ -75,6 +77,8 @@ PY
     editions=()
     has tot && editions+=(tot)
     has mge && editions+=(mge)
+    has tools && editions+=(tools)
+    has disc && editions+=(disc)
     echo "cloud setup: restoring ${editions[*]} into $root"
     python3 tools/restore_fixtures.py restore --editions "$(IFS=,; echo "${editions[*]}")" --data-root "$root"
 fi
@@ -134,6 +138,10 @@ for c in "${chosen[@]}"; do
     case "$c" in
         tot) [[ -n "$tot_home" ]] || { echo "cloud setup: ToT was not restored" >&2; failed=1; } ;;
         mge) [[ -n "$mge_home" ]] || { echo "cloud setup: MGE was not restored" >&2; failed=1; } ;;
+        tools) [[ -x "$root/dotnet/dotnet" && -s "$root/openciv2-build/OpenCiv2" ]] \
+            || { echo "cloud setup: the OpenCiv2 binaries or the .NET SDK were not restored" >&2; failed=1; } ;;
+        disc) [[ -n "$(ls -A "$root/disc" 2>/dev/null)" ]] \
+            || { echo "cloud setup: the disc image was not restored" >&2; failed=1; } ;;
     esac
 done
 
@@ -158,6 +166,28 @@ if has references; then
     done <<< "$ensured"
 fi
 
+# The OpenCiv2 binaries and the .NET SDK: placed where their build expects them when
+# the reference is a managed copy; a checkout of the owner's own is never written to.
+dotnet_root="${DOTNET_ROOT:-}"
+if [[ -x "$root/dotnet/dotnet" ]]; then
+    dotnet_root="$root/dotnet"
+    export DOTNET_ROOT="$dotnet_root" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
+    echo "cloud setup: .NET SDK $(timeout 120 "$dotnet_root/dotnet" --version 2>/dev/null | tail -1)"
+fi
+if [[ -s "$root/openciv2-build/OpenCiv2" ]]; then
+    if [[ -n "$fork" && -d "$fork" && "$fork" == "$root"/references/* ]]; then
+        mkdir -p "$fork/build" "$fork/tools/toolchain"
+        cp -p "$root/openciv2-build/OpenCiv2" "$root/openciv2-build/civ2-unittest" "$fork/build/"
+        if [[ -d "$root/openciv2-toolchain" && -z "$(ls -A "$fork/tools/toolchain")" ]]; then
+            cp -a "$root/openciv2-toolchain/." "$fork/tools/toolchain/"
+        fi
+        echo "cloud setup: OpenCiv2 binaries placed in $fork/build (built on x86-64 Linux; glibc 2.38 or later)"
+    else
+        echo "cloud setup: OpenCiv2 binaries are in $root/openciv2-build; that reference is not managed here,"
+        echo "             so copy OpenCiv2 and civ2-unittest into its build/ yourself"
+    fi
+fi
+
 mkdir -p "$(dirname "$envfile")"
 umask 077
 {
@@ -165,8 +195,13 @@ umask 077
     [[ -n "$mge_home" ]] && printf 'export CIVMGE_HOME=%q\n' "$mge_home"
     [[ -n "$fork" ]] && printf 'export OPENCIV2_REFERENCE=%q\n' "$fork"
     [[ -n "$cleanroom" ]] && printf 'export OPENCIV2_CLEANROOM_REFERENCE=%q\n' "$cleanroom"
+    [[ -n "$dotnet_root" ]] && printf 'export DOTNET_ROOT=%q\n' "$dotnet_root"
     printf 'export TOTENGINE_PROBES_VENV=%q\n' "$venv"
-    printf 'export PATH=%q:"$PATH"\n' "$HOME/.local/bin"
+    if [[ -n "$dotnet_root" ]]; then
+        printf 'export PATH="$DOTNET_ROOT:%q:"$PATH"\n' "$HOME/.local/bin"
+    else
+        printf 'export PATH=%q:"$PATH"\n' "$HOME/.local/bin"
+    fi
 } > "$envfile"
 
 if has tot && [[ -n "$tot_home" ]] && [[ "${TOTENGINE_CLOUD_SKIP_GOLDEN:-0}" != 1 ]]; then
@@ -178,6 +213,8 @@ echo "  CIVTOT_HOME=${tot_home:-<not restored: bash tools/cloud_setup.sh tot>}"
 echo "  CIVMGE_HOME=${mge_home:-<not restored: bash tools/cloud_setup.sh mge>}"
 echo "  OPENCIV2_REFERENCE=${fork:-<not at its pin: bash tools/cloud_setup.sh references>}"
 echo "  OPENCIV2_CLEANROOM_REFERENCE=${cleanroom:-<not at its pin: bash tools/cloud_setup.sh references>}"
+echo "  DOTNET_ROOT=${dotnet_root:-<not restored: bash tools/cloud_setup.sh tools>}"
+echo "  patches=${root}/patches ; disc image=${root}/disc (with: bash tools/cloud_setup.sh disc)"
 echo "  probe python=$venv/bin/python"
 echo "  env file=$envfile"
 echo "  source '$envfile' in each shell before native probes or golden checks"

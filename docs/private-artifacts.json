@@ -2,13 +2,16 @@
  "schema": "totengine-private-artifacts/1",
  "remote": "totengine-drive",
  "root": "ToTEngine-fixtures",
- "about": "What the private fixture Drive holds for ToTEngine, where, and how to tell a complete copy from a partial one. tools/restore_fixtures.py restores from this file; nothing in it is a secret. Uploads use `rclone copy` with --immutable only: never a sync, purge or delete. A directory name is the first 16 hex characters of its archive's SHA-256.",
+ "about": "What the private fixture Drive holds for ToTEngine, where, and how to tell a complete copy from a partial one. tools/restore_fixtures.py restores from this file; nothing in it is a secret. Uploads use `rclone copy` with --immutable only: never a sync, purge or delete. A directory name is the first 16 hex characters of its archive's SHA-256. Groups: \"tot\" and \"mge\" are the games, \"tools\" the OpenCiv2 binaries, their toolchain and the .NET SDK, \"disc\" the MGE disc image (bash tools/cloud_setup.sh tools | disc).",
  "environment": {
   "TOTENGINE_DATA_DIR": "everything below restores under this directory (default ~/totengine-data); nothing restores inside a checkout",
   "CIVTOT_HOME": "$TOTENGINE_DATA_DIR/CIVTOT (from tot-puma)",
   "CIVMGE_HOME": "$TOTENGINE_DATA_DIR/CIVMGE (from civmge): Multiplayer Gold Edition 5.4.0f, Patch 3, the edition OpenCiv2 targets",
   "unpatched MGE": "$TOTENGINE_DATA_DIR/CIVMGE-disc (from civmge): 5.2.5f as shipped on the disc; the counterpart of ToT's civ2.bak",
-  "disassembly": "$TOTENGINE_DATA_DIR/t14/bak.asm (from tot-puma)"
+  "disassembly": "$TOTENGINE_DATA_DIR/t14/bak.asm (from tot-puma)",
+  "DOTNET_ROOT": "$TOTENGINE_DATA_DIR/dotnet (from dotnet-sdk): set by the bootstrap when the SDK is restored",
+  "patches and disc": "$TOTENGINE_DATA_DIR/patches (from patches); $TOTENGINE_DATA_DIR/disc (from mge-disc-image)",
+  "OpenCiv2 binaries": "$TOTENGINE_DATA_DIR/openciv2-build and openciv2-toolchain, copied into build/ and tools/toolchain of a reference the bootstrap manages"
  },
  "artifacts": {
   "tot-puma": {
@@ -84,6 +87,201 @@
    "packed_with": "python3 tools/restore_fixtures.py pack --member CIVMGE=<patched install> --member CIVMGE-disc=<unpatched install>; split -b 64M -d -a 2",
    "uploaded": "2026-12-24, verified with rclone check (2 matching files, 0 differences)",
    "superseded": "fixtures/civmge/f7ce85c94601e9e7 holds the first packing of the same two installations (digest f7ce85c94601e9e7248bb47fadfd367d570033d6a9f35342dadd01140b0e6520), made before the packer fixed its gzip header. It is not used and was left on the Drive because nothing there is ever deleted."
+  },
+  "patches": {
+   "archive": "patches.tar.gz",
+   "bytes": 6253943,
+   "sha256": "9baeb5c149c15c6c854d7349ea525ac4446be242261d39a7e356d85150a8021e",
+   "parts": [
+    {
+     "name": "patches.tar.gz.part00",
+     "sha256": "9baeb5c149c15c6c854d7349ea525ac4446be242261d39a7e356d85150a8021e",
+     "size": 6253943
+    }
+   ],
+   "path": "fixtures/patches/9baeb5c149c15c6c",
+   "editions": [
+    "tot",
+    "mge"
+   ],
+   "members": [
+    "patches"
+   ],
+   "required": [
+    "patches/civiimge_uccupdate3.exe",
+    "patches/civtot11.exe"
+   ],
+   "contents": "The official patch installers as downloaded: civiimge_uccupdate3.exe (MGE 1.3) and civtot11.exe (ToT 1.1). InstallShield self-extracting files; never run by the tools. The installations they produce are the CIVMGE and CIVTOT artifacts",
+   "uploaded": "2026-12-24, verified with rclone check"
+  },
+  "openciv2-build": {
+   "archive": "openciv2-build.tar.gz",
+   "bytes": 8391600,
+   "sha256": "c6e4e58f59f8cb9797e8b396a3bb6a62a767865672ac656267e40c6f7b1f39d3",
+   "parts": [
+    {
+     "name": "openciv2-build.tar.gz.part00",
+     "sha256": "c6e4e58f59f8cb9797e8b396a3bb6a62a767865672ac656267e40c6f7b1f39d3",
+     "size": 8391600
+    }
+   ],
+   "path": "fixtures/openciv2-build/c6e4e58f59f8cb97",
+   "editions": [
+    "tools"
+   ],
+   "members": [
+    "openciv2-build"
+   ],
+   "required": [
+    "openciv2-build/OpenCiv2",
+    "openciv2-build/civ2-unittest"
+   ],
+   "contents": "Two binaries of the openciv2 reconstruction at 8b446f50 built on 2026-12-24 with make HD_ART= OWN_ASSETS=. build/OpenCiv2 (the game, 64-bit, 6.3 MB) needs SDL2 and OpenCiv2 needs GLIBC_2.38 and civ2-unittest needs GLIBC_2.38; it was started again after a restore from the Drive (no window could open on that machine). build/civ2-unittest (its recorded unit tests, 14 MB) is a 32-bit build and needs a 32-bit SDL2, which few machines have: expect to build the tests yourself. cloud_setup.sh copies both into the build/ of a reference it manages itself.",
+   "uploaded": "2026-12-24, verified with rclone check"
+  },
+  "openciv2-toolchain": {
+   "archive": "openciv2-toolchain.tar.gz",
+   "bytes": 122246654,
+   "sha256": "25c0b794515833e4daec5169e9bb6ead7cf853a32864f77ad84db72ea245786e",
+   "parts": [
+    {
+     "name": "openciv2-toolchain.tar.gz.part00",
+     "sha256": "d720117436a611566e6ce58daeed4ebec0e908b38e96453f350e5482322e02cd",
+     "size": 67108864
+    },
+    {
+     "name": "openciv2-toolchain.tar.gz.part01",
+     "sha256": "fb2d5170dc6e40ad9fb1028133b3ec13ba2cef4df1440ca27ea0b8f3ce4feda7",
+     "size": 55137790
+    }
+   ],
+   "path": "fixtures/openciv2-toolchain/25c0b794515833e4",
+   "editions": [
+    "tools"
+   ],
+   "members": [
+    "openciv2-toolchain"
+   ],
+   "required": [
+    "openciv2-toolchain/wasi-sdk",
+    "openciv2-toolchain/wabt",
+    "openciv2-toolchain/unshield",
+    "openciv2-toolchain/zlib",
+    "openciv2-toolchain/libogg",
+    "openciv2-toolchain/libvorbis"
+   ],
+   "contents": "What the openciv2 build downloads into tools/toolchain at its first make: wasi-sdk 25.0, wabt 1.0.41 and the sources of unshield, zlib, libogg and libvorbis (398 MB unpacked, links kept). Seeding it lets a cloud machine build without GitHub",
+   "uploaded": "2026-12-24, verified with rclone check"
+  },
+  "dotnet-sdk": {
+   "archive": "dotnet-sdk.tar.gz",
+   "bytes": 204474456,
+   "sha256": "3cd03f96c95b9714a70d1f3c1070b467e98af9a9acf6b7103e3f82c06384d33c",
+   "parts": [
+    {
+     "name": "dotnet-sdk.tar.gz.part00",
+     "sha256": "5cecd182cba92191cd8eb78ece44c2ebef2b0f69f4feffd1cc8c9d4e58a1deea",
+     "size": 67108864
+    },
+    {
+     "name": "dotnet-sdk.tar.gz.part01",
+     "sha256": "af1d5272fe90e2e91ed0f895556e0a0fd0f21301ae06ad31b48fbafcdfb8b943",
+     "size": 67108864
+    },
+    {
+     "name": "dotnet-sdk.tar.gz.part02",
+     "sha256": "cd2a27282be7b9b3064581f2c9b8108245b52c8066e76751c931ef5231598784",
+     "size": 67108864
+    },
+    {
+     "name": "dotnet-sdk.tar.gz.part03",
+     "sha256": "348e0a190d1e17ed06c9b50595a0288e9ee4ad3719111d70b1bef5e6e7aea008",
+     "size": 3147864
+    }
+   ],
+   "path": "fixtures/dotnet-sdk/3cd03f96c95b9714",
+   "editions": [
+    "tools"
+   ],
+   "members": [
+    "dotnet"
+   ],
+   "required": [
+    "dotnet/dotnet",
+    "dotnet/sdk"
+   ],
+   "contents": "The .NET SDK 11.0.101 for x86-64 Linux that the Cleanroom pins in global.json, as dotnet-install.sh unpacked it (538 MB, links kept). cloud_setup.sh sets DOTNET_ROOT to it",
+   "uploaded": "2026-12-24, verified with rclone check"
+  },
+  "mge-disc-image": {
+   "archive": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip",
+   "bytes": 631945760,
+   "sha256": "bdbec43eaf959dfa3147383346ee36c0f1cb2705f51bc5d0f60eec1014ac8675",
+   "parts": [
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part00",
+     "sha256": "1ea46e14636e2af2ccc724c47356ea17c14a3e80c918fad552163efb8a89ec99",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part01",
+     "sha256": "34cf18f1fecc59eb54cd588b21a544290258b0fab1e6461e80a5d805c9f21697",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part02",
+     "sha256": "35e456e8b6902135573caa0aaefcd490e468d3b29827a28817cf4ed4da3a2890",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part03",
+     "sha256": "7a54ef26f271854124b1781863b1cf27503fdc99324aad9efad8cc851200ed01",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part04",
+     "sha256": "b5f1cece131df63ab62a63d5cc6d8a53a05b436ab5816472ca24d909cad7888d",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part05",
+     "sha256": "39e620f90aa693064124fd8d7ac791dc6e284df8a9129a3be75a245e98d00193",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part06",
+     "sha256": "ab1dff780bb5bb84b968de1d17c0db7adc8f4b799ea7f9e972eed257972a1eb6",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part07",
+     "sha256": "65fdf1ee8b00ab90ba52a08d36b386bce6b540f24a9f658d5af49498ec49f36d",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part08",
+     "sha256": "e76f06810b1b7d442b6acebf1c996a841f6889d8737dee0fdd1760cb609932b2",
+     "size": 67108864
+    },
+    {
+     "name": "Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip.part09",
+     "sha256": "6a9c8020fecf3d6057546d7b8ba8d3206df83924fb14d44fa67d2d5d41dc7240",
+     "size": 27965984
+    }
+   ],
+   "path": "fixtures/mge-disc-image/bdbec43eaf959dfa",
+   "editions": [
+    "disc"
+   ],
+   "members": [
+    "disc/Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip"
+   ],
+   "required": [
+    "disc/Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip"
+   ],
+   "format": "file",
+   "contents": "The MGE disc image as downloaded (a zip holding a .bin of 716,172,240 bytes and a .cue): the installer, the unpatched files, the videos and the music. About 600 MB, so \"disc\" is not part of \"all\"",
+   "uploaded": "2026-12-24, verified with rclone check"
   }
  },
  "not_uploaded": [
@@ -96,24 +294,16 @@
    "reason": "public Git: https://github.com/PeterJohnson/openciv2-cleanroom at b7b57c01760528cb86d5df0bd1068bd4d31333c6; cloned at the pin the same way"
   },
   {
-   "item": "MGE installer extraction (SETUP.EXE, data1.cab) and disc image",
-   "reason": "the installation extracted from it is uploaded as CIVMGE-disc; the disc image Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip has SHA-256 bdbec43eaf959dfa3147383346ee36c0f1cb2705f51bc5d0f60eec1014ac8675 (631,945,760 bytes)"
+   "item": "MGE installer extraction (SETUP.EXE, data1.cab)",
+   "reason": "it is inside the MGE disc image, which is uploaded as it was downloaded"
   },
   {
-   "item": "MGE official patch civiimge_uccupdate3.exe and ToT official patch civtot11.exe",
-   "reason": "publicly distributed official patches (InstallShield). Recorded for provenance: civiimge_uccupdate3.exe SHA-256 560d5aaddd283ab5b6a193c0a1ac6448367a91109088e591b8e446662120a1e8 (2,933,374 bytes); civtot11.exe SHA-256 e0459f289464f2ba7888481bfd55f8f750e79a98ca822f4e4229262fdcd27063 (3,459,991 bytes)"
-  },
-  {
-   "item": "MGE videos (Civ2/VIDEO, Civ2/KINGS) and CD music",
-   "reason": "presentation only, about 300 MB; not needed for mechanics research or the OpenCiv2 headless tests"
+   "item": "Wine, Xvfb, compilers, llvm-mingw",
+   "reason": "public tools installed from the system or downloaded at a pinned version when a rig needs them"
   },
   {
    "item": "Wine prefixes, logs, saves, CIV2.DAT, civ.ini",
    "reason": "runtime state and the owner's games; never uploaded"
-  },
-  {
-   "item": "rclone, the .NET SDK, wasi-sdk and other toolchains",
-   "reason": "public tools; the bootstrap installs them at their pinned versions"
   }
  ],
  "open_questions": [

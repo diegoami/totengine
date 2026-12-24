@@ -38,14 +38,18 @@ A later session needs nothing from that conversation.
   experiment, with the one edition difference found so far (the 35th improvement
   in the production switch): [`comparison-method.md`](comparison-method.md).
 - **Drive.** The manifest is [`private-artifacts.json`](private-artifacts.json):
-  the ToT snapshot `puma` (unchanged) and, separately, MGE at
-  `fixtures/civmge/b2390c6e476f2253/`. The directory `f7ce85c94601e9e7` beside it
-  is a superseded first packing; nothing on the Drive is ever deleted.
+  the ToT snapshot `puma` (unchanged); MGE, separately, at
+  `fixtures/civmge/b2390c6e476f2253/`; the official patch installers; the built
+  OpenCiv2 binaries, their toolchain and the .NET SDK 11.0.101; and the MGE disc
+  image. The directory `f7ce85c94601e9e7` beside the MGE one is a superseded
+  first packing; nothing on the Drive is ever deleted. `OpenCiv2` needs SDL2 and
+  glibc 2.38 or later; `civ2-unittest` is 32-bit and needs a 32-bit SDL2.
 
 **Setup in a cloud session**
 
 ```bash
-bash tools/cloud_setup.sh all            # tot (as before), mge, references
+bash tools/cloud_setup.sh all            # tot, mge, references, tools (OpenCiv2 binaries and the .NET SDK)
+bash tools/cloud_setup.sh disc           # only if needed: the MGE disc image, about 600 MB
 source "$HOME/.config/totengine-cloud.env"
 ```
 
@@ -60,7 +64,7 @@ reused everything and took 104 seconds.
 ```bash
 python3 tools/install_inventory.py --all
 python3 tools/openciv2_reference.py                         # both at their pins
-python3 tools/restore_fixtures.py verify --editions all
+python3 tools/restore_fixtures.py verify --editions tot,mge,tools
 bash tools/golden.sh check
 CIVMGE_HOME=... python3 tools/openciv2_reference.py --check-mge "$CIVMGE_HOME"
 python3 tools/edition_switch_check.py --check docs/evidence/editions/production-switch.json

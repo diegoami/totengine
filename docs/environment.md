@@ -149,10 +149,11 @@ bash tools/restore-private-fixtures.sh "$HOME/totengine-data" "$HOME/totengine-i
 
 `docs/private-artifacts.json` is the manifest of what the Drive holds (the ToT
 snapshot and, separately, MGE), and `tools/restore_fixtures.py` restores from it:
-`bash tools/cloud_setup.sh` for ToT alone (as before), `mge`, `references` or
-`all`. Every part and the joined archive are verified before anything is
-extracted, a complete tree is reused, and nothing on the Drive is overwritten or
-deleted.
+`bash tools/cloud_setup.sh` for ToT alone (as before), `mge`, `references`,
+`tools` (the OpenCiv2 binaries, their toolchain and the .NET SDK), `disc` (the
+MGE disc image) or `all` (everything but `disc`). Every part and the joined
+archive are verified before anything is extracted, a complete tree is reused,
+and nothing on the Drive is overwritten or deleted.
 
 To download through rclone, configure a Google Drive remote named
 `totengine-drive` for the private fixture folder. Use a dedicated Google OAuth

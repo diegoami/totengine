@@ -1,7 +1,9 @@
 //! Recurring trade-route arrows (`0x4c46bf..0x4c4890`).
 //!
 //! Partners supply cached pre-route trade, avoiding recursive city totals.
-//! Route creation, delivery rewards and supply/demand refresh remain open.
+//! Route creation and the delivery bonus are in [`crate::trade_route`], the
+//! supply/demand refresh in [`crate::supply_demand`]; the original's messages
+//! are not shown.
 
 use crate::WorldState;
 use tot_kit::Rules;

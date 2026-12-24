@@ -1,8 +1,14 @@
 //! Surface military occupation. Loot, building attrition and non-barbarian
 //! population loss are native kernels; see capture-kernels.json. The enclosing
-//! engine transition runs the capital relocation of [`crate::capital`] but omits the civil war, technology
-//! plunder, diplomacy notifications and civilization respawn. It is not a port
-//! of the complete 0x53c765 capture dispatcher.
+//! engine transition also runs the first part of the capture dispatcher
+//! ([`crate::capital`]: MAKEAGGRESSION with its treaty-break consequences, the
+//! civil war a computer victim can suffer, the new Palace), the technology the
+//! conqueror takes ([`crate::conquest_tech`]) and, for a city that survives,
+//! its production and the victim's partisans. A destroyed tribe is restarted by
+//! the campaign round ([`crate::restart`]), not here. It is not a port of the
+//! complete 0x53c765 capture dispatcher: the announcements
+//! ([`crate::capture_notices`], checked but not wired), the per-type unit counts
+//! and the captor word are not modelled.
 use crate::{combat::CrtRand, WorldState};
 use tot_kit::Rules;
 

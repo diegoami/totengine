@@ -8392,6 +8392,11 @@ clients. `0x4c5fc4` picks the commodity of a newly built caravan (unit record `+
 calls it (the earlier text called these two the city window). Not yet ported: `0x4e68b4`, the helpers `0x430176`/`0x4301d4`, `0x421f5e`
 and `0x40d29f`.
 
+The same routine then lists the city's trade routes (`0x4e628c..0x4e6520`, read, not executed): for each of the `+0x3c`
+slots the first three characters of the partner's name, a space, then for a commodity `>= 0` its `@CARAVAN` name, `: +`,
+the route's arrows from `0x653810` and the trade icon `0x5ee178`; for a negative one label 192 (`Food Supplies`), `: -1`
+and the food icon `0x5ee0f0`. When the owner does not know Trade, `0x4e5f34` jumps to this list: only the goods are gated.
+
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT PYTHONPATH=/path/to/unicorn:tools \
 python3 tools/supply_demand_check.py --report docs/evidence/supply-demand.json \

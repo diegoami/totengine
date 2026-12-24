@@ -315,7 +315,7 @@ there is no autosave or cross-version migration in this slice.
 
 Supported action contexts are adjacent surface land movement/combat and the
 existing limited city-occupation model. Capital relocation, civil war,
-technology plunder and civilization respawn are incomplete. Sea/air/cargo,
+technology plunder and new tribes run since v0.29.0, without the original's messages. Sea/air/cargo,
 map-edge wrapping moves, faithful SAV/scenario import (an experimental entry
 exists, see above), multiple maps, native
 SAV export, government, diplomacy, full city management and native victory

@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Clients
+
+- Both clients: the city window's Info panel lists the city's trade routes, as the original does: the first letters of
+  the partner city, the goods and the trade arrows, or the food a food route costs (#566).
+- Both clients: the capture confirmation, and the player guide, no longer say that capital relocation, civil war,
+  technology plunder and new tribes are missing; all four run (#793). Text only.
+
 ### Research infrastructure (no change to play, rules or saves)
 
 - **A second edition.** Multiplayer Gold Edition can be installed beside Test of Time and selected per run with `CIVMGE_HOME`; ToT stays the default and needs nothing from MGE. `tools/install_inventory.py` identifies an installation by content (hash, PE facts, embedded version string), never by file name, and reports the two editions apart.

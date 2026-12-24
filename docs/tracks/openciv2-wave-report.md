@@ -43,7 +43,7 @@ The smallest wiring step of each is in `fragments/O.md` and `fragments/Q.md`.
 
 There is no measure of effort saved, so none is claimed.
 
-## Proposed next wave (R started 2026-12-24 on the owner's word; S and T not started)
+## Proposed next wave (R started 2026-12-24 on the owner's word; S and T approved the same day)
 
 At most three children at once.
 

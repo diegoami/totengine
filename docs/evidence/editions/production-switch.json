@@ -1,0 +1,650 @@
+{
+ "conclusion": {
+  "category_boundary": {
+   "mge": [
+    [
+     -100,
+     -35,
+     2
+    ],
+    [
+     -34,
+     -1,
+     1
+    ],
+    [
+     0,
+     100,
+     0
+    ]
+   ],
+   "tot": [
+    [
+     -100,
+     -36,
+     2
+    ],
+    [
+     -35,
+     -1,
+     1
+    ],
+    [
+     0,
+     100,
+     0
+    ]
+   ]
+  },
+  "city_record_stride": {
+   "mge": 88,
+   "tot": 92
+  },
+  "mge_matches_c06": true,
+  "run_matches_reading": true,
+  "tot_differs_from_mge_at": [
+   "the boundary item -35 after an ordinary improvement: where the editions differ"
+  ],
+  "tot_matches_engine": true
+ },
+ "dynamic": {
+  "category": {
+   "mge": [
+    [
+     -100,
+     -35,
+     2
+    ],
+    [
+     -34,
+     -1,
+     1
+    ],
+    [
+     0,
+     100,
+     0
+    ]
+   ],
+   "tot": [
+    [
+     -100,
+     -36,
+     2
+    ],
+    [
+     -35,
+     -1,
+     1
+    ],
+    [
+     0,
+     100,
+     0
+    ]
+   ]
+  },
+  "category_agreement": {
+   "differing_items": [
+    -35
+   ],
+   "items": 201
+  },
+  "city_record": {
+   "mge": {
+    "item_address": "0x64f379",
+    "shields_address": "0x64f35c",
+    "stride": 88
+   },
+   "tot": {
+    "item_address": "0x5fd18b",
+    "shields_address": "0x5fd16e",
+    "stride": 92
+   }
+  },
+  "snapshot": [
+   {
+    "case": "an improvement with 300 shields",
+    "item": -3,
+    "mge": {
+     "saved_category": 1,
+     "saved_stock": 300
+    },
+    "shields": 300,
+    "tot": {
+     "saved_category": 1,
+     "saved_stock": 300
+    }
+   },
+   {
+    "case": "a unit with 300 shields",
+    "item": 7,
+    "mge": {
+     "saved_category": 0,
+     "saved_stock": 300
+    },
+    "shields": 300,
+    "tot": {
+     "saved_category": 0,
+     "saved_stock": 300
+    }
+   },
+   {
+    "case": "a deficit of -5",
+    "item": 7,
+    "mge": {
+     "saved_category": 0,
+     "saved_stock": -5
+    },
+    "shields": -5,
+    "tot": {
+     "saved_category": 0,
+     "saved_stock": -5
+    }
+   },
+   {
+    "case": "the item -36",
+    "item": -36,
+    "mge": {
+     "saved_category": 2,
+     "saved_stock": 40
+    },
+    "shields": 40,
+    "tot": {
+     "saved_category": 2,
+     "saved_stock": 40
+    }
+   },
+   {
+    "case": "the item -35",
+    "item": -35,
+    "mge": {
+     "saved_category": 2,
+     "saved_stock": 40
+    },
+    "shields": 40,
+    "tot": {
+     "saved_category": 1,
+     "saved_stock": 40
+    }
+   }
+  ],
+  "switch": [
+   {
+    "c06_formula": 51,
+    "case": "normal: 101 shields, 50 %, from a unit to an improvement",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": 51,
+    "mge": {
+     "from_reading": 51,
+     "run": 51
+    },
+    "new_item": -1,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 51,
+     "run": 51
+    }
+   },
+   {
+    "c06_formula": 101,
+    "case": "same category: a unit after a unit",
+    "category_of_new": {
+     "mge": 0,
+     "tot": 0
+    },
+    "difficulty": 1,
+    "engine_expression": 101,
+    "mge": {
+     "from_reading": 101,
+     "run": 101
+    },
+    "new_item": 5,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 101,
+     "run": 101
+    }
+   },
+   {
+    "c06_formula": 101,
+    "case": "back to the saved category",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": 101,
+    "mge": {
+     "from_reading": 101,
+     "run": 101
+    },
+    "new_item": -3,
+    "penalty_percent": 50,
+    "saved_category": 1,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 101,
+     "run": 101
+    }
+   },
+   {
+    "c06_formula": 101,
+    "case": "Chieftain (difficulty 0) skips the penalty",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 0,
+    "engine_expression": 101,
+    "mge": {
+     "from_reading": 101,
+     "run": 101
+    },
+    "new_item": -1,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 101,
+     "run": 101
+    }
+   },
+   {
+    "c06_formula": -32768,
+    "case": "boundary: a stock of -1 loses the unsigned half",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": -32768,
+    "mge": {
+     "from_reading": -32768,
+     "run": -32768
+    },
+    "new_item": -1,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": -1,
+    "tot": {
+     "from_reading": -32768,
+     "run": -32768
+    }
+   },
+   {
+    "c06_formula": 0,
+    "case": "penalty 100",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": 0,
+    "mge": {
+     "from_reading": 0,
+     "run": 0
+    },
+    "new_item": -1,
+    "penalty_percent": 100,
+    "saved_category": 0,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 0,
+     "run": 0
+    }
+   },
+   {
+    "c06_formula": -50,
+    "case": "penalty 150 is not suppressed",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": -50,
+    "mge": {
+     "from_reading": -50,
+     "run": -50
+    },
+    "new_item": -1,
+    "penalty_percent": 150,
+    "saved_category": 0,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": -50,
+     "run": -50
+    }
+   },
+   {
+    "c06_formula": 16384,
+    "case": "stock 32767: the largest positive word",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": 16384,
+    "mge": {
+     "from_reading": 16384,
+     "run": 16384
+    },
+    "new_item": -1,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": 32767,
+    "tot": {
+     "from_reading": 16384,
+     "run": 16384
+    }
+   },
+   {
+    "c06_formula": 20000,
+    "case": "stock 40000: above the engine's i16 input",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": null,
+    "mge": {
+     "from_reading": 20000,
+     "run": 20000
+    },
+    "new_item": -1,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": 40000,
+    "tot": {
+     "from_reading": 20000,
+     "run": 20000
+    }
+   },
+   {
+    "c06_formula": 32768,
+    "case": "stock 65535: a negative word, the largest unsigned value",
+    "category_of_new": {
+     "mge": 1,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": null,
+    "mge": {
+     "from_reading": 32768,
+     "run": 32768
+    },
+    "new_item": -1,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": 65535,
+    "tot": {
+     "from_reading": 32768,
+     "run": 32768
+    }
+   },
+   {
+    "c06_formula": 51,
+    "case": "item -36 after a unit: a category change in both",
+    "category_of_new": {
+     "mge": 2,
+     "tot": 2
+    },
+    "difficulty": 1,
+    "engine_expression": 51,
+    "mge": {
+     "from_reading": 51,
+     "run": 51
+    },
+    "new_item": -36,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 51,
+     "run": 51
+    }
+   },
+   {
+    "c06_formula": 51,
+    "case": "item -36 after an ordinary improvement: a change in both",
+    "category_of_new": {
+     "mge": 2,
+     "tot": 2
+    },
+    "difficulty": 1,
+    "engine_expression": 51,
+    "mge": {
+     "from_reading": 51,
+     "run": 51
+    },
+    "new_item": -36,
+    "penalty_percent": 50,
+    "saved_category": 1,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 51,
+     "run": 51
+    }
+   },
+   {
+    "c06_formula": 51,
+    "case": "the boundary item -35 after a unit: a change in both",
+    "category_of_new": {
+     "mge": 2,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": 51,
+    "mge": {
+     "from_reading": 51,
+     "run": 51
+    },
+    "new_item": -35,
+    "penalty_percent": 50,
+    "saved_category": 0,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 51,
+     "run": 51
+    }
+   },
+   {
+    "c06_formula": 51,
+    "case": "the boundary item -35 after an ordinary improvement: where the editions differ",
+    "category_of_new": {
+     "mge": 2,
+     "tot": 1
+    },
+    "difficulty": 1,
+    "engine_expression": 101,
+    "mge": {
+     "from_reading": 51,
+     "run": 51
+    },
+    "new_item": -35,
+    "penalty_percent": 50,
+    "saved_category": 1,
+    "saved_stock": 101,
+    "tot": {
+     "from_reading": 101,
+     "run": 101
+    }
+   }
+  ]
+ },
+ "method": "Unicorn runs the routines of each mapped executable; nothing is launched and no file is written. Every operand address is read from the bytes. C06's formula and the engine's expression are evaluated here as formulas, not run as programs.",
+ "operands": {
+  "mge": {
+   "category": {
+    "compares": [
+     0,
+     -35
+    ]
+   },
+   "entries": {
+    "category": "0x4e7458",
+    "snapshot": "0x4e7492",
+    "switch": "0x4e74df"
+   },
+   "snapshot": {
+    "category_call": "0x4e7458",
+    "item_base": "0x64f379",
+    "saved_category": "0x6a65a4",
+    "saved_stock": "0x6a6528",
+    "shields_base": "0x64f35c"
+   },
+   "switch": {
+    "category_call": "0x4e7458",
+    "difficulty": "0x655b08",
+    "penalty": "0x64bcda",
+    "saved_category": "0x6a65a4",
+    "saved_stock_load": "0x6a6528",
+    "saved_stock_penalty": "0x6a6528",
+    "saved_stock_word": "0x6a6528"
+   }
+  },
+  "tot": {
+   "category": {
+    "compares": [
+     0,
+     -36
+    ]
+   },
+   "entries": {
+    "category": "0x4c0eac",
+    "snapshot": "0x4c0ee6",
+    "switch": "0x4c0f37"
+   },
+   "snapshot": {
+    "category_call": "0x4c0eac",
+    "item_base": "0x5fd18b",
+    "saved_category": "0x653824",
+    "saved_stock": "0x6537a8",
+    "shields_base": "0x5fd16e"
+   },
+   "switch": {
+    "category_call": "0x4c0eac",
+    "difficulty": "0x607658",
+    "penalty": "0x5f5eca",
+    "saved_category": "0x653824",
+    "saved_stock_load": "0x6537a8",
+    "saved_stock_penalty": "0x6537a8",
+    "saved_stock_word": "0x6537a8"
+   }
+  }
+ },
+ "schema": "totengine-edition-switch-check/1",
+ "sources": {
+  "mge": {
+   "file": "civ2.exe",
+   "pe_linked": "1999-04-08T18:33:52Z",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+   "version": [
+    "5.4.0f Multiplayer 26-March-99"
+   ]
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "pe_linked": "1999-09-21T17:13:42Z",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+   "version": [
+    "1.1.0  Test of Time  07-Sep-99"
+   ]
+  }
+ },
+ "static": {
+  "bytes": {
+   "category": {
+    "bytes": 58,
+    "differing_bytes": 1,
+    "ranges": [
+     {
+      "mge": "dd",
+      "offset": "0x1a",
+      "tot": "dc"
+     }
+    ]
+   },
+   "snapshot": {
+    "bytes": 81,
+    "differing_bytes": 66,
+    "ranges": [
+     {
+      "mge": "808d04410fbe04c579f36400508b450850e8cdbef1",
+      "offset": "0xd",
+      "tot": "40c1e0032bc10fbe04858bd15f00508b450850e8a1"
+     },
+     {
+      "mge": "83c408a3a4656a008b45088bc88d04808d04410fbf04c55cf36400a328656a00e90000",
+      "offset": "0x23",
+      "tot": "ffff83c408a3243865008b45088bc88d0440c1e0032bc10fbf04856ed15f00a3a83765"
+     },
+     {
+      "mge": "005f5e5bc9c3558bec53",
+      "offset": "0x47",
+      "tot": "e9000000005f5e5bc9c3"
+     }
+    ]
+   },
+   "switch": {
+    "bytes": 106,
+    "differing_bytes": 21,
+    "ranges": [
+     {
+      "mge": "085b65",
+      "offset": "0x9",
+      "tot": "587660"
+     },
+     {
+      "mge": "81bef1",
+      "offset": "0x1e",
+      "tot": "53ffff"
+     },
+     {
+      "mge": "a4656a",
+      "offset": "0x27",
+      "tot": "243865"
+     },
+     {
+      "mge": "28656a",
+      "offset": "0x32",
+      "tot": "a83765"
+     },
+     {
+      "mge": "28656a",
+      "offset": "0x3d",
+      "tot": "a83765"
+     },
+     {
+      "mge": "dabc64",
+      "offset": "0x44",
+      "tot": "ca5e5f"
+     },
+     {
+      "mge": "28656a",
+      "offset": "0x4d",
+      "tot": "a83765"
+     }
+    ]
+   }
+  },
+  "category_compare_values": {
+   "mge": [
+    0,
+    -35
+   ],
+   "tot": [
+    0,
+    -36
+   ]
+  }
+ }
+}

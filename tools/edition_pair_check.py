@@ -51,6 +51,7 @@ class Native(switch.Image):
         self.md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         self.md.detail = True
         self.uc.mem_map(SCRATCH, SCRATCH_SIZE)
+        self.uc.mem_map(0, 0x1000)               # fs:[0], the exception chain; the rest of the page is refused
         self._functions = {}
         self.pristine = None
 
@@ -128,17 +129,131 @@ class Native(switch.Image):
                                                  ins.reg_name(m.index) if m.index else '', m.scale, shown))
         return ' '.join(text), places, call
 
+    def places(self, entry):
+        """For each instruction: its loose shape, and its global operands with their strides.
+
+        The loose shape forgets what a record size or a frame layout changes: local
+        slots, scale factors and the arithmetic that multiplies an index. A linear
+        reading of that arithmetic gives, for each operand, the strides of the
+        indices it adds up: `lea eax,[eax+eax*2]; shl eax,3; sub eax,ecx;
+        mov al,[eax*4+G]` reads G with stride 92.
+        """
+        x86, fresh = capstone.x86, iter(range(1 << 30))
+        regs, out = {}, []
+
+        def whole(reg):
+            name = self.md.reg_name(reg)
+            return {'al': 'eax', 'ah': 'eax', 'ax': 'eax', 'bl': 'ebx', 'bh': 'ebx', 'bx': 'ebx', 'cl': 'ecx',
+                    'ch': 'ecx', 'cx': 'ecx', 'dl': 'edx', 'dh': 'edx', 'dx': 'edx', 'si': 'esi',
+                    'di': 'edi'}.get(name, name)
+
+        def value(reg):
+            return regs.setdefault(whole(reg), {next(fresh): 1})
+
+        def add(a, b, k=1):
+            total = dict(a)
+            for sym, coefficient in b.items():
+                total[sym] = total.get(sym, 0) + k * coefficient
+            return {sym: c for sym, c in total.items() if c}
+
+        for ins in self.function(entry):
+            ops, name = ins.operands, ins.mnemonic
+            shape, found = [name], []
+            for op in ops:
+                if op.type != x86.X86_OP_MEM:
+                    continue
+                m, disp = op.mem, op.mem.disp & 0xffffffff
+                if self.in_image(disp):
+                    terms = value(m.base) if m.base else {}
+                    if m.index:
+                        terms = add(terms, value(m.index), m.scale)
+                    found.append((disp, op.size, tuple(sorted(terms.values(), reverse=True))))
+            for op in ops:
+                if op.type == x86.X86_OP_REG:
+                    shape.append(ins.reg_name(op.reg))
+                elif op.type == x86.X86_OP_IMM:
+                    v = op.imm & 0xffffffff
+                    if ins.group(capstone.CS_GRP_JUMP) or ins.group(capstone.CS_GRP_CALL):
+                        shape.append('->')
+                    elif self.in_image(v):
+                        shape.append('&global')
+                        found.append((v, 0, ()))
+                    else:
+                        shape.append(hex(v))
+                elif self.in_image(op.mem.disp & 0xffffffff):
+                    shape.append('global')
+                elif op.mem.base and ins.reg_name(op.mem.base) == 'ebp' and op.mem.disp < 0:
+                    shape.append('%d local' % op.size)
+                else:
+                    shape.append('%d[+%x]' % (op.size, op.mem.disp & 0xffffffff))
+            index = False
+            if len(ops) >= 2 and ops[0].type == x86.X86_OP_REG and ops[0].size == 4:
+                a, b, dst = ops[0], ops[1], whole(ops[0].reg)
+                if name == 'mov' and b.type == x86.X86_OP_REG:
+                    regs[dst] = value(b.reg)
+                    index = True
+                elif name == 'lea':
+                    m, terms = b.mem, {}
+                    if m.base:
+                        terms = add(terms, value(m.base))
+                    if m.index:
+                        terms = add(terms, value(m.index), m.scale)
+                    regs[dst] = terms
+                    index = not self.in_image(m.disp & 0xffffffff) and ins.reg_name(m.base) != 'ebp'
+                elif name == 'shl' and b.type == x86.X86_OP_IMM:
+                    regs[dst] = {s: c << b.imm for s, c in value(a.reg).items()}
+                    index = True
+                elif name in ('add', 'sub') and b.type == x86.X86_OP_REG:
+                    regs[dst] = add(value(a.reg), value(b.reg), 1 if name == 'add' else -1)
+                    index = True
+                elif name in ('add', 'sub') and b.type == x86.X86_OP_IMM or name == 'cmp' or name == 'test':
+                    pass
+                elif name == 'xor' and b.type == x86.X86_OP_REG and a.reg == b.reg or \
+                        name == 'mov' and b.type == x86.X86_OP_IMM:
+                    regs[dst] = {}
+                else:
+                    regs[dst] = {next(fresh): 1}
+            elif ops and ops[0].type == x86.X86_OP_REG and name not in ('push', 'cmp', 'test'):
+                regs[whole(ops[0].reg)] = {next(fresh): 1}
+            elif name in ('call', 'cdq', 'idiv', 'div', 'mul'):
+                for reg in ('eax', 'ecx', 'edx'):
+                    regs[reg] = {next(fresh): 1}
+            call = self.thunk(ops[0].imm & 0xffffffff) if name == 'call' and ops[0].type == x86.X86_OP_IMM else None
+            out.append((ins.address, 'index' if index else ' '.join(shape), found, call))
+        return out
+
     # --- running --------------------------------------------------------
     def freeze(self):
-        """Remember the mapped image, so that every context starts from the same memory."""
-        self.pristine = bytes(self.uc.mem_read(self.base, self.size))
+        """Remember the mapped data, so that every context starts from the same memory.
+
+        The code section is left out: no routine writes it, and `reset` checks that.
+        """
+        _n, va, vsz, _r, rsz = self.sections[0]
+        self.data_start = self.base + (va + max(vsz, rsz) + 0xfff & ~0xfff)
+        self.pristine = bytes(self.uc.mem_read(self.data_start, self.base + self.size - self.data_start))
+
+        def on_code_write(_uc, _access, address, _size, _value, _data):
+            raise RuntimeError('%s: the code at 0x%x is written' % (self.label, address))
+        self.uc.hook_add(unicorn.UC_HOOK_MEM_WRITE, on_code_write, None, self.base, self.data_start - 1)
 
     def reset(self):
         if self.pristine is None:
             self.freeze()
-        self.uc.mem_write(self.base, self.pristine)
+        self.uc.mem_write(self.data_start, self.pristine)
         self.uc.mem_write(SCRATCH, bytes(SCRATCH_SIZE))
         self.uc.mem_write(switch.STACK, bytes(0x20000))
+
+    def argument(self, index, fmt='<i'):
+        """An argument of the routine whose entry stopped the last run."""
+        return self.get(self.uc.reg_read(UC_X86_REG_ESP) + 4 + 4 * index, fmt)
+
+    def callers(self, limit=8):
+        """The return addresses on the frame chain where the last run stopped, for a readable error."""
+        frame, out = self.uc.reg_read(UC_X86_REG_EBP), []
+        while switch.STACK < frame < switch.STACK + 0x1f000 and len(out) < limit:
+            out.append('%x' % self.get(frame + 4, '<I'))
+            frame = self.get(frame, '<I')
+        return ' < '.join(out)
 
     def put(self, address, value, fmt='<i'):
         self.uc.mem_write(address, struct.pack(fmt, value))
@@ -202,7 +317,11 @@ class Native(switch.Image):
         def on_bad(_uc, _access, address, size, _value, _data):
             failure.append('unmapped access of %d at 0x%x' % (size, address))
             return False
-        hooks = [self.uc.hook_add(UC_HOOK_MEM_UNMAPPED, on_bad)]
+        def on_null(uc, _access, address, size, _value, _data):
+            failure.append('null page access of %d at 0x%x' % (size, address))
+            uc.emu_stop()
+        hooks = [self.uc.hook_add(UC_HOOK_MEM_UNMAPPED, on_bad),
+                 self.uc.hook_add(unicorn.UC_HOOK_MEM_READ | unicorn.UC_HOOK_MEM_WRITE, on_null, None, 4, 0xfff)]
         for place, seen in (watch or {}).items():
             def on_watch(uc, _a, _s, _d, seen=seen):
                 sp = uc.reg_read(UC_X86_REG_ESP)
@@ -219,17 +338,17 @@ class Native(switch.Image):
         try:
             self.uc.emu_start(entry, SENTINEL, count=count)
         except unicorn.UcError as error:
-            raise RuntimeError('%s: 0x%x stopped at 0x%x: %s %s' % (
-                self.label, entry, self.uc.reg_read(UC_X86_REG_EIP), error, failure)) from error
+            raise RuntimeError('%s: 0x%x stopped at 0x%x: %s %s, called from %s' % (
+                self.label, entry, self.uc.reg_read(UC_X86_REG_EIP), error, failure, self.callers())) from error
         finally:
             for hook in hooks:
                 self.uc.hook_del(hook)
         if raised:
             raise raised[0]
         at = self.uc.reg_read(UC_X86_REG_EIP)
-        if stopped[0] is None and at != SENTINEL:
-            raise RuntimeError('%s: 0x%x did not return within %d instructions (at 0x%x)' % (
-                self.label, entry, count, at))
+        if failure or stopped[0] is None and at != SENTINEL:
+            raise RuntimeError('%s: 0x%x did not return within %d instructions (at 0x%x) %s, called from %s' % (
+                self.label, entry, count, at, failure, self.callers()))
         self.stopped = stopped[0]
         return switch.s32(self.uc.reg_read(UC_X86_REG_EAX))
 
@@ -240,6 +359,7 @@ class Pair:
     def __init__(self, tot, mge):
         self.tot, self.mge = tot, mge
         self.globals, self.calls, self.routines = {}, {}, {}
+        self.votes, self.call_votes, self.learned = {}, {}, set()
 
     def align(self, tot_entry, mge_entry, name=None):
         """Align one routine pair, learn its operands, and return the static comparison."""
@@ -269,6 +389,79 @@ class Pair:
                                   for x, y in zip(a[i0:i1], b[j0:j1]) if x[3] is not None})}
         self.routines[key] = out
         return out
+
+    def learn(self, tot_entry, mge_entry, depth=0):
+        """Align loosely, to learn which operand and stride stand for which, `depth` calls deep."""
+        if (tot_entry, mge_entry) in self.learned:
+            return
+        self.learned.add((tot_entry, mge_entry))
+
+        def units(native, entry):
+            rows = []
+            for row in native.places(entry):
+                if row[1] != 'index' or not rows or rows[-1][1] != 'index':
+                    rows.append(row)
+            return rows
+        a, b = units(self.tot, tot_entry), units(self.mge, mge_entry)
+        matcher = difflib.SequenceMatcher(None, [x[1] for x in a], [y[1] for y in b], autojunk=False)
+        for tag, i0, i1, j0, _j1 in matcher.get_opcodes():
+            if tag != 'equal' or i1 - i0 < 3:
+                continue
+            weight = 1 + (i1 - i0 >= 8)              # a long equal run says more than a short one
+            for x, y in zip(a[i0:i1], b[j0:]):
+                for p, q in zip(x[2], y[2]):
+                    if len(p[2]) == len(q[2]):
+                        votes = self.votes.setdefault(p[0], {})
+                        votes[q[0], p[1:], q[1:]] = votes.get((q[0], p[1:], q[1:]), 0) + weight
+                if x[3] is not None and y[3] is not None:
+                    votes = self.call_votes.setdefault(x[3], {})
+                    votes[y[3]] = votes.get(y[3], 0) + 1
+                    if depth:
+                        self.learn(x[3], y[3], depth - 1)
+
+    def place(self, tot_address):
+        """((ToT address, size, strides), (MGE address, size, strides)) of one operand, by clear majority."""
+        totals = {}
+        for (q, _p, _r), count in self.votes.get(tot_address, {}).items():
+            totals[q] = totals.get(q, 0) + count
+        ranked = sorted(totals.items(), key=lambda kv: -kv[1])
+        if not ranked or len(ranked) > 1 and ranked[0][1] < 3 * ranked[1][1]:
+            raise Unpaired('0x%x: %s' % (tot_address, {hex(q): c for q, c in ranked[:4]}))
+        best = max(((v, c) for v, c in self.votes[tot_address].items() if v[0] == ranked[0][0]),
+                   key=lambda vc: (len(vc[0][1][1]), vc[1]))[0]
+        return (tot_address, *best[1]), (best[0], *best[2])
+
+    def supported(self, tot_address, reach=0x40):
+        """Whether another learned operand near this one lies at the same distance in both builds."""
+        (a, _s, _t), (b, _u, _v) = self.place(tot_address)
+        for other in self.votes:
+            if 0 < abs(other - tot_address) <= reach:
+                try:
+                    (p, _s, _t), (q, _u, _v) = self.place(other)
+                except Unpaired:
+                    continue
+                if q - p == b - a:
+                    return True
+        return sum(self.votes[tot_address].values()) > 1
+
+    def beside(self, tot_address, reach=0x20):
+        """An operand no aligned instruction has, or that has no clear counterpart: between two
+        learned neighbours of the same records that agree on the distance and the strides."""
+        found = {}
+        for side in (-1, 1):
+            for step in range(1, reach):
+                near = tot_address + side * step
+                if near in self.votes:
+                    try:
+                        t, m = self.place(near)
+                    except Unpaired:
+                        continue
+                    found[side] = (m[0] - t[0], t[2], m[2])
+                    break
+        if len(found) != 2 or found[-1][0] != found[1][0]:
+            raise Unpaired('0x%x: no agreeing neighbours: %s' % (tot_address, found))
+        distance, t, m = found[-1] if len(found[-1][1]) <= len(found[1][1]) else found[1]
+        return (tot_address, 1, t), (tot_address + distance, 1, m)
 
     def closure(self, tot_entry, mge_entry, depth):
         """Align a routine and the callees its alignment pairs, `depth` calls deep."""
@@ -328,6 +521,7 @@ class _Synthetic(Native):
         self.uc.mem_map(switch.STACK, 0x20000)
         self.uc.mem_map(SENTINEL, 0x1000)
         self.uc.mem_map(SCRATCH, SCRATCH_SIZE)
+        self.uc.mem_map(0, 0x1000)
 
 
 def self_test():

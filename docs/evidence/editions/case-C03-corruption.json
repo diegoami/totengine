@@ -1,0 +1,484 @@
+{
+ "bounds": "governments 0 to 6, amounts -3 to 500, distance 0 to 32, authored rule tables, at most one Palace a civ, no trade routes, one map",
+ "case": "C03-corruption",
+ "classification": "verified-shared",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 2465,
+   "differing": 14,
+   "expected": "engine",
+   "fields_differing": {
+    "shield_waste": 14
+   },
+   "first_difference": {
+    "actor": 0,
+    "actual": 0,
+    "case": "city: world 7, city 0",
+    "context": 2087,
+    "expected": 9,
+    "field": "shield_waste",
+    "phase": "recalculation",
+    "turn": 270
+   },
+   "result": "mismatch"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 2465,
+   "differing": 0,
+   "expected": "tot",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 2465,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  }
+ },
+ "contexts": {
+  "count": 2465,
+  "sha256": "752d92a8c9d117ee4594418f70cf90ca06eae6599aa5bd763d7459f3dcfc1ec7",
+  "shown": [
+   {
+    "actor": 0,
+    "case": "loss: the base case",
+    "context": 0,
+    "engine": {
+     "lost": 25
+    },
+    "inputs": {
+     "amount": 100,
+     "cap": 0,
+     "celebrating": 0,
+     "communism_distance": 10,
+     "courthouse": 0,
+     "difficulty": 3,
+     "distance": 10,
+     "government": 2,
+     "human": 1,
+     "palace": 0,
+     "processing": 0,
+     "update": 0
+    },
+    "mge": {
+     "lost": 25,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "phase": "loss",
+    "specification": {
+     "lost": 25,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "tot": {
+     "lost": 25,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": 0,
+    "case": "loss: government 0",
+    "context": 1,
+    "engine": {
+     "lost": 48
+    },
+    "inputs": {
+     "amount": 100,
+     "cap": 0,
+     "celebrating": 0,
+     "communism_distance": 10,
+     "courthouse": 0,
+     "difficulty": 3,
+     "distance": 10,
+     "government": 0,
+     "human": 1,
+     "palace": 0,
+     "processing": 0,
+     "update": 0
+    },
+    "mge": {
+     "lost": 48,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "phase": "loss",
+    "specification": {
+     "lost": 48,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "tot": {
+     "lost": 48,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": 0,
+    "case": "loss: government 0, celebrating",
+    "context": 2,
+    "engine": {
+     "lost": 39
+    },
+    "inputs": {
+     "amount": 100,
+     "cap": 0,
+     "celebrating": 1,
+     "communism_distance": 10,
+     "courthouse": 0,
+     "difficulty": 3,
+     "distance": 10,
+     "government": 0,
+     "human": 1,
+     "palace": 0,
+     "processing": 0,
+     "update": 0
+    },
+    "mge": {
+     "lost": 39,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "phase": "loss",
+    "specification": {
+     "lost": 39,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "tot": {
+     "lost": 39,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": 0,
+    "case": "loss: government 0 while a turn is processed",
+    "context": 3,
+    "engine": {
+     "lost": 48
+    },
+    "inputs": {
+     "amount": 100,
+     "cap": 0,
+     "celebrating": 0,
+     "communism_distance": 10,
+     "courthouse": 0,
+     "difficulty": 3,
+     "distance": 10,
+     "government": 0,
+     "human": 1,
+     "palace": 0,
+     "processing": 1,
+     "update": 1
+    },
+    "mge": {
+     "lost": 48,
+     "scores": [
+      962,
+      977,
+      966,
+      1004,
+      987
+     ]
+    },
+    "phase": "loss",
+    "specification": {
+     "lost": 48,
+     "scores": [
+      962,
+      977,
+      966,
+      1004,
+      987
+     ]
+    },
+    "tot": {
+     "lost": 48,
+     "scores": [
+      962,
+      977,
+      966,
+      1004,
+      987
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": 0,
+    "case": "loss: government 1",
+    "context": 4,
+    "engine": {
+     "lost": 39
+    },
+    "inputs": {
+     "amount": 100,
+     "cap": 0,
+     "celebrating": 0,
+     "communism_distance": 10,
+     "courthouse": 0,
+     "difficulty": 3,
+     "distance": 10,
+     "government": 1,
+     "human": 1,
+     "palace": 0,
+     "processing": 0,
+     "update": 0
+    },
+    "mge": {
+     "lost": 39,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "phase": "loss",
+    "specification": {
+     "lost": 39,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "tot": {
+     "lost": 39,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": 0,
+    "case": "loss: government 1, celebrating",
+    "context": 5,
+    "engine": {
+     "lost": 25
+    },
+    "inputs": {
+     "amount": 100,
+     "cap": 0,
+     "celebrating": 1,
+     "communism_distance": 10,
+     "courthouse": 0,
+     "difficulty": 3,
+     "distance": 10,
+     "government": 1,
+     "human": 1,
+     "palace": 0,
+     "processing": 0,
+     "update": 0
+    },
+    "mge": {
+     "lost": 25,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "phase": "loss",
+    "specification": {
+     "lost": 25,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "tot": {
+     "lost": 25,
+     "scores": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005
+     ]
+    },
+    "turn": null
+   }
+  ]
+ },
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "pe_linked": "1999-04-08T18:33:52Z",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+   "version": [
+    "5.4.0f Multiplayer 26-March-99"
+   ]
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "pe_linked": "1999-09-21T17:13:42Z",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+   "version": [
+    "1.1.0  Test of Time  07-Sep-99"
+   ]
+  }
+ },
+ "fields": [
+  "lost",
+  "scores",
+  "trade_lost",
+  "shield_waste",
+  "capital_distance",
+  "capital_link",
+  "trade_now",
+  "shields_now",
+  "shield_support",
+  "worked"
+ ],
+ "initial_state": "authored worlds of tools/edition_world_check.py: 40x24, one map, up to six cities; one city for the loss contexts",
+ "observation_boundary": "loss: the return and five government scores; city: the shared results after the recalculation. The texts are given the gross amounts of the original they are compared with",
+ "profile": {
+  "mode": "single player",
+  "patched": false
+ },
+ "routines": {
+  "capital": {
+   "changed_places": 46,
+   "equal_instructions": 191,
+   "mge": "0x4e7967",
+   "mge_instructions": 274,
+   "tot": "0x4c13fe",
+   "tot_instructions": 321
+  },
+  "divisor": {
+   "changed_places": 0,
+   "equal_instructions": 26,
+   "mge": "0x4e9849",
+   "mge_instructions": 26,
+   "tot": "0x4c3551",
+   "tot_instructions": 26
+  },
+  "loss": {
+   "changed_places": 10,
+   "equal_instructions": 197,
+   "mge": "0x4e989a",
+   "mge_instructions": 248,
+   "tot": "0x4c35a2",
+   "tot_instructions": 251
+  },
+  "recalculate": {
+   "changed_places": 0,
+   "equal_instructions": 41,
+   "mge": "0x4eb4ed",
+   "mge_instructions": 41,
+   "tot": "0x4c5268",
+   "tot_instructions": 41
+  },
+  "shields": {
+   "changed_places": 9,
+   "equal_instructions": 252,
+   "mge": "0x4e9c14",
+   "mge_instructions": 278,
+   "tot": "0x4c3919",
+   "tot_instructions": 282
+  },
+  "trade_and_moods": {
+   "changed_places": 49,
+   "equal_instructions": 579,
+   "mge": "0x4ea8e4",
+   "mge_instructions": 729,
+   "tot": "0x4c45ff",
+   "tot_instructions": 758
+  }
+ },
+ "rule": {
+  "engine": "crates/engine/src/yields.rs",
+  "issues": [
+   778,
+   779
+  ],
+  "specification": "C03, corruption helper, shield waste and final trade corruption"
+ },
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [],
+ "supplied_inputs": "loss: the amount, the capital distance and the processing flag; city: none",
+ "unknown": [
+  "a capital on another map (ToT alone: the capital link is then 0 by the instructions at 0x4c189b)",
+  "corruption with trade routes",
+  "the original rule tables of either game",
+  "either game in play"
+ ]
+}

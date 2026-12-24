@@ -1,0 +1,788 @@
+{
+ "bounds": "sizes 1 to 19, food box -3 to 300, no food trade routes; the engine is read for size, box, units and loss of the city, given the food rows ToT computed",
+ "case": "C05-growth",
+ "classification": "verified-shared",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 1750,
+   "differing": 0,
+   "expected": "engine",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 1750,
+   "differing": 0,
+   "expected": "tot",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 1750,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  }
+ },
+ "contexts": {
+  "count": 1750,
+  "sha256": "febbe283b8bf1e20f2d5eba45db546249c483c5e30c1f4499f72e04b2b70b0a8",
+  "shown": [
+   {
+    "actor": 0,
+    "case": "turn: world 0, city 0",
+    "context": 0,
+    "engine": {
+     "city_lost": 0,
+     "food_box": 5,
+     "size": 2,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "inputs": {
+     "buildings": {
+      "0": 66,
+      "1": 80,
+      "2": 80,
+      "3": 0,
+      "4": 0
+     },
+     "difficulty": 2,
+     "food_box": 0,
+     "known_to": 255,
+     "owner": 2,
+     "size": 2
+    },
+    "mge": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 5,
+     "food_now": 9,
+     "food_rows": 12,
+     "food_surplus": 5,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 2,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1048768
+    },
+    "phase": "food",
+    "specification": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 5,
+     "food_surplus": 5,
+     "reached_production": 1,
+     "size": 2,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "tot": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 5,
+     "food_now": 9,
+     "food_rows": 12,
+     "food_surplus": 5,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 2,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1048768
+    },
+    "turn": 138
+   },
+   {
+    "actor": 1,
+    "case": "turn: world 0, city 1",
+    "context": 1,
+    "engine": {
+     "city_lost": 0,
+     "food_box": 89,
+     "size": 11,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "inputs": {
+     "buildings": {
+      "0": 48,
+      "1": 129,
+      "2": 162,
+      "3": 4,
+      "4": 0
+     },
+     "difficulty": 2,
+     "food_box": 78,
+     "known_to": 0,
+     "owner": 3,
+     "size": 11
+    },
+    "mge": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 89,
+     "food_now": 33,
+     "food_rows": 12,
+     "food_surplus": 11,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 11,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 2016209
+    },
+    "phase": "food",
+    "specification": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 89,
+     "food_surplus": 11,
+     "reached_production": 1,
+     "size": 11,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "tot": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 89,
+     "food_now": 33,
+     "food_rows": 12,
+     "food_surplus": 11,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 11,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 2016209
+    },
+    "turn": 138
+   },
+   {
+    "actor": 2,
+    "case": "turn: world 0, city 2",
+    "context": 2,
+    "engine": {
+     "city_lost": 0,
+     "food_box": 3,
+     "size": 8,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "inputs": {
+     "buildings": {
+      "0": 2,
+      "1": 36,
+      "2": 2,
+      "3": 245,
+      "4": 4
+     },
+     "difficulty": 2,
+     "food_box": 300,
+     "known_to": 255,
+     "owner": 1,
+     "size": 7
+    },
+    "mge": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 3,
+     "food_now": 23,
+     "food_rows": 10,
+     "food_surplus": 3,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 8,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1476700
+    },
+    "phase": "food",
+    "specification": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 3,
+     "food_surplus": 3,
+     "reached_production": 1,
+     "size": 8,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "tot": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 3,
+     "food_now": 23,
+     "food_rows": 10,
+     "food_surplus": 3,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 8,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1476700
+    },
+    "turn": 138
+   },
+   {
+    "actor": 3,
+    "case": "turn: world 0, city 3",
+    "context": 3,
+    "engine": {
+     "city_lost": 0,
+     "food_box": 92,
+     "size": 9,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "inputs": {
+     "buildings": {
+      "0": 48,
+      "1": 36,
+      "2": 0,
+      "3": 0,
+      "4": 0
+     },
+     "difficulty": 2,
+     "food_box": 80,
+     "known_to": 255,
+     "owner": 1,
+     "size": 9
+    },
+    "mge": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 92,
+     "food_now": 30,
+     "food_rows": 10,
+     "food_surplus": 12,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 9,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1615824
+    },
+    "phase": "food",
+    "specification": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 92,
+     "food_surplus": 12,
+     "reached_production": 1,
+     "size": 9,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "tot": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 92,
+     "food_now": 30,
+     "food_rows": 10,
+     "food_surplus": 12,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 9,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1615824
+    },
+    "turn": 138
+   },
+   {
+    "actor": 4,
+    "case": "turn: world 0, city 4",
+    "context": 4,
+    "engine": {
+     "city_lost": 0,
+     "food_box": -3,
+     "size": 13,
+     "units_left": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "inputs": {
+     "buildings": {
+      "0": 210,
+      "1": 96,
+      "2": 129,
+      "3": 24,
+      "4": 0
+     },
+     "difficulty": 2,
+     "food_box": -1,
+     "known_to": 255,
+     "owner": 3,
+     "size": 13
+    },
+    "mge": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": -3,
+     "food_now": 26,
+     "food_rows": 12,
+     "food_surplus": -2,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 13,
+     "units_left": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1331197
+    },
+    "phase": "food",
+    "specification": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": -3,
+     "food_surplus": -2,
+     "reached_production": 1,
+     "size": 13,
+     "units_left": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "tot": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": -3,
+     "food_now": 26,
+     "food_rows": 12,
+     "food_surplus": -2,
+     "reached_production": 1,
+     "settler_food": 2,
+     "size": 13,
+     "units_left": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1331197
+    },
+    "turn": 138
+   },
+   {
+    "actor": 0,
+    "case": "turn: world 1, city 0",
+    "context": 5,
+    "engine": {
+     "city_lost": 0,
+     "food_box": 27,
+     "size": 4,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "inputs": {
+     "buildings": {
+      "0": 2,
+      "1": 36,
+      "2": 81,
+      "3": 36,
+      "4": 6
+     },
+     "difficulty": 5,
+     "food_box": 55,
+     "known_to": 255,
+     "owner": 1,
+     "size": 3
+    },
+    "mge": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 27,
+     "food_now": 15,
+     "food_rows": 9,
+     "food_surplus": 7,
+     "reached_production": 1,
+     "settler_food": 1,
+     "size": 4,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1072128
+    },
+    "phase": "food",
+    "specification": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 27,
+     "food_surplus": 7,
+     "reached_production": 1,
+     "size": 4,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    "tot": {
+     "calls": [],
+     "city_lost": 0,
+     "food_box": 27,
+     "food_now": 15,
+     "food_rows": 9,
+     "food_surplus": 7,
+     "reached_production": 1,
+     "settler_food": 1,
+     "size": 4,
+     "units_left": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "worked": 1072128
+    },
+    "turn": 291
+   }
+  ]
+ },
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "pe_linked": "1999-04-08T18:33:52Z",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+   "version": [
+    "5.4.0f Multiplayer 26-March-99"
+   ]
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "pe_linked": "1999-09-21T17:13:42Z",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+   "version": [
+    "1.1.0  Test of Time  07-Sep-99"
+   ]
+  }
+ },
+ "fields": [
+  "reached_production",
+  "size",
+  "food_box",
+  "city_lost",
+  "units_left",
+  "calls",
+  "food_surplus",
+  "food_now",
+  "worked",
+  "food_rows",
+  "settler_food"
+ ],
+ "initial_state": "authored worlds of tools/edition_world_check.py with five cities, settlers and food boxes around each threshold",
+ "observation_boundary": "the call of the production phase, or the end of the turn if the city is lost. The texts get the food the original they are compared with harvested",
+ "profile": {
+  "mode": "single player",
+  "patched": false
+ },
+ "routines": {
+  "city_turn": {
+   "changed_places": 29,
+   "equal_instructions": 398,
+   "mge": "0x4f0a9c",
+   "mge_instructions": 494,
+   "tot": "0x4cb01d",
+   "tot_instructions": 508
+  },
+  "food_phase": {
+   "changed_places": 50,
+   "equal_instructions": 291,
+   "mge": "0x4ebbde",
+   "mge_instructions": 408,
+   "tot": "0x4c596b",
+   "tot_instructions": 449
+  },
+  "missing_facility": {
+   "changed_places": 2,
+   "equal_instructions": 42,
+   "mge": "0x441a79",
+   "mge_instructions": 48,
+   "tot": "0x434ce5",
+   "tot_instructions": 50
+  },
+  "recalculate": {
+   "changed_places": 0,
+   "equal_instructions": 41,
+   "mge": "0x4eb4ed",
+   "mge_instructions": 41,
+   "tot": "0x4c5268",
+   "tot_instructions": 41
+  },
+  "rows": {
+   "changed_places": 1,
+   "equal_instructions": 129,
+   "mge": "0x4e7eb1",
+   "mge_instructions": 133,
+   "tot": "0x4c19e0",
+   "tot_instructions": 133
+  }
+ },
+ "rule": {
+  "engine": "crates/engine/src/city_phase.rs, growth.rs, production.rs, workers.rs",
+  "issues": [
+   778,
+   779
+  ],
+  "specification": "C05, food-factor entry, food turn and food accumulation; C02, food-stock marker"
+ },
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "copy a name into a message",
+  "copy a label into a message",
+  "put a number into a message",
+  "city notice with a picture",
+  "city picture popup",
+  "city notice",
+  "redraw the map",
+  "close the city window",
+  "play a sound",
+  "play music",
+  "a ruler's title",
+  "no city window is open",
+  "the production choice of an AI city reaching size 2, and the check whether losing a city ends its civ, are recorded, not run"
+ ],
+ "supplied_inputs": "none during a turn; the rows contexts supply every value the routine reads",
+ "unknown": [
+  "famine with food trade routes",
+  "production, support and disorder later in the same turn",
+  "the messages shown",
+  "either game in play"
+ ]
+}

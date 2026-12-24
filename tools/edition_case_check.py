@@ -205,6 +205,42 @@ def sequence_rows(name, steps, pair, run, **readings):
     return rows
 
 
+_WORK = None
+
+
+def _start(setup):
+    global _WORK
+    import edition_pair_check as pairing
+    _WORK = setup(pairing.open_pair(*_PATHS))
+
+
+def _call(job):
+    return _WORK(job)
+
+
+def spread(setup, jobs):
+    """The rows of `jobs`, in order, over the machine's processors.
+
+    `setup(pair)` returns the function that makes the rows of one job. Every
+    process maps its own two executables and every context starts from a fresh
+    image, so how the jobs are shared out cannot change a row.
+    """
+    import multiprocessing
+    jobs = list(jobs)
+    with multiprocessing.get_context('spawn').Pool(min(4, os.cpu_count() or 1), _begin, (setup, _PATHS)) as pool:
+        out = pool.map(_call, jobs, chunksize=max(1, len(jobs) // 64))
+    return [row for rows in out for row in rows]
+
+
+_PATHS = (None, None)
+
+
+def _begin(setup, paths):
+    global _PATHS
+    _PATHS = paths
+    _start(setup)
+
+
 def executables(pair):
     import install_inventory as inv
     return {n.label: {'file': os.path.basename(n.path), 'sha256': inv._sha256(n.data), 'pe_linked': n.pe['linked'],
@@ -224,6 +260,10 @@ def probe_main(experiment, doc, argv=None):
     if pairing.capstone is None:
         print('unicorn and capstone are needed; see docs/environment.md', file=sys.stderr)
         return 2
+    global _PATHS
+    _PATHS = (args.tot, args.mge)
+    if __name__ != 'edition_case_check':
+        raise SystemExit('import this module, do not run a probe from it')
     record = experiment(pairing.open_pair(args.tot, args.mge))
     text = json.dumps(record, indent=1, sort_keys=True) + '\n'
     if args.out:

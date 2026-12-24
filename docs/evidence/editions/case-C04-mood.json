@@ -1,0 +1,889 @@
+{
+ "bounds": "sizes 1 to 29, governments 0 to 6, up to 59 cities a civ, no scenario rule against revolution, one map",
+ "case": "C04-mood",
+ "classification": "verified-shared",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 1967,
+   "differing": 0,
+   "expected": "engine",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 1967,
+   "differing": 0,
+   "expected": "tot",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 1967,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  }
+ },
+ "contexts": {
+  "count": 1967,
+  "sha256": "746c92b013ae56ae51a1994245392f60f088c16203c5a6a5fbd962aea0994109",
+  "shown": [
+   {
+    "actor": 0,
+    "case": "stages: world 0, city 0",
+    "context": 0,
+    "engine": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 4,
+     "happy_by_stage": [
+      0,
+      4,
+      4,
+      4,
+      4
+     ],
+     "returned": 4,
+     "unhappy": 0,
+     "unhappy_by_stage": [
+      4,
+      2,
+      0,
+      0,
+      0
+     ]
+    },
+    "inputs": {
+     "world": 0
+    },
+    "mge": {
+     "aggressive": 0,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 4,
+     "happy_by_stage": [
+      0,
+      4,
+      4,
+      4,
+      4
+     ],
+     "home_attack": 0,
+     "luxury": 15,
+     "returned": 4,
+     "unassigned": 0,
+     "unhappy": 0,
+     "unhappy_by_stage": [
+      4,
+      2,
+      0,
+      0,
+      0
+     ]
+    },
+    "phase": "recalculation",
+    "specification": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 4,
+     "happy_by_stage": [
+      0,
+      4,
+      4,
+      4,
+      4
+     ],
+     "returned": 4,
+     "unhappy": 0,
+     "unhappy_by_stage": [
+      4,
+      2,
+      0,
+      0,
+      0
+     ]
+    },
+    "tot": {
+     "aggressive": 0,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 4,
+     "happy_by_stage": [
+      0,
+      4,
+      4,
+      4,
+      4
+     ],
+     "home_attack": 0,
+     "luxury": 15,
+     "returned": 4,
+     "unassigned": 0,
+     "unhappy": 0,
+     "unhappy_by_stage": [
+      4,
+      2,
+      0,
+      0,
+      0
+     ]
+    },
+    "turn": 198
+   },
+   {
+    "actor": 1,
+    "case": "stages: world 0, city 1",
+    "context": 1,
+    "engine": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 9,
+     "happy_by_stage": [
+      0,
+      9,
+      9,
+      9,
+      9
+     ],
+     "returned": 1,
+     "unhappy": 8,
+     "unhappy_by_stage": [
+      14,
+      8,
+      8,
+      8,
+      8
+     ]
+    },
+    "inputs": {
+     "world": 0
+    },
+    "mge": {
+     "aggressive": 2,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 9,
+     "happy_by_stage": [
+      0,
+      9,
+      9,
+      9,
+      9
+     ],
+     "home_attack": 0,
+     "luxury": 30,
+     "returned": 1,
+     "unassigned": 0,
+     "unhappy": 8,
+     "unhappy_by_stage": [
+      14,
+      8,
+      8,
+      8,
+      8
+     ]
+    },
+    "phase": "recalculation",
+    "specification": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 9,
+     "happy_by_stage": [
+      0,
+      9,
+      9,
+      9,
+      9
+     ],
+     "returned": 1,
+     "unhappy": 8,
+     "unhappy_by_stage": [
+      14,
+      8,
+      8,
+      8,
+      8
+     ]
+    },
+    "tot": {
+     "aggressive": 2,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 9,
+     "happy_by_stage": [
+      0,
+      9,
+      9,
+      9,
+      9
+     ],
+     "home_attack": 0,
+     "luxury": 30,
+     "returned": 1,
+     "unassigned": 0,
+     "unhappy": 8,
+     "unhappy_by_stage": [
+      14,
+      8,
+      8,
+      8,
+      8
+     ]
+    },
+    "turn": 198
+   },
+   {
+    "actor": 2,
+    "case": "stages: world 0, city 2",
+    "context": 2,
+    "engine": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 3,
+     "happy_by_stage": [
+      0,
+      3,
+      3,
+      3,
+      3
+     ],
+     "returned": 3,
+     "unhappy": 0,
+     "unhappy_by_stage": [
+      4,
+      3,
+      0,
+      0,
+      0
+     ]
+    },
+    "inputs": {
+     "world": 0
+    },
+    "mge": {
+     "aggressive": 2,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 3,
+     "happy_by_stage": [
+      0,
+      3,
+      3,
+      3,
+      3
+     ],
+     "home_attack": 2,
+     "luxury": 9,
+     "returned": 3,
+     "unassigned": 0,
+     "unhappy": 0,
+     "unhappy_by_stage": [
+      4,
+      3,
+      0,
+      0,
+      0
+     ]
+    },
+    "phase": "recalculation",
+    "specification": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 3,
+     "happy_by_stage": [
+      0,
+      3,
+      3,
+      3,
+      3
+     ],
+     "returned": 3,
+     "unhappy": 0,
+     "unhappy_by_stage": [
+      4,
+      3,
+      0,
+      0,
+      0
+     ]
+    },
+    "tot": {
+     "aggressive": 2,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 3,
+     "happy_by_stage": [
+      0,
+      3,
+      3,
+      3,
+      3
+     ],
+     "home_attack": 2,
+     "luxury": 9,
+     "returned": 3,
+     "unassigned": 0,
+     "unhappy": 0,
+     "unhappy_by_stage": [
+      4,
+      3,
+      0,
+      0,
+      0
+     ]
+    },
+    "turn": 198
+   },
+   {
+    "actor": 3,
+    "case": "stages: world 0, city 3",
+    "context": 3,
+    "engine": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 1,
+     "happy_by_stage": [
+      0,
+      1,
+      1,
+      1,
+      1
+     ],
+     "returned": -4,
+     "unhappy": 5,
+     "unhappy_by_stage": [
+      10,
+      9,
+      5,
+      5,
+      5
+     ]
+    },
+    "inputs": {
+     "world": 0
+    },
+    "mge": {
+     "aggressive": 2,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 1,
+     "happy_by_stage": [
+      0,
+      1,
+      1,
+      1,
+      1
+     ],
+     "home_attack": 0,
+     "luxury": 5,
+     "returned": -4,
+     "unassigned": 0,
+     "unhappy": 5,
+     "unhappy_by_stage": [
+      10,
+      9,
+      5,
+      5,
+      5
+     ]
+    },
+    "phase": "recalculation",
+    "specification": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 1,
+     "happy_by_stage": [
+      0,
+      1,
+      1,
+      1,
+      1
+     ],
+     "returned": -4,
+     "unhappy": 5,
+     "unhappy_by_stage": [
+      10,
+      9,
+      5,
+      5,
+      5
+     ]
+    },
+    "tot": {
+     "aggressive": 2,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 1,
+     "happy_by_stage": [
+      0,
+      1,
+      1,
+      1,
+      1
+     ],
+     "home_attack": 0,
+     "luxury": 5,
+     "returned": -4,
+     "unassigned": 0,
+     "unhappy": 5,
+     "unhappy_by_stage": [
+      10,
+      9,
+      5,
+      5,
+      5
+     ]
+    },
+    "turn": 198
+   },
+   {
+    "actor": 4,
+    "case": "stages: world 0, city 4",
+    "context": 4,
+    "engine": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 9,
+     "happy_by_stage": [
+      0,
+      9,
+      9,
+      9,
+      9
+     ],
+     "returned": 2,
+     "unhappy": 7,
+     "unhappy_by_stage": [
+      20,
+      11,
+      7,
+      7,
+      7
+     ]
+    },
+    "inputs": {
+     "world": 0
+    },
+    "mge": {
+     "aggressive": 3,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 9,
+     "happy_by_stage": [
+      0,
+      9,
+      9,
+      9,
+      9
+     ],
+     "home_attack": 0,
+     "luxury": 36,
+     "returned": 2,
+     "unassigned": 7,
+     "unhappy": 7,
+     "unhappy_by_stage": [
+      20,
+      11,
+      7,
+      7,
+      7
+     ]
+    },
+    "phase": "recalculation",
+    "specification": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 9,
+     "happy_by_stage": [
+      0,
+      9,
+      9,
+      9,
+      9
+     ],
+     "returned": 2,
+     "unhappy": 7,
+     "unhappy_by_stage": [
+      20,
+      11,
+      7,
+      7,
+      7
+     ]
+    },
+    "tot": {
+     "aggressive": 3,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 9,
+     "happy_by_stage": [
+      0,
+      9,
+      9,
+      9,
+      9
+     ],
+     "home_attack": 0,
+     "luxury": 36,
+     "returned": 2,
+     "unassigned": 7,
+     "unhappy": 7,
+     "unhappy_by_stage": [
+      20,
+      11,
+      7,
+      7,
+      7
+     ]
+    },
+    "turn": 198
+   },
+   {
+    "actor": 5,
+    "case": "stages: world 0, city 5",
+    "context": 5,
+    "engine": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 2,
+     "happy_by_stage": [
+      0,
+      2,
+      2,
+      2,
+      2
+     ],
+     "returned": -4,
+     "unhappy": 6,
+     "unhappy_by_stage": [
+      11,
+      10,
+      6,
+      6,
+      6
+     ]
+    },
+    "inputs": {
+     "world": 0
+    },
+    "mge": {
+     "aggressive": 2,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 2,
+     "happy_by_stage": [
+      0,
+      2,
+      2,
+      2,
+      2
+     ],
+     "home_attack": 0,
+     "luxury": 7,
+     "returned": -4,
+     "unassigned": 0,
+     "unhappy": 6,
+     "unhappy_by_stage": [
+      11,
+      10,
+      6,
+      6,
+      6
+     ]
+    },
+    "phase": "recalculation",
+    "specification": {
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 2,
+     "happy_by_stage": [
+      0,
+      2,
+      2,
+      2,
+      2
+     ],
+     "returned": -4,
+     "unhappy": 6,
+     "unhappy_by_stage": [
+      11,
+      10,
+      6,
+      6,
+      6
+     ]
+    },
+    "tot": {
+     "aggressive": 2,
+     "angry_by_stage": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "happy": 2,
+     "happy_by_stage": [
+      0,
+      2,
+      2,
+      2,
+      2
+     ],
+     "home_attack": 0,
+     "luxury": 7,
+     "returned": -4,
+     "unassigned": 0,
+     "unhappy": 6,
+     "unhappy_by_stage": [
+      11,
+      10,
+      6,
+      6,
+      6
+     ]
+    },
+    "turn": 198
+   }
+  ]
+ },
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "pe_linked": "1999-04-08T18:33:52Z",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+   "version": [
+    "5.4.0f Multiplayer 26-March-99"
+   ]
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "pe_linked": "1999-09-21T17:13:42Z",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+   "version": [
+    "1.1.0  Test of Time  07-Sep-99"
+   ]
+  }
+ },
+ "fields": [
+  "happy_by_stage",
+  "unhappy_by_stage",
+  "angry_by_stage",
+  "happy",
+  "unhappy",
+  "returned",
+  "luxury",
+  "unassigned",
+  "aggressive",
+  "home_attack",
+  "size",
+  "city_flags",
+  "gold",
+  "calls"
+ ],
+ "initial_state": "authored worlds of tools/edition_world_check.py with 4 to 14 cities of size 1 to 29, armies, wonders and advances; one city for the transition contexts",
+ "observation_boundary": "stages: the five stored stages and the final counters. transition: size, flags, treasury and calls after the phase. The texts get luxury, unassigned citizens and unit counts from the original they are compared with",
+ "profile": {
+  "mode": "single player, no scenario",
+  "patched": false
+ },
+ "routines": {
+  "missing_facility": {
+   "changed_places": 2,
+   "equal_instructions": 42,
+   "mge": "0x441a79",
+   "mge_instructions": 48,
+   "tot": "0x434ce5",
+   "tot_instructions": 50
+  },
+  "normalize": {
+   "changed_places": 6,
+   "equal_instructions": 97,
+   "mge": "0x4ea031",
+   "mge_instructions": 115,
+   "tot": "0x4c3d3b",
+   "tot_instructions": 121
+  },
+  "phase": {
+   "changed_places": 34,
+   "equal_instructions": 333,
+   "mge": "0x4ef578",
+   "mge_instructions": 443,
+   "tot": "0x4c998e",
+   "tot_instructions": 466
+  },
+  "stages": {
+   "changed_places": 49,
+   "equal_instructions": 579,
+   "mge": "0x4ea8e4",
+   "mge_instructions": 729,
+   "tot": "0x4c45ff",
+   "tot_instructions": 758
+  },
+  "support": {
+   "changed_places": 46,
+   "equal_instructions": 270,
+   "mge": "0x4e80b1",
+   "mge_instructions": 364,
+   "tot": "0x4c1bdf",
+   "tot_instructions": 427
+  }
+ },
+ "rule": {
+  "engine": "crates/engine/src/happiness.rs",
+  "issues": [
+   778,
+   779
+  ],
+  "specification": "C04, normalization, stages 0 to 4 and the city-turn operation"
+ },
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "transition: copy a name into a message",
+  "transition: copy a label into a message",
+  "transition: put a number into a message",
+  "transition: city notice with a picture",
+  "transition: city picture popup",
+  "transition: city notice",
+  "transition: redraw the map",
+  "transition: close the city window",
+  "transition: play a sound",
+  "transition: play music",
+  "transition: a ruler's title",
+  "transition: the production choice and the change of government are recorded, not run"
+ ],
+ "supplied_inputs": "stages: none; transition: the moods, food, shields and tax the recalculation would leave",
+ "unknown": [
+  "the messages shown",
+  "the scenario rule that forbids revolution",
+  "either game in play"
+ ]
+}

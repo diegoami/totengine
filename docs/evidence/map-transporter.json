@@ -1,0 +1,39 @@
+{
+  "probe": "tools/map_transporter_check.py",
+  "source": "civ2.bak, Test of Time 1.1, unpatched",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": [
+    "0x573c1f",
+    "0x572cbd"
+  ],
+  "evidence": "native probe",
+  "contexts": 2000,
+  "seed": 5731,
+  "outcomes": {
+    "allowed": 500,
+    "refused": 998,
+    "no live transporter, 0x573c1f not run": 502,
+    "by number": 269,
+    "far end found": 1421,
+    "no far end": 579
+  },
+  "contexts_reaching": {
+    "a usable link joins the two maps": 644,
+    "no foreign unit there": 593,
+    "allowed": 500
+  },
+  "replaced": [],
+  "supplied": [
+    "transporter table and count",
+    "link table and count",
+    "four maps' tiles",
+    "impassable terrain per map",
+    "one unit and its type"
+  ],
+  "not_reached": [
+    "0x573c1f without a live transporter: it then reads the 14 bytes before the table; its callers look at the tile first",
+    "0x572cbd modes 2 and 3",
+    "a live record behind the last transporter (0x572cbd looks one too far)"
+  ],
+  "vectors_sha256": "87032baaff56f9b6a6b2937b5cb908415a863108fbe0045946242a2066b6a3cc"
+}

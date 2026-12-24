@@ -1,0 +1,255 @@
+{
+  "probe": "tools/map_crossing_check.py",
+  "source": "civ2.bak, Test of Time 1.1, unpatched",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x571fa0",
+  "evidence": "native probe",
+  "contexts": 2000,
+  "seed": 5719,
+  "outcomes": {
+    "answer 1": 1407,
+    "answer 0": 593,
+    "unit changed map": 966,
+    "with company": 221,
+    "unit lost movement": 348
+  },
+  "contexts_reaching": {
+    "no map given: the movement is spent": 140,
+    "impassable there": 50,
+    "foreign unit there": 296,
+    "hidden submarine found": 7,
+    "land unit, sea there": 159,
+    "ship, land there": 73,
+    "question only": 240,
+    "crossed": 1042,
+    "ship crossing": 451,
+    "cargo taken": 228,
+    "sentried for this ship looked at": 77,
+    "land unit of a computer civ, policy 1": 18,
+    "unarmed unit to the bottom": 391,
+    "hut entered": 54,
+    "automatic order questioned": 58,
+    "return counter cleared": 535,
+    "number of units changed": 15,
+    "orders lost": 578,
+    "automatic order refused: movement spent": 103,
+    "settler-like role notes the turn": 171,
+    "orders 2 after refusal": 138,
+    "twenty refusals: movement spent": 152
+  },
+  "every loss of movement came with one of": [
+    "automatic order refused: movement spent",
+    "no map given: the movement is spent",
+    "twenty refusals: movement spent"
+  ],
+  "a loss of movement without them": false,
+  "replaced": [
+    "0x41f704 refresh (recorded; may clear the unit's orders)",
+    "0x54ab80 hut outcome (recorded; may change the unit count)",
+    "0x436000 question (answer supplied)",
+    "0x45a4b0 text",
+    "0x467d19 redraw",
+    "0x577774 redraw",
+    "0x4029f0 message pump",
+    "0x4ede27 city window",
+    "0x45a815 pause",
+    "[0x691a7c] key state",
+    "0x40d166, 0x58a338 pictures"
+  ],
+  "supplied": [
+    "one tile on four maps",
+    "impassable terrain and seed per map",
+    "eight unit types",
+    "the units",
+    "humans, civ on screen, turn",
+    "the civ's policy byte for the landmass"
+  ],
+  "not_reached": [
+    "network games (0x607652 >= 3)",
+    "a unit off the map",
+    "a unit on another map than the current one",
+    "a broken stack list",
+    "0x5de648 other than 0",
+    "0x5724f9..0x57259e (barbarians and the visibility of the tile): it needs an owner that differs from itself"
+  ],
+  "vectors_sha256": "207d00889ddbc1165bce9ad599e7323dec305a6051c4ec7e5c73e97f40588fe9",
+  "sight": {
+    "contexts": 400,
+    "crossed": 321,
+    "tiles explored on the new map": 2550,
+    "tiles explored on any other map": 0,
+    "explored for another civ": 0,
+    "crossings that explored nothing": 0
+  },
+  "map_switch": {
+    "blocks": [
+      {
+        "to": "0x5d11e8",
+        "bytes": 792,
+        "from map 0 at": "0x66f8b0",
+        "bytes per map": 792
+      },
+      {
+        "to": "0x5f1500",
+        "bytes": 748,
+        "from map 0 at": "0x6716c8",
+        "bytes per map": 748
+      },
+      {
+        "to": "0x5f1a20",
+        "bytes": 748,
+        "from map 0 at": "0x66ac50",
+        "bytes per map": 748
+      },
+      {
+        "to": "0x5f1d10",
+        "bytes": 748,
+        "from map 0 at": "0x66b800",
+        "bytes per map": 748
+      },
+      {
+        "to": "0x5f2340",
+        "bytes": 1496,
+        "from map 0 at": "0x676398",
+        "bytes per map": 1496
+      },
+      {
+        "to": "0x5ed308",
+        "bytes": 204,
+        "from map 0 at": "0x674eb8",
+        "bytes per map": 204
+      },
+      {
+        "to": "0x5e9828",
+        "bytes": 68,
+        "from map 0 at": "0x678e18",
+        "bytes per map": 68
+      },
+      {
+        "to": "0x5e7590",
+        "bytes": 68,
+        "from map 0 at": "0x678f38",
+        "bytes per map": 68
+      },
+      {
+        "to": "0x5ef5f8",
+        "bytes": 68,
+        "from map 0 at": "0x667400",
+        "bytes per map": 68
+      },
+      {
+        "to": "0x5eae88",
+        "bytes": 1224,
+        "from map 0 at": "0x677af8",
+        "bytes per map": 1224
+      },
+      {
+        "to": "0x5ef5b0",
+        "bytes": 68,
+        "from map 0 at": "0x67a1c8",
+        "bytes per map": 68
+      },
+      {
+        "to": "0x5e8a58",
+        "bytes": 3536,
+        "from map 0 at": "0x667510",
+        "bytes per map": 3536
+      },
+      {
+        "to": "0x5e7150",
+        "bytes": 1088,
+        "from map 0 at": "0x6751e8",
+        "bytes per map": 1088
+      },
+      {
+        "to": "0x5ef688",
+        "bytes": 1088,
+        "from map 0 at": "0x66c3b0",
+        "bytes per map": 1088
+      },
+      {
+        "to": "0x5f0ae0",
+        "bytes": 1088,
+        "from map 0 at": "0x6790c8",
+        "bytes per map": 1088
+      },
+      {
+        "to": "0x5ed468",
+        "bytes": 1088,
+        "from map 0 at": "0x6705c8",
+        "bytes per map": 1088
+      },
+      {
+        "to": "0x5ec5b8",
+        "bytes": 2176,
+        "from map 0 at": "0x672868",
+        "bytes per map": 2176
+      },
+      {
+        "to": "0x5e7740",
+        "bytes": 272,
+        "from map 0 at": "0x674a68",
+        "bytes per map": 272
+      }
+    ],
+    "single values written": [
+      "0x5deaa8",
+      "0x5deab4",
+      "0x5deab8",
+      "0x5deabc",
+      "0x5deac0",
+      "0x5deac4",
+      "0x5deac8",
+      "0x5deacc",
+      "0x5dead4",
+      "0x5dead8",
+      "0x5deadc",
+      "0x5deae0",
+      "0x5deae4",
+      "0x5deae8",
+      "0x5deaec",
+      "0x5deaf0",
+      "0x5deaf4",
+      "0x5deaf8",
+      "0x5deafc",
+      "0x5deb00",
+      "0x5e45e0",
+      "0x5e45e4",
+      "0x5e45e8",
+      "0x5e45ec",
+      "0x5e45f0",
+      "0x5e45f4",
+      "0x5e45f8",
+      "0x5e45fc",
+      "0x5e4600",
+      "0x5e4604",
+      "0x5e4608",
+      "0x5e460c",
+      "0x5e4610",
+      "0x5e4614",
+      "0x5e4618",
+      "0x5e461c",
+      "0x5e4620",
+      "0x5e4624",
+      "0x5e4628",
+      "0x5e462c",
+      "0x5e4630",
+      "0x5e4634",
+      "0x60765e",
+      "0x60765f",
+      "0x607660",
+      "0x607662",
+      "0x607784",
+      "0x607788",
+      "0x60778c",
+      "0x607794",
+      "0x6705a8",
+      "0x6705b0",
+      "0x6705b4",
+      "0x6705b8",
+      "0x6705bc",
+      "0x6705c0",
+      "0x6762f8"
+    ]
+  }
+}

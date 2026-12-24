@@ -88,7 +88,7 @@ engine checks every order. Nothing here claims how strong the agent plays.
 | `run_turns` | `path`, `turns=50`, `seed=1`, `rules?`, `no_rules=false` | `totctl run <file.sav\|scn> --turns N` |
 | `save_observe` *(install-backed)* | `path`, `turns=100`, `seed=1`, `ai="builtin"`, `view="all"`, `from?`, `count=1` (max 8) | `totctl observe <save> --stream` (frame blocks are its lines; header is ours) |
 | `save_replay_verify` *(install-backed)* | `path`, `log` (inline text) | `totctl replay <save> <log>` |
-| `campaign_run` | `rules`, `policy?`, `turns=100`, setup options (`seed`, `width`, `height`, `land_percent`, `civs`, `difficulty`), `resume_checkpoint?`, `include_checkpoint?`, `include_log?` | `totctl campaign <Rules.txt> ...` |
+| `campaign_run` | `rules`, `policy?`, `turns=100`, setup options (`seed`, `width`, `height`, `land_percent`, `civs`, `difficulty`, `choices`: the [new-game choices](generated-campaign.md)), `resume_checkpoint?`, `include_checkpoint?`, `include_log?` | `totctl campaign <Rules.txt> ...` |
 | `campaign_observe` | as `campaign_run` (no `include_*`), plus `view="all"`, `from?`, `count=1` (max 8) | `totctl campaign <Rules.txt> ... --stream OUT` |
 | `recording_info` | `path` | `totctl record info <bundle.totrec>` |
 | `recording_verify` | `path`, `rules` | `totctl record verify <bundle.totrec> <Rules.txt>` |
@@ -98,7 +98,7 @@ engine checks every order. Nothing here claims how strong the agent plays.
 | `session_observe` | `session`, `view="all"` | one observer v1 frame (events since the previous call) |
 | `session_checkpoint` | `session`, `format="checkpoint"\|"recording"` | `--checkpoint` text, or a `.totrec` recording |
 | `session_close` | `session` | — |
-| `agent_start` *(experimental)* | `rules`, `agent`, `civ=1`, setup options, or `resume_checkpoint` | — (#256) |
+| `agent_start` *(experimental)* | `rules`, `agent`, `civ=1` (a chosen tribe's own slot), setup options, or `resume_checkpoint` | — (#256) |
 | `agent_view` *(experimental)* | `game` | — |
 | `agent_map` *(experimental)* | `game`, `x`, `y`, `radius=3` (max 10) | — |
 | `agent_submit` *(experimental)* | `game`, `revision`, `request_id`, `command` | — |

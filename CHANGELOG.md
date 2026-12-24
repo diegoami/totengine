@@ -5,7 +5,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
-- The inspection picker does not offer a save the player may not read (#768).
+## [0.30.0] — New-game choices — 2026-12-24
 
 ### New-game choices
 
@@ -18,6 +18,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   `--age`), experiment manifests and the MCP tools (`choices`) accept the same settings.
 - A game with no new choice has the same setup text, world, order log and fingerprint as before.
 - A civil war's new civilization in a game without tribes is named `Civilization N` like the others; before, it had no name and was missing from the contacts (#771).
+- The inspection picker does not offer a save the player may not read (#768).
 
 ## [0.29.0] — Ending a game — 2026-12-23
 

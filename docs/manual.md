@@ -83,6 +83,19 @@ On the setup screen, enter your ToT installation directory (or set the
 number of civilizations, your civilization and the difficulty, and
 press **Start**.
 
+- **New game…** asks the original's questions one box after another: world size,
+  difficulty, number of civilizations, barbarian activity, and your gender,
+  tribe, leader name and city style. **Back** returns to the box before. The
+  tribe decides your colour and place in the turn order.
+- **Customize World…** asks the same and also land mass, land form, climate,
+  temperature and age. The world generator is ToTEngine's own, so what these
+  settings do is our design, not the original's.
+- The boxes start on the original's own defaults, with barbarians ("Restless
+  Tribes") and named tribes, and remember your last choices. **Quick Start** and
+  **Start game** ask nothing: no barbarians, and civilizations are called
+  `Civilization N`.
+- Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
+  custom tribes and ready-made maps.
 - **Quick Start — random map** starts immediately with the current setup
   and a fresh random seed.
 - The **seed** field is what makes a world reproducible: the same seed

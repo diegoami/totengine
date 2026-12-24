@@ -39,12 +39,16 @@ output.
 
 - **`start`** is the base setup. `rules` is relative to the manifest's folder.
   Omitted world fields use the engine defaults (80×50, 47% land, 5
-  civilizations, difficulty 2). The optional `rules_identity` (`<len> <fnv>` of
+  civilizations, difficulty 2). An optional `choices` object holds the new-game
+  choices (#567): `barbarians`, `tribes`, `tribe`, `female`, `city_style`,
+  `leader_name`, `land_form`, `climate`, `temperature`, `age`, with the values of
+  the [`totctl campaign` options](generated-campaign.md). The optional `rules_identity` (`<len> <fnv>` of
   the canonical Rules, as `totctl record info` prints it) pins the exact Rules.
 - **`seeds`** are random variation: each seed sets both the world and the
   gameplay seed.
 - **`variants`** are deliberate changes from the base: `width`, `height`,
-  `land_percent`, `civilizations`, `difficulty` or `policy`. Each run records
+  `land_percent`, `civilizations`, `difficulty`, `choices` (what it leaves out keeps
+  the base's) or `policy`. Each run records
   which parameters its variant changed. Without variants there is one `base`
   variant.
 - Runs are *variants × seeds*, named `<variant>-s<seed>`, at most 256.

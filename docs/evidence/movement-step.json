@@ -1,0 +1,149 @@
+{
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "command": "python3 tools/movement_step_check.py --check",
+ "contexts": 2000,
+ "counts": {
+  "aboard": 80,
+  "air": 60,
+  "board": 60,
+  "capture": 100,
+  "computer": 80,
+  "edge": 160,
+  "plain": 800,
+  "ship": 60,
+  "stack": 100,
+  "zone": 500
+ },
+ "edition": "ToT 1.1 (civ2.bak, unpatched)",
+ "not_reached": [
+  "attacks",
+  "villages",
+  "caravans and Diplomats",
+  "an allied city (rest)",
+  "other maps",
+  "ground closed to all units",
+  "a computer player's Go To (0x54ed2a)",
+  "network play",
+  "a second person at the same machine"
+ ],
+ "replaced": {
+  "0x40cf90, 0x436000": "messages: name recorded, answered 0",
+  "0x45a4b0": "sound: number recorded",
+  "0x526aca": "the conversation of two civs that meet: not held",
+  "0x53c765": "the capture of a city: damage and movement spent at the call recorded",
+  "0x57093f": "the village test: no village",
+  "0x5b11d0": "rand: the C runtime recurrence from the context's seed",
+  "GetAsyncKeyState": "0",
+  "presentation": [
+   "0x4029f0",
+   "0x40cef0",
+   "0x41b050",
+   "0x41f4b8",
+   "0x45711a",
+   "0x45a4b0",
+   "0x45a815",
+   "0x45aa97",
+   "0x467c89",
+   "0x467d19",
+   "0x467d9d",
+   "0x468ade",
+   "0x479f98",
+   "0x4a24f0",
+   "0x4c52ec",
+   "0x4c558f",
+   "0x4cbc30",
+   "0x4edddc",
+   "0x4ede27",
+   "0x5373eb",
+   "0x58fa3b",
+   "0x58fa59",
+   "0x58fa88"
+  ]
+ },
+ "routines": {
+  "enemy zone": "0x56b307 / 0x56b1d3",
+  "move": "0x54c69b",
+  "movement left": "0x568f99",
+  "partial-move roll": "0x54eb47",
+  "spend all": "0x56cddc",
+  "what a zone refusal shows": "0x54bde1"
+ },
+ "source": "native probe",
+ "summary": {
+  "branches_by_kind": {
+   "aboard": {
+    "moved": 50,
+    "no-moves": 2,
+    "roll-failed": 28
+   },
+   "air": {
+    "moved": 60
+   },
+   "board": {
+    "moved": 29,
+    "no-ship": 22,
+    "roll-failed": 9
+   },
+   "capture": {
+    "moved": 86,
+    "no-moves": 5,
+    "roll-failed": 9
+   },
+   "computer": {
+    "crowded": 9,
+    "moved": 23,
+    "no-moves": 3,
+    "roll-failed": 8,
+    "straight-back": 26,
+    "zone": 11
+   },
+   "edge": {
+    "moved": 87,
+    "no-moves": 4,
+    "off-map": 29,
+    "roll-failed": 13,
+    "zone": 27
+   },
+   "plain": {
+    "moved": 605,
+    "no-moves": 21,
+    "roll-failed": 104,
+    "zone": 70
+   },
+   "ship": {
+    "moved": 60
+   },
+   "stack": {
+    "moved": 86,
+    "roll-failed": 14
+   },
+   "zone": {
+    "moved": 268,
+    "no-moves": 15,
+    "roll-failed": 36,
+    "zone": 181
+   }
+  },
+  "failed_rolls": {
+   "computer: result 1, left 0, orders kept": 122,
+   "person: result 1, left 0, orders kept": 99
+  },
+  "partial_move_rolls": {
+   "computer: fails": 118,
+   "computer: passes": 59,
+   "person: fails": 94,
+   "person: passes": 54
+  },
+  "zone_refusals": {
+   "computer: -, spent all, orders ff, shows nothing": 6,
+   "computer: -, spent unchanged, orders ff, shows nothing": 149,
+   "person: sound:69+ZOC, spent unchanged, orders ff, shows units": 60,
+   "person: sound:69, spent unchanged, orders ff, shows units": 74
+  }
+ },
+ "uncertain": [
+  "a road multiplier other than 3",
+  "a terrain whose move cost is 0"
+ ],
+ "vectors_sha256": "fa064a749c217479b545e46995b2b42885a762eb77a5c358ebf6c299aa3dc6f0"
+}

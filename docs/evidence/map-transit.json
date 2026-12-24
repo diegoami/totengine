@@ -1,0 +1,40 @@
+{
+  "probe": "tools/map_transit_check.py",
+  "source": "civ2.bak, Test of Time 1.1, unpatched",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x57393c",
+  "evidence": "native probe",
+  "contexts": 2000,
+  "seed": 57393,
+  "outcomes": {
+    "allowed": 592,
+    "refused": 1408,
+    "off the map": 98,
+    "no links": 230,
+    "more than eight links": 255
+  },
+  "contexts_reaching": {
+    "second side of the link": 893,
+    "type barred from the other map": 137,
+    "cargo barred from the other map": 62,
+    "other map's tile has a unit": 216,
+    "reached the terrain test": 762,
+    "reached the domain test": 694,
+    "compared sea and land": 605,
+    "allowed": 592
+  },
+  "replaced": [],
+  "supplied": [
+    "link table and count",
+    "four maps' tiles",
+    "impassable terrain per map",
+    "unit types",
+    "one stack"
+  ],
+  "not_reached": [
+    "link entries outside -1..3 (the rules loader clamps to 0..3)",
+    "more than 16 links (the loader stops there)",
+    "a broken stack list"
+  ],
+  "vectors_sha256": "f33db705d5650d7d9840d9f4b34d36b5cdcd86f1929377676652e9229bd734da"
+}

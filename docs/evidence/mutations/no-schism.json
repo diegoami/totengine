@@ -1,0 +1,132 @@
+[
+ [
+  "keyword",
+  "eq_ignore_ascii_case(\"NOSCHISM\")",
+  "eq_ignore_ascii_case(\"TURN\")"
+ ],
+ [
+  "any trigger",
+  "if !trigger.keyword.eq_ignore_ascii_case(\"NOSCHISM\") {",
+  "if false {"
+ ],
+ [
+  "wildcard word",
+  "eq_ignore_ascii_case(\"ANYBODY\")",
+  "eq_ignore_ascii_case(\"ANYONE\")"
+ ],
+ [
+  "second wildcard",
+  "if name.eq_ignore_ascii_case(\"ANYBODY\") {",
+  "if name.eq_ignore_ascii_case(\"ANYBODY\") || name.eq_ignore_ascii_case(\"SOMEBODY\") {"
+ ],
+ [
+  "unknown name is anybody",
+  ".map(Defender::Civ)",
+  ".map(Defender::Civ)\n        .or(Some(Defender::Anybody))"
+ ],
+ [
+  "blanks after the name",
+  "param(\"defender\")?.word()?.trim()",
+  "param(\"defender\")?.word()?.split('d').next()?"
+ ],
+ [
+  "case of the name",
+  "own.eq_ignore_ascii_case(name)",
+  "own == name"
+ ],
+ [
+  "wildcard case",
+  "name.eq_ignore_ascii_case(\"ANYBODY\")",
+  "name == \"ANYBODY\""
+ ],
+ [
+  "barbarians not named",
+  "(0..8u8)",
+  "(1..8u8)"
+ ],
+ [
+  "last civs not named",
+  "(0..8u8)",
+  "(0..4u8)"
+ ],
+ [
+  "empty name",
+  "!own.is_empty() && ",
+  ""
+ ],
+ [
+  "any victim",
+  "if c == victim => Some(c)",
+  "if c != 99 => Some(c)"
+ ],
+ [
+  "another victim",
+  "if c == victim => Some(c)",
+  "if c != victim => Some(c)"
+ ],
+ [
+  "wildcard names the victim",
+  "Some(Defender::Anybody) => None,",
+  "Some(Defender::Anybody) => Some(victim),"
+ ],
+ [
+  "named party forgotten",
+  "if c == victim => Some(c)",
+  "if c == victim => None"
+ ],
+ [
+  "never prevented",
+  "            out.prevented = true;\n",
+  ""
+ ],
+ [
+  "spent event does not prevent",
+  "            out.prevented = true;\n            if !done {",
+  "            if !done {\n                out.prevented = true;"
+ ],
+ [
+  "spent event runs",
+  "once && spent.contains(&event)",
+  "false"
+ ],
+ [
+  "repeating event spent",
+  "once && spent.contains(&event)",
+  "spent.contains(&event) || once"
+ ],
+ [
+  "both halves of a one-shot",
+  "                done = once;\n",
+  ""
+ ],
+ [
+  "one run per event",
+  "                done = once;\n",
+  "                done = true;\n"
+ ],
+ [
+  "one-shot word",
+  "eq_ignore_ascii_case(\"JUSTONCE\")",
+  "eq_ignore_ascii_case(\"DELAY\")"
+ ],
+ [
+  "second half ignored",
+  ".chain(&e.and)",
+  ""
+ ],
+ [
+  "first match only",
+  "            out.prevented = true;\n",
+  "            if out.prevented {\n                return out;\n            }\n            out.prevented = true;\n"
+ ],
+ [
+  "half number",
+  "                    half,\n",
+  "                    half: 0,\n"
+ ],
+ [
+  "@AND defers",
+  ".chain(&e.and).enumerate() {",
+  ".chain(&e.and).enumerate() {\n            if e.and.is_some() {\n                continue;\n            }"
+ ]
+]

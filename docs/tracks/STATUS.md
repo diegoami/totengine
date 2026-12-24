@@ -10,7 +10,7 @@ Kept by the orchestrator. One row per track.
 | N slice 2 | session_01DzM9LQMz56nQShuzshRbvL (Opus) | `claude/track-n2-client-package` | merged and registered ([PR 801](https://github.com/diegoami/totengine/pull/801)); **owner acceptance open** on both clients | 6d18c037 | rest of #566, #561, #568, #610 |
 | O | session_01DzM9LMFt8gZg3qQkdmw6EQ (Opus) | `claude/track-o-openciv2-adaptation` | merged and registered ([PR 798](https://github.com/diegoami/totengine/pull/798)); both kernels uncalled | b6196db7 | wiring: #23 (W05, needs a checkpoint field), track E (C06) |
 | P | session_01DzM9LLw3J2E4GvqaRoXBsp (Opus) | `claude/track-p-edition-differential` | merged and registered ([PR 796](https://github.com/diegoami/totengine/pull/796)) | 15c54848 | #778, #779 (owner to judge); engine defects found: #803, #804 |
-| Q | session_01DzM9LQk863Q3xTJ67QvcWk (Opus) | `claude/track-q-tot-specific` | running | - | #22, #183, #16, #799 |
+| Q | session_01DzM9LQk863Q3xTJ67QvcWk (Opus) | `claude/track-q-tot-specific` | merged and registered ([PR 802](https://github.com/diegoami/totengine/pull/802)); both kernels uncalled | f372e845 | #799 (wiring), #22, #183, #16 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

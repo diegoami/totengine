@@ -148,6 +148,8 @@ when a later fix added breakages.
 | `tribes.json` | `crates/engine/src/tribes.rs` | `tribes::` | 25 |
 | `pollution.json` | `crates/engine/src/pollution.rs` | `pollution` | 81 |
 | `ai-purchase.json` | `crates/engine/src/ai_purchase.rs` | `ai_purchase` | 44 (one equivalent, below) |
+| `map-transit.json` | `crates/engine/src/map_transit.rs` | `map_transit::` | 37 (+2 equivalents: `map-transit-survivors.json`) |
+| `no-schism.json` | `crates/engine/src/no_schism.rs` | `no_schism::` | 26 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the
@@ -230,3 +232,6 @@ best-direction update writes a direction below 8 together with `-0x4c`, so `-0xc
 
 The computer purchase's equivalent (`ai-purchase.json`): `space-ship`, the spaceship rule adding to the budget instead of replacing it. The budget is
 always 0 there: the rule before it needs a unit, the wonder rule an improvement from 40 on, and this rule improvements 36 to 39.
+
+The transit test's equivalents: the early answer for field F = 0 (no link bit is set then, so no link is tried) and the first side of a link from a map
+to itself (the second side gives the same map).

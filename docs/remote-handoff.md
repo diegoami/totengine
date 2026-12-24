@@ -305,7 +305,7 @@ single-sitting slice. In rising order of cost:
    `RegionCache::lazy` (built on a walk's first need). Left open: identifying those two routines, and
    whether the saved block is ever read instead of rebuilt (the engine builds it).
 3. **Civil war** `0x53b99f` (868 instructions; leads in `AGENTS.md` step 40) needs the new-civ
-   initializer **`0x488499(civ)`** (1,605 instructions) and the dialog-queue test `0x4d38ef` (a
+   initializer **`0x488499(civ)`** (1,605 instructions) and the NOSCHISM gate `0x4d38ef` (a
    scan of the list at `[0x5f53b0 + 0x698]`, UI only: answer it from the case). **`0x488499` is the
    game's whole "set a civ up" routine, not only a record reset**; read on 2026-12-16 (not run), it
    has three parts, each its own slice with its own probe:
@@ -780,7 +780,7 @@ healing block at `0x512067`.
 
 ### Findings after the prologue (2026-12-17)
 
-- **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (decoded whole, not ported) asks
+- **Multi-map transit is unreachable in the single-map engine.** `0x57393c(unit, x, y, map)` (ported as `engine::map_transit`, uncalled) asks
   whether a unit may cross to another map at the same x, y: it walks the map-link pair table `0x5f5380` (3 bytes an entry, count
   `0x5f5a94`), the type's map masks `0x5f4722` and `0x5f4715`, the other map's tile (`0x57054f`, `0x57042e`, `0x5700ff`,
   `0x57073a` on that map) and the cargo stack. `0x573c1f`, `0x573e89` and `0x574505` read the same table, so the settler section's
@@ -813,7 +813,7 @@ slice has to **model** it first (a `Campaign`/`HumanSession` field, saved in the
 | AI notes `0x4796d0` (311 instructions, 15 call sites in the ferrying range) | AI tables | most blocks | logged as calls so far, **not ported**; the tables it writes are AI-only |
 | Stack links `+0x1a`/`+0x1c` | unit record | `engine::stack_walk` | the engine's `stack_pos` replaces them (policy: a stack is the same-owner units on a tile) |
 | The landing table `0x66f8c6` | data segment | `0x57073a` (coast go-to), `0x5706e4` | engine policy: ocean only |
-| Multi-map state (`0x5f5380` pairs, `0x5f5a94`) | data segment | settler section's head (`0x57393c` family) | unreachable with one map |
+| Multi-map state (`0x5f5380` pairs, `0x5f5a94`) | data segment | settler section's head (`0x57393c` family) | unreachable with one map; `0x57393c` is ported as `engine::map_transit` |
 
 Also not modelled: the shared tails `0x51b2xx` (what each exit does after the block), `0x4a3a6f` (350 instructions: the unit goes to the nearest friendly base, called by the next
 prologue block `0x50fa48`.., with `0x566c40`, `0x5704a5`, `0x56cddc` under it) and `0x4796d0`.

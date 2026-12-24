@@ -20,8 +20,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Binaries on the fixture Drive** (owner, later the same day): the built OpenCiv2 binaries, the toolchain its build downloads, the .NET SDK 11.0.101 the Cleanroom pins, the official MGE and ToT patch installers and the MGE disc image. `tools/cloud_setup.sh tools` restores the first three and `disc` the image; the packer keeps the links a toolchain needs.
 - **First paired experiment.** The production-switch routines of ToT 1.1 and MGE 5.4.0f are the same instructions apart from addresses, the city record size and one number: improvement 35 is the Transporter, which only ToT has. No engine rule changed (#792, [docs/comparison-method.md](docs/comparison-method.md)).
 - **Pollution and global warming, and the computer civs' purchases, are decoded and ported as kernels** (#23, #792): 2,000 native contexts of `civ2.bak` each, compared with MGE. Nothing calls them yet, so no game changes.
-- **Scenario preflight text** (#793): MAKEAGGRESSION now says that a human party's treaty-break consequences apply and that the original's notices of them are not shown; NOSCHISM now says that it is not applied, because a computer civilization that loses its capital can split in civil war (#799). Text only.
+- **Scenario preflight text** (#793): MAKEAGGRESSION now says that a human party's treaty-break consequences apply and that the original's notices of them are not shown. Text only.
 - **Eight more rule families compared in both originals.** The same native routines of ToT 1.1 and MGE 5.4.0f run on one authored state (#778, #779). Corruption, moods, food and growth, plain battles and the production switch agree within stated bounds. One-shot events, an airbase's road discount and the round's event phases differ, and a computer city's build advice can differ through a stray byte. A matrix covers all 65 specification families. No engine rule changed ([docs/comparison-method.md](docs/comparison-method.md)).
+- **Scenario preflight** (#799): a NOSCHISM event is now recognised as the trigger it is, and the text says that a computer civilization can still split in
+  civil war and that the event's actions do not run. Before, such events were listed as an unsupported trigger.
+- Research: `engine::no_schism` (when a scenario prevents a civil war) and `engine::map_transit` (who may cross to another map without a transporter), checked
+  against the original and not yet used by the game.
 
 ## [0.30.0] — New-game choices — 2026-12-24
 

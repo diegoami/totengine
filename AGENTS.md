@@ -144,6 +144,9 @@ airbase's road discount, pollution's blast and tally, and the round's event phas
 **Kernels of the OpenCiv2 wave that nothing calls** (track O): `engine::pollution` (W05: pollution, meltdown, warming)
 waits for saved counters and so for a checkpoint field; `engine::ai_purchase` (C06's computer purchase phase) waits for
 the owner's AI decision and three undecoded inputs. The wiring steps are in `docs/tracks/fragments/O.md`.
+(track Q) `engine::no_schism` (the civil war's gate `0x4d38ef`, #799) waits for the event engine at captures;
+`engine::map_transit` (`0x57393c`) waits for a second map. Wiring steps: `docs/tracks/fragments/Q.md`; what only
+ToT has: `docs/evidence/tot-extensions.md`.
 
 
 ### v0.29.0 release (2026-12-23): ending a game
@@ -664,7 +667,7 @@ transfer; 15/15 mutations killed, one unreachable survivor). **Not wired**: the 
 ported. Decoded leads for **the civil war `0x53b99f(victim)`** (868 instructions, read, not run; the capture
 dispatcher calls it at `0x53cc00` and a `0` answer means the war happened, then marks the captured city's
 owner byte `0xff`, takes `0x53b6ba(victim)` and `0x4300af(city, 1, 1)` for the new Palace): the precondition
-`0x4d38ef` (thiscall on `0x5f53b0`, not decoded); the free civ `i` in 1..=7 with the words `0x5f690e` and
+`0x4d38ef` (thiscall on `0x5f53b0`; the NOSCHISM gate, `engine::no_schism`); the free civ `i` in 1..=7 with the words `0x5f690e` and
 `0x5f6910` both 0 (needs `i > 0`); a 256-entry landmass tally of the victim's cities (the new civ's
 capital comes from the landmass whose total is largest relative to `0x5f68b4`, the victim's capital x);
 `0x488499(new)` creates the civ (not decoded; returns 0 to abort); the new civ's alive bit in `0x60765a`;

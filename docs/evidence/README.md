@@ -1127,7 +1127,7 @@ above. Addresses marked ✓ were spot-checked by hand.
   `0x4a7eb3`, but the engine has no bribery.
 - Native NEGOTIATION and Negotiator event integration. Both clients expose
   known contacts and bounded peace talks under the engine response policy.
-- NOSCHISM, PLAYWAVEFILE and the other actions the preflight lists.
+- PLAYWAVEFILE and the other actions the preflight lists.
 - *(Done in §TURN, TURNINTERVAL and RANDOMTURN evaluators: the TURN
   `Continuous` and turn-22/42 cases and RANDOMTURN's CRT roll.)*
 
@@ -1169,10 +1169,7 @@ activation as Macro.txt says.
 - It fires when `r == n`. So `n == 1` always fires and `n < 1` never does.
 - Spent events still draw, so they still advance the generator.
 
-**NOSCHISM** sets its action bit and `whom` (parse `0x4d5129`). The engine
-does not apply it: its civil war (`capital_part`, on the capture of a computer
-civ's Palace) does not read it, and the preflight says so (#799). Whether the
-original's gate `0x4d38ef` is where it takes effect has not been checked.
+**NOSCHISM** is a trigger, not an action: §NOSCHISM and the civil war's gate.
 
 **Engine** (`engine::events`):
 - `turn_fires` and `random_turn_roll`.
@@ -11041,4 +11038,46 @@ contexts, with the improvement numbers from ToT's 36th on one lower. Left out: 1
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/ai_purchase_check.py --report docs/evidence/ai-purchase.json \
   --vectors docs/evidence/ai-purchase-vectors.txt
+```
+
+## NOSCHISM and the civil war's gate (#799, #16)
+
+`tools/no_schism_check.py` gives 1,535 event texts, written by the probe, to the original's own parser `0x4d3e44`, then calls the gate `0x4d38ef(victim)` up to
+five times on the records it made (4,522 calls: 3,259 prevented, 1,263 allowed). The gate has one caller, the civil war `0x53b99f`, which asks it first.
+
+* An event prevents the war when its `defender` is the victim or `ANYBODY`. SOMEBODY, EVERYBODY, ANYONE, the Trigger words and unknown names are
+  accepted by the parser and match nobody.
+* **A spent one-shot event still prevents the war**; only its actions do not run again (567 calls had spent matches only).
+* Every matching event runs, in file order. DELAY defers the actions, not the refusal.
+* `@AND` is not asked: a NOSCHISM half acts alone, runs the event's actions and does not activate the event. NOSCHISM in both halves runs them twice, or once
+  with JUSTONCE.
+* With `defender=ANYBODY`, `TriggerDefender` stays the wildcard and names nobody: money to it goes to no civ. UNITKILLED (track P's S02) and CITYTAKEN (static) put the
+  real party there. `TriggerAttacker` is 0, the barbarians.
+
+Run unchanged: parser, civ lookup, gate, dispatcher, ChangeMoney, C library. Replaced: file opening, closing and `fgets`, the allocator, the civ-name
+reader (made-up names), message boxes, the debug log; DELAY's queue is recorded. Not tested: actions other than ChangeMoney, network games, a running game.
+
+`engine::no_schism` replays all of it from the same texts through `tot_kit::parse_events` (`native_no_schism_vectors`); 26 of 26 mutations killed. **Not wired.**
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/no_schism_check.py --report docs/evidence/no-schism.json --vectors docs/evidence/no-schism-vectors.txt
+```
+
+## Map-link transit (#22, #183)
+
+`tools/map_transit_check.py` executes `0x57393c(unit, x, y, map)` whole, with nothing replaced, on four small maps: 2,000 contexts, 592 allowed. The probe supplies
+the link table `0x5f5380` (count `0x5f5a94`), the tiles, the impassable terrain of each map, four unit types and one stack.
+
+* No with field F of `@UNITS_ADVANCED` 0, or on a tile with a city that anybody owns.
+* For each link whose bit field F has, in order: the other map must not be barred by field B of the type, nor, when the type has a hold and the stack more than
+  one unit, by that of any unit of the stack; no foreign unit and no owned city may stand there; the terrain must not be impassable (unless field G has
+  `0x10`); and both tiles must be sea or both land, unless the unit flies. The first link that passes answers yes.
+* **Native quirk**: the "barred" mark is never cleared, so one usable link to a barred map refuses all links after it.
+
+Not reached: link entries outside -1..3 and more than 16 links (the loader `0x413f3d` makes neither, *static*), a broken stack list.
+
+`engine::map_transit` replays all contexts (`native_map_transit_vectors`); 37 of 37 mutations killed, two equivalents. **Not wired**: the engine has one map.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_transit_check.py --report docs/evidence/map-transit.json --vectors docs/evidence/map-transit-vectors.txt
 ```

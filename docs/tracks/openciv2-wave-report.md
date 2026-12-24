@@ -43,7 +43,7 @@ The smallest wiring step of each is in `fragments/O.md` and `fragments/Q.md`.
 
 There is no measure of effort saved, so none is claimed.
 
-## Proposed next wave (not started; the owner decides)
+## Proposed next wave (R started 2026-12-24 on the owner's word; S and T not started)
 
 At most three children at once.
 
@@ -72,5 +72,5 @@ At most three children at once.
 2. Ask the Cleanroom's author which `civ2.exe` is its reference (`edd3cead…`)? Ours is `fc8af192…`: same version and patch level.
 3. Track E: wire the original unit AI, and with it the computer purchases?
 4. A checkpoint field for the pollution counters; later, several maps in `WorldState`.
-5. #803 changes ordinary movement for everyone. Fix it as the default?
+5. ~~#803 changes ordinary movement for everyone. Fix it as the default?~~ **Yes (owner, 2026-12-24)**: [track R](R-movement-costs.md).
 6. Acceptance by hand of the trade-route rows and the capture text, on both clients (`fragments/N2.md` has the steps).

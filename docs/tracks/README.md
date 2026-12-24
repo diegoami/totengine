@@ -26,6 +26,7 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | O. OpenCiv2 rules verified on ToT, then adapted | [O-openciv2-adaptation.md](O-openciv2-adaptation.md) | none | new engine modules and their probes only |
 | P. MGE against ToT, rule by rule | [P-edition-differential.md](P-edition-differential.md) | none | `tools/edition_*_check.py`, `docs/evidence/editions/**` |
 | Q. What only Test of Time has | [Q-tot-specific.md](Q-tot-specific.md) | N's first slice merged | new engine modules; the scenario engine files after that |
+| R. Ordinary steps cost what the original charges | [R-movement-costs.md](R-movement-costs.md) | none (owner's decision, 2026-12-24) | `movement.rs`, `goto.rs`, `player.rs`, `effects.rs`, `client/**`, the scenario baseline |
 
 Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).
 

@@ -57,3 +57,5 @@ Track L gate (2026-12-24): full `make test` green at `932839d3` (910 Rust tests 
 v0.30.0 candidate (2026-12-24): [readiness](../v0.30.0-readiness.md); the review, tag and release are the owner's.
 
 OpenCiv2 wave baseline (2026-12-24, both editions restored): 911 Rust tests passed, 0 failed, 14 ignored. Two Python tests failed because they cleared `HOME` or `PATH` on a machine that has MGE and `rclone` in `~/.local/bin`; both tests now bring their own environment, and the rest of the recipe and the golden corpus are green.
+
+OpenCiv2 wave gate, O and N slice 1 (2026-12-24): every step of `make test` green at `6e827690`, run as two parts (`make rust`, and the Python, compile and golden steps): 919 Rust tests passed, 0 failed, 14 ignored.

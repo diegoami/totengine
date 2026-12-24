@@ -64,6 +64,7 @@ pub mod map_transit;
 pub mod movement;
 pub mod new_civ;
 pub mod newgame;
+pub mod no_schism;
 pub mod nuclear;
 pub mod observer;
 pub mod palette;

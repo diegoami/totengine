@@ -135,7 +135,9 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
         // Both halves of an @AND event must fire.
         for half in std::iter::once(&e.trigger).chain(&e.and) {
             let t = half.keyword.to_ascii_uppercase();
-            if !FIRED_TRIGGERS.contains(&t.as_str()) {
+            if t == "NOSCHISM" {
+                no_schism += 1;
+            } else if !FIRED_TRIGGERS.contains(&t.as_str()) {
                 let list = match t.as_str() {
                     "BRIBEUNIT" | "NEGOTIATION" => &mut missing_feature,
                     _ => &mut triggers,
@@ -179,7 +181,9 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
                 "LOCATIONS" | "ENDLOCATIONS" => {}
                 "PLAYCDTRACK" | "DONTPLAYWONDERS" => {}
                 "PLAYWAVEFILE" | "PLAYAVIFILE" => media += 1,
-                "NOSCHISM" => no_schism += 1,
+                // A trigger, not an action: the original's parser passes over the word here
+                // (docs/evidence/no-schism.json).
+                "NOSCHISM" => {}
                 _ => summarize(&mut actions, &k),
             }
         }
@@ -242,7 +246,7 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     }
     if no_schism > 0 {
         gaps.push(format!(
-            "NOSCHISM is not applied: a computer civilization that loses its capital can still split in civil war ({no_schism} action{})",
+            "NOSCHISM is not applied: a computer civilization that loses its capital can still split in civil war, and the event's actions do not run ({no_schism} event{})",
             plural(no_schism)
         ));
     }
@@ -501,7 +505,7 @@ mod tests {
         // Sounds and NOSCHISM say why they change nothing (#328).
         let media = event_gaps(
             &tot_kit::parse_events(
-                "@IF\nTURN\nturn=1\n@THEN\nPLAYWAVEFILE\nx.wav\nNOSCHISM\nwhom=A\n@ENDIF\n",
+                "@IF\nTURN\nturn=1\n@THEN\nPLAYWAVEFILE\nx.wav\n@ENDIF\n@IF\nNOSCHISM\ndefender=A\n@THEN\n@ENDIF\n",
             )
             .unwrap(),
         );
@@ -516,7 +520,9 @@ mod tests {
             "{media:?}"
         );
         assert!(
-            !media.iter().any(|g| g.contains("do nothing yet")),
+            !media
+                .iter()
+                .any(|g| g.contains("do nothing yet") || g.contains("never fire")),
             "{media:?}"
         );
         assert!(

@@ -10971,17 +10971,26 @@ mod new_game {
     #[test]
     fn a_long_name_leaves_the_tribe_alone_in_the_menu_bar() {
         let f = Fixture::new();
-        let mut c = open(&f, "New game");
-        walk_to(&mut c, Step::LeaderName);
-        edit(&mut c, "Maximiliana Wilhelmina");
-        finish(&mut c);
-        assert!(has_text(&c, "People 0"));
-        assert!(!has_text(&c, "Maximiliana Wilhelmina of the"));
-        assert!(!c
-            .frame()
-            .draws
-            .iter()
-            .any(|d| matches!(d, Draw::Text { text, y, .. } if *y == 8. && text.ends_with('…'))));
+        let c = f.client();
+        let shown = |title: &str| {
+            let mut draws = Vec::new();
+            c.menu_bar_draw(&mut draws, title);
+            draws
+                .iter()
+                .find_map(|d| match d {
+                    Draw::Text { text, .. } => Some(text.clone()),
+                    _ => None,
+                })
+                .unwrap()
+        };
+        assert_eq!(
+            shown("Caesar of the Romans · 4000 B.C."),
+            "Caesar of the Romans · 4000 B.C."
+        );
+        assert_eq!(
+            shown("Maximiliana Wilhelmina of the Carthaginians · 4000 B.C."),
+            "Carthaginians · 4000 B.C."
+        );
     }
 
     #[test]

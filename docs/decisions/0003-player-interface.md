@@ -3,6 +3,10 @@
 *Status: accepted (owner: "and then start working on 0.5", 2026-11-04).
 Story #74.*
 
+*Amended (owner, 2026-12-24): the opponent policy `original-units-1` ([decision 0010](0010-unit-ai-wiring.md)) may read the whole world, as the
+original's unit AI does. The exception is for that policy's unit AI alone, inside the engine. `Observation` and its fog stay as they are for people,
+`builtin-1`, `ai-v1` and outside agents, and nothing that policy reads reaches a client, a log or another player.*
+
 ## Context
 
 Decision 0002 puts every civ behind a player. Several things will plug in:

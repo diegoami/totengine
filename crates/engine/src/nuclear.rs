@@ -561,6 +561,21 @@ mod tests {
         }
     }
 
+    /// A razed city's slot keeps its buildings; the scan `0x540ae9` skips it by its zero id.
+    #[test]
+    fn a_razed_sdi_city_turns_nothing_back() {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.cities.truncate(1);
+        let city = &mut w.cities[0];
+        (city.city_id, city.map_id, city.owner) = (7, 0, 2);
+        (city.x, city.y) = (3, 1);
+        city.buildings = [0; 5];
+        city.buildings[SDI_DEFENSE / 8] |= 1 << (SDI_DEFENSE % 8);
+        assert_eq!(w.nuclear_interceptor(1, 3, 1), Some(0));
+        w.cities[0].city_id = 0;
+        assert_eq!(w.nuclear_interceptor(1, 3, 1), None);
+    }
+
     fn blast_tiles_of(w: &WorldState, x: u16, y: u16) -> Vec<(u16, u16)> {
         w.blast_tiles(x, y)
     }

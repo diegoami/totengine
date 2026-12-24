@@ -166,6 +166,7 @@ pub fn retain_selectable_saves(home: &Path, paths: &mut Vec<String>) {
         profile_file(&root, &folder, file).is_ok_and(|resolved| {
             resolved_name(&root, &resolved, file).is_ok()
                 && fs::metadata(&resolved).is_ok_and(|m| m.is_file() && m.len() <= MAX_FILE)
+                && File::open(&resolved).is_ok()
         })
     });
 }

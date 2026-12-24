@@ -7784,6 +7784,12 @@ fn a_helicopter_captures_an_undefended_city_but_a_fighter_may_not() {
         }
         _ => panic!("the helicopter offers the capture: {}", c.status),
     }
+    // The confirmation names what a capture can do, and disclaims nothing that runs.
+    let shown = texts_of(&c);
+    for line in CAPTURE_EFFECTS {
+        assert!(shown.iter().any(|t| t == line), "{line}");
+    }
+    assert!(!shown.iter().any(|t| t.contains("not implemented")));
     key(&mut c, "Enter");
     assert!(
         matches!(

@@ -460,8 +460,8 @@ missing or partial:
 - Ferrying, airlift and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
-- Capital relocation, civil war, technology plunder, civilization
-  respawn; full diplomacy and negotiations.
+- Full diplomacy and negotiations; the original's messages about a moved
+  capital, a civil war or an advance taken with a city.
 - Some unit orders (automated settlers) and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.

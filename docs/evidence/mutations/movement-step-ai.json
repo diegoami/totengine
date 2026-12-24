@@ -1,0 +1,1 @@
+[["never wary", "                self.wary = true;\n", ""], ["the refused tile stays open", "                self.visited.insert((unit, x, y));\n                self.wary", "                self.wary"]]

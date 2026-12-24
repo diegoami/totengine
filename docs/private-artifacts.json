@@ -23,12 +23,12 @@
     {
      "name": "puma.tar.gz.part00",
      "size": 262144000,
-     "sha256": null
+     "sha256": "e5c10b19a70922c88c82b15427651de56ca4832e62b3e4b1b29085667c7f42ea"
     },
     {
      "name": "puma.tar.gz.part01",
      "size": 188860948,
-     "sha256": null
+     "sha256": "1abcff68f136d6ea9acf20d5348ecf5aad18addd685406b685fd3b046ccaf4ef"
     }
    ],
    "members": [

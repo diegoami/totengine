@@ -56,7 +56,12 @@ SQLite, browser, desktop and Wine drivers.
 
 The crosswalk of the 65 specifications is
 [openciv2-crosswalk.json](evidence/openciv2-crosswalk.json) (issue
-[#777](https://github.com/diegoami/totengine/issues/777)).
+[#777](https://github.com/diegoami/totengine/issues/777)): one row per specification with its subject,
+the upstream paths, the ToTEngine modules, probes, evidence and owning issues, how a player can
+reach it, and three classifications kept apart: what exists, how well it is checked, and whether
+it is ToT-specific. Of the 65 rows, 8 are verified, 42 partial, 5 ported but unwired, 5 missing and
+5 out of scope (networking). `tools/openciv2_crosswalk_check.py` checks every cited path and the ID
+set. The mapping also found texts that lag behind the code: #793.
 
 ## Which ToT research stays applicable
 

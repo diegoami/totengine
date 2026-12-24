@@ -8,7 +8,7 @@ Kept by the orchestrator. One row per track.
 | wave-0 smoke | session_01DzM9LQbeMJLSHDiC3kWbyE (Sonnet) | - | done: OK (ToT fixtures restore in a child), archived | - | - |
 | N slice 1 | session_01DzM9LRQQSqP3J8aUKMo3MX (Sonnet) | `claude/track-n1-preflight-text` | running | - | #793 |
 | N slice 2 | - | - | not started (after slice 1; at most three children) | - | #561, #566, #568, #610 |
-| O | session_01DzM9LMFt8gZg3qQkdmw6EQ (Opus) | `claude/track-o-openciv2-adaptation` | running | - | #775, #777, #780 |
+| O | session_01DzM9LMFt8gZg3qQkdmw6EQ (Opus) | `claude/track-o-openciv2-adaptation` | merged and registered ([PR 798](https://github.com/diegoami/totengine/pull/798)); both kernels uncalled | b6196db7 | wiring: #23 (W05, needs a checkpoint field), track E (C06) |
 | P | session_01DzM9LLw3J2E4GvqaRoXBsp (Opus) | `claude/track-p-edition-differential` | running | - | #778, #779 |
 | Q | - | - | not started (wave 2) | - | #22, #183, #16 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |

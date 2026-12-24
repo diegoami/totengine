@@ -10935,3 +10935,76 @@ each edition's rules is not looked up.
 CIVTOT_HOME=... CIVMGE_HOME=... python3 tools/edition_switch_check.py
 python3 tools/edition_switch_check.py --check docs/evidence/editions/production-switch.json
 ```
+
+## Pollution and global warming (W05, #23)
+
+`tools/pollution_check.py` executes six routines of the unpatched `civ2.bak` on synthetic maps, 2,000 contexts in all:
+
+| Contexts | Routine | What it settles |
+| --- | --- | --- |
+| 300 `shield` | `0x4c3919(city)` | the pollution intensity `0x653804` |
+| 800 `city` | `0x4ca17c(city)`, with `0x570aba` and `0x570b62` | risk, candidate tile, placement, meltdown and its blast |
+| 150 `tally` | `0x4c109f(city)` | the polluted tiles a computer civ's city adds to `0x607660` |
+| 350 `update` | `0x46fa3e()`, with the map switch `0x56e2c3` | the warming pressure on one to four maps |
+| 100 `warm` | `0x46fa3e()` with `0x46f6a7` | the same on one map, terrain included |
+| 300 `terrain` | `0x46f6a7(severity, map)` | the terrain pass |
+
+Run unchanged: the tile and city accessors and setters, the improvement, advance and wonder tests, the clamps and the CRT `rand()`
+(seeded; its state after the call is compared). Replaced: notices, view and window calls, redraws, the blast's animation, the picture
+loop of the map switch and, in `shield`, the waste stage after the intensity is stored.
+
+* **Intensity**: the shields before waste over 1, 2 (Hydro or Nuclear Plant, Hoover Dam) or 3 (Recycling Center), less 20, or 0 with a
+  Solar Plant; plus size x factor / 4. The factor counts Industrialization, Automobile, Mass Production and Plastics; when not 0, one more
+  without Sanitation, one less with Environmentalism, one less with a Solar Plant; 0 with Mass Transit. It can be negative.
+* **City** (human civs only): `rand() % (256 - advances * difficulty / 2)` must be below twice the intensity; then one of the twenty
+  tiles around the city is drawn, and nothing happens when it is off the map, ocean, impassable, a city or airbase, or polluted. A scenario with
+  its no-pollution flag sets both numbers to 0 but still draws. Then, in disorder, with a Nuclear Plant and without Fusion Power,
+  `rand() % (6 - difficulty) == 0` (always from difficulty 5) melts the plant: tile effects as for a nuclear weapon, no unit dies.
+* **Pressure**, per map: `p = polluted - tally + tally / 2`, shared by the human civs (rounded up); the target is
+  `2p - 4 x times warmed - Solar Plants on the map`; the pressure moves one step towards it, stays in 0..99, warns at 12 when `p > 6`
+  and warms the map above 16, back to 0.
+* **A native quirk with several maps**: the map switch before a notice writes the old live counters over the step just made on the map
+  that was current, so that map loses the step (and, if it had just warmed, the count of it).
+* **Terrain**: a desert, plains, grassland or forest tile whose sea neighbours count at least `7 - severity` (four of the eight
+  directions count twice) becomes swamp, forest jungle, and loses irrigation and mine; otherwise tiles with
+  `(3x - 3y) & 7 == severity` dry to desert or plains. An unowned tile it changes gets owner 0.
+
+*Static*: the order of these calls in the turn, and the arguments of the drying branch's setters, which are passed in another order than
+the coast's (the current map where the map belongs). The only caller switches to the map first, so both are the same map there.
+
+`engine::pollution` replays all contexts (`native_*` tests). Mutations: 81 of 81 killed.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/pollution_check.py --report docs/evidence/pollution.json \
+  --vectors docs/evidence/pollution-vectors.txt
+```
+
+**Both originals** (`tools/pollution_editions_check.py`; *native probe*): the same contexts in MGE 5.4.0f, Patch 3, stored in track P's
+case format as `pollution-editions-<case>.json`. Verified shared: `intensity` (300), `pressure` (149, one map), `pressure-and-terrain`
+(100), `terrain` (300). Divergent: `blast-fallout` (ToT pollutes every land tile of a blast, MGE spares each on `rand() % 3 == 0`; 98
+of 100 blasts differ), `tally` (25 of 150: ToT takes flags `& 0x82 == 0x80` for pollution, MGE the bit `0x80` alone) and `city` (173 of
+800: 158 contain a blast, 15 agree once impassable terrain and flags `0x82` are taken out). ToT counts per map, MGE has one set.
+
+## Computer purchase phase (C06, #792)
+
+`tools/ai_purchase_check.py` executes the block `0x4c821f..0x4c8b58` of the city production routine `0x4c6208` with the routine's frame
+supplied: 2,000 contexts. Run unchanged: the landmass `0x5701fc`, the occupant `0x57054f`, the clamp `0x566a30`. Answered by the case and
+recorded: the production chooser `0x434d81(city, 99)`, asked when the city is empty or lost a defender (flag `0x20`), the spaceship test
+`0x487cfd` and the space-race test `0x5537c9`.
+
+* The budget is a share of the civ's gold; later rules replace earlier ones: 1/64 for a unit whose role is the landmass policy (0, 1 or 4)
+  when shields came in; for a wonder 1/64 behind the humans in its group of seven, 1/128 level, 1/256 ahead, doubled from 2,500 gold;
+  1/128 for a spaceship part or Capitalization when a human has a ship, doubled in a space race; 1/8 for a started improvement in disorder, a
+  started unit in an undefended city or a started Palace; 1/16 for a started Nuclear Missile when the civ has none. Above 2,000 gold, 1/512 more.
+* It is cut to what the item still needs. **An overfull box is cut back and paid for**: the clamp's lower bound is the budget.
+* One gold per shield, less `difficulty x shields / 10 / (8 - rank)`; when richer than the civ in `0x607771`, half of that
+  from 1,000 gold and none from 2,000.
+
+`engine::ai_purchase` replays them (`native_ai_purchase_vectors`). Mutations: 43 of 44 killed, one equivalent. The block in MGE
+(`0x4ee5eb..0x4eeecf`, `tools/ai_purchase_editions_check.py`, `ai-purchase-editions.json`, track P's format) gave the same result in all 1,841 shared
+contexts, with the improvement numbers from ToT's 36th on one lower. Left out: 159 contexts with an item MGE lacks.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/ai_purchase_check.py --report docs/evidence/ai-purchase.json \
+  --vectors docs/evidence/ai-purchase-vectors.txt
+```

@@ -12,6 +12,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **OpenCiv2 references.** Two different projects share the name: the owner's fork of the C/C++ reconstruction and the C# Cleanroom built from 65 specifications. `tools/openciv2_reference.py` pins both, and [docs/openciv2-reuse.md](docs/openciv2-reuse.md) records their provenance, a per-file reuse procedure and one question for the owner (#776).
 - **Binaries on the fixture Drive** (owner, later the same day): the built OpenCiv2 binaries, the toolchain its build downloads, the .NET SDK 11.0.101 the Cleanroom pins, the official MGE and ToT patch installers and the MGE disc image. `tools/cloud_setup.sh tools` restores the first three and `disc` the image; the packer keeps the links a toolchain needs.
 - **First paired experiment.** The production-switch routines of ToT 1.1 and MGE 5.4.0f are the same instructions apart from addresses, the city record size and one boundary, the 35th improvement. No engine rule changed (#792, [docs/comparison-method.md](docs/comparison-method.md)).
+- **Pollution and global warming, and the computer civs' purchases, are decoded and ported as kernels** (#23, #792): 2,000 native contexts of `civ2.bak` each, compared with MGE. Nothing calls them yet, so no game changes.
 
 ## [0.30.0] — New-game choices — 2026-12-24
 

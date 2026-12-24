@@ -263,6 +263,15 @@ impl Tip {
 pub fn tip_at(tips: &[Tip], x: f64, y: f64) -> Option<&Tip> {
     tips.iter().find(|t| t.contains(x, y))
 }
+/// What the capture confirmation says a capture can do: `engine::capture`'s occupation with the
+/// dispatcher's first part (`engine::capital`: a new Palace, a computer victim's civil war), the
+/// conqueror's advance (`engine::conquest_tech`) and the campaign's new tribe.
+const CAPTURE_EFFECTS: [&str; 4] = [
+    "Capture covers ownership, treasury, population and buildings.",
+    "You may also take an advance that the enemy knows.",
+    "A fallen capital may move, or split a computer civilization.",
+    "A new tribe may replace a destroyed computer civilization.",
+];
 /// What a shown tip adds to the frame: its route's step markers, then its
 /// own draws on top. Bounded by the route length, so a bad parent cannot loop.
 pub fn tip_draws(route: &[RouteStep], tip: &Tip) -> Vec<Draw> {
@@ -4867,27 +4876,15 @@ impl Client {
                     ..
                 }
             ) {
-                draws.push(text(
-                    212.,
-                    220.,
-                    "Capture covers ownership, treasury, population and buildings.",
-                    style::TYPE_BODY,
-                    style::TEXT,
-                ));
-                draws.push(text(
-                    212.,
-                    250.,
-                    "Capital relocation, civil war, technology plunder and respawn",
-                    style::TYPE_BODY,
-                    style::TEXT,
-                ));
-                draws.push(text(
-                    212.,
-                    280.,
-                    "are not implemented in this slice.",
-                    style::TYPE_BODY,
-                    style::TEXT,
-                ));
+                for (i, line) in CAPTURE_EFFECTS.iter().enumerate() {
+                    draws.push(text(
+                        212.,
+                        220. + i as f64 * 30.,
+                        line,
+                        style::TYPE_BODY,
+                        style::TEXT,
+                    ));
+                }
             }
             if matches!(
                 modal,

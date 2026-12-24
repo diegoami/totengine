@@ -7784,6 +7784,12 @@ fn a_helicopter_captures_an_undefended_city_but_a_fighter_may_not() {
         }
         _ => panic!("the helicopter offers the capture: {}", c.status),
     }
+    // The confirmation names what a capture can do, and disclaims nothing that runs.
+    let shown = texts_of(&c);
+    for line in CAPTURE_EFFECTS {
+        assert!(shown.iter().any(|t| t == line), "{line}");
+    }
+    assert!(!shown.iter().any(|t| t.contains("not implemented")));
     key(&mut c, "Enter");
     assert!(
         matches!(
@@ -8623,6 +8629,29 @@ fn a_caravan_stepping_onto_a_foreign_city_establishes_the_route() {
         after,
         Some((0, defender_id, true)),
         "the unit used up, the defender untouched, the route in the home city"
+    );
+    // The home city's Info pane lists it, with three letters of the partner's name.
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| w.cities[city].name = "Xanadu".into());
+    c.refresh();
+    key(&mut c, "Escape");
+    open_city(&mut c);
+    assert_eq!(c.city.unwrap().slot, home);
+    let before = c.checkpoint().unwrap();
+    let rows: Vec<String> = texts_of(&c)
+        .into_iter()
+        .filter(|t| t.starts_with("Xan "))
+        .collect();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(rows[0].contains(": "), "{rows:?}");
+    assert!(!texts_of(&c).iter().any(|t| t.contains("Xanadu")));
+    assert_eq!(
+        before,
+        c.checkpoint().unwrap(),
+        "inspecting changes nothing"
     );
 }
 
@@ -10560,6 +10589,120 @@ fn info_pane_lists_supplies_and_demands_once_the_owner_knows_trade() {
     assert!(shown.contains("Supplies: ?, (?), ?"), "{shown}");
     assert!(shown.contains("Demands: ?, ?, (?)"), "{shown}");
     assert_no_overlaps(&c, "Info with supplies");
+}
+
+/// #566: the Info pane's trade routes, below the goods as in the original (`0x4e628c`). They
+/// need no Trade, follow the city shown, and with all goods and three routes the pane still
+/// ends above the units present.
+#[test]
+fn info_pane_lists_the_citys_trade_routes() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    build_pair(&mut c);
+    let home = c.view().unwrap().cities[0].slot;
+    let mut partner = None;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let mut other = w.cities[home].clone();
+            other.city_id = w.cities.iter().map(|c| c.city_id).max().unwrap() + 1;
+            (other.x, other.name) = (other.x + 6, "Sparta".into());
+            other.route_trade = 60;
+            (other.route_count, other.route_partners) = (0, [-1; 3]);
+            w.cities.push(other);
+            let at = w.cities.len() - 1;
+            partner = Some(at);
+            let city = &mut w.cities[home];
+            city.route_count = 1;
+            city.route_partners = [at as i16, -1, -1];
+            city.route_commodities = [3, 0, 0];
+        });
+    let partner = partner.unwrap();
+    c.refresh();
+    open_city(&mut c);
+    assert_eq!(c.city.unwrap().slot, home);
+    // (y, text) of the pane's rows between its heading and the units present.
+    let pane = |c: &Client| -> Vec<(f64, String)> {
+        let (px, py, pw, _) = city::INFO_PANE;
+        c.frame()
+            .draws
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Text { x, y, text, .. }
+                    if x >= px && x < px + pw && y > py + 30. && y < py + 220. =>
+                {
+                    Some((y, text))
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let arrows = |c: &Client| c.view().unwrap().city_routes[0].1[0].arrows;
+    assert!(arrows(&c) > 0);
+    let row = format!("Spa ?: +{}", arrows(&c));
+    let shown = pane(&c);
+    assert_eq!(shown[0].1, row, "{shown:?}");
+    assert!(shown
+        .iter()
+        .any(|(_, t)| t == "Arrows select; Space edits."));
+    let icons = |c: &Client| {
+        let (px, _, pw, _) = city::INFO_PANE;
+        c.frame()
+            .draws
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Sprite { x, sprite, .. } if x >= px && x < px + pw => Some(sprite),
+                _ => None,
+            })
+            .filter(|s| s.starts_with("yield-"))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(icons(&c), ["yield-trade"]);
+    // The other city has none; the panel stays Info and the rows follow the city.
+    key(&mut c, "PageDown");
+    assert_eq!(c.city.unwrap().slot, partner);
+    assert!(!pane(&c).iter().any(|(_, t)| t == &row));
+    key(&mut c, "PageUp");
+    assert_eq!(pane(&c)[0].1, row);
+    // Other panels do not show it.
+    button(&mut c, "Support");
+    assert!(!pane(&c).iter().any(|(_, t)| t == &row));
+    button(&mut c, "Info");
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let civ = (w.cities[home].owner & 15) as usize;
+            w.techs[civ][84 / 8] |= 1 << (84 % 8);
+            w.cities[home].route_count = 3;
+            w.cities[home].route_partners = [partner as i16; 3];
+            w.cities[home].route_commodities = [3, -1, 5];
+        });
+    // Names long enough to break both goods lines.
+    let rules = &mut c.loaded.as_mut().unwrap().resources.rules;
+    let mut goods = rules.sections["IMPROVE"].clone();
+    goods.rows = vec![vec!["Tapestries".into()]; 16];
+    goods.raw_lines = vec!["Tapestries".into(); 16];
+    rules.sections.insert("CARAVAN".into(), goods);
+    c.refresh();
+    let shown = pane(&c);
+    let at = |t: &str| shown.iter().position(|(_, s)| s.starts_with(t)).unwrap();
+    assert!(at("Supplies:") < at("Demands:") && at("Demands:") < at("Spa Tapestries: +"));
+    assert!(at("Spa Tapestries: +") < at("Spa Food Supplies: -1"));
+    assert!(at("Spa Food Supplies: -1") < at("Tile "));
+    assert_eq!(icons(&c), ["yield-trade", "yield-food", "yield-trade"]);
+    let mut ys: Vec<f64> = shown
+        .iter()
+        .filter(|(_, t)| !t.starts_with("at "))
+        .map(|(y, _)| *y)
+        .collect();
+    ys.sort_by(f64::total_cmp);
+    assert_eq!(ys.len(), 4 + 3 + 3 + 1, "{shown:?}");
+    assert!(ys.windows(2).all(|w| w[1] - w[0] >= 16.), "{shown:?}");
+    assert_no_overlaps(&c, "Info with routes");
 }
 
 #[test]

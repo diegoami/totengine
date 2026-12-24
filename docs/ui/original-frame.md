@@ -116,8 +116,19 @@ negative byte (a commodity a route already carries), `(` `)`; the gate is
 `0x49c820(owner, 0x54)`. Zero cannot be negated, so the first commodity
 (Hides) is never bracketed. The committed `city.png` shows a new city before
 Trade, so it has no lines to compare. Ours: the lines share the pane with the
-selected-tile text, a long list breaks after a comma, and the pane does not
-list the city's trade routes below them as the original does.
+selected-tile text, and a long list breaks after a comma.
+
+**Trade routes (track N, #566).** Below the goods, `Info` lists the city's trade
+routes in slot order: `Rom Dye: +3` with the trade icon, or `Rom Food Supplies: -1`
+with the food icon. This is the original's list (`0x4e628c..0x4e6520`, read, not
+executed): the first three characters of the partner's name, the `@CARAVAN` name
+and the route's arrows `0x653810`, or label 192 and `-1` for a negative commodity.
+The gate on Trade covers the goods only, not the routes. The figure is the
+arrows before the city's corruption. Only the three letters of a foreign
+partner reach the client. Ours: the icon stands at the pane's right edge
+(the original draws it after the text), a goods name is cut at 14 characters,
+and with routes the rows close up and the two help lines go when needed, so
+that everything stays above the units present.
 
 **Unit rows (track J, #561).** Each row of the `Support` list and of the units
 present in `Info` has a `Unit…` key. It opens a `Unit Information` choice:

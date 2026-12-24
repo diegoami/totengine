@@ -129,6 +129,9 @@ and growth/starvation status, shield box, build/remaining cost/turn estimate,
 finance/upkeep, buildings/wonders and effects, supported versus present units,
 commodity supply/demand and routes where available. Do not force a player to
 infer this from totals or expose an unrestricted world snapshot to supply it.
+Routes are available since #566 (track N): `HumanView::city_routes` gives, for own
+cities only, each route's commodity, arrows and the first three letters of the
+partner's name, as the original's Info pane shows; reading it is never a command.
 
 Tile reassignment and specialist changes are validated commands with resulting
 resource and mood views. The owner selected immediate worker/specialist edits

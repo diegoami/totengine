@@ -370,7 +370,10 @@ On wide windows the messages join as their own column:
   buildings and sells one per city per turn with its refund shown first.
 - **Info / Support / Improvements / Happy** panels show who is supported
   here, what is built, and the mood. The **Sort** button reorders these
-  lists; it changes only the display.
+  lists; it changes only the display. **Info** also lists what the city
+  supplies and demands (once you know Trade) and its trade routes: the
+  first letters of the other city, the goods and the trade arrows the
+  route adds before corruption. A food route costs the city one food.
 
 ![ToTEngine today — the city window: floating stone panels over the map, with city resources top left, build at the left, the radius map in the middle, the title and information pane at the right, food storage bottom right and the citizen strip along the bottom](manual/screenshots/city-window.png)
 
@@ -460,8 +463,8 @@ missing or partial:
 - Ferrying, airlift and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
-- Capital relocation, civil war, technology plunder, civilization
-  respawn; full diplomacy and negotiations.
+- Full diplomacy and negotiations; the original's messages about a moved
+  capital, a civil war or an advance taken with a city.
 - Some unit orders (automated settlers) and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.

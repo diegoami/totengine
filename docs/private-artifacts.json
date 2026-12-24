@@ -1,0 +1,123 @@
+{
+ "schema": "totengine-private-artifacts/1",
+ "remote": "totengine-drive",
+ "root": "ToTEngine-fixtures",
+ "about": "What the private fixture Drive holds for ToTEngine, where, and how to tell a complete copy from a partial one. tools/restore_fixtures.py restores from this file; nothing in it is a secret. Uploads use `rclone copy` with --immutable only: never a sync, purge or delete. A directory name is the first 16 hex characters of its archive's SHA-256.",
+ "environment": {
+  "TOTENGINE_DATA_DIR": "everything below restores under this directory (default ~/totengine-data); nothing restores inside a checkout",
+  "CIVTOT_HOME": "$TOTENGINE_DATA_DIR/CIVTOT (from tot-puma)",
+  "CIVMGE_HOME": "$TOTENGINE_DATA_DIR/CIVMGE (from civmge): Multiplayer Gold Edition 5.4.0f, Patch 3, the edition OpenCiv2 targets",
+  "unpatched MGE": "$TOTENGINE_DATA_DIR/CIVMGE-disc (from civmge): 5.2.5f as shipped on the disc; the counterpart of ToT's civ2.bak",
+  "disassembly": "$TOTENGINE_DATA_DIR/t14/bak.asm (from tot-puma)"
+ },
+ "artifacts": {
+  "tot-puma": {
+   "editions": [
+    "tot"
+   ],
+   "path": "fixtures/puma/72a11a0502c16c4b",
+   "archive": "puma.tar.gz",
+   "bytes": 451004948,
+   "sha256": "72a11a0502c16c4b49c7f63d6cc6eaa607b5ee88ea778701d39cd359f667f263",
+   "parts": [
+    {
+     "name": "puma.tar.gz.part00",
+     "size": 262144000,
+     "sha256": "e5c10b19a70922c88c82b15427651de56ca4832e62b3e4b1b29085667c7f42ea"
+    },
+    {
+     "name": "puma.tar.gz.part01",
+     "size": 188860948,
+     "sha256": "1abcff68f136d6ea9acf20d5348ecf5aad18addd685406b685fd3b046ccaf4ef"
+    }
+   ],
+   "members": [
+    "CIVTOT",
+    "t14"
+   ],
+   "required": [
+    "CIVTOT/civ2.bak",
+    "CIVTOT/civ2.exe",
+    "CIVTOT/TOTPP.ini",
+    "CIVTOT/Original",
+    "CIVTOT/Scenario",
+    "t14/bak.asm"
+   ],
+   "contents": "Test of Time 1.1 with ToTPP (both executables, TOTPP.ini, the game-type and scenario directories, saves) and the full disassembly of civ2.bak",
+   "uploaded": "2026-12-13; unchanged since (never overwrite or delete it)"
+  },
+  "civmge": {
+   "editions": [
+    "mge"
+   ],
+   "path": "fixtures/civmge/b2390c6e476f2253",
+   "archive": "civmge.tar.gz",
+   "bytes": 110802338,
+   "sha256": "b2390c6e476f2253eb0a6a2c96aaf04c58e67275bcb03d4951cdbc9d0e72850e",
+   "parts": [
+    {
+     "name": "civmge.tar.gz.part00",
+     "size": 67108864,
+     "sha256": "1e8252d4c7a4f50f9c2e67feb7e0f4681bc93cbfbd093dbd01d8a621a3f428ed"
+    },
+    {
+     "name": "civmge.tar.gz.part01",
+     "size": 43693474,
+     "sha256": "7b08c1d350cc29122edb1f0f8d00b6c54e713e0236834c2de753646bead4b905"
+    }
+   ],
+   "members": [
+    "CIVMGE",
+    "CIVMGE-disc"
+   ],
+   "required": [
+    "CIVMGE/civ2.exe",
+    "CIVMGE/Civ2Map.exe",
+    "CIVMGE/RULES.TXT",
+    "CIVMGE/Tiles.dll",
+    "CIVMGE/SCENARIO",
+    "CIVMGE-disc/civ2.exe",
+    "CIVMGE-disc/RULES.TXT",
+    "CIVMGE-disc/SCENARIO"
+   ],
+   "contents": "Two complete installations without video and music: CIVMGE is Multiplayer Gold Edition patched to 5.4.0f (Patch 3), CIVMGE-disc is the unpatched 5.2.5f disc installation. Each has the 803 scenario files, the sound effects and the rule and text files. Runtime state is left out: saves other than TUTORIAL.SAV, logs, civ.ini, CIV2.DAT and shortcuts",
+   "packed_with": "python3 tools/restore_fixtures.py pack --member CIVMGE=<patched install> --member CIVMGE-disc=<unpatched install>; split -b 64M -d -a 2",
+   "uploaded": "2026-12-24, verified with rclone check (2 matching files, 0 differences)",
+   "superseded": "fixtures/civmge/f7ce85c94601e9e7 holds the first packing of the same two installations (digest f7ce85c94601e9e7248bb47fadfd367d570033d6a9f35342dadd01140b0e6520), made before the packer fixed its gzip header. It is not used and was left on the Drive because nothing there is ever deleted."
+  }
+ },
+ "not_uploaded": [
+  {
+   "item": "OpenCiv2 fork (openciv2/openciv2, C reconstruction)",
+   "reason": "public Git: https://github.com/diegoami/openciv2 at 8b446f50abdfa7b9e2ec13af3c3176021e896b97; tools/cloud_setup.sh references clones it at the pin"
+  },
+  {
+   "item": "OpenCiv2 Cleanroom (C#)",
+   "reason": "public Git: https://github.com/PeterJohnson/openciv2-cleanroom at b7b57c01760528cb86d5df0bd1068bd4d31333c6; cloned at the pin the same way"
+  },
+  {
+   "item": "MGE installer extraction (SETUP.EXE, data1.cab) and disc image",
+   "reason": "the installation extracted from it is uploaded as CIVMGE-disc; the disc image Civilization-II-Multiplayer-Gold-Edition_Win_EN_Disc-Image.zip has SHA-256 bdbec43eaf959dfa3147383346ee36c0f1cb2705f51bc5d0f60eec1014ac8675 (631,945,760 bytes)"
+  },
+  {
+   "item": "MGE official patch civiimge_uccupdate3.exe and ToT official patch civtot11.exe",
+   "reason": "publicly distributed official patches (InstallShield). Recorded for provenance: civiimge_uccupdate3.exe SHA-256 560d5aaddd283ab5b6a193c0a1ac6448367a91109088e591b8e446662120a1e8 (2,933,374 bytes); civtot11.exe SHA-256 e0459f289464f2ba7888481bfd55f8f750e79a98ca822f4e4229262fdcd27063 (3,459,991 bytes)"
+  },
+  {
+   "item": "MGE videos (Civ2/VIDEO, Civ2/KINGS) and CD music",
+   "reason": "presentation only, about 300 MB; not needed for mechanics research or the OpenCiv2 headless tests"
+  },
+  {
+   "item": "Wine prefixes, logs, saves, CIV2.DAT, civ.ini",
+   "reason": "runtime state and the owner's games; never uploaded"
+  },
+  {
+   "item": "rclone, the .NET SDK, wasi-sdk and other toolchains",
+   "reason": "public tools; the bootstrap installs them at their pinned versions"
+  }
+ ],
+ "open_questions": [
+  "The installed MGE civ2.exe (fc8af192…) is the Cleanroom's version and patch level but not its hash (edd3cead…); see docs/evidence/editions/mge-cleanroom-correspondence.json",
+  "The installed civ2.exe has not been compared with the output of the official patch package itself: that needs unshield, which this machine lacks"
+ ]
+}

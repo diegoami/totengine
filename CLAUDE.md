@@ -12,3 +12,10 @@ the private fixtures, prepares `$HOME/totengine-probes/bin/python` with
 the golden smoke check. Then use `CIVTOT_HOME="$HOME/totengine-data/CIVTOT"`
 and the probe venv (source the env file in each shell). Never print the rclone
 secret or commit restored assets.
+
+Two editions (owner, 2026-12-24): `bash tools/cloud_setup.sh all` also restores
+Multiplayer Gold Edition (`CIVMGE_HOME`) and brings both OpenCiv2 references to
+their pins (`OPENCIV2_REFERENCE`, `OPENCIV2_CLEANROOM_REFERENCE`); `mge` or
+`references` asks for one of them. ToT remains the default and needs nothing from
+MGE. An explicit request for an edition never uses the other one. Read
+`docs/editions.md`, `docs/openciv2-reuse.md` and `docs/comparison-method.md`.

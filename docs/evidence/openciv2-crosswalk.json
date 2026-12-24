@@ -1,0 +1,3824 @@
+{
+  "excluded_families": [
+    {
+      "family": "N",
+      "reason": "no original-peer network play in ToTEngine; ToT's own protocol differs and is unported. The five rows are kept as not-applicable. N04 (hotseat) needs none of the wire protocol: it is missing and waits for an owner decision under #610."
+    }
+  ],
+  "note": "Each row records, for one Cleanroom specification, which ToTEngine files implement the subject, what checks it, how a player or researcher can reach it today and which open issues own the gaps; implementation says what exists and evidence_quality names the strongest check found (native-probe, install-backed-test, staged-replay, static-reading, none). A row claims no Test of Time parity with Multiplayer Gold Edition, compares no outputs of the two engines and judges no reuse rights (issue #776); upstream status is read from the upstream's own family inventory, and reuse_potential is a judgement of the written contract's usefulness after the named verification.",
+  "ranked_opportunities": [
+    {
+      "benefit": "scenario authors get the rest of ToT's event language evaluated with a stated rule for each trigger and action",
+      "cost": "medium",
+      "ids": [
+        "S02"
+      ],
+      "owner_issues": [
+        16,
+        782,
+        183
+      ],
+      "rank": 1,
+      "why": "ToT scenario compatibility is the project's niche and the upstream grammar is the only complete written contract"
+    },
+    {
+      "benefit": "players get pollution and global warming in long games; today only clean-up exists",
+      "cost": "medium",
+      "ids": [
+        "W05"
+      ],
+      "owner_issues": [
+        23
+      ],
+      "rank": 2,
+      "why": "no open issue owns it: the regular-game epic #23 is the nearest and the matrix row links the closed #560; a core rule is absent and the upstream has a written contract and a partial implementation to test against"
+    },
+    {
+      "benefit": "players and authors get a second, independent check of production switching and the AI purchase phase that the built-in AI lacks",
+      "cost": "low",
+      "ids": [
+        "C06"
+      ],
+      "owner_issues": [
+        792,
+        780
+      ],
+      "rank": 3,
+      "why": "the first paired MGE and ToT experiment (#792) starts here and ToTEngine already has the probes"
+    },
+    {
+      "benefit": "players get the spaceship victory, scenario objective scores and the Hall of Fame",
+      "cost": "high",
+      "ids": [
+        "V08"
+      ],
+      "owner_issues": [
+        97
+      ],
+      "rank": 4,
+      "why": "the other victory path and scenario scoring are missing; the upstream has written objective and spaceship contracts"
+    },
+    {
+      "benefit": "players face opponents that build as the original AI does instead of by heuristics",
+      "cost": "high",
+      "ids": [
+        "A02"
+      ],
+      "owner_issues": [
+        119,
+        781
+      ],
+      "rank": 5,
+      "why": "the original selector is unported (8,632 instructions) and the upstream chooser is a second written statement of the rule"
+    },
+    {
+      "benefit": "researchers get a versioned ToT conformance record with first-difference reports",
+      "cost": "medium",
+      "ids": [
+        "X02",
+        "X01"
+      ],
+      "owner_issues": [
+        779,
+        778,
+        776
+      ],
+      "rank": 6,
+      "why": "every later reuse decision needs the case record and the shared-versus-divergent matrix first"
+    },
+    {
+      "benefit": "scenario authors get cheat commands and rule and event editors",
+      "cost": "high",
+      "ids": [
+        "S03",
+        "S04"
+      ],
+      "owner_issues": [
+        208,
+        568,
+        183
+      ],
+      "rank": 7,
+      "why": "no editor exists; the upstream has many partial editor families here, but ToT rule tables differ"
+    },
+    {
+      "benefit": "players get full audiences: gifts, tribute, exchanges, threats and alliances",
+      "cost": "high",
+      "ids": [
+        "V05",
+        "V04"
+      ],
+      "owner_issues": [
+        200,
+        199,
+        96,
+        115
+      ],
+      "rank": 8,
+      "why": "only bounded peace talks exist and the upstream conversation flow is written in full"
+    },
+    {
+      "benefit": "players get generated worlds that follow the original generator's decisions",
+      "cost": "high",
+      "ids": [
+        "W02"
+      ],
+      "owner_issues": [
+        23,
+        567,
+        787
+      ],
+      "rank": 9,
+      "why": "the generator is engine design; the upstream's is implemented from its specification, but ToT's generator is undecoded"
+    },
+    {
+      "benefit": "players get settlers that automate and computer civs that ferry armies",
+      "cost": "high",
+      "ids": [
+        "U04",
+        "A03",
+        "A05"
+      ],
+      "owner_issues": [
+        114,
+        112,
+        561
+      ],
+      "rank": 10,
+      "why": "the kernels are ported and native-checked; the cost is the owner's wiring decision, not reuse"
+    },
+    {
+      "benefit": "players get the original music, sounds and wonder videos",
+      "cost": "medium",
+      "ids": [
+        "P10"
+      ],
+      "owner_issues": [
+        322
+      ],
+      "rank": 11,
+      "why": "nothing is played; ToT's media must be decoded before any upstream playback path helps"
+    },
+    {
+      "benefit": "players get caravan cargo choice, the commodity report and the route list",
+      "cost": "medium",
+      "ids": [
+        "C07"
+      ],
+      "owner_issues": [
+        566
+      ],
+      "rank": 12,
+      "why": "the route and ranking kernels are native; only the remaining pieces would need a contract"
+    }
+  ],
+  "schema": "totengine-openciv2-crosswalk/1",
+  "specifications": [
+    {
+      "family": "A",
+      "id": "A01",
+      "subject": "The original AI's civilization census, power ranking, shared goals, policy and turn passes",
+      "title": "AI strategy and assessment",
+      "totengine": {
+        "basis": "power.rs and statistics.rs replay native vectors (tools/power_check.py, tools/statistics_check.py); ai.rs states that the built-in AI is the engine's own design; docs/remote-handoff.md lists the strategic pass as not ported",
+        "difference_note": "power ranking and the statistic caches were decoded from ToT's executable only; the strategic pass itself is unported in both engines, so nothing compares the two games here",
+        "evidence": [
+          "docs/evidence/README.md#Runtime city statistics and power ranking (#79/#83/#89)",
+          "docs/evidence/ai-campaign-audit.json",
+          "docs/evidence/ai-v1-curves.json",
+          "docs/evidence/city-statistics.json",
+          "docs/evidence/landmass-flags.json",
+          "docs/evidence/power.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          118,
+          121,
+          122
+        ],
+        "modules": [
+          "crates/engine/src/ai.rs",
+          "crates/engine/src/ai/strategy.rs",
+          "crates/engine/src/power.rs",
+          "crates/engine/src/statistics.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/builtin_campaign.rs",
+          "crates/engine/tests/power_install.rs",
+          "tools/ai_campaign_audit.py",
+          "tools/landmass_flags_check.py",
+          "tools/power_check.py",
+          "tools/statistics_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a native probe of ToT's strategic pass against the upstream contract before any planner is reused",
+        "reuse_potential": "low",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 11 families whose contract names A01: 1 implemented and 10 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Ai/SharedGoals.cs",
+          "src/OpenCiv2.Core/Ai/CivilizationAssessment.cs",
+          "src/OpenCiv2.Core/Ai/PowerRanking.cs",
+          "src/OpenCiv2.Core/Ai/AiUnitPasses.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/A01-ai-strategy-and-assessment.md"
+    },
+    {
+      "family": "A",
+      "id": "A02",
+      "subject": "The original AI's city build choice: surveys, defence needs, improvement, wonder and unit scoring, sales and tie breaks",
+      "title": "AI city production",
+      "totengine": {
+        "basis": "ai.rs documents heuristic build priorities; tools/ai_production_compare.py executes the complete original selector and docs/evidence/ai-production-comparison.json records 918 compared choices, 228 of which the current built-in policy matches; docs/original-ai-scope.md lists the selector itself as unported",
+        "difference_note": "the original selector 0x47e26b is executed from ToT's civ2.bak for comparison only; ToT's rule file has sections MGE's lacks (see F03), so the candidate lists may differ, and MGE's selector is not compared",
+        "evidence": [
+          "docs/evidence/README.md#Built-in campaign cohort (#106)",
+          "docs/evidence/README.md#Built-in policy production comparison (#106, v0.10)",
+          "docs/evidence/ai-production-comparison.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          119,
+          781
+        ],
+        "modules": [
+          "crates/engine/src/ai.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/ai_install.rs",
+          "crates/engine/tests/builtin_campaign.rs",
+          "tools/ai_production_compare.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream A02 cases beside a ToT probe of the selector on the same city states (#781)",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 7 families whose contract names A02: 2 implemented and 5 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Ai/CityProductionChoice.cs",
+          "src/OpenCiv2.Core/Ai/CityProductionChoice.Survey.cs",
+          "src/OpenCiv2.Core/Ai/CityProductionChoice.Units.cs",
+          "src/OpenCiv2.Core/Ai/CityProductionChoice.Wonders.cs",
+          "src/OpenCiv2.Core/Units/AiProductionAirlift.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/A02-ai-city-production.md"
+    },
+    {
+      "family": "A",
+      "id": "A03",
+      "subject": "The original AI's city-site choice, settler and engineer jobs, road links and worker roles",
+      "title": "AI settlement and terrain work",
+      "totengine": {
+        "basis": "the settler kernels replay native contexts (tools/ai_settler_*_check.py); no file outside crates/engine/src/ai_ferry references them; the built-in AI settles with its own rules in ai.rs",
+        "difference_note": "the settler section's multi-map blocks (0x516a6e..0x517000) read ToT's map-link table, state that single-map MGE does not have; the probe runs them only over an empty table",
+        "evidence": [
+          "docs/evidence/README.md#The rest block's shared site-search path (the second sub-slice)",
+          "docs/evidence/README.md#The settler section (`0x5161da`..)",
+          "docs/evidence/ai-rest-founder.json",
+          "docs/evidence/ai-rest-site.json",
+          "docs/evidence/ai-settler-city.json",
+          "docs/evidence/ai-settler-dest.json",
+          "docs/evidence/ai-settler-found.json",
+          "docs/evidence/ai-settler-job.json",
+          "docs/evidence/ai-settler-site.json",
+          "docs/evidence/ai-settler-site2.json",
+          "docs/evidence/ai-settler-work.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "unwired",
+        "issues": [
+          112
+        ],
+        "modules": [
+          "crates/engine/src/ai.rs",
+          "crates/engine/src/ai_ferry/settler.rs",
+          "crates/engine/src/ai_rest.rs",
+          "crates/engine/src/site.rs"
+        ],
+        "probes_and_tests": [
+          "tools/ai_rest_founder_check.py",
+          "tools/ai_rest_site_check.py",
+          "tools/ai_settler_city_check.py",
+          "tools/ai_settler_dest_check.py",
+          "tools/ai_settler_found_check.py",
+          "tools/ai_settler_job_check.py",
+          "tools/ai_settler_maps2_check.py",
+          "tools/ai_settler_maps_check.py",
+          "tools/ai_settler_site2_check.py",
+          "tools/ai_settler_site_check.py",
+          "tools/ai_settler_work_check.py"
+        ],
+        "reach": [
+          "probe"
+        ],
+        "required_verification": "none for reuse; the owner's wiring decision (track E) needs the composed replay of the whole unit AI",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 6 families whose contract names A03: 0 implemented and 6 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Ai/SettlementTactics.cs",
+          "src/OpenCiv2.Core/Ai/TerrainWorkerTactics.cs",
+          "src/OpenCiv2.Core/Ai/CityTerrainGoals.cs",
+          "src/OpenCiv2.Core/Ai/TerrainImprovementChoice.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/A03-ai-settlement-and-terrain-work.md"
+    },
+    {
+      "family": "A",
+      "id": "A04",
+      "subject": "The original AI's land-unit choices: target and direction scoring, garrisons, pillage, partisans, healing and retreat",
+      "title": "AI ground tactics",
+      "totengine": {
+        "basis": "the ai_ferry kernels replay native contexts per block and in sequence from 0x517c24 (tools/ai_whole_check.py); no file outside crates/engine/src/ai_ferry references them; docs/tracks/STATUS.md lists track E as waiting for the owner",
+        "difference_note": "ported block by block from ToT's unit AI 0x50ee31; the entry 0x50ee31..0x517c24 is not replayed in sequence and MGE's routine is not compared",
+        "evidence": [
+          "docs/evidence/README.md#The healing/defence block",
+          "docs/evidence/README.md#The unit AI's direction loop (`0x518c2f`..`0x519e19`, `0x51aade`..`0x51aca2`)",
+          "docs/evidence/ai-dispatch.json",
+          "docs/evidence/ai-loop.json",
+          "docs/evidence/ai-pillage.json",
+          "docs/evidence/ai-pillage2.json",
+          "docs/evidence/ai-rest-heal.json",
+          "docs/evidence/ai-score.json",
+          "docs/evidence/ai-tile.json",
+          "docs/evidence/ai-walk.json",
+          "docs/evidence/ai-whole.json",
+          "docs/evidence/unit-ai-prologue.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "unwired",
+        "issues": [
+          112,
+          120
+        ],
+        "modules": [
+          "crates/engine/src/ai.rs",
+          "crates/engine/src/ai_ferry/pick.rs",
+          "crates/engine/src/ai_ferry/score.rs",
+          "crates/engine/src/ai_ferry/tile.rs",
+          "crates/engine/src/ai_ferry/walk.rs",
+          "crates/engine/src/ai_rest.rs",
+          "crates/engine/src/pillage.rs",
+          "crates/engine/src/unit_ai.rs"
+        ],
+        "probes_and_tests": [
+          "tools/ai_dir_check.py",
+          "tools/ai_dispatch_check.py",
+          "tools/ai_loop_check.py",
+          "tools/ai_pick_check.py",
+          "tools/ai_pillage2_check.py",
+          "tools/ai_pillage_check.py",
+          "tools/ai_rest_heal_check.py",
+          "tools/ai_score_check.py",
+          "tools/ai_tile_check.py",
+          "tools/ai_walk_check.py",
+          "tools/ai_whole_check.py",
+          "tools/unit_ai_prologue_check.py"
+        ],
+        "reach": [
+          "probe"
+        ],
+        "required_verification": "a native replay of the whole 0x50ee31 entry before wiring; no upstream check is needed",
+        "reuse_potential": "low",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 15 families whose contract names A04: 0 implemented and 15 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Ai/UnitTactics.cs",
+          "src/OpenCiv2.Core/Ai/GroundMovementPlanner.cs",
+          "src/OpenCiv2.Core/Ai/GroundGuard.cs",
+          "src/OpenCiv2.Core/Ai/AttackResponse.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/A04-ai-ground-tactics.md"
+    },
+    {
+      "family": "A",
+      "id": "A05",
+      "subject": "The original AI's sea choices: cargo recruitment, ports, landings and war, trade and exploration destinations",
+      "title": "AI naval and transport choices",
+      "totengine": {
+        "basis": "ai_ferry/ring.rs and ferry_search.rs replay native contexts; no file outside crates/engine/src/ai_ferry references them; the built-in AI has no ferrying (coverage matrix: AI ferrying remains, #563)",
+        "difference_note": "ported from ToT's unit AI; the port search reads per-civ, per-landmass tables the engine does not model, and MGE's tables and routine are not compared",
+        "evidence": [
+          "docs/evidence/README.md#The ferry city pickers after the war-target picker",
+          "docs/evidence/README.md#The ferry ring search",
+          "docs/evidence/ai-ferry-stack.json",
+          "docs/evidence/ai-ring.json",
+          "docs/evidence/coast-goto.json",
+          "docs/evidence/explore-dir.json",
+          "docs/evidence/ferry-helpers.json",
+          "docs/evidence/ferry-search.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "unwired",
+        "issues": [
+          114
+        ],
+        "modules": [
+          "crates/engine/src/ai_ferry/pickers.rs",
+          "crates/engine/src/ai_ferry/ring.rs",
+          "crates/engine/src/coast_goto.rs",
+          "crates/engine/src/explore.rs",
+          "crates/engine/src/ferry_helpers.rs",
+          "crates/engine/src/ferry_search.rs"
+        ],
+        "probes_and_tests": [
+          "tools/ai_ferry_city_check.py",
+          "tools/ai_ferry_entry_check.py",
+          "tools/ai_ferry_explore_check.py",
+          "tools/ai_ferry_foreign_check.py",
+          "tools/ai_ferry_hunt_check.py",
+          "tools/ai_ferry_own_check.py",
+          "tools/ai_ferry_partisan_check.py",
+          "tools/ai_ferry_role4_check.py",
+          "tools/ai_ferry_role4b_check.py",
+          "tools/ai_ferry_stack_check.py",
+          "tools/ai_ferry_trade_check.py",
+          "tools/ai_ferry_war_city_check.py",
+          "tools/ai_ring_check.py",
+          "tools/coast_goto_check.py",
+          "tools/explore_dir_check.py",
+          "tools/ferry_helpers_check.py",
+          "tools/ferry_search_check.py"
+        ],
+        "reach": [
+          "probe"
+        ],
+        "required_verification": "a native replay of the sea blocks in sequence with their input tables before wiring",
+        "reuse_potential": "low",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 8 families whose contract names A05: 0 implemented and 8 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Ai/NavalTransport.cs",
+          "src/OpenCiv2.Core/Ai/NavalPorts.cs",
+          "src/OpenCiv2.Core/Ai/NavalGoals.cs",
+          "src/OpenCiv2.Core/Ai/NavalCargo.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/A05-ai-naval-and-transport.md"
+    },
+    {
+      "family": "A",
+      "id": "A06",
+      "subject": "The original AI's air reach and recovery, strike and basing, city raids and nuclear city targeting",
+      "title": "AI air and nuclear target selection",
+      "totengine": {
+        "basis": "ai_ferry/air.rs replays 2,000 native calls of the whole routine; nothing outside crates/engine/src/ai_ferry references it",
+        "difference_note": "the type-table bytes the air routine reads come from ToT's rule file, which was not compared with MGE's",
+        "evidence": [
+          "docs/evidence/README.md#The AI's missile launch (#114 groundwork)",
+          "docs/evidence/README.md#The air-unit routine (`0x50d562`)",
+          "docs/evidence/ai-air-approach.json",
+          "docs/evidence/ai-air-bomb.json",
+          "docs/evidence/ai-air-budget.json",
+          "docs/evidence/ai-air-fly.json",
+          "docs/evidence/ai-air-land.json",
+          "docs/evidence/ai-air-raid.json",
+          "docs/evidence/ai-air-target.json",
+          "docs/evidence/ai-air.json",
+          "docs/evidence/ai-missile.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "unwired",
+        "issues": [
+          114
+        ],
+        "modules": [
+          "crates/engine/src/ai_ferry/air.rs",
+          "crates/engine/src/ai_missile.rs"
+        ],
+        "probes_and_tests": [
+          "tools/ai_air_approach_check.py",
+          "tools/ai_air_bomb_check.py",
+          "tools/ai_air_budget_check.py",
+          "tools/ai_air_check.py",
+          "tools/ai_air_fly_check.py",
+          "tools/ai_air_land_check.py",
+          "tools/ai_air_raid_check.py",
+          "tools/ai_air_target_check.py",
+          "tools/ai_missile_check.py"
+        ],
+        "reach": [
+          "probe"
+        ],
+        "required_verification": "a native replay of the air routine on ToT's full unit table before wiring",
+        "reuse_potential": "low",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 3 families whose contract names A06: 0 implemented and 3 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Ai/AirTactics.cs",
+          "src/OpenCiv2.Core/Ai/NuclearTargets.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/A06-ai-air-and-nuclear.md"
+    },
+    {
+      "family": "A",
+      "id": "A07",
+      "subject": "The original AI's caravan, diplomat, spy and paratrooper target choices",
+      "title": "AI special-unit missions",
+      "totengine": {
+        "basis": "ai_caravan.rs and ai_diplomat.rs replay native contexts; nothing outside their modules references them; the built-in AI's own paradrop rule is engine policy (ai/strategy.rs)",
+        "difference_note": "the three destination choosers were ported from ToT's unit AI; MGE's routines are not compared",
+        "evidence": [
+          "docs/evidence/README.md#AI Paradrop (#564)",
+          "docs/evidence/README.md#The AI's caravan destination choice (the role-7 land logic)",
+          "docs/evidence/README.md#The AI's diplomat targets (the role-6 section)",
+          "docs/evidence/ai-caravan.json",
+          "docs/evidence/ai-diplomat.json",
+          "docs/evidence/ai-paradrop.json",
+          "docs/evidence/ai-rest-drop.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "unwired",
+        "issues": [
+          114,
+          115
+        ],
+        "modules": [
+          "crates/engine/src/ai/strategy.rs",
+          "crates/engine/src/ai_caravan.rs",
+          "crates/engine/src/ai_diplomat.rs",
+          "crates/engine/src/ai_rest.rs",
+          "crates/engine/src/airdrop.rs"
+        ],
+        "probes_and_tests": [
+          "tools/ai_caravan_check.py",
+          "tools/ai_diplomat_check.py",
+          "tools/ai_paradrop_check.py",
+          "tools/ai_rest_drop_check.py"
+        ],
+        "reach": [
+          "probe"
+        ],
+        "required_verification": "a native replay of the choosers in sequence with the unit AI before wiring",
+        "reuse_potential": "low",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 5 families whose contract names A07: 0 implemented and 5 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Ai/SpecialUnitDestinations.cs",
+          "src/OpenCiv2.Core/Ai/SpecialUnitDestinations.Caravan.cs",
+          "src/OpenCiv2.Core/Ai/SpecialUnitDestinations.Diplomat.cs",
+          "src/OpenCiv2.Core/Ai/ParatrooperTactics.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/A07-ai-special-unit-missions.md"
+    },
+    {
+      "family": "A",
+      "id": "A08",
+      "subject": "The original AI's advance valuation and research pick, rates and government choice, stance, alliances and technology exchange",
+      "title": "AI research, government and diplomacy",
+      "totengine": {
+        "basis": "ai_research.rs and its adapter replay the original selector and valuation on saved inputs; docs/original-ai-scope.md lists government, rates and diplomacy decisions as missing",
+        "difference_note": "valuation and selector were executed from ToT's executable; their leader modifier comes from ToT's LEADERS table and the AI government and diplomacy choices are unported in both engines",
+        "evidence": [
+          "docs/evidence/README.md#Complete original research valuation (v0.10, #106)",
+          "docs/evidence/README.md#Original research selection (v0.10, #106)",
+          "docs/evidence/README.md#Research Rules/world adapters (v0.10, #106)",
+          "docs/evidence/ai-research-adapter.json",
+          "docs/evidence/ai-research-choice.json",
+          "docs/evidence/ai-research-value.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          115,
+          118,
+          119,
+          121
+        ],
+        "modules": [
+          "crates/engine/src/ai.rs",
+          "crates/engine/src/ai_research.rs",
+          "crates/engine/src/ai_research/adapter.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/ai_research_adapter_install.rs",
+          "crates/engine/tests/ai_research_choice.rs",
+          "crates/engine/tests/ai_research_value.rs",
+          "tools/ai_research_adapter_check.py",
+          "tools/ai_research_choice_check.py",
+          "tools/ai_research_value_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a ToT probe of one government and one stance decision against the upstream contract",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 20 families whose contract names A08: 0 implemented and 20 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Ai/AdvanceValuation.cs",
+          "src/OpenCiv2.Core/Ai/GovernmentPolicy.cs",
+          "src/OpenCiv2.Core/Ai/DiplomaticStance.cs",
+          "src/OpenCiv2.Core/Ai/AiAdvanceExchange.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/A08-ai-research-government-and-diplomacy.md"
+    },
+    {
+      "family": "C",
+      "id": "C01",
+      "subject": "Founding, naming, city-slot allocation, radius claims, deletion and ownership-transfer primitives",
+      "title": "City lifecycle and ownership",
+      "totengine": {
+        "basis": "founding.rs decodes create_city 0x432810 in part by reading and flags the name choice, validity and first worked tile as engine rules; city destruction and allocation replay native vectors (docs/evidence/city-destruction.json, docs/evidence/city-allocation.json)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#City founding: `create_city` decoded in part (2026-11-04, v0.6.0)",
+          "docs/evidence/README.md#City-slot allocation and deletion extent (v0.8.0)",
+          "docs/evidence/README.md#Surface city destruction (#13)",
+          "docs/evidence/city-allocation.json",
+          "docs/evidence/city-destruction.json",
+          "docs/evidence/city-live.json",
+          "docs/evidence/supply-demand.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          113,
+          567
+        ],
+        "modules": [
+          "crates/engine/src/capture.rs",
+          "crates/engine/src/civil_war.rs",
+          "crates/engine/src/founding.rs",
+          "crates/engine/src/removal.rs",
+          "crates/engine/src/supply_demand.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/city_destruction_install.rs",
+          "tools/central_city_check.py",
+          "tools/city_allocation_check.py",
+          "tools/city_destruction_check.py",
+          "tools/supply_demand_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a paired MGE/ToT founding on one map before reusing upstream naming and radius rules",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 30 families whose contract names C01: 5 implemented and 25 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/CityCreation.cs",
+          "src/OpenCiv2.Core/City/CityFounding.cs",
+          "src/OpenCiv2.Core/City/CityRemoval.cs",
+          "src/OpenCiv2.Core/City/Names.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C01-city-lifecycle-and-ownership.md"
+    },
+    {
+      "family": "C",
+      "id": "C02",
+      "subject": "Tile availability and yields in the city radius, automatic worker allocation and specialists",
+      "title": "City tiles and worker assignment",
+      "totengine": {
+        "basis": "yields.rs matches 3,276 per-radius triples of original execution and workers.rs replays the original allocation 0x4c2c14; coverage matrix row CITY/Worked tiles and specialists is done (v0.13)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared (ToT's terrain table has more rows)",
+        "evidence": [
+          "docs/evidence/README.md#City citizens (v0.13 in progress)",
+          "docs/evidence/README.md#Native workers and combined city totals (#13/#84/#85/#86)",
+          "docs/evidence/README.md#T1-4 tile yields DECODED (2026-11-04): the original's tile-yield function",
+          "docs/evidence/citizen-edits.json",
+          "docs/evidence/tile-yields.json",
+          "docs/evidence/worker-availability.json",
+          "docs/evidence/workers.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "verified",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/citizens.rs",
+          "crates/engine/src/workers.rs",
+          "crates/engine/src/yields.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/workers_install.rs",
+          "crates/engine/tests/yields_install.rs",
+          "tools/availability_check.py",
+          "tools/citizens_check.py",
+          "tools/workers_check.py",
+          "tools/yields_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream C02 cases beside the ToT yield vectors on shared terrain rows",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 4 families whose contract names C02: 0 implemented and 4 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/CityWorking.Tiles.cs",
+          "src/OpenCiv2.Core/City/CityWorking.Assignment.cs",
+          "src/OpenCiv2.Core/City/PlayerCityAssignments.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C02-city-tiles-and-worker-assignment.md"
+    },
+    {
+      "family": "C",
+      "id": "C03",
+      "subject": "The city-total recalculation: yields, corruption and waste, trade routes and the tax, science and luxury split",
+      "title": "City economy and corruption",
+      "totengine": {
+        "basis": "city_totals_install.rs and city_phase_install.rs run the engine against original x86 and original-written saves; 156 fixed-worker shield totals match (docs/evidence/city-totals.json)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Controlled 50-turn city-phase sequence (#13)",
+          "docs/evidence/README.md#Recurring trade-route arrows DECODED (#85 slice, 2026-11-05)",
+          "docs/evidence/README.md#Science and tax split DECODED (#87, 2026-11-04)",
+          "docs/evidence/README.md#T1-4 city totals DECODED (2026-11-04): corruption, waste, multipliers, unit support",
+          "docs/evidence/city-live.json",
+          "docs/evidence/city-phase.json",
+          "docs/evidence/city-round.json",
+          "docs/evidence/city-route-totals.json",
+          "docs/evidence/city-totals.json",
+          "docs/evidence/connections.json",
+          "docs/evidence/import-turn52-civ2-pass.json",
+          "docs/evidence/t1-4-finance.json",
+          "docs/evidence/trade-routes.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "verified",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/city_phase.rs",
+          "crates/engine/src/connections.rs",
+          "crates/engine/src/finance.rs",
+          "crates/engine/src/trade_routes.rs",
+          "crates/engine/src/treasury.rs",
+          "crates/engine/src/yields.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/city_phase_install.rs",
+          "crates/engine/tests/city_totals_install.rs",
+          "crates/engine/tests/connections_install.rs",
+          "crates/engine/tests/finance_install.rs",
+          "crates/engine/tests/trade_routes_install.rs",
+          "tools/city_phase_check.py",
+          "tools/city_route_totals_check.py",
+          "tools/city_totals_check.py",
+          "tools/connections_check.py",
+          "tools/finance_check.py",
+          "tools/trade_routes_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream corruption and waste cases beside the ToT vectors on identical city records",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 11 families whose contract names C03: 2 implemented and 9 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/CityEconomy.cs",
+          "src/OpenCiv2.Core/City/CityEconomy.Trade.cs",
+          "src/OpenCiv2.Core/RoadConnections.cs",
+          "src/OpenCiv2.Core/City/LocalCityEconomy.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C03-city-economy-and-corruption.md"
+    },
+    {
+      "family": "C",
+      "id": "C04",
+      "subject": "Citizen moods, disorder and celebration, and the end-of-city mood transitions",
+      "title": "City happiness and disorder",
+      "totengine": {
+        "basis": "happiness.rs and the stage probe replay original x86 (1,000 synthetic contexts); happiness_install.rs recomputes 156 saved cities' happiness; anarchy_install.rs checks forced human anarchy",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; 15 stored FallRome values also differ under the original's own recomputation",
+        "evidence": [
+          "docs/evidence/README.md#End-of-city unrest and celebrations (#13/#86)",
+          "docs/evidence/README.md#Forced human anarchy (#13/#86)",
+          "docs/evidence/README.md#Happiness and disorder (#86, 2026-11-05)",
+          "docs/evidence/anarchy.json",
+          "docs/evidence/happiness-stages-v1.json",
+          "docs/evidence/happiness.json",
+          "docs/evidence/mood-transitions.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "verified",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/city_phase.rs",
+          "crates/engine/src/government.rs",
+          "crates/engine/src/happiness.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/anarchy_install.rs",
+          "crates/engine/tests/happiness_install.rs",
+          "tools/anarchy_check.py",
+          "tools/happiness_check.py",
+          "tools/happiness_stages_check.py",
+          "tools/mood_transition_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream C04 stage cases beside the ToT stage vectors",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 6 families whose contract names C04: 2 implemented and 4 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/CityHappiness.cs",
+          "src/OpenCiv2.Core/City/CityMoodTurn.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C04-city-happiness-and-disorder.md"
+    },
+    {
+      "family": "C",
+      "id": "C05",
+      "subject": "Food box, growth and starvation, unit support by government, shortage disbanding and disorder retirement",
+      "title": "City growth and support",
+      "totengine": {
+        "basis": "growth.rs, support.rs and the production shield rows replay original x86; city_phase_install.rs matches 500 controlled native city transitions",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#City unit support and disband selection (#13)",
+          "docs/evidence/README.md#Native growth preparation (#13)",
+          "docs/evidence/README.md#Native starvation decisions (#13)",
+          "docs/evidence/city-growth.json",
+          "docs/evidence/city-round.json",
+          "docs/evidence/city-starvation.json",
+          "docs/evidence/production-rows.json",
+          "docs/evidence/support-disband.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "verified",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/city_phase.rs",
+          "crates/engine/src/growth.rs",
+          "crates/engine/src/production.rs",
+          "crates/engine/src/support.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/city_phase_install.rs",
+          "tools/growth_check.py",
+          "tools/production_check.py",
+          "tools/starvation_check.py",
+          "tools/support_disband_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream C05 cases beside the ToT growth and starvation vectors",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 6 families whose contract names C05: 0 implemented and 6 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/CityFood.cs",
+          "src/OpenCiv2.Core/City/CitySupport.cs",
+          "src/OpenCiv2.Core/City/CityRetirement.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C05-city-growth-and-support.md"
+    },
+    {
+      "family": "C",
+      "id": "C06",
+      "subject": "Build eligibility, production changes and their penalties, buying and selling, shield accumulation, completion and the AI purchase phase",
+      "title": "City production and purchasing",
+      "totengine": {
+        "basis": "city_production_check.py executes unpatched-original arithmetic on 4,091 compared transactions and docs/evidence/editions/production-switch.json compares both originals, C06's formula and the engine's expression on the switch; ai.rs issues no purchase order, so the AI purchase phase does not exist",
+        "difference_note": "the switch formula of both originals agrees with the upstream's C06 and with the engine on 14 compared cases; the editions differ at one boundary, where item -35 after an ordinary improvement keeps the saved stock in ToT and loses it in MGE and in C06 (docs/evidence/editions/production-switch.json)",
+        "evidence": [
+          "docs/evidence/README.md#City production arithmetic and confirmed transactions (v0.14 work)",
+          "docs/evidence/README.md#T1-4 production DECODED (2026-11-04): shield box, rows, completion",
+          "docs/evidence/README.md#The production switch in both originals (#792, #778)",
+          "docs/evidence/README.md#Wonder completion (#88 in progress, 2026-11-05)",
+          "docs/evidence/city-production-v1.json",
+          "docs/evidence/client-city-production-v1.json",
+          "docs/evidence/editions/production-switch.json",
+          "docs/evidence/import-saved-production.json",
+          "docs/evidence/import-saved-purchase.json",
+          "docs/evidence/production-rows.json",
+          "docs/evidence/production-veterans.json",
+          "docs/evidence/wonder-completion.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          792,
+          780
+        ],
+        "modules": [
+          "crates/engine/src/city_production.rs",
+          "crates/engine/src/production.rs",
+          "crates/engine/src/wonders.rs",
+          "crates/totui/src/client/city.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/city_phase_install.rs",
+          "crates/totui/src/client/tests.rs",
+          "tools/city_production_check.py",
+          "tools/edition_switch_check.py",
+          "tools/production_check.py",
+          "tools/veteran_check.py",
+          "tools/wonder_yield_check.py",
+          "tools/wonders_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the paired probe extended from the switch to buying, selling, completion and the AI purchase phase before the rest of C06 is taken as shared",
+        "reuse_potential": "high",
+        "tot_difference": "known-divergent"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 23 families whose contract names C06: 1 implemented and 22 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/CityProduction.cs",
+          "src/OpenCiv2.Core/City/ProductionOrders.cs",
+          "src/OpenCiv2.Core/City/PlayerProduction.cs",
+          "src/OpenCiv2.Core/City/BuildingAvailability.cs",
+          "src/OpenCiv2.Core/City/AiProductionPurchase.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C06-city-production-and-purchasing.md"
+    },
+    {
+      "family": "C",
+      "id": "C07",
+      "subject": "Commodity supply, demand and ranking, cargo choice, trade-route creation, delivery payment and recurring route income",
+      "title": "Trade and commodities",
+      "totengine": {
+        "basis": "supply_demand.rs, trade_route.rs and caravan.rs each replay 1,500 native contexts; the cargo chosen at production, the commodity-city report and search and the city window's route list are not ported (coverage matrix row MECH/Caravan routes and wonder help, partial)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Caravan arrival (#566)",
+          "docs/evidence/README.md#Establish trade route (#566)",
+          "docs/evidence/README.md#Supply and demand (#566, task #22)",
+          "docs/evidence/caravan.json",
+          "docs/evidence/import-opponent-trade-contact.json",
+          "docs/evidence/supply-demand.json",
+          "docs/evidence/trade-route-delivery.json",
+          "docs/evidence/trade-routes.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          566
+        ],
+        "modules": [
+          "crates/engine/src/caravan.rs",
+          "crates/engine/src/supply_demand.rs",
+          "crates/engine/src/trade_route.rs",
+          "crates/engine/src/trade_routes.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/trade_routes_install.rs",
+          "tools/caravan_check.py",
+          "tools/supply_demand_check.py",
+          "tools/trade_route_check.py",
+          "tools/trade_routes_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a ToT probe of cargo selection and the commodity report against the upstream C07 cases",
+        "reuse_potential": "medium",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 15 families whose contract names C07: 0 implemented and 15 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/CaravanTrade.cs",
+          "src/OpenCiv2.Core/City/TradeRoutes.cs",
+          "src/OpenCiv2.Core/City/Commodities.cs",
+          "src/OpenCiv2.Core/City/CargoSelection.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C07-trade-and-commodities.md"
+    },
+    {
+      "family": "C",
+      "id": "C08",
+      "subject": "Improvement possession, wonder ownership and expiry, maintenance and forced sale, acquisition and upgrade effects",
+      "title": "Buildings and wonders",
+      "totengine": {
+        "basis": "wonders.rs ports the one-off dispatch with native comparisons for Library, Leonardo, Eiffel, Manhattan, Apollo and the Colossus and King Richard yields; pollution-cutting buildings have no effect because pollution is not modelled (W05)",
+        "difference_note": "building and wonder effects are expected to share the MGE rule but were checked against ToT only; the item category table differs at one byte: the 35th improvement is an ordinary improvement in MGE and belongs with wonders in ToT (docs/evidence/editions/production-switch.json); diplomacy, government and transport contexts of wonder effects are explicit limits",
+        "evidence": [
+          "docs/evidence/README.md#Treasury and maintenance (2026-11-05)",
+          "docs/evidence/README.md#Wonder integration audit (#88)",
+          "docs/evidence/README.md#Wonder one-off effects and remembered world state (#88)",
+          "docs/evidence/apollo.json",
+          "docs/evidence/diplomatic-wonders.json",
+          "docs/evidence/editions/production-switch.json",
+          "docs/evidence/leonardo.json",
+          "docs/evidence/library.json",
+          "docs/evidence/maintenance.json",
+          "docs/evidence/wonder-completion.json",
+          "docs/evidence/wonder-yields.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/city_production.rs",
+          "crates/engine/src/research.rs",
+          "crates/engine/src/treasury.rs",
+          "crates/engine/src/wonders.rs",
+          "crates/engine/src/yields.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/maintenance_install.rs",
+          "tools/apollo_check.py",
+          "tools/diplomatic_wonders_check.py",
+          "tools/leonardo_check.py",
+          "tools/library_check.py",
+          "tools/maintenance_check.py",
+          "tools/wonder_yield_check.py",
+          "tools/wonders_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream effect-to-consumer catalog beside the ToT effect probes once pollution exists",
+        "reuse_potential": "low",
+        "tot_difference": "known-divergent"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 22 families whose contract names C08: 2 implemented and 20 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/BuildingMaintenance.cs",
+          "src/OpenCiv2.Core/City/WonderEffects.cs",
+          "src/OpenCiv2.Core/Units/ApolloRevelation.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C08-buildings-and-wonders.md"
+    },
+    {
+      "family": "C",
+      "id": "C09",
+      "subject": "Capture and incited transfer: treasury share, Palace and wonders, population and building loss, tile and unit transfer, partisans and civil-war checks",
+      "title": "City capture and revolt",
+      "totengine": {
+        "basis": "capture_city runs the first part, the conquest advance, the production part and the partisans; the announcement part is ported without a caller and the per-type unit counts are not modelled (docs/evidence/README.md, Capture dispatcher follow-ups)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Capital relocation (#566)",
+          "docs/evidence/README.md#Capture effects (#566)",
+          "docs/evidence/README.md#Capture notices (#566)",
+          "docs/evidence/README.md#Capture partisans (#566)",
+          "docs/evidence/README.md#Capture production (#566)",
+          "docs/evidence/README.md#Capture units (#566)",
+          "docs/evidence/capital.json",
+          "docs/evidence/capture-effects.json",
+          "docs/evidence/capture-kernels.json",
+          "docs/evidence/capture-notices.json",
+          "docs/evidence/capture-partisans.json",
+          "docs/evidence/capture-production.json",
+          "docs/evidence/capture-units.json",
+          "docs/evidence/central-city.json",
+          "docs/evidence/civil-war.json",
+          "docs/evidence/incite.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          113
+        ],
+        "modules": [
+          "crates/engine/src/capital.rs",
+          "crates/engine/src/capture.rs",
+          "crates/engine/src/capture_effects.rs",
+          "crates/engine/src/capture_notices.rs",
+          "crates/engine/src/capture_partisans.rs",
+          "crates/engine/src/capture_production.rs",
+          "crates/engine/src/capture_units.rs",
+          "crates/engine/src/civil_war.rs",
+          "crates/engine/src/conquest_tech.rs",
+          "crates/engine/src/incite.rs"
+        ],
+        "probes_and_tests": [
+          "tools/capital_check.py",
+          "tools/capture_check.py",
+          "tools/capture_effects_check.py",
+          "tools/capture_notices_check.py",
+          "tools/capture_partisans_check.py",
+          "tools/capture_production_check.py",
+          "tools/capture_units_check.py",
+          "tools/central_city_check.py",
+          "tools/civil_war_check.py",
+          "tools/incite_check.py",
+          "tools/steal_pick_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "none for reuse; a whole native capture compared with the engine transition (issue #113)",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 20 families whose contract names C09: 0 implemented and 20 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/City/CityCapture.cs",
+          "src/OpenCiv2.Core/City/CapturePopulationLoss.cs",
+          "src/OpenCiv2.Core/City/CapturePartisans.cs",
+          "src/OpenCiv2.Core/City/CaptureProduction.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/C09-city-capture-and-revolt.md"
+    },
+    {
+      "family": "F",
+      "id": "F01",
+      "subject": "Integer and float arithmetic conventions, random sampling laws and reproducible replays",
+      "title": "Determinism and arithmetic",
+      "totengine": {
+        "basis": "rng.rs holds the runtime-verified LCG and the decoded rand_int; combat_install.rs replays six oracle battles bit-exact with the CRT generator seeded from the live original",
+        "difference_note": "the LCG, rand_int and the CRT rand() were decoded from ToT's executable only; MGE's generators and draw order were not compared, and the upstream deliberately does not require generator matching",
+        "evidence": [
+          "docs/evidence/README.md#T1-6 PRNG RUNTIME-VERIFIED (2026-11-03 night) — the original generator is in the engine",
+          "docs/evidence/README.md#T1-6 PRNG identified statically: Numerical-Recipes LCG at RVA 0x554a4f (2026-11-03 late)",
+          "docs/evidence/README.md#T1-6 the whole RNG *API* decoded from the binary (2026-11-03 night)",
+          "docs/evidence/ai-research-choice.json",
+          "docs/evidence/t1-6-combat-oracle.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "verified",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/campaign.rs",
+          "crates/engine/src/combat.rs",
+          "crates/engine/src/rng.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/ai_research_choice.rs",
+          "crates/engine/tests/combat_install.rs",
+          "crates/engine/tests/player_install.rs",
+          "crates/engine/tests/research_accounting_install.rs"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "an MGE observation of one seeded sequence if draw-for-draw parity is ever wanted; otherwise none",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 9 families whose contract names F01: 3 implemented and 6 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Base/Arithmetic.cs",
+          "src/OpenCiv2.Base/WrappingI32.cs",
+          "src/OpenCiv2.Base/Randomness/Choices.cs",
+          "src/OpenCiv2.Base/Randomness/Pcg32Source.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/F01-determinism-and-arithmetic.md"
+    },
+    {
+      "family": "F",
+      "id": "F02",
+      "subject": "State and invariants for units, cities, civilizations and the map: identities, slot reuse, stack order, home links, what is cached and what is authoritative",
+      "title": "Game state and invariants",
+      "totengine": {
+        "basis": "the live game uses the engine's own slot allocation and same-owner stack order; unit_create.rs, unit_place.rs, refresh.rs and stack_integrity.rs replay native contexts but no game code calls them",
+        "difference_note": "ToT's unit record carries a map index and the stack routines take the link table between ToT's maps, which MGE lacks; ToT's city record is 92 bytes against MGE's 88 (docs/evidence/editions/production-switch.json)",
+        "evidence": [
+          "docs/evidence/README.md#Stack integrity check (#566)",
+          "docs/evidence/README.md#Unit creation (#566)",
+          "docs/evidence/README.md#Unit placement (#566)",
+          "docs/evidence/README.md#Unit refresh (#566)",
+          "docs/evidence/editions/production-switch.json",
+          "docs/evidence/refresh.json",
+          "docs/evidence/stack-check.json",
+          "docs/evidence/stack-walk.json",
+          "docs/evidence/unit-allocation.json",
+          "docs/evidence/unit-create.json",
+          "docs/evidence/unit-place.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/allocation.rs",
+          "crates/engine/src/lib.rs",
+          "crates/engine/src/refresh.rs",
+          "crates/engine/src/stack_integrity.rs",
+          "crates/engine/src/stack_walk.rs",
+          "crates/engine/src/unit_create.rs",
+          "crates/engine/src/unit_place.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/city_destruction_install.rs",
+          "tools/allocation_check.py",
+          "tools/refresh_check.py",
+          "tools/stack_check_check.py",
+          "tools/stack_walk_check.py",
+          "tools/unit_create_check.py",
+          "tools/unit_place_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "none for reuse; the ported creation, placement, refresh and integrity kernels need a caller",
+        "reuse_potential": "low",
+        "tot_difference": "known-divergent"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 12 families whose contract names F02: 5 implemented and 7 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/State/Entities.cs",
+          "src/OpenCiv2.Core/State/EntityAllocation.cs",
+          "src/OpenCiv2.Core/State/GameState.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/F02-game-state-and-invariants.md"
+    },
+    {
+      "family": "F",
+      "id": "F03",
+      "subject": "Rules.txt parsing and typed rule values, defaults, cross-references, game options and custom rules",
+      "title": "Rules and configuration",
+      "totengine": {
+        "basis": "tools/crosscheck_rules.py keeps the Rust parser equal to ToTEngine's own Python probe on the installed Rules.txt (two of our parsers, not the original's reading); two of eleven game-option rows have an effect (coverage matrix, #610)",
+        "difference_note": "ToT's Rules.txt has sections with no step in the MGE loader's twelve: @UNITS_ADVANCED (the extended games' units) and @MAP_TRANSPORT_RELATIONSHIPS (links between ToT's maps); the parser reads ToT's files",
+        "evidence": [
+          "docs/evidence/README.md#Findings (verified)",
+          "docs/evidence/README.md#RG-1 findings (2026-11-02, eighth+tenth sessions — standard-game setup state)",
+          "docs/evidence/crosscheck-rules.json",
+          "docs/evidence/golden/rules.json",
+          "docs/evidence/rules-summary.json",
+          "docs/evidence/scenario-inventory-v1.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          567
+        ],
+        "modules": [
+          "crates/engine/src/research.rs",
+          "crates/engine/src/scenario.rs",
+          "crates/engine/src/tribes.rs",
+          "crates/tot-kit/src/labels.rs",
+          "crates/tot-kit/src/rules.rs",
+          "crates/totui/src/client/routes.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/research_install.rs",
+          "crates/engine/tests/scenario_dates_install.rs",
+          "crates/engine/tests/scenario_rules_install.rs",
+          "tools/crosscheck_rules.py",
+          "tools/totctl.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "diff the MGE and ToT Rules.txt section lists first; only shared sections can take upstream expectations",
+        "reuse_potential": "medium",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 52 families whose contract names F03: 19 implemented and 33 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Formats/Classic/RuleLoader.cs",
+          "src/OpenCiv2.Core/Rules/RuleInstaller.cs",
+          "src/OpenCiv2.Core/Rules/RuleNormalization.cs",
+          "src/OpenCiv2.Core/State/Preferences.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/F03-rules-and-configuration.md"
+    },
+    {
+      "family": "F",
+      "id": "F04",
+      "subject": "The turn-to-year calendar and the order of global, civilization, city and unit phases in a round",
+      "title": "Turn sequencing",
+      "totengine": {
+        "basis": "turn.rs states that civ scheduling, the initial transient city context and turn-event dispatch are engine policy; calendar.rs and the unit pass replay native vectors; import_resume_install.rs resumes a saved round at the turn-50 and turn-51 boundaries",
+        "difference_note": "the decoded pieces come from ToT; the round order that is engine policy has neither ToT nor MGE evidence",
+        "evidence": [
+          "docs/evidence/README.md#Controlled 50-turn city-phase sequence (#13)",
+          "docs/evidence/README.md#Integrated surface city phase and controlled full-round replay (#13)",
+          "docs/evidence/README.md#Round-end barbarian arrival phase (#83, partial)",
+          "docs/evidence/README.md#Turn-start movement refresh at the civ-2 turn-50 boundary (#turn-50 continuation)",
+          "docs/evidence/barbarians.json",
+          "docs/evidence/calendar.json",
+          "docs/evidence/city-phase.json",
+          "docs/evidence/city-round.json",
+          "docs/evidence/import-round-close.json",
+          "docs/evidence/import-turn-start-refresh.json",
+          "docs/evidence/import-turn52-round-close.json",
+          "docs/evidence/unit-orders.json",
+          "docs/evidence/unit-upkeep.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          95,
+          204
+        ],
+        "modules": [
+          "crates/engine/src/barbarians.rs",
+          "crates/engine/src/calendar.rs",
+          "crates/engine/src/city_phase.rs",
+          "crates/engine/src/turn.rs",
+          "crates/engine/src/unit_orders.rs",
+          "crates/engine/src/upkeep.rs",
+          "crates/engine/src/victory.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/barbarian_install.rs",
+          "crates/engine/tests/city_phase_install.rs",
+          "crates/engine/tests/import_resume_install.rs",
+          "crates/engine/tests/scenario_dates_install.rs",
+          "tools/barbarians_check.py",
+          "tools/calendar_check.py",
+          "tools/city_phase_check.py",
+          "tools/import_round_close_check.py",
+          "tools/import_turn_start_refresh_check.py",
+          "tools/unit_orders_check.py",
+          "tools/unit_upkeep_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a native trace of one ToT round against the upstream phase list before adopting its ordering",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 61 families whose contract names F04: 2 implemented and 59 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Calendar.cs",
+          "src/OpenCiv2.Core/GlobalTurn.cs",
+          "src/OpenCiv2.Core/City/CityPass.cs",
+          "src/OpenCiv2.Session/GlobalTurnOperation.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/F04-turn-sequencing.md"
+    },
+    {
+      "family": "F",
+      "id": "F05",
+      "subject": "New-game setup, tribe and leader choice, civilization creation, the start-site search and starting units",
+      "title": "Game setup and starting positions",
+      "totengine": {
+        "basis": "placement.rs replays three generated worlds draw for draw and new_civ.rs replays the start search; worldgen.rs says the world settings are engine design; docs/tracks/STATUS.md lists the rest of #567 open",
+        "difference_note": "ToT's wizard offers the Extended, Fantasy and Science fiction game types besides Original; the generator behind the world settings is ToTEngine's own",
+        "evidence": [
+          "docs/evidence/README.md#New civ initializer, slice B: the start-position search (#566)",
+          "docs/evidence/README.md#New civ initializer, slice C: placing the civ (#566)",
+          "docs/evidence/README.md#RG-2 reproducible new-game starts: the four entropy inputs (2026-11-04)",
+          "docs/evidence/README.md#RG-2 start placement DECODED, oracle-exact (2026-11-04)",
+          "docs/evidence/client-quick-start-v1.json",
+          "docs/evidence/import-research-trait-live.json",
+          "docs/evidence/new-civ-end.json",
+          "docs/evidence/new-civ.json",
+          "docs/evidence/palette-selector.json",
+          "docs/evidence/site-helpers.json",
+          "docs/evidence/start-position.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          567,
+          785,
+          787
+        ],
+        "modules": [
+          "crates/engine/src/new_civ.rs",
+          "crates/engine/src/newgame.rs",
+          "crates/engine/src/placement.rs",
+          "crates/engine/src/restart.rs",
+          "crates/engine/src/site.rs",
+          "crates/engine/src/tribes.rs",
+          "crates/engine/src/worldgen.rs",
+          "crates/totui/src/client/setup.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/generated_campaign_install.rs",
+          "tools/new_civ_check.py",
+          "tools/new_civ_end_check.py",
+          "tools/new_game_browser.cjs",
+          "tools/palette_selector_check.py",
+          "tools/research_trait_live_check.py",
+          "tools/site_helpers_check.py",
+          "tools/start_position_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a paired MGE/ToT observation of the start-site search on one map before reusing upstream expectations",
+        "reuse_potential": "medium",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 27 families whose contract names F05: 12 implemented and 15 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Session/WorldSetupOperations.cs",
+          "src/OpenCiv2.Session/PlayerSetup.cs",
+          "src/OpenCiv2.Core/StartingSites.cs",
+          "src/OpenCiv2.Core/AcceleratedStarts.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/F05-game-setup-and-starting-positions.md"
+    },
+    {
+      "family": "F",
+      "id": "F06",
+      "subject": "SAV, SCN and MP layouts: framing, records, versions, event blocks and state restoration",
+      "title": "Save, load and file formats",
+      "totengine": {
+        "basis": "sav.rs documents the proven 0x32 layout and keeps raw record bytes; there is no original-format writer (Save writes an engine checkpoint); 0x33 files are named as unsupported by the scenario preflight",
+        "difference_note": "ToT saves carry several maps and ToTPP adds a 0x33 variant, neither of which MGE's single-map formats have, and ToT's city record is 92 bytes against MGE's 88 (docs/evidence/editions/production-switch.json); the upstream codecs cannot be transplanted",
+        "evidence": [
+          "docs/evidence/README.md#Classic snapshot preparation and normalization (#197, 2026-11-20)",
+          "docs/evidence/README.md#Original save event trailer (#197)",
+          "docs/evidence/README.md#Saved-round and research-entry boundaries (#197, 2026-11-21)",
+          "docs/evidence/README.md#ToTPP 0x33 framing (#331)",
+          "docs/evidence/crosscheck-mp.json",
+          "docs/evidence/editions/production-switch.json",
+          "docs/evidence/import-dependencies.json",
+          "docs/evidence/import-event-state.json",
+          "docs/evidence/import-event-tail.json",
+          "docs/evidence/import-phase.json",
+          "docs/evidence/import-snapshot.json",
+          "docs/evidence/scenario-inventory-v1.json",
+          "docs/evidence/world-mp.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          183,
+          197,
+          198
+        ],
+        "modules": [
+          "crates/engine/src/human/checkpoint.rs",
+          "crates/engine/src/saved_knowledge.rs",
+          "crates/engine/src/scenario.rs",
+          "crates/engine/src/scenario/snapshot.rs",
+          "crates/tot-kit/src/mp.rs",
+          "crates/tot-kit/src/sav.rs",
+          "crates/totui/src/resources/original.rs",
+          "crates/totui/src/resources/original/inspection.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/import_resume_install.rs",
+          "crates/engine/tests/scenario_multimap_install.rs",
+          "tools/crosscheck_mp.py",
+          "tools/import_dependencies_check.py",
+          "tools/import_event_state_check.py",
+          "tools/import_event_tail_check.py",
+          "tools/import_phase_check.py",
+          "tools/import_snapshot_check.py",
+          "tools/scenario_inventory.py",
+          "tools/totctl.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a byte-level diff of the MGE and ToT record layouts per block before any codec idea is reused",
+        "reuse_potential": "low",
+        "tot_difference": "known-divergent"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 71 families whose contract names F06: 23 implemented and 48 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Formats/ClassicFiles.cs",
+          "src/OpenCiv2.Formats/ClassicRecords.cs",
+          "src/OpenCiv2.Formats/ClassicLive.cs",
+          "src/OpenCiv2.Session/ClassicGameFiles.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/F06-save-load-and-file-formats.md"
+    },
+    {
+      "family": "N",
+      "id": "N01",
+      "subject": "Multiplayer setup and lobby: finding a host, joining or resuming a game, lost players, moving the host",
+      "title": "Multiplayer session and lobby",
+      "totengine": {
+        "basis": "no file in crates/ implements original-peer networking: the only socket code is the loopback host crates/totui/src/client/browser.rs; coverage matrix rows GAME/Join Game, Set Password, Change Timer and Multiplayer Options are out-of-scope",
+        "difference_note": "ToT's own multiplayer protocol and lobby were never decoded; the browser client is a loopback host, not peer play",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "not-applicable",
+        "issues": [],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "decode ToT's wire format first; none of the upstream MGE frames applies",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 16 families whose contract names N01: 0 implemented and 16 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Session/HotseatGame.cs",
+          "src/OpenCiv2.Network/NetworkLobby.cs",
+          "src/OpenCiv2.Network/PeerTransport.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/N01-multiplayer-session-and-lobby.md"
+    },
+    {
+      "family": "N",
+      "id": "N02",
+      "subject": "Network messages, their dispatch, synchronization, state sections and checksums",
+      "title": "Network commands and state synchronization",
+      "totengine": {
+        "basis": "no file in crates/ implements original-peer networking: the only socket code is the loopback host crates/totui/src/client/browser.rs; coverage matrix rows GAME/Join Game, Set Password, Change Timer and Multiplayer Options are out-of-scope",
+        "difference_note": "ToT's own multiplayer protocol and lobby were never decoded; the browser client is a loopback host, not peer play",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "not-applicable",
+        "issues": [],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "decode ToT's wire format first; none of the upstream MGE frames applies",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 4 families whose contract names N02: 4 implemented and 0 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Network/Messages.cs",
+          "src/OpenCiv2.Network/Compression.cs",
+          "src/OpenCiv2.Network/Sections.cs"
+        ],
+        "status": "implemented"
+      },
+      "upstream_path": "docs/algorithms/N02-network-commands-and-state-synchronization.md"
+    },
+    {
+      "family": "N",
+      "id": "N03",
+      "subject": "Multiplayer phase state machines, turns in sequence or at once, timers and timeouts",
+      "title": "Multiplayer turn sequencing",
+      "totengine": {
+        "basis": "no file in crates/ implements original-peer networking: the only socket code is the loopback host crates/totui/src/client/browser.rs; coverage matrix rows GAME/Join Game, Set Password, Change Timer and Multiplayer Options are out-of-scope",
+        "difference_note": "ToT's own multiplayer protocol and lobby were never decoded; the browser client is a loopback host, not peer play",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "not-applicable",
+        "issues": [],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "decode ToT's wire format first; none of the upstream MGE frames applies",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 9 families whose contract names N03: 1 implemented and 8 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Session/TurnTimer.cs",
+          "src/OpenCiv2.Session/HotseatSession.cs",
+          "src/OpenCiv2.App/DesktopTurnTimer.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/N03-multiplayer-turn-sequencing.md"
+    },
+    {
+      "family": "N",
+      "id": "N04",
+      "subject": "Hotseat play: player roster, handoff, concealed views and turn transitions",
+      "title": "Hotseat and player handoff",
+      "totengine": {
+        "basis": "no file in crates/ implements original-peer networking: the only socket code is the loopback host crates/totui/src/client/browser.rs; coverage matrix rows GAME/Join Game, Set Password, Change Timer and Multiplayer Options are out-of-scope",
+        "difference_note": "ToT's own multiplayer protocol and lobby were never decoded; the browser client is a loopback host, not peer play The coverage matrix row FLOW/Hotseat play is missing and waits for an owner decision under #610.",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "not-applicable",
+        "issues": [
+          610
+        ],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "decode ToT's wire format first; none of the upstream MGE frames applies",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 41 families whose contract names N04: 6 implemented and 35 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/HotseatHandoff.cs",
+          "src/OpenCiv2.Session/HotseatRoundHost.cs",
+          "src/OpenCiv2.Session/HotseatSession.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/N04-hotseat-and-player-handoff.md"
+    },
+    {
+      "family": "N",
+      "id": "N05",
+      "subject": "The original-peer transport: stream framing, discovery, the handshake and partial I/O",
+      "title": "Transport and wire protocol",
+      "totengine": {
+        "basis": "no file in crates/ implements original-peer networking: the only socket code is the loopback host crates/totui/src/client/browser.rs; coverage matrix rows GAME/Join Game, Set Password, Change Timer and Multiplayer Options are out-of-scope",
+        "difference_note": "ToT's own multiplayer protocol and lobby were never decoded; the browser client is a loopback host, not peer play",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "not-applicable",
+        "issues": [],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "decode ToT's wire format first; none of the upstream MGE frames applies",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 3 families whose contract names N05: 3 implemented and 0 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Network/Discovery.cs",
+          "src/OpenCiv2.Network/PeerTransport.cs",
+          "src/OpenCiv2.Network/MessageInbox.cs"
+        ],
+        "status": "implemented"
+      },
+      "upstream_path": "docs/algorithms/N05-transport-and-wire-protocol.md"
+    },
+    {
+      "family": "P",
+      "id": "P01",
+      "subject": "Map selection, view and move actions and the identity of what a click targets",
+      "title": "Map projection and interaction",
+      "totengine": {
+        "basis": "client tests run the selection routes with installed resources under Xvfb and Chromium; edge and drag scrolling are missing (coverage matrix MAP-SCREEN/Edge and drag scrolling, #610)",
+        "difference_note": "the clients reproduce ToT's screens; ToT's info panel switches between its several maps and the Teleporter order, which MGE lacks, are not implemented; MGE's single map was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Go To (#562)",
+          "docs/evidence/README.md#Playable-client UI discovery (v0.11, second pass, #107)",
+          "docs/evidence/client-controls-v1.json",
+          "docs/evidence/client-selection-v1.json",
+          "docs/evidence/goto.json",
+          "docs/evidence/ui-discovery.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          610,
+          786
+        ],
+        "modules": [
+          "crates/engine/src/goto_list.rs",
+          "crates/totui/src/client/chrome.rs",
+          "crates/totui/src/client/mod.rs",
+          "crates/totui/src/client/selection.rs"
+        ],
+        "probes_and_tests": [
+          "crates/totui/src/client/tests.rs",
+          "tools/check_client_linux.py",
+          "tools/check_client_selection.py",
+          "tools/goto_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "a ToT reference capture of the map gestures before adapting upstream selection contracts",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 2 families whose contract names P01: 0 implemented and 2 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.App/Map/MapControl.cs",
+          "src/OpenCiv2.Query/MapProjection.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P01-map-projection-and-interaction.md"
+    },
+    {
+      "family": "P",
+      "id": "P02",
+      "subject": "Drawing the map: terrain, cities, units, improvements, visibility and the overview",
+      "title": "Map rendering and minimap",
+      "totengine": {
+        "basis": "the atlas is built from the installed ToT sheets and hashed (docs/evidence/client-atlas-v5.json); coverage matrix rows VIEW/Map Layout and VIEW/City Layout are missing (#568)",
+        "difference_note": "the clients draw ToT's own sheets and its city pictures by style and era; ToT's several maps are not drawn; MGE's art and layout were never compared",
+        "evidence": [
+          "docs/evidence/README.md#City pictures by style and era (#567)",
+          "docs/evidence/README.md#Improvement overlays (#560/#568)",
+          "docs/evidence/README.md#Palette routines and map selector (#566)",
+          "docs/evidence/client-artwork.json",
+          "docs/evidence/client-atlas-v5.json",
+          "docs/evidence/isotrident-fallback-v1.json",
+          "docs/evidence/palette-selector.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          568
+        ],
+        "modules": [
+          "crates/engine/src/map_select.rs",
+          "crates/engine/src/palette.rs",
+          "crates/totui/src/client/atlas.rs",
+          "crates/totui/src/client/chrome.rs",
+          "crates/totui/src/client/isotrident.rs",
+          "crates/totui/src/resources.rs"
+        ],
+        "probes_and_tests": [
+          "crates/totui/src/resources/tests.rs",
+          "tools/check_browser_paint.cjs",
+          "tools/palette_selector_check.py",
+          "tools/test_client_artwork.cjs"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "a ToT reference capture for each remaining layout difference (#568)",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 1 families whose contract names P02: 0 implemented and 1 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.MapRendering/MapPainter.cs",
+          "src/OpenCiv2.Query/MapProjection.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P02-map-rendering-and-minimap.md"
+    },
+    {
+      "family": "P",
+      "id": "P03",
+      "subject": "Reading graphics and other assets: formats, lookup and overrides, palettes, transparency and export",
+      "title": "Graphics and asset processing",
+      "totengine": {
+        "basis": "resources.rs states the profile, root BMP, root GIF order as explicit policy; twelve required files are captured by SHA-256 (docs/evidence/import-dependencies.json)",
+        "difference_note": "ToT's install carries two differently drawn sheet sets (root GIF and Original BMP) and the clients load the BMP ones; scenario asset lookup is the engine's stated policy and no editor export exists",
+        "evidence": [
+          "docs/evidence/README.md#First Original dependency capture (#197, 2026-11-20)",
+          "docs/evidence/README.md#Installed-art client prototype (#107, v0.11)",
+          "docs/evidence/client-artwork.json",
+          "docs/evidence/client-atlas-v5.json",
+          "docs/evidence/import-dependencies.json",
+          "docs/evidence/isotrident-fallback-v1.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [],
+        "modules": [
+          "crates/totui/src/client/atlas.rs",
+          "crates/totui/src/client/isotrident.rs",
+          "crates/totui/src/resources.rs",
+          "crates/totui/src/resources/original.rs"
+        ],
+        "probes_and_tests": [
+          "crates/totui/src/resources/tests.rs",
+          "tools/import_dependencies_check.py",
+          "tools/test_client_artwork.cjs",
+          "tools/test_prepare_isotrident.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "a decode of ToT's scenario asset lookup before reusing upstream routing rules",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 11 families whose contract names P03: 3 implemented and 8 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Formats/Graphics/ClassicAssetSheet.cs",
+          "src/OpenCiv2.Formats/Graphics/ClassicAssetFile.cs",
+          "src/OpenCiv2.Formats/Graphics/ClassicPixelEditor.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P03-graphics-and-asset-processing.md"
+    },
+    {
+      "family": "P",
+      "id": "P04",
+      "subject": "Interface text: label tables, substitutions, quantities and the choices a dialog offers",
+      "title": "Text and dialogs",
+      "totengine": {
+        "basis": "labels.rs reads Labels.txt and calendar.rs holds the native date formatter; the population figure is native at every size (docs/evidence/population-text.json); dialog titles differ (#568) and event TEXT boxes are partial (#350)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#City population figure (#463)",
+          "docs/evidence/README.md#Scenario dates and labels (#330)",
+          "docs/evidence/calendar.json",
+          "docs/evidence/population-text.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          350,
+          568
+        ],
+        "modules": [
+          "crates/engine/src/calendar.rs",
+          "crates/engine/src/city_info.rs",
+          "crates/engine/src/human/reports.rs",
+          "crates/tot-kit/src/labels.rs",
+          "crates/totui/src/client/mod.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/scenario_dates_install.rs",
+          "crates/totui/src/client/tests.rs",
+          "tools/population_text_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "a ToT observation of each substitution used by events before reusing upstream grammar",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 16 families whose contract names P04: 3 implemented and 13 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Formats/Classic/TextExpansion.cs",
+          "src/OpenCiv2.Formats/Classic/DialogResource.cs",
+          "src/OpenCiv2.Core/Rules/LabelCatalog.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P04-text-and-dialogs.md"
+    },
+    {
+      "family": "P",
+      "id": "P05",
+      "subject": "Menus, keys and clicks: which commands exist, who may give them and when they are accepted",
+      "title": "Input and command dispatch",
+      "totengine": {
+        "basis": "every original Menu.txt entry has a row and every missing or partial row an issue (tools/coverage_matrix_check.py); the input routes are driven by real input on SDL and Chromium; seventeen Cheat and three Map entries are missing (#568)",
+        "difference_note": "menus and keys follow ToT's Menu.txt, which has the Teleporter order and the Map menu that MGE lacks; ToT's Cheat and Map menus are not implemented and MGE's bindings were never compared",
+        "evidence": [
+          "docs/evidence/README.md#Client input and reconnect follow-ups (#176–#179)",
+          "docs/evidence/README.md#Playable-client control corrections (v0.13 preparation)",
+          "docs/evidence/README.md#Post-v0.13 asynchronous browser focus ordering",
+          "docs/evidence/README.md#Revised client selection contract implementation",
+          "docs/evidence/client-controls-v1.json",
+          "docs/evidence/client-focus-order-v1.json",
+          "docs/evidence/client-input-recovery-v1.json",
+          "docs/evidence/client-input-route-v1.json",
+          "docs/evidence/client-input-route-v2.json",
+          "docs/evidence/client-input-route-v3.json",
+          "docs/evidence/client-selection-v1.json",
+          "docs/evidence/playable-client-checks.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          610,
+          568,
+          786,
+          501
+        ],
+        "modules": [
+          "crates/engine/src/human.rs",
+          "crates/engine/src/player.rs",
+          "crates/totui/src/client/browser.rs",
+          "crates/totui/src/client/chrome.rs",
+          "crates/totui/src/client/desktop.rs",
+          "crates/totui/src/client/mod.rs"
+        ],
+        "probes_and_tests": [
+          "crates/totui/src/client/tests.rs",
+          "tools/check_browser_order.cjs",
+          "tools/check_city_gesture_races.cjs",
+          "tools/check_client_linux.py",
+          "tools/check_client_selection.py",
+          "tools/coverage_matrix_check.py",
+          "tools/test_coverage_matrix.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "the installed Menu.txt check (tools/coverage_matrix_check.py) before adapting upstream bindings",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 21 families whose contract names P05: 3 implemented and 18 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Session/LocalGameplaySession.cs",
+          "src/OpenCiv2.Session/PlayerMovementCommands.cs",
+          "src/OpenCiv2.App/DesktopMenuActions.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P05-input-and-command-dispatch.md"
+    },
+    {
+      "family": "P",
+      "id": "P06",
+      "subject": "The city window: values, worker and production commands, buying, selling and its look",
+      "title": "City interface",
+      "totengine": {
+        "basis": "coverage matrix rows under City window are done from v0.13 to v0.29; the production advice text of the original is not ported (none found in crates/)",
+        "difference_note": "the window was built from ToT captures (stone panels, city pictures by style and era); MGE's city screen was never compared",
+        "evidence": [
+          "docs/evidence/README.md#City information panel study and happiness stages (v0.15 work)",
+          "docs/evidence/README.md#City production arithmetic and confirmed transactions (v0.14 work)",
+          "docs/evidence/README.md#City rename, unit popup and Game Options (#561, #610)",
+          "docs/evidence/README.md#City window icons (#568)",
+          "docs/evidence/city-citizens-v1.json",
+          "docs/evidence/city-double-click-v1.json",
+          "docs/evidence/city-panels-study-v1.json",
+          "docs/evidence/city-production-v1.json",
+          "docs/evidence/client-city-panels-v1.json",
+          "docs/evidence/client-city-production-v1.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          568,
+          610
+        ],
+        "modules": [
+          "crates/engine/src/citizens.rs",
+          "crates/engine/src/city_info.rs",
+          "crates/engine/src/city_production.rs",
+          "crates/totui/src/client/city.rs",
+          "crates/totui/src/client/city_panels.rs"
+        ],
+        "probes_and_tests": [
+          "crates/totui/src/client/tests.rs",
+          "tools/check_city_open.py",
+          "tools/check_city_panels.py",
+          "tools/citizens_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "a ToT reference capture for the remaining layout differences (#568)",
+        "reuse_potential": "low",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 12 families whose contract names P06: 1 implemented and 11 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.App/CityManagementView.cs",
+          "src/OpenCiv2.Contracts/CityManagementReport.cs",
+          "src/OpenCiv2.Core/City/ProductionAdviceText.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P06-city-interface.md"
+    },
+    {
+      "family": "P",
+      "id": "P07",
+      "subject": "Advisors and reports: values, ranks, what each player may see, and history",
+      "title": "Advisors, reports and history",
+      "totengine": {
+        "basis": "power and statistics replay native vectors; coverage matrix lists F1, F4, F5, F7, F8, F9 and F11 and F6 done, F2 and F3 partial, F12, the Casualty Timeline and Chat with Kings missing",
+        "difference_note": "report rows are the engine's own views over ToT-decoded statistics; the original report formulas of either game were not decoded",
+        "evidence": [
+          "docs/evidence/README.md#Runtime city statistics and power ranking (#79/#83/#89)",
+          "docs/evidence/city-statistics.json",
+          "docs/evidence/client-reports-route-v1.json",
+          "docs/evidence/diplomacy-peace.json",
+          "docs/evidence/power.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          202,
+          200,
+          610
+        ],
+        "modules": [
+          "crates/engine/src/human/diplomacy.rs",
+          "crates/engine/src/human/reports.rs",
+          "crates/engine/src/power.rs",
+          "crates/engine/src/statistics.rs",
+          "crates/totui/src/client/reports.rs",
+          "crates/totui/src/client/science.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/power_install.rs",
+          "crates/totui/src/client/tests.rs",
+          "tools/power_check.py",
+          "tools/statistics_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "a native probe of ToT's report totals before reusing upstream report preparation",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 19 families whose contract names P07: 1 implemented and 18 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/AdvisorReports.cs",
+          "src/OpenCiv2.Contracts/AdvisorReports.cs",
+          "src/OpenCiv2.Core/PowerHistory.cs",
+          "src/OpenCiv2.Core/DiplomaticReports.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P07-advisors-reports-and-history.md"
+    },
+    {
+      "family": "P",
+      "id": "P08",
+      "subject": "The Civilopedia: rule facts, descriptions, and technology links",
+      "title": "Civilopedia and technology tree",
+      "totengine": {
+        "basis": "pedia.rs reads Describe.txt of the selected profile and pedia_inventory.py records the structure of every installed file; seven Pedia menu entries are done and About Test of Time is missing (#202)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Civilopedia text structure (#201)",
+          "docs/evidence/client-pedia-route-v1.json",
+          "docs/evidence/client-scenario-reference-route-v1.json",
+          "docs/evidence/pedia-structure-v1.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          202
+        ],
+        "modules": [
+          "crates/tot-kit/src/pedia.rs",
+          "crates/totui/src/client/pedia.rs"
+        ],
+        "probes_and_tests": [
+          "crates/totui/src/client/tests.rs",
+          "tools/pedia_inventory.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "a check that each ToT-only rule fact has a source before reusing upstream fact tables",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 13 families whose contract names P08: 1 implemented and 12 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Formats/Classic/EncyclopediaContent.cs",
+          "src/OpenCiv2.Query/EncyclopediaRuleFacts.cs",
+          "src/OpenCiv2.Session/EncyclopediaPages.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P08-civilopedia-and-technology-tree.md"
+    },
+    {
+      "family": "P",
+      "id": "P09",
+      "subject": "The council's opinions and the throne room",
+      "title": "Council and throne room",
+      "totengine": {
+        "basis": "a search for council and throne in crates/ finds no file; the coverage matrix has no row for it because Menu.txt has no entry",
+        "difference_note": "no council or throne-room code exists; ToT's council text and throne art were never inspected",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "missing",
+        "issues": [],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "inspect ToT's council and throne resources first; the upstream reads MGE's",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 9 families whose contract names P09: 1 implemented and 8 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/ThroneProgress.cs",
+          "src/OpenCiv2.Core/CouncilOpinions.cs",
+          "src/OpenCiv2.Session/CouncilOperation.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P09-council-and-throne-room.md"
+    },
+    {
+      "family": "P",
+      "id": "P10",
+      "subject": "Sound, music, video and animation tied to game events",
+      "title": "Audio, video and animation",
+      "totengine": {
+        "basis": "events.rs parses PLAYCDTRACK, PLAYWAVEFILE and PLAYAVIFILE as actions that change no state; the coverage matrix lists GAME/Pick Music and FLOW/Sound effects as missing (#322)",
+        "difference_note": "ToT ships its own WAV and AVI set; neither was decoded, and the ending screen shows no video",
+        "evidence": [
+          "docs/evidence/README.md#Ending a game (#97)",
+          "docs/evidence/original-victory-clients.json"
+        ],
+        "evidence_quality": "none",
+        "implementation": "missing",
+        "issues": [
+          322
+        ],
+        "modules": [
+          "crates/engine/src/effects.rs",
+          "crates/engine/src/events.rs",
+          "crates/totui/src/client/ending.rs"
+        ],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "decode ToT's sound and video files before reusing upstream playback paths, which read MGE media",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 10 families whose contract names P10: 2 implemented and 8 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Formats/WaveAudio.cs",
+          "src/OpenCiv2.Platform.Native/NativeVideoDecoder.cs",
+          "src/OpenCiv2.Desktop/DesktopMusicPlayback.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/P10-audio-video-and-animation.md"
+    },
+    {
+      "family": "S",
+      "id": "S01",
+      "subject": "Scenario parameters, briefing, the choice of human civilizations and continuation after loading",
+      "title": "Scenario loading and parameters",
+      "totengine": {
+        "basis": "scenario.rs calls the entry experimental and lists every gap in a preflight; the saved-view kernels run only in the experimental import path; parameter effects other than dates are not applied",
+        "difference_note": "ToT scenarios can span several maps and ship their own rule files, labels and dates; ToTPP adds Lua; the experimental entry is not an admitted profile",
+        "evidence": [
+          "docs/evidence/README.md#Saved round position (2026-11-19, #197)",
+          "docs/evidence/README.md#Scenario corpus inspection (milestone 15)",
+          "docs/evidence/README.md#Scenario source recovery through both clients (#371)",
+          "docs/evidence/import-pending-choice.json",
+          "docs/evidence/import-phase.json",
+          "docs/evidence/import-saved-view.json",
+          "docs/evidence/import-snapshot.json",
+          "docs/evidence/import-unit-setup.json",
+          "docs/evidence/scenario-inventory-v1.json",
+          "docs/evidence/scenario-source-recovery.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          183,
+          197,
+          198
+        ],
+        "modules": [
+          "crates/engine/src/human/initializer.rs",
+          "crates/engine/src/human/saved_view.rs",
+          "crates/engine/src/scenario.rs",
+          "crates/totui/src/client/scenario.rs",
+          "crates/totui/src/resources/original/inspection.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/import_resume_install.rs",
+          "crates/engine/tests/scenario_dates_install.rs",
+          "crates/engine/tests/scenario_rules_install.rs",
+          "tools/check_scenario_recovery.py",
+          "tools/import_pending_choice_check.py",
+          "tools/import_phase_check.py",
+          "tools/import_saved_view_check.py",
+          "tools/import_snapshot_check.py",
+          "tools/import_unit_setup_check.py",
+          "tools/scenario_inventory.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "map ToT's scenario parameter block against the upstream consumer list before reusing its parameter rules",
+        "reuse_potential": "medium",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 17 families whose contract names S01: 1 implemented and 16 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Session/ScenarioBriefingSetup.cs",
+          "src/OpenCiv2.Session/ScenarioPlayerSetup.cs",
+          "src/OpenCiv2.Session/ScenarioLocalSetup.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/S01-scenario-loading-and-parameters.md"
+    },
+    {
+      "family": "S",
+      "id": "S02",
+      "subject": "The macro-event language: triggers, actions, matching order, one-shot consumption and the mutations actions cause",
+      "title": "Event language and execution",
+      "totengine": {
+        "basis": "events.rs fires eight trigger kinds and effects.rs applies seven state-changing actions (text, track, video and wonder flags change nothing); the scenario preflight names the deviations (unsupported triggers, DELAY with Randomize, unplayed media, NOSCHISM) but still says that a human party's MAKEAGGRESSION consequences are not modelled and that the engine never runs a civil war, although effects.rs and capital.rs run both; crates/engine/tests/events_install.rs fires FallRome's Events.txt against the booted scenario with the install",
+        "difference_note": "ToTPP adds Lua events, which the upstream does not cover and ToTEngine does not host; which of ToT's macro commands MGE lacks was not checked",
+        "evidence": [
+          "docs/evidence/README.md#Original save event trailer (#197)",
+          "docs/evidence/README.md#T0-7 findings (2026-11-02, sixth session — 0x33 tail framing)",
+          "docs/evidence/import-event-state.json",
+          "docs/evidence/import-event-tail.json",
+          "docs/evidence/scenario-source-recovery.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          16,
+          183,
+          782
+        ],
+        "modules": [
+          "crates/engine/src/cascade.rs",
+          "crates/engine/src/effects.rs",
+          "crates/engine/src/events.rs",
+          "crates/engine/src/treaty_break.rs",
+          "crates/tot-kit/src/events.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/events_install.rs",
+          "tools/check_scenario_recovery.py",
+          "tools/import_event_state_check.py",
+          "tools/import_event_tail_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the one-time event experiment of #782 on a ToT scenario before any upstream trigger rule is adopted",
+        "reuse_potential": "high",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 55 families whose contract names S02: 2 implemented and 53 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Formats/Classic/EventParser.cs",
+          "src/OpenCiv2.Core/ScenarioTriggers.cs",
+          "src/OpenCiv2.Core/ScenarioDispatcher.cs",
+          "src/OpenCiv2.Core/ScenarioActions.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/S02-event-language-and-execution.md"
+    },
+    {
+      "family": "S",
+      "id": "S03",
+      "subject": "The cheat and world editors: commands that change terrain, units, cities, civilizations, money and scenario state, and scenario writing",
+      "title": "World and scenario editors",
+      "totengine": {
+        "basis": "the coverage matrix lists seventeen CHEAT and three MAP entries as missing; crates/totctl/src/main.rs and tools/scenario_inventory.py offer read-only inspection, not editing",
+        "difference_note": "ToT's menus include the Map menu for its several maps and the Teleporter order, which MGE lacks; no capture of ToT's cheat and map menus exists yet",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "missing",
+        "issues": [
+          183,
+          208,
+          568
+        ],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "a reference capture of ToT's Cheat and Map menus (#568) before adapting upstream editor contracts",
+        "reuse_potential": "medium",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 47 families whose contract names S03: 1 implemented and 46 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/WorldControlEditor.cs",
+          "src/OpenCiv2.Core/WorldObjectEditor.cs",
+          "src/OpenCiv2.Core/CivilizationEditor.cs",
+          "src/OpenCiv2.Core/TechnologyEditor.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/S03-world-and-scenario-editors.md"
+    },
+    {
+      "family": "S",
+      "id": "S04",
+      "subject": "The rule and asset editors: editing terrain, unit, building, technology, tribe and cosmic rules and their art and sound",
+      "title": "Rules and asset editors",
+      "totengine": {
+        "basis": "no rule or asset editor exists in crates/; tools/prepare_isotrident.py prepares the fallback art pack; issue #208 says a full graphical editor is a later package",
+        "difference_note": "ToT's rule files have sections MGE lacks, so an editor must cover the ToT tables; none exists",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "missing",
+        "issues": [
+          183,
+          208,
+          567
+        ],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "a field inventory of ToT's Rules.txt before adapting upstream editor contracts",
+        "reuse_potential": "medium",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 44 families whose contract names S04: 2 implemented and 42 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/AdvanceRuleEditor.cs",
+          "src/OpenCiv2.Formats/Classic/UnitRuleEditor.cs",
+          "src/OpenCiv2.Core/TerrainRuleEditor.cs",
+          "src/OpenCiv2.Formats/Classic/RuleWriter.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/S04-rules-and-asset-editors.md"
+    },
+    {
+      "family": "U",
+      "id": "U01",
+      "subject": "Unit allocation, creation and deletion, stack placement and order, cargo groups, home links and slot lifetime",
+      "title": "Unit lifecycle and stacks",
+      "totengine": {
+        "basis": "the live game uses the engine's own slot allocation and stack order; the kernels replay native contexts (docs/evidence/unit-create.json, docs/evidence/unit-place.json) and the unit pass of a capture is checked against its kernel on 600 worlds",
+        "difference_note": "ToT's unit record carries a map index and the stack routines take the multi-map link table; the engine keeps one map",
+        "evidence": [
+          "docs/evidence/README.md#Stack walkers and sums (#560, #561, #114)",
+          "docs/evidence/README.md#Unit creation (#566)",
+          "docs/evidence/README.md#Unit placement (#566)",
+          "docs/evidence/README.md#Unit refresh (#566)",
+          "docs/evidence/refresh.json",
+          "docs/evidence/sea-transport.json",
+          "docs/evidence/stack-check.json",
+          "docs/evidence/stack-walk.json",
+          "docs/evidence/unit-allocation.json",
+          "docs/evidence/unit-create.json",
+          "docs/evidence/unit-loss.json",
+          "docs/evidence/unit-place.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/allocation.rs",
+          "crates/engine/src/losses.rs",
+          "crates/engine/src/refresh.rs",
+          "crates/engine/src/stack_integrity.rs",
+          "crates/engine/src/stack_walk.rs",
+          "crates/engine/src/transport.rs",
+          "crates/engine/src/unit_create.rs",
+          "crates/engine/src/unit_place.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/city_destruction_install.rs",
+          "tools/allocation_check.py",
+          "tools/refresh_check.py",
+          "tools/sea_transport_check.py",
+          "tools/stack_check_check.py",
+          "tools/stack_walk_check.py",
+          "tools/unit_create_check.py",
+          "tools/unit_loss_check.py",
+          "tools/unit_place_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "none for reuse; the ported creation, placement, refresh and integrity kernels need a caller",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 60 families whose contract names U01: 4 implemented and 56 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Units/StackOperations.cs",
+          "src/OpenCiv2.Core/Units/UnitCreation.cs",
+          "src/OpenCiv2.Core/Units/Deletion.cs",
+          "src/OpenCiv2.Core/Units/UnitCargo.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/U01-unit-lifecycle-and-stacks.md"
+    },
+    {
+      "family": "U",
+      "id": "U02",
+      "subject": "Movement allowance, step cost, terrain and domain legality, zones of control, treaty limits and what a step triggers",
+      "title": "Movement and zones of control",
+      "totengine": {
+        "basis": "the move routine 0x54c69b was executed on 800 to 1,500 contexts per probe; the zone-of-control query itself is the engine's test (0x56b307 is not ported) and its refusal is checked only in native zone contexts (docs/evidence/import-opponent-zone.json)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; ToT's step routine also serves teleporters and other maps, branches that are not ported",
+        "evidence": [
+          "docs/evidence/README.md#Incident check (#564)",
+          "docs/evidence/README.md#T1-3 movement (2026-11-02 night): Rules columns + kernel",
+          "docs/evidence/README.md#Treaties in a step (#564)",
+          "docs/evidence/air-units.json",
+          "docs/evidence/go-home.json",
+          "docs/evidence/import-opponent-zone.json",
+          "docs/evidence/import-turn51-civ5-exhaustion.json",
+          "docs/evidence/incident.json",
+          "docs/evidence/movement-allowance.json",
+          "docs/evidence/sea-transport.json",
+          "docs/evidence/treaty-move.json",
+          "docs/evidence/unit-loss.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          563,
+          564
+        ],
+        "modules": [
+          "crates/engine/src/air.rs",
+          "crates/engine/src/go_home.rs",
+          "crates/engine/src/incident.rs",
+          "crates/engine/src/losses.rs",
+          "crates/engine/src/movement.rs",
+          "crates/engine/src/transport.rs",
+          "crates/engine/src/treatymove.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/combat_install.rs",
+          "tools/air_units_check.py",
+          "tools/go_home_check.py",
+          "tools/import_opponent_zone_check.py",
+          "tools/import_turn51_civ5_exhaustion_check.py",
+          "tools/incident_check.py",
+          "tools/movement_allowance_check.py",
+          "tools/sea_transport_check.py",
+          "tools/treaty_move_check.py",
+          "tools/unit_loss_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream U02 cases beside the ToT move vectors on shared terrain",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 28 families whose contract names U02: 1 implemented and 27 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Units/UnitMovement.cs",
+          "src/OpenCiv2.Core/Units/LandMovement.cs",
+          "src/OpenCiv2.Core/Units/SpatialControl.cs",
+          "src/OpenCiv2.Core/Units/MovementDispatcher.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/U02-movement-and-zones-of-control.md"
+    },
+    {
+      "family": "U",
+      "id": "U03",
+      "subject": "The route search and its cached cost map, the Go To step finder, coarse-region waypoints and road connections",
+      "title": "Pathfinding and goto",
+      "totengine": {
+        "basis": "pathfinder.rs, step_finder.rs and region.rs replay native searches (1,566 searches and 1,670 fallback queries) and the human's Go To calls them; the coverage matrix says AI routes across the map seam remain",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Capital road/rail connections DECODED (#84, 2026-11-04)",
+          "docs/evidence/README.md#Coarse regions and the Go To fallback (#562)",
+          "docs/evidence/README.md#Go To step finder (#562, #564)",
+          "docs/evidence/README.md#Pathfinder (#562, #564)",
+          "docs/evidence/connections.json",
+          "docs/evidence/goto.json",
+          "docs/evidence/gotostep.json",
+          "docs/evidence/pathfinder.json",
+          "docs/evidence/region.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "verified",
+        "issues": [
+          562
+        ],
+        "modules": [
+          "crates/engine/src/connections.rs",
+          "crates/engine/src/goto.rs",
+          "crates/engine/src/goto_list.rs",
+          "crates/engine/src/pathfinder.rs",
+          "crates/engine/src/region.rs",
+          "crates/engine/src/step_finder.rs",
+          "crates/totui/src/client/paths.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/connections_install.rs",
+          "tools/connections_check.py",
+          "tools/goto_check.py",
+          "tools/gotostep_check.py",
+          "tools/pathfinder_check.py",
+          "tools/region_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the 48 x 48 cost-map budget on ToT's largest maps beside the upstream bounded distance query",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 12 families whose contract names U03: 1 implemented and 11 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/LocalPathfinding.cs",
+          "src/OpenCiv2.Core/CoarsePathfinding.cs",
+          "src/OpenCiv2.Core/Units/UnitGoto.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/U03-pathfinding-and-goto.md"
+    },
+    {
+      "family": "U",
+      "id": "U04",
+      "subject": "The active unit and its orders: fortify, sentry, disband, home city, wake-ups, the reset at the start of a turn, automation",
+      "title": "Unit orders and activation",
+      "totengine": {
+        "basis": "unit_orders.rs and upkeep.rs replay native vectors; automate.rs ports the command but an automated unit does nothing (coverage matrix ORDERS/Automate Settler is missing and links the closed #560); the human unit loop kernel is unwired",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Automate Settler (#560)",
+          "docs/evidence/README.md#Standing unit orders (#561)",
+          "docs/evidence/README.md#The human player's unit loop (`0x473127`), wait loop (`0x4734b9`) and turn (`0x47355b`)",
+          "docs/evidence/README.md#Turn-start unit upkeep (#564)",
+          "docs/evidence/ai-human-loop.json",
+          "docs/evidence/ai-human-turn.json",
+          "docs/evidence/automate.json",
+          "docs/evidence/go-home.json",
+          "docs/evidence/import-wait.json",
+          "docs/evidence/unit-fuel-panel.json",
+          "docs/evidence/unit-orders.json",
+          "docs/evidence/unit-upkeep.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          561
+        ],
+        "modules": [
+          "crates/engine/src/ai_ferry/human_loop.rs",
+          "crates/engine/src/automate.rs",
+          "crates/engine/src/go_home.rs",
+          "crates/engine/src/goto.rs",
+          "crates/engine/src/unit_orders.rs",
+          "crates/engine/src/upkeep.rs",
+          "crates/totui/src/client/selection.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/import_resume_install.rs",
+          "tools/ai_human_loop_check.py",
+          "tools/ai_human_turn_check.py",
+          "tools/automate_check.py",
+          "tools/go_home_check.py",
+          "tools/import_wait_check.py",
+          "tools/unit_fuel_panel_check.py",
+          "tools/unit_orders_check.py",
+          "tools/unit_upkeep_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a ToT observation of one automated settler before reusing upstream automation rules",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 37 families whose contract names U04: 1 implemented and 36 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Units/UnitSelection.cs",
+          "src/OpenCiv2.Core/Units/UnitPlayerOrders.cs",
+          "src/OpenCiv2.Core/Units/UnitTurnReset.cs",
+          "src/OpenCiv2.Core/Units/ActiveUnitCycle.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/U04-unit-orders-and-activation.md"
+    },
+    {
+      "family": "U",
+      "id": "U05",
+      "subject": "Sea transport, aircraft fuel and bases, Trireme loss, airlift and paradrop",
+      "title": "Transport and special movement",
+      "totengine": {
+        "basis": "transport.rs, air.rs and airdrop.rs replay native vectors (800 to 2,000 contexts each); the AI city-production airlift is not ported; coverage matrix MECH/Air fuel and range is partial (#564)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; teleporters between ToT's maps are not ported (the engine has one map)",
+        "evidence": [
+          "docs/evidence/README.md#Air units (#564)",
+          "docs/evidence/README.md#Airlift and Paradrop (#564)",
+          "docs/evidence/README.md#Sea transport (#563)",
+          "docs/evidence/README.md#Unit losses (#563)",
+          "docs/evidence/ai-paradrop.json",
+          "docs/evidence/air-units.json",
+          "docs/evidence/airlift-paradrop.json",
+          "docs/evidence/import-naval-arrival.json",
+          "docs/evidence/sea-transport.json",
+          "docs/evidence/unit-loss.json",
+          "docs/evidence/unit-upkeep.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          563,
+          564
+        ],
+        "modules": [
+          "crates/engine/src/air.rs",
+          "crates/engine/src/airdrop.rs",
+          "crates/engine/src/losses.rs",
+          "crates/engine/src/transport.rs",
+          "crates/engine/src/upkeep.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/combat_install.rs",
+          "tools/ai_paradrop_check.py",
+          "tools/air_units_check.py",
+          "tools/airlift_paradrop_check.py",
+          "tools/import_naval_arrival_check.py",
+          "tools/sea_transport_check.py",
+          "tools/unit_loss_check.py",
+          "tools/unit_upkeep_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream U05 cases beside the ToT airlift and paradrop vectors",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 15 families whose contract names U05: 0 implemented and 15 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Units/TransportMovement.cs",
+          "src/OpenCiv2.Core/Units/PlayerAirlift.cs",
+          "src/OpenCiv2.Core/Units/Paradrop.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/U05-transport-and-special-movement.md"
+    },
+    {
+      "family": "U",
+      "id": "U06",
+      "subject": "Attack eligibility, defender choice, strengths, hit points and firepower, damage rounds, promotion, stack losses and what follows a win",
+      "title": "Combat and veterancy",
+      "totengine": {
+        "basis": "combat.rs replays six oracle battles bit-exact; losses.rs replays 1,300 native contexts; the post-victory reinforcement 0x540f35 is ported (docs/evidence/reinforce.json) but no battle code calls it",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; unpatched ToT kills a beaten unit's stack as MGE does, while the ToTPP option NoStackKills differs",
+        "evidence": [
+          "docs/evidence/README.md#Combat defence context and stable casualty slots (v0.8.0)",
+          "docs/evidence/README.md#Reinforcement (#564)",
+          "docs/evidence/README.md#T1-6 combat round formula DECODED and oracle-exact (2026-11-03, late night)",
+          "docs/evidence/combat-defense.json",
+          "docs/evidence/combat-land.json",
+          "docs/evidence/helicopter-capture.json",
+          "docs/evidence/missile-strike.json",
+          "docs/evidence/production-veterans.json",
+          "docs/evidence/reinforce.json",
+          "docs/evidence/t1-6-combat-oracle.json",
+          "docs/evidence/unit-loss.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/air.rs",
+          "crates/engine/src/combat.rs",
+          "crates/engine/src/losses.rs",
+          "crates/engine/src/reinforce.rs",
+          "crates/engine/src/treatymove.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/combat_install.rs",
+          "tools/combat_defense_check.py",
+          "tools/combat_land_check.py",
+          "tools/helicopter_capture_check.py",
+          "tools/missile_strike_check.py",
+          "tools/reinforce_check.py",
+          "tools/unit_loss_check.py",
+          "tools/veteran_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream U06 cases beside the ToT battle vectors on shared unit types",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 10 families whose contract names U06: 0 implemented and 10 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Units/CombatPreparation.cs",
+          "src/OpenCiv2.Core/Units/CombatRounds.cs",
+          "src/OpenCiv2.Core/Units/CombatExecution.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/U06-combat-and-veterancy.md"
+    },
+    {
+      "family": "U",
+      "id": "U07",
+      "subject": "Nuclear strikes and blasts: interception, unit and city damage, fallout and diplomatic effects",
+      "title": "Nuclear attacks",
+      "totengine": {
+        "basis": "nuclear.rs replays 2,000 native contexts of the blast 0x540a13; the per-pair counter cleared after a detonation and the interception message are not modelled; a missile's nuclear strike is reached only as an ordinary step, while the Spy's Plant Nuclear Device is a menu mission",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Missile strike (#564, #566)",
+          "docs/evidence/README.md#Nuclear detonation (#566)",
+          "docs/evidence/README.md#Plant Nuclear Device (#566)",
+          "docs/evidence/missile-strike.json",
+          "docs/evidence/nuclear.json",
+          "docs/evidence/plant-nuclear.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          564
+        ],
+        "modules": [
+          "crates/engine/src/air.rs",
+          "crates/engine/src/diplomat.rs",
+          "crates/engine/src/nuclear.rs"
+        ],
+        "probes_and_tests": [
+          "tools/missile_strike_check.py",
+          "tools/nuclear_check.py",
+          "tools/plant_nuclear_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream U07 cases beside the ToT blast vectors",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 11 families whose contract names U07: 0 implemented and 11 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/NuclearEffects.cs",
+          "src/OpenCiv2.Core/PollutionPlacement.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/U07-nuclear-attacks.md"
+    },
+    {
+      "family": "V",
+      "id": "V01",
+      "subject": "Civilization creation and reset, elimination and restart by a new tribe, and the civil-war split",
+      "title": "Civilization lifecycle and civil war",
+      "totengine": {
+        "basis": "civil_war.rs replays 2,000 native contexts and a Palace capture runs it; in a civil war the civ creation runs only its state slice and names and notices are not modelled, NOSCHISM does not prevent it, and the scenario preflight still says the engine never runs a civil war; docs/tracks/STATUS.md lists the plain game loop's missing player for a civil-war civ",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Civil war (#566)",
+          "docs/evidence/README.md#Ending a game (#97)",
+          "docs/evidence/README.md#Hosting the civil war's new civ (#566)",
+          "docs/evidence/central-city.json",
+          "docs/evidence/civil-war.json",
+          "docs/evidence/new-civ-end.json",
+          "docs/evidence/new-civ.json",
+          "docs/evidence/original-victory.json",
+          "docs/evidence/start-position.json",
+          "docs/evidence/victory.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          97,
+          113
+        ],
+        "modules": [
+          "crates/engine/src/campaign.rs",
+          "crates/engine/src/capital.rs",
+          "crates/engine/src/civil_war.rs",
+          "crates/engine/src/new_civ.rs",
+          "crates/engine/src/restart.rs",
+          "crates/engine/src/tribes.rs",
+          "crates/engine/src/victory.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/generated_campaign_install.rs",
+          "tools/central_city_check.py",
+          "tools/civil_war_check.py",
+          "tools/new_civ_check.py",
+          "tools/new_civ_end_check.py",
+          "tools/start_position_check.py",
+          "tools/victory_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a paired MGE/ToT civil war on one saved game before reusing upstream partition rules",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 42 families whose contract names V01: 0 implemented and 42 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/CivilizationCreation.cs",
+          "src/OpenCiv2.Core/CivilizationElimination.cs",
+          "src/OpenCiv2.Core/CivilWar.cs",
+          "src/OpenCiv2.Core/City/CityTransfer.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/V01-civilization-lifecycle-and-civil-war.md"
+    },
+    {
+      "family": "V",
+      "id": "V02",
+      "subject": "Government eligibility, revolution and anarchy, rate caps and balancing, and the civilization's treasury upkeep",
+      "title": "Governments and tax rates",
+      "totengine": {
+        "basis": "government.rs checks eligibility and anarchy resolution against native vectors (the revolution command and setter are static decode); the AI's government and rate choices are unported (docs/original-ai-scope.md)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Forced human anarchy (#13/#86)",
+          "docs/evidence/README.md#Rates, revolution and government selection (#194)",
+          "docs/evidence/README.md#Treasury and maintenance (2026-11-05)",
+          "docs/evidence/anarchy.json",
+          "docs/evidence/client-government-route-v1.json",
+          "docs/evidence/government-fixture.json",
+          "docs/evidence/import-saved-rates.json",
+          "docs/evidence/maintenance.json",
+          "docs/evidence/rates-government.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          194,
+          195,
+          196,
+          121
+        ],
+        "modules": [
+          "crates/engine/src/government.rs",
+          "crates/engine/src/rates.rs",
+          "crates/engine/src/treasury.rs",
+          "crates/totui/src/client/routes.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/anarchy_install.rs",
+          "crates/engine/tests/maintenance_install.rs",
+          "tools/anarchy_check.py",
+          "tools/check_government_route.py",
+          "tools/import_saved_rates_check.py",
+          "tools/maintenance_check.py",
+          "tools/rates_government_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a ToT observation of the revolution and rate cases before reusing upstream rate rules",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 24 families whose contract names V02: 0 implemented and 24 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/GovernmentChanges.cs",
+          "src/OpenCiv2.Core/CivilizationRates.cs",
+          "src/OpenCiv2.Core/GovernmentTurn.cs",
+          "src/OpenCiv2.Core/CivilizationFinances.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/V02-governments-and-tax-rates.md"
+    },
+    {
+      "family": "V",
+      "id": "V03",
+      "subject": "Advances and prerequisites, research cost and progress, completion, grants and theft, research selection and goal",
+      "title": "Research and technology",
+      "totengine": {
+        "basis": "research.rs costs match original x86 on 1,014 advances and the selector and valuation replay complete native runs; the human research list and goal are native rules on both clients (#195)",
+        "difference_note": "the research value's leader modifier comes from ToT's LEADERS table; whether MGE's table has that column was not checked",
+        "evidence": [
+          "docs/evidence/README.md#Complete original research valuation (v0.10, #106)",
+          "docs/evidence/README.md#Original calendar and leader technology groups (v0.8 integration)",
+          "docs/evidence/README.md#Original research selection (v0.10, #106)",
+          "docs/evidence/README.md#Per-civ research DECODED (v0.8.0, #82 dependency)",
+          "docs/evidence/README.md#Technology pick (#566)",
+          "docs/evidence/ai-research-adapter.json",
+          "docs/evidence/ai-research-choice.json",
+          "docs/evidence/ai-research-value.json",
+          "docs/evidence/import-city-science-entry.json",
+          "docs/evidence/library.json",
+          "docs/evidence/research-choice.json",
+          "docs/evidence/research.json",
+          "docs/evidence/steal-pick.json",
+          "docs/evidence/tech-groups.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "verified",
+        "issues": [
+          195,
+          196,
+          118,
+          119
+        ],
+        "modules": [
+          "crates/engine/src/ai_research.rs",
+          "crates/engine/src/ai_research/adapter.rs",
+          "crates/engine/src/conquest_tech.rs",
+          "crates/engine/src/research.rs",
+          "crates/engine/src/steal.rs",
+          "crates/totui/src/client/science.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/conquest_technology.rs",
+          "crates/engine/tests/research_accounting_install.rs",
+          "crates/engine/tests/research_install.rs",
+          "tools/ai_research_adapter_check.py",
+          "tools/ai_research_choice_check.py",
+          "tools/ai_research_value_check.py",
+          "tools/import_city_science_entry_check.py",
+          "tools/library_check.py",
+          "tools/research_check.py",
+          "tools/research_choice_check.py",
+          "tools/steal_pick_check.py",
+          "tools/tech_groups_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a paired MGE/ToT research cost table before reusing upstream prerequisite cases",
+        "reuse_potential": "low",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 60 families whose contract names V03: 3 implemented and 57 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Research.cs",
+          "src/OpenCiv2.Core/ResearchFlow.cs",
+          "src/OpenCiv2.Core/ResearchSelection.cs",
+          "src/OpenCiv2.Core/CapturedTechnology.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/V03-research-and-technology.md"
+    },
+    {
+      "family": "V",
+      "id": "V04",
+      "subject": "Contact, attitude and reputation, peace, cease-fire, alliance and war transitions, treaty violations, senate limits and alliance obligations",
+      "title": "Diplomacy and treaties",
+      "totengine": {
+        "basis": "the treaty-break consequences and both cascades replay 2,000 native contexts each and run from moves, pillage and missions; negotiated treaties and the AI's treaty decisions are unported and AI attacks ignore treaties by engine policy",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Alliance cascade (#566)",
+          "docs/evidence/README.md#Incident check (#564)",
+          "docs/evidence/README.md#Treaties in a step (#564)",
+          "docs/evidence/README.md#Treaty-break consequences (#566)",
+          "docs/evidence/README.md#War cascade (#566)",
+          "docs/evidence/alliance-cascade.json",
+          "docs/evidence/diplomacy-peace.json",
+          "docs/evidence/diplomatic-wonders.json",
+          "docs/evidence/import-contact.json",
+          "docs/evidence/import-opponent-contact.json",
+          "docs/evidence/incident.json",
+          "docs/evidence/loss-incident.json",
+          "docs/evidence/treaty-break.json",
+          "docs/evidence/war-cascade.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          96,
+          199,
+          200,
+          115
+        ],
+        "modules": [
+          "crates/engine/src/cascade.rs",
+          "crates/engine/src/human/diplomacy.rs",
+          "crates/engine/src/incident.rs",
+          "crates/engine/src/treaty_break.rs",
+          "crates/engine/src/treatymove.rs"
+        ],
+        "probes_and_tests": [
+          "tools/alliance_cascade_check.py",
+          "tools/diplomacy_peace_check.py",
+          "tools/diplomatic_wonders_check.py",
+          "tools/import_contact_check.py",
+          "tools/import_opponent_contact_check.py",
+          "tools/incident_check.py",
+          "tools/loss_incident_check.py",
+          "tools/treaty_break_check.py",
+          "tools/war_cascade_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a native probe of ToT's per-turn diplomacy maintenance before reusing upstream transition rules",
+        "reuse_potential": "medium",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 47 families whose contract names V04: 0 implemented and 47 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/AttackConfirmation.cs",
+          "src/OpenCiv2.Core/NegotiatedTreaties.cs",
+          "src/OpenCiv2.Core/DiplomaticContact.cs",
+          "src/OpenCiv2.Core/DiplomacyTurn.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/V04-diplomacy-and-treaties.md"
+    },
+    {
+      "family": "V",
+      "id": "V05",
+      "subject": "Audiences: what can be offered, demanded or threatened, the reply and patience, and the transfers that follow",
+      "title": "Diplomatic negotiation",
+      "totengine": {
+        "basis": "only bounded peace talks exist, under the explicit engine-peace-v1 policy on the F3 panel (crates/engine/src/human/diplomacy.rs); tools/diplomacy_peace_check.py covers the native offer and final-status branches",
+        "difference_note": "the peace branches were executed from ToT; the rest of the conversation was never decoded in ToT or compared with MGE",
+        "evidence": [
+          "docs/evidence/diplomacy-peace-input.json",
+          "docs/evidence/diplomacy-peace.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          96,
+          199,
+          200,
+          115
+        ],
+        "modules": [
+          "crates/engine/src/human/diplomacy.rs"
+        ],
+        "probes_and_tests": [
+          "tools/diplomacy_peace_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser"
+        ],
+        "required_verification": "a native probe of ToT's audience routine before adopting upstream prices and patience rules",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 24 families whose contract names V05: 0 implemented and 24 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/DiplomaticConversation.cs",
+          "src/OpenCiv2.Core/DiplomaticTechnology.cs",
+          "src/OpenCiv2.Core/DiplomaticGifts.cs",
+          "src/OpenCiv2.Core/DiplomaticDemands.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/V05-diplomatic-negotiation.md"
+    },
+    {
+      "family": "V",
+      "id": "V06",
+      "subject": "Diplomat and Spy city missions and unit bribery: what each costs, its outcome and its diplomatic aftermath",
+      "title": "Espionage and bribery",
+      "totengine": {
+        "basis": "the six city missions each replay 1,500 to 2,500 native contexts and are bound on both clients; unit bribery and sabotage, chat interception and mission expiry are not ported",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; the minimum bribe of an unbribable defender in a Fantasy or Science fiction game reads ToT's extended unit table",
+        "evidence": [
+          "docs/evidence/README.md#Diplomat missions (#566)",
+          "docs/evidence/README.md#Incite a Revolt (#566)",
+          "docs/evidence/README.md#Industrial Sabotage (#566)",
+          "docs/evidence/README.md#Loss incident (#566)",
+          "docs/evidence/README.md#Poison Water Supply (#566)",
+          "docs/evidence/README.md#Sabotage improvement list (#566)",
+          "docs/evidence/README.md#Spy's technology list (#566)",
+          "docs/evidence/README.md#Steal Technology (#566)",
+          "docs/evidence/diplomat.json",
+          "docs/evidence/incite.json",
+          "docs/evidence/loss-incident.json",
+          "docs/evidence/plant-nuclear.json",
+          "docs/evidence/poison.json",
+          "docs/evidence/sabotage-list.json",
+          "docs/evidence/sabotage.json",
+          "docs/evidence/steal-list.json",
+          "docs/evidence/steal-pick.json",
+          "docs/evidence/steal-tech.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          566
+        ],
+        "modules": [
+          "crates/engine/src/conquest_tech.rs",
+          "crates/engine/src/diplomat.rs",
+          "crates/engine/src/incident.rs",
+          "crates/engine/src/incite.rs",
+          "crates/engine/src/nuclear.rs",
+          "crates/engine/src/poison.rs",
+          "crates/engine/src/sabotage.rs",
+          "crates/engine/src/steal.rs"
+        ],
+        "probes_and_tests": [
+          "tools/diplomat_check.py",
+          "tools/incite_check.py",
+          "tools/loss_incident_check.py",
+          "tools/plant_nuclear_check.py",
+          "tools/poison_check.py",
+          "tools/sabotage_check.py",
+          "tools/sabotage_list_check.py",
+          "tools/steal_list_check.py",
+          "tools/steal_pick_check.py",
+          "tools/steal_tech_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a ToT probe of unit bribery before reusing upstream prices",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 33 families whose contract names V06: 0 implemented and 33 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/CityEspionageVisits.cs",
+          "src/OpenCiv2.Core/CityTechnologyTheft.cs",
+          "src/OpenCiv2.Core/CityEspionageDamage.cs",
+          "src/OpenCiv2.Core/CityIncitement.cs",
+          "src/OpenCiv2.Core/UnitEspionage.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/V06-espionage-and-bribery.md"
+    },
+    {
+      "family": "V",
+      "id": "V07",
+      "subject": "The spaceship: parts, construction, performance, launch, travel and arrival",
+      "title": "Spaceship",
+      "totengine": {
+        "basis": "a search for spaceship in crates/engine/src finds only score placeholders in victory.rs and a note in the reports module; coverage matrix row WORLD/Spaceships is missing (#97)",
+        "difference_note": "no spaceship code exists and ToT's spaceship rules were never read",
+        "evidence": [],
+        "evidence_quality": "none",
+        "implementation": "missing",
+        "issues": [
+          97
+        ],
+        "modules": [],
+        "probes_and_tests": [],
+        "reach": [
+          "none"
+        ],
+        "required_verification": "a native probe of ToT's spaceship arithmetic before reusing upstream capacities",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 16 families whose contract names V07: 0 implemented and 16 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/SpaceshipConstruction.cs",
+          "src/OpenCiv2.Core/SpaceshipPerformance.cs",
+          "src/OpenCiv2.Core/SpaceshipQueries.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/V07-spaceship.md"
+    },
+    {
+      "family": "V",
+      "id": "V08",
+      "subject": "Final score and rating, conquest and date-limit outcomes, retirement, scenario objectives and the Hall of Fame",
+      "title": "Scoring, victory and retirement",
+      "totengine": {
+        "basis": "victory.rs ports the final score, the date limit, the destroyed-civ test and the rating and replays their vectors; the spaceship, scenario turn limits and objective scores, the videos and the Hall of Fame are missing (coverage matrix FLOW/Victory, defeat and score)",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; scenario objective scores are not ported",
+        "evidence": [
+          "docs/evidence/README.md#Ending a game (#97)",
+          "docs/evidence/original-victory-clients.json",
+          "docs/evidence/original-victory.json",
+          "docs/evidence/victory.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          97
+        ],
+        "modules": [
+          "crates/engine/src/restart.rs",
+          "crates/engine/src/victory.rs",
+          "crates/totui/src/client/ending.rs"
+        ],
+        "probes_and_tests": [
+          "tools/check_victory_route.py",
+          "tools/original_victory_check.py",
+          "tools/prepare_victory_input.py",
+          "tools/victory_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a paired MGE/ToT final score on one saved game before reusing upstream objective rules",
+        "reuse_potential": "medium",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 15 families whose contract names V08: 0 implemented and 15 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/CivilizationScore.cs",
+          "src/OpenCiv2.Session/HallOfFame.cs",
+          "src/OpenCiv2.Formats/ClassicHallOfFame.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/V08-scoring-victory-and-retirement.md"
+    },
+    {
+      "family": "W",
+      "id": "W01",
+      "subject": "Map coordinates and parity, wrapping, distances, neighbour order, tile records and spatial predicates",
+      "title": "Map geometry and spatial state",
+      "totengine": {
+        "basis": "the start-position map helpers replay 2,000 native contexts that nothing replaces and the diamond distance is used throughout the engine; the map selector and palette routines are ported but unwired; AI routes across the map seam remain and the matrix links the closed #565 for them",
+        "difference_note": "ToT worlds hold several maps joined by teleporters; the engine keeps one map and reads multi-map saves on map 0",
+        "evidence": [
+          "docs/evidence/README.md#East-west map wrap (#565)",
+          "docs/evidence/README.md#Map helpers of the start-position search (#566)",
+          "docs/evidence/README.md#Map tile framing FIXED (2026-11-04): the game's own tile record",
+          "docs/evidence/README.md#Multi-map framing (#331)",
+          "docs/evidence/crosscheck-mp.json",
+          "docs/evidence/goto.json",
+          "docs/evidence/palette-selector.json",
+          "docs/evidence/site-helpers.json",
+          "docs/evidence/start-position.json",
+          "docs/evidence/world-mp.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          120
+        ],
+        "modules": [
+          "crates/engine/src/lib.rs",
+          "crates/engine/src/map_select.rs",
+          "crates/engine/src/palette.rs",
+          "crates/engine/src/placement.rs",
+          "crates/engine/src/site.rs",
+          "crates/tot-kit/src/mp.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/scenario_multimap_install.rs",
+          "tools/crosscheck_mp.py",
+          "tools/goto_check.py",
+          "tools/palette_selector_check.py",
+          "tools/site_helpers_check.py",
+          "tools/start_position_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream geometry cases beside the ToT helpers on a shared map size",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 12 families whose contract names W01: 4 implemented and 8 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Geometry.cs",
+          "src/OpenCiv2.Core/MapStorage.cs",
+          "src/OpenCiv2.Core/MapInput.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/W01-map-geometry-and-spatial-state.md"
+    },
+    {
+      "family": "W",
+      "id": "W02",
+      "subject": "Random map generation: land, terrain, rainfall, age, rivers, regions, fertility, resources and huts",
+      "title": "Map generation",
+      "totengine": {
+        "basis": "worldgen.rs states that the generator is engine design and not a port; docs/evidence/worldgen-v2-expanded.json compares geography counts with original maps, which is a measurement, not a rule check",
+        "difference_note": "the original generator's output was observed to be non-deterministic in the rig; ToT's and MGE's generators were not compared",
+        "evidence": [
+          "docs/evidence/README.md#Engine-designed world generator prototype (#90, v0.9)",
+          "docs/evidence/README.md#World generation is NON-deterministic (CORRECTION)",
+          "docs/evidence/worldgen-comparison-protocol.json",
+          "docs/evidence/worldgen-original-cohort.json",
+          "docs/evidence/worldgen-v2-expanded.json",
+          "docs/evidence/worldgen-v2.json"
+        ],
+        "evidence_quality": "none",
+        "implementation": "partial",
+        "issues": [
+          23,
+          567,
+          787
+        ],
+        "modules": [
+          "crates/engine/src/worldgen.rs"
+        ],
+        "probes_and_tests": [
+          "tools/test_worldgen_compare.py",
+          "tools/worldgen_capture_manifest.py",
+          "tools/worldgen_compare.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a native run of ToT's generator with a fixed seed before trusting any upstream phase rule",
+        "reuse_potential": "medium",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 6 families whose contract names W02: 1 implemented and 5 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/MapGeneration.cs",
+          "src/OpenCiv2.Core/MapGeneration.Land.cs",
+          "src/OpenCiv2.Core/MapGeneration.Terrain.cs",
+          "src/OpenCiv2.Core/MapGeneration.Rivers.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/W02-map-generation.md"
+    },
+    {
+      "family": "W",
+      "id": "W03",
+      "subject": "What each civilization knows: sight, remembered terrain and improvements, contact on sight, map sharing and investigation",
+      "title": "Visibility and exploration",
+      "totengine": {
+        "basis": "the live fog of war and contact are the engine's own observation rules; refresh.rs replays 4,000 native contexts of the original unit refresh but nothing calls it; the saved-view and knowledge kernels run only in the experimental import path",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared",
+        "evidence": [
+          "docs/evidence/README.md#Saved-round and research-entry boundaries (#197, 2026-11-21)",
+          "docs/evidence/README.md#Unit refresh (#566)",
+          "docs/evidence/import-city-memory.json",
+          "docs/evidence/import-knowledge-clients.json",
+          "docs/evidence/import-knowledge.json",
+          "docs/evidence/import-saved-view.json",
+          "docs/evidence/import-submarine.json",
+          "docs/evidence/import-turn-start-refresh.json",
+          "docs/evidence/import-visibility.json",
+          "docs/evidence/refresh.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          197,
+          198
+        ],
+        "modules": [
+          "crates/engine/src/human/saved_view.rs",
+          "crates/engine/src/refresh.rs",
+          "crates/engine/src/saved_knowledge.rs",
+          "crates/engine/src/saved_knowledge/city_memory.rs",
+          "crates/engine/src/saved_knowledge/update.rs",
+          "crates/engine/src/scenario/snapshot.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/import_city_memory.rs",
+          "crates/engine/tests/import_visibility.rs",
+          "crates/engine/tests/saved_knowledge.rs",
+          "tools/import_city_memory_check.py",
+          "tools/import_knowledge_check.py",
+          "tools/import_pinned_observation_check.py",
+          "tools/import_submarine_check.py",
+          "tools/import_turn_start_refresh_check.py",
+          "tools/import_visibility_check.py",
+          "tools/refresh_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a caller for the ported unit refresh before any upstream knowledge rule is considered",
+        "reuse_potential": "low",
+        "tot_difference": "likely-shared"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 35 families whose contract names W03: 0 implemented and 35 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Units/UnitRevelation.cs",
+          "src/OpenCiv2.Core/Units/LocalVisibility.cs",
+          "src/OpenCiv2.Core/Units/MapKnowledge.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/W03-visibility-and-exploration.md"
+    },
+    {
+      "family": "W",
+      "id": "W04",
+      "subject": "Terrain jobs of Settlers and Engineers (irrigate, mine, transform, road, railway, fortress, airbase, clean up): eligibility, progress, completion, and pillaging",
+      "title": "Terrain work and improvements",
+      "totengine": {
+        "basis": "terrain_work.rs replays native vectors for the job command and per-turn progress and pillage.rs replays 2,400 contexts; coverage matrix rows ORDERS/Build Road, Irrigation, Mines, Transform, Airbase, Fortress and Clean Up Pollution are done",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; ToT adds the Teleporter order and a pillage can end a transporter to another map; neither branch is ported",
+        "evidence": [
+          "docs/evidence/README.md#AI pillage block (#561)",
+          "docs/evidence/README.md#AI pillage block, the second (#561)",
+          "docs/evidence/README.md#Pillage (#561)",
+          "docs/evidence/README.md#Settlers and Engineers terrain work (#560)",
+          "docs/evidence/ai-pillage.json",
+          "docs/evidence/ai-pillage2.json",
+          "docs/evidence/pillage.json",
+          "docs/evidence/terrain-work.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "verified",
+        "issues": [],
+        "modules": [
+          "crates/engine/src/pillage.rs",
+          "crates/engine/src/terrain_work.rs"
+        ],
+        "probes_and_tests": [
+          "tools/ai_pillage2_check.py",
+          "tools/ai_pillage_check.py",
+          "tools/pillage_check.py",
+          "tools/terrain_work_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "the upstream W04 cases beside the ToT work and pillage vectors",
+        "reuse_potential": "low",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 13 families whose contract names W04: 1 implemented and 12 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/Units/TerrainWorkOrders.cs",
+          "src/OpenCiv2.Core/Units/Pillage.cs",
+          "src/OpenCiv2.Core/Units/PillageCommand.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/W04-terrain-work-and-improvements.md"
+    },
+    {
+      "family": "W",
+      "id": "W05",
+      "subject": "City pollution and its placement, Nuclear Power Plant meltdowns, global warming pressure and terrain change",
+      "title": "Pollution and global warming",
+      "totengine": {
+        "basis": "only the clean-up order exists; city_phase.rs and turn.rs say pollution generation is not modelled and a search for warming in crates/engine/src finds nothing; coverage matrix row MECH/Pollution and global warming is partial and links the closed #560, so no open issue owns the gap",
+        "difference_note": "ToT's pollution chance, placement and warming routines were never decoded",
+        "evidence": [
+          "docs/evidence/README.md#Settlers and Engineers terrain work (#560)",
+          "docs/evidence/terrain-work.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          23
+        ],
+        "modules": [
+          "crates/engine/src/terrain_work.rs"
+        ],
+        "probes_and_tests": [
+          "tools/terrain_work_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a native probe of ToT's pollution and warming routine before porting; the upstream contract states MGE's rules",
+        "reuse_potential": "high",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 10 families whose contract names W05: 0 implemented and 10 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/GlobalWarming.cs",
+          "src/OpenCiv2.Core/City/CityPollution.cs",
+          "src/OpenCiv2.Core/PollutionPlacement.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/W05-pollution-and-global-warming.md"
+    },
+    {
+      "family": "W",
+      "id": "W06",
+      "subject": "Goody hut outcomes, mercenaries, nomads and tribes, and barbarian uprisings and landings",
+      "title": "Huts and barbarians",
+      "totengine": {
+        "basis": "huts.rs matches x86 vectors and eight controlled live entries; barbarians.rs decodes the round-end landings; the hut runtime cache refresh, barbarian orders and ransom are not ported",
+        "difference_note": "expected to share the MGE rule; every check named here runs ToT's unpatched civ2.bak and MGE was never compared; huts.rs reads ToT's Fantasy and Science fiction game modes for its barbarian unit types",
+        "evidence": [
+          "docs/evidence/README.md#Live hut-entry parity and unit allocation (#79, v0.8)",
+          "docs/evidence/README.md#RG-2 goody huts, oracle-checked (2026-11-04)",
+          "docs/evidence/README.md#Round-end barbarian arrival phase (#83, partial)",
+          "docs/evidence/README.md#Sustained live barbarian arrivals (#83)",
+          "docs/evidence/barbarian-live.json",
+          "docs/evidence/barbarians.json",
+          "docs/evidence/hut-outcomes.json",
+          "docs/evidence/huts-live.json",
+          "docs/evidence/import-opponent-hut.json"
+        ],
+        "evidence_quality": "native-probe",
+        "implementation": "partial",
+        "issues": [
+          23,
+          788
+        ],
+        "modules": [
+          "crates/engine/src/barbarians.rs",
+          "crates/engine/src/huts.rs"
+        ],
+        "probes_and_tests": [
+          "crates/engine/tests/barbarian_install.rs",
+          "crates/engine/tests/huts_install.rs",
+          "tools/barbarians_check.py",
+          "tools/hut_fixture.py",
+          "tools/huts_check.py",
+          "tools/import_opponent_hut_check.py"
+        ],
+        "reach": [
+          "desktop",
+          "browser",
+          "headless"
+        ],
+        "required_verification": "a ToT observation of barbarian orders and ransom before reusing upstream W06 rules",
+        "reuse_potential": "medium",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 19 families whose contract names W06: 0 implemented and 19 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Core/HutEntry.cs",
+          "src/OpenCiv2.Core/BarbarianSpawning.cs",
+          "src/OpenCiv2.Core/BarbarianOrders.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/W06-huts-and-barbarians.md"
+    },
+    {
+      "family": "X",
+      "id": "X01",
+      "subject": "The compatible target, its inputs and modes, the RNG and bug-repair policies and what counts as evidence",
+      "title": "Classic compatibility contract",
+      "totengine": {
+        "basis": "tools/openciv2_reference.py compares the installed MGE with the files and addresses the Cleanroom cites (read from the files, nothing executed); ToTEngine's counterpart of a contract is documentary (docs/comparison-method.md names the four sources and makes a missing observation unknown; docs/openciv2-reuse.md the pins and rights; docs/editions.md the editions); the only ToT-versus-MGE comparison so far is the production switch (tools/edition_switch_check.py)",
+        "difference_note": "the two projects name different targets: unpatched ToT 1.1 here, MGE 5.4.0f patch 3 upstream; ToT adds several maps, extended rules and ToTPP Lua; the installed MGE matches the upstream's build by version and companion files while its executable hash differs; the first paired check (the production switch) found the formula shared and one boundary different",
+        "evidence": [
+          "docs/evidence/README.md#Installation identity: Test of Time and Multiplayer Gold Edition (#789, #776)",
+          "docs/evidence/README.md#The production switch in both originals (#792, #778)",
+          "docs/evidence/editions/installations.json",
+          "docs/evidence/editions/mge-cleanroom-correspondence.json",
+          "docs/evidence/editions/production-switch.json",
+          "docs/evidence/ui-discovery.json"
+        ],
+        "evidence_quality": "static-reading",
+        "implementation": "partial",
+        "issues": [
+          775,
+          776,
+          778
+        ],
+        "modules": [
+          "docs/comparison-method.md",
+          "docs/editions.md",
+          "docs/openciv2-reuse.md",
+          "docs/scenario-entry-contract.md",
+          "docs/ui/coverage-matrix.md",
+          "docs/ui/screen-contracts.md",
+          "tools/edition_switch_check.py",
+          "tools/install_inventory.py",
+          "tools/openciv2_reference.py"
+        ],
+        "probes_and_tests": [
+          "tools/coverage_matrix_check.py",
+          "tools/test_coverage_matrix.py",
+          "tools/test_install_inventory.py",
+          "tools/test_openciv2_reference.py"
+        ],
+        "reach": [
+          "headless"
+        ],
+        "required_verification": "the compatibility matrix of #778: classify every family as shared, divergent or ToT-only before any contract text is adapted",
+        "reuse_potential": "medium",
+        "tot_difference": "tot-specific"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 77 families whose contract names X01: 7 implemented and 70 partial; the paths are representative sources of those families",
+        "paths": [
+          "src/OpenCiv2.Session/FreshGame.cs",
+          "src/OpenCiv2.Session/WorldEntry.cs"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/X01-classic-compatibility-contract.md"
+    },
+    {
+      "family": "X",
+      "id": "X02",
+      "subject": "Fixture and replay formats, phase snapshots and the coverage ledger used to test a whole game against the original",
+      "title": "Whole-game conformance",
+      "totengine": {
+        "basis": "tools/golden.sh and tools/mutation_check.py check decoders and kernels one routine at a time; crates/totctl/src/experiment.rs compares campaign recordings with each other, not with the original; no conformance case registry exists in the repository",
+        "difference_note": "a fixture format is engine-independent; ToT's phase snapshots were never captured for a whole round",
+        "evidence": [
+          "docs/evidence/README.md#Reproduce",
+          "docs/evidence/generated-campaign-v1.json",
+          "docs/evidence/scenario-inventory-v1.json",
+          "docs/evidence/worldgen-comparison-protocol.json"
+        ],
+        "evidence_quality": "install-backed-test",
+        "implementation": "partial",
+        "issues": [
+          95,
+          184,
+          204,
+          779,
+          781,
+          783
+        ],
+        "modules": [
+          "crates/tot-record/src/lib.rs",
+          "crates/totctl/src/experiment.rs",
+          "tools/golden.sh",
+          "tools/mutation_check.py",
+          "tools/scenario_inventory.py"
+        ],
+        "probes_and_tests": [
+          "tools/test_evidence_metadata.py",
+          "tools/test_scenario_inventory.py",
+          "tools/test_worldgen_compare.py"
+        ],
+        "reach": [
+          "headless"
+        ],
+        "required_verification": "the conformance report of #779: define the ToT case record and run one city transition and one negative case before adopting upstream comparison rules",
+        "reuse_potential": "high",
+        "tot_difference": "unknown"
+      },
+      "upstream_implementation": {
+        "basis": "docs/testing/coverage.json lists 3 families whose contract names X02: 2 implemented and 1 partial; the paths are representative sources of those families",
+        "paths": [
+          "tests/OpenCiv2.Conformance/Adapter.cs",
+          "tools/conformance.py",
+          "tools/dotnet/run_conformance.py",
+          "docs/conformance/coverage.json"
+        ],
+        "status": "partial"
+      },
+      "upstream_path": "docs/algorithms/X02-whole-game-conformance.md"
+    }
+  ],
+  "target": "Civilization II Multiplayer Gold Edition 5.4.0f, patch 3 (OpenCiv2 Cleanroom's stated target)",
+  "upstream": {
+    "catalogue": "docs/algorithms/README.md",
+    "repository": "https://github.com/PeterJohnson/openciv2-cleanroom",
+    "revision": "b7b57c01760528cb86d5df0bd1068bd4d31333c6",
+    "specification_count": 65
+  }
+}

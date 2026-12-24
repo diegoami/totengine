@@ -26,7 +26,14 @@ golden smoke check. Then use `CIVTOT_HOME="$HOME/totengine-data/CIVTOT"` and
 `"$HOME/totengine-probes/bin/python"` (or `source
 "$HOME/.config/totengine-cloud.env"` per shell) for native probes and goldens.
 Never print the rclone secret or commit restored assets. See
-`docs/remote-handoff.md` §1 for the manual fallback.
+`docs/remote-handoff.md` §1 for the manual fallback. **Two editions** (owner,
+2026-12-24): ToT stays the default; Multiplayer Gold Edition is a separate
+research target named by `CIVMGE_HOME`, restored with `bash tools/cloud_setup.sh
+mge` (or `all`, which also brings both OpenCiv2 references to their pins). The
+absence of MGE changes nothing for ToT; an explicit request for one edition
+never uses the other. Contract, inventory and limits: `docs/editions.md`;
+OpenCiv2 pins, provenance and the reuse procedure: `docs/openciv2-reuse.md`
+(issues #775–#783, #789–#792).
 
 ## Layout
 
@@ -35,6 +42,7 @@ Never print the rclone secret or commit restored assets. See
   `tot-record` (session recording bundles, #206)
 - `tools/totctl.py` — Python format probe (rules/map/save/diff/scnmap);
   stdlib only
+- `tools/install_inventory.py`, `tools/restore_fixtures.py`, `tools/edition_workspace.py`, `tools/openciv2_reference.py` — identify an installation by content, restore the private fixtures from `docs/private-artifacts.json`, give a research run its own writable workspace, and check the OpenCiv2 references against their pins (`docs/editions.md`)
 - `tools/oracle/` — headless-Wine rig that drives the original game as a
   behavioral oracle; **read its README before touching or running it**
 - `BACKLOG.md` — root live-queue map and working conventions

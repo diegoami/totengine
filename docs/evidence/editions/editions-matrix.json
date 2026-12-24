@@ -1,0 +1,1101 @@
+{
+ "counts": {
+  "divergent": 4,
+  "likely-shared": 14,
+  "mge-only": 0,
+  "outside-scope": 7,
+  "tot-only": 4,
+  "unknown": 37,
+  "verified-shared": 5
+ },
+ "families": [
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "A01",
+   "label": "static-reading",
+   "note": "8 of 8 cited routines paired, 6 alike",
+   "static": {
+    "alike": 6,
+    "paired": 8,
+    "routines_cited": 8
+   },
+   "subject": "AI strategy and assessment"
+  },
+  {
+   "bounds": "unit types 0 to 61 and MGE's 66 items, one map, one land and one sea region, no goals, no spaceship in flight, no scenario",
+   "class": "divergent",
+   "contexts": 2860,
+   "differing": 1,
+   "engine_vs_tot": "unavailable",
+   "evidence": [
+    "docs/evidence/editions/case-A02-ai-build.json"
+   ],
+   "id": "A02",
+   "label": "native-probe",
+   "note": "The same choice in every context. One recommendation differs, only where the chooser reads a stray byte of its own stack frame; with that byte supplied nothing differs.",
+   "specification_vs_mge": "unavailable",
+   "static": {
+    "alike": 2,
+    "paired": 2,
+    "routines_cited": 2
+   },
+   "subject": "AI city production"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "A03",
+   "label": "static-reading",
+   "note": "4 of 4 cited routines paired, 4 alike",
+   "static": {
+    "alike": 4,
+    "paired": 4,
+    "routines_cited": 4
+   },
+   "subject": "AI settlement and terrain work"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "A04",
+   "label": "static-reading",
+   "note": "4 of 4 cited routines paired, 3 alike",
+   "static": {
+    "alike": 3,
+    "paired": 4,
+    "routines_cited": 4
+   },
+   "subject": "AI ground tactics"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "A05",
+   "label": "static-reading",
+   "note": "8 of 8 cited routines paired, 7 alike",
+   "static": {
+    "alike": 7,
+    "paired": 8,
+    "routines_cited": 8
+   },
+   "subject": "AI naval and transport choices"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "A06",
+   "label": "static-reading",
+   "note": "4 of 4 cited routines paired, 3 alike",
+   "static": {
+    "alike": 3,
+    "paired": 4,
+    "routines_cited": 4
+   },
+   "subject": "AI air and nuclear target selection"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "A07",
+   "label": "static-reading",
+   "note": "1 of 1 cited routines paired, 1 alike",
+   "static": {
+    "alike": 1,
+    "paired": 1,
+    "routines_cited": 1
+   },
+   "subject": "AI special-unit missions"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "A08",
+   "label": "static-reading",
+   "note": "12 of 12 cited routines paired, 11 alike",
+   "static": {
+    "alike": 11,
+    "paired": 12,
+    "routines_cited": 12
+   },
+   "subject": "AI research, government and diplomacy"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "C01",
+   "label": "static-reading",
+   "note": "12 of 13 cited routines paired, 9 alike",
+   "static": {
+    "alike": 9,
+    "paired": 12,
+    "routines_cited": 13
+   },
+   "subject": "City lifecycle and ownership"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "C02",
+   "label": "static-reading",
+   "note": "20 of 20 cited routines paired, 16 alike",
+   "static": {
+    "alike": 16,
+    "paired": 20,
+    "routines_cited": 20
+   },
+   "subject": "City tiles and worker assignment"
+  },
+  {
+   "bounds": "governments 0 to 6, amounts -3 to 500, distance 0 to 32, authored rule tables, at most one Palace a civ, no trade routes, one map",
+   "class": "verified-shared",
+   "contexts": 2465,
+   "differing": 0,
+   "engine_vs_tot": "mismatch",
+   "evidence": [
+    "docs/evidence/editions/case-C03-corruption.json"
+   ],
+   "id": "C03",
+   "label": "native-probe",
+   "note": "Corruption, waste, capital distance and the government scores agree.",
+   "specification_vs_mge": "pass",
+   "static": {
+    "alike": 11,
+    "paired": 11,
+    "routines_cited": 11
+   },
+   "subject": "City economy and corruption"
+  },
+  {
+   "bounds": "sizes 1 to 29, governments 0 to 6, up to 59 cities a civ, no scenario rule against revolution, one map",
+   "class": "verified-shared",
+   "contexts": 1967,
+   "differing": 0,
+   "engine_vs_tot": "pass",
+   "evidence": [
+    "docs/evidence/editions/case-C04-mood.json"
+   ],
+   "id": "C04",
+   "label": "native-probe",
+   "note": "The five mood stages, disorder, tax, celebration and celebration growth agree.",
+   "specification_vs_mge": "pass",
+   "static": {
+    "alike": 10,
+    "paired": 10,
+    "routines_cited": 10
+   },
+   "subject": "City happiness and disorder"
+  },
+  {
+   "bounds": "sizes 1 to 19, food box -3 to 300, no food trade routes; the engine is read for size, box, units and loss of the city, given the food rows ToT computed",
+   "class": "verified-shared",
+   "contexts": 1750,
+   "differing": 0,
+   "engine_vs_tot": "pass",
+   "evidence": [
+    "docs/evidence/editions/case-C05-growth.json"
+   ],
+   "id": "C05",
+   "label": "native-probe",
+   "note": "Famine, growth, the food box and its rows agree.",
+   "specification_vs_mge": "pass",
+   "static": {
+    "alike": 7,
+    "paired": 7,
+    "routines_cited": 7
+   },
+   "subject": "City growth and support"
+  },
+  {
+   "bounds": "the category, snapshot and switch routines only: no eligibility, purchase, completion or city window",
+   "class": "verified-shared",
+   "contexts": 14,
+   "differing": 1,
+   "engine_vs_tot": "pass",
+   "evidence": [
+    "docs/evidence/editions/production-switch.json",
+    "docs/evidence/editions/item-numbering.json"
+   ],
+   "id": "C06",
+   "label": "native-probe",
+   "note": "The switch penalty agrees for every item both games have. The one differing context is number -35, which is the Transporter in ToT and the first spaceship part in MGE.",
+   "specification_vs_mge": "pass",
+   "static": {
+    "alike": 12,
+    "paired": 14,
+    "routines_cited": 14
+   },
+   "subject": "City production and purchasing"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "C07",
+   "label": "static-reading",
+   "note": "11 of 12 cited routines paired, 11 alike",
+   "static": {
+    "alike": 11,
+    "paired": 11,
+    "routines_cited": 12
+   },
+   "subject": "Trade and commodities"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "C08",
+   "label": "static-reading",
+   "note": "11 of 11 cited routines paired, 11 alike",
+   "static": {
+    "alike": 11,
+    "paired": 11,
+    "routines_cited": 11
+   },
+   "subject": "Buildings and wonders"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "C09",
+   "label": "static-reading",
+   "note": "6 of 6 cited routines paired, 6 alike",
+   "static": {
+    "alike": 6,
+    "paired": 6,
+    "routines_cited": 6
+   },
+   "subject": "City capture and revolt"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "F01",
+   "label": "static-reading",
+   "note": "its specification cites no routine",
+   "static": {
+    "alike": 0,
+    "paired": 0,
+    "routines_cited": 0
+   },
+   "subject": "Determinism and arithmetic"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "F02",
+   "label": "static-reading",
+   "note": "43 of 44 cited routines paired, 31 alike",
+   "static": {
+    "alike": 31,
+    "paired": 43,
+    "routines_cited": 44
+   },
+   "subject": "Game state and invariants"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "F03",
+   "label": "static-reading",
+   "note": "34 of 41 cited routines paired, 29 alike",
+   "static": {
+    "alike": 29,
+    "paired": 34,
+    "routines_cited": 41
+   },
+   "subject": "Rules and configuration"
+  },
+  {
+   "bounds": "no network or hot-seat game, no game over, no retirement; the phases' own work is not run",
+   "class": "divergent",
+   "contexts": 2150,
+   "differing": 350,
+   "engine_vs_tot": "pass",
+   "evidence": [
+    "docs/evidence/editions/case-F04-turn-order.json"
+   ],
+   "id": "F04",
+   "label": "native-probe",
+   "note": "The shared phases come in the same order and the calendar agrees. ToT alone adds three event phases to a round and a choice of map to the city pass.",
+   "specification_vs_mge": "pass",
+   "static": {
+    "alike": 18,
+    "paired": 23,
+    "routines_cited": 28
+   },
+   "subject": "Turn sequencing"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "F05",
+   "label": "static-reading",
+   "note": "7 of 19 cited routines paired, 6 alike",
+   "static": {
+    "alike": 6,
+    "paired": 7,
+    "routines_cited": 19
+   },
+   "subject": "Game setup and starting positions"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "F06",
+   "label": "static-reading",
+   "note": "24 of 30 cited routines paired, 19 alike",
+   "static": {
+    "alike": 19,
+    "paired": 24,
+    "routines_cited": 30
+   },
+   "subject": "Save, load and file formats"
+  },
+  {
+   "class": "outside-scope",
+   "evidence": [
+    "docs/evidence/openciv2-crosswalk.json"
+   ],
+   "id": "N01",
+   "label": null,
+   "note": "original peers and their transport",
+   "static": {
+    "alike": 5,
+    "paired": 5,
+    "routines_cited": 15
+   },
+   "subject": "Multiplayer session and lobby"
+  },
+  {
+   "class": "outside-scope",
+   "evidence": [
+    "docs/evidence/openciv2-crosswalk.json"
+   ],
+   "id": "N02",
+   "label": null,
+   "note": "original peers and their transport",
+   "static": {
+    "alike": 0,
+    "paired": 0,
+    "routines_cited": 0
+   },
+   "subject": "Network commands and state synchronization"
+  },
+  {
+   "class": "outside-scope",
+   "evidence": [
+    "docs/evidence/openciv2-crosswalk.json"
+   ],
+   "id": "N03",
+   "label": null,
+   "note": "original peers and their transport",
+   "static": {
+    "alike": 6,
+    "paired": 6,
+    "routines_cited": 13
+   },
+   "subject": "Multiplayer turn sequencing"
+  },
+  {
+   "class": "outside-scope",
+   "evidence": [
+    "docs/evidence/openciv2-crosswalk.json"
+   ],
+   "id": "N04",
+   "label": null,
+   "note": "hotseat waits for an owner decision (#610)",
+   "static": {
+    "alike": 1,
+    "paired": 2,
+    "routines_cited": 6
+   },
+   "subject": "Hotseat and player handoff"
+  },
+  {
+   "class": "outside-scope",
+   "evidence": [
+    "docs/evidence/openciv2-crosswalk.json"
+   ],
+   "id": "N05",
+   "label": null,
+   "note": "original peers and their transport",
+   "static": {
+    "alike": 0,
+    "paired": 0,
+    "routines_cited": 0
+   },
+   "subject": "Transport and wire protocol"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P01",
+   "label": "static-reading",
+   "note": "19 of 24 cited routines paired, 9 alike",
+   "static": {
+    "alike": 9,
+    "paired": 19,
+    "routines_cited": 24
+   },
+   "subject": "Map projection and interaction"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P02",
+   "label": "static-reading",
+   "note": "16 of 19 cited routines paired, 12 alike",
+   "static": {
+    "alike": 12,
+    "paired": 16,
+    "routines_cited": 19
+   },
+   "subject": "Map rendering and minimap"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P03",
+   "label": "static-reading",
+   "note": "10 of 14 cited routines paired, 8 alike",
+   "static": {
+    "alike": 8,
+    "paired": 10,
+    "routines_cited": 14
+   },
+   "subject": "Graphics and asset processing"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P04",
+   "label": "static-reading",
+   "note": "8 of 10 cited routines paired, 6 alike",
+   "static": {
+    "alike": 6,
+    "paired": 8,
+    "routines_cited": 10
+   },
+   "subject": "Text and dialogs"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P05",
+   "label": "static-reading",
+   "note": "6 of 8 cited routines paired, 5 alike",
+   "static": {
+    "alike": 5,
+    "paired": 6,
+    "routines_cited": 8
+   },
+   "subject": "Input and command dispatch"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P06",
+   "label": "static-reading",
+   "note": "1 of 6 cited routines paired, 1 alike",
+   "static": {
+    "alike": 1,
+    "paired": 1,
+    "routines_cited": 6
+   },
+   "subject": "City interface"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P07",
+   "label": "static-reading",
+   "note": "2 of 3 cited routines paired, 2 alike",
+   "static": {
+    "alike": 2,
+    "paired": 2,
+    "routines_cited": 3
+   },
+   "subject": "Advisors, reports and history"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P08",
+   "label": "static-reading",
+   "note": "29 of 52 cited routines paired, 19 alike",
+   "static": {
+    "alike": 19,
+    "paired": 29,
+    "routines_cited": 52
+   },
+   "subject": "Civilopedia and technology tree"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P09",
+   "label": "static-reading",
+   "note": "5 of 29 cited routines paired, 2 alike",
+   "static": {
+    "alike": 2,
+    "paired": 5,
+    "routines_cited": 29
+   },
+   "subject": "Council and throne room"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "P10",
+   "label": "static-reading",
+   "note": "16 of 16 cited routines paired, 14 alike",
+   "static": {
+    "alike": 14,
+    "paired": 16,
+    "routines_cited": 16
+   },
+   "subject": "Audio, video and animation"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "S01",
+   "label": "static-reading",
+   "note": "6 of 10 cited routines paired, 3 alike",
+   "static": {
+    "alike": 3,
+    "paired": 6,
+    "routines_cited": 10
+   },
+   "subject": "Scenario loading and parameters"
+  },
+  {
+   "bounds": "six triggers and the ChangeMoney action with whole-number inputs both records can hold; no parser, file, dialog, network, delay or other action",
+   "class": "divergent",
+   "contexts": 3410,
+   "differing": 931,
+   "engine_vs_tot": "pass",
+   "evidence": [
+    "docs/evidence/editions/case-S02-event-once.json"
+   ],
+   "id": "S02",
+   "label": "native-probe",
+   "note": "ToT marks a one-shot event before its actions, MGE after them; ToT catches up a missed one-shot at turns 22 and 42; MGE keeps a wildcard party bound.",
+   "specification_vs_mge": "pass",
+   "static": {
+    "alike": 9,
+    "paired": 25,
+    "routines_cited": 36
+   },
+   "subject": "Event language and execution"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "S03",
+   "label": "static-reading",
+   "note": "10 of 25 cited routines paired, 9 alike",
+   "static": {
+    "alike": 9,
+    "paired": 10,
+    "routines_cited": 25
+   },
+   "subject": "World and scenario editors"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "S04",
+   "label": "static-reading",
+   "note": "0 of 16 cited routines paired, 0 alike",
+   "static": {
+    "alike": 0,
+    "paired": 0,
+    "routines_cited": 16
+   },
+   "subject": "Rules and asset editors"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "U01",
+   "label": "static-reading",
+   "note": "38 of 39 cited routines paired, 36 alike",
+   "static": {
+    "alike": 36,
+    "paired": 38,
+    "routines_cited": 39
+   },
+   "subject": "Unit lifecycle and stacks"
+  },
+  {
+   "bounds": "an empty destination, no order, no hut, no cargo, one map; the engine is read for a call without a supplied route",
+   "class": "divergent",
+   "contexts": 2400,
+   "differing": 261,
+   "engine_vs_tot": "mismatch",
+   "evidence": [
+    "docs/evidence/editions/case-U02-step.json"
+   ],
+   "id": "U02",
+   "label": "native-probe",
+   "note": "An airbase counts as a city for the road and railroad discount in MGE and not in ToT; nothing else differs.",
+   "specification_vs_mge": "pass",
+   "static": {
+    "alike": 8,
+    "paired": 10,
+    "routines_cited": 10
+   },
+   "subject": "Movement and zones of control"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "U03",
+   "label": "static-reading",
+   "note": "10 of 12 cited routines paired, 9 alike",
+   "static": {
+    "alike": 9,
+    "paired": 10,
+    "routines_cited": 12
+   },
+   "subject": "Pathfinding and goto"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "U04",
+   "label": "static-reading",
+   "note": "35 of 37 cited routines paired, 34 alike",
+   "static": {
+    "alike": 34,
+    "paired": 35,
+    "routines_cited": 37
+   },
+   "subject": "Unit orders and activation"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "U05",
+   "label": "static-reading",
+   "note": "7 of 7 cited routines paired, 5 alike",
+   "static": {
+    "alike": 5,
+    "paired": 7,
+    "routines_cited": 7
+   },
+   "subject": "Transport and special movement"
+  },
+  {
+   "bounds": "one unit a side, no wonders, no missile or nuclear attack; the texts are evaluated for land units on open ground without barbarians (half of the contexts), the engine without the preview score",
+   "class": "verified-shared",
+   "contexts": 1600,
+   "differing": 0,
+   "engine_vs_tot": "pass",
+   "evidence": [
+    "docs/evidence/editions/case-U06-combat.json"
+   ],
+   "id": "U06",
+   "label": "native-probe",
+   "note": "Strengths, the preview score, the rounds, the draws taken and the promotion agree.",
+   "specification_vs_mge": "pass",
+   "static": {
+    "alike": 7,
+    "paired": 8,
+    "routines_cited": 8
+   },
+   "subject": "Combat and veterancy"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "U07",
+   "label": "static-reading",
+   "note": "15 of 16 cited routines paired, 10 alike",
+   "static": {
+    "alike": 10,
+    "paired": 15,
+    "routines_cited": 16
+   },
+   "subject": "Nuclear attacks"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "V01",
+   "label": "static-reading",
+   "note": "11 of 11 cited routines paired, 11 alike",
+   "static": {
+    "alike": 11,
+    "paired": 11,
+    "routines_cited": 11
+   },
+   "subject": "Civilization lifecycle and civil war"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "V02",
+   "label": "static-reading",
+   "note": "16 of 18 cited routines paired, 15 alike",
+   "static": {
+    "alike": 15,
+    "paired": 16,
+    "routines_cited": 18
+   },
+   "subject": "Governments and tax rates"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "V03",
+   "label": "static-reading",
+   "note": "16 of 16 cited routines paired, 15 alike",
+   "static": {
+    "alike": 15,
+    "paired": 16,
+    "routines_cited": 16
+   },
+   "subject": "Research and technology"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "V04",
+   "label": "static-reading",
+   "note": "22 of 22 cited routines paired, 21 alike",
+   "static": {
+    "alike": 21,
+    "paired": 22,
+    "routines_cited": 22
+   },
+   "subject": "Diplomacy and treaties"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "V05",
+   "label": "static-reading",
+   "note": "21 of 22 cited routines paired, 21 alike",
+   "static": {
+    "alike": 21,
+    "paired": 21,
+    "routines_cited": 22
+   },
+   "subject": "Diplomatic negotiation"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "V06",
+   "label": "static-reading",
+   "note": "8 of 8 cited routines paired, 8 alike",
+   "static": {
+    "alike": 8,
+    "paired": 8,
+    "routines_cited": 8
+   },
+   "subject": "Espionage and bribery"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "V07",
+   "label": "static-reading",
+   "note": "22 of 22 cited routines paired, 22 alike",
+   "static": {
+    "alike": 22,
+    "paired": 22,
+    "routines_cited": 22
+   },
+   "subject": "Spaceship"
+  },
+  {
+   "class": "likely-shared",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "V08",
+   "label": "static-reading",
+   "note": "11 of 11 cited routines paired, 10 alike",
+   "static": {
+    "alike": 10,
+    "paired": 11,
+    "routines_cited": 11
+   },
+   "subject": "Scoring, victory and retirement"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "W01",
+   "label": "static-reading",
+   "note": "27 of 34 cited routines paired, 20 alike",
+   "static": {
+    "alike": 20,
+    "paired": 27,
+    "routines_cited": 34
+   },
+   "subject": "Map geometry and spatial state"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "W02",
+   "label": "static-reading",
+   "note": "its specification cites no routine",
+   "static": {
+    "alike": 0,
+    "paired": 0,
+    "routines_cited": 0
+   },
+   "subject": "Map generation"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "W03",
+   "label": "static-reading",
+   "note": "20 of 22 cited routines paired, 14 alike",
+   "static": {
+    "alike": 14,
+    "paired": 20,
+    "routines_cited": 22
+   },
+   "subject": "Visibility and exploration"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "W04",
+   "label": "static-reading",
+   "note": "8 of 8 cited routines paired, 4 alike",
+   "static": {
+    "alike": 4,
+    "paired": 8,
+    "routines_cited": 8
+   },
+   "subject": "Terrain work and improvements"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "W05",
+   "label": "static-reading",
+   "note": "5 of 6 cited routines paired, 2 alike",
+   "static": {
+    "alike": 2,
+    "paired": 5,
+    "routines_cited": 6
+   },
+   "subject": "Pollution and global warming"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/evidence/editions/static-correspondence.json"
+   ],
+   "id": "W06",
+   "label": "static-reading",
+   "note": "7 of 7 cited routines paired, 3 alike",
+   "static": {
+    "alike": 3,
+    "paired": 7,
+    "routines_cited": 7
+   },
+   "subject": "Huts and barbarians"
+  },
+  {
+   "class": "outside-scope",
+   "evidence": [
+    "docs/evidence/openciv2-crosswalk.json"
+   ],
+   "id": "X01",
+   "label": null,
+   "note": "the compatible target of the other project: a method document",
+   "static": {
+    "alike": 0,
+    "paired": 0,
+    "routines_cited": 0
+   },
+   "subject": "Classic compatibility contract"
+  },
+  {
+   "class": "outside-scope",
+   "evidence": [
+    "docs/evidence/openciv2-crosswalk.json"
+   ],
+   "id": "X02",
+   "label": null,
+   "note": "conformance tooling: a method document, adapted as the case record (#779)",
+   "static": {
+    "alike": 0,
+    "paired": 0,
+    "routines_cited": 0
+   },
+   "subject": "Whole-game conformance"
+  },
+  {
+   "class": "tot-only",
+   "evidence": [
+    "docs/evidence/editions/case-F04-turn-order.json",
+    "docs/evidence/editions/case-U02-step.json"
+   ],
+   "id": "ToT-maps",
+   "label": null,
+   "note": "ToT's records, tile routines and city pass carry a map number that MGE's have no field for; the cases ran map 0 only.",
+   "subject": "Several maps and moves between them"
+  },
+  {
+   "class": "tot-only",
+   "evidence": [
+    "docs/evidence/editions/case-S02-event-once.json",
+    "docs/evidence/editions/case-F04-turn-order.json"
+   ],
+   "id": "ToT-events",
+   "label": null,
+   "note": "Run natively in ToT for @AND and Continuous; delays and flags seen only as calls in a round.",
+   "subject": "Event language beyond MGE: @AND, Continuous, delays, flags"
+  },
+  {
+   "class": "tot-only",
+   "evidence": [
+    "docs/evidence/editions/item-numbering.json",
+    "docs/evidence/editions/case-A02-ai-build.json"
+   ],
+   "id": "ToT-items",
+   "label": null,
+   "note": "Improvement 35 exists in ToT alone, so later item numbers are one higher; the extra unit types were made unbuildable.",
+   "subject": "The Transporter and unit types 62 to 79"
+  },
+  {
+   "class": "tot-only",
+   "evidence": [
+    "docs/evidence/openciv2-crosswalk.json"
+   ],
+   "id": "ToT-rules",
+   "label": null,
+   "note": "Sections of ToT's rules file; what they do was not compared here.",
+   "subject": "Extended rule tables (@UNITS_ADVANCED, map transport)"
+  },
+  {
+   "class": "unknown",
+   "evidence": [],
+   "id": "Scenario-overrides",
+   "label": null,
+   "note": "Both games load scenario files; the lookup was not run in either.",
+   "subject": "A scenario's own rules, labels and files"
+  },
+  {
+   "class": "unknown",
+   "evidence": [
+    "docs/editions.md"
+   ],
+   "id": "ToTPP-Lua",
+   "label": null,
+   "note": "A patched program and always a separate row: every case here is unpatched ToT 1.1.",
+   "subject": "The ToTPP runtime and its Lua events"
+  }
+ ],
+ "profiles": {
+  "mge": "civ2.exe 5.4.0f, Patch 3",
+  "tot": "civ2.bak, unpatched 1.1"
+ },
+ "rule": "only a paired native observation earns verified-shared or divergent, within the bounds of its record; likely-shared is static reading; a missing observation is unknown",
+ "schema": "totengine-editions-matrix/1"
+}

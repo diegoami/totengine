@@ -60,6 +60,7 @@ pub mod incident;
 pub mod incite;
 pub mod losses;
 pub mod map_select;
+pub mod map_transit;
 pub mod movement;
 pub mod new_civ;
 pub mod newgame;

@@ -1,0 +1,12 @@
+[
+ [
+  "no ability",
+  "if unit.native == 0 ||",
+  "if"
+ ],
+ [
+  "first side",
+  "if a == map => b,",
+  "if a == map && a != b => b,"
+ ]
+]

@@ -1,0 +1,187 @@
+[
+ [
+  "ocean number",
+  "const OCEAN: u8 = 10;",
+  "const OCEAN: u8 = 9;"
+ ],
+ [
+  "air domain",
+  "const AIR: i8 = 1;",
+  "const AIR: i8 = 2;"
+ ],
+ [
+  "any-terrain bit",
+  "const ANY_TERRAIN: u8 = 0x10;",
+  "const ANY_TERRAIN: u8 = 0x20;"
+ ],
+ [
+  "nobody nibble",
+  "const NOBODY: u8 = 0xF;",
+  "const NOBODY: u8 = 0xE;"
+ ],
+ [
+  "terrain nibble",
+  "self.tile[0] & 0x0F",
+  "self.tile[0] & 0x1F"
+ ],
+ [
+  "owner nibble",
+  "Some(self.tile[5] >> 4)",
+  "Some(self.tile[5] & 0x0F)"
+ ],
+ [
+  "city test: transporter or airbase",
+  "self.tile[1] & 0xC2 == 0x02",
+  "self.tile[1] & 0x02 == 0x02"
+ ],
+ [
+  "city test: pollution",
+  "self.tile[1] & 0xC2 == 0x02",
+  "self.tile[1] & 0x42 == 0x02"
+ ],
+ [
+  "city test: fortress bit",
+  "self.tile[1] & 0xC2 == 0x02",
+  "self.tile[1] & 0x82 == 0x02"
+ ],
+ [
+  "unit bit",
+  "self.tile[1] & 0x01 != 0",
+  "self.tile[1] & 0x02 != 0"
+ ],
+ [
+  "own city refuses",
+  "(on_map && here.city_owner().is_some())",
+  "false"
+ ],
+ [
+  "own city off the map",
+  "(on_map && here.city_owner().is_some())",
+  "here.city_owner().is_some()"
+ ],
+ [
+  "link limit",
+  "links.iter().take(MAX_LINKS)",
+  "links.iter().take(MAX_LINKS / 2)"
+ ],
+ [
+  "link bit",
+  "unit.native as u16 >> i & 1 == 0",
+  "unit.native as u16 >> i & 1 != 0"
+ ],
+ [
+  "link bit ignored",
+  "if unit.native as u16 >> i & 1 == 0 {",
+  "if false {"
+ ],
+ [
+  "second side",
+  "(Ok(a), Ok(b)) if b == map => a,",
+  "(Ok(_), Ok(b)) if b == map => continue,"
+ ],
+ [
+  "barred map",
+  "mask >> other & 1 != 0",
+  "mask >> map & 1 != 0"
+ ],
+ [
+  "mark cleared each link",
+  "barred |= bars(unit.barred)",
+  "barred = bars(unit.barred)"
+ ],
+ [
+  "type not asked",
+  "barred |= bars(unit.barred)\n            ||",
+  "barred |="
+ ],
+ [
+  "hold ignored",
+  "(unit.hold != 0 && stack.len() > 1",
+  "(stack.len() > 1"
+ ],
+ [
+  "negative hold",
+  "unit.hold != 0",
+  "unit.hold > 0"
+ ],
+ [
+  "cargo not asked",
+  "stack.iter().any(|&m| bars(m))",
+  "false"
+ ],
+ [
+  "cargo all",
+  "stack.iter().any(|&m| bars(m))",
+  "stack.iter().all(|&m| bars(m))"
+ ],
+ [
+  "mark forgotten",
+  "        if barred {\n            continue;",
+  "        if false {\n            continue;"
+ ],
+ [
+  "other map off the map",
+  "        if on_map\n",
+  "        if true\n"
+ ],
+ [
+  "own units refuse",
+  "is_some_and(|o| o != unit.owner)",
+  "is_some()"
+ ],
+ [
+  "foreign units pass",
+  "is_some_and(|o| o != unit.owner)",
+  "is_some_and(|o| o == unit.owner)"
+ ],
+ [
+  "city there passes",
+  "there.city_owner().is_some())",
+  "false)"
+ ],
+ [
+  "terrain test inverted",
+  "there.impassable >> there.terrain() & 1 != 0",
+  "there.impassable >> there.terrain() & 1 == 0"
+ ],
+ [
+  "terrain of this map",
+  "there.impassable >> there.terrain()",
+  "here.impassable >> there.terrain()"
+ ],
+ [
+  "terrain here",
+  "there.impassable >> there.terrain()",
+  "there.impassable >> here.terrain()"
+ ],
+ [
+  "terrain override ignored",
+  "unit.flags & ANY_TERRAIN == 0 && ",
+  ""
+ ],
+ [
+  "flyer compares terrain",
+  "unit.domain == AIR || ",
+  ""
+ ],
+ [
+  "sea and land ignored",
+  "there.sea() == here.sea()",
+  "true"
+ ],
+ [
+  "sea and land inverted",
+  "there.sea() == here.sea()",
+  "there.sea() != here.sea()"
+ ],
+ [
+  "refusal ends the search",
+  "        if unit.domain == AIR || there.sea() == here.sea() {\n            return true;\n        }",
+  "        return unit.domain == AIR || there.sea() == here.sea();"
+ ],
+ [
+  "first side",
+  "(Ok(a), Ok(b)) if a == map => b,",
+  "(Ok(a), Ok(_)) if a == map => continue,"
+ ]
+]

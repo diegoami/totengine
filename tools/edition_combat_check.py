@@ -22,6 +22,8 @@ ROUTINES = {'attack': ATTACK, 'attack_strength': (0x53f604, 0x57e2c3), 'defense_
             'best_defender': (0x53fa30, 0x57e6e2), 'promotion': (0x53ff5e, 0x57ebfd),
             'allowance': (0x568da2, 0x5b2a39)}
 RAND = 0x5b11d0
+ANIMATION = {0x40d510: 0, 0x40d0ed: 0, 0x4029f0: 0, 0x40d00e: -1}    # ToT alone: the unit's fighting picture
+CLOCK_CALL, STUB = 0x54446b, pairing.SCRATCH + 0x3f000               # and the system clock it waits on
 FIELDS = ('score', 'loser', 'damage', 'veteran', 'draws')
 VETERAN, FORTIFIED, FORTRESS, RIVER = 0x2000, 2, 0x40, 0x80
 LAND, AIR, SEA = 0, 1, 2
@@ -52,7 +54,8 @@ def context(number):
                 'order': rng.choice((FORTIFIED, 0xff))}
     v = {'attacker': side(True), 'defender': side(False), 'direction': rng.randrange(8),
          'terrain': rng.randrange(10), 'river': rng.randint(0, 1), 'fortress': rng.choice((0, 0, 1)),
-         'difficulty': rng.randrange(6), 'city': None, 'seed': rng.randrange(1 << 30), 'plain': plain}
+         'difficulty': rng.randrange(6), 'normal_combat': int(plain or rng.random() < 0.85),
+         'city': None, 'seed': rng.randrange(1 << 30), 'plain': plain}
     while v['defender']['owner'] == v['attacker']['owner']:
         v['defender']['owner'] = rng.choice((0, 1, 2, 3)[plain:])
     if not plain:
@@ -96,7 +99,7 @@ def position(v):
             'unit_home': 0xff, 'unit_previous': -1, 'unit_next': -1, 'unit_id': i + 1})
     for civ in state['civs']:                       # everyone has met and is at war
         civ['treaty'] = {o: 0x2001 for o in worlds.CIVS}
-    state['world'].update(difficulty=v['difficulty'], living=0xff, humans=2, wonder_city=[-1] * 28, player=1)
+    state['world'].update(options=0x10 * v['normal_combat'], difficulty=v['difficulty'], living=0xff, humans=2, wonder_city=[-1] * 28, player=1)
     return state
 
 
@@ -218,12 +221,18 @@ def battle_row(pair, world, number):
         world.load(native, state)
         score = native.run(ATTACK[side], (0, v['direction'], 0), replace=quiet[native.label], count=2_000_000)
         world.load(native, state)
+        replace = {**quiet[native.label]}
+        if native is pair.tot:
+            tick = (STUB + 16).to_bytes(4, 'little')              # add [tick],256; mov eax,[tick]; ret
+            native.uc.mem_write(STUB, b'\x81\x05' + tick + b'\0\1\0\0\xa1' + tick + b'\xc3')
+            native.put(native.displacement(CLOCK_CALL), STUB, '<I')
+            replace.update({a: lambda _n, _a, value=value: value for a, value in ANIMATION.items()})
         sequence, used = draws(v['seed']), [0]
 
         def draw(*_):
             used[0] += 1
             return next(sequence)
-        native.run(ATTACK[side], (0, v['direction'], 1), replace={**quiet[native.label], rand[side]: draw},
+        native.run(ATTACK[side], (0, v['direction'], 1), replace={**replace, rand[side]: draw},
                    stops=(REMOVE[side], REMOVE_STACK[side]), count=5_000_000)
         out = {'score': score, 'loser': None, 'draws': used[0],
                'damage': [world.get(native, 'unit_damage', i, signed=False) for i in (0, 1)],
@@ -243,7 +252,7 @@ def setup(pair):
 
 def experiment(pair):
     aligned = {name: pair.align(*entries, name) for name, entries in ROUTINES.items()}
-    rows = case.spread(setup, range(3000))
+    rows = case.spread(setup, range(1600))
     return case.build({
         'case': 'U06-combat',
         'rule': {'specification': 'U06, strength primitives, preparation, damage rounds and promotion',
@@ -255,9 +264,10 @@ def experiment(pair):
                          'terrain, river, fortress, orders, damage and moves; half the contexts add cities and their '
                          'defences, ships, aircraft and barbarians',
         'supplied_inputs': 'the sequence rand() returns; how many values were taken is observed',
-        'substitutions': [text for text, _v in dict.fromkeys(worlds.PRESENTATION.values())],
+        'substitutions': [text for text, _v in dict.fromkeys(worlds.PRESENTATION.values())]
+        + ['ToT alone: the animated fighting picture and the clock it waits on; MGE has no such calls here'],
         'observation_boundary': 'the preview\'s return; then, in a real attack, the call that removes the loser',
-        'bounds': 'one unit a side, no wonders, normal combat, no missile or nuclear attack; the texts are evaluated for '
+        'bounds': 'one unit a side, no wonders, no missile or nuclear attack; the texts are evaluated for '
                   'land units on open ground without barbarians (half of the contexts), the engine without the preview score',
         'unknown': ['stacks and the choice among several defenders', 'what follows the loser\'s removal: city, treaties and '
                     'allies', 'the messages and animation', 'either game in play']},

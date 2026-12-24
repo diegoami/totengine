@@ -56,7 +56,7 @@ FIELDS = {
     'science': 0x5fd19c, 'tax': 0x5fd19e, 'trade': 0x5fd1a0, 'food': 0x5fd1a2, 'shields': 0x5fd1a3,
     'happy': 0x5fd1a4, 'unhappy': 0x5fd1a5, 'city_id': 0x5fd1a6,
     'unit_x': 0x607c58, 'unit_y': 0x607c5a, 'unit_flags': 0x607c5e, 'unit_type': 0x607c60, 'unit_owner': 0x607c61,
-    'unit_moved': 0x607c62, 'unit_damage': 0x607c64, 'unit_order': 0x607c67, 'unit_home': 0x607c6a,
+    'unit_moved': 0x607c62, 'unit_damage': 0x607c64, 'unit_order': 0x607c69, 'unit_last_direction': 0x607c65, 'unit_home': 0x607c6a,
     'unit_previous': 0x607c72, 'unit_next': 0x607c74, 'unit_id': 0x607c76,
     # what a city recalculation publishes
     'happy_now': 0x6537d0, 'unhappy_now': 0x653828, 'shield_support': 0x6537e8, 'shield_waste': 0x6537ec,

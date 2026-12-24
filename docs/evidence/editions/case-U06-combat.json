@@ -1,0 +1,664 @@
+{
+ "bounds": "one unit a side, no wonders, no missile or nuclear attack; the texts are evaluated for land units on open ground without barbarians (half of the contexts), the engine without the preview score",
+ "case": "U06-combat",
+ "classification": "verified-shared",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 800,
+   "differing": 0,
+   "expected": "engine",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 1600,
+   "differing": 0,
+   "expected": "tot",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 800,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  }
+ },
+ "contexts": {
+  "count": 1600,
+  "sha256": "735458b1cca7c53db402413b7c25588e64cd99bc05808794e5abd37b131d0c4b",
+  "shown": [
+   {
+    "actor": 0,
+    "case": "battle 0",
+    "context": 0,
+    "engine": {
+     "damage": [
+      10,
+      10
+     ],
+     "draws": 27,
+     "loser": 1,
+     "veteran": [
+      1,
+      0
+     ]
+    },
+    "inputs": {
+     "attacker": {
+      "attack": 12,
+      "damage": 7,
+      "defense": 5,
+      "domain": 0,
+      "fire": 1,
+      "flags": 1024,
+      "hits": 20,
+      "moved": 1,
+      "moves": 1,
+      "order": 2,
+      "owner": 1,
+      "veteran": 1
+     },
+     "city": null,
+     "defender": {
+      "attack": 3,
+      "damage": 0,
+      "defense": 5,
+      "domain": 0,
+      "fire": 1,
+      "flags": 0,
+      "hits": 10,
+      "moved": 0,
+      "moves": 2,
+      "order": 255,
+      "owner": 2,
+      "veteran": 0
+     },
+     "difficulty": 3,
+     "direction": 6,
+     "fortress": 0,
+     "normal_combat": 1,
+     "plain": true,
+     "river": 0,
+     "seed": 826803736,
+     "terrain": 4
+    },
+    "mge": {
+     "damage": [
+      10,
+      10
+     ],
+     "draws": 27,
+     "loser": 1,
+     "score": 33,
+     "veteran": [
+      1,
+      0
+     ]
+    },
+    "phase": "attack",
+    "specification": {
+     "damage": [
+      10,
+      10
+     ],
+     "draws": 27,
+     "loser": 1,
+     "score": 33,
+     "veteran": [
+      1,
+      0
+     ]
+    },
+    "tot": {
+     "damage": [
+      10,
+      10
+     ],
+     "draws": 27,
+     "loser": 1,
+     "score": 33,
+     "veteran": [
+      1,
+      0
+     ]
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "battle 1",
+    "context": 1,
+    "inputs": {
+     "attacker": {
+      "attack": 7,
+      "damage": 7,
+      "defense": 6,
+      "domain": 0,
+      "fire": 2,
+      "flags": 0,
+      "hits": 20,
+      "moved": 1,
+      "moves": 2,
+      "order": 2,
+      "owner": 3,
+      "veteran": 1
+     },
+     "city": null,
+     "defender": {
+      "attack": 3,
+      "damage": 7,
+      "defense": 8,
+      "domain": 1,
+      "fire": 1,
+      "flags": 1024,
+      "hits": 20,
+      "moved": 0,
+      "moves": 3,
+      "order": 255,
+      "owner": 0,
+      "veteran": 1
+     },
+     "difficulty": 4,
+     "direction": 5,
+     "fortress": 0,
+     "normal_combat": 1,
+     "plain": false,
+     "river": 1,
+     "seed": 257580098,
+     "terrain": 2
+    },
+    "mge": {
+     "damage": [
+      20,
+      13
+     ],
+     "draws": 33,
+     "loser": 0,
+     "score": 3,
+     "veteran": [
+      1,
+      1
+     ]
+    },
+    "phase": "attack",
+    "tot": {
+     "damage": [
+      20,
+      13
+     ],
+     "draws": 33,
+     "loser": 0,
+     "score": 3,
+     "veteran": [
+      1,
+      1
+     ]
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "battle 2",
+    "context": 2,
+    "engine": {
+     "damage": [
+      13,
+      10
+     ],
+     "draws": 19,
+     "loser": 1,
+     "veteran": [
+      1,
+      1
+     ]
+    },
+    "inputs": {
+     "attacker": {
+      "attack": 3,
+      "damage": 7,
+      "defense": 3,
+      "domain": 0,
+      "fire": 1,
+      "flags": 0,
+      "hits": 30,
+      "moved": 0,
+      "moves": 3,
+      "order": 2,
+      "owner": 3,
+      "veteran": 0
+     },
+     "city": null,
+     "defender": {
+      "attack": 8,
+      "damage": 7,
+      "defense": 2,
+      "domain": 0,
+      "fire": 1,
+      "flags": 0,
+      "hits": 10,
+      "moved": 0,
+      "moves": 2,
+      "order": 255,
+      "owner": 2,
+      "veteran": 1
+     },
+     "difficulty": 0,
+     "direction": 5,
+     "fortress": 0,
+     "normal_combat": 1,
+     "plain": true,
+     "river": 0,
+     "seed": 1061769440,
+     "terrain": 7
+    },
+    "mge": {
+     "damage": [
+      13,
+      10
+     ],
+     "draws": 19,
+     "loser": 1,
+     "score": 9,
+     "veteran": [
+      1,
+      1
+     ]
+    },
+    "phase": "attack",
+    "specification": {
+     "damage": [
+      13,
+      10
+     ],
+     "draws": 19,
+     "loser": 1,
+     "score": 9,
+     "veteran": [
+      1,
+      1
+     ]
+    },
+    "tot": {
+     "damage": [
+      13,
+      10
+     ],
+     "draws": 19,
+     "loser": 1,
+     "score": 9,
+     "veteran": [
+      1,
+      1
+     ]
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "battle 3",
+    "context": 3,
+    "inputs": {
+     "attacker": {
+      "attack": 3,
+      "damage": 0,
+      "defense": 6,
+      "domain": 2,
+      "fire": 1,
+      "flags": 0,
+      "hits": 20,
+      "moved": 1,
+      "moves": 3,
+      "order": 255,
+      "owner": 0,
+      "veteran": 0
+     },
+     "city": null,
+     "defender": {
+      "attack": 11,
+      "damage": 3,
+      "defense": 5,
+      "domain": 0,
+      "fire": 1,
+      "flags": 8192,
+      "hits": 10,
+      "moved": 0,
+      "moves": 2,
+      "order": 255,
+      "owner": 1,
+      "veteran": 0
+     },
+     "difficulty": 1,
+     "direction": 1,
+     "fortress": 0,
+     "normal_combat": 0,
+     "plain": false,
+     "river": 1,
+     "seed": 281902203,
+     "terrain": 3
+    },
+    "mge": {
+     "damage": [
+      1,
+      0
+     ],
+     "draws": 3,
+     "loser": 0,
+     "score": 0,
+     "veteran": [
+      0,
+      0
+     ]
+    },
+    "phase": "attack",
+    "tot": {
+     "damage": [
+      1,
+      0
+     ],
+     "draws": 3,
+     "loser": 0,
+     "score": 0,
+     "veteran": [
+      0,
+      0
+     ]
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "battle 4",
+    "context": 4,
+    "engine": {
+     "damage": [
+      10,
+      13
+     ],
+     "draws": 27,
+     "loser": 0,
+     "veteran": [
+      0,
+      1
+     ]
+    },
+    "inputs": {
+     "attacker": {
+      "attack": 3,
+      "damage": 0,
+      "defense": 2,
+      "domain": 0,
+      "fire": 2,
+      "flags": 0,
+      "hits": 10,
+      "moved": 0,
+      "moves": 3,
+      "order": 2,
+      "owner": 1,
+      "veteran": 0
+     },
+     "city": null,
+     "defender": {
+      "attack": 11,
+      "damage": 7,
+      "defense": 5,
+      "domain": 0,
+      "fire": 1,
+      "flags": 0,
+      "hits": 20,
+      "moved": 0,
+      "moves": 1,
+      "order": 255,
+      "owner": 2,
+      "veteran": 1
+     },
+     "difficulty": 1,
+     "direction": 6,
+     "fortress": 0,
+     "normal_combat": 1,
+     "plain": true,
+     "river": 0,
+     "seed": 662519878,
+     "terrain": 9
+    },
+    "mge": {
+     "damage": [
+      10,
+      13
+     ],
+     "draws": 27,
+     "loser": 0,
+     "score": 2,
+     "veteran": [
+      0,
+      1
+     ]
+    },
+    "phase": "attack",
+    "specification": {
+     "damage": [
+      10,
+      13
+     ],
+     "draws": 27,
+     "loser": 0,
+     "score": 2,
+     "veteran": [
+      0,
+      1
+     ]
+    },
+    "tot": {
+     "damage": [
+      10,
+      13
+     ],
+     "draws": 27,
+     "loser": 0,
+     "score": 2,
+     "veteran": [
+      0,
+      1
+     ]
+    },
+    "turn": 122
+   },
+   {
+    "actor": 0,
+    "case": "battle 5",
+    "context": 5,
+    "inputs": {
+     "attacker": {
+      "attack": 11,
+      "damage": 3,
+      "defense": 6,
+      "domain": 0,
+      "fire": 2,
+      "flags": 0,
+      "hits": 30,
+      "moved": 2,
+      "moves": 2,
+      "order": 2,
+      "owner": 1,
+      "veteran": 0
+     },
+     "city": null,
+     "defender": {
+      "attack": 9,
+      "damage": 0,
+      "defense": 3,
+      "domain": 0,
+      "fire": 1,
+      "flags": 64,
+      "hits": 10,
+      "moved": 0,
+      "moves": 2,
+      "order": 2,
+      "owner": 0,
+      "veteran": 1
+     },
+     "difficulty": 5,
+     "direction": 3,
+     "fortress": 1,
+     "normal_combat": 1,
+     "plain": false,
+     "river": 0,
+     "seed": 371137018,
+     "terrain": 3
+    },
+    "mge": {
+     "damage": [
+      4,
+      10
+     ],
+     "draws": 13,
+     "loser": 1,
+     "score": 9,
+     "veteran": [
+      1,
+      1
+     ]
+    },
+    "phase": "attack",
+    "tot": {
+     "damage": [
+      4,
+      10
+     ],
+     "draws": 13,
+     "loser": 1,
+     "score": 9,
+     "veteran": [
+      1,
+      1
+     ]
+    },
+    "turn": 122
+   }
+  ]
+ },
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "pe_linked": "1999-04-08T18:33:52Z",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b",
+   "version": [
+    "5.4.0f Multiplayer 26-March-99"
+   ]
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "pe_linked": "1999-09-21T17:13:42Z",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+   "version": [
+    "1.1.0  Test of Time  07-Sep-99"
+   ]
+  }
+ },
+ "fields": [
+  "score",
+  "loser",
+  "damage",
+  "veteran",
+  "draws"
+ ],
+ "initial_state": "one attacker and one defender on neighbouring tiles of an authored map, with authored types, terrain, river, fortress, orders, damage and moves; half the contexts add cities and their defences, ships, aircraft and barbarians",
+ "observation_boundary": "the preview's return; then, in a real attack, the call that removes the loser",
+ "profile": {
+  "mode": "single player, every civ at war",
+  "patched": false
+ },
+ "routines": {
+  "allowance": {
+   "changed_places": 13,
+   "equal_instructions": 120,
+   "mge": "0x5b2a39",
+   "mge_instructions": 144,
+   "tot": "0x568da2",
+   "tot_instructions": 144
+  },
+  "attack": {
+   "changed_places": 599,
+   "equal_instructions": 2925,
+   "mge": "0x580341",
+   "mge_instructions": 3855,
+   "tot": "0x541425",
+   "tot_instructions": 4099
+  },
+  "attack_strength": {
+   "changed_places": 4,
+   "equal_instructions": 29,
+   "mge": "0x57e2c3",
+   "mge_instructions": 37,
+   "tot": "0x53f604",
+   "tot_instructions": 37
+  },
+  "best_defender": {
+   "changed_places": 27,
+   "equal_instructions": 167,
+   "mge": "0x57e6e2",
+   "mge_instructions": 209,
+   "tot": "0x53fa30",
+   "tot_instructions": 213
+  },
+  "defense_strength": {
+   "changed_places": 38,
+   "equal_instructions": 162,
+   "mge": "0x57e33a",
+   "mge_instructions": 220,
+   "tot": "0x53f67a",
+   "tot_instructions": 228
+  },
+  "promotion": {
+   "changed_places": 10,
+   "equal_instructions": 66,
+   "mge": "0x57ebfd",
+   "mge_instructions": 86,
+   "tot": "0x53ff5e",
+   "tot_instructions": 86
+  }
+ },
+ "rule": {
+  "engine": "crates/engine/src/combat.rs",
+  "issues": [
+   778,
+   779
+  ],
+  "specification": "U06, strength primitives, preparation, damage rounds and promotion"
+ },
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "copy a name into a message",
+  "copy a label into a message",
+  "put a number into a message",
+  "city notice with a picture",
+  "city picture popup",
+  "city notice",
+  "redraw the map",
+  "close the city window",
+  "play a sound",
+  "play music",
+  "a ruler's title",
+  "ToT alone: the animated fighting picture and the clock it waits on; MGE has no such calls here"
+ ],
+ "supplied_inputs": "the sequence rand() returns; how many values were taken is observed",
+ "unknown": [
+  "stacks and the choice among several defenders",
+  "what follows the loser's removal: city, treaties and allies",
+  "the messages and animation",
+  "either game in play"
+ ]
+}

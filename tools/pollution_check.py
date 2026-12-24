@@ -191,7 +191,7 @@ def case_city(rng):
         i = place(case, *c[:2])
         case["ter"][i] = rng.randrange(10)
         case["imp"][i] = 0x02 | rng.choice((0, 0, 0, 0x30, 0x0C, 0x80))
-        case["own"][i] = c[2]
+        case["own"][i] = c[2] if rng.random() < 0.85 else 15
     plant = rng.random() < 0.6
     difficulty = rng.choice((0, 1, 2, 3, 4, 5, 5, 6, 7))
     case.update({
@@ -212,7 +212,7 @@ def case_city(rng):
 def case_tally(rng):
     case = a_map(rng, rng.choice((6, 8, 10, 12)), rng.randrange(5, 12), 0.3, 0.3)
     x, y = a_tile(rng, case)
-    case["imp"][place(case, x, y)] = rng.choice((0x02, 0x82))
+    case["imp"][place(case, x, y)] = rng.choice((0x02, 0x82, 0x80))
     owner = rng.randrange(1, 8)
     case.update({"cities": [[x, y, owner, 4]], "humans": rng.choice((0, 2, 1 << owner, 0xFE & ~(1 << owner), 0xFE)),
                  "processing": rng.choice((0, 1, 1, 1)), "tally": rng.choice((0, 5, -3, 32766))})
@@ -223,8 +223,8 @@ def counters(rng, wild=0.15):
     if rng.random() < wild:
         return [rng.randrange(-128, 128), rng.randrange(-128, 128), rng.randrange(-32768, 32768),
                 rng.randrange(-32768, 32768)]
-    return [rng.choice((0, 5, 10, 11, 11, 12, 13, 13, 15, 16, 17, 40, 98, 99)), rng.choice((0, 0, 1, 2, 3, 5, 9)),
-            rng.choice((0, 0, 1, 2, 5, 9, 30)), rng.choice((0, 2, 3, 6, 7, 8, 9, 12, 15, 20, 40, 90))]
+    return [rng.choice((0, 5, 10, 11, 11, 12, 13, 13, 15, 16, 17, 40, 98, 99, 127)), rng.choice((0, 0, 1, 2, 3, 5, 9)),
+            rng.choice((0, 0, 1, 2, 5, 9, 30, -3, -5)), rng.choice((0, 2, 3, 6, 7, 8, 9, 12, 15, 20, 40, 90, 200))]
 
 
 def case_update(rng):

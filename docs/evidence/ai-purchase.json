@@ -1,0 +1,21 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x4c6208 (city production), its block 0x4c821f..0x4c8b58",
+  "replacement_callees": {
+    "0x434d81": "production chooser: recorded, the case's item is built after it",
+    "0x487cfd/0x5537c9": "spaceship and space-race tests: the case's answers, recorded",
+    "0x4c8a79..0x4c8b58": "the ALMOSTWONDER notice (UI): recorded, skipped"
+  },
+  "cases": 2000,
+  "shares": {
+    "ALMOSTWONDER": 74,
+    "CHOOSE": 908,
+    "RACE": 228,
+    "SHIP": 228,
+    "gold unchanged": 1151,
+    "paid": 726,
+    "refunded": 123
+  },
+  "vectors_sha256": "b06d0f39b114e6423b9fb8aa1024054a2c8d0915294a24877641d2a5a32759e9",
+  "scope": "The block with a supplied frame, not the whole routine; the DefenderLost flag's clearing at 0x4c8b58 is outside it."
+}

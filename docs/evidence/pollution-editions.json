@@ -44,23 +44,23 @@
     "city": {
       "contexts": 800,
       "left_out": 0,
-      "equal": 623,
-      "equal_when_neutral": 13,
-      "different_with_a_blast": 164,
+      "equal": 627,
+      "equal_when_neutral": 15,
+      "different_with_a_blast": 158,
       "unexplained": 0
     },
     "tally": {
       "contexts": 150,
       "left_out": 0,
-      "equal": 126,
-      "equal_when_neutral": 24,
+      "equal": 125,
+      "equal_when_neutral": 25,
       "different_with_a_blast": 0,
       "unexplained": 0
     },
     "update": {
-      "contexts": 139,
-      "left_out": 211,
-      "equal": 139,
+      "contexts": 149,
+      "left_out": 201,
+      "equal": 149,
       "equal_when_neutral": 0,
       "different_with_a_blast": 0,
       "unexplained": 0

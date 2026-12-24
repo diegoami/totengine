@@ -717,6 +717,10 @@ mod tests {
             let counter = (num(&f, "polluted") as i16).wrapping_add(got.counted as i16);
             assert_eq!(i64::from(counter), num(&o, "polluted"), "{line}");
             assert_eq!(w.units, before.units, "{line}");
+            for (i, now) in w.map.improvements.iter().enumerate() {
+                assert_eq!(w.map.rail[i], now & RAIL != 0, "rail {i}: {line}");
+                assert_eq!(w.map.road[i], now & 0x10 != 0, "road {i}: {line}");
+            }
         }
         assert!(polluted > 100 && melted > 100, "{polluted} {melted}");
     }

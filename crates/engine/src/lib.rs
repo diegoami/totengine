@@ -12,6 +12,7 @@ pub mod ai_caravan;
 pub mod ai_diplomat;
 pub mod ai_ferry;
 pub mod ai_missile;
+pub mod ai_purchase;
 pub mod ai_research;
 pub mod ai_rest;
 pub mod air;

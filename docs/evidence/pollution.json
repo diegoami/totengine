@@ -33,21 +33,21 @@
     "total": 2000
   },
   "shares": {
-    "city BLAST": 166,
-    "city CENTER": 73,
-    "city CITYNOTICE:CHERNOBYL": 120,
-    "city NOTICE:POLLUTION": 58,
-    "city SHOW": 88,
-    "city changed imp": 280,
-    "city changed known": 282,
+    "city BLAST": 161,
+    "city CENTER": 76,
+    "city CITYNOTICE:CHERNOBYL": 112,
+    "city NOTICE:POLLUTION": 56,
+    "city SHOW": 77,
+    "city changed imp": 260,
+    "city changed known": 264,
     "terrain BOX:GLOBALWARMING": 143,
     "terrain DRAW": 205,
     "terrain changed imp": 196,
     "terrain changed known": 228,
     "terrain changed own": 219,
     "terrain changed ter": 253,
-    "update BOX:FEARWARMING": 26,
-    "update EVENT": 153,
+    "update BOX:FEARWARMING": 27,
+    "update EVENT": 179,
     "warm BOX:GLOBALWARMING": 27,
     "warm DRAW": 43,
     "warm EVENT": 53,
@@ -61,6 +61,6 @@
     "fallout_on_the_impassable_neighbour": 0,
     "tiles_counted": 8
   },
-  "vectors_sha256": "eb3fa014110ba6654bc33a523155d1c6d2082addb1ebf06074bb995caecaeca8",
+  "vectors_sha256": "4fd6681f4a717bf865fa863a893d57063f16c83739525c720f395d126a5d67b1",
   "scope": "Synthetic single-player contexts (network mode 0); the order in which the turn calls these routines is read from the disassembly, not run."
 }

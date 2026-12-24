@@ -133,7 +133,7 @@ impl WorldState {
         effects.into_iter().zip(applied).collect()
     }
 
-    /// [`WorldState::move_unit`] plus the event hook: when the move was an
+    /// [`WorldState::step_unit`] plus the event hook: when the move was an
     /// attack, each reported death fires UNITKILLED (contexts from
     /// [`crate::combat::Battle::unitkilled_ctxs`]) and its effects are
     /// applied.
@@ -145,7 +145,7 @@ impl WorldState {
         x: u16,
         y: u16,
     ) -> (crate::movement::MoveOutcome, Vec<(Effect, Applied)>) {
-        let out = self.move_unit(rules, unit_idx, x, y);
+        let out = self.step_unit(rules, unit_idx, x, y);
         // One UNITKILLED per death the original reports (#563: a stack kill
         // raises one for every unit on the tile, head first).
         let fired = match &out.battle {

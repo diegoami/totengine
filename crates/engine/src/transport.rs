@@ -281,13 +281,12 @@ impl WorldState {
         ship: usize,
         x: u16,
         y: u16,
-        roll: bool,
     ) -> Option<crate::movement::MoveOutcome> {
         let Some(Landfall::Unit(unit)) = self.landfall_at(rules, ship, (x, y)) else {
             return None;
         };
         self.units[unit].orders = NONE;
-        Some(self.move_unit_with_routes(rules, unit, x, y, None, roll))
+        Some(self.step_unit(rules, unit, x, y))
     }
 
     /// The Unload command (`0x549b3d`) on `unit`'s stack: wakes the sentried
@@ -371,7 +370,7 @@ mod tests {
     }
 
     /// Every native vector of `0x54c69b` and `0x549b3d` replayed through
-    /// `move_unit_with_routes` (with the partial-move roll), the landfall
+    /// `step_unit`, the landfall
     /// pair and `unload_stack`: positions, orders, movement, the carrier of
     /// sentried units, both tile stacks in order, and what is offered.
     #[test]
@@ -476,7 +475,7 @@ mod tests {
                     }
                     match offer {
                         Landfall::Unit(_) if choice => {
-                            w.make_landfall(&rules, mover, dx, dy, true).unwrap();
+                            w.make_landfall(&rules, mover, dx, dy).unwrap();
                             1
                         }
                         _ => 0,
@@ -484,7 +483,7 @@ mod tests {
                 }
                 _ => {
                     let before = w.units[mover].moves_left;
-                    let out = w.move_unit_with_routes(&rules, mover, dx, dy, None, true);
+                    let out = w.step_unit(&rules, mover, dx, dy);
                     i64::from(out.moved || w.units[mover].moves_left != before)
                 }
             };

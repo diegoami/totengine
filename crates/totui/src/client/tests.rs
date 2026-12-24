@@ -5234,8 +5234,8 @@ fn path_preview_is_opt_in_knowledge_bounded_and_never_touches_the_game() {
     }
     let gap = at(&plan(&rules, &w, &u), 30, 20).expect("around through the gap");
     assert!(gap.turns > 4);
-    // A visible foreign unit blocks its tile and its zone of control ends
-    // the turn when moving between tiles next to it.
+    // A visible foreign unit blocks its tile, and no step goes from one tile
+    // next to it to another: the original refuses it (`0x54ccd3`, #803).
     let mut z = w.clone();
     for t in z.seen.iter_mut() {
         if t.is_none() || t.unwrap().terrain == 10 {
@@ -5253,11 +5253,33 @@ fn path_preview_is_opt_in_knowledge_bounded_and_never_touches_the_game() {
     let zoc = at(&p, 24, 20).unwrap();
     assert_eq!(
         (zoc.turns, zoc.left),
-        (0, 0),
-        "zone of control ends the move"
+        (1, 0),
+        "four tiles round the zone instead of two through it"
     );
-    let next = at(&p, 26, 20).unwrap();
-    assert_eq!(next.turns, 1, "the next step waits a turn");
+    // A road needs one at both ends; a river needs a diagonal step.
+    let here = stored(&w, 20, 20);
+    for (dest, from_too, left) in [((22, 20), false, 6), ((22, 20), true, 8)] {
+        let mut r = z.clone();
+        r.units.retain(|f| f.owner == r.civ);
+        let there = stored(&w, dest.0, dest.1);
+        r.seen[there].as_mut().unwrap().road = true;
+        r.seen[here].as_mut().unwrap().road = from_too;
+        assert_eq!(
+            at(&plan(&rules, &r, &u), dest.0, dest.1).unwrap().left,
+            left
+        );
+    }
+    for (dest, left) in [((21, 21), 8), ((22, 20), 6)] {
+        let mut r = z.clone();
+        r.units.retain(|f| f.owner == r.civ);
+        for i in [here, stored(&w, dest.0, dest.1)] {
+            r.seen[i].as_mut().unwrap().river = true;
+        }
+        assert_eq!(
+            at(&plan(&rules, &r, &u), dest.0, dest.1).unwrap().left,
+            left
+        );
+    }
 
     // On the client: tips carry the path line and route steps, tooltips off.
     let frame = c.frame();
@@ -7525,6 +7547,149 @@ fn unit_tile(c: &Client, e: Entity) -> Option<(u16, u16)> {
         .iter()
         .find(|u| u.index == e.slot)
         .map(|u| (u.x, u.y))
+}
+
+/// #803: an own land unit at the centre of a strip of land with a rival's unit
+/// beside it and beside the tile to the east. The unit is active, moving, and
+/// holds a full point.
+pub(super) fn zone_scene(c: &mut Client) -> ((u16, u16), Entity) {
+    let human = c.view().unwrap().observation.civ;
+    let enemy = if human == 1 { 2 } else { 1 };
+    let (at, units) = sea_scene(
+        c,
+        &[(-4, 0), (-2, 0), (0, 0), (2, 0), (4, 0), (1, 1)],
+        &[(3, None, (0, 0), false), (3, Some(enemy), (1, 1), false)],
+    );
+    c.active = Some(units[0]);
+    c.moving = true;
+    (at, units[0])
+}
+
+/// What the zone-of-control box says, and that the unit neither moved nor paid.
+pub(super) fn assert_zone_box(c: &Client, at: (u16, u16), unit: Entity, line: &str) {
+    match &c.modal {
+        Some(Modal::Notice { title, lines }) => {
+            assert_eq!(*title, "Civ Rules: Zones of Control");
+            assert!(lines.iter().any(|l| l == line), "{lines:?}");
+        }
+        _ => panic!("the box opens: {}", c.status),
+    }
+    assert!(texts_of(c).iter().any(|t| t == line), "the box is drawn");
+    let v = c.view().unwrap();
+    let u = v.observation.units.iter().find(|u| u.index == unit.slot);
+    let u = u.expect("the unit is there");
+    assert_eq!((u.x, u.y, u.moves_left), (at.0, at.1, 3));
+}
+
+/// A step from one tile beside a rival's unit to another is refused and says
+/// why, spending nothing; a step away goes through (#803).
+#[test]
+fn a_step_between_zones_of_control_is_refused_with_the_reason() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let (at, unit) = zone_scene(&mut c);
+    key(&mut c, "6");
+    assert_zone_box(
+        &c,
+        at,
+        unit,
+        "A unit may not step from one square next to a rival's unit",
+    );
+    assert_eq!(c.status, engine::movement::ZONE_REFUSED);
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none());
+    assert_eq!(c.active, Some(unit), "the unit still waits for its order");
+    c.moving = true;
+    key(&mut c, "4");
+    assert!(c.modal.is_none(), "{}", c.status);
+    assert_eq!(unit_tile(&c, unit), Some((at.0 - 2, at.1)));
+}
+
+/// The box speaks the original's words when the player's `Game.txt` has them.
+#[test]
+fn the_zone_box_reads_the_installs_words() {
+    let f = Fixture::new();
+    fs::write(
+        f.rules_root().join("Original/Game.txt"),
+        "@ZOC\n@width=440\n@title=Zones\nStay where\nyou are.\n^\n^Unless exempt.\n\n@AMPHIB\nNo.\n",
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    let (at, unit) = zone_scene(&mut c);
+    key(&mut c, "6");
+    assert_zone_box(&c, at, unit, "Unless exempt.");
+    assert!(!texts_of(&c).iter().any(|t| t == "No." || t.contains('^')));
+}
+
+/// A Go To that meets a zone of control stops there, awake, and says why; one
+/// that cannot take its first step is refused (#803).
+#[test]
+fn a_go_to_stopped_by_a_zone_of_control_says_so() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let (at, unit) = zone_scene(&mut c);
+    let to = (at.0 + 4, at.1);
+    assert_eq!(
+        c.order(Command::GoTo { unit, to }),
+        Err(engine::movement::ZONE_REFUSED.to_string())
+    );
+    assert_zone_box(
+        &c,
+        at,
+        unit,
+        "A unit may not step from one square next to a rival's unit",
+    );
+    key(&mut c, "Enter");
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| {
+        w.units[unit.slot].x = at.0 - 4;
+        w.units[unit.slot].moves_left = 9;
+    });
+    c.refresh();
+    c.order(Command::GoTo { unit, to }).unwrap();
+    assert_zone_box(
+        &c,
+        at,
+        unit,
+        "A unit may not step from one square next to a rival's unit",
+    );
+    assert_eq!(c.status, "goto-zone");
+    assert_eq!(c.active, Some(unit));
+}
+
+/// A step the unit cannot fully pay may fail the original's roll: the client
+/// says that the unit stayed and is done (#803).
+#[test]
+fn a_failed_partial_move_says_so() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let (at, units) = sea_scene(&mut c, &[(0, 0), (2, 0)], &[(3, None, (0, 0), false)]);
+    let unit = units[0];
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, rules| {
+        let i = w.map.stored_index(at.0 + 2, at.1).unwrap();
+        w.map.terrain[i] = 5; // Mountains
+        let cost = 3 * rules.terrain_move_cost(5).unwrap();
+        w.units[unit.slot].moves_left = 1;
+        w.combat_rng = (1..)
+            .map(engine::combat::CrtRand::new)
+            .find(|r| r.clone().rand() % cost >= 1)
+            .unwrap();
+    });
+    c.refresh();
+    c.active = Some(unit);
+    c.moving = true;
+    key(&mut c, "6");
+    assert_eq!(c.status, "movement exhausted");
+    assert!(c.feedback().contains("the unit stays"), "{}", c.feedback());
+    assert_eq!(unit_tile(&c, unit), Some(at));
+    let v = c.view().unwrap();
+    let u = v.observation.units.iter().find(|u| u.index == unit.slot);
+    assert_eq!(u.unwrap().moves_left, 0);
 }
 
 /// #637: the ship paths of the shared client. A loaded ship steered onto

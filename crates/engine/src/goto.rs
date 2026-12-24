@@ -26,9 +26,10 @@
 //! original keeps one for the whole game); the finder's `last direction`
 //! input is the previous step of the same walk (the engine keeps no record
 //! `+0x0d`), and record flag `0x8000` is never set. A refused step clears the
-//! orders: `0x4a3369` itself keeps them, but the native move routine
-//! `0x54c69b` (not executed by the probe) writes orders `0xff` on several of
-//! its own paths, so the native result of a refused step is not claimed. The
+//! orders: `0x4a3369` itself keeps them, but the move routine `0x54c69b`
+//! writes orders `0xff` when a zone of control refuses the step. A step that
+//! fails the partial-move roll answers 1 and keeps them, so the unit walks on
+//! next turn (both native-checked, `tools/movement_step_check.py`, #803). The
 //! record attribute bit `0x80` that `0x4a3369` clears on each move and sets
 //! on arrival is not modelled. The finder's coarse-region fallback `0x48dd22`
 //! is ported ([`crate::region`]): a destination 23 or more steps away, or one
@@ -172,14 +173,21 @@ impl WorldState {
             (u.orders, u.goto, u.moves_left) = saved;
             return Err("no known route");
         }
-        self.advance_goto(rules, unit);
+        let from = (self.units[unit].x, self.units[unit].y);
+        let refused = self.advance_goto(rules, unit);
+        let u = &self.units[unit];
+        if refused && u.id != 0 && (u.x, u.y) == from {
+            // Not one step: the order is refused with the step's reason.
+            return Err(crate::movement::ZONE_REFUSED);
+        }
         Ok(())
     }
 
     /// Walk a Go To unit while it has movement, one `0x4a3369` step at a
-    /// time ([`step_orders`]); a refused step clears the orders (engine
-    /// policy, see the module notes).
-    pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) {
+    /// time ([`step_orders`]). A step a zone of control refuses clears the
+    /// orders, as `0x54c69b` does (true: the walk ended there); one that fails
+    /// the partial-move roll keeps them, and the walk goes on next turn.
+    pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) -> bool {
         let civ = self.units[unit].owner;
         let mut cache = PathCache::default();
         let mut regions = RegionCache::lazy();
@@ -230,11 +238,14 @@ impl WorldState {
                 self.units[unit].orders = NONE;
                 break;
             }
-            let out = self.move_unit(rules, unit, x, y);
+            let out = self.step_unit(rules, unit, x, y);
             self.reveal(civ);
+            if out.exhausted {
+                break;
+            }
             if !out.moved {
                 self.units[unit].orders = NONE;
-                break;
+                return out.zone_refused;
             }
             last = Some(direction);
             let Some(u) = self.units.get_mut(unit).filter(|u| u.id != 0) else {
@@ -246,6 +257,7 @@ impl WorldState {
                 break;
             }
         }
+        false
     }
 
     /// The Caravan Options menu a Go To walk of the own `unit` stopped at:
@@ -469,10 +481,12 @@ mod tests {
         assert_eq!(w.caravan_route_on_step(&rules, 0, (4, 2)), None);
     }
 
-    /// `0x54ccd3` comes first: a step from a zone of control onto an empty
-    /// city in another zone is refused before the caravan is asked.
+    /// `0x54ccd3` comes first but never keeps a caravan from a city: the zone
+    /// test `0x56b307` answers no on a city tile (`0x56b32f`; #803, the
+    /// contexts of `tools/movement_step_check.py` with a city at the end of
+    /// the step), with or without defenders.
     #[test]
-    fn caravan_route_waits_for_the_zone_of_control_check() {
+    fn a_zone_of_control_never_keeps_a_caravan_from_a_city() {
         let rules = rules();
         let mut w = caravan_world();
         (w.units[0].x, w.units[0].y) = (4, 2);
@@ -483,8 +497,7 @@ mod tests {
         (e.id, e.owner, e.type_id, e.x, e.y) = (77, 2, 1, 2, 2);
         assert_eq!(w.caravan_route_on_step(&rules, 0, (6, 2)), Some(2));
         (w.units[1].x, w.units[1].y) = (5, 3);
-        assert_eq!(w.caravan_route_on_step(&rules, 0, (6, 2)), None);
-        // A defended city is not an empty tile: the check is skipped.
+        assert_eq!(w.caravan_route_on_step(&rules, 0, (6, 2)), Some(2));
         let extra = w.units[1].clone();
         w.units.push(extra);
         let d = &mut w.units[2];
@@ -680,5 +693,84 @@ mod tests {
             }] += 1;
         }
         assert!(seen.iter().all(|&n| n >= 10), "{seen:?}");
+    }
+
+    /// A flat plain where Warriors stand at (2, 2) with nine thirds left and
+    /// an enemy's at `enemy`, so that a Go To east along row 2 meets it.
+    fn beside_an_enemy(enemy: (u16, u16)) -> WorldState {
+        let mut w = world((2, 2));
+        for i in 0..w.map.terrain.len() {
+            // Only row 2 is land, and the enemy's own tile.
+            w.map.terrain[i] = if i / 8 == 2 { 2 } else { 10 };
+        }
+        let i = w.map.stored_index(enemy.0, enemy.1).unwrap();
+        w.map.terrain[i] = 2;
+        w.units[0].moves_left = 9;
+        let e = &mut w.units[1];
+        (e.id, e.owner, e.type_id, e.x, e.y) = (77, 2, 1, enemy.0, enemy.1);
+        (e.moves_left, e.orders) = (0, NONE);
+        w
+    }
+
+    /// A Go To a zone of control stops: the walk ends before the refused step
+    /// with the orders cleared and nothing spent on it (`0x54cdcc`, then
+    /// `0x550e90`); one refused at its first step is no order at all.
+    #[test]
+    fn go_to_stops_at_a_zone_of_control() {
+        let rules = rules();
+        // The enemy at (5, 3) holds (4, 2) and (6, 2).
+        let mut w = beside_an_enemy((5, 3));
+        w.start_goto(&rules, 1, 0, (8, 2)).unwrap();
+        let u = &w.units[0];
+        assert_eq!((u.x, u.y, u.orders, u.moves_left), (4, 2, NONE, 6));
+        // At (3, 3) it holds the start and (4, 2).
+        let mut w = beside_an_enemy((3, 3));
+        assert_eq!(
+            w.start_goto(&rules, 1, 0, (8, 2)),
+            Err(crate::movement::ZONE_REFUSED)
+        );
+        assert_eq!((w.units[0].x, w.units[0].moves_left), (2, 9));
+    }
+
+    /// A Go To step the unit cannot fully pay takes the partial-move roll;
+    /// a failed one keeps the orders (`0x54ec2d` answers 1), so the walk goes
+    /// on next turn.
+    #[test]
+    fn go_to_goes_on_after_a_failed_roll() {
+        let rules = rules();
+        let failing = |cost: u32, left: u32| {
+            (1..)
+                .find(|&s| crate::combat::CrtRand::new(s).rand() % cost >= left)
+                .unwrap()
+        };
+        let mut w = world((2, 2));
+        w.map.terrain.fill(4); // Hills: two points.
+        w.units[0].moves_left = 1;
+        w.combat_rng = crate::combat::CrtRand::new(failing(6, 1));
+        w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
+        let u = &w.units[0];
+        assert_eq!((u.x, u.moves_left, u.orders), (2, 0, GOTO));
+        // A fresh turn's first step takes no roll.
+        w.start_turn(&rules);
+        w.turn_begun = 0;
+        w.begin_civ_turn(&rules, 1);
+        assert_eq!((w.units[0].x, w.units[0].orders), (4, GOTO));
+    }
+
+    /// Go To pays what its search counts: a road needs one at both ends, so
+    /// the walk along an unbroken road takes nine tiles a turn.
+    #[test]
+    fn go_to_pays_what_its_search_counts() {
+        let rules = rules();
+        let mut w = world((2, 2));
+        for x in [4u16, 6, 8] {
+            let i = w.map.stored_index(x, 2).unwrap();
+            w.map.road[i] = true;
+            w.map.improvements[i] = 0x10;
+        }
+        w.units[0].moves_left = 5;
+        w.start_goto(&rules, 1, 0, (8, 2)).unwrap();
+        // Onto the road a full point, then a third a tile.
+        assert_eq!((w.units[0].x, w.units[0].moves_left), (8, 0));
     }
 }

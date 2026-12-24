@@ -312,6 +312,39 @@ mod tests {
         assert_eq!(client.revision, 1);
     }
 
+    /// #803: a step from one zone of control to another, sent as the page
+    /// sends a key, is refused and the next state shows the reason.
+    #[test]
+    fn a_key_over_http_shows_why_a_zone_of_control_refused_the_step() {
+        use super::super::tests;
+        let f = tests::Fixture::new();
+        let mut client = f.client();
+        tests::start(&mut client);
+        let (at, unit) = tests::zone_scene(&mut client);
+        let body = format!(
+            r#"{{"revision":{},"id":70001,"input":{{"type":"key","key":"6"}}}}"#,
+            client.revision
+        );
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let address = listener.local_addr().unwrap();
+        let origin = format!("http://{address}");
+        let request = format!("POST /input HTTP/1.1\r\nHost: {address}\r\nOrigin: {origin}\r\nX-Totengine-Token: test-token\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+        let sender = std::thread::spawn(move || {
+            let mut s = TcpStream::connect(address).unwrap();
+            s.write_all(request.as_bytes()).unwrap();
+            let mut response = String::new();
+            s.read_to_string(&mut response).unwrap();
+            response
+        });
+        let (mut socket, _) = listener.accept().unwrap();
+        connection(&mut socket, &mut client, &origin, "test-token").unwrap();
+        drop(socket);
+        let answer = sender.join().unwrap();
+        assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+        let line = "A unit may not step from one square next to a rival's unit";
+        assert!(answer.contains(line), "the page draws the box");
+        tests::assert_zone_box(&client, at, unit, line);
+    }
     #[test]
     fn the_page_shows_its_build_and_the_script_knows_the_refused_token() {
         let mut client = Client::new(String::new(), std::env::temp_dir());

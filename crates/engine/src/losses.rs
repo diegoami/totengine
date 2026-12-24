@@ -246,7 +246,7 @@ mod tests {
     }
 
     /// Every native vector of `0x54c69b` with battles and Trireme checks,
-    /// replayed through `move_unit_with_routes`: who lives, where, with what
+    /// replayed through `step_unit`: who lives, where, with what
     /// orders, movement, damage and veteran status; both tile stacks; the
     /// CRT draws and end state; the UNITKILLED reports in order; and whether
     /// the local player is told a Trireme was lost.
@@ -380,11 +380,11 @@ mod tests {
             };
             assert_eq!(offered.map(str::to_string), expected, "landfall: {line}");
             let out = match landfall {
-                Some(crate::transport::Landfall::Unit(_)) if landfall_choice => w
-                    .make_landfall(&rules, mover, dx, dy, true)
-                    .expect("landfall"),
+                Some(crate::transport::Landfall::Unit(_)) if landfall_choice => {
+                    w.make_landfall(&rules, mover, dx, dy).expect("landfall")
+                }
                 Some(_) => crate::movement::MoveOutcome::default(),
-                None => w.move_unit_with_routes(&rules, mover, dx, dy, None, true),
+                None => w.step_unit(&rules, mover, dx, dy),
             };
             let enemy_city = city_owner >= 0 && city_owner != i32::from(mover_owner);
             let defended = w

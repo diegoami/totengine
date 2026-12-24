@@ -190,6 +190,27 @@ On wide windows the messages join as their own column:
   map (not only the land you have explored) for a destination within 23
   steps, otherwise a greedy walk towards it, which can end in a refusal
   when the unit cannot go on.
+- A step costs what the original charges. Open ground costs its terrain's
+  movement (one point for plains, two for hills, three for mountains). A
+  **road** makes a step a third of a point, and a **railroad** makes it free,
+  only when the square you leave and the square you enter both have one; a
+  city counts as both, an airbase does not. So the first step from open
+  ground onto a road costs the full terrain. A diagonal step along a
+  **river** costs a third too, as does every step of a unit that treats all
+  squares as road. Ships and aircraft pay one point a step.
+- A land unit that has already moved this turn and has less movement left
+  than the next square costs may not get in: the original rolls for it, and
+  the less is left, the likelier it stays where it is with its turn over. A
+  unit's first step of a turn always succeeds. A unit on **Go To** tries
+  again next turn.
+- **Zones of control:** a land unit may not step from a square next to a
+  rival's unit straight to another square next to one. The game says so in
+  the original's words (from your `Game.txt`), and the unit keeps its moves.
+  Diplomats, Caravans and other units whose rules let them, ships and
+  aircraft are exempt; so is a step into or out of a city, onto a square with
+  a friendly unit, and ashore from a ship. Allies' units hold no zone, and a
+  ship holds none over land, nor a land unit over sea. A **Go To** that meets
+  a zone stops there and tells you.
 - **Shift+P** (Orders > Pillage) makes the active land unit destroy
   something on its tile, and spends all its movement. A unit with no attack
   strength, a ship or an aircraft cannot (nothing happens, as in the

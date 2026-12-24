@@ -292,7 +292,9 @@ pub enum Order {
 pub enum OrderResult {
     CitizensSet,
     Moved,
-    /// A staged move spent the remaining movement without changing tiles.
+    /// The unit had less movement left than the step costs and failed the
+    /// original's partial-move roll: it stayed and lost the rest of its
+    /// movement ([`crate::movement`]).
     MovementExhausted,
     /// Defer a human unit without spending any movement.
     Waited,
@@ -1279,11 +1281,13 @@ impl WorldState {
                     Some(u) if u.id != 0 && u.owner == civ => {}
                     _ => return OrderResult::Rejected("not your unit"),
                 }
-                match self.make_landfall(rules, unit, to.0, to.1, false) {
+                match self.make_landfall(rules, unit, to.0, to.1) {
                     Some(out) => {
                         self.reveal(civ);
                         if out.moved {
                             OrderResult::Moved
+                        } else if out.exhausted {
+                            OrderResult::MovementExhausted
                         } else {
                             OrderResult::Rejected("move refused")
                         }
@@ -1532,6 +1536,7 @@ impl WorldState {
                             razed: out.razed,
                         }
                     }
+                    Err(crate::capture::ENTRY_EXHAUSTED) => OrderResult::MovementExhausted,
                     Err(why) => OrderResult::Rejected(why),
                 }
             }
@@ -1661,7 +1666,7 @@ impl WorldState {
 
                 let out = match events {
                     Some(ev) => self.move_unit_with_events(rules, ev, unit, to.0, to.1).0,
-                    None => self.move_unit(rules, unit, to.0, to.1),
+                    None => self.step_unit(rules, unit, to.0, to.1),
                 };
                 self.reveal(civ);
                 if !out.lost_at_sea.is_empty() {
@@ -1673,6 +1678,13 @@ impl WorldState {
                     return OrderResult::OutOfFuel {
                         after_attack: out.battle.is_some(),
                     };
+                }
+                if out.zone_refused {
+                    // The original's ZOC (`0x54cda7`, #803).
+                    return OrderResult::Rejected(crate::movement::ZONE_REFUSED);
+                }
+                if out.exhausted {
+                    return OrderResult::MovementExhausted;
                 }
                 let amphib = !out.moved
                     && out.battle.is_none()

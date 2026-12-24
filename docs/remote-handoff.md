@@ -15,7 +15,8 @@ A later session needs nothing from that conversation.
 **Where things stand**
 
 - `v0.30.0` is released at `ae28cb8a` (2026-12-24). No candidate is frozen. This
-  work is research infrastructure on the branch `claude/openciv2-dual-edition`:
+  work is research infrastructure, merged to `main` by
+  [PR #794](https://github.com/diegoami/totengine/pull/794) at `9a5aaea4`:
   no rule, save format, checkpoint or client changed, and nothing is tagged.
 - **Editions.** ToT stays the default. MGE is a separate research target named by
   `CIVMGE_HOME`. Builds found, their hashes, what each can be used for and the

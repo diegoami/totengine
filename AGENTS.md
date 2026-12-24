@@ -124,6 +124,21 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
+
+ToT stays the default edition; Multiplayer Gold Edition is a separate research
+target named by `CIVMGE_HOME` (`docs/editions.md`; issues #775, #789–#792). Two
+different projects are called OpenCiv2: the owner's fork of the C/C++
+reconstruction of the original program (`OPENCIV2_REFERENCE`) and the C#
+Cleanroom built from 65 specifications (`OPENCIV2_CLEANROOM_REFERENCE`). How each
+may be used, and the one question left for the owner, is in
+`docs/openciv2-reuse.md`; the 65 specifications are mapped in
+`docs/evidence/openciv2-crosswalk.json`. The Cleanroom's rules are MGE rules
+until a ToT probe says otherwise (`docs/comparison-method.md`; first paired
+result: the production switch is shared except for the 35th improvement).
+`bash tools/cloud_setup.sh all` restores both editions and pins both references.
+
+
 ### v0.29.0 release (2026-12-23): ending a game
 
 **v0.29.0 is RELEASED** at exactly reviewed SHA

@@ -14,10 +14,11 @@
 //!    too (`0x56ad46`).
 //! 3. **The tile effects** `0x570b62`, tile after tile in the same order: a city loses half its
 //!    size (the signed byte minus its half) and nothing else happens to its tile; a land tile loses
-//!    a fortress (`& 0x42 == 0x40`), then `rand() & 1` clears `0x20`; when rail (8) and road (4) are
-//!    both there one draw clears the rail, else one draw clears the rail and one the road; all
-//!    seven civs remember the tile and it gets fallout (`0x80`, unless a polluted tile without a
-//!    mine already has it) and the global fallout counter `0x607662` grows. The ocean is skipped
+//!    a fortress (`& 0x42 == 0x40`), then `rand() & 1` clears the railroad (`0x20`); when mine (8)
+//!    and irrigation (4) are both there (farmland) one draw clears the mine, else one draw clears
+//!    the mine and one the irrigation; the road (`0x10`) always stays; all seven civs remember the
+//!    tile and it gets fallout (`0x80`, unless a polluted tile that is not `0x02` already has it)
+//!    and the global fallout counter `0x607662` grows. The ocean is skipped
 //!    whole. The per-map landing table `0x66f8c6` is read as "ocean only" (engine policy, as in
 //!    [`crate::airdrop`]).
 //!
@@ -34,9 +35,10 @@ const OCEAN: u8 = 10;
 const UNIT_PRESENT: u8 = 0x01;
 const FORTRESS: u8 = 0x40;
 const AIRBASE_OR_FORTRESS: u8 = 0x42;
-const FARMLAND_LIKE: u8 = 0x20;
-const RAIL: u8 = 0x08;
-const ROAD: u8 = 0x04;
+const IRRIGATION: u8 = 0x04;
+const MINE: u8 = 0x08;
+const ROAD: u8 = 0x10;
+const RAIL: u8 = 0x20;
 const FALLOUT: u8 = 0x80;
 const FALLOUT_TEST: u8 = 0x82;
 /// Treaty bits the blast adds: the victim's toward the attacker, and the attacker's.
@@ -193,18 +195,18 @@ impl WorldState {
             self.map.improvements[i] &= !FORTRESS;
         }
         if self.combat_rng.rand() & 1 != 0 {
-            self.map.improvements[i] &= !FARMLAND_LIKE;
+            self.map.improvements[i] &= !RAIL;
         }
-        if self.map.improvements[i] & (RAIL | ROAD) == RAIL | ROAD {
+        if self.map.improvements[i] & (MINE | IRRIGATION) == MINE | IRRIGATION {
             if self.combat_rng.rand() & 1 != 0 {
-                self.map.improvements[i] &= !RAIL;
+                self.map.improvements[i] &= !MINE;
             }
         } else {
             if self.combat_rng.rand() & 1 != 0 {
-                self.map.improvements[i] &= !RAIL;
+                self.map.improvements[i] &= !MINE;
             }
             if self.combat_rng.rand() & 1 != 0 {
-                self.map.improvements[i] &= !ROAD;
+                self.map.improvements[i] &= !IRRIGATION;
             }
         }
         // The landing table says "not landable" only for the ocean, skipped above.
@@ -314,8 +316,8 @@ mod tests {
             fertility: vec![0; n],
             special: vec![false; n],
             river: vec![false; n],
-            road: improvements.iter().map(|b| b & ROAD != 0).collect(),
-            rail: improvements.iter().map(|b| b & RAIL != 0).collect(),
+            road: improvements.iter().map(|b| b & 0x10 != 0).collect(),
+            rail: improvements.iter().map(|b| b & 0x20 != 0).collect(),
             improvements,
             visible: vec![0; n],
             known_improvements: known,
@@ -387,6 +389,7 @@ mod tests {
     fn native_nuclear_vectors() {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let (mut blasted, mut turned, mut killed, mut flips) = (0, 0, 0, 0);
+        let (mut roads, mut rails) = (0, 0);
         for line in include_str!("../../../docs/evidence/nuclear-vectors.txt")
             .lines()
             .filter(|l| !l.starts_with('#') && !l.is_empty())
@@ -412,6 +415,17 @@ mod tests {
                 .map(|&(tx, ty)| format!("{:02x}", w.map.improvements[index(tx, ty)]))
                 .collect();
             assert_eq!(got, want, "improvements: {line}");
+            // The mirrors movement reads follow the road bit 0x10 and the railroad bit 0x20 (#800).
+            if out.intercepted_by.is_none() {
+                for &(tx, ty) in &tiles {
+                    let i = index(tx, ty);
+                    let byte = w.map.improvements[i];
+                    assert_eq!(w.map.road[i], byte & 0x10 != 0, "road at {tx},{ty}: {line}");
+                    assert_eq!(w.map.rail[i], byte & 0x20 != 0, "rail at {tx},{ty}: {line}");
+                    roads += usize::from(w.map.road[i]);
+                    rails += usize::from(w.map.rail[i]);
+                }
+            }
             for (civ, bytes) in o[3].split(',').enumerate().skip(1) {
                 let got: String = tiles
                     .iter()
@@ -473,6 +487,31 @@ mod tests {
             flips += usize::from(out.fallout > 0);
         }
         assert!(blasted > 1000 && turned > 100 && killed > 1000 && flips > 800);
+        assert!(roads > 1000 && rails > 1000, "{roads} {rails}");
+    }
+
+    /// #800: a blast over roads with irrigation (`0x14`), railroads with a mine (`0x38`), and
+    /// irrigation or a mine alone leaves the two mirrors equal to the bits `0x10` and `0x20`.
+    #[test]
+    fn a_blast_keeps_the_road_and_rail_maps_with_their_bits() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        for (seed, before) in (0..64).flat_map(|s| [0x14, 0x38, 0x04, 0x08, 0x3C].map(|b| (s, b))) {
+            let mut w = base.clone();
+            w.units.clear();
+            w.cities.iter_mut().for_each(|c| c.city_id = 0);
+            w.map.improvements.fill(before);
+            w.map.road.fill(before & 0x10 != 0);
+            w.map.rail.fill(before & 0x20 != 0);
+            w.combat_rng = CrtRand::new(seed);
+            let hit = w.detonate(1, 3, 1, false).fallout;
+            assert!(hit > 0);
+            for (i, &byte) in w.map.improvements.iter().enumerate() {
+                // The road itself never burns: the native routine has no write of bit 0x10.
+                assert_eq!(byte & 0x10, before & 0x10, "{seed} {before:#x} tile {i}");
+                assert_eq!(w.map.road[i], byte & 0x10 != 0, "{seed} {before:#x} {i}");
+                assert_eq!(w.map.rail[i], byte & 0x20 != 0, "{seed} {before:#x} {i}");
+            }
+        }
     }
 
     fn blast_tiles_of(w: &WorldState, x: u16, y: u16) -> Vec<(u16, u16)> {

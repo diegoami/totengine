@@ -16,3 +16,22 @@ Cite file:line for every claim about current code.
 
 ## Done when
 The draft is complete and self-contained; report sent with the three decisions the owner must make.
+
+## Started (owner, 2026-12-24): "yes, wire it"
+
+The owner decided that the original unit AI is to be wired in. This is an exception to "full-AI implementation stays behind complete playable clients"
+for the ported unit AI. The design record is still the first step; it now plans **how**, not whether, and the wiring follows it without waiting for a second
+approval of the principle. The rules at the top ("start only when the owner says so", "no engine code") hold for the design step alone.
+
+The record must also:
+
+6. Build on the opponent policies that exist (`AiPolicy` in `crates/engine/src/campaign.rs`, `builtin-1`): start as a **new policy that a game can choose**, leaving
+   `builtin-1` and its recorded games as they are. Say what must be shown before it could become the default; that switch is the owner's.
+7. Use the state of the port as it is now (`docs/remote-handoff.md` has older notes; tracks B, C and D, `AGENTS.md` and `ai_ferry.rs` are newer), and say which parts of
+   a unit's turn are still not ported or not replayed as one sequence.
+8. Place the computer purchases (`engine::ai_purchase`): the three inputs whose producers are not decoded (`0x5f7270`, `0x5f68bf`, `0x6287e8`/`0x6287ec`), and what
+   happens while production itself stays the built-in one (#119).
+9. Checkpoints replay the recorded orders and store no game state: state that new policy needs is rebuilt by the replay. Check that this holds for everything proposed,
+   and that the state is covered by the world checksum or by a fingerprint of its own.
+10. Track R (#803) is changing the cost and refusal of steps. Plan the wiring on top of it; it touches `player.rs`, `ai.rs`, `goto.rs` and `movement.rs` until it is merged.
+11. End with slices that can each be merged alone: files, size, evidence, test, and which can run in parallel. The first slice should let a headless campaign play.

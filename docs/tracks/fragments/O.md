@@ -43,7 +43,8 @@ one native routine. The track ends there.
    per map 984, 988 (bytes), 992, 1000 (words), four each. *Static*: the block is the one the loader puts at `0x607638` (save 652); none
    of the installation's 46 readable saves holds a non-zero value, so no file confirms the offsets. Four saves of `Scenario/china` have 27
    polluted tiles on their second map and a counter of 0, so an import must read the counter, not count tiles.
-   A checkpoint must carry the counters too: **a checkpoint format change, which this track may not make.**
+   A checkpoint must carry the counters too: **a checkpoint format change, which this track may not make.** *(Corrected 2026-12-24: checkpoints replay orders and
+   store no world state, so no format change is needed; the counters belong in `WorldState` and its checksum.)*
 2. **City phase** (`city_phase.rs`, `run_city_phase`). Order, *static* at `0x4cb2d3..0x4cb6ec`: production, unit support, the totals
    again, disorder, research, then for a human civ's city `0x4ca17c`, then the upkeep. So call `city_pollution(index, intensity, ..)`
    between `add_research` and `process_city_treasury`, when `human_mask` has the owner, with `pollution_intensity` taken at the second

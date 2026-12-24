@@ -142,7 +142,7 @@ airbase's road discount, pollution's blast and tally, and the round's event phas
 `bash tools/cloud_setup.sh all` restores both editions and pins both references.
 
 **Kernels of the OpenCiv2 wave that nothing calls** (track O): `engine::pollution` (W05: pollution, meltdown, warming)
-waits for saved counters and so for a checkpoint field; `engine::ai_purchase` (C06's computer purchase phase) waits for
+waits for a place for its counters in `WorldState` and its checksum; `engine::ai_purchase` (C06's computer purchase phase) waits for
 the owner's AI decision and three undecoded inputs. The wiring steps are in `docs/tracks/fragments/O.md`.
 (track Q) `engine::no_schism` (the civil war's gate `0x4d38ef`, #799) waits for the event engine at captures;
 `engine::map_transit` (`0x57393c`) waits for a second map. Wiring steps: `docs/tracks/fragments/Q.md`; what only

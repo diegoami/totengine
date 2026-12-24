@@ -7,6 +7,18 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 - The inspection picker does not offer a save the player may not read (#768).
 
+### New-game choices
+
+- A generated game can be started with the original's choices: barbarian activity, tribe, leader name and gender, city style, and the world's land
+  mass, land form, climate, temperature and age (#567). Both clients ask them one box after another, with Back ("New game…" and "Customize World…");
+  Quick Start and "Start game" are unchanged. The world settings are ToTEngine's own, as its generator is.
+- The tribe and leader show in the title, report titles, contacts and the ending screen (the women's title list included), and cities are drawn in
+  their style, changing with Invention, Industrialization and Automobile with Electronics.
+- `totctl campaign` (`--barbarians`, `--tribes`, `--tribe`, `--female`, `--city-style`, `--leader-name`, `--land-form`, `--climate`, `--temperature`,
+  `--age`), experiment manifests and the MCP tools (`choices`) accept the same settings.
+- A game with no new choice has the same setup text, world, order log and fingerprint as before.
+- A civil war's new civilization in a game without tribes is named `Civilization N` like the others; before, it had no name and was missing from the contacts (#771).
+
 ## [0.29.0] — Ending a game — 2026-12-23
 
 ### Review round 2 of v0.29.0 (#760) fixes

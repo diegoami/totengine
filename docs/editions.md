@@ -114,7 +114,9 @@ is extracted. Nothing on the Drive is ever overwritten or deleted.
 bash tools/cloud_setup.sh              # ToT only, as it always did
 bash tools/cloud_setup.sh mge          # MGE only
 bash tools/cloud_setup.sh references   # both OpenCiv2 checkouts at their pins
-bash tools/cloud_setup.sh all          # all three
+bash tools/cloud_setup.sh tools        # OpenCiv2 binaries, their toolchain and the .NET SDK
+bash tools/cloud_setup.sh disc         # the MGE disc image (about 600 MB; not in "all")
+bash tools/cloud_setup.sh all          # tot, mge, references and tools
 source "$HOME/.config/totengine-cloud.env"
 ```
 
@@ -122,6 +124,20 @@ source "$HOME/.config/totengine-cloud.env"
 | --- | --- | --- | --- |
 | `tot-puma` (existing, untouched) | `fixtures/puma/72a11a0502c16c4b/` | `72a11a05…f263` | `CIVTOT/`, `t14/bak.asm` |
 | `civmge` (new, 2026-12-24) | `fixtures/civmge/b2390c6e476f2253/` | `b2390c6e…850e` | `CIVMGE/` (Patch 3), `CIVMGE-disc/` (5.2.5f) |
+| `patches` | `fixtures/patches/9baeb5c149c15c6c/` | `9baeb5c1…5c6c` | `patches/`: the official MGE 1.3 and ToT 1.1 patch installers |
+| `openciv2-build` | `fixtures/openciv2-build/c6e4e58f59f8cb97/` | `c6e4e58f…cb97` | `openciv2-build/`: `OpenCiv2` and `civ2-unittest` built at the fork's pin |
+| `openciv2-toolchain` | `fixtures/openciv2-toolchain/25c0b794515833e4/` | `25c0b794…33e4` | `openciv2-toolchain/`: wasi-sdk, wabt and four library sources |
+| `dotnet-sdk` | `fixtures/dotnet-sdk/3cd03f96c95b9714/` | `3cd03f96…9714` | `dotnet/`: the .NET SDK 11.0.101 the Cleanroom pins |
+| `mge-disc-image` | `fixtures/mge-disc-image/bdbec43eaf959dfa/` | `bdbec43e…8675` | `disc/`: the MGE disc image as downloaded |
+
+`OpenCiv2` is 64-bit and needs SDL2 and glibc 2.38 or later (Ubuntu 24.04 or
+newer); it started again after a restore from the Drive, on a machine where no
+window could open. `civ2-unittest` is a 32-bit build and needs a 32-bit SDL2,
+which few machines have. On an older machine build them from the fork with
+`make HD_ART= OWN_ASSETS=`; the seeded toolchain spares the downloads. The
+bootstrap copies the binaries into `build/` of an OpenCiv2 checkout only when it
+created that checkout itself under the data directory; the owner's own checkout
+is never written to.
 
 The bootstrap is idempotent: a complete tree, a verified part and the probe venv
 are reused. A failed download or a wrong digest leaves the data root as it was.

@@ -43,6 +43,15 @@ SQLite, browser, desktop and Wine drivers.
 
 **Both need nothing from ToT**, and ToTEngine builds and tests without either.
 
+**On the fixture Drive** (owner, 2026-12-24), so a cloud machine need not
+download them: the two binaries built above, the toolchain the reconstruction's
+first `make` would download (wasi-sdk, wabt, four library sources) and the .NET
+SDK 11.0.101. `bash tools/cloud_setup.sh tools` restores them and sets
+`DOTNET_ROOT`; `all` includes them. `OpenCiv2` is 64-bit and needs SDL2 and
+glibc 2.38 or later; `civ2-unittest` is 32-bit and needs a 32-bit SDL2. On an
+older machine build them from the fork. Manifest:
+[`private-artifacts.json`](private-artifacts.json).
+
 ## What each is good for
 
 | Role | Reconstruction | Cleanroom |

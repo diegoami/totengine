@@ -206,6 +206,50 @@ class RcloneTests(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(root / '.downloads' / 'x')), ['x.tar.gz.part00', 'x.tar.gz.part01'])
 
 
+class FileArtifactTests(unittest.TestCase):
+    def test_a_file_that_is_not_an_archive(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.dict(os.environ, {}, clear=True))
+        blob = bytes(range(256)) * 3000
+        (tmp / 'p').mkdir()
+        (tmp / 'p' / 'image.zip.part00').write_bytes(blob[:400000])
+        (tmp / 'p' / 'image.zip.part01').write_bytes(blob[400000:])
+        art = dict(editions=['disc'], path='fixtures/disc/<id>', archive='image.zip', format='file', bytes=len(blob),
+                   sha256=hashlib.sha256(blob).hexdigest(), members=['disc/image.zip'],
+                   required=['disc/image.zip'], parts=[])
+        for i, n in enumerate((400000, len(blob) - 400000)):
+            art['parts'].append(dict(name='image.zip.part%02d' % i, size=n))
+        root = tmp / 'data'
+        self.assertEqual(rf.restore(art, 'd', str(root), {'remote': 'x'}, parts_dir=str(tmp / 'p'), log=lambda *_: None),
+                         'restored')
+        self.assertEqual((root / 'disc' / 'image.zip').read_bytes(), blob)
+        self.assertEqual(stat.S_IMODE(os.stat(root / 'disc' / 'image.zip').st_mode), 0o600)
+        bad = dict(art, sha256='0' * 64)
+        with self.assertRaises(rf.RestoreError) as caught:
+            rf.restore(bad, 'd2', str(root), {'remote': 'x'}, parts_dir=str(tmp / 'p'), log=lambda *_: None)
+        self.assertIn('the joined file does not match', str(caught.exception))
+        self.assertEqual([n for n in os.listdir(root) if n.startswith('.restore')], [])
+
+    def test_packing_keeps_the_links_a_toolchain_needs_and_refuses_the_others(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        tree = Path(folder) / 'wasi'
+        (tree / 'bin').mkdir(parents=True)
+        (tree / 'bin' / 'llvm-nm').write_bytes(b'\x7fELF')
+        (tree / 'bin' / 'nm').symlink_to('llvm-nm')
+        (tree / 'lib').mkdir()
+        (tree / 'lib' / 'libL.so.19').write_bytes(b'lib')
+        (tree / 'lib' / 'libL.so').symlink_to('../lib/libL.so.19')
+        info = rf.pack([('openciv2-toolchain', str(tree))], folder + '/t.tar.gz')
+        names = subprocess.run(['tar', '-tvzf', folder + '/t.tar.gz'], capture_output=True, text=True).stdout
+        self.assertIn('openciv2-toolchain/bin/nm -> llvm-nm', names)
+        self.assertIn('openciv2-toolchain/lib/libL.so -> ../lib/libL.so.19', names)
+        self.assertEqual(info['sha256'], rf.sha256_file(folder + '/t.tar.gz'))
+        (tree / 'bin' / 'escapes').symlink_to('../../../etc/passwd')
+        with self.assertRaises(rf.RestoreError) as caught:
+            rf.pack([('openciv2-toolchain', str(tree))], folder + '/u.tar.gz')
+        self.assertIn('leaves', str(caught.exception))
+
+
 class ManifestTests(unittest.TestCase):
     def test_selection_and_validation(self):
         good = {'schema': rf.SCHEMA, 'remote': 'totengine-drive', 'artifacts': {
@@ -230,7 +274,13 @@ class ManifestTests(unittest.TestCase):
             rf.load_manifest(path)
         self.assertIn('do not add up', str(caught.exception))
         self.assertTrue(os.path.isfile(rf.DEFAULT_MANIFEST))
-        self.assertEqual(sorted(rf.load_manifest(rf.DEFAULT_MANIFEST)['artifacts']), ['civmge', 'tot-puma'])
+        committed = rf.load_manifest(rf.DEFAULT_MANIFEST)['artifacts']
+        self.assertEqual(sorted(committed), ['civmge', 'dotnet-sdk', 'mge-disc-image', 'openciv2-build',
+                                            'openciv2-toolchain', 'patches', 'tot-puma'])
+        self.assertEqual(committed['mge-disc-image']['format'], 'file')
+        for name, art in committed.items():
+            self.assertEqual(sum(part['size'] for part in art['parts']), art['bytes'], name)
+            self.assertTrue(all(len(part['sha256']) == 64 for part in art['parts']), name)
 
     def test_packing_is_deterministic_and_skips_runtime_state(self):
         folder = self.enterContext(tempfile.TemporaryDirectory())
@@ -253,7 +303,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(first['sha256'], hashlib.sha256(Path(folder, '1.tar.gz').read_bytes()).hexdigest())
         names = subprocess.run(['tar', '-tzf', folder + '/1.tar.gz'], capture_output=True, text=True).stdout.split()
         self.assertEqual(sorted(names), ['GAME/SCENARIO/X/RULES.TXT', 'GAME/TUTORIAL.SAV',
-                                         'GAME/Videos/Opening.avi', 'GAME/civ2.exe'])
+                                         'GAME/Videos/Opening.avi', 'GAME/civ2.exe', 'GAME/link.exe'])
 
 
 if __name__ == '__main__':

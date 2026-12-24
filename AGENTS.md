@@ -31,7 +31,8 @@ Never print the rclone secret or commit restored assets. See
 research target named by `CIVMGE_HOME`, restored with `bash tools/cloud_setup.sh
 mge` (or `all`, which also brings both OpenCiv2 references to their pins). The
 absence of MGE changes nothing for ToT; an explicit request for one edition
-never uses the other. Contract, inventory and limits: `docs/editions.md`;
+never uses the other. `all` also restores the OpenCiv2 binaries, their toolchain
+and the .NET SDK (`tools`); the MGE disc image is `disc` on its own. Contract, inventory and limits: `docs/editions.md`;
 OpenCiv2 pins, provenance and the reuse procedure: `docs/openciv2-reuse.md`
 (issues #775–#783, #789–#792).
 

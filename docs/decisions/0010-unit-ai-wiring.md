@@ -230,6 +230,9 @@ have no player in the engine and stay idle); production `0x47e26b`; the lone-sta
 R changes `player.rs`, `goto.rs`, `movement.rs`, `ai.rs`, `capture.rs`, `caravan.rs`, `effects.rs`, `step_finder.rs`, `transport.rs`, `air.rs` and `losses.rs`. E1 starts from its merge. What E1 relies on: `step_unit` as the one ordinary step; the zone refusal,
 which spends nothing; and the failed roll, which spends the rest. The staged scenario code keeps the old step and `builtin-1`; the new policy is refused there.
 
+Two other tracks touch the same ground (briefs on `main` after this record was begun). **Track S**, slice 3, edits `player.rs`, `capture.rs` and `effects.rs` after R:
+merge it and E1 one after the other. **Track T** ports map crossings as kernels only; this plan keeps one map, and the unit AI's map-link blocks stay on their empty table.
+
 ## Tests, and what must be shown before it could be the default
 
 Every slice: the vectors of the kernels it touches, `cargo test -p engine`, campaigns over fixed seeds with **zero** missing locals, both replays, and unchanged goldens for the old policies.

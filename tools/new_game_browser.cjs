@@ -26,7 +26,7 @@ const origin = process.env.TOTENGINE_CLIENT_ORIGIN || "http://127.0.0.1:8773";
   const has = async (needle) => (await texts()).some((t) => t.includes(needle));
   const click = async (label) => {
     await idle();
-    const at = await page.evaluate((label) => frame.draws.find((d) => d.kind === "text" && d.text.includes(label)), label);
+    const at = await page.evaluate((label) => frame.draws.find((d) => d.kind === "text" && d.text === label), label);
     if (!at) throw Error("missing " + label);
     await page.mouse.click(at.x + 8, at.y + 6);
     await idle();
@@ -34,7 +34,7 @@ const origin = process.env.TOTENGINE_CLIENT_ORIGIN || "http://127.0.0.1:8773";
   const key = async (k) => { await idle(); await page.keyboard.press(k); await idle(); };
   const expect = (ok, what) => { if (!ok) throw Error(what); };
 
-  await click("New game");
+  await click("New game…");
   for (let i = 0; i < 9 && !(await has("Name:")); i++) await key("Enter");
   expect(await has("Name:"), "the name box never came");
 

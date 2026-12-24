@@ -220,7 +220,9 @@ def experiment(pair):
     aligned = {name: pair.align(*entries, name) for name, entries in ROUTINES.items()}
     rows = case.spread(setup, range(2400))
     return case.build({
-        'case': 'U02-step', 'causes': causes(rows),
+        'case': 'U02-step',
+        'command': 'python3 tools/edition_move_check.py --check '
+                   'docs/evidence/editions/case-U02-step.json', 'causes': causes(rows),
         'rule': {'specification': 'U02, allowance, enemy zone of control, cost of an ordinary step, charge',
                  'engine': 'crates/engine/src/movement.rs', 'issues': [778, 779]},
         'profile': {'mode': 'single player, a computer civilization unseen by the human', 'patched': False},

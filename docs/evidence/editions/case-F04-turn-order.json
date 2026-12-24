@@ -2,6 +2,7 @@
  "bounds": "no network or hot-seat game, no game over, no retirement; the phases' own work is not run",
  "case": "F04-turn-order",
  "classification": "divergent",
+ "command": "python3 tools/edition_turn_order_check.py --check docs/evidence/editions/case-F04-turn-order.json",
  "comparisons": {
   "engine_vs_tot": {
    "actual": "tot",
@@ -1825,6 +1826,11 @@
    }
   ]
  },
+ "correspondence": "instruction alignment of both programs (tools/edition_pair_check.py); counts under `routines`",
+ "editions": {
+  "mge": "MGE 5.4.0f, Patch 3 (civ2.exe)",
+  "tot": "ToT 1.1 (civ2.bak, unpatched)"
+ },
  "executables": {
   "mge": {
    "file": "civ2.exe",
@@ -1853,6 +1859,10 @@
  "profile": {
   "mode": "single player, one human",
   "patched": false
+ },
+ "references": {
+  "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
+  "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"
  },
  "routines": {
   "calendar": {
@@ -1904,6 +1914,7 @@
   ],
   "specification": "F04, session loop, city pass, turn-to-calendar conversion"
  },
+ "runs_per_context": 2,
  "schema": "totengine-edition-case/1",
  "sources": {
   "engine": "engine-reading",

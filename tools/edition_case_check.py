@@ -42,6 +42,11 @@ REQUIRED = ('schema', 'case', 'rule', 'profile', 'executables', 'routines', 'ini
             'bounds', 'unknown')
 WHERE = ('turn', 'phase', 'actor')
 SAMPLES = 6
+EDITIONS = {'tot': 'ToT 1.1 (civ2.bak, unpatched)', 'mge': 'MGE 5.4.0f, Patch 3 (civ2.exe)'}
+REFERENCES = {   # what was read, and for what; neither is run
+    'cleanroom': 'PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries',
+    'reconstruction': 'openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries'}
+CORRESPONDENCE = 'instruction alignment of both programs (tools/edition_pair_check.py); counts under `routines`'
 
 
 class InvalidInput(ValueError):
@@ -106,7 +111,8 @@ def _where(row, index, field, expected, actual):
 
 def build(head, rows, fields):
     """The stored record: the head, every comparison, a digest of all contexts and a few of them."""
-    record = {'schema': SCHEMA, **head, 'fields': list(fields)}
+    record = {'schema': SCHEMA, 'editions': EDITIONS, 'references': REFERENCES, 'correspondence': CORRESPONDENCE,
+              'runs_per_context': 2, **head, 'fields': list(fields)}
     record['sources'] = dict(SOURCES)
     record['comparisons'] = {name: compare(rows, a, b, fields) for name, (a, b) in COMPARISONS.items()}
     record['classification'] = CLASSES.get(record['comparisons']['mge_vs_tot']['result'], 'unknown')
@@ -345,14 +351,25 @@ def synthetic():
     return 13
 
 
+def stored():
+    """Every record of this format under docs/evidence, whichever track wrote it."""
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'evidence')
+    found = []
+    for path in sorted(glob.glob(os.path.join(root, '**', '*edition*.json'), recursive=True)
+                       + glob.glob(os.path.join(root, 'editions', 'case-*.json'))):
+        with open(path, encoding='utf-8') as f:
+            if '"%s"' % SCHEMA in f.read():
+                found.append(path)
+    return sorted(set(found))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('records', nargs='*')
     args = ap.parse_args(argv)
     print('ok    synthetic cases: %d checks' % synthetic())
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'evidence', 'editions')
     failed = 0
-    for path in args.records or sorted(glob.glob(os.path.join(root, 'case-*.json'))):
+    for path in args.records or stored():
         try:
             with open(path, encoding='utf-8') as f:
                 record = json.load(f)

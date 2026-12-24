@@ -128,7 +128,8 @@ probes and MGE's from the two references, used as an index.
 
 ## The matrix
 
-Generated from the records. "Verified shared" and "divergent" hold within the
+Generated from the records, this track's and those of
+[track O](evidence/README.md) for W05 and the purchase phase. "Verified shared" and "divergent" hold within the
 bounds in each record, not for the whole family; "likely shared" is static
 reading and no observation. The rules for each class are in
 `tools/edition_matrix_check.py`.
@@ -138,12 +139,12 @@ reading and no observation. The rules for each class are in
 | Class | Rows |
 | --- | --- |
 | verified-shared | 5 |
-| divergent | 4 |
+| divergent | 5 |
 | likely-shared | 14 |
 | tot-only | 4 |
 | mge-only | 0 |
 | outside-scope | 7 |
-| unknown | 37 |
+| unknown | 36 |
 
 | Family | Class | Contexts (differing) | What the paired observation shows | Specification against MGE | Engine reading against ToT | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -151,11 +152,12 @@ reading and no observation. The rules for each class are in
 | C03 City economy and corruption | **verified-shared** | 2465 (0) | Corruption, waste, capital distance and the government scores agree. | pass | mismatch | [case-C03-corruption.json](evidence/editions/case-C03-corruption.json) |
 | C04 City happiness and disorder | **verified-shared** | 1967 (0) | The five mood stages, disorder, tax, celebration and celebration growth agree. | pass | pass | [case-C04-mood.json](evidence/editions/case-C04-mood.json) |
 | C05 City growth and support | **verified-shared** | 1750 (0) | Famine, growth, the food box and its rows agree. | pass | pass | [case-C05-growth.json](evidence/editions/case-C05-growth.json) |
-| C06 City production and purchasing | **verified-shared** | 14 (1) | The switch penalty agrees for every item both games have. The one differing context is number -35, which is the Transporter in ToT and the first spaceship part in MGE. | pass | pass | [production-switch.json](evidence/editions/production-switch.json), [item-numbering.json](evidence/editions/item-numbering.json) |
+| C06 City production and purchasing | **verified-shared** | 1855 (1) | The switch penalty agrees for every item both games have: the one differing context is number -35, the Transporter in ToT and the first spaceship part in MGE. The computer purchase phase agrees. | pass | pass | [ai-purchase-editions.json](evidence/ai-purchase-editions.json), [production-switch.json](evidence/editions/production-switch.json), [item-numbering.json](evidence/editions/item-numbering.json) |
 | F04 Turn sequencing | **divergent** | 2150 (350) | The shared phases come in the same order and the calendar agrees. ToT alone adds three event phases to a round and a choice of map to the city pass. | pass | pass | [case-F04-turn-order.json](evidence/editions/case-F04-turn-order.json) |
 | S02 Event language and execution | **divergent** | 3410 (931) | ToT marks a one-shot event before its actions, MGE after them; ToT catches up a missed one-shot at turns 22 and 42; MGE keeps a wildcard party bound. | pass | pass | [case-S02-event-once.json](evidence/editions/case-S02-event-once.json) |
 | U02 Movement and zones of control | **divergent** | 2400 (261) | An airbase counts as a city for the road and railroad discount in MGE and not in ToT; nothing else differs. | pass | mismatch | [case-U02-step.json](evidence/editions/case-U02-step.json) |
 | U06 Combat and veterancy | **verified-shared** | 1600 (0) | Strengths, the preview score, the rounds, the draws taken and the promotion agree. | pass | pass | [case-U06-combat.json](evidence/editions/case-U06-combat.json) |
+| W05 Pollution and global warming | **divergent** | 1899 (296) | Pollution intensity, warming pressure and the terrain pass agree. ToT does not take an airbase-like tile with the pollution bit for polluted, and pollutes every land tile of a blast where MGE spares some. | unavailable | unavailable | [pollution-editions-blast-fallout.json](evidence/pollution-editions-blast-fallout.json), [pollution-editions-city.json](evidence/pollution-editions-city.json), [pollution-editions-intensity.json](evidence/pollution-editions-intensity.json), [pollution-editions-pressure.json](evidence/pollution-editions-pressure.json), [pollution-editions-pressure-and-terrain.json](evidence/pollution-editions-pressure-and-terrain.json), [pollution-editions-tally.json](evidence/pollution-editions-tally.json), [pollution-editions-terrain.json](evidence/pollution-editions-terrain.json) |
 
 Not observed in both programs (static reading of [the routines each specification cites](evidence/editions/static-correspondence.json)):
 
@@ -221,7 +223,6 @@ Not observed in both programs (static reading of [the routines each specificatio
 | W02: Map generation | unknown | its specification cites no routine |
 | W03: Visibility and exploration | unknown | 20 of 22 cited routines paired, 14 alike |
 | W04: Terrain work and improvements | unknown | 8 of 8 cited routines paired, 4 alike |
-| W05: Pollution and global warming | unknown | 5 of 6 cited routines paired, 2 alike |
 | W06: Huts and barbarians | unknown | 7 of 7 cited routines paired, 3 alike |
 
 <!-- end of matrix -->
@@ -253,7 +254,7 @@ checked in Rust before anything is changed:
 
 1. The same rules observed through the ToT oracle rig (ToTPP row) and, when a
    quiet machine is available, the MGE game.
-2. The families just below the bar for "likely shared" whose rules a player
-   meets most: C02 (tile yields), W05 (pollution), U05 (sea and air movement).
+2. Families the static reading leaves unknown and a player meets often: C02 (tile
+   yields), W04 (terrain work), U05 (sea and air movement).
 3. The parts the cases left open: trade routes, defender choice in a stack, the
    steps inside the global advance.

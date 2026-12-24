@@ -255,6 +255,8 @@ def experiment(pair):
     rows = case.spread(setup, range(1600))
     return case.build({
         'case': 'U06-combat',
+        'command': 'python3 tools/edition_combat_check.py --check '
+                   'docs/evidence/editions/case-U06-combat.json',
         'rule': {'specification': 'U06, strength primitives, preparation, damage rounds and promotion',
                  'engine': 'crates/engine/src/combat.rs', 'issues': [778, 779]},
         'profile': {'mode': 'single player, every civ at war', 'patched': False},

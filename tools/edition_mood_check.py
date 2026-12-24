@@ -346,6 +346,8 @@ def experiment(pair):
     rows = case.spread(setup, [('stages', n) for n in range(60)] + [('phase', n) for n in range(1500)])
     return case.build({
         'case': 'C04-mood',
+        'command': 'python3 tools/edition_mood_check.py --check '
+                   'docs/evidence/editions/case-C04-mood.json',
         'rule': {'specification': 'C04, normalization, stages 0 to 4 and the city-turn operation',
                  'engine': 'crates/engine/src/happiness.rs', 'issues': [778, 779]},
         'profile': {'mode': 'single player, no scenario', 'patched': False},

@@ -15,6 +15,7 @@
   "wonder": 44
  },
  "classification": "divergent",
+ "command": "python3 tools/edition_ai_build_check.py --check docs/evidence/editions/case-A02-ai-build.json",
  "comparisons": {
   "engine_vs_tot": {
    "actual": "tot",
@@ -1691,6 +1692,11 @@
    }
   ]
  },
+ "correspondence": "instruction alignment of both programs (tools/edition_pair_check.py); counts under `routines`",
+ "editions": {
+  "mge": "MGE 5.4.0f, Patch 3 (civ2.exe)",
+  "tot": "ToT 1.1 (civ2.bak, unpatched)"
+ },
  "executables": {
   "mge": {
    "file": "civ2.exe",
@@ -1725,6 +1731,10 @@
  "profile": {
   "mode": "single player, autoplay (no message)",
   "patched": false
+ },
+ "references": {
+  "cleanroom": "PeterJohnson/openciv2-cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6: the rule in words, MGE entries",
+  "reconstruction": "openciv2/openciv2 8b446f50abdfa7b9e2ec13af3c3176021e896b97: an index of MGE routine names and entries"
  },
  "routines": {
   "can_build_improvement": {
@@ -1785,6 +1795,7 @@
   ],
   "specification": "A02 (not evaluated)"
  },
+ "runs_per_context": 2,
  "schema": "totengine-edition-case/1",
  "sources": {
   "engine": "engine-reading",

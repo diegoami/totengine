@@ -32,9 +32,14 @@ BEGIN, END = '<!-- matrix: tools/edition_matrix_check.py --write -->', '<!-- end
 CLASSES = ('verified-shared', 'divergent', 'likely-shared', 'tot-only', 'mge-only', 'outside-scope', 'unknown')
 OBSERVED = ('verified-shared', 'divergent')
 FEWEST, SHARE = 4, 0.9
-CASES = {'A02': 'case-A02-ai-build.json', 'C03': 'case-C03-corruption.json', 'C04': 'case-C04-mood.json',
-         'C05': 'case-C05-growth.json', 'F04': 'case-F04-turn-order.json', 'S02': 'case-S02-event-once.json',
-         'U02': 'case-U02-step.json', 'U06': 'case-U06-combat.json'}
+POLLUTION = 'docs/evidence/pollution-editions-%s.json'        # track O's records
+CASES = {'A02': [EDITIONS + 'case-A02-ai-build.json'], 'C03': [EDITIONS + 'case-C03-corruption.json'],
+         'C04': [EDITIONS + 'case-C04-mood.json'], 'C05': [EDITIONS + 'case-C05-growth.json'],
+         'C06': ['docs/evidence/ai-purchase-editions.json'], 'F04': [EDITIONS + 'case-F04-turn-order.json'],
+         'S02': [EDITIONS + 'case-S02-event-once.json'], 'U02': [EDITIONS + 'case-U02-step.json'],
+         'U06': [EDITIONS + 'case-U06-combat.json'],
+         'W05': [POLLUTION % c for c in ('blast-fallout', 'city', 'intensity', 'pressure', 'pressure-and-terrain', 'tally',
+                                         'terrain')]}
 WHAT = {   # what the case shows, in one sentence
     'A02': 'The same choice in every context. One recommendation differs, only where the chooser reads a stray byte of '
            'its own stack frame; with that byte supplied nothing differs.',
@@ -46,6 +51,10 @@ WHAT = {   # what the case shows, in one sentence
     'S02': 'ToT marks a one-shot event before its actions, MGE after them; ToT catches up a missed one-shot at turns 22 '
            'and 42; MGE keeps a wildcard party bound.',
     'U02': 'An airbase counts as a city for the road and railroad discount in MGE and not in ToT; nothing else differs.',
+    'C06': 'The switch penalty agrees for every item both games have: the one differing context is number -35, the '
+           'Transporter in ToT and the first spaceship part in MGE. The computer purchase phase agrees.',
+    'W05': 'Pollution intensity, warming pressure and the terrain pass agree. ToT does not take an airbase-like tile with '
+           'the pollution bit for polluted, and pollutes every land tile of a blast where MGE spares some.',
     'U06': 'Strengths, the preview score, the rounds, the draws taken and the promotion agree.'}
 OUTSIDE = {**{n: 'original peers and their transport' for n in ('N01', 'N02', 'N03', 'N05')},
            'N04': 'hotseat waits for an owner decision (#610)',
@@ -88,30 +97,33 @@ def build():
         row = {'id': name, 'subject': spec['title'], 'static': {k: s[k] for k in ('routines_cited', 'paired', 'alike')},
                'evidence': []}
         if name in CASES:
-            record = load(EDITIONS + CASES[name])
-            case.validate(record)
-            shared = record['comparisons']['mge_vs_tot']
-            row.update({'class': record['classification'], 'label': 'native-probe',
-                        'contexts': shared['compared'], 'differing': shared['differing'],
-                        'note': WHAT[name], 'bounds': record['bounds'],
-                        'specification_vs_mge': record['comparisons']['specification_vs_mge']['result'],
-                        'engine_vs_tot': record['comparisons']['engine_vs_tot']['result'],
-                        'evidence': [EDITIONS + CASES[name]]})
-        elif name == 'C06':
+            records = [load(path) for path in CASES[name]]
+            for record in records:
+                case.validate(record)
+            classes = {r['classification'] for r in records}
+            assert classes <= set(OBSERVED), name
+
+            def result(comparison):
+                found = {r['comparisons'][comparison]['result'] for r in records} - {'unavailable'}
+                return 'unavailable' if not found else 'pass' if found == {'pass'} else 'mismatch'
+            row.update({'class': 'divergent' if 'divergent' in classes else 'verified-shared', 'label': 'native-probe',
+                        'contexts': sum(r['comparisons']['mge_vs_tot']['compared'] for r in records),
+                        'differing': sum(r['comparisons']['mge_vs_tot']['differing'] for r in records),
+                        'note': WHAT[name], 'bounds': [r['bounds'] for r in records],
+                        'specification_vs_mge': result('specification_vs_mge'),
+                        'engine_vs_tot': result('engine_vs_tot'), 'evidence': list(CASES[name])})
+        if name == 'C06':                        # and the first experiment, whose record has its own format
             switch, items = load(EDITIONS + 'production-switch.json'), load(EDITIONS + 'item-numbering.json')
-            rows_run = switch['dynamic']['switch']
-            assert items['items_whose_switch_category_differs_by_name'] == 0 and items['same_order_without_it']
             said = switch['conclusion']
-            assert said['run_matches_reading']
-            row.update({'class': 'verified-shared', 'label': 'native-probe', 'contexts': len(rows_run),
-                        'differing': len(said['tot_differs_from_mge_at']),
-                        'specification_vs_mge': 'pass' if said['mge_matches_c06'] else 'mismatch',
-                        'engine_vs_tot': 'pass' if said['tot_matches_engine'] else 'mismatch',
-                        'note': 'The switch penalty agrees for every item both games have. The one differing context is '
-                                'number -35, which is the Transporter in ToT and the first spaceship part in MGE.',
-                        'bounds': 'the category, snapshot and switch routines only: no eligibility, purchase, completion or '
-                                  'city window', 'evidence': [EDITIONS + 'production-switch.json',
-                                                              EDITIONS + 'item-numbering.json']})
+            assert items['items_whose_switch_category_differs_by_name'] == 0 and items['same_order_without_it']
+            assert said['run_matches_reading'] and said['mge_matches_c06'] and said['tot_matches_engine']
+            row['contexts'] += len(switch['dynamic']['switch'])
+            row['differing'] += len(said['tot_differs_from_mge_at'])
+            row['bounds'].append('the category, snapshot and switch routines only: no eligibility, completion or city window')
+            row.update({'specification_vs_mge': 'pass', 'engine_vs_tot': 'pass'})
+            row['evidence'] += [EDITIONS + 'production-switch.json', EDITIONS + 'item-numbering.json']
+        elif name in CASES:
+            pass
         elif name in OUTSIDE:
             row.update({'class': 'outside-scope', 'label': None, 'note': OUTSIDE[name],
                         'evidence': ['docs/evidence/openciv2-crosswalk.json']})

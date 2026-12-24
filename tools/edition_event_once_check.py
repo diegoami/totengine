@@ -318,6 +318,8 @@ def experiment(pair):
         add(name, events, steps, both=False)
     head = {
         'case': 'S02-event-once',
+        'command': 'python3 tools/edition_event_once_check.py --check '
+                   'docs/evidence/editions/case-S02-event-once.json',
         'rule': {'specification': 'S02 §7, §8', 'engine': 'crates/engine/src/events.rs',
                  'issues': [778, 779, 782]},
         'profile': {'mode': 'single player', 'patched': False},

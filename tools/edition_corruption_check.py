@@ -197,6 +197,17 @@ def city_rows(pair, world, number):
     return rows
 
 
+def causes(rows):
+    """The city rows where the engine's waste is not ToT's, by whether the exemption for a first Palace applies."""
+    out = {}
+    for row in rows:
+        if row['phase'] == 'recalculation' and row['engine']['shield_waste'] != row['tot']['shield_waste']:
+            first = row['inputs']['production'] == -1 and row['tot']['capital_distance'] == 32
+            key = 'a city without a capital builds a Palace' if first else 'other'
+            out[key] = out.get(key, 0) + 1
+    return {'engine_vs_tot': out}
+
+
 def setup(pair):
     world = worlds.World(pair)
     return lambda job: city_rows(pair, world, job) if isinstance(job, int) else [loss_row(pair, world, *job)]
@@ -207,6 +218,8 @@ def experiment(pair):
     rows = case.spread(setup, [*loss_contexts(), *range(70)])
     return case.build({
         'case': 'C03-corruption',
+        'command': 'python3 tools/edition_corruption_check.py --check '
+                   'docs/evidence/editions/case-C03-corruption.json', 'causes': causes(rows),
         'rule': {'specification': 'C03, corruption helper, shield waste and final trade corruption',
                  'engine': 'crates/engine/src/yields.rs', 'issues': [778, 779]},
         'profile': {'mode': 'single player', 'patched': False},

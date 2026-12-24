@@ -1,11 +1,11 @@
 {
  "counts": {
-  "divergent": 4,
+  "divergent": 5,
   "likely-shared": 14,
   "mge-only": 0,
   "outside-scope": 7,
   "tot-only": 4,
-  "unknown": 37,
+  "unknown": 36,
   "verified-shared": 5
  },
  "families": [
@@ -25,7 +25,9 @@
    "subject": "AI strategy and assessment"
   },
   {
-   "bounds": "unit types 0 to 61 and MGE's 66 items, one map, one land and one sea region, no goals, no spaceship in flight, no scenario",
+   "bounds": [
+    "unit types 0 to 61 and MGE's 66 items, one map, one land and one sea region, no goals, no spaceship in flight, no scenario"
+   ],
    "class": "divergent",
    "contexts": 2860,
    "differing": 1,
@@ -165,7 +167,9 @@
    "subject": "City tiles and worker assignment"
   },
   {
-   "bounds": "governments 0 to 6, amounts -3 to 500, distance 0 to 32, authored rule tables, at most one Palace a civ, no trade routes, one map",
+   "bounds": [
+    "governments 0 to 6, amounts -3 to 500, distance 0 to 32, authored rule tables, at most one Palace a civ, no trade routes, one map"
+   ],
    "class": "verified-shared",
    "contexts": 2465,
    "differing": 0,
@@ -185,7 +189,9 @@
    "subject": "City economy and corruption"
   },
   {
-   "bounds": "sizes 1 to 29, governments 0 to 6, up to 59 cities a civ, no scenario rule against revolution, one map",
+   "bounds": [
+    "sizes 1 to 29, governments 0 to 6, up to 59 cities a civ, no scenario rule against revolution, one map"
+   ],
    "class": "verified-shared",
    "contexts": 1967,
    "differing": 0,
@@ -205,7 +211,9 @@
    "subject": "City happiness and disorder"
   },
   {
-   "bounds": "sizes 1 to 19, food box -3 to 300, no food trade routes; the engine is read for size, box, units and loss of the city, given the food rows ToT computed",
+   "bounds": [
+    "sizes 1 to 19, food box -3 to 300, no food trade routes; the engine is read for size, box, units and loss of the city, given the food rows ToT computed"
+   ],
    "class": "verified-shared",
    "contexts": 1750,
    "differing": 0,
@@ -225,18 +233,22 @@
    "subject": "City growth and support"
   },
   {
-   "bounds": "the category, snapshot and switch routines only: no eligibility, purchase, completion or city window",
+   "bounds": [
+    "synthetic state; 159 contexts with an item MGE lacks left out; MGE's improvement numbers from ToT's 36th on are one lower",
+    "the category, snapshot and switch routines only: no eligibility, completion or city window"
+   ],
    "class": "verified-shared",
-   "contexts": 14,
+   "contexts": 1855,
    "differing": 1,
    "engine_vs_tot": "pass",
    "evidence": [
+    "docs/evidence/ai-purchase-editions.json",
     "docs/evidence/editions/production-switch.json",
     "docs/evidence/editions/item-numbering.json"
    ],
    "id": "C06",
    "label": "native-probe",
-   "note": "The switch penalty agrees for every item both games have. The one differing context is number -35, which is the Transporter in ToT and the first spaceship part in MGE.",
+   "note": "The switch penalty agrees for every item both games have: the one differing context is number -35, the Transporter in ToT and the first spaceship part in MGE. The computer purchase phase agrees.",
    "specification_vs_mge": "pass",
    "static": {
     "alike": 12,
@@ -336,7 +348,9 @@
    "subject": "Rules and configuration"
   },
   {
-   "bounds": "no network or hot-seat game, no game over, no retirement; the phases' own work is not run",
+   "bounds": [
+    "no network or hot-seat game, no game over, no retirement; the phases' own work is not run"
+   ],
    "class": "divergent",
    "contexts": 2150,
    "differing": 350,
@@ -626,7 +640,9 @@
    "subject": "Scenario loading and parameters"
   },
   {
-   "bounds": "six triggers and the ChangeMoney action with whole-number inputs both records can hold; no parser, file, dialog, network, delay or other action",
+   "bounds": [
+    "six triggers and the ChangeMoney action with whole-number inputs both records can hold; no parser, file, dialog, network, delay or other action"
+   ],
    "class": "divergent",
    "contexts": 3410,
    "differing": 931,
@@ -691,7 +707,9 @@
    "subject": "Unit lifecycle and stacks"
   },
   {
-   "bounds": "an empty destination, no order, no hut, no cargo, one map; the engine is read for a call without a supplied route",
+   "bounds": [
+    "an empty destination, no order, no hut, no cargo, one map; the engine is read for a call without a supplied route"
+   ],
    "class": "divergent",
    "contexts": 2400,
    "differing": 261,
@@ -756,7 +774,9 @@
    "subject": "Transport and special movement"
   },
   {
-   "bounds": "one unit a side, no wonders, no missile or nuclear attack; the texts are evaluated for land units on open ground without barbarians (half of the contexts), the engine without the preview score",
+   "bounds": [
+    "one unit a side, no wonders, no missile or nuclear attack; the texts are evaluated for land units on open ground without barbarians (half of the contexts), the engine without the preview score"
+   ],
    "class": "verified-shared",
    "contexts": 1600,
    "differing": 0,
@@ -971,13 +991,32 @@
    "subject": "Terrain work and improvements"
   },
   {
-   "class": "unknown",
+   "bounds": [
+    "synthetic single-player state; one map",
+    "synthetic single-player state; one map",
+    "synthetic single-player state; one map",
+    "synthetic single-player state; one map; 201 contexts with more maps left out",
+    "synthetic single-player state; one map",
+    "synthetic single-player state; one map",
+    "synthetic single-player state; one map"
+   ],
+   "class": "divergent",
+   "contexts": 1899,
+   "differing": 296,
+   "engine_vs_tot": "unavailable",
    "evidence": [
-    "docs/evidence/editions/static-correspondence.json"
+    "docs/evidence/pollution-editions-blast-fallout.json",
+    "docs/evidence/pollution-editions-city.json",
+    "docs/evidence/pollution-editions-intensity.json",
+    "docs/evidence/pollution-editions-pressure.json",
+    "docs/evidence/pollution-editions-pressure-and-terrain.json",
+    "docs/evidence/pollution-editions-tally.json",
+    "docs/evidence/pollution-editions-terrain.json"
    ],
    "id": "W05",
-   "label": "static-reading",
-   "note": "5 of 6 cited routines paired, 2 alike",
+   "label": "native-probe",
+   "note": "Pollution intensity, warming pressure and the terrain pass agree. ToT does not take an airbase-like tile with the pollution bit for polluted, and pollutes every land tile of a blast where MGE spares some.",
+   "specification_vs_mge": "unavailable",
    "static": {
     "alike": 2,
     "paired": 5,

@@ -13,7 +13,7 @@ shared keeps `likely-shared` and the note carries the observation; the matrix ha
 | C03 | `likely-shared` | unchanged | the paired native run agrees on 2,465 contexts for corruption, waste, capital distance and government scores, without trade routes (docs/evidence/editions/case-C03-corruption.json); a capital on another map is ToT's alone |
 | C04 | `likely-shared` | unchanged | the paired native run agrees on 1,967 contexts for the five mood stages, disorder, tax and celebration (docs/evidence/editions/case-C04-mood.json); 15 stored FallRome values also differ under the original's own recomputation |
 | C05 | `likely-shared` | unchanged | the paired native run agrees on 1,750 contexts for famine, growth, food collection and the food box's rows, without food routes (docs/evidence/editions/case-C05-growth.json); support disbanding was not run |
-| C06 | `known-divergent` | `likely-shared` | the switch penalty agrees for every item both games have; the one differing number, -35, is ToT's extra Transporter and MGE's first spaceship part (docs/evidence/editions/production-switch.json, item-numbering.json); eligibility, buying and completion were not compared |
+| C06 | `known-divergent` | `likely-shared` | the switch penalty agrees for every item both games have; the one differing number, -35, is ToT's extra Transporter and MGE's first spaceship part (docs/evidence/editions/production-switch.json, item-numbering.json); the computer purchase phase agrees (docs/evidence/ai-purchase-editions.json); eligibility and completion were not compared |
 | C08 | `known-divergent` | `likely-shared` | not run in both; every routine the specification cites is paired and alike by static reading (docs/evidence/editions/static-correspondence.json); the differing byte of the item category table only makes room for ToT's extra Transporter, number 35 |
 | F04 | `unknown` | `known-divergent` | the shared phases of a round come in the same order, the city pass takes the same slots and the calendar agrees; ToT alone lets event marks lapse, runs delayed actions and checks flags each round, and picks a map in the city pass (docs/evidence/editions/case-F04-turn-order.json) |
 | S02 | `tot-specific` | `known-divergent` | ToT sets the consumed mark before the actions, MGE after them; ToT fires a missed one-shot Turn event at turns 22 and 42; MGE keeps an ANYBODY party bound to its first match (docs/evidence/editions/case-S02-event-once.json); @AND, Continuous, delays and flags are ToT's alone; ToTPP adds Lua events |
@@ -92,22 +92,39 @@ translation cache after it adds its hooks.
 
 Replace "first paired result: the production switch is shared except for the 35th improvement" with:
 
-> paired results for nine families: `docs/evidence/editions/editions-matrix.json`; corruption, moods, growth, plain
-> battles and the production switch are shared within stated bounds, while one-shot events, an airbase's road discount
-> and the round's event phases differ
+> paired results for ten families: `docs/evidence/editions/editions-matrix.json`; corruption, moods, growth, plain
+> battles and the production switch are shared within stated bounds, while one-shot events, an airbase's road discount,
+> pollution's blast and tally, and the round's event phases differ
 
 ## `docs/remote-handoff.md` (§0)
 
 - Replace "Only the production switch rests on a paired MGE/ToT observation; every other "shared" label still needs one."
-  with "Nine families rest on a paired MGE/ToT observation (`evidence/editions/editions-matrix.json`); every other
+  with "Ten families rest on a paired MGE/ToT observation (`evidence/editions/editions-matrix.json`); every other
   "shared" label is static reading and still needs one."
 - Replace "First paired experiment, with the one edition difference found so far (the 35th improvement in the production
   switch): `comparison-method.md`" with "Paired cases, the matrix and what differs: `comparison-method.md`."
 
 ## `CHANGELOG.md` (Unreleased, Research infrastructure)
 
-- **Nine rule families compared in both originals.** The same native routines of ToT 1.1 and MGE 5.4.0f run on one authored state (#778, #779). Corruption, moods, food and growth, plain battles and the production switch agree within stated bounds. One-shot events, an airbase's road discount and the round's event phases differ, and a computer city's build advice can differ through a stray byte. A matrix covers all 65 specification families. No engine rule changed ([docs/comparison-method.md](docs/comparison-method.md)).
+- **Eight more rule families compared in both originals.** The same native routines of ToT 1.1 and MGE 5.4.0f run on one authored state (#778, #779). Corruption, moods, food and growth, plain battles and the production switch agree within stated bounds. One-shot events, an airbase's road discount and the round's event phases differ, and a computer city's build advice can differ through a stray byte. A matrix covers all 65 specification families. No engine rule changed ([docs/comparison-method.md](docs/comparison-method.md)).
 - In the entry "First paired experiment", replace "and one boundary, the 35th improvement" with "and one number: improvement 35 is the Transporter, which only ToT has".
+
+## Integration levels (supplementary rules, 1)
+
+This track implements no mechanic, so there is no kernel to grade. For each case: A specification identified, yes; B original
+behaviour established, yes in both editions within the record's bounds; C to G do not apply. Nothing was wired.
+
+## What the references contributed (supplementary rules, 6)
+
+* **Cleanroom**: the rules to test, their boundary values and the MGE entries it cites. Its text agrees with native MGE in every
+  context where it was evaluated: S02, C03, C04, C05, U02, U06 and F04 (A02's text was not evaluated). Two leads explained a
+  result: the read outside the wonder rivalry table (A02) and the food-stock marker of worker assignment (C02, needed for C05). For
+  ToT its S02 consumption order, S02 lasting wildcard, U02 airbase rule and F04 event list are wrong, being MGE's.
+* **Reconstruction**: an index only. Names and entries of MGE routines (`re/function_names.tsv`), and the names of globals to check
+  the learned operand pairs by eye. No code was copied or translated, and it was not run.
+* **Existing Rust confirmed (as readings)**: `events.rs`, `growth.rs`, `city_phase.rs` up to production, `workers.rs`'s food marker,
+  `happiness.rs`, `combat.rs`, `calendar.rs`, the switch in `city_production.rs`, and `yields.rs` apart from item 1 below.
+* **Existing Rust found to differ**: `yields.rs` and `movement.rs`, below.
 
 ## For the orchestrator: differences between our engine and native ToT
 
@@ -115,7 +132,7 @@ Readings of the Rust source against native ToT, not Rust runs. To confirm before
 
 1. **Waste while the first Palace is built** (`crates/engine/src/yields.rs`, `city_output`). Native ToT sets waste to 0 when
    the city's current production is a Palace and its civ has no capital (`0x4c3cf9`..`0x4c3d17`). The engine has no such
-   test. 14 of 420 city contexts, all with that condition in the six worlds inspected. Case C03.
+   test. 14 of 420 city contexts, all with that condition (`causes` in the record). Case C03.
 2. **The cost of a step when no route is supplied** (`crates/engine/src/movement.rs`, `move_unit_with_routes` with `None`).
    Native ToT needs a road, railroad or city at both ends, and has a one-third step along a river and for a unit that treats
    all squares as road; the engine reads the destination's road and railroad only. Between two tiles in an enemy's zone of

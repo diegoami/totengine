@@ -132,7 +132,7 @@ target named by `CIVMGE_HOME` (`docs/editions.md`; issues #775, #789–#792). Tw
 different projects are called OpenCiv2: the owner's fork of the C/C++
 reconstruction of the original program (`OPENCIV2_REFERENCE`) and the C#
 Cleanroom built from 65 specifications (`OPENCIV2_CLEANROOM_REFERENCE`). How each
-may be used, and the one question left for the owner, is in
+may be used (its own test tools may be adapted with notice, its game code never), is in
 `docs/openciv2-reuse.md`; the 65 specifications are mapped in
 `docs/evidence/openciv2-crosswalk.json`. The Cleanroom's rules are MGE rules
 until a ToT probe says otherwise (`docs/comparison-method.md`; paired results for ten

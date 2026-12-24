@@ -106,6 +106,7 @@ Recommended architecture to specify, **not an approved change**:
   state too. Logging orders alone must not omit state consumed by the driver.
 - Pin mode/version/source identity and original generator seeds; no per-civ
   seed substitution when asserting global random-sequence parity.
+- *(Given on 2026-12-24 for the unit AI of the policy `original-units-1` only: decisions 0003 and 0010.)*
 - Require owner acceptance of the explicit decision-0003 amendment before
   implementing privileged execution. A0's read-only inventory/probes can
   proceed without that amendment. If the boundary is retained unchanged,

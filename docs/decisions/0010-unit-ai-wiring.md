@@ -247,7 +247,7 @@ Proposed bar for the default (the switch is the owner's):
 
 ## Owner choices
 
-1. **May this policy see the whole world, as the original does?** Decision 0003 gives players only what their civ sees, and
+1. *Decided (owner, 2026-12-24): **yes**, as recommended; decision 0003 is amended.* **May this policy see the whole world, as the original does?** Decision 0003 gives players only what their civ sees, and
    [the AI scope](../original-ai-scope.md) says that boundary changes only with the owner's acceptance. The kernels read all units, treaties and cities. *Recommendation: yes*, for this
    policy alone, inside the engine, with `Observation` unchanged for people, `builtin-1` and outside agents. Without it, the original's decisions cannot be reproduced.
 2. **Port the production choice (#119) next?** Without it no computer builds ships, aircraft, diplomats or caravans, and E8 to E10 stay idle in generated games. *Recommendation: yes, as its own track after E3*, and put E9 and E10 behind it;

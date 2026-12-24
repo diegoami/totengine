@@ -68,7 +68,7 @@ At most three children at once.
 
 ## Open decisions for the owner
 
-1. May non-game parts of the C/C++ reconstruction be adapted with notice? (`docs/openciv2-reuse.md`; the stricter reading applies until then.)
+1. ~~May non-game parts of the C/C++ reconstruction be adapted with notice?~~ **Yes (owner, 2026-12-24)**, its own tools only: `docs/openciv2-reuse.md`.
 2. ~~Ask~~ **No (owner, 2026-12-24)**: do not ask the Cleanroom's author which `civ2.exe` is its reference (`edd3cead…`)? Ours is `fc8af192…`: same version and patch level.
 3. ~~Track E: wire the original unit AI, and with it the computer purchases?~~ **Yes (owner, 2026-12-24)**: [track E](E-wiring-design.md), design first.
 4. ~~A checkpoint field for the pollution counters.~~ **Not needed (corrected 2026-12-24)**: human and campaign checkpoints hold the recorded orders and

@@ -46,3 +46,5 @@ v0.29.0: released by the owner on 2026-12-23 at `cf869e73` (review #760, round 3
 After v0.29.0 (2026-12-23): #768 merged as `94049f2a` ([PR 769](https://github.com/diegoami/totengine/pull/769)): 872 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green, desktop suite 165 passed, `make check-browser` green.
 
 Track L gate (2026-12-24): full `make test` green at `932839d3` (910 Rust tests passed, 0 failed, 14 ignored; Python tests and golden corpus green), desktop suite 172 passed, `make check-browser`, `tools/check_client_browser.cjs` (citizens and city-open fixtures) and `tools/new_game_browser.cjs` (install and open demo) green, release builds built. The merge has the same tree.
+
+v0.30.0 candidate (2026-12-24): [readiness](../v0.30.0-readiness.md); the review, tag and release are the owner's.

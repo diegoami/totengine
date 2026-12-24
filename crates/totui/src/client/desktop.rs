@@ -1011,6 +1011,47 @@ mod tests {
         }
     }
 
+    /// #803: the numeric pad's 6 through SDL steps from one zone of control to
+    /// another, and the window shows why it is refused.
+    #[test]
+    fn a_keypad_step_between_zones_of_control_shows_the_reason() {
+        use super::super::tests;
+        let f = tests::Fixture::new();
+        let mut client = f.client();
+        tests::start(&mut client);
+        let (at, unit) = tests::zone_scene(&mut client);
+        let sdl = sdl2::init().unwrap();
+        let events = sdl.event().unwrap();
+        let mut pump = sdl.event_pump().unwrap();
+        let batch = InputBatch::new(&client);
+        events
+            .push_event(Event::KeyDown {
+                timestamp: 0,
+                window_id: 0,
+                keycode: Some(Keycode::Kp6),
+                scancode: None,
+                keymod: Mod::NOMOD,
+                repeat: false,
+            })
+            .unwrap();
+        let mut sent = 0;
+        for event in pump.poll_iter() {
+            if let Event::KeyDown {
+                keycode: Some(code),
+                ..
+            } = event
+            {
+                let key = key(code, false, false).unwrap();
+                // The refusal is the answer to this input.
+                let _ = batch.submit(&mut client, 9100, batch.revision, Input::Key { key });
+                sent += 1;
+            }
+        }
+        assert_eq!(sent, 1);
+        let line = "A unit may not step from one square next to a rival's unit";
+        tests::assert_zone_box(&client, at, unit, line);
+    }
+
     #[test]
     fn stale_city_gesture_halves_and_newer_intent_cannot_repair_a_batch() {
         use super::super::{tests, Action};

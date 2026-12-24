@@ -3,11 +3,14 @@
 //! there and the turns it takes. The search uses only the civilization's
 //! filtered view: tiles never seen are impassable, and only foreign units it
 //! can see block the way or exert zone of control. It mirrors the engine's
-//! step rules (`engine::movement::move_unit`): terrain, road and railroad cost
-//! of the tile entered, land/sea domains, east-west wrap on wrapping worlds
-//! (#565), "any movement left enters one tile", and zone of control ending
-//! the turn. It is an estimate: damage, expired wonders and anything unseen
-//! can change the real moves. Nothing here reaches the engine; the Go To
+//! step rules (`engine::movement::step_unit`, #803): the terrain's cost,
+//! roads and railroads that need one (or a city) at both ends, the diagonal
+//! step along a river, types that treat all squares as road, land/sea domains,
+//! east-west wrap on wrapping worlds (#565), and no step from one tile in a
+//! zone of control to another. It is an estimate: it lets a unit with any
+//! movement left enter a tile, where the real step may fail its roll, it counts
+//! an ally's units as a rival's (the view names no treaties), and damage,
+//! expired wonders and anything unseen can change the real moves. Nothing here reaches the engine; the Go To
 //! order (#562) plans its own route in `engine::goto`.
 use super::*;
 use engine::movement::{movement_allowance, MovementInput, OCEAN_TERRAIN};
@@ -78,6 +81,41 @@ fn full_moves(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> u32 {
     })
 }
 
+/// Type flag `0x200`: all squares are road to the unit.
+const ALL_AS_ROAD: u32 = 0x200;
+
+/// Whether zones of control concern the type: land units without flag `0x02`.
+fn holds(rules: &tot_kit::Rules, u: &UnitView) -> bool {
+    let t = usize::from(u.type_id);
+    rules.unit_domain(t).unwrap_or(0) == 0 && rules.unit_flags(t).unwrap_or(0) & 0x02 == 0
+}
+
+/// Per stored tile, whether a foreign unit in view has it in its zone of
+/// control: a neighbour on the same kind of ground, and no city.
+fn zones(o: &Observation) -> Vec<bool> {
+    let ocean = |i: usize| {
+        o.seen
+            .get(i)
+            .copied()
+            .flatten()
+            .map(|t| t.terrain == OCEAN_TERRAIN)
+    };
+    let mut zoc = vec![false; o.seen.len()];
+    for f in o.units.iter().filter(|f| f.owner != o.civ) {
+        let here = ocean(stored(o, f.x, f.y));
+        for (nx, ny) in neighbours(o, f.x, f.y) {
+            let i = stored(o, nx, ny);
+            zoc[i] |= ocean(i) == here && o.improvements.get(i).is_none_or(|b| b & 0xC2 != 0x02);
+        }
+    }
+    zoc
+}
+
+/// Whether `u` stands in a zone of control that can refuse its next step.
+pub(super) fn zone_holds(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> bool {
+    holds(rules, u) && zones(o).get(stored(o, u.x, u.y)) == Some(&true)
+}
+
 /// Cheapest known routes from `u`, ranked by fewest turn ends, then most
 /// moves left on arrival.
 pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Plan {
@@ -88,13 +126,18 @@ pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Pla
     let full = full_moves(rules, o, u);
     let road = 3 / rules.road_multiplier().unwrap_or(3).max(1);
     let mut blocked = vec![false; tiles];
-    let mut zoc = vec![false; tiles];
+    let zoc = zones(o);
+    let refuses = holds(rules, u);
+    let flags = rules.unit_flags(usize::from(u.type_id)).unwrap_or(0);
+    let own = |i: usize| {
+        let at = logical(o, i);
+        o.units
+            .iter()
+            .any(|f| f.owner == o.civ && f.index != u.index && (f.x, f.y) == at)
+    };
     for f in o.units.iter().filter(|f| f.owner != o.civ) {
         if let Some(b) = blocked.get_mut(stored(o, f.x, f.y)) {
             *b = true;
-        }
-        for (nx, ny) in neighbours(o, f.x, f.y) {
-            zoc[stored(o, nx, ny)] = true;
         }
     }
     for c in o.cities.iter().filter(|c| c.owner != o.civ) {
@@ -102,15 +145,31 @@ pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Pla
             *b = true;
         }
     }
-    let cost = |i: usize| -> Option<u32> {
+    let city = |i: usize| o.improvements.get(i).is_some_and(|b| b & 0xC2 == 0x02);
+    let cost = |from: usize, i: usize| -> Option<u32> {
         let tile = o.seen.get(i).copied().flatten()?;
         let ocean = tile.terrain == OCEAN_TERRAIN;
         if blocked[i] || (domain == 2 && !ocean) || (domain == 0 && ocean) {
             return None;
         }
-        Some(if tile.rail {
+        if domain != 0 {
+            return Some(3);
+        }
+        let left = o.seen.get(from).copied().flatten();
+        let along = |way: fn(&engine::player::TileView) -> bool| {
+            (way(&tile) || city(i)) && (left.as_ref().is_some_and(way) || city(from))
+        };
+        let ((x, y), (nx, ny)) = (logical(o, from), logical(o, i));
+        let diagonal = y.abs_diff(ny) == 1 && {
+            let dx = x.abs_diff(nx);
+            dx == 1 || dx == o.w2 - 1
+        };
+        Some(if along(|t| t.rail) {
             0
-        } else if tile.road {
+        } else if flags & ALL_AS_ROAD != 0
+            || along(|t| t.road)
+            || (diagonal && tile.river && left.is_some_and(|t| t.river))
+        {
             road.max(1)
         } else {
             rules
@@ -145,12 +204,12 @@ pub(super) fn plan(rules: &tot_kit::Rules, o: &Observation, u: &UnitView) -> Pla
         let (x, y) = logical(o, at);
         for (nx, ny) in neighbours(o, x, y) {
             let next = stored(o, nx, ny);
-            let Some(c) = cost(next) else { continue };
-            let after = if zoc[at] && zoc[next] {
-                0
-            } else {
-                l - c.min(l)
-            };
+            let Some(c) = cost(at, next) else { continue };
+            let aboard = o.seen[at].is_some_and(|t| t.terrain == OCEAN_TERRAIN);
+            if refuses && !aboard && zoc[at] && zoc[next] && !own(next) {
+                continue;
+            }
+            let after = l - c.min(l);
             let better =
                 reach[next].is_none_or(|r: Reach| (t, Reverse(after)) < (r.turns, Reverse(r.left)));
             if better {

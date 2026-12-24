@@ -1412,6 +1412,51 @@ impl Client {
             ],
         });
     }
+    /// Why a zone of control refused a step (#803): the original's box
+    /// `@ZOC`, in the words of the player's `Game.txt` when there is one. The
+    /// original opens it with its tutorial on and only plays a sound
+    /// otherwise; the clients have neither and always show it.
+    fn open_zone_box(&mut self) {
+        let native = self.game_box("ZOC").map(|b| b.text).unwrap_or_default();
+        let lines: Vec<String> = if native.is_empty() {
+            [
+                "A unit may not step from one square next to a rival's unit",
+                "straight to another square next to one.",
+                "Diplomats, Caravans, ships and aircraft may. Any unit may enter or",
+                "leave a city, or join a friendly unit.",
+            ]
+            .map(String::from)
+            .into()
+        } else {
+            // A `^` starts a paragraph in the original's boxes.
+            native
+                .iter()
+                .map(|l| l.trim_start_matches('^').to_string())
+                .collect()
+        };
+        self.open(Modal::Notice {
+            title: "Civ Rules: Zones of Control",
+            lines,
+        });
+    }
+    /// Whether the Go To of `unit` just stopped, awake and short of nothing,
+    /// where a rival's zone of control holds it.
+    fn go_to_met_a_zone(&self, unit: Entity) -> bool {
+        let (Some(loaded), Some(v)) = (self.loaded.as_ref(), self.view()) else {
+            return false;
+        };
+        let o = &v.observation;
+        let awake = o
+            .unit_orders
+            .iter()
+            .any(|&(i, orders)| i == unit.slot && orders == engine::unit_orders::NONE);
+        o.units.iter().any(|u| {
+            u.index == unit.slot
+                && awake
+                && u.moves_left > 0
+                && paths::zone_holds(&loaded.resources.rules, o, u)
+        })
+    }
     /// The Airlift refusals Game.txt explains (@NOAIRPORT, @NOAIRPORT2,
     /// @ALREADYAIRLIFT, @LIFTSHIP, @LIFTPLANE), in a notice (#564).
     fn airlift_refusal(
@@ -1505,6 +1550,9 @@ impl Client {
                 }
                 if matches!(command, Command::Pillage { .. }) {
                     self.pillage_order_refusal(error);
+                }
+                if error == engine::movement::ZONE_REFUSED {
+                    self.open_zone_box();
                 }
                 return Err(error.to_string());
             }
@@ -1629,6 +1677,10 @@ impl Client {
                     city,
                     items,
                 });
+            } else if self.go_to_met_a_zone(unit) {
+                self.active = Some(unit);
+                self.status = "goto-zone".into();
+                self.open_zone_box();
             }
         }
         self.required();
@@ -5120,6 +5172,11 @@ impl Client {
     fn feedback(&self) -> String {
         match self.status.as_str() {
             "moved" => "Unit moved".into(),
+            "movement exhausted" => {
+                "Too little movement left for that square: the unit stays and its turn is over."
+                    .into()
+            }
+            "goto-zone" => "The unit stops: a rival's zone of control bars the way.".into(),
             s if s.starts_with("wonder-helped ") => {
                 let mut f = s.split_whitespace().skip(1);
                 let (added, left) = (f.next().unwrap_or("0"), f.next().unwrap_or("0"));

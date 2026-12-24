@@ -28,7 +28,10 @@ A later session needs nothing from that conversation.
   tests here. Pins, provenance, a per-file reuse procedure and one owner
   question: [`openciv2-reuse.md`](openciv2-reuse.md). The crosswalk of the 65
   specifications: [`evidence/openciv2-crosswalk.json`](evidence/openciv2-crosswalk.json)
-  (#777), checked by `tools/openciv2_crosswalk_check.py`.
+  (#777), checked by `tools/openciv2_crosswalk_check.py`. Of the 65 rows: 8
+  verified, 42 partial, 5 ported and unwired, 5 missing, 5 not applicable
+  (networking). Only the production switch rests on a paired MGE/ToT
+  observation; every other "shared" label still needs one.
 - **What carries over:** every ToT finding verified against `civ2.bak`. The
   Cleanroom's rules are MGE rules until a ToT probe says otherwise. First paired
   experiment, with the one edition difference found so far (the 35th improvement

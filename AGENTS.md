@@ -147,6 +147,7 @@ the owner's AI decision and three undecoded inputs. The wiring steps are in `doc
 (track Q) `engine::no_schism` (the civil war's gate `0x4d38ef`, #799) waits for the event engine at captures;
 `engine::map_transit` (`0x57393c`) waits for a second map. Wiring steps: `docs/tracks/fragments/Q.md`; what only
 ToT has: `docs/evidence/tot-extensions.md`.
+The wave's result, open owner decisions and the proposed next wave: `docs/tracks/openciv2-wave-report.md`.
 
 
 ### v0.29.0 release (2026-12-23): ending a game

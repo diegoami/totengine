@@ -78,8 +78,11 @@ the ToT oracle rig's binaries (`xtool`, `winject.exe`, llvm-mingw); Windows
 clients. On the 2026-12 WSL box another session held the Wine and X resources,
 so no MGE run was made: files being present shows restoration, not execution.
 
+**Tracks N to Q are finished (2026-12-24).** What they established, how far each kernel is from play, and the proposed next wave:
+[`tracks/openciv2-wave-report.md`](tracks/openciv2-wave-report.md). The table below is the plan they started from.
+
 **Recommended parallel tracks.** The briefs are in `docs/tracks/` (letters N to Q, since A to M
-are taken), with the orchestrator prompt at the end of `docs/tracks/README.md`; none is started.
+are taken), with the orchestrator prompt in `docs/tracks/README.md`.
 
 | Track | Brief | Work |
 | --- | --- | --- |
@@ -306,7 +309,7 @@ single-sitting slice. In rising order of cost:
    whether the saved block is ever read instead of rebuilt (the engine builds it).
 3. **Civil war** `0x53b99f` (868 instructions; leads in `AGENTS.md` step 40) needs the new-civ
    initializer **`0x488499(civ)`** (1,605 instructions) and the NOSCHISM gate `0x4d38ef` (a
-   scan of the list at `[0x5f53b0 + 0x698]`, UI only: answer it from the case). **`0x488499` is the
+   scan of the event list at `[0x5f53b0 + 0x698]`; ported as `engine::no_schism`, not wired, #799). **`0x488499` is the
    game's whole "set a civ up" routine, not only a record reset**; read on 2026-12-16 (not run), it
    has three parts, each its own slice with its own probe:
    - **A. `0x488499`..`0x489235`, state only: PORTED (step 41, `engine::new_civ`).** Kept for the

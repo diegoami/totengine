@@ -11,7 +11,11 @@ The engine is a recreation that reads the user's own ToT install; nothing from
 it is ever committed (see `docs/feasibility.md` evidence rules).
 
 - **Install**: Civilization II: Test of Time 1.1 + **ToTPP** at
-  `/mnt/d/games/CIVTOT` (a mounted NTFS data drive on the reference box).
+  `/mnt/d/games/CIVTOT` (a mounted NTFS data drive on the reference box; on the
+  WSL box of 2026-12 the install is a private directory named only by
+  `CIVTOT_HOME`). **Multiplayer Gold Edition** is a second, separate
+  installation named by `CIVMGE_HOME`; which builds exist, how they are told
+  apart and what each can be used for is in [`editions.md`](editions.md).
 - **Two executables in the install root:**
   - **`civ2.bak` = the original, unpatched ToT 1.1 executable** (no ToTPP;
     2,119,680 B, dated 1999-09-21). Use it for any question about what the
@@ -143,14 +147,23 @@ checkout, run:
 bash tools/restore-private-fixtures.sh "$HOME/totengine-data" "$HOME/totengine-incoming"
 ```
 
+`docs/private-artifacts.json` is the manifest of what the Drive holds (the ToT
+snapshot and, separately, MGE), and `tools/restore_fixtures.py` restores from it:
+`bash tools/cloud_setup.sh` for ToT alone (as before), `mge`, `references` or
+`all`. Every part and the joined archive are verified before anything is
+extracted, a complete tree is reused, and nothing on the Drive is overwritten or
+deleted.
+
 To download through rclone, configure a Google Drive remote named
 `totengine-drive` for the private fixture folder. Use a dedicated Google OAuth
 client and the `drive.file` scope. The same OAuth client must be used to see
 files originally uploaded with this scope.
 [rclone Google Drive OAuth setup](https://rclone.org/drive/#making-your-own-client-id)
 
-On the owner machine, the dedicated configuration is stored separately from
-the regular rclone remotes. From the checkout, run:
+On the reference box the dedicated configuration is stored separately from the
+regular rclone remotes (on the WSL box of 2026-12 the same `[totengine-drive]`
+section sits in the default `~/.config/rclone/rclone.conf`, which works as
+well). From the checkout, run:
 
 ```bash
 RCLONE_CONFIG="$HOME/.config/rclone/totengine-drive.conf" \

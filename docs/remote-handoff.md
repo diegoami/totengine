@@ -4,6 +4,97 @@ Written 2026-12-13 at the end of the Diplomat-family sessions (steps 26-28 in `A
 The checkout can hold the restore instructions and archive checksum. The install,
 archive parts and credentials belong outside the checkout.
 
+## 0. Continuation on 2026-12-24: two editions, the manifest, the bootstrap, OpenCiv2
+
+Written at the end of the infrastructure session for issues
+[#775](https://github.com/diegoami/totengine/issues/775),
+[#776](https://github.com/diegoami/totengine/issues/776) and
+[#789](https://github.com/diegoami/totengine/issues/789)–[#792](https://github.com/diegoami/totengine/issues/792).
+A later session needs nothing from that conversation.
+
+**Where things stand**
+
+- `v0.30.0` is released at `ae28cb8a` (2026-12-24). No candidate is frozen. This
+  work is research infrastructure on the branch `claude/openciv2-dual-edition`:
+  no rule, save format, checkpoint or client changed, and nothing is tagged.
+- **Editions.** ToT stays the default. MGE is a separate research target named by
+  `CIVMGE_HOME`. Builds found, their hashes, what each can be used for and the
+  runtime limits: [`editions.md`](editions.md). Open: why the Cleanroom's
+  `civ2.exe` hash differs from ours.
+- **OpenCiv2 is two projects**: the owner's fork of the C/C++ reconstruction
+  (`OPENCIV2_REFERENCE`, `diegoami/openciv2` at `8b446f50…`) and the C# Cleanroom
+  built from 65 specifications (`OPENCIV2_CLEANROOM_REFERENCE`,
+  `PeterJohnson/openciv2-cleanroom` at `b7b57c01…`). Both build and pass their
+  tests here. Pins, provenance, a per-file reuse procedure and one owner
+  question: [`openciv2-reuse.md`](openciv2-reuse.md). The crosswalk of the 65
+  specifications: [`evidence/openciv2-crosswalk.json`](evidence/openciv2-crosswalk.json)
+  (#777), checked by `tools/openciv2_crosswalk_check.py`.
+- **What carries over:** every ToT finding verified against `civ2.bak`. The
+  Cleanroom's rules are MGE rules until a ToT probe says otherwise. First paired
+  experiment, with the one edition difference found so far (the 35th improvement
+  in the production switch): [`comparison-method.md`](comparison-method.md).
+- **Drive.** The manifest is [`private-artifacts.json`](private-artifacts.json):
+  the ToT snapshot `puma` (unchanged) and, separately, MGE at
+  `fixtures/civmge/b2390c6e476f2253/`. The directory `f7ce85c94601e9e7` beside it
+  is a superseded first packing; nothing on the Drive is ever deleted.
+
+**Setup in a cloud session**
+
+```bash
+bash tools/cloud_setup.sh all            # tot (as before), mge, references
+source "$HOME/.config/totengine-cloud.env"
+```
+
+Verified 2026-12-24 in an empty home with only the `TOTENGINE_RCLONE_CONFIG`
+secret: both artifacts downloaded, every part and archive digest checked, the
+two ToT and three MGE executables identified, the probe venv built, the
+Cleanroom cloned at its pin, the ToT golden check passed. A second `all` run
+reused everything and took 104 seconds.
+
+**Verify**
+
+```bash
+python3 tools/install_inventory.py --all
+python3 tools/openciv2_reference.py                         # both at their pins
+python3 tools/restore_fixtures.py verify --editions all
+bash tools/golden.sh check
+CIVMGE_HOME=... python3 tools/openciv2_reference.py --check-mge "$CIVMGE_HOME"
+python3 tools/edition_switch_check.py --check docs/evidence/editions/production-switch.json
+python3 -m unittest discover -s tools -p 'test_*.py'
+make fmt clippy && make test
+```
+
+**Local only, not reproducible from the Drive:** running either original game
+(needs a 32-bit Wine, a display, and for `civ2.bak` the ToT CD's audio tracks);
+the ToT oracle rig's binaries (`xtool`, `winject.exe`, llvm-mingw); Windows
+clients. On the 2026-12 WSL box another session held the Wine and X resources,
+so no MGE run was made: files being present shows restoration, not execution.
+
+**Recommended parallel tracks** (briefs still to write; none started):
+
+| Track | Work | Owns |
+| --- | --- | --- |
+| A. Gameplay and clients | The existing client packages from `docs/ui/client-milestones.md` | `crates/totui/src/client/`, engine gameplay modules, the scenario baseline |
+| B. OpenCiv2 mapping and Rust adaptation | From the crosswalk's ranked opportunities: verify a rule on ToT, then adapt or re-derive (#780) | new `crates/engine/src` modules named in the crosswalk, `tools/openciv2_crosswalk_check.py` rows |
+| C. MGE versus ToT differential verification | The cases of `docs/comparison-method.md`, with `tools/edition_switch_check.py` as the pattern (#778, #779) | `tools/edition_*_check.py`, `docs/evidence/editions/` |
+| D. ToT-specific scenarios, multiple maps, extensions | What neither reference covers: maps, 0x33 saves, Lua, extended rules (#22, #183) | `crates/engine/src/scenario*.rs`, scenario tools |
+
+**Files more than one track will want** (coordinate; additive conflicts are
+merged by the orchestrator, a conflict inside a kernel means the tracks
+overlapped): `AGENTS.md`, `CHANGELOG.md`, `Makefile` (its two lists),
+`docs/evidence/README.md`, this file, `docs/private-artifacts.json`,
+`docs/evidence/openciv2-crosswalk.json`, `docs/scenario-engine-baseline.json`.
+
+**Open owner decisions**
+
+1. May non-game parts of the C/C++ reconstruction be adapted with notice, with
+   its game code kept as a reference and index only? (`docs/prior-art.md` says
+   "yes, with attribution" for what is now a reconstruction of the original
+   program.)
+2. Ask the Cleanroom's author for the size and link time of its reference
+   `civ2.exe`? That is a post outside this repository.
+3. Which track starts first, and whether B and C run as one session.
+
 ## 1. The private fixture drive (Google Drive through rclone)
 
 - Google Drive folder `ToTEngine-fixtures/fixtures/puma/72a11a0502c16c4b/`.

@@ -5,6 +5,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Research infrastructure (no change to play, rules or saves)
+
+- **A second edition.** Multiplayer Gold Edition can be installed beside Test of Time and selected per run with `CIVMGE_HOME`; ToT stays the default and needs nothing from MGE. `tools/install_inventory.py` identifies an installation by content (hash, PE facts, embedded version string), never by file name, and reports the two editions apart.
+- **Private fixtures for both.** `docs/private-artifacts.json` lists what the fixture Drive holds; MGE was uploaded separately from the ToT snapshot (#791). `tools/cloud_setup.sh` takes `tot` (the old behaviour), `mge`, `references` or `all`, and verifies every part and archive before extracting.
+- **OpenCiv2 references.** Two different projects share the name: the owner's fork of the C/C++ reconstruction and the C# Cleanroom built from 65 specifications. `tools/openciv2_reference.py` pins both, and [docs/openciv2-reuse.md](docs/openciv2-reuse.md) records their provenance, a per-file reuse procedure and one question for the owner (#776).
+- **First paired experiment.** The production-switch routines of ToT 1.1 and MGE 5.4.0f are the same instructions apart from addresses, the city record size and one boundary, the 35th improvement. No engine rule changed (#792, [docs/comparison-method.md](docs/comparison-method.md)).
+
 ## [0.30.0] — New-game choices — 2026-12-24
 
 ### New-game choices

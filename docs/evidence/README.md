@@ -10904,3 +10904,34 @@ python3 tools/install_inventory.py --edition tot --root "$CIVTOT_HOME" --out /tm
 python3 tools/install_inventory.py --edition mge --root "$CIVMGE_HOME" --out /tmp/mge.json
 python3 tools/openciv2_reference.py --check-mge "$CIVMGE_HOME"   # needs the Cleanroom checkout
 ```
+
+## The production switch in both originals (#792, #778)
+
+`tools/edition_switch_check.py` runs, under Unicorn, the three native routines behind the shields left after a
+production change in two executables: ToT 1.1 (`civ2.bak`, `f9d20fc0…`) and MGE 5.4.0f Patch 3 (`civ2.exe`,
+`fc8af192…`). Nothing is launched. Every operand address is read from each executable's own bytes; only the three
+entry points are typed in (ToT's from `tools/city_production_check.py`, MGE's from the Cleanroom's C06). The
+Cleanroom's formula (C06) and the engine's expression (`city_production.rs` `retained_shields`) are evaluated as
+formulas, not run. Record: [production-switch.json](editions/production-switch.json).
+
+- **Category of an item** (58 bytes in each build, one byte different, the comparison value): units are items
+  0 and up; ordinary improvements are items −35…−1 in ToT and −34…−1 in MGE; everything below is the third
+  category. So the 35th improvement is an ordinary improvement to MGE and belongs with wonders to ToT.
+- **Snapshot** (81 bytes): `savedCategory = category(city.item)` and `savedStock = (signed) city.shields`, the
+  same logic over a city record of 92 bytes in ToT (`0x5fd18b`, `0x5fd16e`) and 88 in MGE (`0x64f379`, `0x64f35c`).
+- **Switch** (106 bytes, 21 bytes different, all addresses): with difficulty 0 or an unchanged category the saved
+  stock is returned; otherwise `savedStock − (unsignedLow16(savedStock) × penaltyPercent) / 100` with a signed
+  truncating division. Fourteen cases run in both builds and equal the reading of the instructions: 101 at 50 %
+  gives 51; a stock of −1 gives −32768; 40000 gives 20000; 65535 gives 32768; a penalty of 150 is not suppressed.
+- **Four sources:** both originals, C06's formula and the engine's expression agree on every case inside the
+  engine's 16-bit stock. The one difference between the editions is the boundary: item −35 after an ordinary
+  improvement keeps 101 in ToT and drops to 51 in MGE; C06 (written for MGE) says 51 and the engine (ported from
+  ToT) says 101.
+
+Not shown: the city window's own path in play, the ToTPP runtime, any other rule. The 35th improvement's name in
+each edition's rules is not looked up.
+
+```sh
+CIVTOT_HOME=... CIVMGE_HOME=... python3 tools/edition_switch_check.py
+python3 tools/edition_switch_check.py --check docs/evidence/editions/production-switch.json
+```

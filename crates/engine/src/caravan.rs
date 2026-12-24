@@ -41,7 +41,6 @@ const FIRST_WONDER: i32 = 0x28;
 const GOTO_ORDERS: u8 = 0x0c;
 /// City flag byte `+0x07`, bit 2: the AI keeps its caravan out.
 const CITY_NO_CARAVAN: u32 = 0x0200;
-/// Unit type flag `0x02`: ignores zones of control.
 
 /// What `0x54bf25` does when a caravan is about to enter a city.
 #[derive(Debug, Clone, PartialEq, Eq)]

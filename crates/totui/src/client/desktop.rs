@@ -1011,7 +1011,7 @@ mod tests {
         }
     }
 
-    /// #803: the numeric pad's 6 through SDL steps from one zone of control to
+    /// #803: the numeric pad's 6 as SDL sends it steps from one zone of control to
     /// another, and the window shows why it is refused.
     #[test]
     fn a_keypad_step_between_zones_of_control_shows_the_reason() {
@@ -1020,34 +1020,27 @@ mod tests {
         let mut client = f.client();
         tests::start(&mut client);
         let (at, unit) = tests::zone_scene(&mut client);
-        let sdl = sdl2::init().unwrap();
-        let events = sdl.event().unwrap();
-        let mut pump = sdl.event_pump().unwrap();
+        // SDL itself starts in one test only (it is bound to one thread); the
+        // event is what its queue delivers.
         let batch = InputBatch::new(&client);
-        events
-            .push_event(Event::KeyDown {
-                timestamp: 0,
-                window_id: 0,
-                keycode: Some(Keycode::Kp6),
-                scancode: None,
-                keymod: Mod::NOMOD,
-                repeat: false,
-            })
-            .unwrap();
-        let mut sent = 0;
-        for event in pump.poll_iter() {
-            if let Event::KeyDown {
-                keycode: Some(code),
-                ..
-            } = event
-            {
-                let key = key(code, false, false).unwrap();
-                // The refusal is the answer to this input.
-                let _ = batch.submit(&mut client, 9100, batch.revision, Input::Key { key });
-                sent += 1;
-            }
-        }
-        assert_eq!(sent, 1);
+        let event = Event::KeyDown {
+            timestamp: 0,
+            window_id: 0,
+            keycode: Some(Keycode::Kp6),
+            scancode: None,
+            keymod: Mod::NOMOD,
+            repeat: false,
+        };
+        let Event::KeyDown {
+            keycode: Some(code),
+            ..
+        } = event
+        else {
+            unreachable!()
+        };
+        let key = key(code, false, false).unwrap();
+        // The refusal is the answer to this input.
+        let _ = batch.submit(&mut client, 9100, batch.revision, Input::Key { key });
         let line = "A unit may not step from one square next to a rival's unit";
         tests::assert_zone_box(&client, at, unit, line);
     }

@@ -25,6 +25,7 @@ ROOTS = [(0x4c5268, 0x4eb4ed, 4), (0x4cb01d, 0x4f0a9c, 3), (0x47e26b, 0x498e8b, 
 SITES = {   # operands the alignment cannot tell apart: the instruction that reads each, in both
     0x5fd152: (0x47e2f3, 0x498ef9),          # a city's y
     0x607c5a: (0x569714, 0x5b335f),          # a unit's y
+    0x5dd53c: (0x554a61, 0x59a754),          # the state of the computer player's own generator
     0x5dead0: (0x5700b4, 0x5b89a2)}          # a civ's remembered map, a table of pointers
 FIELDS = {
     # one value
@@ -58,11 +59,32 @@ FIELDS = {
     'unit_x': 0x607c58, 'unit_y': 0x607c5a, 'unit_flags': 0x607c5e, 'unit_type': 0x607c60, 'unit_owner': 0x607c61,
     'unit_moved': 0x607c62, 'unit_damage': 0x607c64, 'unit_order': 0x607c69, 'unit_last_direction': 0x607c65, 'unit_home': 0x607c6a,
     'unit_previous': 0x607c72, 'unit_next': 0x607c74, 'unit_id': 0x607c76,
+    # what the computer player keeps
+    'autoplay': 0x6031b8, 'ai_random': 0x5dd53c, 'best_human_rank': 0x607770, 'worst_human_rank': 0x607771, 'civ_by_rank': 0x607772,
+    'trait_aggression': 0x606f48, 'trait_expansion': 0x606f49, 'trait_civilization': 0x606f4a,
+    'region_policy': 0x5f7170, 'region_flags': 0x5f7270, 'region_cities': 0x5f6e70, 'region_size': 0x5f6f70,
+    'region_trade': 0x5f7070, 'region_military': 0x5f6a70, 'region_attack': 0x5f6c70, 'goal_kind': 0x5f7538,
+    'types_active': 0x5f6980, 'types_queued': 0x5f6a20, 'military': 0x5f6916, 'military_strength': 0x5f737c,
     # what a city recalculation publishes
     'happy_now': 0x6537d0, 'unhappy_now': 0x653828, 'shield_support': 0x6537e8, 'shield_waste': 0x6537ec,
     'trade_lost': 0x653800, 'capital_distance': 0x653808, 'food_now': 0x653848, 'shields_now': 0x65384c,
     'trade_now': 0x653850, 'settlers': 0x653858}
 WIDTHS = {'worked': 4, 'city_flags': 4, 'treaty': 4}      # read by byte or word in places; stored whole
+
+
+TRANSPORTER = 35                             # an improvement of ToT alone: the later numbers are one higher
+
+
+def item_number(native, item):
+    """An improvement, spaceship part, Capitalization or wonder by MGE's number, as this program numbers it."""
+    return item + (native.label == 'tot' and item >= TRANSPORTER)
+
+
+def common_item(native, production):
+    """A production value (a unit type, or minus an item) in MGE's numbers; ToT's Transporter has none."""
+    if production >= 0 or native.label == 'mge' or production > -TRANSPORTER:
+        return production
+    return 'transporter' if production == -TRANSPORTER else production + 1
 
 
 class World:
@@ -79,6 +101,7 @@ class World:
                 missing.append('%s (%s)' % (name, error))
         if missing:
             raise pairing.Unpaired('; '.join(missing))
+        self.advanced = 0x5f4714             # ToT alone: which civs may build a unit type
         self.maps = 0x6762e8                 # ToT alone: the four map blocks and the active map's number
         self.active_map = 0x6762f8
 
@@ -119,7 +142,7 @@ class World:
             for i, v in enumerate(value) if isinstance(value, (list, tuple)) else [(0, value)]:
                 if name == 'wonder_city':
                     native.put(self.address(native, name) + 2 * i, v, '<h')
-                elif name in ('cosmic', 'expires', 'knowledge'):
+                elif name in ('cosmic', 'expires', 'knowledge', 'civ_by_rank'):
                     native.put(self.address(native, name) + i, v & 0xff, '<B')
                 else:
                     self.put(native, name, v)
@@ -129,8 +152,15 @@ class World:
         if native is self.tot:
             native.put(self.maps, TILES)
             native.put(self.active_map, 0)
-        for table in ('types', 'improvements', 'grounds', 'civs', 'cities', 'units'):
-            for i, record in enumerate(state[table]):
+            for kind in range(80):
+                native.put(self.advanced + 40 * kind, 0xff, '<B')
+                if kind >= 62:                   # MGE has no such types: no civ can build them here
+                    self.put(native, 'type_advance', -2, kind)
+            self.put(native, 'improvement_advance', -2, TRANSPORTER)
+        for table in ('leaders', 'types', 'improvements', 'grounds', 'civs', 'cities', 'units'):
+            for i, record in enumerate(state.get(table, ())):
+                if table == 'improvements':
+                    i = item_number(native, i)
                 for name, value in record.items():
                     if isinstance(value, dict):
                         for j, v in value.items():
@@ -286,7 +316,9 @@ def main():
     for native in (pair.tot, pair.mge):
         world.load(native, state)
         for table in ('civs', 'cities', 'units', 'types'):
-            for i, record in enumerate(state[table]):
+            for i, record in enumerate(state.get(table, ())):
+                if table == 'improvements':
+                    i = item_number(native, i)
                 for name, value in record.items():
                     for index, v in value.items() if isinstance(value, dict) else [(None, value)]:
                         got = world.get(native, name, *((i,) if index is None else (i, index)), signed=False)

@@ -162,13 +162,21 @@ def main():
             "# (CHOOSE) if it was asked; gold and ranks are per civ 0..7; group, min and max belong to the item's wonder group.\n"
             + "\n".join(lines) + "\n")
     report = {"binary_sha256": hashlib.sha256(binary).hexdigest(),
+              "edition": p.TOT, "rule": "C06",
+              "reference": f"{p.CLEANROOM}, docs/algorithms/C06-city-production-and-purchasing.md: an index, no address or text taken; the block "
+                           "was found by its gold limits 2500 and 2000 inside civ2.bak's production routine",
+              "command": "python3 tools/ai_purchase_check.py --report docs/evidence/ai-purchase.json --vectors docs/evidence/ai-purchase-vectors.txt",
+              "mutations": "docs/evidence/mutations/ai-purchase.json",
               "routine": "0x4c6208 (city production), its block 0x4c821f..0x4c8b58",
               "replacement_callees": {"0x434d81": "production chooser: recorded, the case's item is built after it",
                                       "0x487cfd/0x5537c9": "spaceship and space-race tests: the case's answers, recorded",
                                       "0x4c8a79..0x4c8b58": "the ALMOSTWONDER notice (UI): recorded, skipped"},
               "cases": len(lines), "shares": dict(sorted(shares.items())),
               "vectors_sha256": hashlib.sha256(body.encode()).hexdigest(),
-              "scope": "The block with a supplied frame, not the whole routine; the DefenderLost flag's clearing at 0x4c8b58 is outside it."}
+              "scope": "The block with a supplied frame, not the whole routine; the DefenderLost flag's clearing at 0x4c8b58 is outside it.",
+              "not_reached": ["the producers of the landmass policy, the wonder counts and the humans' fewest and most", "a power rank of 8, which divides by zero",
+                              "wonder groups' numbering beyond the item's own"],
+              "uncertain": ["the meaning of the bytes 0x607770 and 0x607771 beyond their use as civ numbers"]}
     if args.vectors:
         args.vectors.write_text(body)
     if args.report:

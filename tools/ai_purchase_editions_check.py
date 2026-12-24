@@ -14,7 +14,6 @@ disassembly. Nothing is launched and no file of either installation is written.
 """
 
 import argparse
-import hashlib
 import json
 import os
 import random
@@ -79,30 +78,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    if not os.environ.get("CIVTOT_HOME") or not os.environ.get("CIVMGE_HOME"):
-        raise SystemExit("CIVTOT_HOME and CIVMGE_HOME are needed")
-    files = {"tot": Path(os.environ["CIVTOT_HOME"]) / "civ2.bak", "mge": Path(os.environ["CIVMGE_HOME"]) / "civ2.exe"}
-    data = {name: path.read_bytes() for name, path in files.items()}
+    data = pair.originals()
     tot, mge = buy.Original(data["tot"]), Mge(data["mge"])
-    rng, counts, first = random.Random("C06 purchase"), dict.fromkeys(("contexts", "left_out", "equal", "different"), 0), None
+    rng, rows, left_out = random.Random("C06 purchase"), [], 0
     for _ in range(buy.CASES):
         case = buy.a_case(rng)
-        if case["item"] == -35 or not -67 <= case["item"] < 62:  # MGE has 62 unit types here
-            counts["left_out"] += 1
+        if case["item"] == -35 or case["item"] >= 62:  # items MGE does not have
+            left_out += 1
             continue
-        a, b = buy.run_case(tot, case), buy.run_case(mge, case)
-        counts["contexts"] += 1
-        counts["equal" if a == b else "different"] += 1
-        if a != b and first is None:
-            first = {"case": case, "tot": a, "mge": b}
-    report = {"sources": {name: {"file": files[name].name, "sha256": hashlib.sha256(data[name]).hexdigest()} for name in files},
-              "label": "native probe, both originals; synthetic state, not observed in play",
-              "blocks": {"tot": "0x4c821f..0x4c8b58", "mge": "0x4ee5eb..0x4eeecf"}, "counts": counts}
-    if first:
-        report["first_difference"] = first
+        rows.append(pair.row("purchase", case, tot, mge, lambda o: buy.run_case(o, case)))
+    out = pair.record("computer-purchase", "C06", data, {
+        "tot": "0x4c821f..0x4c8b58 in 0x4c6208", "mge": "0x4ee5eb..0x4eeecf",
+        "correspondence": "both disassemblies read side by side; the MGE production routine from the Cleanroom's appendix"},
+        rows, sorted(rows[0]["tot"]), observation_boundary="the block's end",
+        substitutions=["the production chooser, the spaceship and space-race tests: answered by the context, recorded",
+                       "the ALMOSTWONDER notice: recorded"],
+        bounds=f"synthetic state; {left_out} contexts with an item MGE lacks left out; MGE's improvement numbers from ToT's 36th on are one lower",
+        engine_run="crates/engine/src/ai_purchase.rs, native_ai_purchase_vectors, on the ToT side")
+    print(out["case"], out["classification"], json.dumps({k: out["comparisons"]["mge_vs_tot"][k] for k in ("compared", "differing", "fields_differing")}))
     if args.out:
-        args.out.write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps({k: v for k, v in report.items() if k in ("counts", "first_difference")}, indent=1))
+        args.out.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
 
 
 if __name__ == "__main__":

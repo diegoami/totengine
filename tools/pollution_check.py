@@ -399,6 +399,10 @@ def run_case(o, kind, case, rng):
     return dict(changes(o, case, before), events=";".join(o.events[1:]) or "-")
 
 
+TOT = "ToT 1.1 (civ2.bak, unpatched)"
+CLEANROOM = "OpenCiv2 Cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6"
+
+
 def text(key, value):
     if key in ("ter", "own") and isinstance(value, list):
         return "".join(f"{v:x}" for v in value)
@@ -458,6 +462,12 @@ def main():
             + "\n".join(lines) + "\n")
     report = {
         "binary_sha256": hashlib.sha256(binary).hexdigest(),
+        "edition": TOT,
+        "rule": "W05",
+        "reference": f"{CLEANROOM}, docs/algorithms/W05-pollution-and-global-warming.md: an index, no address or text taken; "
+                     "the routines were found from civ2.bak's own references to POLLUTION, CHERNOBYL, FEARWARMING, GLOBALWARMING",
+        "command": "python3 tools/pollution_check.py --report docs/evidence/pollution.json --vectors docs/evidence/pollution-vectors.txt",
+        "mutations": "docs/evidence/mutations/pollution.json",
         "routines": {"0x4c3919": "pollution intensity", "0x4ca17c": "city pollution and meltdown",
                      "0x570aba": "placement (inside city)", "0x570b62": "blast tile effects (inside city)",
                      "0x4c109f": "computer cities' tally", "0x46fa3e": "warming pressure",
@@ -471,6 +481,10 @@ def main():
         "vectors_sha256": hashlib.sha256(body.encode()).hexdigest(),
         "scope": "Synthetic single-player contexts (network mode 0); the order in which the turn calls these "
                  "routines is read from the disassembly, not run.",
+        "not_reached": ["network messages (0x607652 >= 3)", "the terrain pass with a current map other than its own (its one caller never does it)",
+                        "terrain numbers above 10", "a city off the current map in 0x4ca17c"],
+        "uncertain": ["whether a phase step after the second totals pass repeats the tally",
+                      "the save offsets of the counters: no save of the installation holds a non-zero one"],
     }
     if args.vectors:
         args.vectors.write_text(body)

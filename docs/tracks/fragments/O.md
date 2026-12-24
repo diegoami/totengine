@@ -7,6 +7,33 @@ client changed. Labels: *native probe* = `civ2.bak` run under Unicorn; *static* 
 Next eligible entry after W05: rank 1 (S02) is a scenario family, rank 3 is C06, and its open piece, the purchase phase, is one block of
 one native routine. The track ends there.
 
+## Integration levels (owner's supplementary rules, 1)
+
+| | W05 pollution and warming | C06 computer purchase phase |
+| --- | --- | --- |
+| A specification identified | yes | yes |
+| B original behaviour established | yes, native probe; the order of calls in the turn is a static reading | yes, native probe of the block; the producers of three inputs are not decoded |
+| C independent Rust kernel | yes, `engine::pollution` | yes, `engine::ai_purchase` |
+| D kernel checked against original execution | yes, 2,000 contexts | yes, 2,000 contexts |
+| E called by the engine | **no** | **no** |
+| F exercised in an ordinary turn or game | **no** | **no** |
+| G exposed in the client | **no** | not applicable (computer civs) |
+| Production caller | `run_city_phase` (city, tally), `finish_round` (pressure, terrain) | `production_step`, computer civs |
+| Missing | the counters' place in the world, save import and checkpoint | landmass policy, wonder groups, the humans' fewest and most |
+| Would wiring change default behaviour | yes: play and the random sequence | yes: computer civs spend gold |
+| Smallest wiring task | hold `Warming` in the world and the checkpoint, then the call in `finish_round`; with no polluted tile it does nothing visible | decode the producers of the three inputs |
+| Issue | #23 (epic; none of its own) | #792 for the pair; the wiring is track E |
+
+## What the references contributed (supplementary rules, 6)
+
+* **Cleanroom**: the list of rules to test and their boundary values (the risk limit 255, the pressure's equality at 12, the doubled
+  sea directions, the reversed clamp of the purchase), the names of buildings, advances and flags, and the MGE entry points. Everything that
+  the two editions share was as it says. Leads that are wrong for ToT, being MGE's: one set of counters, pollution tested by the bit
+  `0x80` alone, the fallout draw, no impassable terrain, and the first wonder's number.
+* **Reconstruction**: nothing; it was not opened.
+* **Existing Rust**: the neighbour and city-radius tables, `offset_tile`, `city_at` and `CrtRand` held in these contexts. `nuclear.rs` was
+  found wrong (below).
+
 ## Wiring left (nothing below is done)
 
 ### Pollution and warming (W05)
@@ -102,10 +129,11 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/pollution_check.py --report docs/evide
   --vectors docs/evidence/pollution-vectors.txt
 ```
 
-**Both originals** (`tools/pollution_editions_check.py`, `pollution-editions.json`; *native probe*): the same contexts in MGE 5.4.0f.
-Intensity, pressure (one map) and terrain agree in all 849 shared contexts. The differences: ToT pollutes every land tile of a blast, MGE
-spares each on `rand() % 3 == 0` (900 against 595 of 900 clean tiles); ToT takes flags `& 0x82 == 0x80` for pollution, MGE the bit
-`0x80` alone; ToT refuses impassable terrain; ToT counts per map.
+**Both originals** (`tools/pollution_editions_check.py`; *native probe*): the same contexts in MGE 5.4.0f, Patch 3, stored in track P's
+case format as `pollution-editions-<case>.json`. Verified shared: `intensity` (300), `pressure` (149, one map), `pressure-and-terrain`
+(100), `terrain` (300). Divergent: `blast-fallout` (ToT pollutes every land tile of a blast, MGE spares each on `rand() % 3 == 0`; 98
+of 100 blasts differ), `tally` (25 of 150: ToT takes flags `& 0x82 == 0x80` for pollution, MGE the bit `0x80` alone) and `city` (173 of
+800: 158 contain a blast, 15 agree once impassable terrain and flags `0x82` are taken out). ToT counts per map, MGE has one set.
 
 ### Computer purchase phase (C06, #792)
 
@@ -123,7 +151,7 @@ recorded: the production chooser `0x434d81(city, 99)`, asked when the city is em
   from 1,000 gold and none from 2,000.
 
 `engine::ai_purchase` replays them (`native_ai_purchase_vectors`). Mutations: 43 of 44 killed, one equivalent. The block in MGE
-(`0x4ee5eb..0x4eeecf`, `tools/ai_purchase_editions_check.py`, `ai-purchase-editions.json`) gave the same result in all 1,841 shared
+(`0x4ee5eb..0x4eeecf`, `tools/ai_purchase_editions_check.py`, `ai-purchase-editions.json`, track P's format) gave the same result in all 1,841 shared
 contexts, with the improvement numbers from ToT's 36th on one lower. Left out: 159 contexts with an item MGE lacks.
 
 ```sh
@@ -145,7 +173,7 @@ Row W05, `totengine`:
 
 * `basis`: "pollution intensity, placement, meltdown, the computer cities' tally, the warming pressure and the terrain pass are ported as native-checked kernels (2,000 contexts) that the turn does not call yet; the clean-up order works"
 * `difference_note`: "native probe of both originals: intensity, pressure and terrain agree; ToT's blast always leaves fallout where MGE draws for it, ToT's pollution test excludes flags 0x82, refuses impassable terrain and counts per map"
-* `evidence`: add "docs/evidence/README.md#Pollution and global warming (W05, #23)", "docs/evidence/pollution.json", "docs/evidence/pollution-editions.json"
+* `evidence`: add "docs/evidence/README.md#Pollution and global warming (W05, #23)", "docs/evidence/pollution.json", the seven "docs/evidence/pollution-editions-*.json"
 * `modules`: add "crates/engine/src/pollution.rs"; `probes_and_tests`: add "tools/pollution_check.py", "tools/pollution_editions_check.py"
 * `issues`: 23; `evidence_quality`: "native-probe"; `implementation`: "partial" until it is wired
 * `required_verification`: "none for the rules; the turn wiring and the counters' saved state"; `tot_difference`: "known-divergent"
@@ -161,10 +189,14 @@ Row C06, `totengine`:
 
 ## For track P (paired results)
 
+The records are in the format of `tools/edition_case_check.py` as of track P's branch at `7f59d679`, which accepts all eight. That file is not in
+this branch, so **the two `*_editions_check.py` probes write a record only after track P is merged** (they say so when it is missing). P's
+default glob is `docs/evidence/editions/case-*.json`; these files lie in `docs/evidence/`, where this track may write.
+
 | Rule | ToT | MGE | Result |
 | --- | --- | --- | --- |
 | Pollution intensity | `0x4c3919` | `0x4e9c14` | same, 300 of 300 |
-| Warming pressure, one map | `0x46fa3e` | `0x486c2e` | same, 149 of 149 and 100 with terrain |
+| Warming pressure, one map | `0x46fa3e` | `0x486c2e` | same, 149 of 149, and 100 of 100 with terrain |
 | Warming terrain | `0x46f6a7` | `0x4868fb` | same, 300 of 300 |
 | City pollution and meltdown | `0x4ca17c` | `0x4efd44` | 627 of 800 the same; 15 differ by impassable terrain or flags `0x82`, 158 contain a blast |
 | Blast tile effects | `0x570b62` | `0x5b9179` | differ: MGE draws `rand() % 3` for the fallout (`0x5b93e8`) |

@@ -1,23 +1,480 @@
 {
-  "sources": {
-    "tot": {
-      "file": "civ2.bak",
-      "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14"
+ "bounds": "synthetic state; 159 contexts with an item MGE lacks left out; MGE's improvement numbers from ToT's 36th on are one lower",
+ "case": "C06-computer-purchase",
+ "classification": "verified-shared",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 0,
+   "differing": 0,
+   "expected": "engine",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "unavailable"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 1841,
+   "differing": 0,
+   "expected": "tot",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 0,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "unavailable"
+  }
+ },
+ "contexts": {
+  "count": 1841,
+  "sha256": "59004523be35af98fbd094c73388f6e89e70c05f5e9174175e7b75bf0936c9ea",
+  "shown": [
+   {
+    "actor": 4,
+    "case": "purchase",
+    "context": 0,
+    "inputs": {
+     "active": 0,
+     "before": 18,
+     "built": -1,
+     "cost": 5,
+     "difficulty": 2,
+     "first": 5,
+     "flags": 1,
+     "gold": [
+      2501,
+      2500,
+      2500,
+      1500,
+      500,
+      2499,
+      64,
+      1001
+     ],
+     "group": 3,
+     "humans": 144,
+     "item": 18,
+     "max": 4,
+     "min": 3,
+     "net": 1,
+     "owner": 4,
+     "policy": 0,
+     "quiet": 0,
+     "race": 0,
+     "ranks": [
+      2,
+      7,
+      4,
+      6,
+      6,
+      4,
+      0,
+      1
+     ],
+     "reference": 0,
+     "role": 1,
+     "rows": 8,
+     "sea": 0,
+     "shields": 5,
+     "ships": 2,
+     "stock": 0,
+     "support": 0,
+     "tileowner": 15,
+     "unit": 1
     },
     "mge": {
-      "file": "civ2.exe",
-      "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b"
-    }
+     "events": "-",
+     "gold": 500,
+     "stock": 0
+    },
+    "phase": "purchase",
+    "tot": {
+     "events": "-",
+     "gold": 500,
+     "stock": 0
+    },
+    "turn": null
+   },
+   {
+    "actor": 5,
+    "case": "purchase",
+    "context": 1,
+    "inputs": {
+     "active": 1,
+     "before": 3,
+     "built": 1,
+     "cost": 5,
+     "difficulty": 2,
+     "first": 1,
+     "flags": 0,
+     "gold": [
+      64,
+      1500,
+      999,
+      64,
+      999,
+      999,
+      1001,
+      1000
+     ],
+     "group": 2,
+     "humans": 2,
+     "item": -64,
+     "max": 4,
+     "min": 2,
+     "net": 5,
+     "owner": 5,
+     "policy": 1,
+     "quiet": 1,
+     "race": 0,
+     "ranks": [
+      3,
+      1,
+      1,
+      1,
+      5,
+      3,
+      3,
+      2
+     ],
+     "reference": 2,
+     "role": 6,
+     "rows": 10,
+     "sea": 0,
+     "shields": 300,
+     "ships": 0,
+     "stock": 25,
+     "support": 0,
+     "tileowner": 15,
+     "unit": 1
+    },
+    "mge": {
+     "events": "CHOOSE:1:99",
+     "gold": 992,
+     "stock": 32
+    },
+    "phase": "purchase",
+    "tot": {
+     "events": "CHOOSE:1:99",
+     "gold": 992,
+     "stock": 32
+    },
+    "turn": null
+   },
+   {
+    "actor": 6,
+    "case": "purchase",
+    "context": 2,
+    "inputs": {
+     "active": 9,
+     "before": 3,
+     "built": -1,
+     "cost": 20,
+     "difficulty": 4,
+     "first": 4,
+     "flags": 0,
+     "gold": [
+      5000,
+      5000,
+      1001,
+      2000,
+      5000,
+      1000,
+      64,
+      500
+     ],
+     "group": 0,
+     "humans": 2,
+     "item": -13,
+     "max": 2,
+     "min": 0,
+     "net": 0,
+     "owner": 6,
+     "policy": 2,
+     "quiet": 0,
+     "race": 0,
+     "ranks": [
+      7,
+      4,
+      0,
+      7,
+      2,
+      5,
+      2,
+      7
+     ],
+     "reference": 6,
+     "role": 4,
+     "rows": 14,
+     "sea": 0,
+     "shields": 0,
+     "ships": 0,
+     "stock": -3,
+     "support": 0,
+     "tileowner": 6,
+     "unit": 1
+    },
+    "mge": {
+     "events": "-",
+     "gold": 64,
+     "stock": -3
+    },
+    "phase": "purchase",
+    "tot": {
+     "events": "-",
+     "gold": 64,
+     "stock": -3
+    },
+    "turn": null
+   },
+   {
+    "actor": 4,
+    "case": "purchase",
+    "context": 3,
+    "inputs": {
+     "active": 1,
+     "before": -7,
+     "built": -2,
+     "cost": 20,
+     "difficulty": 0,
+     "first": 2,
+     "flags": 0,
+     "gold": [
+      500,
+      500,
+      20000,
+      2501,
+      999,
+      500,
+      2500,
+      2001
+     ],
+     "group": 4,
+     "humans": 16,
+     "item": -25,
+     "max": 3,
+     "min": 1,
+     "net": 1,
+     "owner": 4,
+     "policy": 1,
+     "quiet": 0,
+     "race": 1,
+     "ranks": [
+      2,
+      7,
+      6,
+      1,
+      0,
+      3,
+      0,
+      6
+     ],
+     "reference": 5,
+     "role": 5,
+     "rows": 12,
+     "sea": 0,
+     "shields": 0,
+     "ships": 0,
+     "stock": 120,
+     "support": 0,
+     "tileowner": 4,
+     "unit": 0
+    },
+    "mge": {
+     "events": "-",
+     "gold": 999,
+     "stock": 120
+    },
+    "phase": "purchase",
+    "tot": {
+     "events": "-",
+     "gold": 999,
+     "stock": 120
+    },
+    "turn": null
+   },
+   {
+    "actor": 1,
+    "case": "purchase",
+    "context": 4,
+    "inputs": {
+     "active": 0,
+     "before": 3,
+     "built": -1,
+     "cost": 12,
+     "difficulty": 5,
+     "first": 5,
+     "flags": 1,
+     "gold": [
+      64,
+      7,
+      2499,
+      5000,
+      1000,
+      1500,
+      200,
+      0
+     ],
+     "group": 0,
+     "humans": 6,
+     "item": -37,
+     "max": 2,
+     "min": 1,
+     "net": 30,
+     "owner": 1,
+     "policy": 2,
+     "quiet": 0,
+     "race": 1,
+     "ranks": [
+      2,
+      0,
+      6,
+      5,
+      4,
+      3,
+      0,
+      3
+     ],
+     "reference": 4,
+     "role": 1,
+     "rows": 6,
+     "sea": 0,
+     "shields": 40,
+     "ships": 254,
+     "stock": 0,
+     "support": 0,
+     "tileowner": 1,
+     "unit": 0
+    },
+    "mge": {
+     "events": "-",
+     "gold": 7,
+     "stock": 0
+    },
+    "phase": "purchase",
+    "tot": {
+     "events": "-",
+     "gold": 7,
+     "stock": 0
+    },
+    "turn": null
+   },
+   {
+    "actor": 7,
+    "case": "purchase",
+    "context": 5,
+    "inputs": {
+     "active": 1,
+     "before": -7,
+     "built": -2,
+     "cost": 200,
+     "difficulty": 3,
+     "first": 2,
+     "flags": 32,
+     "gold": [
+      1500,
+      64,
+      -100,
+      1001,
+      2500,
+      1500,
+      500,
+      -100
+     ],
+     "group": 4,
+     "humans": 2,
+     "item": -38,
+     "max": 4,
+     "min": 0,
+     "net": 0,
+     "owner": 7,
+     "policy": 1,
+     "quiet": 0,
+     "race": 1,
+     "ranks": [
+      4,
+      2,
+      4,
+      1,
+      4,
+      6,
+      2,
+      0
+     ],
+     "reference": 4,
+     "role": 1,
+     "rows": 14,
+     "sea": 0,
+     "shields": 40,
+     "ships": 0,
+     "stock": 933,
+     "support": 3,
+     "tileowner": 7,
+     "unit": 0
+    },
+    "mge": {
+     "events": "CHOOSE:1:99;SHIP:1;RACE:7",
+     "gold": -100,
+     "stock": 933
+    },
+    "phase": "purchase",
+    "tot": {
+     "events": "CHOOSE:1:99;SHIP:1;RACE:7",
+     "gold": -100,
+     "stock": 933
+    },
+    "turn": null
+   }
+  ]
+ },
+ "engine_run": "crates/engine/src/ai_purchase.rs, native_ai_purchase_vectors, on the ToT side",
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b"
   },
-  "label": "native probe, both originals; synthetic state, not observed in play",
-  "blocks": {
-    "tot": "0x4c821f..0x4c8b58",
-    "mge": "0x4ee5eb..0x4eeecf"
-  },
-  "counts": {
-    "contexts": 1841,
-    "left_out": 159,
-    "equal": 1841,
-    "different": 0
+  "tot": {
+   "file": "civ2.bak",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14"
   }
+ },
+ "fields": [
+  "events",
+  "gold",
+  "stock"
+ ],
+ "initial_state": "synthetic, written into the mapped image of each executable",
+ "observation_boundary": "the block's end",
+ "profile": {
+  "mge": "MGE 5.4.0f, Patch 3 (civ2.exe)",
+  "tot": "ToT 1.1 (civ2.bak, unpatched)"
+ },
+ "routines": {
+  "correspondence": "both disassemblies read side by side; the MGE production routine from the Cleanroom's appendix",
+  "mge": "0x4ee5eb..0x4eeecf",
+  "tot": "0x4c821f..0x4c8b58 in 0x4c6208"
+ },
+ "rule": {
+  "id": "C06",
+  "reference": "OpenCiv2 Cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6"
+ },
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "the production chooser, the spaceship and space-race tests: answered by the context, recorded",
+  "the ALMOSTWONDER notice: recorded"
+ ],
+ "supplied_inputs": "the seed of the CRT rand(), where a routine draws",
+ "unknown": []
 }

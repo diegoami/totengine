@@ -230,8 +230,12 @@ impl WorldState {
                 self.units[unit].orders = NONE;
                 break;
             }
-            let out = self.move_unit(rules, unit, x, y);
+            let out = self.step_unit(rules, unit, x, y);
             self.reveal(civ);
+            if out.exhausted {
+                // The original answers 1 and keeps the orders (`0x54ec2d`).
+                break;
+            }
             if !out.moved {
                 self.units[unit].orders = NONE;
                 break;

@@ -33,6 +33,9 @@ pub struct MoveOutcome {
     pub cost_thirds: u32,
     /// Movement was terminated by zone of control.
     pub zoc_ended: bool,
+    /// The partial-move roll failed: the unit stayed and has no movement
+    /// left (`cost_thirds` is what it lost).
+    pub exhausted: bool,
     /// The destination held another civ's units: the move became an
     /// attack (T1-6, [`WorldState::attack`]); the unit did not move.
     pub battle: Option<crate::combat::Battle>,
@@ -191,6 +194,15 @@ impl WorldState {
         }
     }
 
+    /// One ordinary step of `unit_idx` to logical tile (x, y): what every move
+    /// order, Go To, landfall and occupation runs. A land unit that has spent
+    /// movement and has less left than the step costs takes the original's
+    /// partial-move roll (`0x54eb47`), a person's unit as a computer civ's.
+    pub fn step_unit(&mut self, rules: &Rules, unit_idx: usize, x: u16, y: u16) -> MoveOutcome {
+        self.move_unit_with_routes(rules, unit_idx, x, y, None, true)
+    }
+
+    /// The staged scenario code's step, without the partial-move roll.
     /// Move `unit_idx` to logical tile (x, y). Returns what happened; the
     /// unit stays put when the move is illegal (domain, impassable
     /// destination, or no movement left).
@@ -213,6 +225,7 @@ impl WorldState {
             moved: false,
             cost_thirds: 0,
             zoc_ended: false,
+            exhausted: false,
             battle: None,
             hut: false,
             hut_outcome: None,
@@ -345,6 +358,7 @@ impl WorldState {
                 self.units[unit_idx].moves_left = 0;
                 return MoveOutcome {
                     cost_thirds: remaining,
+                    exhausted: true,
                     ..none
                 };
             }
@@ -383,6 +397,7 @@ impl WorldState {
             moved: true,
             cost_thirds: charge,
             zoc_ended,
+            exhausted: false,
             battle: None,
             hut,
             hut_outcome,

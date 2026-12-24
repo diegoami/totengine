@@ -537,7 +537,7 @@ pub(crate) mod tests {
     }
 
     /// Every native vector of `0x54c69b` with air units (#564), replayed
-    /// through `move_unit_with_routes` (a step or an attack) or
+    /// through `step_unit` (a step or an attack) or
     /// [`WorldState::skip_turn`] (direction -1): who lives, where, with
     /// what orders, movement, damage and turns aloft; both tile stacks; the
     /// CRT draws and end state; the UNITKILLED reports in order; and the
@@ -585,7 +585,7 @@ pub(crate) mod tests {
             let (landing, battle) = if direction < 0 {
                 (w.skip_turn(&rules, mover), None)
             } else {
-                let out = w.move_unit_with_routes(&rules, mover, dx, dy, None, true);
+                let out = w.step_unit(&rules, mover, dx, dy);
                 (out.landing, out.battle)
             };
             assert_eq!(
@@ -643,7 +643,7 @@ pub(crate) mod tests {
             let city = w.city_at(dest.0, dest.1).expect("the probe's city");
             let popups: Vec<&str> = f[12].split('+').collect();
             let capture = popups.iter().find_map(|p| p.strip_prefix("CAPTURE:"));
-            let entry = w.occupation_entry(&rules, mover, city, true);
+            let entry = w.occupation_entry(&rules, mover, city);
             match capture {
                 Some(call) => {
                     // city slot (the probe's first city is slot 1), civ, mode,
@@ -659,7 +659,7 @@ pub(crate) mod tests {
                 }
                 None if popups.contains(&"OCCUPY") => {
                     assert_eq!(entry.err(), Some("not an occupation unit"), "{line}");
-                    let out = w.move_unit_with_routes(&rules, mover, dest.0, dest.1, None, true);
+                    let out = w.step_unit(&rules, mover, dest.0, dest.1);
                     assert!(!out.moved, "{line}");
                 }
                 None => {
@@ -737,7 +737,7 @@ pub(crate) mod tests {
                 "OCCUPY: {line}"
             );
             if !strikes {
-                let out = w.move_unit_with_routes(&rules, mover, dest.0, dest.1, None, true);
+                let out = w.step_unit(&rules, mover, dest.0, dest.1);
                 assert!(!out.moved && out.strike.is_none(), "{line}");
                 assert_eq!(counters[2], initial, "{line}");
                 check_after(&w, &rules, &f, origin, dest, line);
@@ -760,7 +760,7 @@ pub(crate) mod tests {
                 *seen.entry("spent").or_default() += 1;
                 continue;
             }
-            let out = w.move_unit_with_routes(&rules, mover, dest.0, dest.1, None, true);
+            let out = w.step_unit(&rules, mover, dest.0, dest.1);
             let strike = out
                 .strike
                 .clone()

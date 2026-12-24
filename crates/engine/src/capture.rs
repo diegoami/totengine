@@ -69,6 +69,10 @@ pub fn remaining_population(c: PopulationInput, rng: &mut CrtRand) -> u16 {
     c.size.saturating_sub(u16::from(lose))
 }
 
+/// The step into the city failed the partial-move roll: the unit stayed outside
+/// with no movement left.
+pub(crate) const ENTRY_EXHAUSTED: &str = "occupation move refused";
+
 /// A unit that has entered a foreign city, before the capture.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct OccupationEntry {
@@ -101,21 +105,20 @@ impl WorldState {
         unit: usize,
         city: usize,
     ) -> Result<Occupation, &'static str> {
-        let entry = self.occupation_entry(rules, unit, city, false)?;
+        let entry = self.occupation_entry(rules, unit, city)?;
         Ok(self.capture_city(rules, entry, 0))
     }
 
     /// The occupation's move into the city, up to the original's call of the
     /// capture routine `0x53c765`: validation, the move, and the unit's
-    /// damage cleared (`0x54fe75`). With `roll`, a land unit short of
-    /// movement takes the original's partial-move roll (the native replays;
-    /// a failed roll is `Err` after the draw).
+    /// damage cleared (`0x54fe75`). A land unit short of movement takes the
+    /// original's partial-move roll; a failed one is `Err`
+    /// ([`ENTRY_EXHAUSTED`]) after the draw, with the unit's movement spent.
     pub(crate) fn occupation_entry(
         &mut self,
         rules: &Rules,
         unit: usize,
         city: usize,
-        roll: bool,
     ) -> Result<OccupationEntry, &'static str> {
         let u = self
             .units
@@ -156,23 +159,27 @@ impl WorldState {
         }
         let (x, y, size, recapture, known_to) =
             (c.x, c.y, c.size, c.original_owner == owner, c.known_to);
-        // Preflight terrain before mutating; move_unit charges the ordinary
-        // terrain/ZOC cost and cannot fight because the target was checked.
+        // Preflight terrain before mutating; the step charges the ordinary
+        // cost and cannot fight because the target was checked. A city lies
+        // in no zone of control.
         if self.map.terrain_at(x, y).is_none_or(|t| t == 10) {
             return Err("city terrain refused");
         }
         let (t, damage) = (usize::from(u.type_id), u.damage);
         let damaged = self.movement_allowance(rules, t, owner, damage);
         let spent_before = damaged.saturating_sub(u.moves_left);
-        let out = self.move_unit_with_routes(rules, unit, x, y, None, roll);
+        let out = self.step_unit(rules, unit, x, y);
+        if out.exhausted {
+            return Err(ENTRY_EXHAUSTED);
+        }
         if !out.moved {
-            return Err("occupation move refused");
+            return Err("occupation step refused");
         }
         // The unit enters with its damage cleared, just before the capture
         // routine (`0x54fe75`). The original keeps movement spent (which may
         // overshoot the allowance), so movement the damage had cut comes
-        // back; damage does not cut an air unit's movement. A move ended by
-        // a zone of control or a refuelling spent the whole allowance.
+        // back; damage does not cut an air unit's movement. A refuelling
+        // or a zone of control spent the whole allowance.
         let ended = out.zoc_ended || out.landing == Some(crate::air::Landing::Refuelled);
         let spent = if ended {
             damaged

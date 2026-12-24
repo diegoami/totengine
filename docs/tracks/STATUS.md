@@ -4,6 +4,11 @@ Kept by the orchestrator. One row per track.
 
 | Track | Session | Branch | Status | Merged SHA | Open issues |
 |---|---|---|---|---|---|
+| **OpenCiv2 wave (2026-12-24), briefs N to Q** | | | | | |
+| N | - | - | not started | - | #793 |
+| O | - | - | not started | - | #775, #777, #780 |
+| P | - | - | not started | - | #778, #779 |
+| Q | - | - | not started (wave 2) | - | #22, #183, #16 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

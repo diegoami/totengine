@@ -78,14 +78,15 @@ the ToT oracle rig's binaries (`xtool`, `winject.exe`, llvm-mingw); Windows
 clients. On the 2026-12 WSL box another session held the Wine and X resources,
 so no MGE run was made: files being present shows restoration, not execution.
 
-**Recommended parallel tracks** (briefs still to write; none started):
+**Recommended parallel tracks.** The briefs are in `docs/tracks/` (letters N to Q, since A to M
+are taken), with the orchestrator prompt at the end of `docs/tracks/README.md`; none is started.
 
-| Track | Work | Owns |
+| Track | Brief | Work |
 | --- | --- | --- |
-| A. Gameplay and clients | The existing client packages from `docs/ui/client-milestones.md` | `crates/totui/src/client/`, engine gameplay modules, the scenario baseline |
-| B. OpenCiv2 mapping and Rust adaptation | From the crosswalk's ranked opportunities: verify a rule on ToT, then adapt or re-derive (#780) | new `crates/engine/src` modules named in the crosswalk, `tools/openciv2_crosswalk_check.py` rows |
-| C. MGE versus ToT differential verification | The cases of `docs/comparison-method.md`, with `tools/edition_switch_check.py` as the pattern (#778, #779) | `tools/edition_*_check.py`, `docs/evidence/editions/` |
-| D. ToT-specific scenarios, multiple maps, extensions | What neither reference covers: maps, 0x33 saves, Lua, extended rules (#22, #183) | `crates/engine/src/scenario*.rs`, scenario tools |
+| N. Gameplay and clients | `N-gameplay-clients.md` | #793's text fixes, then one bounded client package |
+| O. OpenCiv2 rules verified on ToT, then adapted | `O-openciv2-adaptation.md` | The crosswalk's ranked non-AI, non-scenario rules: W05 first (#780) |
+| P. MGE against ToT, rule by rule | `P-edition-differential.md` | The cases of `docs/comparison-method.md` and the compatibility matrix (#778, #779) |
+| Q. What only Test of Time has | `Q-tot-specific.md` | A design note, the map-link transit kernel, event semantics (#22, #183, #16) |
 
 **Files more than one track will want** (coordinate; additive conflicts are
 merged by the orchestrator, a conflict inside a kernel means the tracks

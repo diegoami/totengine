@@ -84,7 +84,6 @@ const FLAG_RAIL: u8 = 0x20;
 const IGNORES_ZOC: u32 = 0x02;
 /// The initial best score (`0x270f`).
 const WORST: i32 = 9999;
-const ALLIED: u32 = 8;
 
 /// What the callers leave for the step finder besides the unit itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -161,29 +160,6 @@ impl WorldState {
     pub(crate) fn unit_owner_at(&self, i: usize) -> Option<u8> {
         let owner = self.map.owner[i] & 0x0F;
         (self.map.improvements[i] & 1 != 0 && owner != 0x0F).then_some(owner)
-    }
-
-    /// `0x56b307`: units of a civ that is neither `civ` nor its ally on a
-    /// neighbour of the same kind of terrain, the tile itself not a city.
-    fn zone_of_control(&self, at: (i32, i32), civ: u8) -> bool {
-        let Some(i) = self.index(at.0, at.1) else {
-            return false;
-        };
-        if self.city_owner_at(i).is_some() {
-            return false;
-        }
-        let ocean = self.map.terrain[i] == OCEAN;
-        NEIGHBOURS.iter().any(|&(dx, dy)| {
-            self.index(self.wrap_x(at.0 + dx), at.1 + dy)
-                .is_some_and(|n| {
-                    self.unit_owner_at(n).is_some_and(|owner| {
-                        owner != civ
-                            && (self.map.terrain[n] == OCEAN) == ocean
-                            && self.diplomacy[usize::from(civ & 7)][usize::from(owner & 7)] & ALLIED
-                                == 0
-                    })
-                })
-        })
     }
 
     /// The original's Go To step finder `0x48e615`: see the module
@@ -333,7 +309,7 @@ impl WorldState {
         let start_flags = self.map.improvements[start];
         let (start_road, start_rail) = (start_flags & FLAG_ROAD != 0, start_flags & FLAG_RAIL != 0);
         let start_river = self.map.river[start];
-        let start_zoc = self.zone_of_control(from, owner);
+        let start_zoc = self.zone_of_control((u.x, u.y), owner);
         let ignores_zoc = rules.unit_flags(t).unwrap_or(0) & IGNORES_ZOC != 0;
         let enough_moves = || {
             let thirds = self.movement_allowance(rules, t, owner, u.damage) as i32;
@@ -358,14 +334,23 @@ impl WorldState {
                 }
             }
             let terrain = self.map.terrain[n] & 0x0F;
-            let present = self.unit_owner_at(n);
+            // The live units (`0x57054f` reads the tile's unit bit, which the
+            // engine does not keep).
+            let present = self
+                .units
+                .iter()
+                .find(|o| o.id != 0 && (i32::from(o.x), i32::from(o.y)) == (nx, ny))
+                .map(|o| o.owner);
             let own_or_free = present.is_none_or(|o| o == owner);
             let mut passes = false;
             if own_or_free {
                 // 0x48ec47: the same kind of terrain, outside a zone of control
                 // or ignoring it; any terrain for an air unit (0x48eca3).
                 passes = if (terrain == OCEAN) == sea {
-                    !start_zoc || !self.zone_of_control((nx, ny), owner) || ignores_zoc || air
+                    !start_zoc
+                        || !self.zone_of_control((nx as u16, ny as u16), owner)
+                        || ignores_zoc
+                        || air
                 } else {
                     air
                 };

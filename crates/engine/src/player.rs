@@ -1679,6 +1679,10 @@ impl WorldState {
                         after_attack: out.battle.is_some(),
                     };
                 }
+                if out.zone_refused {
+                    // The original's ZOC (`0x54cda7`, #803).
+                    return OrderResult::Rejected(crate::movement::ZONE_REFUSED);
+                }
                 if out.exhausted {
                     return OrderResult::MovementExhausted;
                 }

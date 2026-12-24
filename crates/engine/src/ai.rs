@@ -27,9 +27,9 @@ mod strategy;
 use tot_kit::Rules;
 
 use crate::founding::ROLE_SETTLE;
-use crate::movement::OCEAN_TERRAIN;
+use crate::movement::{OCEAN_TERRAIN, ZONE_REFUSED};
 use crate::placement::diamond_distance;
-use crate::player::{Observation, Order, Player};
+use crate::player::{Observation, Order, OrderResult, Player};
 use crate::rng::{GameRng, Lcg64};
 
 const ROLE_DEFEND: u8 = 1;
@@ -296,6 +296,8 @@ pub struct AiV1 {
     terrain_food: Vec<i32>,
     visited: HashSet<(usize, u16, u16)>,
     pending_unit: Option<usize>,
+    /// The tile the pending order moves to.
+    pending_to: Option<(u16, u16)>,
 }
 
 impl AiV1 {
@@ -313,6 +315,7 @@ impl AiV1 {
                 .collect(),
             visited: HashSet::new(),
             pending_unit: None,
+            pending_to: None,
         }
     }
 
@@ -325,6 +328,7 @@ impl AiV1 {
             terrain_food: self.terrain_food.clone(),
             visited: HashSet::new(),
             pending_unit: None,
+            pending_to: None,
         }
     }
 
@@ -666,6 +670,7 @@ impl AiV1 {
             }
             if let Some((_, _, nx, ny)) = best {
                 self.pending_unit = Some(u.index);
+                self.pending_to = Some((nx, ny));
                 return Some(Order::Move {
                     unit: u.index,
                     to: (nx, ny),
@@ -685,9 +690,17 @@ impl AiV1 {
             self.base.production_done = false;
             self.visited.clear();
             self.pending_unit = None;
+            self.pending_to = None;
         }
+        let to = self.pending_to.take();
         if let Some(unit) = self.pending_unit.take() {
-            if matches!(
+            if let (Some((x, y)), Some(OrderResult::Rejected(ZONE_REFUSED))) =
+                (to, &obs.last_result)
+            {
+                // A zone of control refused this one step and spent nothing:
+                // the tile is out for this turn, the unit may take another.
+                self.visited.insert((unit, x, y));
+            } else if matches!(
                 obs.last_result,
                 Some(crate::player::OrderResult::Rejected(_))
             ) {
@@ -972,6 +985,10 @@ impl Player for BuiltInAi {
         if let Order::Move { unit, .. } | Order::OccupyCity { unit, .. } = chosen {
             self.base.base.done.remove(&unit);
             self.base.pending_unit = Some(unit);
+            self.base.pending_to = match chosen {
+                Order::Move { to, .. } => Some(to),
+                _ => None,
+            };
             if let Some(u) = obs.units.iter().find(|u| u.index == unit) {
                 self.base.visited.insert((unit, u.x, u.y));
             }

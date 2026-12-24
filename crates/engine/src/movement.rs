@@ -2,13 +2,37 @@
 //! of control.
 //!
 //! Movement is tracked in **thirds of a movement point** (`moves_left`):
-//! a unit with rate 1 starts each turn with 3. Terrain cost `c` costs
-//! `3*c` thirds; a road tile costs `1` third (three road tiles per point,
-//! `@COSMIC` road multiplier 3); railroad costs 0; and a unit with any
-//! movement left can always enter one tile (classic "always move at least
-//! once" rule). Zone of control follows classic Civ2: moving from a tile
-//! adjacent to an enemy into another such tile consumes all remaining
-//! movement.
+//! a unit with rate 1 starts each turn with 3.
+//!
+//! # An ordinary step
+//!
+//! [`WorldState::step_unit`] is the step of every ordinary order, for people
+//! and computer civs alike: the rules of the original's move routine
+//! `0x54c69b`, native-checked (`tools/movement_step_check.py`, 2,000
+//! contexts, evidence README §What an ordinary step costs; #803, the owner's
+//! decision of 2026-12-24).
+//!
+//! * **Zone of control** (`0x54ccd3`): a land unit's step from land onto an
+//!   empty tile is refused when both tiles lie in a zone
+//!   ([`WorldState::zone_of_control`]) and its type does not ignore zones
+//!   (flag `0x02`). It spends nothing and clears the unit's orders.
+//! * **Cost** (`0x54e93b`) of a land unit's step: nothing along a railroad (a
+//!   railroad or a city at both ends), a third for a type that treats all
+//!   squares as road, along a road (a road or a city at both ends) and for a
+//!   diagonal step along a river; else the entered terrain's cost. An airbase
+//!   is no city here. Ships and aircraft pay one point.
+//! * **The partial-move roll** (`0x54eb47`): a land unit that has already
+//!   spent movement this turn and has less left than the step costs enters
+//!   only when `rand() % cost` is below what it has; otherwise it stays, keeps
+//!   its orders and loses the rest of its movement.
+//!
+//! Three things the routine does only to a computer civ's unit are not
+//! modelled (the probe records them): it refuses a step straight back after
+//! a move and a step onto its own crowded tile, each spending the unit's
+//! movement, and it spends the movement of a unit refused 20 times in a row.
+//!
+//! The staged scenario code keeps [`WorldState::move_unit`] and
+//! `move_unit_with_routes`, whose results its witnesses pin.
 //!
 //! Rules source: the *scenario's* Rules.txt (never the global one —
 //! scenarios override @UNITS/@TERRAIN; issue #30). Column identifications
@@ -19,9 +43,34 @@ use tot_kit::Rules;
 
 use crate::WorldState;
 
+#[derive(Clone, Copy)]
 pub(crate) struct MovementRoute {
     pub road: bool,
     pub rail: bool,
+}
+
+/// Why an ordinary step was refused by a zone of control: the original's
+/// `@ZOC` box (`0x54cda7`).
+pub const ZONE_REFUSED: &str = "a zone of control bars that step";
+
+/// Type flag `+4 & 2`: the unit ignores zones of control.
+const IGNORES_ZONES: u32 = 0x02;
+/// Type flag `+5 & 2`: the unit treats all squares as road.
+const ALL_AS_ROAD: u32 = 0x200;
+/// The alliance bit of a diplomacy word.
+const ALLIED: u32 = 8;
+
+/// The rules a step runs under.
+#[derive(Clone, Copy)]
+enum StepRules {
+    /// The original's, for every ordinary order.
+    Ordinary,
+    /// The staged scenario code's: the caller's route or the entered tile's,
+    /// and the partial-move roll when asked for.
+    Staged {
+        route: Option<MovementRoute>,
+        roll: bool,
+    },
 }
 
 /// Outcome of a single [`WorldState::move_unit`] attempt.
@@ -31,8 +80,10 @@ pub struct MoveOutcome {
     /// Cost charged, in thirds of a movement point. A checked native
     /// step can spend more than the unit's remaining allowance.
     pub cost_thirds: u32,
-    /// Movement was terminated by zone of control.
+    /// Movement was terminated by zone of control (staged steps only).
     pub zoc_ended: bool,
+    /// An ordinary step refused by a zone of control ([`ZONE_REFUSED`]).
+    pub zone_refused: bool,
     /// The partial-move roll failed: the unit stayed and has no movement
     /// left (`cost_thirds` is what it lost).
     pub exhausted: bool,
@@ -121,6 +172,19 @@ pub(crate) const NEIGHBOURS: [(i32, i32); 8] = [
     (0, -2),
 ];
 
+/// A step along a road, in thirds: M road tiles per movement point.
+fn road_cost(rules: &Rules) -> u32 {
+    (3 / rules.road_multiplier().unwrap_or(3).max(1)).max(1)
+}
+
+/// A step onto open ground of `terrain`, in thirds.
+fn terrain_cost(rules: &Rules, terrain: u8) -> u32 {
+    3 * rules
+        .terrain_move_cost(usize::from(terrain))
+        .unwrap_or(1)
+        .max(1)
+}
+
 impl WorldState {
     /// Whether the world wraps east-west (the game-flags flat bit is clear).
     pub fn wraps(&self) -> bool {
@@ -194,18 +258,19 @@ impl WorldState {
         }
     }
 
-    /// One ordinary step of `unit_idx` to logical tile (x, y): what every move
-    /// order, Go To, landfall and occupation runs. A land unit that has spent
-    /// movement and has less left than the step costs takes the original's
-    /// partial-move roll (`0x54eb47`), a person's unit as a computer civ's.
+    /// One ordinary step of `unit_idx` to logical tile (x, y), under the
+    /// original's rules (module notes): what every move order, Go To,
+    /// landfall and occupation runs. The unit stays put when the step is
+    /// illegal (domain, a zone of control, or no movement left) or when it
+    /// fails the partial-move roll.
     pub fn step_unit(&mut self, rules: &Rules, unit_idx: usize, x: u16, y: u16) -> MoveOutcome {
-        self.move_unit_with_routes(rules, unit_idx, x, y, None, true)
+        self.resolve_step(rules, unit_idx, x, y, StepRules::Ordinary)
     }
 
-    /// The staged scenario code's step, without the partial-move roll.
-    /// Move `unit_idx` to logical tile (x, y). Returns what happened; the
-    /// unit stays put when the move is illegal (domain, impassable
-    /// destination, or no movement left).
+    /// The staged scenario code's step without a route: the entered tile's
+    /// road or railroad, no partial-move roll, and a zone of control that ends
+    /// the movement. Not the original's rules; an order uses
+    /// [`Self::step_unit`].
     pub fn move_unit(&mut self, rules: &Rules, unit_idx: usize, x: u16, y: u16) -> MoveOutcome {
         self.move_unit_with_routes(rules, unit_idx, x, y, None, false)
     }
@@ -221,18 +286,27 @@ impl WorldState {
         route: Option<MovementRoute>,
         partial_movement_roll: bool,
     ) -> MoveOutcome {
-        let none = MoveOutcome {
-            moved: false,
-            cost_thirds: 0,
-            zoc_ended: false,
-            exhausted: false,
-            battle: None,
-            hut: false,
-            hut_outcome: None,
-            lost_at_sea: Vec::new(),
-            landing: None,
-            strike: None,
-        };
+        self.resolve_step(
+            rules,
+            unit_idx,
+            x,
+            y,
+            StepRules::Staged {
+                route,
+                roll: partial_movement_roll,
+            },
+        )
+    }
+
+    fn resolve_step(
+        &mut self,
+        rules: &Rules,
+        unit_idx: usize,
+        x: u16,
+        y: u16,
+        by: StepRules,
+    ) -> MoveOutcome {
+        let none = MoveOutcome::default();
         let Some(unit) = self.units.get(unit_idx) else {
             return none;
         };
@@ -246,6 +320,17 @@ impl WorldState {
         // not (`0x54cbfe`); the owner's next turn-start upkeep reads and
         // clears the mark.
         self.units[unit_idx].moved = true;
+        if matches!(by, StepRules::Ordinary) && self.zone_refuses_step(rules, unit_idx, (x, y)) {
+            if self.human_mask & (1 << (owner & 7)) != 0 {
+                self.show_zone_units(owner, (x, y));
+            }
+            // The refusal exit (`0x550e90`).
+            self.units[unit_idx].orders = crate::unit_orders::NONE;
+            return MoveOutcome {
+                zone_refused: true,
+                ..none
+            };
+        }
         let unit = &self.units[unit_idx];
         if self
             .units
@@ -319,42 +404,39 @@ impl WorldState {
         let Some(dest_idx) = self.map.stored_index(x, y) else {
             return none;
         };
-        let base_cost = rules
-            .terrain_move_cost(dest_terrain as usize)
-            .unwrap_or(1)
-            .max(1);
-        let mut cost = base_cost * 3; // thirds
-        let route = route.unwrap_or_else(|| MovementRoute {
-            road: self.map.road[dest_idx],
-            rail: self.map.rail[dest_idx],
-        });
-        if domain == 2 || domain == crate::air::DOMAIN_AIR {
-            // A ship or an air unit always pays one movement point, a ship
-            // in port too.
-            cost = 3;
-        } else if route.rail {
-            cost = 0;
-        } else if route.road {
-            // road multiplier: M road tiles per movement point
-            let mult = rules.road_multiplier().unwrap_or(3).max(1);
-            cost = (3 / mult).max(1);
-        }
-        // ZOC: leaving an enemy-adjacent tile into another enemy-adjacent
-        // tile consumes all remaining movement (classic Civ2).
-        // Air units ignore zones of control (#564).
-        let origin_zoc = self.is_zoc(rules, unit.owner, unit.x, unit.y);
-        let dest_zoc = self.is_zoc(rules, unit.owner, x, y);
-        let zoc_ended = origin_zoc && dest_zoc && domain != crate::air::DOMAIN_AIR;
+        let from = (unit.x, unit.y);
         let remaining = unit.moves_left;
+        let (cost, zoc_ended, roll) = match by {
+            StepRules::Ordinary => (self.step_cost(rules, unit_idx, (x, y)), false, true),
+            StepRules::Staged { route, roll } => {
+                let route = route.unwrap_or(MovementRoute {
+                    road: self.map.road[dest_idx],
+                    rail: self.map.rail[dest_idx],
+                });
+                let cost = if domain == 2 || domain == crate::air::DOMAIN_AIR {
+                    3
+                } else if route.rail {
+                    0
+                } else if route.road {
+                    road_cost(rules)
+                } else {
+                    terrain_cost(rules, dest_terrain)
+                };
+                // Leaving an enemy-adjacent tile into another one ended the
+                // movement here; air units ignore zones of control (#564).
+                let ended = domain != crate::air::DOMAIN_AIR
+                    && self.beside_foreign(owner, from.0, from.1)
+                    && self.beside_foreign(owner, x, y);
+                (cost, ended, roll)
+            }
+        };
         // The partial-move roll is for land units only (`0x54eb47`).
-        if partial_movement_roll && domain == 0 {
+        if roll && domain == 0 && !zoc_ended && remaining < cost {
+            let unit = &self.units[unit_idx];
             let allowance =
                 self.movement_allowance(rules, usize::from(unit.type_id), owner, unit.damage);
-            if !zoc_ended
-                && remaining < allowance
-                && remaining < cost
-                && self.combat_rng.rand() % cost >= remaining
-            {
+            // A cost of one asks no draw, and never comes here: something is left.
+            if remaining < allowance && self.combat_rng.rand() % cost >= remaining {
                 self.units[unit_idx].moves_left = 0;
                 return MoveOutcome {
                     cost_thirds: remaining,
@@ -363,11 +445,7 @@ impl WorldState {
                 };
             }
         }
-        let charge = if partial_movement_roll {
-            cost
-        } else {
-            cost.min(remaining)
-        };
+        let charge = if roll { cost } else { cost.min(remaining) };
         // Entering a tile puts the unit (with a ship, its cargo) at the head
         // of the stack there (#563).
         if domain == 2 {
@@ -397,20 +475,101 @@ impl WorldState {
             moved: true,
             cost_thirds: charge,
             zoc_ended,
-            exhausted: false,
-            battle: None,
             hut,
             hut_outcome,
             lost_at_sea,
             landing,
-            strike: None,
+            ..none
+        }
+    }
+
+    /// What an ordinary step of `unit_idx` onto its neighbour `to` costs, in
+    /// thirds (`0x54e93b`).
+    fn step_cost(&self, rules: &Rules, unit_idx: usize, to: (u16, u16)) -> u32 {
+        let u = &self.units[unit_idx];
+        let t = usize::from(u.type_id);
+        if rules.unit_domain(t).unwrap_or(0) != 0 {
+            return 3;
+        }
+        let (Some(a), Some(b)) = (
+            self.map.stored_index(u.x, u.y),
+            self.map.stored_index(to.0, to.1),
+        ) else {
+            return 0;
+        };
+        // An airbase (`0x42`) is no city.
+        let city = |i: usize| self.map.improvements[i] & 0xC2 == 0x02;
+        let along = |way: &[bool]| (way[a] || city(a)) && (way[b] || city(b));
+        let diagonal =
+            self.x_distance(i32::from(u.x), i32::from(to.0)) == 1 && u.y.abs_diff(to.1) == 1;
+        if along(&self.map.rail) {
+            0
+        } else if rules.unit_flags(t).unwrap_or(0) & ALL_AS_ROAD != 0
+            || along(&self.map.road)
+            || (diagonal && self.map.river[a] && self.map.river[b])
+        {
+            road_cost(rules)
+        } else {
+            terrain_cost(rules, self.map.terrain[b])
+        }
+    }
+
+    /// Whether a zone of control refuses the step of `unit_idx` onto its
+    /// neighbour `to` (`0x54ccd3`): a land unit on land whose type does not
+    /// ignore zones, an empty tile, and both tiles in a zone. A tile with
+    /// units, the civ's own among them, is never refused.
+    pub fn zone_refuses_step(&self, rules: &Rules, unit_idx: usize, to: (u16, u16)) -> bool {
+        let u = &self.units[unit_idx];
+        let t = usize::from(u.type_id);
+        rules.unit_domain(t).unwrap_or(0) == 0
+            && rules.unit_flags(t).unwrap_or(0) & IGNORES_ZONES == 0
+            && self.map.terrain_at(u.x, u.y) != Some(OCEAN_TERRAIN)
+            && !self.units.iter().any(|o| o.id != 0 && (o.x, o.y) == to)
+            && self.zone_of_control((u.x, u.y), u.owner)
+            && self.zone_of_control(to, u.owner)
+    }
+
+    /// Whether the tile lies in a zone of control against `civ` (`0x56b307`):
+    /// it is not a city, and a neighbour on the same kind of ground (ocean or
+    /// land) holds units of a civ that is neither `civ` nor, by `civ`'s own
+    /// diplomacy word, its ally. The original reads a tile's unit bit and
+    /// owner; the engine keeps no live unit bit and asks the units.
+    pub fn zone_of_control(&self, at: (u16, u16), civ: u8) -> bool {
+        let Some(i) = self.map.stored_index(at.0, at.1) else {
+            return false;
+        };
+        if self.city_owner_at(i).is_some() {
+            return false;
+        }
+        let ocean = self.map.terrain[i] == OCEAN_TERRAIN;
+        self.units.iter().any(|u| {
+            u.id != 0
+                && u.owner != civ
+                && self.diplomacy[usize::from(civ & 7)][usize::from(u.owner & 7)] & ALLIED == 0
+                && self.adjacent(at, (u.x, u.y))
+                && (self.map.terrain_at(u.x, u.y) == Some(OCEAN_TERRAIN)) == ocean
+        })
+    }
+
+    /// A refused person sees the tiles beside the refused one that hold units
+    /// on the same kind of ground (`0x54bde1`).
+    fn show_zone_units(&mut self, civ: u8, at: (u16, u16)) {
+        let ocean = self.map.terrain_at(at.0, at.1) == Some(OCEAN_TERRAIN);
+        let shown: Vec<usize> = self
+            .units
+            .iter()
+            .filter(|u| u.id != 0 && self.adjacent(at, (u.x, u.y)))
+            .filter_map(|u| self.map.stored_index(u.x, u.y))
+            .filter(|&i| (self.map.terrain[i] == OCEAN_TERRAIN) == ocean)
+            .collect();
+        for i in shown {
+            self.map.visible[i] |= 1 << (civ & 7);
         }
     }
 
     /// True when (x, y) is adjacent ([`WorldState::adjacent`]) to any unit of
-    /// another civilization. `owner` 0 (barbarians) is hostile to everyone;
-    /// everyone is hostile to owner 0.
-    pub(crate) fn is_zoc(&self, _rules: &Rules, owner: u8, x: u16, y: u16) -> bool {
+    /// another civilization: the staged steps' zone test.
+    fn beside_foreign(&self, owner: u8, x: u16, y: u16) -> bool {
         self.units
             .iter()
             .any(|u| u.id != 0 && u.owner != owner && self.adjacent((u.x, u.y), (x, y)))
@@ -419,6 +578,258 @@ impl WorldState {
 
 #[cfg(test)]
 mod tests {
+    fn records(field: &str) -> Vec<Vec<i64>> {
+        if matches!(field, "-" | "*") {
+            return Vec::new();
+        }
+        field
+            .split('+')
+            .map(|r| r.split(',').map(|v| v.parse().unwrap()).collect())
+            .collect()
+    }
+
+    /// The world of one line of `movement-step-vectors.txt`, with the mover
+    /// as unit 0, and its Rules: bare grassland but for the listed tiles.
+    fn native_step_world(base: &WorldState, f: &[&str]) -> (WorldState, Rules) {
+        let t: Vec<i64> = records(f[3])[0].clone();
+        let mut text = String::from("@COSMIC\n3\n\n@UNITS\n");
+        for i in 0..24 {
+            text += &match i {
+                20 => format!(
+                    "Mover, nil, {}, {}., {}, 2a, 2d, {}h, 1f, 4, 0, {}, nil, {:015b}\n",
+                    t[0], t[1], t[4], t[2], t[5], t[3]
+                ),
+                22 => "Ship, nil, 2, 3., 0, 2a, 2d, 1h, 1f, 4, 2, 4, nil, 000000000000000\n".into(),
+                23 => {
+                    "Plane, nil, 1, 6., 2, 2a, 2d, 1h, 1f, 4, 0, 3, nil, 000000000000000\n".into()
+                }
+                _ => "Land, nil, 0, 1., 0, 2a, 2d, 1h, 1f, 4, 0, 1, nil, 000000000000000\n".into(),
+            };
+        }
+        text += "\n@TERRAIN\n";
+        for cost in [1, 1, 1, 2, 2, 3, 1, 2, 2, 2, 1] {
+            text += &format!("Ground, {cost}, 2, 1, 1, 1\n");
+        }
+        let rules = tot_kit::parse_rules(&text);
+        let (stored_w, stored_h) = (20usize, 24usize);
+        let n = stored_w * stored_h;
+        let mut w = base.clone();
+        w.map = crate::MapState {
+            stored_w,
+            stored_h,
+            terrain: vec![2; n],
+            landmass: vec![1; n],
+            landmass_values: vec![0; 2 * n],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![false; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements: vec![0; n],
+            visible: vec![0; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: vec![0x0f; n],
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        for r in records(f[8]) {
+            let i = w.map.stored_index(r[0] as u16, r[1] as u16).unwrap();
+            w.map.terrain[i] = r[2] as u8;
+            w.map.river[i] = r[3] != 0;
+            w.map.improvements[i] = r[4] as u8;
+            w.map.road[i] = r[4] & 0x10 != 0;
+            w.map.rail[i] = r[4] & 0x20 != 0;
+        }
+        let civ: u8 = f[1].parse().unwrap();
+        w.turn_begun = 0xff; // the turn-start upkeep is not part of a step
+        w.human_mask = 1 << 1;
+        w.game_flags = 0x10 | if f[2] == "1" { GAME_FLAG_FLAT } else { 0 };
+        w.techs = [[0; 13]; 8];
+        w.wonders.iter_mut().for_each(|c| *c = -1);
+        w.diplomacy = [[0x2001; 8]; 8];
+        for (other, ours, theirs) in [
+            (4usize, 0x2009, 0x2009),
+            (5, 0x2005, 0x2005),
+            (6, 0x2001, 0x2009),
+            (7, 0x2009, 0x2001),
+        ] {
+            w.diplomacy[usize::from(civ)][other] = ours;
+            w.diplomacy[other][usize::from(civ)] = theirs;
+        }
+        let city = w.cities[0].clone();
+        w.cities.clear();
+        for (k, r) in records(f[10]).iter().enumerate() {
+            let (x, y) = (r[0] as u16, r[1] as u16);
+            let i = w.map.stored_index(x, y).unwrap();
+            w.map.owner[i] = r[2] as u8;
+            w.cities.push(crate::City {
+                x,
+                y,
+                owner: r[2] as u16,
+                size: 3,
+                map_id: 0,
+                city_id: 900 + k as u32,
+                ..city.clone()
+            });
+        }
+        let blank = w.units[0].clone();
+        w.units.clear();
+        let at = &records(f[7])[0];
+        let mut units = vec![vec![at[0], at[1], i64::from(civ), 20]];
+        units.extend(records(f[9]));
+        for (i, r) in units.iter().enumerate() {
+            let (x, y) = (r[0] as u16, r[1] as u16);
+            let stack_pos = w.units.iter().filter(|u| (u.x, u.y) == (x, y)).count() as u16;
+            let tile = w.map.stored_index(x, y).unwrap();
+            w.map.owner[tile] = r[2] as u8;
+            w.units.push(crate::Unit {
+                type_id: r[3] as u8,
+                owner: r[2] as u8,
+                x,
+                y,
+                id: 100 + i as u32,
+                damage: 0,
+                orders: 0xff,
+                goto: None,
+                carrier: None,
+                home: 255,
+                stack_pos,
+                moved: false,
+                veteran: false,
+                ..blank.clone()
+            });
+        }
+        w.units[0].damage = f[4].parse().unwrap();
+        w.units[0].orders = u8::from_str_radix(f[6], 16).unwrap();
+        w.units[0].goto = (f[6] == "c").then_some((4, 12));
+        w.units[0].moves_left = w
+            .movement_allowance(&rules, 20, civ, w.units[0].damage)
+            .saturating_sub(f[5].parse().unwrap());
+        w.combat_rng = crate::combat::CrtRand::new(f[11].parse().unwrap());
+        (w, rules)
+    }
+
+    /// Every native step of `tools/movement_step_check.py` (#803), given as
+    /// the order a player gives ([`crate::player::Order::Move`]; a foreign
+    /// city's is the entry of `OccupyCity`, up to the capture the probe
+    /// replaced): where the unit is, its movement left and orders, the CRT
+    /// draws and state, the reason a person is told, and the tiles a refusal
+    /// shows. What only a computer civ's step meets and the engine does not
+    /// model is counted, not compared.
+    #[test]
+    fn native_movement_step_vectors() {
+        use crate::player::{Order, OrderResult};
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut seen = std::collections::BTreeMap::<String, usize>::new();
+        for line in include_str!("../../../docs/evidence/movement-step-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            assert_eq!(f.len(), 25, "{line}");
+            let (mut w, rules) = native_step_world(&base, &f);
+            let (kind, branch) = (f[0], f[14]);
+            let civ: u8 = f[1].parse().unwrap();
+            let who = if civ == 1 { "person" } else { "computer" };
+            let mut count = |k: String| *seen.entry(k).or_default() += 1;
+            if matches!(branch, "straight-back" | "crowded")
+                || f[12].split(',').nth(1).unwrap().parse::<u8>().unwrap() >= 19 && branch == "zone"
+            {
+                assert_eq!((who, f[17]), ("computer", "0"), "{line}");
+                count("not modelled".into());
+                continue;
+            }
+            let at = &records(f[7])[0];
+            let from = (at[0] as u16, at[1] as u16);
+            let (dx, dy) = NEIGHBOURS[at[2] as usize];
+            let Some(to) = w.offset_tile(from.0, from.1, dx, dy) else {
+                assert_eq!(branch, "off-map", "{line}");
+                count("off-map".into());
+                continue;
+            };
+            assert_ne!(branch, "off-map", "{line}");
+            if w.units[0].moves_left == 0 {
+                // No order reaches the step with nothing left; the original's
+                // routine stays put too, after its zone test.
+                assert!(matches!(branch, "no-moves" | "zone" | "no-ship"), "{line}");
+                let order = w.apply_order(&rules, None, civ, Order::Move { unit: 0, to });
+                assert_eq!(order, OrderResult::Rejected("no moves left"), "{line}");
+                assert_eq!((w.units[0].x, w.units[0].y, f[17]), (from.0, from.1, "0"));
+                count("nothing left".into());
+                continue;
+            }
+            count(format!("{who} {branch}"));
+            // An order given by hand clears the unit's standing orders before the
+            // step; a Go To walk steps with them, so they are compared there.
+            let mut walk = w.clone();
+            let walked = walk.step_unit(&rules, 0, to.0, to.1);
+            let result = if kind == "capture" {
+                let city = w.city_at(to.0, to.1).unwrap();
+                match w.occupation_entry(&rules, 0, city) {
+                    Ok(_) => OrderResult::Moved,
+                    Err(crate::capture::ENTRY_EXHAUSTED) => OrderResult::MovementExhausted,
+                    Err(why) => OrderResult::Rejected(why),
+                }
+            } else {
+                w.apply_order(&rules, None, civ, Order::Move { unit: 0, to })
+            };
+            let u = &w.units[0];
+            let place = records(f[15])[0].clone();
+            assert_eq!(
+                (i64::from(u.x), i64::from(u.y)),
+                (place[0], place[1]),
+                "{result:?} {line}"
+            );
+            assert_eq!(u.moves_left.to_string(), f[17], "{result:?} left: {line}");
+            assert_eq!(w.combat_rng.draws().to_string(), f[19], "draws: {line}");
+            assert_eq!(w.combat_rng.state().to_string(), f[20], "CRT state: {line}");
+            let told = f[21].split('+').any(|m| m == "ZOC");
+            match branch {
+                "moved" => assert_eq!(result, OrderResult::Moved, "{line}"),
+                "roll-failed" => assert_eq!(result, OrderResult::MovementExhausted, "{line}"),
+                "zone" => {
+                    assert_eq!(result, OrderResult::Rejected(ZONE_REFUSED), "{line}");
+                    // The box opens with the tutorial on, the sound always.
+                    assert_eq!(told, civ == 1 && f[12].ends_with(",1"), "{line}");
+                    let mut shown: Vec<usize> = w.visible_indices(civ).into_iter().collect();
+                    shown.extend(
+                        records(f[22])
+                            .iter()
+                            .filter_map(|r| w.map.stored_index(r[0] as u16, r[1] as u16)),
+                    );
+                    shown.sort_unstable();
+                    shown.dedup();
+                    let bit = 1 << civ;
+                    let sees: Vec<usize> = (0..w.map.visible.len())
+                        .filter(|&i| w.map.visible[i] & bit != 0)
+                        .collect();
+                    assert_eq!(sees, shown, "{line}");
+                }
+                "no-ship" => {
+                    assert!(matches!(result, OrderResult::Rejected(_)), "{line}")
+                }
+                _ => panic!("{line}"),
+            }
+            assert!(!told || branch == "zone", "{line}");
+            // No room at sea: the original clears the orders on its way out
+            // (`0x550e90`); that exit is not the step's rule.
+            if branch != "no-ship" {
+                let v = &walk.units[0];
+                if branch != "moved" {
+                    // Orders written on arrival are the sighting's, not the step's.
+                    assert_eq!(format!("{:x}", v.orders), f[18], "orders: {line}");
+                }
+                assert!(u.moved && v.moved, "{line}");
+                assert_eq!(walked.zone_refused, branch == "zone", "{line}");
+                assert_eq!(walked.exhausted, branch == "roll-failed", "{line}");
+            }
+        }
+        assert_eq!(seen.values().sum::<usize>(), 2000, "{seen:?}");
+        eprintln!("{seen:?}");
+    }
+
     /// #565: the native x correction 0x566ae2 joins the seam on a wrapping
     /// world and leaves a flat world's edges closed.
     #[test]
@@ -439,7 +850,7 @@ mod tests {
         w.start_turn(&rules);
         (w.units[0].x, w.units[0].y) = (w2 as u16 - 1, 1);
         w.units[2].id = 0; // no enemy ZOC in the way
-        let out = w.move_unit(&rules, 0, 0, 2);
+        let out = w.step_unit(&rules, 0, 0, 2);
         assert!(out.moved, "{out:?}");
         assert_eq!((w.units[0].x, w.units[0].y), (0, 2));
         w.game_flags |= GAME_FLAG_FLAT;
@@ -447,7 +858,7 @@ mod tests {
         assert!(!w.adjacent((0, 0), east));
         assert_eq!(w.offset_tile(0, 0, -1, 1), None);
         assert!(
-            !w.move_unit(&rules, 0, w2 as u16 - 1, 1).moved,
+            !w.step_unit(&rules, 0, w2 as u16 - 1, 1).moved,
             "a flat edge is closed"
         );
     }
@@ -535,9 +946,9 @@ mod tests {
         let dest = w.map.stored_index(2, 0).unwrap();
         w.map.terrain[dest] = 1;
         w.start_turn(&rules);
-        assert!(!w.move_unit(&rules, 1, 3, 1).moved);
-        let out = w.move_unit(&rules, 0, 2, 0);
-        assert!(out.moved && !out.zoc_ended);
+        assert!(!w.step_unit(&rules, 1, 3, 1).moved);
+        let out = w.step_unit(&rules, 0, 2, 0);
+        assert!(out.moved && !out.zone_refused);
         assert_eq!(w.units[0].moves_left, 3);
     }
 
@@ -706,7 +1117,7 @@ mod tests {
         let mut w = world_with_map();
         w.start_turn(&rules);
         // (5,1) → (6,0) NE: plains, no road (road only on stored row 2)
-        let out = w.move_unit(&rules, 0, 6, 0);
+        let out = w.step_unit(&rules, 0, 6, 0);
         assert!(out.moved);
         assert_eq!(out.cost_thirds, 3);
         assert_eq!(w.units[0].moves_left, 3);
@@ -717,9 +1128,32 @@ mod tests {
         let rules = tot_kit::parse_rules(rules_text());
         let mut w = world_with_map();
         w.start_turn(&rules);
-        let out = w.move_unit(&rules, 0, 6, 2); // SE, stored row 2 road
+        // Row 2 is road. Stepping onto it from open ground costs the ground,
+        // one point: `0x54ea25` asks a road or a city at both ends (#803;
+        // before, the entered tile alone gave the third).
+        let out = w.step_unit(&rules, 0, 6, 2); // SE
+        assert!(out.moved);
+        assert_eq!(out.cost_thirds, 3);
+        w.units[2].id = 0; // the enemy's zone of control is no part of it
+        let out = w.step_unit(&rules, 0, 4, 2); // W, along the road
         assert!(out.moved);
         assert_eq!(out.cost_thirds, 1);
+    }
+
+    /// The staged scenario code's step keeps its own rules: the entered
+    /// tile's road, and a zone of control that ends the movement.
+    #[test]
+    fn the_staged_step_keeps_its_rules() {
+        let rules = tot_kit::parse_rules(rules_text());
+        let mut w = world_with_map();
+        w.start_turn(&rules);
+        assert_eq!(w.move_unit(&rules, 0, 6, 2).cost_thirds, 1);
+        let mut w = world_with_map();
+        w.start_turn(&rules);
+        (w.units[0].x, w.units[0].y) = (5, 3);
+        let out = w.move_unit(&rules, 0, 6, 2);
+        assert!(out.moved && out.zoc_ended && !out.zone_refused);
+        assert_eq!(w.units[0].moves_left, 0);
     }
 
     #[test]
@@ -729,7 +1163,7 @@ mod tests {
         // forest (cost 2 ⇒ 6 thirds) at (6,0); unit has 6 ⇒ lands with 0
         let idx = w.map.stored_index(6, 0).unwrap();
         w.map.terrain[idx] = 3; // Forest
-        let out = w.move_unit(&rules, 0, 6, 0);
+        let out = w.step_unit(&rules, 0, 6, 0);
         assert!(out.moved);
         assert_eq!(out.cost_thirds, 6);
         assert_eq!(w.units[0].moves_left, 0);
@@ -746,15 +1180,15 @@ mod tests {
             .find(|&s| crate::placement::hut_hash(s, 6, 0))
             .unwrap();
         assert!(w.map.hut_at(6, 0));
-        let out = w.move_unit(&rules, 0, 6, 0);
+        let out = w.step_unit(&rules, 0, 6, 0);
         assert!(out.moved && out.hut);
         let i = w.map.stored_index(6, 0).unwrap();
         assert_eq!(w.map.owner[i], 1, "entering makes the tile the civ's");
         assert!(!w.map.hut_at(6, 0), "an owned tile holds no hut");
         // back and forth: the hut does not come back
         w.units[0].moves_left = 6;
-        assert!(!w.move_unit(&rules, 0, 5, 1).hut);
-        assert!(!w.move_unit(&rules, 0, 6, 0).hut);
+        assert!(!w.step_unit(&rules, 0, 5, 1).hut);
+        assert!(!w.step_unit(&rules, 0, 6, 0).hut);
     }
 
     #[test]
@@ -765,14 +1199,14 @@ mod tests {
         w.start_turn(&rules);
         w.units[0].x = 3;
         w.units[1].id = 0;
-        assert!(!w.move_unit(&rules, 0, 2, 0).moved);
+        assert!(!w.step_unit(&rules, 0, 2, 0).moved);
         // With the own Trireme (hold 2) there it boards (#563): sentried,
         // carried by the Trireme, its movement spent; the Trireme is woken.
         let mut w = world_with_map();
         w.start_turn(&rules);
         w.units[0].x = 3;
         w.units[1].orders = crate::unit_orders::SENTRY;
-        assert!(w.move_unit(&rules, 0, 2, 0).moved);
+        assert!(w.step_unit(&rules, 0, 2, 0).moved);
         let knight = &w.units[0];
         assert_eq!((knight.x, knight.y), (2, 0));
         assert_eq!(knight.orders, crate::unit_orders::SENTRY);
@@ -784,22 +1218,24 @@ mod tests {
             "the newcomer heads the stack"
         );
         // A ship cannot steer onto land without a city: (2,0) -> (4,0).
-        assert!(!w.move_unit(&rules, 1, 4, 0).moved);
+        assert!(!w.step_unit(&rules, 1, 4, 0).moved);
     }
 
     #[test]
-    fn zoc_ends_movement_when_crossing() {
+    fn a_step_between_zones_of_control_is_refused() {
         let rules = tot_kit::parse_rules(rules_text());
         let mut w = world_with_map();
         w.start_turn(&rules);
         // enemy knight at (7,3). Put our knight adjacent at (5,3) (E of
-        // it is the enemy) and move NE to (6,2) — also adjacent ⇒ ZOC end.
+        // it is the enemy) and move NE to (6,2) — also adjacent: refused,
+        // spending nothing (`0x54ccd3`, `0x550dd7`; #803. Before, the unit
+        // moved and lost its remaining movement).
         w.units[0].x = 5;
         w.units[0].y = 3;
-        let out = w.move_unit(&rules, 0, 6, 2);
-        assert!(out.moved);
-        assert!(out.zoc_ended);
-        assert_eq!(w.units[0].moves_left, 0);
+        let out = w.step_unit(&rules, 0, 6, 2);
+        assert!(!out.moved && out.zone_refused && !out.zoc_ended);
+        let u = &w.units[0];
+        assert_eq!((u.x, u.y, u.moves_left), (5, 3, 6));
     }
 
     #[test]
@@ -808,7 +1244,7 @@ mod tests {
         let mut w = world_with_map();
         w.start_turn(&rules);
         w.units[0].moves_left = 0;
-        assert!(!w.move_unit(&rules, 0, 6, 0).moved);
+        assert!(!w.step_unit(&rules, 0, 6, 0).moved);
     }
 
     /// Reviewer finding #62: one request moves or attacks one step only.
@@ -818,14 +1254,14 @@ mod tests {
         let mut w = world_with_map();
         w.start_turn(&rules);
         // empty land two steps away (E of E)
-        let out = w.move_unit(&rules, 0, 9, 1);
+        let out = w.step_unit(&rules, 0, 9, 1);
         assert!(!out.moved && out.battle.is_none());
         assert_eq!(
             (w.units[0].x, w.units[0].y, w.units[0].moves_left),
             (5, 1, 6)
         );
         // the enemy at (7,3) is two steps away: no battle, either entry point
-        assert!(w.move_unit(&rules, 0, 7, 3).battle.is_none());
+        assert!(w.step_unit(&rules, 0, 7, 3).battle.is_none());
         assert!(w.attack(&rules, 0, 7, 3).is_none());
         assert_eq!(w.units.len(), 3);
         // the eight diamond neighbours, and nothing else

@@ -179,9 +179,8 @@ impl WorldState {
         // routine (`0x54fe75`). The original keeps movement spent (which may
         // overshoot the allowance), so movement the damage had cut comes
         // back; damage does not cut an air unit's movement. A refuelling
-        // or a zone of control spent the whole allowance.
-        let ended = out.zoc_ended || out.landing == Some(crate::air::Landing::Refuelled);
-        let spent = if ended {
+        // spent the whole allowance.
+        let spent = if out.landing == Some(crate::air::Landing::Refuelled) {
             damaged
         } else {
             spent_before + out.cost_thirds

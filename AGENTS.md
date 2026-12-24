@@ -132,7 +132,7 @@ target named by `CIVMGE_HOME` (`docs/editions.md`; issues #775, #789–#792). Tw
 different projects are called OpenCiv2: the owner's fork of the C/C++
 reconstruction of the original program (`OPENCIV2_REFERENCE`) and the C#
 Cleanroom built from 65 specifications (`OPENCIV2_CLEANROOM_REFERENCE`). How each
-may be used, and the one question left for the owner, is in
+may be used (its own test tools may be adapted with notice, its game code never), is in
 `docs/openciv2-reuse.md`; the 65 specifications are mapped in
 `docs/evidence/openciv2-crosswalk.json`. The Cleanroom's rules are MGE rules
 until a ToT probe says otherwise (`docs/comparison-method.md`; paired results for ten
@@ -142,12 +142,16 @@ airbase's road discount, pollution's blast and tally, and the round's event phas
 `bash tools/cloud_setup.sh all` restores both editions and pins both references.
 
 **Kernels of the OpenCiv2 wave that nothing calls** (track O): `engine::pollution` (W05: pollution, meltdown, warming)
-waits for a place for its counters in `WorldState` and its checksum; `engine::ai_purchase` (C06's computer purchase phase) waits for
-the owner's AI decision and three undecoded inputs. The wiring steps are in `docs/tracks/fragments/O.md`.
+waits for a place for its counters in `WorldState` and its checksum; `engine::ai_purchase` (C06's
+computer purchase phase) is slice E7 of decision 0010; its three inputs come from `0x505df1` and `0x473ac9`. The wiring steps are in `docs/tracks/fragments/O.md`.
 (track Q) `engine::no_schism` (the civil war's gate `0x4d38ef`, #799) waits for the event engine at captures;
 `engine::map_transit` (`0x57393c`) waits for a second map. Wiring steps: `docs/tracks/fragments/Q.md`; what only
 ToT has: `docs/evidence/tot-extensions.md`.
 The wave's result, open owner decisions and the proposed next wave: `docs/tracks/openciv2-wave-report.md`.
+
+**Wiring the original unit AI**: [decision 0010](docs/decisions/0010-unit-ai-wiring.md) is the plan, with slices E1 to E12. It is a new policy, `original-units-1`; `builtin-1` stays
+unchanged. Three facts to know before touching it: the turn-start strategy pass `0x505df1` writes most tables the unit AI reads and is mostly unported; `0x4a399a`, which the dispatcher
+kernel calls a test, carries out the orders; and the tile's unit bit (`improvements & 1`) is not kept by ordinary moves, though the kernels read it.
 
 
 ### v0.29.0 release (2026-12-23): ending a game

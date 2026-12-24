@@ -14,31 +14,24 @@
 //!    too (`0x56ad46`).
 //! 3. **The tile effects** `0x570b62`, tile after tile in the same order: a city loses half its
 //!    size (the signed byte minus its half) and nothing else happens to its tile; a land tile loses
-//!    a fortress (`& 0x42 == 0x40`), then `rand() & 1` clears `0x20`; when rail (8) and road (4) are
-//!    both there one draw clears the rail, else one draw clears the rail and one the road; all
-//!    seven civs remember the tile and it gets fallout (`0x80`, unless a polluted tile without a
-//!    mine already has it) and the global fallout counter `0x607662` grows. The ocean is skipped
-//!    whole. The per-map landing table `0x66f8c6` is read as "ocean only" (engine policy, as in
-//!    [`crate::airdrop`]).
+//!    a fortress (`& 0x42 == 0x40`), then `rand() & 1` clears the railroad (`0x20`); when mine (8)
+//!    and irrigation (4) are both there (farmland) one draw clears the mine, else one draw clears
+//!    the mine and one the irrigation; the road (`0x10`) always stays; all seven civs remember the
+//!    tile and it gets fallout (`0x80`, unless a polluted tile that is not `0x02` already has it)
+//!    and the global fallout counter `0x607662` grows. The ocean is skipped whole, and land the
+//!    rules close to all units (the per-map landing table `0x66f8c6`, asked at `0x570e21`) gets no
+//!    fallout (`tools/nuclear_impassable_check.py`: 1,000 native contexts, #800).
 //!
 //! Not ported: the notices (`0x4f0910`, `0x4a9a60`, `0x45711a`), the animation, the tile redraws,
 //! the per-type unit counts and the global counter's use (it is reported in [`Blast::fallout`]).
 use crate::diplomat::{Answers, Detail, Outcome, PLANT_NUCLEAR};
 use crate::WorldState;
+use tot_kit::Rules;
 
 /// The improvement that turns a missile back (`0x43002e(city, 0x11)`: SDI Defense).
 pub const SDI_DEFENSE: usize = 0x11;
 /// How far from the target an SDI city reaches (`0x540bc8`).
 const SDI_RANGE: i32 = 3;
-const OCEAN: u8 = 10;
-const UNIT_PRESENT: u8 = 0x01;
-const FORTRESS: u8 = 0x40;
-const AIRBASE_OR_FORTRESS: u8 = 0x42;
-const FARMLAND_LIKE: u8 = 0x20;
-const RAIL: u8 = 0x08;
-const ROAD: u8 = 0x04;
-const FALLOUT: u8 = 0x80;
-const FALLOUT_TEST: u8 = 0x82;
 /// Treaty bits the blast adds: the victim's toward the attacker, and the attacker's.
 const VICTIM_BITS: u32 = 0x110;
 const ATTACKER_BITS: u32 = 0x2_0000;
@@ -59,6 +52,19 @@ pub struct Blast {
     pub cities_hit: Vec<usize>,
     /// How many tiles got fallout (the counter `0x607662` grew by this much).
     pub fallout: u16,
+}
+
+/// The terrains the rules close to all units, bit `t` for terrain `t`: field 15 of the `@TERRAIN`
+/// row is `yes`, which the original keeps as -2 in the landing table (`0x66f8c6`, `0x5706e4`).
+fn impassable_land(rules: &Rules) -> u16 {
+    let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
+    (0..11)
+        .filter(|&t| {
+            rows.get(t)
+                .and_then(|r| r.get(15))
+                .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
+        })
+        .fold(0, |mask, t| mask | 1 << t)
 }
 
 impl WorldState {
@@ -84,6 +90,7 @@ impl WorldState {
     /// towards the thief to 100 and makes the thief's civ war on it.
     pub(crate) fn plant_nuclear(
         &mut self,
+        rules: &Rules,
         unit: usize,
         city: usize,
         answers: Answers,
@@ -110,7 +117,7 @@ impl WorldState {
             }
         }
         let (x, y) = (self.cities[city].x, self.cities[city].y);
-        let blast = self.detonate(civ, x, y, false);
+        let blast = self.detonate(rules, civ, x, y, false);
         let mut war = false;
         if self.governments[usize::from(civ & 7)] != NO_REPRISAL_GOVERNMENT {
             let n = if self.units[unit].veteran { 4 } else { 2 };
@@ -142,7 +149,15 @@ impl WorldState {
     }
 
     /// `0x540a13`: detonate at `(x, y)`; `missile` is the last argument (a missile's attack).
-    pub fn detonate(&mut self, attacker: u8, x: u16, y: u16, missile: bool) -> Blast {
+    /// The tile effects are [`WorldState::blast_tiles_around`]'s, shared with the meltdown.
+    pub fn detonate(
+        &mut self,
+        rules: &Rules,
+        attacker: u8,
+        x: u16,
+        y: u16,
+        missile: bool,
+    ) -> Blast {
         let mut out = Blast::default();
         if missile {
             if let Some(city) = self.nuclear_interceptor(attacker, x, y) {
@@ -163,65 +178,8 @@ impl WorldState {
             }
             out.killed.extend(self.kill_units(&stack));
         }
-        for &(tx, ty) in &tiles {
-            self.blast_tile(tx, ty, &mut out);
-        }
+        (out.cities_hit, out.fallout) = self.blast_tiles_around(x, y, impassable_land(rules));
         out
-    }
-
-    /// `0x570b62` for one tile.
-    fn blast_tile(&mut self, x: u16, y: u16, out: &mut Blast) {
-        // 0x42fe9b via 0x57042e: a city tile is one whose flags `& 0xc2` are exactly 2 (not an
-        // airbase, a fortress or a polluted tile) and that has an owner (nibble below 15, as
-        // `0x570169` reads it), with a city record there.
-        let on_city_tile = self.map.stored_index(x, y).is_some_and(|i| {
-            self.map.improvements[i] & 0xC2 == 0x02 && self.map.owner[i] & 0x0F != 0x0F
-        });
-        if let Some(city) = self.city_at(x, y).filter(|_| on_city_tile) {
-            let size = self.cities[city].size as u8 as i8;
-            self.cities[city].size = u16::from((size - (size >> 1)) as u8);
-            out.cities_hit.push(city);
-            return;
-        }
-        let Some(i) = self.map.stored_index(x, y) else {
-            return;
-        };
-        if self.map.terrain[i] & 0x0F == OCEAN {
-            return;
-        }
-        if self.map.improvements[i] & AIRBASE_OR_FORTRESS == FORTRESS {
-            self.map.improvements[i] &= !FORTRESS;
-        }
-        if self.combat_rng.rand() & 1 != 0 {
-            self.map.improvements[i] &= !FARMLAND_LIKE;
-        }
-        if self.map.improvements[i] & (RAIL | ROAD) == RAIL | ROAD {
-            if self.combat_rng.rand() & 1 != 0 {
-                self.map.improvements[i] &= !RAIL;
-            }
-        } else {
-            if self.combat_rng.rand() & 1 != 0 {
-                self.map.improvements[i] &= !RAIL;
-            }
-            if self.combat_rng.rand() & 1 != 0 {
-                self.map.improvements[i] &= !ROAD;
-            }
-        }
-        // The landing table says "not landable" only for the ocean, skipped above.
-        if self.map.improvements[i] & FALLOUT_TEST != FALLOUT {
-            self.map.improvements[i] |= FALLOUT;
-            out.fallout += 1;
-        }
-        let now = self.map.improvements[i];
-        self.map.road[i] = now & ROAD != 0;
-        self.map.rail[i] = now & RAIL != 0;
-        // 0x57027a for civs 1..=7: the tile is remembered as it is.
-        for known in &mut self.map.known_improvements {
-            if let Some(cell) = known.get_mut(i) {
-                *cell = now;
-            }
-        }
-        let _ = UNIT_PRESENT;
     }
 }
 
@@ -258,7 +216,7 @@ mod tests {
         let n = 200;
         let head = nums(f[0]);
         let mut improvements = vec![0u8; n];
-        let mut terrain = vec![OCEAN; n];
+        let mut terrain = vec![10u8; n];
         let mut owner = vec![15u8; n];
         let mut w = base.clone();
         for t in list(f[9]) {
@@ -314,8 +272,8 @@ mod tests {
             fertility: vec![0; n],
             special: vec![false; n],
             river: vec![false; n],
-            road: improvements.iter().map(|b| b & ROAD != 0).collect(),
-            rail: improvements.iter().map(|b| b & RAIL != 0).collect(),
+            road: improvements.iter().map(|b| b & 0x10 != 0).collect(),
+            rail: improvements.iter().map(|b| b & 0x20 != 0).collect(),
             improvements,
             visible: vec![0; n],
             known_improvements: known,
@@ -385,12 +343,47 @@ mod tests {
     /// the CRT's next draw proving the count of coin flips.
     #[test]
     fn native_nuclear_vectors() {
-        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
-        let (mut blasted, mut turned, mut killed, mut flips) = (0, 0, 0, 0);
-        for line in include_str!("../../../docs/evidence/nuclear-vectors.txt")
+        let lines = include_str!("../../../docs/evidence/nuclear-vectors.txt")
             .lines()
             .filter(|l| !l.starts_with('#') && !l.is_empty())
-        {
+            .map(|l| (0, l));
+        let (blasted, turned, killed, fallout) = replay(lines);
+        assert!(blasted > 1000 && turned > 100 && killed > 1000 && fallout > 800);
+    }
+
+    /// Rules whose terrains in `closed` (bit `t`: terrain `t`) are impassable.
+    pub(super) fn rules_closing(closed: u16) -> Rules {
+        let rows: String = (0..11)
+            .map(|t| {
+                let shut = if closed >> t & 1 != 0 { "yes" } else { "no" };
+                format!("T{t}, 1, 2, 0, 1, 1, yes, 1, 0, no, 1, 0, no, 0, 0, {shut}\n")
+            })
+            .collect();
+        tot_kit::parse_rules(&format!("@TERRAIN\n{rows}"))
+    }
+
+    /// `tools/nuclear_impassable_check.py`: the same, 1,000 contexts with closed land (#800).
+    #[test]
+    fn native_nuclear_impassable_vectors() {
+        let lines = include_str!("../../../docs/evidence/nuclear-impassable-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+            .map(|l| {
+                let (closed, line) = l.split_once(' ').unwrap();
+                (num(closed) as u16, line)
+            });
+        let (blasted, turned, killed, fallout) = replay(lines);
+        assert!(blasted > 500 && turned > 50 && killed > 500 && fallout > 400);
+    }
+
+    /// Replay contexts (closed land, vector line); returns how many blew up, how many missiles
+    /// were turned back, the units killed and the blasts that left fallout.
+    fn replay<'a>(lines: impl Iterator<Item = (u16, &'a str)>) -> (usize, usize, usize, usize) {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut blasted, mut turned, mut killed, mut flips) = (0, 0, 0, 0);
+        let (mut roads, mut rails) = (0, 0);
+        for (closed, line) in lines {
+            let rules = rules_closing(closed);
             let (input, output) = line.split_once(" -> ").unwrap();
             let f: Vec<&str> = input.split(' ').collect();
             let o: Vec<&str> = output.split(' ').collect();
@@ -398,7 +391,7 @@ mod tests {
             let head = nums(f[0]);
             let (attacker, x, y, missile) =
                 (head[0] as u8, head[1] as u16, head[2] as u16, head[3]);
-            let out = w.detonate(attacker, x, y, missile != 0);
+            let out = w.detonate(&rules, attacker, x, y, missile != 0);
             assert_eq!(i64::from(out.intercepted_by.is_none()), num(o[0]), "{line}");
             if out.intercepted_by.is_some() {
                 turned += 1;
@@ -412,6 +405,17 @@ mod tests {
                 .map(|&(tx, ty)| format!("{:02x}", w.map.improvements[index(tx, ty)]))
                 .collect();
             assert_eq!(got, want, "improvements: {line}");
+            // The mirrors movement reads follow the road bit 0x10 and the railroad bit 0x20 (#800).
+            if out.intercepted_by.is_none() {
+                for &(tx, ty) in &tiles {
+                    let i = index(tx, ty);
+                    let byte = w.map.improvements[i];
+                    assert_eq!(w.map.road[i], byte & 0x10 != 0, "road at {tx},{ty}: {line}");
+                    assert_eq!(w.map.rail[i], byte & 0x20 != 0, "rail at {tx},{ty}: {line}");
+                    roads += usize::from(w.map.road[i]);
+                    rails += usize::from(w.map.rail[i]);
+                }
+            }
             for (civ, bytes) in o[3].split(',').enumerate().skip(1) {
                 let got: String = tiles
                     .iter()
@@ -472,7 +476,104 @@ mod tests {
             assert_eq!(i64::from(w.combat_rng.rand()), num(o[9]), "draws: {line}");
             flips += usize::from(out.fallout > 0);
         }
-        assert!(blasted > 1000 && turned > 100 && killed > 1000 && flips > 800);
+        assert!(roads > 500 && rails > 500, "{roads} {rails}");
+        (blasted, turned, killed, flips)
+    }
+
+    /// #800: the same native tile bytes when the blast comes from a missile's strike and from
+    /// Plant Nuclear Device, whose callers hand the rules over.
+    #[test]
+    fn native_impassable_land_through_the_missile_and_the_spy() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut struck, mut planted, mut spared) = (0, 0, [0, 0]);
+        for line in include_str!("../../../docs/evidence/nuclear-impassable-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+        {
+            let (closed, rest) = line.split_once(' ').unwrap();
+            let closed = num(closed) as u16;
+            let rules = rules_closing(closed);
+            let (input, output) = rest.split_once(" -> ").unwrap();
+            let f: Vec<&str> = input.split(' ').collect();
+            let o: Vec<&str> = output.split(' ').collect();
+            let head = nums(f[0]);
+            let (x, y) = (head[1] as u16, head[2] as u16);
+            let mut w = world(&base, &f);
+            // Slot 0 is free in every context: it carries the weapon from outside the map.
+            (w.units[0].owner, w.units[0].type_id) = (head[0] as u8, crate::diplomat::SPY_TYPE);
+            let missile = head[3] != 0;
+            if missile {
+                let blast = w.missile_strike(&rules, 0, x, y);
+                assert_eq!(blast.intercepted_by.is_none(), o[0] == "1", "{line}");
+                if blast.intercepted_by.is_some() {
+                    continue;
+                }
+                assert_eq!(i64::from(blast.fallout) + num(f[7]), num(o[8]), "{line}");
+                struck += 1;
+            } else {
+                let Some(city) = w.city_at(x, y) else {
+                    continue;
+                };
+                let out = w
+                    .plant_nuclear(&rules, 0, city, Answers::SURE, &mut || 1)
+                    .unwrap();
+                if !matches!(out.detail, Detail::Planted { .. }) {
+                    continue;
+                }
+                planted += 1;
+            }
+            for (k, (tx, ty)) in blast_tiles_of(&w, x, y).into_iter().enumerate() {
+                let i = index(tx, ty);
+                let byte = w.map.improvements[i];
+                assert_eq!(format!("{byte:02x}"), o[2][2 * k..2 * k + 2], "{line}");
+                if closed >> w.map.terrain[i] & 1 != 0 && byte & 0x80 == 0 {
+                    spared[usize::from(missile)] += 1;
+                }
+            }
+        }
+        assert!(
+            struck > 200 && planted > 20 && spared[0] > 20 && spared[1] > 200,
+            "{struck} {planted} {spared:?}"
+        );
+    }
+
+    /// #800: a blast over roads with irrigation (`0x14`), railroads with a mine (`0x38`), and
+    /// irrigation or a mine alone leaves the two mirrors equal to the bits `0x10` and `0x20`.
+    #[test]
+    fn a_blast_keeps_the_road_and_rail_maps_with_their_bits() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        for (seed, before) in (0..64).flat_map(|s| [0x14, 0x38, 0x04, 0x08, 0x3C].map(|b| (s, b))) {
+            let mut w = base.clone();
+            w.units.clear();
+            w.cities.iter_mut().for_each(|c| c.city_id = 0);
+            w.map.improvements.fill(before);
+            w.map.road.fill(before & 0x10 != 0);
+            w.map.rail.fill(before & 0x20 != 0);
+            w.combat_rng = CrtRand::new(seed);
+            let hit = w.detonate(&Rules::default(), 1, 3, 1, false).fallout;
+            assert!(hit > 0);
+            for (i, &byte) in w.map.improvements.iter().enumerate() {
+                // The road itself never burns: the native routine has no write of bit 0x10.
+                assert_eq!(byte & 0x10, before & 0x10, "{seed} {before:#x} tile {i}");
+                assert_eq!(w.map.road[i], byte & 0x10 != 0, "{seed} {before:#x} {i}");
+                assert_eq!(w.map.rail[i], byte & 0x20 != 0, "{seed} {before:#x} {i}");
+            }
+        }
+    }
+
+    /// A razed city's slot keeps its buildings; the scan `0x540ae9` skips it by its zero id.
+    #[test]
+    fn a_razed_sdi_city_turns_nothing_back() {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.cities.truncate(1);
+        let city = &mut w.cities[0];
+        (city.city_id, city.map_id, city.owner) = (7, 0, 2);
+        (city.x, city.y) = (3, 1);
+        city.buildings = [0; 5];
+        city.buildings[SDI_DEFENSE / 8] |= 1 << (SDI_DEFENSE % 8);
+        assert_eq!(w.nuclear_interceptor(1, 3, 1), Some(0));
+        w.cities[0].city_id = 0;
+        assert_eq!(w.nuclear_interceptor(1, 3, 1), None);
     }
 
     fn blast_tiles_of(w: &WorldState, x: u16, y: u16) -> Vec<(u16, u16)> {
@@ -686,7 +787,7 @@ mod plant_tests {
                     w.cities[2].buildings[SDI_DEFENSE / 8] |= 1 << (SDI_DEFENSE % 8);
                 }
                 w.governments[1] = NO_REPRISAL_GOVERNMENT;
-                w.plant_nuclear(slot, 2, Answers::SURE, &mut || 1)
+                w.plant_nuclear(&Rules::default(), slot, 2, Answers::SURE, &mut || 1)
             };
             let (with, without) = (run(true), run(false));
             assert_eq!(with.is_ok(), without.is_ok(), "{line}");

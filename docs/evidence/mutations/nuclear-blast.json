@@ -1,0 +1,107 @@
+[
+ [
+  "sdi-range",
+  "const SDI_RANGE: i32 = 3;",
+  "const SDI_RANGE: i32 = 2;"
+ ],
+ [
+  "sdi-live",
+  "c.city_id != 0\n                && c.map_id == 0\n                && (c.owner as u8) != attacker",
+  "c.map_id == 0\n                && (c.owner as u8) != attacker"
+ ],
+ [
+  "sdi-own",
+  "&& (c.owner as u8) != attacker",
+  ""
+ ],
+ [
+  "sdi-missile-only",
+  "        if missile {\n            if let",
+  "        if true {\n            if let"
+ ],
+ [
+  "kill-own-treaty",
+  "            if owner != attacker {",
+  "            if true {"
+ ],
+ [
+  "victim-bits",
+  "const VICTIM_BITS: u32 = 0x110;",
+  "const VICTIM_BITS: u32 = 0x100;"
+ ],
+ [
+  "attacker-bits",
+  "const ATTACKER_BITS: u32 = 0x2_0000;",
+  "const ATTACKER_BITS: u32 = 0x1_0000;"
+ ],
+ [
+  "attitude",
+  "[usize::from(attacker & 7)] = 100;",
+  "[usize::from(attacker & 7)] = 99;"
+ ],
+ [
+  "kill-stack",
+  "out.killed.extend(self.kill_units(&stack));",
+  "out.killed.extend(self.kill_units(&stack[..1]));"
+ ],
+ [
+  "kill-target-tile",
+  ".chain(&[(0, 0)])",
+  ".chain(&[])"
+ ],
+ [
+  "impassable-field",
+  "r.get(15)",
+  "r.get(14)"
+ ],
+ [
+  "impassable-word",
+  "eq_ignore_ascii_case(\"yes\")",
+  "eq_ignore_ascii_case(\"no\")"
+ ],
+ [
+  "impassable-first",
+  "    (0..11)\n        .filter(",
+  "    (1..11)\n        .filter("
+ ],
+ [
+  "impassable-last",
+  "mask | 1 << t)",
+  "mask | 1 << (t / 2))"
+ ],
+ [
+  "impassable-unused",
+  "self.blast_tiles_around(x, y, impassable_land(rules))",
+  "self.blast_tiles_around(x, y, 0)"
+ ],
+ [
+  "blast-swapped-axes",
+  "(out.cities_hit, out.fallout) = self.blast_tiles_around(x, y, impassable_land(rules));",
+  "(out.cities_hit, out.fallout) = self.blast_tiles_around(y, x, impassable_land(rules));"
+ ],
+ [
+  "plant-as-missile",
+  "self.detonate(rules, civ, x, y, false)",
+  "self.detonate(rules, civ, x, y, true)"
+ ],
+ [
+  "plant-palace",
+  "3 + usize::from(palace)",
+  "3"
+ ],
+ [
+  "plant-reprisal-government",
+  "const NO_REPRISAL_GOVERNMENT: u8 = 4;",
+  "const NO_REPRISAL_GOVERNMENT: u8 = 3;"
+ ],
+ [
+  "plant-veteran",
+  "{ 4 } else { 2 }",
+  "{ 2 } else { 4 }"
+ ],
+ [
+  "plant-war",
+  "const WAR: u32 = 0x2000;",
+  "const WAR: u32 = 0x1000;"
+ ]
+]

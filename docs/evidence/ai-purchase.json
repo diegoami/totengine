@@ -1,0 +1,34 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "rule": "C06",
+  "reference": "OpenCiv2 Cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6, docs/algorithms/C06-city-production-and-purchasing.md: an index, no address or text taken; the block was found by its gold limits 2500 and 2000 inside civ2.bak's production routine",
+  "command": "python3 tools/ai_purchase_check.py --report docs/evidence/ai-purchase.json --vectors docs/evidence/ai-purchase-vectors.txt",
+  "mutations": "docs/evidence/mutations/ai-purchase.json",
+  "routine": "0x4c6208 (city production), its block 0x4c821f..0x4c8b58",
+  "replacement_callees": {
+    "0x434d81": "production chooser: recorded, the case's item is built after it",
+    "0x487cfd/0x5537c9": "spaceship and space-race tests: the case's answers, recorded",
+    "0x4c8a79..0x4c8b58": "the ALMOSTWONDER notice (UI): recorded, skipped"
+  },
+  "cases": 2000,
+  "shares": {
+    "ALMOSTWONDER": 74,
+    "CHOOSE": 908,
+    "RACE": 228,
+    "SHIP": 228,
+    "gold unchanged": 1151,
+    "paid": 726,
+    "refunded": 123
+  },
+  "vectors_sha256": "b06d0f39b114e6423b9fb8aa1024054a2c8d0915294a24877641d2a5a32759e9",
+  "scope": "The block with a supplied frame, not the whole routine; the DefenderLost flag's clearing at 0x4c8b58 is outside it.",
+  "not_reached": [
+    "the producers of the landmass policy, the wonder counts and the humans' fewest and most",
+    "a power rank of 8, which divides by zero",
+    "wonder groups' numbering beyond the item's own"
+  ],
+  "uncertain": [
+    "the meaning of the bytes 0x607770 and 0x607771 beyond their use as civ numbers"
+  ]
+}

@@ -1,0 +1,222 @@
+[
+ [
+  "choose-defended",
+  "!self.defended || self.flags",
+  "self.defended || self.flags"
+ ],
+ [
+  "choose-lost",
+  "|| self.flags & DEFENDER_LOST != 0",
+  ""
+ ],
+ [
+  "policy-set",
+  "matches!(self.policy, 0 | 1 | 4)",
+  "matches!(self.policy, 0 | 1 | 3 | 4)"
+ ],
+ [
+  "policy-net",
+  "            && self.net != 0\n",
+  ""
+ ],
+ [
+  "policy-unit",
+  "            && self.item >= 0\n            && i32::from(item.role)",
+  "            && i32::from(item.role)"
+ ],
+ [
+  "policy-role",
+  "            && i32::from(item.role) == i32::from(self.policy)\n",
+  ""
+ ],
+ [
+  "policy-share",
+  "        {\n            budget = gold >> 6;\n        }",
+  "        {\n            budget = gold >> 5;\n        }"
+ ],
+ [
+  "wonder-none",
+  "own == 0 || own < fewest",
+  "own < fewest"
+ ],
+ [
+  "wonder-fewest",
+  "own == 0 || own < fewest",
+  "own == 0 || own <= fewest"
+ ],
+ [
+  "wonder-behind-share",
+  "own < fewest {\n                gold >> 6",
+  "own < fewest {\n                gold >> 7"
+ ],
+ [
+  "wonder-most",
+  "own <= most + 1",
+  "own <= most"
+ ],
+ [
+  "wonder-middle-share",
+  "                gold >> 7\n            } else {",
+  "                gold >> 6\n            } else {"
+ ],
+ [
+  "wonder-ahead-share",
+  "                gold >> 8",
+  "                gold >> 7"
+ ],
+ [
+  "wonder-rich",
+  "if gold >= 2500 {",
+  "if gold > 2500 {"
+ ],
+ [
+  "wonder-double",
+  "            if gold >= 2500 {\n                budget <<= 1;\n            }\n",
+  ""
+ ],
+ [
+  "space-first",
+  "= 36..40",
+  "= 37..40"
+ ],
+ [
+  "space-last",
+  "= 36..40",
+  "= 36..39"
+ ],
+ [
+  "space-ship",
+  "budget = gold >> 7;\n            }\n            if buyer.space_race",
+  "budget += gold >> 7;\n            }\n            if buyer.space_race"
+ ],
+ [
+  "space-ship-share",
+  "            if buyer.human_ship {\n                budget = gold >> 7;",
+  "            if buyer.human_ship {\n                budget = gold >> 6;"
+ ],
+ [
+  "space-race",
+  "            if buyer.space_race {\n                budget <<= 1;\n            }\n",
+  ""
+ ],
+ [
+  "unrest-flag",
+  "self.flags & DISORDER != 0 && improvement != 0",
+  "improvement != 0"
+ ],
+ [
+  "unrest-unit",
+  "self.flags & DISORDER != 0 && improvement != 0",
+  "self.flags & DISORDER != 0"
+ ],
+ [
+  "threatened-unit",
+  "self.asks_for_a_new_item() && self.item >= 0",
+  "self.asks_for_a_new_item()"
+ ],
+ [
+  "threatened",
+  "(unrest || threatened || improvement",
+  "(unrest || improvement"
+ ],
+ [
+  "palace",
+  " || improvement == PALACE)",
+  ")"
+ ],
+ [
+  "started",
+  "if started && (unrest",
+  "if (unrest"
+ ],
+ [
+  "trouble-share",
+  "            budget = gold >> 3;",
+  "            budget = gold >> 4;"
+ ],
+ [
+  "missile-active",
+  "self.item == NUCLEAR_MISSILE && item.active == 0",
+  "self.item == NUCLEAR_MISSILE"
+ ],
+ [
+  "missile-started",
+  "if started && self.item == NUCLEAR_MISSILE",
+  "if self.item == NUCLEAR_MISSILE"
+ ],
+ [
+  "missile-share",
+  "            budget = gold >> 4;",
+  "            budget = gold >> 3;"
+ ],
+ [
+  "rich-extra",
+  "if gold > 2000 {",
+  "if gold >= 2000 {"
+ ],
+ [
+  "rich-extra-share",
+  "gold >> 9",
+  "gold >> 8"
+ ],
+ [
+  "clamp-low",
+  "            .max(0)\n",
+  ""
+ ],
+ [
+  "clamp-order",
+  "            .max(0)\n            .min(needed - i32::from(self.stock));",
+  "            .min(needed - i32::from(self.stock))\n            .max(0);"
+ ],
+ [
+  "refund-tenth",
+  "* shields / 10)",
+  "* shields / 9)"
+ ],
+ [
+  "refund-rank",
+  "checked_div(8 - ",
+  "checked_div(9 - "
+ ],
+ [
+  "rival",
+  "if buyer.rival_gold < buyer.gold",
+  "if buyer.rival_gold <= buyer.gold"
+ ],
+ [
+  "refund-half",
+  "if buyer.gold >= 1000 {",
+  "if buyer.gold > 1000 {"
+ ],
+ [
+  "refund-none",
+  "if buyer.gold >= 2000 {",
+  "if buyer.gold > 2000 {"
+ ],
+ [
+  "pays",
+  "shields - refund",
+  "shields + refund"
+ ],
+ [
+  "almost-support",
+  "+ self.shields - self.support >= needed",
+  "+ self.shields >= needed"
+ ],
+ [
+  "almost-edge",
+  "self.support >= needed",
+  "self.support > needed"
+ ],
+ [
+  "almost-unbuilt",
+  "                && item.unbuilt,",
+  "                && true,"
+ ],
+ [
+  "almost-wonder",
+  "almost_wonder: self.improvement() >= FIRST_WONDER",
+  "almost_wonder: self.improvement() >= 1"
+ ]
+]

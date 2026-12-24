@@ -1,0 +1,483 @@
+{
+ "bounds": "synthetic single-player state; one map; 201 contexts with more maps left out",
+ "case": "W05-pressure",
+ "causes_of_the_differences": {
+  "different_with_a_blast": 0,
+  "equal_without_impassable_terrain_and_flags_0x82": 0,
+  "unexplained": 0
+ },
+ "classification": "verified-shared",
+ "comparisons": {
+  "engine_vs_tot": {
+   "actual": "tot",
+   "compared": 0,
+   "differing": 0,
+   "expected": "engine",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "unavailable"
+  },
+  "mge_vs_tot": {
+   "actual": "mge",
+   "compared": 149,
+   "differing": 0,
+   "expected": "tot",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "pass"
+  },
+  "specification_vs_mge": {
+   "actual": "mge",
+   "compared": 0,
+   "differing": 0,
+   "expected": "specification",
+   "fields_differing": {},
+   "first_difference": null,
+   "result": "unavailable"
+  }
+ },
+ "contexts": {
+  "count": 149,
+  "sha256": "4a6ec8ff31633c9db9775976ff49997dbd4eed2f932a9d967585c77c2618e658",
+  "shown": [
+   {
+    "actor": null,
+    "case": "update",
+    "context": 0,
+    "inputs": {
+     "current": 0,
+     "humans": 255,
+     "live": [
+      98,
+      0,
+      30,
+      40
+     ],
+     "maps": [
+      [
+       12,
+       2,
+       -3,
+       7
+      ]
+     ],
+     "plants": [
+      [
+       0,
+       1,
+       1
+      ]
+     ],
+     "quiet": 0
+    },
+    "mge": {
+     "events": "EVENT:0:0",
+     "live": [
+      0,
+      1,
+      0,
+      40
+     ]
+    },
+    "phase": "update",
+    "tot": {
+     "events": "EVENT:0:0",
+     "live": [
+      0,
+      1,
+      0,
+      40
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "update",
+    "context": 1,
+    "inputs": {
+     "current": 0,
+     "humans": 2,
+     "live": [
+      16,
+      1,
+      0,
+      8
+     ],
+     "maps": [
+      [
+       18,
+       -9,
+       11268,
+       12877
+      ]
+     ],
+     "plants": [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       1,
+       0
+      ]
+     ],
+     "quiet": 1
+    },
+    "mge": {
+     "events": "-",
+     "live": [
+      15,
+      1,
+      0,
+      8
+     ]
+    },
+    "phase": "update",
+    "tot": {
+     "events": "-",
+     "live": [
+      15,
+      1,
+      0,
+      8
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "update",
+    "context": 2,
+    "inputs": {
+     "current": 0,
+     "humans": 2,
+     "live": [
+      99,
+      3,
+      -3,
+      40
+     ],
+     "maps": [
+      [
+       13,
+       2,
+       2,
+       9
+      ]
+     ],
+     "plants": [
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       1,
+       1
+      ]
+     ],
+     "quiet": 0
+    },
+    "mge": {
+     "events": "EVENT:3:0",
+     "live": [
+      0,
+      4,
+      0,
+      40
+     ]
+    },
+    "phase": "update",
+    "tot": {
+     "events": "EVENT:3:0",
+     "live": [
+      0,
+      4,
+      0,
+      40
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "update",
+    "context": 3,
+    "inputs": {
+     "current": 0,
+     "humans": 14,
+     "live": [
+      17,
+      1,
+      -5,
+      2
+     ],
+     "maps": [
+      [
+       99,
+       3,
+       5,
+       0
+      ]
+     ],
+     "plants": [],
+     "quiet": 1
+    },
+    "mge": {
+     "events": "-",
+     "live": [
+      16,
+      1,
+      0,
+      2
+     ]
+    },
+    "phase": "update",
+    "tot": {
+     "events": "-",
+     "live": [
+      16,
+      1,
+      0,
+      2
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "update",
+    "context": 4,
+    "inputs": {
+     "current": 0,
+     "humans": 2,
+     "live": [
+      127,
+      1,
+      5,
+      15
+     ],
+     "maps": [
+      [
+       11,
+       0,
+       5,
+       8
+      ]
+     ],
+     "plants": [
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       1
+      ]
+     ],
+     "quiet": 0
+    },
+    "mge": {
+     "events": "EVENT:1:0",
+     "live": [
+      0,
+      2,
+      0,
+      15
+     ]
+    },
+    "phase": "update",
+    "tot": {
+     "events": "EVENT:1:0",
+     "live": [
+      0,
+      2,
+      0,
+      15
+     ]
+    },
+    "turn": null
+   },
+   {
+    "actor": null,
+    "case": "update",
+    "context": 5,
+    "inputs": {
+     "current": 0,
+     "humans": 255,
+     "live": [
+      127,
+      0,
+      2,
+      20
+     ],
+     "maps": [
+      [
+       99,
+       1,
+       1,
+       200
+      ]
+     ],
+     "plants": [
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       1
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       0,
+       0,
+       1
+      ],
+      [
+       0,
+       1,
+       1
+      ]
+     ],
+     "quiet": 1
+    },
+    "mge": {
+     "events": "EVENT:0:0",
+     "live": [
+      0,
+      1,
+      0,
+      20
+     ]
+    },
+    "phase": "update",
+    "tot": {
+     "events": "EVENT:0:0",
+     "live": [
+      0,
+      1,
+      0,
+      20
+     ]
+    },
+    "turn": null
+   }
+  ]
+ },
+ "engine_run": "crates/engine/src/pollution.rs, native_* tests, on the ToT side",
+ "executables": {
+  "mge": {
+   "file": "civ2.exe",
+   "sha256": "fc8af1925b0963530d8cfdf5f258f72c1d558818b2ff56040ec1478a8cf40c6b"
+  },
+  "tot": {
+   "file": "civ2.bak",
+   "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14"
+  }
+ },
+ "fields": [
+  "events",
+  "live"
+ ],
+ "initial_state": "synthetic, written into the mapped image of each executable",
+ "observation_boundary": "the routine's return",
+ "profile": {
+  "mge": "MGE 5.4.0f, Patch 3 (civ2.exe)",
+  "tot": "ToT 1.1 (civ2.bak, unpatched)"
+ },
+ "routines": {
+  "correspondence": "both disassemblies read side by side; MGE entry from the Cleanroom's appendix",
+  "mge": "0x486c2e",
+  "tot": "0x46fa3e"
+ },
+ "rule": {
+  "id": "W05",
+  "reference": "OpenCiv2 Cleanroom b7b57c01760528cb86d5df0bd1068bd4d31333c6"
+ },
+ "schema": "totengine-edition-case/1",
+ "sources": {
+  "engine": "engine-reading",
+  "mge": "native-probe",
+  "specification": "specification-text",
+  "tot": "native-probe"
+ },
+ "substitutions": [
+  "notices, views, redraws and the blast's animation: recorded",
+  "the terrain pass: recorded"
+ ],
+ "supplied_inputs": "the seed of the CRT rand(), where a routine draws",
+ "unknown": []
+}

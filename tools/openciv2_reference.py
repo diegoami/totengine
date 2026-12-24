@@ -11,10 +11,14 @@ ToTEngine (#776):
 
   python3 tools/openciv2_reference.py                      # both, as a table
   python3 tools/openciv2_reference.py --reference cleanroom --json
+  python3 tools/openciv2_reference.py --ensure cleanroom     # prints the path to use
   python3 tools/openciv2_reference.py --check-mge "$CIVMGE_HOME" [--control-exe DISC_CIV2_EXE] --out FILE
 
-Nothing here writes into a reference checkout: git is asked with
---no-optional-locks, so not even its index is touched. A checkout is resolved
+Nothing here writes into an existing reference checkout: git is asked with
+--no-optional-locks, so not even its index is touched. --ensure (used by
+tools/cloud_setup.sh) only creates a managed copy under references/ of the data
+directory when no checkout at the pin can be found, and moves only such a managed
+copy to the pin. A checkout is resolved
 from its variable, then from the directory beside this repository, then from
 references/ under the data directory. A revision other than the pin is reported,
 never corrected.
@@ -31,6 +35,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -227,6 +232,54 @@ def check_mge(root, reference, control_exe=None):
     return result
 
 
+def under(path, folder):
+    """True when path is folder or lies inside it."""
+    path, folder = os.path.realpath(path), os.path.realpath(folder)
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
+
+
+def ensure(name, env, log=print):
+    """(path or None, notes): a checkout of this reference at its pin, found or made."""
+    spec = REFERENCES[name]
+    managed_root = os.path.join(data_dir(env), 'references')
+    target = os.path.join(managed_root, spec['directory'])
+    notes = []
+    path, _source = locate(name, env)
+    if path and not under(path, target):
+        info = describe(path, name, env)
+        if info['status'] == 'at the pinned revision':
+            return path, notes
+        log('%s: %s is %s; the pin is %s' % (name, path, info['status'], spec['revision'][:12]))
+        notes.append('%s is not managed here and not at the pin, so it was left alone' % path)
+    path = target if os.path.isdir(os.path.join(target, '.git')) else None
+    if path:
+        info = describe(path, name, env)
+        if info['status'] == 'at the pinned revision':
+            return path, notes
+        if info.get('identity') != 'recognized':
+            return None, notes + ['%s is not recognized as this reference; it was left alone' % path]
+        if info['local_changes']:
+            return None, notes + ['the managed copy %s has local changes; it was left alone' % path]
+        fetch = git(path, 'fetch', '--quiet', 'origin')
+        moved = git(path, 'checkout', '--quiet', '--detach', spec['revision'])
+        if fetch[0] or moved[0] or describe(path, name, env)['status'] != 'at the pinned revision':
+            return None, notes + ['the managed copy %s could not be moved to the pin (no network?)' % path]
+        return path, notes + ['moved the managed copy %s to the pin' % path]
+    if os.path.lexists(target):
+        return None, notes + ['%s exists but is not a usable checkout; it was left alone' % target]
+    if shutil.which('git') is None:
+        return None, notes + ['git is not installed']
+    os.makedirs(managed_root, exist_ok=True)
+    log('%s: cloning %s at %s into references/' % (name, spec['url'], spec['revision'][:12]))
+    cloned = subprocess.run(['git', 'clone', '--quiet', spec['url'], target], capture_output=True, text=True)
+    moved = subprocess.run(['git', '--no-optional-locks', '-C', target, 'checkout', '--quiet', '--detach',
+                            spec['revision']], capture_output=True, text=True)
+    if cloned.returncode or moved.returncode or describe(target, name, env)['status'] != 'at the pinned revision':
+        shutil.rmtree(target, ignore_errors=True)
+        return None, notes + ['cloning %s failed (no network, or the repository moved)' % spec['url']]
+    return target, notes + ['cloned a managed copy under the data directory']
+
+
 def report(env, names):
     out = {'schema': SCHEMA, 'references': {}}
     for name in names:
@@ -265,10 +318,34 @@ def main(argv=None):
     ap.add_argument('--reference', action='append', choices=list(REFERENCES), help='fork or cleanroom; default: both')
     ap.add_argument('--json', action='store_true', help='machine-readable output')
     ap.add_argument('--check-mge', metavar='ROOT', help='compare an MGE installation with the Cleanroom citations')
+    ap.add_argument('--ensure', action='append', nargs='*', choices=list(REFERENCES), metavar='NAME',
+                    help='make a checkout at the pin available (prints its path); default: both')
     ap.add_argument('--control-exe', help='with --check-mge: a civ2.exe of another build, for contrast')
     ap.add_argument('--out', help='write the JSON record here (no absolute paths)')
     args = ap.parse_args(argv)
     env = dict(os.environ)
+    result = {}
+    if args.ensure is not None:
+        notes, status = [], 0
+        for name in [n for group in args.ensure for n in group] or list(REFERENCES):
+            path, found = ensure(name, env)
+            notes += ['%s: %s' % (name, n) for n in found]
+            if path:
+                info = describe(path, name, env)
+                result.setdefault('ensured', {})[name] = {'path': path, 'status': info['status']}
+                if info['status'] != 'at the pinned revision':
+                    status = 1
+            else:
+                status = 1
+        result['notes'] = notes
+        if args.json:
+            print(json.dumps(result, indent=2, sort_keys=True))
+        else:
+            for note in notes:
+                print('note: %s' % note)
+            for name, entry in result.get('ensured', {}).items():
+                print('%s\t%s\t%s' % (name, entry['status'], entry['path']))
+        return status
     if args.check_mge:
         cleanroom, _source = locate('cleanroom', env)
         if not cleanroom:

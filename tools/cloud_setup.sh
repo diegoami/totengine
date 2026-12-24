@@ -1,32 +1,46 @@
 #!/usr/bin/env bash
 # Cloud-session bootstrap for ToTEngine: restore the private fixtures (verified
-# archive), prepare the probe Python environment, write a sourceable env file
-# and run the golden smoke check. Idempotent: an already-complete fixture tree
-# and venv are reused. Never prints the rclone configuration or secrets and
-# never writes fixtures inside the checkout.
+# archives, described by docs/private-artifacts.json), prepare the probe Python
+# environment, bring the OpenCiv2 references to their pinned revisions, write a
+# sourceable env file and run the smoke checks. Idempotent: a complete tree, a
+# verified part and a venv are reused. Never prints the rclone configuration or
+# secrets and never writes fixtures inside a checkout.
+#
+#   bash tools/cloud_setup.sh              # Test of Time only (what it always did)
+#   bash tools/cloud_setup.sh mge          # Multiplayer Gold Edition only
+#   bash tools/cloud_setup.sh references   # the two OpenCiv2 checkouts at their pins
+#   bash tools/cloud_setup.sh all          # all three
+#   bash tools/cloud_setup.sh tot mge      # any list
+#
+# The editions stay apart: MGE needs nothing from ToT, the ToT golden check needs
+# nothing from MGE, and an explicit request for a missing edition fails by name.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+components=("$@")
+[[ ${#components[@]} -eq 0 ]] && components=(tot)
+chosen=()
+for c in "${components[@]}"; do
+    case "$c" in
+        all) chosen+=(tot mge references) ;;
+        tot|mge|references) chosen+=("$c") ;;
+        *) echo "cloud setup: unknown component '$c' (tot, mge, references or all)" >&2; exit 2 ;;
+    esac
+done
+has() { local c; for c in "${chosen[@]}"; do [[ "$c" == "$1" ]] && return 0; done; return 1; }
+
 root="${TOTENGINE_DATA_DIR:-$HOME/totengine-data}"
+# A CIVTOT_HOME that already holds the install and its disassembly keeps its place.
 if [[ -n "${CIVTOT_HOME:-}" && -s "$CIVTOT_HOME/civ2.bak" && -s "$(dirname "$CIVTOT_HOME")/t14/bak.asm" ]]; then
     root="$(dirname "$CIVTOT_HOME")"
 fi
 venv="${TOTENGINE_PROBES_VENV:-$HOME/totengine-probes}"
 envfile="${TOTENGINE_CLOUD_ENV_FILE:-$HOME/.config/totengine-cloud.env}"
+# An earlier run's variables (an edition or a reference not asked for now) are kept.
+if [[ -f "$envfile" ]]; then set +e; source "$envfile" 2>/dev/null; set -e; fi
 
-fixture_ok() {
-    local r="$1"
-    [[ -s "$r/CIVTOT/civ2.bak" && -s "$r/CIVTOT/civ2.exe" ]]
-    [[ -s "$r/CIVTOT/TOTPP.ini" && -d "$r/CIVTOT/Original" ]]
-    [[ -d "$r/CIVTOT/Scenario" && -s "$r/t14/bak.asm" ]]
-}
-
-if ! fixture_ok "$root"; then
-    if [[ -e "$root" ]]; then
-        echo "cloud setup: $root exists but is incomplete; remove it or set TOTENGINE_DATA_DIR to a new path" >&2
-        exit 1
-    fi
+if has tot || has mge; then
     if ! command -v rclone >/dev/null 2>&1; then
         if [[ -x "$HOME/.local/bin/rclone" ]]; then
             export PATH="$HOME/.local/bin:$PATH"
@@ -58,14 +72,71 @@ PY
             export PATH="$HOME/.local/bin:$PATH"
         fi
     fi
-    if [[ -z "${TOTENGINE_RCLONE_CONFIG:-}" ]] && ! rclone listremotes 2>/dev/null | grep -qx 'totengine-drive:'; then
-        echo "cloud setup: no TOTENGINE_RCLONE_CONFIG and no totengine-drive rclone remote; set the cloud environment secret or configure the fixture remote" >&2
-        exit 1
-    fi
-    bash tools/restore-private-fixtures.sh "$root"
+    editions=()
+    has tot && editions+=(tot)
+    has mge && editions+=(mge)
+    echo "cloud setup: restoring ${editions[*]} into $root"
+    python3 tools/restore_fixtures.py restore --editions "$(IFS=,; echo "${editions[*]}")" --data-root "$root"
 fi
 
-export CIVTOT_HOME="$root/CIVTOT"
+# What the identification says about each restored edition (and nothing more: files
+# being present does not show that the original game runs in this environment).
+summarize() {  # EDITION ROOT [STRICT]
+    python3 - "$1" "$2" "${3:-0}" <<'PY'
+import json, os, subprocess, sys
+edition, root, strict = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
+run = subprocess.run([sys.executable, 'tools/install_inventory.py', '--edition', edition, '--root', root,
+                      '--json'], capture_output=True, text=True)
+try:
+    info = json.loads(run.stdout)['editions'][edition][0]
+except (ValueError, KeyError, IndexError):
+    print('  %s: the inventory could not read %s' % (edition, root))
+    sys.exit(1)
+if info.get('status') != 'ok':
+    print('  %s: %s %s' % (edition, info.get('status'), '; '.join(info.get('notes', []) + info.get('warnings', []))))
+    sys.exit(1)
+for item in sorted(info['executables'].values(), key=lambda i: i['file']):
+    named = item.get('label') or 'UNRECOGNIZED (%s)' % '; '.join(item['evidence'][:2])
+    print('  %s %s: %s' % (edition, item['file'], named))
+    if strict and item['identity'] != 'recognized' and os.environ.get('CIVMGE_INVENTORY_STRICT', '1') != '0':
+        sys.exit(1)
+patch = info.get('runtime_patch')
+if patch:
+    print('  %s: the runtime executable keeps %s\'s code byte for byte: %s'
+          % (edition, patch['original'], 'yes' if patch['code_identical'] else 'NO'))
+target = info.get('cleanroom_target')
+if target:
+    print('  %s against the OpenCiv2 Cleanroom target: version %s, patch level %s, executable hash %s'
+          % (edition, *('matches' if target[k] else 'DIFFERS' for k in (
+              'version_string_matches', 'patch_level_matches', 'executable_sha256_matches'))))
+PY
+}
+
+failed=0
+tot_home=""
+if has tot || [[ -s "$root/CIVTOT/civ2.bak" ]]; then
+    if [[ -s "$root/CIVTOT/civ2.bak" ]]; then
+        tot_home="$root/CIVTOT"
+        export CIVTOT_HOME="$tot_home"
+        summarize tot "$tot_home" || failed=1
+    fi
+fi
+mge_home=""
+if has mge || [[ -s "$root/CIVMGE/civ2.exe" ]]; then
+    if [[ -s "$root/CIVMGE/civ2.exe" ]]; then
+        mge_home="$root/CIVMGE"
+        export CIVMGE_HOME="$mge_home"
+        summarize mge "$mge_home" 1 || failed=1
+        [[ -s "$root/CIVMGE-disc/civ2.exe" ]] && summarize mge "$root/CIVMGE-disc" 1 || failed=1
+    fi
+fi
+for c in "${chosen[@]}"; do
+    case "$c" in
+        tot) [[ -n "$tot_home" ]] || { echo "cloud setup: ToT was not restored" >&2; failed=1; } ;;
+        mge) [[ -n "$mge_home" ]] || { echo "cloud setup: MGE was not restored" >&2; failed=1; } ;;
+    esac
+done
+
 if [[ ! -x "$venv/bin/python" ]]; then
     python3 -m venv "$venv"
 fi
@@ -73,20 +144,41 @@ if ! "$venv/bin/python" -c 'import unicorn, capstone' >/dev/null 2>&1; then
     "$venv/bin/python" -m pip install --quiet --disable-pip-version-check unicorn capstone
 fi
 
+fork="${OPENCIV2_REFERENCE:-}"
+cleanroom="${OPENCIV2_CLEANROOM_REFERENCE:-}"
+if has references; then
+    echo "cloud setup: bringing the OpenCiv2 references to their pins"
+    set +e
+    ensured="$(python3 tools/openciv2_reference.py --ensure)"
+    [[ $? -eq 0 ]] || { echo "cloud setup: a reference is not at its pin (see above)" >&2; failed=1; }
+    set -e
+    while IFS=$'\t' read -r name status path; do
+        [[ "$name" == "fork" && "$status" == "at the pinned revision" ]] && fork="$path"
+        [[ "$name" == "cleanroom" && "$status" == "at the pinned revision" ]] && cleanroom="$path"
+    done <<< "$ensured"
+fi
+
 mkdir -p "$(dirname "$envfile")"
 umask 077
 {
-    printf 'export CIVTOT_HOME=%q\n' "$CIVTOT_HOME"
+    [[ -n "$tot_home" ]] && printf 'export CIVTOT_HOME=%q\n' "$tot_home"
+    [[ -n "$mge_home" ]] && printf 'export CIVMGE_HOME=%q\n' "$mge_home"
+    [[ -n "$fork" ]] && printf 'export OPENCIV2_REFERENCE=%q\n' "$fork"
+    [[ -n "$cleanroom" ]] && printf 'export OPENCIV2_CLEANROOM_REFERENCE=%q\n' "$cleanroom"
     printf 'export TOTENGINE_PROBES_VENV=%q\n' "$venv"
     printf 'export PATH=%q:"$PATH"\n' "$HOME/.local/bin"
 } > "$envfile"
 
-if [[ "${TOTENGINE_CLOUD_SKIP_GOLDEN:-0}" != 1 ]]; then
-    bash tools/golden.sh check >/dev/null
+if has tot && [[ -n "$tot_home" ]] && [[ "${TOTENGINE_CLOUD_SKIP_GOLDEN:-0}" != 1 ]]; then
+    bash tools/golden.sh check >/dev/null && echo "cloud setup: ToT golden check passed" || failed=1
 fi
 
-echo "cloud setup ready"
-echo "  CIVTOT_HOME=$CIVTOT_HOME"
+if [[ "$failed" == 1 ]]; then echo "cloud setup finished WITH PROBLEMS (see above)"; else echo "cloud setup ready"; fi
+echo "  CIVTOT_HOME=${tot_home:-<not restored: bash tools/cloud_setup.sh tot>}"
+echo "  CIVMGE_HOME=${mge_home:-<not restored: bash tools/cloud_setup.sh mge>}"
+echo "  OPENCIV2_REFERENCE=${fork:-<not at its pin: bash tools/cloud_setup.sh references>}"
+echo "  OPENCIV2_CLEANROOM_REFERENCE=${cleanroom:-<not at its pin: bash tools/cloud_setup.sh references>}"
 echo "  probe python=$venv/bin/python"
 echo "  env file=$envfile"
 echo "  source '$envfile' in each shell before native probes or golden checks"
+exit "$failed"

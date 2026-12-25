@@ -38,6 +38,28 @@
 //! the map on a walk's first need ([`crate::region::RegionCache::lazy`], engine
 //! policy), not read from the file.
 //!
+//! # When steps are free (#818)
+//!
+//! A railroad step costs nothing, so movement does not end a walk over
+//! railroads, and the finder does send units round in circles: near a coarse
+//! block's edge the next waypoint is behind the unit. The original walks the
+//! circle too. What ends it is a count in its move routine
+//! (`0x550cbb..0x550dc6`, record byte `+0x10`, 0 again when the unit is
+//! chosen or its turn starts): each step of the person at the screen on orders
+//! `0x0c` counts one, a step straight back sixteen, and at 48 the box
+//! `LONGMOVE`, "Continue moving unit?", comes up and the count starts again.
+//! "No" clears the orders; as long as the person says "Yes" the walk goes on
+//! for ever. `tools/goto_loop_check.py` runs whole turns: 324 walks, replayed
+//! step for step ([`WorldState::walk_goto`]). A computer civ's unit is never
+//! asked; its unit loop `0x51b414` spends its movement after the twenty-first
+//! run ([`crate::native_ai`]).
+//!
+//! **Engine policy:** no box is shown. The walk answers it: "No" when it has come back
+//! to a tile, else "Yes", so a long journey is not cut short and every walk ends.
+//! The `0x1c` variant, which the original does not count, is counted too. As
+//! above, the last direction is this walk's own: the first step is never one
+//! straight back, where the record byte `+0x0d` remembers an earlier order's.
+//!
 //! A caravan (role 7) whose step would enter its Go To city meets the
 //! Caravan Options menu first, as every step of the native move routine
 //! `0x54c69b` does (`0x54cf62`, [`crate::caravan`]; the routine's Go To
@@ -57,6 +79,7 @@
 //! Engine scope: Go To runs for human-owned units. The AI policies choose
 //! their own moves, and Go To bytes saved on AI units are left to them.
 
+use std::collections::BTreeSet;
 use tot_kit::Rules;
 
 use crate::movement::NEIGHBOURS;
@@ -68,6 +91,47 @@ use crate::WorldState;
 
 /// Go To orders (`0x0c`; the low nibble 12 also marks the `0x1c` variant).
 pub const GOTO: u8 = 0x0c;
+
+/// Go To steps after which the original asks "Continue moving unit?" (`0x550d4b`).
+const LONG_MOVE: u32 = 0x30;
+/// What a step straight back counts for besides itself (`0x550d2d`).
+const TURN_BACK: u32 = 0x0f;
+
+/// The original's count of a person's Go To steps in one turn (record byte `+0x10`,
+/// `0x550cbb..0x550dc6`): the only thing that ends a walk whose steps are free.
+#[derive(Clone, Copy, Debug, Default)]
+struct StepCount(u32);
+
+impl StepCount {
+    /// A step in `direction` after one in `last`: whether the box comes up,
+    /// which starts the count again whatever the answer.
+    fn step(&mut self, last: Option<u8>, direction: u8) -> bool {
+        self.0 += 1;
+        if last.is_some_and(|last| last ^ 4 == direction) {
+            self.0 += TURN_BACK;
+        }
+        let asks = self.0 >= LONG_MOVE;
+        if asks {
+            self.0 = 0;
+        }
+        asks
+    }
+}
+
+/// A step a Go To walk has just taken.
+struct WalkStep {
+    #[cfg_attr(not(test), allow(dead_code))]
+    direction: u8,
+    /// The original asks "Continue moving unit?" here.
+    asks: bool,
+    /// The walk has been twice on some tile by now.
+    came_back: bool,
+}
+
+/// The engine's answer to "Continue moving unit?" (true: go on).
+fn goes_on(step: &WalkStep) -> bool {
+    !(step.asks && step.came_back)
+}
 
 /// What one Go To step did, as `0x4a3369` sees it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -187,8 +251,27 @@ impl WorldState {
     /// time ([`step_orders`]). A step a zone of control refuses clears the
     /// orders, as `0x54c69b` does (true: the walk ended there); one that fails
     /// the partial-move roll keeps them, and the walk goes on next turn.
+    ///
+    /// Steps along a railroad are free, so movement alone does not end every
+    /// walk: where the original asks "Continue moving unit?" ([`StepCount`]),
+    /// a walk that has come back to a tile is over, and any other goes on
+    /// (engine policy). No tile comes twice without ending the walk at the
+    /// next box, so a walk is never longer than the map has tiles and 48 more.
     pub(crate) fn advance_goto(&mut self, rules: &Rules, unit: usize) -> bool {
+        self.walk_goto(rules, unit, &mut |step| goes_on(&step))
+    }
+
+    /// [`Self::advance_goto`], asking `go_on` after every step.
+    fn walk_goto(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        go_on: &mut dyn FnMut(WalkStep) -> bool,
+    ) -> bool {
         let civ = self.units[unit].owner;
+        let mut count = StepCount::default();
+        let mut been = BTreeSet::from([(self.units[unit].x, self.units[unit].y)]);
+        let mut came_back = false;
         let mut cache = PathCache::default();
         let mut regions = RegionCache::lazy();
         let mut last = None;
@@ -247,10 +330,20 @@ impl WorldState {
                 self.units[unit].orders = NONE;
                 return out.zone_refused;
             }
-            last = Some(direction);
+            let asks = count.step(last.replace(direction), direction);
             let Some(u) = self.units.get_mut(unit).filter(|u| u.id != 0) else {
                 break;
             };
+            came_back |= !been.insert((u.x, u.y));
+            if !go_on(WalkStep {
+                direction,
+                asks,
+                came_back,
+            }) {
+                // 0x550d73: "No" clears the orders.
+                u.orders = NONE;
+                break;
+            }
             let arrived = (u.x, u.y) == target;
             u.orders = step_orders(u.orders, StepOutcome::Moved { arrived });
             if arrived {
@@ -772,5 +865,308 @@ mod tests {
         w.start_goto(&rules, 1, 0, (8, 2)).unwrap();
         // Onto the road a full point, then a third a tile.
         assert_eq!((w.units[0].x, w.units[0].moves_left), (8, 0));
+    }
+
+    /// The probe's 50 x 34 world from its letters (`tools/goto_loop_check.py`), as
+    /// `region::tests` numbers landmasses: the connected parts of land and of ocean.
+    fn lettered(text: &str) -> WorldState {
+        let (sw, sh) = (25usize, 34usize);
+        let n = sw * sh;
+        assert_eq!(text.len(), n);
+        let mut w = world((2, 2));
+        (w.map.stored_w, w.map.stored_h) = (sw, sh);
+        let of = |f: fn(u8) -> u8| text.bytes().map(f).collect::<Vec<u8>>();
+        w.map.terrain = of(|c| match c {
+            b'o' => 10,
+            b'h' | b's' | b'H' => 4,
+            _ => 2,
+        });
+        w.map.improvements = of(|c| match c {
+            b'G' | b'H' => 0x30,
+            b'r' | b's' => 0x10,
+            _ => 0,
+        });
+        w.map.road = w.map.improvements.iter().map(|b| b & 0x10 != 0).collect();
+        w.map.rail = w.map.improvements.iter().map(|b| b & 0x20 != 0).collect();
+        for v in [&mut w.map.site_bits, &mut w.map.fertility] {
+            *v = vec![0; n];
+        }
+        w.map.landmass = vec![0; n];
+        w.map.visible = vec![0xff; n];
+        w.map.owner = vec![0x0f; n];
+        w.map.river = vec![false; n];
+        w.map.special = vec![false; n];
+        w.map.landmass_values = vec![0; 256];
+        w.map.huts_enabled = false;
+        for k in &mut w.map.known_improvements {
+            *k = vec![0; n];
+        }
+        let mut id = 0usize;
+        for start in 0..n {
+            if w.map.landmass[start] != 0 {
+                continue;
+            }
+            id += 1;
+            let mut open = vec![start];
+            w.map.landmass[start] = (id % 250 + 1) as u8;
+            while let Some(i) = open.pop() {
+                let y = i / sw;
+                let x = 2 * (i % sw) + y % 2;
+                for (dx, dy) in NEIGHBOURS {
+                    let Some((nx, ny)) = w.offset_tile(x as u16, y as u16, dx, dy) else {
+                        continue;
+                    };
+                    let j = w.map.stored_index(nx, ny).unwrap();
+                    if w.map.landmass[j] == 0
+                        && (w.map.terrain[j] == 10) == (w.map.terrain[start] == 10)
+                    {
+                        w.map.landmass[j] = (id % 250 + 1) as u8;
+                        open.push(j);
+                    }
+                }
+            }
+        }
+        w
+    }
+
+    /// The probe's unit type 20, a land unit of `moves`, over the native terrain costs. Type 2, which
+    /// the region distances walk with, is a copy of it there.
+    fn walker(moves: u32) -> Rules {
+        let like = |id: u8| format!("{id},0,0,{},0", 3 * moves);
+        crate::pathfinder::tests::rules(&[&like(20), &like(2)])
+    }
+
+    fn pair(field: &str) -> (u16, u16) {
+        let (x, y) = field.split_once(',').unwrap();
+        (x.parse().unwrap(), y.parse().unwrap())
+    }
+
+    /// Unit 0 becomes the probe's walker, on Go To orders.
+    fn on_the_way(w: &mut WorldState, from: (u16, u16), to: (u16, u16), left: u32) {
+        let u = &mut w.units[0];
+        (u.type_id, u.x, u.y, u.moves_left) = (20, from.0, from.1, left);
+        (u.orders, u.goto) = (GOTO, Some(to));
+    }
+
+    /// #818: whole walks of the original's own turn, step for step: where the box comes up,
+    /// what the answer does, and how the unit stands when it is over.
+    #[test]
+    fn native_go_to_loop_vectors() {
+        let mut map = String::new();
+        let (mut walks, mut asked, mut asked_in_circles) = (0, 0, 0);
+        for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f[0] == "map" {
+                map = f[2].to_string();
+                continue;
+            }
+            let moves: u32 = f[2].parse().unwrap();
+            let rules = walker(moves);
+            let mut w = lettered(&map);
+            let left = 3 * moves - f[3].parse::<u32>().unwrap();
+            on_the_way(&mut w, pair(f[0]), pair(f[1]), left);
+            w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
+            let mut answers = f[5].bytes();
+            let (mut steps, mut boxes, mut circles) = (String::new(), Vec::new(), false);
+            w.walk_goto(&rules, 0, &mut |step| {
+                steps += &step.direction.to_string();
+                assert!(steps.len() < 1000, "no end: {line}");
+                circles = step.came_back;
+                if !step.asks {
+                    return true;
+                }
+                boxes.push(steps.len().to_string());
+                answers.next() == Some(b'0')
+            });
+            let or_none = |s: String| if s.is_empty() { "-".into() } else { s };
+            let u = &w.units[0];
+            let spent = 3 * moves - u.moves_left;
+            assert_eq!(or_none(steps), f[6], "steps: {line}");
+            assert_eq!(or_none(boxes.join("+")), f[7], "boxes: {line}");
+            assert_eq!((u.x, u.y), pair(f[8]), "{line}");
+            assert_eq!(spent, f[9].parse::<u32>().unwrap().min(3 * moves), "{line}");
+            assert_eq!(format!("{:x}", u.orders), f[10], "{line}");
+            assert_eq!(
+                w.combat_rng.state(),
+                f[12].parse::<u32>().unwrap(),
+                "{line}"
+            );
+            walks += 1;
+            asked += usize::from(f[7] != "-");
+            asked_in_circles += usize::from(f[7] != "-" && circles);
+        }
+        // Both kinds of walk the box ends: in circles, and long without ever coming back.
+        assert_eq!((walks, asked, asked_in_circles), (324, 57, 25));
+    }
+
+    /// Run `work` on a thread of its own and fail if it is not done in time: a walk without end must
+    /// fail its test, not hang the suite (#818).
+    fn in_time<T: Send + 'static>(what: &str, work: impl FnOnce() -> T + Send + 'static) -> T {
+        let (done, wait) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = done.send(work());
+        });
+        wait.recv_timeout(std::time::Duration::from_secs(120))
+            .unwrap_or_else(|e| panic!("{what}: {e}"))
+    }
+
+    /// The probe's walks whose loop has `tiles` tiles: the map, and the start of the line.
+    fn native_loops(tiles: usize) -> Vec<(String, Vec<String>)> {
+        let mut map = "";
+        let mut found = Vec::new();
+        for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f[0] == "map" {
+                map = f[2];
+            } else if f[7] != "-" && f[6].len() > 2 * tiles {
+                let (steps, n) = (f[6].as_bytes(), f[6].len());
+                let period = (2..=n / 2).find(|p| steps[n - p..] == steps[n - 2 * p..n - p]);
+                let round = |axis: fn((i32, i32)) -> i32| -> i32 {
+                    let d = |c: &u8| axis(NEIGHBOURS[usize::from(c - b'0')]);
+                    steps[n - tiles..].iter().map(d).sum()
+                };
+                if period == Some(tiles) && round(|d| d.0) == 0 && round(|d| d.1) == 0 {
+                    found.push((map.to_string(), f.iter().map(|s| s.to_string()).collect()));
+                }
+            }
+        }
+        found
+    }
+
+    /// #818, the two-tile case and longer railroad loops, as the game meets them: a person's order,
+    /// and the order kept at the next turn's start. Both ended never before.
+    #[test]
+    fn a_persons_go_to_round_a_railroad_loop_ends() {
+        for tiles in [2, 3, 4, 8] {
+            let loops = native_loops(tiles);
+            assert!(!loops.is_empty(), "{tiles}");
+            for (map, f) in loops {
+                let what = format!("{tiles} tiles: {}", f.join(" "));
+                in_time(&what.clone(), move || {
+                    let moves = f[2].parse().unwrap();
+                    let (rules, to) = (walker(moves), pair(&f[1]));
+                    let mut ordered = lettered(&map);
+                    on_the_way(&mut ordered, pair(&f[0]), to, 3 * moves);
+                    let mut kept = ordered.clone();
+                    ordered.units[0].orders = NONE;
+                    ordered.start_goto(&rules, 1, 0, to).unwrap();
+                    assert!(kept.begin_civ_turn(&rules, 1));
+                    for w in [&ordered, &kept] {
+                        let u = &w.units[0];
+                        // Over, and the unit asks for orders with what it has left.
+                        assert_eq!((u.orders, u.goto), (NONE, Some(to)), "{what}");
+                        assert!(u.moves_left > 0 && (u.x, u.y) != to, "{what}");
+                    }
+                    assert_eq!(ordered.units[0].x, kept.units[0].x);
+                });
+            }
+        }
+    }
+
+    /// The bound itself, on every walk of the probe: a walk goes on past the box while each tile is new,
+    /// and ends at the first box after it came back to one.
+    #[test]
+    fn a_go_to_is_never_longer_than_the_map() {
+        let mut map = "";
+        let (mut past_the_box, mut in_circles) = (0, 0);
+        for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f[0] == "map" {
+                map = f[2];
+                continue;
+            }
+            let moves: u32 = f[2].parse().unwrap();
+            let rules = walker(moves);
+            let mut w = lettered(map);
+            on_the_way(&mut w, pair(f[0]), pair(f[1]), 3 * moves);
+            let (mut steps, mut boxes, mut over) = (0u32, 0, false);
+            w.walk_goto(&rules, 0, &mut |step| {
+                steps += 1;
+                assert!(!over && steps <= 850 + LONG_MOVE, "{line}");
+                boxes += u32::from(step.asks);
+                over = step.asks && step.came_back;
+                goes_on(&step)
+            });
+            past_the_box += usize::from(boxes > 0 && !over && steps > LONG_MOVE);
+            in_circles += usize::from(over);
+            assert!(!over || w.units[0].orders == NONE, "{line}");
+        }
+        assert!(past_the_box >= 20 && in_circles >= 20);
+    }
+
+    /// The count alone: a step, a step straight back, and the box at 48.
+    #[test]
+    fn the_box_comes_at_forty_eight() {
+        let boxes = |steps: &[u8]| -> Vec<usize> {
+            let (mut count, mut last) = (StepCount::default(), None);
+            let asks = |(i, &d): (usize, &u8)| count.step(last.replace(d), d).then_some(i + 1);
+            steps.iter().enumerate().filter_map(asks).collect()
+        };
+        assert_eq!(boxes(&[1; 100]), [48, 96]);
+        assert_eq!(boxes(&[7, 3, 7, 3, 7, 3, 7]), [4, 7]);
+        assert_eq!(
+            boxes(&[0, 2, 4, 6].repeat(12)),
+            [48],
+            "round a square is not straight back"
+        );
+    }
+
+    /// A computer civ's unit goes round the same loops: its unit loop spends the movement after the
+    /// twenty-first run (native: `goto-loop.json`, `computer`), and `builtin-1` walks no Go To at all.
+    #[test]
+    fn a_computer_units_go_to_round_a_railroad_loop_ends() {
+        for tiles in [2, 3, 8] {
+            let (map, f) = native_loops(tiles).swap_remove(0);
+            in_time("a computer civ's turn", move || {
+                let moves = f[2].parse().unwrap();
+                let (rules, from) = (walker(moves), pair(&f[0]));
+                let mut w = lettered(&map);
+                on_the_way(&mut w, from, pair(&f[1]), 3 * moves);
+                w.units[0].owner = 2;
+                w.begin_civ_turn(&rules, 2);
+                assert_eq!((w.units[0].x, w.units[0].y), from);
+                let mut visits = 0;
+                while w.run_unit_ai(&rules, None, 2) != crate::player::OrderResult::UnitAiDone {
+                    visits += 1;
+                    assert!(visits < 3);
+                }
+                assert_eq!((visits, w.units[0].moves_left), (1, 0), "{f:?}");
+            });
+        }
+    }
+
+    /// #818 as it was found: in Constantine the person's unit 180 has a standing Go To over railroads, and
+    /// civ 5's turn 4 never began. Only the person's turns run here (the opponents take minutes in a debug
+    /// build). Skips without the installation.
+    #[test]
+    fn constantines_standing_go_to_ends() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME") else {
+            eprintln!("skipping: CIVTOT_HOME not set");
+            return;
+        };
+        in_time("Const.scn", move || {
+            let folder = std::path::Path::new(&home).join("Scenario/ToT_Constantine");
+            let read = |name: &str| std::fs::read(folder.join(name)).unwrap();
+            let rules = tot_kit::parse_rules(&tot_kit::latin1(&read("Rules.txt")));
+            let mut w = crate::boot(&tot_kit::parse_sav(&read("Const.scn")).unwrap(), 1);
+            w.human_mask = 1 << 5;
+            let u = &w.units[180];
+            assert_eq!((u.owner, u.orders, u.goto), (5, GOTO, Some((134, 84))));
+            for _ in 0..8 {
+                w.start_turn(&rules);
+                w.turn_begun = 0;
+                assert!(w.begin_civ_turn(&rules, 5));
+            }
+            assert_eq!(w.units[180].orders, NONE);
+        });
     }
 }

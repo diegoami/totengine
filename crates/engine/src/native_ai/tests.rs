@@ -1064,9 +1064,7 @@ fn an_empty_rival_city_is_taken() {
 fn giving_up_spends_the_unit() {
     let (mut w, rules) = field(&[], 2);
     // An island of one tile.
-    for t in &mut w.map.terrain {
-        *t = 10;
-    }
+    w.map.terrain.fill(10);
     let here = w.map.stored_index(10, 10).unwrap();
     w.map.terrain[here] = 2;
     (w.units[0].orders, w.units[0].goto) = (crate::goto::GOTO, Some((20, 10)));

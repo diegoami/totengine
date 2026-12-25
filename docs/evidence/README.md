@@ -11313,6 +11313,12 @@ state of `rand`, both units' damage and veteran bits. **64 of 64 breakages kille
 differently. Improvement `0x11` is SDI Defense and `0x1b` SAM Missile Battery. In the city of record 0 the three buildings do nothing. Not reached: what follows the removal, an attack of 99 or more (a blast), game flag
 `0x10` clear, the word `0x6031be`, obsolete wonders, a person who attacks under a treaty, the messages.
 
+## Population loss after city defense (#824)
+
+The [battle population probe](../tracks/fragments/824.md) records 584 native
+contexts of population loss and city destruction after a defeated defender.
+Run `python3 tools/battle_city_loss_check.py --check` using unpatched ToT.
+
 ## Missile attacks on defended tiles (#823)
 
 The [battle missile report](../tracks/fragments/823.md) records the signed
@@ -11330,3 +11336,5 @@ Track E1b calls the strategy pass (`native_ai::strategy`); the golden was made a
 Track E4 driver preparation reuses four campaign witnesses from the composed Settler probe. The driver carries the wait byte through decisions, hands sites to the direction and Go To paths, and applies founding and joining after the AI state is attached. Generated Settlers use their existing policy and road-work pass. [E4 driver fragment](../tracks/fragments/E4-driver.md)
 
 Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.
+
+Track E8 composes the land diplomat role-6 decision inside the original unit AI. [The probe report](ai-diplomat-whole.json) records 12 directed surface inputs, live advisor results and five land exits. The Rust kernel replays the role boundary. The mission byte and full-function return are native observations.

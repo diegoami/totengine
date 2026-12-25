@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `battle-city-loss.json` | `crates/engine/src/combat.rs` | `native_battle_city_loss` | 12 |
 | `battle-missile-move.json` | `crates/engine/src/movement.rs` | `battle_missile` | 7 |
 | `battle-missile-strike.json` | `crates/engine/src/air.rs` | `battle_missile` | 6 |
 | `battle-missile-order.json` | `crates/engine/src/player.rs` | `battle_missile` | 2 |
@@ -50,6 +51,7 @@ when a later fix added breakages.
 | `unit-create.json` | `crates/engine/src/unit_create.rs` | `unit_create::` | 47 |
 | `ai-missile.json` | `crates/engine/src/ai_missile.rs` | `native_missile_launch_vectors` | 21 (2 survivors: `ai-missile-survivors.json`) |
 | `ai-diplomat.json` | `crates/engine/src/ai_diplomat.rs` | `native_diplomat_target_vectors` | 30 |
+| `ai-diplomat-whole.json` | `crates/engine/src/ai_diplomat.rs` | `diplomat_whole_land_replay` | 10 |
 | `ai-caravan.json` | `crates/engine/src/ai_caravan.rs` | `native_caravan_city_choice_vectors` | 39 |
 | `ai-caravan-whole.json` | `crates/engine/src/ai_caravan.rs` | `caravan_whole_land_replay` | 6 |
 | `ai-rest.json` | `crates/engine/src/ai_rest.rs` | `native_rest_head_vectors` | 20 |

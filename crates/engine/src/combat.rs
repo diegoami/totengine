@@ -887,6 +887,36 @@ impl crate::WorldState {
                 || (of_attacker & 1 != 0 || of_defender & 0x40 != 0) && of_attacker & 0x2000 == 0)
     }
 
+    /// `0x544739..0x5448c9`: a city whose defender just fell may lose a citizen.
+    fn city_after_defender_loss(
+        &mut self,
+        rules: &Rules,
+        attacker: &crate::Unit,
+        defender: &crate::Unit,
+    ) {
+        let Some(index) = self.city_at(defender.x, defender.y) else {
+            return;
+        };
+        let great_wall = self.has_active_wonder(rules, defender.owner, 6);
+        let protected_at_lowest_difficulty = self.difficulty == 0 && self.is_human(defender.owner);
+        let from_ocean =
+            self.map.terrain_at(attacker.x, attacker.y) == Some(crate::movement::OCEAN_TERRAIN);
+        let city = &mut self.cities[index];
+        city.flags |= 0x20;
+        if from_ocean || city.has_building(8) || great_wall || protected_at_lowest_difficulty {
+            return;
+        }
+        city.size = city.size.saturating_sub(1);
+        if city.size == 0 {
+            self.destroy_surface_city(rules, index);
+        } else {
+            // `0x42fa90`: the attacker learns the new size of the surviving city.
+            let civ = attacker.owner & 7;
+            city.known_to |= 1 << civ;
+            city.known_sizes[usize::from(civ)] = city.size as u8;
+        }
+    }
+
     /// `attacker_idx` attacks the enemy-held neighbouring tile (x, y).
     /// Returns `None` when the tile is not adjacent, holds nothing to
     /// attack, or the unit cannot attack (no
@@ -1013,6 +1043,9 @@ impl crate::WorldState {
         } as u16;
         self.units[loser].x = removed_coordinate;
         self.units[loser].y = removed_coordinate;
+        if o.attacker_won {
+            self.city_after_defender_loss(rules, &att, &def);
+        }
         Some(Battle {
             attacker: att,
             defender: def,
@@ -1067,6 +1100,8 @@ mod tests {
         w.map.rail = vec![false; n];
         w.map.improvements = vec![0; n];
         w.map.owner = vec![0xf; n];
+        w.map.fertility = vec![0; n];
+        w.map.site_bits = vec![0; n];
         w.game_flags = hex(f[4]) as u16;
         w.difficulty = f[5].parse().unwrap();
         w.human_mask = hex(f[6]) as u8;
@@ -1087,6 +1122,7 @@ mod tests {
             let city = &mut w.cities[v[0] as usize];
             (city.x, city.y, city.owner) = (v[1] as u16, v[2] as u16, v[3] as u16);
             (city.map_id, city.city_id, city.buildings) = (0, 1, [0; 5]);
+            city.size = 3;
             for b in built.split('/').filter(|b| *b != "-") {
                 let b: usize = b.parse().unwrap();
                 city.buildings[b / 8] |= 1 << (b % 8);
@@ -1114,6 +1150,79 @@ mod tests {
             })
             .collect();
         (rules, w, units, to)
+    }
+
+    #[test]
+    fn native_battle_city_loss() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let expiry = tot_kit::parse_rules("@CIVILIZE\nAdvance,0,0,nil,nil,0,0 ; CoL\n@ENDWONDER\nnil\nnil\nnil\nnil\nnil\nnil\nCoL\n");
+        for line in include_str!("../../../docs/evidence/battle-city-loss-vectors.txt")
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+        {
+            let (inputs, expected) = line.split_once(" -> ").unwrap();
+            let [direction, ocean, difficulty, humans, wall, expired, size, seed, cities, units] =
+                inputs
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .unwrap();
+            let (mut rules, mut world, _, target) = probe_battle(
+                &base,
+                [
+                    direction, "2", "0", "0", "10", difficulty, humans, "0", wall, cities, units,
+                ],
+            );
+            if expired == "1" {
+                rules.sections.extend(
+                    expiry
+                        .sections
+                        .iter()
+                        .map(|(name, section)| (name.clone(), section.clone())),
+                );
+                world.techs[3][0] = 1;
+            }
+            world.combat_rng = CrtRand::new(seed.parse().unwrap());
+            for i in 0..world.units.len() {
+                let u = &world.units[i];
+                world.units[i].moves_left =
+                    world.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
+            }
+            let origin = world.map.stored_index(10, 10).unwrap();
+            if ocean == "1" {
+                world.map.terrain[origin] = crate::movement::OCEAN_TERRAIN;
+            }
+            let tile = world.map.stored_index(target.0, target.1).unwrap();
+            world.map.improvements[tile] = 1;
+            world.city_counts = [0; 8];
+            for city in world.cities.iter().filter(|city| city.city_id != 0) {
+                world.city_counts[usize::from(city.owner)] += 1;
+            }
+            if size != "0" {
+                let city = &mut world.cities[1];
+                city.size = size.parse().unwrap();
+                city.flags = 0;
+                city.known_to = 1 << 2;
+                city.known_sizes[1] = 7;
+                world.map.improvements[tile] |= 2;
+            }
+            let battle = world.attack(&rules, 0, target.0, target.1).unwrap();
+            let city = world.cities.get(1).filter(|city| city.city_id != 0);
+            let got = format!(
+                "{} {} {} {} {} {} {} {} {} {}",
+                u8::from(battle.outcome.attacker_won),
+                u8::from(city.is_some()),
+                city.map_or(0, |city| city.size),
+                city.map_or(0, |city| city.flags),
+                city.map_or(0, |city| city.known_to),
+                city.map_or(0, |city| city.known_sizes[1]),
+                world.city_counts[2],
+                world.map.improvements[tile] & 3,
+                world.combat_rng.state(),
+                world.combat_rng.draws(),
+            );
+            assert_eq!(got, expected, "{inputs}");
+        }
     }
 
     /// The replay of `docs/evidence/battle-modifiers-vectors.txt` (`tools/battle_modifiers_check.py`): real

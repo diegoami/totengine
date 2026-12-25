@@ -128,6 +128,11 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 **Going on from here (2026-12-25):** current state, next tasks, owner's decisions in force and the way changes get in are in
 [`docs/handoff-2026-12-25.md`](docs/handoff-2026-12-25.md). Read it before starting work.
 
+**Population loss after city defense** (#824) follows the native battle rule
+in `WorldState::attack`. A city can lose one citizen after a defender falls
+to an attack launched from land. The [battle population probe](docs/tracks/fragments/824.md)
+records the protections, city removal and 584 replay cases.
+
 **Missile attacks on defended tiles** (#823) now detonate on legal attacks
 with a signed attack byte of at least 99 unless SDI Defense intercepts them. The
 move and battle probe, 121 native witnesses and replay are recorded in the
@@ -180,6 +185,8 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 **Computer purchases** (Track E7, #117): the generated `original-units-1` city loop applies C06's verified shield purchase after ordinary production and before support. Track X answers the purchase's emergency chooser call. See [E7](docs/tracks/fragments/E7.md) for admission and campaign evidence.
 
 **Composed land caravan decisions** (Track E8 evidence, #117): seven directed land role-7 inputs reach the original unit AI return. The Rust kernel replays the caravan role boundary. [E8](docs/tracks/fragments/E8.md) records the effects and the remaining work before runtime admission.
+
+**Composed land diplomat decisions** (Track E8 evidence, #117): the original unit AI reaches all five land role-6 exits on 12 directed surface inputs. The existing Rust diplomat kernel replays the role exit. [Land diplomat evidence](docs/tracks/fragments/E8-diplomat.md) records the cases, inputs and remaining runtime work.
 
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 

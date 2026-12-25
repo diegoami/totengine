@@ -5079,6 +5079,11 @@ The Rust replay matches all 1,536 synthetic single-map situations. The probe sup
 Eighteen additional native controls reached the eleven spaceship outcomes outside the Rust replay. `tools/original_production_eligibility_check.py --check docs/evidence` regenerates the report and vectors.
 The kernel has no gameplay caller.
 
+### Production ring, sales and airlift (track X slice 4, #119)
+
+[`original-production-effects.json`](original-production-effects.json) records 512 ring contexts and 1,024 post-defence contexts in unpatched ToT 1.1. The replay covers the ring gift, sales, airlift and interception order, and the city-slot value that reaches scoring.
+`tools/original_production_effects_check.py --check docs/evidence` regenerates both evidence files. The kernel reports effects without applying them to the simulation.
+
 ### Home improvement scores and weights (track X slice 5, #119)
 
 [`original-production-home.json`](original-production-home.json) records 1,317 native scoring contexts, 80 weighting controls and 24,785 eligible scores. The replay compares raw points, marks, weighted scores and both best choices.

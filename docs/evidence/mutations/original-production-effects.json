@@ -1,0 +1,337 @@
+[
+  [
+    "ring-positive-surplus",
+    "input.food_surplus == 0",
+    "input.food_surplus >= 0"
+  ],
+  [
+    "ring-deficit",
+    "input.food_surplus == 0",
+    "input.food_surplus <= 0"
+  ],
+  [
+    "ring-human-gift",
+    "&& !is_human(input.owner, input.human_mask)",
+    "&& is_human(input.owner, input.human_mask)"
+  ],
+  [
+    "ring-ignore-founder",
+    "&& input.city_flags & 0x40 == 0",
+    "&& input.city_flags & 0x40 <= 0x40"
+  ],
+  [
+    "ring-ignore-settlers",
+    "&& input.settlers == 0",
+    "&& input.settlers >= 0"
+  ],
+  [
+    "ring-ocean-terrain",
+    "if tile.terrain == 10 {",
+    "if tile.terrain == 9 {"
+  ],
+  [
+    "ring-worked-ocean-weight",
+    "if tile.worked { 4 } else { 1 }",
+    "if tile.worked { 3 } else { 1 }"
+  ],
+  [
+    "ring-unworked-ocean-weight",
+    "if tile.worked { 4 } else { 1 }",
+    "if tile.worked { 4 } else { 0 }"
+  ],
+  [
+    "ring-include-own-stack",
+    ".is_some_and(|owner| owner != input.owner)",
+    ".is_some_and(|owner| owner == input.owner)"
+  ],
+  [
+    "ring-stack-size",
+    "out.foreign_units += head.units;",
+    "out.foreign_units += head.units.min(1);"
+  ],
+  [
+    "ring-farmland-needs-both-bits",
+    "tile.improvements & 0x0c == 0x0c",
+    "tile.improvements & 0x0c != 0"
+  ],
+  [
+    "ring-irrigation-answer",
+    "&& tile.irrigation == 1",
+    "&& tile.irrigation == 0"
+  ],
+  [
+    "ring-terrain-rule-sign",
+    "&& tile.irrigation_rule < 0",
+    "&& tile.irrigation_rule >= 0"
+  ],
+  [
+    "ring-first-eligible-tile",
+    "candidate = Some((ring_slot, tile));",
+    "candidate.get_or_insert((ring_slot, tile));"
+  ],
+  [
+    "ring-resource-stops-only-on-plains",
+    "if tile.terrain == 1 && tile.resource {",
+    "if tile.resource {"
+  ],
+  [
+    "ring-stop-at-empty-plains",
+    "if tile.terrain == 1 && tile.resource {",
+    "if tile.terrain == 1 && !tile.resource {"
+  ],
+  [
+    "ring-ignore-known-tile",
+    "candidate.filter(|(_, t)| t.visible_to & input.human_mask == 0)",
+    "candidate"
+  ],
+  [
+    "ring-river-road",
+    "if tile.river { 4 } else { 0x14 }",
+    "if tile.river { 0x14 } else { 4 }"
+  ],
+  [
+    "ring-gift-preserves-surplus",
+    "out.food_surplus += 1;",
+    "out.food_surplus += 0;"
+  ],
+  [
+    "ring-port-distance",
+    "nearest_port_distance: input.nearest_port_distance,",
+    "nearest_port_distance: input.nearest_port_distance + 1,"
+  ],
+  [
+    "post-human-effects",
+    "if is_human(dest.owner, input.human_mask) {",
+    "if !is_human(dest.owner, input.human_mask) {"
+  ],
+  [
+    "sale-granary-wonder",
+    "(ReplacedBuilding::Granary, 0),",
+    "(ReplacedBuilding::Granary, 1),"
+  ],
+  [
+    "sale-research-lab-wonder",
+    "(ReplacedBuilding::ResearchLab, 26),",
+    "(ReplacedBuilding::ResearchLab, 27),"
+  ],
+  [
+    "sale-police-station-wonder",
+    "(ReplacedBuilding::PoliceStation, 21),",
+    "(ReplacedBuilding::PoliceStation, 22),"
+  ],
+  [
+    "sale-cathedral-wonder",
+    "(ReplacedBuilding::Cathedral, 10),",
+    "(ReplacedBuilding::Cathedral, 11),"
+  ],
+  [
+    "sale-absent-improvements",
+    "dest.buildings & (1 << building as u8) != 0",
+    "dest.buildings & (1 << building as u8) == 0"
+  ],
+  [
+    "sale-order",
+    "SALES.into_iter().zip(input.sale_costs)",
+    "SALES.into_iter().zip(input.sale_costs).rev()"
+  ],
+  [
+    "sale-in-unscaled-rows",
+    "i32::from(cost).wrapping_mul(input.shield_row)",
+    "i32::from(cost).wrapping_add(input.shield_row)"
+  ],
+  [
+    "sale-no-gold",
+    "out.treasury = out.treasury.wrapping_add(refund);",
+    "out.treasury = out.treasury.wrapping_sub(refund);"
+  ],
+  [
+    "sale-keep-building",
+    "out.destination_buildings &= !(1 << building as u8);",
+    "out.destination_buildings |= 1 << building as u8;"
+  ],
+  [
+    "lift-off-turn",
+    "input.current_civ == dest.owner &&",
+    "input.current_civ != dest.owner &&"
+  ],
+  [
+    "lift-policy-expand",
+    "dest.policy != 4 && dest.policy != 5",
+    "dest.policy <= 4 && dest.policy != 5"
+  ],
+  [
+    "lift-policy-grow",
+    "dest.policy != 4 && dest.policy != 5",
+    "dest.policy != 4 && dest.policy <= 5"
+  ],
+  [
+    "lift-unbuilt-airport",
+    "dest.buildings & AIRPORT != 0",
+    "dest.buildings & AIRPORT == 0"
+  ],
+  [
+    "lift-used-destination",
+    "dest.flags & AIRLIFT_USED == 0",
+    "dest.flags & AIRLIFT_USED != 0"
+  ],
+  [
+    "lift-used-source",
+    "city.flags & AIRLIFT_USED != 0",
+    "city.flags & AIRLIFT_USED == 0"
+  ],
+  [
+    "lift-unbuilt-source",
+    "city.buildings & AIRPORT == 0",
+    "city.buildings & AIRPORT != 0"
+  ],
+  [
+    "lift-foreign-source-city",
+    "|| city.owner != dest.owner",
+    "|| city.owner == dest.owner"
+  ],
+  [
+    "lift-hostile-neighbour",
+    "|| city.foreign_neighbour",
+    "|| !city.foreign_neighbour"
+  ],
+  [
+    "lift-same-region-needs-empty-defence",
+    "input.defender_shortage >= 2",
+    "input.defender_shortage >= 1"
+  ],
+  [
+    "lift-same-policy-elsewhere",
+    "city.policy != dest.policy",
+    "city.policy == dest.policy"
+  ],
+  [
+    "lift-expansion-minimum",
+    "if city.policy == 4 { 2 } else { 3 }",
+    "if city.policy == 4 { 3 } else { 3 }"
+  ],
+  [
+    "lift-other-source-minimum",
+    "if city.policy == 4 { 2 } else { 3 }",
+    "if city.policy == 4 { 2 } else { 2 }"
+  ],
+  [
+    "lift-two-defenders",
+    "stack.defenders < 2",
+    "stack.defenders < 1"
+  ],
+  [
+    "lift-role-match",
+    "i16::from(u.role) == i16::from(dest.policy)",
+    "i16::from(u.role) != i16::from(dest.policy)"
+  ],
+  [
+    "lift-last-unit",
+    "stack.members.iter().copied().find",
+    "stack.members.iter().rev().copied().find"
+  ],
+  [
+    "lift-try-next-source-without-match",
+    "out.airlift = Some(intercept(input, source, unit, distance, rng));\n        }\n        return;",
+    "out.airlift = Some(intercept(input, source, unit, distance, rng));\n            return;\n        }"
+  ],
+  [
+    "lift-drop-source-carry",
+    "out.comparison_city_slot = source;",
+    "out.comparison_city_slot = input.destination;"
+  ],
+  [
+    "lift-exhausted-source-carry",
+    "out.comparison_city_slot = input.cities.len();\n    for (source, city)",
+    "out.comparison_city_slot = input.destination;\n    for (source, city)"
+  ],
+  [
+    "intercept-only-fighters",
+    "if candidate.role != 3",
+    "if candidate.role != 0"
+  ],
+  [
+    "intercept-computer-fighters",
+    "|| !is_human(candidate.owner, input.human_mask)",
+    "|| is_human(candidate.owner, input.human_mask)"
+  ],
+  [
+    "intercept-at-peace",
+    "|| input.war_on_owner & (1 << candidate.owner) == 0",
+    "|| input.war_on_owner & (1 << candidate.owner) != 0"
+  ],
+  [
+    "intercept-movement-scale",
+    "candidate.movement / i32::from(input.movement_multiplier.get())",
+    "candidate.movement * i32::from(input.movement_multiplier.get())"
+  ],
+  [
+    "intercept-both-ends-required",
+    "reach < distance(fighter, input.destination) && reach < distance(fighter, source)",
+    "reach < distance(fighter, input.destination) || reach < distance(fighter, source)"
+  ],
+  [
+    "intercept-inclusive-range",
+    "reach < distance(fighter, input.destination) && reach < distance(fighter, source)",
+    "reach <= distance(fighter, input.destination) && reach <= distance(fighter, source)"
+  ],
+  [
+    "intercept-veteran-range",
+    "if candidate.flags & 0x2000 != 0 { 2 } else { 5 }",
+    "if candidate.flags & 0x2000 != 0 { 3 } else { 5 }"
+  ],
+  [
+    "intercept-regular-range",
+    "if candidate.flags & 0x2000 != 0 { 2 } else { 5 }",
+    "if candidate.flags & 0x2000 != 0 { 2 } else { 4 }"
+  ],
+  [
+    "intercept-ascending-slot-order",
+    "input.units.iter().enumerate()",
+    "input.units.iter().enumerate().rev()"
+  ],
+  [
+    "intercept-shot-down-roll",
+    "if value == 0 {",
+    "if value == 1 {"
+  ],
+  [
+    "intercept-keep-drawing-after-loss",
+    "notice = Some(AirliftNotice::ShotDown);\n            break;",
+    "notice = Some(AirliftNotice::ShotDown);\n            continue;"
+  ],
+  [
+    "intercept-no-survival-notice",
+    "notice = Some(AirliftNotice::SurvivedAttack);",
+    "notice = None;"
+  ],
+  [
+    "transporter-missing-building",
+    "dest.buildings & TRANSPORTER != 0",
+    "dest.buildings & TRANSPORTER == 0"
+  ],
+  [
+    "transporter-already-used",
+    "dest.flags & TRANSPORTER_USED == 0",
+    "dest.flags & TRANSPORTER_USED != 0"
+  ],
+  [
+    "transporter-drops-carry",
+    "out.transporter_scanned = true;\n            out.comparison_city_slot = input.cities.len();",
+    "out.transporter_scanned = true;\n            out.comparison_city_slot = input.destination;"
+  ],
+  [
+    "scope-network",
+    "if scope.network_game {",
+    "if scope.network_game && scope.several_maps {"
+  ],
+  [
+    "scope-several-maps",
+    "if scope.several_maps {",
+    "if scope.several_maps && scope.space_race {"
+  ],
+  [
+    "scope-space-race",
+    "if scope.space_race {",
+    "if scope.space_race && scope.network_game {"
+  ]
+]

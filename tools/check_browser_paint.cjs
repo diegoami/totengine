@@ -115,6 +115,21 @@ async function press(page, during) {
   await page.waitForTimeout(90);
   await page.mouse.up();
 }
+async function shortPress(page, during) {
+  // Keep the gesture below the drag threshold even on a slow runner.
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  try { await press(page, during); }
+  finally { await page.clock.resume(); }
+}
+async function holdPolls(page) {
+  const poll = gate();
+  await page.route("**/state", async (route) => {
+    await poll.wait;
+    await route.fallback();
+  });
+  return poll;
+}
 async function expectClicks(page, host, types) {
   await settle(page);
   assert.deepEqual(gameplay(host).map((p) => p.input.type), types,
@@ -372,7 +387,7 @@ const cases = {
     const { page, host } = await same(browser);
     await page.evaluate(() => { dispatchEvent(new Event("blur")); });
     await settle(page);
-    await press(page, () => page.evaluate(() => { dispatchEvent(new Event("focus")); }));
+    await shortPress(page, () => page.evaluate(() => { dispatchEvent(new Event("focus")); }));
     await page.waitForTimeout(50);
     await page.mouse.down({ clickCount: 2 });
     await page.mouse.up({ clickCount: 2 });
@@ -381,21 +396,16 @@ const cases = {
 
   async "a press survives a display answer"(browser) {
     const { page, host } = await same(browser);
-    await press(page, () => page.evaluate(() => { sendDisplay(); }));
+    await shortPress(page, () => page.evaluate(() => { sendDisplay(); }));
     await expectClicks(page, host, ["click"]);
   },
 
   async "a press survives a poll with an identical picture"(browser) {
     const { page, host } = await same(browser);
-    // Keep the physical click below the drag threshold even on a slow runner.
-    await page.clock.install();
-    await page.clock.pauseAt(new Date(Date.now() + 1000));
-    try {
-      await press(page, async () => {
-        host.state = { ...host.state, revision: host.state.revision + 1 };
-        await page.evaluate(() => refresh());
-      });
-    } finally { await page.clock.resume(); }
+    await shortPress(page, async () => {
+      host.state = { ...host.state, revision: host.state.revision + 1 };
+      await page.evaluate(() => refresh());
+    });
     await expectClicks(page, host, ["click"]);
   },
 
@@ -446,7 +456,7 @@ const cases = {
   async "a queued Enter confirms only the text it was pressed on"(browser) {
     for (const change of ["text", "focus", "nothing"]) {
       const { page, host } = await dialog(browser);
-      await page.locator("#entry").pressSequentially("alpha");
+      await page.locator("#entry").fill("alpha");
       await page.waitForFunction(() => !busy && paintedFrame.entry.value === "alpha");
       host.posts.length = 0;
       const held = gate();
@@ -492,8 +502,14 @@ const cases = {
   async "Enter between an answer and the waiting text confirms the whole text"(browser) {
     const { page, host } = await dialog(browser);
     const held = gate();
+    const poll = await holdPolls(page);
     host.hold = (body) => (body.input.value === "a" ? held.wait : null);
-    await page.locator("#entry").pressSequentially("alpha");
+    const first = page.waitForRequest((request) => request.url().endsWith("/input") &&
+      request.postDataJSON()?.input?.value === "a");
+    await page.locator("#entry").fill("a");
+    await first;
+    await page.locator("#entry").fill("alpha");
+    await page.waitForFunction(() => busy && editPending && entry.value === "alpha");
     await page.evaluate(() => {
       // Press at the first moment the page is free, or once all is sent.
       const timer = window.setTimeout;
@@ -506,6 +522,8 @@ const cases = {
     held.open();
     await settle(page);
     if (!host.confirmed.length) await page.locator("#entry").press("Enter");
+    await page.waitForFunction(() => !busy && pendingKey === null && !editPending);
+    poll.open();
     await settle(page);
     assert.deepEqual(host.confirmed, ["alpha"]);
   },
@@ -531,14 +549,19 @@ const cases = {
   async "text that never reached the host is not confirmed"(browser) {
     for (const act of ["Enter", "click"]) {
       const { page, host } = await dialog(browser, "old");
-      host.fail = (body) => body.input.type === "edit";
-      await page.locator("#entry").pressSequentially("er");
-      await page.waitForFunction(() => !busy && !editPending);
-      host.posts.length = 0;
-      if (act === "Enter") await page.locator("#entry").press("Enter");
-      else await page.mouse.click(54, 24);
-      await settle(page);
-      assert.deepEqual(gameplay(host), [], act + " acted on text the host does not have");
+      // Exercise the failed edit while its text is still visible. A normal
+      // poll can restore the host's older text before the confirmation.
+      const poll = await holdPolls(page);
+      try {
+        host.fail = (body) => body.input.type === "edit";
+        await page.locator("#entry").pressSequentially("er");
+        await page.waitForFunction(() => !busy && !editPending && textUnsent());
+        host.posts.length = 0;
+        if (act === "Enter") await page.locator("#entry").press("Enter");
+        else await page.mouse.click(54, 24);
+        await settle(page);
+        assert.deepEqual(gameplay(host), [], act + " acted on text the host does not have");
+      } finally { poll.open(); }
     }
   },
 

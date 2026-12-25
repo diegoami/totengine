@@ -17,12 +17,12 @@
     "explicit": 809,
     "following-city": 60,
     "keep": 21,
-    "notice-flag-write": 318,
+    "notice-flag-write": 321,
     "started-notice": 105,
     "supplied-chooser": 80,
     "switched-notice": 75,
     "true-chooser": 241,
-    "wonder-active-query": 175
+    "wonder-active-query": 178
   },
   "branch_ways": [
     98,
@@ -38,6 +38,6 @@
     "43571e->435724",
     "435782->4357b7"
   ],
-  "vectors_sha256": "9720fc60f8c3476ccb92da7477dab7a9df4bb7e91320cb0b1615463d9c2df575",
+  "vectors_sha256": "1e457e6295016a3cbbe1c47a3638e8fd92b16f1bd382c4d932b0cc4fa952801a",
   "boundary": "The original wrapper writes the compared fields. Baseline and authored-chooser calls run the original chooser. Directed chooser replies are supplied. Presentation routines are recorded stubs. The Rust replay uses oracle chooser replies and wonder-ownership answers."
 }

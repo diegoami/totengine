@@ -17,6 +17,8 @@
 //! (skips without `CIVTOT_HOME`).
 
 use std::collections::BTreeMap;
+use std::ops::{Deref, DerefMut};
+use std::sync::OnceLock;
 
 /// One `@SECTION`: parsed rows plus everything needed to re-emit the file
 /// byte-identically.
@@ -43,7 +45,42 @@ pub struct Rules {
     pub preamble: Vec<String>,
     /// Section names in original file order (emit follows this).
     pub order: Vec<String>,
-    pub sections: BTreeMap<String, Section>,
+    pub sections: RuleSections,
+}
+
+/// Parsed sections and the wonder expiry slots derived from them.
+#[derive(Clone, Default)]
+pub struct RuleSections {
+    sections: BTreeMap<String, Section>,
+    wonder_expiries: OnceLock<Vec<Option<usize>>>,
+}
+
+impl Deref for RuleSections {
+    type Target = BTreeMap<String, Section>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.sections
+    }
+}
+
+impl DerefMut for RuleSections {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        // A caller can edit either @CIVILIZE or @ENDWONDER through this map.
+        self.wonder_expiries.take();
+        &mut self.sections
+    }
+}
+
+impl PartialEq for RuleSections {
+    fn eq(&self, other: &Self) -> bool {
+        self.sections == other.sections
+    }
+}
+
+impl std::fmt::Debug for RuleSections {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.sections.fmt(f)
+    }
 }
 
 /// The original's fixed advance slot identifiers, slot 0..=99. They live in
@@ -477,10 +514,7 @@ impl Rules {
         let Some(s) = self.section("CIVILIZE") else {
             return Vec::new();
         };
-        s.rows
-            .iter()
-            .enumerate()
-            .filter(|(_, r)| !r.is_empty() && !r[0].trim().is_empty())
+        tech_rows(s)
             .map(|(i, r)| TechDef {
                 name: r[0].trim().to_string(),
                 abbrev: s
@@ -500,6 +534,59 @@ impl Rules {
                 ],
                 epoch: r.get(5).and_then(|f| f.trim().parse().ok()),
                 category: r.get(6).and_then(|f| f.trim().parse().ok()),
+            })
+            .collect()
+    }
+
+    /// Resolve a physical `@ENDWONDER` row to an advance slot. Resolve the
+    /// table once per rules, then discard it if the sections are edited.
+    pub fn wonder_expiry(&self, wonder: usize) -> Option<usize> {
+        self.sections
+            .wonder_expiries
+            .get_or_init(|| self.resolve_wonder_expiries())
+            .get(wonder)
+            .copied()
+            .flatten()
+    }
+
+    fn resolve_wonder_expiries(&self) -> Vec<Option<usize>> {
+        let (Some(advances), Some(expiries)) =
+            (self.section("CIVILIZE"), self.section("ENDWONDER"))
+        else {
+            return Vec::new();
+        };
+        let fixed = advances.rows.len() >= ADVANCE_IDS.len();
+        // Match the research tree's lookup, including its filtered tech rows
+        // and its use of row comments for short, synthetic rules.
+        let ids: Vec<_> = if fixed {
+            ADVANCE_IDS
+                .into_iter()
+                .take(tech_rows(advances).count())
+                .collect()
+        } else {
+            tech_rows(advances)
+                .map(|(i, _)| {
+                    advances
+                        .comments
+                        .get(i)
+                        .map_or("", String::as_str)
+                        .trim()
+                        .trim_start_matches('*')
+                })
+                .collect()
+        };
+        expiries
+            .rows
+            .iter()
+            .map(|row| {
+                let raw = row.first()?.trim();
+                ids.iter().position(|id| {
+                    if fixed {
+                        *id == raw
+                    } else {
+                        id.eq_ignore_ascii_case(raw)
+                    }
+                })
             })
             .collect()
     }
@@ -625,6 +712,14 @@ impl Rules {
             .map(|n| (n.as_str(), self.sections[n].rows.len()))
             .collect()
     }
+}
+
+fn tech_rows(section: &Section) -> impl Iterator<Item = (usize, &Vec<String>)> {
+    section
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| row.first().is_some_and(|name| !name.trim().is_empty()))
 }
 
 /// Parse Rules.txt text (CRLF or LF tolerant).

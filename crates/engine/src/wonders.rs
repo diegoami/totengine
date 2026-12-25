@@ -10,16 +10,9 @@ impl WorldState {
     pub fn active_wonder_city(&self, rules: &Rules, wonder: usize) -> Option<usize> {
         let index = usize::try_from(*self.wonders.get(wonder)?).ok()?;
         self.cities.get(index).filter(|c| c.city_id != 0)?;
-        let tree = TechTree::from_rules(rules);
-        if let Some(raw) = rules
-            .section("ENDWONDER")
-            .and_then(|s| s.rows.get(wonder))
-            .and_then(|r| r.first())
-        {
-            if let Some(tech) = tree.by_abbrev(raw) {
-                if tech != 89 && (1..8).any(|c| self.techs[c][tech / 8] & (1 << (tech % 8)) != 0) {
-                    return None;
-                }
+        if let Some(tech) = rules.wonder_expiry(wonder) {
+            if tech != 89 && (1..8).any(|c| self.techs[c][tech / 8] & (1 << (tech % 8)) != 0) {
+                return None;
             }
         }
         Some(index)
@@ -394,6 +387,88 @@ mod tests {
         assert_eq!(w.active_wonder_city(&rules, 0), None);
         w.wonders[0] = -2;
         assert_eq!(w.active_wonder_city(&rules, 0), None);
+    }
+
+    #[test]
+    fn wonder_expiry_tracks_scenario_events_and_changed_rules() {
+        use crate::effects::Applied;
+        use crate::events::{Ctx, EventEngine};
+
+        let technologies = "@CIVILIZE\nOne,1,0,nil,nil,0,0 ; One\nTwo,1,0,nil,nil,0,0 ; Two\n";
+        let mut rules = tot_kit::parse_rules(&format!("{technologies}@ENDWONDER\nOne\n"));
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.techs = [[0; 13]; 8];
+        w.wonders[0] = 1;
+        w.cities[1].city_id = 1;
+        let event_file = tot_kit::parse_events(
+            "@IF\nTURN\nturn=1\n@THEN\nGIVETECHNOLOGY\nreceiver=Testers\ntechnology=0\n@ENDIF\n\
+             @IF\nTURN\nturn=2\n@THEN\nTAKETECHNOLOGY\nwhom=Testers\ntechnology=0\n@ENDIF\n",
+        )
+        .unwrap();
+        let mut events = EventEngine::new(event_file);
+        let fire = |w: &mut WorldState, rules: &Rules, events: &mut EventEngine, turn| {
+            w.fire_event(
+                rules,
+                events,
+                "TURN",
+                &Ctx {
+                    turn: Some(turn),
+                    ..Ctx::default()
+                },
+            )
+        };
+
+        assert_eq!(w.active_wonder_city(&rules, 0), Some(1));
+        assert_eq!(
+            fire(&mut w, &rules, &mut events, 1)[0].1,
+            Applied::Advance { civ: 1, advance: 0 }
+        );
+        assert_eq!(w.active_wonder_city(&rules, 0), None);
+
+        let replacement = tot_kit::parse_rules(&format!("{technologies}@ENDWONDER\nTwo\n"));
+        assert_eq!(w.active_wonder_city(&replacement, 0), Some(1));
+        assert_eq!(w.active_wonder_city(&rules, 0), None);
+
+        rules.sections.get_mut("ENDWONDER").unwrap().rows[0][0] = "Two".into();
+        assert_eq!(w.active_wonder_city(&rules, 0), Some(1));
+        rules
+            .sections
+            .get_mut("CIVILIZE")
+            .unwrap()
+            .comments
+            .swap(0, 1);
+        assert_eq!(w.active_wonder_city(&rules, 0), None);
+
+        assert_eq!(
+            fire(&mut w, &rules, &mut events, 2)[0].1,
+            Applied::Taken {
+                civ: 1,
+                advances: vec![0]
+            }
+        );
+        assert_eq!(w.active_wonder_city(&rules, 0), Some(1));
+    }
+
+    #[test]
+    fn wonder_expiry_resolves_physical_rows_and_advance_slots() {
+        let short = tot_kit::parse_rules(
+            "@CIVILIZE\n,0,0,nil,nil,0,0 ; Ignored\nOne,0,0,nil,nil,0,0 ; *One\n\
+             @ENDWONDER\nnil ; Same name\noNE ; Same name\nIgnored\n",
+        );
+        assert_eq!(short.wonder_expiry(0), None);
+        assert_eq!(short.wonder_expiry(1), Some(0));
+        assert_eq!(short.wonder_expiry(2), None);
+        assert_eq!(short.wonder_expiry(3), None);
+
+        let fixed = tot_kit::parse_rules(&format!(
+            "@CIVILIZE\n{}@ENDWONDER\nAlp\nALP\nFoo\n",
+            "Renamed,0,0,nil,nil,0,0 ; Foo\n".repeat(100),
+        ));
+        let cold_clone = fixed.clone();
+        assert_eq!(fixed.wonder_expiry(0), Some(1));
+        assert_eq!(fixed.wonder_expiry(1), None);
+        assert_eq!(fixed.wonder_expiry(2), None);
+        assert_eq!(fixed, cold_clone);
     }
 
     #[test]

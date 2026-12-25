@@ -152,6 +152,13 @@ pub enum Entry {
     Finish,
 }
 
+/// A join's city slot and native size write. The dispatcher applies the size and removal together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CityJoin {
+    pub city: usize,
+    pub size: u8,
+}
+
 /// What a composed run did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Composed {
@@ -168,6 +175,8 @@ pub struct Composed {
     pub orders: u8,
     /// The routine's answer `-0xe8` (when it returns).
     pub answer: Option<i32>,
+    /// The size write and unit removal at the join exit, still to be applied.
+    pub join: Option<CityJoin>,
 }
 
 struct Run<'a, C> {
@@ -179,6 +188,7 @@ struct Run<'a, C> {
     rec: UnitRecord,
     trace: Vec<u32>,
     calls: Vec<String>,
+    join: Option<CityJoin>,
     ask: &'a mut C,
 }
 
@@ -419,10 +429,8 @@ impl<C: Callees> Run<'_, C> {
                 limit: self.inp.limit,
             },
         );
-        if let Some((slot, size)) = join.size_write {
-            if let Some(city) = self.world.cities.get_mut(slot) {
-                city.size = u16::from(size);
-            }
+        if let Some((city, size)) = join.size_write {
+            self.join = Some(CityJoin { city, size });
         }
         if let Some(city) = join.removed {
             self.calls.push(format!("rm:{}:1", self.unit));
@@ -833,6 +841,7 @@ impl WorldState {
             rec: record,
             trace: Vec::new(),
             calls: Vec::new(),
+            join: None,
             ask,
         };
         let stop = match at {
@@ -876,6 +885,7 @@ impl WorldState {
             writes: run.frame.writes,
             record: run.rec,
             answer,
+            join: run.join,
         }
     }
 }
@@ -1094,6 +1104,7 @@ mod tests {
                 goto: (rec[5] as i16, rec[6] as i16),
             };
             let entry = UnitAiFrame::new(frame_of(env["frame"]));
+            let before: Vec<u16> = w.cities.iter().skip(1).map(|c| c.size).collect();
             let got = w.unit_ai_from(
                 &rules,
                 mover,
@@ -1108,7 +1119,14 @@ mod tests {
                 [ask.defenders.len(), ask.odds.len(), ask.notes.len()],
                 "answers used by case {number}"
             );
-            let sizes: Vec<u16> = w.cities.iter().skip(1).map(|c| c.size).collect();
+            let mut sizes: Vec<u16> = w.cities.iter().skip(1).map(|c| c.size).collect();
+            assert_eq!(sizes, before, "city sizes before dispatch of case {number}");
+            if let Some(join) = got.join {
+                // Project the size byte written in the native run, whose removal was stubbed.
+                if let Some(size) = join.city.checked_sub(1).and_then(|i| sizes.get_mut(i)) {
+                    *size = u16::from(join.size);
+                }
+            }
 
             let want: Vec<&str> = outcome.split_whitespace().collect();
             let trace: Vec<u32> = want[1]
@@ -1134,6 +1152,11 @@ mod tests {
                 "record of case {number}"
             );
             assert_eq!(sizes, list::<u16>(want[4]), "city sizes of case {number}");
+            assert_eq!(
+                got.join.is_some(),
+                want[6].split('+').any(|call| call.starts_with("rm:")),
+                "pending join of case {number}"
+            );
             let answer = got.answer.map_or("-".to_string(), |a| a.to_string());
             assert_eq!(answer, want[5], "answer of case {number}");
             let calls = if got.calls.is_empty() {

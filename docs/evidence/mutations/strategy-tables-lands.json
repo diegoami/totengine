@@ -1,0 +1,342 @@
+[
+ [
+  "policy 0 kept",
+  "        self.t[civ].policy[0] = GROW;\n",
+  ""
+ ],
+ [
+  "policy 255 kept",
+  "        self.t[civ].policy[255] = GROW;\n",
+  ""
+ ],
+ [
+  "war with itself",
+  "(1..8).any(|o| o != civ && ",
+  "(1..8).any(|o| "
+ ],
+ [
+  "war with barbarians",
+  "let at_war = (1..8)",
+  "let at_war = (0..8)"
+ ],
+ [
+  "war bit",
+  "self.treaty(o) & WAR != 0",
+  "self.treaty(o) & HOSTILE != 0"
+ ],
+ [
+  "peace bit stays",
+  "*flags = *flags & !2 |",
+  "*flags = *flags |"
+ ],
+ [
+  "a computer in the lead",
+  "if self.human(first) && self",
+  "if self"
+ ],
+ [
+  "five cities in the lead",
+  "self.w.city_counts[first] > 4",
+  "self.w.city_counts[first] > 5"
+ ],
+ [
+  "four cities in the lead",
+  "self.w.city_counts[first] > 4",
+  "self.w.city_counts[first] >= 4"
+ ],
+ [
+  "turn 150",
+  "self.w.turn > 150",
+  "self.w.turn >= 150"
+ ],
+ [
+  "turn 151",
+  "self.w.turn > 150",
+  "self.w.turn > 151"
+ ],
+ [
+  "weakest instead of strongest",
+  "self.w.power_order[7]",
+  "self.w.power_order[0]"
+ ],
+ [
+  "option 4 ignored",
+  "if self.w.research_settings.flags & 4 != 0 {",
+  "if false {"
+ ],
+ [
+  "room of 7",
+  "let mut room = 6;",
+  "let mut room = 7;"
+ ],
+ [
+  "landmass 0 too",
+  "for land in 1..255 {",
+  "for land in 0..255 {"
+ ],
+ [
+  "landmass 254 left out",
+  "for land in 1..255 {",
+  "for land in 1..254 {"
+ ],
+ [
+  "islands without cities",
+  "if islands != 0 && i32",
+  "if i32"
+ ],
+ [
+  "more islands than land",
+  "i32::from(islands) >= self.f.land_cities",
+  "i32::from(islands) > self.f.land_cities"
+ ],
+ [
+  "civs without units",
+  "if military[o] == 0 || strength",
+  "if strength"
+ ],
+ [
+  "weak civs",
+  "strength[civ] >> 2 >= strength[o] && their_cities == 0",
+  "false"
+ ],
+ [
+  "weak civs, half",
+  "strength[civ] >> 2 >= strength[o]",
+  "strength[civ] >> 1 >= strength[o]"
+ ],
+ [
+  "weak civs, equal",
+  "strength[civ] >> 2 >= strength[o]",
+  "strength[civ] >> 2 > strength[o]"
+ ],
+ [
+  "weak civs with cities",
+  "&& their_cities == 0 {",
+  "{"
+ ],
+ [
+  "barbarians among the civs",
+  "for o in 1..8 {\n            let their_cities",
+  "for o in 0..8 {\n            let their_cities"
+ ],
+ [
+  "units not summed",
+  "            all_units += military[o];\n            all_cities += their_cities;\n            if o",
+  "            all_cities += their_cities;\n            if o"
+ ],
+ [
+  "cities not summed",
+  "            all_units += military[o];\n            all_cities += their_cities;\n            if o",
+  "            all_units += military[o];\n            if o"
+ ],
+ [
+  "hostility by war alone",
+  "self.w.ai_hostile(civ, o) || treaty & HOSTILE != 0 {",
+  "self.w.ai_hostile(civ, o) {"
+ ],
+ [
+  "hostility by the bit alone",
+  "self.w.ai_hostile(civ, o) || treaty & HOSTILE != 0 {",
+  "treaty & HOSTILE != 0 {"
+ ],
+ [
+  "their units at most our strength",
+  "military[o] < strength[civ] ||",
+  "military[o] <= strength[civ] ||"
+ ],
+ [
+  "our units at least their strength",
+  "|| military[civ] > strength[o] ||",
+  "|| military[civ] >= strength[o] ||"
+ ],
+ [
+  "our units ignored",
+  "|| military[civ] > strength[o] ||",
+  "||"
+ ],
+ [
+  "no foothold ignored",
+  "military[civ] > strength[o] || own_cities == 0 {",
+  "military[civ] > strength[o] {"
+ ],
+ [
+  "computers outgun",
+  "            if self.human(o)\n                && treaty",
+  "            if true\n                && treaty"
+ ],
+ [
+  "outgunned without a treaty",
+  "                && treaty & CEASE_FIRE_OR_PEACE != 0\n                && (",
+  "                && ("
+ ],
+ [
+  "outgunned, all our strength",
+  "(strength[civ] >> 1) + military[civ] < strength[o]",
+  "strength[civ] + military[civ] < strength[o]"
+ ],
+ [
+  "outgunned when equal",
+  "(strength[civ] >> 1) + military[civ] < strength[o]",
+  "(strength[civ] >> 1) + military[civ] <= strength[o]"
+ ],
+ [
+  "allies like the rest",
+  "            if treaty & ALLIED != 0 {",
+  "            if false {"
+ ],
+ [
+  "allies' units once",
+  "                all_units += military[o];\n                all_cities += their_cities;\n                continue;",
+  "                all_cities += their_cities;\n                continue;"
+ ],
+ [
+  "allies' cities once",
+  "                all_units += military[o];\n                all_cities += their_cities;\n                continue;",
+  "                all_units += military[o];\n                continue;"
+ ],
+ [
+  "city marks",
+  "marks |= if peace { 2 } else { 1 };",
+  "marks |= if peace { 1 } else { 2 };"
+ ],
+ [
+  "unit marks",
+  "marks |= if peace { 8 } else { 4 };",
+  "marks |= if peace { 4 } else { 8 };"
+ ],
+ [
+  "cease-fire is peace",
+  "let peace = treaty & PEACE != 0;",
+  "let peace = treaty & CEASE_FIRE_OR_PEACE != 0;"
+ ],
+ [
+  "barbarian cities",
+  "        if cities(self.w, 0) != 0 {\n            target = true;\n        }\n",
+  ""
+ ],
+ [
+  "old marks dropped",
+  "        marks |= self.w.ai_state.landmass_flags[civ][land];\n",
+  ""
+ ],
+ [
+  "crowded land like empty",
+  "let per_city = if marks != 0 {",
+  "let per_city = if false {"
+ ],
+ [
+  "empty land like crowded",
+  "let per_city = if marks != 0 {",
+  "let per_city = if true {"
+ ],
+ [
+  "one more tile",
+  "self.inputs.expansion + room + 1\n",
+  "self.inputs.expansion + room\n"
+ ],
+ [
+  "units against tiles",
+  "(military[civ] + all_units) * 2 >",
+  "(military[civ] + all_units) >"
+ ],
+ [
+  "units exactly fill",
+  "* 2 > i32::from(records.size[land])",
+  "* 2 >= i32::from(records.size[land])"
+ ],
+ [
+  "own units once",
+  "(military[civ] + all_units) * 2",
+  "all_units * 2"
+ ],
+ [
+  "own cities once",
+  "(own_cities + all_cities) * per_city",
+  "all_cities * per_city"
+ ],
+ [
+  "two tiles spare",
+  "* per_city + 2 >",
+  "* per_city >"
+ ],
+ [
+  "cities exactly fill",
+  "* per_city + 2 > i32",
+  "* per_city + 2 >= i32"
+ ],
+ [
+  "Map Making",
+  "const MAP_MAKING: usize = 46;",
+  "const MAP_MAKING: usize = 45;"
+ ],
+ [
+  "expansion without boats",
+  "if full && sails { EXPAND }",
+  "if full { EXPAND }"
+ ],
+ [
+  "barbarians have boats",
+  "let sails = civ != 0 && ",
+  "let sails = "
+ ],
+ [
+  "target ignored",
+  "        if target {\n            policy = ATTACK;\n        }\n",
+  ""
+ ],
+ [
+  "threat ignored",
+  "if threatened || outgunned {",
+  "if outgunned {"
+ ],
+ [
+  "outgunned ignored",
+  "if threatened || outgunned {",
+  "if threatened {"
+ ],
+ [
+  "threat mark",
+  "marks |= 0x10;",
+  ""
+ ],
+ [
+  "landing despite units",
+  "if military[civ] == 0 && own_cities == 0 && marks & 0xC != 8 {",
+  "if own_cities == 0 && marks & 0xC != 8 {"
+ ],
+ [
+  "landing despite cities",
+  "if military[civ] == 0 && own_cities == 0 && marks & 0xC != 8 {",
+  "if military[civ] == 0 && marks & 0xC != 8 {"
+ ],
+ [
+  "landing on friends",
+  "if military[civ] == 0 && own_cities == 0 && marks & 0xC != 8 {",
+  "if military[civ] == 0 && own_cities == 0 {"
+ ],
+ [
+  "asks every pass",
+  "if old != policy && !self.human(civ) {",
+  "if !self.human(civ) {"
+ ],
+ [
+  "people's cities asked",
+  "if old != policy && !self.human(civ) {",
+  "if old != policy {"
+ ],
+ [
+  "dead cities asked",
+  "                if city.city_id != 0\n                    && usize",
+  "                if usize"
+ ],
+ [
+  "foreign cities asked",
+  "                    && usize::from(city.owner) == civ\n                    && self",
+  "                    && self"
+ ],
+ [
+  "cities elsewhere asked",
+  "\n                    && self.sites.landmass(x, y, 0) == land",
+  ""
+ ]
+]

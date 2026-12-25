@@ -1,0 +1,62 @@
+[
+ [
+  "fewest from 98",
+  "([99u8; 4], [0u8; 4])",
+  "([98u8; 4], [0u8; 4])"
+ ],
+ [
+  "most from 1",
+  "([99u8; 4], [0u8; 4])",
+  "([99u8; 4], [1u8; 4])"
+ ],
+ [
+  "barbarians count",
+  "for civ in (1..8).filter",
+  "for civ in (0..8).filter"
+ ],
+ [
+  "civ 7 left out",
+  "for civ in (1..8).filter",
+  "for civ in (1..7).filter"
+ ],
+ [
+  "civ 1 left out",
+  "for civ in (1..8).filter",
+  "for civ in (2..8).filter"
+ ],
+ [
+  "computers count",
+  ".filter(|c| human_mask >> c & 1 != 0)",
+  ".filter(|_| human_mask != 0)"
+ ],
+ [
+  "computers instead",
+  ".filter(|c| human_mask >> c & 1 != 0)",
+  ".filter(|c| human_mask >> c & 1 == 0)"
+ ],
+ [
+  "last group left out",
+  "for group in 0..4",
+  "for group in 0..3"
+ ],
+ [
+  "fewest is most",
+  "fewest[group].min(",
+  "fewest[group].max("
+ ],
+ [
+  "most is fewest",
+  "most[group].max(",
+  "most[group].min("
+ ],
+ [
+  "most of the next civ",
+  "most[group].max(wonders[civ][group])",
+  "most[group].max(wonders[(civ + 1) % 8][group])"
+ ],
+ [
+  "answers swapped",
+  "    (fewest, most)\n",
+  "    (most, fewest)\n"
+ ]
+]

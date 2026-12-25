@@ -1,0 +1,87 @@
+[
+ [
+  "dead units",
+  "if unit.id == 0 || usize::from(unit.owner) != civ {",
+  "if usize::from(unit.owner) != civ {"
+ ],
+ [
+  "every civ's units",
+  "if unit.id == 0 || usize::from(unit.owner) != civ {",
+  "if unit.id == 0 {"
+ ],
+ [
+  "bit 0x80 kept",
+  "!(MARK_80 | MARK_FORTIFIED | MARK_FOUNDER)",
+  "!(MARK_FORTIFIED | MARK_FOUNDER)"
+ ],
+ [
+  "bit 0x100 kept",
+  "!(MARK_80 | MARK_FORTIFIED | MARK_FOUNDER)",
+  "!(MARK_80 | MARK_FOUNDER)"
+ ],
+ [
+  "bit 0x200 kept",
+  "!(MARK_80 | MARK_FORTIFIED | MARK_FOUNDER)",
+  "!(MARK_80 | MARK_FORTIFIED)"
+ ],
+ [
+  "role ignored",
+  "if self.types[usize::from(unit.type_id)].role != SETTLER {",
+  "if false {"
+ ],
+ [
+  "people like computers",
+  "if self.human(civ) {\n                self.marks",
+  "if false {\n                self.marks"
+ ],
+ [
+  "computers like people",
+  "if self.human(civ) {\n                self.marks",
+  "if true {\n                self.marks"
+ ],
+ [
+  "home ignored",
+  "            if home != NO_HOME {\n                continue;",
+  "            if false {\n                continue;"
+ ],
+ [
+  "settlers not counted",
+  "            self.f.settlers += 1;\n            let (x, y)",
+  "            let (x, y)"
+ ],
+ [
+  "mark at sea",
+  "            let Some(land) = self.landmass(x, y, 0) else {\n                continue;",
+  "            self.marks[u].flags |= MARK_FOUNDER;\n            let Some(land) = self.landmass(x, y, 0) else {\n                continue;"
+ ],
+ [
+  "no mark on land",
+  "            self.marks[u].flags |= MARK_FOUNDER;\n            self.f.founders[land] += 1;",
+  "            self.f.founders[land] += 1;"
+ ],
+ [
+  "not counted per landmass",
+  "            self.marks[u].flags |= MARK_FOUNDER;\n            self.f.founders[land] += 1;",
+  "            self.marks[u].flags |= MARK_FOUNDER;"
+ ],
+ [
+  "city 4 away",
+  "distance < 4 &&",
+  "distance <= 4 &&"
+ ],
+ [
+  "city 2 away",
+  "distance < 4 &&",
+  "distance < 3 &&"
+ ],
+ [
+  "anybody's city",
+  "distance < 4 && usize::from(city.owner) == civ",
+  "distance < 4"
+ ],
+ [
+  "other city flag",
+  "city.flags |= CITY_HAS_FOUNDER;\n                }\n            }\n        }",
+  "city.flags |= CITY_HAS_CARAVAN;\n                }\n            }\n        }"
+ ]
+]

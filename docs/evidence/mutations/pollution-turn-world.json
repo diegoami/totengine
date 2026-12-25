@@ -1,0 +1,27 @@
+[
+ [
+  "checksum-always",
+  "if self.warming.is_used() {",
+  "if true {"
+ ],
+ [
+  "checksum-never",
+  "if self.warming.is_used() {",
+  "if false {"
+ ],
+ [
+  "checksum-no-live",
+  "                .chain([&self.warming.live])\n",
+  ""
+ ],
+ [
+  "checksum-no-pressure",
+  "c.pressure, c.warmed, c.tally, c.polluted",
+  "0, c.warmed, c.tally, c.polluted"
+ ],
+ [
+  "checksum-no-tally",
+  "c.pressure, c.warmed, c.tally, c.polluted",
+  "c.pressure, c.warmed, 0, c.polluted"
+ ]
+]

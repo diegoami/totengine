@@ -16,11 +16,17 @@
 //! 5. **Terrain** `0x46f6a7`: coast becomes swamp or jungle, some of the rest dries out
 //!    ([`WorldState::warm_terrain`]).
 //!
-//! **Not called by the turn yet**: the counters have no place in the engine's saved state. Not
-//! ported: notices, view moves and redraws (reported in the results), the network messages and
+//! **In the turn** (`tools/pollution_turn_check.py`: whole city phases, round closes and loads of
+//! the original): [`WorldState::run_city_phase`] calls 1 to 3 and [`WorldState::run_turn`]'s round
+//! close calls 4 and 5, between the barbarian arrivals and the power ranking. The counters are
+//! [`WorldState::warming`]; the clean-up job and nuclear blasts change them too. The engine plays
+//! map 0 and keeps that map's counters only.
+//!
+//! Not ported: notices, view moves and redraws (reported in the results), the network messages and
 //! the blast's animation.
 use crate::yields::{RADIUS_DX, RADIUS_DY};
 use crate::{City, WorldState};
+use tot_kit::Rules;
 
 /// Tile bits (byte +1, `0x570f15`): a polluted tile is `& 0x82 == 0x80`; `0x02` marks a city, or with
 /// `0x40` or `0x80` an airbase or a transporter.
@@ -123,9 +129,22 @@ pub struct CityPollution {
     pub counted: u16,
 }
 
+/// The terrains the rules close to all units, bit `t` for terrain `t`: field 15 of the `@TERRAIN`
+/// row is `yes`, which the original keeps as -2 in the landing table (`0x66f8c6`, `0x5706e4`).
+pub(crate) fn impassable_land(rules: &Rules) -> u16 {
+    let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
+    (0..11)
+        .filter(|&t| {
+            rows.get(t)
+                .and_then(|r| r.get(15))
+                .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
+        })
+        .fold(0, |mask, t| mask | 1 << t)
+}
+
 impl WorldState {
     /// The pollution intensity of city `index` now; `None` for a dead slot.
-    pub fn pollution_intensity(&self, rules: &tot_kit::Rules, index: usize) -> Option<i32> {
+    pub fn pollution_intensity(&self, rules: &Rules, index: usize) -> Option<i32> {
         let city = self.cities.get(index).filter(|c| c.city_id != 0)?;
         let civ = (city.owner & 15) as u8;
         let output = self.city_output(rules, index);
@@ -296,7 +315,8 @@ impl WorldState {
 
     /// `0x4c11bd..0x4c1208` of the worker pass `0x4c109f`: the polluted tiles in the radius of
     /// city `index` that its civ has seen, when that civ is a computer's (0 otherwise). The
-    /// original adds this to [`Counters::tally`] at every worker pass of the city phase.
+    /// original adds this to [`Counters::tally`] at the worker pass of the city phase's second totals
+    /// pass; the later steps ask for totals only unforced, which runs none (`0x4c5289`).
     pub fn tally_pollution(&self, index: usize) -> u16 {
         let Some(city) = self.cities.get(index).filter(|c| c.city_id != 0) else {
             return 0;
@@ -374,21 +394,51 @@ impl WorldState {
             .sum()
     }
 
+    /// The city phase's pollution step for a human civ's city: [`WorldState::city_pollution`] with
+    /// this world's rules, its count added to the live counter. The city's own civ watches, and
+    /// the notices are on: a client filters them.
+    pub(crate) fn pollute_from_city(
+        &mut self,
+        rules: &Rules,
+        index: usize,
+        intensity: i32,
+    ) -> CityPollution {
+        let watch = Watch {
+            civ: (self.cities[index].owner & 7) as u8,
+            quiet: false,
+        };
+        let done = self.city_pollution(index, intensity, impassable_land(rules), watch, true);
+        self.count_pollution(done.counted);
+        done
+    }
+
+    /// New polluted tiles on the live counter `0x607662`.
+    pub(crate) fn count_pollution(&mut self, tiles: u16) {
+        let polluted = &mut self.warming.live.polluted;
+        *polluted = polluted.wrapping_add(tiles as i16);
+    }
+
+    /// The worker pass of a totals pass in the city phase, for a computer civ's city: its tally on
+    /// the live counter `0x607660`.
+    pub(crate) fn count_tally(&mut self, index: usize) {
+        let seen = self.tally_pollution(index);
+        let tally = &mut self.warming.live.tally;
+        *tally = tally.wrapping_add(seen as i16);
+    }
+
     /// `0x46fa3e` for this world: the pressure of every map, then the terrain of the played map
     /// (map 0, the only one the engine holds) when it warms. Returns the maps' steps and the
     /// tiles redrawn.
-    pub fn global_warming(
-        &mut self,
-        warming: &mut Warming,
-        watch: Watch,
-    ) -> (Vec<MapWarming>, Vec<(u16, u16)>) {
-        let mut solar = vec![0; warming.maps.len()];
+    pub fn global_warming(&mut self, watch: Watch) -> (Vec<MapWarming>, Vec<(u16, u16)>) {
+        let mut solar = vec![0; self.warming.maps.len()];
         for city in self.cities.iter().filter(|c| c.city_id != 0) {
             if let Some(count) = solar.get_mut(usize::from(city.map_id)) {
                 *count += i32::from(city.has_building(SOLAR_PLANT));
             }
         }
-        let steps = warming.update(self.human_mask.count_ones() as i32, &solar, watch.quiet);
+        let steps = self
+            .warming
+            .update(self.human_mask.count_ones() as i32, &solar, watch.quiet);
         let mut drawn = Vec::new();
         for severity in steps.iter().filter(|s| s.map == 0).filter_map(|s| s.warmed) {
             drawn = self.warm_terrain(severity, watch.civ);
@@ -437,6 +487,39 @@ impl Warming {
             current: 0,
             maps: vec![Counters::default(); maps.max(1)],
         }
+    }
+
+    /// The counters after the original loads a file (`0x45f132`, then `0x56fcb1`), for map 0. The
+    /// loader leaves the current map one past the last, so its closing switch to map 0 drops the
+    /// file's live copy and takes map 0's row, which the original writes at round closes only:
+    /// what changed since is lost. With four maps the dropped copy lands in the next tables' first
+    /// places, which are map 0's.
+    pub fn load(saved: &tot_kit::SavedWarming, maps: usize) -> Self {
+        let (pressure, mut warmed, mut tally, mut polluted) = saved.maps[0];
+        if maps == 4 {
+            // Each write lands one table further on: pressure[4] is warmed[0], and so on.
+            let live = saved.live;
+            warmed = live.0;
+            tally = tally & 0xff00 | u16::from(live.1);
+            polluted = live.2;
+        }
+        let mut loaded = Self::new(1);
+        loaded.live = Counters {
+            pressure: pressure as i8,
+            warmed: warmed as i8,
+            tally: tally as i16,
+            polluted: polluted as i16,
+        };
+        loaded.maps[0] = loaded.live;
+        loaded
+    }
+
+    /// Whether any counter was ever moved from 0 and is still there.
+    pub fn is_used(&self) -> bool {
+        self.maps
+            .iter()
+            .chain([&self.live])
+            .any(|c| *c != Counters::default())
     }
 
     /// The counters' part of the map switch `0x56e2c3`: the live copy goes to the map left. It
@@ -832,9 +915,10 @@ mod tests {
                 civ: num(&f, "observer") as u8,
                 quiet: f["quiet"] == "1",
             };
-            let (steps, drawn) = w.global_warming(&mut warming, watch);
+            w.warming = warming;
+            let (steps, drawn) = w.global_warming(watch);
             check_map(&before, &w, &o, line);
-            assert_eq!(warming.live, counters(o["live"]), "{line}");
+            assert_eq!(w.warming.live, counters(o["live"]), "{line}");
             let mut events = Vec::new();
             if let Some(severity) = steps[0].warmed {
                 events.push(format!("EVENT:{severity}:0"));
@@ -873,13 +957,369 @@ mod tests {
             quiet: true,
         };
         w.human_mask = 2;
-        let mut one = Warming::new(1);
-        (one.live.polluted, one.live.pressure) = (6, 11);
-        w.global_warming(&mut one, watch);
-        assert_eq!(one.live.pressure, 11); // 2 x 6 less one plant
+        w.warming = Warming::new(1);
+        (w.warming.live.polluted, w.warming.live.pressure) = (6, 11);
+        w.global_warming(watch);
+        assert_eq!(w.warming.live.pressure, 11); // 2 x 6 less one plant
         w.cities[i].city_id = 0;
-        w.global_warming(&mut one, watch);
-        assert_eq!(one.live.pressure, 12);
+        w.global_warming(watch);
+        assert_eq!(w.warming.live.pressure, 12);
         assert_eq!(w.pollution_intensity(&rules, i), None);
+    }
+
+    // ---- the turn: tools/pollution_turn_check.py ----
+
+    fn turn_contexts(kind: &str) -> Vec<(&'static str, Fields<'static>, Fields<'static>)> {
+        include_str!("../../../docs/evidence/pollution-turn-vectors.txt")
+            .lines()
+            .filter(|l| l.split(' ').next() == Some(kind))
+            .map(|l| {
+                let (input, output) = l.split_once(" -> ").unwrap();
+                (l, fields(input), fields(output))
+            })
+            .collect()
+    }
+
+    fn turn_rules() -> Rules {
+        tot_kit::parse_rules(include_str!(
+            "../../../docs/evidence/pollution-turn-rules.txt"
+        ))
+    }
+
+    /// The world of a `phase` or `round` context.
+    fn turn_world(base: &WorldState, f: &Fields) -> WorldState {
+        let mut w = base.clone();
+        let (stored_w, stored_h) = (10, 16);
+        let n = stored_w * stored_h;
+        let hex = |k: usize, d: usize| u8::from_str_radix(&f["tiles"][k..k + d], 16).unwrap();
+        let improvements: Vec<u8> = (0..n).map(|i| hex(4 * i + 1, 2)).collect();
+        w.game_flags = if f["flat"] == "1" { 0x8000 } else { 0 };
+        w.research_settings.flags = 0;
+        w.difficulty = num(f, "difficulty") as u8;
+        w.human_mask = num(f, "humans") as u8;
+        w.turn = num(f, "turn") as i16;
+        w.combat_rng = crate::combat::CrtRand::new(num(f, "seed") as u32);
+        (w.wonders, w.seed_word) = ([-1; 28], 0);
+        w.warming = Warming {
+            live: counters(f["live"]),
+            current: 0,
+            maps: vec![counters(f["row"])],
+        };
+        w.treasury = [1000; 8];
+        (w.science_rates, w.tax_rates) = ([1; 8], [9; 8]);
+        let blank = base.cities[0].clone();
+        let mut owner = vec![15; n];
+        w.cities = f["cities"]
+            .split('+')
+            .enumerate()
+            .map(|(i, c)| {
+                let v = list(c);
+                let mut city = blank.clone();
+                (city.city_id, city.map_id) = (1 + i as u32, 0);
+                (city.x, city.y) = (v[0] as u16, v[1] as u16);
+                (city.owner, city.size) = (v[2] as u16, v[3] as u16);
+                (city.flags, city.buildings) = (v[4] as u32, five(v[5]));
+                (city.worked, city.building, city.specialists) = (1 << 20, -39, 0);
+                (city.food_box, city.shield_box, city.route_count) = (0, 0, 0);
+                owner[v[1] as usize * stored_w + v[0] as usize / 2] = v[2] as u8;
+                city
+            })
+            .collect();
+        w.map = crate::MapState {
+            stored_w,
+            stored_h,
+            terrain: (0..n).map(|i| hex(4 * i, 1)).collect(),
+            landmass: vec![1; n],
+            landmass_values: vec![100; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![true; n],
+            river: vec![false; n],
+            road: improvements.iter().map(|b| b & 0x10 != 0).collect(),
+            rail: improvements.iter().map(|b| b & 0x20 != 0).collect(),
+            improvements,
+            visible: (0..n)
+                .map(|i| [0xff, 0xfd, 0xfb, 0][usize::from(hex(4 * i + 3, 1))])
+                .collect(),
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner,
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        w
+    }
+
+    /// The world of a `phase` context, with its governments, advances and research.
+    fn phase_world(base: &WorldState, f: &Fields) -> WorldState {
+        let mut w = turn_world(base, f);
+        let governments = list(f["governments"]);
+        w.governments = std::array::from_fn(|c| governments[c] as u8);
+        w.diplomacy = [[0; 8]; 8];
+        for (civ, bits) in f["techs"].split(',').enumerate() {
+            let bits: u128 = bits.parse().unwrap();
+            w.techs[civ] = bits.to_le_bytes()[..13].try_into().unwrap();
+            w.research[civ].acquired = num(f, "acquired") as u8;
+            w.research[civ].target = 1;
+            w.research[civ].progress = if f["learns"] == "1" { 30000 } else { 0 };
+        }
+        w
+    }
+
+    fn changed(a: &[u8], b: &[u8]) -> String {
+        let all: Vec<String> = a
+            .iter()
+            .zip(b)
+            .enumerate()
+            .filter(|(_, (a, b))| a != b)
+            .map(|(i, (_, b))| format!("{i}:{b}"))
+            .collect();
+        if all.is_empty() {
+            "-".into()
+        } else {
+            all.join(",")
+        }
+    }
+
+    /// Whole city phases: what is drawn, polluted, tallied and paid, and in which order.
+    #[test]
+    fn native_turn_city_phase_vectors() {
+        let (base, rules) = (base(), turn_rules());
+        let (mut melted, mut anarchy, mut found, mut tallied) = (0, 0, 0, 0);
+        let all = turn_contexts("phase");
+        assert_eq!(all.len(), 800);
+        for (line, f, o) in all {
+            let mut w = phase_world(&base, &f);
+            let before = w.clone();
+            let city = num(&f, "city") as usize;
+            let civ = usize::from(w.cities[city].owner);
+            let step = w
+                .run_city_phase(&rules, city, &mut Default::default())
+                .unwrap();
+            assert_eq!(w.warming.live, counters(o["live"]), "{line}");
+            assert_eq!(w.warming.maps, [counters(o["row"])], "{line}");
+            assert_eq!(i64::from(w.combat_rng.state()), num(&o, "rand"), "{line}");
+            let improvements = changed(&before.map.improvements, &w.map.improvements);
+            assert_eq!(improvements, o["imp"], "{line}");
+            assert_eq!(w.map.terrain, before.map.terrain, "{line}");
+            let sizes: Vec<i64> = w.cities.iter().map(|c| i64::from(c.size as u8)).collect();
+            assert_eq!(sizes, list(o["sizes"]), "{line}");
+            assert_eq!(i64::from(w.cities[city].flags & 1), num(&o, "flags"));
+            assert_eq!(w.cities[city].buildings, five(num(&o, "buildings")));
+            assert_eq!(i64::from(w.governments[civ]), num(&o, "government"));
+            // A computer civ also spends in its purchase phase, which the engine does not run (C06).
+            if w.human_mask >> civ & 1 != 0 {
+                assert_eq!(i64::from(w.treasury[civ]), num(&o, "treasury"), "{line}");
+            }
+            let discovered = step.discovery.is_some();
+            assert_eq!(discovered, o["discovery"] == "1", "{line}");
+            melted += usize::from(step.pollution.meltdown.is_some());
+            anarchy += usize::from(step.revolution);
+            found += usize::from(discovered);
+            tallied += usize::from(w.warming.live.tally != before.warming.live.tally);
+        }
+        assert!(
+            melted > 40 && anarchy > 30 && found > 50 && tallied > 200,
+            "{melted} {anarchy} {found} {tallied}"
+        );
+    }
+
+    /// The round close: the warming comes with the old turn number, and not before turn 1.
+    #[test]
+    fn native_turn_round_close_vectors() {
+        let (base, rules) = (base(), turn_rules());
+        let (mut start, mut warmed, mut feared) = (0, 0, 0);
+        let all = turn_contexts("round");
+        assert_eq!(all.len(), 300);
+        for (line, f, o) in all {
+            let mut w = turn_world(&base, &f);
+            let before = w.clone();
+            let sum = w.finish_round(&rules, None, Default::default(), true);
+            assert_eq!(i64::from(w.turn), num(&o, "turn"), "{line}");
+            assert_eq!(w.warming.live, counters(o["live"]), "{line}");
+            assert_eq!(w.warming.maps, [counters(o["row"])], "{line}");
+            assert_eq!(changed(&before.map.terrain, &w.map.terrain), o["ter"]);
+            let improvements = changed(&before.map.improvements, &w.map.improvements);
+            assert_eq!(improvements, o["imp"], "{line}");
+            assert_eq!(i64::from(w.combat_rng.state()), num(&o, "rand"), "{line}");
+            assert_eq!(sum.warming.is_empty(), before.turn == 0);
+            start += usize::from(before.turn == 0);
+            warmed += usize::from(sum.warming.iter().any(|m| m.warmed.is_some()));
+            let person = before.human_mask != 0;
+            feared += usize::from(person && sum.warming.iter().any(|m| m.feared));
+        }
+        assert!(
+            start > 30 && warmed > 40 && feared > 5,
+            "{start} {warmed} {feared}"
+        );
+    }
+
+    #[test]
+    fn native_turn_clean_up_vectors() {
+        let (base, rules) = (base(), turn_rules());
+        let mut cleaned = 0;
+        let all = turn_contexts("clean");
+        assert_eq!(all.len(), 200);
+        for (line, f, o) in all {
+            let mut w = base.clone();
+            w.warming.live = counters(f["live"]);
+            let mut unit = base_unit();
+            (unit.id, unit.type_id, unit.x, unit.y) = (1, 2, 1, 1);
+            unit.work = num(&f, "work") as u8;
+            w.units = vec![unit];
+            let i = w.map.stored_index(1, 1).unwrap();
+            w.map.terrain[i] = num(&f, "terrain") as u8;
+            w.map.improvements[i] = num(&f, "improvement") as u8;
+            w.work_terrain_job(&rules, 0, crate::terrain_work::POLLUTION);
+            assert_eq!(w.warming.live, counters(o["live"]), "{line}");
+            let now = i64::from(w.map.improvements[i]);
+            assert_eq!(now, num(&o, "improvement"), "{line}");
+            assert_eq!(i64::from(w.units[0].orders), num(&o, "orders"), "{line}");
+            cleaned += usize::from(w.warming.live != counters(f["live"]));
+        }
+        assert!(cleaned > 40, "{cleaned}");
+        // Another finished job on a polluted tile leaves the counter alone.
+        let mut w = base.clone();
+        let mut unit = base_unit();
+        (unit.id, unit.type_id, unit.x, unit.y, unit.work) = (1, 2, 1, 1, 100);
+        w.units = vec![unit];
+        let i = w.map.stored_index(1, 1).unwrap();
+        w.map.improvements[i] = POLLUTION;
+        w.work_terrain_job(&rules, 0, crate::terrain_work::ROAD);
+        assert_eq!(w.map.improvements[i], POLLUTION | 0x10);
+        assert!(!w.warming.is_used());
+    }
+
+    #[test]
+    fn native_turn_load_vectors() {
+        let all = turn_contexts("load");
+        assert_eq!(all.len(), 200);
+        let row = |text: &str| {
+            let v = list(text);
+            (v[0] as u8, v[1] as u8, v[2] as u16, v[3] as u16)
+        };
+        for (line, f, o) in all {
+            let rows: Vec<_> = f["rows"].split(';').map(row).collect();
+            let saved = tot_kit::SavedWarming {
+                live: row(f["live"]),
+                maps: rows.try_into().unwrap(),
+            };
+            let loaded = Warming::load(&saved, num(&f, "maps") as usize);
+            let c = loaded.live;
+            let got = (
+                c.pressure as u8,
+                c.warmed as u8,
+                c.tally as u16,
+                c.polluted as u16,
+            );
+            assert_eq!(got, row(o["live"]), "{line}");
+            assert_eq!((loaded.current, loaded.maps), (0, vec![c]), "{line}");
+        }
+    }
+
+    /// The score reads the per-map rows, which the round close writes, not the live copy.
+    #[test]
+    fn native_turn_score_vectors() {
+        let (base, rules) = (base(), turn_rules());
+        let all = turn_contexts("score");
+        assert_eq!(all.len(), 100);
+        for (line, f, o) in all {
+            let mut w = base.clone();
+            w.warming.live = counters(f["live"]);
+            w.warming.maps = f["rows"].split(';').map(counters).collect();
+            let inputs = crate::victory::score_inputs(&w, &rules, 1, 0);
+            let score = crate::victory::final_score(&inputs);
+            assert_eq!(i64::from(score.pollution), num(&o, "pollution"), "{line}");
+        }
+    }
+
+    /// The first `phase` world whose city melts its reactor, with that city alone: civ 1 is a
+    /// person's, in disorder, with clean counters.
+    fn reactor_world(rules: &Rules) -> WorldState {
+        let base = base();
+        for (_, f, o) in turn_contexts("phase") {
+            if o["sizes"] == "-" || f["humans"] != "2" || o["government"] == "0" {
+                continue;
+            }
+            let mut w = phase_world(&base, &f);
+            let city = num(&f, "city") as usize;
+            w.cities = vec![w.cities[city].clone()];
+            w.warming = Warming::new(1);
+            let mut after = w.clone();
+            let step = after.run_city_phase(rules, 0, &mut Default::default());
+            if step.unwrap().pollution.meltdown.is_some() {
+                return w;
+            }
+        }
+        panic!("no reactor melts");
+    }
+
+    /// The summary names what happened, the counters move, and only a person's game draws.
+    #[test]
+    fn a_round_pollutes_for_a_person_and_never_for_computer_civs() {
+        let rules = turn_rules();
+        let start = reactor_world(&rules);
+        let draws = start.combat_rng.draws();
+        let mut w = start.clone();
+        let sum = w.run_turn(&rules, None);
+        assert_eq!(sum.pollution.len(), 1);
+        let (city, done) = &sum.pollution[0];
+        assert!(*city == 0 && done.meltdown.is_some() && done.counted > 0);
+        assert_eq!(w.warming.maps[0].polluted, done.counted as i16);
+        assert_eq!(sum.warming.len(), 1);
+        assert!(w.combat_rng.draws() > draws);
+
+        let mut w = start.clone();
+        w.human_mask = 0;
+        let sum = w.run_turn(&rules, None);
+        assert!(sum.pollution.is_empty());
+        assert_eq!(w.combat_rng.draws(), draws);
+        assert_eq!(w.warming.live.polluted, 0);
+    }
+
+    /// The staged scenario rounds call their own entry: no draw, no pollution (#23).
+    #[test]
+    fn the_staged_rounds_keep_the_pass_without_pollution() {
+        let rules = turn_rules();
+        let mut w = reactor_world(&rules);
+        let before = w.clone();
+        let mut sum = Default::default();
+        for civ in 0..8 {
+            w.run_civ_city_phases(&rules, civ, &mut Default::default(), &mut sum);
+        }
+        assert!(sum.pollution.is_empty() && !w.warming.is_used());
+        assert_eq!(w.combat_rng.state(), before.combat_rng.state());
+        assert_eq!(w.map, before.map);
+        // Nor does a computer civ's city tally there.
+        w.human_mask = 0;
+        assert!(w.tally_pollution(0) > 0);
+        w.run_civ_city_phases(&rules, 1, &mut Default::default(), &mut sum);
+        assert!(!w.warming.is_used());
+    }
+
+    /// Counters that were never used leave the fingerprint alone; each used one changes it.
+    #[test]
+    fn only_used_counters_enter_the_fingerprint() {
+        let plain = base();
+        assert!(!plain.warming.is_used());
+        let mut seen = vec![plain.checksum()];
+        let mut two_maps = plain.clone();
+        two_maps.warming = Warming::new(2);
+        assert_eq!(two_maps.checksum(), seen[0]);
+        let edits: [fn(&mut Counters); 4] = [
+            |c| c.pressure = 1,
+            |c| c.warmed = 1,
+            |c| c.tally = 1,
+            |c| c.polluted = 1,
+        ];
+        for edit in edits {
+            let (mut live, mut row) = (plain.clone(), plain.clone());
+            edit(&mut live.warming.live);
+            edit(&mut row.warming.maps[0]);
+            seen.extend([live.checksum(), row.checksum()]);
+        }
+        seen.sort_unstable();
+        seen.dedup();
+        assert_eq!(seen.len(), 9);
     }
 }

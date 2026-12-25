@@ -665,6 +665,15 @@ impl Default for SavedAiState {
     }
 }
 
+/// The pollution and warming counters as the file holds them: pressure, times warmed, the
+/// computer cities' tally and the polluted tiles (save @690..696 and @984..1008).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SavedWarming {
+    /// The live copy @690. The original's loader drops it for map 0's row.
+    pub live: (u8, u8, u16, u16),
+    pub maps: [(u8, u8, u16, u16); 4],
+}
+
 /// A parsed `0x32` (or `0x33`-front) save/scenario. See the module docs
 /// for the layout and the evidence trail.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -715,6 +724,9 @@ pub struct SaveFile {
     pub civs_mask: u8,
     /// Game block @689 — rivals count (§RG-1).
     pub rivals: u8,
+    /// Pollution and warming counters of the four map slots (RAM 0x607784, 0x607788, 0x60778c,
+    /// 0x607794; `tools/pollution_turn_check.py`, kind `load`).
+    pub warming: SavedWarming,
     /// 28 wonders: −1 unbuilt, −2 destroyed, else the **city index** that
     /// holds it (ROMFALL: 33 = Memphis, 0 = Roma; evidence §T1-6; the
     /// combat and tile-yield code index cities with it).
@@ -802,6 +814,19 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     let barbarian_level = data[685];
     let civs_mask = data[686];
     let rivals = data[689];
+
+    let mut warming = SavedWarming {
+        live: (data[690], data[691], u16le(data, 692)?, u16le(data, 694)?),
+        maps: [(0, 0, 0, 0); 4],
+    };
+    for (k, m) in warming.maps.iter_mut().enumerate() {
+        *m = (
+            data[984 + k],
+            data[988 + k],
+            u16le(data, 992 + 2 * k)?,
+            u16le(data, 1000 + 2 * k)?,
+        );
+    }
 
     let mut wonders = [0i16; 28];
     for (k, w) in wonders.iter_mut().enumerate() {
@@ -1014,6 +1039,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         year,
         game_flags,
         human_mask,
+        warming,
         multiplayer,
         player_civ,
         active_civ,

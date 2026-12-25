@@ -8,14 +8,15 @@ Slice 1, the engine. Slice 2 (the clients' notices and the manual) waits for the
 *Native probe*, `tools/pollution_turn_check.py`, 1,600 contexts, no order assumed: the calls are logged as they happen.
 
 * **City phase** `0x4cb01d`, person's city (432 contexts): growth, totals, production, support, totals, mood, research, **pollution**, upkeep, repairs. The pollution
-  uses the intensity of the last totals pass, so not the size or the advances that mood and research have just changed. It draws in all 432.
+  uses the intensity of the last totals pass, so not the size or the advances that mood and research have just changed. It draws in 431; in
+  the last one difficulty and advances leave no choice and nothing is polluted.
 * **Forced anarchy** (45 contexts) refreshes every own city in slot order, so **the last city's intensity** decides the pollution of the city in unrest.
 * **Computer civ's city** (368 contexts): the same without pollution and upkeep; it never draws for pollution. The tally is taken **once**, at the second totals pass.
   After a discovery the civ looks at the production of all its cities (`0x4357ec`), but no totals pass runs: `0x4c5289` compares the last city `0x5d75b8` with itself, so an
   unforced call of `0x4c5268` always returns the totals it has. This answers track O's open question.
 * **Round close** `0x4702fc` (300 contexts): **barbarians `0x46e6cd`, warming `0x46fa3e`, power `0x46de84`**, history `0x46fdbd`, then the turn number. On turn 0
-  only the number changes. Track O's text calls `0x46e6cd` the power ranking; it is the arrivals. Neither neighbour reads what the warming writes in these contexts, and the
-  warming draws nothing, so the order decides no draw; the engine has the original's.
+  only the number changes. Track O's text calls `0x46e6cd` the power ranking; it is the arrivals. The warming
+  draws nothing (*native probe*) and the power ranking reads no terrain (*static*), so the order decides no draw; the engine has the original's all the same.
 * **Loading** (200 contexts: `0x45f132`, `0x56fcb1`). **The file's live counters are dropped.** The map reader leaves the current map one past the last, so its closing switch to
   map 0 stores the live copy there and takes map 0's row. The row is written at round closes and map switches only, and the writer `0x45f89e` stores the block as it is (*static*):
   what a turn polluted or cleaned before saving is lost on reload. With **four maps** the dropped copy lands in the next tables' first places, which are map 0's: times warmed

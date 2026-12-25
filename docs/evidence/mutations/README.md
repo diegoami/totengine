@@ -163,6 +163,11 @@ when a later fix added breakages.
 | `strategy-tables-cities.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_cities` | 33 |
 | `strategy-tables-lands.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_lands` | 68 |
 | `strategy-tables-round.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_round` | 12 |
+| `strategy-missions-drops.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_drops` | 31 |
+| `strategy-missions-stance.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_stance` | 39 |
+| `strategy-missions-units.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_units` | 176 |
+| `strategy-missions-close.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_close` | 19 |
+| `strategy-missions-whole.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_whole` | 6 |
 | `pollution-turn.json` | `crates/engine/src/pollution.rs` | `pollution` | 15 |
 | `pollution-turn-phase.json` | `crates/engine/src/city_phase.rs` | `pollution` | 10 |
 | `pollution-turn-round.json` | `crates/engine/src/turn.rs` | `pollution` | 7 |
@@ -259,3 +264,5 @@ to itself (the second side gives the same map).
 The ten `blast-*` entries of `pollution.json` were also run with the filter `nuclear::`: all ten killed.
 
 The strategy tables' equivalent, in no list: in the clear part, "the wonder's city is the civ's" loosened to any civ (`has_active_wonder` asks again).
+
+The strategy missions' equivalents, in no list, both in the choice of a note: looking at notes of kind -1 (no role is -1), and at notes of value 0 (`cost / base` is never below 0).

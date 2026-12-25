@@ -1,0 +1,57 @@
+{
+  "probe": "tools/strategy_missions_check.py",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "routines": {
+    "drops": "0x505df1..0x5063c6",
+    "stance": "0x50840f..0x508595",
+    "missions": "0x508595..0x50996c",
+    "close": "0x50996c..0x509a4c",
+    "whole": "0x505df1(civ)"
+  },
+  "replaced_callees": {
+    "0x434d81": "the production chooser, recorded, answers 0",
+    "0x48bb52": "the end of a civ, recorded, answers 0",
+    "0x52588e": "the change of government, recorded, answers 0",
+    "0x4c1bdf": "the city totals, recorded; writes the shield-box rows they gave natively on the same state",
+    "0x5b11d0": "the CRT rand(), the context's values, draws counted"
+  },
+  "contexts": {
+    "close": 1000,
+    "drops": 1000,
+    "missions": 2000,
+    "stance": 1000,
+    "whole": 1000
+  },
+  "seed": 117,
+  "branches": {
+    "pass": {
+      "conditional_branches": 28,
+      "sides_not_reached": [
+        "505fe9 not taken",
+        "506163 not taken",
+        "5061c6 not taken"
+      ]
+    },
+    "stance and missions": {
+      "conditional_branches": 119,
+      "sides_not_reached": [
+        "5085ac not taken",
+        "508d00 not taken"
+      ]
+    },
+    "government": {
+      "conditional_branches": 14,
+      "sides_not_reached": [
+        "5287db not taken",
+        "5287f3 taken",
+        "5287f3 not taken"
+      ]
+    },
+    "ageing": {
+      "conditional_branches": 4,
+      "sides_not_reached": []
+    }
+  },
+  "vectors_sha256": "58e1fdf9e6b79612c4092a8b89e7d74c32ff0c24e0aeacc18da1332ac76e91a0"
+}

@@ -153,6 +153,9 @@ The wave's result, open owner decisions and the proposed next wave: `docs/tracks
 **The strategy pass's tables** (`engine::strategy_tables`, `tools/strategy_tables_check.py`): 7,000 native contexts of `0x5063c6..0x50841e` and `0x473ac9`, 212 breakages
 killed. Policy, military units and strength per landmass, notes, founder's marks, type counts, wonders per group. Not called by the engine; slice E1 of decision 0010 calls it.
 
+**The strategy pass's missions** (`engine::strategy_missions`, `tools/strategy_missions_check.py`): 6,000 native contexts of `0x505df1..0x5063c6`, `0x50840f..0x509a51` and the whole
+routine, 271 breakages killed. Paratroopers brought up, the choice of a government, old units upgraded or disbanded, a note for each unit, the notes' ageing. Not called by the engine; its call follows slice E1 of decision 0010.
+
 **Pollution and warming run in the turn** (track U, #23): `run_city_phase` and `run_turn` call `engine::pollution`; the counters are `WorldState::warming`.
 The staged scenario rounds keep a pass without the city pollution (`run_civ_city_phases`): their recordings never covered its draws.
 

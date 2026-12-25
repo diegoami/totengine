@@ -1,0 +1,97 @@
+[
+ [
+  "dead cities",
+  "if city.city_id != 0 && usize::from(city.owner) == civ {",
+  "if usize::from(city.owner) == civ {"
+ ],
+ [
+  "everybody's cities",
+  "if city.city_id != 0 && usize::from(city.owner) == civ {",
+  "if city.city_id != 0 {"
+ ],
+ [
+  "flag 0x200 always goes",
+  "if city.flags & CITY_400 == 0 {\n",
+  "{\n"
+ ],
+ [
+  "flag 0x200 never goes",
+  "city.flags &= !CITY_200;",
+  ""
+ ],
+ [
+  "flag 0x400 stays",
+  "city.flags &= !CITY_400;",
+  ""
+ ],
+ [
+  "which flag keeps it",
+  "const CITY_400: u32 = 0x400;",
+  "const CITY_400: u32 = 0x800;"
+ ],
+ [
+  "old notes stay",
+  "note.kind = -1;",
+  ""
+ ],
+ [
+  "spent notes go",
+  "if note.value < 0 {",
+  "if note.value <= 0 {"
+ ],
+ [
+  "notes stay young",
+  "note.value = -i32::from(note.value).abs() as i8;",
+  ""
+ ],
+ [
+  "notes turn young again",
+  "note.value = -i32::from(note.value).abs() as i8;",
+  "note.value = -i32::from(note.value) as i8;"
+ ],
+ [
+  "empty plan notes",
+  "if plan.kind < 0 {",
+  "if false {"
+ ],
+ [
+  "plan notes of kind 0",
+  "if plan.kind < 0 {",
+  "if plan.kind <= 0 {"
+ ],
+ [
+  "no plan notes",
+  "for plan in *self.s.plan {",
+  "for plan in self.s.plan.iter().copied().take(0) {"
+ ],
+ [
+  "fifteen plan notes",
+  "for plan in *self.s.plan {",
+  "for plan in self.s.plan.iter().copied().take(15) {"
+ ],
+ [
+  "plan notes last first",
+  "for plan in *self.s.plan {",
+  "for plan in self.s.plan.iter().copied().rev() {"
+ ],
+ [
+  "the plan's value",
+  "i32::from(plan.value),",
+  "1,"
+ ],
+ [
+  "whose turn",
+  "self.i.active,\n                &left",
+  "civ as i32,\n                &left"
+ ],
+ [
+  "movement ignored",
+  "map(|u| u.moves_left as i32)",
+  "map(|_| 30)"
+ ],
+ [
+  "a sent sleeper's ship",
+  "for (u, _, _) in sent {\n                self.w.units[u].carrier = None;",
+  "for (u, _, _) in sent {"
+ ]
+]

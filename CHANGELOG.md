@@ -40,7 +40,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   against the original and not yet used by the game.
 - Research: `engine::map_choice`, `engine::map_crossing` and `engine::map_transporter` (where a unit crosses to, what the crossing does, who may use a
   transporter), checked against the original and not yet used by the game (#22, #183).
-- Research: the tables part of the original AI's turn-start strategy pass (`engine::strategy_tables`, #117), checked against the original and not yet used by the game.
+- Research: the original AI's turn-start strategy pass, whole (`engine::strategy_tables`, `engine::strategy_missions`, #117), checked against the original and not yet used by the game.
 
 ## [0.30.0] — New-game choices — 2026-12-24
 

@@ -280,6 +280,21 @@ Proposed bar for the default (the switch is the owner's):
 8. **The original runs the pass for every civ, people included** (static), and the policy reads the other civs' tables. Run only for this policy's civs, it takes a
    landmass for empty of everybody else.
 
+**Slice E5** (native unless marked; [`strategy-missions.md`](../evidence/strategy-missions.md)):
+
+1. **The barbarians do not leave the pass at `0x50840f`.** They jump to `0x50996c` and get the city flags and the ageing of the notes. *Native.* `strategy-tables.md` and the E3 fragment say "civ 0
+   leaves the pass there", which is wrong too.
+2. **"Type-13 units": "moves units of type 13".** Type 13 only opens the part, by its advance and the count of the *last* pass; what moves is any unit whose type can paradrop. *Native.*
+3. **"Stance" is not one.** It is the end of a civ (`0x48bb52`), the choice of a government (`0x528781`) and the weights of the notes. It ends at `0x508595`, where the loop over the units
+   begins; `0x5085bb` is inside the loop. *Native.*
+4. **What the missions part writes** is more than the table says: it also disbands units (with the counts `0x5f690e`, `0x5f6980`, `0x5f5a98` and a city's shields), clears the veteran
+   bit, sets word `+6` bit `0x80`, and in the close part clears city flags `0x200` and `0x400`. *Native.*
+5. **The state list misses** the liked governments `0x5f7372` (7 words a civ) and bits 1 and 2 of word `+6`.
+6. **Randomness.** The one draw of the pass is the CRT `rand()` (`0x5b11d0`), not `0x554aa0`, in a branch for one scenario. *Native.*
+7. **The pass changes the government**, so "only units change hands" needs a word on it: the driver must ignore the call. The pass also spends movement and gives shields.
+8. The 1,759 instructions are right for the ranges.
+9. `builtin-1`'s empty cities and old units: nothing in the pass replaces a disbanded unit; the original's production chooser does that (#119).
+
 ## Documents that disagree with the code
 
 * `docs/remote-handoff.md`, "Wiring prerequisites" and "Where the unit-AI chain stands", predate steps 75 to 117: the notes, air routine, tails and dispatcher are ported. It also asks for state "saved in the

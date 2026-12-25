@@ -22,6 +22,7 @@ when a later fix added breakages.
 | `original-production-wonders.json` | `crates/engine/src/original_production/wonders.rs` | `native_wonders` | 82 |
 | `original-production-envoys.json` | `crates/engine/src/original_production/envoys.rs` | `native_envoy` | 62 |
 | `original-production-units.json` | `crates/engine/src/original_production/units.rs` | `native_production_units` | 112 |
+| `original-production-state.json` | `crates/engine/src/original_production/state.rs` | `native_production_state` | 56 |
 | `capture-partisans.json` | `crates/engine/src/capture_partisans.rs` | `native_capture_partisan` | 51 |
 | `capture-production.json` | `crates/engine/src/capture_production.rs` | `native_capture_production` | 29 |
 | `capture-units.json` | `crates/engine/src/capture_units.rs` | `native_capture_units` | 22 |

@@ -184,6 +184,8 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **Computer purchases** (Track E7, #117): the generated `original-units-1` city loop applies C06's verified shield purchase after ordinary production and before support. Track X answers the purchase's emergency chooser call. See [E7](docs/tracks/fragments/E7.md) for admission and campaign evidence.
 
+**Composed land caravan decisions** (Track E8 evidence, #117): seven directed land role-7 inputs reach the original unit AI return. The Rust kernel replays the caravan role boundary. [E8](docs/tracks/fragments/E8.md) records the effects and the remaining work before runtime admission.
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

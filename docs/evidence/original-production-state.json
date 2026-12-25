@@ -18,5 +18,5 @@
     "cache": "Two original forced 0x4c5268 updates, unforced cache reads and the finalization marker clear.",
     "support": "Original 0x4c1bdf support scan with measured city and fortress shelter facts."
   },
-  "vectors_sha256": "64fe03d478d0d56a6fcaa17fe78abbf5dbd0fac7460c8e93a6a3129ee56df87a"
+  "vectors_sha256": "569a94698bc3fca046c82ec0b7e1b172c3b18e9ee2283380e791852a25a03c28"
 }

@@ -324,20 +324,20 @@ def support_case(index, rng):
     count = 18
     m.put(0x607666, 'h', count)
     inputs = []
-    for index in range(count):
+    for slot in range(count):
         x, y = rng.choice(places)
         live, ours, homed = [int(rng.random() < 0.8) for _ in range(3)]
         role = rng.choice((0, 1, 2, 3, 4, 5, 6, 7))
         armed, air = [int(rng.random() < 0.5) for _ in range(2)]
         inputs.append([int(live and ours and homed), role, armed, air, int((x, y) == places[0])])
-        rule = UNIT_RULES + 40 * index
+        rule = UNIT_RULES + 40 * slot
         m.put(rule + 9, 'b', 1 if air else 0)
         m.put(rule + 12, 'b', armed)
         m.put(rule + 18, 'b', role)
-        unit = UNIT_TABLE + 40 * index
-        for offset, fmt, value in ((0, 'h', x), (2, 'h', y), (4, 'h', 0), (8, 'B', index),
+        unit = UNIT_TABLE + 40 * slot
+        for offset, fmt, value in ((0, 'h', x), (2, 'h', y), (4, 'h', 0), (8, 'B', slot),
                                    (9, 'B', owner if ours else (owner % 7) + 1),
-                                   (18, 'B', home if homed else 1), (30, 'I', index + 1 if live else 0)):
+                                   (18, 'B', home if homed else 1), (30, 'I', slot + 1 if live else 0)):
             m.put(unit + offset, fmt, value)
     case = dict(kind='support', sheltered=set())
     m.action = case
@@ -375,6 +375,7 @@ def main():
     tasks = [(kind, index) for kind, (count, _) in CASES.items() for index in range(count)]
     with multiprocessing.Pool(args.jobs, initializer=start_worker) as pool:
         lines = list(pool.imap(job, tasks, chunksize=4))
+    assert len({line.split(' | ', 1)[0] for line in lines}) == len(lines), 'duplicate case label'
     vectors = '# Native Test of Time 1.1 transient production state witnesses.\n' + '\n'.join(lines) + '\n'
     report = {
         'edition': 'Test of Time 1.1 (civ2.bak, unpatched)',

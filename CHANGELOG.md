@@ -5,6 +5,15 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Rules
+
+- **Steps cost and refuse what the original does** (#803, the owner's decision of 2026-12-24), for people and computer civilizations: roads and railroads need one, or a city, at both
+  ends; a diagonal step along a river costs a third; a unit short of movement rolls to enter a square; and a step from one square in a rival's zone of control to another is refused, with the
+  original's box in both clients. **Games saved by v0.30.0 may not reopen:** a save replays its orders, and one in which a step now goes differently is refused.
+- **Nuclear blasts** (#800): a road or railroad that survives a blast keeps working for movement, and a blasted irrigated or mined tile no longer
+  acts as one. Land that a scenario's rules close to all units gets no fallout, as in the original.
+- **Rebuilding the Palace** (#804): a city that builds its civilization's only Palace loses no shields to waste, as in the original.
+
 ### Clients
 
 - Both clients: the city window's Info panel lists the city's trade routes, as the original does: the first letters of
@@ -26,6 +35,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   civil war and that the event's actions do not run. Before, such events were listed as an unsupported trigger.
 - Research: `engine::no_schism` (when a scenario prevents a civil war) and `engine::map_transit` (who may cross to another map without a transporter), checked
   against the original and not yet used by the game.
+- Research: `engine::map_choice`, `engine::map_crossing` and `engine::map_transporter` (where a unit crosses to, what the crossing does, who may use a
+  transporter), checked against the original and not yet used by the game (#22, #183).
 
 ## [0.30.0] — New-game choices — 2026-12-24
 

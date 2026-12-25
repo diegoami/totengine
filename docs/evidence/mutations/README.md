@@ -149,7 +149,14 @@ when a later fix added breakages.
 | `pollution.json` | `crates/engine/src/pollution.rs` | `pollution` | 81 |
 | `ai-purchase.json` | `crates/engine/src/ai_purchase.rs` | `ai_purchase` | 44 (one equivalent, below) |
 | `map-transit.json` | `crates/engine/src/map_transit.rs` | `map_transit::` | 37 (+2 equivalents: `map-transit-survivors.json`) |
+| `map-choice.json` | `crates/engine/src/map_choice.rs` | `map_choice::` | 26 |
+| `map-crossing.json` | `crates/engine/src/map_crossing.rs` | `map_crossing::` | 111 |
+| `map-transporter.json` | `crates/engine/src/map_transporter.rs` | `map_transporter::` | 18 |
 | `no-schism.json` | `crates/engine/src/no_schism.rs` | `no_schism::` | 26 |
+| `movement-step.json` | `crates/engine/src/movement.rs` | `movement::` | 33 |
+| `movement-step-ai.json` | `crates/engine/src/ai.rs` | `a_refused_step` | 2 |
+| `nuclear-blast.json` | `crates/engine/src/nuclear.rs` | `nuclear::` | 21 |
+| `palace-waste.json` | `crates/engine/src/yields.rs` | `yields::` | 19 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the
@@ -235,3 +242,5 @@ always 0 there: the rule before it needs a unit, the wonder rule an improvement 
 
 The transit test's equivalents: the early answer for field F = 0 (no link bit is set then, so no link is tried) and the first side of a link from a map
 to itself (the second side gives the same map).
+
+The ten `blast-*` entries of `pollution.json` were also run with the filter `nuclear::`: all ten killed.

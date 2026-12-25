@@ -27,9 +27,9 @@ mod strategy;
 use tot_kit::Rules;
 
 use crate::founding::ROLE_SETTLE;
-use crate::movement::OCEAN_TERRAIN;
+use crate::movement::{OCEAN_TERRAIN, ZONE_REFUSED};
 use crate::placement::diamond_distance;
-use crate::player::{Observation, Order, Player};
+use crate::player::{Observation, Order, OrderResult, Player};
 use crate::rng::{GameRng, Lcg64};
 
 const ROLE_DEFEND: u8 = 1;
@@ -56,6 +56,8 @@ struct UnitInfo {
     cost: i32,
     /// Advance index required, `None` = none, `Some(None)` = never.
     prereq: Option<Option<usize>>,
+    /// Zones of control hold it: a land unit whose type lacks flag `0x02`.
+    held: bool,
 }
 
 pub struct AiV0 {
@@ -83,6 +85,8 @@ impl AiV0 {
                     Some("no") => Some(None),
                     Some(a) => Some(tree.by_abbrev(a)),
                 },
+                held: rules.unit_domain(t).unwrap_or(0) == 0
+                    && rules.unit_flags(t).unwrap_or(0) & 0x02 == 0,
             })
             .collect();
         let start =
@@ -296,6 +300,14 @@ pub struct AiV1 {
     terrain_food: Vec<i32>,
     visited: HashSet<(usize, u16, u16)>,
     pending_unit: Option<usize>,
+    /// The tile the pending order moves to.
+    pending_to: Option<(u16, u16)>,
+    /// A zone of control has refused one of this player's steps: from then on
+    /// it looks for zones before it steps, as the original's step finder does
+    /// (`0x48ec47`).
+    wary: bool,
+    /// The steps [`AiV1::mark_zones`] put into `visited` for this order.
+    barred: Vec<(usize, u16, u16)>,
 }
 
 impl AiV1 {
@@ -313,6 +325,9 @@ impl AiV1 {
                 .collect(),
             visited: HashSet::new(),
             pending_unit: None,
+            pending_to: None,
+            wary: false,
+            barred: Vec::new(),
         }
     }
 
@@ -325,6 +340,9 @@ impl AiV1 {
             terrain_food: self.terrain_food.clone(),
             visited: HashSet::new(),
             pending_unit: None,
+            pending_to: None,
+            wary: false,
+            barred: Vec::new(),
         }
     }
 
@@ -666,6 +684,7 @@ impl AiV1 {
             }
             if let Some((_, _, nx, ny)) = best {
                 self.pending_unit = Some(u.index);
+                self.pending_to = Some((nx, ny));
                 return Some(Order::Move {
                     unit: u.index,
                     to: (nx, ny),
@@ -678,6 +697,61 @@ impl AiV1 {
 }
 
 impl AiV1 {
+    /// Take the steps a zone of control would refuse, as far as this
+    /// observation shows, out of the choice for the next order: from a tile
+    /// beside a foreign unit to an empty one beside a foreign unit. The view
+    /// names no treaties, so an ally's units count as well.
+    fn mark_zones(&mut self, obs: &Observation) {
+        for step in self.barred.drain(..) {
+            self.visited.remove(&step);
+        }
+        if !self.wary {
+            return;
+        }
+        let ocean = |x: u16, y: u16| {
+            self.base
+                .tile(obs, i32::from(x), i32::from(y))
+                .map(|t| t.terrain == OCEAN_TERRAIN)
+        };
+        let around = |x: u16, y: u16| {
+            NEIGHBOURS.iter().filter_map(move |&(dx, dy)| {
+                let (nx, ny) = (obs.wrap_x(i32::from(x) + dx), i32::from(y) + dy);
+                ((0..i32::from(obs.w2)).contains(&nx) && (0..i32::from(obs.h)).contains(&ny))
+                    .then_some((nx as u16, ny as u16))
+            })
+        };
+        let cities: HashSet<(u16, u16)> = obs.cities.iter().map(|c| (c.x, c.y)).collect();
+        let mut zones = HashSet::new();
+        for f in obs.units.iter().filter(|f| f.owner != obs.civ) {
+            let here = ocean(f.x, f.y);
+            zones.extend(
+                around(f.x, f.y).filter(|&(x, y)| ocean(x, y) == here && !cities.contains(&(x, y))),
+            );
+        }
+        if zones.is_empty() {
+            return;
+        }
+        let units: HashSet<(u16, u16)> = obs.units.iter().map(|u| (u.x, u.y)).collect();
+        for u in obs.units.iter().filter(|u| {
+            u.owner == obs.civ
+                && u.moves_left > 0
+                && zones.contains(&(u.x, u.y))
+                && ocean(u.x, u.y) == Some(false)
+        }) {
+            let held = self.base.units.get(usize::from(u.type_id));
+            if !held.is_some_and(|t| t.held) {
+                continue;
+            }
+            for (x, y) in around(u.x, u.y) {
+                let step = (u.index, x, y);
+                if zones.contains(&(x, y)) && !units.contains(&(x, y)) && self.visited.insert(step)
+                {
+                    self.barred.push(step);
+                }
+            }
+        }
+    }
+
     fn act_with_research(&mut self, obs: &Observation, research: bool) -> Order {
         if self.base.turn != obs.turn {
             self.base.turn = obs.turn;
@@ -685,15 +759,26 @@ impl AiV1 {
             self.base.production_done = false;
             self.visited.clear();
             self.pending_unit = None;
+            self.pending_to = None;
+            self.barred.clear();
         }
+        let to = self.pending_to.take();
         if let Some(unit) = self.pending_unit.take() {
-            if matches!(
+            if let (Some((x, y)), Some(OrderResult::Rejected(ZONE_REFUSED))) =
+                (to, &obs.last_result)
+            {
+                // A zone of control refused this one step and spent nothing:
+                // the tile is out for this turn, the unit may take another.
+                self.visited.insert((unit, x, y));
+                self.wary = true;
+            } else if matches!(
                 obs.last_result,
                 Some(crate::player::OrderResult::Rejected(_))
             ) {
                 self.base.done.insert(unit);
             }
         }
+        self.mark_zones(obs);
         if research
             && obs
                 .research
@@ -972,6 +1057,10 @@ impl Player for BuiltInAi {
         if let Order::Move { unit, .. } | Order::OccupyCity { unit, .. } = chosen {
             self.base.base.done.remove(&unit);
             self.base.pending_unit = Some(unit);
+            self.base.pending_to = match chosen {
+                Order::Move { to, .. } => Some(to),
+                _ => None,
+            };
             if let Some(u) = obs.units.iter().find(|u| u.index == unit) {
                 self.base.visited.insert((unit, u.x, u.y));
             }
@@ -1015,5 +1104,42 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
             a.contains("= prod-set") || a.contains("= moved"),
             "the AI acts"
         );
+    }
+
+    /// #803: a computer player whose step a zone of control refuses neither
+    /// repeats it that turn nor spends its turn on refusals: it takes another
+    /// step and looks for zones from then on.
+    #[test]
+    fn a_refused_step_is_not_repeated_and_later_ones_are_avoided() {
+        use crate::campaign::{AiPolicy, Campaign};
+        let rules = format!(
+            "{}\n{}",
+            include_str!("../tests/fixtures/campaign-rules.txt"),
+            include_str!("../tests/fixtures/builtin-settings.txt")
+        );
+        let config = crate::newgame::NewGameConfig {
+            world: crate::worldgen::WorldConfig {
+                seed: 2,
+                ..Default::default()
+            },
+            gameplay_seed: 2,
+            ..Default::default()
+        };
+        let mut campaign =
+            Campaign::with_policy(config, tot_kit::parse_rules(&rules), AiPolicy::BuiltIn1)
+                .unwrap();
+        campaign.advance(180).unwrap();
+        let zone = crate::movement::ZONE_REFUSED.replace(' ', "_");
+        let mut refused = std::collections::BTreeMap::<&str, usize>::new();
+        let mut moved = 0;
+        for line in campaign.game.log().lines() {
+            if let Some((order, _)) = line.split_once(&format!(" = rejected {zone}")) {
+                *refused.entry(order).or_default() += 1;
+            }
+            moved += usize::from(line.ends_with("= moved"));
+        }
+        assert!(!refused.is_empty(), "the campaign meets zones of control");
+        assert!(refused.values().all(|&n| n == 1), "{refused:?}");
+        assert!(refused.len() * 10 < moved, "{} of {moved}", refused.len());
     }
 }

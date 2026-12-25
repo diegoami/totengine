@@ -2049,10 +2049,15 @@ staged-round-test
         );
         assert_eq!(session.advance(1), 1);
         assert!(session.saved_move_state.is_none());
+        // An ordinary order, outside this recipe's staging: with two thirds left
+        // for a three-third step it takes the partial-move roll (`0x54eb47`,
+        // #803) and stays, as the original did
+        // (`import-turn50-civ7-road.json`, second step: the same draw).
         assert_eq!(
             session.game.log().lines().last(),
-            Some("T 50 C 7 move 33 12 42 = moved")
+            Some("T 50 C 7 move 33 12 42 = movement exhausted")
         );
+        assert_eq!(session.game.world.combat_rng.state(), 0xa2731c3c);
     }
 
     fn turn50_slot42_approach(
@@ -2175,7 +2180,11 @@ staged-round-test
         assert!(session.saved_move_state.is_none());
         assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
         let mover = &session.game.world.units[42];
-        assert_eq!((mover.x, mover.y, mover.moves_left), (13, 43, 5));
+        // An ordinary order, outside this recipe's staging: a road needs one at
+        // both ends (`0x54ea25`, #803), so the step from open ground spends
+        // three thirds, as the original did
+        // (`import-turn50-civ7-arrival.json`: record byte 10, 0 to 3).
+        assert_eq!((mover.x, mover.y, mover.moves_left), (13, 43, 3));
     }
 
     fn turn50_after_off_road_arrival(
@@ -2292,10 +2301,16 @@ staged-round-test
             &[3, 10, 34, 35, 41],
         );
         assert_eq!(session.advance(1), 1);
+        // An ordinary order, outside this recipe's staging: both tiles lie in a
+        // zone of control and the step is refused (`0x54ccd3`, #803), as the
+        // original refused it (`import-turn51-east.json`,
+        // `import-turn51-retries.json`: the unit stays at (42, 36)).
         assert_eq!(
             session.game.log().lines().last(),
-            Some("T 51 C 2 move 3 44 36 = moved")
+            Some("T 51 C 2 move 3 44 36 = rejected a_zone_of_control_bars_that_step")
         );
+        let mover = &session.game.world.units[3];
+        assert_eq!((mover.x, mover.y, mover.moves_left), (42, 36, 6));
         assert!(session.saved_move_state.is_none());
         assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
     }
@@ -2416,10 +2431,16 @@ staged-round-test
             &[3, 10, 34, 35, 41],
         );
         assert_eq!(session.advance(1), 1);
+        // An ordinary order, outside this recipe's staging: both tiles lie in a
+        // zone of control and the step is refused (`0x54ccd3`, #803), as the
+        // original refused it (`import-turn51-east.json`,
+        // `import-turn51-retries.json`: the unit stays at (42, 36)).
         assert_eq!(
             session.game.log().lines().last(),
-            Some("T 51 C 2 move 3 44 36 = moved")
+            Some("T 51 C 2 move 3 44 36 = rejected a_zone_of_control_bars_that_step")
         );
+        let mover = &session.game.world.units[3];
+        assert_eq!((mover.x, mover.y, mover.moves_left), (42, 36, 6));
         assert!(session.saved_move_state.is_none());
         assert_eq!(session.view().observation.seen.iter().flatten().count(), 60);
     }
@@ -3077,8 +3098,13 @@ staged-round-test
                 assert_eq!(continuation.advance(1), 1);
                 assert_eq!(
                     continuation.game.log().lines().last(),
-                    Some("T 51 C 5 move 30 42 38 = moved"),
+                    // An ordinary order, outside this recipe's staging: the
+                    // partial-move roll fails (`0x54eb47`, #803), as the
+                    // original's did (`import-turn51-civ5-exhaustion.json`,
+                    // second order: the same draw).
+                    Some("T 51 C 5 move 30 42 38 = movement exhausted"),
                 );
+                assert_eq!(continuation.game.world.combat_rng.state(), 0x5487cfc0);
                 assert!(continuation.saved_move_state.is_none());
                 assert_eq!(
                     continuation

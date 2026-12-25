@@ -1,0 +1,52 @@
+{
+  "probe": "tools/map_choice_check.py",
+  "source": "civ2.bak, Test of Time 1.1, unpatched",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x573e89",
+  "evidence": "native probe",
+  "contexts": 2000,
+  "seed": 573,
+  "outcomes": {
+    "human": 965,
+    "menu shown": 212,
+    "menu with no selectable entry": 23,
+    "one entry, no menu": 297,
+    "menu closed without a choice": 31,
+    "menu text missing": 85,
+    "off the map": 64,
+    "fewer than four maps": 473,
+    "no map": 1176,
+    "a map": 824
+  },
+  "contexts_reaching": {
+    "human with a reachable map": 583,
+    "computer with several open maps": 141,
+    "a reachable map is closed": 423
+  },
+  "replaced": [
+    "0x557b4b (menu object)",
+    "0x40cf20 (menu object)",
+    "0x559254 (menu object)",
+    "0x558d3b (menu object)",
+    "0x558ef9 (menu object)",
+    "0x409580 (menu object)",
+    "0x557d6b (menu object)",
+    "0x557623 (menu object)",
+    "0x55822a (menu object)",
+    "0x486659 (text lookup, answer supplied)",
+    "0x4866dc"
+  ],
+  "supplied": [
+    "link table and count",
+    "four maps' tiles",
+    "one unit and its type",
+    "humans, turn",
+    "the pick"
+  ],
+  "not_reached": [
+    "a negative turn",
+    "more than 16 links (the loader stops there)",
+    "a map word outside 0..3"
+  ],
+  "vectors_sha256": "d770ff955d9378bb1ce9107487ceeed7f7754bd86affbe587af9c36214b3ed51"
+}

@@ -1437,9 +1437,8 @@ frozen "Dec 429" for turns).
   relocate-and-zero reading for this class diverges from the native;
   `scenario::opponent_stack` never admitted it (`stage` rejects
   `zoc_ended`), and the staged route drops to engine observation at
-  the refusal. Correcting `engine::movement` itself is an open owner
-  decision because it touches core movement semantics, campaign
-  goldens and AI behavior.
+  the refusal. The owner decided on 2026-12-24 that the original's step rules are the default (#803): §What an ordinary step costs. The staged scenario code
+  keeps the old step (`WorldState::move_unit`), whose results its witnesses pin.
 - In-world input on the rig: winject's SendInput was being discarded
   until a **`winject focus <hwnd>`** command (thread-attach +
   SetForegroundWindow + SetActiveWindow + SetFocus) made the game the
@@ -1814,6 +1813,8 @@ loop (`0x4c2b81`).
   - `w = w / ((g>>1) + 1)`;
   - capped at the shields;
   - zero for barbarians, Democracy or Fundamentalism.
+- **The only Palace:** no waste is charged in a city whose item is a Palace (-1) while no other living city of its civ has one (`0x4c3cf9..0x4c3d17`):
+  `tools/palace_waste_check.py`, 1,000 authored contexts, `palace-waste-vectors.txt` (#804).
 
   `conn` (`0x6537f4`) is 1 in the capital (+1 with Railroad), 1 when both
   cities have improvement 32, else the road/rail route test `0x471a13` to
@@ -7517,6 +7518,41 @@ tests and the reinforcement `0x540f35`. The caller leaves the unit type
   To step finder `0x48e615` that wraps this routine is the next section.
 
 
+## What an ordinary step costs (#803)
+
+`tools/movement_step_check.py` runs the whole move routine `0x54c69b(unit, direction, 3)` of the unpatched `civ2.bak` for 2,000 authored steps
+(`movement-step-vectors.txt`, `movement-step.json`; native probe), half of a person's unit and half of a computer civ's.
+`movement::tests::native_movement_step_vectors` gives each as an order (`Order::Move`; the entry of `OccupyCity` for a foreign city) and compares
+the tile, the movement left, the orders after a stay, the CRT draws and state, the reason and what a refusal shows.
+
+- **Zone of control** (`0x54ccd3`, static and probed). A land unit's step is refused when the unit stands on land, the destination holds **no
+  unit at all**, both tiles are in a zone (`0x56b307`) and the type lacks flag `0x02`. A tile is in a zone when it is no city and a neighbour on
+  the same kind of ground (ocean or land) holds units of another civ, barbarians included, that the **mover's own** diplomacy word does not call an
+  ally (bit 8; the other civ's word does not count). A city without units holds no zone. So the exceptions are: into or out of any city, onto a tile with a
+  friendly unit, ashore from a ship, ships and aircraft, and the types with the flag. An airbase is no exception.
+- **What the refusal does.** Nothing is spent. The orders become `0xff` (`0x550e90`). For the person at the screen it plays sound `0x69`,
+  opens the box `@ZOC` only with the tutorial on (`[0x60763b] & 1`), and shows the units on the neighbours of the refused tile on the same
+  kind of ground (`0x54bde1`). For a computer civ none of these three happen; its unit's counter `+0x10` rises, and the twentieth refusal in a row spends its movement
+  (`0x550f50`).
+- **Cost** (`0x54e93b`). In this order: 0 with a railroad or a city at both ends; a third for a type with flag `0x200`; a third with a road or a city at both ends; a
+  third for a diagonal step with a river at both ends; else the entered terrain's cost. An airbase is no city (track P: it is one in MGE). Ships and aircraft pay one point.
+- **The partial-move roll** (`0x54eb47`). A land unit that has spent movement this turn and has less left than the cost enters only when
+  `rand() % cost` is below what it has. Otherwise it stays, loses the rest, keeps its orders, and the routine answers 1. It is the same for the person at the screen and for a
+  computer civ; static: a second person elsewhere on a network is exempt. A cost of a third or nothing takes no draw, nor does a unit's first step of a turn.
+- **Not modelled**, recorded by the probe's `computer` contexts: a computer civ's unit is refused, and its movement spent, for a step straight
+  back after a move (`0x54ee56`, needs record byte `+0x0d`) and for joining a crowded own tile in the open (`0x54eec4`: four units, or two when the step uses up its movement);
+  and the twentieth refusal above. Static only: `0x54ed2a`, a computer Diplomat's or strong attacker's Go To that waits a square away.
+- **Not reached:** attacks, villages, caravans' and Diplomats' own branches, ground closed to all units, other maps, a road multiplier other than 3 and a move cost of 0.
+
+The recorded turn-50 and turn-51 witnesses agree independently: where an older staged recipe falls back on an ordinary order of the built-in player, that
+order now does what the original did in `import-turn50-civ7-road.json`, `import-turn50-civ7-arrival.json`, `import-turn51-east.json` and
+`import-turn51-civ5-exhaustion.json`, down to the random state after a failed roll.
+
+**Engine policy, not native:** a person's refused order changes nothing at all, the shown units included, because rejected human commands are rolled back; and once a
+zone has refused one of its steps, a built-in player leaves out the steps its own view shows a zone would refuse (`AiV1::mark_zones`).
+
+Command: `python3 tools/movement_step_check.py --check` (needs both editions for the harness; MGE is never run).
+
 ## Go To step finder (#562, #564)
 
 `tools/gotostep_check.py` executes the unpatched `civ2.bak` routine
@@ -8771,10 +8807,10 @@ flips is checked). Replaced: the animation `0x540633`, the notices and name look
 * **Tile effects** `0x570b62`, tile after tile after all the deaths: a *city tile* is one whose
   flags `& 0xc2 == 2` with an owner nibble below 15 (`0x57042e`); it loses `size - size/2` (signed
   byte) and nothing else; the ocean is skipped whole; any other tile loses a fortress
-  (`& 0x42 == 0x40`), then `rand() & 1` clears `0x20`; with rail and road both present one draw
-  clears the rail, else one draw clears the rail and one the road; the tile is remembered by civs
+  (`& 0x42 == 0x40`), then `rand() & 1` clears the railroad `0x20`; with mine (`0x08`) and irrigation (`0x04`) both present (farmland) one draw clears the mine, else
+  one draw clears the mine and one the irrigation; the road `0x10` always stays. Land the rules close to all units (`0x5706e4`, asked at
+  `0x570e21`) gets no fallout: `tools/nuclear_impassable_check.py`, 1,000 contexts, `nuclear-impassable-vectors.txt` (#800); the tile is remembered by civs
   1 to 7 and gets fallout (`0x80`, unless `& 0x82 == 0x80`) with the counter `0x607662` raised.
-  The landing table `0x66f8c6` is read as "ocean only" (engine policy, as in `engine::airdrop`).
 
 `engine::nuclear` (`WorldState::detonate`, `nuclear_interceptor`) replays them
 (`native_nuclear_vectors`). Not ported: the notices, the animation, the redraws, the per-type unit
@@ -11080,4 +11116,56 @@ Not reached: link entries outside -1..3 and more than 16 links (the loader `0x41
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_transit_check.py --report docs/evidence/map-transit.json --vectors docs/evidence/map-transit-vectors.txt
+```
+
+## Choice of map (#22, #183)
+
+`tools/map_choice_check.py` executes `0x573e89(unit, x, y, map)` whole: 2,000 contexts, 824 with a map, 212 with a menu. The arguments x, y and map are not read.
+
+* Reachable are the other ends of the links field F allows; open are those without an owned city, without a foreign unit and with sea or
+  land as here (aircraft: either) at the unit's x, y.
+* A human gets a menu of the reachable maps, closed ones greyed and the first open one chosen, when there are two or more; a single one is
+  taken without a question, or is no map when closed.
+* A computer civ takes the only open map, or the first open one from `(turn + unit number) mod maps` on.
+* Field B (barred) and impassable terrain are not asked.
+
+`engine::map_choice` replays it (`native_map_choice_vectors`; 43 contexts without the menu's text are checked for the original's answer only); 26 of 26
+mutations killed. **Not wired.**
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_choice_check.py --report docs/evidence/map-choice.json --vectors docs/evidence/map-choice-vectors.txt
+```
+
+## Crossing to another map (#22, #183)
+
+`tools/map_crossing_check.py` executes `0x571fa0(unit, map, mode)` whole on up to about fifteen units and four maps: 2,000 contexts, 913 crossings, 236 of them
+with company. Recorded or answered: the refresh, the hut's outcome, the question, texts and redraws.
+
+* Refused, in order: impassable terrain for land and sea units (unless field G has `0x10`), a unit on a tile of another civ, land unit to
+  sea, ship to land. A city refuses nobody.
+* A crossing costs no movement. A ship takes its cargo (own sentries first, up to the hold; 20 for barbarians; carriers and
+  submarines air units and missiles); the group heads the stack there, an unarmed unit goes to the bottom.
+* The group's seen-by byte is cleared, then the tile's owner sees it. The current map changes; the refresh explores the new map only (400 contexts).
+* Byte `+0xd` keeps the map number. For a unit on automatic orders each crossing counts 1, and 16 when that byte with bit 2 flipped is the
+  new map; at 48 the player is asked whether it shall stop.
+* A refusal cancels the order; a computer civ's unit loses its movement at the twentieth, one on automatic orders at once.
+* Map -1 spends the movement and answers yes.
+
+`engine::map_crossing` replays all contexts with tiles, units, calls and their order (`native_map_crossing_vectors`); 111 of 111 mutations killed. **Not wired.** The report
+also lists what the change of map `0x56e2c3` copies.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_crossing_check.py --sight 400 --switch --report docs/evidence/map-crossing.json --vectors docs/evidence/map-crossing-vectors.txt
+```
+
+## Transporters between maps (#22, #183)
+
+`tools/map_transporter_check.py` executes `0x573c1f(unit, x, y, map)` (1,498 contexts, 500 allowed) and `0x572cbd(1, x, y, map)` (2,000 contexts, 1,421 with a far end) whole, with nothing replaced.
+A unit may use a transporter when a link that field E allows joins its two maps, no foreign unit stands at the unit's x, y on the other map, and the terrain
+there is not impassable for it. City, sea or land, field B and byte `+11` (except -1, removed) are not asked.
+
+`engine::map_transporter` replays it (`native_map_transporter_vectors`); 18 of 18 mutations killed. **Not wired.**
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_transporter_check.py --report docs/evidence/map-transporter.json --vectors docs/evidence/map-transporter-vectors.txt
 ```

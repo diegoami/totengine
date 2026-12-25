@@ -1,0 +1,97 @@
+[
+ [
+  "item-sign",
+  "c.building == -(PALACE as i8)",
+  "c.building == PALACE as i8"
+ ],
+ [
+  "item-other",
+  "c.building == -(PALACE as i8)",
+  "c.building == -2"
+ ],
+ [
+  "item-any",
+  "c.building == -(PALACE as i8) && !self",
+  "!self"
+ ],
+ [
+  "item-improvement",
+  "c.building == -(PALACE as i8)",
+  "c.building < 0"
+ ],
+ [
+  "elsewhere-ignored",
+  "&& !self.palace_elsewhere(idx);",
+  ";"
+ ],
+ [
+  "elsewhere-inverted",
+  "&& !self.palace_elsewhere(idx);",
+  "&& self.palace_elsewhere(idx);"
+ ],
+ [
+  "exemption-gone",
+  "|| gov == DEMOCRACY || first_palace",
+  "|| gov == DEMOCRACY"
+ ],
+ [
+  "own-palace-counts",
+  "            i != idx\n                && (o.city_id",
+  "            (o.city_id"
+ ],
+ [
+  "razed-counts",
+  "(o.city_id != 0 || o.map_id != 0)",
+  "true"
+ ],
+ [
+  "other-map-ignored",
+  "(o.city_id != 0 || o.map_id != 0)",
+  "o.city_id != 0"
+ ],
+ [
+  "other-civ-counts",
+  "                && o.owner == c.owner\n                && o.has_building(PALACE)\n        })",
+  "                && o.has_building(PALACE)\n        })"
+ ],
+ [
+  "any-city-counts",
+  "                && o.owner == c.owner\n                && o.has_building(PALACE)\n        })",
+  "                && o.owner == c.owner\n        })"
+ ],
+ [
+  "courthouse-counts",
+  "                && o.owner == c.owner\n                && o.has_building(PALACE)\n        })",
+  "                && o.owner == c.owner\n                && o.has_building(COURTHOUSE)\n        })"
+ ],
+ [
+  "civ-0",
+  "let mut waste = if civ == 0 ||",
+  "let mut waste = if"
+ ],
+ [
+  "fundamentalism",
+  "|| gov == FUNDAMENTALISM || gov == DEMOCRACY || first",
+  "|| gov == DEMOCRACY || first"
+ ],
+ [
+  "democracy",
+  "|| gov == FUNDAMENTALISM || gov == DEMOCRACY || first",
+  "|| gov == FUNDAMENTALISM || first"
+ ],
+ [
+  "support-ignored",
+  "shields - support, true",
+  "shields, true"
+ ],
+ [
+  "connection",
+  "waste * (3 - conn) / 3",
+  "waste"
+ ],
+ [
+  "government-divisor",
+  "waste /= (gov as i32 >> 1) + 1;",
+  ""
+ ]
+]

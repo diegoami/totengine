@@ -241,6 +241,21 @@ impl WorldState {
             .fold(32, i32::min)
     }
 
+    /// Another city of the civ of city `idx` has a Palace (`0x653880 >= 0` after `0x4c13fe`): the
+    /// city's own does not count, nor a razed city's; one on another map does, and those are the
+    /// dead slots with a map number ([`crate::boot`]).
+    fn palace_elsewhere(&self, idx: usize) -> bool {
+        let Some(c) = self.cities.get(idx) else {
+            return false;
+        };
+        self.cities.iter().enumerate().any(|(i, o)| {
+            i != idx
+                && (o.city_id != 0 || o.map_id != 0)
+                && o.owner == c.owner
+                && o.has_building(PALACE)
+        })
+    }
+
     /// `0x4c35a2`: corruption (`waste == false`) or the waste base of
     /// `amount`. Non-communist: `amount·d·3 / (f·20)` with `d` the capital
     /// distance (capped at 16 for waste; under anarchy/despotism a human
@@ -357,7 +372,10 @@ impl WorldState {
         let mut shields = tile_shields + tile_shields * p / 4 + tile_shields * q / 4;
         // waste
         let support = self.unit_support(rules, idx);
-        let mut waste = if civ == 0 || gov == FUNDAMENTALISM || gov == DEMOCRACY {
+        // 0x4c3c9e..0x4c3d17: no waste for civ 0 and two governments, nor in a city that builds a
+        // Palace (item -1) while no other city of its civ has one.
+        let first_palace = c.building == -(PALACE as i8) && !self.palace_elsewhere(idx);
+        let mut waste = if civ == 0 || gov == FUNDAMENTALISM || gov == DEMOCRACY || first_palace {
             0
         } else {
             self.corruption(rules, idx, shields - support, true)
@@ -376,5 +394,138 @@ impl WorldState {
             corruption,
             waste,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `tools/palace_waste_check.py`: 1,000 native city totals on authored worlds, with the
+    /// waste a city that builds the only Palace does not pay (#804).
+    #[test]
+    fn native_palace_waste_vectors() {
+        let rules = tot_kit::parse_rules(include_str!(
+            "../../../docs/evidence/palace-waste-rules.txt"
+        ));
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (city0, unit0) = (base.cities[0].clone(), base.units[0].clone());
+        let (mut exempt, mut wasted, mut two_palaces, mut mismatches) = (0, 0, 0, Vec::new());
+        for line in include_str!("../../../docs/evidence/palace-waste-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split(' ').collect();
+            let int = |t: &str| t.parse::<i64>().unwrap();
+            let rows = |t: &str| -> Vec<Vec<i64>> {
+                t.split('+')
+                    .filter(|r| *r != "-")
+                    .map(|r| r.split(',').map(int).collect())
+                    .collect()
+            };
+            let (w, h) = (10, 16);
+            let hex = |k: usize, n: usize| u8::from_str_radix(&f[8][k..k + n], 16).unwrap();
+            let improvements: Vec<u8> = (0..w * h).map(|i| hex(3 * i + 1, 2)).collect();
+            let mut world = base.clone();
+            (world.human_mask, world.difficulty) = (int(f[0]) as u8, int(f[1]) as u8);
+            world.game_flags = if f[2] == "1" { 0x8000 } else { 0 };
+            world.governments = std::array::from_fn(|c| rows(f[5])[0][c] as u8);
+            world.techs = [[0; 13]; 8];
+            for civ in 0..8 {
+                world.techs[civ][RAILROAD_TECH / 8] =
+                    (int(f[4]) as u8 >> civ & 1) << (RAILROAD_TECH % 8);
+            }
+            world.diplomacy = [[0; 8]; 8];
+            world.wonders = [-1; 28];
+            let split = f[3] == "1";
+            let mut owner = vec![15; w * h];
+            world.cities = rows(f[6])
+                .iter()
+                .enumerate()
+                .map(|(i, c)| {
+                    let mut city = city0.clone();
+                    (city.x, city.y, city.map_id) = (c[0] as u16, c[1] as u16, c[2] as u16);
+                    // As `boot` has it: a city on another map is a dead slot of the engine.
+                    let here = c[3] == 1 && c[2] == 0;
+                    city.city_id = if here { i as u32 + 1 } else { 0 };
+                    (city.owner, city.size, city.flags) = (c[4] as u16, c[5] as u16, c[6] as u32);
+                    city.buildings = std::array::from_fn(|k| (c[7] >> (8 * k)) as u8);
+                    (city.building, city.worked) = (c[8] as i8, c[9] as u32);
+                    (city.specialists, city.route_count) = (0, 0);
+                    if here {
+                        owner[c[1] as usize * w + c[0] as usize / 2] = c[4] as u8;
+                    }
+                    city
+                })
+                .collect();
+            world.units = rows(f[7])
+                .iter()
+                .enumerate()
+                .map(|(i, u)| {
+                    let mut unit = unit0.clone();
+                    (unit.type_id, unit.owner, unit.home) = (u[0] as u8, u[1] as u8, u[2] as u8);
+                    unit.id = if u[3] == 1 { i as u32 + 1 } else { 0 };
+                    let home = &world.cities[u[2] as usize];
+                    (unit.x, unit.y, unit.stack_pos) = (home.x, home.y, i as u16);
+                    unit
+                })
+                .collect();
+            world.map = crate::MapState {
+                stored_w: w,
+                stored_h: h,
+                terrain: (0..w * h).map(|i| hex(3 * i, 1)).collect(),
+                landmass: (0..w * h)
+                    .map(|i| 1 + u8::from(split && i % w >= w / 2))
+                    .collect(),
+                landmass_values: vec![100; 256],
+                landmass_sizes: Vec::new(),
+                site_bits: vec![0; w * h],
+                fertility: vec![0; w * h],
+                special: vec![true; w * h],
+                river: vec![false; w * h],
+                road: improvements.iter().map(|b| b & 0x10 != 0).collect(),
+                rail: improvements.iter().map(|b| b & 0x20 != 0).collect(),
+                improvements,
+                visible: vec![0; w * h],
+                known_improvements: std::array::from_fn(|_| vec![0; w * h]),
+                owner,
+                resource_seed: 0,
+                huts_enabled: false,
+            };
+            let out = world.city_output(&rules, 0);
+            let got = [
+                i64::from(world.unit_support(&rules, 0)),
+                i64::from(out.waste),
+                i64::from(out.shields),
+            ];
+            let want = [int(f[13]), int(f[14]), int(f[15])];
+            assert_eq!(
+                i64::from(world.palace_elsewhere(0)),
+                i64::from(int(f[10]) >= 0),
+                "{line}"
+            );
+            // Not this rule: with two Palaces in one civ, the original takes the connection of a
+            // city with its own from the other one (`0x4c1771`), `capital_connection` from itself.
+            // Only Communism charges waste there.
+            let city = &world.cities[0];
+            if city.has_building(PALACE)
+                && world.palace_elsewhere(0)
+                && world.governments[usize::from(city.owner)] == COMMUNISM
+            {
+                two_palaces += 1;
+            } else if got != want {
+                mismatches.push(format!("engine {got:?}, original {want:?}: {line}"));
+            }
+            wasted += usize::from(want[1] > 0);
+            exempt += usize::from(world.cities[0].building == -1 && int(f[10]) < 0);
+        }
+        assert!(exempt > 200 && wasted > 300, "{exempt} {wasted}");
+        assert!(two_palaces < 10, "{two_palaces}");
+        assert!(
+            mismatches.is_empty(),
+            "{} mismatches, the first: {}",
+            mismatches.len(),
+            mismatches.join("\n")
+        );
     }
 }

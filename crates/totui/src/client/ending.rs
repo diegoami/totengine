@@ -79,7 +79,7 @@ impl Client {
         })
     }
 
-    fn game_box(&self, key: &str) -> Option<GameBox> {
+    pub(super) fn game_box(&self, key: &str) -> Option<GameBox> {
         game_box(&self.game_text()?, key)
     }
 

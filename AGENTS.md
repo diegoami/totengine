@@ -147,7 +147,11 @@ computer purchase phase) is slice E7 of decision 0010; its three inputs come fro
 (track Q) `engine::no_schism` (the civil war's gate `0x4d38ef`, #799) waits for the event engine at captures;
 `engine::map_transit` (`0x57393c`) waits for a second map. Wiring steps: `docs/tracks/fragments/Q.md`; what only
 ToT has: `docs/evidence/tot-extensions.md`.
+(track T) `engine::map_choice` (`0x573e89`), `engine::map_crossing` (`0x571fa0`) and `engine::map_transporter` (`0x573c1f`, `0x572cbd`) join `engine::map_transit`: they wait for
+several maps in `WorldState`. What that takes: `docs/evidence/tot-extensions.md`, "What `WorldState` must hold to play several maps".
 The wave's result, open owner decisions and the proposed next wave: `docs/tracks/openciv2-wave-report.md`.
+
+**One step for every ordinary order** (track R): `WorldState::step_unit` is the step of every ordinary order (the original's rules, #803); `move_unit` and `move_unit_with_routes` keep the older rules for the staged scenario code only.
 
 **Wiring the original unit AI**: [decision 0010](docs/decisions/0010-unit-ai-wiring.md) is the plan, with slices E1 to E12. It is a new policy, `original-units-1`; `builtin-1` stays
 unchanged. Three facts to know before touching it: the turn-start strategy pass `0x505df1` writes most tables the unit AI reads and is mostly unported; `0x4a399a`, which the dispatcher

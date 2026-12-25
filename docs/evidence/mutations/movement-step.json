@@ -1,0 +1,167 @@
+[
+ [
+  "zone origin not asked",
+  "            && self.zone_of_control((u.x, u.y), u.owner)\n",
+  ""
+ ],
+ [
+  "zone destination not asked",
+  "            && self.zone_of_control(to, u.owner)\n",
+  ""
+ ],
+ [
+  "zone flag ignored",
+  "            && rules.unit_flags(t).unwrap_or(0) & IGNORES_ZONES == 0\n",
+  ""
+ ],
+ [
+  "zone for every domain",
+  "        rules.unit_domain(t).unwrap_or(0) == 0\n            && rules",
+  "        rules.unit_domain(t).unwrap_or(0) < 9\n            && rules"
+ ],
+ [
+  "zone from a ship",
+  "            && self.map.terrain_at(u.x, u.y) != Some(OCEAN_TERRAIN)\n",
+  ""
+ ],
+ [
+  "zone onto a held tile",
+  "            && !self.units.iter().any(|o| o.id != 0 && (o.x, o.y) == to)\n",
+  ""
+ ],
+ [
+  "zone in a city",
+  "        if self.city_owner_at(i).is_some() {\n            return false;\n        }\n",
+  ""
+ ],
+ [
+  "zone of an ally",
+  "                && self.diplomacy[usize::from(civ & 7)][usize::from(u.owner & 7)] & ALLIED == 0\n",
+  ""
+ ],
+ [
+  "alliance by the other's word",
+  "self.diplomacy[usize::from(civ & 7)][usize::from(u.owner & 7)] & ALLIED",
+  "self.diplomacy[usize::from(u.owner & 7)][usize::from(civ & 7)] & ALLIED"
+ ],
+ [
+  "peace as alliance",
+  "const ALLIED: u32 = 8;",
+  "const ALLIED: u32 = 12;"
+ ],
+ [
+  "zone across the coast",
+  "                && (self.map.terrain_at(u.x, u.y) == Some(OCEAN_TERRAIN)) == ocean\n",
+  ""
+ ],
+ [
+  "own units hold a zone",
+  "                && u.owner != civ\n                && self.diplomacy",
+  "                && self.diplomacy"
+ ],
+ [
+  "refusal keeps the orders",
+  "            // The refusal exit (`0x550e90`).\n            self.units[unit_idx].orders = crate::unit_orders::NONE;\n",
+  ""
+ ],
+ [
+  "refusal shows nothing",
+  "                self.show_zone_units(owner, (x, y));\n",
+  ""
+ ],
+ [
+  "refusal shows a computer civ units",
+  "            if self.human_mask & (1 << (owner & 7)) != 0 {\n                self.show",
+  "            if self.human_mask < 255 {\n                self.show"
+ ],
+ [
+  "refusal shows the other ground",
+  "            .filter(|&i| (self.map.terrain[i] == OCEAN_TERRAIN) == ocean)\n",
+  ""
+ ],
+ [
+  "road by the destination",
+  "(way[a] || city(a)) && (way[b] || city(b))",
+  "(way[b] || city(b))"
+ ],
+ [
+  "road by the origin",
+  "(way[a] || city(a)) && (way[b] || city(b))",
+  "(way[a] || city(a))"
+ ],
+ [
+  "a city is no road",
+  "(way[a] || city(a)) && (way[b] || city(b))",
+  "way[a] && way[b]"
+ ],
+ [
+  "an airbase is a city",
+  "self.map.improvements[i] & 0xC2 == 0x02;\n        let along",
+  "self.map.improvements[i] & 0x82 == 0x02;\n        let along"
+ ],
+ [
+  "no railroad",
+  "        if along(&self.map.rail) {\n            0\n",
+  "        if along(&self.map.rail) {\n            road_cost(rules)\n"
+ ],
+ [
+  "no all-as-road type",
+  "        } else if rules.unit_flags(t).unwrap_or(0) & ALL_AS_ROAD != 0\n            || along",
+  "        } else if along"
+ ],
+ [
+  "river straight",
+  "(diagonal && self.map.river[a]",
+  "(self.map.river[a]"
+ ],
+ [
+  "river at the destination only",
+  "(diagonal && self.map.river[a] && self.map.river[b])",
+  "(diagonal && self.map.river[b])"
+ ],
+ [
+  "river distance without the seam",
+  "self.x_distance(i32::from(u.x), i32::from(to.0)) == 1",
+  "u.x.abs_diff(to.0) == 1"
+ ],
+ [
+  "terrain left behind",
+  "terrain_cost(rules, self.map.terrain[b])",
+  "terrain_cost(rules, self.map.terrain[a])"
+ ],
+ [
+  "no roll",
+  "StepRules::Ordinary => (self.step_cost(rules, unit_idx, (x, y)), false, true)",
+  "StepRules::Ordinary => (self.step_cost(rules, unit_idx, (x, y)), false, false)"
+ ],
+ [
+  "roll on a fresh unit",
+  "if remaining < allowance && self",
+  "if self"
+ ],
+ [
+  "roll for ships and aircraft",
+  "if roll && domain == 0 &&",
+  "if roll &&"
+ ],
+ [
+  "roll by more than the cost",
+  "self.combat_rng.rand() % cost >= remaining",
+  "self.combat_rng.rand() % (cost + 1) >= remaining"
+ ],
+ [
+  "roll tie enters",
+  "% cost >= remaining",
+  "% cost > remaining"
+ ],
+ [
+  "failed roll keeps movement",
+  "                self.units[unit_idx].moves_left = 0;\n                return MoveOutcome {",
+  "                return MoveOutcome {"
+ ],
+ [
+  "one point for no ship",
+  "        if rules.unit_domain(t).unwrap_or(0) != 0 {\n            return 3;",
+  "        if rules.unit_domain(t).unwrap_or(0) != 0 {\n            return 6;"
+ ]
+]

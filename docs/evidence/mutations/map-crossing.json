@@ -1,0 +1,557 @@
+[
+ [
+  "land domain",
+  "const LAND: i8 = 0;",
+  "const LAND: i8 = 3;"
+ ],
+ [
+  "air domain",
+  "const AIR: i8 = 1;",
+  "const AIR: i8 = 3;"
+ ],
+ [
+  "no orders",
+  "const NO_ORDERS: i8 = -1;",
+  "const NO_ORDERS: i8 = 0;"
+ ],
+ [
+  "sentry",
+  "const SENTRY: i8 = 3;",
+  "const SENTRY: i8 = 2;"
+ ],
+ [
+  "carrier bit",
+  "const CARRIER: u32 = 0x80;",
+  "const CARRIER: u32 = 0x40;"
+ ],
+ [
+  "submarine bit",
+  "const SUBMARINE: u32 = 0x08;",
+  "const SUBMARINE: u32 = 0x04;"
+ ],
+ [
+  "missile bit",
+  "const MISSILE: u32 = 0x1000;",
+  "const MISSILE: u32 = 0x2000;"
+ ],
+ [
+  "any-terrain bit",
+  "const ANY_TERRAIN: u8 = 0x10;",
+  "const ANY_TERRAIN: u8 = 0x01;"
+ ],
+ [
+  "tried bit",
+  "const TRIED: u16 = 0x40;",
+  "const TRIED: u16 = 0x20;"
+ ],
+ [
+  "lost bit",
+  "const LOST: u16 = 0x100;",
+  "const LOST: u16 = 0x200;"
+ ],
+ [
+  "automatic bit",
+  "const AUTOMATIC: u16 = 0x8000;",
+  "const AUTOMATIC: u16 = 0x4000;"
+ ],
+ [
+  "unlink: neighbour above",
+  "self.units[prev].next = me.next;",
+  "self.units[prev].next = -1;"
+ ],
+ [
+  "unlink: neighbour below",
+  "self.units[next].prev = me.prev;",
+  "self.units[next].prev = next as i16;"
+ ],
+ [
+  "unlink: unit flag kept",
+  "spot.tile[1] &= !1;",
+  "spot.tile[1] &= !0;"
+ ],
+ [
+  "unlink: flag always cleared",
+  "if me.prev < 0 && me.next < 0 {",
+  "if me.prev < 0 {"
+ ],
+ [
+  "unlink: flag cleared from below",
+  "if me.prev < 0 && me.next < 0 {",
+  "if me.next < 0 {"
+ ],
+ [
+  "place: any civ's stack",
+  "&& u.owner == owner\n",
+  "&& true\n"
+ ],
+ [
+  "place: dead units found",
+  "i != unit && u.live && (u.x, u.y, u.map) == (at.0, at.1, map)",
+  "i != unit && (u.x, u.y, u.map) == (at.0, at.1, map)"
+ ],
+ [
+  "place: unit flag",
+  "spot.tile[1] |= 1;",
+  "spot.tile[1] |= 0;"
+ ],
+ [
+  "place: owner",
+  "spot.tile[5] & 0x0F | (owner as u8) << 4",
+  "spot.tile[5]"
+ ],
+ [
+  "place: low nibble",
+  "spot.tile[5] & 0x0F | (owner as u8) << 4",
+  "(owner as u8) << 4"
+ ],
+ [
+  "ships not first",
+  "for &ship in ships.iter().rev() {",
+  "for &ship in ships.iter() {"
+ ],
+ [
+  "only own ship lifted",
+  "ships.retain(|&u| set.kinds[self.units[u].kind].domain == SEA);",
+  "ships.retain(|&u| u == unit);"
+ ],
+ [
+  "port",
+  "let port = !is_sea(",
+  "let port = is_sea("
+ ],
+ [
+  "submarine with hold",
+  "!carrier && kind.hold == 0 && kind.flags & SUBMARINE != 0",
+  "!carrier && kind.flags & SUBMARINE != 0"
+ ],
+ [
+  "barbarian hold",
+  "if planes || me.owner == 0 {",
+  "if planes {"
+ ],
+ [
+  "twenty planes",
+  "if planes || me.owner == 0 {",
+  "if me.owner == 0 {"
+ ],
+ [
+  "planes keep orders",
+  "if cargo.orders != SENTRY {",
+  "if false {"
+ ],
+ [
+  "sentried planes woken",
+  "if cargo.orders != SENTRY {",
+  "if true {"
+ ],
+ [
+  "cargo sentried",
+  "cargo.orders = SENTRY;",
+  "cargo.orders = cargo.orders;"
+ ],
+ [
+  "cargo names ship",
+  "cargo.ship = unit as i16;",
+  "cargo.ship = cargo.ship;"
+ ],
+ [
+  "hold counted",
+  "room -= 1;",
+  "room -= 2;"
+ ],
+ [
+  "submarine takes aircraft",
+  "k.domain == domain && !(submarine && k.flags & MISSILE == 0)",
+  "k.domain == domain"
+ ],
+ [
+  "submarine test reversed",
+  "!(submarine && k.flags & MISSILE == 0)",
+  "!(submarine && k.flags & MISSILE != 0)"
+ ],
+ [
+  "ship without a hold",
+  "if !planes && me.owner != 0 && kind.hold == 0 {",
+  "if false {"
+ ],
+ [
+  "own cargo not first",
+  "if planes || cargo.orders == SENTRY && cargo.ship == unit as i16 {",
+  "if planes {"
+ ],
+ [
+  "awake unit naming the ship",
+  "cargo.orders == SENTRY && cargo.ship == unit as i16",
+  "cargo.ship == unit as i16"
+ ],
+ [
+  "human: other ship's cargo",
+  "(true, SENTRY) => cargo.ship < 0",
+  "(true, SENTRY) => true"
+ ],
+ [
+  "human: nobody's cargo",
+  "(true, SENTRY) => cargo.ship < 0",
+  "(true, SENTRY) => false"
+ ],
+ [
+  "human: awake in port",
+  "(true, _) => !port",
+  "(true, _) => true"
+ ],
+ [
+  "human: awake at sea",
+  "(true, _) => !port",
+  "(true, _) => false"
+ ],
+ [
+  "computer: fortified left",
+  "(false, 1 | 2) if port => false",
+  "(false, 1) if port => false"
+ ],
+ [
+  "computer: fortifying left",
+  "(false, 1 | 2) if port => false",
+  "(false, 2) if port => false"
+ ],
+ [
+  "computer: fortified at sea",
+  "(false, 1 | 2) if port => false",
+  "(false, 1 | 2) => false"
+ ],
+ [
+  "computer: policy",
+  "!port || !set.policy_one ||",
+  "!port ||"
+ ],
+ [
+  "computer: policy at sea",
+  "!port || !set.policy_one ||",
+  "!set.policy_one ||"
+ ],
+ [
+  "computer: role",
+  "set.kinds[cargo.kind].role >= 5",
+  "set.kinds[cargo.kind].role >= 4"
+ ],
+ [
+  "computer: role above",
+  "set.kinds[cargo.kind].role >= 5",
+  "set.kinds[cargo.kind].role >= 6"
+ ],
+ [
+  "sink: below",
+  "self.units[bottom].next = unit as i16;",
+  "self.units[bottom].next = -1;"
+ ],
+ [
+  "sink: above",
+  "self.units[unit].prev = bottom as i16;",
+  "self.units[unit].prev = -1;"
+ ],
+ [
+  "hut: huts off",
+  "    spot.huts\n",
+  "    true\n"
+ ],
+ [
+  "hut: at sea",
+  "&& !is_sea(tile)\n",
+  "&& true\n"
+ ],
+ [
+  "hut: owned",
+  "&& tile[5] >> 4 == 0xF\n",
+  "&& true\n"
+ ],
+ [
+  "hut: impassable",
+  "&& spot.impassable >> (tile[0] & 0x0F) & 1 == 0\n",
+  "&& true\n"
+ ],
+ [
+  "hut: pattern a",
+  "11 * (a >> 2)",
+  "12 * (a >> 2)"
+ ],
+ [
+  "hut: pattern b",
+  "13 * (b >> 2)",
+  "12 * (b >> 2)"
+ ],
+ [
+  "hut: offset",
+  "(a >> 2) + 8",
+  "(a >> 2) + 9"
+ ],
+ [
+  "shown: who watches",
+  "set.on_screen == civ && !set.quiet",
+  "!set.quiet"
+ ],
+ [
+  "shown: quiet",
+  "set.on_screen == civ && !set.quiet",
+  "set.on_screen == civ"
+ ],
+ [
+  "no map: movement",
+  "p.units[unit].spent = set.allowance;\n            arrive",
+  "arrive"
+ ],
+ [
+  "no map: answer",
+  "arrive(p, set, unit, -1, false, shown, out);\n            true",
+  "arrive(p, set, unit, -1, false, shown, out);\n            false"
+ ],
+ [
+  "city's owner first",
+  "city_owner(&there.tile).or(unit_owner(&there.tile))",
+  "unit_owner(&there.tile)"
+ ],
+ [
+  "units' owner",
+  "city_owner(&there.tile).or(unit_owner(&there.tile))",
+  "city_owner(&there.tile)"
+ ],
+ [
+  "found: dead units",
+  ".position(|u| u.live && (u.x, u.y, u.map) == (me.x, me.y, to as i16))",
+  ".position(|u| (u.x, u.y, u.map) == (me.x, me.y, to as i16))"
+ ],
+ [
+  "found: not the top",
+  ".map(|u| p.head(u));",
+  ";"
+ ],
+ [
+  "impassable: aircraft",
+  "if bound && blocked",
+  "if blocked"
+ ],
+ [
+  "impassable: ships",
+  "let bound = kind.domain == LAND || kind.domain == SEA;",
+  "let bound = kind.domain == LAND;"
+ ],
+ [
+  "impassable: any terrain",
+  "&& kind.advanced & ANY_TERRAIN == 0",
+  "&& true"
+ ],
+ [
+  "submarine alone",
+  "&& p.below(Some(top)).len() == 1\n",
+  "&& true\n"
+ ],
+ [
+  "submarine seen",
+  "&& other.seen & bit(civ) == 0\n",
+  "&& true\n"
+ ],
+ [
+  "submarine's owner",
+  "&& other.owner != me.owner\n",
+  "&& true\n"
+ ],
+ [
+  "submarine: human",
+  "&& human\n                    && mode & 1 != 0",
+  "&& mode & 1 != 0"
+ ],
+ [
+  "submarine: mode",
+  "&& mode & 1 != 0",
+  "&& true"
+ ],
+ [
+  "submarine: noted",
+  "p.units[top].seen |= bit(civ);",
+  "p.units[top].seen |= 0;"
+ ],
+ [
+  "land onto sea",
+  "kind.domain == LAND && is_sea(&there.tile)",
+  "false"
+ ],
+ [
+  "ship onto land",
+  "|| kind.domain == SEA && !is_sea(&there.tile)",
+  "|| false"
+ ],
+ [
+  "question only",
+  "} else if mode & 2 == 0 {",
+  "} else if false {"
+ ],
+ [
+  "watcher at sea",
+  ".filter(|_| !is_sea(&there.tile) && foreign)",
+  ".filter(|_| foreign)"
+ ],
+ [
+  "watcher: own civ",
+  ".filter(|_| !is_sea(&there.tile) && foreign)",
+  ".filter(|_| !is_sea(&there.tile))"
+ ],
+ [
+  "group forgotten",
+  "p.units[u].seen = watcher;",
+  "p.units[u].seen |= watcher;"
+ ],
+ [
+  "hut there",
+  "let hut = hut(&there, me.x, me.y);",
+  "let hut = false;"
+ ],
+ [
+  "hut there after the landing",
+  "let hut = hut(&there, me.x, me.y);",
+  "let hut = hut(&p.spots[me.map as usize], me.x, me.y);"
+ ],
+ [
+  "group order",
+  "for &u in &group {\n                    p.place",
+  "for &u in group.iter().rev() {\n                    p.place"
+ ],
+ [
+  "current map",
+  "p.current_map = to;",
+  "p.current_map = p.current_map.min(to);"
+ ],
+ [
+  "map drawn",
+  "if shown {\n                    out.show(p, Show::Map);",
+  "if false {\n                    out.show(p, Show::Map);"
+ ],
+ [
+  "number of units",
+  "if p.units.len() != records {",
+  "if false {"
+ ],
+ [
+  "lost cleared",
+  "me.status &= !LOST;",
+  "me.status &= !0;"
+ ],
+ [
+  "refusal: orders",
+  "me.orders = NO_ORDERS;\n    if me.status",
+  "if me.status"
+ ],
+ [
+  "refusal: automatic movement",
+  "if me.status & AUTOMATIC != 0 {\n        me.spent",
+  "if false {\n        me.spent"
+ ],
+ [
+  "refusal: role",
+  "if kind.role == 4 {",
+  "if kind.role == 5 {"
+ ],
+ [
+  "refusal: turn",
+  "set.turn & 7",
+  "set.turn & 15"
+ ],
+ [
+  "refusal: humans too",
+  "if !human {",
+  "if true {"
+ ],
+ [
+  "refusal: orders 2",
+  "me.orders = 2;",
+  "me.orders = 1;"
+ ],
+ [
+  "refusal: twenty",
+  "me.counter >= 20",
+  "me.counter >= 21"
+ ],
+ [
+  "refusal: counter reset",
+  "me.counter = 0;\n            me.spent",
+  "me.spent"
+ ],
+ [
+  "refusal: movement",
+  "me.counter = 0;\n            me.spent = set.allowance;",
+  "me.counter = 0;"
+ ],
+ [
+  "unarmed sinks",
+  "if kind.attack == 0 {",
+  "if false {"
+ ],
+ [
+  "armed sinks",
+  "if kind.attack == 0 {",
+  "if true {"
+ ],
+ [
+  "hut: land",
+  "hut && (kind.domain == LAND ||",
+  "hut && (false ||"
+ ],
+ [
+  "hut: ranged aircraft",
+  "kind.range == 0 && set.air_huts",
+  "set.air_huts"
+ ],
+ [
+  "hut: aircraft allowed",
+  "kind.range == 0 && set.air_huts",
+  "kind.range == 0"
+ ],
+ [
+  "return: order 12",
+  "me.orders == 0x0C ||",
+  "false ||"
+ ],
+ [
+  "return: automatic",
+  "me.orders == 0x0C || me.status & AUTOMATIC != 0",
+  "me.orders == 0x0C"
+ ],
+ [
+  "return: back",
+  "me.last ^ 4 == map",
+  "me.last == map"
+ ],
+ [
+  "return: fifteen",
+  "wrapping_add(15)",
+  "wrapping_add(14)"
+ ],
+ [
+  "return: limit",
+  "me.counter >= 0x30",
+  "me.counter > 0x30"
+ ],
+ [
+  "return: stopped",
+  "p.units[unit].orders = NO_ORDERS;",
+  "p.units[unit].orders = 0x0C;"
+ ],
+ [
+  "return: automatic ends",
+  "p.units[unit].status &= !AUTOMATIC;",
+  "p.units[unit].status &= !0;"
+ ],
+ [
+  "return: counter after the question",
+  "                p.units[unit].counter = 0;\n",
+  ""
+ ],
+ [
+  "return: counter cleared",
+  "        } else {\n            me.counter = 0;\n        }",
+  "        }"
+ ],
+ [
+  "last map",
+  "p.units[unit].last = map;",
+  "p.units[unit].last = map ^ 4;"
+ ]
+]

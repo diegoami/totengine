@@ -513,7 +513,7 @@ impl WorldState {
             return self.incite_revolt(rules, unit, city, answers, rand);
         }
         if mission == PLANT_NUCLEAR {
-            return self.plant_nuclear(unit, city, answers, rand);
+            return self.plant_nuclear(rules, unit, city, answers, rand);
         }
         if mission > INVESTIGATE_CITY {
             return Err("that mission is not available yet");

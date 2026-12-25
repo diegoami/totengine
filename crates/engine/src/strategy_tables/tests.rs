@@ -386,6 +386,10 @@ fn replay(part: &str) {
         };
         let after = image(&c.world, &c.tables, &c.marks, &frame);
         let changed = changed(&before, &after, &c.world);
+        // One word of the original's record holds both.
+        for unit in &c.world.units {
+            assert!(unit.goto.is_none() || unit.carrier.is_none(), "{given}");
+        }
         let (bytes, asked) = outcome.split_once(' ').unwrap();
         let mut want = wanted(bytes);
         drop_stale_y(&mut want, &c.world);

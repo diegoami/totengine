@@ -1,0 +1,317 @@
+[
+ [
+  "dead units",
+  "            if self.w.units[u].id == 0 {\n                continue;",
+  "            if false {\n                continue;"
+ ],
+ [
+  "notes without lasting damage",
+  "self.w.game_flags & 0x10 == 0\n            ||",
+  "false\n            ||"
+ ],
+ [
+  "notes despite a treaty",
+  "|| self.treaty(usize::from(unit.owner)) & CEASE_FIRE_OR_PEACE != 0",
+  "|| false"
+ ],
+ [
+  "peace alone",
+  "|| self.treaty(usize::from(unit.owner)) & CEASE_FIRE_OR_PEACE != 0",
+  "|| self.treaty(usize::from(unit.owner)) & PEACE != 0"
+ ],
+ [
+  "unseen units",
+  "|| self.marks[u].seen >> self.inputs.civ & 1 == 0",
+  "|| false"
+ ],
+ [
+  "more than half gone",
+  "hits / 2 < (hits",
+  "hits / 2 <= (hits"
+ ],
+ [
+  "hit points below 0",
+  "(hits - i32::from(unit.damage)).max(0)",
+  "(hits - i32::from(unit.damage))"
+ ],
+ [
+  "kind on the land",
+  "let kind = if self.sites.is_ocean(x, y, 0) { 2 } else { 0 };",
+  "let kind = 0;"
+ ],
+ [
+  "note value 2",
+  "self.note((x, y), kind, 1);",
+  "self.note((x, y), kind, 2);"
+ ],
+ [
+  "types not counted",
+  "            *n = n.wrapping_add(1);\n        }\n        if row.attack >= 99",
+  "            *n = n.wrapping_add(0);\n        }\n        if row.attack >= 99"
+ ],
+ [
+  "attack 98 is a missile",
+  "row.attack >= 99",
+  "row.attack >= 98"
+ ],
+ [
+  "attack 99 is not",
+  "row.attack >= 99",
+  "row.attack > 99"
+ ],
+ [
+  "orders 2 alone",
+  "orders, 1 | 2)",
+  "orders, 2)"
+ ],
+ [
+  "orders 1 alone",
+  "orders, 1 | 2)",
+  "orders, 1)"
+ ],
+ [
+  "people's units wake",
+  "            if !self.human(civ) {\n                self.wake",
+  "            if true {\n                self.wake"
+ ],
+ [
+  "ships at sea sleep",
+  "if land.is_none() && row.domain == 0 {",
+  "if land.is_none() {"
+ ],
+ [
+  "land units at sea stay awake",
+  "if land.is_none() && row.domain == 0 {",
+  "if false {"
+ ],
+ [
+  "off-map units stay awake",
+  "        } else {\n            self.sleep(u);\n        }",
+  "        }"
+ ],
+ [
+  "sleep keeps the word",
+  "        if unit.orders != SLEEP {\n",
+  "        if false {\n"
+ ],
+ [
+  "sleep drops the ship",
+  "        if unit.orders != SLEEP {\n",
+  "        if true {\n"
+ ],
+ [
+  "sent units keep the ship",
+  "            self.w.units[u].carrier = None;\n",
+  ""
+ ],
+ [
+  "units not counted",
+  "t.units = t.units.wrapping_add(1);",
+  ""
+ ],
+ [
+  "role 5 is military",
+  "row.role <= 4",
+  "row.role <= 5"
+ ],
+ [
+  "role 4 is not",
+  "row.role <= 4",
+  "row.role < 4"
+ ],
+ [
+  "military units in all",
+  "t.military_units = t.military_units.wrapping_add(1);",
+  ""
+ ],
+ [
+  "military units per landmass",
+  "t.military[land] = t.military[land].wrapping_add(1);",
+  "t.military[land] = t.military[land].wrapping_add(2);"
+ ],
+ [
+  "homeless caravans",
+  "row.role == CARAVAN && home != NO_HOME",
+  "row.role == CARAVAN"
+ ],
+ [
+  "the caravan's city",
+  "                city.flags |= CITY_HAS_CARAVAN;",
+  "                city.flags |= CITY_HAS_FOUNDER;"
+ ],
+ [
+  "caravans per landmass",
+  "t.caravans[land] = t.caravans[land].wrapping_add(1);",
+  ""
+ ],
+ [
+  "homeless settlers again",
+  "row.role == SETTLER && home != NO_HOME",
+  "row.role == SETTLER"
+ ],
+ [
+  "settlers not counted",
+  "            self.f.settlers += 1;\n            let Some(land) = land else",
+  "            let Some(land) = land else"
+ ],
+ [
+  "a settler at sea counts below",
+  "                return; // At sea it is not even counted below (`0x506f9f`).",
+  "                self.t[civ].attack_defence += 1;\n                return;"
+ ],
+ [
+  "ships of domain 1",
+  "row.domain == 2",
+  "row.domain == 1"
+ ],
+ [
+  "attack sum",
+  "t.attack = t.attack.wrapping_add(row.attack as u16);",
+  "t.attack = t.attack.wrapping_add(row.defence as u16);"
+ ],
+ [
+  "attack and defence sum",
+  "(row.attack + row.defence) as u16",
+  "(row.attack) as u16"
+ ],
+ [
+  "strength per landmass",
+  "t.strength[land] = t.strength[land].wrapping_add(row.attack as u16);",
+  "t.strength[land] = t.strength[land].wrapping_add(row.defence as u16);"
+ ],
+ [
+  "land units wake at sea",
+  "*orders == SLEEP && (domain != 0 || !ocean)",
+  "*orders == SLEEP"
+ ],
+ [
+  "only ships and aircraft wake",
+  "*orders == SLEEP && (domain != 0 || !ocean)",
+  "*orders == SLEEP && domain != 0"
+ ],
+ [
+  "only on land they wake",
+  "*orders == SLEEP && (domain != 0 || !ocean)",
+  "*orders == SLEEP && !ocean"
+ ],
+ [
+  "orders 0x10 stay",
+  "*orders as i8 >= ALERT as i8",
+  "*orders as i8 > ALERT as i8"
+ ],
+ [
+  "orders 0x80 wake",
+  "*orders as i8 >= ALERT as i8",
+  "*orders >= ALERT"
+ ],
+ [
+  "alert under any orders",
+  "*orders == NO_ORDERS && self.w.adjacent_enemy",
+  "self.w.adjacent_enemy"
+ ],
+ [
+  "never alert",
+  "self.w.units[u].orders = ALERT;",
+  ""
+ ],
+ [
+  "despotism per 3",
+  "0 | 1 => 4",
+  "0 | 1 => 3"
+ ],
+ [
+  "monarchy per 4",
+  "2..=4 => 3",
+  "2..=4 => 4"
+ ],
+ [
+  "government 4 per 2",
+  "2..=4 => 3",
+  "2..=3 => 3"
+ ],
+ [
+  "republic per 3",
+  "                _ => 2,",
+  "                _ => 3,"
+ ],
+ [
+  "expansion the other way",
+  "per / 2 - self.inputs.expansion + cities",
+  "per / 2 + self.inputs.expansion + cities"
+ ],
+ [
+  "no rounding",
+  "(per / 2 - self",
+  "(-self"
+ ],
+ [
+  "cities off by one",
+  "+ cities - 1) / per",
+  "+ cities) / per"
+ ],
+ [
+  "without cities",
+  "        if cities != 0 {\n            let per",
+  "        if true {\n            let per"
+ ],
+ [
+  "type 1 like the rest",
+  "if type_id == 1 ||",
+  "if"
+ ],
+ [
+  "extra founder ignored",
+  "if type_id == 1 || self.types[usize::from(type_id)].extra_founder",
+  "if type_id == 1"
+ ],
+ [
+  "extra founder bit",
+  "rules.unit_advanced_flags(t) & 0x20",
+  "rules.unit_advanced_flags(t) & 0x10"
+ ],
+ [
+  "one founder fewer",
+  "self.f.founders[land] <= need",
+  "self.f.founders[land] < need"
+ ],
+ [
+  "sites ignored",
+  "need.min(self.f.sites[land])",
+  "need"
+ ],
+ [
+  "need ignored",
+  "<= need.min(self.f.sites[land])",
+  "<= self.f.sites[land]"
+ ],
+ [
+  "the city's founder ignored",
+  "if city.flags & CITY_HAS_FOUNDER != 0 && *mark",
+  "if false && *mark"
+ ],
+ [
+  "people's settlers spared not",
+  "&& *mark & MARK_FOUNDER != 0 && !human",
+  "&& *mark & MARK_FOUNDER != 0"
+ ],
+ [
+  "the founder still counted",
+  "            self.f.founders[land] -= 1;\n",
+  ""
+ ],
+ [
+  "the mark stays",
+  "            *mark &= !MARK_FOUNDER;\n",
+  ""
+ ],
+ [
+  "home city 5 away",
+  "at.0, at.1, cx, cy) <= 4",
+  "at.0, at.1, cx, cy) <= 5"
+ ],
+ [
+  "home city 3 away",
+  "at.0, at.1, cx, cy) <= 4",
+  "at.0, at.1, cx, cy) <= 3"
+ ]
+]

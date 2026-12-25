@@ -276,17 +276,6 @@ impl<'a> Pass<'a> {
 
     /// `0x4796d0` for the civ, on the only map.
     fn note(&mut self, (x, y): (i32, i32), kind: i32, value: i32) {
-        // `0x56ca80` passes over a unit off the map.
-        let moves: Vec<i32> = (0..self.w.units.len())
-            .map(|u| {
-                let (ux, uy) = self.unit_at(u);
-                if self.sites.inside(ux, uy) {
-                    self.inputs.moves_left[u]
-                } else {
-                    0
-                }
-            })
-            .collect();
         let civ = self.inputs.civ;
         let sent = self.w.ai_note(
             self.rules,
@@ -297,7 +286,7 @@ impl<'a> Pass<'a> {
             value,
             0,
             self.inputs.active,
-            &moves,
+            self.inputs.moves_left,
         );
         for (u, _, _) in sent {
             // The go-to's x stands where a sleeper's ship did (word `+0x14`).

@@ -40,9 +40,9 @@
     "if unit_only && !improvement_only {\n            best.unit"
   ],
   [
-    "let absent category through restricted human advice",
-    "candidate.choice < NO_OPINION",
-    "candidate.choice <= NO_OPINION"
+    "ignore the improvement-only restriction",
+    "} else if improvement_only {\n            best.building",
+    "} else if improvement_only {\n            overall"
   ],
   [
     "replace an AI palace in progress",
@@ -68,5 +68,10 @@
     "retain an existing wonder despite own rivals",
     "&& census.own_same_production == 0",
     "&& census.own_same_production <= 1"
+  ],
+  [
+    "consume the caller RNG before a late error",
+    "    let mut staged_rng = rng.clone();\n    let result = choose_staged(input, queued, queries, &mut staged_rng)?;\n    *rng = staged_rng;\n    Ok(result)",
+    "    choose_staged(input, queued, queries, rng)"
   ]
 ]

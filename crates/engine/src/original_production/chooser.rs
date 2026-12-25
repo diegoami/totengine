@@ -1055,4 +1055,4 @@ fn units_error(error: units::UnitsError) -> Error {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

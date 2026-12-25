@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 
 from unicorn import UC_HOOK_CODE
-from unicorn.x86_const import UC_X86_REG_EAX
+from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_ESP
 
 import edition_world_check as worlds
 import original_production_check as production
@@ -31,8 +31,15 @@ class Probe(effects.Probe):
         self.uc.ctl_flush_tb()
 
     def _at(self, uc, address):
-        super()._at(uc, address)
         capture = self.whole_capture
+        if capture is not None and address == 0x4300AF and self.part == "sales":
+            sp = uc.reg_read(UC_X86_REG_ESP)
+            get = self.native.get
+            city, item, built = (get(sp + offset) for offset in (4, 8, 12))
+            assert (city, built) == (self.args[0], 0)
+            self.capture["sales"].append([item, get(effects.civ_address(self.local(0x3FC)) + 10)])
+        else:
+            super()._at(uc, address)
         if capture is None:
             return
         if address == 0x47E704:
@@ -47,14 +54,16 @@ class Probe(effects.Probe):
             capture["ceiling"] = True
         elif address == 0x4862BB:
             capture["final_stack"] = production.s32(uc.reg_read(UC_X86_REG_EAX))
-        elif address == production.STRAY and capture["production"] == 4:
-            capture["stray"][self.local(0x74)] = self.byte(self.ebp - 0xF8)
+        elif address == production.STRAY and capture["legacy"] and capture["production"] > -40:
+            mark = self.byte(self.ebp - 0xF4 - capture["production"]) if self.supplied is None else 0
+            capture["stray"][self.local(0x74)] = mark
 
-    def before(self, args):
+    def before(self, args, compact):
         self.args = args
-        owner = self.byte(effects.CITY + 10)
+        city = effects.city_address(args[0])
+        owner = self.byte(city + 10)
         c_base = effects.civ_address(owner)
-        x, y = self.coord(effects.CITY)
+        x, y = self.coord(city)
         landmass = self.byte(self.tile(x, y) + 3)
         trait = 60 * self.word(c_base + 14)
         ci = self.word(0x607668)
@@ -64,25 +73,38 @@ class Probe(effects.Probe):
             "wonder_places": [self.helper(0x444A28, i) for i in range(28)],
             "wonder_owners": [self.helper(0x444A61, owner, i) for i in range(28)],
         }
+        # Old saves retain a stale map word in deleted slots. The shared
+        # input decoder requires zero even there. Neutralize just those
+        # unused words during its read and leave the native call untouched.
+        deleted_map_words = {}
+        if compact:
+            for count, record, live_at in ((ci, effects.city_address, 86), (nu, effects.unit_address, 30)):
+                for index in range(count):
+                    slot = record(index)
+                    if not self.dword(slot + live_at) and self.word(slot + 4):
+                        deleted_map_words[slot + 4] = self.word(slot + 4)
+                        self.native.put(slot + 4, 0, "<h")
         self.capture = initial
         try:
             base = production.SituationProbe.read_situation_inputs(self)
         finally:
+            for address, word in deleted_map_words.items():
+                self.native.put(address, word, "<h")
             self.capture = None
         self.helper(0x42FFCC, x, y, 0, owner, -2, -1)
         distance = get(0x5E6F70)
-        tiles, places = self.ring_inputs(x, y, owner)
+        tiles, places = self.ring_inputs(x, y, owner, self.dword(city + 50))
         head = self.helper(0x5691ED, x, y, 0)
         defence = [self.helper(0x56B92F, head, role) for role in (1, 2, 4)]
         defence.append(int(bool(defence[0] and self.helper(0x56B1D3, x, y, owner, 0))))
-        sea_id = self.helper(0x4359F9, 0, 0, 0)
-        sea = [int(bool(self.helper(0x4358F8, 0, 1))), sea_id,
+        sea_id = self.helper(0x4359F9, args[0], 0, 0)
+        sea = [int(bool(self.helper(0x4358F8, args[0], 1))), sea_id,
                self.helper(0x570EBC, sea_id) if 0 < (sea_id & 63) < 63 else 0,
                self.word(0x61BCAC + 40 * sea_id) if 0 <= sea_id < 255 else 0]
         # Stack and movement inputs are facts for the airlift helper,
         # captured before the chooser can perform an effect.
         cities, positions = self.airlift_cities(ci, owner)
-        units, units_kinds = self.airlift_units(nu, positions)
+        units, units_kinds = self.airlift_units(nu, positions, compact)
         options = self.word(0x607638)
         game_flags = self.word(0x607640)
         game = [
@@ -99,7 +121,7 @@ class Probe(effects.Probe):
             self.word(0x61BCA8 + 40 * landmass),
             self.byte(0x5F7070 + 3348 * owner + landmass),
             self.byte(c_base + 0x48), self.signed(effects.city_address(ci) + 11),
-            self.signed(effects.CITY + 60), self.word(0x5F7370 + 3348 * owner),
+            self.signed(city + 60), self.word(0x5F7370 + 3348 * owner),
             *(self.byte(0x6287E8 + i) for i in range(4)), self.dword(production.OWN_STATE),
         ]
         civs = []
@@ -132,9 +154,8 @@ class Probe(effects.Probe):
                   [*defence, *sea], effects.flatten(cities), effects.flatten(units)]
         return groups, places, units_kinds
 
-    def ring_inputs(self, x, y, owner):
+    def ring_inputs(self, x, y, owner, worked):
         tiles, places = [], []
-        worked = self.dword(effects.CITY + 50)
         for i, (dx, dy) in enumerate(self.offsets):
             tx, ty = self.helper(0x566AE2, x + dx), y + dy
             if not self.helper(0x4030F0, tx, ty):
@@ -177,7 +198,7 @@ class Probe(effects.Probe):
                            defenders, count, len(members), *members])
         return cities, positions
 
-    def airlift_units(self, n, positions):
+    def airlift_units(self, n, positions, compact):
         units, unit_types = [], []
         for i in range(n):
             u = effects.unit_address(i)
@@ -188,9 +209,9 @@ class Probe(effects.Probe):
             x, y = self.coord(u)
             kind = self.byte(u + 8)
             unit_types.append(kind)
+            distances = (x, y) if compact else (self.helper(0x566C40, cx, cy, x, y) for cx, cy in positions)
             units.append([self.byte(u + 9), self.signed(effects.TYPES + 40 * kind + 18),
-                          self.word(u + 6) & 0xFFFF, self.helper(0x568DA2, i),
-                          *(self.helper(0x566C40, cx, cy, x, y) for cx, cy in positions)])
+                          self.word(u + 6) & 0xFFFF, self.helper(0x568DA2, i), *distances])
         return units, unit_types
 
     def compare_row(self, label, state, raw, computed, advice, cache):
@@ -198,24 +219,42 @@ class Probe(effects.Probe):
         self.helper(production.RECALCULATE, computed, 1)
         for address, fmt, value in cache:
             self.native.put(address, value, "<" + fmt)
-        if self.helper(0x55376F) or self.helper(0x5537C9, self.byte(effects.CITY + 10)):
-            return None, "space race"
-        memory = self.memory()
         args = (0, production.OUT_UNIT if advice & 1 else 0, production.OUT_BUILDING if advice & 2 else 0)
-        groups, positions, types = self.before(args)
-        data = {"stray": [-1] * 28, "production": self.signed(effects.CITY + 59),
+        return self.compare_memory(label, self.memory(), args, {})
+
+    def compare_memory(self, label, memory, args, oracle):
+        self.restore(memory)
+        city = effects.city_address(args[0])
+        owner = self.byte(city + 10)
+        item = self.signed(city + 59)
+        if self.helper(0x55376F) or self.helper(0x5537C9, owner) or -38 <= item <= -36:
+            return None, "space race"
+        if any(self.dword(0x6762E8 + 4 * index) for index in range(1, 5)):
+            return None, "several maps"
+        for count, record, live_at in ((0x607668, effects.city_address, 86), (0x607666, effects.unit_address, 30)):
+            if any(self.dword(record(index) + live_at) and self.word(record(index) + 4)
+                   for index in range(self.word(count))):
+                return None, "off-map city or unit"
+        if self.byte(0x60765B) & (1 << owner) and (self.native.get(0x5D5664) or self.native.get(0x5D5668)):
+            return None, "player preferences"
+        legacy = label.startswith(("saved-", "track-p-"))
+        groups, positions, types = self.before(args, legacy)
+        data = {"stray": [-1] * 28, "production": item, "legacy": legacy or label.startswith("wrapper-"),
                 "comparison": -1, "ceiling": False, "final_stack": -1}
         self.whole_capture = data
         self.capture = effect_read = {
             "stop": -1, "sales": [], "interceptions": [], "notice": 0, "transport_scanned": 0,
         }
         try:
-            result = self.whole(memory, args)
+            result = self.whole(memory, args, supply=oracle.get("supply", lambda: None)(),
+                                supplied=oracle.get("supplied"))
         finally:
             self.capture, self.whole_capture = None, None
         assert data["space"] == 0
         assert not any(draw[1] == "rand" for draw in result["draws"])
-        owner = self.byte(effects.CITY + 10)
+        if "answer" in oracle:
+            assert (result["answer"], self.dword(production.OWN_STATE), self.dword(production.RAND_STATE)) == (
+                oracle["answer"], oracle["own"], oracle["rand"]), label
         cbase = effects.civ_address(owner)
         final_gold = self.native.get(cbase + 10)
         gift_i, gift_bits = -1, 0
@@ -241,7 +280,7 @@ class Probe(effects.Probe):
                          [s[1] for s in effect_read["sales"][1:]] + [final_gold], strict=True)] if effect_read["sales"] else []
             source, unit = effect_read.get("move", [-1, -1])[:2]
             groups += [
-                [final_gold, self.buildings(0), data["comparison"], effect_read["transport_scanned"],
+                [final_gold, self.buildings(args[0]), data["comparison"], effect_read["transport_scanned"],
                  source, unit, effect_read["notice"], data["final_stack"],
                  self.word(cbase + 0x6E), *self.uc.mem_read(0x5F6980 + owner * 3348, 80)],
                 effects.flatten(sales), effects.flatten(effect_read["interceptions"]),
@@ -347,15 +386,70 @@ def evidence(limit=None):
     return {REPORT: (json.dumps(report, indent=2) + "\n").encode(), VECTORS: vectors}
 
 
+def legacy_evidence(directory, suite, limit):
+    """Keep installed-save inputs outside Git in independently bounded chunks."""
+    probe = Probe()
+    probe.worlds = {}
+    directory.mkdir(parents=True, exist_ok=True)
+    existing = sorted(directory.glob("chooser-legacy-*.txt"))
+    if existing:
+        raise ValueError(f"{directory} already contains legacy vectors; use a new directory")
+    sources = {"saved": "saved", "authored": "track-p"}
+    suites = tuple(sources) if suite == "all" else ({"saved": "saved", "track-p": "authored"}[suite],)
+    report = {name: {"checked_native": 0, "eligible": 0, "skipped": Counter()} for name in sources.values()
+              if name == suite or suite == "all"}
+    chunks, payload = {}, bytearray()
+    for job in production.jobs_of(suites):
+        source = sources[job[0]]
+        totals = report[source]
+        for name, memory, args, oracle in production.contexts_of(probe, job):
+            if limit is not None and totals["checked_native"] >= limit:
+                break
+            label = f"{source}-" + name.replace(" ", "-")
+            totals["checked_native"] += 1
+            result, skip = probe.compare_memory(label, memory, args, oracle)
+            if skip:
+                totals["skipped"][skip] += 1
+                continue
+            totals["eligible"] += 1
+            row = (result[0] + "\n").encode()
+            if payload and len(payload) + len(row) >= 5_000_000:
+                name = f"chooser-legacy-{len(chunks):02}.txt"
+                (directory / name).write_bytes(payload)
+                chunks[name] = hashlib.sha256(payload).hexdigest()
+                payload.clear()
+            assert len(row) < 5_000_000, label
+            payload.extend(row)
+        if all(limit is not None and tally["checked_native"] >= limit for tally in report.values()):
+            break
+    if payload:
+        name = f"chooser-legacy-{len(chunks):02}.txt"
+        (directory / name).write_bytes(payload)
+        chunks[name] = hashlib.sha256(payload).hexdigest()
+    results = {"corpora": report, "chunks_sha256": chunks}
+    if "saved" in report:
+        results["unavailable_saved_contexts"] = sum(
+            len(cases) for (label, _difficulty), cases in production.saved_jobs().items()
+            if label in production.ABSENT
+        )
+    (directory / "report.json").write_text(json.dumps(results, indent=2) + "\n")
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--out", type=Path)
     mode.add_argument("--check", type=Path)
+    mode.add_argument("--legacy-out", type=Path)
+    parser.add_argument("--legacy-suite", choices=("all", "saved", "track-p"), default="all")
     parser.add_argument("--limit", type=int)
     args = parser.parse_args()
     if not os.environ.get("CIVTOT_HOME"):
         parser.error("set CIVTOT_HOME to the original Test of Time installation")
+    if args.legacy_out:
+        print(json.dumps(legacy_evidence(args.legacy_out, args.legacy_suite, args.limit), indent=2))
+        return
     outputs = evidence(args.limit)
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)

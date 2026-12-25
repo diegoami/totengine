@@ -19,14 +19,27 @@ The original's 512-unit ceiling jumps over ordinary unit scoring and enters the 
 > sale cases, 48 airlifts with 19 losses, 60 RNG draws, and the final RNG state.
 > The corpus reached 1,063 native conditional branch ways and includes 13
 > ceiling exits, 12 early returns, and one final stack query. The preserved
-> older saved contexts and Track P runs check the original with its cut-up
-> execution. They are separate from this direct Rust comparison.
+> older native seam regressions still compare the original with its cut-up
+> execution. The optional direct legacy replay uses their original memory and
+> chooser arguments as a separate corpus.
+
+The legacy collector uses the retained snapshots from `saved_contexts` and
+`authored_contexts`. It checks the original saved answer and RNG states,
+preserves Track P's as-built and zero-supplied phases, and writes only local
+numeric chunks under 5 MB. No legacy input chunk is checked in. Off-map live
+records, several maps, active space races and human player preferences are
+reported by name. One standard save has an inactive unit slot with a stale
+map number. The collector ignores that dead-slot word while reading the
+single-map inputs and restores it before running the native chooser.
 
 The reference is the whole chooser `0x47e26b` in unpatched ToT 1.1 (`civ2.bak`). The earlier cut map supplied the address, score observation points and already verified arithmetic kernels. The OpenCiv2 Cleanroom and reconstruction supplied neither this code nor expected values. The probe reads original stack/map helper answers before the call, restores that state, records the native chooser and suppresses only its UI notice. Rust plans the effects and accesses the staged facts. The final score/choice/draw rows are assertions. The native run covers the derived policy overlap for the wonder-rivalry byte. The other overlapping frame facts remain an explicit adapter input, with zero used where undefined according to the agreed policy. Retention of an existing wonder below 40 shields is a direct Rust boundary test. The native corpus reached its late stack query with one defender and did not retain the wonder. Network games, several maps, active space races and human player preferences are refused. No scenario, turn, live oracle or client ran for this composition.
 
 ### `docs/evidence/mutations/README.md`
 
-Register `docs/evidence/mutations/original-production-composed.json` for `crates/engine/src/original_production/chooser.rs` with test filter `native_composed`.
+Register `docs/evidence/mutations/original-production-composed.json` for `crates/engine/src/original_production/chooser.rs` with test filter `native_composed`. All 15 were killed. A change from
+`choice < 99` to `choice <= 99` was equivalent because returning choice 99
+and returning no opinion produce the same code. The registered restriction
+mutation exercises using the overall score for improvement-only automation.
 
 ### `Makefile`
 
@@ -35,6 +48,8 @@ Add `tools/original_production_composed_check.py` to the compile gate next to th
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_composed_check.py --check docs/evidence
 cargo test -p engine --lib native_composed
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_composed_check.py --legacy-out /tmp/chooser-legacy
+TOTENGINE_COMPOSED_LEGACY=/tmp/chooser-legacy cargo test -p engine --lib legacy_native_composed -- --nocapture
 python3 tools/mutation_check.py crates/engine/src/original_production/chooser.rs native_composed \
   docs/evidence/mutations/original-production-composed.json
 ```

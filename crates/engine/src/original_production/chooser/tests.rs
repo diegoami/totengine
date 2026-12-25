@@ -71,7 +71,7 @@ impl Source {
     }
 }
 
-struct World<'a> {
+pub(in crate::original_production) struct World<'a> {
     ring: RingQueries,
     defence: situation::DefenceInputs,
     sea: units::Sea,
@@ -80,6 +80,7 @@ struct World<'a> {
     units: &'a [Option<effects::AirUnit>],
     types: &'a [i32],
     distances: &'a [Vec<i32>],
+    legacy_map: Option<(&'a [CitySlot], i16, bool)>,
     events: Vec<&'static str>,
     lost: Option<usize>,
     arrived_defender: i32,
@@ -118,6 +119,16 @@ impl Queries for World<'_> {
     }
 
     fn fighter_distance(&self, unit: usize, city: usize) -> i32 {
+        if let Some((cities, width, flat)) = self.legacy_map {
+            let at = cities[city].site;
+            let unit = &self.distances[unit];
+            let mut dx = (i32::from(at.x) - unit[0]).abs();
+            let width = i32::from(width);
+            if !flat && dx > width / 2 {
+                dx = width - dx;
+            }
+            return (dx + (i32::from(at.y) - unit[1]).abs()) / 2;
+        }
         self.distances[unit][city]
     }
 
@@ -167,7 +178,23 @@ fn option_slot(value: i32) -> Option<usize> {
 }
 
 fn native_row(line: &str, fail_after_airlift: bool) -> (End, u64) {
+    native_row_with(line, fail_after_airlift, |input, queued, world, rng| {
+        choose(input, queued, world, rng)
+    })
+}
+
+pub(in crate::original_production) fn native_row_with(
+    line: &str,
+    fail_after_airlift: bool,
+    drive: impl FnOnce(
+        Inputs<'_>,
+        &[u8; UNIT_TYPES],
+        &mut World<'_>,
+        &mut OrigRng,
+    ) -> Result<Outcome, Error>,
+) -> (End, u64) {
     let (label, groups) = rows(line);
+    let legacy = label.starts_with("saved-") || label.starts_with("track-p-");
     let mut rows = groups.into_iter();
     let mut header = rows.next().unwrap();
     let city_index = header.number();
@@ -456,7 +483,8 @@ fn native_row(line: &str, fail_after_airlift: bool) -> (End, u64) {
                     flags: fighters.number(),
                     movement: fighters.number(),
                 };
-                distances.push((0..city_rows.len()).map(|_| fighters.number()).collect());
+                let fields = if legacy { 2 } else { city_rows.len() };
+                distances.push((0..fields).map(|_| fighters.number()).collect());
                 Some(unit)
             } else {
                 distances.push(Vec::new());
@@ -482,6 +510,7 @@ fn native_row(line: &str, fail_after_airlift: bool) -> (End, u64) {
         units: &air_units,
         types: &kinds,
         distances: &distances,
+        legacy_map: legacy.then_some((&city_rows, map_width, flat_map)),
         events: Vec::new(),
         lost: None,
         arrived_defender: 0,
@@ -493,7 +522,7 @@ fn native_row(line: &str, fail_after_airlift: bool) -> (End, u64) {
     if fail_after_airlift {
         leader.civilization = -3;
     }
-    let result = choose(
+    let result = drive(
         Inputs {
             situation: baseline,
             cached,
@@ -984,4 +1013,29 @@ fn native_composed_final_rules_boundaries() {
         ),
         -1
     );
+}
+
+#[test]
+fn legacy_native_composed() {
+    // The install-backed inputs are regenerated locally and stay out of Git.
+    let Some(directory) = std::env::var_os("TOTENGINE_COMPOSED_LEGACY") else {
+        return;
+    };
+    let mut paths: Vec<_> = std::fs::read_dir(directory)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "txt"))
+        .collect();
+    paths.sort_unstable();
+    assert!(!paths.is_empty(), "missing legacy vectors");
+    let mut checked = 0;
+    for path in paths {
+        let vectors = std::fs::read_to_string(path).unwrap();
+        for line in vectors.lines().filter(|line| !line.starts_with('#')) {
+            native_row(line, false);
+            checked += 1;
+        }
+    }
+    assert!(checked > 0, "missing legacy cases");
+    eprintln!("checked {checked} install-backed chooser cases");
 }

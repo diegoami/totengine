@@ -679,4 +679,45 @@ mod tests {
         }
         assert_eq!((asked, prevented, marked), (590, 353, 346));
     }
+
+    /// Only a prevented war marks the central city: one without room for a new civ, whose answer is
+    /// 0 too, leaves its production alone, so that games without events stay as they were.
+    #[test]
+    fn a_war_without_room_does_not_mark_the_city_as_a_no_schism_event_does() {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let template = w.cities[0].clone();
+        w.cities = (0..2)
+            .map(|i| {
+                let mut c = template.clone();
+                (c.city_id, c.map_id, c.owner, c.original_owner) = (i + 1, 0, 2, 2);
+                (c.x, c.y, c.size, c.building) = (2 * i as u16, 0, 9, 1);
+                c.buildings = [u8::from(i == 0) << PALACE, 0, 0, 0, 0];
+                c
+            })
+            .collect();
+        w.human_mask = 2;
+        w.city_counts[2] = 5;
+        w.ai_state.power_ranks = [0, 1, 7, 3, 4, 5, 6, 0];
+        let tiles = CapitalTiles {
+            w2: 8,
+            flat: false,
+            stack: &|_, _| 0,
+            landmass: &|_, _| 1,
+        };
+        for prevented in [false, true] {
+            let mut w = w.clone();
+            let ctx = CaptureContext {
+                civil_result: 1,
+                ..Default::default()
+            };
+            let ask = &mut |_: &mut WorldState, _| prevented;
+            let out = w.capital_part_asking(&tiles, false, 0, 1, &ctx, ask);
+            assert_eq!(out.steps.last().map(String::as_str), Some("mark:1"));
+            assert_eq!(w.cities[1].building, if prevented { -1 } else { 1 });
+            assert_eq!(
+                w.cities[0].owner, 2,
+                "the captured city's owner is put back"
+            );
+        }
+    }
 }

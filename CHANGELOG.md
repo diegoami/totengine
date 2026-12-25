@@ -5,6 +5,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Performance
+
+- Large scenarios spend less time on opponent turns by resolving wonder
+  expiry advances once per ruleset (#822).
+
 ### Rules
 
 - **Battles use every strength modifier of the original** (#815): Coastal Fortress doubles the defence against ships, SAM Missile Battery against aircraft and missiles, SDI Defense against missiles; an AEGIS ship defends

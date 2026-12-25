@@ -1,0 +1,92 @@
+[
+ [
+  "the stored bits answer",
+  "        for u in self.units.iter().filter(|u| u.id != 0) {\n            if let Some(tile)",
+  "        for u in self.units.iter().filter(|u| u.id == u32::MAX) {\n            if let Some(tile)"
+ ],
+ [
+  "stale bits stay",
+  "            *bits &= !UNITS_HERE;\n        }\n        for u",
+  "            *bits &= 0xff;\n        }\n        for u"
+ ],
+ [
+  "the true bits stay in the world",
+  "            *bits = *bits & !UNITS_HERE | kept & UNITS_HERE;\n",
+  "            let _ = (&bits, kept);\n"
+ ],
+ [
+  "nobody notices a unit",
+  ".fold(0, |mask, civ| mask | 1 << civ)",
+  ".fold(0, |mask, _| mask)"
+ ],
+ [
+  "its own civ notices it too",
+  ".filter(|&civ| civ != u.owner && self.sees_now(civ, u.x, u.y))",
+  ".filter(|&civ| self.sees_now(civ, u.x, u.y))"
+ ],
+ [
+  "the humans are not known",
+  "present: self.human_mask,",
+  "present: 0,"
+ ],
+ [
+  "the government is the difficulty",
+  "civ_byte: self.governments,",
+  "civ_byte: [self.difficulty; 8],"
+ ],
+ [
+  "no city counts",
+  "counts: std::array::from_fn(|c| self.ai_state.city_landmasses[c][landmass]),",
+  "counts: [0; 8],"
+ ],
+ [
+  "no movement left",
+  "moves: u.moves_left as i32,",
+  "moves: 0,"
+ ],
+ [
+  "the allowance is the movement left",
+  "allowance: self.movement_spent(rules, unit).0,",
+  "allowance: u.moves_left as u8,"
+ ],
+ [
+  "terrain costs and defences swapped",
+  "            out.terrain[0][t] = rules.terrain_move_cost(t).unwrap_or(0) as i8;\n            out.terrain[1][t] = rules.terrain_defense(t).unwrap_or(0) as i8;",
+  "            out.terrain[1][t] = rules.terrain_move_cost(t).unwrap_or(0) as i8;\n            out.terrain[0][t] = rules.terrain_defense(t).unwrap_or(0) as i8;"
+ ],
+ [
+  "the ocean may be landed on",
+  "        out.landing[usize::from(OCEAN_TERRAIN)] = -2;\n",
+  ""
+ ],
+ [
+  "no draw",
+  "        self.rng.next_between(low, high)\n",
+  "        let _ = high;\n        low\n"
+ ],
+ [
+  "the head defends",
+  "world.defender_against(rules, unit, (h.x, h.y))",
+  "Some(head as usize).filter(|_| unit < 9999)"
+ ],
+ [
+  "odds of nothing",
+  "        odds.value\n",
+  "        0\n"
+ ],
+ [
+  "odds the wrong way round",
+  "NEIGHBOURS[direction as usize & 7]",
+  "NEIGHBOURS[(direction as usize ^ 4) & 7]"
+ ],
+ [
+  "no notes",
+  "WorldState::ai_slot_value(civ, x, y, map, 0, self.ai_notes)",
+  "WorldState::ai_slot_value(civ, x, y, map, 0, &self.ai_notes[..0])"
+ ],
+ [
+  "a missing local is not told",
+  "            self.missing.set(Some(off));\n",
+  "            let _ = off;\n"
+ ]
+]

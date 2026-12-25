@@ -7,7 +7,7 @@
 //! (the nearest city to the tile, `0x42fffc`) is worth 60 (`-0x14`): it replaces the best score when higher (`-0xf8`, `-0x34`, `-0xc4`, `-0x4c` = 1 and `-0x60` = 2) and the
 //! tile is skipped (`518c2f`). Anything else goes on at `519cc9`.
 //!
-//! **Not wired.** The reputation and attitude bytes, the civs-present byte are inputs; the draw is asked of the caller.
+//! Called by [`super::compose`]. The reputation and attitude bytes and the civs-present byte are inputs; the draw is asked of the caller.
 
 use super::Draw;
 use crate::WorldState;

@@ -499,4 +499,6 @@ impl Player for OriginalUnits {
 }
 
 #[cfg(test)]
+mod campaign_tests;
+#[cfg(test)]
 mod tests;

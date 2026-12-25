@@ -8,7 +8,7 @@
 //! landmass `-0xfc` (`0x5f6e70`), a stack of one and no city on the tile; with a draw `rand(0, 7)` of 0, or a nearest city `-0x84` whose owner is present, the
 //! stack is captured (`0x4a7eb3(-0x50, civ)`, reported). Every path ends at `518c2f`.
 //!
-//! **Not wired.** The civs-present byte, the city counts are inputs, the draw is asked of the caller; the capture is reported.
+//! Called by [`super::compose`]. The civs-present byte and the city counts are inputs, the draw is asked of the caller; the capture is reported.
 
 use super::Draw;
 use crate::site::SiteMap;

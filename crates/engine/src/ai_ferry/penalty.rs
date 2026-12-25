@@ -5,7 +5,7 @@
 //! (its last direction) loses twice the square of the turn between that direction and the index `-0x5c`: the absolute difference
 //! `-0xc8`, folded to `8 - d` above 4.
 //!
-//! **Not wired.** The draws are asked of the caller.
+//! Called by [`super::compose`]. The draws are asked of the caller.
 
 use super::Draw;
 use std::collections::BTreeMap;

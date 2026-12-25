@@ -6,7 +6,7 @@ use super::run::{run_weight, village_beside, RUN_LIMIT};
 use super::*;
 use crate::ai_ferry::dispatch::{dispatch, DispatchInputs};
 use crate::ai_ferry::units_loop::{Effect, LoopInputs, LoopUnit};
-use crate::campaign::{AiPolicy, Campaign, Outcome};
+use crate::campaign::{AiPolicy, Campaign};
 use crate::human::{Command, Decision, HumanSession, HumanView, Phase, Request};
 use crate::newgame::NewGameConfig;
 use crate::player::{fnv64, Game};
@@ -21,12 +21,12 @@ fn rules_text() -> String {
     )
 }
 
-fn rules() -> Rules {
+pub(super) fn rules() -> Rules {
     tot_kit::parse_rules(&rules_text())
 }
 
 /// A small world: four civs on 40 x 30, so that they meet early.
-fn config(seed: u32) -> NewGameConfig {
+pub(super) fn config(seed: u32) -> NewGameConfig {
     NewGameConfig {
         gameplay_seed: seed,
         civilizations: 4,
@@ -40,14 +40,14 @@ fn config(seed: u32) -> NewGameConfig {
     }
 }
 
-fn campaign(seed: u32, rounds: u32) -> Campaign {
+pub(super) fn campaign(seed: u32, rounds: u32) -> Campaign {
     let mut c =
         Campaign::with_policy(config(seed), rules(), AiPolicy::OriginalUnits1).expect("a campaign");
     c.advance(rounds).expect("rounds");
     c
 }
 
-fn tally(c: &Campaign) -> Tally {
+pub(super) fn tally(c: &Campaign) -> Tally {
     c.game.world.native_ai.as_ref().expect("the block").tally
 }
 
@@ -502,36 +502,6 @@ fn live_units_answer_for_the_tile_bit() {
     assert!(a.2 && b.2 && c.2, "no visit writes a unit bit");
 }
 
-/// Eight seeds: every visit ends, nothing is read that was not written, the units move, fight and
-/// take cities, and both replays agree.
-#[test]
-fn campaigns_play_and_replay() {
-    let games: Vec<_> = (1..=8)
-        .map(|seed| {
-            std::thread::spawn(move || {
-                let c = campaign(seed, 110);
-                let t = tally(&c);
-                assert_eq!((t.missing, t.off_the_map), (0, 0), "seed {seed}: {t:?}");
-                let log = c.game.log().to_string();
-                let replayed = Game::replay_generated(config(seed), rules(), &log).unwrap();
-                assert_eq!(replayed.world.checksum(), c.game.world.checksum());
-                let block = replayed.world.native_ai.as_ref().unwrap();
-                assert_eq!(block.digest(&replayed.world), {
-                    let w = &c.game.world;
-                    w.native_ai.as_ref().unwrap().digest(w)
-                });
-                t
-            })
-        })
-        .collect();
-    let all: Vec<Tally> = games.into_iter().map(|g| g.join().unwrap()).collect();
-    let sum = |f: fn(&Tally) -> u64| all.iter().map(f).sum::<u64>();
-    eprintln!("{all:#?}");
-    assert!(all.iter().all(|t| t.visits > 200), "{all:?}");
-    assert!(sum(|t| t.steps) > 300 && sum(|t| t.attacks) > 5, "{all:?}");
-    assert!(sum(|t| t.captures) > 0, "{all:?}");
-}
-
 #[test]
 fn a_checkpoint_resumes_the_same_game() {
     let full = campaign(6, 60);
@@ -922,36 +892,14 @@ fn a_new_tribe_starts_with_new_tables() {
     assert_eq!(read(&w), (5, 0, 0, -1));
 }
 
-/// Eight seeds to the original's date limit (`docs/tracks/fragments/E1.md` gives the numbers under the
-/// Original Rules). Run with `cargo test --release -p engine --lib -- --ignored date_limit`.
-#[test]
-#[ignore = "eight whole games: a minute in release, five in debug"]
-fn eight_campaigns_reach_the_date_limit() {
-    let games: Vec<_> = (1..=8)
-        .map(|seed| {
-            std::thread::spawn(move || {
-                let mut c = campaign(seed, 0);
-                let outcome = c.advance(700).unwrap();
-                let t = tally(&c);
-                assert_eq!((t.missing, t.off_the_map), (0, 0), "seed {seed}: {t:?}");
-                (outcome, c.rounds())
-            })
-        })
-        .collect();
-    let ends: Vec<_> = games.into_iter().map(|g| g.join().unwrap()).collect();
-    eprintln!("{ends:?}");
-    for (end, _) in &ends {
-        // One civ alone ends a campaign before the date does.
-        assert!(matches!(
-            end,
-            Outcome::DateLimit | Outcome::OneCivilizationRemaining(_)
-        ));
-    }
-}
-
 /// An open field of the native step contexts: the mover (type 20: two moves, attack 2) of civ 2 at
 /// (10, 10) with full movement, and `others` as `(x, y, owner)`.
 fn field(others: &[(u16, u16, u8)], moves: u32) -> (WorldState, Rules) {
+    // Domain, moves, hit points, flags, range, role.
+    field_for(others, &format!("0,{moves},1,0,0,0"))
+}
+
+fn field_for(others: &[(u16, u16, u8)], mover: &str) -> (WorldState, Rules) {
     let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
     let units: Vec<String> = others
         .iter()
@@ -962,7 +910,7 @@ fn field(others: &[(u16, u16, u8)], moves: u32) -> (WorldState, Rules) {
     } else {
         units.join("+")
     };
-    let line = format!("plain 2 0 0,{moves},1,0,0,0 0 0 ff 10,10,1 - {units} - 5 ff,0,0");
+    let line = format!("plain 2 0 {mover} 0 0 ff 10,10,1 - {units} - 5 ff,0,0");
     let f: Vec<&str> = line.split(' ').collect();
     step_world(&base, &f)
 }
@@ -1123,4 +1071,82 @@ fn giving_up_spends_the_unit() {
     (w.units[0].orders, w.units[0].goto) = (crate::goto::GOTO, Some((20, 10)));
     w.native_step(&rules, None, 2, 0);
     assert_eq!((w.units[0].orders, w.units[0].moves_left), (NONE, 0));
+}
+
+/// The route of a journey goes round a rival, and a unit does not turn back to the tile it came
+/// from: what the step tells the finder.
+#[test]
+fn the_finder_knows_the_rivals_and_the_last_step() {
+    // A type no zone of control holds (flag `0x02`).
+    let (mut w, rules) = field_for(&[(12, 10, 3)], "0,2,1,2,0,0");
+    (w.units[0].orders, w.units[0].goto) = (crate::goto::GOTO, Some((18, 10)));
+    assert!(!w.native_step(&rules, None, 2, 0));
+    let u = &w.units[0];
+    assert_ne!((u.x, u.y), (10, 10), "it goes on");
+    assert_eq!(
+        (w.units[1].id, w.combat_rng.draws()),
+        (101, 0),
+        "and attacks nobody"
+    );
+    // The single step the unit AI chose does attack.
+    let (mut w, rules) = field(&[(12, 10, 3)], 2);
+    (w.units[0].orders, w.units[0].goto) = (0x1c, Some((12, 10)));
+    assert!(w.native_step(&rules, None, 2, 0));
+
+    // Two tiles of land, a goal across the sea: no route, so the finder heads for the nearer tile; but a
+    // unit that has just come from there gives up instead.
+    for (last, spent, tile, left) in [
+        (0xff, 1, (12, 10), 2),
+        (5, 0, (12, 10), 3),
+        (5, 1, (10, 10), 0),
+    ] {
+        let (mut w, rules) = field(&[], 2);
+        w.map.terrain.fill(10);
+        for x in [10, 12] {
+            let land = w.map.stored_index(x, 10).unwrap();
+            w.map.terrain[land] = 2;
+        }
+        (w.units[0].orders, w.units[0].goto) = (crate::goto::GOTO, Some((24, 10)));
+        w.units[0].moves_left -= spent;
+        w.memory_mut(0).step = last;
+        w.native_step(&rules, None, 2, 0);
+        let u = &w.units[0];
+        assert_eq!(((u.x, u.y), u.moves_left), (tile, left), "{last} {spent}");
+    }
+}
+
+/// Straight back is refused only after a move, only on the ground, only to a small stack.
+#[test]
+fn a_unit_may_turn_back_before_it_moves() {
+    const WEST: u8 = 5;
+    for (mover, spent, mates, moved) in [
+        ("0,2,1,0,0,0", 1, 0, false),
+        ("0,2,1,0,0,0", 0, 0, true),
+        ("0,2,1,0,0,0", 1, 1, false),
+        ("0,2,1,0,0,0", 1, 2, true),
+        ("1,4,1,0,2,3", 3, 0, true),
+    ] {
+        let others = vec![(10, 10, 2); mates];
+        let (mut w, rules) = field_for(&others, mover);
+        w.units[0].moves_left -= spent;
+        w.memory_mut(0).step = WEST;
+        let left = w.units[0].moves_left;
+        w.take_step(&rules, None, 2, 0, EAST);
+        let u = &w.units[0];
+        assert_eq!(u.x == 12, moved, "{mover} {spent} {mates}");
+        assert_eq!(u.moves_left, if moved { left - 3 } else { 0 });
+    }
+}
+
+/// Four own units make a tile in the open too crowded, never a city.
+#[test]
+fn a_city_is_never_too_crowded() {
+    for city in [false, true] {
+        let (mut w, rules) = field(&[(12, 10, 2); 4], 2);
+        if city {
+            city_at(&mut w, (12, 10), 2);
+        }
+        w.take_step(&rules, None, 2, 0, EAST);
+        assert_eq!(w.units[0].x == 12, city);
+    }
 }

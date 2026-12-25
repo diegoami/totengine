@@ -11,7 +11,7 @@
 //! less one times the move unit, and, within 3 of the nearest city `-0x84` (not the home city `-0x3c`), the distance terms (1: plus 8 or minus 4, 2:
 //! plus 4 on a tile with bit `0x10`).
 //!
-//! **Not wired.** The terrain bytes, the move unit are inputs; the draws are asked of the caller.
+//! Called by [`super::compose`]. The terrain bytes and the move unit are inputs; the draws are asked of the caller.
 
 use super::Draw;
 use crate::site::SiteMap;

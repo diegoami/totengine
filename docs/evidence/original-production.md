@@ -10,6 +10,14 @@ from 40), or 99 for no opinion. It is one routine of 8,020 instructions and 724 
 * [`original-production.json`](original-production.json): the parts with every local, global and callee, branch coverage, digests.
 * [`original-production-scores.txt`](original-production-scores.txt): every candidate's score in 4,318 contexts.
 
+## Where this stands (2026-12-25)
+
+* **Established:** the cut, the interface between the parts, the scores, the wrapper's effects (native); the rules as summarised here (static).
+* **Not established:** what is under "Not reached"; the rules in the detail a port needs, which each slice reads again in its own range.
+* **Next step:** the cut has to be confirmed (#119, pull request 825). Then slices 2 and 3 of "Proposed order", which can start together. No Rust exists yet and no slice is begun.
+* **To go on from the branch alone:** `bash tools/cloud_setup.sh tot`, `source $HOME/.config/totengine-cloud.env`, then the commands under "Running it", with
+  `$HOME/totengine-probes/bin/python`. `--map` prints the parts and their locals. New contexts for a slice should have computed city totals, as `fresh_contexts` in the probe makes them.
+
 ## Result
 
 **It can be cut** (native). Fifteen parts follow each other, no loop spans two of them, no register crosses, and no address of a local is ever taken. Each part was run as an
@@ -226,7 +234,7 @@ Sizes in instructions (static). "Ported" means the engine answers the same quest
 | --- | --- | --- | --- |
 | `0x49ed55` | 314 | can the civ (this city) build a unit type | **not ported**: `can_build_unit` asks the advance and the civ mask only. Missing: obsolescence, the map mask, foot units weaker than Musketeers after advance 35, mounted ones weaker than Knights, the Manhattan Project, ships' coast, faster rivals of the same role, Fanatics |
 | `0x49f381` | 361 | can it build an improvement | **not ported**: `can_set_production` asks advance, presence and wonder only. Missing: what each building stands on (Bank on MarketPlace...), power plants, coast, wonders that replace it, ship rules |
-| `0x49f2ab` | 74 | can it build a wonder | the same two tests; the scenario flags are missing |
+| `0x49f2ab` | 53 | can it build a wonder | the same two tests; the scenario flags are missing |
 | `0x4449b0` | 36 | is a wonder obsolete | inside `active_wonder_city` |
 | `0x55281f` with `0x5519b3`, `0x5518cd`, `0x55172e`, `0x553a60`, `0x553a10`, `0x5515d0` | 295 (1,405 with all below) | which part of a ship to build | not ported: spaceships (#97) |
 | `0x5537c9`, `0x55376f` | 164, 28 | is the civ pressed in the race; is the race on | inputs of `ai_purchase`, `ai_diplomat`, `steal`; no function |
@@ -297,7 +305,7 @@ Not covered by any label: 48 of the 918 cases; a second map; a network game; the
 | # | Slice | What | Instr. | Difficulty | After | Beside |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2 | The situation | `Situation` and its directory; parts situation, census, room, early, defence | 1,254 | M | - | 3 |
-| 3 | Eligibility | `0x49ed55`, `0x49f381`, `0x49f2ab` | 749 | M | - | 2 |
+| 3 | Eligibility | `0x49ed55`, `0x49f381`, `0x49f2ab` | 728 | M | - | 2 |
 | 4 | What it changes | ring, sales, airlift; the transporter refuses by name | 862 | M | 2 | 5 to 9 |
 | 5 | Improvements, home | the loop and the weights; items 1 to 26, 29 and 33 | 776 | L | 2 | 4, 6 to 9 |
 | 6 | Improvements, war and coast | items 27, 28, 30 to 32, 34 to 39; preferences refuse by name | 1,039 | L | 2 | 4, 5, 7 to 9 |

@@ -18,6 +18,10 @@
 //! 4. **Civil war**: a computer victim losing its Palace with more than four cities, when the
 //!    captor outranks it (a computer captor: when the first human does), and the test `0x53b99f`
 //!    passes, splits (`0x53b6ba`; not ported: reported as `civil_war:victim`).
+//!    The test's first question is the scenario's: a NOSCHISM event ([`crate::no_schism`])
+//!    prevents the split. Its actions run at once; then the loot is worked out, no Palace is
+//!    bought, and the victim's central city `0x53b6ba` starts one
+//!    (`tools/no_schism_capture_check.py`, 1,500 contexts with the original's own event parser).
 //! 5. **Palace**: the victim's other cities of size 8 or more, at least half the captured one,
 //!    are scored `3 * size - distance + 4 * stack` (`x3/2` with improvement 0x1b, `x2` with
 //!    improvement 8 or the wonder 6, `x3` with improvement 0x11, `/2` on another landmass); the
@@ -30,6 +34,7 @@
 //! Not ported: the civil war, the notices and boxes (reported by name), the computer's rebuild
 //! `0x434d81`, and the dispatcher after `0x53d2ee`.
 
+use crate::events::EventEngine;
 use crate::WorldState;
 
 const PALACE: usize = 1;
@@ -79,6 +84,13 @@ pub struct CapitalTiles<'a> {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Capital {
     pub steps: Vec<String>,
+    /// A NOSCHISM event prevented the civil war (`no_schism:victim` in the steps); its actions ran.
+    pub prevented: bool,
+    /// Then the loot, worked out where the original does (`0x53cc52`): after those actions and
+    /// before the new Palace is paid for.
+    pub loot: Option<i32>,
+    /// Those actions destroyed the captured city (CHANGETERRAIN).
+    pub gone: bool,
 }
 
 impl WorldState {
@@ -96,10 +108,25 @@ impl WorldState {
         }
     }
 
-    /// The first part of `0x53c765` with the world's own map.
+    /// The first part of `0x53c765` with the world's own map, in a game without events.
     pub fn capital_phase(
         &mut self,
         rules: &tot_kit::Rules,
+        city: usize,
+        captor: u8,
+        mode: i32,
+        ctx: &CaptureContext,
+    ) -> Capital {
+        self.capital_phase_with_events(rules, None, city, captor, mode, ctx)
+    }
+
+    /// [`WorldState::capital_phase`] with the scenario's events: a NOSCHISM event prevents the
+    /// civil war, and its actions run where the original runs them (`0x53cc00`), before the loot
+    /// and the new Palace.
+    pub(crate) fn capital_phase_with_events(
+        &mut self,
+        rules: &tot_kit::Rules,
+        mut events: Option<&mut EventEngine>,
         city: usize,
         captor: u8,
         mode: i32,
@@ -146,7 +173,14 @@ impl WorldState {
             self.make_aggression_with(ctx.consequences.then_some(rules), captor, victim);
         }
         let alive = self.ai_state.alive_mask;
-        let part = self.capital_part(&tiles, wonder, city, captor, ctx);
+        let part = self.capital_part_asking(&tiles, wonder, city, captor, ctx, &mut |w, victim| {
+            events
+                .as_deref_mut()
+                .is_some_and(|e| w.schism_prevented(rules, e, victim))
+        });
+        if part.prevented {
+            return part;
+        }
         // A civil war's new civ takes its tribe's name, in a game with tribes (#567).
         let born = self.ai_state.alive_mask & !alive;
         for civ in (1..8u8).filter(|c| born >> c & 1 != 0) {
@@ -163,6 +197,20 @@ impl WorldState {
         city: usize,
         captor: u8,
         ctx: &CaptureContext,
+    ) -> Capital {
+        self.capital_part_asking(tiles, wonder, city, captor, ctx, &mut |_, _| false)
+    }
+
+    /// [`WorldState::capital_part`], where `ask` is the civil war's gate `0x4d38ef`: true when a
+    /// NOSCHISM event prevents the war of the civ it is given.
+    fn capital_part_asking(
+        &mut self,
+        tiles: &CapitalTiles,
+        wonder: bool,
+        city: usize,
+        captor: u8,
+        ctx: &CaptureContext,
+        ask: &mut dyn FnMut(&mut Self, u8) -> bool,
     ) -> Capital {
         let mut out = Capital::default();
         let victim = (self.cities[city].owner & 0xff) as u8;
@@ -210,7 +258,24 @@ impl WorldState {
                 let first = usize::from(self.ai_state.power_reference).min(7);
                 rank(self, first) < rank(self, v)
             };
-            if outranks && ctx.run_civil_war {
+            if outranks && ask(self, victim) {
+                // The same as a war that found no room (an answer of 0).
+                out.steps.push(format!("no_schism:{victim}"));
+                out.prevented = true;
+                if self.cities.get(city).is_none_or(|c| c.city_id == 0) {
+                    out.gone = true;
+                    return out;
+                }
+                // `0x53cc1d`: the captured city has no owner while the central one is sought.
+                let owner = std::mem::replace(&mut self.cities[city].owner, 0xff);
+                civil = self.central_city(victim).map_or(-1, |c| c as i32);
+                self.cities[city].owner = owner;
+                out.loot = Some(crate::capture::loot(
+                    self.cities[city].size,
+                    self.treasury[v],
+                    self.ai_state.population[v],
+                ));
+            } else if outranks && ctx.run_civil_war {
                 // The war on the world (`WorldState::run_civil_war`): an answer of 1 goes on, 0
                 // takes the victim's central city as the original does.
                 out.steps.push(format!("civil_war:{victim}"));
@@ -301,8 +366,13 @@ impl WorldState {
         }
         out.steps.push(format!("lost:{victim}"));
         if civil >= 0 {
-            // The city the civil war returned is marked (`+0x3b = 0xff`), a byte the world lacks.
+            // `0x53d2e6`: the central city's production byte `+0x3b` becomes -1, a Palace. Only
+            // after a prevented war so far: a war without room for a new civ (an answer of 0 too)
+            // still leaves the byte alone, as before #799.
             out.steps.push(format!("mark:{civil}"));
+            if out.prevented {
+                self.cities[civil as usize].building = -(PALACE as i8);
+            }
         }
         out
     }
@@ -496,6 +566,158 @@ mod tests {
         assert_eq!(cases, 2000);
         for key in ["civil_war", "box", "net", "hard", "palace", "lost", "mark"] {
             assert!(seen.contains(key), "{key} never reached: {seen:?}");
+        }
+    }
+
+    /// `tools/no_schism_capture_check.py`: 1,500 native captures with a scenario's events loaded.
+    /// The gate is asked in the same captures, its events run before the loot is worked out, no
+    /// Palace is bought after a prevented war, and the central city starts one.
+    #[test]
+    fn native_no_schism_capture_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = crate::air::tests::rules();
+        let names = [
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let ints = |t: &str| -> Vec<i64> {
+            t.split(',')
+                .filter(|v| *v != "-")
+                .map(|v| v.parse().unwrap())
+                .collect()
+        };
+        let (mut asked, mut prevented, mut marked) = (0, 0, 0);
+        for line in include_str!("../../../docs/evidence/no-schism-capture-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let part: Vec<&str> = line.split('\t').collect();
+            let f: Vec<&str> = part[1].split(' ').collect();
+            let o: Vec<&str> = part[2].split(' ').collect();
+            let (captor, mode): (u8, i32) = (f[0].parse().unwrap(), f[2].parse().unwrap());
+            let victim: usize = f[1].parse().unwrap();
+            let mut w = base.clone();
+            (w.map.stored_w, w.map.stored_h) = (20, 30);
+            w.map.landmass = vec![1; 600];
+            w.human_mask = f[3].parse().unwrap();
+            w.difficulty = f[4].parse().unwrap();
+            w.ai_state.power_reference = f[5].parse().unwrap();
+            w.ai_state.power_ranks = std::array::from_fn(|c| ints(f[6])[c] as u8);
+            w.city_counts = std::array::from_fn(|c| ints(f[7])[c] as i16);
+            w.ai_state.population = std::array::from_fn(|c| ints(f[8])[c] as i16);
+            w.treasury = std::array::from_fn(|c| ints(f[9])[c] as i32);
+            w.diplomacy = [[0; 8]; 8];
+            let civ = w.civs[0].clone();
+            w.civs = (1..8u8)
+                .map(|id| crate::Civ {
+                    id,
+                    plural: names[usize::from(id) - 1].into(),
+                    ..civ.clone()
+                })
+                .collect();
+            let template = w.cities[0].clone();
+            w.cities = f[10]
+                .split('+')
+                .enumerate()
+                .map(|(i, c)| {
+                    let c = ints(c);
+                    let mut city = template.clone();
+                    (city.x, city.y, city.map_id) = (c[0] as u16, c[1] as u16, 0);
+                    (city.owner, city.original_owner) = (c[2] as u16, c[2] as u8);
+                    (city.size, city.city_id) = (c[3] as u16, i as u32 + 1);
+                    city.buildings = [(c[4] as u8) << PALACE, 0, 0, 0, 0];
+                    city.building = 0;
+                    city
+                })
+                .collect();
+            w.units.clear();
+            let target: usize = f[11].parse().unwrap();
+            let ctx = CaptureContext {
+                // What the probe answers for a war that goes on; no box for a human victim.
+                run_civil_war: false,
+                no_civil_war: true,
+                consequences: false,
+                active: captor,
+                ..w.capture_context(victim as u8)
+            };
+            let text = part[0].replace('|', "\n");
+            let mut events = EventEngine::new(tot_kit::parse_events(&text).unwrap());
+            let raw = crate::capture::loot(
+                w.cities[target].size,
+                w.treasury[victim],
+                w.ai_state.population[victim],
+            );
+            let out =
+                w.capital_phase_with_events(&rules, Some(&mut events), target, captor, mode, &ctx);
+            let steps: Vec<&str> = o[0].split(',').collect();
+            assert_eq!(out.prevented, steps.contains(&"event"), "{line}");
+            asked += usize::from(out.prevented || steps.contains(&"war"));
+            prevented += usize::from(out.prevented);
+            assert_eq!(
+                i64::from(out.loot.unwrap_or(raw)),
+                o[1].parse::<i64>().unwrap(),
+                "{line}"
+            );
+            assert_eq!(w.treasury.map(i64::from).to_vec(), ints(o[2]), "{line}");
+            let palaces: Vec<i64> = w
+                .cities
+                .iter()
+                .map(|c| i64::from(c.has_building(PALACE)))
+                .collect();
+            assert_eq!(palaces, ints(o[3]), "{line}");
+            let marks: Vec<i64> = (0..w.cities.len())
+                .filter(|&i| w.cities[i].building == -1)
+                .map(|i| i as i64)
+                .collect();
+            assert_eq!(marks, ints(o[4]), "{line}");
+            marked += marks.len();
+        }
+        assert_eq!((asked, prevented, marked), (590, 353, 346));
+    }
+
+    /// Only a prevented war marks the central city: one without room for a new civ, whose answer is
+    /// 0 too, leaves its production alone, so that games without events stay as they were.
+    #[test]
+    fn a_war_without_room_does_not_mark_the_city_as_a_no_schism_event_does() {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let template = w.cities[0].clone();
+        w.cities = (0..2)
+            .map(|i| {
+                let mut c = template.clone();
+                (c.city_id, c.map_id, c.owner, c.original_owner) = (i + 1, 0, 2, 2);
+                (c.x, c.y, c.size, c.building) = (2 * i as u16, 0, 9, 1);
+                c.buildings = [u8::from(i == 0) << PALACE, 0, 0, 0, 0];
+                c
+            })
+            .collect();
+        w.human_mask = 2;
+        w.city_counts[2] = 5;
+        w.ai_state.power_ranks = [0, 1, 7, 3, 4, 5, 6, 0];
+        let tiles = CapitalTiles {
+            w2: 8,
+            flat: false,
+            stack: &|_, _| 0,
+            landmass: &|_, _| 1,
+        };
+        for prevented in [false, true] {
+            let mut w = w.clone();
+            let ctx = CaptureContext {
+                civil_result: 1,
+                ..Default::default()
+            };
+            let ask = &mut |_: &mut WorldState, _| prevented;
+            let out = w.capital_part_asking(&tiles, false, 0, 1, &ctx, ask);
+            assert_eq!(out.steps.last().map(String::as_str), Some("mark:1"));
+            assert_eq!(w.cities[1].building, if prevented { -1 } else { 1 });
+            assert_eq!(
+                w.cities[0].owner, 2,
+                "the captured city's owner is put back"
+            );
         }
     }
 }

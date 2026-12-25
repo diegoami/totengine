@@ -65,8 +65,9 @@ pub struct Preflight {
     pub gaps: Vec<String>,
 }
 
-/// Triggers the engine fires today (turn loop, battles, captures).
-pub const FIRED_TRIGGERS: [&str; 8] = [
+/// Triggers the engine fires today (turn loop, battles, captures; NOSCHISM where a computer civ
+/// that loses its capital would split in civil war).
+pub const FIRED_TRIGGERS: [&str; 9] = [
     "TURN",
     "TURNINTERVAL",
     "RANDOMTURN",
@@ -75,6 +76,7 @@ pub const FIRED_TRIGGERS: [&str; 8] = [
     "CHECKFLAG",
     "RECEIVEDTECHNOLOGY",
     "SCENARIOLOADED",
+    "NOSCHISM",
 ];
 /// Actions and modifiers that change the game today.
 pub const APPLIED_ACTIONS: [&str; 15] = [
@@ -130,14 +132,11 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     let mut aggression = 0;
     let mut media = 0;
     let mut endings = 0;
-    let mut no_schism = 0;
     for e in &events.events {
         // Both halves of an @AND event must fire.
         for half in std::iter::once(&e.trigger).chain(&e.and) {
             let t = half.keyword.to_ascii_uppercase();
-            if t == "NOSCHISM" {
-                no_schism += 1;
-            } else if !FIRED_TRIGGERS.contains(&t.as_str()) {
+            if !FIRED_TRIGGERS.contains(&t.as_str()) {
                 let list = match t.as_str() {
                     "BRIBEUNIT" | "NEGOTIATION" => &mut missing_feature,
                     _ => &mut triggers,
@@ -242,12 +241,6 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
         gaps.push(format!(
             "ENDGAME ends the game, but the original ending and scoring screens are not available ({endings} action{})",
             plural(endings)
-        ));
-    }
-    if no_schism > 0 {
-        gaps.push(format!(
-            "NOSCHISM is not applied: a computer civilization that loses its capital can still split in civil war, and the event's actions do not run ({no_schism} event{})",
-            plural(no_schism)
         ));
     }
     if create_unit > 0 {
@@ -502,7 +495,7 @@ mod tests {
                 .any(|g| g.contains("no diplomacy") && g.contains("NEGOTIATION")),
             "{gaps:?}"
         );
-        // Sounds and NOSCHISM say why they change nothing (#328).
+        // Sounds say why they change nothing (#328). NOSCHISM is applied (#799): no gap.
         let media = event_gaps(
             &tot_kit::parse_events(
                 "@IF\nTURN\nturn=1\n@THEN\nPLAYWAVEFILE\nx.wav\n@ENDIF\n@IF\nNOSCHISM\ndefender=A\n@THEN\n@ENDIF\n",
@@ -513,12 +506,7 @@ mod tests {
             media.iter().any(|g| g.starts_with("Event sounds")),
             "{media:?}"
         );
-        assert!(
-            media
-                .iter()
-                .any(|g| g.starts_with("NOSCHISM is not applied")),
-            "{media:?}"
-        );
+        assert!(!media.iter().any(|g| g.contains("NOSCHISM")), "{media:?}");
         assert!(
             !media
                 .iter()

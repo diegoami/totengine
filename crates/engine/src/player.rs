@@ -1252,7 +1252,7 @@ impl WorldState {
     pub fn apply_order(
         &mut self,
         rules: &Rules,
-        events: Option<&mut EventEngine>,
+        mut events: Option<&mut EventEngine>,
         civ: u8,
         order: Order,
     ) -> OrderResult {
@@ -1327,7 +1327,7 @@ impl WorldState {
                 }
                 let target_city = self.city_at(to.0, to.1);
                 let name = target_city.map(|c| self.cities[c].name.clone());
-                match self.paradrop(rules, unit, to, sure) {
+                match self.paradrop(rules, events.as_deref_mut(), unit, to, sure) {
                     Ok(drop) => {
                         self.reveal(civ);
                         match drop.captured {
@@ -1541,7 +1541,7 @@ impl WorldState {
                     }
                 }
                 let name = self.cities.get(city).map(|c| c.name.clone());
-                match self.occupy_city(rules, unit, city) {
+                match self.occupy_city(rules, events.as_deref_mut(), unit, city) {
                     Ok(out) => {
                         if !out.razed {
                             if let Some(events) = events {

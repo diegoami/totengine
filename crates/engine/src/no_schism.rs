@@ -12,8 +12,9 @@
 //! 4. the trigger's parties are what the file says: with `defender=ANYBODY`, `TriggerDefender`
 //!    names nobody, and `TriggerAttacker` never names a playing civ.
 //!
-//! **Nothing calls this**: `WorldState::run_civil_war` holds no events, so a NOSCHISM event still
-//! prevents nothing in the engine, and the scenario preflight says so.
+//! The capture dispatcher asks it ([`crate::capital`], through
+//! [`crate::events::EventEngine::no_schism`]) when a computer civ loses its Palace city and would
+//! split.
 
 use std::collections::HashSet;
 

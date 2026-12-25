@@ -1,0 +1,29 @@
+{
+ "probe": "tools/no_schism_capture_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "routine": "0x53c765 up to 0x53d2ee, with the gate 0x4d38ef asked at 0x53cc00",
+ "contexts": 1500,
+ "seed": 7990,
+ "tally": {
+  "gate asked": 590,
+  "war prevented": 353,
+  "war allowed": 237,
+  "prevented: an event ran": 353,
+  "prevented: gold changed": 201,
+  "prevented: a new Palace bought": 0,
+  "prevented: a city marked to build a Palace": 346,
+  "gate not asked": 910
+ },
+ "declaration": "NOSCHISM at a capture (#799): the capture routine 0x53c765(city, captor, mode) of the unpatched civ2.bak under Unicorn, from its first instruction to 0x53d2ee, with a scenario's events loaded. The original's own parser 0x4d3e44 reads an Events.txt body written here; then one city is captured. What the vectors settle is the order and the reach of the gate 0x4d38ef: which captures ask it (0x53cc00, through the civil war 0x53b99f), that the events' actions run there, and that the loot 0x53adc6 and the purchase of a new Palace come after them and see the treasuries they leave. Run unchanged: the parser, the gate, the dispatcher 0x4d3ae8, ChangeMoney 0x4d1a81, the central city 0x53b6ba, the loot, the Palace search with its distances, and the treaty helpers. Replaced: what tools/no_schism_check.py replaces for the parser; the civil war after its gate (0x53b9c8 on: recorded, it answers 1); MAKEAGGRESSION 0x53ac50, the notices and the computer's rebuild 0x434d81 (recorded or silent); the player flags 0x487ccf/0x487cfd (0), the wonder test (0), the landmass (1) and the stack counts (0). The vectors hold texts written by these files and numbers only. CIVTOT_HOME=... python3 tools/no_schism_capture_check.py --report docs/evidence/no-schism-capture.json \\ --vectors docs/evidence/no-schism-capture-vectors.txt",
+ "not_tested": [
+  "ChangeMoney's limit of 30000 (docs/evidence/no-schism-vectors.txt has it)",
+  "actions other than ChangeMoney",
+  "a human victim's Palace box",
+  "network games",
+  "the civil war itself (tools/civil_war_check.py)",
+  "a running game"
+ ],
+ "vectors_sha256": "c23e6494fecdb2360b22500a2481a7963632353804b48bf6a5946e81f20221fe"
+}

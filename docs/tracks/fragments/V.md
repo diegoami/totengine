@@ -3,6 +3,15 @@
 Labels: *native probe* = the unpatched `civ2.bak` (Test of Time 1.1) run under Unicorn; *static* = read in its disassembly; *engine run* = our Rust run.
 No original game was run in a window.
 
+## State (2026-12-25, handoff)
+
+* **Done:** all three slices. #818 is merged (PR 821); #809 and #813 are in PR 826, complete, waiting for its merge and the registry texts below.
+* **Not done:** nothing of the brief. Open beside it: the findings of slice 1 (the box in the clients, slow opponent turns, the computer units' cost map) and the capital on another map (slice 2).
+* **Next step:** merge PR 826, paste the registry texts of slices 2 and 3. Then the owner's word on the answer to "Continue moving unit?" (slice 1, engine policy).
+* **Commands** (after `source $HOME/.config/totengine-cloud.env`, with the probe venv's `python`): `tools/goto_loop_check.py --check` (about two minutes);
+  `tools/capital_search_check.py` and `tools/worked_tiles_check.py` with `--report` and `--vectors` (seconds; compare with the stored files);
+  `cargo test -p engine --lib -- goto::tests yields:: connections:: workers::`.
+
 ## Slice 1: a Go To over railroads always ends (#818)
 
 * **The original goes round in circles too** (*native probe*, `tools/goto_loop_check.py`). It ends such a walk by asking the person. The move routine counts

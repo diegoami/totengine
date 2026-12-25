@@ -15,7 +15,7 @@ Kept by the orchestrator. One row per track.
 | E | session_01DzM9LQP3KV5HSsp3CYgvo7 (Opus) | `claude/track-e-wiring-design` | design merged ([PR 806](https://github.com/diegoami/totengine/pull/806), decision 0010); slices E1 to E12 not started | 63994449 | #117; owner choices in the record |
 | E1 | session_01DzM9LR7BMncyC8stcNk6oi (Opus) | `claude/track-e1-unit-ai-campaign` | running | - | #117 |
 | E3 | session_01DzM9LPtfmHjyWLgVFmwpwS (Opus) | `claude/track-e3-strategy-tables` | kernel merged and registered ([PR 810](https://github.com/diegoami/totengine/pull/810)); the call is E1's | 7a6775c7 | #117 |
-| E5 | session_01DzM9LMqZvCEwqCraWLmYjf (Opus) | `claude/track-e5-strategy-missions` | running (kernel only) | - | #117 |
+| E5 | session_01DzM9LMqZvCEwqCraWLmYjf (Opus) | `claude/track-e5-strategy-missions` | kernel merged and registered ([PR 814](https://github.com/diegoami/totengine/pull/814)); the call follows E1 | 615a647d | #117 |
 | S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808)); slice 3 waits for E1 | 3cdddf2a | #799 |
 | T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | merged and registered ([PR 807](https://github.com/diegoami/totengine/pull/807)); three kernels uncalled | 88e274e6 | #22, #183: whether several maps become a milestone (owner) |
 | U | session_01DzM9LNUCKfWYKWTqqcmfCG (Opus) | `claude/track-u-pollution` | slice 1 merged and registered ([PR 812](https://github.com/diegoami/totengine/pull/812)); slice 2 (clients) after E1 | 2563c6e9 | #23 |

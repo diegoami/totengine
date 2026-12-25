@@ -24,7 +24,7 @@ nearest city) and `0x6673f4` (the neighbour found).
 | whole | `0x5063c6..0x50840f` | 1,000 | the five in sequence, each on what the one before left |
 | round | `0x473ac9()` | 1,000 | the human civs' fewest and most wonders per group |
 
-`0x50840f..0x50841e` only jumps: civ 0 leaves the pass there, the others go on to the stance part.
+`0x50840f..0x50841e` only jumps: civ 0 goes on at `0x50996c`, the pass's close, the others to the stance part (corrected by track E5, native: [`strategy-missions.md`](strategy-missions.md)).
 
 **Replaced:** the production chooser `0x434d81`, recorded and answered 0. Everything else runs natively, the note writer `0x4796d0` with its go-to orders
 included. The moves left of each unit (`0x568f99`) are taken natively first and given to the port as an input.

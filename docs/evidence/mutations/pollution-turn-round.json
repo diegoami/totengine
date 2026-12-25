@@ -1,0 +1,37 @@
+[
+ [
+  "turn-zero-warms",
+  "if self.turn != 0 {",
+  "if true {"
+ ],
+ [
+  "never-warms",
+  "            sum.warming = self.global_warming(watch).0;\n",
+  ""
+ ],
+ [
+  "quiet-with-a-person",
+  "quiet: self.human_mask == 0,",
+  "quiet: true,"
+ ],
+ [
+  "ordinary-round-staged",
+  "self.civ_city_phases(rules, civ, &mut food_routes, &mut sum, true);",
+  "self.civ_city_phases(rules, civ, &mut food_routes, &mut sum, false);"
+ ],
+ [
+  "staged-round-ordinary",
+  "self.civ_city_phases(rules, civ, food_routes, sum, false);",
+  "self.civ_city_phases(rules, civ, food_routes, sum, true);"
+ ],
+ [
+  "summary-inverted",
+  "if city.pollution != Default::default() {",
+  "if city.pollution == Default::default() {"
+ ],
+ [
+  "summary-dropped",
+  "                sum.pollution.push((k, city.pollution));\n",
+  ""
+ ]
+]

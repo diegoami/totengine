@@ -1050,6 +1050,22 @@ mod tests {
         w
     }
 
+    /// The world of a `phase` context, with its governments, advances and research.
+    fn phase_world(base: &WorldState, f: &Fields) -> WorldState {
+        let mut w = turn_world(base, f);
+        let governments = list(f["governments"]);
+        w.governments = std::array::from_fn(|c| governments[c] as u8);
+        w.diplomacy = [[0; 8]; 8];
+        for (civ, bits) in f["techs"].split(',').enumerate() {
+            let bits: u128 = bits.parse().unwrap();
+            w.techs[civ] = bits.to_le_bytes()[..13].try_into().unwrap();
+            w.research[civ].acquired = num(f, "acquired") as u8;
+            w.research[civ].target = 1;
+            w.research[civ].progress = if f["learns"] == "1" { 30000 } else { 0 };
+        }
+        w
+    }
+
     fn changed(a: &[u8], b: &[u8]) -> String {
         let all: Vec<String> = a
             .iter()
@@ -1073,17 +1089,7 @@ mod tests {
         let all = turn_contexts("phase");
         assert_eq!(all.len(), 800);
         for (line, f, o) in all {
-            let mut w = turn_world(&base, &f);
-            let governments = list(f["governments"]);
-            w.governments = std::array::from_fn(|c| governments[c] as u8);
-            w.diplomacy = [[0; 8]; 8];
-            for (civ, bits) in f["techs"].split(',').enumerate() {
-                let bits: u128 = bits.parse().unwrap();
-                w.techs[civ] = bits.to_le_bytes()[..13].try_into().unwrap();
-                w.research[civ].acquired = num(&f, "acquired") as u8;
-                w.research[civ].target = 1;
-                w.research[civ].progress = if f["learns"] == "1" { 30000 } else { 0 };
-            }
+            let mut w = phase_world(&base, &f);
             let before = w.clone();
             let city = num(&f, "city") as usize;
             let civ = usize::from(w.cities[city].owner);
@@ -1122,7 +1128,7 @@ mod tests {
     #[test]
     fn native_turn_round_close_vectors() {
         let (base, rules) = (base(), turn_rules());
-        let (mut start, mut warmed) = (0, 0);
+        let (mut start, mut warmed, mut feared) = (0, 0, 0);
         let all = turn_contexts("round");
         assert_eq!(all.len(), 300);
         for (line, f, o) in all {
@@ -1139,8 +1145,13 @@ mod tests {
             assert_eq!(sum.warming.is_empty(), before.turn == 0);
             start += usize::from(before.turn == 0);
             warmed += usize::from(sum.warming.iter().any(|m| m.warmed.is_some()));
+            let person = before.human_mask != 0;
+            feared += usize::from(person && sum.warming.iter().any(|m| m.feared));
         }
-        assert!(start > 30 && warmed > 40, "{start} {warmed}");
+        assert!(
+            start > 30 && warmed > 40 && feared > 5,
+            "{start} {warmed} {feared}"
+        );
     }
 
     #[test]
@@ -1167,6 +1178,16 @@ mod tests {
             cleaned += usize::from(w.warming.live != counters(f["live"]));
         }
         assert!(cleaned > 40, "{cleaned}");
+        // Another finished job on a polluted tile leaves the counter alone.
+        let mut w = base.clone();
+        let mut unit = base_unit();
+        (unit.id, unit.type_id, unit.x, unit.y, unit.work) = (1, 2, 1, 1, 100);
+        w.units = vec![unit];
+        let i = w.map.stored_index(1, 1).unwrap();
+        w.map.improvements[i] = POLLUTION;
+        w.work_terrain_job(&rules, 0, crate::terrain_work::ROAD);
+        assert_eq!(w.map.improvements[i], POLLUTION | 0x10);
+        assert!(!w.warming.is_used());
     }
 
     #[test]
@@ -1210,5 +1231,95 @@ mod tests {
             let score = crate::victory::final_score(&inputs);
             assert_eq!(i64::from(score.pollution), num(&o, "pollution"), "{line}");
         }
+    }
+
+    /// The first `phase` world whose city melts its reactor, with that city alone: civ 1 is a
+    /// person's, in disorder, with clean counters.
+    fn reactor_world(rules: &Rules) -> WorldState {
+        let base = base();
+        for (_, f, o) in turn_contexts("phase") {
+            if o["sizes"] == "-" || f["humans"] != "2" || o["government"] == "0" {
+                continue;
+            }
+            let mut w = phase_world(&base, &f);
+            let city = num(&f, "city") as usize;
+            w.cities = vec![w.cities[city].clone()];
+            w.warming = Warming::new(1);
+            let mut after = w.clone();
+            let step = after.run_city_phase(rules, 0, &mut Default::default());
+            if step.unwrap().pollution.meltdown.is_some() {
+                return w;
+            }
+        }
+        panic!("no reactor melts");
+    }
+
+    /// The summary names what happened, the counters move, and only a person's game draws.
+    #[test]
+    fn a_round_pollutes_for_a_person_and_never_for_computer_civs() {
+        let rules = turn_rules();
+        let start = reactor_world(&rules);
+        let draws = start.combat_rng.draws();
+        let mut w = start.clone();
+        let sum = w.run_turn(&rules, None);
+        assert_eq!(sum.pollution.len(), 1);
+        let (city, done) = &sum.pollution[0];
+        assert!(*city == 0 && done.meltdown.is_some() && done.counted > 0);
+        assert_eq!(w.warming.maps[0].polluted, done.counted as i16);
+        assert_eq!(sum.warming.len(), 1);
+        assert!(w.combat_rng.draws() > draws);
+
+        let mut w = start.clone();
+        w.human_mask = 0;
+        let sum = w.run_turn(&rules, None);
+        assert!(sum.pollution.is_empty());
+        assert_eq!(w.combat_rng.draws(), draws);
+        assert_eq!(w.warming.live.polluted, 0);
+    }
+
+    /// The staged scenario rounds call their own entry: no draw, no pollution (#23).
+    #[test]
+    fn the_staged_rounds_keep_the_pass_without_pollution() {
+        let rules = turn_rules();
+        let mut w = reactor_world(&rules);
+        let before = w.clone();
+        let mut sum = Default::default();
+        for civ in 0..8 {
+            w.run_civ_city_phases(&rules, civ, &mut Default::default(), &mut sum);
+        }
+        assert!(sum.pollution.is_empty() && !w.warming.is_used());
+        assert_eq!(w.combat_rng.state(), before.combat_rng.state());
+        assert_eq!(w.map, before.map);
+        // Nor does a computer civ's city tally there.
+        w.human_mask = 0;
+        assert!(w.tally_pollution(0) > 0);
+        w.run_civ_city_phases(&rules, 1, &mut Default::default(), &mut sum);
+        assert!(!w.warming.is_used());
+    }
+
+    /// Counters that were never used leave the fingerprint alone; each used one changes it.
+    #[test]
+    fn only_used_counters_enter_the_fingerprint() {
+        let plain = base();
+        assert!(!plain.warming.is_used());
+        let mut seen = vec![plain.checksum()];
+        let mut two_maps = plain.clone();
+        two_maps.warming = Warming::new(2);
+        assert_eq!(two_maps.checksum(), seen[0]);
+        let edits: [fn(&mut Counters); 4] = [
+            |c| c.pressure = 1,
+            |c| c.warmed = 1,
+            |c| c.tally = 1,
+            |c| c.polluted = 1,
+        ];
+        for edit in edits {
+            let (mut live, mut row) = (plain.clone(), plain.clone());
+            edit(&mut live.warming.live);
+            edit(&mut row.warming.maps[0]);
+            seen.extend([live.checksum(), row.checksum()]);
+        }
+        seen.sort_unstable();
+        seen.dedup();
+        assert_eq!(seen.len(), 9);
     }
 }

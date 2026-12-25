@@ -381,6 +381,7 @@ mod tests {
             let head = nums(f[0]);
             let (attacker, x, y, missile) =
                 (head[0] as u8, head[1] as u16, head[2] as u16, head[3]);
+            w.warming.live.polluted = num(f[7]) as i16;
             let out = w.detonate(&rules, attacker, x, y, missile != 0);
             assert_eq!(i64::from(out.intercepted_by.is_none()), num(o[0]), "{line}");
             if out.intercepted_by.is_some() {
@@ -458,6 +459,7 @@ mod tests {
                 "{line}"
             );
             killed += alive.chars().filter(|&c| c == '0').count();
+            assert_eq!(i64::from(w.warming.live.polluted), num(o[8]), "{line}");
             assert_eq!(
                 i64::from(out.fallout) + num(f[7]),
                 num(o[8]),

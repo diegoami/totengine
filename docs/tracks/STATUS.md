@@ -82,3 +82,5 @@ Track U slice 1 gate (2026-12-25): at `f8c09158`, every step of `make test` gree
 Track E1 gate (2026-12-25): at `f5fce12b`, every step of `make test` green in parts (1,006 Rust tests passed, 0 failed, 15 ignored), desktop suite 180 passed, `make check-browser` green; two campaigns of `original-units-1` (Original Rules, seeds 1 and 11) played to the date limit.
 
 Track U slice 2: 1,011 Rust tests passed at `19622b6f`. Track S slice 3 gate (2026-12-25): at `9c5bb207`, every step of `make test` green in parts (1,022 Rust tests passed, 0 failed, 15 ignored), desktop suite 185 passed, `make check-browser` green.
+
+Track E1b gate (2026-12-25): at `bd09550a`, every step of `make test` green in parts (1,038 Rust tests passed, 0 failed, 15 ignored), desktop suite 185 passed, `make check-browser` green; seed 1 played to the date limit.

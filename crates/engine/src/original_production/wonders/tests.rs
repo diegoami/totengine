@@ -291,3 +291,36 @@ fn native_wonders_undefined_rivalry_and_scope() {
     ordinary.city.production = -68;
     assert_eq!(score(&ordinary, Best::default()), Err(Error::InvalidFacts));
 }
+
+#[test]
+fn live_overlap_counter_resets_only_when_wonder_twelve_scores() {
+    let civs = [Civilization::default(); 8];
+    let zero = [StrayRivalry::Defined(0); WONDERS];
+    // The early defender loop exhausted at -1. The native naval-unit
+    // count for wonder 12 sets the low counter byte to 80 before rivalry.
+    let exhausted = [StrayRivalry::TypeCounter {
+        before: 255,
+        after: 80,
+    }; WONDERS];
+    for resets in [false, true] {
+        let mut wonders = [Wonder::default(); WONDERS];
+        wonders[0].eligible = true;
+        wonders[12].eligible = resets;
+        wonders[13].eligible = true;
+        let plain = score(&input(&civs, &wonders, &zero), Best::default())
+            .unwrap()
+            .candidates;
+        let carried = score(&input(&civs, &wonders, &exhausted), Best::default())
+            .unwrap()
+            .candidates;
+        let points =
+            |scores: &[Option<CandidateScore>], index: usize| scores[index].unwrap().raw_points;
+        assert_eq!(points(&carried, 0), 2 * points(&plain, 0) + 1);
+        if resets {
+            assert_eq!(points(&carried, 12), points(&plain, 12));
+            assert_eq!(points(&carried, 13), points(&plain, 13));
+        } else {
+            assert_eq!(points(&carried, 13), 2 * points(&plain, 13) + 1);
+        }
+    }
+}

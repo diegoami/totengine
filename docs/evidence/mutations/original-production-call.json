@@ -18,5 +18,15 @@
     "discard the wrapper queue result",
     "ProductionCounts::from_row(outcome.application.production_counts)",
     "ProductionCounts::default()"
+  ],
+  [
+    "lose the unit creation count",
+    "*count = count.wrapping_add(1);",
+    "*count = count.wrapping_add(0);"
+  ],
+  [
+    "leave the former owner's queue count",
+    "self.remove_production_queue(old_owner, old_item);",
+    "self.remove_production_queue(0, old_item);"
   ]
 ]

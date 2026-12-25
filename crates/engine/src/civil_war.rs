@@ -70,11 +70,16 @@ impl WorldState {
     pub fn transfer_city_counts(&mut self, city: usize, from: u8, to: u8) -> String {
         let (f, t) = (usize::from(from & 7), usize::from(to & 7));
         let size = i16::from(self.cities[city].size as u8 as i8);
+        let old_owner = (self.cities[city].owner & 15) as u8;
+        let item = self.cities[city].building;
         self.city_counts[f] = self.city_counts[f].wrapping_sub(1);
         self.city_counts[t] = self.city_counts[t].wrapping_add(1);
         self.ai_state.population[f] = self.ai_state.population[f].wrapping_sub(size);
         self.ai_state.population[t] = size.wrapping_add(self.ai_state.population[t]);
         self.cities[city].owner = u16::from(to);
+        if old_owner != to && self.cities[city].city_id != 0 {
+            self.transfer_production_queue(city, old_owner, item);
+        }
         let c = &self.cities[city];
         format!("claim:{}:{}:{to}:1:0", c.x, c.y)
     }
@@ -666,7 +671,12 @@ impl WorldState {
                 && (a - CITIES) % CITY == 0xa
             {
                 let k = ((a - CITIES) / CITY) as usize;
+                let old_owner = (self.cities[k].owner & 15) as u8;
+                let item = self.cities[k].building;
                 self.cities[k].owner = u16::from(b);
+                if old_owner != b && self.cities[k].city_id != 0 {
+                    self.transfer_production_queue(k, old_owner, item);
+                }
             } else if (UNITS..UNITS + UNIT * self.units.len() as u32).contains(&a) {
                 let k = ((a - UNITS) / UNIT) as usize;
                 match (a - UNITS) % UNIT {

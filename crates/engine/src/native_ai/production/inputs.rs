@@ -208,6 +208,25 @@ impl Facts {
                 home: unit.home,
             })
             .collect();
+        // The build question can immediately follow a unit's creation, and
+        // combat and captures can change owners between strategy passes.
+        let mut active_unit_counts = [[0u8; UNIT_TYPES]; 8];
+        let mut active_military = [0i16; 8];
+        for unit in world
+            .units
+            .iter()
+            .take(0x800)
+            .filter(|unit| unit.id != 0 && unit.owner < 8)
+        {
+            let civ = usize::from(unit.owner);
+            let kind = usize::from(unit.type_id);
+            if let Some(count) = active_unit_counts[civ].get_mut(kind) {
+                *count = count.wrapping_add(1);
+                if census_types[kind].role <= 4 {
+                    active_military[civ] = active_military[civ].wrapping_add(1);
+                }
+            }
+        }
         let plan_notes = ai.plans[owner].notes.map(|note| PlanNote {
             kind: note.kind,
             landmass: u16::try_from(note.x)
@@ -281,7 +300,7 @@ impl Facts {
                 rank: world.ai_state.power_ranks[civ],
                 owner_treaty: owner_treaties[civ],
             },
-            unit_count: ai.tables[civ].military_units as i16,
+            unit_count: active_military[civ],
             flags: world.ai_state.civ_flags[civ],
             science_rate: world.science_rates[civ],
             temple_adjustment: world.ai_state.civ_word_1c[civ],
@@ -344,7 +363,7 @@ impl Facts {
             civs,
             landmass,
             owner_advances: world.techs[owner],
-            active_unit_counts: std::array::from_fn(|civ| ai.tables[civ].types),
+            active_unit_counts,
             owner_treaty_tail_attitude: world.ai_state.attitudes[owner][0],
             owner_treaties,
             treaties_towards_owner: std::array::from_fn(|civ| world.diplomacy[civ][owner]),
@@ -425,9 +444,9 @@ impl Facts {
             best_production_strength: self.best_production_strength,
             human_wonder_group_minimum: self.human_wonder_group_minimum,
             wonder_obsolete: &self.wonder_obsolete,
-            // The chooser supplies the overlap values it derives. Other
-            // frame locals unavailable to this adapter use the zero policy.
-            stray_rivalry: &[wonders::StrayRivalry::Undefined; WONDERS],
+            // Derive the supported live overlap lanes in the chooser, which
+            // has the census and intermediate locals. Count the rest there.
+            stray_rivalry: &[wonders::StrayRivalry::Unprojected; WONDERS],
         }
     }
 

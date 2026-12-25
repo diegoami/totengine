@@ -829,8 +829,10 @@ unit changes that the original's interleaved calls would have seen later.
 
 `NativeAi` retains the last city cache, best production strength, queue counts
 and wonder-notice flags. The wrapper's queue row is kept once per successful
-choice. Founding, city transfers, destruction and production upgrades also
-maintain that row between strategy passes. The live world receives the staged
+choice. Founding, city transfers, civil wars, destruction and production
+upgrades maintain that row between strategy passes. A build increments the
+native active-unit counters before re-entry, and the chooser projects active
+units from the live slots so losses and owner changes are visible. The live world receives the staged
 irrigation, sales and airlift, followed by the wrapper's production, shield
 and notice-flag writes. The speculative draws use a copy of the experimental
 AI stream and commit with the successful plan. An early request without a
@@ -841,8 +843,10 @@ combined-entry and state witnesses against unpatched ToT 1.1 (`civ2.bak`).
 Those vectors do not exercise whole live rounds. **Static reading.** The
 city, wonder and capture call sites follow the table in
 `docs/evidence/original-production.md`. **Engine policy.** Generated maps
-derive sea connections from adjacent live map regions. Undefined or
-unprojected wonder overlap bytes use zero. The normal land work-site search,
+derive sea connections from adjacent live map regions. The chooser projects
+the available wonder overlap bytes, including the native type counter and
+its reset at wonder index 12. It uses zero for unresolved bytes and tallies
+decisions that score a wonder with that fallback. The normal land work-site search,
 purchases, automatic player production, spaceship work, capital purchase,
 and the battle-triggered regional request remain outside this call. Pollution
 work requests use the ported note insert. Notifications stay suppressed in

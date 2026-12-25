@@ -112,13 +112,27 @@ pub enum StrayRivalry {
     Defined(u8),
     #[default]
     Undefined,
+    /// Ask the composed chooser to project the byte from live locals.
+    Unprojected,
+    /// One byte of the counter that wonder 12 sets to 80 when scored.
+    TypeCounter {
+        before: u8,
+        after: u8,
+    },
 }
 
 impl StrayRivalry {
-    fn byte(self) -> u8 {
+    fn byte(self, counter_reset: bool) -> u8 {
         match self {
             Self::Defined(byte) => byte,
-            Self::Undefined => 0,
+            Self::Undefined | Self::Unprojected => 0,
+            Self::TypeCounter { before, after } => {
+                if counter_reset {
+                    after
+                } else {
+                    before
+                }
+            }
         }
     }
 }
@@ -219,6 +233,7 @@ pub fn score(input: &Inputs<'_>, best: Best) -> Result<Outcome, Error> {
     if !opens(input) {
         return Ok(result);
     }
+    let mut counter_reset = false;
     for (index, wonder) in input.wonders.iter().copied().enumerate() {
         if !allowed(input, wonder, current, index) {
             continue;
@@ -243,9 +258,13 @@ pub fn score(input: &Inputs<'_>, best: Best) -> Result<Outcome, Error> {
         let Some(adjustment) = adjustment(input, index) else {
             continue;
         };
+        // The naval-unit count used by this wonder wrote the type counter
+        // before the rivalry read (`0x483acf`). A skipped wonder does not.
+        counter_reset |= index == 12;
         points += adjustment;
         let raw_marked = (input.situation.policy == 4 || index == 14) && input.situation.at_war;
-        let raw_points = rivalry_points(input, current, index, points, own_group);
+        let stray = input.stray_rivalry[index].byte(counter_reset);
+        let raw_points = rivalry_points(input, current, index, points, own_group, stray);
         let (weighted_score, marked) = weight(input, wonder, raw_points, raw_marked, own_group);
         let candidate = CandidateScore {
             raw_points,
@@ -414,6 +433,7 @@ fn rivalry_points(
     index: usize,
     mut points: i32,
     own_group: u8,
+    stray: u8,
 ) -> i32 {
     let situation = input.situation;
     if input.wonders[index].obsolete {
@@ -438,7 +458,7 @@ fn rivalry_points(
     }
     let rivalry = current
         .map(|slot| input.wonders[slot].rivalry)
-        .unwrap_or_else(|| input.stray_rivalry[index].byte());
+        .unwrap_or(stray);
     if rivalry & (1 << input.owner) != 0 {
         points = points.wrapping_mul(2).wrapping_add(1);
     }

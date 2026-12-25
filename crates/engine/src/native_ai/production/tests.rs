@@ -51,6 +51,27 @@ fn production_call_commits_one_emergency_defender_and_its_queue_row() {
     assert_eq!(ai.tables[usize::from(owner)].building[..3], [0, 0, 1]);
     assert_eq!(ai.tally.production_choices, 1);
     assert_eq!(ai.tally.production_switches, 1);
+
+    let made = world.spawn_unit(&rules, 2, owner, x, y).unwrap();
+    let ai = world.native_ai.as_ref().unwrap();
+    assert_eq!(ai.tables[usize::from(owner)].types[2], 1);
+    assert_eq!(ai.tables[usize::from(owner)].military_units, 1);
+    world.remove_land_unit(made);
+    let ai = world.native_ai.as_ref().unwrap();
+    let fresh = super::inputs::Facts::new(&world, &rules, ai, city, Default::default(), 0).unwrap();
+    assert_eq!(fresh.inputs().active_unit_counts[usize::from(owner)][2], 0);
+    assert_eq!(fresh.inputs().civs[usize::from(owner)].unit_count, 0);
+
+    let other = world
+        .living_civs()
+        .into_iter()
+        .find(|&civ| civ != owner)
+        .unwrap();
+    world.apply_order(&rules, None, other, Order::UnitAi);
+    world.transfer_city_counts(city, owner, other);
+    let ai = world.native_ai.as_ref().unwrap();
+    assert_eq!(ai.tables[usize::from(owner)].building[2], 0);
+    assert_eq!(ai.tables[usize::from(other)].building[2], 1);
 }
 
 #[test]

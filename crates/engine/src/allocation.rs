@@ -74,6 +74,7 @@ impl WorldState {
         } else {
             self.units.push(unit);
         }
+        self.track_production_unit_allocation(rules, idx);
         Some(idx)
     }
 }

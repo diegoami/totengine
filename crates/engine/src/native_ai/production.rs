@@ -57,6 +57,24 @@ impl NativeAi {
 }
 
 impl WorldState {
+    /// Native allocation increments these counters before a completed city's
+    /// next production question (`0x56a1c0`). The next strategy pass reseeds them.
+    pub(crate) fn track_production_unit_allocation(&mut self, rules: &Rules, slot: usize) {
+        let unit = &self.units[slot];
+        if slot >= 0x800 || !self.runs_native_production(unit.owner) {
+            return;
+        }
+        let table = &mut self.native_ai.as_mut().unwrap().tables[usize::from(unit.owner)];
+        let kind = usize::from(unit.type_id);
+        if let Some(count) = table.types.get_mut(kind) {
+            *count = count.wrapping_add(1);
+        }
+        table.units = table.units.wrapping_add(1);
+        if rules.unit_role(kind).is_some_and(|role| role <= 4) {
+            table.military_units = table.military_units.wrapping_add(1);
+        }
+    }
+
     pub(crate) fn runs_native_production(&self, civ: u8) -> bool {
         (1..8).contains(&civ)
             && !self.is_human(civ)
@@ -156,11 +174,19 @@ impl WorldState {
         old_owner: u8,
         old_item: i8,
     ) {
+        self.transfer_production_queue(city, old_owner, old_item);
+        let owner = (self.cities[city].owner & 15) as u8;
+        if self.runs_native_production(owner) {
+            self.ask_production(rules, city);
+        }
+    }
+
+    /// Once the city has changed hands, maintain both cached queue rows.
+    pub(crate) fn transfer_production_queue(&mut self, city: usize, old_owner: u8, old_item: i8) {
         self.remove_production_queue(old_owner, old_item);
         let owner = (self.cities[city].owner & 15) as u8;
         if self.runs_native_production(owner) {
             self.add_production_queue(owner, self.cities[city].building);
-            self.ask_production(rules, city);
         }
     }
 
@@ -251,6 +277,8 @@ impl WorldState {
                 ai.tally.production_choices += 1;
                 ai.tally.production_switches +=
                     u64::from(outcome.application.production.code() != old_item);
+                ai.tally.production_unresolved_wonder_overlap +=
+                    u64::from(outcome.choice.trace.unresolved_wonder_overlap);
                 self.commit_production(rules, &mut ai, city, owner, outcome);
             }
             Err("MissingTotals") => ai.tally.production_without_totals += 1,

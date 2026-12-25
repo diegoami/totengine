@@ -148,6 +148,8 @@ pub struct Tally {
     pub production_without_totals: u64,
     pub production_refusals: u64,
     pub last_production_refusal: Option<&'static str>,
+    /// Choices that used zero for an unresolved wonder-overlap byte.
+    pub production_unresolved_wonder_overlap: u64,
 }
 
 /// Where the civ's unit loop stands.

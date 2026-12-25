@@ -1,0 +1,36 @@
+{
+  "probe": "tools/strategy_tables_check.py",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "routines": {
+    "clear": "0x5063c6..0x506758",
+    "founders": "0x506758..0x5069d9",
+    "units": "0x5069d9..0x5073fc",
+    "cities": "0x5073fc..0x507957",
+    "lands": "0x507957..0x50840f",
+    "whole": "0x5063c6..0x50840f",
+    "round": "0x473ac9"
+  },
+  "replaced_callees": {
+    "0x434d81": "the production chooser, recorded, answers 0"
+  },
+  "contexts_per_part": 1000,
+  "seed": 117,
+  "branches": {
+    "conditional_branches": 138,
+    "sides_not_reached": [
+      "50678a not taken",
+      "506a0b not taken",
+      "506add taken",
+      "5070db taken",
+      "50716b taken",
+      "507246 taken",
+      "50747d not taken",
+      "5075b7 taken",
+      "507a73 not taken",
+      "507ccb taken",
+      "507f42 taken"
+    ]
+  },
+  "vectors_sha256": "42fbc59b9b424091c2f43cbefa33e4bf389de8df4ae49d9e2382c83e03286ad1"
+}

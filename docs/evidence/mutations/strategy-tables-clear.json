@@ -1,0 +1,97 @@
+[
+ [
+  "group of eight",
+  "wonders[wonder / 7] += 1",
+  "wonders[(wonder / 8).min(3)] += 1"
+ ],
+ [
+  "last wonder left out",
+  "for wonder in 0..28",
+  "for wonder in 0..27"
+ ],
+ [
+  "first wonder left out",
+  "for wonder in 0..28",
+  "for wonder in 1..28"
+ ],
+ [
+  "obsolete wonders count",
+  "&& self.w.has_active_wonder(self.rules, civ as u8, wonder)",
+  "&& true"
+ ],
+ [
+  "switched-off wonder 19",
+  "!(wonder == 20 && off)",
+  "!(wonder == 19 && off)"
+ ],
+ [
+  "switched off without the option",
+  "self.w.research_settings.flags & 0x80 != 0\n            &&",
+  "true\n            &&"
+ ],
+ [
+  "switched off without the scenario flag",
+  "&& self.w.ai_state.scenario_flags.unwrap_or(0) & 1 != 0;",
+  "&& true;"
+ ],
+ [
+  "scenario flag 2",
+  ".scenario_flags.unwrap_or(0) & 1",
+  ".scenario_flags.unwrap_or(0) & 2"
+ ],
+ [
+  "policy cleared",
+  "            policy: old.policy,\n",
+  ""
+ ],
+ [
+  "notes cleared",
+  "            notes: old.notes,\n",
+  ""
+ ],
+ [
+  "marks kept",
+  "        self.w.ai_state.landmass_flags[civ] = [0; 256];\n",
+  ""
+ ],
+ [
+  "city count kept",
+  "        self.w.city_counts[civ] = 0;\n",
+  ""
+ ],
+ [
+  "population kept",
+  "        self.w.ai_state.population[civ] = 0;\n",
+  ""
+ ],
+ [
+  "founders kept",
+  "        self.f.founders = [0; 256];\n",
+  ""
+ ],
+ [
+  "sites kept",
+  "        self.f.sites = [0; 256];\n",
+  ""
+ ],
+ [
+  "spent notes count",
+  "note.kind == FOUNDING_NOTE && note.value > 0",
+  "note.kind == FOUNDING_NOTE && note.value >= 0"
+ ],
+ [
+  "every kind counts",
+  "note.kind == FOUNDING_NOTE && note.value > 0",
+  "note.value > 0"
+ ],
+ [
+  "notes at sea count",
+  "if let Some(land) = self.landmass(x, y, map) {\n                    self.f.sites[land] += 1;",
+  "{\n                    let land = self.sites.landmass(x, y, map);\n                    self.f.sites[land] += 1;"
+ ],
+ [
+  "the note's map ignored",
+  "note.map as usize);",
+  "0usize);"
+ ]
+]

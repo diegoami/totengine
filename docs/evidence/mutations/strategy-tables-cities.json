@@ -1,0 +1,167 @@
+[
+ [
+  "old counts kept",
+  "        self.w.ai_state.city_landmasses[civ] = [0; 256];\n",
+  ""
+ ],
+ [
+  "land cities kept",
+  "        self.f.land_cities = 0;\n",
+  ""
+ ],
+ [
+  "dead cities",
+  "if self.w.cities[c].city_id == 0 || !self",
+  "if !self"
+ ],
+ [
+  "off-map cities",
+  "if self.w.cities[c].city_id == 0 || !self.sites.inside(at.0, at.1) {",
+  "if self.w.cities[c].city_id == 0 {"
+ ],
+ [
+  "city count",
+  "self.w.city_counts[civ] = self.w.city_counts[civ].wrapping_add(1);",
+  ""
+ ],
+ [
+  "unsigned size",
+  "i16::from(size as i8)",
+  "i16::from(size)"
+ ],
+ [
+  "items not counted",
+  "            *n = n.wrapping_add(1);\n        }\n        if let Some(land) = self.landmass(at",
+  "            *n = n.wrapping_add(0);\n        }\n        if let Some(land) = self.landmass(at"
+ ],
+ [
+  "cities at sea count",
+  "if let Some(land) = self.landmass(at.0, at.1, 0) {",
+  "{\n            let land = self.sites.landmass(at.0, at.1, 0);"
+ ],
+ [
+  "sizes",
+  "*sizes = sizes.wrapping_add(size);",
+  "*sizes = sizes.wrapping_add(1);"
+ ],
+ [
+  "count per landmass",
+  "            *count = count.wrapping_add(1);",
+  "            *count = count.wrapping_add(2);"
+ ],
+ [
+  "landmass 255 counts",
+  "(1..255).contains(&land)",
+  "(1..256).contains(&land)"
+ ],
+ [
+  "landmass 0 counts",
+  "(1..255).contains(&land)",
+  "(0..255).contains(&land)"
+ ],
+ [
+  "landmass 254 does not",
+  "(1..255).contains(&land)",
+  "(1..254).contains(&land)"
+ ],
+ [
+  "notes on held cities",
+  "        if self.empty(at) {\n            self.note(at, 1, 5);",
+  "        if true {\n            self.note(at, 1, 5);"
+ ],
+ [
+  "own note kind",
+  "self.note(at, 1, 5);",
+  "self.note(at, 0, 5);"
+ ],
+ [
+  "own note value",
+  "self.note(at, 1, 5);",
+  "self.note(at, 1, 4);"
+ ],
+ [
+  "unknown until 199",
+  "i32::from(self.w.turn) <= 200",
+  "i32::from(self.w.turn) < 200"
+ ],
+ [
+  "unknown whatever the difficulty",
+  "i32::from(self.w.difficulty) * i32",
+  "i32"
+ ],
+ [
+  "known cities passed over",
+  "            && city.known_to >> civ & 1 == 0\n",
+  ""
+ ],
+ [
+  "computers' unknown cities",
+  "            && self.human(owner)\n        {\n            return;",
+  "            && true\n        {\n            return;"
+ ],
+ [
+  "hostility ignored",
+  "self.w.ai_hostile(civ, owner) || treaty & HOSTILE != 0 && treaty & ALLIED == 0",
+  "treaty & HOSTILE != 0 && treaty & ALLIED == 0"
+ ],
+ [
+  "bit 0x20 ignored",
+  "self.w.ai_hostile(civ, owner) || treaty & HOSTILE != 0 && treaty & ALLIED == 0",
+  "self.w.ai_hostile(civ, owner)"
+ ],
+ [
+  "allies noted",
+  "treaty & HOSTILE != 0 && treaty & ALLIED == 0",
+  "treaty & HOSTILE != 0"
+ ],
+ [
+  "every turn",
+  "(i32::from(self.w.turn) + c as i32) % 3 != 0",
+  "true"
+ ],
+ [
+  "the same turn for all",
+  "(i32::from(self.w.turn) + c as i32) % 3",
+  "i32::from(self.w.turn) % 3"
+ ],
+ [
+  "walls the other way",
+  "if walls { 2 } else { 4 }",
+  "if walls { 4 } else { 2 }"
+ ],
+ [
+  "improvement 7",
+  "const CITY_WALLS: usize = 8;",
+  "const CITY_WALLS: usize = 9;"
+ ],
+ [
+  "hostile note kind",
+  "self.note(at, 0, if walls",
+  "self.note(at, 1, if walls"
+ ],
+ [
+  "held cities look empty",
+  "if self.empty(at) && treaty",
+  "if treaty"
+ ],
+ [
+  "empty cities of allies",
+  "treaty & (CEASE_FIRE_OR_PEACE | ALLIED) == 0",
+  "treaty & CEASE_FIRE_OR_PEACE == 0"
+ ],
+ [
+  "empty cities at peace",
+  "treaty & (CEASE_FIRE_OR_PEACE | ALLIED) == 0",
+  "treaty & ALLIED == 0"
+ ],
+ [
+  "empty city, kind 1",
+  "            self.note(at, 1, 2);\n",
+  ""
+ ],
+ [
+  "empty city, kind 0",
+  "            self.note(at, 0, 3);\n",
+  ""
+ ]
+]

@@ -1,0 +1,132 @@
+[
+ [
+  "ocean number",
+  "const OCEAN: u8 = 10;",
+  "const OCEAN: u8 = 9;"
+ ],
+ [
+  "air domain",
+  "const AIR: i8 = 1;",
+  "const AIR: i8 = 2;"
+ ],
+ [
+  "terrain nibble",
+  "tile[0] & 0x0F == OCEAN",
+  "tile[0] & 0x1F == OCEAN"
+ ],
+ [
+  "owner nibble",
+  "Some(tile[5] >> 4)",
+  "Some(tile[5] & 0x0F)"
+ ],
+ [
+  "nobody",
+  "filter(|&o| o != 0xF)",
+  "filter(|&o| o != 0xE)"
+ ],
+ [
+  "city bits",
+  "tile[1] & 0xC2 == 0x02",
+  "tile[1] & 0x42 == 0x02"
+ ],
+ [
+  "unit bit",
+  "tile[1] & 0x01 != 0",
+  "tile[1] & 0x04 != 0"
+ ],
+ [
+  "link bit",
+  "native as u16 >> i & 1 != 0",
+  "native as u16 >> (i + 1) & 1 != 0"
+ ],
+ [
+  "first side",
+  "if usize::try_from(a) == Ok(map) {",
+  "if false {"
+ ],
+ [
+  "second side",
+  "if usize::try_from(b) == Ok(map) {",
+  "if false {"
+ ],
+ [
+  "own map kept",
+  "maps & !(1 << map)",
+  "maps"
+ ],
+ [
+  "flying ignores sea",
+  "unit.domain == AIR || is_sea(there) == is_sea(here)",
+  "is_sea(there) == is_sea(here)"
+ ],
+ [
+  "sea and land",
+  "is_sea(there) == is_sea(here)",
+  "is_sea(there) != is_sea(here)"
+ ],
+ [
+  "city there",
+  "&& city_owner(there).is_none()",
+  "&& city_owner(there).is_none_or(|o| o == unit.owner)"
+ ],
+ [
+  "own units there",
+  "is_none_or(|o| o == unit.owner)",
+  "is_none()"
+ ],
+ [
+  "off the map has no owner",
+  "if !on_map {",
+  "if false {"
+ ],
+ [
+  "one entry asks",
+  "if maps.len() < 2 {",
+  "if maps.len() < 1 {"
+ ],
+ [
+  "two entries silent",
+  "if maps.len() < 2 {",
+  "if maps.len() < 3 {"
+ ],
+ [
+  "first open entry",
+  "maps.iter().find(|(_, open)| *open)",
+  "maps.iter().rev().find(|(_, open)| *open)"
+ ],
+ [
+  "greyed entries",
+  "open(unit, here, &unowned(there))",
+  "open(unit, here, &unowned(there)) || unit.human"
+ ],
+ [
+  "turn",
+  "usize::from(unit.turn) + unit.slot",
+  "usize::from(unit.turn)"
+ ],
+ [
+  "unit number",
+  "usize::from(unit.turn) + unit.slot",
+  "unit.slot"
+ ],
+ [
+  "from the next on",
+  "(start + k) % tiles.len()",
+  "(start + k + 1) % tiles.len()"
+ ],
+ [
+  "backwards",
+  "(start + k) % tiles.len()",
+  "(start + 3 * k) % tiles.len()"
+ ],
+ [
+  "four maps always",
+  "(start + k) % tiles.len()",
+  "((start + k) % 4).min(tiles.len() - 1)"
+ ],
+ [
+  "human like computer",
+  "if unit.human {",
+  "if false {"
+ ]
+]

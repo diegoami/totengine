@@ -13,10 +13,12 @@ Kept by the orchestrator. One row per track.
 | Q | session_01DzM9LQk863Q3xTJ67QvcWk (Opus) | `claude/track-q-tot-specific` | merged and registered ([PR 802](https://github.com/diegoami/totengine/pull/802)); both kernels uncalled | f372e845 | #799 (wiring), #22, #183, #16 |
 | R | session_01DzM9LPfwHLADVgyDJBimMq (Opus) | `claude/track-r-movement-costs` | merged and registered ([PR 805](https://github.com/diegoami/totengine/pull/805)); **owner acceptance open** on both clients | 5e12dc36 | #803 (Go To's search reads stale unit bits; three computer-only refusals; v0.30.0 saves) |
 | E | session_01DzM9LQP3KV5HSsp3CYgvo7 (Opus) | `claude/track-e-wiring-design` | design merged ([PR 806](https://github.com/diegoami/totengine/pull/806), decision 0010); slices E1 to E12 not started | 63994449 | #117; owner choices in the record |
-| E1 | - | `claude/track-e1-unit-ai-campaign` | launching | - | #117 |
-| E3 | session_01DzM9LPtfmHjyWLgVFmwpwS (Opus) | `claude/track-e3-strategy-tables` | running (kernel only) | - | #117 |
+| E1 | session_01DzM9LR7BMncyC8stcNk6oi (Opus) | `claude/track-e1-unit-ai-campaign` | running | - | #117 |
+| E3 | session_01DzM9LPtfmHjyWLgVFmwpwS (Opus) | `claude/track-e3-strategy-tables` | kernel merged and registered ([PR 810](https://github.com/diegoami/totengine/pull/810)); the call is E1's | 7a6775c7 | #117 |
+| E5 | session_01DzM9LMqZvCEwqCraWLmYjf (Opus) | `claude/track-e5-strategy-missions` | running (kernel only) | - | #117 |
 | S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808)); slice 3 waits for E1 | 3cdddf2a | #799 |
-| T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | running | - | #22, #183 |
+| T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | merged and registered ([PR 807](https://github.com/diegoami/totengine/pull/807)); three kernels uncalled | 88e274e6 | #22, #183: whether several maps become a milestone (owner) |
+| U | session_01DzM9LNUCKfWYKWTqqcmfCG (Opus) | `claude/track-u-pollution` | slice 1 running; slice 2 after E1 | - | #23 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |
@@ -68,3 +70,5 @@ OpenCiv2 wave gate, O and N slice 1 (2026-12-24): every step of `make test` gree
 OpenCiv2 wave final gate (2026-12-24): at `ceaf0959`, all four tracks merged, `make rust` green (925 Rust tests passed, 0 failed, 14 ignored), desktop suite 174 passed, `make check-browser` green. Later commits change no Rust, only track P's records and tools and documents; the Python, compile and golden steps and track P's eight `--check` runs were run again on the commit that adds this line. [Result and proposed next wave](openciv2-wave-report.md).
 
 Tracks R and S (slices 1 and 2) gate (2026-12-24): at `51984f22`, both merged, every step of `make test` green in parts (941 Rust tests passed, 0 failed, 14 ignored), desktop suite 180 passed, `make check-browser` green.
+
+Track T gate (2026-12-24): at `08562105`, every step of `make test` green in parts (945 Rust tests passed, 0 failed, 14 ignored).

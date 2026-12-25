@@ -252,11 +252,13 @@ async function paint(next) {
   }
   const meta = next.entry;
   if (meta) {
+    // A poll started before the edit can still return the pre-edit revision.
+    const awaitingEdit = inFlight?.input.type === "edit" && inFlight.revision === next.revision;
     if (entry.dataset.field !== meta.id) {
       entry.value = meta.value;
       entry.dataset.field = meta.id;
       editPending = false;
-    } else if (!editPending) entry.value = meta.value;
+    } else if (!editPending && !awaitingEdit) entry.value = meta.value;
     Object.assign(entry.style, {
       left: meta.x + "px",
       top: meta.y + "px",

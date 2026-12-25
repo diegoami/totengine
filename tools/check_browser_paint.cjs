@@ -497,6 +497,34 @@ const cases = {
     assert.deepEqual(host.confirmed, ["checkpoint"]);
   },
 
+  async "a poll started before typing preserves an edit in flight"(browser) {
+    const { page, host } = await dialog(browser);
+    const oldFrame = host.state;
+    const poll = gate(), edit = gate();
+    await page.route("**/state", async (route) => {
+      await poll.wait;
+      await route.fulfill({ json: oldFrame });
+    });
+    host.hold = (body) => body.input.type === "edit" ? edit.wait : null;
+    try {
+      const stateStarted = page.waitForRequest((request) => request.url().endsWith("/state"));
+      await page.evaluate(() => { window.pollBeforeTyping = refresh(); });
+      await stateStarted;
+      const editStarted = page.waitForRequest((request) => request.url().endsWith("/input") &&
+        request.postDataJSON()?.input?.value === "a");
+      await page.locator("#entry").fill("a");
+      await editStarted;
+      poll.open();
+      await page.evaluate(() => window.pollBeforeTyping);
+      assert.equal(await page.locator("#entry").inputValue(), "a");
+      await page.locator("#entry").pressSequentially("lpha");
+    } finally { poll.open(); edit.open(); }
+    await page.waitForFunction(() => !busy && paintedFrame.entry.value === "alpha");
+    await page.locator("#entry").press("Enter");
+    await settle(page);
+    assert.deepEqual(host.confirmed, ["alpha"]);
+  },
+
   // The answer to a first edit arrives while more text waits to be sent: an
   // Enter right then must not confirm the shorter text the host has.
   async "Enter between an answer and the waiting text confirms the whole text"(browser) {

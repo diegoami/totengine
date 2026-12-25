@@ -28,6 +28,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- The browser accepts the click that restores window focus once the game acknowledges focus, provided the screen and text under the click stay the same (#786). A poll that started before typing preserves the text while the edit is in flight.
 - Both clients tell of pollution near your cities, meltdowns and global warming in the original's words (#23): each is a line of World > Messages, and meltdowns and warming also open one Newspaper box a turn. The player guide has a section on
   what pollutes, how to prevent it and how to clean it.
 - Both clients: the city window's Info panel lists the city's trade routes, as the original does: the first letters of

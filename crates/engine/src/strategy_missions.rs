@@ -34,7 +34,8 @@ const WARRIORS: u8 = 2;
 /// Types the scenario branch moves.
 const SCENARIO_TYPES: [u8; 2] = [10, 22];
 
-const LAND_ORDERS: i32 = 4;
+/// Orders 4 to 15, but for go-to, are jobs.
+const FIRST_JOB: i32 = 4;
 const GOTO: u8 = 0x0C;
 const SLEEP: u8 = 3;
 const ALERT: u8 = 0x10;
@@ -474,7 +475,7 @@ impl<'a, 's, 'c> Pass<'a, 's, 'c> {
         }
         if orders < i32::from(ALERT) && orders != i32::from(GOTO) {
             self.s.missions[u] = NO_MISSION;
-            if orders >= LAND_ORDERS {
+            if orders >= FIRST_JOB {
                 return;
             }
         }
@@ -702,7 +703,7 @@ impl<'a, 's, 'c> Pass<'a, 's, 'c> {
                     continue;
                 }
             } else {
-                if value & 1 == 0 || (i32::from(self.w.turn) >> 1) + i as i32 & 1 == 0 {
+                if value & 1 == 0 || ((i32::from(self.w.turn) >> 1) + i as i32) & 1 == 0 {
                     continue;
                 }
                 let factor = if row.moves >= cost { 4 } else { 2 };
@@ -765,3 +766,6 @@ impl<'a, 's, 'c> Pass<'a, 's, 'c> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -137,7 +137,7 @@ def type_row(rng, kind):
     flags = (FLAGS["paradrops"] if rng.random() < (0.7 if kind == 13 else 0.15) else 0) \
         | (FLAGS["special"] if rng.random() < 0.3 else 0) | (0x20 if rng.random() < 0.1 else 0)
     return [domain, 3 * rng.choice((1, 1, 2, 3, 5, 8, 10, 12, 16)), rng.choice((0, 1, 1, 2)), attack, 0,
-            rng.choice((1, 1, 1, 2, 3)), rng.choice((1, 3, 4, 5, 8, 16, 127, 200)), role, flags,
+            rng.choice((1, 1, 1, 2, 3)), rng.choice((1, 3, 4, 5, 8, 16, 127, 201)), role, flags,
             rng.choice((-1, -1, 28, 36, 60)), rng.choice((-1, -2, 28, 36, 60, 60)), rng.choice((0xFF, 0xFF, rng.randrange(256))), 0]
 
 
@@ -191,7 +191,7 @@ def random_case(rng, part, index):
     c["records"], c["expiry"], c["wonders"] = {}, [-1] * 28, [-1] * 28
 
     # The land: one large landmass with a few tiles of others, so that notes and units meet.
-    lands = rng.sample([1, 2, 3, 254, 255, rng.randrange(4, 254)], 2)
+    lands = rng.sample([0, 1, 2, 3, 254, 255, rng.randrange(4, 254)], 2)
     kinds = [[2, 0, lands[0], 15], [2, 0, lands[0], civ], [6, 0x10, lands[0], rng.randrange(8)],
              [3, 0x80, lands[0], 15], [2, 0, lands[1], 15], [10, 0, rng.choice((lands[0], 7)), 15], [10, 0, 7, 15]]
     if rng.random() < 0.3:
@@ -205,7 +205,7 @@ def random_case(rng, part, index):
         for t in ((43, 53), (76, 34), (62, 72), (67, 91)):
             c["tiles"][t] = [2, 0, lands[0], civ if rng.random() < 0.6 else rng.choice((15, 1))]
     else:
-        c["tiles"] = {t: list(rng.choice(kinds) if rng.random() < 0.45 else kinds[0]) for t in near}
+        c["tiles"] = {t: list(rng.choice(kinds) if rng.random() < 0.4 else kinds[0]) for t in near}
     tiles = c["tiles"]
 
     ids = {13, 28, *rng.sample((0, 1, 2, 2, 5, 9, 10, 20, 22, 40, 41), 5)}
@@ -268,8 +268,8 @@ def random_case(rng, part, index):
             rng.choice(posts) if posts and rng.random() < 0.6 else rng.choice(near)
         kind = 13 if part == "drops" and rng.random() < 0.6 else rng.choice(sorted(ids))
         if "aim" in c:
-            at = rng.choice((c["aim"][2], c["aim"][2], c["aim"][1], at))
-            if at == c["aim"][0] and rng.random() < 0.9 or at == c["aim"][1] and kind == 13:
+            at = rng.choice((*[c["aim"][2]] * 5, *[c["aim"][1]] * 2, c["aim"][0], *[at] * 4))
+            if at == c["aim"][1] and kind == 13 and rng.random() < 0.7:
                 continue
         if big and rng.random() < 0.75:
             kind = rng.choice((10, 22, 22))
@@ -289,9 +289,29 @@ def random_case(rng, part, index):
             u["word"] = rng.choice(((-1, -1), rng.choice(near)))
         if u["orders"] == 3:
             u["word"] = (rng.choice((-1, 0, 1, 2)), -1)
+        elif rng.random() < 0.08:
+            # Awake, with the ship it slept in still in its record.
+            u.update(orders=rng.choice((0xFF, 0xFF, 1)), word=(rng.choice((0, 1, 2)), -1))
         if rng.random() < 0.03:
             u["at"] = (-2, at[1])
         c["units"].append(u)
+
+    if part == "missions" and not big and rng.random() < 0.05:
+        # High slots: dead ones before them.
+        gone = {"type": 13, "owner": 0, "live": False, "at": (0, 0), "home": 0xFF, "flags": 0, "seen": 0, "damage": 0, "spent": 0,
+                "mission": 0, "orders": 0xFF, "word": (-1, -1)}
+        c["units"] = [dict(gone) for _ in range(14)] + c["units"]
+        for u in c["units"]:
+            if u["orders"] == 3 or u["word"][1] < 0:
+                u["word"] = (-1, -1)
+    fortified = part == "missions" and rng.random() < 0.15
+    if fortified:
+        for u in c["units"]:
+            u["orders"] = rng.choice((1, 2)) if u["orders"] == 0xFF else u["orders"]
+        # Attackers, whose notes weigh twice the base before anybody is sent.
+        for row in c["types"].values():
+            if row[0] == 0 and rng.random() < 0.5:
+                row[7], row[3] = 0, max(row[3], 1)
 
     # Notes: near the units, of the roles they have.
     roles = [c["types"][u["type"]][7] for u in c["units"]] or [0, 1, 2, 5]
@@ -301,8 +321,9 @@ def random_case(rng, part, index):
         kind = rng.choice((*roles, *roles, 0, 1, 2, 5, 0x12, 0x15, -1, 3))
         kind = 0x15 if kind == 5 and rng.random() < 0.6 else kind
         value = rng.choice((1, 1, 2, 2, 3, 4, 5, 6, 9, 127, 0, -1, -4, -128))
-        return (*rng.choice(places), int(rng.random() < 0.03), kind, value)
-    share = rng.choice((0.05, 0.2, 0.4))
+        at = rng.choice(places) if rng.random() < 0.97 else rng.choice(((-2, 4), (4, -2), (w, 2), (3, h + 1)))
+        return (*at, int(rng.random() < 0.03), kind, rng.choice((2, 2, 2, 3, 5)) if fortified else value)
+    share = rng.choice((0.05, 0.1, 0.3) if part == "stance" else (0.05, 0.2, 0.4))
     c["notes"] = {i: note() for i in range(48) if part != "drops" and rng.random() < share}
     if part == "missions":
         # One note takes the units of a stack from a city or a fortress often enough.
@@ -325,7 +346,7 @@ def random_case(rng, part, index):
     if part == "missions":
         put("cities", 0, rng.choice((0, 0, 1, 5)))
         put("military_units", 0, rng.choice((0, 1, 40)))
-        for k in ids:
+        for k in sorted({u["type"] for u in c["units"]}):
             put("types", k, rng.choice((0, 1, 1, 2, 3)))
         for land in (*lands, 7):
             put("policy", land, rng.choice((4, 4, 0, 1, 5)))
@@ -334,10 +355,14 @@ def random_case(rng, part, index):
     c["frame"] = {"settlers": rng.choice((0, 0, 1)), "base": base, "scenario": int(big and civ == 3 and not c["human"] & 8
                                                                                   and bool(c["options"] & 0x80 and c["scenario"] & 0x8000)),
                   "loads": weights(c, base)}
+    if part == "missions" and index % 12 == 1:
+        edge(rng, c)
     if part == "missions":
         # What earlier units of the pass were sent to.
         for i in rng.sample(range(48), rng.choice((0, 3, 8))):
             c["frame"]["loads"][i] += rng.choice((1, 4))
+    if "edge" in c:
+        c["frame"]["loads"][c["edge"][0]] += c["edge"][1]
     c["rolls"] = [rng.randrange(0x8000) for _ in range(3)] if big else [0]
     c["order"] = rng.sample(range(len(c["units"])), len(c["units"]))
     return c
@@ -354,7 +379,7 @@ def half_distance(c, a, b):
 def drop_cities(rng, c):
     """An empty city of an enemy, an own city about within range of it, and one about too far."""
     civ, r = c["civ"], rng.choice((2, 3, 3, 4))
-    c["range"], c["human"] = r, c["human"] & ~(1 << civ) if rng.random() < 0.95 else c["human"]
+    c["range"], c["human"] = r, c["human"] & ~(1 << civ) if rng.random() < 0.9 else c["human"] | 1 << civ
     enemy = rng.choice([k for k in range(8) if k != civ])
     c["treaty"][enemy] |= 0x2000
     if c["types"][13][10] == -2 and rng.random() < 0.9:
@@ -371,6 +396,42 @@ def drop_cities(rng, c):
         c["cities"].insert(len(c["cities"]) if c["part"] == "whole" else rng.randrange(len(c["cities"]) + 1),
                            {"at": at, "owner": owner, "size": 3, "live": True, "known": 0, "walls": 0, "building": 0, "flags": 0, "box": 0})
     c["aim"] = (target, base, far)
+
+
+def diamond(c, a, b):
+    """`0x566dad`, to aim the contexts."""
+    dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
+    if not c["game"] & 0x8000 and c["w"] // 2 < dx:
+        dx = c["w"] - dx
+    m = dx + dy >> 1
+    return dy - (m - dx + 1 >> 1) if dy >= dx else dx - (m - dy + 1 >> 1)
+
+
+def edge(rng, c):
+    """One unit and one note of its role on open land, where a comparison of the choice is decided by one."""
+    land = next(iter(c["tiles"].values()))[2]
+    c["tiles"] = {t: [2, 0, land, 15] for t in c["tiles"]}
+    c["cities"], base = [], 3
+    u = next((u for u in c["units"] if u["live"] and u["at"][0] >= 0), None)
+    if u is None:
+        return
+    row, i = c["types"][u["type"]], rng.randrange(48)
+    c["units"], c["human"] = [u], c["human"] & ~(1 << c["civ"])
+    u.update(owner=c["civ"], mission=0, word=(-1, -1))
+    far = rng.choice((3, 4, 5, 5, 6, 7, 8))
+    row[7], row[9], sent = rng.choice((0, 1, 3)), -1, 0
+    row[3] = max(row[3] % 99, 1)
+    if rng.random() < 0.5:
+        # An aircraft at the end of its reach.
+        row[0], row[1], row[2], value = 1, 3 * (far + rng.choice((0, 0, 1, -1))), rng.choice((0, 2)), rng.choice((1, 1, 3))
+        c["turn"], u["orders"] = 2 * (2 * rng.randrange(20) + 1 - i % 2), 0xFF
+    else:
+        # A fortified unit, for a note somebody was sent to or not.
+        row[0], value, sent, u["orders"] = 0, rng.choice((2, 2, 3)), rng.choice((0, 1, 1, 2, 4)), rng.choice((1, 2))
+    spots = [t for t in sorted(c["tiles"]) if diamond(c, u["at"], t) == far]
+    if spots:
+        c["notes"], c["edge"] = {i: (*rng.choice(spots), 0, row[7], value)}, (i, sent)
+    c["frame"]["base"], c["frame"]["loads"] = base, weights(c, base)
 
 
 def weights(c, base):

@@ -5073,6 +5073,12 @@ from the private fixtures: the saves are not in them.
 The Rust replay matches all 1,536 synthetic single-map situations. The probe supplies the original's cached city totals and the answers at the ring, unit eligibility, stack and map boundaries.
 `tools/original_production_check.py --situation --check docs/evidence` regenerates the report and vectors from unpatched ToT 1.1. The kernel has no gameplay caller.
 
+### Production eligibility kernel (track X slice 3, #119)
+
+[`original-production-eligibility.json`](original-production-eligibility.json) records 1,510 synthetic unit, improvement and wonder queries and 199 of 210 branch outcomes in unpatched ToT 1.1.
+Eighteen additional native controls reached the eleven spaceship outcomes outside the Rust replay. `tools/original_production_eligibility_check.py --check docs/evidence` regenerates the report and vectors.
+The kernel has no gameplay caller.
+
 ## Playable-client UI discovery (v0.11, second pass, #107)
 
 `ui-discovery.json` records source identities, private screenshot hashes and

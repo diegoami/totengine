@@ -714,7 +714,6 @@ impl Rules {
     }
 }
 
-/// Parse Rules.txt text (CRLF or LF tolerant).
 fn tech_rows(section: &Section) -> impl Iterator<Item = (usize, &Vec<String>)> {
     section
         .rows
@@ -723,6 +722,7 @@ fn tech_rows(section: &Section) -> impl Iterator<Item = (usize, &Vec<String>)> {
         .filter(|(_, row)| row.first().is_some_and(|name| !name.trim().is_empty()))
 }
 
+/// Parse Rules.txt text (CRLF or LF tolerant).
 pub fn parse_rules(text: &str) -> Rules {
     let mut rules = Rules::default();
     let mut current: Option<String> = None;

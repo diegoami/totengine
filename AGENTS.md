@@ -128,6 +128,11 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 **Going on from here (2026-12-25):** current state, next tasks, owner's decisions in force and the way changes get in are in
 [`docs/handoff-2026-12-25.md`](docs/handoff-2026-12-25.md). Read it before starting work.
 
+**Population loss after city defense** (#824) follows the native battle rule
+in `WorldState::attack`. A city can lose one citizen after a defender falls
+to an attack launched from land. The [battle population probe](docs/tracks/fragments/824.md)
+records the protections, city removal and 584 replay cases.
+
 **Missile attacks on defended tiles** (#823) now detonate on legal attacks
 with a signed attack byte of at least 99 unless SDI Defense intercepts them. The
 move and battle probe, 121 native witnesses and replay are recorded in the

@@ -4,6 +4,7 @@ Kept by the orchestrator. One row per track.
 
 | Track | Session | Branch | Status | Merged SHA | Open issues |
 |---|---|---|---|---|---|
+| Population loss after city defense | Codex | `codex/824-city-population-after-combat` | native battle population changes and city removal ([PR 847](https://github.com/diegoami/totengine/pull/847)) | see PR | #824 |
 | Missile attacks | Codex | `codex/823-missile-unit-strike` | detonation and interception on defended tiles ([PR 841](https://github.com/diegoami/totengine/pull/841)) | see PR | #823 |
 | **OpenCiv2 wave (2026-12-24), briefs N to Q** | | | | | |
 | wave-0 smoke | session_01DzM9LQbeMJLSHDiC3kWbyE (Sonnet) | - | done: OK (ToT fixtures restore in a child), archived | - | - |
@@ -149,6 +150,17 @@ Track E7 checks at `eab39294e4901d7eea3474b6e994629f9df1b915`: 1,093 install-bac
 Browser input fixes at `2370960d` passed all 23 `make check-browser` paint cases and the seeded order check (25,000 input steps). The real browser host accepted exactly one New Game click after a held focus response (#786) and acknowledged the whole checkpoint name after a held older state response. The generated-game browser route passed again through turn 11.
 
 Exact local gate at `d47d7a65`: formatting and strict Clippy passed. Install-backed `make test` passed with 1,080 Rust tests passed, zero failed and 15 ignored, and all 186 Python tests passed. Every golden matched. The SDL suite passed 186 tests, with zero failed and 12 ignored. The browser suite passed all 23 paint cases and 25,000 seeded input steps again. Refreshing the audit pin for `play.js` changed only the two expected inventory hashes.
+
+## Population loss validation (#824)
+
+At `978ade51`, the 584 native cases reproduced and all 12 mutations were
+caught. Formatting and strict Clippy passed. The focused combat suite passed
+17 tests, and the experimental campaign golden and installed campaign replay
+passed one each with zero failures. All 186 Python tests and 27 installed
+goldens matched. Chromium passed 23 scripted checks and 25,000 seeded input
+steps. The [battle population probe](fragments/824.md) records the effects on
+three paired `builtin-1` campaigns. The final install-backed merge gate is
+recorded in [PR 847](https://github.com/diegoami/totengine/pull/847).
 
 ## Missile strike validation (#823)
 

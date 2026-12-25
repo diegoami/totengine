@@ -1,0 +1,52 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "vectors_sha256": "b95ffa25652f989b6b46fa34c92f4110eb8962e4f9c192945f3f91a0294a23ce",
+  "contexts": 584,
+  "outcomes": {
+    "attacker lost": 292,
+    "held": 234,
+    "no city": 4,
+    "razed": 27,
+    "shrank": 27
+  },
+  "witnesses_by_protection": {
+    "none": {
+      "attacker lost": 52,
+      "held": 30,
+      "no city": 4,
+      "razed": 9,
+      "shrank": 9
+    },
+    "walls": {
+      "attacker lost": 48,
+      "held": 48
+    },
+    "great-wall": {
+      "attacker lost": 48,
+      "held": 48
+    },
+    "expired": {
+      "attacker lost": 48,
+      "held": 30,
+      "razed": 9,
+      "shrank": 9
+    },
+    "attacker-wall": {
+      "attacker lost": 48,
+      "held": 30,
+      "razed": 9,
+      "shrank": 9
+    },
+    "walls-bypassed": {
+      "attacker lost": 48,
+      "held": 48
+    }
+  },
+  "scope": "Synthetic surface battles. Native battle, City Walls, Great Wall, defender removal and city deletion run. The city knowledge write runs when the city survives. Direct battle input, not a movement admission test. The spare city keeps the defender in play.",
+  "stop": "0x5449c3 at the end of the population branch, before the remainder of battle",
+  "additional_stubs": {
+    "0x467d19/0x467d9d": "presentation",
+    "0x4357ec/0x50cb6d": "post-battle computer city notices and planning",
+    "0x48bb52": "civilization elimination/restart, outside this probe"
+  }
+}

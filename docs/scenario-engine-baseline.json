@@ -28,7 +28,7 @@
     "crates/engine/src/scenario/phase.rs": "f919b6adeab6b2beed51bca5bf57de45387d65351bb779938595d68ce5bde9c9",
     "crates/engine/src/scenario/snapshot.rs": "a3ab9b15b67fe5efe38c0107cd935d8f2dc36bba071ef4083b009976a7b4e0e0",
     "crates/engine/src/scenario/opponent_stack.rs": "ebe1df9d2b00c13a11b00e273ab69c5c2701fc414747a5029cb7c99d9d3ed682",
-    "crates/engine/src/scenario/opponent_combat.rs": "f8fa07e7d6f14c1dc3612ae14c0a2ee60057bc12d9f87b2fc23a754a939da739",
+    "crates/engine/src/scenario/opponent_combat.rs": "91b94e39680ae19c0e963ca70c13f85bbaacec3346fe1f297199697046f0f845",
     "crates/engine/src/scenario.rs": "11df5322f23b08ab7bf4527833927d1abb55f2a8fbc15b928484066f0b7a712d",
     "crates/totui/src/client/storage.rs": "d4626eb770804ade8d5179177f6ccde6f6697ed18610766b68b472f7216484df",
     "crates/totui/src/resources/original/inspection.rs": "17f9627e7684b1fedecda35e20f8f005f2ad1a8c33afa7878eccb98b8a880471",

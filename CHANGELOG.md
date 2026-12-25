@@ -12,6 +12,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- An unwalled city can lose one population when its defender is defeated by
+  an attack launched from land (#824). The defender's active Great Wall and
+  the lowest difficulty for human defenders also protect the population.
+  A city reduced to zero is destroyed. Checkpoints whose recorded battles
+  resolve differently can fail replay.
 - A nuclear missile attacking a defended tile now detonates, unless SDI
   Defense intercepts it (#823). Earlier saves whose order logs contain a
   strike resolved by the old logic can fail replay.

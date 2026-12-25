@@ -193,6 +193,7 @@ pub(crate) fn stage(
 
     if let Some(city) = city.filter(|_| witnessed_city) {
         if world.combat_rng.state() != 0x2413ad1c
+            || world.city_at(target.0, target.1).is_some()
             || (
                 world.units[attacker].damage,
                 world.units[attacker].moves_left,
@@ -208,10 +209,7 @@ pub(crate) fn stage(
         }
         world.units[defender].x = (-700_i16) as u16;
         world.units[defender].y = (-700_i16) as u16;
-        world.cities[city].size = 0;
-        if !world.destroy_surface_city(rules, city) {
-            return Err("saved city attack could not remove the defeated city".into());
-        }
+        // Combat removed the city. Record that result in the saved observation.
         updated.cities[city].raw[11] = 0;
         updated.cities[city].raw[86..90].fill(0);
         updated.cities.truncate(world.cities.len());

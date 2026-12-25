@@ -358,4 +358,4 @@ fn show(input: &Inputs<'_>, notice: Notice, effects: &mut Vec<Effect>) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(in crate::original_production) mod tests;

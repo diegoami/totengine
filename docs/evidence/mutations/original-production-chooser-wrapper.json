@@ -1,0 +1,37 @@
+[
+  [
+    "pre-call-counts-instead-of-decremented-queue",
+    "let outcome = chooser::choose(input, queued, queries, &mut staged_rng)?;",
+    "let outcome = chooser::choose(input, application.production_counts, queries, &mut staged_rng)?;"
+  ],
+  [
+    "discard-successful-chooser-rng",
+    "*rng = staged_rng;",
+    "let _ = staged_rng;"
+  ],
+  [
+    "honor-recommendations-in-automatic-wrapper",
+    "input.situation.recommendations = Recommendations::default();",
+    "let _ = Recommendations::default();"
+  ],
+  [
+    "discard-chooser-effects-before-application",
+    "let outcome = chooser::choose(input, queued, queries, &mut staged_rng)?;",
+    "let mut outcome = chooser::choose(input, queued, queries, &mut staged_rng)?;\n            outcome.trace.effects = None;"
+  ],
+  [
+    "discard-application-writes",
+    "    *rng = staged_rng;",
+    "    let mut application = application;\n    application.effects.clear();\n    *rng = staged_rng;"
+  ],
+  [
+    "invert-active-wonder-for-wrapper",
+    "|_, wonder| wonders[wonder].works_for_owner,",
+    "|_, wonder| !wonders[wonder].works_for_owner,"
+  ],
+  [
+    "invert-automatic-presentation-flag",
+    "autoplay: application.autoplay,",
+    "autoplay: !application.autoplay,"
+  ]
+]

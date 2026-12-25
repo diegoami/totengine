@@ -32,7 +32,18 @@ impl<'a> Numbers<'a> {
     }
 }
 
-fn replay(line: &str) -> (bool, bool) {
+pub(in crate::original_production) struct NativeInvocation<'a> {
+    pub label: &'a str,
+    pub request: Request,
+    pub answer: i32,
+    pub chooser_counts: Option<[u8; UNIT_TYPES]>,
+    pub active_wonder: Option<(u8, usize, bool)>,
+}
+
+pub(in crate::original_production) fn against_native<T>(
+    line: &str,
+    drive: impl FnOnce(&Inputs<'_>, NativeInvocation<'_>) -> (Outcome, T),
+) -> T {
     let mut groups = line.split(" | ");
     let label = groups.next().unwrap();
     let mut group = || Numbers::new(groups.next().unwrap());
@@ -142,8 +153,6 @@ fn replay(line: &str) -> (bool, bool) {
     effect_fields.done();
     assert!(groups.next().is_none(), "{label}: trailing data");
 
-    let chooser_called = Cell::new(false);
-    let wonder_called = Cell::new(false);
     let input = Inputs {
         scope: Scope::default(),
         city,
@@ -158,47 +167,15 @@ fn replay(line: &str) -> (bool, bool) {
         autoplay,
         human_switch,
     };
-    let actual = wrap(
+    let (actual, result) = drive(
         &input,
-        request,
-        |counts| {
-            assert!(!chooser_called.replace(true), "{label}: repeated choice");
-            assert_eq!(
-                Some(*counts),
-                expected_chooser,
-                "{label}: queued counts seen by the chooser"
-            );
-            Ok::<i32, ()>(answer)
+        NativeInvocation {
+            label,
+            request,
+            answer,
+            chooser_counts: expected_chooser,
+            active_wonder: expected_active,
         },
-        |owner, wonder| {
-            assert_eq!(
-                chooser_called.get(),
-                expected_chooser.is_some(),
-                "{label}: wonder query order"
-            );
-            assert!(
-                !wonder_called.replace(true),
-                "{label}: repeated wonder query"
-            );
-            let (expected_owner, expected_wonder, active) = expected_active.expect(label);
-            assert_eq!(
-                (owner, wonder),
-                (expected_owner, expected_wonder),
-                "{label}: wonder query"
-            );
-            active
-        },
-    )
-    .unwrap_or_else(|error| panic!("{label}: {error:?}"));
-    assert_eq!(
-        chooser_called.get(),
-        expected_chooser.is_some(),
-        "{label}: missing choice"
-    );
-    assert_eq!(
-        wonder_called.get(),
-        expected_active.is_some(),
-        "{label}: missing wonder query"
     );
     assert_eq!(
         actual,
@@ -209,7 +186,64 @@ fn replay(line: &str) -> (bool, bool) {
         },
         "{label}"
     );
-    (chooser_called.get(), wonder_called.get())
+    result
+}
+
+fn replay(line: &str) -> (bool, bool) {
+    against_native(line, |input, case| {
+        let NativeInvocation {
+            label,
+            request,
+            answer,
+            chooser_counts,
+            active_wonder,
+        } = case;
+        let chooser_called = Cell::new(false);
+        let wonder_called = Cell::new(false);
+        let actual = wrap(
+            input,
+            request,
+            |counts| {
+                assert!(!chooser_called.replace(true), "{label}: repeated choice");
+                assert_eq!(
+                    Some(*counts),
+                    chooser_counts,
+                    "{label}: queued counts seen by the chooser"
+                );
+                Ok::<i32, ()>(answer)
+            },
+            |owner, wonder| {
+                assert_eq!(
+                    chooser_called.get(),
+                    chooser_counts.is_some(),
+                    "{label}: wonder query order"
+                );
+                assert!(
+                    !wonder_called.replace(true),
+                    "{label}: repeated wonder query"
+                );
+                let (expected_owner, expected_wonder, active) = active_wonder.expect(label);
+                assert_eq!(
+                    (owner, wonder),
+                    (expected_owner, expected_wonder),
+                    "{label}: wonder query"
+                );
+                active
+            },
+        )
+        .unwrap_or_else(|error| panic!("{label}: {error:?}"));
+        assert_eq!(
+            chooser_called.get(),
+            chooser_counts.is_some(),
+            "{label}: missing choice"
+        );
+        assert_eq!(
+            wonder_called.get(),
+            active_wonder.is_some(),
+            "{label}: missing wonder query"
+        );
+        (actual, (chooser_called.get(), wonder_called.get()))
+    })
 }
 
 #[test]

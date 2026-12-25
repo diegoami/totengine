@@ -14,6 +14,7 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | D. Composed whole-function replay of `0x50ee31` | [D-composed-replay.md](D-composed-replay.md) | B and C merged | shared harness |
 | E. Wiring design (docs only) | [E-wiring-design.md](E-wiring-design.md) | done: [decision 0010](../decisions/0010-unit-ai-wiring.md); its slices E1 to E12 follow, E1 after track R | none for the design |
 | E1. The original unit AI plays a campaign | [E1-unit-ai-campaign.md](E1-unit-ai-campaign.md) | R merged; not beside S's slice 3 (both edit `player.rs`) | `player.rs`, `human.rs`, `lib.rs`, the scenario baseline |
+| E1b. The strategy pass is called | [E1b-strategy-call.md](E1b-strategy-call.md) | E1, E3 and E5 merged | `native_ai/**`, `turn.rs`, `statistics.rs` |
 | F. Backlog triage (read-only) | [F-backlog-triage.md](F-backlog-triage.md) | none | none |
 | G. Browser reliability | [G-browser-reliability.md](G-browser-reliability.md) | none (added 2026-12-22, owner) | `play.js`, the scenario baseline |
 | K. Experiment batches | [K-experiment-batches.md](K-experiment-batches.md) | none (added 2026-12-22, owner) | none |

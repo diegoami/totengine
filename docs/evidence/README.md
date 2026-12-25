@@ -11319,3 +11319,5 @@ differently. Improvement `0x11` is SDI Defense and `0x1b` SAM Missile Battery. I
 ([`original-units-campaign-v1.json`](original-units-campaign-v1.json)): **a version bump must change its `engine` line too**, as it does for `generated-campaign-v1.ctc`.
 
 Track E1b calls the strategy pass (`native_ai::strategy`); the golden was made again. The 1,000 native contexts of the whole pass run through the engine's own call. [Numbers](../tracks/fragments/E1b.md).
+
+Track E4 driver preparation reuses four campaign witnesses from the composed Settler probe. The driver carries the wait byte through decisions, hands sites to the direction and Go To paths, and applies founding and joining after the AI state is attached. Generated Settlers use their existing policy and road-work pass. [E4 driver fragment](../tracks/fragments/E4-driver.md)

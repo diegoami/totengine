@@ -238,12 +238,16 @@ impl WorldState {
         let mut acted = false;
         if verdict == Verdict::Pillage {
             // The worker's own pick. The unit's movement is spent by it; the finishing block follows.
-            let order = Order::Pillage {
-                unit,
-                choice: 0,
-                sure: true,
-            };
-            acted = self.apply_order(rules, None, civ, order) == OrderResult::Pillaged;
+            // The thought holds the mover's table until the finishing block returns.
+            if self.units[unit].owner == civ {
+                let at = (self.units[unit].x, self.units[unit].y);
+                if let Ok(pillage) = self.pillage(rules, unit, 0, true) {
+                    acted = true;
+                    if pillage.ai_note {
+                        self.note_pillage(rules, &mut thought.tables.notes, civ, at);
+                    }
+                }
+            }
             thought.rec.spent = self.movement_spent(rules, unit).1;
             verdict = self.asking_live_units(|w| thought.compose(w, rules, Entry::Finish));
         }
@@ -259,13 +263,6 @@ impl WorldState {
         } = thought;
         let submarine_notes = ask.submarine_notes;
         (ai.tables[me], ai.plans[me]) = (tables, plans);
-        for (owner, at) in submarine_notes {
-            if ai.civs >> owner & 1 != 0 {
-                let plan = &mut ai.plans[usize::from(owner)].notes;
-                plan_clear(self, plan, 0x12, at, 3);
-                plan_note(plan, at, 0, 0x12, 2);
-            }
-        }
         let kept = ai.memory(unit, id);
         (kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);
         ai.tally.pillages += u64::from(acted);
@@ -276,6 +273,9 @@ impl WorldState {
             _ => {}
         }
         self.native_ai = Some(ai);
+        for (owner, at) in submarine_notes {
+            self.note_submarine_contact(owner, at);
+        }
         if verdict == Verdict::DisbandEnvoy {
             self.remove_land_unit(unit);
             self.tally(|t| t.envoy_disbands += 1);

@@ -225,7 +225,7 @@ impl WorldState {
 
     /// The pollution note path has no dependency on the still separate
     /// land-site search. Leave the existing work flag alone on other paths.
-    pub(crate) fn production_pollution_requests(&mut self, city: usize) {
+    pub(crate) fn production_pollution_requests(&mut self, rules: &Rules, city: usize) {
         let owner = (self.cities[city].owner & 15) as u8;
         if !self.runs_native_production(owner) {
             return;
@@ -239,16 +239,21 @@ impl WorldState {
             return;
         }
         self.cities[city].flags = request.flags;
-        let plans = &mut self.native_ai.as_mut().unwrap().plans[usize::from(owner)].notes;
-        for note in request.notes {
-            crate::ai_ferry::notes::plan_note(
-                plans,
-                (note.site.x, note.site.y),
-                note.site.map,
-                0x15,
-                note.value,
-            );
-        }
+        self.with_native_ai_notes(owner, |world, notes| {
+            for note in request.notes {
+                world.ai_note(
+                    rules,
+                    notes,
+                    i32::from(owner),
+                    (note.site.x, note.site.y),
+                    0x15,
+                    note.value,
+                    note.site.map,
+                    i32::from(owner),
+                    &[],
+                );
+            }
+        });
     }
 
     pub(crate) fn ask_production(&mut self, rules: &Rules, city: usize) {

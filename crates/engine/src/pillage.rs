@@ -149,8 +149,7 @@ pub struct Pillaged {
     /// The command called the treaty-break consequences `0x44af04(civ, owner,
     /// -1)` for this owner (not ported).
     pub treaty_break: Option<u8>,
-    /// The worker noted the act for the AI of the city's owner (`0x4796d0`,
-    /// not ported).
+    /// The worker called the note writer for the pillager's civilization (`0x4796d0`).
     pub ai_note: bool,
 }
 
@@ -451,9 +450,35 @@ impl WorldState {
             }
             out.ai_note = owner != civ;
         }
+        if out.ai_note {
+            self.with_native_ai_notes(civ, |world, notes| {
+                world.note_pillage(rules, notes, civ, at);
+            });
+        }
         // `0x56cddc`: the whole movement is spent.
         self.units[unit].moves_left = 0;
         Ok(out)
+    }
+
+    pub(crate) fn note_pillage(
+        &mut self,
+        rules: &Rules,
+        notes: &mut [crate::ai_ferry::AiSlot; 48],
+        civ: u8,
+        (x, y): (u16, u16),
+    ) {
+        // `0x4a3962` passes the mover's owner, position, kind 0 and value 4.
+        self.ai_note(
+            rules,
+            notes,
+            i32::from(civ),
+            (i32::from(x), i32::from(y)),
+            0,
+            4,
+            0,
+            i32::from(civ),
+            &[],
+        );
     }
 
     /// The incident check `0x53aede(civ, owner, 0xe)` for a pillage.

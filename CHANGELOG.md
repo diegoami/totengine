@@ -12,6 +12,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- Experimental `original-units-1` city turns send pollution work directly to
+  the owning AI. Pillage, surviving captures and submarine battles update the
+  original AI or plan table at the action (#117).
 - An unwalled city can lose one population when its defender is defeated by
   an attack launched from land (#824). The defender's active Great Wall and
   the lowest difficulty for human defenders also protect the population.

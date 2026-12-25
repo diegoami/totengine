@@ -31,6 +31,7 @@
 //! * a frame local that was never written ends the visit and spends the unit. The campaigns require none.
 
 mod frame;
+mod notes;
 mod production;
 mod run;
 mod step;

@@ -1,0 +1,7 @@
+[
+  [
+    "skip the pillage worker note",
+    "if out.ai_note {",
+    "if !out.ai_note {"
+  ]
+]

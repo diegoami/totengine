@@ -84,3 +84,5 @@ Track E1 gate (2026-12-25): at `f5fce12b`, every step of `make test` green in pa
 Track U slice 2: 1,011 Rust tests passed at `19622b6f`. Track S slice 3 gate (2026-12-25): at `9c5bb207`, every step of `make test` green in parts (1,022 Rust tests passed, 0 failed, 15 ignored), desktop suite 185 passed, `make check-browser` green.
 
 Track E1b gate (2026-12-25): at `bd09550a`, every step of `make test` green in parts (1,038 Rust tests passed, 0 failed, 15 ignored), desktop suite 185 passed, `make check-browser` green; seed 1 played to the date limit.
+
+Track V slice 1 gate (2026-12-25): at `d8e4c6c3`, every step of `make test` green in parts (Rust: 1044 passed 0 failed 15 ignored), desktop suite 185 passed, `make check-browser` green; Constantine played as civ 5 from turn 4 to 22.

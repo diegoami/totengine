@@ -179,6 +179,9 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 16 |
+| `capital-search.json` | `crates/engine/src/yields.rs` | `yields::` | 14 |
+| `capital-connection.json` | `crates/engine/src/connections.rs` | `capital` | 9 |
+| `worked-tiles.json` | `crates/engine/src/workers.rs` | `workers::` | 6 |
 | `native-ai-strategy.json` | `crates/engine/src/native_ai/strategy.rs` | `native_ai::strategy::tests` | 46 |
 | `native-ai-strategy-block.json` | `crates/engine/src/native_ai.rs` | `native_ai::strategy::tests` | 4 |
 | `native-ai-strategy-bits.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::strategy::tests` | 2 |

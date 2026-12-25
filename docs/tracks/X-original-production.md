@@ -21,6 +21,12 @@ production, #119's old condition that the clients be complete first.
 3. **The whole chooser in one sequence**, and the wrapper `0x434d81`: the 918 cases, track P's 2,860 contexts and fresh contexts not used while porting.
 4. **The call** (a slice of its own, after the owner sees the numbers): in games of the experimental policy only.
 
+**The cut is confirmed (orchestrator, 2026-12-25)** after slice 1: 5,808 contexts, part by part and whole, 0 differ. [The map](../evidence/original-production.md) holds the parts and slices 2 to 12, which replace items 2 to 4 above. Accepted with it:
+
+- the stray byte of the wonder part is read as 0 where the state does not define it (engine policy), and such contexts are counted;
+- new contexts have **computed** city totals; the 918 and track P's ran with zero totals and stay as regressions;
+- eligibility (slice 3) is part of this track; the call (slice 12) changes the city phase and waits for the owner.
+
 ## Owns
 
 New `crates/engine/src/original_production.rs` or a directory of that name, with its one `pub mod` line in `lib.rs`; new `tools/original_production_check.py`; `docs/evidence/original-production*`;

@@ -367,7 +367,7 @@ single-sitting slice. In rising order of cost:
      `0x515119`, `0x51562a`) and `0x435b65` (`0x514cb8`, `0x51513e`, `0x51589d`, `0x515a95`); what those
      two filters test was not read. The notes to the AI `0x4796d0` are called 18 times in the whole unit AI. After it come the second pillage block
      (ported: step 59) and a role-9 loop (`0x515d07`..). Outside the unit AI: the production selector
-     `0x47e26b` (8,632 instructions) decides when to build transports (two calls to `0x4358f8`), and the
+     `0x47e26b` (8,020 instructions) decides when to build transports (two calls to `0x4358f8`), and the
      mission table around `0x5f6a..` is read by `0x505df1` (4,142 instructions, 14 references; it also
      writes orders `0x10` at `0x506dfd`/`0x5096c8`), the unit AI (6) and `0x525db4` (3).
    - **Automate Settler.** The unit AI writes, between `0x516a4b` and `0x518337` (where the settler

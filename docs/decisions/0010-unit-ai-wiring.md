@@ -53,7 +53,7 @@ in generated games without it.
 * **Generated games contain only land fighters, defenders and settlers.** Run: four `builtin-1` campaigns of 300 rounds (seeds 1 to 4, `Original/Rules.txt`)
   built 1,128 fighters, 650 defenders and 350 settlers, and no ship, aircraft, diplomat or caravan. The military choices filter `domain == 0`
   (`ai.rs:447`, `ai.rs:513`, `ai.rs:539`). So the ferry, air, missile, diplomat and caravan kernels run only in scenarios, from events and
-  villages, until the original's production choice `0x47e26b` (8,145 instructions, static; #119) is ported.
+  villages, until the original's production choice `0x47e26b` (8,020 instructions, static; #119) is ported.
 * **72% of the routine has never run as one sequence** (table below), and entry frames in the existing composed replay are drawn independently
   (`docs/evidence/README.md`, §The unit AI's settler block and generic role code in sequence).
 * **Nothing here shows how well it plays.** Slice E1 plays with a new civ's tables, before any strategy pass. It may be weaker than `builtin-1`.
@@ -319,6 +319,9 @@ Proposed bar for the default (the switch is the owner's):
 4. **Notes are kept for a person's civ too**, with their ageing: the tables part counts founding notes among them. Nobody else reads them.
 5. **The hop of a paratrooper and a disbanding write the tile's unit bit.** `asking_live_units` now keeps a bit that the pass changed and puts back all others.
 6. E1's "known weakness: garrisons are never Fortified" is gone; "a village between two rivals" stays.
+
+**Track X, slice 1, merged** ([map](../evidence/original-production.md)): the production choice also needs `0x5f7370` (the civ's best production, `0x4cb738`), the totals of the last computed city, and the city flags `0x800`,
+`0x80000` and `0x200000` for founded cities. Most of its callers are in the city phase, not in the strategy pass.
 
 ## Documents that disagree with the code
 

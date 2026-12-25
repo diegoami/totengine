@@ -125,6 +125,9 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 ## Status shorthand
 
+**Going on from here (2026-12-25):** current state, next tasks, owner's decisions in force and the way changes get in are in
+[`docs/handoff-2026-12-25.md`](docs/handoff-2026-12-25.md). Read it before starting work.
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

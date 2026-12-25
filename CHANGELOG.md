@@ -12,6 +12,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   the turn of its drop. The improvements list of the city window and the manual say so. A saved game in which such a battle was fought does not load any more; all others do.
 - **A Go To over railroads no longer freezes the game** (#818). A unit that goes round in circles on free steps now stops and asks for orders, where the original asks "Continue moving
   unit?". Constantine can be played past its first turns as civ 5.
+- **A destroyed capital no longer lowers corruption and waste** (#809), and a civilization with two Palaces gets the original's waste.
+- **Citizens can work a tile with an airbase or a transporter** (#813), as in the original.
 - **Steps cost and refuse what the original does** (#803, the owner's decision of 2026-12-24), for people and computer civilizations: roads and railroads need one, or a city, at both
   ends; a diagonal step along a river costs a third; a unit short of movement rolls to enter a square; and a step from one square in a rival's zone of control to another is refused, with the
   original's box in both clients. **Games saved by v0.30.0 may not reopen:** a save replays its orders, and one in which a step now goes differently is refused.

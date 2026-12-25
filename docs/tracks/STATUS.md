@@ -20,9 +20,9 @@ Kept by the orchestrator. One row per track.
 | S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | all three slices merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808), [PR 819](https://github.com/diegoami/totengine/pull/819)) | 49fc642a | done |
 | T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | merged and registered ([PR 807](https://github.com/diegoami/totengine/pull/807)); three kernels uncalled | 88e274e6 | #22, #183: whether several maps become a milestone (owner) |
 | U | session_01DzM9LNUCKfWYKWTqqcmfCG (Opus) | `claude/track-u-pollution` | both slices merged and registered ([PR 812](https://github.com/diegoami/totengine/pull/812), [PR 816](https://github.com/diegoami/totengine/pull/816)); **owner acceptance open** on both clients | b380083c | #23 |
-| V | session_01DzM9LR9S35VueyggovCdCm (Opus) | `claude/track-v-goto-freeze` | slice 1 merged ([PR 821](https://github.com/diegoami/totengine/pull/821)); #809 and #813 running | 51e1cfef | #818 fixed; its box is not shown; #809, #813 |
+| V | session_01DzM9LR9S35VueyggovCdCm (Opus) | `claude/track-v-goto-freeze` | merged and registered (pull requests [821](https://github.com/diegoami/totengine/pull/821), [826](https://github.com/diegoami/totengine/pull/826)) | 4caf2d6f | the Go To box is not shown; a capital on another map |
 | W | session_01DzM9LQdHaY8Tbzv6PKsCMB (Opus) | `claude/track-w-battle-modifiers` | merged and registered ([PR 820](https://github.com/diegoami/totengine/pull/820)) | 8a24205f | surprise attack ported, not applied; city of record 0 gets nothing, as in the original |
-| X | session_01DzM9LRGNkQx5HVyu7kSWqE (Opus) | `claude/track-x-original-production` | slice 1 running (the map; no Rust yet) | - | #119 |
+| X | session_01DzM9LRGNkQx5HVyu7kSWqE (Opus) | `claude/track-x-original-production` | slice 1 merged ([PR 825](https://github.com/diegoami/totengine/pull/825)), cut confirmed; **slices 2 to 12 not started** | 68de69b4 | #119 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

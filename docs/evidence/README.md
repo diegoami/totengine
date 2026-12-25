@@ -1820,6 +1820,10 @@ loop (`0x4c2b81`).
   cities have improvement 32, else the road/rail route test `0x471a13` to
   the capital.
 
+The capital (`0x4c13fe`, `tools/capital_search_check.py`, 600 contexts, `capital-search-vectors.txt`, #809): the nearest other living city of the civ with a Palace, the first slot on a tie, at
+distance 32 at most; for a city with a Palace of its own, distance 0 and the first other slot. Razed cities do not count, cities on another map do. Connection: 1 of its own Palace, 2 with
+Railroad; with another Palace city on the same landmass the road or railroad to that one instead; 1 with an Airport at both ends on different landmasses.
+
 **Replay status (2026-11-04, after an oracle hook):** the formula is
 `amount · d · 3 / (f · 20)`.
 
@@ -3646,6 +3650,9 @@ food/shield/trade triples, all matching `WorldState::tile_yield`. The original
 also disagrees with two stored FallRome food values; saved caches alone do not
 prove an arithmetic bug.
 
+A tile is another city's only when `& 0xC2 == 0x02` and it has an owner (`0x57042e`): citizens work airbases and transporters (`tools/worked_tiles_check.py`, 400 radii,
+`worked-tiles-vectors.txt`, #813).
+
 [city-totals.json](city-totals.json) and
 [city-total-vectors.txt](city-total-vectors.txt) execute radius, capital,
 support, allocation (auto mode), food routes, specialists, trade, finance and
@@ -5050,6 +5057,15 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/ai_campaign_audit.py \
   --engine-example target/release/examples/ai_policy_audit \
   --report /tmp/ai-campaign-audit.json
 ```
+
+### The original's production choice, mapped (track X, #119)
+
+`0x47e26b` can be cut into fifteen parts and 14 inner seams: run part by part, with only the declared locals handed on, it gives the same scores, answer, memory and draws as the whole
+routine in 5,808 native contexts (`original-production.md`, `original-production.json`, `original-production-scores.txt`). It uses the totals of the **last computed city**, because
+`0x4c5268(city, 0)` compares its cache with itself. The lowest score wins. `tools/original_production_check.py --check docs/evidence` repeats everything in about two minutes.
+
+Those 918 choices, and track P's contexts of A02, were made with city totals of zero (no computation had run before the call). They stay valid regressions. 48 of the 918 (`std1` turns 1 and 10) cannot be repeated
+from the private fixtures: the saves are not in them.
 
 ## Playable-client UI discovery (v0.11, second pass, #107)
 

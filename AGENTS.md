@@ -137,6 +137,10 @@ The kernel has no gameplay caller. The coverage and replay command are in
 replays unit, improvement and wonder eligibility against 1,510 native queries. The kernel has no gameplay caller.
 Coverage and the replay command are in [`docs/evidence/original-production-eligibility.json`](docs/evidence/original-production-eligibility.json).
 
+**Production ring, sales and airlift** (track X slice 4, #119): `engine::original_production::effects`
+replays the ring and post-defence effects against 1,536 native contexts. The kernel has no simulation caller.
+The coverage and replay command are in [`docs/evidence/original-production-effects.json`](docs/evidence/original-production-effects.json).
+
 **Home improvement scores and weights** (track X slice 5, #119): `engine::original_production::home_improvements`
 replays 24,785 candidate scores and both best choices against unpatched ToT. The kernel has no gameplay caller.
 The coverage and replay command are in [`docs/evidence/original-production-home.json`](docs/evidence/original-production-home.json).

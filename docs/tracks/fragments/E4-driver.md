@@ -1,6 +1,6 @@
 # Track E4 — Settler decision effects
 
-This slice uses the role-5 evidence from the original's composed unit AI. The regular `original-units-1` selector still assigns Settlers to `builtin-1`. [PR #842](https://github.com/diegoami/totengine/pull/842) · [Decision 0010](../../decisions/0010-unit-ai-wiring.md)
+This slice uses the role-5 evidence from the original's composed unit AI. The regular `original-units-1` selector still assigns Settlers to `builtin-1`. [Probe PR #842](https://github.com/diegoami/totengine/pull/842) · [Driver PR #844](https://github.com/diegoami/totengine/pull/844) · [Decision 0010](../../decisions/0010-unit-ai-wiring.md)
 
 **Native probe.** `1/1:0` asks to found at `(20, 26)` and returns 1. `12/28:4` increments wait from 0 to 1, raises city 2 from size 1 to 2, asks to remove the unit and refresh the city, and returns 1. The probe stubs founding and removal. `13/1:3` selects the adjacent site `(39, 17)` across the map seam. `17/1:3` issues a site Go To to `(0, 12)`. These witnesses are individual decisions from four campaign snapshots. [E4 vectors](../../evidence/ai-settler-whole-vectors.txt)
 

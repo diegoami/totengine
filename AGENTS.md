@@ -168,6 +168,8 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **Experimental production calls** (track X slice 12, #119): `native_ai::production` connects those kernels to generated `original-units-1` games. The [runtime boundary](docs/tracks/fragments/X.md#slice-12--experimental-production-calls) describes the call points and source projections. Earlier checkpoints for this experimental policy can differ on replay.
 
+**Settler decision effects** (Track E4, #117): the staged driver carries the wait byte and applies founding or joining with the AI state attached. Generated Settlers use `builtin-1` while the native terrain-work boundary is being verified. The [E4 fragment](docs/tracks/fragments/E4-driver.md) lists the covered decisions and open runtime requirements.
+
 **City work requests and AI notes** (Track E6, #117): the original `0x4cad56` calls the AI-note writer `0x4796d0`. The existing Rust kernels replay both as one sequence. The [E6 fragment](docs/tracks/fragments/E6.md) records the remaining runtime discrepancy and the evidence for other callers.
 
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)

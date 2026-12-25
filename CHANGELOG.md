@@ -43,6 +43,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Research infrastructure (no change to play, rules or saves)
 
+- Track E4 replays native Settler decisions and tests the dispatcher effects of founding and joining a city (#117).
 - Track E6 replays 2,000 native city work requests through AI-note insertion (#117).
 
 - **A second edition.** Multiplayer Gold Edition can be installed beside Test of Time and selected per run with `CIVMGE_HOME`; ToT stays the default and needs nothing from MGE. `tools/install_inventory.py` identifies an installation by content (hash, PE facts, embedded version string), never by file name, and reports the two editions apart.

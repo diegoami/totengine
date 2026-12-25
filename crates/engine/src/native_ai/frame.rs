@@ -163,7 +163,10 @@ pub(super) struct Answers<'a> {
 
 impl StrikeCallees for Answers<'_> {
     fn rand(&mut self, low: i32, high: i32) -> i32 {
-        self.rng.next_between(low, high)
+        let value = self.rng.next_between(low, high);
+        #[cfg(test)]
+        super::tests::land_whole::record_draw(low, high, value);
+        value
     }
 
     fn defender(&mut self, world: &WorldState, rules: &Rules, head: i32, unit: usize) -> Defender {

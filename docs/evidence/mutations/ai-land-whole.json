@@ -1,0 +1,52 @@
+[
+  [
+    "flip the unit AI answer",
+    "Verdict::Answer(answer) => answer,",
+    "Verdict::Answer(answer) => 1 - answer,"
+  ],
+  [
+    "discard the composed mission",
+    "self.rec = run.record;",
+    "self.rec = UnitRecord { mission: self.rec.mission, ..run.record };"
+  ],
+  [
+    "halve the movement spent",
+    "u.moves_left = u32::from(whole.saturating_sub(rec.spent));",
+    "u.moves_left = u32::from(whole.saturating_sub(rec.spent / 2));"
+  ],
+  [
+    "swap the Go To coordinates",
+    "then_some((rec.goto.0 as u16, rec.goto.1 as u16));",
+    "then_some((rec.goto.1 as u16, rec.goto.0 as u16));"
+  ],
+  [
+    "treat defenders as attackers during garrison decisions",
+    "role: self.f(0xe0),\n                own_slot: self.f(0x3c),",
+    "role: 0,\n                own_slot: self.f(0x3c),"
+  ],
+  [
+    "follow the next direction instead of the village direction",
+    "village.map_or(8, |j| j as i32)",
+    "village.map_or(8, |j| ((j + 1) % 8) as i32)"
+  ],
+  [
+    "write the wrong kind of site plan",
+    "plan_note(&mut self.plans.notes, at, 0, 5, 2);",
+    "plan_note(&mut self.plans.notes, at, 0, 6, 2);"
+  ],
+  [
+    "jump directly to the finish after the site look",
+    "Exit::Composed(Entry::SettlerCity)\n    }",
+    "Exit::Composed(Entry::Finish)\n    }"
+  ],
+  [
+    "send the garrison apply exit to the walk",
+    "\"51b1de\" => return Exit::Composed(Entry::Apply),",
+    "\"51b1de\" => return Exit::Composed(Entry::Walk),"
+  ],
+  [
+    "shift the garrison mission byte",
+    "self.rec.mission = heal.mission_write.unwrap_or(self.rec.mission);",
+    "self.rec.mission = heal.mission_write.map(|mission| mission.wrapping_add(1)).unwrap_or(self.rec.mission);"
+  ]
+]

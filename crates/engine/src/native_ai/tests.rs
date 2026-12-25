@@ -14,6 +14,8 @@ use crate::unit_orders::{FORTIFYING, NONE, SENTRY};
 use crate::worldgen::WorldConfig;
 use std::cell::Cell;
 
+pub(super) mod land_whole;
+
 fn rules_text() -> String {
     format!(
         "{}\n{}",

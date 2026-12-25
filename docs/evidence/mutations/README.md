@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `original-production-situation.json` | `crates/engine/src/original_production/situation.rs` | `native_situation` | 28 |
 | `capture-partisans.json` | `crates/engine/src/capture_partisans.rs` | `native_capture_partisan` | 51 |
 | `capture-production.json` | `crates/engine/src/capture_production.rs` | `native_capture_production` | 29 |
 | `capture-units.json` | `crates/engine/src/capture_units.rs` | `native_capture_units` | 22 |

@@ -5067,6 +5067,12 @@ routine in 5,808 native contexts (`original-production.md`, `original-production
 Those 918 choices, and track P's contexts of A02, were made with city totals of zero (no computation had run before the call). They stay valid regressions. 48 of the 918 (`std1` turns 1 and 10) cannot be repeated
 from the private fixtures: the saves are not in them.
 
+### Production situation kernel (track X slice 2, #119)
+
+[`original-production-situation.json`](original-production-situation.json) identifies the original executable and records coverage for the initial situation, census, room, early decision and defence.
+The Rust replay matches all 1,536 synthetic single-map situations. The probe supplies the original's cached city totals and the answers at the ring, unit eligibility, stack and map boundaries.
+`tools/original_production_check.py --situation --check docs/evidence` regenerates the report and vectors from unpatched ToT 1.1. The kernel has no gameplay caller.
+
 ## Playable-client UI discovery (v0.11, second pass, #107)
 
 `ui-discovery.json` records source identities, private screenshot hashes and

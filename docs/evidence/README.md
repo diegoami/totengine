@@ -11313,6 +11313,13 @@ state of `rand`, both units' damage and veteran bits. **64 of 64 breakages kille
 differently. Improvement `0x11` is SDI Defense and `0x1b` SAM Missile Battery. In the city of record 0 the three buildings do nothing. Not reached: what follows the removal, an attack of 99 or more (a blast), game flag
 `0x10` clear, the word `0x6031be`, obsolete wonders, a person who attacks under a treaty, the messages.
 
+## Missile attacks on defended tiles (#823)
+
+The [battle missile report](../tracks/fragments/823.md) records the signed
+attack threshold, SDI and the actual losses and fallout of defended-tile
+strikes. Reproduce the 121 contexts with
+`python3 tools/battle_missile_check.py --check` using unpatched ToT.
+
 ## The policy `original-units-1` (#117, track E1)
 
 `engine::native_ai`; an *engine run*, not evidence about the original. [`original-units-campaign-v1.ctc`](original-units-campaign-v1.ctc) is its golden

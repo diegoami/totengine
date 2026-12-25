@@ -1,0 +1,12 @@
+[
+  [
+    "discard the strike outcome and roll the human order back",
+    "                if let Some(strike) = out.strike {\n                    return OrderResult::MissileStrike {\n                        intercepted: strike.intercepted_by.is_some(),\n                    };\n                }\n",
+    ""
+  ],
+  [
+    "invert the reported interception",
+    "intercepted: strike.intercepted_by.is_some(),",
+    "intercepted: strike.intercepted_by.is_none(),"
+  ]
+]

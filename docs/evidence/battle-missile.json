@@ -1,0 +1,42 @@
+{
+  "probe": "tools/battle_missile_check.py",
+  "source": "native probe",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "move": "0x54c69b (flags 3)",
+    "battle": "0x541425 (real = 1)",
+    "branch": "0x543829..0x543996",
+    "blast": "0x540a13",
+    "unit_kill": "0x56a8c2"
+  },
+  "contexts": 121,
+  "counts": {
+    "bomber:detonated": 1,
+    "bomber:refused": 1,
+    "city:detonated": 9,
+    "city:intercepted": 10,
+    "city:ordinary": 19,
+    "coast:detonated": 9,
+    "coast:intercepted": 3,
+    "coast:ordinary": 12,
+    "land-ocean:refused": 1,
+    "open:detonated": 13,
+    "open:intercepted": 3,
+    "open:ordinary": 16,
+    "sea:detonated": 9,
+    "sea:intercepted": 3,
+    "sea:ordinary": 12
+  },
+  "replaced": [
+    "The nuclear and airlift harnesses' UI, sound, redraw and network helpers",
+    "The inherited diplomatic yes/no check (answers allow) and CRT rand (its native recurrence and draw count)",
+    "Additional battle window redraw and sound helpers 0x466686, 0x467850, 0x45a815, 0x45a4b0"
+  ],
+  "not_run": [
+    "Ordinary combat after 0x54399b",
+    "Multiplayer presentation",
+    "Off-map cases"
+  ],
+  "vectors_sha256": "c7d30f5994d0b0e67cb51da5e0ebbf7976aab38f85eb354b0ae33f426b153fad"
+}

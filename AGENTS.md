@@ -128,6 +128,11 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 **Going on from here (2026-12-25):** current state, next tasks, owner's decisions in force and the way changes get in are in
 [`docs/handoff-2026-12-25.md`](docs/handoff-2026-12-25.md). Read it before starting work.
 
+**Missile attacks on defended tiles** (#823) now detonate on legal attacks
+with a signed attack byte of at least 99 unless SDI Defense intercepts them. The
+move and battle probe, 121 native witnesses and replay are recorded in the
+[missile strike fragment](docs/tracks/fragments/823.md).
+
 **Production situation kernel** (track X slice 2, #119): `engine::original_production::situation`
 replays the initial situation, census, room, early decision and defence against 1,536 native contexts.
 The coverage and replay command are in

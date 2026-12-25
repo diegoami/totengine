@@ -7876,6 +7876,75 @@ fn an_aircraft_out_of_fuel_opens_the_notice() {
     }
 }
 
+/// #823: an aircraft can attack a stack at sea from an ocean tile. The move
+/// commits when SDI turns the missile back or the blast goes through.
+#[test]
+fn battle_missile_from_ocean_reports_the_outcome_in_the_shared_client() {
+    let f = ship_fixture();
+    let path = f.rules_root().join("Rules.txt");
+    let rules = fs::read_to_string(&path).unwrap().replace(
+        "Unit 4, nil, 2, 1., 0, 1a, 1d, 1h, 1f, 2, 2, 0, no, 000000000100000",
+        "Unit 4, nil, 1, 4., 1, 99a, 0d, 1h, 3f, 2, 0, 0, no, 001000000000000",
+    );
+    fs::write(&path, rules).unwrap();
+    for intercepted in [false, true] {
+        let mut c = f.client();
+        start(&mut c);
+        let human = c.view().unwrap().observation.civ;
+        let enemy = if human == 1 { 2 } else { 1 };
+        let (at, units) = sea_scene(
+            &mut c,
+            &[(2, 2)],
+            &[
+                (4, None, (0, 0), false),
+                (3, Some(enemy), (2, 0), false),
+                (0, Some(enemy), (2, 2), false),
+            ],
+        );
+        let [missile, defender, settlers] = units[..] else {
+            unreachable!()
+        };
+        let to = (at.0 + 2, at.1);
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        session.edit_world_for_tests(|w, rules| {
+            let city = w.found_city(rules, settlers.slot).unwrap();
+            w.units[settlers.slot].id = 0;
+            w.cities[city].size = 5;
+            if intercepted {
+                let sdi = engine::nuclear::SDI_DEFENSE;
+                w.cities[city].buildings[sdi / 8] |= 1 << (sdi % 8);
+            }
+        });
+        c.refresh();
+        assert_eq!(unit_tile(&c, defender), Some(to));
+        c.active = Some(missile);
+        c.moving = true;
+        key(&mut c, "6");
+        assert!(
+            matches!(&c.modal, Some(Modal::Confirm { command: Command::Move { unit, to: target }, .. })
+                if *unit == missile && *target == to),
+            "{}",
+            c.status
+        );
+        key(&mut c, "Enter");
+        assert_eq!(
+            c.view().unwrap().observation.last_result,
+            Some(engine::player::OrderResult::MissileStrike { intercepted })
+        );
+        assert_eq!(unit_tile(&c, missile), None);
+        assert_eq!(
+            matches!(
+                c.modal,
+                Some(Modal::Notice {
+                    title: "SDI Defense",
+                    ..
+                })
+            ),
+            intercepted
+        );
+    }
+}
+
 /// #564: a helicopter (an air unit of range 0, here the fixture's `Unit 3`)
 /// beside an undefended enemy city asks to capture it, as a land unit does,
 /// and takes it; a fixed-wing aircraft (`Unit 4`, range 1) is refused with

@@ -39,10 +39,11 @@ def row(kind, label, *fields):
 
 
 class StateProbe(chooser.Machine):
-    def __init__(self):
+    def __init__(self, *, execute_work_notes=False):
         super().__init__()
         self.world = chooser.World(self.native)
         self.action = None
+        self.execute_work_notes = execute_work_notes
         addresses = (FOUND_END, SEARCH, 0x4CAEEC, 0x4CAF32, INSERT_NOTE, ROUND_END, CITY_END_STOP,
                      0x434E58, 0x4C20E3, 0x4C2225, 0x4C223A)
         for address in (*addresses, *chooser.WINDOW):
@@ -89,7 +90,8 @@ class StateProbe(chooser.Machine):
             owner, x, y, note, value, map_id = struct.unpack('<6i', uc.mem_read(sp + 4, 24))
             assert note == 0x15 and owner == case['owner']
             case['notes'].append((x, y, map_id, value))
-            self.returned()
+            if not self.execute_work_notes:
+                self.returned()
         elif kind == 'queue' and address == 0x434E58:
             case['middle'] = self.building_counts(case['owner'])
         elif kind == 'support' and address in (0x4C20E3, 0x4C2225, 0x4C223A):
@@ -193,8 +195,7 @@ def founding_case(index, rng):
     return row('founding', index, [flags], inputs, [m.native.get(CITIES + 6, '<I')])
 
 
-def work_case(index, rng):
-    m = MACHINE
+def prepare_work_case(m, index, rng):
     m.restore(base())
     m.put(0x607638, 'H', 0x8000 if index % 2 else 0)
     x, y = pick_point(m, index)
@@ -226,9 +227,17 @@ def work_case(index, rng):
     m.put_site(old_site)
     case = dict(kind='work', owner=owner, control=(index % 9 != 0), answer=new_site, notes=[], searches=[])
     m.action = case
+    inputs = [flags, size, human, advance, palace, weight, int(case['control']), *(old_site or ())]
+    return inputs, pollution
+
+
+def work_case(index, rng):
+    m = MACHINE
+    inputs, pollution = prepare_work_case(m, index, rng)
+    case = m.action
     m.invoke(WORK, (0,))
     after = m.work_site()
-    return row('work', index, [flags, size, human, advance, palace, weight, int(case['control']), *(old_site or ())],
+    return row('work', index, inputs,
                pollution, [value for result in case['searches'] for value in (result or (-1, 0, 0))],
                [m.native.get(CITIES + 6, '<I'), m.native.get(WORK_VALUE), *(after or ())],
                [value for note in case['notes'] for value in note])

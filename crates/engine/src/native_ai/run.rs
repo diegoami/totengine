@@ -15,7 +15,7 @@
 
 use super::frame::{Answers, Bytes};
 use super::{CivPlans, FORTIFY};
-use crate::ai_ferry::compose::{Callees, Entry, UnitAiFrame, UnitRecord};
+use crate::ai_ferry::compose::{Callees, CityJoin, Entry, UnitAiFrame, UnitRecord};
 use crate::ai_ferry::notes::{plan_clear, plan_note};
 use crate::ai_ferry::pickers::{PartisanInputs as HuntInputs, PartisanStepInputs};
 use crate::ai_ferry::settler::SettlerSiteInputs;
@@ -74,6 +74,8 @@ enum Verdict {
     Pillage,
     /// The paradrop `0x4a9014` is called and the routine returns 0.
     Drop((u16, u16)),
+    /// A terminal settler decision needs the attached AI and the live world.
+    Settle(SettlerEffect),
     /// A local was read before anything wrote it.
     Missing(u32),
     /// The ship section was asked for.
@@ -86,6 +88,13 @@ enum Exit {
     Return(i32),
     Pillage,
     Drop((u16, u16)),
+    FoundCity,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SettlerEffect {
+    FoundCity,
+    JoinCity(CityJoin),
 }
 
 impl WorldState {
@@ -203,6 +212,7 @@ impl WorldState {
                     .goto
                     .map_or((-1, -1), |(x, y)| (x as i16, y as i16)),
             },
+            wait: memory.wait,
             tables: std::mem::take(&mut ai.tables[me]),
             plans: std::mem::take(&mut ai.plans[me]),
             ask: Answers {
@@ -230,6 +240,7 @@ impl WorldState {
         }
         let Thought {
             rec,
+            wait,
             tables,
             plans,
             ask,
@@ -246,10 +257,17 @@ impl WorldState {
             }
         }
         let kept = ai.memory(unit, id);
-        (kept.flags, kept.step, kept.mission) = (rec.flags, rec.step, rec.mission);
+        (kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);
         ai.tally.pillages += u64::from(acted);
         ai.tally.lone_stacks += lone_stacks;
         self.native_ai = Some(ai);
+        if let Verdict::Settle(effect) = verdict {
+            // Founding feeds the production queue of the attached AI. Join also has to remove
+            // the live unit, outside the decision's temporary map projection.
+            self.apply_settler_effect(rules, civ, unit, id, effect);
+            // `51b224`, `51b21a`, and `51b0da` all return 1, so the dispatcher does no order work.
+            return 1;
+        }
         let (whole, _) = self.movement_spent(rules, unit);
         let u = &mut self.units[unit];
         u.moves_left = u32::from(whole.saturating_sub(rec.spent));
@@ -279,6 +297,48 @@ impl WorldState {
                 self.tally(|t| t.off_the_map += 1);
                 0
             }
+            Verdict::Settle(_) => unreachable!("settler effects finish before writing the record"),
+        }
+    }
+
+    fn apply_settler_effect(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        id: u32,
+        effect: SettlerEffect,
+    ) {
+        let Some(u) = self.units.get(unit).filter(|u| {
+            u.id == id
+                && id != 0
+                && u.owner == civ
+                && rules.unit_role(u.type_id.into()) == Some(crate::founding::ROLE_SETTLE)
+                && rules.unit_domain(u.type_id.into()) == Some(0)
+        }) else {
+            return;
+        };
+        match effect {
+            SettlerEffect::FoundCity => {
+                if self.found_city(rules, unit).is_ok() {
+                    self.reveal(civ);
+                }
+            }
+            SettlerEffect::JoinCity(join) => {
+                let Some(city) = self.cities.get_mut(join.city).filter(|c| {
+                    c.city_id != 0
+                        && c.map_id == 0
+                        && c.owner & 0x0f == u16::from(civ)
+                        && (c.x, c.y) == (u.x, u.y)
+                        && (1..10).contains(&c.size)
+                        && u16::from(join.size) == c.size + 1
+                }) else {
+                    return;
+                };
+                city.size = u16::from(join.size);
+                self.remove_land_unit(unit);
+                // `0x4ee094` refreshes an open city window. `0x467c89` redraws the map.
+            }
         }
     }
 }
@@ -290,6 +350,7 @@ struct Thought<'a> {
     bytes: &'a Bytes,
     frame: UnitAiFrame,
     rec: UnitRecord,
+    wait: u8,
     tables: CivTables,
     plans: CivPlans,
     ask: Answers<'a>,
@@ -335,6 +396,7 @@ impl Thought<'_> {
             Exit::Return(answer) => Verdict::Answer(answer),
             Exit::Pillage => Verdict::Pillage,
             Exit::Drop(to) => Verdict::Drop(to),
+            Exit::FoundCity => Verdict::Settle(SettlerEffect::FoundCity),
             Exit::Composed(entry) => self.compose(w, rules, entry),
         }
     }
@@ -372,6 +434,9 @@ impl Thought<'_> {
         }
         if let Some(off) = self.ask.missing.get() {
             return Verdict::Missing(off);
+        }
+        if let Some(join) = run.join {
+            return Verdict::Settle(SettlerEffect::JoinCity(join));
         }
         run.answer.map_or(Verdict::Ship, Verdict::Answer)
     }
@@ -546,6 +611,9 @@ impl Thought<'_> {
             },
         );
         self.take(&head.frame);
+        if head.founded {
+            return Exit::FoundCity;
+        }
         if let Some(exit) = self.site_search(w, rules, head.tile_value) {
             return exit;
         }
@@ -572,13 +640,25 @@ impl Thought<'_> {
                 near_dist: self.f(0x178),
                 busy_city: self.f(0x158),
                 unit_lm: landmass,
-                counter: 0,
+                counter: self.wait as i8,
                 land_count: w.ai_state.city_landmasses[self.me][landmass as usize & 0xff],
                 hut: village.is_some(),
             },
         );
         self.take(&out.frame);
         self.rec.mission = out.orders_byte.unwrap_or(self.rec.mission);
+        if out.counter_inc {
+            self.wait = self.wait.wrapping_add(1);
+        }
+        if out.founded {
+            return Some(Exit::FoundCity);
+        }
+        if out.stop == "51b215" {
+            return Some(Exit::Composed(Entry::Apply));
+        }
+        if let Some((x, y)) = out.goto {
+            self.rec.goto = (x as i16, y as i16);
+        }
         if out.stop == "51b21f" {
             // The kernel has one answer for all tiles and stops at the first it may enter; the original
             // asks each tile (`0x57093f`). The direction is the village's. The locals written
@@ -851,5 +931,37 @@ pub(super) fn refused_orders(flags: u16) -> u8 {
         FORTIFIED
     } else {
         NONE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::native_ai::tests::{config, rules};
+    use crate::player::Game;
+
+    #[test]
+    fn settler_whole_declines_stale_join_effect() {
+        let rules = rules();
+        let mut world = Game::generated(config(1), rules.clone()).unwrap().world;
+        let u = &world.units[0];
+        let (civ, id, x, y) = (u.owner, u.id, u.x, u.y);
+        world.begin_native_units(&rules, civ);
+        let city = world.create_city(&rules, civ, x, y).unwrap();
+
+        for (expected_unit, requested_size) in [(id, 3), (id + 1, 2)] {
+            world.apply_settler_effect(
+                &rules,
+                civ,
+                0,
+                expected_unit,
+                SettlerEffect::JoinCity(CityJoin {
+                    city,
+                    size: requested_size,
+                }),
+            );
+            assert_eq!(world.cities[city].size, 1);
+            assert_eq!(world.units[0].id, id);
+        }
     }
 }

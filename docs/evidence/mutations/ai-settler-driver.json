@@ -1,0 +1,27 @@
+[
+  [
+    "Apply the city effect with the AI detached",
+    "self.apply_settler_effect(rules, civ, unit, id, effect);",
+    "let detached = self.native_ai.take();\n            self.apply_settler_effect(rules, civ, unit, id, effect);\n            self.native_ai = detached;"
+  ],
+  [
+    "Leave the unit alive after joining",
+    "self.remove_land_unit(unit);",
+    ""
+  ],
+  [
+    "Read zero instead of the prior wait byte",
+    "counter: self.wait as i8,",
+    "counter: 0,"
+  ],
+  [
+    "Skip the wait increment",
+    "self.wait.wrapping_add(1)",
+    "self.wait.wrapping_add(0)"
+  ],
+  [
+    "Allow a stale join size to commit",
+    "u16::from(join.size) == c.size + 1",
+    "u16::from(join.size) >= c.size + 1"
+  ]
+]

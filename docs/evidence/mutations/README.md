@@ -85,6 +85,7 @@ when a later fix added breakages.
 | `ai-settler-dest.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_dest` | 78 (+1 equivalent, below) |
 | `ai-settler-site2.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_site2` | 82 (+4 equivalents, below) |
 | `ai-settler-city.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_city` | 119 (+1 equivalent, below) |
+| `ai-settler-driver.json` | `crates/engine/src/native_ai/run.rs` | `settler_whole_` | 5 |
 | `ai-air-budget.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_budget` | 36 (+2 equivalents, below) |
 | `ai-air-target.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_target` | 53 |
 | `ai-air-land.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_land` | 43 (+1 equivalent, below) |

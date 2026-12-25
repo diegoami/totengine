@@ -359,7 +359,7 @@ impl WorldState {
         step.account = self.process_city_treasury(rules, index, post.finance.taxes);
         if chooses_production {
             // `0x4cb6ec` asks for work after mood, research and upkeep.
-            self.production_pollution_requests(index);
+            self.production_pollution_requests(rules, index);
         }
         if production_active {
             self.finish_production_city(civ, index);

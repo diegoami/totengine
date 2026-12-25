@@ -1490,6 +1490,149 @@ fn a_unit_pillages_beside_a_persons_city() {
         if pillaged == 1 {
             assert_eq!((w.units[0].moves_left, w.units[0].orders), (0, FORTIFYING));
         }
+        let note = AiSlot {
+            x: 20,
+            y: 10,
+            map: 0,
+            kind: 0,
+            value: 4,
+        };
+        let ai = w.native_ai.as_ref().unwrap();
+        assert_eq!(ai.tables[2].notes.contains(&note), pillaged == 1);
+        assert!(!ai.tables[3].notes.contains(&note));
+    }
+}
+
+#[test]
+fn native_e6_manual_pillage_writes_to_the_pillagers_ai_table() {
+    let (mut w, rules) = stage(&[(FOOT, 2, 20, 10)]);
+    city_at(&mut w, (26, 10), 3);
+    improve(&mut w, (20, 10), 0x04);
+    block(&mut w, &rules);
+
+    let result = w.apply_order(
+        &rules,
+        None,
+        2,
+        Order::Pillage {
+            unit: 0,
+            choice: 4,
+            sure: true,
+        },
+    );
+    assert_eq!(result, OrderResult::Pillaged);
+
+    let ai = w.native_ai.as_ref().unwrap();
+    let note = AiSlot {
+        x: 20,
+        y: 10,
+        map: 0,
+        kind: 0,
+        value: 4,
+    };
+    assert!(ai.tables[2].notes.contains(&note));
+    assert!(!ai.tables[3].notes.contains(&note));
+}
+
+#[test]
+fn native_e6_city_phase_puts_pollution_in_the_ai_table() {
+    let (mut w, rules) = stage(&[(GUARD, 2, 22, 10)]);
+    city_at(&mut w, (22, 10), 2);
+    let city = w.cities.len() - 1;
+    block(&mut w, &rules);
+    let before = w.native_ai.as_ref().unwrap().plans[2].notes;
+    improve(&mut w, (24, 10), 0x80);
+
+    w.run_city_phase(&rules, city, &mut Default::default())
+        .unwrap();
+
+    let ai = w.native_ai.as_ref().unwrap();
+    let note = AiSlot {
+        x: 24,
+        y: 10,
+        map: 0,
+        kind: 0x15,
+        value: 6,
+    };
+    assert!(ai.tables[2].notes.contains(&note));
+    assert!(!ai.tables[3].notes.contains(&note));
+    assert_eq!(ai.plans[2].notes, before);
+    assert_ne!(w.cities[city].flags & 0x80000, 0);
+}
+
+#[test]
+fn native_e6_capture_clears_plans_only_when_the_city_survives() {
+    for size in [1, 4] {
+        let (mut w, rules) = stage(&[(FOOT, 2, 20, 10)]);
+        w.human_mask = 1 << 3;
+        city_at(&mut w, (22, 10), 3);
+        let city = w.cities.len() - 1;
+        w.cities[city].size = size;
+        w.cities[city].original_owner = 3;
+        let ai = block(&mut w, &rules);
+        let near = AiSlot {
+            x: 24,
+            y: 10,
+            map: 0,
+            kind: 5,
+            value: 3,
+        };
+        let far = AiSlot { x: 36, ..near };
+        let other_kind = AiSlot { kind: 3, ..near };
+        ai.plans[2].notes[..3].copy_from_slice(&[near, far, other_kind]);
+        ai.plans[3].notes[0] = near;
+        ai.tables[2].notes[0] = near;
+
+        let result = w.occupy_city(&rules, None, 0, city).unwrap();
+
+        let ai = w.native_ai.as_ref().unwrap();
+        assert_eq!(result.razed, size == 1);
+        assert_eq!(ai.plans[2].notes.contains(&near), size == 1);
+        assert!(ai.plans[2].notes.contains(&far));
+        assert!(ai.plans[2].notes.contains(&other_kind));
+        assert!(ai.plans[3].notes.contains(&near));
+        assert!(ai.tables[2].notes.contains(&near));
+    }
+}
+
+#[test]
+fn native_e6_battle_writes_the_defenders_submarine_plan() {
+    for (submarine, human) in [(true, false), (true, true), (false, false)] {
+        let (mut w, mut rules) = stage(&[(FOOT, 3, 20, 10), (GUARD, 2, 22, 10)]);
+        if submarine {
+            rules.sections.get_mut("UNITS").unwrap().rows[usize::from(FOOT)][13] =
+                "000000000001000".into();
+        }
+        let ai = block(&mut w, &rules);
+        let near = AiSlot {
+            x: 24,
+            y: 10,
+            map: 0,
+            kind: 0x12,
+            value: 4,
+        };
+        let far = AiSlot { x: 36, ..near };
+        let note = AiSlot {
+            x: 22,
+            value: 2,
+            ..near
+        };
+        ai.plans[2].notes[..2].copy_from_slice(&[near, far]);
+        ai.plans[3].notes[0] = near;
+        ai.tables[2].notes[0] = near;
+        if human {
+            w.human_mask = 1 << 2;
+        }
+
+        w.attack(&rules, 0, 22, 10).unwrap();
+
+        let ai = w.native_ai.as_ref().unwrap();
+        let wrote_note = submarine && !human;
+        assert_eq!(ai.plans[2].notes.contains(&note), wrote_note);
+        assert_eq!(ai.plans[2].notes.contains(&near), !wrote_note);
+        assert!(ai.plans[2].notes.contains(&far));
+        assert!(ai.plans[3].notes.contains(&near));
+        assert!(ai.tables[2].notes.contains(&near));
     }
 }
 

@@ -182,7 +182,7 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **Settler decision effects** (Track E4, #117): the staged driver carries the wait byte and applies founding or joining with the AI state attached. Generated Settlers use `builtin-1` while the native terrain-work boundary is being verified. The [E4 fragment](docs/tracks/fragments/E4-driver.md) lists the covered decisions and open runtime requirements.
 
-**City work requests and AI notes** (Track E6, #117): the original `0x4cad56` calls the AI-note writer `0x4796d0`. The existing Rust kernels replay both as one sequence. The [E6 fragment](docs/tracks/fragments/E6.md) records the remaining runtime discrepancy and the evidence for other callers.
+**City work requests and AI notes** (Track E6, #117): the original `0x4cad56` calls the AI-note writer `0x4796d0`. The existing Rust kernels replay both as one sequence. The [E6 fragment](docs/tracks/fragments/E6.md) records the evidence. The [live-call slice](docs/tracks/fragments/E6-live-notes.md) connects pollution, pillage, surviving captures and submarine battles to their respective tables.
 
 **Computer purchases** (Track E7, #117): the generated `original-units-1` city loop applies C06's verified shield purchase after ordinary production and before support. Track X answers the purchase's emergency chooser call. See [E7](docs/tracks/fragments/E7.md) for admission and campaign evidence.
 

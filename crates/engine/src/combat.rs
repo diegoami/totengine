@@ -950,6 +950,11 @@ impl crate::WorldState {
             return None;
         }
         let def_idx = self.select_defender(rules, &att, x, y)?;
+        let defender = self.units[def_idx].owner;
+        if rules.unit_flags(at).unwrap_or(0) & FLAG_SUBMARINE != 0 && !self.is_human(defender) {
+            // `0x541b0a` and `0x541b34`, shared with the odds-only path.
+            self.note_submarine_contact(defender, (i32::from(x), i32::from(y)));
+        }
         if self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE == 0 {
             self.units[attacker_idx].damage = 0;
             self.units[def_idx].damage = 0;

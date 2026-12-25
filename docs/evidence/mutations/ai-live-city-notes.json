@@ -1,0 +1,7 @@
+[
+  [
+    "skip the city work note",
+    "for note in request.notes {",
+    "for note in request.notes.into_iter().skip(1) {"
+  ]
+]

@@ -1,0 +1,17 @@
+[
+  [
+    "clear the wrong kind after capture",
+    "plan_clear(world, notes, 5, (i32::from(x), i32::from(y)), 4);",
+    "plan_clear(world, notes, 3, (i32::from(x), i32::from(y)), 4);"
+  ],
+  [
+    "leave the old submarine plan in place",
+    "plan_clear(world, notes, 0x12, at, 3);",
+    "plan_clear(world, notes, 0x12, at, 0);"
+  ],
+  [
+    "give the submarine plan the wrong value",
+    "plan_note(notes, at, 0, 0x12, 2);",
+    "plan_note(notes, at, 0, 0x12, 3);"
+  ]
+]

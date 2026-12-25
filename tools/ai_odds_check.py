@@ -13,6 +13,7 @@ answer is `min(8 A / (D + 1), 0x400)`. The movement left and the difficulty adju
 
   python3 tools/ai_odds_check.py             # write the vectors and the report
   python3 tools/ai_odds_check.py --check     # run again and compare with the stored files
+  python3 tools/ai_odds_check.py --check-battle-note-prefix  # compare recorded note calls in both modes
 """
 import argparse
 import collections
@@ -249,11 +250,50 @@ def build():
     return text, json.dumps(report, indent=2) + '\n'
 
 
+def check_battle_note_prefix():
+    """Stop real combat after the note calls, before resolution or presentation."""
+    from unicorn import UC_HOOK_CODE
+
+    binary = (Path(os.environ['CIVTOT_HOME']) / 'civ2.bak').read_bytes()
+    odds, battle = Original(binary), Original(binary)
+    stop = 0x541B3C
+    battle.cpu.hook_add(UC_HOOK_CODE, lambda cpu, *_: cpu.emu_stop(), begin=stop, end=stop)
+    battle.cpu.ctl_flush_tb()
+    at_stop = early_returns = note_cases = 0
+    for kind, share in zip(KINDS, SHARE):
+        for number in range(share):
+            v = context(kind, number)
+            load(odds, v)
+            odds.notes = []
+            odds.call(ODDS, 0, v['direction'], 0)
+
+            load(battle, v)
+            battle.notes = []
+            frame = struct.pack('<Iiii', sea.SENTINEL, 0, v['direction'], 1)
+            battle.cpu.mem_write(0x10F000, frame)
+            battle.cpu.reg_write(battle.sp, 0x10F000)
+            battle.cpu.emu_start(ODDS, sea.SENTINEL, count=200_000)
+            ip = battle.cpu.reg_read(battle.ip)
+            assert ip in (stop, sea.SENTINEL), (kind, number, hex(ip))
+            assert battle.notes == odds.notes, (kind, number, battle.notes, odds.notes)
+            at_stop += ip == stop
+            early_returns += ip == sea.SENTINEL
+            note_cases += bool(battle.notes)
+    assert (at_stop, early_returns, note_cases) == (1970, 30, 166)
+    print(f'{at_stop + early_returns} battle contexts, {note_cases} with matching note pairs')
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--check', action='store_true')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true')
+    mode.add_argument('--check-battle-note-prefix', action='store_true')
+    args = ap.parse_args()
+    if args.check_battle_note_prefix:
+        return check_battle_note_prefix()
     text, report = build()
-    if ap.parse_args().check:
+    if args.check:
         same = VECTORS.read_text() == text and REPORT.read_text() == report
         print('ok' if same else 'FAIL')
         return 0 if same else 1

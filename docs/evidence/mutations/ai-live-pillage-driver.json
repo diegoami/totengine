@@ -1,0 +1,7 @@
+[
+  [
+    "skip the native driver pillage note",
+    "if pillage.ai_note {",
+    "if !pillage.ai_note {"
+  ]
+]

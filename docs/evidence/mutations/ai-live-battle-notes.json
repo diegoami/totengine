@@ -1,0 +1,7 @@
+[
+  [
+    "swap the computer and human defender gates",
+    "&& !self.is_human(defender) {",
+    "&& self.is_human(defender) {"
+  ]
+]

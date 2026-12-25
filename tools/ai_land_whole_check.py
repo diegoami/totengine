@@ -189,7 +189,7 @@ def contexts(path):
                 data.append((int(kind, 16), bytes.fromhex(args[0])))
 
 
-def build(binary, image, probe=Original, header=HEADER):
+def build(binary, image, probe=Original, header=HEADER, *, expected_contexts=2000):
     original = probe(binary)
     lines = []
     calls, blocks, answers, orders, draws = (Counter() for _ in range(5))
@@ -207,7 +207,7 @@ def build(binary, image, probe=Original, header=HEADER):
         orders_before[original.input_orders] += 1
         changed.update(original.changed)
         snapshots.add(key.split(":")[0])
-    assert len(lines) == 2000, len(lines)
+    assert len(lines) == expected_contexts, len(lines)
     vectors = header + "\n".join(lines) + "\n"
     report = {
         "source": "native probe",
@@ -235,7 +235,7 @@ def build(binary, image, probe=Original, header=HEADER):
     return vectors, json.dumps(report, indent=2, sort_keys=True) + "\n"
 
 
-def run_cli(description, evidence_name, exporter, export_var, build_evidence):
+def run_cli(description, evidence_name, exporter, export_var, build_evidence, *, expected_contexts=2000):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--check", action="store_true", help="compare regenerated evidence byte for byte")
     parser.add_argument("--image", type=Path, help=f"reuse the scratch input from {export_var}")
@@ -261,7 +261,7 @@ def run_cli(description, evidence_name, exporter, export_var, build_evidence):
                 parser.exit(1, f"{path.name}: native evidence differs\n")
         else:
             path.write_text(content)
-    print("2,000 native returns; " + ("evidence matches" if args.check else "evidence written"))
+    print(f"{expected_contexts:,} native returns; " + ("evidence matches" if args.check else "evidence written"))
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ use crate::unit_orders::{FORTIFYING, NONE, SENTRY};
 use crate::worldgen::WorldConfig;
 use std::cell::Cell;
 
+mod caravan_whole;
 pub(super) mod land_whole;
 mod settler_whole;
 

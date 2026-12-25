@@ -153,6 +153,9 @@ The coverage and replay command are in [`docs/evidence/original-production-war-c
 The caller supplies overlapping rivalry bytes where the original state defines them. The kernel has no gameplay caller.
 The coverage and replay command are in [`docs/evidence/original-production-wonders.json`](docs/evidence/original-production-wonders.json).
 
+**Envoy and trade-unit scores** (track X slice 8, #119): `engine::original_production::envoys` replays 4,347 native candidate scores, the unit-limit jump and all three best slots.
+The kernel has no gameplay caller. The coverage and replay command are in [`docs/evidence/original-production-envoys.json`](docs/evidence/original-production-envoys.json).
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

@@ -29,6 +29,7 @@ Kept by the orchestrator. One row per track.
 | X slice 5 | Codex | `codex/track-x-home-scores` | unwired home improvement scores, weighting and best choices, registered | - | #119 |
 | X slice 6 | Codex | `codex/track-x-war-coast` | unwired raw war and coastal improvement scores, registered | - | #119 |
 | X slice 7 | Codex | `codex/track-x-wonders` | unwired wonder scores and both best slots, registered | - | #119 |
+| X slice 8 | Codex | `codex/track-x-envoys` | unwired envoy and trade-unit scores, registered | - | #119 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

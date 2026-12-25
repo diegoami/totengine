@@ -2,6 +2,7 @@
 //! The kernels have no caller in the simulation.
 pub mod effects;
 pub mod eligibility;
+pub mod envoys;
 pub mod home_improvements;
 pub mod situation;
 pub mod war_coast_improvements;

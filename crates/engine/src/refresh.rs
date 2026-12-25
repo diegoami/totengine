@@ -140,7 +140,6 @@ pub struct RefreshInputs {
 pub struct Refresh {
     pub writes: BTreeMap<u32, u8>,
     pub calls: Vec<String>,
-    notes: Vec<RefreshNote>,
 }
 
 /// The arguments of a refresh call to `0x4796d0`, on the surface map.
@@ -425,14 +424,14 @@ impl Run<'_> {
 
 /// `0x41f704` for a game that is not networked beyond the recorded messages.
 pub fn refresh_unit(i: &RefreshInputs) -> Refresh {
-    refresh(i, true)
+    refresh(i, true).0
 }
 
 pub(crate) fn refresh_notes(i: &RefreshInputs) -> Vec<RefreshNote> {
-    refresh(i, false).notes
+    refresh(i, false).1
 }
 
-fn refresh(i: &RefreshInputs, record_effects: bool) -> Refresh {
+fn refresh(i: &RefreshInputs, record_effects: bool) -> (Refresh, Vec<RefreshNote>) {
     let mut r = Run {
         i,
         tiles: i.tiles.clone(),
@@ -759,12 +758,14 @@ fn refresh(i: &RefreshInputs, record_effects: bool) -> Refresh {
     finish(r)
 }
 
-fn finish(r: Run) -> Refresh {
-    Refresh {
-        writes: r.writes,
-        calls: r.calls,
-        notes: r.notes,
-    }
+fn finish(r: Run) -> (Refresh, Vec<RefreshNote>) {
+    (
+        Refresh {
+            writes: r.writes,
+            calls: r.calls,
+        },
+        r.notes,
+    )
 }
 
 #[cfg(test)]

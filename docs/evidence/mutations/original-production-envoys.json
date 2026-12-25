@@ -1,0 +1,312 @@
+[
+  [
+    "unit-limit-512",
+    "const UNIT_LIMIT: i16 = 512;",
+    "const UNIT_LIMIT: i16 = 513;"
+  ],
+  [
+    "unit-limit-signed",
+    "if self.input.owner_unit_count >= UNIT_LIMIT {\n            if best.overall.choice",
+    "if self.input.owner_unit_count as u16 >= UNIT_LIMIT as u16 {\n            if best.overall.choice"
+  ],
+  [
+    "unit-limit-only-empty-choice",
+    "if best.overall.choice == NO_CANDIDATE {",
+    "if best.overall.choice != NO_CANDIDATE {"
+  ],
+  [
+    "unit-limit-capitalization",
+    "const CAPITALIZATION: i32 = -39;",
+    "const CAPITALIZATION: i32 = -38;"
+  ],
+  [
+    "unit-limit-carry-score",
+    "                best.overall.choice = CAPITALIZATION;",
+    "                best.overall = EnvoySlot { choice: CAPITALIZATION, score: 0 };"
+  ],
+  [
+    "unit-limit-proceed",
+    "                stop_before_units: true,",
+    "                stop_before_units: false,"
+  ],
+  [
+    "best-overall-strict",
+    "if slot.score < self.overall.score",
+    "if slot.score <= self.overall.score"
+  ],
+  [
+    "best-building-strict",
+    "if slot.score < self.building.score",
+    "if slot.score <= self.building.score"
+  ],
+  [
+    "best-positive-unit-id",
+    "choice: i32::from(unit),",
+    "choice: -i32::from(unit),"
+  ],
+  [
+    "best-unit-slot-carried",
+    "            self.building = slot;",
+    "            self.unit = slot;"
+  ],
+  [
+    "eligibility-query-required",
+    "|| !eligible(index as u8)",
+    "|| eligible(index as u8)"
+  ],
+  [
+    "scoring-order",
+    "self.input.types.iter().enumerate()",
+    "self.input.types.iter().enumerate().rev()"
+  ],
+  [
+    "human-city-flag",
+    "if me.human && self.input.city_flags & 0x10 != 0",
+    "if self.input.city_flags & 0x10 != 0"
+  ],
+  [
+    "trade-disabled-flag",
+    "TRADE if self.input.city_flags & 0x1000 == 0",
+    "TRADE if self.input.city_flags & 0x1000 != 0"
+  ],
+  [
+    "weight-cap-threshold",
+    "if points >= 400 {",
+    "if points > 400 {"
+  ],
+  [
+    "weight-cap-value",
+    "            16_383\n",
+    "            16_384\n"
+  ],
+  [
+    "weight-war-and-mark",
+    "if marked == input.at_war { 10 } else { 20 }",
+    "if input.at_war { 10 } else { 20 }"
+  ],
+  [
+    "weight-leader-divisor",
+    "3 + i32::from(input.leader_civilization)",
+    "4 + i32::from(input.leader_civilization)"
+  ],
+  [
+    "weight-barracks-quarter-after-cap",
+    "score += score / 4;",
+    "score += score / 3;"
+  ],
+  [
+    "weight-barracks-availability",
+    "if input.city_has_barracks {",
+    "if !input.city_has_barracks {"
+  ],
+  [
+    "diplomacy-already-queued",
+    "if kind.queued_here > 0 ||",
+    "if kind.queued_here > 1 ||"
+  ],
+  [
+    "diplomacy-present-at-local-city-count",
+    "kind.present_here >= i32::from(me.cities_here)",
+    "kind.present_here > i32::from(me.cities_here)"
+  ],
+  [
+    "diplomacy-tail-bitmask",
+    "self.input.attitude_at_treaty_tail & 6 != 0",
+    "self.input.attitude_at_treaty_tail & 8 != 0"
+  ],
+  [
+    "diplomacy-tail-bonus",
+    "                points += 1;",
+    "                points += 2;"
+  ],
+  [
+    "diplomacy-no-second-type-on-landmass",
+    "                if kind.present_here != 0 {",
+    "                if kind.present_here > 1 {"
+  ],
+  [
+    "diplomacy-rival-advance-subtraction",
+    "(10 - advance_lead(target, me)).clamp(2, 10)",
+    "(10 + advance_lead(target, me)).clamp(2, 10)"
+  ],
+  [
+    "diplomacy-neighbour-minimum",
+    "(10 - advance_lead(target, me)).clamp(2, 10)",
+    "(10 - advance_lead(target, me)).clamp(1, 10)"
+  ],
+  [
+    "diplomacy-mark-equal-military",
+    "me.military >= target.military && self.input.at_war",
+    "me.military > target.military && self.input.at_war"
+  ],
+  [
+    "diplomacy-government-three-discount",
+    "if me.government == 3 {",
+    "if me.government == 4 {"
+  ],
+  [
+    "neighbour-skip-own-city",
+    "civ == usize::from(input.owner) || other.cities_here == 0",
+    "other.cities_here == 0"
+  ],
+  [
+    "neighbour-must-be-local",
+    "civ == usize::from(input.owner) || other.cities_here == 0",
+    "civ == usize::from(input.owner)"
+  ],
+  [
+    "neighbour-contacted-treaty-bits",
+    "if treaty & 6 != 0 {",
+    "if treaty & 4 != 0 {"
+  ],
+  [
+    "neighbour-contacted-human-only",
+    "if !other.human || other.rank < me.rank",
+    "if other.rank < me.rank"
+  ],
+  [
+    "neighbour-contacted-equal-rank",
+    "other.rank < me.rank",
+    "other.rank <= me.rank"
+  ],
+  [
+    "neighbour-spy-type-exception",
+    "const SPY: u8 = 47;",
+    "const SPY: u8 = 46;"
+  ],
+  [
+    "neighbour-advance-gap-eight",
+    "advance_lead(other, me) < 8",
+    "advance_lead(other, me) <= 8"
+  ],
+  [
+    "neighbour-rank-seven-exception",
+    "other.rank != 7",
+    "other.rank != 6"
+  ],
+  [
+    "neighbour-alliance-bit",
+    "if treaty & 8 == 0",
+    "if treaty & 8 != 0"
+  ],
+  [
+    "neighbour-government-threshold",
+    "other.government >= 5",
+    "other.government > 5"
+  ],
+  [
+    "neighbour-local-force-threshold",
+    "me.military_here < other.attack_here",
+    "me.military_here <= other.attack_here"
+  ],
+  [
+    "neighbour-last-match",
+    "            target = Some(other);",
+    "            target = Some(other);\n            break;"
+  ],
+  [
+    "expansion-policy",
+    "input.policy == 4 && input.difficulty != 0",
+    "input.policy == 5 && input.difficulty != 0"
+  ],
+  [
+    "expansion-difficulty-zero",
+    "input.policy == 4 && input.difficulty != 0",
+    "input.policy == 4"
+  ],
+  [
+    "expansion-base-eight",
+    "if expand { 8 } else { 11 }",
+    "if expand { 9 } else { 11 }"
+  ],
+  [
+    "expansion-global-queue",
+    "i32::from(kind.active) + i32::from(kind.queued)",
+    "i32::from(kind.active) + kind.queued_here"
+  ],
+  [
+    "expansion-city-ceiling",
+    "(i32::from(input.owner_city_count) + 3) / 4",
+    "i32::from(input.owner_city_count) / 4"
+  ],
+  [
+    "expansion-strict-assigned-cutoff",
+    "assigned < (i32::from(input.owner_city_count) + 3) / 4",
+    "assigned <= (i32::from(input.owner_city_count) + 3) / 4"
+  ],
+  [
+    "expansion-relative-gold",
+    "lead.gold < me.gold",
+    "lead.gold <= me.gold"
+  ],
+  [
+    "expansion-double-gold",
+    "lead.gold.wrapping_mul(2) < me.gold",
+    "lead.gold.wrapping_mul(2) <= me.gold"
+  ],
+  [
+    "expansion-local-count-tech-bonus",
+    "if kind.queued_here + kind.present_here == 0 {",
+    "if kind.queued_here + kind.present_here > 0 {"
+  ],
+  [
+    "expansion-subtract-advance-gap",
+    "points -= ahead;",
+    "points += ahead;"
+  ],
+  [
+    "expansion-global-active-floor",
+    "points.max(i32::from(kind.active) + 1).min(10)",
+    "points.max(i32::from(kind.active)).min(10)"
+  ],
+  [
+    "expansion-clamp-order",
+    "points.max(i32::from(kind.active) + 1).min(10)",
+    "points.min(10).max(i32::from(kind.active) + 1)"
+  ],
+  [
+    "expansion-mark-war",
+    "(points, expand && input.at_war)",
+    "(points, input.at_war)"
+  ],
+  [
+    "trade-three-routes-cutoff",
+    "if routes < 3 {",
+    "if routes <= 3 {"
+  ],
+  [
+    "trade-expansion-trait",
+    "(5 - i32::from(input.leader_expansion)) * input.gross_trade / 10",
+    "(5 + i32::from(input.leader_expansion)) * input.gross_trade / 10"
+  ],
+  [
+    "trade-route-double",
+    "10 - provision + 2 * routes",
+    "10 - provision + routes"
+  ],
+  [
+    "trade-landmass-add-after-clamp",
+    "(10 - provision + 2 * routes).max(2) + i32::from(input.landmass_trade_units)",
+    "(10 - provision + 2 * routes + i32::from(input.landmass_trade_units)).max(2)"
+  ],
+  [
+    "scope-network",
+    "if scope.network_game {",
+    "if !scope.network_game {"
+  ],
+  [
+    "scope-multiple-maps",
+    "if scope.several_maps {",
+    "if !scope.several_maps {"
+  ],
+  [
+    "scope-space-race",
+    "if scope.space_race {",
+    "if !scope.space_race {"
+  ],
+  [
+    "scope-zero-leader-divisor",
+    "input.leader_civilization == -3",
+    "input.leader_civilization == -4"
+  ]
+]

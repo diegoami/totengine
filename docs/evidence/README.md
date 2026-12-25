@@ -5099,6 +5099,11 @@ The Rust kernel computes the raw points and marked flag. The native probe also r
 [`original-production-wonders.json`](original-production-wonders.json) records 1,418 synthetic contexts, 9,017 candidate scores and 207 of 208 branch outcomes. The replay compares raw and weighted scores, marks, both best slots and the defined rivalry inputs.
 `tools/original_production_wonders_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
 
+### Envoy and trade-unit scores (track X slice 8, #119)
+
+[`original-production-envoys.json`](original-production-envoys.json) records 1,173 native scoring contexts and 80 weighting controls. The replay compares 4,347 candidate scores, the unit-limit jump and all three best slots.
+`tools/original_production_envoys_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
+
 ## Playable-client UI discovery (v0.11, second pass, #107)
 
 `ui-discovery.json` records source identities, private screenshot hashes and

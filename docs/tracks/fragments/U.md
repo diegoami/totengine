@@ -38,7 +38,13 @@ a second tally, for each of its cities, which the engine leaves out because its 
 ## Games without a person replay unchanged
 
 *Engine run.* Twelve games of 520 rounds between computers, played by `origin/main` at `c92293c` and by this track, gave the same order log byte for byte (orders, results and every round's checksum) and
-the same final checksum: `Original/Rules.txt` with ai-v1 and builtin-1, and the test fixture's rules with builtin-1, seeds 1 to 4 each. No expectation or golden in the repository changed.
+the same final checksum: `Original/Rules.txt` with ai-v1 and builtin-1, and the test fixture's rules with builtin-1, seeds 1 to 4 each. No Rust test's expectation changed.
+
+## The one golden that changed
+
+`docs/evidence/fallrome-50turn.txt` (`totctl run` on `ROMFALL.scn`, 50 rounds). The file marks civ 1 as a person's (`human_mask` 2), and nobody plays it there. *Native reason:* `0x4ca17c` runs for every city of a
+person's civ and draws `rand()` for the risk before it compares (*native probe*). *Engine run:* round 1 now takes 50 draws where it took 7, one more for each of 43 cities, and all 50 rounds 2,703 where they took 725; no tile is polluted.
+With the mask set to 0, `origin/main` and this track give the same 50 fingerprints and 385 draws. No other golden changed.
 
 ## What changes for a person's game
 

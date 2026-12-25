@@ -1,0 +1,18 @@
+[
+ ["the box never comes", "let asks = self.0 >= LONG_MOVE;", "let asks = false;"],
+ ["the box one step late", "let asks = self.0 >= LONG_MOVE;", "let asks = self.0 > LONG_MOVE;"],
+ ["the box at 47", "const LONG_MOVE: u32 = 0x30;", "const LONG_MOVE: u32 = 0x2f;"],
+ ["back counts for 14 more", "const TURN_BACK: u32 = 0x0f;", "const TURN_BACK: u32 = 0x0e;"],
+ ["back counts for 16 more", "const TURN_BACK: u32 = 0x0f;", "const TURN_BACK: u32 = 0x10;"],
+ ["a step counts for two", "        self.0 += 1;\n", "        self.0 += 2;\n"],
+ ["any turn counts as back", "last ^ 4 == direction", "last != direction"],
+ ["the same way counts as back", "last ^ 4 == direction", "last == direction"],
+ ["the count goes on after the box", "        if asks {\n            self.0 = 0;\n        }\n", ""],
+ ["yes keeps no walk going", "!(step.asks && step.came_back)", "!step.asks"],
+ ["yes to every box", "!(step.asks && step.came_back)", "true"],
+ ["ends at the first tile seen twice", "!(step.asks && step.came_back)", "!step.came_back"],
+ ["no return is noticed", "came_back |= !been.insert((u.x, u.y));", "came_back |= been.insert((u.x, u.y)) && false;"],
+ ["the start is no tile of the walk", "BTreeSet::from([(self.units[unit].x, self.units[unit].y)])", "BTreeSet::new()"],
+ ["no keeps the orders", "                // 0x550d73: \"No\" clears the orders.\n                u.orders = NONE;\n", ""],
+ ["the last direction is lost", "last.replace(direction)", "last"]
+]

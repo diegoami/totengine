@@ -1,0 +1,80 @@
+{
+ "command": "python3 tools/goto_loop_check.py --check",
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "edition": "ToT 1.1 (civ2.bak, unpatched)",
+ "routines": {
+  "person's turn": "0x47355b",
+  "choice of the unit": "0x4728c3",
+  "person's unit loop": "0x473127",
+  "computer civ's unit loop": "0x51b414",
+  "order pass": "0x4a399a",
+  "Go To step": "0x4a3369",
+  "step finder": "0x48e615",
+  "move": "0x54c69b",
+  "count of steps and box": "0x550cbb..0x550dc6"
+ },
+ "replaced": {
+  "0x5b11d0": "rand: the C runtime recurrence from the case's seed",
+  "0x436000": "the box: name checked, the case's answer",
+  "0x40bf70, 0x472864": "message pump, change to view mode: end the turn",
+  "0x50ee31": "unit AI: answers 0 (computer walks)",
+  "0x411c50": "the city window: none",
+  "0x45abc1 0x46d7ed 0x56e2c3 0x40325c 0x4bf9b6 0x41af00 0x45a4b0 0x4eb017": "view, sound, network, map choice: answer 0",
+  "others": "the UI list of tools/region_check.py's harness"
+ },
+ "maps": 54,
+ "person": {
+  "arrived": 147,
+  "asked": 57,
+  "asked, never on a tile twice": 32,
+  "boxes": 94,
+  "came back to a tile": 27,
+  "ended by the answer No": 45,
+  "most steps": 288,
+  "walks": 324
+ },
+ "computer": {
+  "boxes": 0,
+  "came back to a tile": 21,
+  "ended by the twenty-first run": 103,
+  "most runs": 21,
+  "movement left at the end": 0,
+  "walks": 324
+ },
+ "step of the first box": {
+  "4": 1,
+  "5": 1,
+  "7": 1,
+  "8": 2,
+  "11": 1,
+  "12": 1,
+  "13": 1,
+  "14": 1,
+  "15": 2,
+  "16": 1,
+  "18": 2,
+  "21": 1,
+  "25": 1,
+  "48": 41
+ },
+ "tiles of the loop, walks asked in one (0: stopped before its second round)": {
+  "0": 2,
+  "2": 15,
+  "3": 1,
+  "4": 2,
+  "5": 1,
+  "6": 1,
+  "7": 1,
+  "8": 2
+ },
+ "not_reached": [
+  "other units, cities and villages on the way",
+  "Go To orders 0x1c",
+  "a step onto another map (0x57273d, static: the same rule)",
+  "a second person at the machine",
+  "ships and aircraft",
+  "an automated unit (bit 0x8000; static: the same count)"
+ ],
+ "vectors_sha256": "94ff0391f285cee9b87d990fcdd95374b477c8b56432378d042ed06c534f3784"
+}

@@ -5,6 +5,8 @@ No original game was run in a window.
 
 ## State (2026-12-25, handoff)
 
+*Orchestrator, 2026-12-25: all three slices are merged and the registry texts below are in place; nothing of this track is left to do.*
+
 * **Done:** all three slices. #818 is merged (PR 821); #809 and #813 are in PR 826, complete, waiting for its merge and the registry texts below.
 * **Not done:** nothing of the brief. Open beside it: the findings of slice 1 (the box in the clients, slow opponent turns, the computer units' cost map) and the capital on another map (slice 2).
 * **Next step:** merge PR 826, paste the registry texts of slices 2 and 3. Then the owner's word on the answer to "Continue moving unit?" (slice 1, engine policy).

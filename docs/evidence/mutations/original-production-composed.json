@@ -1,0 +1,72 @@
+[
+  [
+    "skip applying the irrigation before later facts",
+    "queries.stage_irrigation(index, gift);",
+    "let _ = gift;"
+  ],
+  [
+    "skip staging the post-defence effects",
+    "queries.stage_post_defence(&effects);",
+    "let _ = &effects;"
+  ],
+  [
+    "skip publishing the live RNG state",
+    "*rng = staged_rng;",
+    "let _ = staged_rng;"
+  ],
+  [
+    "suppress the original early return",
+    "        unit_allowed(&eligible, before, usize::from(unit))\n    }) {",
+    "        unit_allowed(&eligible, before, usize::from(unit))\n    }).filter(|_| false) {"
+  ],
+  [
+    "score ordinary units past the limit",
+    "let end = if pass.stop_before_units {",
+    "let end = if pass.stop_before_units && stage.army.units > 512 {"
+  ],
+  [
+    "return pre-final best at the ceiling",
+    "    let choice = final_choice(\n        stage,\n        human,\n        best,\n        &trace.census,\n        &input.rules.eligibility,\n        input.wonder_obsolete,\n        || queries.final_defenders(index),\n    );",
+    "    let choice = if end == End::UnitCeiling {\n        best.overall.choice\n    } else {\n        final_choice(\n            stage,\n            human,\n            best,\n            &trace.census,\n            &input.rules.eligibility,\n            input.wonder_obsolete,\n            || queries.final_defenders(index),\n        )\n    };"
+  ],
+  [
+    "reject autoplay at 500 points",
+    "candidate.score <= 500",
+    "candidate.score < 500"
+  ],
+  [
+    "give improvement-only priority when both flags are set",
+    "if unit_only {\n            best.unit",
+    "if unit_only && !improvement_only {\n            best.unit"
+  ],
+  [
+    "let absent category through restricted human advice",
+    "candidate.choice < NO_OPINION",
+    "candidate.choice <= NO_OPINION"
+  ],
+  [
+    "replace an AI palace in progress",
+    "if !human && city.production == -1 {",
+    "if human && city.production == -1 {"
+  ],
+  [
+    "let a wonder win without a temple",
+    "if overall.choice <= -40 && city.buildings & (1 << 4) == 0 {",
+    "if overall.choice <= -40 && city.buildings & (1 << 4) != 0 {"
+  ],
+  [
+    "require 40 shields for final existing-wonder retention",
+    "    if city.production <= -40\n        && census.own_same_production == 0",
+    "    if city.production <= -40\n        && city.shield_box >= 40\n        && census.own_same_production == 0"
+  ],
+  [
+    "ignore the post-effect defender requirement",
+    "&& final_defenders() > 1",
+    "&& final_defenders() > 0"
+  ],
+  [
+    "retain an existing wonder despite own rivals",
+    "&& census.own_same_production == 0",
+    "&& census.own_same_production <= 1"
+  ]
+]

@@ -1,0 +1,25 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_composed_check.py --check docs/evidence",
+  "contexts": 151,
+  "skipped": {
+    "space race": 45
+  },
+  "outcomes": {
+    "airlift": 48,
+    "ceiling": 13,
+    "early": 12,
+    "final-stack-query": 1,
+    "gift": 14,
+    "interceptions": 60,
+    "sale": 44,
+    "scored-envoys": 295,
+    "scored-improvements": 1588,
+    "scored-units": 722,
+    "scored-wonders": 223,
+    "shot-down": 19
+  },
+  "conditional_branch_ways": 1063,
+  "vectors_sha256": "d88f9da50a8da4f1b7a9882b93fce6db0a9747101db59ff755508a0663f70d04"
+}

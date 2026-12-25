@@ -1,0 +1,112 @@
+{
+  "binary": "civ2.bak, Test of Time 1.1, unpatched",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "rules_sha256": "147d51ae05f3e1eb719326cd4f454a88ac3e4f07d78fc48f75b9d394672e3606",
+  "command": "python3 tools/pollution_turn_check.py --report docs/evidence/pollution-turn.json --vectors docs/evidence/pollution-turn-vectors.txt",
+  "routines": {
+    "0x4cb01d": "city phase",
+    "0x4702fc..0x470354": "round close",
+    "0x4a2560": "terrain job",
+    "0x45f132, 0x56fcb1": "loader: game block, maps",
+    "0x486a80": "score"
+  },
+  "replacement_callees": {
+    "UI, sound, network": [
+      "0x40cf90",
+      "0x40d5e0",
+      "0x40d7e7",
+      "0x4357c8",
+      "0x435fd0",
+      "0x45711a",
+      "0x45a4b0",
+      "0x467c89",
+      "0x467d19",
+      "0x4796d0",
+      "0x4a1436",
+      "0x4a1abb",
+      "0x4c0ee6",
+      "0x4c52ec",
+      "0x4c558f",
+      "0x4cbc30",
+      "0x4eaa2c",
+      "0x4eabed",
+      "0x4ede27",
+      "0x4ee10a",
+      "0x4f0910",
+      "0x5346be",
+      "0x540633",
+      "0x5519b3",
+      "0x557b4b",
+      "0x577774"
+    ],
+    "memory and pictures of a map, `load` only": [
+      "0x43abc1",
+      "0x56dda0",
+      "0x56e16b",
+      "0x56f349",
+      "0x56f829",
+      "0x58fa97"
+    ],
+    "0x5b3810": "file read, `load` only: the authored block and map header, zeros for the rest",
+    "0x411c50": "the open city window: none",
+    "0x56e76e..0x56e861": "picture loop of the map switch",
+    "0x49dedf": "what an advance grants (contexts with a discovery)",
+    "0x47e2b2": "0x47e26b left after its call of the totals, answer 99 (contexts with a discovery or a computer city in disorder)"
+  },
+  "order_of_the_calls": {
+    "a computer civ's city": {
+      "growth totals production choice support totals mood choice research repairs": 248,
+      "growth totals production choice support totals mood research repairs": 42,
+      "growth totals production choice support totals mood choice research discovery choices choice+ repairs": 32,
+      "growth totals production choice support totals mood choice research discovery choices choice repairs": 32,
+      "growth totals production choice support totals mood research discovery choices choice+ repairs": 10,
+      "growth totals production choice support totals mood research discovery choices choice repairs": 4
+    },
+    "a person's city": {
+      "growth totals production support totals mood research pollution upkeep repairs": 387,
+      "growth totals production support totals mood anarchy totals+ research pollution upkeep repairs": 39,
+      "growth totals production support totals mood anarchy totals research pollution upkeep repairs": 6
+    },
+    "round close, turn 0": {
+      "year": 60
+    },
+    "round close": {
+      "barbarians warming power history year": 240
+    }
+  },
+  "cases": {
+    "phase": 800,
+    "round": 300,
+    "clean": 200,
+    "load": 200,
+    "score": 100,
+    "total": 1600
+  },
+  "shares": {
+    "load: map 0's row is taken": 167,
+    "load: the live copy of the file survives": 0,
+    "phase: a computer civ's city": 368,
+    "phase: a computer civ's city, counter of polluted tiles changed": 0,
+    "phase: a computer civ's city, rand() drawn": 0,
+    "phase: a computer civ's city, tally changed": 335,
+    "phase: a person's city": 432,
+    "phase: a person's city, counter of polluted tiles changed": 135,
+    "phase: a person's city, rand() drawn": 431,
+    "phase: a person's city, tally changed": 0,
+    "phase: discovery": 78,
+    "phase: forced anarchy": 45,
+    "phase: meltdown": 60,
+    "round: terrain changed": 60
+  },
+  "vectors_sha256": "165c5672f5b10586d881f18f0aeec2041725b5e3851aae855a3deb9e504cb96c",
+  "not_reached": [
+    "an airbase or a transporter in the city's radius (`phase`)",
+    "barbarian landings (activity 0): their place in the order is recorded, not their draws",
+    "a person's discovery in the same phase",
+    "a computer civ that changes its government on a discovery",
+    "units, trade routes and wonders",
+    "network games",
+    "the writer 0x45f89e (static)"
+  ],
+  "scope": "Pollution and global warming inside the original's turn (#23): where the unpatched civ2.bak calls\nthe rules of tools/pollution_check.py, and what the turn's other steps do to the counters.\n\n* `phase` 0x4cb01d(city): whole city phases on authored worlds, with the order of the calls;\n* `round` 0x4702fc: the round close from its entry to the new turn number (stopped at 0x470354);\n* `clean` 0x4a2560(unit, 9): the clean-up job and the polluted-tile counter;\n* `load`  0x45f132(0x32, file) and 0x56fcb1(file, 0): the counters after the loader has read the\n          game block and the maps of a file, one to four maps;\n* `score` 0x486a80(civ): which copy of the counters the score's pollution line reads.\n\nRun unchanged: growth, both totals passes, collection, production (Capitalization), support, disorder,\nresearch, a human civ's forced anarchy, pollution, meltdown, upkeep; the warming with its terrain pass and the\npower ranking; rand(). In the contexts where a computer civ discovers something 0x49dedf (what an\nadvance grants) is replaced, and 0x47e26b (what a computer city would build) returns after its\ncall of the totals 0x4c5268: whether that call runs a pass is the question there (it never does: 0x4c5289\ncompares the last city 0x5d75b8 with itself, so an unforced call returns the totals it has). Replaced everywhere, and declared in\nthe report: notices, views, redraws, the blast's animation, file reads (`load`) and memory for maps.\nNothing comes from the installation but the executable; the rules are\ndocs/evidence/pollution-turn-rules.txt, authored for this check.\n\n  CIVTOT_HOME=... python3 tools/pollution_turn_check.py --report docs/evidence/pollution-turn.json \\\n      --vectors docs/evidence/pollution-turn-vectors.txt"
+}

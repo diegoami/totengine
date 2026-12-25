@@ -22,7 +22,7 @@
       "why": "ToT scenario compatibility is the project's niche and the upstream grammar is the only complete written contract"
     },
     {
-      "benefit": "players get pollution and global warming in long games once the kernels are wired; today only clean-up runs",
+      "benefit": "players get pollution and global warming in long games; the rules run, the clients' notices are left",
       "cost": "medium",
       "ids": [
         "W05"
@@ -31,7 +31,7 @@
         23
       ],
       "rank": 2,
-      "why": "the rules are native-checked kernels (engine::pollution); what is left is the turn wiring and saved counters, a checkpoint format change for the owner; no issue but the epic #23 owns it"
+      "why": "the turn runs the native-checked rules since track U; what is left is the four notices in both clients"
     },
     {
       "benefit": "players and authors get a second, independent check of production switching; the AI purchase phase is a kernel that the built-in AI does not call",
@@ -3613,7 +3613,7 @@
       "subject": "City pollution and its placement, Nuclear Power Plant meltdowns, global warming pressure and terrain change",
       "title": "Pollution and global warming",
       "totengine": {
-        "basis": "pollution intensity, placement, meltdown, the computer cities' tally, the warming pressure and the terrain pass are ported as native-checked kernels (2,000 contexts) that the turn does not call yet; the clean-up order works",
+        "basis": "pollution, meltdown, tally, warming and terrain run in the turn, native-checked with the order of the calls; the clients do not show the original's notices yet",
         "difference_note": "native probe of both originals: intensity, pressure and terrain agree; ToT's blast always leaves fallout where MGE draws for it, ToT's pollution test excludes flags 0x82, refuses impassable terrain and counts per map",
         "evidence": [
           "docs/evidence/README.md#Pollution and global warming (W05, #23)",
@@ -3625,6 +3625,7 @@
           "docs/evidence/pollution-editions-pressure.json",
           "docs/evidence/pollution-editions-tally.json",
           "docs/evidence/pollution-editions-terrain.json",
+          "docs/evidence/pollution-turn.json",
           "docs/evidence/pollution.json",
           "docs/evidence/terrain-work.json"
         ],
@@ -3640,6 +3641,7 @@
         "probes_and_tests": [
           "tools/pollution_check.py",
           "tools/pollution_editions_check.py",
+          "tools/pollution_turn_check.py",
           "tools/terrain_work_check.py"
         ],
         "reach": [
@@ -3647,7 +3649,7 @@
           "browser",
           "headless"
         ],
-        "required_verification": "none for the rules; the turn wiring and the counters' saved state",
+        "required_verification": "none for the rules; the notices in the clients",
         "reuse_potential": "high",
         "tot_difference": "known-divergent"
       },

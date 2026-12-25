@@ -1,0 +1,22 @@
+[
+ [
+  "clean-any-job",
+  "if job == POLLUTION && tile.polluted() {",
+  "if tile.polluted() {"
+ ],
+ [
+  "clean-unpolluted",
+  "if job == POLLUTION && tile.polluted() {",
+  "if job == POLLUTION {"
+ ],
+ [
+  "clean-sign",
+  "*polluted = polluted.wrapping_sub(1);",
+  "*polluted = polluted.wrapping_add(1);"
+ ],
+ [
+  "clean-dropped",
+  "            *polluted = polluted.wrapping_sub(1);\n",
+  "            let _ = polluted;\n"
+ ]
+]

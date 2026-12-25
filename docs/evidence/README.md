@@ -11036,10 +11036,21 @@ loop of the map switch and, in `shield`, the waste stage after the intensity is 
   directions count twice) becomes swamp, forest jungle, and loses irrigation and mine; otherwise tiles with
   `(3x - 3y) & 7 == severity` dry to desert or plains. An unowned tile it changes gets owner 0.
 
-*Static*: the order of these calls in the turn, and the arguments of the drying branch's setters, which are passed in another order than
+*Static*: the arguments of the drying branch's setters, which are passed in another order than
 the coast's (the current map where the map belongs). The only caller switches to the map first, so both are the same map there.
 
 `engine::pollution` replays all contexts (`native_*` tests). Mutations: 81 of 81 killed.
+
+**In the turn** (`tools/pollution_turn_check.py`, *native probe*, 1,600 contexts, `pollution-turn.json`): whole city phases `0x4cb01d` (800), round closes `0x4702fc` up to the new turn number
+(300), clean-up jobs (200), loads (200) and scores (100). A person's city pollutes between research and upkeep, with the intensity of the last totals pass (after a forced anarchy the last own city's); a computer
+civ's city tallies once, at the second totals pass; the round close runs barbarians, warming, power, history, and on turn 0 nothing but the number. The loader drops the file's live counters for map 0's row, and
+the score reads that row. `engine::pollution` replays all of them through `run_city_phase`, `finish_round`, `work_terrain_job`, `Warming::load` and `score_inputs` (`native_turn_*`).
+Replaced: notices, views, sound, the blast's animation, the file reads and map memory of the loader, and in contexts with a computer civ's discovery what the advance grants and which item a city picks.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/pollution_turn_check.py --report docs/evidence/pollution-turn.json \
+  --vectors docs/evidence/pollution-turn-vectors.txt
+```
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/pollution_check.py --report docs/evidence/pollution.json \

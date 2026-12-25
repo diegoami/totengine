@@ -22,6 +22,6 @@ pub use rules::{emit_rules, parse_rules, Rules, Section, TechDef, WonderDef, ADV
 pub use sav::{
     civ_names_from, emit_sav, latin1, parse_sav, parse_sav_file, CalendarSettings, CityRecord,
     CivNames, MapBlock, MapHeader, ResearchSettings, ResearchState, SavEditor, SavError, SaveFile,
-    SavedAiState, UnitRecord, MAGIC, OFF_CIV_NAMES, OFF_CIV_PROPS, OFF_GAME, OFF_MENU, OFF_TECH,
-    OFF_TRANSPORTERS, OFF_TRANSPORT_REL, OFF_UNKNOWN_288, OFF_WONDERS,
+    SavedAiState, SavedWarming, UnitRecord, MAGIC, OFF_CIV_NAMES, OFF_CIV_PROPS, OFF_GAME,
+    OFF_MENU, OFF_TECH, OFF_TRANSPORTERS, OFF_TRANSPORT_REL, OFF_UNKNOWN_288, OFF_WONDERS,
 };

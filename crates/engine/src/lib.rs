@@ -383,6 +383,8 @@ pub struct WorldState {
     /// `rng_seed`.
     pub combat_rng: combat::CrtRand,
     rng_seed: u64,
+    /// Pollution and global warming counters ([`pollution`]).
+    pub warming: pollution::Warming,
     /// Civs whose turn-start order pass ran this round (bit n = civ n;
     /// `unit_orders`). Cleared when the round closes, so it is always 0 at
     /// round checksums and is not part of them.
@@ -532,6 +534,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         rng: Lcg64::new(rng_seed as u32),
         combat_rng: combat::CrtRand::new(rng_seed as u32),
         rng_seed,
+        warming: pollution::Warming::load(&sav.warming, sav.maps.len()),
         turn_begun: 0,
     }
 }
@@ -711,6 +714,20 @@ impl WorldState {
             mix(&mut h, b"event-game-over|");
             mix(&mut h, &over.turn.to_le_bytes());
             mix(&mut h, &[u8::from(over.endscreens)]);
+        }
+        // Only a world whose pollution counters were used has them in its fingerprint.
+        if self.warming.is_used() {
+            self.warming
+                .maps
+                .iter()
+                .chain([&self.warming.live])
+                .for_each(|c| {
+                    let _ = write!(
+                        buf,
+                        "warming|{}|{}|{}|{}|",
+                        c.pressure, c.warmed, c.tally, c.polluted
+                    );
+                });
         }
         let _ = write!(
             buf,

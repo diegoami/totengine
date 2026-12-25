@@ -1,0 +1,77 @@
+[
+ [
+  "live-count-sign",
+  "*polluted = polluted.wrapping_add(tiles as i16);",
+  "*polluted = polluted.wrapping_sub(tiles as i16);"
+ ],
+ [
+  "tally-sign",
+  "*tally = tally.wrapping_add(seen as i16);",
+  "*tally = tally.wrapping_sub(seen as i16);"
+ ],
+ [
+  "tally-field",
+  "let tally = &mut self.warming.live.tally;",
+  "let tally = &mut self.warming.live.polluted;"
+ ],
+ [
+  "city-count-dropped",
+  "        self.count_pollution(done.counted);\n",
+  ""
+ ],
+ [
+  "closed-column",
+  ".and_then(|r| r.get(15))",
+  ".and_then(|r| r.get(14))"
+ ],
+ [
+  "closed-word",
+  ".is_some_and(|v| v.trim().eq_ignore_ascii_case(\"yes\"))",
+  ".is_some_and(|v| v.trim().eq_ignore_ascii_case(\"no\"))"
+ ],
+ [
+  "load-live-copy",
+  "let (pressure, mut warmed, mut tally, mut polluted) = saved.maps[0];",
+  "let (pressure, mut warmed, mut tally, mut polluted) = saved.live;"
+ ],
+ [
+  "load-four-maps",
+  "if maps == 4 {",
+  "if maps == 3 {"
+ ],
+ [
+  "load-always-spills",
+  "if maps == 4 {",
+  "if maps >= 1 {"
+ ],
+ [
+  "load-spill-pressure",
+  "warmed = live.0;",
+  "warmed = live.1;"
+ ],
+ [
+  "load-spill-tally-high",
+  "tally = tally & 0xff00 | u16::from(live.1);",
+  "tally = u16::from(live.1);"
+ ],
+ [
+  "load-spill-tally-low",
+  "tally = tally & 0xff00 | u16::from(live.1);",
+  "tally = tally & 0xff00 | u16::from(live.0);"
+ ],
+ [
+  "load-spill-polluted",
+  "polluted = live.2;",
+  "polluted = live.3;"
+ ],
+ [
+  "load-row-behind",
+  "        loaded.maps[0] = loaded.live;\n",
+  ""
+ ],
+ [
+  "used-live-only",
+  ".chain([&self.live])\n            .any",
+  ".any"
+ ]
+]

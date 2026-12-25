@@ -5,8 +5,9 @@
 //! Civ scheduling (0..7, after player orders), initial transient city context,
 //! and turn-event dispatch are engine policy. This is not a complete original
 //! round/PRNG replay: non-surface maps, cargo loss and Trireme loss at sea,
-//! pollution/settler-job planning and the original AI's build choices remain
-//! separate (boarding and carrying are `crate::transport`).
+//! settler-job planning and the original AI's build choices remain
+//! separate (boarding and carrying are `crate::transport`). Pollution and
+//! global warming run where the original has them (`crate::pollution`).
 
 use tot_kit::Rules;
 
@@ -34,6 +35,10 @@ pub struct TurnSummary {
     pub city_accounts: Vec<(usize, crate::treasury::CityAccount)>,
     /// New unit slots from the original round-end barbarian arrival phase.
     pub barbarian_arrivals: Vec<usize>,
+    /// What human civs' cities polluted or blew up, by city index.
+    pub pollution: Vec<(usize, crate::pollution::CityPollution)>,
+    /// The round close's warming step, one entry per map kept.
+    pub warming: Vec<crate::pollution::MapWarming>,
 }
 
 impl WorldState {
@@ -50,7 +55,7 @@ impl WorldState {
         let mut food_routes = crate::city_phase::FoodRouteState::default();
         // Preserve the existing headless scheduler's all-cities round close.
         for civ in 0..8 {
-            self.run_civ_city_phases(rules, civ, &mut food_routes, &mut sum);
+            self.civ_city_phases(rules, civ, &mut food_routes, &mut sum, true);
         }
 
         self.finish_round(rules, events, sum, true)
@@ -68,7 +73,14 @@ impl WorldState {
         self.refresh_city_statistics();
         self.refresh_landmass_flags(rules);
         sum.barbarian_arrivals = self.barbarian_arrivals(rules);
+        // `0x4702fc`: the arrivals (`0x46e6cd`), the warming (`0x46fa3e`), the power ranking
+        // (`0x46de84`), then the turn number; before turn 1 only the number.
         if self.turn != 0 {
+            let watch = crate::pollution::Watch {
+                civ: self.human_mask.trailing_zeros().min(7) as u8,
+                quiet: self.human_mask == 0,
+            };
+            sum.warming = self.global_warming(watch).0;
             self.refresh_power();
         }
         self.advance_turn();
@@ -104,12 +116,26 @@ impl WorldState {
     /// it in descending slot order (0x470aa5..0x470b69).
     /// The caller owns the scheduling boundary and carries food-route state
     /// across calls when they belong to the same pass.
+    ///
+    /// This is the staged scenario rounds' entry. It keeps the pass without pollution
+    /// ([`WorldState::city_phase`]), whose random draws would move their recorded results.
     pub(crate) fn run_civ_city_phases(
         &mut self,
         rules: &Rules,
         civ: u8,
         food_routes: &mut crate::city_phase::FoodRouteState,
         sum: &mut TurnSummary,
+    ) {
+        self.civ_city_phases(rules, civ, food_routes, sum, false);
+    }
+
+    fn civ_city_phases(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        food_routes: &mut crate::city_phase::FoodRouteState,
+        sum: &mut TurnSummary,
+        pollution: bool,
     ) {
         // The civ's turn start (`0x4725c8`) runs its unit upkeep (`0x471cdf`)
         // just before the city pass (`0x4709d1`).
@@ -119,7 +145,7 @@ impl WorldState {
             if self.cities[k].owner & 15 != u16::from(civ) {
                 continue;
             }
-            let Some(city) = self.run_city_phase(rules, k, food_routes) else {
+            let Some(city) = self.city_phase(rules, k, food_routes, pollution) else {
                 continue;
             };
             if city.grew {
@@ -141,6 +167,9 @@ impl WorldState {
             sum.disbanded_units.extend(city.disbanded);
             if city.revolution {
                 sum.revolutions.push(civ);
+            }
+            if city.pollution != Default::default() {
+                sum.pollution.push((k, city.pollution));
             }
             sum.city_accounts.push((k, city.account));
         }

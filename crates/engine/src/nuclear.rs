@@ -23,8 +23,10 @@
 //!    fallout (`tools/nuclear_impassable_check.py`: 1,000 native contexts, #800).
 //!
 //! Not ported: the notices (`0x4f0910`, `0x4a9a60`, `0x45711a`), the animation, the tile redraws,
-//! the per-type unit counts and the global counter's use (it is reported in [`Blast::fallout`]).
+//! and the per-type unit counts. The blast's fallout goes to [`WorldState::warming`]
+//! and is reported in [`Blast::fallout`].
 use crate::diplomat::{Answers, Detail, Outcome, PLANT_NUCLEAR};
+use crate::pollution::impassable_land;
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -52,19 +54,6 @@ pub struct Blast {
     pub cities_hit: Vec<usize>,
     /// How many tiles got fallout (the counter `0x607662` grew by this much).
     pub fallout: u16,
-}
-
-/// The terrains the rules close to all units, bit `t` for terrain `t`: field 15 of the `@TERRAIN`
-/// row is `yes`, which the original keeps as -2 in the landing table (`0x66f8c6`, `0x5706e4`).
-fn impassable_land(rules: &Rules) -> u16 {
-    let rows = rules.section("TERRAIN").map_or(&[][..], |s| &s.rows);
-    (0..11)
-        .filter(|&t| {
-            rows.get(t)
-                .and_then(|r| r.get(15))
-                .is_some_and(|v| v.trim().eq_ignore_ascii_case("yes"))
-        })
-        .fold(0, |mask, t| mask | 1 << t)
 }
 
 impl WorldState {
@@ -179,6 +168,7 @@ impl WorldState {
             out.killed.extend(self.kill_units(&stack));
         }
         (out.cities_hit, out.fallout) = self.blast_tiles_around(x, y, impassable_land(rules));
+        self.count_pollution(out.fallout);
         out
     }
 }
@@ -391,6 +381,7 @@ mod tests {
             let head = nums(f[0]);
             let (attacker, x, y, missile) =
                 (head[0] as u8, head[1] as u16, head[2] as u16, head[3]);
+            w.warming.live.polluted = num(f[7]) as i16;
             let out = w.detonate(&rules, attacker, x, y, missile != 0);
             assert_eq!(i64::from(out.intercepted_by.is_none()), num(o[0]), "{line}");
             if out.intercepted_by.is_some() {
@@ -468,6 +459,7 @@ mod tests {
                 "{line}"
             );
             killed += alive.chars().filter(|&c| c == '0').count();
+            assert_eq!(i64::from(w.warming.live.polluted), num(o[8]), "{line}");
             assert_eq!(
                 i64::from(out.fallout) + num(f[7]),
                 num(o[8]),

@@ -1,0 +1,262 @@
+; authored for tools/pollution_turn_check.py; no table of the game
+@COSMIC
+3
+2
+2
+10
+10
+1
+2
+7
+14
+8
+12
+10
+20
+3
+2
+4
+9
+50
+50
+10
+75
+5
+@UNITS
+Fighters, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 0, nil, 000000000000000
+Holders, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000100000000000
+Settlers, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 5, nil, 000000000000000
+Envoys, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 6, nil, 000000000000000
+@IMPROVE
+Nothing, 1, 0, nil
+Building 1, 5, 1, nil
+Building 2, 6, 2, nil
+Building 3, 7, 3, nil
+Building 4, 8, 0, nil
+Building 5, 9, 1, nil
+Building 6, 10, 2, nil
+Building 7, 4, 3, nil
+Building 8, 5, 0, nil
+Building 9, 6, 1, nil
+Building 10, 7, 2, nil
+Building 11, 8, 3, nil
+Building 12, 9, 0, nil
+Building 13, 10, 1, nil
+Building 14, 4, 2, nil
+Building 15, 5, 3, nil
+Building 16, 6, 0, nil
+Building 17, 7, 1, nil
+Building 18, 8, 2, nil
+Building 19, 9, 3, nil
+Building 20, 10, 0, nil
+Building 21, 4, 1, nil
+Building 22, 5, 2, nil
+Building 23, 6, 3, nil
+Building 24, 7, 0, nil
+Building 25, 8, 1, nil
+Building 26, 9, 2, nil
+Building 27, 10, 3, nil
+Building 28, 4, 0, nil
+Building 29, 5, 1, nil
+Building 30, 6, 2, nil
+Building 31, 7, 3, nil
+Building 32, 8, 0, nil
+Building 33, 9, 1, nil
+Building 34, 10, 2, nil
+Building 35, 4, 3, nil
+Building 36, 5, 0, nil
+Building 37, 6, 1, nil
+Building 38, 7, 2, nil
+Building 39, 8, 3, nil
+Wonder 40, 20, 0, nil
+Wonder 41, 20, 0, nil
+Wonder 42, 20, 0, nil
+Wonder 43, 20, 0, nil
+Wonder 44, 20, 0, nil
+Wonder 45, 20, 0, nil
+Wonder 46, 20, 0, nil
+Wonder 47, 20, 0, nil
+Wonder 48, 20, 0, nil
+Wonder 49, 20, 0, nil
+Wonder 50, 20, 0, nil
+Wonder 51, 20, 0, nil
+Wonder 52, 20, 0, nil
+Wonder 53, 20, 0, nil
+Wonder 54, 20, 0, nil
+Wonder 55, 20, 0, nil
+Wonder 56, 20, 0, nil
+Wonder 57, 20, 0, nil
+Wonder 58, 20, 0, nil
+Wonder 59, 20, 0, nil
+Wonder 60, 20, 0, nil
+Wonder 61, 20, 0, nil
+Wonder 62, 20, 0, nil
+Wonder 63, 20, 0, nil
+Wonder 64, 20, 0, nil
+Wonder 65, 20, 0, nil
+Wonder 66, 20, 0, nil
+Wonder 67, 20, 0, nil
+@CIVILIZE
+Advance 0, 3, 0, nil, nil, 0, 1 ; T00
+Advance 1, 3, 0, nil, nil, 0, 1 ; T01
+Advance 2, 3, 0, nil, nil, 0, 1 ; T02
+Advance 3, 3, 0, nil, nil, 0, 1 ; T03
+Advance 4, 3, 0, nil, nil, 0, 1 ; T04
+Advance 5, 3, 0, nil, nil, 0, 1 ; T05
+Advance 6, 3, 0, nil, nil, 0, 1 ; T06
+Advance 7, 3, 0, nil, nil, 0, 1 ; T07
+Advance 8, 3, 0, nil, nil, 0, 1 ; T08
+Advance 9, 3, 0, nil, nil, 0, 1 ; T09
+Advance 10, 3, 0, nil, nil, 0, 1 ; T10
+Advance 11, 3, 0, nil, nil, 0, 1 ; T11
+Advance 12, 3, 0, nil, nil, 0, 1 ; T12
+Advance 13, 3, 0, nil, nil, 0, 1 ; T13
+Advance 14, 3, 0, nil, nil, 0, 1 ; T14
+Advance 15, 3, 0, nil, nil, 0, 1 ; T15
+Advance 16, 3, 0, nil, nil, 0, 1 ; T16
+Advance 17, 3, 0, nil, nil, 0, 1 ; T17
+Advance 18, 3, 0, nil, nil, 0, 1 ; T18
+Advance 19, 3, 0, nil, nil, 0, 1 ; T19
+Advance 20, 3, 0, nil, nil, 0, 1 ; T20
+Advance 21, 3, 0, nil, nil, 0, 1 ; T21
+Advance 22, 3, 0, nil, nil, 0, 1 ; T22
+Advance 23, 3, 0, nil, nil, 0, 1 ; T23
+Advance 24, 3, 0, nil, nil, 0, 1 ; T24
+Advance 25, 3, 0, nil, nil, 0, 1 ; T25
+Advance 26, 3, 0, nil, nil, 0, 1 ; T26
+Advance 27, 3, 0, nil, nil, 0, 1 ; T27
+Advance 28, 3, 0, nil, nil, 0, 1 ; T28
+Advance 29, 3, 0, nil, nil, 0, 1 ; T29
+Advance 30, 3, 0, nil, nil, 0, 1 ; T30
+Advance 31, 3, 0, nil, nil, 0, 1 ; T31
+Advance 32, 3, 0, nil, nil, 0, 1 ; T32
+Advance 33, 3, 0, nil, nil, 0, 1 ; T33
+Advance 34, 3, 0, nil, nil, 0, 1 ; T34
+Advance 35, 3, 0, nil, nil, 0, 1 ; T35
+Advance 36, 3, 0, nil, nil, 0, 1 ; T36
+Advance 37, 3, 0, nil, nil, 0, 1 ; T37
+Advance 38, 3, 0, nil, nil, 0, 1 ; T38
+Advance 39, 3, 0, nil, nil, 0, 1 ; T39
+Advance 40, 3, 0, nil, nil, 0, 1 ; T40
+Advance 41, 3, 0, nil, nil, 0, 1 ; T41
+Advance 42, 3, 0, nil, nil, 0, 1 ; T42
+Advance 43, 3, 0, nil, nil, 0, 1 ; T43
+Advance 44, 3, 0, nil, nil, 0, 1 ; T44
+Advance 45, 3, 0, nil, nil, 0, 1 ; T45
+Advance 46, 3, 0, nil, nil, 0, 1 ; T46
+Advance 47, 3, 0, nil, nil, 0, 1 ; T47
+Advance 48, 3, 0, nil, nil, 0, 1 ; T48
+Advance 49, 3, 0, nil, nil, 0, 1 ; T49
+Advance 50, 3, 0, nil, nil, 0, 1 ; T50
+Advance 51, 3, 0, nil, nil, 0, 1 ; T51
+Advance 52, 3, 0, nil, nil, 0, 1 ; T52
+Advance 53, 3, 0, nil, nil, 0, 1 ; T53
+Advance 54, 3, 0, nil, nil, 0, 1 ; T54
+Advance 55, 3, 0, nil, nil, 0, 1 ; T55
+Advance 56, 3, 0, nil, nil, 0, 1 ; T56
+Advance 57, 3, 0, nil, nil, 0, 1 ; T57
+Advance 58, 3, 0, nil, nil, 0, 1 ; T58
+Advance 59, 3, 0, nil, nil, 0, 1 ; T59
+Advance 60, 3, 0, nil, nil, 0, 1 ; T60
+Advance 61, 3, 0, nil, nil, 0, 1 ; T61
+Advance 62, 3, 0, nil, nil, 0, 1 ; T62
+Advance 63, 3, 0, nil, nil, 0, 1 ; T63
+Advance 64, 3, 0, nil, nil, 0, 1 ; T64
+Advance 65, 3, 0, nil, nil, 0, 1 ; T65
+Advance 66, 3, 0, nil, nil, 0, 1 ; T66
+Advance 67, 3, 0, nil, nil, 0, 1 ; T67
+Advance 68, 3, 0, nil, nil, 0, 1 ; T68
+Advance 69, 3, 0, nil, nil, 0, 1 ; T69
+Advance 70, 3, 0, nil, nil, 0, 1 ; T70
+Advance 71, 3, 0, nil, nil, 0, 1 ; T71
+Advance 72, 3, 0, nil, nil, 0, 1 ; T72
+Advance 73, 3, 0, nil, nil, 0, 1 ; T73
+Advance 74, 3, 0, nil, nil, 0, 1 ; T74
+Advance 75, 3, 0, nil, nil, 0, 1 ; T75
+Advance 76, 3, 0, nil, nil, 0, 1 ; T76
+Advance 77, 3, 0, nil, nil, 0, 1 ; T77
+Advance 78, 3, 0, nil, nil, 0, 1 ; T78
+Advance 79, 3, 0, nil, nil, 0, 1 ; T79
+Advance 80, 3, 0, nil, nil, 0, 1 ; T80
+Advance 81, 3, 0, nil, nil, 0, 1 ; T81
+Advance 82, 3, 0, nil, nil, 0, 1 ; T82
+Advance 83, 3, 0, nil, nil, 0, 1 ; T83
+Advance 84, 3, 0, nil, nil, 0, 1 ; T84
+Advance 85, 3, 0, nil, nil, 0, 1 ; T85
+Advance 86, 3, 0, nil, nil, 0, 1 ; T86
+Advance 87, 3, 0, nil, nil, 0, 1 ; T87
+Advance 88, 3, 0, nil, nil, 0, 1 ; T88
+Advance 89, 3, 0, nil, nil, 0, 1 ; T89
+Advance 90, 3, 0, nil, nil, 0, 1 ; T90
+Advance 91, 3, 0, nil, nil, 0, 1 ; T91
+Advance 92, 3, 0, nil, nil, 0, 1 ; T92
+Advance 93, 3, 0, nil, nil, 0, 1 ; T93
+Advance 94, 3, 0, nil, nil, 0, 1 ; T94
+Advance 95, 3, 0, nil, nil, 0, 1 ; T95
+Advance 96, 3, 0, nil, nil, 0, 1 ; T96
+Advance 97, 3, 0, nil, nil, 0, 1 ; T97
+Advance 98, 3, 0, nil, nil, 0, 1 ; T98
+Advance 99, 3, 0, nil, nil, 0, 1 ; T99
+@ENDWONDER
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+nil,
+@TERRAIN
+Dry 0, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 0, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 0, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 0, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 0, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 0, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 0, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 0, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, yes
+Wet 0, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 0, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 0, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Dry 1, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 1, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 1, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 1, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 1, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 1, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 1, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 1, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Wet 1, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 1, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 1, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Dry 2, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 2, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 2, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 2, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 2, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 2, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 2, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 2, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Wet 2, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 2, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 2, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no

@@ -6,10 +6,10 @@
   "source_sha256": {
     "crates/tot-kit/src/events.rs": "1681efdbeffea4104ea049a77c127831a1d8b5ff49d970dfc878d3d1d9125b91",
     "crates/tot-kit/src/sav.rs": "2e35d2a33045f049195015abc3cd8a84cb4d265d07828c489f4d9288ecf1533b",
-    "crates/engine/src/events.rs": "07a4e57b0fbb1dd010f62369fcc8bc664b637166e765621bd6e2d66f66fe24e1",
-    "crates/engine/src/effects.rs": "e77c215d421f436989ab845bef039f112660684297c94b05952ab5315ff63153",
+    "crates/engine/src/events.rs": "d6be18dc90b145111ca14da398dd56d1cabe310ba65aa5d3f04d3f23bc1028fc",
+    "crates/engine/src/effects.rs": "727ec6eb2de43c146a31f991c6fc283dd32d818f3ce5727f0b8110bce167b601",
     "crates/engine/src/turn.rs": "b31b075c7244a40721571711e3282ae30c693fd1ae43882f23c4189fe297d0bd",
-    "crates/engine/src/player.rs": "d74ce61064e1984ef306e63557e9d946ffcd39f6cefa1cc87200b05c89bc6f3b",
+    "crates/engine/src/player.rs": "cb3c1b74fec0e618d6fd325c823ec3f39cecbbf0dfe110ce5e910c459db87edd",
     "crates/engine/src/human.rs": "713d7434da11cf36afda07cbf5f8bbdfc7d70a523694b0ea508cda05daa8b07f",
     "crates/engine/src/human/checkpoint.rs": "d65feeb5b2c233746097e25fe1db97229f457ac639e2e6071869f0dabef95a79",
     "crates/engine/src/lib.rs": "efe41c1d3b7c6d321d545366bc309e6662d5a48e50b93530a4cb01a5fd7f6c84",
@@ -29,7 +29,7 @@
     "crates/engine/src/scenario/snapshot.rs": "a3ab9b15b67fe5efe38c0107cd935d8f2dc36bba071ef4083b009976a7b4e0e0",
     "crates/engine/src/scenario/opponent_stack.rs": "ebe1df9d2b00c13a11b00e273ab69c5c2701fc414747a5029cb7c99d9d3ed682",
     "crates/engine/src/scenario/opponent_combat.rs": "f8fa07e7d6f14c1dc3612ae14c0a2ee60057bc12d9f87b2fc23a754a939da739",
-    "crates/engine/src/scenario.rs": "8a1dad5d8b12dae698c5f34ce79df404c5927514b83fcfd47d470ecc3fd79c09",
+    "crates/engine/src/scenario.rs": "11df5322f23b08ab7bf4527833927d1abb55f2a8fbc15b928484066f0b7a712d",
     "crates/totui/src/client/storage.rs": "d4626eb770804ade8d5179177f6ccde6f6697ed18610766b68b472f7216484df",
     "crates/totui/src/resources/original/inspection.rs": "17f9627e7684b1fedecda35e20f8f005f2ad1a8c33afa7878eccb98b8a880471",
     "crates/totui/src/resources/original/inspection/event_tail.rs": "9b50480b2d39d410420b52632213f9bd99b20423dd73dd00a31f377e70f4da9f",
@@ -117,6 +117,13 @@
         "futuretech"
       ],
       "note": "Polled at turn start after RANDOMTURN (civ2.bak 0x4d306f). technology=N tests known advances; futuretech=N independently tests the living receiver's Future Technology count for equality to N (not a minimum; no technology= required). Anybody polls each civ; TriggerReceiver/TriggerDefender resolves to the matching receiver. The @AND gate applies. Native evidence: original-victory.json and evidence README \u00a7Original victory event."
+    },
+    "NOSCHISM": {
+      "status": "modelled_subset",
+      "params": [
+        "defender"
+      ],
+      "note": "civ2.bak 0x4d38ef, asked at 0x53cc00: prevents the civil war of a computer civ that loses its capital; its actions run there, JUSTONCE and DELAY as elsewhere, @AND not asked (#799)."
     }
   },
   "actions": {

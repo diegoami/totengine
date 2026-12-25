@@ -294,12 +294,13 @@ impl WorldState {
     pub fn paradrop(
         &mut self,
         rules: &Rules,
+        events: Option<&mut crate::events::EventEngine>,
         unit: usize,
         to: (u16, u16),
         sure: bool,
     ) -> Result<Paradrop, &'static str> {
         let city = self.paradrop_landing(rules, unit, to, Treaty::Answer(sure))?;
-        let captured = city.map(|city| self.paradrop_capture(rules, unit, city));
+        let captured = city.map(|city| self.paradrop_capture(rules, events, unit, city));
         Ok(Paradrop { captured })
     }
 
@@ -923,7 +924,7 @@ mod tests {
                     check_after(&p, &rules, &f, line);
                     // The capture routine itself (replaced in the probe) runs.
                     if let Ok(Some(city)) = landed {
-                        let out = p.w.paradrop_capture(&rules, mover, city);
+                        let out = p.w.paradrop_capture(&rules, None, mover, city);
                         assert_eq!(out.city, city, "{line}");
                         *seen.entry("drop-captured").or_default() += 1;
                     }
@@ -1214,6 +1215,52 @@ mod tests {
         assert_eq!(replay.checksum(), w.checksum());
         w.unit_upkeep(&rules, 1);
         assert!(!w.units[0].paradropped && !w.units[1].paradropped);
+    }
+
+    /// A drop into an empty capital asks the scenario's NOSCHISM like a step into it (#799).
+    #[test]
+    fn a_drop_on_a_capital_asks_no_schism() {
+        use crate::player::{Order, OrderResult};
+        let rules = rules(10);
+        let template = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
+        let campaign = tot_kit::parse_rules(concat!(
+            include_str!("../tests/fixtures/campaign-rules.txt"),
+            "\n",
+            include_str!("../tests/fixtures/builtin-settings.txt")
+        ));
+        let mut base = crate::newgame::generate(Default::default(), &campaign).unwrap();
+        crate::capture::no_schism_tests::place(&mut base, &template, 0, true);
+        let mut own = base.cities[1].clone();
+        (own.x, own.y, own.owner, own.original_owner, own.city_id) = (8, 10, 1, 1, 90);
+        base.cities.push(own);
+        let at = base.map.stored_index(8, 10).unwrap();
+        (base.map.improvements[at], base.map.owner[at]) = (CITY, 1);
+        let u = &mut base.units[0];
+        (u.type_id, u.x, u.y) = (23, 8, 10);
+        base.start_turn(&rules);
+        let owners =
+            |w: &crate::WorldState| w.cities.iter().fold(0u8, |m, c| m | 1 << (c.owner & 7));
+        for (text, civs) in [
+            ("", 3),
+            ("@IF\nNOSCHISM\ndefender=anybody\n@THEN\n@ENDIF\n", 2),
+        ] {
+            let mut w = base.clone();
+            w.ai_state.power_ranks = [0, 1, 7, 3, 4, 5, 6, 0];
+            let mut events = crate::events::EventEngine::new(tot_kit::parse_events(text).unwrap());
+            let drop = Order::Paradrop {
+                unit: 0,
+                to: (8, 4),
+                sure: true,
+            };
+            assert_eq!(
+                w.apply_order(&rules, Some(&mut events), 1, drop),
+                OrderResult::Occupied {
+                    city: 0,
+                    razed: false
+                }
+            );
+            assert_eq!(owners(&w).count_ones(), civs, "{text:?}");
+        }
     }
 
     /// The incident check ([`crate::incident`]) at engine level: a human drop

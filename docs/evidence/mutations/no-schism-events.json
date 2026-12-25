@@ -1,0 +1,47 @@
+[
+ [
+  "prevents-nothing",
+  "(out.prevented, effects)\n",
+  "(false, effects)\n"
+ ],
+ [
+  "prevents-always",
+  "(out.prevented, effects)\n",
+  "(true, effects)\n"
+ ],
+ [
+  "defender-lost",
+  "                defender: firing\n                    .defender\n                    .map(|c| self.civ_names[usize::from(c)].clone()),\n",
+  "                defender: None,\n"
+ ],
+ [
+  "runs-as-delayed",
+  "self.run_actions(firing.event, event, &ctx, &mut effects, false);",
+  "self.run_actions(firing.event, event, &ctx, &mut effects, true);"
+ ],
+ [
+  "asks-and",
+  "self.run_actions(firing.event, event, &ctx, &mut effects, false);",
+  "self.activate(firing.event, event, firing.half, &ctx, &mut effects);"
+ ],
+ [
+  "marks-and",
+  "self.run_actions(firing.event, event, &ctx, &mut effects, false);",
+  "self.active[firing.event][firing.half] = true;\n            self.run_actions(firing.event, event, &ctx, &mut effects, false);"
+ ],
+ [
+  "first-only",
+  "for firing in &out.firings {",
+  "for firing in out.firings.iter().take(1) {"
+ ],
+ [
+  "file-lost",
+  "            self.run_actions(firing.event, event, &ctx, &mut effects, false);\n        }\n        self.file = file;",
+  "            self.run_actions(firing.event, event, &ctx, &mut effects, false);\n        }"
+ ],
+ [
+  "spent-forgotten",
+  "schism_gate(&file, &self.fired, &self.civ_names, victim)",
+  "schism_gate(&file, &HashSet::new(), &self.civ_names, victim)"
+ ]
+]

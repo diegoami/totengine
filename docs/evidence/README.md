@@ -11104,7 +11104,17 @@ five times on the records it made (4,522 calls: 3,259 prevented, 1,263 allowed).
 Run unchanged: parser, civ lookup, gate, dispatcher, ChangeMoney, C library. Replaced: file opening, closing and `fgets`, the allocator, the civ-name
 reader (made-up names), message boxes, the debug log; DELAY's queue is recorded. Not tested: actions other than ChangeMoney, network games, a running game.
 
-`engine::no_schism` replays all of it from the same texts through `tot_kit::parse_events` (`native_no_schism_vectors`); 26 of 26 mutations killed. **Not wired.**
+`engine::no_schism` replays all of it from the same texts through `tot_kit::parse_events` (`native_no_schism_vectors`); 26 of 26 mutations killed. 
+
+Wired since #799: `WorldState::capital_phase_with_events`. `tools/no_schism_capture_check.py` runs the capture routine `0x53c765` up to `0x53d2ee` with an
+events file read by the original's parser (1,500 captures, 590 ask the gate, 353 prevented). Order: treaty bits, the gate and the events' actions
+(`0x53cc00`), the loot (`0x53cc52`). After a prevented war no Palace is bought and the victim's central city `0x53b6ba` starts one (`0x53d2e6`). A capital
+cannot be incited (`0x4a4d03`), so only a step and a paradrop reach the gate. Replaced: the war after its gate, MAKEAGGRESSION, notices, the player flags.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/no_schism_capture_check.py --report docs/evidence/no-schism-capture.json --vectors docs/evidence/no-schism-capture-vectors.txt
+```
+
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/no_schism_check.py --report docs/evidence/no-schism.json --vectors docs/evidence/no-schism-vectors.txt

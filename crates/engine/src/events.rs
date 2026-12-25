@@ -318,6 +318,28 @@ impl EventEngine {
         effects
     }
 
+    /// The civil war's gate `0x4d38ef(victim)`: whether a NOSCHISM event prevents `victim`'s
+    /// schism, and what its events do ([`crate::no_schism`]). The original does not ask `@AND` here, so
+    /// neither the gate nor the activations take part; JUSTONCE and DELAY work as everywhere.
+    pub fn no_schism(&mut self, victim: u8, turn: i32) -> (bool, Vec<Effect>) {
+        let file = std::mem::take(&mut self.file);
+        let out = crate::no_schism::schism_gate(&file, &self.fired, &self.civ_names, victim);
+        let mut effects = Vec::new();
+        for firing in &out.firings {
+            let ctx = Ctx {
+                defender: firing
+                    .defender
+                    .map(|c| self.civ_names[usize::from(c)].clone()),
+                turn: Some(turn),
+                ..Default::default()
+            };
+            let event = &file.events[firing.event];
+            self.run_actions(firing.event, event, &ctx, &mut effects, false);
+        }
+        self.file = file;
+        (out.prevented, effects)
+    }
+
     /// The start of a game turn, in the original's order (civ2.bak call
     /// sites 0x47451b…0x47456f): @AND activations lapse, then TURN,
     /// TURNINTERVAL and RANDOMTURN fire, then CHECKFLAG is evaluated and

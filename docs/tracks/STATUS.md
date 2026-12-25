@@ -17,9 +17,11 @@ Kept by the orchestrator. One row per track.
 | E1b | session_01DzM9LLrUD9ENYpZdnB7rY7 (Opus) | `claude/track-e1b-strategy-call` | running | - | #117 |
 | E3 | session_01DzM9LPtfmHjyWLgVFmwpwS (Opus) | `claude/track-e3-strategy-tables` | kernel merged and registered ([PR 810](https://github.com/diegoami/totengine/pull/810)); the call is E1's | 7a6775c7 | #117 |
 | E5 | session_01DzM9LMqZvCEwqCraWLmYjf (Opus) | `claude/track-e5-strategy-missions` | kernel merged and registered ([PR 814](https://github.com/diegoami/totengine/pull/814)); the call follows E1 | 615a647d | #117 |
-| S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808)); slice 3 running | 3cdddf2a | #799 |
+| S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | all three slices merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808), [PR 819](https://github.com/diegoami/totengine/pull/819)) | 49fc642a | done |
 | T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | merged and registered ([PR 807](https://github.com/diegoami/totengine/pull/807)); three kernels uncalled | 88e274e6 | #22, #183: whether several maps become a milestone (owner) |
 | U | session_01DzM9LNUCKfWYKWTqqcmfCG (Opus) | `claude/track-u-pollution` | both slices merged and registered ([PR 812](https://github.com/diegoami/totengine/pull/812), [PR 816](https://github.com/diegoami/totengine/pull/816)); **owner acceptance open** on both clients | b380083c | #23 |
+| V | session_01DzM9LR9S35VueyggovCdCm (Opus) | `claude/track-v-goto-freeze` | running; #818 first | - | #818, #809, #813 |
+| W | session_01DzM9LQdHaY8Tbzv6PKsCMB (Opus) | `claude/track-w-battle-modifiers` | running | - | #815 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |
@@ -77,3 +79,5 @@ Track T gate (2026-12-24): at `08562105`, every step of `make test` green in par
 Track U slice 1 gate (2026-12-25): at `f8c09158`, every step of `make test` green in parts (961 Rust tests passed, 0 failed, 14 ignored), desktop suite 180 passed, `make check-browser` green. Track E3: 953 Rust tests passed at `95c8718b`.
 
 Track E1 gate (2026-12-25): at `f5fce12b`, every step of `make test` green in parts (1,006 Rust tests passed, 0 failed, 15 ignored), desktop suite 180 passed, `make check-browser` green; two campaigns of `original-units-1` (Original Rules, seeds 1 and 11) played to the date limit.
+
+Track U slice 2: 1,011 Rust tests passed at `19622b6f`. Track S slice 3 gate (2026-12-25): at `9c5bb207`, every step of `make test` green in parts (1,022 Rust tests passed, 0 failed, 15 ignored), desktop suite 185 passed, `make check-browser` green.

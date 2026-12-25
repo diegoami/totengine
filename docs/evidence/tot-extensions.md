@@ -150,8 +150,8 @@ refuse. `civ2.bak` has no Lua, so the reference would be the patched game. Nothi
 ## First slices
 
 1. **Done: who may cross by itself.** `engine::map_transit`. It needs a second map in the world to be of use.
-2. **Done: the civil war's gate.** `engine::no_schism`. Wiring it is small (`docs/tracks/fragments/Q.md`) and is the first
-   change of this note that a scenario player would notice.
+2. **Done and wired (#799): the civil war's gate.** `engine::no_schism`, asked at captures. The first change of this note that
+   a scenario player notices.
 3. **Done: the choice `0x573e89`, the crossing `0x571fa0` and the transporters `0x573c1f`, `0x572cbd`.** With 1 they are the human's
    command outside cities, over supplied maps.
 4. **Before any wiring of maps:** the owner's decision above. It changes the state and its checksum, not the

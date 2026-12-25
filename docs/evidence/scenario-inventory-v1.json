@@ -1,5 +1,5 @@
 {
-  "baseline_sha256": "b7769d5506ec04b933919eb7108686c14344f7d086ec381635f5b8902e12433c",
+  "baseline_sha256": "8cf6689994530a6629b3f9f469f25a306b1d4e8b8a18a2566df5b333448751a2",
   "engine_audit": {
     "changed_or_missing": [],
     "matches_current_source": true,
@@ -403,9 +403,11 @@
               "status": "partial"
             },
             "NOSCHISM": {
-              "note": "No audited handler.",
-              "params": [],
-              "status": "unimplemented"
+              "note": "civ2.bak 0x4d38ef, asked at 0x53cc00: prevents the civil war of a computer civ that loses its capital; its actions run there, JUSTONCE and DELAY as elsewhere, @AND not asked (#799).",
+              "params": [
+                "defender"
+              ],
+              "status": "modelled_subset"
             },
             "RANDOMTURN": {
               "note": "civ2.bak 0x4d2fa6: CRT rand() % n + 1 == n on the world's combat CRT stream, drawn only when n > 1 (n == 1 always fires); spent events still draw. Draw parity with the original holds only while every earlier CRT draw matches. A missing denominator defaults to 2 (not decoded).",
@@ -440,8 +442,7 @@
         "diagnostic_counts": {
           "no_game_state_effect": 58,
           "partial": 44,
-          "unimplemented_keyword": 1,
-          "unmodelled_parameter": 45
+          "unmodelled_parameter": 44
         },
         "diagnostics": [
           {
@@ -485,7 +486,7 @@
             "token": "PLAYCDTRACK"
           }
         ],
-        "diagnostics_total": 148,
+        "diagnostics_total": 146,
         "diagnostics_truncated": true,
         "event_blocks": 64,
         "logical": {},
@@ -1291,9 +1292,11 @@
               "status": "unimplemented"
             },
             "NOSCHISM": {
-              "note": "No audited handler.",
-              "params": [],
-              "status": "unimplemented"
+              "note": "civ2.bak 0x4d38ef, asked at 0x53cc00: prevents the civil war of a computer civ that loses its capital; its actions run there, JUSTONCE and DELAY as elsewhere, @AND not asked (#799).",
+              "params": [
+                "defender"
+              ],
+              "status": "modelled_subset"
             },
             "RANDOMTURN": {
               "note": "civ2.bak 0x4d2fa6: CRT rand() % n + 1 == n on the world's combat CRT stream, drawn only when n > 1 (n == 1 always fires); spent events still draw. Draw parity with the original holds only while every earlier CRT draw matches. A missing denominator defaults to 2 (not decoded).",
@@ -1339,9 +1342,9 @@
           "no_game_state_effect": 101,
           "non_surface_location": 86,
           "partial": 68,
-          "unimplemented_keyword": 83,
+          "unimplemented_keyword": 82,
           "unmodelled_argument": 49,
-          "unmodelled_parameter": 118
+          "unmodelled_parameter": 117
         },
         "diagnostics": [
           {
@@ -1353,16 +1356,6 @@
             "code": "no_game_state_effect",
             "line": 16,
             "token": "DONTPLAYWONDERS"
-          },
-          {
-            "code": "unimplemented_keyword",
-            "line": 20,
-            "token": "NOSCHISM"
-          },
-          {
-            "code": "unmodelled_parameter",
-            "line": 21,
-            "token": "defender"
           },
           {
             "code": "unimplemented_keyword",
@@ -1383,9 +1376,19 @@
             "code": "partial",
             "line": 61,
             "token": "CREATEUNIT"
+          },
+          {
+            "code": "non_surface_location",
+            "line": 68,
+            "token": "LOCATIONS"
+          },
+          {
+            "code": "non_surface_location",
+            "line": 69,
+            "token": "LOCATIONS"
           }
         ],
-        "diagnostics_total": 506,
+        "diagnostics_total": 504,
         "diagnostics_truncated": true,
         "event_blocks": 151,
         "logical": {
@@ -1657,8 +1660,8 @@
       }
     }
   ],
-  "full_report_bytes": 186438,
-  "full_report_sha256": "4eaa93b75cf99a2e69f7a2ca4e4fa05104cfbc465635f11d7b9809b0aa6e9b62",
+  "full_report_bytes": 186346,
+  "full_report_sha256": "5a05ab6a07caa38519032ffe8265a04e0b8881c4031b7f3b34724e9c925b9308",
   "manifest_sha256": "c0255663e537b65e2aad7ab67369242744333dd21fdbd14e7989fee5aa72a0b4",
   "producer": {
     "format_probe_sha256": "70a4f8fe1b5fb88a0e121c9040dea4e835111a82aa0f3671b46247fb80272a0f",

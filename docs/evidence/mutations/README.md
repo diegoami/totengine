@@ -153,6 +153,10 @@ when a later fix added breakages.
 | `map-crossing.json` | `crates/engine/src/map_crossing.rs` | `map_crossing::` | 111 |
 | `map-transporter.json` | `crates/engine/src/map_transporter.rs` | `map_transporter::` | 18 |
 | `no-schism.json` | `crates/engine/src/no_schism.rs` | `no_schism::` | 26 |
+| `no-schism-capture.json` | `crates/engine/src/capital.rs` | `no_schism` | 15 |
+| `no-schism-events.json` | `crates/engine/src/events.rs` | `no_schism` | 9 |
+| `no-schism-effects.json` | `crates/engine/src/effects.rs` | `no_schism` | 2 |
+| `no-schism-routes.json` | `crates/engine/src/capture.rs` | `no_schism` | 5 |
 | `movement-step.json` | `crates/engine/src/movement.rs` | `movement::` | 33 |
 | `movement-step-ai.json` | `crates/engine/src/ai.rs` | `a_refused_step` | 2 |
 | `nuclear-blast.json` | `crates/engine/src/nuclear.rs` | `nuclear::` | 21 |

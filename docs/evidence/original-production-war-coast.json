@@ -1,0 +1,107 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_war_coast_check.py --check docs/evidence",
+  "boundary": "Synthetic earlier-frame locals and cached shield totals at 0x480c63. All callees execute; the Rust input uses the answer of the native sea-1 query.",
+  "contexts": 1544,
+  "candidates": {
+    "27": 791,
+    "28": 808,
+    "30": 776,
+    "31": 863,
+    "32": 792,
+    "34": 809,
+    "35": 808,
+    "39": 738
+  },
+  "ties_with_running_score": 343,
+  "owned_conditional_branch_ways": [
+    101,
+    104
+  ],
+  "uncovered_ways": [
+    "481a17->481a39",
+    "481d22->481d44",
+    "481dcf->481e19"
+  ],
+  "outside_replay": {
+    "native-only-ship-36": {
+      "candidates": [
+        [
+          36,
+          999,
+          0,
+          16383
+        ]
+      ],
+      "best": [
+        999,
+        999,
+        999,
+        999
+      ]
+    },
+    "native-only-ship-37": {
+      "candidates": [
+        [
+          37,
+          999,
+          0,
+          16383
+        ]
+      ],
+      "best": [
+        999,
+        999,
+        999,
+        999
+      ]
+    },
+    "native-only-ship-38": {
+      "candidates": [
+        [
+          38,
+          999,
+          0,
+          16383
+        ]
+      ],
+      "best": [
+        999,
+        999,
+        999,
+        999
+      ]
+    },
+    "native-only-preferences": {
+      "candidates": [
+        [
+          27,
+          12,
+          1,
+          320
+        ],
+        [
+          30,
+          16,
+          0,
+          213
+        ],
+        [
+          31,
+          16,
+          0,
+          213
+        ]
+      ],
+      "best": [
+        -31,
+        213,
+        -31,
+        213
+      ]
+    }
+  },
+  "writes_to_image_data": [],
+  "vectors_sha256": "cda4b75d32811b7e1569a6411087cd86ca9706c72db4ebce7323aa7710c5b11c"
+}

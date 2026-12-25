@@ -1,0 +1,32 @@
+[
+  [
+    "drop kind-21 requests",
+    "        insert(ai, 48, note);",
+    "        if note.kind != 0x15 {\n            insert(ai, 48, note);\n        }"
+  ],
+  [
+    "apply plan-table insertion limits to AI notes",
+    "        insert(ai, 48, note);",
+    "        insert(ai, 16, note);"
+  ],
+  [
+    "shift past the first empty AI slot",
+    "if len == 48 {",
+    "if len == 47 {"
+  ],
+  [
+    "displace an equal-priority slot",
+    "if table[i].value >= note.value && table[i].kind != -1 {",
+    "if table[i].value > note.value && table[i].kind != -1 {"
+  ],
+  [
+    "saturate the work weight before writing its byte",
+    "value: value as i8,\n        };",
+    "value: value.clamp(-128, 127) as i8,\n        };"
+  ],
+  [
+    "write work requests on the other map",
+    "map: map as i16,\n            kind: kind as i8,\n            value: value as i8,\n        };",
+    "map: map as i16 ^ 1,\n            kind: kind as i8,\n            value: value as i8,\n        };"
+  ]
+]

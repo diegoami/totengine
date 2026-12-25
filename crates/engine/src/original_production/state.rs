@@ -307,11 +307,11 @@ pub struct WorkInputs<'a> {
 pub struct WorkRequest {
     pub flags: u32,
     pub scratch: WorkScratch,
-    /// Requests to insert plan-note kind `0x15` for this city's owner.
+    /// Requests to insert AI-note kind `0x15` for this city's owner.
     pub notes: Vec<WorkNote>,
 }
 
-/// Project the work-request flag and its plan-note calls (`0x4cad56`).
+/// Project the work-request flag and its AI-note calls (`0x4cad56`).
 /// `search` supplies newly found sites from `0x4ca873`. A failed search
 /// leaves the prior found site alone, as in the original scratch globals.
 pub fn work_request(

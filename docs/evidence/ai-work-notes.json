@@ -1,0 +1,25 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/ai_work_notes_check.py --check docs/evidence",
+  "contexts": 2000,
+  "coverage": {
+    "first-site found": 435,
+    "multiple requests": 494,
+    "native site-search cases": 44,
+    "no request": 599,
+    "out-of-byte-range note values": 90,
+    "pollution request": 500,
+    "request without table change": 394,
+    "requests": 3969,
+    "supplied site-search cases": 1076,
+    "table changed": 1007
+  },
+  "boundaries": {
+    "native": "City work request 0x4cad56 through its return, including 0x4796d0 and its AI-table shift.",
+    "site search": "0x4ca873 ran natively or returned the supplied new site, preserving any previous site on failure. The replay consumes the observed search results in order.",
+    "checks": "Ordered note arguments, work flags and scratch, and every owning AI slot. Other civilizations\u2019 notes, all plan tables and the unit slots must remain byte-identical.",
+    "scope": "Synthetic surface maps, city records and note tables. Individual E6 call sites outside 0x4cad56 have separate evidence; no original game was played."
+  },
+  "vectors_sha256": "3b756e9d323c463978a022254c69ace9007a8a52ce1d0f7629a8b3b0cfb5edfe"
+}

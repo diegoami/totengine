@@ -255,13 +255,13 @@ def random_case(rng, part):
         value = rng.choice((0, 1, 4, 5)) if i in lands else default
         t.pop(("policy", civ, i), None)
         put("policy", civ, i, value)
-    if part == "lands" and rng.random() < 0.4:
+    if part == "lands" and rng.random() < 0.5:
         # A quiet landmass, at the edge of full by its units or by its cities: nothing else decides the policy there.
         land = rng.choice([l for l in lands if 0 < l < 255] or [7])
         c["treaty"] = [rng.choice((0, 0, 0, 3, 4, 8)) for _ in range(8)]
         c["techs"][civ][5] |= 0x40
         first = c["strongest"]
-        c["human"] |= 1 << first if rng.random() < 0.7 else 0
+        c["human"] = c["human"] | 1 << first if rng.random() < 0.6 else c["human"] & ~(1 << first)
         c["turn"] = rng.choice((149, 150, 151, 151, 152, 300))
         t.pop(("cities", first, 0), None)
         put("cities", first, 0, rng.choice((3, 4, 5, 5, 6)))
@@ -275,11 +275,14 @@ def random_case(rng, part):
             put("counts", k, land, rng.choice((0, 1, 2, 3)))
         units, cities = ([t.get((name, k, land), 0) for k in range(8)] for name in ("military", "counts"))
         sums = [v[civ] + sum(v[k] * (2 if k != civ and c["treaty"][k] & 8 else 1) for k in range(1, 8)) for v in (units, cities)]
-        near = rng.choice((-1, 0, 0, 1, 2, 3))
-        if rng.random() < 0.4:
-            c["records"][land] = (2 * sums[0] + near, 1000)
+        if rng.random() < 0.3:
+            c["records"][land] = (2 * sums[0] + rng.choice((-1, 0, 0, 1)), 1000)
         else:
-            c["records"][land] = (1000, sums[1] * rng.choice((6, 7, 8, c["expansion"] + 7, c["expansion"] + 8)) + near)
+            # Around the tiles its cities take: 6 a city, one more in each of two cases, and with no marks the leader's own.
+            room = 6 + bool(c["options"] & 4) + (bool(c["human"] >> first & 1) and c["turn"] > 150 and t.get(("cities", first, 0), 0) > 4)
+            if not any(not c["treaty"][k] & 8 for k in rivals):
+                room += c["expansion"] + 1
+            c["records"][land] = (1000, sums[1] * (room + rng.choice((-1, 0, 0, 0, 1))) + rng.choice((1, 1, 2, 2, 3)))
     c["all_units"] = rng.choice((0, 7, 255))
     # What the preceding part left in the frame.
     c["frame"] = {"settlers": rng.randrange(6), "land_cities": rng.choice((0, 1, 2, 3, 9, 200)),

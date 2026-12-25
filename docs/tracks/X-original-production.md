@@ -27,7 +27,7 @@ Slices 1 through 11 are merged. The owner approved connecting the chooser, wrapp
 
 - the stray byte of the wonder part is read as 0 where the state does not define it (engine policy), and such contexts are counted;
 - new contexts have **computed** city totals; the 918 and track P's ran with zero totals and stay as regressions;
-- eligibility (slice 3) is part of this track; the call (slice 12) changes the city phase and waits for the owner.
+- eligibility (slice 3) is part of this track; the owner approved the city-phase call (slice 12) for `original-units-1`.
 
 ## Owns
 

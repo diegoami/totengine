@@ -1,6 +1,6 @@
 # The original's production choice: a map for porting it in parts
 
-Track X, slice 1 (#119, under #117). Edition: Test of Time 1.1, `civ2.bak`, unpatched. No Rust yet, and nothing calls anything new.
+Track X, slice 1 (#119, under #117). Edition: Test of Time 1.1, `civ2.bak`, unpatched. This map preceded the Rust port.
 Labels: **native** = that program run under Unicorn by [`tools/original_production_check.py`](../../tools/original_production_check.py);
 **static** = read in its disassembly; **judgement** = this map's opinion. No original game was run.
 

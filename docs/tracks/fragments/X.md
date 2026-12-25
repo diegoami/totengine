@@ -832,15 +832,19 @@ and wonder-notice flags. The wrapper's queue row is kept once per successful
 choice. Founding, city transfers, civil wars, destruction and production
 upgrades maintain that row between strategy passes. A build increments the
 native active-unit counters before re-entry, and the chooser projects active
-units from the live slots so losses and owner changes are visible. The live world receives the staged
-irrigation, sales and airlift, followed by the wrapper's production, shield
-and notice-flag writes. The speculative draws use a copy of the experimental
-AI stream and commit with the successful plan. An early request without a
-published cache leaves the project and stream as they were.
+units from the live slots so losses and owner changes are visible. The live
+world receives the staged irrigation, sales and airlift, followed by the
+wrapper's production, shield and notice-flag writes. The speculative draws
+use a copy of the experimental AI stream and commit with the successful plan.
+An early request without a published cache leaves the project and stream as
+they were.
 
 **Native probe.** The slice 10 and 11 tools check retained chooser, wrapper,
 combined-entry and state witnesses against unpatched ToT 1.1 (`civ2.bak`).
-Those vectors do not exercise whole live rounds. **Static reading.** The
+They reproduced the 151 composed chooser, 1,130 wrapper, nine combined-entry
+and 1,088 state cases. The Rust chooser also matched the 870 available saved
+contexts and 1,860 supported Track P contexts regenerated under Unicorn.
+The probe coverage is at the call level. **Static reading.** The
 city, wonder and capture call sites follow the table in
 `docs/evidence/original-production.md`. **Engine policy.** Generated maps
 derive sea connections from adjacent live map regions. The chooser projects
@@ -852,6 +856,15 @@ and the battle-triggered regional request remain outside this call. Pollution
 work requests use the ported note insert. Notifications stay suppressed in
 headless autoplay. Government preference and SDI state are unavailable in
 this projection. Neither OpenCiv2 reference supplied code or expected values.
+
+**Engine run.** With installed Original Rules on a 40 × 30 map with four
+civilizations, seeds 1 and 11 reached the 2020 date limit after 520 rounds.
+Their final fingerprints were `0ea8203fa00ef6d5` and `778fba69435fa6d8`.
+At seed 3, the `original-units-1` checkpoint at round 24 resumed to the
+same round-48 report, checkpoint and order log as an uninterrupted run.
+The engine rejected the pre-slice experimental checkpoint when deterministic
+replay diverged. The `builtin-1` and `ai-v1` runs at seed 3 matched their
+round-24 reports, checkpoints and order logs from pre-slice `main`.
 
 | Integration level | Result |
 | --- | --- |

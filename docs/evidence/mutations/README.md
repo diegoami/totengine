@@ -26,6 +26,7 @@ when a later fix added breakages.
 | `original-production-wrapper.json` | `crates/engine/src/original_production/wrapper.rs` | `native_production_wrapper` | 50 |
 | `original-production-chooser-wrapper.json` | `crates/engine/src/original_production/chooser_wrapper.rs` | `native_chooser_wrapper` | 7 |
 | `original-production-state.json` | `crates/engine/src/original_production/state.rs` | `native_production_state` | 56 |
+| `original-production-call.json` | `crates/engine/src/native_ai/production.rs` | `production_call_` | 6 |
 | `capture-partisans.json` | `crates/engine/src/capture_partisans.rs` | `native_capture_partisan` | 51 |
 | `capture-production.json` | `crates/engine/src/capture_production.rs` | `native_capture_production` | 29 |
 | `capture-units.json` | `crates/engine/src/capture_units.rs` | `native_capture_units` | 22 |

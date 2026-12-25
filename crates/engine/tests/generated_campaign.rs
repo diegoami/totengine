@@ -180,7 +180,7 @@ fn nightly_generated_campaigns_resume_and_replay_across_seeds() {
             let config = configured(seed);
             let rules = || match policy {
                 AiPolicy::AiV1 => tot_kit::parse_rules(RULES),
-                AiPolicy::BuiltIn1 => tot_kit::parse_rules(&format!(
+                AiPolicy::BuiltIn1 | AiPolicy::OriginalUnits1 => tot_kit::parse_rules(&format!(
                     "{}\n{}",
                     RULES,
                     include_str!("fixtures/builtin-settings.txt")

@@ -593,7 +593,14 @@ pub struct FerryCityPick {
 impl WorldState {
     /// `0x479509(civ, x, y, map, kind)`: the highest magnitude of the matching
     /// entries' signed value bytes in the civ's 48-entry AI slot table.
-    fn ai_slot_value(civ: i32, x: i32, y: i32, map: i32, kind: i32, slots: &[AiSlot]) -> i32 {
+    pub(crate) fn ai_slot_value(
+        civ: i32,
+        x: i32,
+        y: i32,
+        map: i32,
+        kind: i32,
+        slots: &[AiSlot],
+    ) -> i32 {
         let mut best = 0i32;
         for s in slots.iter().take(48) {
             if i32::from(s.x) != x

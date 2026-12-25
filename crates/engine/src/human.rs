@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 
 use tot_kit::Rules;
 
-use crate::ai::BuiltInAi;
 use crate::newgame::NewGameConfig;
 use crate::player::{CityName, Game, Observation, Order, OrderResult, ACTION_CAP};
 use crate::production::Built;
@@ -1547,16 +1546,16 @@ impl HumanSession {
             InitialKnowledge::Saved(_, recipe) => *recipe,
             _ => ScenarioKnowledgeRecipe::EngineSightV1,
         };
+        if policy == crate::campaign::AiPolicy::OriginalUnits1
+            && matches!(origin, Origin::Scenario(_))
+        {
+            // Scenario starts read saved tables this policy does not take over yet (decision 0010,
+            // slice E11).
+            return Err("original-units-1 plays generated games only".into());
+        }
         for civ in opponents {
             if civ != human {
-                game.players[civ as usize] = match policy {
-                    crate::campaign::AiPolicy::AiV1 => {
-                        Some(Box::new(crate::ai::AiV1::new(&game.rules, seed, civ)))
-                    }
-                    crate::campaign::AiPolicy::BuiltIn1 => {
-                        Some(Box::new(BuiltInAi::new(&game.rules, seed, civ)?))
-                    }
-                };
+                game.players[civ as usize] = Some(policy.player(&game.rules, seed, civ)?);
             }
         }
         // A resumed save starts from the player's saved knowledge (#197):
@@ -3106,11 +3105,14 @@ impl HumanSession {
                 // A turn start that loses the civ's last units leaves it no order to give.
                 let mut order = Order::EndTurn;
                 if self.game.begin_turn(self.cursor) {
-                    let obs =
-                        self.game
-                            .world
-                            .observe(&self.game.rules, self.cursor, self.last_ai.take());
-                    order = player.act(&obs);
+                    order = match player.blind(self.last_ai.as_ref()) {
+                        Some(order) => order,
+                        None => {
+                            let last = self.last_ai.take();
+                            let world = &self.game.world;
+                            player.act(&world.observe(&self.game.rules, self.cursor, last))
+                        }
+                    };
                     let result =
                         if let Some(result) = self.try_saved_opponent_order(self.cursor, order) {
                             result
@@ -3127,7 +3129,7 @@ impl HumanSession {
                 if same_tribe {
                     self.game.players[self.cursor as usize] = Some(player);
                 }
-                self.actions += 1;
+                self.actions += usize::from(order != Order::UnitAi);
                 if !same_tribe || order == Order::EndTurn || self.actions >= ACTION_CAP {
                     self.next_civ();
                 }
@@ -3172,16 +3174,7 @@ impl HumanSession {
         {
             return;
         }
-        self.game.players[c] = match self.policy {
-            crate::campaign::AiPolicy::AiV1 => Some(Box::new(crate::ai::AiV1::new(
-                &self.game.rules,
-                self.seed,
-                civ,
-            ))),
-            crate::campaign::AiPolicy::BuiltIn1 => BuiltInAi::new(&self.game.rules, self.seed, civ)
-                .ok()
-                .map(|ai| Box::new(ai) as Box<dyn crate::player::Player>),
-        };
+        self.game.players[c] = self.policy.player(&self.game.rules, self.seed, civ).ok();
     }
 
     fn close_round(&mut self) {

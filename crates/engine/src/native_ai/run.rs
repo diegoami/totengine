@@ -1,0 +1,842 @@
+//! One visit of the computer civ's unit loop (`0x51b414`), its dispatcher runs (`0x51b2bf`), and the
+//! unit AI itself (`0x50ee31`) for a land fighter: the ported blocks in the original's order.
+//!
+//! The chain, with the address each block starts at (exits are the `jmp`s of `0x51b0c6..0x51b2b5`,
+//! decision 0010, §What is ported):
+//!
+//! `50ee31` prologue A..F, `510ee4` rest head, `5110d3` site search, `5115e7` paratroopers,
+//! `511bc6` Partisans' rest, `511e58` claims, `511f4c` gates, `512067` garrison and healing, `515af3` pillage,
+//! `515d07` Partisans' hunt and step, `5161da` site look, then [`WorldState::unit_ai_from`] from `517c24`.
+//!
+//! Left out, because a land fighter leaves them untouched: the dispatch by domain (`50fd77`, not an air
+//! unit nor a missile), roles 6 and 7 (`50fe86`), the settlers' founding (`511491`) and section
+//! (`517000..517c24`), the ship section (`5125a8`). The multi-map blocks `516a6e` and `516d97` write only
+//! `-0x34`, `-0x10` and `-0xc8`, which the walk writes before it reads them.
+
+use super::frame::{Answers, Bytes};
+use super::{CivTables, FORTIFY};
+use crate::ai_ferry::compose::{Callees, Entry, UnitAiFrame, UnitRecord};
+use crate::ai_ferry::notes::{plan_clear, plan_note};
+use crate::ai_ferry::pickers::{PartisanInputs as HuntInputs, PartisanStepInputs};
+use crate::ai_ferry::settler::SettlerSiteInputs;
+use crate::ai_rest::{
+    ClaimInputs, GateInputs, HealInputs, PartisanInputs, RestInputs, SiteInputs, SITE_RING,
+};
+use crate::airdrop::FLAG_PARATROOPER;
+use crate::events::EventEngine;
+use crate::goto::GOTO;
+use crate::pillage::{AiPillage, AiPillageFrame, PARTISANS};
+use crate::player::{Order, OrderResult};
+use crate::site::SiteMap;
+use crate::terrain_work::is_job;
+use crate::unit_ai::{
+    PartBInputs, PartCInputs, PartDInputs, PartEInputs, PartFInputs, PrologueEnv, PART_STOP,
+};
+use crate::unit_orders::{begin_turn_orders, FORTIFIED, FORTIFYING, NONE};
+use crate::WorldState;
+use std::cell::Cell;
+use std::collections::BTreeMap;
+use tot_kit::Rules;
+
+/// A visit ends when its runs count for more than this (`0x14`).
+pub(super) const RUN_LIMIT: u32 = 0x14;
+
+/// What one dispatcher run counts for: twice for a unit without go-to orders.
+pub(super) fn run_weight(orders: u8) -> u32 {
+    if orders == GOTO {
+        1
+    } else {
+        2
+    }
+}
+
+/// Locals the original copies before anything wrote them, whose copy it then does not use; a kernel that
+/// takes them as inputs needs a value. `-0xa8` goes to `-0x60` with every new best tile (`0x51abc0`), and
+/// `-0x60` counts only when that tile held a rival (`-0x4c`, `0x51abec`), which writes `-0xa8` first.
+const STALE: [(u32, u32); 2] = [(0xa8, 0), (0x60, 0)];
+
+/// How the unit AI ends for the unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Verdict {
+    /// The routine returned this answer (`-0xe8`).
+    Answer(i32),
+    /// The worker `0x4a35da` is called, then the finishing block.
+    Pillage,
+    /// The paradrop `0x4a9014` is called and the routine returns 0.
+    Drop((u16, u16)),
+    /// A local was read before anything wrote it.
+    Missing(u32),
+    /// The ship section was asked for.
+    Ship,
+}
+
+/// Where the blocks before `0x517c24` leave for.
+enum Exit {
+    Composed(Entry),
+    Return(i32),
+    Pillage,
+    Drop((u16, u16)),
+}
+
+impl WorldState {
+    /// One visit: the dispatcher runs for `unit` until it is spent, asleep or gone, or was run too
+    /// often. Whether it attacked another civ.
+    pub(super) fn visit_unit(
+        &mut self,
+        rules: &Rules,
+        mut events: Option<&mut EventEngine>,
+        civ: u8,
+        unit: usize,
+    ) -> bool {
+        let bytes = Bytes::of(rules);
+        let id = self.units[unit].id;
+        let mut fought = false;
+        let mut runs = 0;
+        self.tally(|t| t.visits += 1);
+        while self.units[unit].id == id && self.can_act(unit) {
+            let count = self.units.len();
+            self.tally(|t| t.runs += 1);
+            fought |= self.dispatch_unit(rules, events.as_deref_mut(), civ, unit, &bytes);
+            // A run that makes units ends the visit, as do the game's end and the civ's.
+            if self.units.len() != count || self.game_over.is_some() || !self.civ_lives(civ) {
+                break;
+            }
+            runs += run_weight(self.units[unit].orders);
+            if runs > RUN_LIMIT {
+                if self.units[unit].id == id {
+                    self.units[unit].moves_left = 0;
+                }
+                self.tally(|t| t.cut_offs += 1);
+                break;
+            }
+        }
+        fought
+    }
+
+    fn civ_lives(&self, civ: u8) -> bool {
+        self.units.iter().any(|u| u.id != 0 && u.owner == civ)
+            || self
+                .cities
+                .iter()
+                .any(|c| c.city_id != 0 && (c.owner & 0x0f) as u8 == civ)
+    }
+
+    pub(super) fn tally(&mut self, count: impl FnOnce(&mut super::Tally)) {
+        if let Some(ai) = &mut self.native_ai {
+            count(&mut ai.tally);
+        }
+    }
+
+    /// The dispatcher `0x51b2bf`: the unit AI, unless the unit has moved on go-to orders; then, when it
+    /// answers 0 and movement is left, the order's work `0x4a399a`, and without work the end of the turn.
+    fn dispatch_unit(
+        &mut self,
+        rules: &Rules,
+        mut events: Option<&mut EventEngine>,
+        civ: u8,
+        unit: usize,
+        bytes: &Bytes,
+    ) -> bool {
+        let id = self.units[unit].id;
+        let walking = self.units[unit].orders == GOTO && self.movement_spent(rules, unit).1 != 0;
+        #[cfg(test)]
+        let before = super::tests::DispatcherCheck::before(self, rules, unit);
+        let answer =
+            (!walking).then(|| self.run_native_ai(rules, events.as_deref_mut(), civ, unit, bytes));
+        let works = answer.is_none_or(|answer| {
+            self.units[unit].id == id && answer == 0 && self.units[unit].moves_left != 0
+        });
+        #[cfg(test)]
+        before.agrees(self, unit, id, answer, works);
+        if !works {
+            return false;
+        }
+        // `0x4a399a`: the order's work; without any the rest of the movement is spent.
+        match self.units[unit].orders {
+            // Unreachable natively too: the finishing block spends a fortifying unit's movement.
+            FORTIFYING => self.units[unit].orders = begin_turn_orders(FORTIFYING),
+            GOTO | 0x1c => return self.native_step(rules, events, civ, unit),
+            work if is_job(work) => self.work_terrain_job(rules, unit, work),
+            _ => self.units[unit].moves_left = 0,
+        }
+        false
+    }
+
+    /// `0x50ee31` for `unit`, with what it calls for: its answer.
+    pub(super) fn run_native_ai(
+        &mut self,
+        rules: &Rules,
+        events: Option<&mut EventEngine>,
+        civ: u8,
+        unit: usize,
+        bytes: &Bytes,
+    ) -> i32 {
+        let id = self.units[unit].id;
+        // The kernels take the world and the block's generator and notes at once.
+        let Some(mut ai) = self.native_ai.take() else {
+            return 0;
+        };
+        let memory = *ai.memory(unit, id);
+        let me = usize::from(civ);
+        let mut thought = Thought {
+            unit,
+            me,
+            bytes,
+            frame: UnitAiFrame::new(BTreeMap::from(STALE)),
+            rec: UnitRecord {
+                flags: memory.flags,
+                spent: self.movement_spent(rules, unit).1,
+                b0b: self.noticed_by(unit),
+                step: memory.step,
+                mission: memory.mission,
+                goto: self.units[unit]
+                    .goto
+                    .map_or((-1, -1), |(x, y)| (x as i16, y as i16)),
+            },
+            tables: std::mem::take(&mut ai.tables[me]),
+            ask: Answers {
+                rng: &mut ai.rng,
+                ai_notes: &[],
+                missing: Cell::new(None),
+                submarine_notes: Vec::new(),
+            },
+            lone_stacks: 0,
+        };
+        let notes = thought.tables.ai_notes.clone();
+        thought.ask.ai_notes = &notes;
+        let mut verdict = self.asking_live_units(|w| thought.decide(w, rules));
+        let mut acted = false;
+        if verdict == Verdict::Pillage {
+            // The worker's own pick. The unit's movement is spent by it; the finishing block follows.
+            let order = Order::Pillage {
+                unit,
+                choice: 0,
+                sure: true,
+            };
+            acted = self.apply_order(rules, None, civ, order) == OrderResult::Pillaged;
+            thought.rec.spent = self.movement_spent(rules, unit).1;
+            verdict = self.asking_live_units(|w| thought.compose(w, rules, Entry::Finish));
+        }
+        let Thought {
+            rec,
+            tables,
+            ask,
+            lone_stacks,
+            ..
+        } = thought;
+        let submarine_notes = ask.submarine_notes;
+        ai.tables[me] = tables;
+        for (owner, at) in submarine_notes {
+            if ai.civs >> owner & 1 != 0 {
+                let plan = &mut ai.tables[usize::from(owner)].plan_notes;
+                plan_clear(self, plan, 0x12, at, 3);
+                plan_note(plan, at, 0, 0x12, 2);
+            }
+        }
+        let kept = ai.memory(unit, id);
+        (kept.flags, kept.step, kept.mission) = (rec.flags, rec.step, rec.mission);
+        ai.tally.pillages += u64::from(acted);
+        ai.tally.lone_stacks += lone_stacks;
+        self.native_ai = Some(ai);
+        let (whole, _) = self.movement_spent(rules, unit);
+        let u = &mut self.units[unit];
+        u.moves_left = u32::from(whole.saturating_sub(rec.spent));
+        u.goto =
+            (rec.goto.0 >= 0 && rec.goto.1 >= 0).then_some((rec.goto.0 as u16, rec.goto.1 as u16));
+        match verdict {
+            Verdict::Answer(answer) => answer,
+            Verdict::Drop(to) => {
+                let order = Order::Paradrop {
+                    unit,
+                    to,
+                    sure: true,
+                };
+                match self.apply_order(rules, events, civ, order) {
+                    OrderResult::Rejected(_) => self.units[unit].moves_left = 0,
+                    _ => self.tally(|t| t.drops += 1),
+                }
+                0
+            }
+            Verdict::Missing(off) => {
+                self.units[unit].moves_left = 0;
+                self.tally(|t| (t.missing, t.last_missing) = (t.missing + 1, off));
+                0
+            }
+            Verdict::Ship | Verdict::Pillage => {
+                self.units[unit].moves_left = 0;
+                self.tally(|t| t.off_the_map += 1);
+                0
+            }
+        }
+    }
+}
+
+/// One run of the unit AI: the unit's record and frame, the civ's tables, and who answers.
+struct Thought<'a> {
+    unit: usize,
+    me: usize,
+    bytes: &'a Bytes,
+    frame: UnitAiFrame,
+    rec: UnitRecord,
+    tables: CivTables,
+    ask: Answers<'a>,
+    lone_stacks: u64,
+}
+
+impl Thought<'_> {
+    fn f(&self, off: u32) -> i32 {
+        self.frame.get(off).unwrap_or_else(|| self.ask.missing(off))
+    }
+
+    fn set(&mut self, off: u32, value: i32) {
+        self.frame.writes.insert(off, value as u32);
+    }
+
+    fn take(&mut self, writes: &BTreeMap<u32, u32>) {
+        self.frame.writes.extend(writes);
+    }
+
+    /// The record's movement and go-to after a routine that changed the engine's unit.
+    fn read_back(&mut self, w: &WorldState, rules: &Rules) {
+        self.rec.spent = w.movement_spent(rules, self.unit).1;
+        self.rec.goto = w.units[self.unit]
+            .goto
+            .map_or((-1, -1), |(x, y)| (x as i16, y as i16));
+    }
+
+    /// `0x505b1f(unit, mission, x, y)`.
+    fn go_to(&mut self, w: &mut WorldState, mission: u8, (x, y): (i32, i32)) {
+        w.units[self.unit].orders = GOTO;
+        self.rec.mission = mission;
+        self.rec.goto = (x as i16, y as i16);
+    }
+
+    /// The whole routine.
+    fn decide(&mut self, w: &mut WorldState, rules: &Rules) -> Verdict {
+        let exit = self.before_the_walk(w, rules);
+        match exit {
+            // Nothing after this reads the frame.
+            _ if self.ask.missing.get().is_some() => {
+                Verdict::Missing(self.ask.missing.get().unwrap_or(0))
+            }
+            Exit::Return(answer) => Verdict::Answer(answer),
+            Exit::Pillage => Verdict::Pillage,
+            Exit::Drop(to) => Verdict::Drop(to),
+            Exit::Composed(entry) => self.compose(w, rules, entry),
+        }
+    }
+
+    /// `0x517c24`, `0x518a71`, `0x51aca2` or `0x51add9` to the return.
+    fn compose(&mut self, w: &mut WorldState, rules: &Rules, entry: Entry) -> Verdict {
+        // The finishing block and the direction read no table of the landmass; before the prologue's
+        // tile there is none.
+        let landmass = self.frame.get(0xfc).unwrap_or(0) as usize & 0xff;
+        let pair = self.tables.pair;
+        let inp = w.compose_inputs(rules, self.bytes, self.unit, landmass, pair);
+        let frame = std::mem::take(&mut self.frame);
+        let run = w.unit_ai_from(
+            rules,
+            self.unit,
+            entry,
+            frame,
+            self.rec.clone(),
+            &inp,
+            &mut self.ask,
+        );
+        self.rec = run.record;
+        for call in &run.calls {
+            let mut parts = call.split(':');
+            let name = parts.next().unwrap_or("");
+            let n: Vec<i32> = parts.filter_map(|v| v.parse().ok()).collect();
+            match (name, n.as_slice()) {
+                // `0x4792e5(me, kind, x, y, radius)`.
+                ("req", &[_, kind, x, y, radius]) => {
+                    plan_clear(w, &mut self.tables.plan_notes, kind, (x, y), radius)
+                }
+                ("capture", _) => self.lone_stacks += 1,
+                _ => {}
+            }
+        }
+        if let Some(off) = self.ask.missing.get() {
+            return Verdict::Missing(off);
+        }
+        run.answer.map_or(Verdict::Ship, Verdict::Answer)
+    }
+
+    /// `0x50ee31..0x517c24`.
+    fn before_the_walk(&mut self, w: &mut WorldState, rules: &Rules) -> Exit {
+        use Entry::{Apply, Finish, Walk};
+        let (unit, me) = (self.unit, self.me);
+        let t = usize::from(w.units[unit].type_id);
+
+        // Part A. The globals `0x6673f4` and `0x5e6f70` are written before anything reads them.
+        let mut counters = vec![Vec::new(); 8];
+        counters[me] = self.tables.policy.to_vec();
+        let env = PrologueEnv {
+            flags: self.rec.flags,
+            rank: w.ai_state.power_ranks,
+            counters,
+            enemy: -1,
+            nearest_distance: 9999,
+        };
+        let a = w.unit_ai_prologue(rules, unit, &env, &mut |lo, hi| {
+            use crate::ai_ferry::strike::StrikeCallees;
+            self.ask.rand(lo, hi)
+        });
+        self.take(&a.frame);
+        self.rec.flags = a.flags;
+        if a.stop != PART_STOP {
+            // `51b2b5`: a job's orders. The finishing block does not read the domain for them.
+            self.set(0x144, 0);
+            return Exit::Composed(Finish);
+        }
+        let mut enemy = a.enemy;
+
+        // Part B.
+        let mut pair_counters = [[0; 8]; 8];
+        pair_counters[me] = self.tables.pair;
+        let b = w.unit_ai_part_b(
+            rules,
+            unit,
+            enemy,
+            &PartBInputs {
+                distance: self.f(0x178),
+                city: self.f(0x84),
+                own: self.f(0x3c),
+                busy: self.f(0x128),
+                domain: self.f(0x144),
+                reputation: w.ai_state.reputation,
+                pair_counters,
+                moves: w.units[unit].moves_left as i32,
+            },
+        );
+        self.take(&b.frame);
+        enemy = b.enemy;
+        match b.stop {
+            "50f716" => {}
+            "51b2a6" => return self.garrison(w, rules, enemy),
+            "goto" => {
+                let at = city_tile(w, self.f(0x84));
+                self.go_to(w, 100, at);
+                return Exit::Composed(Finish);
+            }
+            // `51b2ab`, the ship section: only a type that carries.
+            _ => return Exit::Return(0),
+        }
+
+        // Parts C and D. `-0xec` is written, and read, for a damaged unit only.
+        let health = self.f(0xd4);
+        let reputation_flag = if health != 0 { self.f(0xec) } else { 0 };
+        let c = w.unit_ai_part_c(
+            rules,
+            unit,
+            &PartCInputs {
+                health,
+                reputation_flag,
+                domain: self.f(0x144),
+                own_distance: self.f(0x38),
+                distance: self.f(0x178),
+                spent: self.rec.spent,
+                byte_b: self.rec.b0b,
+                flags: self.rec.flags,
+            },
+        );
+        self.take(&c.frame);
+        self.rec.flags = c.flags;
+        if c.stop != "50f88e" {
+            self.rec.mission = c.byte_e;
+            return Exit::Composed(Apply);
+        }
+        let d = w.unit_ai_part_d(
+            rules,
+            unit,
+            &PartDInputs {
+                health,
+                reputation_flag,
+                domain: self.f(0x144),
+                own_distance: self.f(0x38),
+                zoc: self.f(0x158),
+                counter: self.f(0xf4),
+                spent: self.rec.spent,
+                byte_b: self.rec.b0b,
+                damage: w.units[unit].damage,
+            },
+        );
+        self.take(&d.frame);
+        if d.stop != "50fa48" {
+            self.rec.mission = d.byte_e;
+            return Exit::Composed(Apply);
+        }
+
+        // Part E.
+        let terrain = self.f(0x7c) as usize & 15;
+        let e = w.unit_ai_part_e(
+            rules,
+            unit,
+            &PartEInputs {
+                health,
+                domain: self.f(0x144),
+                role: self.f(0xe0),
+                zoc: self.f(0x158),
+                own_distance: self.f(0x38),
+                reputation_flag,
+                fortress: self.f(0xb8),
+                terrain_defense: i32::from(self.bytes.terrain[1][terrain]),
+                flags: self.rec.flags,
+                allowance: i32::from(w.movement_spent(rules, unit).0),
+                move_unit: 3,
+            },
+        );
+        self.take(&e.frame);
+        self.rec.mission = e.byte_e.unwrap_or(self.rec.mission);
+        self.read_back(w, rules);
+        match e.stop {
+            "50fc6d" => {}
+            "51b28d" => return Exit::Composed(Walk),
+            "51b288" | "51b283" => return Exit::Composed(Apply),
+            _ => return Exit::Composed(Finish),
+        }
+
+        // Part F.
+        let f = w.unit_ai_part_f(
+            unit,
+            &PartFInputs {
+                options: w.research_settings.flags,
+                rules_word: w.ai_state.scenario_flags.unwrap_or(0),
+                turn: i32::from(w.turn),
+                domain: self.f(0x144),
+                own_distance: self.f(0x38),
+                own: self.f(0x3c),
+                role: self.f(0xe0),
+                counter: self.f(0xf4),
+                flags: self.rec.flags,
+            },
+        );
+        self.take(&f.frame);
+        match f.stop {
+            "51b279" => return Exit::Composed(Apply),
+            "51b274" => return self.partisan_rest(w, rules, enemy),
+            _ => {}
+        }
+
+        // `0x510ee4`, the rest block's head.
+        let head = w.rest_head(
+            unit,
+            &RestInputs {
+                role: self.f(0xe0),
+                nearest_dist: self.f(0x178),
+                nearest_lm: self.f(0x100),
+                type_role: rules.unit_role(t).unwrap_or(0) as i8,
+                civ_city_count: cities_of(w, me),
+                // Read for a founder only.
+                leader_preset: (-1, -1),
+            },
+        );
+        self.take(&head.frame);
+        if let Some(exit) = self.site_search(w, rules, head.tile_value) {
+            return exit;
+        }
+        if let Some(exit) = self.paratrooper(w, rules, t) {
+            return exit;
+        }
+        self.partisan_rest(w, rules, enemy)
+    }
+
+    /// `0x5110d3`: a village or a good city site beside the unit.
+    fn site_search(&mut self, w: &mut WorldState, rules: &Rules, value: i32) -> Option<Exit> {
+        let landmass = self.f(0xfc);
+        let village = village_beside(w, rules, self.unit, landmass);
+        let out = w.rest_site_search(
+            rules,
+            self.unit,
+            &SiteInputs {
+                role: self.f(0xe0),
+                role5: self.f(0x150) != 0,
+                type_role5: self.f(0x154) != 0,
+                busy: self.f(0x128),
+                head_value: value,
+                nearest_slot: self.f(0x84),
+                near_dist: self.f(0x178),
+                busy_city: self.f(0x158),
+                unit_lm: landmass,
+                counter: 0,
+                land_count: w.ai_state.city_landmasses[self.me][landmass as usize & 0xff],
+                hut: village.is_some(),
+            },
+        );
+        self.take(&out.frame);
+        self.rec.mission = out.orders_byte.unwrap_or(self.rec.mission);
+        if out.stop == "51b21f" {
+            // The kernel has one answer for all tiles and stops at the first it may enter; the original
+            // asks each tile (`0x57093f`). The direction is the village's. The locals written
+            // meanwhile are not read again: the direction is applied at once.
+            self.set(0xc4, village.map_or(8, |j| j as i32));
+            return Some(Exit::Composed(Entry::Apply));
+        }
+        if out.plan_write {
+            let u = &w.units[self.unit];
+            let (dx, dy) = SITE_RING[self.f(0xc4) as usize % SITE_RING.len()];
+            let at = (
+                w.wrap_x(i32::from(u.x) + i32::from(dx)),
+                i32::from(u.y) + i32::from(dy),
+            );
+            plan_note(&mut self.tables.plan_notes, at, 0, 5, 2);
+        }
+        None
+    }
+
+    /// `0x5115e7`: a paratrooper drops, waits in its city, goes home or holds its fortress (static but
+    /// for the drop's target).
+    fn paratrooper(&mut self, w: &mut WorldState, rules: &Rules, t: usize) -> Option<Exit> {
+        if rules.unit_flags(t).unwrap_or(0) & FLAG_PARATROOPER == 0 {
+            return None;
+        }
+        let u = &w.units[self.unit];
+        let at = (i32::from(u.x), i32::from(u.y));
+        if self.f(0x38) == 0 {
+            if let Some(to) = w.ai_paradrop_target(rules, self.unit) {
+                return Some(Exit::Drop(to));
+            }
+            if u.orders == GOTO {
+                return None;
+            }
+            self.set(0x8c, 1);
+            return Some(Exit::Composed(Entry::Walk));
+        }
+        let nearest = self.f(0x84);
+        if self.f(0x3c) == nearest
+            && self.f(0xfc) == self.f(0x54)
+            && !w.neighbour_foreign(at, self.me).0
+        {
+            let home = city_tile(w, nearest);
+            self.go_to(w, 0x63, home);
+            return Some(Exit::Composed(Entry::Finish));
+        }
+        if self.f(0xb8) != 0 && w.stack_sum(rules, self.unit as i32, 2) == 1 {
+            self.rec.mission = 0x46;
+            self.set(0xc4, 8);
+            return Some(Exit::Composed(Entry::Finish));
+        }
+        None
+    }
+
+    /// `0x511bc6..0x512067`: Partisans' rest, the foreign claim, the gates.
+    fn partisan_rest(&mut self, w: &mut WorldState, rules: &Rules, enemy: i32) -> Exit {
+        let rest = w.rest_partisan_gate(
+            self.unit,
+            &PartisanInputs {
+                type_seed: self.f(0x104),
+                rec_a: i32::from(self.rec.spent),
+                busy_city: self.f(0x158),
+                fort: self.f(0xb8),
+                near_slot: self.f(0x84),
+                own_near: self.f(0x3c),
+                counter: i32::from(w.units[self.unit].work),
+                landmass: self.f(0xfc),
+                city_count: w.cities.len() as i32,
+            },
+        );
+        self.take(&rest.frame);
+        w.units[self.unit].work = rest.counter_after as u8;
+        let unit = &w.units[self.unit];
+        let sites = SiteMap::from_world(w);
+        let claim = sites.quality_bits(i32::from(unit.x), i32::from(unit.y), 0);
+        let claim = w.rest_claim_exception(
+            self.unit,
+            &ClaimInputs {
+                fort: self.f(0xb8),
+                own_dist: self.f(0x38),
+                pair_counter: i32::from(self.tables.pair[claim as usize & 7]),
+            },
+        );
+        self.take(&claim.frame);
+        if claim.stop == "511f4c" {
+            let gates = w.rest_block_gates(
+                rules,
+                self.unit,
+                &GateInputs {
+                    settle: self.f(0xe0),
+                    busy_city: self.f(0x158),
+                },
+            );
+            self.take(&gates.frame);
+            self.rec.mission = gates.hold_write.unwrap_or(self.rec.mission);
+            if gates.stop != "512067" {
+                return Exit::Composed(Entry::Walk);
+            }
+        }
+        self.garrison(w, rules, enemy)
+    }
+
+    /// `0x512067..0x517c24`: garrison and healing, pillage, Partisans, the site look.
+    fn garrison(&mut self, w: &mut WorldState, rules: &Rules, enemy: i32) -> Exit {
+        let heal = w.rest_heal_defence(
+            rules,
+            self.unit,
+            &HealInputs {
+                own_dist: self.f(0x38),
+                role: self.f(0xe0),
+                own_slot: self.f(0x3c),
+                counter: self.f(0xf4),
+                type_role5: self.f(0x154),
+                flag44: self.f(0x44),
+                flag8c: self.f(0x8c),
+                flag12c: self.f(0x12c),
+                word6: self.rec.flags & FORTIFY,
+                civ_city_count: cities_of(w, self.me),
+                enemy,
+            },
+        );
+        self.take(&heal.frame);
+        self.rec.mission = heal.mission_write.unwrap_or(self.rec.mission);
+        for note in &heal.notes {
+            let n: Vec<i32> = note.split(':').filter_map(|v| v.parse().ok()).collect();
+            if let &[civ, x, y, kind, value, map] = n.as_slice() {
+                let left: Vec<i32> = w.units.iter().map(|u| u.moves_left as i32).collect();
+                let notes = &mut self.tables.ai_notes;
+                // Kind 1: a note alone, no unit is sent.
+                w.ai_note(rules, notes, civ, (x, y), kind, value, map, civ, &left);
+            }
+        }
+        match heal.stop {
+            "5125a8" => {}
+            "51b1de" => return Exit::Composed(Entry::Apply),
+            _ => return Exit::Composed(Entry::Walk),
+        }
+
+        // `0x515af3`.
+        let pillage = w.ai_pillage_block_2(
+            rules,
+            &AiPillageFrame {
+                unit: self.unit,
+                civ: self.me as u8,
+                city: self.f(0x84),
+                tile: (self.f(0xd0), self.f(0xe4)),
+                landmass: self.f(0xfc) as usize & 0xff,
+                unit_type: self.f(0x104),
+                busy: self.f(0x128) != 0,
+                distance: self.f(0x178),
+            },
+        );
+        if pillage == AiPillage::Pillage {
+            return Exit::Pillage;
+        }
+
+        // `0x515d07` and `0x515f49`, for Partisans alone.
+        if self.f(0x104) == i32::from(PARTISANS) {
+            let visible = (0..w.units.len())
+                .filter(|&i| w.units[i].id != 0)
+                .map(|i| (i, w.noticed_by(i)))
+                .collect();
+            let hunt = w.ferry_partisan_scan(
+                rules,
+                self.unit,
+                &HuntInputs {
+                    type_id: self.f(0x104),
+                    landmass: self.f(0xfc),
+                    found: self.f(0xa0),
+                    unit_count: w.units.len() as i32,
+                    other_map: Vec::new(),
+                    visible,
+                },
+            );
+            self.take(&hunt.frame);
+            if let Some(&at) = hunt.goto_calls.last() {
+                self.go_to(w, 0x50, at);
+            }
+            if hunt.stop == "51b1b6" {
+                return Exit::Composed(Entry::Walk);
+            }
+            let step = w.ferry_partisan_step(
+                rules,
+                self.unit,
+                &PartisanStepInputs {
+                    type_id: self.f(0x104),
+                    city: self.f(0x134),
+                    landing: self.bytes.landing,
+                },
+            );
+            self.take(&step.frame);
+            self.rec.mission = step.mission_write.unwrap_or(self.rec.mission);
+            if step.stop == "51b1b1" {
+                return Exit::Composed(Entry::Apply);
+            }
+        }
+
+        // `0x5161da`: a defender marks a site for a fortress.
+        let look = w.settler_site(
+            rules,
+            self.unit,
+            &SettlerSiteInputs {
+                f154: self.f(0x154),
+                role: self.f(0xe0),
+                own_dist: self.f(0x38),
+                own_slot: self.f(0x3c),
+                nearest: self.f(0x84),
+                b8: self.f(0xb8),
+                map: self.f(0x10c),
+                landing: self.bytes.landing,
+                ai_slots: self.tables.ai_notes.clone(),
+            },
+        );
+        self.take(&look.frame);
+        if let Some((_, x, y, map, kind, value)) = look.plan {
+            plan_note(&mut self.tables.plan_notes, (x, y), map, kind, value);
+        }
+        // `0x51696c`: only for a type that stands on any terrain.
+        let aboard = w.settler_found_aboard(rules, self.unit, self.bytes.landing);
+        self.rec.mission = aboard.mission_write.unwrap_or(self.rec.mission);
+        if aboard.stop == "51b175" {
+            return Exit::Composed(Entry::Finish);
+        }
+        Exit::Composed(Entry::SettlerCity)
+    }
+}
+
+/// The tile of a city slot.
+fn city_tile(w: &WorldState, slot: i32) -> (i32, i32) {
+    usize::try_from(slot)
+        .ok()
+        .and_then(|s| w.cities.get(s))
+        .map_or((-1, -1), |c| (i32::from(c.x), i32::from(c.y)))
+}
+
+/// The word `0x5f6910` of a civ: its cities.
+fn cities_of(w: &WorldState, civ: usize) -> i32 {
+    w.cities
+        .iter()
+        .filter(|c| c.city_id != 0 && usize::from(c.owner & 0x0f) == civ)
+        .count() as i32
+}
+
+/// The first of the eight neighbours, in the original's order, that `unit` may enter on its landmass
+/// and that holds a village: the tests of [`WorldState::rest_site_search`] with `0x57093f` asked per tile.
+pub(super) fn village_beside(
+    w: &WorldState,
+    rules: &Rules,
+    unit: usize,
+    landmass: i32,
+) -> Option<usize> {
+    let u = &w.units[unit];
+    let sites = SiteMap::from_world(w);
+    let anywhere = rules.unit_advanced_flags(usize::from(u.type_id)) & 0x10 != 0;
+    (0..8).find(|&j| {
+        let (dx, dy) = SITE_RING[j];
+        let x = w.wrap_x(i32::from(u.x) + i32::from(dx));
+        let y = i32::from(u.y) + i32::from(dy);
+        sites.inside(x, y)
+            && !sites.is_ocean(x, y, 0)
+            && (anywhere || !sites.site_c(x, y, 0))
+            && sites.landmass(x, y, 0) as i32 == landmass
+            && sites.hut(x, y, 0)
+    })
+}
+
+/// The orders a refused step leaves (`0x550e90`, `0x550f21`).
+pub(super) fn refused_orders(flags: u16) -> u8 {
+    if flags & FORTIFY != 0 {
+        FORTIFIED
+    } else {
+        NONE
+    }
+}

@@ -87,6 +87,9 @@ pub enum Order {
         city: usize,
         slot: u8,
     },
+    /// The next visit of the civ's unit loop by the original's unit AI ([`crate::native_ai`]). Only
+    /// a computer civ of the policy `original-units-1` gives it.
+    UnitAi,
     /// Move unit `unit` (index in [`WorldState::units`]) to a diamond
     /// neighbour; onto foreign units this is an attack.
     Move {
@@ -367,6 +370,14 @@ pub enum OrderResult {
     Airlifted,
     /// An interceptor shot the airlifted unit down on its arrival.
     ShotDown,
+    /// The original's unit AI ran the civ's unit `unit`; `fought` when it attacked another civ. What
+    /// it saw or decided is not told.
+    UnitAi {
+        unit: usize,
+        fought: bool,
+    },
+    /// The unit loop has no unit left to run this turn.
+    UnitAiDone,
     /// Nothing changed; the reason says why.
     Rejected(&'static str),
 }
@@ -405,6 +416,7 @@ impl fmt::Display for Order {
             Order::ToggleWorker { city, tile } => write!(f, "worker {city} {tile}"),
             Order::CycleSpecialist { city, slot } => write!(f, "specialist {city} {slot}"),
             Order::EndTurn => write!(f, "end"),
+            Order::UnitAi => write!(f, "unit-ai"),
             Order::SkipUnit { unit } => write!(f, "skip {unit}"),
             Order::Fortify { unit } => write!(f, "fortify {unit}"),
             Order::Sentry { unit } => write!(f, "sentry {unit}"),
@@ -566,6 +578,10 @@ impl fmt::Display for OrderResult {
             OrderResult::Airlifted => write!(f, "airlifted"),
             OrderResult::ShotDown => write!(f, "shot-down"),
             OrderResult::Waited => write!(f, "waited"),
+            OrderResult::UnitAi { unit, fought } => {
+                write!(f, "unit-ai {unit}{}", if *fought { " fought" } else { "" })
+            }
+            OrderResult::UnitAiDone => write!(f, "unit-ai-done"),
             OrderResult::CitizensSet => write!(f, "citizens-set"),
             OrderResult::Rejected(why) => write!(f, "rejected {}", why.replace(' ', "_")),
         }
@@ -576,6 +592,7 @@ impl Order {
     pub(crate) fn parse(s: &str) -> Option<Order> {
         let f: Vec<&str> = s.split_whitespace().collect();
         match f.as_slice() {
+            ["unit-ai"] => Some(Order::UnitAi),
             ["move", u, x, y] => Some(Order::Move {
                 unit: u.parse().ok()?,
                 to: (x.parse().ok()?, y.parse().ok()?),
@@ -893,6 +910,13 @@ pub struct Observation {
 pub trait Player {
     fn act(&mut self, obs: &Observation) -> Order;
 
+    /// An order the player gives without looking, after the `last` one's result: the driver then
+    /// builds no observation. Such orders do not count towards the action cap, so a player may give
+    /// only those that come to an end by themselves ([`Order::UnitAi`]).
+    fn blind(&mut self, _last: Option<&OrderResult>) -> Option<Order> {
+        None
+    }
+
     /// A player of the same kind as it was built, with none of what it has seen or done since:
     /// the player of a new tribe in the same slot.
     fn fresh(&self) -> Box<dyn Player>;
@@ -967,7 +991,7 @@ impl WorldState {
         }
     }
 
-    fn sees_now(&self, civ: u8, x: u16, y: u16) -> bool {
+    pub(crate) fn sees_now(&self, civ: u8, x: u16, y: u16) -> bool {
         let w2 = 2 * self.map.stored_w as i32;
         let d =
             |a: (u16, u16)| diamond_distance(w2, false, a.0 as i32, a.1 as i32, x as i32, y as i32);
@@ -1239,6 +1263,7 @@ impl WorldState {
         // round, so order-log replay repeats it at the same point.
         self.begin_civ_turn(rules, civ);
         match order {
+            Order::UnitAi => self.run_unit_ai(rules, events, civ),
             Order::Fortify { unit } => match self.fortify_unit(rules, civ, unit) {
                 Ok(()) => OrderResult::Fortified,
                 Err(why) => OrderResult::Rejected(why),
@@ -1979,10 +2004,11 @@ impl Game {
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
         self.record_order(civ, order, &result);
-        if matches!(result, OrderResult::Attacked { .. })
-            && civ != 0
-            && attacked.is_some_and(|other| other != 0)
-        {
+        let fought = matches!(result, OrderResult::UnitAi { fought: true, .. })
+            || matches!(result, OrderResult::Attacked { .. })
+                && civ != 0
+                && attacked.is_some_and(|other| other != 0);
+        if fought {
             self.break_peace();
         }
         self.check_endings();
@@ -2129,9 +2155,16 @@ impl Game {
             };
             let mut last = None;
             let orders = if self.begin_turn(civ) { ACTION_CAP } else { 0 };
-            for _ in 0..orders {
-                let obs = self.world.observe(&self.rules, civ, last.take());
-                let order = player.act(&obs);
+            let mut given = 0;
+            while given < orders {
+                let order = match player.blind(last.as_ref()) {
+                    Some(order) => order,
+                    None => {
+                        let obs = self.world.observe(&self.rules, civ, last.take());
+                        player.act(&obs)
+                    }
+                };
+                given += usize::from(order != Order::UnitAi);
                 let result = self.submit(civ, order);
                 if order == Order::EndTurn
                     || self.world.game_over.is_some()

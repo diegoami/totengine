@@ -661,6 +661,16 @@ impl crate::WorldState {
         pick
     }
 
+    /// `0x53fa30(head, attacker)`: who defends the tile against `attacker`, if anyone there can.
+    pub(crate) fn defender_against(
+        &self,
+        rules: &Rules,
+        attacker: usize,
+        (x, y): (u16, u16),
+    ) -> Option<usize> {
+        self.select_defender(rules, self.units.get(attacker)?, x, y)
+    }
+
     /// The battle routine's odds mode, `0x541425(attacker, direction, 0)`, which the original's
     /// unit AI asks before it attacks: no draw, no movement scaling, no change to the world
     /// (`tools/ai_odds_check.py`, 2,000 native contexts). `None` when no unit of the tile can

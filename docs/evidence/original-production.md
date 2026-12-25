@@ -14,7 +14,7 @@ from 40), or 99 for no opinion. It is one routine of 8,020 instructions and 724 
 
 * **Established:** the cut, the interface between the parts, the scores, the wrapper's effects (native); the rules as summarised here (static).
 * **Not established:** what is under "Not reached"; the rules in the detail a port needs, which each slice reads again in its own range.
-* **Next step:** the cut has to be confirmed (#119, pull request 825). Then slices 2 and 3 of "Proposed order", which can start together. No Rust exists yet and no slice is begun.
+* **Update:** the cut was confirmed after #825. Slice 2 implements the five read-only situation parts described below. Eligibility remains slice 3.
 * **To go on from the branch alone:** `bash tools/cloud_setup.sh tot`, `source $HOME/.config/totengine-cloud.env`, then the commands under "Running it", with
   `$HOME/totengine-probes/bin/python`. `--map` prints the parts and their locals. New contexts for a slice should have computed city totals, as `fresh_contexts` in the probe makes them.
 
@@ -116,18 +116,18 @@ Offsets are below `ebp`. This is the whole interface: a port can make it one str
 | `-0x268[80]` | census | the civ's **other** cities building each unit type, on the same landmass | envoys, units |
 | `-0x3f8[80]` | census | the civ's units of each type on the landmass, settlers without a home left out | envoys, units |
 | `-0xcc[28]` | census | per wonder: bits of the civs building it; own bit if another own city with more shields does; bit 0 if one of ours has the shields | wonders |
-| `-0x2b4` | census | Barracks here, built or in production; plus 4 with Sun Tzu | improvements, wonders |
+| `-0x2b4` | census | Barracks at other own cities on the landmass, built or in production; plus 4 with Sun Tzu | improvements, wonders |
 | `-0x6c`, `-0x40`, `-0xe0` | census | Airports, Transporters, Port Facilities on the landmass | improvements |
 | `-0x280`, `-0x108` | census | cities with a Palace or building one; the size of the largest | improvements (Palace) |
 | `-0x3c`, `-0x64` | census | cities building parts of a ship: own others; people's | improvements (parts) |
-| `-0xf0`, `-0x2ac`, `-0xa4` | census | other own cities building what this one builds; those with more shields; all civs' | wonders, choice |
+| `-0xf0`, `-0x2ac`, `-0xa4` | census | other own cities building what this one builds; those with higher stored shield output; foreign civs' | wonders, choice |
 | `-0x284` | census | other own cities here building wonders | wonders |
-| `-0x128`, `-0x124`, `-0x4c` | census | the civ's units; settlers with bit 2 of word `+6`; settlers without a home | early, units |
+| `-0x128`, `-0x124`, `-0x4c` | census | the civ's units; settlers with mask `0x0200` of word `+6`; settlers without a home | early, units |
 | `-0x270` | census | loop counter left over (thing 3) | improvements |
 | `-0x104` | room | room for a new city: 1 if the nearest own city is more than 8 away, one more for a city above 6 with a food surplus under a government of 5 or more; only if the city asked for a founder (flag `0x80000`), and no foreign unit stands about | units (settlers) |
 | `-0x38` | room | plan notes of kind 1 on the landmass, half as many again at war | units (defenders) |
 | `-0x30` | defence | with policy 4: a civ at war with us has no city here | units |
-| `-0x80`, `-0x2b0` | defence | defenders short: 0, 1 (one would do) or 2 (none at all); the same, but 0 when just one is missing | nearly all |
+| `-0x80`, `-0x2b0` | defence | defenders short: 0, 1 (some, but too few), or 2 (none at all); the same, but 0 when just one is missing | nearly all |
 | `-0x278` | defence | units of role 2 plus half of role 4 in the city | improvements (Port Facility) |
 | `-0x58`, `-0x2c` | loops | the choice and its score | loops, choice |
 | `-0x2a0`, `-0x1c` | loops | the best improvement, wonder or envoy, and its score | choice |
@@ -137,7 +137,7 @@ Offsets are below `ebp`. This is the whole interface: a port can make it one str
 
 Static reading, exercised by the native runs. The numbers in the scores file are the native values.
 
-**situation.** Above. Also writes 999 to both recommendations.
+**situation.** Above. Also writes 999 to each requested recommendation.
 
 **ring.** Counts over the 20 outer tiles. Then **a gift**: a computer's city with surplus 0, no settlers and no founder at hand (flag `0x40`) gets one tile
 irrigated and, off a river, a road as well (`0x570f40(x, y, 0x14 or 4, 1, 1, map)`), without a settler. The last tile fit for irrigation wins, a plains tile with a resource ends the search,
@@ -327,4 +327,32 @@ engine only has in part; and with most callers in the city phase, calling the ch
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_check.py --check docs/evidence   # about two minutes on four processors
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_check.py --suite fresh           # one set of contexts, nothing compared
+```
+
+
+## Slice 2, the situation kernel
+
+[Implementation](../../crates/engine/src/original_production/situation.rs) covers the initial situation, census, room, early decision and defence parts of the prefix
+ending at `0x47fc61`. The ring at `0x47e704..0x47eb86` runs in the native probe, while Rust takes the resulting food surplus and foreign-unit count as inputs.
+Unit eligibility answers from `0x49ed55` are supplied in call order. Map landmass, active wonders, local stack role counts and the neighbour result are
+callee inputs. The tested Rust calculations are the counters, masks, comparisons, thresholds and an early returned unit type when present. Candidate scoring,
+final production selection and all engine wiring remain separate.
+
+Static details checked in the Rust replay: wonder progress uses the signed shield box, while city comparisons use the unsigned shield-output byte at city
+offset `+0x53`. Room also requires zero cached settlers, size at least 3, and a policy other than 1. Its second point additionally requires a policy other than
+0. A missing defender sets both shortage values to 2. A positive defender count sets the serious shortage only if at least two more are wanted. Civ 0 treats
+production value 0 like an improvement in the fallback and takes type 19 or 5 when the earlier emergency-defender branch did not answer.
+The defence neighbour helper can write its native scratch global `0x6673f4`. Rust takes its answer without writing global state.
+
+[Numeric report](original-production-situation.json) names the original executable hash, branch coverage, contexts and retained vector hash.
+The probe reached 230 of 234 branch ways across the five parts in 1,536 compared contexts, including 99 early returns. The four remaining ways are the
+two cross-map exclusions and two defence checks of the local set unconditionally to zero at `0x47f968`. The probe also counted 277 excluded space-race
+contexts. The separately named network, several-map and space-race refusals are engine policy. The probe executes the original on synthetic maps with the original's
+computed city totals, with some scalar boundary controls. No part of this is exposed in an ordinary turn or client.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_check.py --situation --check docs/evidence
+cargo test -p engine --lib native_situation
+python3 tools/mutation_check.py crates/engine/src/original_production/situation.rs native_situation \
+  docs/evidence/mutations/original-production-situation.json
 ```

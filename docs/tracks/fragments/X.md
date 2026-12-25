@@ -51,3 +51,52 @@ Nothing: no kernel yet.
 ## `CHANGELOG.md`
 
 Nothing a player sees. If the wave is listed: "Mapped the original computer players' production choice, for porting (#119)."
+
+## Slice 2, the situation
+
+Part of #119. The new `engine::original_production::situation` kernel prepares the initial
+situation, city and unit census, room, early decision and defence. The probe executes
+ToT 1.1's unpatched `civ2.bak` up to sales or an early return. Each row supplies the
+original's cached city totals, active-wonder results, ring summary and stack queries.
+The early branch also replays the original eligibility calls in order. The expected
+counts, masks, recommendations, shortages and early return come from the original's
+locals, outputs and register.
+
+| Level | Result |
+| --- | --- |
+| A. Specification identified | Yes. Five parts of `0x47e26b..0x47fc61`, bounded by the seams in [the production map](../../evidence/original-production.md). |
+| B. Original behavior established | Native on the covered single-map contexts. The disassembly describes the branches outside that coverage. |
+| C. Independent Rust kernel | Yes. Counters, wants and early-choice policy work from typed inputs. |
+| D. Compared against the original | 1,536 native contexts. The vector file includes all compared values at the five seams. |
+| E. Called by the engine | No. The next consumer is the composed chooser and wrapper in slice 10. |
+| F. Exercised in ordinary play | No. The city-phase/state adapter belongs to slice 11 and the experimental-policy call is slice 12. |
+| G. Exposed in either client | No. |
+
+The intended caller is `0x434d81`'s engine counterpart, on the experimental policy and
+at the original city-phase call sites. It needs the kernels from slices 3–10, then the
+retained city totals, inter-pass production tables and founding flags of slice 11.
+Switching production is the owner's later decision in #119. Neither OpenCiv2 reference
+contributed code or expected values to this slice.
+
+### Register in `docs/evidence/README.md`
+
+> Track X slice 2 ports the initial situation, census, room, early decision and defence
+> of the original production chooser (#119). `original-production-situation.json`
+> identifies the executable and coverage. The numeric vectors replay 1,536 synthetic
+> single-map situations, with the original's cached totals. The ring, unit eligibility
+> and stack/map queries enter the Rust replay as native boundary answers. The kernel
+> has no gameplay caller.
+
+### Register in `docs/evidence/mutations/README.md`
+
+| `original-production-situation.json` | `crates/engine/src/original_production/situation.rs` | `native_situation` | 28 |
+
+### Register in `AGENTS.md` and `docs/tracks/STATUS.md`
+
+Track X slice 2, unwired situation kernel, native comparison in
+`docs/evidence/original-production-situation.json`. The library registration required
+refreshing its scenario-baseline fingerprint. Only `baseline_sha256` and
+`full_report_sha256` changed in the compact inventory.
+
+The existing `Makefile` line already compiles the extended probe. This slice has no
+player-facing changelog item.

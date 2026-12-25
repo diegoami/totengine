@@ -1,0 +1,41 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_check.py --situation --check docs/evidence",
+  "contexts": 1536,
+  "excluded_space_race": 277,
+  "early_returns": 99,
+  "branch_ways": {
+    "47e26b..47e704": [
+      43,
+      44
+    ],
+    "47eb86..47f34b": [
+      70,
+      70
+    ],
+    "47f34b..47f64f": [
+      39,
+      40
+    ],
+    "47f64f..47f8d7": [
+      42,
+      42
+    ],
+    "47f8d7..47fc61": [
+      36,
+      38
+    ]
+  },
+  "uncovered_branch_ways": [
+    "47e430->47e436",
+    "47f424->47f42a",
+    "47fa47->47faa6",
+    "47faeb->47faf4"
+  ],
+  "writes_outside_stack": [
+    "defence:6673f4/4"
+  ],
+  "vectors_sha256": "0e9a911c8c0286aed0ab4ccce48f223bda5461b588f10a0af6a5fc0060556d01",
+  "boundary": "Original recalculation and prefix with original callees. Captured the ring outputs for slice 4, and active-wonder, unit eligibility, stack and neighbour answers. Stopped before sales or at an early return. Synthetic single-map non-network contexts."
+}

@@ -1,0 +1,142 @@
+[
+  [
+    "capture-any-landmass",
+    "&& other.site.landmass == city.site.landmass\n                    && (input.human_mask",
+    "&& (input.human_mask"
+  ],
+  [
+    "aggression-threshold",
+    "> i32::from(input.aggression) + 1",
+    ">= i32::from(input.aggression) + 1"
+  ],
+  [
+    "ignore-expansion-war",
+    "|| (input.policy == 4 && input.game_flags & 1 != 0)",
+    ""
+  ],
+  [
+    "ignore-settler-food",
+    "- t.settlers * t.settler_food,",
+    ","
+  ],
+  [
+    "gross-trade",
+    "net_trade: t.trade - t.trade_lost,",
+    "net_trade: t.trade,"
+  ],
+  [
+    "wonder-under-way-boundary",
+    "city.shield_box >= 40,",
+    "city.shield_box > 40,"
+  ],
+  [
+    "one-mood-mark-is-disorder",
+    "city.flags & 0xc000 == 0xc000",
+    "city.flags & 0xc000 != 0"
+  ],
+  [
+    "ignore-sun-tzu",
+    "barracks: if input.wonders[7].works_for_owner {\n                4\n            } else {\n                0\n            },",
+    "barracks: 0,"
+  ],
+  [
+    "palaces-only-if-built",
+    "other.has(1) || other.production == -1",
+    "other.has(1)"
+  ],
+  [
+    "compare-shield-boxes",
+    "other.shield_output > city.shield_output",
+    "other.shield_box > city.shield_box"
+  ],
+  [
+    "foreign-wonders-only-locally",
+    "out.wonder_rivals[wonder] |= 1 << other.owner;",
+    "if other.site.landmass == self.landmass { out.wonder_rivals[wonder] |= 1 << other.owner; }"
+  ],
+  [
+    "ignore-wonder-row-price",
+    "i32::from(input.wonders[wonder].cost) * input.totals.shield_row",
+    "i32::from(input.wonders[wonder].cost)"
+  ],
+  [
+    "count-homeless-in-local-units",
+    "out.homeless_settlers += 1;\n                    continue;",
+    "out.homeless_settlers += 1;"
+  ],
+  [
+    "read-low-settler-flag",
+    "unit.flags & 0x0200 != 0",
+    "unit.flags & 0x0002 != 0"
+  ],
+  [
+    "ignore-founder-at-hand",
+    "city.flags & 0x80040 == 0x80000",
+    "city.flags & 0x80000 != 0"
+  ],
+  [
+    "room-at-eight",
+    "i32::from(nearest > 8)",
+    "i32::from(nearest >= 8)"
+  ],
+  [
+    "ignore-flat-map",
+    "!self.input.flat_map && dx > width / 2",
+    "dx > width / 2"
+  ],
+  [
+    "notes-on-every-landmass",
+    "n.kind == 1 && n.landmass == self.landmass",
+    "n.kind == 1"
+  ],
+  [
+    "defenders-with-advisor",
+    "&& !input.recommendations.improvement",
+    ""
+  ],
+  [
+    "first-eligible-defender",
+    "input.unit_types.iter().enumerate().rev()",
+    "input.unit_types.iter().enumerate()"
+  ],
+  [
+    "allow-excluded-defender",
+    " && kind_rules.flags & 0x0100 == 0",
+    ""
+  ],
+  [
+    "barbarian-zero-is-unit",
+    "if production <= 0 {",
+    "if production < 0 {"
+  ],
+  [
+    "barbarian-upgrade-with-one-knower",
+    "knowers.count_ones() < 2",
+    "knowers.count_ones() < 1"
+  ],
+  [
+    "barbarian-upgrade-at-zero-difficulty",
+    "if input.difficulty == 0",
+    "if input.difficulty > 6"
+  ],
+  [
+    "remove-enemy-treaty-check",
+    "input.treaties[c] & 0x2000 != 0 && input.cities_on_landmass[c] == 0",
+    "input.cities_on_landmass[c] == 0"
+  ],
+  [
+    "every-transport-counts",
+    "stack.naval_attackers + stack.transports / 2",
+    "stack.naval_attackers + stack.transports"
+  ],
+  [
+    "same-palace-minimum-at-eight",
+    "input.owner_city_count >= 8",
+    "input.owner_city_count > 8"
+  ],
+  [
+    "serious-if-one-short",
+    "stack.defenders + 1 < wanted",
+    "stack.defenders < wanted"
+  ]
+]

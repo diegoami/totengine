@@ -1,0 +1,54 @@
+{
+  "probe": "tools/ai_odds_check.py",
+  "command": "python3 tools/ai_odds_check.py --check",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "source": "native probe",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "odds": "0x541425 (real = 0)",
+    "defender": "0x53fa30"
+  },
+  "contexts": 2000,
+  "counts": {
+    "land": 560,
+    "any": 260,
+    "city": 340,
+    "barbarian": 280,
+    "air": 160,
+    "sea": 100,
+    "missile": 150,
+    "port": 120,
+    "empty": 30
+  },
+  "vectors_sha256": "1522c5a51e03d0bc0ca6ffeeb25f7af3f2f0cb2b94238ec92965b4a7d6169bfc",
+  "replaced": {
+    "0x4792e5": "the plan-note clear, recorded",
+    "0x479afc": "the plan-note writer, recorded",
+    "0x5b11d0": "rand, counted: never drawn",
+    "presentation": [
+      "0x4029f0",
+      "0x41f4b8",
+      "0x41f704",
+      "0x45711a",
+      "0x467d19",
+      "0x4ede27",
+      "0x58fa3b",
+      "0x58fa59",
+      "0x58fa88"
+    ]
+  },
+  "answers": {
+    "0": 231,
+    "1..5": 533,
+    "6..1023": 1046,
+    "999": 30,
+    "1024": 160
+  },
+  "with_notes": 166,
+  "not_reached": [
+    "a stack that cannot defend (land units at sea)",
+    "the word 0x6031be (0 here)",
+    "obsolete wonders",
+    "other maps"
+  ]
+}

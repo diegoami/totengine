@@ -249,6 +249,9 @@ impl WorldState {
             }
             _ => {}
         }
+        if chooses_production {
+            self.buy_native_production(rules, index, &pre, rows);
+        }
         step.disbanded
             .extend(self.disband_city_units(rules, index, pre.output.shields, rows));
         let post = self.refresh_city_totals(rules, index, true)?;

@@ -4,6 +4,8 @@
   "policy": "original-units-1",
   "engine_version": "0.30.0",
   "setup": "seed 7, 40 x 30, 4 civilizations, 70 rounds",
+  "fighting_visits": 7,
+  "slice_12_refresh": "The native-derived city chooser and its wrapper replace the built-in production orders and carry production state in the replay fingerprint. The same 70-round setup now has seven fighting visits instead of two.",
   "rules": "crates/engine/tests/fixtures/campaign-rules.txt + builtin-settings.txt (authored)",
   "test": "native_ai::tests::a_small_campaign_matches_its_golden",
   "again": "totctl campaign RULES --policy original-units-1 --seed 7 --width 40 --height 30 --civs 4 --turns 70 --checkpoint OUT, with RULES the two files joined by a newline",

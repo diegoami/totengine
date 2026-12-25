@@ -867,6 +867,11 @@ policy identifier and checkpoint format are kept. Older transcripts of this
 experimental policy can fail deterministic replay. The `builtin-1` and
 `ai-v1` campaign outputs are checked separately.
 
+The 70-round experimental golden was regenerated because replay now applies
+the chooser and wrapper's city decisions and fingerprints their retained
+state. The same seed and Rules had seven fighting visits, up from two. The
+test still compares the complete checkpoint and asserts the exact fight count.
+
 The only refreshed scenario source pin is `crates/engine/src/turn.rs`, where
 the experimental round resets the production tracker. The compact inventory
 changes `baseline_sha256` and `full_report_sha256` only.

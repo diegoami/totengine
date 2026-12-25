@@ -5,6 +5,7 @@ use crate::ai_purchase::{
     Buyer, City, Item, Purchase, DEFENDER_LOST, FIRST_WONDER, NUCLEAR_MISSILE,
 };
 use crate::city_phase::CityTotals;
+use crate::founding::ROLE_SETTLE;
 use crate::movement::OCEAN_TERRAIN;
 use crate::original_production::wrapper::Production;
 use crate::strategy_tables::human_wonder_range;
@@ -12,6 +13,22 @@ use crate::WorldState;
 use tot_kit::Rules;
 
 impl WorldState {
+    /// `0x4c65dd` returns before the purchase and its defender-loss flag clear
+    /// when a size-one city holds a funded Settler at difficulty zero.
+    pub(crate) fn retained_size_one_settler(&self, rules: &Rules, index: usize, rows: i32) -> bool {
+        let city = &self.cities[index];
+        if self.difficulty != 0 || city.size != 1 {
+            return false;
+        }
+        let Ok(unit) = usize::try_from(city.building) else {
+            return false;
+        };
+        rules.unit_role(unit) == Some(ROLE_SETTLE)
+            && rules
+                .unit_cost(unit)
+                .is_some_and(|cost| i32::from(city.shield_box as i16) >= cost as i32 * rows)
+    }
+
     pub(crate) fn buy_native_production(
         &mut self,
         rules: &Rules,
@@ -257,5 +274,46 @@ mod tests {
         assert_eq!(world.cities[city].shield_box, 20);
         assert_eq!(world.treasury[usize::from(owner)], 112);
         assert_eq!(world.cities[city].flags & DEFENDER_LOST, 0);
+    }
+
+    #[test]
+    fn native_purchase_skips_a_funded_settler_held_at_size_one_on_chieftain() {
+        let (mut world, rules, owner, city) = setup();
+        world.apply_order(&rules, None, owner, Order::UnitAi);
+        let cost = world.shield_rows(&rules, owner) * rules.unit_cost(0).unwrap() as i32;
+        let stock = (cost + 10) as u16;
+        world.cities[city].building = 0;
+        world.cities[city].shield_box = stock;
+        world.cities[city].flags |= DEFENDER_LOST;
+        world.treasury[usize::from(owner)] = 128;
+        let mut higher_difficulty = world.clone();
+        world.difficulty = 0;
+        let choices = world.native_ai.as_ref().unwrap().tally.production_choices;
+        let mut baseline = world.clone();
+        baseline.native_ai = None;
+
+        let ordinary = baseline
+            .run_city_phase(&rules, city, &mut FoodRouteState::default())
+            .unwrap();
+        let experimental = world
+            .run_city_phase(&rules, city, &mut FoodRouteState::default())
+            .unwrap();
+
+        assert_eq!((ordinary.built, experimental.built), (None, None));
+        let held = &world.cities[city];
+        assert_eq!((held.size, held.building), (1, 0));
+        assert_eq!(held.flags & DEFENDER_LOST, DEFENDER_LOST);
+        assert_eq!(held.shield_box, baseline.cities[city].shield_box);
+        assert!(held.shield_box >= stock);
+        assert_eq!(world.treasury, baseline.treasury);
+        let tally = world.native_ai.as_ref().unwrap().tally;
+        assert_eq!(tally.production_choices, choices);
+        assert_eq!(tally.production_payments, 0);
+        assert_eq!(tally.production_gold_refunded, 0);
+
+        higher_difficulty
+            .run_city_phase(&rules, city, &mut FoodRouteState::default())
+            .unwrap();
+        assert_eq!(higher_difficulty.cities[city].flags & DEFENDER_LOST, 0);
     }
 }

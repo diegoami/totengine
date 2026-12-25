@@ -310,6 +310,16 @@ Proposed bar for the default (the switch is the owner's):
 10. **`ai_rest::SiteInputs::hut` stays one answer for the whole ring**, where the original asks each tile (`0x57093f`). The driver corrects the direction, tested with rings in which only some tiles have a village.
 11. Files the plan did not name: `ai_ferry/compose.rs`, `newgame.rs`, `movement.rs` (one line each for the new field), `examples/ai_policy_audit.rs`, `tests/generated_campaign.rs` (one arm each).
 
+**Slice E1b, merged** ([three-way numbers](../tracks/fragments/E1b.md)):
+
+1. **Slice E5's "restart" case does not arise in generated games:** 0 ends of a civ were asked for in 18,669 passes; `check_endings` is always first.
+2. **The original does not run the pass for dead civs** (*static*: `0x4745bf` tests the alive mask before `0x4725c8`), and nothing clears a dead civ's tables per landmass. Ours stay too until a new tribe's first turn.
+3. **`WorldState::capture_city`'s refresh (`capture.rs`) also counts every civ anew**, not only the round's close. City counts, population and cities per landmass are then current instead of each civ's own last
+   ones. `capture.rs` is not this track's; the marks are not touched there.
+4. **Notes are kept for a person's civ too**, with their ageing: the tables part counts founding notes among them. Nobody else reads them.
+5. **The hop of a paratrooper and a disbanding write the tile's unit bit.** `asking_live_units` now keeps a bit that the pass changed and puts back all others.
+6. E1's "known weakness: garrisons are never Fortified" is gone; "a village between two rivals" stays.
+
 ## Documents that disagree with the code
 
 * `docs/remote-handoff.md`, "Wiring prerequisites" and "Where the unit-AI chain stands", predate steps 75 to 117: the notes, air routine, tails and dispatcher are ported. It also asks for state "saved in the

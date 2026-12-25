@@ -164,7 +164,8 @@ The staged scenario rounds keep a pass without the city pollution (`run_civ_city
 **One step for every ordinary order** (track R): `WorldState::step_unit` is the step of every ordinary order (the original's rules, #803); `move_unit` and `move_unit_with_routes` keep the older rules for the staged scenario code only.
 
 **The original unit AI plays** as the experimental policy `original-units-1` (`engine::native_ai`, [decision 0010](docs/decisions/0010-unit-ai-wiring.md), slices E1 to E12): land fighters and defenders only, headless generated campaigns,
-never a default. `builtin-1` stays unchanged, and a test holds it to that. Before touching it: its turn-start strategy pass is ported whole (`engine::strategy_tables`, `engine::strategy_missions`) and **not called**;
+never a default. `builtin-1` stays unchanged, and a test holds it to that. Before touching it: its turn-start strategy pass (`engine::strategy_tables`, `engine::strategy_missions`) is called from `native_ai::strategy`: for a person's civ and the barbarians it gives tables and touches nothing else, and it
+disbands old units that nothing replaces until #119;
 its unit AI sees the whole world and nothing of that may reach an observation, an order result or a log line; and the tile's unit bit is not kept by ordinary moves, so the block answers it from the live units
 (`asking_live_units`).
 

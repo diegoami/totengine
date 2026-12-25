@@ -1,0 +1,43 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_wrapper_check.py --check docs/evidence",
+  "baseline_native_calls": 1374,
+  "baseline_model_differences": 0,
+  "directed_native_calls": 640,
+  "authored_native_chooser_calls": 160,
+  "replay_contexts": 1130,
+  "excluded_native_calls": {
+    "human-chooser": 44,
+    "space-race": 912,
+    "spaceship-production": 88
+  },
+  "outcomes": {
+    "abandoned-notice": 45,
+    "explicit": 809,
+    "following-city": 60,
+    "keep": 21,
+    "notice-flag-write": 318,
+    "started-notice": 105,
+    "supplied-chooser": 80,
+    "switched-notice": 75,
+    "true-chooser": 241,
+    "wonder-active-query": 175
+  },
+  "branch_ways": [
+    98,
+    106
+  ],
+  "uncovered_branch_ways": [
+    "434e23->434e58",
+    "4350c3->4350c9",
+    "435263->435269",
+    "435377->43537d",
+    "43541a->435420",
+    "4355d1->4355d7",
+    "43571e->435724",
+    "435782->4357b7"
+  ],
+  "vectors_sha256": "9720fc60f8c3476ccb92da7477dab7a9df4bb7e91320cb0b1615463d9c2df575",
+  "boundary": "The original wrapper writes the compared fields. Baseline and authored-chooser calls run the original chooser. Directed chooser replies are supplied. Presentation routines are recorded stubs. The Rust replay uses oracle chooser replies and wonder-ownership answers."
+}

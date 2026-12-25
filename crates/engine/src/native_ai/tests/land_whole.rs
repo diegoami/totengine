@@ -31,11 +31,27 @@ pub(in crate::native_ai) fn record_draw(low: i32, high: i32, value: i32) {
 }
 
 fn campaign_worlds(seed: u32, rules: &Rules) -> Vec<(WorldState, Vec<usize>)> {
+    let mut worlds = campaign_candidates(
+        seed,
+        rules,
+        (FIRST_ROUND..=LAST_ROUND).step_by(SNAPSHOT_INTERVAL),
+        WorldState::native_kind,
+    );
+    sample_slots(worlds.iter_mut().map(|(_, slots)| slots), PER_SEED);
+    worlds
+}
+
+pub(super) fn campaign_candidates(
+    seed: u32,
+    rules: &Rules,
+    rounds: impl IntoIterator<Item = u32>,
+    selects_type: fn(&Rules, u8) -> bool,
+) -> Vec<(WorldState, Vec<usize>)> {
     let mut config = config(seed);
     config.difficulty = ((seed - 1) % 6) as u8;
     let mut campaign = Campaign::with_policy(config, rules.clone(), AiPolicy::BuiltIn1).unwrap();
     let mut worlds = Vec::new();
-    for round in (FIRST_ROUND..=LAST_ROUND).step_by(SNAPSHOT_INTERVAL) {
+    for round in rounds {
         campaign.advance(round - campaign.rounds()).unwrap();
         if campaign.rounds() != round {
             break;
@@ -55,28 +71,29 @@ fn campaign_worlds(seed: u32, rules: &Rules) -> Vec<(WorldState, Vec<usize>)> {
                 u.owner != 0
                     && world.can_act(slot)
                     && world.map.terrain_at(u.x, u.y) != Some(10)
-                    && WorldState::native_kind(rules, u.type_id)
+                    && selects_type(rules, u.type_id)
             })
             .map(|(slot, _)| slot)
             .collect();
         worlds.push((world, slots));
     }
-    let candidates: usize = worlds.iter().map(|(_, slots)| slots.len()).sum();
-    assert!(
-        candidates >= PER_SEED,
-        "seed {seed}: {candidates} candidates"
-    );
+    worlds
+}
+
+pub(super) fn sample_slots<'a>(slots: impl Iterator<Item = &'a mut Vec<usize>>, count: usize) {
+    let slots: Vec<_> = slots.collect();
+    let candidates: usize = slots.iter().map(|slots| slots.len()).sum();
+    assert!(candidates >= count, "only {candidates} candidate slots");
     // Uniformly sample slots across the ordered snapshots before running either implementation.
     let mut index = 0;
-    let mut selected = (0..PER_SEED).map(|i| i * candidates / PER_SEED).peekable();
-    for (_, slots) in &mut worlds {
+    let mut selected = (0..count).map(|i| i * candidates / count).peekable();
+    for slots in slots {
         slots.retain(|_| {
             let keep = selected.next_if_eq(&index).is_some();
             index += 1;
             keep
         });
     }
-    worlds
 }
 
 fn memory(w: &WorldState, ai: &NativeAi, unit: usize) -> UnitMemory {
@@ -131,7 +148,7 @@ fn note_bytes(notes: &[crate::ai_ferry::AiSlot]) -> Vec<u8> {
 }
 
 // The export contains data overlays only. It goes to a scratch file and is never retained.
-fn overlay(out: &mut impl Write, address: u32, bytes: &[u8]) {
+pub(super) fn overlay(out: &mut impl Write, address: u32, bytes: &[u8]) {
     if !bytes.is_empty() {
         write!(out, "{address:x} ").unwrap();
         for byte in bytes {
@@ -154,7 +171,7 @@ impl Image {
     }
 }
 
-fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) {
+pub(super) fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) {
     let ai = w.native_ai.as_ref().unwrap();
     let map = &w.map;
     let tiles = map.terrain.len();
@@ -332,7 +349,7 @@ fn export_world(out: &mut impl Write, w: &WorldState, rules: &Rules) {
     overlay(out, 0x6076d2, &knowledge);
 }
 
-fn export_rules(out: &mut impl Write, rules: &Rules) {
+pub(super) fn export_rules(out: &mut impl Write, rules: &Rules) {
     let mut types = Image::new(40 * rules.unit_names().len());
     for slot in 0..rules.unit_names().len() {
         let base = 40 * slot;
@@ -474,18 +491,22 @@ fn export_land_whole_campaign_worlds() {
             }
             writeln!(out, "world {}", world.units.len()).unwrap();
             export_world(&mut out, &world, &rules);
-            for slot in slots {
-                writeln!(
-                    out,
-                    "unit {} {} {slot}",
-                    key(seed, &world, slot),
-                    world.units[slot].owner
-                )
-                .unwrap();
-            }
+            export_slots(&mut out, &world, seed, slots);
         }
     }
     out.flush().unwrap();
+}
+
+pub(super) fn export_slots(out: &mut impl Write, world: &WorldState, seed: u32, slots: Vec<usize>) {
+    for slot in slots {
+        writeln!(
+            out,
+            "unit {} {} {slot}",
+            key(seed, world, slot),
+            world.units[slot].owner
+        )
+        .unwrap();
+    }
 }
 
 #[test]

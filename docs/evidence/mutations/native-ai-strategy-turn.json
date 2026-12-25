@@ -1,0 +1,12 @@
+[
+ [
+  "the round's close counts everybody anew",
+  "        self.keep_own_counts(own);\n",
+  "        let _ = own;\n"
+ ],
+ [
+  "the counts are kept after the close's own",
+  "        let own = self.own_counts();\n        self.refresh_city_statistics();\n        self.refresh_landmass_flags(rules);\n",
+  "        self.refresh_city_statistics();\n        self.refresh_landmass_flags(rules);\n        let own = self.own_counts();\n"
+ ]
+]

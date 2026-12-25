@@ -1,0 +1,22 @@
+[
+ [
+  "the pass is not called",
+  "        self.strategy_pass(rules, civ);\n",
+  ""
+ ],
+ [
+  "the turn of the pass is not kept",
+  "        ai.tribes[c] = (mark, turn);\n        ai.civs",
+  "        ai.tribes[c] = (mark, turn.wrapping_sub(1));\n        ai.civs"
+ ],
+ [
+  "only its own civs' tables are in the fingerprint",
+  "        for (civ, t) in self.tables.iter().enumerate() {\n",
+  "        for (civ, t) in self.tables.iter().enumerate() {\n            if self.civs >> civ & 1 == 0 {\n                continue;\n            }\n"
+ ],
+ [
+  "the others' turn is not in the fingerprint",
+  "        out.extend(self.watched.to_le_bytes());\n",
+  ""
+ ]
+]

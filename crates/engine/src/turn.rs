@@ -70,8 +70,11 @@ impl WorldState {
         reset_movement: bool,
     ) -> TurnSummary {
         self.turn_begun = 0;
+        // The original counts a civ in its own strategy pass alone; the civs that had one keep it.
+        let own = self.own_counts();
         self.refresh_city_statistics();
         self.refresh_landmass_flags(rules);
+        self.keep_own_counts(own);
         sum.barbarian_arrivals = self.barbarian_arrivals(rules);
         // `0x4702fc`: the arrivals (`0x46e6cd`), the warming (`0x46fa3e`), the power ranking
         // (`0x46de84`), then the turn number; before turn 1 only the number.

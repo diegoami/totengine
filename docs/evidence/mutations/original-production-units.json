@@ -1,0 +1,562 @@
+[
+  [
+    "scope-network",
+    "if input.scope.network_game {",
+    "if input.scope.network_game && input.scope.several_maps {"
+  ],
+  [
+    "scope-multiple-maps",
+    "if input.scope.several_maps {",
+    "if input.scope.several_maps && input.scope.space_race {"
+  ],
+  [
+    "scope-space-race",
+    "if input.scope.space_race {",
+    "if input.scope.space_race && input.scope.network_game {"
+  ],
+  [
+    "military-ceiling-at-512",
+    "if input.military_units >= 512 {",
+    "if input.military_units > 512 {"
+  ],
+  [
+    "military-ceiling-earlier",
+    "if input.military_units >= 512 {",
+    "if input.military_units >= 511 {"
+  ],
+  [
+    "capitalization-only-if-no-choice",
+    "if choices.item == NO_CHOICE {",
+    "if choices.item != NO_CHOICE {"
+  ],
+  [
+    "capitalization-fallback-value",
+    "const CAPITALIZATION: i32 = -39;",
+    "const CAPITALIZATION: i32 = -38;"
+  ],
+  [
+    "skip-envoys",
+    "rule.role > 5 || !eligible(id)",
+    "rule.role > 6 || !eligible(id)"
+  ],
+  [
+    "honor-eligibility",
+    "rule.role > 5 || !eligible(id)",
+    "rule.role > 5 || (eligible(id) && id > 80)"
+  ],
+  [
+    "ascending-slot-order",
+    "input.types.iter().enumerate()",
+    "input.types.iter().enumerate().rev()"
+  ],
+  [
+    "global-score-ties-preserve-best",
+    "if score < choices.score ||",
+    "if score <= choices.score ||"
+  ],
+  [
+    "unit-score-ties-preserve-best",
+    "if score < choices.best_unit_score {",
+    "if score <= choices.best_unit_score {"
+  ],
+  [
+    "override-only-buildings",
+    "item < 0\n        && input.city.flags",
+    "item <= 999\n        && input.city.flags"
+  ],
+  [
+    "override-keep-disordered-buildings",
+    "input.city.flags & 1 == 0",
+    "input.city.flags & 1 != 0"
+  ],
+  [
+    "override-empty-defence",
+    "input.defence.shortage > 1",
+    "input.defence.shortage > 2"
+  ],
+  [
+    "override-serious-shortage-only",
+    "input.defence.serious_shortage != 0",
+    "input.defence.serious_shortage == 0"
+  ],
+  [
+    "override-classified-disorder",
+    "input.defence.mood < 2\n                && input.land.marks",
+    "input.defence.mood <= 2\n                && input.land.marks"
+  ],
+  [
+    "override-land-mark",
+    "input.defence.mood < 2\n                && input.land.marks & 0x10 != 0",
+    "input.defence.mood < 2\n                && input.land.marks & 0x10 == 0"
+  ],
+  [
+    "skip-type-42",
+    "if id == 42 ||",
+    "if id == 41 ||"
+  ],
+  [
+    "early-defender-government",
+    "id == 2 && input.government > 1",
+    "id == 2 && input.government > 2"
+  ],
+  [
+    "settler-food-gate",
+    "economy.food_surplus < economy.settler_food",
+    "economy.food_surplus <= economy.settler_food"
+  ],
+  [
+    "settler-already-supported",
+    "(economy.settlers != 0",
+    "(economy.settlers == 0"
+  ],
+  [
+    "settler-flagged-count",
+    "!= input.flagged_settlers",
+    "== input.flagged_settlers"
+  ],
+  [
+    "settler-queued-limit",
+    "+ i32::from(input.counts[1].local_queued)\n                    > 1",
+    "+ i32::from(input.counts[1].local_queued)\n                    > 2"
+  ],
+  [
+    "settler-minimum-city-size",
+    "if input.city.size < 2 {\n            return false;",
+    "if input.city.size < 3 {\n            return false;"
+  ],
+  [
+    "nuclear-attack-threshold",
+    "if rule.attack >= 99 &&",
+    "if rule.attack >= 100 &&"
+  ],
+  [
+    "nuclear-active-cap",
+    "count.global_active >= 4 ||",
+    "count.global_active >= 5 ||"
+  ],
+  [
+    "nuclear-queued-cap",
+    "count.global_queued >= 2)",
+    "count.global_queued >= 3)"
+  ],
+  [
+    "fighter-opponent-allowance",
+    ".sum::<i32>()\n            + 2;",
+    ".sum::<i32>()\n            + 1;"
+  ],
+  [
+    "fighter-cap-boundary",
+    "if own >= capacity",
+    "if own > capacity"
+  ],
+  [
+    "fighter-active-type-pair",
+    "let own = [27, 30]",
+    "let own = [27, 29]"
+  ],
+  [
+    "fighter-allied-type-already-present",
+    "|| input.opponent_air.treaty_bit_4",
+    "|| !input.opponent_air.treaty_bit_4"
+  ],
+  [
+    "fighter-allied-type-in-production",
+    "&& (count.global_active != 0 || count.global_queued != 0)",
+    "&& (count.global_active != 0 && count.global_queued != 0)"
+  ],
+  [
+    "human-type-2-replacement",
+    "2 => known.type_3,",
+    "2 => !known.type_3,"
+  ],
+  [
+    "human-type-4-replacement",
+    "4 => known.type_5,",
+    "4 => !known.type_5,"
+  ],
+  [
+    "human-type-15-replacements",
+    "15 => known.type_16 || known.type_17,",
+    "15 => known.type_16 && known.type_17,"
+  ],
+  [
+    "type-16-replacements",
+    "16 => !known.type_19 && !known.type_18,",
+    "16 => !known.type_19 || !known.type_18,"
+  ],
+  [
+    "type-17-replacement",
+    "17 => !known.type_19,",
+    "17 => known.type_19,"
+  ],
+  [
+    "land-count-weight",
+    "2 * i32::from(self.local_queued)",
+    "3 * i32::from(self.local_queued)"
+  ],
+  [
+    "nonland-count-weight",
+    "2 * i32::from(self.global_queued)",
+    "3 * i32::from(self.global_queued)"
+  ],
+  [
+    "fantasy-air-uses-local-count",
+    "input.game_variant == 2 && rule.domain == 1",
+    "input.game_variant == 1 && rule.domain == 1"
+  ],
+  [
+    "nonland-military-floor",
+    "if land.cities <= 1 { 4 } else { 8 }",
+    "if land.cities <= 1 { 5 } else { 9 }"
+  ],
+  [
+    "nonland-city-threshold",
+    "if land.cities <= 1 { 4 } else { 8 }",
+    "if land.cities < 1 { 4 } else { 8 }"
+  ],
+  [
+    "nonland-owner-army-divisor",
+    "i32::from(input.own_units) + 1",
+    "i32::from(input.own_units) + 2"
+  ],
+  [
+    "nonland-counter-type-discount",
+    "points - i32::from(input.opponent_air.type_41_active)",
+    "points + i32::from(input.opponent_air.type_41_active)"
+  ],
+  [
+    "nonland-counter-type-floor",
+    "i32::from(input.opponent_air.type_41_active)).max(0)",
+    "i32::from(input.opponent_air.type_41_active)).max(1)"
+  ],
+  [
+    "human-local-count-weight",
+    "points /= 2;\n        if matches!(id, 9 | 10 | 12)",
+    "points /= 3;\n        if matches!(id, 9 | 10 | 12)"
+  ],
+  [
+    "human-special-types",
+    "matches!(id, 9 | 10 | 12)",
+    "matches!(id, 8 | 10 | 12)"
+  ],
+  [
+    "local-count-pairs-4-and-5",
+    "points += input.counts[5].local_load();",
+    "points -= input.counts[5].local_load();"
+  ],
+  [
+    "local-count-pairs-18-and-19",
+    "id == 18 && input.leader.aggression >= 0",
+    "id == 18 && input.leader.aggression > 0"
+  ],
+  [
+    "local-count-pairs-19-and-18",
+    "id == 19 && input.leader.aggression < 0",
+    "id == 19 && input.leader.aggression <= 0"
+  ],
+  [
+    "zero-attack-policy-block",
+    "matches!(land.policy, 0 | 1)",
+    "matches!(land.policy, 2 | 3)"
+  ],
+  [
+    "zero-attack-land-capacity",
+    "(i32::from(land.tiles) + 199) / 200",
+    "(i32::from(land.tiles) + 99) / 100"
+  ],
+  [
+    "zero-attack-global-cap",
+    "|| count.global_active > 1 {",
+    "|| count.global_active > 0 {"
+  ],
+  [
+    "expansion-count-scaling",
+    "let mut bias = 1 - i32::from(input.leader.expansion);",
+    "let mut bias = 1 + i32::from(input.leader.expansion);"
+  ],
+  [
+    "expansion-offensive-count",
+    "if rule.role != 5 {\n            bias *= 2;",
+    "if rule.role == 5 {\n            bias *= 2;"
+  ],
+  [
+    "expansion-no-local-enemy-count",
+    "if land.enemy_without_local_city {\n            bias /= 2;",
+    "if !land.enemy_without_local_city {\n            bias /= 2;"
+  ],
+  [
+    "expansion-transport-advance-bias",
+    "if input.known.type_43 { 2 } else { 1 }",
+    "if input.known.type_43 { 1 } else { 2 }"
+  ],
+  [
+    "expansion-offensive-count-floor",
+    "(points - attack_bias).clamp(0, 99)",
+    "(points - attack_bias).clamp(1, 99)"
+  ],
+  [
+    "missile-adjusted-role",
+    "if rule.flags & 0x0100 != 0 {\n        0",
+    "if rule.flags & 0x0100 != 0 {\n        1"
+  ],
+  [
+    "defender-preference-exemption",
+    "shortage != 0 && (!input.human || !input.human_defence_preference)",
+    "shortage != 0 && (!input.human || input.human_defence_preference)"
+  ],
+  [
+    "defender-shortage-scale",
+    "points = 2 / i32::from(shortage);",
+    "points = 3 / i32::from(shortage);"
+  ],
+  [
+    "defender-shortage-negative-score",
+    "shortage == 2 && input.defence.mood < 2",
+    "shortage == 2 && input.defence.mood < 1"
+  ],
+  [
+    "nondefenders-blocked-by-empty-garrison",
+    "} else if shortage == 2 {",
+    "} else if shortage == 1 {"
+  ],
+  [
+    "unit-role-policy-multiplier",
+    "i16::from(input.land.policy) == i16::from(role)",
+    "i16::from(input.land.policy) != i16::from(role)"
+  ],
+  [
+    "type-9-land-flag",
+    "shortage != 0 || input.land.marks & 0x10 == 0",
+    "shortage != 0 || input.land.marks & 0x10 != 0"
+  ],
+  [
+    "sea-sentinel",
+    "if sea_number == 63",
+    "if sea_number == 62"
+  ],
+  [
+    "sea-city-flag",
+    "|| input.city.flags & 0x80 == 0",
+    "|| input.city.flags & 0x80 != 0"
+  ],
+  [
+    "sea-id-zero",
+    "|| sea_number == 0",
+    "|| sea_number == 2"
+  ],
+  [
+    "sea-needs-two-shores",
+    "input.sea.touches_landmasses < 2",
+    "input.sea.touches_landmasses < 3"
+  ],
+  [
+    "sea-size-48",
+    "input.sea.tiles < 48",
+    "input.sea.tiles < 49"
+  ],
+  [
+    "sea-size-does-not-exempt-transports",
+    "&& (role == 4 || input.sea.tiles < 48)",
+    "&& (role != 4 || input.sea.tiles < 48)"
+  ],
+  [
+    "transport-expansion-score",
+    "4 => points = points.wrapping_mul(3) / 2,",
+    "4 => points = points.wrapping_mul(4) / 2,"
+  ],
+  [
+    "transport-defensive-policy",
+    "1 => return None,",
+    "0 => return None,"
+  ],
+  [
+    "transport-already-present",
+    "_ if input.counts[id].global_active != 0 => return None,",
+    "_ if input.counts[id].global_active == 0 => return None,"
+  ],
+  [
+    "transport-type-43-exception",
+    "_ if id != 43 =>",
+    "_ if id == 43 =>"
+  ],
+  [
+    "settler-preference-trait-switch",
+    "(i32::from(input.government) + 1) / 2 <= present",
+    "(i32::from(input.government) + 1) / 2 < present"
+  ],
+  [
+    "settler-granary-or-pyramids",
+    "input.city.has(3) || input.city.pyramids_active",
+    "input.city.has(3) && input.city.pyramids_active"
+  ],
+  [
+    "settler-room-bias",
+    "(base_cost - trait_value).wrapping_sub(input.land.room_for_founder)",
+    "(base_cost - trait_value).wrapping_add(input.land.room_for_founder)"
+  ],
+  [
+    "settler-cumulative-weight",
+    "(settlers * (settlers + 1) / 2) as i32",
+    "(settlers * (settlers - 1) / 2) as i32"
+  ],
+  [
+    "settler-small-city-weight",
+    "if input.city.size < 4 { 16 } else { 8 }",
+    "if input.city.size < 3 { 16 } else { 8 }"
+  ],
+  [
+    "settler-no-surplus-discount",
+    "present == 0 && input.economy.food_surplus == input.economy.settler_food",
+    "present == 0 && input.economy.food_surplus > input.economy.settler_food"
+  ],
+  [
+    "settler-shortage-discount-gate",
+    "if input.defence.shortage >= 2 {",
+    "if input.defence.shortage >= 1 {"
+  ],
+  [
+    "settler-no-queued-discount",
+    "if count.local_queued == 0 {",
+    "if count.local_queued != 0 {"
+  ],
+  [
+    "settler-advanced-government-threshold",
+    "((cities - 1).clamp(1, 6), cities / 4)",
+    "((cities - 1).clamp(1, 6), cities / 3)"
+  ],
+  [
+    "settler-middle-government-threshold",
+    "((cities / 2).clamp(1, 3), cities / 5)",
+    "((cities / 2).clamp(1, 3), cities / 4)"
+  ],
+  [
+    "settler-existing-local-cities",
+    "cities < target",
+    "cities <= target"
+  ],
+  [
+    "nonsettler-preprice-scaling",
+    "points.wrapping_mul(16)",
+    "points.wrapping_mul(8)"
+  ],
+  [
+    "price-zero-for-unarmed",
+    "return Ok(0);",
+    "return Ok(1);"
+  ],
+  [
+    "price-combat-option",
+    "if input.combat_option {",
+    "if !input.combat_option {"
+  ],
+  [
+    "price-quality-cap",
+    "i32::from(rule.firepower)).clamp(2, 4)",
+    "i32::from(rule.firepower)).clamp(2, 5)"
+  ],
+  [
+    "price-extra-strength-flag",
+    "rule.flags & 0x0400 != 0",
+    "rule.flags & 0x0800 != 0"
+  ],
+  [
+    "price-type-9-bonus",
+    "+ i32::from(id == 9);",
+    "+ i32::from(id == 8);"
+  ],
+  [
+    "price-move-scale",
+    "/ i32::from(input.movement_multiplier.get()) + 1",
+    "/ i32::from(input.movement_multiplier.get()) + 2"
+  ],
+  [
+    "price-cost-plus-two",
+    ".wrapping_mul(i32::from(rule.cost) + 2)",
+    ".wrapping_mul(i32::from(rule.cost) + 1)"
+  ],
+  [
+    "price-strength-divisor",
+    ".checked_div(strength * speed / 2)",
+    ".checked_div(strength * speed)"
+  ],
+  [
+    "finish-naval-game-flag",
+    "if input.naval_game_flag {",
+    "if !input.naval_game_flag {"
+  ],
+  [
+    "finish-positive-naval-expansion",
+    "input.land.policy == 4 && points > 0",
+    "input.land.policy == 4 && points <= 0"
+  ],
+  [
+    "finish-port-facility",
+    "if input.city.has(34) {",
+    "if !input.city.has(34) {"
+  ],
+  [
+    "finish-air-expense",
+    "if domain == 1 {\n        points = points.wrapping_mul(2);",
+    "if domain == 1 {\n        points = points.wrapping_mul(3);"
+  ],
+  [
+    "finish-airport-discount",
+    "if input.city.has(32) {",
+    "if !input.city.has(32) {"
+  ],
+  [
+    "finish-defender-notes",
+    "input.defence.defender_notes.wrapping_add(1) >> 1",
+    "input.defence.defender_notes >> 1"
+  ],
+  [
+    "finish-own-unit-120-threshold",
+    "if input.own_units >= 120 {",
+    "if input.own_units > 120 {"
+  ],
+  [
+    "finish-no-support-if-shorthanded",
+    "if input.defence.shortage == 0 {\n        points = account_for_support",
+    "if input.defence.shortage <= 1 {\n        points = account_for_support"
+  ],
+  [
+    "finish-human-defender-preference",
+    "if role == 1 && input.human && input.human_defence_preference",
+    "if role == 1 && input.human && !input.human_defence_preference"
+  ],
+  [
+    "support-wartime-coefficient",
+    "(3 - i32::from(input.land.at_war))",
+    "(3 + i32::from(input.land.at_war))"
+  ],
+  [
+    "support-upkeep-offset",
+    "economy.support.wrapping_add(1)",
+    "economy.support"
+  ],
+  [
+    "support-settlers-without-home",
+    ".wrapping_sub(input.homeless_settlers)",
+    ".wrapping_add(input.homeless_settlers)"
+  ],
+  [
+    "support-settler-small-city",
+    "i32::from(input.city.size) <= 3 - expansion",
+    "i32::from(input.city.size) <= 4 - expansion"
+  ],
+  [
+    "support-settler-capacity",
+    ".wrapping_add(i32::from(expansion >= 0))",
+    ".wrapping_add(i32::from(expansion < 0))"
+  ],
+  [
+    "support-civilization-flag",
+    "else if !input.civ_support_flag",
+    "else if input.civ_support_flag"
+  ],
+  [
+    "support-peacetime-capacity",
+    "economy.shields <= economy.supported_units",
+    "economy.shields < economy.supported_units"
+  ]
+]

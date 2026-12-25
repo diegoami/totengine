@@ -1,0 +1,57 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_units_check.py --check docs/evidence",
+  "contexts": 1536,
+  "scored_candidates": 15807,
+  "outcomes": {
+    "capitalization": 16,
+    "ceiling": 32,
+    "changed-best-unit": 1073,
+    "changed-choice": 1138,
+    "defence-override": 67
+  },
+  "branch_ways_total": [
+    298,
+    302
+  ],
+  "branch_ways_by_seam": {
+    "484a01..484f3b": [
+      68,
+      68
+    ],
+    "484f3b..4853f1": [
+      58,
+      58
+    ],
+    "4853f1..48566c": [
+      52,
+      54
+    ],
+    "48566c..485aa5": [
+      47,
+      48
+    ],
+    "485aa5..485be9": [
+      10,
+      10
+    ],
+    "485be9..485f02": [
+      47,
+      48
+    ],
+    "485f02..485fba": [
+      16,
+      16
+    ]
+  },
+  "uncovered_branch_ways": [
+    "48556b->485571",
+    "4855d1->4855d7",
+    "4857fc->485802",
+    "485d14->485ec5"
+  ],
+  "writes_outside_stack": [],
+  "vectors_sha256": "02d5975ee2f31513aa0c07fe5e21da2aaeb7108f8c41ac469310b87d153225f4",
+  "boundary": "Author-created single-map worlds with original recalculation and optional seam controls. Unit eligibility and the other original scoring callees run unmodified. The replay supplies their native answers and the caller's census, choice and situation fields."
+}

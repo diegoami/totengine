@@ -398,6 +398,39 @@ On wide windows the messages join as their own column:
 
 ![ToTEngine today — the city window: floating stone panels over the map, with city resources top left, build at the left, the radius map in the middle, the title and information pane at the right, food storage bottom right and the citizen strip along the bottom](manual/screenshots/city-window.png)
 
+### Pollution and global warming
+
+Your cities can pollute the land around them. Rivals played by the computer
+never do, as in the original.
+
+- **What pollutes.** Each turn a city with heavy industry or many people may
+  pollute one land square around it. More than 20 shields a turn, counted before
+  waste, starts the risk. So does size, once you know Industrialization,
+  Automobile, Mass Production or Plastics. The more advances you have and
+  the higher the difficulty, the greater the chance.
+- **How to prevent it.** A Recycling Center counts a third of the shields; a
+  Hydro Plant, a Nuclear Plant or Hoover Dam counts half; a Solar Plant
+  removes the shields' part altogether. Mass Transit removes the part of
+  the people. Sanitation and Environmentalism lower that part.
+- **How to clean it.** Move Settlers or Engineers onto the polluted square and
+  press **P**. A polluted square yields less until it is clean.
+- **Meltdowns.** A Nuclear Plant in a city **in disorder** can melt down until
+  you know Fusion Power: one chance in six each turn at the easiest
+  level, a certainty at the hardest. The plant is lost, the city and any city
+  next to it lose half their people, and the land around is polluted and may lose
+  its railroads, mines and irrigation. Restore order, or sell the plant.
+- **Global warming.** While much land stays polluted, the world slowly
+  warms. After a warning, coasts turn to swamp and jungle and lose their
+  irrigation and mines, and some other land dries out. It happens again and
+  again until enough is cleaned. Solar Plants, anyone's, slow it down.
+
+Pollution near a city is one line in **World > Messages**. A meltdown, the
+warning and the warming itself also open a **Newspaper** box, one a turn at
+most; if more than three plants melt down at once, the box says how many
+more there are. The words come from your installation's `Game.txt`.
+Some scenarios switch pollution off. A few saved games that resume the original's own
+round do not pollute at all.
+
 ### Your civilization
 
 - **Research** (Advisors menu) opens the required research choice when a

@@ -2808,3 +2808,71 @@ fn victory_retiring_before_any_order_replays_the_turn_start() {
     assert_eq!(replayed.world.units[slot].orders, 2);
     assert_eq!(replayed.world.checksum(), s.game.world.checksum());
 }
+
+/// #23: only the person's own cities and the world's warming are told, in the turn's order, and
+/// pollution on a tile the civ has not seen is not.
+#[test]
+fn pollution_notices_tell_only_what_the_person_can_see() {
+    use crate::pollution::{CityPollution, MapWarming, Meltdown};
+    let mut s = session(1);
+    let template = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
+    s.game.world.cities = (0..5)
+        .map(|k| {
+            let mut c = template.clone();
+            (c.city_id, c.map_id, c.owner) = (k + 1, 0, if k == 3 { 2 } else { 1 });
+            c
+        })
+        .collect();
+    let polluted = |notice| CityPollution {
+        polluted: Some((4, 4)),
+        seen: notice,
+        notice,
+        counted: 1,
+        ..Default::default()
+    };
+    let melted = CityPollution {
+        meltdown: Some(Meltdown {
+            seen: true,
+            notice: true,
+            cities_hit: vec![],
+        }),
+        ..polluted(true)
+    };
+    let step = |map, feared, warmed| MapWarming {
+        map,
+        feared,
+        warmed,
+    };
+    s.record_turn_notices(true, |_| crate::turn::TurnSummary {
+        discoveries: vec![(1, 3), (2, 4)],
+        pollution: vec![
+            (4, melted.clone()),
+            (3, melted.clone()),  // another civ's
+            (2, polluted(false)), // unseen
+            (0, polluted(true)),
+        ],
+        warming: vec![step(0, false, Some(2)), step(1, true, Some(0))],
+        ..Default::default()
+    });
+    assert_eq!(
+        s.view().notices,
+        [
+            Notice::Discovery(3),
+            Notice::Pollution(4),
+            Notice::Meltdown(4),
+            Notice::Pollution(0),
+            Notice::Warmed,
+        ]
+    );
+    s.record_turn_notices(true, |_| crate::turn::TurnSummary {
+        warming: vec![step(0, true, None)],
+        ..Default::default()
+    });
+    assert_eq!(s.notices, [Notice::WarmingFeared]);
+    s.record_turn_notices(true, |_| crate::turn::TurnSummary {
+        pollution: vec![(3, melted), (2, polluted(false))],
+        warming: vec![step(0, false, None), step(1, true, Some(0))],
+        ..Default::default()
+    });
+    assert!(s.notices.is_empty());
+}

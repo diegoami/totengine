@@ -1045,6 +1045,40 @@ mod tests {
         tests::assert_zone_box(&client, at, unit, line);
     }
 
+    /// #23: Ctrl+N, Enter and Escape as SDL sends them end a polluted turn, show its one news
+    /// box and close it.
+    #[test]
+    fn sdl_keys_end_a_polluted_turn_and_show_its_news() {
+        use super::super::tests;
+        let f = tests::Fixture::new();
+        let mut client = f.client();
+        tests::start(&mut client);
+        tests::dirty_scene(&mut client, 16);
+        let turn = client.view().unwrap().observation.turn;
+        let press = |client: &mut Client, id: u64, code: Keycode, ctrl: bool| {
+            let key = key(code, false, ctrl).unwrap();
+            let batch = InputBatch::new(client);
+            let _ = batch.submit(client, id, batch.revision, Input::Key { key });
+        };
+        press(&mut client, 9100, Keycode::N, true);
+        for id in 9101..11000 {
+            let turned = client.view().unwrap().observation.turn > turn;
+            if turned && client.modal.is_some() {
+                break;
+            }
+            if client.modal.is_some() {
+                press(&mut client, id, Keycode::Return, false);
+            } else {
+                let batch = InputBatch::new(&client);
+                let _ = batch.submit(&mut client, id, batch.revision, Input::Tick);
+            }
+        }
+        let news = tests::news_box(&client);
+        assert_eq!(news[0], "The Nuclear Plant in Athena has melted down.");
+        press(&mut client, 11001, Keycode::Escape, false);
+        assert!(client.modal.is_none(), "{}", client.status);
+    }
+
     #[test]
     fn stale_city_gesture_halves_and_newer_intent_cannot_repair_a_batch() {
         use super::super::{tests, Action};

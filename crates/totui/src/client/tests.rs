@@ -11379,3 +11379,154 @@ mod new_game {
         assert!(has_text(&c, "Her title"), "{}", c.status);
     }
 }
+
+/// #23: a world one round from trouble. The human's one city, "Athena", stands on grassland with
+/// a Nuclear Plant, too many people to keep content, and every advance but Environmentalism,
+/// Fusion Power and Sanitation; the warming pressure is `pressure`, with polluted land far away.
+pub(super) fn dirty_scene(c: &mut Client, pressure: i8) {
+    founding(c);
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let human = w.human_mask.trailing_zeros() as usize;
+            w.difficulty = 5;
+            w.techs[human] = [0xff; 13];
+            for lacking in [26, 32, 74] {
+                w.techs[human][lacking / 8] &= !(1 << (lacking % 8));
+            }
+            w.techs[human][12] = 0;
+            w.research[human].acquired = 100;
+            let city = &mut w.cities[0];
+            (city.size, city.food_box) = (20, 0);
+            city.buildings = [0; 5];
+            city.buildings[2] = 1 << (21 - 16);
+            let (x, y) = (i32::from(city.x), i32::from(city.y));
+            let width = 2 * w.map.stored_w as i32;
+            for dy in -4..=4 {
+                for dx in -4..=4 {
+                    let at = ((x + dx).rem_euclid(width) as u16, (y + dy) as u16);
+                    if (dx + dy) % 2 != 0 || y + dy < 0 {
+                        continue;
+                    }
+                    if let Some(i) = w.map.stored_index(at.0, at.1) {
+                        w.map.terrain[i] = 2;
+                        w.map.visible[i] |= 1 << human;
+                    }
+                }
+            }
+            w.warming.live.polluted = 100;
+            w.warming.live.pressure = pressure;
+        });
+    c.refresh();
+}
+
+/// Ends the turn and plays to the next, up to the first box that is not a choice.
+pub(super) fn dirty_turn(c: &mut Client) {
+    let turn = c.view().unwrap().observation.turn;
+    key(c, "Ctrl+n");
+    if matches!(c.modal, Some(Modal::Confirm { .. })) {
+        key(c, "Enter");
+    }
+    ready(c);
+    research(c);
+    assert_eq!(c.view().unwrap().observation.turn, turn + 1, "{}", c.status);
+}
+
+pub(super) fn news_box(c: &Client) -> Vec<String> {
+    match &c.modal {
+        Some(Modal::Notice { title, lines }) => {
+            assert_eq!(*title, "Newspaper");
+            let drawn = texts_of(c);
+            assert!(lines.iter().all(|l| drawn.contains(l)), "{drawn:?}");
+            lines.clone()
+        }
+        _ => panic!("the news box opens: {} {:?}", c.status, c.notice_log),
+    }
+}
+
+fn log_lines(c: &Client) -> Vec<&str> {
+    c.notice_log.iter().map(|(_, l)| l.as_str()).collect()
+}
+
+/// #23: the turn's pollution, meltdown and warming are logged in the turn's order, and one box
+/// tells of the last two.
+#[test]
+fn a_polluted_turn_opens_one_box_and_logs_every_notice_in_order() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    dirty_scene(&mut c, 16);
+    dirty_turn(&mut c);
+    let ours = [
+        "The land near Athena is polluted.",
+        "The Nuclear Plant in Athena has melted down.",
+        "The world has warmed: coasts turn to swamp and jungle, other land dries out.",
+    ];
+    let lines = log_lines(&c);
+    let told: Vec<&str> = lines.iter().copied().filter(|l| ours.contains(l)).collect();
+    assert_eq!(told, ours, "{lines:?}");
+    let shown = news_box(&c).join(" ");
+    assert_eq!(shown, ours[1..].join(" "));
+    let logged = c.notice_log.len();
+    let before = c.checkpoint().unwrap();
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none(), "one box a turn");
+    key(&mut c, "c");
+    assert_eq!(c.notice_log.len(), logged, "a turn is logged once");
+    assert_eq!(c.checkpoint().unwrap(), before, "presentation only");
+    assert!(c.modal.is_none());
+}
+
+/// The warning before the world warms, in the words of the player's `Game.txt`.
+#[test]
+fn the_pollution_notices_read_the_installs_words() {
+    let f = Fixture::new();
+    fs::write(
+        f.rules_root().join("Original/Game.txt"),
+        "@POLLUTION\n@title=Adviser\nSmoke at %STRING0.\n\n@CHERNOBYL\n@title=News\nBoom in %STRING0!\nOh dear!\n\n\
+         @FEARWARMING\n@width=320\n@title=News\nIt gets hot.\n\n@GLOBALWARMING\nIt is hot.\n\n"
+            .replace("\\\n", "\n"),
+    )
+    .unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    dirty_scene(&mut c, 11);
+    dirty_turn(&mut c);
+    assert_eq!(news_box(&c), ["Boom in Athena! Oh dear!", "It gets hot."]);
+    let lines = log_lines(&c);
+    assert!(lines.contains(&"Smoke at Athena."), "{lines:?}");
+    assert!(!lines.contains(&"It is hot."), "{lines:?}");
+}
+
+/// Many reports in one turn make one short box; the log has every one, and pollution alone opens
+/// no box at all.
+#[test]
+fn many_pollution_notices_never_bury_the_player() {
+    use engine::human::Notice;
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let mut v = c.view().unwrap();
+    v.notices = (0..40).map(Notice::Pollution).collect();
+    assert_eq!(c.pollution_news(&v).len(), 40);
+    c.open_news(&v);
+    assert!(c.modal.is_none(), "the log is enough for pollution");
+    v.notices.extend((0..9).map(Notice::Meltdown));
+    v.notices.push(Notice::Warmed);
+    assert_eq!(c.pollution_news(&v).len(), 50);
+    c.city_open = true;
+    c.open_news(&v);
+    assert!(c.modal.is_none(), "the city window comes first");
+    c.city_open = false;
+    c.open_news(&v);
+    let shown = news_box(&c);
+    assert!(shown.len() <= 6, "{shown:?}");
+    assert_eq!(shown[0], "The Nuclear Plant in Athena has melted down.");
+    assert_eq!(shown[3], "6 more meltdowns: see World > Messages.");
+    key(&mut c, "Escape");
+    c.open_news(&v);
+    assert!(c.modal.is_none(), "told once");
+}

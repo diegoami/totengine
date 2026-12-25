@@ -142,6 +142,53 @@ impl WorldState {
         Ok(idx)
     }
 
+    /// Convert a ready land settler into a citizen. The receiving city uses
+    /// its ordinary growth limits and assigns the new citizen immediately.
+    pub(crate) fn join_city(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        city: usize,
+    ) -> Result<(), &'static str> {
+        let u = self
+            .units
+            .get(unit)
+            .filter(|u| u.id != 0 && u.owner == civ)
+            .ok_or("not your unit")?;
+        let kind = usize::from(u.type_id);
+        if rules.unit_role(kind) != Some(ROLE_SETTLE) || rules.unit_domain(kind) != Some(0) {
+            return Err("not a land settler");
+        }
+        if u.moves_left == 0
+            || u.carrier.is_some()
+            || u.orders == crate::unit_orders::SENTRY
+            || crate::terrain_work::is_job(u.orders)
+        {
+            return Err("settler is not ready");
+        }
+        let target = self
+            .cities
+            .get(city)
+            .filter(|c| c.city_id != 0 && c.map_id == 0 && c.owner & 15 == u16::from(civ))
+            .ok_or("not your city")?;
+        if (u.x, u.y) != (target.x, target.y) {
+            return Err("settler is not in this city");
+        }
+        if target.size >= i8::MAX as u16
+            || self
+                .city_growth_context(rules, city)
+                .is_some_and(|growth| growth.blocking_improvement().is_some())
+        {
+            return Err("city cannot grow");
+        }
+        self.remove_land_unit(unit);
+        self.cities[city].size += 1;
+        self.cities[city].flags |= CITY_REFRESH;
+        self.refresh_city_totals(rules, city, false);
+        Ok(())
+    }
+
     /// Shared city creation for settlers and hut tribes. Creating a city
     /// does not itself consume a unit (`0x54af76` calls `0x432810`).
     pub(crate) fn available_city_slot(&self) -> Option<usize> {

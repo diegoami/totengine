@@ -31,6 +31,7 @@ impl BuiltInAi {
         for u in obs.units.iter().filter(|u| {
             u.owner == obs.civ
                 && u.moves_left > 0
+                && !self.manages_settler(u.type_id)
                 && self.paratroopers.get(usize::from(u.type_id)) == Some(&true)
         }) {
             let from = (u.x, u.y);
@@ -91,7 +92,11 @@ impl BuiltInAi {
         for u in obs
             .units
             .iter()
-            .filter(|u| u.owner == obs.civ && (1..=ONE_MOVE).contains(&u.moves_left))
+            .filter(|u| {
+                u.owner == obs.civ
+                    && (1..=ONE_MOVE).contains(&u.moves_left)
+                    && !self.manages_settler(u.type_id)
+            })
             .cloned()
             .collect::<Vec<_>>()
         {

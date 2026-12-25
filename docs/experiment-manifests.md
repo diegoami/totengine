@@ -100,6 +100,14 @@ Each run is exactly the corresponding `totctl campaign` invocation. For example,
 `totctl campaign Rules.txt --policy ai-v1 --seed 3 --difficulty 4 --width 40 --height 30 --turns 100`,
 which the tests check.
 
+Use `"policies": {"default": "settler-1"}` to test the settlement planner,
+or run `totctl campaign Rules.txt --policy settler-1 --seed 3 --turns 120`.
+The planner scores reachable, explored land using the site's food, shields,
+nearby tiles and travel distance. It can found a city, join a small own city
+with room to grow, or improve nearby land with roads, irrigation, mines and
+pollution cleanup. It issues ordinary replayable orders and delegates
+production, research and other units to the built-in opponent.
+
 ## Batches: resume, compare, report
 
 ```sh

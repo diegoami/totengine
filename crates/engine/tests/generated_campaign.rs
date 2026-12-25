@@ -180,11 +180,13 @@ fn nightly_generated_campaigns_resume_and_replay_across_seeds() {
             let config = configured(seed);
             let rules = || match policy {
                 AiPolicy::AiV1 => tot_kit::parse_rules(RULES),
-                AiPolicy::BuiltIn1 | AiPolicy::OriginalUnits1 => tot_kit::parse_rules(&format!(
-                    "{}\n{}",
-                    RULES,
-                    include_str!("fixtures/builtin-settings.txt")
-                )),
+                AiPolicy::BuiltIn1 | AiPolicy::Settler1 | AiPolicy::OriginalUnits1 => {
+                    tot_kit::parse_rules(&format!(
+                        "{}\n{}",
+                        RULES,
+                        include_str!("fixtures/builtin-settings.txt")
+                    ))
+                }
             };
             let mut uninterrupted = Campaign::with_policy(config, rules(), policy).unwrap();
             uninterrupted.advance(100).unwrap();

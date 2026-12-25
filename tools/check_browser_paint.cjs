@@ -121,6 +121,21 @@ async function expectClicks(page, host, types) {
     await page.locator("#error").textContent());
 }
 
+async function holdFocus(page, host) {
+  await page.evaluate(() => { dispatchEvent(new Event("blur")); });
+  await page.waitForFunction(() => !busy);
+  const held = gate(), post = host.post;
+  host.post = async (body) => {
+    if (body.input.type === "focus" && body.input.focused) await held.wait;
+    return post(body);
+  };
+  const started = page.waitForRequest((request) => request.url().endsWith("/input") &&
+    request.postDataJSON()?.input?.type === "focus" && request.postDataJSON().input.focused);
+  await page.evaluate(() => { dispatchEvent(new Event("focus")); });
+  await started;
+  return held;
+}
+
 // An open name dialog on a host that, like the real one, draws the text it
 // holds and the focused button, and closes on Enter.
 async function dialog(browser, value = "") {
@@ -327,10 +342,30 @@ const cases = {
   // what the player sees decides (#498 follow-up).
   async "the click that focuses the window is sent"(browser) {
     const { page, host } = await same(browser);
-    await page.evaluate(() => { dispatchEvent(new Event("blur")); });
-    await settle(page);
-    await press(page, () => page.evaluate(() => { dispatchEvent(new Event("focus")); }));
+    const held = await holdFocus(page, host);
+    let sent;
+    try {
+      await page.mouse.click(54, 24);
+      assert.deepEqual(gameplay(host), []);
+      sent = page.waitForRequest((request) => request.url().endsWith("/input") &&
+        request.postDataJSON()?.input?.type === "click", { timeout: 5000 });
+    } finally { held.open(); }
+    await sent;
     await expectClicks(page, host, ["click"]);
+  },
+
+  async "a focus click is discarded if the picture changes or focus is lost"(browser) {
+    for (const change of ["picture", "blur"]) {
+      const { page, host } = await same(browser);
+      const held = await holdFocus(page, host);
+      try {
+        await page.mouse.click(54, 24);
+        if (change === "picture") host.state = frame(host.state.revision + 1, "Different action");
+        else await page.evaluate(() => { dispatchEvent(new Event("blur")); });
+      } finally { held.open(); }
+      await page.waitForFunction(() => !busy && pendingFocus === null);
+      await expectClicks(page, host, []);
+    }
   },
 
   async "a double click right after focus opens"(browser) {
@@ -352,12 +387,15 @@ const cases = {
 
   async "a press survives a poll with an identical picture"(browser) {
     const { page, host } = await same(browser);
-    await press(page, async () => {
-      host.state = { ...host.state, revision: host.state.revision + 1 };
-      // The poll's own call, at once: waiting for its timer would hold the
-      // button long enough to make this a drag.
-      await page.evaluate(() => refresh());
-    });
+    // Keep the physical click below the drag threshold even on a slow runner.
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
+    try {
+      await press(page, async () => {
+        host.state = { ...host.state, revision: host.state.revision + 1 };
+        await page.evaluate(() => refresh());
+      });
+    } finally { await page.clock.resume(); }
     await expectClicks(page, host, ["click"]);
   },
 

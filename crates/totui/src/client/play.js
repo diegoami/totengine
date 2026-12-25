@@ -11,6 +11,10 @@ let frame = null,
   editPending = false,
   pendingKey = null,
   pendingFocus = null,
+  pendingFocusEpoch = null,
+  focusEpoch = 0,
+  focusAwaiting = null,
+  pendingFocusClick = null,
   pendingDoubleClick = null,
   inFlight = null,
   lastClick = null,
@@ -316,7 +320,7 @@ function shownText() {
 }
 // Inputs that do not depend on what is on screen.
 const UNSEEN_OK = ["focus", "display", "tick"];
-async function send(input, requestId = id()) {
+async function send(input, requestId = id(), focusRequest = null) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
   // Locally rejected input is still newer intent. It must cancel an older
@@ -327,6 +331,7 @@ async function send(input, requestId = id()) {
   }
   // So does a newer key or click for a queued key.
   if (["key", "click", "drag", "double_click"].includes(input.type)) pendingKey = null;
+  if (["key", "click", "drag", "double_click", "edit", "wheel"].includes(input.type)) pendingFocusClick = null;
   // The second press of a double click belongs to the click in flight; the
   // host checks that gesture against the screen of the first press.
   const secondPress = input.type === "double_click" && busy && inFlight?.id === input.first_click;
@@ -339,8 +344,17 @@ async function send(input, requestId = id()) {
     if (input.type !== "wheel") showError("The screen is still loading; wait for it, then try again", true);
     return;
   }
+  // The press that focuses the window can finish before the host acknowledges
+  // focus. Remember its painted picture and send it only after that acknowledgement.
+  if (input.type === "click" && focusAwaiting !== null && (!busy || inFlight?.input.type === "focus")) {
+    pendingFocusClick = { input, requestId, seen: picture(paintedFrame), text: shownText() };
+    return;
+  }
   if (busy) {
-    if (input.type === "focus") pendingFocus = input.focused;
+    if (input.type === "focus") {
+      pendingFocus = input.focused;
+      pendingFocusEpoch = focusRequest;
+    }
     else if (input.type === "double_click" && inFlight?.id === input.first_click && inFlight.input.type === "click")
       // Keep the first second-click attempt, even if invalid. A third event
       // cannot repair its coordinates before shared validation consumes it.
@@ -367,6 +381,7 @@ async function send(input, requestId = id()) {
   const request = { revision: seen.revision, id: requestId, input };
   inFlight = request;
   let receivedFrame = false;
+  let focusAccepted = false;
   try {
     let r; // A network retry keeps the identical ID, revision and payload.
     for (let n = 0; n < 2; n++) {
@@ -396,20 +411,29 @@ async function send(input, requestId = id()) {
       showError("");
       await paint(data);
       receivedFrame = true;
+      focusAccepted = focusRequest !== null;
     }
   } catch (e) {
     showError(e.message + " — reconnect to retrieve the pending decision", e.artwork);
   } finally {
     busy = false;
     inFlight = null;
+    let focusClick = null;
+    if (focusRequest !== null && focusRequest === focusAwaiting) {
+      focusAwaiting = null;
+      focusClick = pendingFocusClick;
+      pendingFocusClick = null;
+    }
     if (pendingDoubleClick && frame.city_click !== pendingDoubleClick.first_click)
       pendingDoubleClick = null;
     if (pendingFocus !== null) {
       const focused = pendingFocus;
+      const epoch = pendingFocusEpoch;
       pendingFocus = null;
+      pendingFocusEpoch = null;
       // Begin immediately: a newer focus event must not be overtaken by an
       // older transition waiting in a timer callback.
-      send({ type: "focus", focused });
+      send({ type: "focus", focused }, id(), epoch);
     } else if (pendingDoubleClick) {
       const pending = pendingDoubleClick;
       pendingDoubleClick = null;
@@ -426,6 +450,11 @@ async function send(input, requestId = id()) {
       if (!loading() && !entry.hidden && entry.value === value && pictureAroundText(paintedFrame) === seen)
         send(key);
       else showError("The screen changed before the key was sent; try again", true);
+    } else if (focusClick && focusAccepted) {
+      if (!loading() && shownText() === focusClick.text && picture(paintedFrame) === focusClick.seen) {
+        lastClick = focusClick.requestId;
+        send(focusClick.input, focusClick.requestId);
+      } else showError("The screen changed before the click was sent; try again", true);
     }
     if (pendingDisplay) {
       pendingDisplay = false;
@@ -513,19 +542,26 @@ addEventListener("keydown", (e) => {
     send({ type: "key", key });
   }
 });
-let focusEpoch = 0;
 addEventListener("blur", () => {
   ++focusEpoch;
+  focusAwaiting = null;
+  pendingFocusClick = null;
   send({ type: "focus", focused: false });
 });
 addEventListener("focus", async () => {
   const epoch = ++focusEpoch;
+  focusAwaiting = epoch;
+  pendingFocusClick = null;
   try {
     await refresh();
     // A later blur (or focus) owns the state even if this refresh finishes last.
-    if (epoch === focusEpoch) send({ type: "focus", focused: true });
+    if (epoch === focusEpoch) send({ type: "focus", focused: true }, id(), epoch);
   } catch (e) {
-    if (epoch === focusEpoch) showError(e.message, e.artwork);
+    if (epoch === focusEpoch) {
+      focusAwaiting = null;
+      pendingFocusClick = null;
+      showError(e.message, e.artwork);
+    }
   }
 });
 setInterval(() => {

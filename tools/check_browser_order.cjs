@@ -90,6 +90,7 @@ async function play({ script, seed, steps }) {
 
   // Held answers, released one at a time in any order.
   const held = [];
+  const delayedPresses = new Map();
   const maybeHold = (share) => (random() < share ? new Promise((r) => held.push(r)) : null);
   const answer = (status, data, buffer) => ({
     ok: status === 200, status,
@@ -119,8 +120,9 @@ async function play({ script, seed, steps }) {
     if (!receipts.has("seen" + request.id)) {
       receipts.add("seen" + request.id);
       sent.push(type);
-      if (["click", "drag"].includes(type) && !same(releasing?.screen, screen))
-        violations.push(`${type} sent for ${name(screen)}, pressed on ${name(releasing?.screen)} (press ${releasing?.count})`);
+      const press = delayedPresses.get(request.id) || releasing;
+      if (["click", "drag"].includes(type) && !same(press?.screen, screen))
+        violations.push(`${type} sent for ${name(screen)}, pressed on ${name(press?.screen)} (press ${press?.count})`);
       if (type === "key" && !same(keyScreen, screen))
         violations.push(`key ${request.input.key} sent for ${name(screen)}, pressed on ${name(keyScreen)}`);
       if (type === "double_click" && screen.dialog && !text.hidden && text.value !== screen.text)
@@ -139,7 +141,9 @@ async function play({ script, seed, steps }) {
   };
 
   const tag = document.createElement("script");
-  tag.textContent = script + "\nwindow.shown = () => paintedFrame && paintedFrame.revision;";
+  tag.textContent = script + `
+    window.shown = () => paintedFrame && paintedFrame.revision;
+    window.delayedClickId = () => typeof pendingFocusClick === "undefined" ? null : pendingFocusClick?.requestId;`;
   document.head.append(tag);
   const text = document.querySelector("#entry");
   const onShow = () => {
@@ -165,6 +169,9 @@ async function play({ script, seed, steps }) {
       lastCount = down.count;
       down = null;
       mouse("click", releasing.count);
+      // Keep the screen owned by this press even if focus is acknowledged later.
+      const delayed = delayedClickId();
+      if (delayed != null && !delayedPresses.has(delayed)) delayedPresses.set(delayed, releasing);
       releasing = null;
     } else if (step < 0.55) {
       advance(null);

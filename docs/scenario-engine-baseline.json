@@ -39,7 +39,7 @@
     "crates/totui/src/client/routes.rs": "a779dcd6271d30a045ba65b8c163d57f1866b47857409700bb2b64dc494593ad",
     "crates/totui/src/client/chrome.rs": "fb6646922679c3c5a4e15bf67157bbe07ddcbd786dfc01d78007e0becd7d87de",
     "crates/totui/src/client/desktop.rs": "120265265a3d32fe5c80a2c14055b22353991bed541ac010fa240f3235d2f5ef",
-    "crates/totui/src/client/play.js": "30259b4a0df5ff4802bf9352a49acc25bec83df008f64f323d4790588c74d7e8",
+    "crates/totui/src/client/play.js": "cb9e63dbaa4fe55f22d39148b491b91bd5f0e3314a562a07a5a01542d9a5e6a3",
     "crates/totui/src/client/pedia.rs": "daaeb8d7b9c34661a2f0cafa9fd0a030fae6bbfb22b897119fc16902c1feeb43",
     "crates/engine/src/movement.rs": "cbfa422d025c6ac8168331b413c5f71736c4d379a63380495b5aa1a3d7ef87c3",
     "crates/engine/src/scenario/opponent_founding.rs": "69afcb5aaad0bd293f82b440a9fdbf59b856873d0d00120e399da20d08f1794a"

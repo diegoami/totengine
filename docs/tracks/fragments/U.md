@@ -1,6 +1,6 @@
 # Track U fragment: pollution and global warming come into play (#23)
 
-Slice 1, the engine. Slice 2 (the clients' notices and the manual) waits for the orchestrator. Labels: *native probe* = the unpatched `civ2.bak`
+Slice 1, the engine (merged, PR 812), and slice 2, the clients' notices and the manual (last section). Labels: *native probe* = the unpatched `civ2.bak`
 (Test of Time 1.1) run under Unicorn; *static* = read in its disassembly; *engine run* = our Rust run. No original game was run in a window.
 
 ## What the original's turn does
@@ -90,12 +90,6 @@ Left alone, a badly polluted world warms about every 17 rounds. The runners were
 
 The references contributed nothing new here; neither was opened.
 
-## What slice 2 needs
-
-`TurnSummary::pollution` has, per city, the tile, `seen` and `notice` **for the city's own civ**, and the meltdown; `TurnSummary::warming` has `feared` and `warmed`. `human.rs` must keep them for the person and
-drop what that civ cannot see: `POLLUTION` needs the tile seen and the option bit `0x100` of `0x607642` (not modelled; on), `CHERNOBYL` is shown for any person's city, `FEARWARMING` and `GLOBALWARMING` to
-everyone. The staged rounds report nothing.
-
 ## Findings, not fixed (outside this track)
 
 1. **An airbase's tile cannot be worked.** *Native probe* and *engine reading*: `worker_availability` (`crates/engine/src/workers.rs`, `improvements & 2`) takes an airbase or a transporter for a city; the
@@ -156,3 +150,95 @@ partial | generation, meltdown, warming and clean-up run in the engine (`engine:
 
 `engine::pollution` (W05) is **wired** (track U): `run_city_phase` and `run_turn` call it, the counters are `WorldState::warming`. The staged scenario rounds keep a pass without it (`run_civ_city_phases`). Remove it
 from "Kernels of the OpenCiv2 wave that nothing calls".
+
+# Slice 2: the notices in both clients
+
+No rule, default, checkpoint or save format changed. Labels as above; *client run* = our client in Chromium.
+
+## What the person is told
+
+* `human::Notice` gains `Pollution(city)`, `Meltdown(city)`, `WarmingFeared` and `Warmed`, after the turn's discoveries and before the events' gifts: the city phases in their order, then the round close.
+* **Nothing unseen is told.** Only the person's own cities; pollution only on a tile that civ has seen; the warming of the played map. Test `pollution_notices_tell_only_what_the_person_can_see`.
+* The words are those of the player's `Game.txt` (`@POLLUTION`, `@CHERNOBYL`, `@FEARWARMING`, `@GLOBALWARMING`), ours in the open demo. The box's title is always "Newspaper": the clients' plain box takes a fixed title.
+* **Every notice is one line of World > Messages**, like growth and production. **Meltdowns and warming also open one box a turn**, naming at most three meltdowns and counting the rest, before the scenario's event boxes.
+* **Different from the original**, which opens a box for each notice, pollution included, and moves the view there. The option that silences `POLLUTION` (bit `0x100` of `0x607642`) is not modelled: the lines are always written.
+
+## How many in a badly polluted game (*engine run*)
+
+A person's Rome with 43 polluting cities (the file below), 12 turns of ending the turn only:
+
+| | Pollution lines a turn | Meltdowns | Warnings and warmings | Boxes a turn | All log lines a turn |
+| --- | --- | --- | --- | --- | --- |
+| No reactors | 6, 5, 1, 2, 2, 0, 0, 1, 1, 0, 1, 0 | none | warning on turn 3, warming on turn 8 | at most 1 | 6 to 41 |
+| Eleven reactors | 4, 3, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1 | 6 on turn 1, 1 on turn 2 | the same turns | at most 1 | 10 to 40 |
+
+So pollution is a small share of the log; growth and production fill it.
+
+## Acceptance: open, the owner's
+
+*Client run:* the route below was driven in Chromium for its first three turns: six meltdowns in one box, one more, then the warning, in the original's words, no page error. The desktop client has the same test through SDL's keys, not a window.
+Not tried: a real desktop window, sound (there is none).
+
+**A quick route by hand.** No file of the installation becomes industrial by itself, and `ROMFALL.scn` switches pollution off (scenario flag `0x40`). This writes an assisted copy beside it, from the owner's own file:
+`python3 smoky.py "$CIVTOT_HOME" reactors`, with `smoky.py`:
+
+```python
+import struct, sys
+from pathlib import Path
+home = Path(sys.argv[1]); reactors = "reactors" in sys.argv
+data = bytearray((home / "FallRome/ROMFALL.scn").read_bytes())
+civ = 2944 + 3348 * 1                                   # the West Romans
+for advance in (5, 37, 48, 62):                         # Automobile, Industrialization, Mass Production, Plastics
+    data[civ + 96 + advance // 8] |= 1 << advance % 8
+data[984] = 10                                          # map 0: warming pressure
+struct.pack_into("<h", data, 1000, 60)                  # map 0: polluted tiles on the counter
+at, count = data.index(b"Roma\0") - 34, struct.unpack_from("<H", data, 700)[0]
+for k in range(count):
+    city = at + 92 * k
+    if data[city + 10] == 1 and struct.unpack_from("<I", data, city + 86)[0]:
+        data[city + 11] = max(data[city + 11], 16)      # people
+        if reactors and k % 4 == 0:
+            data[city + 54 + 2] |= 1 << 5               # Nuclear Plant
+flags = at + 92 * count + 1453 + 60                     # the scenario's flags; 0x40 is "no pollution"
+print("scenario flags", hex(struct.unpack_from("<H", data, flags)[0]))
+data[flags] &= 0xff ^ 0x40
+(home / "FallRome/SMOKY.scn").write_bytes(data)
+```
+
+1. Setup screen, **Open scenario (experimental)**, `FallRome/SMOKY.scn`, start as the West Romans.
+2. **Ctrl+N** ends the turn. Turn 1: the Newspaper box with three meltdowns and "3 more". **World > Messages** has all six and the pollution lines.
+3. Two more turns: "Global warming feared!". Turn 8: the warming; coasts of the map change.
+4. Move a Settlers unit onto a polluted square, **P**: the square is clean some turns later.
+5. The same in the other client. Delete `SMOKY.scn` afterwards. Without `reactors` there are no meltdowns.
+
+## Findings, not fixed
+
+1. **A Go To can hang the game.** *Engine run:* `Scenario/ToT_Constantine/Const.scn` played as civ 5 never gets past turn 4: `WorldState::advance_goto` keeps walking a unit (seen in a debugger). The same run at `c92293c`, before this
+   track, stops at the same turn. The cause was not looked for. Worth an issue.
+2. `crates/engine/src/pollution.rs` still says in its head comment that the notices are not ported; it was not this slice's file.
+
+## Pinned files changed by slice 2
+
+`crates/engine/src/human.rs`, `crates/totui/src/client/mod.rs`.
+
+## `docs/evidence/mutations/README.md` (slice 2)
+
+| `pollution-notices.json` | `crates/engine/src/human.rs` | `pollution_notices` | 8 |
+| `pollution-news.json` | `crates/totui/src/client/news.rs` | `pollut`, with `-p totui` in place of `-p engine` | 12 |
+
+All 20 are killed. `mutation_check.py` runs the engine's tests only; the second list was run with a copy that names `totui`.
+
+## `CHANGELOG.md` (slice 2, Clients)
+
+In slice 1's entry, drop "The original's messages about it are not shown yet." and add under Clients:
+
+- Both clients tell of pollution near your cities, meltdowns and global warming in the original's words (#23): each is a line of World > Messages, and meltdowns and warming also open one Newspaper box a turn. The player guide has a section on
+  what pollutes, how to prevent it and how to clean it.
+
+## `docs/evidence/openciv2-crosswalk.json` (slice 2)
+
+Row W05: the clients' notices exist; `required_verification`: "owner acceptance on both clients".
+
+## `AGENTS.md` (slice 2)
+
+`client::news` words and gathers the pollution, meltdown and warming notices (`human::Notice`), one box a turn.

@@ -11521,6 +11521,10 @@ fn many_pollution_notices_never_bury_the_player() {
     c.open_news(&v);
     assert!(c.modal.is_none(), "the city window comes first");
     c.city_open = false;
+    c.modal = Some(Modal::Help);
+    c.open_news(&v);
+    assert!(matches!(c.modal, Some(Modal::Help)), "a choice comes first");
+    c.modal = None;
     c.open_news(&v);
     let shown = news_box(&c);
     assert!(shown.len() <= 6, "{shown:?}");

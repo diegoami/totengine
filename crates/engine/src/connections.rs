@@ -192,7 +192,12 @@ impl WorldState {
         0
     }
 
-    /// Capital connection used to scale waste (`0x4c1736..0x4c18aa`).
+    /// Capital connection used to scale waste (`0x4c1710..0x4c18aa`). A Palace of its own gives a city 1,
+    /// or 2 with Railroad, unless another city of the civ has one too ([`Self::capital_search`]): the
+    /// road to that one then counts instead, on the same land. Two Airports give 1 across the water.
+    ///
+    /// The original compares landmass numbers with a capital on another map as well; the engine holds
+    /// one map, and there leaves the city what it has of its own (engine policy).
     pub fn capital_connection(&self, rules: &Rules, idx: usize) -> i32 {
         let Some(city) = self.cities.get(idx) else {
             return 0;
@@ -201,28 +206,16 @@ impl WorldState {
         if city.map_id != 0 || civ >= 8 {
             return 0;
         }
-        if city.has_building(1) {
-            return 1 + ((self.techs[civ as usize][67 / 8] >> (67 % 8)) & 1) as i32;
-        }
-        let Some(capital) = self
-            .cities
-            .iter()
-            .filter(|c| c.owner == city.owner && c.city_id != 0 && c.has_building(1))
-            .min_by_key(|c| {
-                diamond_distance(
-                    2 * self.map.stored_w as i32,
-                    self.game_flags & 0x8000 != 0,
-                    city.x as i32,
-                    city.y as i32,
-                    c.x as i32,
-                    c.y as i32,
-                )
-            })
-        else {
-            return 0;
+        let own = if city.has_building(1) {
+            1 + ((self.techs[civ as usize][67 / 8] >> (67 % 8)) & 1) as i32
+        } else {
+            0
+        };
+        let Some(capital) = self.capital_search(idx).1.map(|i| &self.cities[i]) else {
+            return own;
         };
         if capital.map_id != 0 {
-            return 0;
+            return own;
         }
         let from = (city.x, city.y);
         let to = (capital.x, capital.y);
@@ -234,8 +227,10 @@ impl WorldState {
         };
         if self.map.landmass[a] == self.map.landmass[b] {
             self.road_connection(rules, civ, from, to)
+        } else if city.has_building(32) && capital.has_building(32) {
+            1
         } else {
-            (city.has_building(32) && capital.has_building(32)) as i32
+            own
         }
     }
 }

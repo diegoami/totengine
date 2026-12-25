@@ -1,0 +1,11 @@
+[
+ ["its own answer stands", "let Some(capital) = self.capital_search(idx).1.map(|i| &self.cities[i]) else {", "let Some(capital) = self.capital_search(idx).1.filter(|_| own == 0).map(|i| &self.cities[i]) else {"],
+ ["no Railroad", "1 + ((self.techs[civ as usize][67 / 8] >> (67 % 8)) & 1) as i32", "1"],
+ ["nothing of its own", "            return own;\n        };\n        if capital.map_id", "            return 0;\n        };\n        if capital.map_id"],
+ ["nothing across the water", "            1\n        } else {\n            own\n        }", "            1\n        } else {\n            0\n        }"],
+ ["one Airport is enough", "city.has_building(32) && capital.has_building(32)", "city.has_building(32) || capital.has_building(32)"],
+ ["Airports count as two", "{\n            1\n        } else {\n            own", "{\n            2\n        } else {\n            own"],
+ ["Airports on the same land", "if self.map.landmass[a] == self.map.landmass[b] {", "if self.map.landmass[a] == self.map.landmass[b] && !(city.has_building(32) && capital.has_building(32)) {"],
+ ["roads across the water", "if self.map.landmass[a] == self.map.landmass[b] {", "if true {"],
+ ["a far capital cuts it off", "        if capital.map_id != 0 {\n            return own;", "        if capital.map_id != 0 {\n            return 0;"]
+]

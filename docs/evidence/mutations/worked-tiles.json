@@ -1,0 +1,8 @@
+[
+ ["the city's bit alone", "if self.city_owner_at(i).is_some() {", "if self.map.improvements[i] & 2 != 0 {"],
+ ["an ownerless one too", "if self.city_owner_at(i).is_some() {", "if self.map.improvements[i] & 0xC2 == 2 {"],
+ ["a polluted one too", "if self.city_owner_at(i).is_some() {", "if self.map.improvements[i] & 0x42 == 2 && self.map.owner[i] != 15 {"],
+ ["airbases too", "if self.city_owner_at(i).is_some() {", "if self.map.improvements[i] & 0x82 == 2 && self.map.owner[i] != 15 {"],
+ ["no city", "if self.city_owner_at(i).is_some() {", "if false {"],
+ ["another mark", "blocked[k] |= 8;", "blocked[k] |= 1;"]
+]

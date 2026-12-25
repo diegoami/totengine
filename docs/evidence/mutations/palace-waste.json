@@ -36,33 +36,33 @@
  ],
  [
   "own-palace-counts",
-  "            i != idx\n                && (o.city_id",
-  "            (o.city_id"
+  "            if i == idx\n                || (o.city_id",
+  "            if (o.city_id"
  ],
  [
   "razed-counts",
-  "(o.city_id != 0 || o.map_id != 0)",
-  "true"
+  "                || (o.city_id == 0 && o.map_id == 0)\n",
+  ""
  ],
  [
   "other-map-ignored",
-  "(o.city_id != 0 || o.map_id != 0)",
-  "o.city_id != 0"
+  "(o.city_id == 0 && o.map_id == 0)",
+  "o.city_id == 0"
  ],
  [
   "other-civ-counts",
-  "                && o.owner == c.owner\n                && o.has_building(PALACE)\n        })",
-  "                && o.has_building(PALACE)\n        })"
+  "                || o.owner != c.owner\n",
+  ""
  ],
  [
   "any-city-counts",
-  "                && o.owner == c.owner\n                && o.has_building(PALACE)\n        })",
-  "                && o.owner == c.owner\n        })"
+  "                || !o.has_building(PALACE)\n",
+  ""
  ],
  [
   "courthouse-counts",
-  "                && o.owner == c.owner\n                && o.has_building(PALACE)\n        })",
-  "                && o.owner == c.owner\n                && o.has_building(COURTHOUSE)\n        })"
+  "!o.has_building(PALACE)",
+  "!(o.has_building(PALACE) || o.has_building(COURTHOUSE))"
  ],
  [
   "civ-0",

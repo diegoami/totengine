@@ -1,0 +1,54 @@
+{
+  "binary": "civ2.bak, Test of Time 1.1, unpatched",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": "native probe",
+  "rules_sha256": "97ba60442fe35d659b077448d929b938b977cd85be29ff65872d3e54f4d8976f",
+  "routines": [
+    "0x4c109f",
+    "0x4c13fe",
+    "0x4c1bdf",
+    "0x4c2b1f",
+    "0x4c506e",
+    "0x4c34b6",
+    "0x4c3919",
+    "0x4c35a2"
+  ],
+  "command": "python3 tools/capital_search_check.py --report docs/evidence/capital-search.json --vectors docs/evidence/capital-search-vectors.txt",
+  "replacement_callees": [],
+  "cases": 600,
+  "contexts": {
+    "with its own Palace, 0 other": 41,
+    "with its own Palace, 0 other, a razed one": 37,
+    "with its own Palace, 1 other": 40,
+    "with its own Palace, 1 other, a razed one": 24,
+    "with its own Palace, 1 other, a razed one, found on another map": 8,
+    "with its own Palace, 1 other, found on another map": 12,
+    "with its own Palace, 2 or more others": 35,
+    "with its own Palace, 2 or more others, a razed one": 16,
+    "with its own Palace, 2 or more others, a razed one, found on another map": 4,
+    "with its own Palace, 2 or more others, found on another map": 4,
+    "without a Palace, 0 other": 56,
+    "without a Palace, 0 other, a razed one": 51,
+    "without a Palace, 1 other": 85,
+    "without a Palace, 1 other, a razed one": 48,
+    "without a Palace, 1 other, a razed one, found on another map": 6,
+    "without a Palace, 1 other, found on another map": 16,
+    "without a Palace, 2 or more others": 63,
+    "without a Palace, 2 or more others, a razed one": 36,
+    "without a Palace, 2 or more others, a razed one, found on another map": 2,
+    "without a Palace, 2 or more others, found on another map": 16
+  },
+  "distances": {
+    "0": 221,
+    "1 to 31": 259,
+    "32, a Palace farther off": 13,
+    "32, none": 107
+  },
+  "not_reached": [
+    "a city 0 on another map",
+    "a razed city on another map",
+    "wonders, trade routes, units"
+  ],
+  "vectors_sha256": "29d0019962e4f2b6c9c5ef1fa62d065ebf3e6db8fb0fdc5849b24227047479c2",
+  "scope": "Which city is the capital, how far it is and how it is connected (#809): the original's search 0x4c13fe.\n\nExecutes the unpatched civ2.bak (Test of Time 1.1) under Unicorn for city 0 of authored 60 x 24 worlds, on the harness\nof tools/palace_waste_check.py and in its order: 0x4c109f, 0x4c13fe (distance 0x653808, the other city with a Palace\n0x653880, the connection 0x6537f4), 0x4c1bdf, 0x4c2b1f for each worked tile, 0x4c506e, 0x4c34b6, 0x4c3919 (waste\n0x6537ec), then the corruption 0x4c35a2(0, amount, 0) of an authored amount of trade. No call is replaced and nothing\ncomes from the installation but the executable; the rules are docs/evidence/palace-waste-rules.txt.\n\nThe worlds have what palace_waste_check leaves out: razed Palace cities where the waste is charged, up to three other\nPalaces, in a city with its own too, distances past 32, Airports, two landmasses and a second map with landmass\nnumbers of its own.\n\n  CIVTOT_HOME=... python3 tools/capital_search_check.py --report docs/evidence/capital-search.json \\\n      --vectors docs/evidence/capital-search-vectors.txt"
+}

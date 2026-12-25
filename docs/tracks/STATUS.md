@@ -72,3 +72,5 @@ OpenCiv2 wave final gate (2026-12-24): at `ceaf0959`, all four tracks merged, `m
 Tracks R and S (slices 1 and 2) gate (2026-12-24): at `51984f22`, both merged, every step of `make test` green in parts (941 Rust tests passed, 0 failed, 14 ignored), desktop suite 180 passed, `make check-browser` green.
 
 Track T gate (2026-12-24): at `08562105`, every step of `make test` green in parts (945 Rust tests passed, 0 failed, 14 ignored).
+
+Track U slice 1 gate (2026-12-25): at `f8c09158`, every step of `make test` green in parts (961 Rust tests passed, 0 failed, 14 ignored), desktop suite 180 passed, `make check-browser` green. Track E3: 953 Rust tests passed at `95c8718b`.

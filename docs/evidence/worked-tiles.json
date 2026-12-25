@@ -1,0 +1,38 @@
+{
+  "binary": "civ2.bak, Test of Time 1.1, unpatched",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "source": "native probe",
+  "rules_sha256": "97ba60442fe35d659b077448d929b938b977cd85be29ff65872d3e54f4d8976f",
+  "routines": [
+    "0x4c109f (radius)",
+    "0x57042e (city on a tile)",
+    "0x4c22a7 (yield)"
+  ],
+  "command": "python3 tools/worked_tiles_check.py --report docs/evidence/worked-tiles.json --vectors docs/evidence/worked-tiles-vectors.txt",
+  "replacement_callees": [],
+  "cases": 400,
+  "tiles by bits, owner and answer": {
+    "beyond the edge: 1": 755,
+    "bits 0x00, no owner: 0": 220,
+    "bits 0x00, owned: 0": 672,
+    "bits 0x02, no owner: 0": 233,
+    "bits 0x02, owned: 8": 681,
+    "bits 0x40, no owner: 0": 266,
+    "bits 0x40, owned: 0": 708,
+    "bits 0x42, no owner: 0": 234,
+    "bits 0x42, owned: 0": 687,
+    "bits 0x80, no owner: 0": 228,
+    "bits 0x80, owned: 0": 679,
+    "bits 0x82, no owner: 0": 224,
+    "bits 0x82, owned: 0": 697,
+    "bits 0xc0, no owner: 0": 227,
+    "bits 0xc0, owned: 0": 639,
+    "bits 0xc2, no owner: 0": 181,
+    "bits 0xc2, owned: 0": 669
+  },
+  "not_reached": [
+    "units on the tiles, unseen tiles and other cities' workers (availability_check.py)"
+  ],
+  "vectors_sha256": "ccd45508035cc251466eacf4ba1719f0c58de64183d1e98e670a1c132503c3f6",
+  "scope": "Which tiles with a city's bit the citizens can work, and what they give (#813).\n\nExecutes the unpatched civ2.bak (Test of Time 1.1) under Unicorn, on the harness of tools/palace_waste_check.py: the\ncity radius 0x4c109f (one byte a tile at 0x6537b0; 0 means a citizen can work it) and, for each of the 21 tiles, the\nyield 0x4c22a7(city, tile, kind) for food, shields and trade. No call is replaced and nothing comes from the\ninstallation but the executable; the rules are docs/evidence/palace-waste-rules.txt.\n\nThe improvement bytes round the city are drawn so that every combination of 0x02 (city), 0x40 (fortress) and 0x80\n(pollution) occurs, with and without road, railroad, irrigation and mine: 0x42 is an airbase, 0x82 a transporter's\nbyte as well as a polluted city's, 0xc2 a polluted airbase. The tile's owner nibble is the city's civ, another, or none.\n\n  CIVTOT_HOME=... python3 tools/worked_tiles_check.py --report docs/evidence/worked-tiles.json \\\n      --vectors docs/evidence/worked-tiles-vectors.txt"
+}

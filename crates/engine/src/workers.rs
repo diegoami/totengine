@@ -240,7 +240,9 @@ impl crate::WorldState {
                     break;
                 }
             }
-            if self.map.improvements[i] & 2 != 0 {
+            // `0x57042e`: a city's tile. An airbase, a transporter and a polluted one have the city's
+            // bit too and are worked (#813).
+            if self.city_owner_at(i).is_some() {
                 blocked[k] |= 8;
             }
         }
@@ -337,5 +339,56 @@ mod tests {
             cases += 1;
         }
         assert_eq!(cases, 1024);
+    }
+
+    /// `tools/worked_tiles_check.py`: 400 native radii whose tiles have every mix of the city, fortress
+    /// and pollution bits: citizens work an airbase's and a transporter's tile (#813).
+    #[test]
+    fn native_worked_tiles_vectors() {
+        let rules = tot_kit::parse_rules(include_str!(
+            "../../../docs/evidence/palace-waste-rules.txt"
+        ));
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut cases = 0;
+        for line in include_str!("../../../docs/evidence/worked-tiles-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split(' ').collect();
+            let numbers =
+                |t: &str| -> Vec<i64> { t.split(',').map(|v| v.parse().unwrap()).collect() };
+            let mut w = crate::yields::tests::plains(&base, (10, 16));
+            w.game_flags = if f[0] == "1" { 0x8000 } else { 0 };
+            for civ in 0..8 {
+                w.techs[civ][67 / 8] = (f[1].parse::<u8>().unwrap() >> civ & 1) << (67 % 8);
+            }
+            let governments: Vec<u8> = numbers(f[2]).iter().map(|&g| g as u8).collect();
+            w.governments.copy_from_slice(&governments);
+            let at = numbers(f[3]);
+            let c = &mut w.cities[0];
+            (c.x, c.y, c.owner, c.city_id, c.map_id) = (at[0] as u16, at[1] as u16, 1, 1, 0);
+            c.flags = f[4].parse().unwrap();
+            let built: u64 = f[5].parse().unwrap();
+            c.buildings = std::array::from_fn(|k| (built >> (8 * k)) as u8);
+            let hex = |i: usize, n: usize| u8::from_str_radix(&f[6][i..i + n], 16).unwrap();
+            for i in 0..160 {
+                w.map.terrain[i] = hex(4 * i, 1);
+                w.map.improvements[i] = hex(4 * i + 1, 2);
+                w.map.owner[i] = hex(4 * i + 3, 1);
+            }
+            let blocked: Vec<i64> = w.worker_availability(&rules, 0).map(i64::from).to_vec();
+            assert_eq!(blocked, numbers(f[8]), "{line}");
+            let edge = |k: usize| f[8].split(',').nth(k) == Some("1");
+            let native = numbers(f[9]);
+            for k in 0..21 {
+                // What lies beyond the edge no citizen works.
+                if k == 20 || !edge(k) {
+                    let got = w.tile_yield(&rules, 0, k).map(i64::from);
+                    assert_eq!(got, native[3 * k..3 * k + 3], "tile {k}: {line}");
+                }
+            }
+            cases += 1;
+        }
+        assert_eq!(cases, 400);
     }
 }

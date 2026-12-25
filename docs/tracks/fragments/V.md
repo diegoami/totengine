@@ -34,6 +34,34 @@ No original game was run in a window.
    `research::TechTree::from_rules`, called again for every question to `active_wonder_city`.
 3. `native_ai/step.rs` empties the finder's cost map at every step, where the original keeps it for the whole game; a computer unit's circle can differ from the original's. It ends in any case.
 
+## Slice 2: razed capitals and two Palaces (#809)
+
+* **Both claims hold** (*native probe*, `tools/capital_search_check.py`, 600 worlds; the whole search read, *static*, `0x4c13fe..0x4c18aa`). A razed city (id 0) is skipped. A
+  city with a Palace of its own takes its connection from another Palace city when there is one.
+* **More exact than the issue.** (1) A city *with* a Palace takes the **first** other Palace city by slot, not the nearest. (2) Its own answer (1, or 2 with Railroad) stands when
+  the other is on another landmass, and is replaced, even by 0, on the same one. (3) Two Airports count only across the water. (4) With every Palace 32 or more away the first
+  slot is still the capital, at distance 32.
+* **The engine** had 156 of the 600 contexts wrong and has none now, where it holds the facts. `WorldState::capital_search` answers the distance, the waste exemption of #804 and the connection.
+* **Not settled in the engine:** a capital on another map. The original compares landmass numbers of the two maps; the engine holds one map. It leaves the city what it has of its
+  own, as before: 17 of 68 such contexts differ in the connection, and 1 of the 1,000 of `palace-waste-vectors.txt`, by four shields.
+  A city razed on another map cannot be told from a living one there.
+
+## Slice 3: citizens on airbases and transporters (#813)
+
+* **The claim holds** (*native probe*, `tools/worked_tiles_check.py`, 400 radii, 7,245 tiles on the map). Only `& 0xC2 == 0x02` with an owner blocks a tile. Worked: an airbase `0x42`, a transporter or a polluted
+  city's byte `0x82`, a polluted airbase `0xc2`, and a city's bit without an owner. The engine now asks `city_owner_at`.
+* The yields of such tiles were already right: food, shields and trade of all 21 tiles agree.
+
+| Integration level | #809 | #813 |
+| --- | --- | --- |
+| A specification identified | no | no |
+| B original behaviour established | yes, native probe | yes, native probe |
+| C independent Rust | yes, `WorldState::capital_search`, `capital_connection` | yes, `WorldState::worker_availability` |
+| D checked against original execution | yes, 600 contexts, and the older 1,000 | yes, 400 radii, and the 156 stored ones |
+| E called by the engine | yes: corruption, waste, city totals | yes: worker allocation, the city window's clicks |
+| F exercised in an ordinary turn or game | partly: every campaign test calls it; none was checked to raze a capital | partly: every city phase calls it; none was checked to have an airbase |
+| G exposed in the client | yes, the city window's numbers | yes, the tile can be clicked |
+
 ## `docs/evidence/README.md`
 
 New section after "Go To (#562)":
@@ -57,7 +85,29 @@ New section after "Go To (#562)":
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/goto_loop_check.py --check
 ```
 
+In "T1-4 city totals", after the **Waste** lines:
+
+> The capital (`0x4c13fe`, `tools/capital_search_check.py`, 600 contexts, `capital-search-vectors.txt`, #809): the nearest other living city of the civ with a Palace, the first slot on a tie, at
+> distance 32 at most; for a city with a Palace of its own, distance 0 and the first other slot. Razed cities do not count, cities on another map do. Connection: 1 of its own Palace, 2 with
+> Railroad; with another Palace city on the same landmass the road or railroad to that one instead; 1 with an Airport at both ends on different landmasses.
+
+In "Native workers and combined city totals", after the availability paragraph:
+
+> A tile is another city's only when `& 0xC2 == 0x02` and it has an owner (`0x57042e`): citizens work airbases and transporters (`tools/worked_tiles_check.py`, 400 radii,
+> `worked-tiles-vectors.txt`, #813).
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/capital_search_check.py --report docs/evidence/capital-search.json --vectors docs/evidence/capital-search-vectors.txt
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/worked_tiles_check.py --report docs/evidence/worked-tiles.json --vectors docs/evidence/worked-tiles-vectors.txt
+```
+
 ## `docs/evidence/mutations/README.md`
+
+| `capital-search.json` | `crates/engine/src/yields.rs` | `yields::` | 14 |
+| `capital-connection.json` | `crates/engine/src/connections.rs` | `s::tests` | 9 |
+| `worked-tiles.json` | `crates/engine/src/workers.rs` | `workers::` | 6 |
+
+Six entries of `palace-waste.json` were pointed at the new lines of the same rule.
 
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 16 |
 
@@ -68,11 +118,13 @@ every walk still ends, later on some maps. No walk of the vectors tells them apa
 
 - **A Go To over railroads no longer freezes the game** (#818). A unit that goes round in circles on free steps now stops and asks for orders, where the original asks "Continue moving
   unit?". Constantine can be played past its first turns as civ 5.
+- **A destroyed capital no longer lowers corruption and waste** (#809), and a civilization with two Palaces gets the original's waste.
+- **Citizens can work a tile with an airbase or a transporter** (#813), as in the original.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/goto_loop_check.py`
+`tools/goto_loop_check.py tools/capital_search_check.py tools/worked_tiles_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
-No file pinned there changed in slice 1.
+No file pinned there changed in any of the three slices.

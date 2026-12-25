@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `wonder-expiry-cache.json` | `crates/tot-kit/src/rules.rs` | `wonder_expiry_` | 5 |
 | `original-production-situation.json` | `crates/engine/src/original_production/situation.rs` | `native_situation` | 28 |
 | `original-production-eligibility.json` | `crates/engine/src/original_production/eligibility.rs` | `native_eligibility` | 72 |
 | `original-production-effects.json` | `crates/engine/src/original_production/effects.rs` | `native_production_effects` | 67 |

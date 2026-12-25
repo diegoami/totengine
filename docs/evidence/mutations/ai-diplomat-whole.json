@@ -1,0 +1,12 @@
+[
+  ["retain-untreatied-mission", "if foreign == Some(true) {", "if foreign == Some(false) {"],
+  ["retain-own-mission", "if orders == GOTO_ORDERS && owner == me {", "if orders == GOTO_ORDERS && owner != me {"],
+  ["no-choice-keeps-orders", "out.stop = \"51b251\";", "out.stop = \"51b24c\";"],
+  ["disband-no-orders", "out.disband = true;", "out.disband = false;"],
+  ["computer-treaty-holder", "self.human_mask & (1 << (c & 7)) == 0", "self.human_mask & (1 << (c & 7)) != 0"],
+  ["strategy-wants-equality", "i32::from(inp.wants) >= i32::from(inp.fears[col])", "i32::from(inp.wants) > i32::from(inp.fears[col])"],
+  ["strategy-nonempty-landmass", "inp.landmass_count == 0", "inp.landmass_count <= 1"],
+  ["goodwill-acquired-gap", "i32::from(inp.byte_68b8[col]) - i32::from(inp.byte_68b8[row]) < 10", "i32::from(inp.byte_68b8[col]) - i32::from(inp.byte_68b8[row]) <= 10"],
+  ["own-city-score", "score = 0x63 - d;", "score = 0x62 - d;"],
+  ["parity-distance-penalty", "d += 8;", "d += 7;"]
+]

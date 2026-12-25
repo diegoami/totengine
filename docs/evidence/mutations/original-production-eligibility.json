@@ -190,7 +190,7 @@
     "civ.knows(self.rules.item_advances[first])"
   ],
   [
-    "improvement-barracks-wonder",
+    "improvement-granary-wonder",
     "3 => !civ.wonder_works(0)",
     "3 => !civ.wonder_works(1)"
   ],
@@ -200,7 +200,7 @@
     "7 => city.has(1)"
   ],
   [
-    "improvement-city-wall-wonder",
+    "improvement-cathedral-wonder",
     "11 => !civ.wonder_works(10)",
     "11 => !civ.wonder_works(11)"
   ],
@@ -225,7 +225,7 @@
     "30 | 31 => !city.coastal()"
   ],
   [
-    "improvement-airport-wonder",
+    "improvement-police-station-wonder",
     "33 => !civ.wonder_works(21)",
     "33 => !civ.wonder_works(20)"
   ],

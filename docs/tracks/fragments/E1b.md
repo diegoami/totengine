@@ -16,6 +16,7 @@ missions. The moves left are taken between drops and tables. Then the unit loop 
 | A person's civ and the barbarians: tables and AI and plan notes only, worked out on a copy of the world, before the first computer civ's pass of a turn | **engine policy** |
 | Orders the pass gives to settlers, ships, aircraft, Diplomats and caravans are put back: those kinds are `builtin-1`'s to order | **engine policy** |
 | The chosen government, and cities asked for a new item: counted, not done | **engine policy** (#119 for production) |
+| A settler asleep in a ship the pass disbands wakes; every other order of those kinds is put back | native for the waking, **engine policy** for the rest |
 | A civ whose last settler is disbanded: counted; the endings find it after the order | **engine policy** |
 | Byte `+0x0b`: whether the civ sees a hurt foreign unit, and whether a person sees an old one, by the engine's sight rule. Without a person nobody watches | **engine policy** |
 | The one draw (a scenario the policy refuses) comes from the block's generator | **engine policy** |
@@ -130,7 +131,15 @@ In "The policy `original-units-1`", append:
 
 ## `docs/evidence/mutations/README.md` (table rows)
 
-@@ROWS@@
+| `native-ai-strategy.json` | `crates/engine/src/native_ai/strategy.rs` | `native_ai::strategy::tests` | 46 |
+| `native-ai-strategy-block.json` | `crates/engine/src/native_ai.rs` | `native_ai::strategy::tests` | 4 |
+| `native-ai-strategy-bits.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::strategy::tests` | 2 |
+| `native-ai-strategy-turn.json` | `crates/engine/src/turn.rs` | `native_ai::strategy::tests` | 2 |
+| `native-ai-strategy-leader.json` | `crates/engine/src/restart.rs` | `native_ai::strategy::tests` | 3 |
+
+All 57 are killed. Track E1's four lists (`native-ai*.json`, 123) and `strategy-missions-whole.json` (6) were run again and are killed too; for E1's four the filter is now `native_ai::`. Two breakages of
+`native-ai-frame.json` ("its own civ notices it too", "the ocean may be landed on") had come to survive, because the pass changes the situations that caught them; `the_kernels_are_told_the_truth` now asserts both
+directly. The other lists of `strategy_tables.rs` and `strategy_missions.rs` were not run again: only comments and one `pub(crate)` changed in those files, their texts still match, and their replays pass.
 
 ## `AGENTS.md`
 

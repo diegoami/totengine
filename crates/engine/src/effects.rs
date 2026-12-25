@@ -133,6 +133,20 @@ impl WorldState {
         effects.into_iter().zip(applied).collect()
     }
 
+    /// Ask the scenario whether `victim` may split in a civil war (`0x4d38ef`, asked first by
+    /// `0x53b99f`), and apply what its NOSCHISM events do. True when they prevent the war.
+    pub(crate) fn schism_prevented(
+        &mut self,
+        rules: &Rules,
+        events: &mut EventEngine,
+        victim: u8,
+    ) -> bool {
+        events.civ_names = self.event_civ_names();
+        let (prevented, effects) = events.no_schism(victim, i32::from(self.turn));
+        self.apply_effects(rules, &effects);
+        prevented
+    }
+
     /// [`WorldState::step_unit`] plus the event hook: when the move was an
     /// attack, each reported death fires UNITKILLED (contexts from
     /// [`crate::combat::Battle::unitkilled_ctxs`]) and its effects are

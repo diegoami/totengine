@@ -444,7 +444,8 @@ impl WorldState {
     /// the verified kernel on the world's own cities, units and tiles, and its writes applied to
     /// the engine. Returns the routine's answer, true when a war happened.
     ///
-    /// Engine policy for what the world lacks: the gate `0x4d38ef` always lets the war go on; the
+    /// Engine policy for what the world lacks: the gate `0x4d38ef` was asked by the
+    /// caller ([`crate::capital`]) and lets the war go on; the
     /// civ creation `0x488499` runs as slice A only ([`WorldState::host_new_civ`]; the alive bit is
     /// clear, so the start-position search and the first units never run): the new civ takes the
     /// victim's technologies, research progress and rates, and has no unit of its own but those the

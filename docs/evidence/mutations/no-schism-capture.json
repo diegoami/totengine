@@ -1,0 +1,77 @@
+[
+ [
+  "never-asked",
+  "if outranks && ask(self, victim) {",
+  "if false && ask(self, victim) {"
+ ],
+ [
+  "asked-without-rank",
+  "if outranks && ask(self, victim) {",
+  "if ask(self, victim) {"
+ ],
+ [
+  "asked-for-the-captor",
+  "if outranks && ask(self, victim) {",
+  "if outranks && ask(self, captor) {"
+ ],
+ [
+  "events-dropped",
+  "            events\n                .as_deref_mut()\n                .is_some_and(|e| w.schism_prevented(rules, e, victim))",
+  "            events\n                .as_deref_mut()\n                .is_some_and(|e| w.schism_prevented(rules, e, victim) && false)"
+ ],
+ [
+  "no-events-prevents",
+  ".is_some_and(|e| w.schism_prevented(rules, e, victim))",
+  ".is_none_or(|e| w.schism_prevented(rules, e, victim))"
+ ],
+ [
+  "no-central-city",
+  "civil = self.central_city(victim).map_or(-1, |c| c as i32);\n                self.cities[city].owner = owner;",
+  "self.cities[city].owner = owner;"
+ ],
+ [
+  "central-may-be-the-captured",
+  "std::mem::replace(&mut self.cities[city].owner, 0xff)",
+  "self.cities[city].owner"
+ ],
+ [
+  "owner-not-restored",
+  "                self.cities[city].owner = owner;\n                out.loot",
+  "                let _ = owner;\n                out.loot"
+ ],
+ [
+  "loot-left-out",
+  "out.loot = Some(crate::capture::loot(\n                    self.cities[city].size,\n                    self.treasury[v],\n                    self.ai_state.population[v],\n                ));",
+  ""
+ ],
+ [
+  "loot-of-the-captor",
+  "                    self.treasury[v],\n                    self.ai_state.population[v],\n                ));",
+  "                    self.treasury[k],\n                    self.ai_state.population[v],\n                ));"
+ ],
+ [
+  "mark-left-out",
+  "            if out.prevented {\n                self.cities[civil as usize].building = -(PALACE as i8);\n            }",
+  ""
+ ],
+ [
+  "mark-other-item",
+  "self.cities[civil as usize].building = -(PALACE as i8);",
+  "self.cities[civil as usize].building = -2;"
+ ],
+ [
+  "mark-after-any-war",
+  "            if out.prevented {\n                self.cities",
+  "            if true {\n                self.cities"
+ ],
+ [
+  "gone-untested",
+  "if self.cities.get(city).is_none_or(|c| c.city_id == 0) {",
+  "if false {"
+ ],
+ [
+  "gone-last-slot-only",
+  "is_none_or(|c| c.city_id == 0)",
+  "is_none()"
+ ]
+]

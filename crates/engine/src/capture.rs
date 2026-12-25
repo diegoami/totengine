@@ -9,7 +9,7 @@
 //! complete 0x53c765 capture dispatcher: the announcements
 //! ([`crate::capture_notices`], checked but not wired), the per-type unit counts
 //! and the captor word are not modelled.
-use crate::{combat::CrtRand, WorldState};
+use crate::{combat::CrtRand, events::EventEngine, WorldState};
 use tot_kit::Rules;
 
 /// Native 0x53adc6, with positive signed-byte size and a nonnegative cache.
@@ -99,14 +99,17 @@ impl WorldState {
     /// the land path, #564). Validation precedes movement and all RNG/state
     /// changes. The explicit order preserves the meaning of pre-v0.10 `move`
     /// logs.
+    /// `events` is the scenario's engine: a NOSCHISM event can prevent the civil war of a computer
+    /// civ that loses its capital ([`crate::capital`]). The caller fires CITYTAKEN.
     pub fn occupy_city(
         &mut self,
         rules: &Rules,
+        events: Option<&mut EventEngine>,
         unit: usize,
         city: usize,
     ) -> Result<Occupation, &'static str> {
         let entry = self.occupation_entry(rules, unit, city)?;
-        Ok(self.capture_city(rules, entry, 0))
+        Ok(self.capture_city(rules, events, entry, 0))
     }
 
     /// The occupation's move into the city, up to the original's call of the
@@ -207,6 +210,7 @@ impl WorldState {
     pub(crate) fn paradrop_capture(
         &mut self,
         rules: &Rules,
+        events: Option<&mut EventEngine>,
         unit: usize,
         city: usize,
     ) -> Occupation {
@@ -220,7 +224,7 @@ impl WorldState {
             recapture: c.original_owner == owner,
             known_to: c.known_to,
         };
-        self.capture_city(rules, entry, 0)
+        self.capture_city(rules, events, entry, 0)
     }
 
     /// The captured city's production (`0x53c765` from `0x53e8b5`, [`crate::capture_production`]).
@@ -380,10 +384,18 @@ impl WorldState {
             recapture: c.original_owner == new_owner,
             known_to: c.known_to,
         };
-        self.capture_city(rules, entry, mode)
+        // No events: a thief next to the victim's Palace is refused (`0x4a4d03`, at most one tile),
+        // so an incited city never holds it and the civil war is never asked for.
+        self.capture_city(rules, None, entry, mode)
     }
 
-    fn capture_city(&mut self, rules: &Rules, entry: OccupationEntry, mode: i32) -> Occupation {
+    fn capture_city(
+        &mut self,
+        rules: &Rules,
+        events: Option<&mut EventEngine>,
+        entry: OccupationEntry,
+        mode: i32,
+    ) -> Occupation {
         let OccupationEntry {
             city,
             owner,
@@ -403,7 +415,20 @@ impl WorldState {
         // MAKEAGGRESSION of the conqueror against the old owner (its treaty-break consequences
         // `0x44af04` are not modelled), the treaty bits and the old owner's new Palace.
         let ctx = self.capture_context(old_owner);
-        self.capital_phase(rules, city, owner, mode, &ctx);
+        let first = self.capital_phase_with_events(rules, events, city, owner, mode, &ctx);
+        if first.gone {
+            // The scenario's own NOSCHISM event destroyed the city. The original goes on with the
+            // freed record; engine policy: there is nothing left to capture.
+            self.refresh_city_statistics();
+            return Occupation {
+                city,
+                old_owner,
+                new_owner: owner,
+                razed: true,
+                plunder: 0,
+            };
+        }
+        let raw = first.loot.unwrap_or(raw);
         let plunder = raw.clamp(0, self.treasury[old_owner as usize].max(0));
         self.treasury[old_owner as usize] = self.treasury[old_owner as usize].wrapping_sub(plunder);
         self.treasury[owner as usize] = self.treasury[owner as usize].wrapping_add(plunder);
@@ -524,5 +549,285 @@ mod tests {
             }
         }
         assert_eq!(counts, [75, 192, 576]);
+    }
+}
+
+/// NOSCHISM at the engine's own captures (#799): every way in, and what the events see and leave.
+#[cfg(test)]
+pub(crate) mod no_schism_tests {
+    use crate::events::EventEngine;
+    use crate::founding::PALACE;
+    use crate::player::{Order, OrderResult};
+    use crate::WorldState;
+    use tot_kit::Rules;
+
+    const CAPITAL: (u16, u16) = (8, 4);
+    /// As the shipped scenarios write it.
+    const SHIPPED: &str = "@IF\nNOSCHISM\ndefender=anybody\n@THEN\n@ENDIF\n";
+    const TAKEN: &str =
+        "@IF\nCITYTAKEN\ncity=ANYBODY\n@THEN\nTEXT\nA city fell.\nENDTEXT\n@ENDIF\n";
+
+    fn rules() -> Rules {
+        tot_kit::parse_rules(concat!(
+            include_str!("../tests/fixtures/campaign-rules.txt"),
+            "\n",
+            include_str!("../tests/fixtures/builtin-settings.txt")
+        ))
+    }
+
+    fn events(text: &str) -> EventEngine {
+        EventEngine::new(tot_kit::parse_events(text).unwrap())
+    }
+
+    /// Civ 2, a computer's and ranked above civ 1, holds its capital (slot `slot`) and five more
+    /// cities; a unit of civ 1 stands beside the empty capital.
+    pub(crate) fn place(w: &mut WorldState, template: &crate::City, slot: usize, human: bool) {
+        w.map.terrain.fill(1);
+        w.map.landmass.fill(1);
+        w.map.improvements.fill(0);
+        w.map.visible.fill(255);
+        w.cities = (0..6)
+            .map(|i| {
+                let mut c = template.clone();
+                (c.map_id, c.city_id, c.owner, c.original_owner) = (0, i as u32 + 1, 2, 2);
+                (c.x, c.y) = (8 + 6 * ((i + 6 - slot) % 6) as u16, CAPITAL.1);
+                (c.size, c.buildings, c.flags, c.building) = (9, [0; 5], 0, 1);
+                if i == slot {
+                    c.buildings[0] = 1 << PALACE;
+                }
+                c
+            })
+            .collect();
+        for i in 0..6 {
+            let at = w.map.stored_index(8 + 6 * i, CAPITAL.1).unwrap();
+            w.map.improvements[at] = 2;
+            w.map.owner[at] = 2;
+        }
+        let mut army = w.units[0].clone();
+        (army.id, army.type_id, army.owner, army.home) = (1, 1, 1, 255);
+        (army.x, army.y, army.moves_left, army.goto) = (6, 4, 3, None);
+        (army.orders, army.carrier) = (crate::unit_orders::NONE, None);
+        w.units = vec![army];
+        w.human_mask = u8::from(human) << 1;
+        w.difficulty = 3;
+        w.diplomacy[1][2] = 0x2001;
+        w.diplomacy[2][1] = 0x2001;
+        w.treasury = [0, 100, 5000, 0, 0, 0, 0, 0];
+        w.refresh_city_statistics();
+        w.ai_state.power_ranks = [0, 1, 7, 3, 4, 5, 6, 0];
+        w.ai_state.power_reference = 1;
+    }
+
+    fn world(slot: usize, human: bool) -> WorldState {
+        let mut w = crate::newgame::generate(Default::default(), &rules()).unwrap();
+        let template = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
+        place(&mut w, &template, slot, human);
+        w
+    }
+
+    fn occupy(w: &mut WorldState, events: Option<&mut EventEngine>, city: usize) -> OrderResult {
+        w.apply_order(&rules(), events, 1, Order::OccupyCity { unit: 0, city })
+    }
+
+    /// The civs that hold a city.
+    fn holders(w: &WorldState) -> u8 {
+        w.cities
+            .iter()
+            .filter(|c| c.city_id != 0)
+            .fold(0, |m, c| m | 1 << (c.owner & 7))
+    }
+
+    #[test]
+    fn a_capital_taken_splits_its_civ_unless_the_scenario_forbids_it() {
+        for human in [true, false] {
+            let base = world(0, human);
+            let mut plain = base.clone();
+            assert!(matches!(
+                occupy(&mut plain, None, 0),
+                OrderResult::Occupied { razed: false, .. }
+            ));
+            assert_eq!(holders(&plain).count_ones(), 3, "a civil war");
+            let mut kept = base.clone();
+            let mut engine = events(&format!("{TAKEN}{SHIPPED}"));
+            occupy(&mut kept, Some(&mut engine), 0);
+            assert_eq!(holders(&kept), 0b110, "no civil war");
+            assert_eq!(kept.ai_state.alive_mask, base.ai_state.alive_mask);
+            assert_eq!(engine.log.len(), 1, "CITYTAKEN fires as before");
+            // `0x53d2e6`: the central city starts a Palace, and none is bought.
+            let building: Vec<usize> = (0..6).filter(|&i| kept.cities[i].building == -1).collect();
+            assert_eq!(building, [kept.central_city(2).unwrap()]);
+            assert!(kept.cities.iter().all(|c| !c.has_building(PALACE)));
+        }
+    }
+
+    /// Scenarios without a NOSCHISM event for the victim, and games without events, end alike.
+    #[test]
+    fn events_of_other_kinds_change_nothing() {
+        let base = world(0, true);
+        let mut plain = base.clone();
+        occupy(&mut plain, None, 0);
+        for text in [
+            "",
+            TAKEN,
+            "@IF\nNOSCHISM\ndefender=Nobody Here\n@THEN\nCHANGEMONEY\nreceiver=Barbarians\namount=9\n@ENDIF\n",
+        ] {
+            let mut w = base.clone();
+            let mut engine = events(text);
+            occupy(&mut w, Some(&mut engine), 0);
+            assert_eq!(w.checksum(), plain.checksum(), "{text}");
+            assert_eq!(engine.fired_count(), 0);
+        }
+        // A city that is no capital asks nobody.
+        let mut w = base.clone();
+        w.cities[0].buildings = [0; 5];
+        let mut engine = events(&SHIPPED.replace("@THEN\n", "@THEN\nJUSTONCE\n"));
+        occupy(&mut w, Some(&mut engine), 0);
+        assert_eq!(engine.fired_count(), 0);
+    }
+
+    /// The actions run before the loot is worked out, and before CITYTAKEN; JUSTONCE is spent and
+    /// still protects, DELAY waits, and `TriggerDefender` is the named victim.
+    #[test]
+    fn the_events_actions_run_before_the_loot_and_citytaken() {
+        let base = world(0, true);
+        let name = base.civ_name(2);
+        let act = |who: &str, actions: &str| {
+            format!("@IF\nNOSCHISM\ndefender={who}\n@THEN\n{actions}@ENDIF\n")
+        };
+        let text = |t: &str| format!("TEXT\n{t}\nENDTEXT\n");
+        let pay = |who: &str| format!("CHANGEMONEY\nreceiver={who}\namount=-4000\n");
+        let run = |body: &str| {
+            let (mut w, mut engine) = (base.clone(), events(body));
+            occupy(&mut w, Some(&mut engine), 0);
+            (w, engine)
+        };
+        let looted = |gold: i32| super::loot(9, gold, base.ai_state.population[2]);
+        let (w, _) = run(SHIPPED);
+        assert_eq!(w.treasury[1..3], [100 + looted(5000), 5000 - looted(5000)]);
+        let body = act(
+            &name,
+            &format!("JUSTONCE\n{}{}", pay("TriggerDefender"), text("Held.")),
+        );
+        let (mut w, mut engine) = run(&format!("{TAKEN}{body}"));
+        assert_ne!(looted(1000), looted(5000));
+        assert_eq!(w.treasury[1..3], [100 + looted(1000), 1000 - looted(1000)]);
+        let log: Vec<&str> = engine.log.iter().map(|t| t.text.trim()).collect();
+        assert_eq!(log, ["Held.", "A city fell."]);
+        // Spent, it goes on preventing the war and does nothing else.
+        let gold = w.treasury;
+        assert_eq!(engine.fired_count(), 1);
+        assert!(w.schism_prevented(&rules(), &mut engine, 2));
+        assert_eq!((w.treasury, engine.log.len()), (gold, 2));
+        // With ANYBODY the trigger has no defender; a DELAY keeps the actions for later.
+        let (w, _) = run(&act("ANYBODY", &pay("TriggerDefender")));
+        assert_eq!(w.treasury[2], 5000 - looted(5000));
+        let (w, engine) = run(&act("ANYBODY", &format!("{}DELAY\ndelay=2\n", pay(&name))));
+        assert_eq!(w.treasury[2], 5000 - looted(5000));
+        assert_eq!(engine.pending.len(), 1);
+        assert_eq!(holders(&w), 0b110);
+    }
+
+    /// An `@AND` half acts alone and leaves the other half's event unarmed.
+    #[test]
+    fn a_noschism_half_does_not_arm_its_event() {
+        let mut w = world(0, true);
+        let mut engine = events(
+            "@IF\nNOSCHISM\ndefender=ANYBODY\n@AND\nCITYTAKEN\ncity=ANYBODY\n@THEN\nTEXT\nOnce.\nENDTEXT\n@ENDIF\n",
+        );
+        occupy(&mut w, Some(&mut engine), 0);
+        assert_eq!(
+            engine.log.len(),
+            1,
+            "CITYTAKEN finds its other half unmarked"
+        );
+        assert_eq!(holders(&w), 0b110);
+    }
+
+    /// Engine policy: the scenario's own action may destroy the captured city, also in the last
+    /// slot, which then no longer exists.
+    #[test]
+    fn an_action_that_destroys_the_city_ends_the_capture() {
+        for slot in [0, 5] {
+            let mut w = world(slot, true);
+            let mut engine = events(&format!(
+                "{TAKEN}@IF\nNOSCHISM\ndefender=ANYBODY\n@THEN\nCHANGETERRAIN\nterraintype=2\nmaprect\n8,4,8,4,8,4,8,4\n@ENDIF\n"
+            ));
+            assert_eq!(
+                occupy(&mut w, Some(&mut engine), slot),
+                OrderResult::Occupied {
+                    city: slot,
+                    razed: true
+                }
+            );
+            assert_eq!(w.city_at(CAPITAL.0, CAPITAL.1), None);
+            assert_eq!(holders(&w), 0b100);
+            assert_eq!(w.treasury[1..3], [100, 5000]);
+            assert!(engine.log.is_empty(), "a razed city fires no CITYTAKEN");
+        }
+    }
+
+    /// The original's unit AI (`original-units-1`) captures through the same order.
+    #[test]
+    fn the_original_unit_ai_captures_under_the_same_gate() {
+        use crate::campaign::{AiPolicy, Campaign};
+        let policy = AiPolicy::OriginalUnits1;
+        let mut c = Campaign::with_policy(Default::default(), rules(), policy).unwrap();
+        c.advance(1).unwrap();
+        let template = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
+        let mut base = c.game.world.clone();
+        assert!(base.native_ai.is_some());
+        place(&mut base, &template, 0, false);
+        let (mut split, mut kept) = (0, 0);
+        for seed in 0..20 {
+            for forbidden in [false, true] {
+                let mut w = base.clone();
+                w.combat_rng = crate::combat::CrtRand::new(seed * 7919);
+                (w.units[0].orders, w.units[0].goto) = (crate::goto::GOTO, Some(CAPITAL));
+                let mut engine = events(if forbidden { SHIPPED } else { TAKEN });
+                for _ in 0..4 {
+                    w.apply_order(&rules(), Some(&mut engine), 1, Order::UnitAi);
+                }
+                if w.cities[0].owner != 1 {
+                    continue;
+                }
+                assert_eq!(holders(&w) == 0b110, forbidden, "seed {seed}");
+                *(if forbidden { &mut kept } else { &mut split }) += 1;
+            }
+        }
+        assert!(split > 0 && kept > 0, "{split} {kept}");
+    }
+
+    /// The installed scenarios that forbid a schism, each with its own event file.
+    #[test]
+    fn the_installed_scenarios_forbid_every_schism() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+            return;
+        };
+        let base = world(0, true);
+        for file in [
+            "FallRome/Events.txt",
+            "Midgard/Events.txt",
+            "Fantasy/events.txt",
+            "Scenario/ToT_AE-1200BC/Events.txt",
+            "Scenario/ToT_Constantine/Events.txt",
+            "Scenario/Hannibal/Part2/events2_base.txt",
+        ] {
+            let Ok(bytes) = std::fs::read(home.join(file)) else {
+                continue;
+            };
+            let mut w = base.clone();
+            let mut engine = events(&tot_kit::latin1(&bytes));
+            occupy(&mut w, Some(&mut engine), 0);
+            assert_eq!(holders(&w), 0b110, "{file}");
+        }
+    }
+
+    /// Inciting never reaches the gate: beside the Palace the mission is refused (`0x4a4d03`).
+    #[test]
+    fn a_capital_cannot_be_incited() {
+        let mut w = world(0, true);
+        w.treasury[1] = 1_000_000;
+        w.units[0].type_id = crate::diplomat::SPY_TYPE;
+        assert_eq!(w.incite_quote(0, 0), Err(crate::incite::Refusal::TooClose));
     }
 }

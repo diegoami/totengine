@@ -1,0 +1,27 @@
+[
+ [
+  "occupation-without-events",
+  "Ok(self.capture_city(rules, events, entry, 0))",
+  "Ok(self.capture_city(rules, events.and(None), entry, 0))"
+ ],
+ [
+  "drop-without-events",
+  "        self.capture_city(rules, events, entry, 0)\n",
+  "        self.capture_city(rules, events.and(None), entry, 0)\n"
+ ],
+ [
+  "loot-worked-out-early",
+  "let raw = first.loot.unwrap_or(raw);",
+  "let _ = first.loot;"
+ ],
+ [
+  "gone-goes-on",
+  "if first.gone {",
+  "if false {"
+ ],
+ [
+  "gone-not-razed",
+  "                razed: true,\n                plunder: 0,",
+  "                razed: false,\n                plunder: 0,"
+ ]
+]

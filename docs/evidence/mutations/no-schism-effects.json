@@ -1,0 +1,12 @@
+[
+ [
+  "names-not-refreshed",
+  "        events.civ_names = self.event_civ_names();\n        let (prevented",
+  "        let (prevented"
+ ],
+ [
+  "effects-dropped",
+  "        let (prevented, effects) = events.no_schism(victim, i32::from(self.turn));\n        self.apply_effects(rules, &effects);",
+  "        let (prevented, _) = events.no_schism(victim, i32::from(self.turn));\n        let _ = rules;"
+ ]
+]

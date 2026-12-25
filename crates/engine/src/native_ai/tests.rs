@@ -1095,13 +1095,14 @@ fn the_finder_knows_the_rivals_and_the_last_step() {
     assert!(w.native_step(&rules, None, 2, 0));
 
     // Two tiles of land, a goal across the sea: no route, so the finder heads for the nearer tile; but a
-    // unit that has just come from there gives up instead.
+    // unit that has just come from there gives up instead (in a stack of three, which the step's own
+    // rule against turning back lets go).
     for (last, spent, tile, left) in [
         (0xff, 1, (12, 10), 2),
         (5, 0, (12, 10), 3),
         (5, 1, (10, 10), 0),
     ] {
-        let (mut w, rules) = field(&[], 2);
+        let (mut w, rules) = field(&[(10, 10, 2); 2], 2);
         w.map.terrain.fill(10);
         for x in [10, 12] {
             let land = w.map.stored_index(x, 10).unwrap();

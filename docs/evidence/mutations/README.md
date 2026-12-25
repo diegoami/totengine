@@ -14,6 +14,9 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `battle-missile-move.json` | `crates/engine/src/movement.rs` | `battle_missile` | 7 |
+| `battle-missile-strike.json` | `crates/engine/src/air.rs` | `battle_missile` | 6 |
+| `battle-missile-order.json` | `crates/engine/src/player.rs` | `battle_missile` | 2 |
 | `wonder-expiry-cache.json` | `crates/tot-kit/src/rules.rs` | `wonder_expiry_` | 5 |
 | `original-production-situation.json` | `crates/engine/src/original_production/situation.rs` | `native_situation` | 28 |
 | `original-production-eligibility.json` | `crates/engine/src/original_production/eligibility.rs` | `native_eligibility` | 72 |

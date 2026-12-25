@@ -12,6 +12,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- A nuclear missile attacking a defended tile now detonates, unless SDI
+  Defense intercepts it (#823). Earlier saves whose order logs contain a
+  strike resolved by the old logic can fail replay.
 - **Battles use every strength modifier of the original** (#815): Coastal Fortress doubles the defence against ships, SAM Missile Battery against aircraft and missiles, SDI Defense against missiles; an AEGIS ship defends
   three times as well against aircraft and five times against missiles; Fighters halve a Helicopter's defence; Partisans attack units without attack with eight times their strength; a paratrooper attacks with half more in
   the turn of its drop. The improvements list of the city window and the manual say so. A saved game in which such a battle was fought does not load any more; all others do.

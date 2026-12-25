@@ -40,7 +40,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: {prog} worldgen <out.mp> [--seed S] [--width W] [--height H] [--land-percent P]\n\
-                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
+                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|settler-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
                         {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
@@ -726,7 +726,7 @@ fn on_off(value: &str) -> Option<bool> {
 fn cmd_campaign(args: &[String]) -> ExitCode {
     use std::io::Write;
     let run = || -> Result<(), String> {
-        let rules_path = args.first().ok_or("usage: totctl campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--checkpoint OUT] [--resume FILE]")?;
+        let rules_path = args.first().ok_or("usage: totctl campaign <Rules.txt> [--policy ai-v1|builtin-1|settler-1|original-units-1] [--turns N] [--seed S] [--checkpoint OUT] [--resume FILE]")?;
         let mut config = engine::newgame::NewGameConfig::default();
         let mut changed_setup = false;
         let mut policy = engine::campaign::AiPolicy::BuiltIn1;

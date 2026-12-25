@@ -158,6 +158,11 @@ pub enum Order {
     FoundCity {
         unit: usize,
     },
+    /// Settle a land settler as one additional citizen in its own city.
+    JoinCity {
+        unit: usize,
+        city: usize,
+    },
     /// Human founding, atomically recorded with its explicit name.
     FoundNamedCity {
         unit: usize,
@@ -323,6 +328,7 @@ pub enum OrderResult {
     GovernmentSet,
     /// A city was founded; its index.
     Founded(usize),
+    Joined(usize),
     TurnEnded,
     Skipped,
     Fortified,
@@ -406,6 +412,7 @@ impl fmt::Display for Order {
             Order::Revolution => write!(f, "revolution"),
             Order::SetGovernment { government } => write!(f, "government {government}"),
             Order::FoundCity { unit } => write!(f, "found {unit}"),
+            Order::JoinCity { unit, city } => write!(f, "join {unit} {city}"),
             Order::FoundNamedCity { unit, name } => {
                 write!(f, "found-named {unit} ")?;
                 for b in name.as_str().as_bytes() {
@@ -511,6 +518,7 @@ impl fmt::Display for OrderResult {
             OrderResult::RevolutionStarted => write!(f, "revolution-started"),
             OrderResult::GovernmentSet => write!(f, "government-set"),
             OrderResult::Founded(c) => write!(f, "founded {c}"),
+            OrderResult::Joined(c) => write!(f, "joined {c}"),
             OrderResult::TurnEnded => write!(f, "ended"),
             OrderResult::Skipped => write!(f, "skipped"),
             OrderResult::Fortified => write!(f, "fortified"),
@@ -647,6 +655,10 @@ impl Order {
             }),
             ["found", u] => Some(Order::FoundCity {
                 unit: u.parse().ok()?,
+            }),
+            ["join", unit, city] => Some(Order::JoinCity {
+                unit: unit.parse().ok()?,
+                city: city.parse().ok()?,
             }),
             ["found-named", u, name] => Some(Order::FoundNamedCity {
                 unit: u.parse().ok()?,
@@ -1524,6 +1536,10 @@ impl WorldState {
                     Err(why) => OrderResult::Rejected(why),
                 }
             }
+            Order::JoinCity { unit, city } => match self.join_city(rules, civ, unit, city) {
+                Ok(()) => OrderResult::Joined(city),
+                Err(why) => OrderResult::Rejected(why),
+            },
             Order::OccupyCity { unit, city } | Order::OccupySure { unit, city } => {
                 if self
                     .units

@@ -22,6 +22,7 @@
 
 use std::collections::HashSet;
 
+mod settlement;
 mod strategy;
 
 use tot_kit::Rules;
@@ -575,7 +576,11 @@ impl AiV1 {
         None
     }
 
-    fn unit_order(&mut self, obs: &Observation) -> Option<Order> {
+    fn unit_order(
+        &mut self,
+        obs: &Observation,
+        managed_elsewhere: impl Fn(u8) -> bool,
+    ) -> Option<Order> {
         for u in obs
             .units
             .iter()
@@ -587,6 +592,9 @@ impl AiV1 {
             let Some(info) = self.base.units.get(u.type_id as usize) else {
                 continue;
             };
+            if managed_elsewhere(u.type_id) {
+                continue;
+            }
             let in_city = obs
                 .cities
                 .iter()
@@ -752,7 +760,13 @@ impl AiV1 {
         }
     }
 
-    fn act_with_research(&mut self, obs: &Observation, research: bool, production: bool) -> Order {
+    fn act_with_research(
+        &mut self,
+        obs: &Observation,
+        research: bool,
+        production: bool,
+        managed_elsewhere: impl Fn(u8) -> bool,
+    ) -> Order {
         if self.base.turn != obs.turn {
             self.base.turn = obs.turn;
             self.base.done.clear();
@@ -800,7 +814,8 @@ impl AiV1 {
             }
             self.base.production_done = true;
         }
-        self.unit_order(obs).unwrap_or(Order::EndTurn)
+        self.unit_order(obs, managed_elsewhere)
+            .unwrap_or(Order::EndTurn)
     }
 }
 
@@ -810,7 +825,7 @@ impl Player for AiV1 {
     }
 
     fn act(&mut self, obs: &Observation) -> Order {
-        self.act_with_research(obs, true, true)
+        self.act_with_research(obs, true, true, |_| false)
     }
 }
 
@@ -819,6 +834,7 @@ impl Player for AiV1 {
 /// so this is not full native decision parity. Its policy ID is checkpointed.
 pub struct BuiltInAi {
     base: AiV1,
+    settlement: Option<settlement::Settlement>,
     production: bool,
     tables: crate::ai_research::ValueRules,
     leaders: Vec<i8>,
@@ -890,6 +906,7 @@ impl BuiltInAi {
                 base.strategic = true;
                 base
             },
+            settlement: None,
             production: true,
             tables,
             leaders,
@@ -917,6 +934,16 @@ impl BuiltInAi {
     pub(crate) fn without_production(mut self) -> Self {
         self.production = false;
         self
+    }
+
+    /// Use the same settlement planner as the `settler-1` campaign policy.
+    pub fn with_settlement(mut self, rules: &Rules) -> Self {
+        self.settlement = Some(settlement::Settlement::new(rules));
+        self
+    }
+
+    fn manages_settler(&self, type_id: u8) -> bool {
+        self.settlement.as_ref().is_some_and(|p| p.handles(type_id))
     }
 
     fn research(&mut self, obs: &Observation) -> Option<Order> {
@@ -1004,6 +1031,7 @@ impl Player for BuiltInAi {
     fn fresh(&self) -> Box<dyn Player> {
         Box::new(Self {
             base: self.base.anew(),
+            settlement: self.settlement.as_ref().map(settlement::Settlement::fresh),
             production: self.production,
             tables: self.tables.clone(),
             leaders: self.leaders.clone(),
@@ -1021,8 +1049,18 @@ impl Player for BuiltInAi {
     }
 
     fn act(&mut self, obs: &Observation) -> Order {
+        if let Some(settlement) = &mut self.settlement {
+            settlement.observe_result(obs);
+        }
         if let Some(order) = self.research(obs) {
             return order;
+        }
+        // Let the ordinary movement policy handle its pending result before
+        // interposing another order.
+        if self.base.pending_unit.is_none() || self.base.base.turn != obs.turn {
+            if let Some(order) = self.settlement.as_mut().and_then(|p| p.order(obs)) {
+                return order;
+            }
         }
         if let Some(order) = self.paradrop_order(obs) {
             return order;
@@ -1030,7 +1068,12 @@ impl Player for BuiltInAi {
         if let Some(order) = self.pillage_order(obs) {
             return order;
         }
-        let order = self.base.act_with_research(obs, false, self.production);
+        let settlement = self.settlement.as_ref();
+        let order = self
+            .base
+            .act_with_research(obs, false, self.production, |kind| {
+                settlement.is_some_and(|p| p.handles(kind))
+            });
         let mut chosen = self.strategic_order(obs, order);
         if chosen == Order::EndTurn {
             // The baseline may have refused every neighbouring enemy because
@@ -1041,7 +1084,7 @@ impl Player for BuiltInAi {
                 .iter()
                 .filter(|u| u.owner == obs.civ && u.moves_left > 0)
             {
-                if self.is_garrison(obs, unit) {
+                if self.manages_settler(unit.type_id) || self.is_garrison(obs, unit) {
                     continue;
                 }
                 let candidate = self.strategic_order(

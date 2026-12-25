@@ -28,6 +28,8 @@ pub enum Outcome {
 pub enum AiPolicy {
     AiV1,
     BuiltIn1,
+    /// Built-in opponents with a separate observation-only settlement planner.
+    Settler1,
     /// `builtin-1` with the original's unit AI for its land fighters ([`crate::native_ai`]).
     /// Experimental; never a default.
     OriginalUnits1,
@@ -38,6 +40,7 @@ impl AiPolicy {
         match self {
             Self::AiV1 => "ai-v1",
             Self::BuiltIn1 => BuiltInAi::POLICY,
+            Self::Settler1 => "settler-1",
             Self::OriginalUnits1 => OriginalUnits::POLICY,
         }
     }
@@ -45,6 +48,7 @@ impl AiPolicy {
         match id {
             "ai-v1" => Ok(Self::AiV1),
             "builtin-1" => Ok(Self::BuiltIn1),
+            "settler-1" => Ok(Self::Settler1),
             "original-units-1" => Ok(Self::OriginalUnits1),
             _ => Err(format!("unsupported campaign AI policy {id}")),
         }
@@ -60,6 +64,7 @@ impl AiPolicy {
         Ok(match self {
             Self::AiV1 => Box::new(AiV1::new(rules, seed, civ)),
             Self::BuiltIn1 => Box::new(BuiltInAi::new(rules, seed, civ)?),
+            Self::Settler1 => Box::new(BuiltInAi::new(rules, seed, civ)?.with_settlement(rules)),
             Self::OriginalUnits1 => Box::new(OriginalUnits::new(rules, seed, civ)?),
         })
     }

@@ -941,7 +941,7 @@ struct SaveReplayArgs {
 struct CampaignArgs {
     /// Path to a Rules.txt (required, also with `resume_checkpoint`).
     rules: String,
-    /// "ai-v1", "builtin-1" (default) or the experimental "original-units-1".
+    /// "ai-v1", "builtin-1" (default), "settler-1" or the experimental "original-units-1".
     #[serde(default)]
     policy: Option<String>,
     #[serde(default = "default_campaign_turns")]
@@ -1116,7 +1116,7 @@ struct AgentStartArgs {
     difficulty: Option<u8>,
     #[serde(default)]
     choices: Option<crate::Choices>,
-    /// The opponents' policy: "builtin-1" (default) or "ai-v1" (#261).
+    /// The opponents' policy: "builtin-1" (default), "ai-v1", or "settler-1".
     #[serde(default)]
     opponents: Option<String>,
     #[serde(default)]
@@ -1332,7 +1332,7 @@ fn tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "rules": path_prop(),
-                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
+                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "settler-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
                     "turns": {"type": "integer", "minimum": 0, "default": 100},
                     "seed": {"type": "integer", "minimum": 0},
                     "width": {"type": "integer", "minimum": 20, "maximum": 65535},
@@ -1356,7 +1356,7 @@ fn tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "rules": path_prop(),
-                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
+                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "settler-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
                     "turns": {"type": "integer", "minimum": 0, "default": 100},
                     "seed": {"type": "integer", "minimum": 0},
                     "width": {"type": "integer", "minimum": 20, "maximum": 65535},
@@ -1416,7 +1416,7 @@ fn tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "rules": path_prop(),
-                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
+                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "settler-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
                     "seed": {"type": "integer", "minimum": 0},
                     "width": {"type": "integer", "minimum": 20, "maximum": 65535},
                     "height": {"type": "integer", "minimum": 20, "maximum": 65535},
@@ -1481,7 +1481,7 @@ fn tools() -> Vec<Value> {
         }),
         json!({
             "name": "agent_start",
-            "description": "EXPERIMENTAL (#256): start a headless generated campaign in which you play one civilization against AI opponents — \"builtin-1\" (default) or \"ai-v1\" (#261). You see only that civilization's filtered view and act through validated commands (agent_submit). Returns the game id and your first view.",
+            "description": "EXPERIMENTAL (#256): start a headless generated campaign in which you play one civilization against AI opponents — \"builtin-1\" (default), \"ai-v1\", or \"settler-1\". You see only that civilization's filtered view and act through validated commands (agent_submit). Returns the game id and your first view.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -1495,7 +1495,7 @@ fn tools() -> Vec<Value> {
                     "civs": {"type": "integer", "minimum": 2, "maximum": 7},
                     "difficulty": {"type": "integer", "minimum": 0, "maximum": 5},
                     "choices": choices_prop(),
-                    "opponents": {"type": "string", "enum": ["builtin-1", "ai-v1"], "default": "builtin-1", "description": "the opponents' policy; recorded in checkpoints"},
+                    "opponents": {"type": "string", "enum": ["builtin-1", "ai-v1", "settler-1"], "default": "builtin-1", "description": "the opponents' policy; recorded in checkpoints"},
                     "resume_checkpoint": {"type": "string", "description": "checkpoint text from agent_checkpoint; rejects setup options (including opponents)"},
                 },
                 "required": ["rules", "agent"],

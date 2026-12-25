@@ -30,6 +30,8 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | R. Ordinary steps cost what the original charges | [R-movement-costs.md](R-movement-costs.md) | none (owner's decision, 2026-12-24) | `movement.rs`, `goto.rs`, `player.rs`, `effects.rs`, `client/**`, the scenario baseline |
 | S. Three confirmed defects | [S-small-defects.md](S-small-defects.md) | none; its slice 3 waits for R | `nuclear.rs`, `yields.rs`; later the event and capture files |
 | T. Crossing between maps | [T-map-crossing.md](T-map-crossing.md) | a free slot (three children at most) | new files; `lib.rs` |
+| U. Pollution and warming in play | [U-pollution.md](U-pollution.md) | R and S merged; its slice 2 waits for E1 | `turn.rs`, `city_phase.rs`, `lib.rs`; later `human.rs`, the clients |
+| E3, E5. The strategy pass | [decision 0010](../decisions/0010-unit-ai-wiring.md) | none for the kernels | new files; `lib.rs` |
 
 Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).
 

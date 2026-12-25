@@ -639,8 +639,8 @@ contexts also have named errors. The WorldState adapter is read-only. The
 tracker is opt-in and transient, with no serialization or current call site.
 No saved mid-round production cache is inferred. The native regression uses
 the original city's computation. The adapter reuses the current engine
-refresh, so it inherits the engine's city-economy limits. These checks cover
-the state handoff, rather than a new end-to-end city computation port.
+refresh and inherits its city-economy limits. The replay verifies the
+state handoff.
 
 | Integration level | Result |
 | --- | --- |

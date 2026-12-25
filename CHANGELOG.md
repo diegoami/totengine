@@ -41,6 +41,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - Research: `engine::map_choice`, `engine::map_crossing` and `engine::map_transporter` (where a unit crosses to, what the crossing does, who may use a
   transporter), checked against the original and not yet used by the game (#22, #183).
 - Research: the original AI's turn-start strategy pass, whole (`engine::strategy_tables`, `engine::strategy_missions`, #117), checked against the original and not yet used by the game.
+- **Experimental: the original's unit AI in headless campaigns** (#117). `totctl campaign Rules.txt --policy original-units-1` (and `totctl experiment`) plays with the ported unit AI for land fighters and
+  defenders; research, production and other units stay `builtin-1`'s. Not offered in the clients; games of this policy may change before a release.
 
 ## [0.30.0] — New-game choices — 2026-12-24
 

@@ -295,6 +295,21 @@ Proposed bar for the default (the switch is the owner's):
 8. The 1,759 instructions are right for the ranges.
 9. `builtin-1`'s empty cities and old units: nothing in the pass replaces a disbanded unit; the original's production chooser does that (#119).
 
+**Slice E1, merged** ([the numbers against `builtin-1`](../tracks/fragments/E1.md)):
+
+1. **The odds are not only `min(8A/(D+1), 0x400)`.** With option bit `0x10` A and D are first multiplied by hit points left plus eight times firepower, and halved together until A is below 4000; an empty tile answers 999
+   (native probe).
+2. **The odds mode has an effect:** a Submarine-flagged attacker writes a plan note for the defender's civ. `attack_odds` reports it and the driver writes it; no kind covered here has the flag.
+3. **`0x4a399a` never fortifies** a computer's unit (above).
+4. **Two more rules for computer units** than the three refusals of track R: no attack with less than 2/3 of a move, and a won attack leaves by the refusal exit.
+5. **Byte `+0x10` is 0 again at every turn's start** (`0x47023e`, *static*), so "at least 10" means ten refusals in one turn.
+6. **`ai_paradrop_target` is not the whole paratrooper block.** The rest is now in the driver.
+7. **Byte `+0x0b` is not stored** in the block, as the record planned: it is derived.
+8. **Names:** the kernels' `present`, `b658` and `civ_byte` are the mask of the humans, the difficulty and the governments.
+9. **The original copies a stale local.** `-0xa8` is read before it is written (`0x51abc0`); the copy is not used in that case. The driver supplies 0 and says why.
+10. **`ai_rest::SiteInputs::hut` stays one answer for the whole ring**, where the original asks each tile (`0x57093f`). The driver corrects the direction, tested with rings in which only some tiles have a village.
+11. Files the plan did not name: `ai_ferry/compose.rs`, `newgame.rs`, `movement.rs` (one line each for the new field), `examples/ai_policy_audit.rs`, `tests/generated_campaign.rs` (one arm each).
+
 ## Documents that disagree with the code
 
 * `docs/remote-handoff.md`, "Wiring prerequisites" and "Where the unit-AI chain stands", predate steps 75 to 117: the notes, air routine, tails and dispatcher are ported. It also asks for state "saved in the

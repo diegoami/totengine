@@ -168,6 +168,11 @@ when a later fix added breakages.
 | `strategy-missions-units.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_units` | 176 |
 | `strategy-missions-close.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_close` | 19 |
 | `strategy-missions-whole.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_whole` | 6 |
+| `ai-odds.json` | `crates/engine/src/combat.rs` | `native_attack_odds` | 53 |
+| `native-ai-step.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::tests::` | 40 |
+| `native-ai-run.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::tests::` | 42 |
+| `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::tests::` | 23 |
+| `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::tests::` | 18 |
 | `pollution-turn.json` | `crates/engine/src/pollution.rs` | `pollution` | 15 |
 | `pollution-turn-phase.json` | `crates/engine/src/city_phase.rs` | `pollution` | 10 |
 | `pollution-turn-round.json` | `crates/engine/src/turn.rs` | `pollution` | 7 |
@@ -266,3 +271,6 @@ The ten `blast-*` entries of `pollution.json` were also run with the filter `nuc
 The strategy tables' equivalent, in no list: in the clear part, "the wonder's city is the civ's" loosened to any civ (`has_active_wonder` asks again).
 
 The strategy missions' equivalents, in no list, both in the choice of a note: looking at notes of kind -1 (no role is -1), and at notes of value 0 (`cost / base` is never below 0).
+
+Equivalents left out of the `native-ai*` lists: an answer of 1 from the unit AI, and an order without work after an answer of 0 (neither happens for a land fighter); a missing local before the walk and
+the rest gates' own exit (what follows comes to the same). "The unit loop goes on after its end" makes a game endless, so it is no list entry; `builtin_1_cannot_order_the_native_units` asserts the rule.

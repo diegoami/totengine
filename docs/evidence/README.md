@@ -2660,8 +2660,8 @@ battles, all derived numbers). Replayed by `engine::combat` tests
   branches) rolls a second pair and overturns an attacker win if `a2 < d2`.
   **Exactly one more `rand()` follows the last round**: the promotion roll
   (below). Draws per battle = 2·rounds + 1 (+2 per re-rolled round).
-- **`real = 0` is the AI's odds probe.** It returns `min(A·8/(D+1), 0x400)`
-  with no rolls and no partial-move scaling.
+- **`real = 0` is the AI's odds probe.** It returns `min(A·8/(D+1), 0x400)` with no rolls and no partial-move scaling, after multiplying A and D by hit points left plus eight times firepower when option bit `0x10` is
+  set, and 999 for an empty tile: §The odds mode. of the battle routine.
 - **Attack strength** (`0x53f604`), fully decoded: `attack·8`, then `+= >>1`
   for veteran (attr `0x2000`) and again for attr bit `0x10` (meaning open).
   In the combat function: `A·min(moves_left, M)/M` with `M` = byte
@@ -11190,3 +11190,15 @@ image. `engine::strategy_tables` replays all of them (`strategy_tables::`); 212 
 
 [`strategy-missions.md`](strategy-missions.md): the rest of `0x505df1`, before and after the tables: 5,000 native contexts of four parts and 1,000 of the whole routine, compared on every byte changed
 in the program's image and the map. `engine::strategy_missions` replays all of them (`strategy_missions::`); 271 of 271 breakages killed. **Not wired.**
+
+## The odds mode of the battle routine (#117, track E1)
+
+`tools/ai_odds_check.py` ([`ai-odds.json`](ai-odds.json), [`ai-odds-vectors.txt`](ai-odds-vectors.txt)): `0x541425(unit, direction, 0)` of the unpatched `civ2.bak`, 2,000 authored attacks with stacks of up to
+three, the defender choice `0x53fa30` with them; every rule callee runs natively, the plan-note routines `0x4792e5` and `0x479afc` are recorded. `WorldState::attack_odds` answers all of them
+(`native_attack_odds_vectors`), **53 of 53 breakages killed**. Two equivalents, not in the list: rounding a helicopter's halved defence (it is always even) and a unit
+with more damage than hit points on the defending side (it does not exist). Not reached: a stack that cannot defend, the word `0x6031be`, obsolete wonders.
+
+## The policy `original-units-1` (#117, track E1)
+
+`engine::native_ai`; an *engine run*, not evidence about the original. [`original-units-campaign-v1.ctc`](original-units-campaign-v1.ctc) is its golden
+([`original-units-campaign-v1.json`](original-units-campaign-v1.json)): **a version bump must change its `engine` line too**, as it does for `generated-campaign-v1.ctc`.

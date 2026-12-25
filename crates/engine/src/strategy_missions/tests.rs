@@ -1,7 +1,8 @@
 //! The replay of `docs/evidence/strategy-missions-vectors.txt`: the same part of the pass on the same state, the same bytes changed,
 //! the same calls, draws and moves left.
 use super::*;
-use crate::strategy_tables::{LandmassRecords, StrategyInputs};
+use crate::native_ai::strategy::PassInputs;
+use crate::strategy_tables::LandmassRecords;
 use std::collections::BTreeMap;
 
 const CIV: u32 = 0x5f68a0;
@@ -511,10 +512,10 @@ fn lines() -> impl Iterator<Item = &'static str> {
 
 /// What a replay did, for the totals each test asks for.
 #[derive(Debug, Default)]
-struct Seen {
-    cases: usize,
-    moved: usize,
-    sent: usize,
+pub(crate) struct Seen {
+    pub cases: usize,
+    pub moved: usize,
+    pub sent: usize,
     disbanded: usize,
     upgraded: usize,
     destroyed: usize,
@@ -530,7 +531,7 @@ fn joined(values: Vec<String>, sep: &str) -> String {
     }
 }
 
-fn replay(part: &str) -> Seen {
+pub(crate) fn replay(part: &str) -> Seen {
     let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
     let mut seen = Seen::default();
     for line in lines().filter(|l| l.split(' ').next() == Some(part)) {
@@ -548,31 +549,10 @@ fn replay(part: &str) -> Seen {
         let (mut calls, mut asks, mut drawn) = (Vec::new(), Vec::new(), 0);
         let mut report = MissionReport::default();
         let mut frame = "-".to_string();
-        if matches!(part, "drops" | "whole") {
+        if part == "drops" {
             let count = c.tables[civ].types[13];
             let moved = c.world.strategy_drops(&c.rules, civ, count, &mut c.marks);
             seen.moved += moved.len();
-        }
-        if part == "whole" {
-            let left: Vec<i32> = c.world.units.iter().map(|u| u.moves_left as i32).collect();
-            let tables = c.world.strategy_tables(
-                &c.rules,
-                StrategyInputs {
-                    civ,
-                    active: c.inputs.active,
-                    expansion: c.expansion,
-                    landmasses: &c.records,
-                    moves_left: &left,
-                },
-                &mut c.tables,
-                &mut c.marks,
-            );
-            c.inputs.settlers = tables.settlers;
-            asks = tables
-                .asks
-                .iter()
-                .map(|(land, city)| format!("{land}:{city}"))
-                .collect();
         }
         if part != "drops" {
             let mut state = MissionState {
@@ -594,9 +574,26 @@ fn replay(part: &str) -> Seen {
                 })
             };
             if part == "whole" {
-                report = c
+                // The engine's own call (`crate::native_ai`).
+                let inputs = PassInputs {
+                    civ,
+                    active: c.inputs.active,
+                    viewer: c.inputs.viewer,
+                    player: c.inputs.player,
+                    expansion: c.expansion,
+                    landmasses: &c.records,
+                };
+                let did = c
                     .world
-                    .strategy_missions(&c.rules, c.inputs, &mut state, &mut rand, &mut note);
+                    .whole_pass(&c.rules, inputs, &mut state, &mut rand, &mut note);
+                seen.moved += did.dropped.len();
+                asks = did
+                    .tables
+                    .asks
+                    .iter()
+                    .map(|(land, city)| format!("{land}:{city}"))
+                    .collect();
+                report = did.missions;
             } else {
                 let mut p = Pass::new(
                     &mut c.world,

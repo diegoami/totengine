@@ -48,6 +48,8 @@ pub(crate) struct LeaderRow {
     pub style: u8,
     /// Column 9, the byte the initializer turns into the science and tax rates.
     pub trait_civilize: i8,
+    /// Column 8, -1 to 1: the bent for expansion (`0x606f49`), read by the strategy pass.
+    pub trait_expand: i8,
     /// Columns 0, 1, 5 and 6 (male and female name, plural, adjective); empty without the row.
     pub names: [String; 4],
 }
@@ -74,9 +76,18 @@ pub(crate) fn leader_rows(rules: &Rules) -> [LeaderRow; LEADERS] {
             female: number(2) == Some(1),
             style: number(4).map_or(0, |v| v.clamp(0, 3) as u8),
             trait_civilize: number(9).map_or(0, |v| v as i8),
+            trait_expand: number(8).map_or(0, |v| v as i8),
             names: [text(0), text(1), text(5), text(6)],
         }
     })
+}
+
+/// The leader's bent for expansion, -1 to 1; 0 for no leader.
+pub(crate) fn expansion(rules: &Rules, leader: i16) -> i32 {
+    usize::try_from(leader)
+        .ok()
+        .filter(|&l| l < LEADERS)
+        .map_or(0, |l| i32::from(leader_rows(rules)[l].trait_expand))
 }
 
 /// The leader table as this world reads it.
@@ -164,7 +175,7 @@ impl FinishEnv for Env<'_> {
 
 /// Per landmass, the plains and grassland tiles (the word `0x61bcaa`, which `0x40328f` counts)
 /// and the cities of civs 1..7 (`0x5f6e70` summed).
-fn landmass_tables(world: &WorldState) -> (Vec<i16>, Vec<u32>) {
+pub(crate) fn landmass_tables(world: &WorldState) -> (Vec<i16>, Vec<u32>) {
     let mut fertile = vec![0i16; 256];
     for (tile, &terrain) in world.map.terrain.iter().enumerate() {
         if matches!(terrain & 0xf, 1 | 2) {

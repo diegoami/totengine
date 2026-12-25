@@ -1,0 +1,17 @@
+[
+ [
+  "the bent is the column before",
+  "trait_expand: number(8)",
+  "trait_expand: number(7)"
+ ],
+ [
+  "the bent is the column after",
+  "trait_expand: number(8)",
+  "trait_expand: number(9)"
+ ],
+ [
+  "any leader number",
+  "        .filter(|&l| l < LEADERS)\n        .map_or(0, |l| i32::from(leader_rows(rules)[l].trait_expand))",
+  "        .map_or(0, |l| i32::from(leader_rows(rules)[l % LEADERS].trait_expand))"
+ ]
+]

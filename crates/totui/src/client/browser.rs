@@ -345,6 +345,60 @@ mod tests {
         assert!(answer.contains(line), "the page draws the box");
         tests::assert_zone_box(&client, at, unit, line);
     }
+
+    /// #23: the turn ends through the page's keys, the next states carry the news box, and the
+    /// page's Enter closes it.
+    #[test]
+    fn keys_over_http_end_a_polluted_turn_and_show_its_news() {
+        use super::super::tests;
+        let f = tests::Fixture::new();
+        let mut client = f.client();
+        tests::start(&mut client);
+        tests::dirty_scene(&mut client, 16);
+        let press = |client: &mut Client, id: u64, input: &str| {
+            let body = format!(
+                r#"{{"revision":{},"id":{id},"input":{input}}}"#,
+                client.revision
+            );
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            let address = listener.local_addr().unwrap();
+            let origin = format!("http://{address}");
+            let request = format!("POST /input HTTP/1.1\r\nHost: {address}\r\nOrigin: {origin}\r\nX-Totengine-Token: test-token\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            let sender = std::thread::spawn(move || {
+                let mut s = TcpStream::connect(address).unwrap();
+                s.write_all(request.as_bytes()).unwrap();
+                let mut response = String::new();
+                s.read_to_string(&mut response).unwrap();
+                response
+            });
+            let (mut socket, _) = listener.accept().unwrap();
+            connection(&mut socket, client, &origin, "test-token").unwrap();
+            drop(socket);
+            sender.join().unwrap()
+        };
+        let turn = client.view().unwrap().observation.turn;
+        let line = "The Nuclear Plant in Athena has melted down.";
+        let mut answer = press(&mut client, 70001, r#"{"type":"key","key":"Ctrl+n"}"#);
+        for id in 70002..72000 {
+            if answer.contains(line) {
+                break;
+            }
+            // The page polls the opponents' turns with ticks and answers dialogs with keys.
+            let input = if client.modal.is_none() {
+                r#"{"type":"tick"}"#
+            } else {
+                r#"{"type":"key","key":"Enter"}"#
+            };
+            answer = press(&mut client, id, input);
+        }
+        assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+        assert!(answer.contains(line), "{}", client.status);
+        assert_eq!(client.view().unwrap().observation.turn, turn + 1);
+        assert_eq!(tests::news_box(&client)[0], line);
+        press(&mut client, 72001, r#"{"type":"key","key":"Enter"}"#);
+        assert!(client.modal.is_none());
+    }
+
     #[test]
     fn the_page_shows_its_build_and_the_script_knows_the_refused_token() {
         let mut client = Client::new(String::new(), std::env::temp_dir());

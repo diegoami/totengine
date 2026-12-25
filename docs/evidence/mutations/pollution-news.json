@@ -1,0 +1,62 @@
+[
+ [
+  "pollution-in-box",
+  "Notice::Pollution(_) => false,",
+  "Notice::Pollution(_) => true,"
+ ],
+ [
+  "no-cap",
+  "meltdowns <= NEWS_MELTDOWNS\n",
+  "true\n"
+ ],
+ [
+  "cap-off-by-one",
+  "meltdowns <= NEWS_MELTDOWNS\n",
+  "meltdowns < NEWS_MELTDOWNS\n"
+ ],
+ [
+  "rest-count",
+  "                    meltdowns - NEWS_MELTDOWNS\n",
+  "                    meltdowns\n"
+ ],
+ [
+  "rest-last",
+  "            self.news.insert(\n                NEWS_MELTDOWNS,",
+  "            self.news.insert(\n                0,"
+ ],
+ [
+  "over-the-city",
+  "            || self.city_open\n",
+  ""
+ ],
+ [
+  "reopens",
+  "std::mem::take(&mut self.news).join",
+  "self.news.clone().join"
+ ],
+ [
+  "own-words-only",
+  ".unwrap_or_else(|| ours.into());",
+  ".filter(|_| false)\n                .unwrap_or_else(|| ours.into());"
+ ],
+ [
+  "first-line-only",
+  "text.join(\" \")",
+  "text[0].to_string()"
+ ],
+ [
+  "key-feared",
+  "\"FEARWARMING\"",
+  "\"GLOBALWARMING\""
+ ],
+ [
+  "city-name",
+  "text.replace(\"%STRING0\", &name.unwrap_or_default())",
+  "text.replace(\"%STRING0\", \"\")"
+ ],
+ [
+  "over-a-dialog",
+  "            || self.modal.is_some()\n",
+  ""
+ ]
+]

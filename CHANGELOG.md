@@ -14,11 +14,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   acts as one. Land that a scenario's rules close to all units gets no fallout, as in the original.
 - **Rebuilding the Palace** (#804): a city that builds its civilization's only Palace loses no shields to waste, as in the original.
 - **Pollution and global warming** (#23): a person's industrial cities pollute the squares around them, a Nuclear Plant in a city in disorder can melt down, and a polluted world warms: coasts turn to swamp and
-  jungle and some land dries out. Computer civilizations' cities never pollute, as in the original, and games between computers alone are unchanged. The original's messages about it are not shown yet.
+  jungle and some land dries out. Computer civilizations' cities never pollute, as in the original, and games between computers alone are unchanged.
   **Games saved by an earlier build may not reopen:** a save replays its orders, and the random numbers now go differently.
 
 ### Clients
 
+- Both clients tell of pollution near your cities, meltdowns and global warming in the original's words (#23): each is a line of World > Messages, and meltdowns and warming also open one Newspaper box a turn. The player guide has a section on
+  what pollutes, how to prevent it and how to clean it.
 - Both clients: the city window's Info panel lists the city's trade routes, as the original does: the first letters of
   the partner city, the goods and the trade arrows, or the food a food route costs (#566).
 - Both clients: the capture confirmation, and the player guide, no longer say that capital relocation, civil war,

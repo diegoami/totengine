@@ -180,6 +180,8 @@ when a later fix added breakages.
 | `pollution-turn-clean.json` | `crates/engine/src/terrain_work.rs` | `pollution` | 4 |
 | `pollution-turn-score.json` | `crates/engine/src/victory.rs` | `pollution` | 3 |
 | `pollution-turn-world.json` | `crates/engine/src/lib.rs` | `pollution` | 5 |
+| `pollution-notices.json` | `crates/engine/src/human.rs` | `pollution_notices` | 8 |
+| `pollution-news.json` | `crates/totui/src/client/news.rs` | `pollut`, with `-p totui` in place of `-p engine` | 12 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

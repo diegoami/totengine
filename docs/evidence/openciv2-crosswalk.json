@@ -22,7 +22,7 @@
       "why": "ToT scenario compatibility is the project's niche and the upstream grammar is the only complete written contract"
     },
     {
-      "benefit": "players get pollution and global warming in long games; the rules run, the clients' notices are left",
+      "benefit": "players get pollution and global warming in long games",
       "cost": "medium",
       "ids": [
         "W05"
@@ -31,7 +31,7 @@
         23
       ],
       "rank": 2,
-      "why": "the turn runs the native-checked rules since track U; what is left is the four notices in both clients"
+      "why": "done by tracks O and U; the owner's acceptance on both clients is open"
     },
     {
       "benefit": "players and authors get a second, independent check of production switching; the AI purchase phase is a kernel that the built-in AI does not call",
@@ -3613,7 +3613,7 @@
       "subject": "City pollution and its placement, Nuclear Power Plant meltdowns, global warming pressure and terrain change",
       "title": "Pollution and global warming",
       "totengine": {
-        "basis": "pollution, meltdown, tally, warming and terrain run in the turn, native-checked with the order of the calls; the clients do not show the original's notices yet",
+        "basis": "pollution, meltdown, tally, warming and terrain run in the turn, native-checked with the order of the calls; both clients show the notices in the original's words",
         "difference_note": "native probe of both originals: intensity, pressure and terrain agree; ToT's blast always leaves fallout where MGE draws for it, ToT's pollution test excludes flags 0x82, refuses impassable terrain and counts per map",
         "evidence": [
           "docs/evidence/README.md#Pollution and global warming (W05, #23)",
@@ -3649,7 +3649,7 @@
           "browser",
           "headless"
         ],
-        "required_verification": "none for the rules; the notices in the clients",
+        "required_verification": "owner acceptance on both clients",
         "reuse_potential": "high",
         "tot_difference": "known-divergent"
       },

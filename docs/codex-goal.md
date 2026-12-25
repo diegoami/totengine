@@ -19,7 +19,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 
 | # | Item | Done when | State |
 | --- | --- | --- | --- |
-| 1 | **E8: Diplomats and caravans in the game** (roles 6 and 7; the open [PR 848](https://github.com/diegoami/totengine/pull/848) is its probe) | their native decisions run in generated games: routes, wonders helped, missions; `builtin-1` no longer moves them | todo |
+| 1 | **E8: Diplomats and caravans in the game** (roles 6 and 7; the open [PR 848](https://github.com/diegoami/totengine/pull/848) is its probe) | their native decisions run in generated games: routes, wonders helped, missions; `builtin-1` no longer moves them | in progress (`codex/track-e8-envoys-runtime`) |
 | 2 | **E6: notes written outside the unit AI**, called at their places | the city work request and the notes after battles, captures and pillage reach the AI's notes in the game | todo |
 | 3 | **E4: Settlers in the game** | sites, founding, joining and terrain jobs are native in the game; one owner of standing work (`fragments/E4-driver.md`, "Runtime gate") | todo |
 | 4 | **E9: ships and ferrying** (`0x5125a8..0x515af3`) | ships carry units over water in generated games, seen in the games' numbers | todo |

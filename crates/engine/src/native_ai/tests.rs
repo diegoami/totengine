@@ -1631,7 +1631,15 @@ fn a_marked_citys_unit_leaves_the_village() {
 #[test]
 fn builtin_1_cannot_order_the_native_units() {
     let (w, rules) = stage(&[(RIDER, 2, 20, 10), (SETTLER, 2, 24, 10), (RIDER, 3, 21, 11)]);
-    let player = OriginalUnits::new(&rules, 1, 2).unwrap();
+    let mut player = OriginalUnits::new(&rules, 1, 2).unwrap();
+    // The loop is asked on while it visits units, and never after its end.
+    player.stage = Stage::Units;
+    let visit = OrderResult::UnitAi {
+        unit: 0,
+        fought: false,
+    };
+    assert_eq!(player.blind(Some(&visit)), Some(Order::UnitAi));
+    assert_eq!(player.blind(Some(&OrderResult::UnitAiDone)), None);
     let last = Some(OrderResult::UnitAiDone);
     let obs = w.observe(&rules, 2, last);
     let moves = |all| -> Vec<(usize, u32)> {
@@ -1641,4 +1649,59 @@ fn builtin_1_cannot_order_the_native_units() {
     };
     assert_eq!(moves(false), [(0, 0), (1, 3), (2, 0)]);
     assert_eq!(moves(true), [(0, 0), (1, 0), (2, 0)]);
+}
+
+/// What the frame module hands to the kernels, against the world it comes from.
+#[test]
+fn the_kernels_are_told_the_truth() {
+    use super::frame::Answers;
+    use crate::ai_ferry::strike::StrikeCallees;
+    let (mut w, rules) = stage(&[
+        (RIDER, 2, 20, 10),
+        (GUARD, 3, 22, 10),
+        (WALL, 3, 22, 10),
+        (GUARD, 3, 22, 10),
+    ]);
+    // During a question the bits are those of the live units, whatever was stored.
+    let stale = w.map.stored_index(4, 4).unwrap();
+    w.map.improvements[stale] = 0x11;
+    let told: Vec<usize> = w.asking_live_units(|w| {
+        let bits = w.map.improvements.iter().enumerate();
+        bits.filter(|(_, b)| *b & 1 != 0).map(|(i, _)| i).collect()
+    });
+    let here = [(20, 10), (22, 10)].map(|(x, y)| w.map.stored_index(x, y).unwrap());
+    assert_eq!(told, here);
+    assert_eq!(w.map.improvements[stale], 0x11);
+
+    (w.human_mask, w.difficulty) = (1 << 5, 3);
+    w.governments = [0, 1, 2, 3, 4, 5, 6, 1];
+    for c in 0..8 {
+        w.ai_state.city_landmasses[c][7] = 10 + c as u8;
+    }
+    w.ai_state.landmass_flags[2][7] = 0x13;
+    let told = w.compose_inputs(&rules, &Bytes::of(&rules), 0, 7, [4; 8]);
+    assert_eq!((told.present, told.b658), (1 << 5, 3));
+    assert_eq!(told.civ_byte, [0, 1, 2, 3, 4, 5, 6, 1]);
+    assert_eq!(told.counts, [10, 11, 12, 13, 14, 15, 16, 17]);
+    assert_eq!((told.mark, told.moves, told.allowance), (0x13, 6, 6));
+
+    // The strongest of the stack defends, whichever unit of it is asked about.
+    let note = AiSlot {
+        x: 20,
+        y: 10,
+        map: 0,
+        kind: 0,
+        value: 6,
+    };
+    let mut rng = OrigRng::new(1);
+    let mut ask = Answers {
+        rng: &mut rng,
+        ai_notes: &[note],
+        missing: Cell::new(None),
+        submarine_notes: Vec::new(),
+    };
+    for head in 1..4 {
+        assert_eq!(ask.defender(&w, &rules, head, 0).slot, 2);
+    }
+    assert_eq!((ask.note(2, (20, 10), 0), ask.note(2, (22, 10), 0)), (6, 0));
 }

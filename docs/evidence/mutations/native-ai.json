@@ -113,10 +113,5 @@
   "one visit a turn",
   "        (self.stage == Stage::Units && matches!(last, Some(OrderResult::UnitAi { .. })))\n            .then_some(Order::UnitAi)",
   "        let _ = last;\n        None"
- ],
- [
-  "the loop goes on after its end",
-  "matches!(last, Some(OrderResult::UnitAi { .. }))",
-  "matches!(last, Some(OrderResult::UnitAi { .. } | OrderResult::UnitAiDone))"
  ]
 ]

@@ -1,0 +1,12 @@
+[
+  [
+    "occupy a caravan destination instead of delivering",
+    "Some(ROLE_CARAVAN) => self.caravan_route_on_step(rules, unit, to).is_some(),",
+    "Some(ROLE_CARAVAN) => false,"
+  ],
+  [
+    "occupy a foreign city instead of attempting a diplomat mission",
+    "Some(ROLE_DIPLOMAT) => self.diplomat_target(rules, unit, to).is_some(),",
+    "Some(ROLE_DIPLOMAT) => false,"
+  ]
+]

@@ -1,20 +1,23 @@
 //! One visit of the computer civ's unit loop (`0x51b414`), its dispatcher runs (`0x51b2bf`), and the
-//! unit AI itself (`0x50ee31`) for a land fighter: the ported blocks in the original's order.
+//! unit AI itself (`0x50ee31`) for admitted land units: the ported blocks in the original's order.
 //!
 //! The chain, with the address each block starts at (exits are the `jmp`s of `0x51b0c6..0x51b2b5`,
 //! decision 0010, §What is ported):
 //!
-//! `50ee31` prologue A..F, `510ee4` rest head, `5110d3` site search, `5115e7` paratroopers,
+//! `50ee31` prologue A..F, `50fe86` diplomats, `51073e` caravans, `510ee4` rest head,
+//! `5110d3` site search, `5115e7` paratroopers,
 //! `511bc6` Partisans' rest, `511e58` claims, `511f4c` gates, `512067` garrison and healing, `515af3` pillage,
 //! `515d07` Partisans' hunt and step, `5161da` site look, then [`WorldState::unit_ai_from`] from `517c24`.
 //!
 //! Left out, because a land fighter leaves them untouched: the dispatch by domain (`50fd77`, not an air
-//! unit nor a missile), roles 6 and 7 (`50fe86`), the settlers' founding (`511491`) and section
+//! unit nor a missile), the settlers' founding (`511491`) and section
 //! (`517000..517c24`), the ship section (`5125a8`). The multi-map blocks `516a6e` and `516d97` write only
 //! `-0x34`, `-0x10` and `-0xc8`, which the walk writes before it reads them.
 
 use super::frame::{Answers, Bytes};
 use super::{CivPlans, FORTIFY};
+use crate::ai_caravan::CaravanInputs;
+use crate::ai_diplomat::DiplomatInputs;
 use crate::ai_ferry::compose::{Callees, CityJoin, Entry, UnitAiFrame, UnitRecord};
 use crate::ai_ferry::notes::{plan_clear, plan_note};
 use crate::ai_ferry::pickers::{PartisanInputs as HuntInputs, PartisanStepInputs};
@@ -76,6 +79,8 @@ enum Verdict {
     Drop((u16, u16)),
     /// A terminal settler decision needs the attached AI and the live world.
     Settle(SettlerEffect),
+    /// The original removes the envoy and returns without doing order work.
+    DisbandEnvoy,
     /// A local was read before anything wrote it.
     Missing(u32),
     /// The ship section was asked for.
@@ -89,6 +94,7 @@ enum Exit {
     Pillage,
     Drop((u16, u16)),
     FoundCity,
+    DisbandEnvoy,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -197,6 +203,7 @@ impl WorldState {
         };
         let memory = *ai.memory(unit, id);
         let me = usize::from(civ);
+        let tables = std::mem::take(&mut ai.tables[me]);
         let mut thought = Thought {
             unit,
             me,
@@ -213,7 +220,8 @@ impl WorldState {
                     .map_or((-1, -1), |(x, y)| (x as i16, y as i16)),
             },
             wait: memory.wait,
-            tables: std::mem::take(&mut ai.tables[me]),
+            tables,
+            foreign_tables: &ai.tables,
             plans: std::mem::take(&mut ai.plans[me]),
             ask: Answers {
                 rng: &mut ai.rng,
@@ -222,6 +230,7 @@ impl WorldState {
                 submarine_notes: Vec::new(),
             },
             lone_stacks: 0,
+            envoy_role: None,
         };
         let notes = thought.tables.notes;
         thought.ask.ai_notes = &notes;
@@ -245,6 +254,7 @@ impl WorldState {
             plans,
             ask,
             lone_stacks,
+            envoy_role,
             ..
         } = thought;
         let submarine_notes = ask.submarine_notes;
@@ -260,7 +270,17 @@ impl WorldState {
         (kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);
         ai.tally.pillages += u64::from(acted);
         ai.tally.lone_stacks += lone_stacks;
+        match envoy_role {
+            Some(6) => ai.tally.diplomat_decisions += 1,
+            Some(7) => ai.tally.caravan_decisions += 1,
+            _ => {}
+        }
         self.native_ai = Some(ai);
+        if verdict == Verdict::DisbandEnvoy {
+            self.remove_land_unit(unit);
+            self.tally(|t| t.envoy_disbands += 1);
+            return 1;
+        }
         if let Verdict::Settle(effect) = verdict {
             // Founding feeds the production queue of the attached AI. Join also has to remove
             // the live unit, outside the decision's temporary map projection.
@@ -298,6 +318,9 @@ impl WorldState {
                 0
             }
             Verdict::Settle(_) => unreachable!("settler effects finish before writing the record"),
+            Verdict::DisbandEnvoy => {
+                unreachable!("envoy removal finishes before writing the record")
+            }
         }
     }
 
@@ -352,9 +375,11 @@ struct Thought<'a> {
     rec: UnitRecord,
     wait: u8,
     tables: CivTables,
+    foreign_tables: &'a [CivTables; 8],
     plans: CivPlans,
     ask: Answers<'a>,
     lone_stacks: u64,
+    envoy_role: Option<u8>,
 }
 
 impl Thought<'_> {
@@ -397,8 +422,77 @@ impl Thought<'_> {
             Exit::Pillage => Verdict::Pillage,
             Exit::Drop(to) => Verdict::Drop(to),
             Exit::FoundCity => Verdict::Settle(SettlerEffect::FoundCity),
+            Exit::DisbandEnvoy => Verdict::DisbandEnvoy,
             Exit::Composed(entry) => self.compose(w, rules, entry),
         }
+    }
+
+    /// The land envoy decisions reached after prologue F. Their kernels return the native
+    /// exits, while the caller owns the mission record, removal and the shared tails.
+    fn envoy(&mut self, w: &mut WorldState) -> Option<Exit> {
+        let role = self.f(0xe0);
+        if role == 6 {
+            self.envoy_role = Some(6);
+            let landmass = self.f(0xfc) as usize & 0xff;
+            let result = w.diplomat_city_choice(
+                self.unit,
+                &DiplomatInputs {
+                    // The spaceship-leadership predicate only succeeds for a human holder.
+                    // Generated all-computer games supply zero, as in the admitted native runs.
+                    advisor: 0,
+                    rank: w.ai_state.power_ranks,
+                    governments: w.governments,
+                    byte_68b8: w.research.map(|research| research.acquired),
+                    wants: self.tables.military[landmass].cast_signed(),
+                    fears: std::array::from_fn(|civ| {
+                        if civ == self.me {
+                            self.tables.strength[landmass].cast_signed()
+                        } else {
+                            self.foreign_tables[civ].strength[landmass].cast_signed()
+                        }
+                    }),
+                    landmass_count: w.ai_state.city_landmasses[self.me][landmass],
+                    city_count: w.cities.len(),
+                    record_b12: w.units[self.unit].home,
+                },
+            );
+            self.take(&result.frame);
+            if let Some(to) = result.goto {
+                self.go_to(w, 0x53, to);
+            }
+            return Some(match result.stop {
+                "51b24c" => Exit::DisbandEnvoy,
+                "51b251" => Exit::Composed(Entry::Finish),
+                _ => Exit::Composed(Entry::Walk),
+            });
+        }
+        if role == 7 {
+            let u = &w.units[self.unit];
+            // The ocean disembark ring is outside the land kernel's admission.
+            if SiteMap::from_world(w).is_ocean(i32::from(u.x), i32::from(u.y), 0) {
+                return None;
+            }
+            self.envoy_role = Some(7);
+            let result = w.caravan_city_choice(
+                self.unit,
+                &CaravanInputs {
+                    own_nearest: self.f(0x3c),
+                    nearest: self.f(0x84),
+                    nearest_lm: self.f(0x100),
+                    city_count: w.cities.len(),
+                },
+            );
+            self.take(&result.frame);
+            if let Some(to) = result.goto {
+                self.go_to(w, 0x63, to);
+            }
+            return match result.stop {
+                "51b233" => Some(Exit::DisbandEnvoy),
+                "510ee4" => None,
+                _ => Some(Exit::Composed(Entry::Finish)),
+            };
+        }
+        None
     }
 
     /// `0x517c24`, `0x518a71`, `0x51aca2` or `0x51add9` to the return.
@@ -595,6 +689,10 @@ impl Thought<'_> {
             "51b279" => return Exit::Composed(Apply),
             "51b274" => return self.partisan_rest(w, rules, enemy),
             _ => {}
+        }
+
+        if let Some(exit) = self.envoy(w) {
+            return exit;
         }
 
         // `0x510ee4`, the rest block's head.

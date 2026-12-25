@@ -1,0 +1,32 @@
+[
+  [
+    "omit diplomat decisions",
+    "if role == 6 {",
+    "if role == 9 {"
+  ],
+  [
+    "omit caravan decisions",
+    "if role == 7 {",
+    "if role == 9 {"
+  ],
+  [
+    "discard the diplomat mission",
+    "self.go_to(w, 0x53, to);",
+    "self.go_to(w, 0x52, to);"
+  ],
+  [
+    "discard the caravan mission",
+    "self.go_to(w, 0x63, to);",
+    "self.go_to(w, 0x62, to);"
+  ],
+  [
+    "walk after a diplomat retains an order with no city",
+    "\"51b251\" => Exit::Composed(Entry::Finish),",
+    "\"51b251\" => Exit::Composed(Entry::Walk),"
+  ],
+  [
+    "omit the removal requested by the envoy",
+    "if verdict == Verdict::DisbandEnvoy {\n            self.remove_land_unit(unit);",
+    "if verdict == Verdict::DisbandEnvoy {\n            self.units[unit].moves_left = 0;"
+  ]
+]

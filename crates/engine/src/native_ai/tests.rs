@@ -57,6 +57,25 @@ pub(super) fn tally(c: &Campaign) -> Tally {
     c.game.world.native_ai.as_ref().expect("the block").tally
 }
 
+fn place_envoy_next_to_city(w: &mut WorldState, unit: usize, city: usize) -> u8 {
+    let c = &w.cities[city];
+    let to = (c.x, c.y);
+    let (direction, from) = crate::movement::NEIGHBOURS
+        .iter()
+        .enumerate()
+        .find_map(|(direction, &(dx, dy))| {
+            let from = w.offset_tile(to.0, to.1, -dx, -dy)?;
+            let terrain = w.map.terrain_at(from.0, from.1)?;
+            (terrain != crate::movement::OCEAN_TERRAIN).then_some((direction, from))
+        })
+        .expect("a land tile next to the destination");
+    let u = &mut w.units[unit];
+    (u.x, u.y) = from;
+    u.goto = Some(to);
+    u.orders = crate::goto::GOTO;
+    direction as u8
+}
+
 /// Every dispatcher run of every test is held against the ported dispatcher `0x51b2bf`
 /// ([`dispatch`]): what it calls, given the same unit and the same answers.
 pub(super) struct DispatcherCheck(DispatchInputs);

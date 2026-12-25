@@ -129,6 +129,12 @@ pub struct Tally {
     pub refused: u64,
     pub pillages: u64,
     pub drops: u64,
+    /// Land envoy decisions and their effects through the normal move order.
+    pub diplomat_decisions: u64,
+    pub caravan_decisions: u64,
+    pub envoy_disbands: u64,
+    pub diplomat_missions: u64,
+    pub caravan_routes: u64,
     /// Calls of the capture of a lone stack `0x4a7eb3`, which is not ported.
     pub lone_stacks: u64,
     /// Runs of the strategy pass, those for a civ's tables alone not counted; go-to orders it gave (those
@@ -285,12 +291,12 @@ impl NativeAi {
 }
 
 impl WorldState {
-    /// Whether the original's unit AI runs units of this type: land fighters and defenders (roles 0
-    /// and 1) that carry nothing and are no missile (attack below `0x63`, `0x50fe30`).
+    /// The admitted land types: fighters, defenders, diplomats and caravans that carry
+    /// nothing and are below the missile threshold (`0x50fe30`).
     pub(crate) fn native_kind(rules: &Rules, type_id: u8) -> bool {
         let t = usize::from(type_id);
         rules.unit_domain(t) == Some(0)
-            && rules.unit_role(t).is_some_and(|role| role <= 1)
+            && matches!(rules.unit_role(t), Some(0 | 1 | 6 | 7))
             && rules.unit_hold(t).unwrap_or(0) == 0
             && rules.unit_attack(t).unwrap_or(0) < 0x63
     }

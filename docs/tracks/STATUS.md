@@ -23,7 +23,8 @@ Kept by the orchestrator. One row per track.
 | V | session_01DzM9LR9S35VueyggovCdCm (Opus) | `claude/track-v-goto-freeze` | merged and registered (pull requests [821](https://github.com/diegoami/totengine/pull/821), [826](https://github.com/diegoami/totengine/pull/826)) | 4caf2d6f | the Go To box is not shown; a capital on another map |
 | W | session_01DzM9LQdHaY8Tbzv6PKsCMB (Opus) | `claude/track-w-battle-modifiers` | merged and registered ([PR 820](https://github.com/diegoami/totengine/pull/820)) | 8a24205f | surprise attack ported, not applied; city of record 0 gets nothing, as in the original |
 | X slice 1 | session_01DzM9LRGNkQx5HVyu7kSWqE (Opus) | `claude/track-x-original-production` | map merged and registered ([PR 825](https://github.com/diegoami/totengine/pull/825)), cut confirmed | 68de69b4 | #119 |
-| X slice 2 | Codex | `codex/track-x-slice-2` | unwired situation kernel, registered on [PR 827](https://github.com/diegoami/totengine/pull/827) | - | #119 |
+| X slice 2 | Codex | `codex/track-x-slice-2` | unwired situation kernel, merged and registered ([PR 827](https://github.com/diegoami/totengine/pull/827)) | 613ed553 | #119 |
+| X slice 3 | Codex | `codex/track-x-eligibility` | unwired unit, improvement and wonder eligibility kernel, registered | - | #119 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

@@ -100,3 +100,48 @@ refreshing its scenario-baseline fingerprint. Only `baseline_sha256` and
 
 The existing `Makefile` line already compiles the extended probe. This slice has no
 player-facing changelog item.
+
+## Slice 3, production eligibility
+
+Part of #119. The new `engine::original_production::eligibility` kernel checks a
+unit or improvement for a city or a civilization and a wonder for a civilization.
+It models ToT's civilization and map masks, advance prerequisites and obsolescence,
+unit comparisons, building dependencies and replacement, and wonder scenario flags.
+The active-wonder results are an explicit input.
+
+| Level | Result |
+| --- | --- |
+| A. Specification identified | Yes. Three routines named in [the production map](../../evidence/original-production.md). |
+| B. Original behavior established | Native on the covered single-map cases, including all 199 non-spaceship branch ways. |
+| C. Independent Rust kernel | Yes. Uses typed inputs for the rule tables, civilization, settings and optional city. |
+| D. Compared against the original | 1,510 native queries, plus 18 original-only spaceship controls. |
+| E. Called by the engine | No. The production/chooser composition of slice 10 is the next consumer. |
+| F. Exercised in ordinary play | No. Slice 11 supplies world state and slice 12 would enable the experimental policy's call. |
+| G. Exposed in either client | No. |
+
+The intended caller is the composed chooser, which needs the rule table's full
+eligibility fields, founding flags, and active wonders. Calling it from the
+experimental policy would require the owner's approval for slice 12. Neither
+OpenCiv2 reference supplied any code or expected values.
+
+### Register in `docs/evidence/README.md`
+
+> Track X slice 3 replays production eligibility (#119) from the original's unit,
+> improvement and wonder routines. `original-production-eligibility.json` records
+> 1,510 synthetic queries and 199/210 branch ways. The 11 spaceship ways were reached
+> by 18 additional native-only controls. The kernel has no gameplay caller.
+
+### Register in `docs/evidence/mutations/README.md`
+
+| `original-production-eligibility.json` | `crates/engine/src/original_production/eligibility.rs` | `native_eligibility` | 72 |
+
+### Register in `AGENTS.md` and `docs/tracks/STATUS.md`
+
+Track X slice 3, unwired eligibility for units, improvements and wonders, native
+comparison in `docs/evidence/original-production-eligibility.json`. No pinned
+scenario-baseline file or existing golden changed.
+
+### Register in `Makefile`
+
+Add `tools/original_production_eligibility_check.py` next to
+`tools/original_production_check.py` in the Python compilation gate.

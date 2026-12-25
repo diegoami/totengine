@@ -133,6 +133,10 @@ replays the initial situation, census, room, early decision and defence against 
 The kernel has no gameplay caller. The coverage and replay command are in
 [`docs/evidence/original-production-situation.json`](docs/evidence/original-production-situation.json).
 
+**Production eligibility kernel** (track X slice 3, #119): `engine::original_production::eligibility`
+replays unit, improvement and wonder eligibility against 1,510 native queries. The kernel has no gameplay caller.
+Coverage and the replay command are in [`docs/evidence/original-production-eligibility.json`](docs/evidence/original-production-eligibility.json).
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

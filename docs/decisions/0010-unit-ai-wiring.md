@@ -261,6 +261,25 @@ Proposed bar for the default (the switch is the owner's):
 * **Replace `builtin-1`'s movement in place.** Changes every recorded game.
 * **Port the strategy pass first.** 3,803 instructions before anything plays; land fighters and settlers read only one of its tables, the policy byte at `0x50f25c`, besides those the engine already has (static); they do depend on its notes and missions.
 
+## Corrections found while building
+
+**Slice E3** (native unless marked; [`strategy-tables.md`](../evidence/strategy-tables.md)):
+
+1. **"Wants" and "fears" are not that.** `0x5f6a70` counts the units of role 4 or less per landmass, `0x5f6c70` sums the attack of all counted units there (`statistics.rs` calls them so
+   already). *Native.*
+2. **The table "The strategy pass by part":** clearing ends at `0x506758`. What it lists as "strengths `..0x507437`" is the end of the units loop and no part of its own; the units part is
+   `0x506758..0x5073fc` (two loops), the cities `0x5073fc..0x507957`. The units part also sets orders 3, city flags `0x40` and `0x1000`; the landmasses part also
+   writes bit 2 of the civ word `0x5f68a0` (at war with somebody).
+3. **The state list misses** `0x5f6a20` (cities building each type), `0x5f690e` (military units), `0x5f6912` (ships), `0x5f5a98` (units), the civ word's bit 2, and the two city
+   flags.
+4. **Marks:** the pass sets no bit that `statistics.rs` lacks (1, 2, 4, 8, `0x10`). "The hut-facing bits only, complete in E3" is wrong; only the unit AI's own `0x80` is
+   missing.
+5. **No random draw** in this range; the kernel takes no closure.
+6. **`0x473ac9` has three call sites**, not one: `0x4743c2` (the round), `0x475d82` and `0x5637b9` (*static*, not followed).
+7. The 2,044 instructions are right for the range.
+8. **The original runs the pass for every civ, people included** (static), and the policy reads the other civs' tables. Run only for this policy's civs, it takes a
+   landmass for empty of everybody else.
+
 ## Documents that disagree with the code
 
 * `docs/remote-handoff.md`, "Wiring prerequisites" and "Where the unit-AI chain stands", predate steps 75 to 117: the notes, air routine, tails and dispatcher are ported. It also asks for state "saved in the

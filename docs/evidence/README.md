@@ -11169,3 +11169,8 @@ there is not impassable for it. City, sea or land, field B and byte `+11` (excep
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_transporter_check.py --report docs/evidence/map-transporter.json --vectors docs/evidence/map-transporter-vectors.txt
 ```
+
+## The strategy pass's tables (#117, track E3)
+
+[`strategy-tables.md`](strategy-tables.md): `0x5063c6..0x50841e` of `0x505df1` and `0x473ac9`, 7,000 native contexts compared on every byte changed in the program's
+image. `engine::strategy_tables` replays all of them (`strategy_tables::`); 212 of 212 breakages killed. **Not wired.**

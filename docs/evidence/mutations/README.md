@@ -157,6 +157,12 @@ when a later fix added breakages.
 | `movement-step-ai.json` | `crates/engine/src/ai.rs` | `a_refused_step` | 2 |
 | `nuclear-blast.json` | `crates/engine/src/nuclear.rs` | `nuclear::` | 21 |
 | `palace-waste.json` | `crates/engine/src/yields.rs` | `yields::` | 19 |
+| `strategy-tables-clear.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_clear` | 19 |
+| `strategy-tables-founders.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_founders` | 17 |
+| `strategy-tables-units.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_units` | 63 |
+| `strategy-tables-cities.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_cities` | 33 |
+| `strategy-tables-lands.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_lands` | 68 |
+| `strategy-tables-round.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_round` | 12 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the
@@ -244,3 +250,5 @@ The transit test's equivalents: the early answer for field F = 0 (no link bit is
 to itself (the second side gives the same map).
 
 The ten `blast-*` entries of `pollution.json` were also run with the filter `nuclear::`: all ten killed.
+
+The strategy tables' equivalent, in no list: in the clear part, "the wonder's city is the civ's" loosened to any civ (`has_active_wonder` asks again).

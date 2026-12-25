@@ -6,7 +6,7 @@ Part of #117 and [decision 0010](../../decisions/0010-unit-ai-wiring.md). Genera
 
 **Static reading.** Diplomat exits `0x51b242`, `0x51b247`, `0x51b256` and `0x51b25b` enter the walk at `0x518a71`. `0x51b251` and the land-caravan exits `0x51b229`, `0x51b22e` and `0x51b23d` use the finishing block. A caravan with no decision can enter the generic rest path at `0x510ee4`. Envoy removal exits `0x51b24c` and `0x51b233` return the existing answer of 1.
 
-**Engine policy.** Generated all-computer decisions supply zero for the spaceship-leadership advisor, as in the admitted native cases. The land-caravan scope ends before the ocean disembark ring. The native step passes diplomatic and trade arrivals to the ordinary move order before combat or occupancy. That reuses the already ported computer mission and trade routines. The original's computer caravan arrival at `0x54bf25` delivers a route or passes through. Helping a wonder at `0x54c3f6` is a choice from the human caravan menu in the admitted path, The computer step uses the native route-or-pass outcome. See [the arrival evidence](../../evidence/README.md#caravan-arrival-566).
+**Engine policy.** Generated all-computer decisions supply zero for the spaceship-leadership advisor, as in the admitted native cases. The land-caravan scope ends before the ocean disembark ring. The native step passes diplomatic and trade arrivals to the ordinary move order before combat or occupancy. That reuses the already ported computer mission and trade routines. The original's computer caravan arrival at `0x54bf25` delivers a route or passes through. Helping a wonder at `0x54c3f6` is a choice from the human caravan menu in the admitted path. The computer step uses the native route-or-pass outcome. See [the arrival evidence](../../evidence/README.md#caravan-arrival-566).
 
 Earlier experimental campaigns containing affected envoy decisions can replay differently. The existing byte-for-byte controls cover `builtin-1` and `ai-v1`.
 
@@ -34,7 +34,7 @@ Earlier experimental campaigns containing affected envoy decisions can replay di
 
 Across the eight runtime games, the native dispatcher ran 11,104 diplomat decisions and 12,151 caravan decisions. Its steps produced 209 diplomatic missions and 185 trade deliveries. The pre-change dispatcher does not count those effects for units managed by the built-in opponent. The remaining envoy stock is a round-520 count, while the missions and deliveries accumulate across all rounds.
 
-The follow-up fleet analysis measures ship arrivals and losses at each round boundary to distinguish fewer ships entering the board from greater attrition. It also tracks where the civilization totals diverge. No ships change unit driver in this slice.
+A second pass recorded live unit IDs and civilization slots at each round boundary in the same eight seeds. Ship IDs entering the board fell from 858 to 526, while ship IDs leaving fell from 483 to 296. Fewer ships entered play. Combined fighters and ships fell from 1,547 to 1,485 (4%). Civilization slots left the board 8 times before this slice and 15 times after it, with 4 and 5 reentries respectively. No ships change unit driver in this slice.
 
 ## Regression proof
 

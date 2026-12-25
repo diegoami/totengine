@@ -96,6 +96,7 @@ pub mod stack_walk;
 pub mod statistics;
 pub mod steal;
 pub mod step_finder;
+pub mod strategy_missions;
 pub mod strategy_tables;
 pub mod supply_demand;
 pub mod support;

@@ -56,6 +56,15 @@ pub(super) fn run_weight(orders: u8) -> u32 {
 /// `-0x60` counts only when that tile held a rival (`-0x4c`, `0x51abec`), which writes `-0xa8` first.
 const STALE: [(u32, u32); 2] = [(0xa8, 0), (0x60, 0)];
 
+/// The frame before the routine writes anything.
+fn first_locals() -> BTreeMap<u32, u32> {
+    #[cfg(test)]
+    if super::tests::STALE_LEFT_OUT.get() {
+        return BTreeMap::new();
+    }
+    BTreeMap::from(STALE)
+}
+
 /// How the unit AI ends for the unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
@@ -130,7 +139,7 @@ impl WorldState {
 
     /// The dispatcher `0x51b2bf`: the unit AI, unless the unit has moved on go-to orders; then, when it
     /// answers 0 and movement is left, the order's work `0x4a399a`, and without work the end of the turn.
-    fn dispatch_unit(
+    pub(super) fn dispatch_unit(
         &mut self,
         rules: &Rules,
         mut events: Option<&mut EventEngine>,
@@ -183,7 +192,7 @@ impl WorldState {
             unit,
             me,
             bytes,
-            frame: UnitAiFrame::new(BTreeMap::from(STALE)),
+            frame: UnitAiFrame::new(first_locals()),
             rec: UnitRecord {
                 flags: memory.flags,
                 spent: self.movement_spent(rules, unit).1,

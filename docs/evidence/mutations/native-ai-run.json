@@ -25,19 +25,9 @@
   "self.units[unit].orders == GOTO;"
  ],
  [
-  "an answer of 1 works too",
-  "self.units[unit].id == id && answer == 0 && self.units[unit].moves_left != 0",
-  "self.units[unit].id == id && self.units[unit].moves_left != 0"
- ],
- [
   "single steps are not taken",
   "            GOTO | 0x1c => return",
   "            GOTO => return"
- ],
- [
-  "without work the movement stays",
-  "            _ => self.units[unit].moves_left = 0,\n        }\n        false",
-  "            _ => {}\n        }\n        false"
  ],
  [
   "the flags are not kept",

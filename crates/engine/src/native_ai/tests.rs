@@ -12,6 +12,7 @@ use crate::newgame::NewGameConfig;
 use crate::player::{fnv64, Game};
 use crate::unit_orders::{FORTIFYING, NONE, SENTRY};
 use crate::worldgen::WorldConfig;
+use std::cell::Cell;
 
 fn rules_text() -> String {
     format!(
@@ -1149,4 +1150,450 @@ fn a_city_is_never_too_crowded() {
         w.take_step(&rules, None, 2, 0, EAST);
         assert_eq!(w.units[0].x == 12, city);
     }
+}
+
+thread_local! {
+    /// Leaves out the locals the driver supplies, so that a run reads one nothing has written.
+    pub(super) static STALE_LEFT_OUT: Cell<bool> = const { Cell::new(false) };
+}
+
+// The types of the staged worlds, over rows of the fixture's Rules.
+const PARTISANS: u8 = 9;
+/// Two moves, attack 4, defence 1.
+const RIDER: u8 = 10;
+/// One move, attack 1, defence 2, role 1.
+const GUARD: u8 = 11;
+const DROPPER: u8 = 12;
+/// A rider that advance 3 makes obsolete.
+const VETERAN_RIDER: u8 = 13;
+const SETTLER: u8 = 14;
+/// One move, attack 4.
+const FOOT: u8 = 15;
+/// Defence 9, role 1.
+const WALL: u8 = 16;
+const MISSILE: u8 = 17;
+
+fn stage_rules() -> Rules {
+    let mut rules = rules();
+    let none = "000000000000000";
+    let rows = [
+        (PARTISANS, "nil", 0, 1, "4a", "4d", 0, none),
+        (RIDER, "nil", 0, 2, "4a", "1d", 0, none),
+        (GUARD, "nil", 0, 1, "1a", "2d", 1, none),
+        (DROPPER, "nil", 0, 1, "6a", "4d", 0, "000000100000000"),
+        (VETERAN_RIDER, "T03", 0, 2, "4a", "1d", 0, none),
+        (SETTLER, "nil", 0, 1, "0a", "1d", 5, none),
+        (FOOT, "nil", 0, 1, "4a", "1d", 0, none),
+        (WALL, "nil", 0, 1, "1a", "9d", 1, none),
+        (MISSILE, "nil", 0, 1, "99a", "1d", 0, none),
+    ];
+    let units = rules.sections.get_mut("UNITS").unwrap();
+    for (id, until, domain, moves, attack, defense, role, flags) in rows {
+        units.rows[usize::from(id)] = [
+            format!("Kind {id}"),
+            until.into(),
+            domain.to_string(),
+            format!("{moves}."),
+            "0".into(),
+            attack.into(),
+            defense.into(),
+            "2h".into(),
+            "1f".into(),
+            "4".into(),
+            "0".into(),
+            role.to_string(),
+            "nil".into(),
+            flags.into(),
+        ]
+        .to_vec();
+    }
+    // Hills cost two and defend at two; mountains at three.
+    let ground = rules.sections.get_mut("TERRAIN").unwrap();
+    (ground.rows[4][1], ground.rows[4][2]) = ("2".into(), "4".into());
+    rules
+}
+
+/// Bare grassland, one landmass, everybody at war (word `0x2001`), and `units` as
+/// `(type, owner, x, y)`. Civ 2 is run; nobody is a person.
+fn stage(units: &[(u8, u8, u16, u16)]) -> (WorldState, Rules) {
+    let rules = stage_rules();
+    let mut w = crate::newgame::generate(config(1), &rules).unwrap();
+    w.map.terrain.fill(2);
+    w.map.landmass.fill(1);
+    w.map.owner.fill(0x0f);
+    for bytes in [
+        &mut w.map.fertility,
+        &mut w.map.site_bits,
+        &mut w.map.improvements,
+    ] {
+        bytes.fill(0);
+    }
+    w.map.visible.fill(0xff);
+    for ways in [&mut w.map.river, &mut w.map.road, &mut w.map.rail] {
+        ways.fill(false);
+    }
+    w.map.huts_enabled = false;
+    w.diplomacy = [[0x2001; 8]; 8];
+    w.techs = [[0; 13]; 8];
+    (w.human_mask, w.turn_begun, w.turn) = (0, 0xff, 21);
+    w.ai_state.reputation = [0; 8];
+    let blank = w.units[0].clone();
+    w.units.clear();
+    for (i, &(type_id, owner, x, y)) in units.iter().enumerate() {
+        let tile = w.map.stored_index(x, y).unwrap();
+        w.map.owner[tile] = owner;
+        let stack_pos = w.units.iter().filter(|u| (u.x, u.y) == (x, y)).count() as u16;
+        w.units.push(crate::Unit {
+            type_id,
+            owner,
+            x,
+            y,
+            stack_pos,
+            id: 100 + i as u32,
+            orders: NONE,
+            goto: None,
+            carrier: None,
+            home: 255,
+            damage: 0,
+            ..blank.clone()
+        });
+    }
+    w.next_unit_id = 500;
+    w.start_turn(&rules);
+    (w, rules)
+}
+
+fn improve(w: &mut WorldState, (x, y): (u16, u16), bits: u8) {
+    let tile = w.map.stored_index(x, y).unwrap();
+    w.map.improvements[tile] |= bits;
+    w.map.road[tile] = w.map.improvements[tile] & 0x10 != 0;
+}
+
+/// Civ 2's units take their turn.
+fn turn(w: &mut WorldState, rules: &Rules) -> Tally {
+    while let OrderResult::UnitAi { .. } = w.run_unit_ai(rules, None, 2) {}
+    w.native_ai.as_ref().unwrap().tally
+}
+
+fn tile_of(w: &WorldState, unit: usize) -> (u16, u16) {
+    (w.units[unit].x, w.units[unit].y)
+}
+
+fn block<'a>(w: &'a mut WorldState, rules: &Rules) -> &'a mut NativeAi {
+    w.begin_native_units(rules, 2);
+    w.native_ai.as_mut().unwrap()
+}
+
+#[test]
+fn damage_sends_a_unit_to_rest_or_home() {
+    // Hit points 20. In the open with nobody near: it heals where it stands (parts D, `51b297`).
+    let (mut w, rules) = stage(&[(RIDER, 2, 10, 10)]);
+    city_at(&mut w, (30, 10), 2);
+    w.units[0].damage = 15;
+    turn(&mut w, &rules);
+    assert_eq!((tile_of(&w, 0), w.units[0].orders), ((10, 10), FORTIFYING));
+    assert_eq!(w.memory_of(0).mission, 100);
+
+    // Beside its own city: into it (part B, mission 100).
+    let (mut w, rules) = stage(&[(RIDER, 2, 28, 10)]);
+    city_at(&mut w, (30, 10), 2);
+    w.units[0].damage = 3;
+    block(&mut w, &rules);
+    let bytes = Bytes::of(&rules);
+    w.run_native_ai(&rules, None, 2, 0, &bytes);
+    let u = &w.units[0];
+    assert_eq!((u.orders, u.goto), (crate::goto::GOTO, Some((30, 10))));
+    assert_eq!(w.memory_of(0).mission, 100);
+
+    // Beside a rival, badly hurt: on defensible ground it stays, on open ground it goes home
+    // (part E, `51b288` and `51b27e`). Hills cost two moves and defend at four halves.
+    for (terrain, orders) in [(4, FORTIFYING), (2, crate::goto::GOTO)] {
+        let (mut w, rules) = stage(&[(GUARD, 2, 24, 10), (WALL, 3, 22, 10)]);
+        city_at(&mut w, (30, 10), 2);
+        let here = w.map.stored_index(24, 10).unwrap();
+        w.map.terrain[here] = terrain;
+        w.units[0].damage = 15;
+        block(&mut w, &rules);
+        w.run_native_ai(&rules, None, 2, 0, &bytes);
+        let u = &w.units[0];
+        assert_eq!(
+            (u.orders, w.memory_of(0).mission),
+            (orders, 0x44),
+            "{terrain}"
+        );
+        assert_eq!(u.goto == Some((30, 10)), terrain == 2);
+    }
+}
+
+#[test]
+fn a_moved_unit_on_a_journey_is_not_asked_again() {
+    let far = 0x200;
+    for (spent, flags) in [(0, 0), (1, far | 0x8)] {
+        let (mut w, rules) = stage(&[(RIDER, 2, 10, 10)]);
+        city_at(&mut w, (38, 10), 2);
+        block(&mut w, &rules);
+        // The prologue clears both marks: it is far from its city, and it does not rest.
+        w.memory_mut(0).flags = far | 0x8;
+        (w.units[0].orders, w.units[0].goto) = (crate::goto::GOTO, Some((20, 10)));
+        w.units[0].moves_left -= spent;
+        let bytes = Bytes::of(&rules);
+        w.dispatch_unit(&rules, None, 2, 0, &bytes);
+        assert_eq!(
+            (w.memory_of(0).flags, tile_of(&w, 0)),
+            (flags, (12, 10)),
+            "{spent}"
+        );
+    }
+}
+
+#[test]
+fn a_garrison_holds_its_city_and_asks_for_more() {
+    let kinds = |w: &WorldState| -> Vec<(i16, i16, i8, i8)> {
+        let notes = &w.native_ai.as_ref().unwrap().tables[2].notes;
+        let held = notes.iter().filter(|n| n.kind >= 0);
+        held.map(|n| (n.x, n.y, n.kind, n.value)).collect()
+    };
+    // Alone: a note of value 5 for the city (`0x5123f8`), and it stays.
+    let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
+    city_at(&mut w, (20, 10), 2);
+    turn(&mut w, &rules);
+    assert_eq!((tile_of(&w, 0), w.units[0].orders), ((20, 10), FORTIFYING));
+    assert_eq!(kinds(&w), [(20, 10, 1, 5)]);
+
+    // In a city marked `0x200`, whose landmass's policy is not the unit's role, it is not told to
+    // fortify (part F, `-0x12c`).
+    for (policy, orders) in [(5, NONE), (0, FORTIFYING)] {
+        let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
+        city_at(&mut w, (20, 10), 2);
+        w.cities[0].flags |= 0x200;
+        block(&mut w, &rules).tables[2].policy = [policy; 256];
+        turn(&mut w, &rules);
+        assert_eq!(
+            (tile_of(&w, 0), w.units[0].orders),
+            ((20, 10), orders),
+            "{policy}"
+        );
+    }
+
+    // A capital of eight cities wants three defenders, one of a single city wants one (`0x5120d8`).
+    for (cities, notes) in [(1, vec![]), (8, vec![(20, 10, 1, 3)])] {
+        let (mut w, rules) = stage(&[(GUARD, 2, 20, 10), (GUARD, 2, 20, 10)]);
+        for i in 0..cities {
+            city_at(&mut w, (20 + 2 * (i % 4) * 2, 10 + 8 * (i / 4)), 2);
+            w.cities[usize::from(i)].size = 1;
+        }
+        w.cities[0].buildings[0] |= 2;
+        turn(&mut w, &rules);
+        assert_eq!(kinds(&w), notes, "{cities} cities");
+    }
+}
+
+#[test]
+fn a_fortress_on_foreign_land_is_held() {
+    // Site bits are the tile's claim: civ 3's. A rider anyone knows how to replace stays there alone
+    // (`0x511fd3`, "wakes"), another goes on.
+    for (kind, stays) in [(VETERAN_RIDER, true), (RIDER, false)] {
+        let (mut w, rules) = stage(&[(kind, 2, 20, 10)]);
+        city_at(&mut w, (34, 10), 2);
+        let here = w.map.stored_index(20, 10).unwrap();
+        (w.map.improvements[here], w.map.site_bits[here]) = (0x40, 3);
+        w.techs[5][0] |= 1 << 3;
+        turn(&mut w, &rules);
+        assert_eq!(tile_of(&w, 0) == (20, 10), stays, "{kind}");
+    }
+    // A guard takes post in it and clears the plan notes that asked for one (`0x518588`).
+    let (mut w, rules) = stage(&[(GUARD, 2, 20, 10)]);
+    city_at(&mut w, (34, 10), 2);
+    improve(&mut w, (20, 10), 0x40);
+    let asked = AiSlot {
+        x: 21,
+        y: 11,
+        map: 0,
+        kind: 1,
+        value: 2,
+    };
+    block(&mut w, &rules).plans[2].notes[0] = asked;
+    turn(&mut w, &rules);
+    assert_eq!((tile_of(&w, 0), w.memory_of(0).mission), ((20, 10), 0x46));
+    let ai = w.native_ai.as_ref().unwrap();
+    assert!(ai.plans[2].notes.iter().all(|n| n.kind != 1));
+}
+
+#[test]
+fn a_guard_marks_a_site_for_a_fortress() {
+    // On a road two tiles from its own nearest city, of a civ that knows advance `0x12`
+    // (`0x5161da`): a plan note of kind `0x15`.
+    let (mut w, rules) = stage(&[(GUARD, 2, 20, 10)]);
+    city_at(&mut w, (24, 10), 2);
+    improve(&mut w, (20, 10), 0x10);
+    w.techs[2][0x12 / 8] |= 1 << (0x12 % 8);
+    turn(&mut w, &rules);
+    let plans = &w.native_ai.as_ref().unwrap().plans[2].notes;
+    let held: Vec<_> = plans.iter().filter(|n| n.kind >= 0).collect();
+    assert!(
+        held.iter()
+            .any(|n| (n.x, n.y, n.kind, n.value) == (20, 10, 0x15, 2)),
+        "{held:?}"
+    );
+}
+
+#[test]
+fn a_unit_pillages_beside_a_persons_city() {
+    for (human, pillaged) in [(1 << 3, 1), (0, 0)] {
+        let (mut w, rules) = stage(&[(FOOT, 2, 20, 10), (WALL, 3, 26, 10)]);
+        city_at(&mut w, (26, 10), 3);
+        improve(&mut w, (20, 10), 0x04);
+        w.human_mask = human;
+        let t = turn(&mut w, &rules);
+        let here = w.map.stored_index(20, 10).unwrap();
+        assert_eq!(
+            (t.pillages, w.map.improvements[here] & 4),
+            (pillaged, 4 - 4 * pillaged as u8)
+        );
+        if pillaged == 1 {
+            assert_eq!((w.units[0].moves_left, w.units[0].orders), (0, FORTIFYING));
+        }
+    }
+}
+
+#[test]
+fn partisans_hunt_and_take_to_the_roads() {
+    // A settler two tiles off that their civ sees: they go for it (`0x515d07`, mission `0x50`).
+    let (mut w, rules) = stage(&[(PARTISANS, 2, 20, 10), (SETTLER, 3, 24, 10)]);
+    city_at(&mut w, (23, 13), 2);
+    block(&mut w, &rules);
+    let bytes = Bytes::of(&rules);
+    w.run_native_ai(&rules, None, 2, 0, &bytes);
+    assert_eq!(
+        (w.units[0].goto, w.units[0].orders),
+        (Some((24, 10)), crate::goto::GOTO)
+    );
+    assert_eq!(w.memory_of(0).mission, 0x50);
+    // A road beside them, no farther from a person's city: onto it (`0x515f49`, mission `0x70`).
+    let (mut w, rules) = stage(&[(PARTISANS, 2, 20, 10), (WALL, 3, 34, 10)]);
+    city_at(&mut w, (34, 10), 3);
+    w.human_mask = 1 << 3;
+    improve(&mut w, (21, 11), 0x10);
+    turn(&mut w, &rules);
+    assert_eq!((tile_of(&w, 0), w.memory_of(0).mission), ((21, 11), 0x70));
+}
+
+#[test]
+fn paratroopers_drop_wait_or_go_home() {
+    // An empty city of an enemy in range (`0x5115e7`): the drop takes it.
+    let (mut w, rules) = stage(&[(DROPPER, 2, 20, 10), (GUARD, 2, 20, 10)]);
+    city_at(&mut w, (20, 10), 2);
+    city_at(&mut w, (24, 12), 3);
+    city_at(&mut w, (38, 28), 3);
+    let mut rules = rules;
+    let rows = &mut rules.sections.get_mut("COSMIC").unwrap().rows;
+    rows[crate::airdrop::COSMIC_PARADROP_RANGE][0] = "10".into();
+    let t = turn(&mut w, &rules);
+    assert_eq!(
+        (t.drops, w.cities[1].owner & 15, tile_of(&w, 0)),
+        (1, 2, (24, 12))
+    );
+    // No target: it waits in the city, though another unit holds it.
+    let (mut w, rules) = stage(&[(DROPPER, 2, 20, 10), (GUARD, 2, 20, 10), (RIDER, 2, 20, 10)]);
+    city_at(&mut w, (20, 10), 2);
+    let t = turn(&mut w, &rules);
+    assert_eq!((t.drops, tile_of(&w, 0)), (0, (20, 10)));
+    assert_ne!(tile_of(&w, 2), (20, 10), "a rider leaves");
+    // In the open on its own land: home (mission `0x63`).
+    let (mut w, rules) = stage(&[(DROPPER, 2, 20, 10)]);
+    city_at(&mut w, (30, 10), 2);
+    block(&mut w, &rules);
+    let bytes = Bytes::of(&rules);
+    w.run_native_ai(&rules, None, 2, 0, &bytes);
+    assert_eq!(
+        (w.units[0].goto, w.memory_of(0).mission),
+        (Some((30, 10)), 0x63)
+    );
+    // Nearer to a rival's city, in a fortress of its own: it holds it (mission `0x46`).
+    let (mut w, rules) = stage(&[(DROPPER, 2, 20, 10), (WALL, 3, 28, 10)]);
+    city_at(&mut w, (28, 10), 3);
+    improve(&mut w, (20, 10), 0x40);
+    turn(&mut w, &rules);
+    assert_eq!((tile_of(&w, 0), w.memory_of(0).mission), ((20, 10), 0x46));
+}
+
+/// The capture of a lone stack `0x4a7eb3` is not ported: a hopeless attack on a fortified unit asks for it
+/// one time in four, and the tally says so.
+#[test]
+fn a_lone_stacks_capture_is_counted_and_not_done() {
+    let mut asked = 0;
+    for seed in 0..40 {
+        let (mut w, rules) = stage(&[(RIDER, 2, 20, 10), (WALL, 3, 22, 10)]);
+        city_at(&mut w, (2, 28), 2);
+        improve(&mut w, (22, 10), 0x40);
+        w.units[1].orders = 2;
+        let ai = block(&mut w, &rules);
+        ai.tables[2].policy = [0; 256];
+        ai.rng = OrigRng::new(seed * 104_729);
+        let t = turn(&mut w, &rules);
+        asked += t.lone_stacks;
+        assert_eq!((w.units[1].id, w.units[1].owner), (101, 3));
+    }
+    assert!(asked > 0);
+}
+
+/// A visit cut off by the run count spends the unit: the second pass does not begin it again.
+#[test]
+fn a_cut_off_visit_is_the_units_last() {
+    // A village between the unit and rivals on both sides of it: chosen and refused, every run.
+    let (mut w, rules) = stage(&[(GUARD, 2, 20, 10), (WALL, 3, 21, 9), (WALL, 3, 21, 13)]);
+    city_at(&mut w, (2, 28), 2);
+    w.map.fertility.fill(9);
+    w.map.huts_enabled = true;
+    let hut = (21, 11);
+    let only = |w: &WorldState| {
+        crate::movement::NEIGHBOURS.iter().all(|&(dx, dy)| {
+            let at = w.offset_tile(20, 10, dx, dy).unwrap();
+            w.map.hut_at(at.0, at.1) == (at == hut)
+        })
+    };
+    let seed = (0..=u16::MAX).find(|&seed| {
+        w.map.resource_seed = seed;
+        only(&w)
+    });
+    assert!(seed.is_some());
+    let t = turn(&mut w, &rules);
+    assert_eq!(
+        (t.visits, t.runs, t.cut_offs, t.refused),
+        (1, 11, 1, 11),
+        "{t:?}"
+    );
+    assert_eq!((tile_of(&w, 0), w.units[0].moves_left), ((20, 10), 0));
+}
+
+/// A frame local nothing wrote ends the visit, spends the unit and is counted; nothing else is done.
+#[test]
+fn a_missing_local_ends_the_visit() {
+    let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
+    city_at(&mut w, (30, 10), 2);
+    STALE_LEFT_OUT.set(true);
+    let t = turn(&mut w, &rules);
+    STALE_LEFT_OUT.set(false);
+    assert_eq!(
+        (t.visits, t.runs, t.missing, t.last_missing),
+        (1, 1, 1, 0xa8)
+    );
+    assert_eq!(
+        (tile_of(&w, 0), w.units[0].moves_left, t.steps),
+        ((20, 10), 0, 0)
+    );
+}
+
+#[test]
+fn only_land_fighters_run_and_their_refusals_last_a_turn() {
+    let rules = stage_rules();
+    let kinds = [PARTISANS, RIDER, GUARD, DROPPER, FOOT, WALL];
+    assert!(kinds.iter().all(|&t| WorldState::native_kind(&rules, t)));
+    assert!(![SETTLER, MISSILE]
+        .iter()
+        .any(|&t| WorldState::native_kind(&rules, t)));
+    let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
+    w.memory_mut(0).wait = 9;
+    w.begin_native_units(&rules, 2);
+    assert_eq!(w.memory_of(0).wait, 0);
 }

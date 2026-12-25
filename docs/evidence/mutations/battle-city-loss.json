@@ -1,0 +1,14 @@
+[
+  ["damage a city when the attacker loses", "if o.attacker_won {\n            self.city_after_defender_loss", "if !o.attacker_won {\n            self.city_after_defender_loss"],
+  ["treat an ocean launch as land", "if from_ocean || city.has_building(8)", "if !from_ocean || city.has_building(8)"],
+  ["ignore City Walls", "from_ocean || city.has_building(8) || great_wall", "from_ocean || great_wall"],
+  ["ignore the active Great Wall", "|| great_wall || protected_at_lowest_difficulty", "|| !great_wall || protected_at_lowest_difficulty"],
+  ["protect an expired Great Wall", "let great_wall = self.has_active_wonder(rules, defender.owner, 6);", "let great_wall = usize::try_from(self.wonders[6]).ok().is_some_and(|i| (self.cities[i].owner & 15) as u8 == defender.owner);"],
+  ["protect the lowest-level computer defender", "self.difficulty == 0 && self.is_human(defender.owner);", "self.difficulty == 0;"],
+  ["protect human defenders at every difficulty", "self.difficulty == 0 && self.is_human(defender.owner);", "self.is_human(defender.owner);"],
+  ["keep the old population", "city.size = city.size.saturating_sub(1);", "city.size = city.size.saturating_sub(0);"],
+  ["skip the city removal routine", "self.destroy_surface_city(rules, index);", "city.city_id = 0;"],
+  ["do not mark the city after the defender falls", "city.flags |= 0x20;", "city.flags |= 0;"],
+  ["leave the city unknown to the attacker", "city.known_to |= 1 << civ;", "city.known_to |= 0;"],
+  ["remember the old size", "city.known_sizes[usize::from(civ)] = city.size as u8;", "city.known_sizes[usize::from(civ)] = (city.size + 1) as u8;"]
+]

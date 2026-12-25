@@ -678,9 +678,9 @@ fn what_the_unit_ai_sees_stays_with_it() {
     // The block could hold anything: no observation tells.
     let mut other = w.clone();
     let ai = other.native_ai.as_mut().unwrap();
-    for t in &mut ai.tables {
-        (t.policy, t.pair) = ([1; 256], [9; 8]);
-        t.ai_notes
+    for t in ai.tables.iter_mut() {
+        t.policy = [1; 256];
+        t.notes
             .iter_mut()
             .for_each(|n| (n.x, n.kind, n.value) = (7, 1, 3));
     }
@@ -758,7 +758,7 @@ fn a_person_is_told_nothing_of_the_opponents_block() {
                     for m in &mut other.units {
                         (m.flags, m.step, m.mission, m.wait) = (0x388, 3, 0x46, 9);
                     }
-                    for t in &mut other.tables {
+                    for t in other.tables.iter_mut() {
                         t.policy = [1; 256];
                     }
                     w.native_ai = Some(other);
@@ -814,14 +814,72 @@ fn a_session_against_the_policy_is_restored() {
     assert_eq!(restored.checkpoint("res"), text);
 }
 
-/// Scenario starts keep `builtin-1` until the saved tables are taken over (slice E11).
+/// Every way into a game the policy does not support answers with an error, and none panics: starts,
+/// checkpoints (one edited by hand to name the policy among them), order logs, unknown names.
 #[test]
-fn a_scenario_start_refuses_the_policy() {
+fn unsupported_games_are_refused_with_a_reason() {
+    let policy = AiPolicy::OriginalUnits1;
+    let edited = |text: &str| {
+        assert!(text.contains("\npolicy builtin-1\n"));
+        text.replacen("\npolicy builtin-1\n", "\npolicy original-units-1\n", 1)
+    };
+    for name in ["original-units-2", "original-units", "", "Original-Units-1"] {
+        let why = AiPolicy::parse(name).unwrap_err();
+        assert!(why.contains("unsupported campaign AI policy"), "{why}");
+    }
+
+    // Rules whose road multiplier is not 3.
+    let four = rules_text().replacen("@COSMIC\n3\n", "@COSMIC\n4 ; Road movement multiplier\n", 1);
+    let four = || tot_kit::parse_rules(&four);
+    let start = Campaign::with_policy(config(2), four(), policy);
+    assert_eq!(start.err().unwrap(), ROAD_MULTIPLIER);
+    let start = HumanSession::generated_with_policy(config(2), four(), 1, policy);
+    assert_eq!(start.err().unwrap(), ROAD_MULTIPLIER);
+    let mut old = Campaign::with_policy(config(2), four(), AiPolicy::BuiltIn1).unwrap();
+    old.advance(4).unwrap();
+    let why = Campaign::restore(four(), &edited(&old.checkpoint())).err();
+    assert_eq!(why.unwrap(), ROAD_MULTIPLIER);
+    let session = HumanSession::generated(config(2), four(), 1).unwrap();
+    let why = HumanSession::restore(four(), "", &edited(&session.checkpoint(""))).err();
+    assert_eq!(why.unwrap(), ROAD_MULTIPLIER);
+    // An order log with the order, under Rules that cannot play it.
+    let line = "T 1 C 1 unit-ai = unit-ai-done\n";
+    let log = format!(
+        "{}{line}",
+        Game::generated(config(2), four()).unwrap().log()
+    );
+    let why = Game::replay_generated(config(2), four(), &log)
+        .err()
+        .unwrap();
+    assert!(why.contains("rejected"), "{why}");
+
+    // Supported Rules, another policy's game: the replay differs and says so.
+    let mut old = Campaign::with_policy(config(2), rules(), AiPolicy::BuiltIn1).unwrap();
+    old.advance(4).unwrap();
+    let why = Campaign::restore(rules(), &edited(&old.checkpoint()))
+        .err()
+        .unwrap();
+    assert!(
+        why.contains("differs from deterministic campaign playback"),
+        "{why}"
+    );
+    let first = Campaign::new(config(2), rules()).unwrap().checkpoint();
+    let named = first
+        .replacen("totengine-campaign 1\n", "totengine-campaign 2\n", 1)
+        .replacen("\nsetup ", "\npolicy original-units-1\nsetup ", 1);
+    // No round played: every policy's game starts the same, so this one is what it says.
+    assert_eq!(Campaign::restore(rules(), &named).unwrap().policy(), policy);
+
+    // Scenario starts, with and without a recorded recipe, keep `builtin-1` until the saved tables are
+    // taken over (slice E11); so does the staged code, which is reached through them only.
     let bytes = crate::tests_support::synthetic_peace_save(50);
     let start = |policy| HumanSession::scenario("peace.sav", &bytes, rules(), None, 1, policy, 7);
-    assert!(start(AiPolicy::BuiltIn1).is_ok());
-    let why = start(AiPolicy::OriginalUnits1).err().unwrap();
-    assert!(why.contains("generated games only"), "{why}");
+    let refused = "original-units-1 plays generated games only";
+    assert_eq!(start(policy).err().unwrap(), refused);
+    let text = start(AiPolicy::BuiltIn1).unwrap().checkpoint("");
+    let given = Some((bytes.as_slice(), None));
+    let why = HumanSession::restore_with(rules(), "", &edited(&text), given);
+    assert_eq!(why.err().unwrap(), refused);
 }
 
 /// A tribe restarted in a civ's slot starts with a new civ's tables, and the others forget the old one.
@@ -834,14 +892,19 @@ fn a_new_tribe_starts_with_new_tables() {
     let dirty = |w: &mut WorldState| {
         let ai = w.native_ai.as_mut().unwrap();
         ai.tables[c].policy[3] = 1;
-        ai.tables[c].pair[2] = 4;
-        ai.tables[7 - c].pair[c] = 6;
-        ai.tables[7 - c].stamps[c] = 12;
+        ai.plans[c].pair[2] = 4;
+        ai.plans[7 - c].pair[c] = 6;
+        ai.plans[7 - c].stamps[c] = 12;
     };
     let read = |w: &WorldState| {
         let ai = w.native_ai.as_ref().unwrap();
-        let (own, other) = (&ai.tables[c], &ai.tables[7 - c]);
-        (own.policy[3], own.pair[2], other.pair[c], other.stamps[c])
+        let (own, other) = (&ai.plans[c], &ai.plans[7 - c]);
+        (
+            ai.tables[c].policy[3],
+            own.pair[2],
+            other.pair[c],
+            other.stamps[c],
+        )
     };
     // The next turn (the campaign stands at its start): kept.
     dirty(&mut w);

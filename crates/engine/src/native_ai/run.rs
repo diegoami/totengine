@@ -14,7 +14,7 @@
 //! `-0x34`, `-0x10` and `-0xc8`, which the walk writes before it reads them.
 
 use super::frame::{Answers, Bytes};
-use super::{CivTables, FORTIFY};
+use super::{CivPlans, FORTIFY};
 use crate::ai_ferry::compose::{Callees, Entry, UnitAiFrame, UnitRecord};
 use crate::ai_ferry::notes::{plan_clear, plan_note};
 use crate::ai_ferry::pickers::{PartisanInputs as HuntInputs, PartisanStepInputs};
@@ -28,6 +28,7 @@ use crate::goto::GOTO;
 use crate::pillage::{AiPillage, AiPillageFrame, PARTISANS};
 use crate::player::{Order, OrderResult};
 use crate::site::SiteMap;
+use crate::strategy_tables::CivTables;
 use crate::terrain_work::is_job;
 use crate::unit_ai::{
     PartBInputs, PartCInputs, PartDInputs, PartEInputs, PartFInputs, PrologueEnv, PART_STOP,
@@ -194,6 +195,7 @@ impl WorldState {
                     .map_or((-1, -1), |(x, y)| (x as i16, y as i16)),
             },
             tables: std::mem::take(&mut ai.tables[me]),
+            plans: std::mem::take(&mut ai.plans[me]),
             ask: Answers {
                 rng: &mut ai.rng,
                 ai_notes: &[],
@@ -202,7 +204,7 @@ impl WorldState {
             },
             lone_stacks: 0,
         };
-        let notes = thought.tables.ai_notes.clone();
+        let notes = thought.tables.notes;
         thought.ask.ai_notes = &notes;
         let mut verdict = self.asking_live_units(|w| thought.decide(w, rules));
         let mut acted = false;
@@ -220,15 +222,16 @@ impl WorldState {
         let Thought {
             rec,
             tables,
+            plans,
             ask,
             lone_stacks,
             ..
         } = thought;
         let submarine_notes = ask.submarine_notes;
-        ai.tables[me] = tables;
+        (ai.tables[me], ai.plans[me]) = (tables, plans);
         for (owner, at) in submarine_notes {
             if ai.civs >> owner & 1 != 0 {
-                let plan = &mut ai.tables[usize::from(owner)].plan_notes;
+                let plan = &mut ai.plans[usize::from(owner)].notes;
                 plan_clear(self, plan, 0x12, at, 3);
                 plan_note(plan, at, 0, 0x12, 2);
             }
@@ -279,6 +282,7 @@ struct Thought<'a> {
     frame: UnitAiFrame,
     rec: UnitRecord,
     tables: CivTables,
+    plans: CivPlans,
     ask: Answers<'a>,
     lone_stacks: u64,
 }
@@ -331,7 +335,7 @@ impl Thought<'_> {
         // The finishing block and the direction read no table of the landmass; before the prologue's
         // tile there is none.
         let landmass = self.frame.get(0xfc).unwrap_or(0) as usize & 0xff;
-        let pair = self.tables.pair;
+        let pair = self.plans.pair;
         let inp = w.compose_inputs(rules, self.bytes, self.unit, landmass, pair);
         let frame = std::mem::take(&mut self.frame);
         let run = w.unit_ai_from(
@@ -351,7 +355,7 @@ impl Thought<'_> {
             match (name, n.as_slice()) {
                 // `0x4792e5(me, kind, x, y, radius)`.
                 ("req", &[_, kind, x, y, radius]) => {
-                    plan_clear(w, &mut self.tables.plan_notes, kind, (x, y), radius)
+                    plan_clear(w, &mut self.plans.notes, kind, (x, y), radius)
                 }
                 ("capture", _) => self.lone_stacks += 1,
                 _ => {}
@@ -394,7 +398,7 @@ impl Thought<'_> {
 
         // Part B.
         let mut pair_counters = [[0; 8]; 8];
-        pair_counters[me] = self.tables.pair;
+        pair_counters[me] = self.plans.pair;
         let b = w.unit_ai_part_b(
             rules,
             unit,
@@ -580,7 +584,7 @@ impl Thought<'_> {
                 w.wrap_x(i32::from(u.x) + i32::from(dx)),
                 i32::from(u.y) + i32::from(dy),
             );
-            plan_note(&mut self.tables.plan_notes, at, 0, 5, 2);
+            plan_note(&mut self.plans.notes, at, 0, 5, 2);
         }
         None
     }
@@ -646,7 +650,7 @@ impl Thought<'_> {
             &ClaimInputs {
                 fort: self.f(0xb8),
                 own_dist: self.f(0x38),
-                pair_counter: i32::from(self.tables.pair[claim as usize & 7]),
+                pair_counter: i32::from(self.plans.pair[claim as usize & 7]),
             },
         );
         self.take(&claim.frame);
@@ -693,7 +697,7 @@ impl Thought<'_> {
             let n: Vec<i32> = note.split(':').filter_map(|v| v.parse().ok()).collect();
             if let &[civ, x, y, kind, value, map] = n.as_slice() {
                 let left: Vec<i32> = w.units.iter().map(|u| u.moves_left as i32).collect();
-                let notes = &mut self.tables.ai_notes;
+                let notes = &mut self.tables.notes;
                 // Kind 1: a note alone, no unit is sent.
                 w.ai_note(rules, notes, civ, (x, y), kind, value, map, civ, &left);
             }
@@ -776,12 +780,12 @@ impl Thought<'_> {
                 b8: self.f(0xb8),
                 map: self.f(0x10c),
                 landing: self.bytes.landing,
-                ai_slots: self.tables.ai_notes.clone(),
+                ai_slots: self.tables.notes.to_vec(),
             },
         );
         self.take(&look.frame);
         if let Some((_, x, y, map, kind, value)) = look.plan {
-            plan_note(&mut self.tables.plan_notes, (x, y), map, kind, value);
+            plan_note(&mut self.plans.notes, (x, y), map, kind, value);
         }
         // `0x51696c`: only for a type that stands on any terrain.
         let aboard = w.settler_found_aboard(rules, self.unit, self.bytes.landing);

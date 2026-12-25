@@ -37,6 +37,7 @@ use crate::ai_ferry::AiSlot;
 use crate::events::EventEngine;
 use crate::player::{Observation, Order, OrderResult, Player};
 use crate::rng::{GameRng, OrigRng};
+use crate::strategy_tables::CivTables;
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -44,9 +45,6 @@ use tot_kit::Rules;
 pub const ARRIVED: u16 = 0x80;
 /// Word `+6`: the unit is to stand fortified (`0x550f21`, the finishing block); the strategy pass sets it.
 pub const FORTIFY: u16 = 0x100;
-/// Notes a civ holds: AI notes `0x5f73b2` and plan notes `0x5f7532`.
-const AI_NOTES: usize = 48;
-const PLAN_NOTES: usize = 16;
 
 /// The words of a unit record the engine does not otherwise keep. An entry belongs to the unit with
 /// its `id`; a slot used again starts anew.
@@ -76,37 +74,20 @@ impl UnitMemory {
     }
 }
 
-/// A civ's tables of the unit AI and the strategy pass, by the original's addresses (civ record
-/// stride 3348).
+/// What the unit AI keeps for a civ besides the strategy pass's own tables
+/// ([`crate::strategy_tables::CivTables`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CivTables {
-    /// `0x5f7270`: the policy of each landmass.
-    pub policy: [u8; 256],
-    /// `0x5f7070` and `0x5f6f70`, per landmass.
-    pub b7070: [u8; 256],
-    pub b6f70: [u8; 256],
-    /// `0x5f6a70` and `0x5f6c70`, per landmass.
-    pub wants: [i16; 256],
-    pub fears: [i16; 256],
-    /// `0x5f73b2` and `0x5f7532`.
-    pub ai_notes: Vec<AiSlot>,
-    pub plan_notes: Vec<AiSlot>,
-    /// `0x5f6916` and `0x5f6918`.
-    pub w6916: i16,
-    pub w6918: i16,
-    /// `0x5f68bf`: wonders per group.
-    pub wonders: [u8; 4],
-    /// `0x5f6980`, `0x5f69d0` and `0x5f6a20`: counts per unit type.
-    pub type_counts: [[u8; 80]; 3],
+pub struct CivPlans {
+    /// `0x5f7532`: the plan notes.
+    pub notes: [AiSlot; 16],
     /// `0x5f68f0`: the pair counters towards the other civs.
     pub pair: [i8; 8],
     /// `0x5f7380`: turn stamps.
     pub stamps: [i16; 8],
 }
 
-impl Default for CivTables {
-    /// What the new-civ initializer writes (`0x488499`, native: [`crate::new_civ`]): policy 5
-    /// everywhere, no notes, counters 0, stamps -1.
+impl Default for CivPlans {
+    /// What the new-civ initializer writes (`0x488499`, native: [`crate::new_civ`]).
     fn default() -> Self {
         let empty = AiSlot {
             x: 0,
@@ -115,18 +96,8 @@ impl Default for CivTables {
             kind: -1,
             value: 0,
         };
-        CivTables {
-            policy: [5; 256],
-            b7070: [0; 256],
-            b6f70: [0; 256],
-            wants: [0; 256],
-            fears: [0; 256],
-            ai_notes: vec![empty; AI_NOTES],
-            plan_notes: vec![empty; PLAN_NOTES],
-            w6916: 0,
-            w6918: 0,
-            wonders: [0; 4],
-            type_counts: [[0; 80]; 3],
+        CivPlans {
+            notes: [empty; 16],
             pair: [0; 8],
             stamps: [-1; 8],
         }
@@ -176,8 +147,9 @@ pub struct NativeAi {
     pub civs: u8,
     cursor: Cursor,
     pub(crate) units: Vec<UnitMemory>,
-    /// One per civ, 0 for the barbarians (unused).
-    pub(crate) tables: Vec<CivTables>,
+    /// The strategy pass's tables and the unit AI's own, one per civ.
+    pub(crate) tables: Box<[CivTables; 8]>,
+    pub(crate) plans: [CivPlans; 8],
     /// Who held each civ slot when it last ran ([`WorldState::tribe_mark`]) and on which turn.
     tribes: [(u64, i16); 8],
     rng: OrigRng,
@@ -195,7 +167,8 @@ impl NativeAi {
                 slot: -1,
             },
             units: Vec::new(),
-            tables: vec![CivTables::default(); 8],
+            tables: Box::default(),
+            plans: Default::default(),
             tribes: [(0, i16::MIN); 8],
             // Its own stream: another start than the world's generators.
             rng: OrigRng::new(seed ^ 0x0055_4aa0),
@@ -232,23 +205,29 @@ impl NativeAi {
             if self.civs >> civ & 1 == 0 {
                 continue;
             }
-            out.extend(t.policy);
-            out.extend(t.b7070);
-            out.extend(t.b6f70);
-            for w in t.wants.iter().chain(&t.fears).chain(&t.stamps) {
+            for bytes in [&t.policy, &t.caravans, &t.sizes] {
+                out.extend(bytes);
+            }
+            for w in t.military.iter().chain(&t.strength) {
                 out.extend(w.to_le_bytes());
             }
-            for n in t.ai_notes.iter().chain(&t.plan_notes) {
+            out.extend(t.wonders);
+            out.extend(t.types.iter().chain(&t.building));
+            out.extend(t.units.to_le_bytes());
+            for w in [t.military_units, t.ships, t.attack, t.attack_defence] {
+                out.extend(w.to_le_bytes());
+            }
+            let plans = &self.plans[civ];
+            for n in t.notes.iter().chain(&plans.notes) {
                 for w in [n.x, n.y, n.map] {
                     out.extend(w.to_le_bytes());
                 }
                 out.extend([n.kind as u8, n.value as u8]);
             }
-            out.extend(t.w6916.to_le_bytes());
-            out.extend(t.w6918.to_le_bytes());
-            out.extend(t.wonders);
-            out.extend(t.type_counts.iter().flatten());
-            out.extend(t.pair.map(|v| v as u8));
+            out.extend(plans.pair.map(|v| v as u8));
+            for w in plans.stamps {
+                out.extend(w.to_le_bytes());
+            }
         }
         for (slot, u) in world.units.iter().enumerate() {
             if u.id == 0 || self.civs >> (u.owner & 7) & 1 == 0 {
@@ -272,10 +251,13 @@ impl NativeAi {
 }
 
 /// The original's turn-start strategy pass `0x505df1`, which writes most of [`CivTables`] and the
-/// units' missions. **Not ported yet**: the tables keep a new civ's starting values. This is the one
-/// place for the calls of slices E3 (the tables) and E5 (the missions); it runs once in a civ's turn,
-/// after its research and production and before its units, as the original does
-/// (`0x4725c8` calls `0x505df1`, then `0x51b414`).
+/// units' missions. **Not called yet**: the tables keep a new civ's starting values.
+///
+/// This is the one place for its calls: [`WorldState::strategy_tables`] (ported, slice E3), then the
+/// stance and the missions (slice E5). It runs once in a civ's turn, after its research and production
+/// and before its units, as the original does (`0x4725c8` calls `0x505df1`, then `0x51b414`). What the
+/// call needs beside `ai.tables` is in `docs/tracks/fragments/E3.md`; above all, the original runs the pass
+/// for every civ, people included, because a landmass's policy reads the others' tables.
 fn strategy_pass(_world: &mut WorldState, _rules: &Rules, _civ: u8) {}
 
 impl WorldState {
@@ -330,9 +312,9 @@ impl WorldState {
         // A living civ runs every turn: a missed one means the slot was dead in between.
         let (held_by, ran) = ai.tribes[c];
         if held_by != mark || turn.wrapping_sub(ran) > 1 {
-            ai.tables[c] = CivTables::default();
-            for t in &mut ai.tables {
-                (t.pair[c], t.stamps[c]) = (0, -1);
+            (ai.tables[c], ai.plans[c]) = Default::default();
+            for plans in &mut ai.plans {
+                (plans.pair[c], plans.stamps[c]) = (0, -1);
             }
         }
         ai.tribes[c] = (mark, turn);

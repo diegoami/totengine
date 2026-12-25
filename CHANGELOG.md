@@ -64,6 +64,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Experimental: the original's unit AI in headless campaigns** (#117). `totctl campaign Rules.txt --policy original-units-1` (and `totctl experiment`) plays with the ported unit AI for land fighters and
   defenders. Research and other units use `builtin-1`. The clients do not offer this policy.
 - **Experimental city production** (#119): `original-units-1` uses the native-derived chooser and production wrapper in generated campaigns. Older checkpoints for this policy can fail deterministic replay.
+- The experimental `original-units-1` policy budgets gold for city production and reconsiders the current item before buying in an empty city or after defender loss (#117, Track E7).
 
 ## [0.30.0] — New-game choices — 2026-12-24
 

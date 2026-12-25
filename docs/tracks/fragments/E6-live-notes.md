@@ -20,3 +20,7 @@ Part of #117 and row 2 in the [standing goal](../../codex-goal.md). This part co
 ## Checks
 
 `cargo test -p engine --lib native_e6` exercises the pollution city phase, survival and destruction on capture, human and computer defenders, direct pillage, and the 2,000-case work-note replay. `cargo test -p engine --lib a_unit_pillages_beside_a_persons_city` covers the dispatch path while the AI’s table is held outside the world. The five `ai-live-*` mutation lists target the live calls and the plan writes.
+
+## Eight installed campaigns
+
+**Engine run.** The installed Original Rules games for seeds 1–8 ran to round 520 with the default map and five civilizations. The E8 baseline and this slice matched every reported round’s observations. At round 520 both finished with 1,255 land fighters, 230 ships, 406 settlers, 116 envoys, 30 living civilizations, 525 cities, 2,171 population, 3,163 buildings, 154 wonders, 1,066 advances and 149 city handovers. Both runs reported zero missing locals and 19 visit cutoffs. The strategy pass’s unit dispatch tally moved from 105,029 to 105,221. The full exact-head gate and all seven mutations passed.

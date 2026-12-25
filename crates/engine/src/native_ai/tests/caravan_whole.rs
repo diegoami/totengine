@@ -1,7 +1,7 @@
 //! Generated surface positions with directed caravan overlays. The original supplies the results.
 
-use super::land_whole::{export_rules, export_world, overlay};
-use super::{config, rules_text};
+use super::land_whole::{assert_envoy_return, export_rules, export_world, overlay};
+use super::{config, rules_text, Bytes};
 use crate::ai_caravan::CaravanInputs;
 use crate::caravan::ROLE_CARAVAN;
 use crate::goto::GOTO;
@@ -218,6 +218,44 @@ fn caravan_whole_land_replay() {
         let target = (*stop == "51b22e").then(|| (frame[&0x160] as usize, frame[&0x34] as i32));
         assert_eq!(result.target, target, "{name}");
     }
+}
+
+#[test]
+fn caravan_whole_runtime_returns_match_the_original() {
+    let rules = rules();
+    let bytes = Bytes::of(&rules);
+    assert!(WorldState::native_kind(&rules, CARAVAN as u8));
+    let cases = cases(&rules);
+    let rows = VECTORS.lines().filter(|line| !line.starts_with('#'));
+    assert_eq!(cases.len(), rows.clone().count());
+    for (case, expected) in cases.into_iter().zip(rows) {
+        assert_envoy_return(&case.world, &rules, &bytes, case.unit, case.name, expected);
+    }
+}
+
+#[test]
+fn caravan_native_step_establishes_trade_instead_of_occupying_the_city() {
+    let rules = rules();
+    let Case {
+        mut world, unit, ..
+    } = cases(&rules)
+        .into_iter()
+        .find(|case| case.name == "foreign-winner")
+        .unwrap();
+    let owner = world.units[unit].owner;
+    let home = usize::from(world.units[unit].home);
+    let city = world
+        .cities
+        .iter()
+        .position(|city| (city.owner & 15) as u8 != owner)
+        .unwrap();
+    let original_owner = world.cities[city].owner;
+    let direction = super::place_envoy_next_to_city(&mut world, unit, city);
+    assert!(!world.take_step(&rules, None, owner, unit, direction));
+    assert_eq!(world.cities[city].owner, original_owner);
+    assert_eq!(world.units[unit].id, 0);
+    assert!(world.cities[home].route_partners.contains(&(city as i16)));
+    assert_eq!(world.native_ai.as_ref().unwrap().tally.caravan_routes, 1);
 }
 
 fn numbers(values: &str) -> Vec<i32> {

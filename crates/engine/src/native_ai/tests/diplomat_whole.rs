@@ -1,7 +1,7 @@
 //! Directed diplomat roles on a generated surface. Only the original supplies expected results.
 
-use super::land_whole::{export_rules, export_world, overlay};
-use super::{config, rules_text};
+use super::land_whole::{assert_envoy_return, export_rules, export_world, overlay};
+use super::{config, rules_text, Bytes};
 use crate::ai_diplomat::DiplomatInputs;
 use crate::diplomat::ROLE_DIPLOMAT;
 use crate::goto::GOTO;
@@ -279,6 +279,41 @@ fn diplomat_whole_land_replay() {
             (*stop == "51b242").then(|| (frame[&0x160] as usize, frame[&0x34].cast_signed()));
         assert_eq!(result.target, target, "{name}");
     }
+}
+
+#[test]
+fn diplomat_whole_runtime_returns_match_the_original() {
+    let rules = rules();
+    let bytes = Bytes::of(&rules);
+    assert!(WorldState::native_kind(&rules, DIPLOMAT as u8));
+    let cases = cases(&rules);
+    let rows = VECTORS.lines().filter(|line| !line.starts_with('#'));
+    assert_eq!(cases.len(), rows.clone().count());
+    for (case, expected) in cases.into_iter().zip(rows) {
+        assert_envoy_return(&case.world, &rules, &bytes, case.unit, case.name, expected);
+    }
+}
+
+#[test]
+fn diplomat_native_step_carries_out_a_mission_in_an_empty_foreign_city() {
+    let rules = rules();
+    let Case {
+        mut world, unit, ..
+    } = cases(&rules)
+        .into_iter()
+        .find(|case| case.name == "untreatied-city-keep-goto")
+        .unwrap();
+    let owner = world.units[unit].owner;
+    let city = world
+        .cities
+        .iter()
+        .position(|city| (city.owner & 15) as u8 != owner)
+        .unwrap();
+    let original_owner = world.cities[city].owner;
+    let direction = super::place_envoy_next_to_city(&mut world, unit, city);
+    assert!(!world.take_step(&rules, None, owner, unit, direction));
+    assert_eq!(world.cities[city].owner, original_owner);
+    assert_eq!(world.native_ai.as_ref().unwrap().tally.diplomat_missions, 1);
 }
 
 fn numbers(values: &str) -> Vec<i32> {

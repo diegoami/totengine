@@ -431,6 +431,37 @@ fn engine_row(w: &WorldState, rules: &Rules, bytes: &Bytes, slot: usize) -> Stri
     )
 }
 
+pub(super) fn assert_envoy_return(
+    world: &WorldState,
+    rules: &Rules,
+    bytes: &Bytes,
+    unit: usize,
+    name: &str,
+    expected: &str,
+) {
+    if expected.contains("remove-unit:") {
+        // The native probe only records removal. The engine consumes the live unit.
+        let mut world = world.clone();
+        let owner = world.units[unit].owner;
+        assert_eq!(
+            world.run_native_ai(rules, None, owner, unit, bytes),
+            1,
+            "{name}"
+        );
+        assert_eq!(world.units[unit].id, 0, "{name}");
+        assert_eq!(
+            world.native_ai.as_ref().unwrap().tally.envoy_disbands,
+            1,
+            "{name}"
+        );
+        return;
+    }
+    let actual = engine_row(world, rules, bytes, unit);
+    let fields: Vec<_> = expected.split(" | ").collect();
+    let (_, record) = fields[0].split_once(' ').expect("native case and record");
+    assert_eq!(actual, format!("{record} | {}", fields[2]), "{name}");
+}
+
 fn effects(before: &WorldState, after: &WorldState, civ: usize, slot: usize) -> String {
     let mut changes = Vec::new();
     let mut compare = |field: &str, old: &[u8], new: &[u8]| {

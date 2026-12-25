@@ -190,6 +190,8 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **Composed land diplomat decisions** (Track E8 evidence, #117): the original unit AI reaches all five land role-6 exits on 12 directed surface inputs. The existing Rust diplomat kernel replays the role exit. [Land diplomat evidence](docs/tracks/fragments/E8-diplomat.md) records the cases, inputs and remaining runtime work.
 
+**Land envoy runtime** (Track E8, #117): generated `original-units-1` games call the diplomat and caravan kernels through the native unit loop. The [runtime fragment](docs/tracks/fragments/E8-runtime.md) describes the mission and trade arrivals and the admitted land scope.
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research
@@ -228,7 +230,7 @@ The staged scenario rounds keep a pass without the city pollution (`run_civ_city
 
 **One step for every ordinary order** (track R): `WorldState::step_unit` is the step of every ordinary order (the original's rules, #803); `move_unit` and `move_unit_with_routes` keep the older rules for the staged scenario code only.
 
-**The original unit AI plays** as the experimental policy `original-units-1` (`engine::native_ai`, [decision 0010](docs/decisions/0010-unit-ai-wiring.md), slices E1 to E12): land fighters and defenders only, headless generated campaigns,
+**The original unit AI plays** as the experimental policy `original-units-1` (`engine::native_ai`, [decision 0010](docs/decisions/0010-unit-ai-wiring.md), slices E1 to E12): land fighters, defenders, diplomats and caravans in headless generated campaigns,
 never a default. `builtin-1` stays unchanged, and a test holds it to that. Before touching it: its turn-start strategy pass (`engine::strategy_tables`, `engine::strategy_missions`) is called from `native_ai::strategy`: for a person's civ and the barbarians it gives tables and touches nothing else, and it
 disbands old units that nothing replaces until #119;
 its unit AI sees the whole world and nothing of that may reach an observation, an order result or a log line; and the tile's unit bit is not kept by ordinary moves, so the block answers it from the live units

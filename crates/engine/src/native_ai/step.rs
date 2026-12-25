@@ -21,6 +21,8 @@
 
 use super::run::refused_orders;
 use super::{ARRIVED, FORTIFY};
+use crate::caravan::ROLE_CARAVAN;
+use crate::diplomat::ROLE_DIPLOMAT;
 use crate::events::EventEngine;
 use crate::movement::NEIGHBOURS;
 use crate::pathfinder::PathCache;
@@ -83,9 +85,19 @@ impl WorldState {
     ) -> bool {
         let id = self.units[unit].id;
         let u = &self.units[unit];
+        let role = rules.unit_role(usize::from(u.type_id));
         let (dx, dy) = NEIGHBOURS[usize::from(direction)];
         let to = self.offset_tile(u.x, u.y, dx, dy);
-        let Some(to) = to.filter(|&to| !self.computer_refuses(rules, unit, direction, to)) else {
+        // The move routine offers a trade delivery or a diplomatic mission before
+        // a normal step can be refused, turn into combat or occupy an empty city.
+        let envoy_arrival = to.is_some_and(|to| match role {
+            Some(ROLE_CARAVAN) => self.caravan_route_on_step(rules, unit, to).is_some(),
+            Some(ROLE_DIPLOMAT) => self.diplomat_target(rules, unit, to).is_some(),
+            _ => false,
+        });
+        let Some(to) =
+            to.filter(|&to| envoy_arrival || !self.computer_refuses(rules, unit, direction, to))
+        else {
             self.tally(|t| t.refused += 1);
             self.turned_back(unit);
             return false;
@@ -99,10 +111,10 @@ impl WorldState {
             .city_at(to.0, to.1)
             .filter(|&c| (self.cities[c].owner & 0x0f) as u8 != civ);
         let order = match rival_city {
-            Some(city) if rival.is_none() => Order::OccupyCity { unit, city },
+            Some(city) if rival.is_none() && !envoy_arrival => Order::OccupyCity { unit, city },
             _ => Order::Move { unit, to },
         };
-        if rival.is_some() && self.units[unit].moves_left < ATTACK_MOVE {
+        if !envoy_arrival && rival.is_some() && self.units[unit].moves_left < ATTACK_MOVE {
             self.tally(|t| t.refused += 1);
             self.turned_back(unit);
             return false;
@@ -114,6 +126,8 @@ impl WorldState {
             OrderResult::Attacked { .. } => t.attacks += 1,
             OrderResult::Occupied { .. } => t.captures += 1,
             OrderResult::Moved => t.steps += 1,
+            OrderResult::RouteEstablished(_) => t.caravan_routes += 1,
+            OrderResult::MissionDone { .. } => t.diplomat_missions += 1,
             _ => {}
         });
         if self.units[unit].id != id {

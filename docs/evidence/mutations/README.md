@@ -14,6 +14,9 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `battle-missile-move.json` | `crates/engine/src/movement.rs` | `battle_missile` | 7 |
+| `battle-missile-strike.json` | `crates/engine/src/air.rs` | `battle_missile` | 6 |
+| `battle-missile-order.json` | `crates/engine/src/player.rs` | `battle_missile` | 2 |
 | `wonder-expiry-cache.json` | `crates/tot-kit/src/rules.rs` | `wonder_expiry_` | 5 |
 | `original-production-situation.json` | `crates/engine/src/original_production/situation.rs` | `native_situation` | 28 |
 | `original-production-eligibility.json` | `crates/engine/src/original_production/eligibility.rs` | `native_eligibility` | 72 |
@@ -48,6 +51,7 @@ when a later fix added breakages.
 | `ai-missile.json` | `crates/engine/src/ai_missile.rs` | `native_missile_launch_vectors` | 21 (2 survivors: `ai-missile-survivors.json`) |
 | `ai-diplomat.json` | `crates/engine/src/ai_diplomat.rs` | `native_diplomat_target_vectors` | 30 |
 | `ai-caravan.json` | `crates/engine/src/ai_caravan.rs` | `native_caravan_city_choice_vectors` | 39 |
+| `ai-caravan-whole.json` | `crates/engine/src/ai_caravan.rs` | `caravan_whole_land_replay` | 6 |
 | `ai-rest.json` | `crates/engine/src/ai_rest.rs` | `native_rest_head_vectors` | 20 |
 | `ai-rest-site.json` | `crates/engine/src/ai_rest.rs` | `native_rest_site_vectors` | 24 |
 | `ai-rest-founder.json` | `crates/engine/src/ai_rest.rs` | `native_rest_founder_vectors` | 19 |
@@ -82,6 +86,7 @@ when a later fix added breakages.
 | `ai-settler-dest.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_dest` | 78 (+1 equivalent, below) |
 | `ai-settler-site2.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_site2` | 82 (+4 equivalents, below) |
 | `ai-settler-city.json` | `crates/engine/src/ai_ferry/settler.rs` | `native_settler_city` | 119 (+1 equivalent, below) |
+| `ai-settler-driver.json` | `crates/engine/src/native_ai/run.rs` | `settler_whole_` | 5 |
 | `ai-air-budget.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_budget` | 36 (+2 equivalents, below) |
 | `ai-air-target.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_target` | 53 |
 | `ai-air-land.json` | `crates/engine/src/ai_ferry/air.rs` | `native_air_land` | 43 (+1 equivalent, below) |

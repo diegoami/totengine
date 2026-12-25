@@ -11313,9 +11313,20 @@ state of `rand`, both units' damage and veteran bits. **64 of 64 breakages kille
 differently. Improvement `0x11` is SDI Defense and `0x1b` SAM Missile Battery. In the city of record 0 the three buildings do nothing. Not reached: what follows the removal, an attack of 99 or more (a blast), game flag
 `0x10` clear, the word `0x6031be`, obsolete wonders, a person who attacks under a treaty, the messages.
 
+## Missile attacks on defended tiles (#823)
+
+The [battle missile report](../tracks/fragments/823.md) records the signed
+attack threshold, SDI and the actual losses and fallout of defended-tile
+strikes. Reproduce the 121 contexts with
+`python3 tools/battle_missile_check.py --check` using unpatched ToT.
+
 ## The policy `original-units-1` (#117, track E1)
 
 `engine::native_ai`; an *engine run*, not evidence about the original. [`original-units-campaign-v1.ctc`](original-units-campaign-v1.ctc) is its golden
 ([`original-units-campaign-v1.json`](original-units-campaign-v1.json)): **a version bump must change its `engine` line too**, as it does for `generated-campaign-v1.ctc`.
 
 Track E1b calls the strategy pass (`native_ai::strategy`); the golden was made again. The 1,000 native contexts of the whole pass run through the engine's own call. [Numbers](../tracks/fragments/E1b.md).
+
+Track E4 driver preparation reuses four campaign witnesses from the composed Settler probe. The driver carries the wait byte through decisions, hands sites to the direction and Go To paths, and applies founding and joining after the AI state is attached. Generated Settlers use their existing policy and road-work pass. [E4 driver fragment](../tracks/fragments/E4-driver.md)
+
+Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.

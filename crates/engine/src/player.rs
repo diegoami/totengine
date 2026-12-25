@@ -305,6 +305,10 @@ pub enum OrderResult {
     Attacked {
         won: bool,
     },
+    /// The move fired a missile. SDI can intercept it without a detonation.
+    MissileStrike {
+        intercepted: bool,
+    },
     Occupied {
         city: usize,
         razed: bool,
@@ -496,6 +500,17 @@ impl fmt::Display for OrderResult {
             OrderResult::MovementExhausted => write!(f, "movement exhausted"),
             OrderResult::Attacked { won } => {
                 write!(f, "attack {}", if *won { "won" } else { "lost" })
+            }
+            OrderResult::MissileStrike { intercepted } => {
+                write!(
+                    f,
+                    "missile {}",
+                    if *intercepted {
+                        "intercepted"
+                    } else {
+                        "detonated"
+                    }
+                )
             }
             OrderResult::Occupied { city, razed } => {
                 write!(f, "occupied {city} {}", u8::from(*razed))
@@ -1711,6 +1726,11 @@ impl WorldState {
                 if out.exhausted {
                     return OrderResult::MovementExhausted;
                 }
+                if let Some(strike) = out.strike {
+                    return OrderResult::MissileStrike {
+                        intercepted: strike.intercepted_by.is_some(),
+                    };
+                }
                 let amphib = !out.moved
                     && out.battle.is_none()
                     && self.attack_from_ship_refused(rules, unit)
@@ -2005,8 +2025,10 @@ impl Game {
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
         self.record_order(civ, order, &result);
         let fought = matches!(result, OrderResult::UnitAi { fought: true, .. })
-            || matches!(result, OrderResult::Attacked { .. })
-                && civ != 0
+            || matches!(
+                result,
+                OrderResult::Attacked { .. } | OrderResult::MissileStrike { .. }
+            ) && civ != 0
                 && attacked.is_some_and(|other| other != 0);
         if fought {
             self.break_peace();

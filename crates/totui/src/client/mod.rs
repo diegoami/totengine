@@ -1626,6 +1626,13 @@ impl Client {
                 ],
             });
         }
+        if let Some(engine::player::OrderResult::MissileStrike { intercepted: true }) = outcome {
+            // The original's SDI notice, in our words.
+            self.open(Modal::Notice {
+                title: "SDI Defense",
+                lines: vec!["SDI Defense intercepted our missile.".into()],
+            });
+        }
         if command == Command::EndTurn {
             self.advancing = true;
         }
@@ -2940,8 +2947,8 @@ impl Client {
                             self.modal = None;
                         }
                         self.order(command)?;
-                        if airlift {
-                            // The Defense Minister's report stays up.
+                        if airlift || matches!(self.modal, Some(Modal::Notice { .. })) {
+                            // Keep the order's result notice open after confirmation.
                             return Ok(());
                         }
                     }
@@ -3628,7 +3635,7 @@ impl Client {
             .unwrap_or(0)
             & engine::losses::FLAG_AMPHIBIOUS
             != 0;
-        if enemy && aboard && !ship && !amphibious {
+        if enemy && aboard && domain == Some(0) && !amphibious {
             // Game.txt @AMPHIB, in our words.
             return Err(
                 "Ground units must be put ashore before they fight; only Marines attack from a ship."

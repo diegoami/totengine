@@ -352,6 +352,173 @@ mod tests {
         tot_kit::parse_rules(&format!("@TERRAIN\n{rows}"))
     }
 
+    fn battle_missile_cases() -> impl Iterator<Item = &'static str> {
+        include_str!("../../../docs/evidence/battle-missile-vectors.txt")
+            .lines()
+            .filter(|line| !line.starts_with('#') && !line.is_empty())
+    }
+
+    fn battle_missile_input(base: &WorldState, input: &[&str]) -> (WorldState, Rules, (u16, u16)) {
+        let mut w = world(base, input);
+        w.units[0].moves_left = 12;
+        w.warming.live.polluted = num(input[7]) as i16;
+        let mut rules = crate::air::tests::rules();
+        let ty = &mut rules.sections.get_mut("UNITS").unwrap().rows[46];
+        ty[2] = input[13].into();
+        ty[3] = "4".into();
+        ty[4] = input[14].into();
+        ty[5] = format!("{}a", input[12]);
+        ty[6] = "2d".into();
+        ty[13] = format!("{:015b}", num(input[15]));
+        let head = nums(input[0]);
+        (w, rules, (head[1] as u16, head[2] as u16))
+    }
+
+    /// The original move reaches the real blast or SDI interception on a
+    /// defended tile; the controls reach ordinary combat or refuse the move.
+    #[test]
+    fn native_battle_missile_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut counts = [0; 4];
+        for line in battle_missile_cases() {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<_> = input.split_whitespace().collect();
+            let o: Vec<_> = output.split_whitespace().collect();
+            let (mut w, rules, (x, y)) = battle_missile_input(&base, &f);
+            let out = w.step_unit(&rules, 0, x, y);
+            let native = num(o[0]);
+            counts[(native + 2) as usize] += 1;
+            if native < 0 {
+                assert!(out.strike.is_none(), "non-strike: {line}");
+                assert_eq!(out.battle.is_some(), native == -1, "battle gate: {line}");
+                if native == -2 {
+                    assert!(!out.moved, "refusal: {line}");
+                }
+                continue;
+            }
+            assert!(!out.moved && out.battle.is_none(), "{line}");
+            let blast = out
+                .strike
+                .unwrap_or_else(|| panic!("expected a strike: {line}"));
+            assert_eq!(blast.intercepted_by.is_some(), native == 0, "SDI: {line}");
+            assert_eq!(
+                o[1].split('+').any(|p| p == "SDI"),
+                native == 0 && w.is_human(1),
+                "native SDI notice: {line}"
+            );
+            let mut slots: Vec<_> = list(f[4]).iter().map(|u| nums(u)[0] as usize).collect();
+            slots.sort_unstable();
+            let alive: String = slots
+                .iter()
+                .map(|&s| if w.units[s].id != 0 { '1' } else { '0' })
+                .collect();
+            assert_eq!(alive, o[7], "surviving units: {line}");
+            let mut killed: Vec<_> = blast.killed.iter().map(|u| u.id as usize - 100).collect();
+            if native == 0 {
+                // The caller's intercepted missile is outside the blast's casualties.
+                killed.push(0);
+            }
+            killed.sort_unstable();
+            let mut native_killed: Vec<_> = list(o[13]).iter().map(|s| num(s) as usize).collect();
+            native_killed.sort_unstable();
+            assert_eq!(killed, native_killed, "unit removals: {line}");
+            let sizes: Vec<_> = list(o[6]).iter().map(|s| num(s) as u16).collect();
+            assert_eq!(
+                w.cities[1..].iter().map(|c| c.size).collect::<Vec<_>>(),
+                sizes,
+                "city sizes: {line}"
+            );
+            let bytes: String = blast_tiles_of(&w, x, y)
+                .iter()
+                .map(|&(tx, ty)| format!("{:02x}", w.map.improvements[index(tx, ty)]))
+                .collect();
+            assert_eq!(bytes, o[2], "tile effects: {line}");
+            assert_eq!(
+                i64::from(w.warming.live.polluted),
+                num(o[8]),
+                "fallout: {line}"
+            );
+            assert_eq!(
+                w.combat_rng.draws(),
+                num(o[12]) as u64,
+                "draw count: {line}"
+            );
+            assert_eq!(
+                i64::from(w.combat_rng.rand()),
+                num(o[9]),
+                "next draw: {line}"
+            );
+        }
+        assert_eq!(counts, [2, 59, 19, 41]);
+    }
+
+    #[test]
+    fn battle_missile_orders_commit_the_blast_or_interception() {
+        use crate::player::{Game, Order, OrderResult};
+        let save = crate::tests_support::synthetic_save_bytes();
+        let mut seen = [false; 2];
+        for line in battle_missile_cases() {
+            let (input, output) = line.split_once(" -> ").unwrap();
+            let f: Vec<_> = input.split_whitespace().collect();
+            let o: Vec<_> = output.split_whitespace().collect();
+            if f[2] != "2" || f[16] != "city" || !matches!(o[0], "0" | "1") {
+                continue;
+            }
+            let intercepted = o[0] == "0";
+            if seen[usize::from(intercepted)] {
+                continue;
+            }
+            seen[usize::from(intercepted)] = true;
+            let events = crate::events::EventEngine::new(
+                tot_kit::parse_events(
+                    "@IF\nUNITKILLED\nunit=Unit20\nattacker=ANYBODY\ndefender=ANYBODY\n\
+                     @THEN\nTEXT\nOrdinary battle casualty\nENDTEXT\n@ENDIF\n",
+                )
+                .unwrap(),
+            );
+            let mut game = Game::new(
+                "battle-missile.sav",
+                &save,
+                1,
+                Rules::default(),
+                Some(events),
+            )
+            .unwrap();
+            let (world, rules, to) = battle_missile_input(&game.world, &f);
+            (game.world, game.rules) = (world, rules);
+            assert_eq!(
+                game.submit_checked(1, Order::Move { unit: 0, to }),
+                Ok(OrderResult::MissileStrike { intercepted })
+            );
+            assert_eq!(game.world.units[0].id, 0);
+            assert_eq!(game.world.units[1].id != 0, intercepted);
+            assert!(game.events.as_ref().unwrap().log.is_empty());
+        }
+        assert_eq!(seen, [true; 2]);
+    }
+
+    #[test]
+    fn battle_missile_keeps_the_defender_eligibility_check() {
+        let line = battle_missile_cases()
+            .find(|line| line.contains(" 99 1 1 4096 sea none -> 1 "))
+            .unwrap();
+        let input: Vec<_> = line
+            .split_once(" -> ")
+            .unwrap()
+            .0
+            .split_whitespace()
+            .collect();
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut w, rules, (x, y)) = battle_missile_input(&base, &input);
+        // A synthetic malformed stack containing only ground units at sea
+        // cannot defend in the engine's existing defender selector.
+        w.units[1].type_id = 20;
+        w.units[5].type_id = 20;
+        let out = w.step_unit(&rules, 0, x, y);
+        assert!(out.battle.is_none() && out.strike.is_none());
+        assert_ne!(w.units[0].id, 0);
+    }
+
     /// `tools/nuclear_impassable_check.py`: the same, 1,000 contexts with closed land (#800).
     #[test]
     fn native_nuclear_impassable_vectors() {

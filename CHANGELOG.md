@@ -12,6 +12,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- A nuclear missile attacking a defended tile now detonates, unless SDI
+  Defense intercepts it (#823). Earlier saves whose order logs contain a
+  strike resolved by the old logic can fail replay.
 - **Battles use every strength modifier of the original** (#815): Coastal Fortress doubles the defence against ships, SAM Missile Battery against aircraft and missiles, SDI Defense against missiles; an AEGIS ship defends
   three times as well against aircraft and five times against missiles; Fighters halve a Helicopter's defence; Partisans attack units without attack with eight times their strength; a paratrooper attacks with half more in
   the turn of its drop. The improvements list of the city window and the manual say so. A saved game in which such a battle was fought does not load any more; all others do.
@@ -43,6 +46,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Research infrastructure (no change to play, rules or saves)
 
+- Track E8 probes five native land-caravan exits and replays the existing caravan decision kernel (#117).
+
+- Track E4 replays native Settler decisions and tests the dispatcher effects of founding and joining a city (#117).
 - Track E6 replays 2,000 native city work requests through AI-note insertion (#117).
 
 - **A second edition.** Multiplayer Gold Edition can be installed beside Test of Time and selected per run with `CIVMGE_HOME`; ToT stays the default and needs nothing from MGE. `tools/install_inventory.py` identifies an installation by content (hash, PE facts, embedded version string), never by file name, and reports the two editions apart.

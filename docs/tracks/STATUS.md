@@ -4,6 +4,7 @@ Kept by the orchestrator. One row per track.
 
 | Track | Session | Branch | Status | Merged SHA | Open issues |
 |---|---|---|---|---|---|
+| Missile attacks | Codex | `codex/823-missile-unit-strike` | detonation and interception on defended tiles ([PR 841](https://github.com/diegoami/totengine/pull/841)) | see PR | #823 |
 | **OpenCiv2 wave (2026-12-24), briefs N to Q** | | | | | |
 | wave-0 smoke | session_01DzM9LQbeMJLSHDiC3kWbyE (Sonnet) | - | done: OK (ToT fixtures restore in a child), archived | - | - |
 | N slice 1 | session_01DzM9LRQQSqP3J8aUKMo3MX (Sonnet) | `claude/track-n1-preflight-text` | merged and registered ([PR 797](https://github.com/diegoami/totengine/pull/797)) | ddde95e3 | #799 (NOSCHISM); stale comments in `capital.rs`, `pillage.rs`, `treatymove.rs`, `capture.rs` (`fragments/N1.md`) |
@@ -17,8 +18,12 @@ Kept by the orchestrator. One row per track.
 | E1b | session_01DzM9LLrUD9ENYpZdnB7rY7 (Opus) | `claude/track-e1b-strategy-call` | merged and registered ([PR 817](https://github.com/diegoami/totengine/pull/817)) | 83b218e3 | armies shrink late in a game until #119 (seed 4) |
 | E3 | session_01DzM9LPtfmHjyWLgVFmwpwS (Opus) | `claude/track-e3-strategy-tables` | kernel merged and registered ([PR 810](https://github.com/diegoami/totengine/pull/810)); the call is E1's | 7a6775c7 | #117 |
 | E5 | session_01DzM9LMqZvCEwqCraWLmYjf (Opus) | `claude/track-e5-strategy-missions` | kernel merged and registered ([PR 814](https://github.com/diegoami/totengine/pull/814)); the call follows E1 | 615a647d | #117 |
-| E6 probe | Codex | `codex/track-e6-native-probe` | 2,000 native work requests through AI-note insertion ([PR 840](https://github.com/diegoami/totengine/pull/840)) | see PR | #117: runtime wiring deferred |
-| E7 | Codex | `codex/track-e7-purchases` | generated computer purchases and campaign verification ([PR 843](https://github.com/diegoami/totengine/pull/843)) | `eab39294` (tested) | #117 |
+| E2 | independent probe session | `track-e2-land-probe` | 2,000 composed land-unit decisions and E1 replay ([PR 839](https://github.com/diegoami/totengine/pull/839)) | bc27f6a1 | #117 |
+| E4 probe | independent probe session | `track-e4-settler-probe` | 2,000 composed Settler decisions with rest-head and join replay ([PR 842](https://github.com/diegoami/totengine/pull/842)) | 85ee5ae8 | #117 |
+| E4 driver | Codex | `codex/track-e4-role5-driver` | founding, joining, site and wait effects staged ([PR 844](https://github.com/diegoami/totengine/pull/844)) | see PR | #117: generated admission waits for terrain work |
+| E6 probe | Codex | `codex/track-e6-native-probe` | 2,000 native work requests through AI-note insertion ([PR 840](https://github.com/diegoami/totengine/pull/840)) | 3bb60667 | #117: runtime wiring deferred |
+| E7 | Codex | `codex/track-e7-purchases` | generated computer purchases and campaign verification ([PR 843](https://github.com/diegoami/totengine/pull/843)) | 2e4f943a | #117 |
+| E8 caravan evidence | Codex | `codex/track-e8-caravan-probe` | five native land exits and role-boundary replay on seven directed overlays ([PR 846](https://github.com/diegoami/totengine/pull/846)) | see PR | #117 |
 | S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | all three slices merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808), [PR 819](https://github.com/diegoami/totengine/pull/819)) | 49fc642a | done |
 | T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | merged and registered ([PR 807](https://github.com/diegoami/totengine/pull/807)); three kernels uncalled | 88e274e6 | #22, #183: whether several maps become a milestone (owner) |
 | U | session_01DzM9LNUCKfWYKWTqqcmfCG (Opus) | `claude/track-u-pollution` | both slices merged and registered ([PR 812](https://github.com/diegoami/totengine/pull/812), [PR 816](https://github.com/diegoami/totengine/pull/816)); **owner acceptance open** on both clients | b380083c | #23 |
@@ -35,8 +40,8 @@ Kept by the orchestrator. One row per track.
 | X slice 9 | Codex | `codex/track-x-units` | unwired unit scoring, merged and registered ([PR 834](https://github.com/diegoami/totengine/pull/834)) | 2aa03001 | #119 |
 | X slice 10 | Codex | `codex/track-x-compose` | unwired composed chooser and wrapper, merged and registered ([PR 836](https://github.com/diegoami/totengine/pull/836)) | 8108f16c | #119 |
 | X slice 11 | Codex | `codex/track-x-state-bridge` | transient tracker and read-only world adapter, merged and registered ([PR 835](https://github.com/diegoami/totengine/pull/835)) | 7541fc28 | #119 |
-| X slice 12 | Codex | `codex/track-x-slice-12` | production calls for generated `original-units-1` campaigns ([PR 837](https://github.com/diegoami/totengine/pull/837)) | see PR | #119 |
-| Wonder expiry | Codex | `perf/822-wonder-expiry` | cache and profile recorded ([PR 838](https://github.com/diegoami/totengine/pull/838)) | see PR | #822 (closes on merge) |
+| X slice 12 | Codex | `codex/track-x-slice-12` | production calls for generated `original-units-1` campaigns ([PR 837](https://github.com/diegoami/totengine/pull/837)) | e4613d49 | #119 |
+| Wonder expiry | Codex | `perf/822-wonder-expiry` | cache and profile recorded ([PR 838](https://github.com/diegoami/totengine/pull/838)) | 69559c75 | #822 closed |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |
@@ -123,9 +128,15 @@ and GitHub CI also passed at `20bad8d0`. The
 [wonder expiry report](fragments/822.md) records the Constantine timing and
 fingerprint comparisons.
 
+Track E2 and E4 probe gates: at `2bce8e972bdcb6ae3af6cb22280b2020d8784ad0` and `b0c6e0d7f1b0398b6f7a33701930f362c474a824`, both sets of 2,000 native decisions regenerated byte for byte. E2 caught all 10 mutations and passed 1,084 Rust tests with 16 ignored. E4 caught all six mutations and passed 1,088 Rust tests with 17 ignored. Both install-backed workspace runs passed all 186 Python tests and the golden corpus.
+
+Track E4 driver checks at `cb25aabcda6d3eed625e48ad39448709d3b54eeb`: formatting, strict Clippy and the install-backed engine library passed with 728 tests, 0 failures and 4 ignored. The E2 and E4 evidence regenerated byte for byte and all five driver mutations were caught. See [the E4 driver fragment](fragments/E4-driver.md) and [PR 844](https://github.com/diegoami/totengine/pull/844).
+
+Track E8 caravan evidence at `f72a5d35a0e3d5d78f5e735559445bf00dbe1d60`: seven directed original results and five exit paths regenerated byte for byte. The Rust boundary replay and existing 2,000-case caravan kernel replay passed. All six new mutations were caught. E2 and E4 reports and vectors regenerated byte for byte. The [E8 fragment](fragments/E8.md) details the fixture and runtime boundary.
+
 Track E6 probe gate: formatting, strict Clippy and install-backed `make test` passed at `508af53c` (1,084 Rust tests passed, 0 failed, 15 ignored, and all 186 Python tests passed). The installed golden corpus matched. The new vectors regenerated byte for byte and the replay caught all 21 mutations. The optional Cleanroom upstream path check was skipped. The [E6 fragment](fragments/E6.md) records the native note-table behavior and current runtime discrepancy.
 
-Track E7 checks at `eab39294e4901d7eea3474b6e994629f9df1b915`: 1,093 install-backed Rust tests passed, with 0 failures and 17 ignored. All 186 Python tests passed. Chromium passed 23 paint cases and 25,000 seeded input steps. Unpatched ToT 1.1 regenerated the 2,000 purchase contexts and all five directed early-return cases byte for byte. The focused world tests caught all 13 driver mutations. The [E7 fragment](fragments/E7.md) records the campaign outcomes. The integration gate is recorded in [PR 843](https://github.com/diegoami/totengine/pull/843).
+Track E7 checks at `eab39294e4901d7eea3474b6e994629f9df1b915`: 1,093 install-backed Rust tests passed, with 0 failures and 17 ignored. All 186 Python tests passed. Chromium passed 23 paint cases and 25,000 seeded input steps. Unpatched ToT 1.1 regenerated the 2,000 purchase contexts and all five directed early-return cases byte for byte. The focused world tests caught all 13 driver mutations. The [E7 fragment](fragments/E7.md) records the campaign outcomes. The same full gate passed on final PR head `282dd07d442248b2bc652f0abf78a728703e2a33`: 1,093 Rust tests passed, with 0 failures and 17 ignored, 186 Python tests passed, all 27 goldens matched, and 186 desktop tests passed, with 0 failures and 12 ignored. Chromium passed 23 paint cases and 25,000 seeded steps again. [PR 843](https://github.com/diegoami/totengine/pull/843)
 
 ## Client checks after Track X
 
@@ -138,3 +149,15 @@ Track E7 checks at `eab39294e4901d7eea3474b6e994629f9df1b915`: 1,093 install-bac
 Browser input fixes at `2370960d` passed all 23 `make check-browser` paint cases and the seeded order check (25,000 input steps). The real browser host accepted exactly one New Game click after a held focus response (#786) and acknowledged the whole checkpoint name after a held older state response. The generated-game browser route passed again through turn 11.
 
 Exact local gate at `d47d7a65`: formatting and strict Clippy passed. Install-backed `make test` passed with 1,080 Rust tests passed, zero failed and 15 ignored, and all 186 Python tests passed. Every golden matched. The SDL suite passed 186 tests, with zero failed and 12 ignored. The browser suite passed all 23 paint cases and 25,000 seeded input steps again. Refreshing the audit pin for `play.js` changed only the two expected inventory hashes.
+
+## Missile strike validation (#823)
+
+GitHub CI and 32-seed autoplay passed at `7f5b94ee`. The matching local tree
+passed formatting and strict Clippy, 1,091 workspace Rust tests (0 failed,
+16 ignored), 187 desktop tests (0 failed, 12 ignored), 186 Python tests and
+all 27 installed goldens. Chromium passed 23 scripted checks and 25,000
+seeded input steps. The [native probe and replay](fragments/823.md) cover 121
+contexts. All 15 mutations were caught at `410d2e54`. The 2,000 blast, 600
+undefended-city strike and 3,680 ordinary battle vectors regenerated byte
+for byte. The optional Cleanroom upstream path check and manual client play
+were skipped.

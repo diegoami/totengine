@@ -1,0 +1,37 @@
+[
+  [
+    "route the missile into ordinary combat",
+    "            if self.nuclear_attack(rules, unit_idx) {",
+    "            if false && self.nuclear_attack(rules, unit_idx) {"
+  ],
+  [
+    "strike only city tiles",
+    "            if self.nuclear_attack(rules, unit_idx) {",
+    "            if self.nuclear_attack(rules, unit_idx) && self.city_at(x, y).is_some() {"
+  ],
+  [
+    "skip an ocean target",
+    "            if self.nuclear_attack(rules, unit_idx) {",
+    "            if self.nuclear_attack(rules, unit_idx) && self.map.terrain_at(x, y) != Some(OCEAN_TERRAIN) {"
+  ],
+  [
+    "strike even if nobody can defend",
+    "                if self.defender_against(rules, unit_idx, (x, y)).is_none() {\n                    return none;\n                }\n",
+    ""
+  ],
+  [
+    "skip the Fighter gate",
+    "            if self.air_attack_refused(rules, unit_idx, x, y) {",
+    "            if false && self.air_attack_refused(rules, unit_idx, x, y) {"
+  ],
+  [
+    "let a ground unit strike onto the ocean",
+    "            if rules.unit_domain(usize::from(unit.type_id)).unwrap_or(0) == 0\n                && self.map.terrain_at(x, y) == Some(OCEAN_TERRAIN)",
+    "            if rules.unit_domain(usize::from(unit.type_id)).unwrap_or(0) == 8\n                && self.map.terrain_at(x, y) == Some(OCEAN_TERRAIN)"
+  ],
+  [
+    "report the missile as having moved",
+    "                    strike: Some(self.missile_strike(rules, unit_idx, x, y)),",
+    "                    moved: true,\n                    strike: Some(self.missile_strike(rules, unit_idx, x, y)),"
+  ]
+]

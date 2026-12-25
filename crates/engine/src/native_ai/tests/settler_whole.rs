@@ -6,7 +6,9 @@ use super::land_whole::{
 use super::{config, rules};
 use crate::ai_ferry::join::JoinInputs;
 use crate::ai_rest::RestInputs;
-use crate::player::Game;
+use crate::native_ai::frame::Bytes;
+use crate::player::{Game, OrderResult};
+use crate::terrain_work::ROAD;
 use crate::WorldState;
 use std::env;
 use std::fs::File;
@@ -112,6 +114,151 @@ fn vectors() -> impl Iterator<Item = (&'static str, &'static str, &'static str)>
 
 fn number(s: &str) -> i32 {
     s.parse().unwrap()
+}
+
+fn witness_world(key: &str, rules: &Rules) -> (WorldState, usize, &'static str) {
+    let witness = VECTORS
+        .lines()
+        .find(|line| line.split_once(' ').is_some_and(|(first, _)| first == key))
+        .unwrap();
+    let (date, slot) = key.split_once(':').unwrap();
+    let (seed, turn) = date.split_once('/').unwrap();
+    let slot = slot.parse().unwrap();
+    let turn: u32 = turn.parse().unwrap();
+    // The exported date starts at turn 1 before the campaign advances a round.
+    let (world, slots) = campaign_candidates(seed.parse().unwrap(), rules, [turn - 1], is_settler)
+        .pop()
+        .unwrap();
+    assert_eq!(i32::from(world.turn), turn as i32);
+    assert!(slots.contains(&slot), "{key}");
+    (world, slot, witness)
+}
+
+#[test]
+fn settler_whole_found_city_after_dispatch() {
+    // The witness returned 1 and called the stubbed founding routine on this square.
+    let rules = rules();
+    let (mut world, slot, witness) = witness_world("1/1:0", &rules);
+    assert!(witness.starts_with("1/1:0 1 20,26,"));
+    assert!(witness.contains(";found-city:0,-1,0"));
+    let u = &world.units[slot];
+    let (civ, at) = (u.owner, (u.x, u.y));
+    assert_eq!(at, (20, 26));
+    assert!(world.runs_native_production(civ));
+    let mut building = world.native_ai.as_ref().unwrap().tables[civ as usize].building;
+
+    assert!(!world.dispatch_unit(&rules, None, civ, slot, &Bytes::of(&rules)));
+    assert_eq!(world.units[slot].id, 0);
+    let city = world
+        .cities
+        .iter()
+        .find(|c| c.city_id != 0 && (c.x, c.y) == at)
+        .unwrap();
+    assert_eq!((city.owner, city.size), (u16::from(civ), 1));
+    let item = &mut building[usize::try_from(city.building).unwrap()];
+    *item = item.wrapping_add(1);
+    assert_eq!(
+        world.native_ai.as_ref().unwrap().tables[civ as usize].building,
+        building,
+    );
+}
+
+#[test]
+fn settler_whole_join_city_after_dispatch_keeps_wait() {
+    // The original increments wait and city size, then calls the stubbed removal.
+    let rules = rules();
+    let (mut world, slot, witness) = witness_world("12/28:4", &rules);
+    assert!(witness.starts_with("12/28:4 1 18,2,"));
+    assert!(witness.contains("| wait:0:0>1;city-2:0:1>2 |"));
+    assert!(witness.contains(";remove-unit:4,1;refresh-city:2;"));
+    let u = &world.units[slot];
+    let (civ, id) = (u.owner, u.id);
+    assert_eq!((u.x, u.y, world.cities[2].size), (18, 2, 1));
+
+    assert!(!world.dispatch_unit(&rules, None, civ, slot, &Bytes::of(&rules)));
+    assert_eq!(world.units[slot].id, 0);
+    assert_eq!(world.cities[2].size, 2);
+    assert_eq!(world.native_ai.as_mut().unwrap().memory(slot, id).wait, 1);
+}
+
+#[test]
+fn settler_whole_wait_is_read_before_an_invalid_foundation() {
+    let rules = rules();
+    let (mut world, slot, _) = witness_world("12/28:4", &rules);
+    let u = &world.units[slot];
+    let (civ, id, moves) = (u.owner, u.id, u.moves_left);
+    assert_eq!(
+        world.found_city_problem(&rules, slot),
+        Some("too close to a city")
+    );
+    let cities = world.cities.clone();
+    // The fifth wait takes the founding exit instead of falling through to the join.
+    world.native_ai.as_mut().unwrap().memory(slot, id).wait = 4;
+
+    assert!(!world.dispatch_unit(&rules, None, civ, slot, &Bytes::of(&rules)));
+    assert_eq!(
+        (world.units[slot].id, world.units[slot].moves_left),
+        (id, moves)
+    );
+    assert_eq!(world.cities, cities);
+    assert_eq!(world.native_ai.as_mut().unwrap().memory(slot, id).wait, 5);
+}
+
+#[test]
+fn settler_whole_site_hop_and_goto() {
+    let rules = rules();
+    let bytes = Bytes::of(&rules);
+    for (key, order, to) in [("13/1:3", 0x1c, (39, 17)), ("17/1:3", 0x0c, (0, 12))] {
+        let (mut world, slot, witness) = witness_world(key, &rules);
+        let native: Vec<_> = witness.split_whitespace().collect();
+        assert_eq!(native[1], "0", "{key}");
+        let record: Vec<_> = native[2].split(',').map(number).collect();
+        assert_eq!(&record[8..], &[order, to.0, to.1], "{key}");
+        let u = &world.units[slot];
+        let (civ, id) = (u.owner, u.id);
+        assert_eq!(
+            world.run_native_ai(&rules, None, civ, slot, &bytes),
+            0,
+            "{key}"
+        );
+        let u = &world.units[slot];
+        assert_eq!(
+            (i32::from(u.orders), u.goto),
+            (order, Some((to.0 as u16, to.1 as u16))),
+            "{key}"
+        );
+        assert_eq!(
+            world.native_ai.as_mut().unwrap().memory(slot, id).mission,
+            record[6] as u8,
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn settler_whole_existing_road_job_has_one_owner() {
+    let rules = rules();
+    let mut world = Game::generated(config(1), rules.clone()).unwrap().world;
+    let u = &world.units[0];
+    assert!(is_settler(&rules, u.type_id));
+    let civ = u.owner;
+    let tile = world.map.stored_index(u.x, u.y).unwrap();
+    world.begin_native_units(&rules, civ);
+    world.map.road[tile] = false;
+    world.map.improvements[tile] &= !0x10;
+    world.map.river[tile] = true;
+    world.units[0].orders = ROAD;
+    world.units[0].moves_left = 3;
+    assert!(!world.runs_natively(&rules, 0));
+
+    assert!(world.begin_civ_turn(&rules, civ));
+    assert_eq!((world.units[0].orders, world.units[0].work), (ROAD, 1));
+    while let OrderResult::UnitAi { unit, .. } = world.run_unit_ai(&rules, None, civ) {
+        assert_ne!(unit, 0);
+    }
+    assert!(!world.begin_civ_turn(&rules, civ));
+    assert_eq!((world.units[0].orders, world.units[0].work), (ROAD, 1));
+    assert!(!world.map.road[tile]);
 }
 
 #[test]

@@ -128,6 +128,11 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 **Going on from here (2026-12-25):** current state, next tasks, owner's decisions in force and the way changes get in are in
 [`docs/handoff-2026-12-25.md`](docs/handoff-2026-12-25.md). Read it before starting work.
 
+**Missile attacks on defended tiles** (#823) now detonate on legal attacks
+with a signed attack byte of at least 99 unless SDI Defense intercepts them. The
+move and battle probe, 121 native witnesses and replay are recorded in the
+[missile strike fragment](docs/tracks/fragments/823.md).
+
 **Production situation kernel** (track X slice 2, #119): `engine::original_production::situation`
 replays the initial situation, census, room, early decision and defence against 1,536 native contexts.
 The coverage and replay command are in
@@ -168,9 +173,13 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **Experimental production calls** (track X slice 12, #119): `native_ai::production` connects those kernels to generated `original-units-1` games. The [runtime boundary](docs/tracks/fragments/X.md#slice-12--experimental-production-calls) describes the call points and source projections. Earlier checkpoints for this experimental policy can differ on replay.
 
+**Settler decision effects** (Track E4, #117): the staged driver carries the wait byte and applies founding or joining with the AI state attached. Generated Settlers use `builtin-1` while the native terrain-work boundary is being verified. The [E4 fragment](docs/tracks/fragments/E4-driver.md) lists the covered decisions and open runtime requirements.
+
 **City work requests and AI notes** (Track E6, #117): the original `0x4cad56` calls the AI-note writer `0x4796d0`. The existing Rust kernels replay both as one sequence. The [E6 fragment](docs/tracks/fragments/E6.md) records the remaining runtime discrepancy and the evidence for other callers.
 
 **Computer purchases** (Track E7, #117): the generated `original-units-1` city loop applies C06's verified shield purchase after ordinary production and before support. Track X answers the purchase's emergency chooser call. See [E7](docs/tracks/fragments/E7.md) for admission and campaign evidence.
+
+**Composed land caravan decisions** (Track E8 evidence, #117): seven directed land role-7 inputs reach the original unit AI return. The Rust kernel replays the caravan role boundary. [E8](docs/tracks/fragments/E8.md) records the effects and the remaining work before runtime admission.
 
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 

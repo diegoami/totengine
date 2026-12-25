@@ -5079,6 +5079,11 @@ The Rust replay matches all 1,536 synthetic single-map situations. The probe sup
 Eighteen additional native controls reached the eleven spaceship outcomes outside the Rust replay. `tools/original_production_eligibility_check.py --check docs/evidence` regenerates the report and vectors.
 The kernel has no gameplay caller.
 
+### War and coastal improvement scores (track X slice 6, #119)
+
+[`original-production-war-coast.json`](original-production-war-coast.json) records 1,544 framed native contexts, 6,385 item scores, 343 ties, and 101 of 104 branch outcomes in the owned cases.
+The Rust kernel computes the raw points and marked flag. The native probe also records the weighted score and running best. `tools/original_production_war_coast_check.py --check docs/evidence` regenerates both evidence files.
+
 ## Playable-client UI discovery (v0.11, second pass, #107)
 
 `ui-discovery.json` records source identities, private screenshot hashes and

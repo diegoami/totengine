@@ -1,0 +1,317 @@
+[
+  [
+    "network-scope",
+    "if input.scope.network_game",
+    "if !input.scope.network_game"
+  ],
+  [
+    "multiple-map-scope",
+    "if input.scope.several_maps",
+    "if !input.scope.several_maps"
+  ],
+  [
+    "active-space-race",
+    "if input.scope.space_race",
+    "if !input.scope.space_race"
+  ],
+  [
+    "explicit-preferences",
+    "return Err(Error::PlayerPreferences);",
+    "return Err(Error::OtherImprovement);"
+  ],
+  [
+    "spaceship-item-range",
+    "36..=38 => return Err(Error::SpaceRace)",
+    "37..=38 => return Err(Error::SpaceRace)"
+  ],
+  [
+    "unsupported-item",
+    "_ => return Err(Error::OtherImprovement)",
+    "_ => (NO_SCORE, false)"
+  ],
+  [
+    "invalid-owner",
+    "input.owner >= 8",
+    "input.owner >= 9"
+  ],
+  [
+    "invalid-leading-civ",
+    "input.leading_human >= 8",
+    "input.leading_human >= 9"
+  ],
+  [
+    "no-points-sentinel",
+    "const NO_SCORE: i32 = 999;",
+    "const NO_SCORE: i32 = 998;"
+  ],
+  [
+    "air-base-points",
+    "let mut points = (12 - threat).clamp(1, 12);",
+    "let mut points = (13 - threat).clamp(1, 12);"
+  ],
+  [
+    "air-min-points",
+    "let mut points = (12 - threat).clamp(1, 12);",
+    "let mut points = (12 - threat).clamp(0, 12);"
+  ],
+  [
+    "air-site-bit",
+    "const RESTRICTED_AIR_DEFENCE_SITE: u32 = 0x4_0000;",
+    "const RESTRICTED_AIR_DEFENCE_SITE: u32 = 0x2_0000;"
+  ],
+  [
+    "air-site-penalty",
+    "points -= 3;",
+    "points -= 2;"
+  ],
+  [
+    "coastal-fortress-water-body",
+    "28 if city.touches_sea_one =>",
+    "28 if !city.touches_sea_one =>"
+  ],
+  [
+    "coastal-fortress-points",
+    "((12 - threat).clamp(1, 12), defence_mark(input))",
+    "((11 - threat).clamp(1, 12), defence_mark(input))"
+  ],
+  [
+    "sea-min-points",
+    "((12 - threat).clamp(1, 12), defence_mark(input))",
+    "((12 - threat).clamp(0, 12), defence_mark(input))"
+  ],
+  [
+    "computer-leading-civ",
+    "input.civs[usize::from(input.leading_human)]",
+    "input.civs[usize::from(input.owner)]"
+  ],
+  [
+    "human-vs-computer-threat",
+    "if input.human_mask & (1 << input.owner) == 0",
+    "if input.human_mask & (1 << input.owner) != 0"
+  ],
+  [
+    "human-sum-no-barbarians",
+    ".skip(1)\n        .filter",
+    ".skip(0)\n        .filter"
+  ],
+  [
+    "human-sum-excludes-owner",
+    ".filter(|(index, _)| *index != usize::from(input.owner))",
+    ".filter(|(index, _)| *index == usize::from(input.owner))"
+  ],
+  [
+    "threat-outgoing-treaty-bit",
+    "civ.treaty_from_owner & 0x2000 != 0 || civ.treaty_to_owner",
+    "civ.treaty_from_owner & 0x10 != 0 || civ.treaty_to_owner"
+  ],
+  [
+    "threat-incoming-treaty-bit",
+    "civ.treaty_to_owner & 0x10 != 0",
+    "civ.treaty_to_owner & 0x2000 != 0"
+  ],
+  [
+    "threat-discount",
+    "                points / 2\n            }\n        })",
+    "                points / 3\n            }\n        })"
+  ],
+  [
+    "air-counts-human",
+    "        a + b + c + d\n",
+    "        a + 2 * b + c + d\n"
+  ],
+  [
+    "air-counts-computer",
+    "2 * (2 * a + b + 2 * c + d)",
+    "2 * (a + b + c + d)"
+  ],
+  [
+    "sea-counts-human",
+    "a / 2 + b / 2 + c + d + 2 * e",
+    "(a + b) / 2 + c + d + 2 * e"
+  ],
+  [
+    "sea-counts-computer",
+    "a + b + 3 * c + 3 * d + 5 * e",
+    "a + b + 2 * c + 3 * d + 5 * e"
+  ],
+  [
+    "defense-mark-at-war",
+    "    input.at_war\n        ||",
+    "    input.at_war\n        &&"
+  ],
+  [
+    "defense-mark-human-gate",
+    "input.human_mask & (1 << index) != 0",
+    "input.human_mask & (1 << index) == 0"
+  ],
+  [
+    "defense-mark-reputation",
+    "civ.reputation > 4",
+    "civ.reputation >= 4"
+  ],
+  [
+    "defense-mark-treaty",
+    "civ.reputation > 4 || civ.treaty_from_owner & 0x2000",
+    "civ.reputation > 4 || civ.treaty_from_owner & 0x10"
+  ],
+  [
+    "harbor-platform-disorder",
+    "30 | 31 if city.in_disorder =>",
+    "30 | 31 if !city.in_disorder =>"
+  ],
+  [
+    "harbor-food-at-zero",
+    "if city.food_surplus <= 0",
+    "if city.food_surplus < 0"
+  ],
+  [
+    "harbor-ocean-clamp",
+    "(16 - city.weighted_ocean_tiles).clamp(2, 16)",
+    "(16 - city.weighted_ocean_tiles).clamp(1, 16)"
+  ],
+  [
+    "harbor-ocean-weight",
+    "16 - city.weighted_ocean_tiles",
+    "16 - city.weighted_ocean_tiles / 2"
+  ],
+  [
+    "platform-factory-halving",
+    "if city.has(FACTORY)",
+    "if !city.has(FACTORY)"
+  ],
+  [
+    "platform-manufacturing-halving",
+    "if city.has(MANUFACTURING_PLANT)",
+    "if !city.has(MANUFACTURING_PLANT)"
+  ],
+  [
+    "platform-city-size-source",
+    "i32::from(city.inherited_city_size) / 2",
+    "i32::from(city.inherited_city_size.max(8)) / 2"
+  ],
+  [
+    "platform-support-equality",
+    "city.shields - city.shield_support <= city.shields / 3",
+    "city.shields - city.shield_support < city.shields / 3"
+  ],
+  [
+    "platform-size-shields-equality",
+    "half_size > city.shields",
+    "half_size >= city.shields"
+  ],
+  [
+    "platform-size-ocean-equality",
+    "half_size <= city.weighted_ocean_tiles / 4",
+    "half_size < city.weighted_ocean_tiles / 4"
+  ],
+  [
+    "platform-shield-gate-join",
+    "(production_low || half_size > city.shields)",
+    "(production_low && half_size > city.shields)"
+  ],
+  [
+    "platform-penalty",
+    "points -= 2;",
+    "points -= 1;"
+  ],
+  [
+    "airport-base-factor",
+    "4 * region.airports + 4",
+    "3 * region.airports + 4"
+  ],
+  [
+    "airport-policy-division",
+    "points /= 2;\n    }\n    if !input.advance_zero_known",
+    "points /= 3;\n    }\n    if !input.advance_zero_known"
+  ],
+  [
+    "airport-missing-advance",
+    "if !input.advance_zero_known",
+    "if input.advance_zero_known"
+  ],
+  [
+    "airport-mark",
+    "32 => (airport_points(input), input.at_war)",
+    "32 => (airport_points(input), !input.at_war)"
+  ],
+  [
+    "transporter-standard-game",
+    "35 if input.game_family != 0 =>",
+    "35 if input.game_family == 0 =>"
+  ],
+  [
+    "transporter-base-factor",
+    "4 * region.transporters + 5",
+    "4 * region.transporters + 4"
+  ],
+  [
+    "transporter-policy-division",
+    "points /= 3;",
+    "points /= 2;"
+  ],
+  [
+    "transporter-mark",
+    "(transporter_points(input), input.at_war)",
+    "(transporter_points(input), !input.at_war)"
+  ],
+  [
+    "infrastructure-lone-city-cap",
+    "region.cities == 1 || region.marked && count == 0",
+    "region.cities == 0 || region.marked && count == 0"
+  ],
+  [
+    "infrastructure-mark-cap",
+    "region.cities == 1 || region.marked && count == 0",
+    "region.cities == 1 || region.marked || count == 0"
+  ],
+  [
+    "infrastructure-palace-cap",
+    "points = points.min(0);",
+    "points = 0;"
+  ],
+  [
+    "port-water-body",
+    "34 if city.touches_sea_one =>",
+    "34 if !city.touches_sea_one =>"
+  ],
+  [
+    "port-distance-division",
+    "city.nearest_port_distance.min(40) >> 2",
+    "city.nearest_port_distance.min(40) >> 1"
+  ],
+  [
+    "port-distance-cap",
+    "city.nearest_port_distance.min(40)",
+    "city.nearest_port_distance.min(36)"
+  ],
+  [
+    "port-naval-penalty",
+    "5 * city.local_ship_weight",
+    "4 * city.local_ship_weight"
+  ],
+  [
+    "port-existing-weight",
+    "+ 2 * ports",
+    "+ ports"
+  ],
+  [
+    "port-civilization-bonus",
+    "+ i32::from(input.leader_civilization);",
+    "- i32::from(input.leader_civilization);"
+  ],
+  [
+    "port-final-clamp",
+    "raw.clamp(2, 15)",
+    "raw.clamp(1, 16)"
+  ],
+  [
+    "port-aggression-bonus",
+    "input.leader_aggression < 0",
+    "input.leader_aggression <= 0"
+  ],
+  [
+    "port-bonus-after-clamp",
+    "points + ports",
+    "(points + ports).min(15)"
+  ]
+]

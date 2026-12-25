@@ -6638,6 +6638,25 @@ engine keeps the destination after a Go To ends, like the record.
 The pathfinder `0x48e615` is ported (§Go To step finder); its first-step
 answers for every context are in the vectors.
 
+## A Go To whose steps are free (#818)
+
+`tools/goto_loop_check.py` runs whole turns of the unpatched `civ2.bak` on 50 x 34 railroad worlds: the person's turn `0x47355b` with the choice of the unit `0x4728c3`, the unit loop
+`0x473127`, the Go To step, finder, coarse regions and move routine under it, and the computer's unit loop `0x51b414` (the unit AI `0x50ee31` replaced by "nothing to do").
+324 walks each (`goto-loop-vectors.txt`, `goto-loop.json`), replayed by `goto::tests::native_go_to_loop_vectors`: every step, every box, the end, the movement and the random state.
+
+- The finder does send a unit round in circles, of 2 to 8 tiles here. Free steps never end by movement.
+- **Person:** after a successful step of the person at the screen on orders `0x0c` (or an automated unit, *static*), record byte `+0x10` rises by 1, and by 15 more when the direction is
+  the reverse of the last (`+0x0d`). From `0x30` on, the box `LONGMOVE` ("Continue moving unit?") comes up: answer 0 goes on, any other clears the orders and the automated mark; the byte is 0 again.
+  Any other step sets it to 0; so do the choice of the unit (`0x4729e1`) and the turn start (`0x47023e`) (*static*).
+- **Computer:** no box. The twenty-first run spends the movement.
+- A free step goes on inside `0x473127` (`0x54f402`); one that costs returns to `0x47355b`, which keeps the unit and its count.
+- *Engine policy:* `goto::goes_on` answers the box: "No" once the walk has come back to a tile.
+- *Not reached:* other units, cities and villages on the way, orders `0x1c`, ships, aircraft, a step onto another map (`0x57273d`, *static*: the same count).
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/goto_loop_check.py --check
+```
+
 ## Sea transport (#563)
 
 [`sea-transport.json`](sea-transport.json) and

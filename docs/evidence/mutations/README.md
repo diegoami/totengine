@@ -177,6 +177,7 @@ when a later fix added breakages.
 | `native-ai-run.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::` | 42 |
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
+| `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 16 |
 | `native-ai-strategy.json` | `crates/engine/src/native_ai/strategy.rs` | `native_ai::strategy::tests` | 46 |
 | `native-ai-strategy-block.json` | `crates/engine/src/native_ai.rs` | `native_ai::strategy::tests` | 4 |
 | `native-ai-strategy-bits.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::strategy::tests` | 2 |

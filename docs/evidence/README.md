@@ -10778,7 +10778,7 @@ values, 2,000 contexts (1,195 AI notes, 383 plan notes, 422 clears; 1,376 change
   names, when it is not human and the kind is 2 or 3, every live unit of the civ that `0x56ca80` accepts (on the map, orders not 3, moves left) whose type's role byte
   (`+0x12`) is the kind, on the landmass of the tile (`0x5701d1`) and with moves left at least twice its distance (`0x566dad`), gets go-to orders (`0x0c`) to the tile.
 
-Track E6 verifies the city work request `0x4cad56` through its AI-note writer `0x4796d0` on 2,000 synthetic surface cases. [`ai-work-notes.json`](ai-work-notes.json) records the executable identity, search boundaries and regeneration command. The replay compares the work flag, scratch site and weight, ordered requests, and all 48 owning AI slots. The [live-call slice](../tracks/fragments/E6-live-notes.md) uses the same AI-note writer for pollution and connects the pillage, capture and battle calls.
+Track E6 verifies the city work request `0x4cad56` through its AI-note writer `0x4796d0` on 2,000 synthetic surface cases. [`ai-work-notes.json`](ai-work-notes.json) records the executable identity, search boundaries and regeneration command. The replay compares the work flag, scratch site and weight, ordered requests, and all 48 owning AI slots. The [live-call slice](../tracks/fragments/E6-live-notes.md) connects pollution, pillage, capture and battle. The [work-site slice](../tracks/fragments/E6-work-site.md) runs 2,000 native land searches and 2,000 worked-tile groups and connects the city-phase scratch and unit refresh notes.
 
 ## The unit AI's finishing and apply blocks (`0x51aca2`, `0x51add9`)
 

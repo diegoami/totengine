@@ -1,0 +1,7 @@
+[
+  [
+    "omit creation note refresh",
+    "self.refresh_native_unit_notes(rules, idx, owner);",
+    "if false { self.refresh_native_unit_notes(rules, idx, owner); }"
+  ]
+]

@@ -37,6 +37,11 @@ when a later fix added breakages.
 | `ai-live-battle-notes.json` | `crates/engine/src/combat.rs` | `native_e6_battle` | 1 |
 | `ai-live-pillage-notes.json` | `crates/engine/src/pillage.rs` | `native_e6_manual_pillage` | 1 |
 | `ai-live-pillage-driver.json` | `crates/engine/src/native_ai/run.rs` | `a_unit_pillages_beside_a_persons_city` | 1 |
+| `ai-work-site.json` | `crates/engine/src/original_production/state/work_sites.rs` | `native_e6_land_work_sites` | 10 |
+| `ai-work-scratch.json` | `crates/engine/src/original_production/state/work_sites.rs` | `native_e6_worked_tiles_supply` | 5 |
+| `ai-refresh-live-move.json` | `crates/engine/src/movement.rs` | `native_e6_movement_and_creation` | 1 |
+| `ai-refresh-live-create.json` | `crates/engine/src/allocation.rs` | `native_e6_movement_and_creation` | 1 |
+| `ai-refresh-live-dispatch.json` | `crates/engine/src/native_ai/refresh.rs` | `native_e6_movement_and_creation` | 2 |
 | `original-production-call.json` | `crates/engine/src/native_ai/production.rs` | `production_call_` | 6 |
 | `capture-partisans.json` | `crates/engine/src/capture_partisans.rs` | `native_capture_partisan` | 51 |
 | `capture-production.json` | `crates/engine/src/capture_production.rs` | `native_capture_production` | 29 |

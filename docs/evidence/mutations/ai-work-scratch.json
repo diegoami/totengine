@@ -1,0 +1,27 @@
+[
+  [
+    "give pollution a single yield weight",
+    "scratch.value += 3;",
+    "scratch.value += 1;"
+  ],
+  [
+    "scan the radius in reverse",
+    "RADIUS_DX.iter().zip(&RADIUS_DY).enumerate() {",
+    "RADIUS_DX.iter().zip(&RADIUS_DY).enumerate().rev() {"
+  ],
+  [
+    "treat the city centre as a work site",
+    "|| flags & 0xc2 == 2\n",
+    "|| flags & 0xc2 == 0xc2\n"
+  ],
+  [
+    "ignore the Bridge Building requirement",
+    "|| (river && !bridge)",
+    "|| (river && bridge)"
+  ],
+  [
+    "write scratch for existing roads instead of missing roads",
+    "flags & 0x10 == 0 && (terrain <= 2 || trade != 0)",
+    "flags & 0x10 != 0 && (terrain <= 2 || trade != 0)"
+  ]
+]

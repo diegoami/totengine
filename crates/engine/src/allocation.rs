@@ -75,6 +75,8 @@ impl WorldState {
             self.units.push(unit);
         }
         self.track_production_unit_allocation(rules, idx);
+        let owner = self.units[idx].owner;
+        self.refresh_native_unit_notes(rules, idx, owner);
         Some(idx)
     }
 }

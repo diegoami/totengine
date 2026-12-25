@@ -1,0 +1,12 @@
+[
+  [
+    "drop one sighting call",
+    "for note in notes {",
+    "for note in notes.into_iter().skip(1) {"
+  ],
+  [
+    "omit foreign units from the visible stacks",
+    "if unit.id == 0 || !local(unit.x, unit.y) {",
+    "if unit.id == 0 || !local(unit.x, unit.y) || unit.owner != self.units[slot].owner {"
+  ]
+]

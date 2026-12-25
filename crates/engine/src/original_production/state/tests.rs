@@ -88,59 +88,134 @@ fn native_production_state_work_requests() {
         let [label, input, pollution, searches, output, notes] = fields.as_slice() else {
             panic!("invalid work row")
         };
-        let mut pollution = Fields::new(pollution);
-        let mut polluted = Vec::new();
-        while pollution.more() {
-            polluted.push(pollution.site());
-        }
-        let mut input = Fields::new(input);
-        let input_value = WorkInputs {
-            flags: input.next(),
-            size: input.next(),
-            human: input.flag(),
-            knows_advance_67: input.flag(),
-            palace: input.flag(),
-            pollution: &polluted,
-        };
-        let value = input.next();
-        let _supplied_search = input.flag();
-        let site = input.more().then(|| input.site());
-        input.finish();
-
-        let mut output = Fields::new(output);
-        let output_flags = output.next();
-        let output_value = output.next();
-        let output_site = output.more().then(|| output.site());
-        output.finish();
-        let mut notes = Fields::new(notes);
-        let mut expected_notes = Vec::new();
-        while notes.more() {
-            expected_notes.push(WorkNote {
-                site: notes.site(),
-                value: notes.next(),
-            });
-        }
-        let mut searches = Fields::new(searches);
-        let actual = work_request(input_value, WorkScratch { site, value }, || {
-            let candidate = searches.site();
-            (candidate.x >= 0).then_some(candidate)
-        });
-        searches.finish();
-        assert_eq!(
-            actual,
-            WorkRequest {
-                flags: output_flags,
-                scratch: WorkScratch {
-                    site: output_site,
-                    value: output_value
-                },
-                notes: expected_notes,
-            },
-            "{label}"
-        );
+        check_work_request(label, input, pollution, searches, output, notes);
         cases += 1;
     }
     assert!(cases > 0);
+}
+
+fn check_work_request(
+    label: &str,
+    input: &str,
+    pollution: &str,
+    searches: &str,
+    output: &str,
+    notes: &str,
+) -> (WorkRequest, bool) {
+    let mut pollution = Fields::new(pollution);
+    let mut polluted = Vec::new();
+    while pollution.more() {
+        polluted.push(pollution.site());
+    }
+    let mut input = Fields::new(input);
+    let input_value = WorkInputs {
+        flags: input.next(),
+        size: input.next(),
+        human: input.flag(),
+        knows_advance_67: input.flag(),
+        palace: input.flag(),
+        pollution: &polluted,
+    };
+    let human = input_value.human;
+    let value = input.next();
+    let _supplied_search = input.flag();
+    let site = input.more().then(|| input.site());
+    input.finish();
+
+    let mut output = Fields::new(output);
+    let output_flags = output.next();
+    let output_value = output.next();
+    let output_site = output.more().then(|| output.site());
+    output.finish();
+    let mut notes = Fields::new(notes);
+    let mut expected_notes = Vec::new();
+    while notes.more() {
+        expected_notes.push(WorkNote {
+            site: notes.site(),
+            value: notes.next(),
+        });
+    }
+    let mut searches = Fields::new(searches);
+    let actual = work_request(input_value, WorkScratch { site, value }, || {
+        let candidate = searches.site();
+        (candidate.x >= 0).then_some(candidate)
+    });
+    searches.finish();
+    assert_eq!(
+        actual,
+        WorkRequest {
+            flags: output_flags,
+            scratch: WorkScratch {
+                site: output_site,
+                value: output_value,
+            },
+            notes: expected_notes,
+        },
+        "{label}"
+    );
+    (actual, human)
+}
+
+fn ai_slots(encoded: &str) -> [crate::ai_ferry::AiSlot; 48] {
+    assert_eq!(encoded.len(), 48 * 16);
+    std::array::from_fn(|slot| {
+        let offset = slot * 16;
+        let byte = |index: usize| {
+            let start = offset + index * 2;
+            u8::from_str_radix(&encoded[start..start + 2], 16).unwrap()
+        };
+        crate::ai_ferry::AiSlot {
+            x: i16::from_le_bytes([byte(0), byte(1)]),
+            y: i16::from_le_bytes([byte(2), byte(3)]),
+            map: i16::from_le_bytes([byte(4), byte(5)]),
+            kind: byte(6) as i8,
+            value: byte(7) as i8,
+        }
+    })
+}
+
+#[test]
+fn native_e6_work_notes() {
+    let vectors = include_str!("../../../../../docs/evidence/ai-work-notes-vectors.txt");
+    let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
+    let rules = tot_kit::Rules::default();
+    let moves_left = vec![6; world.units.len()];
+    let mut cases = 0;
+    for row in vectors.lines().filter(|row| row.starts_with("work-notes ")) {
+        let fields: Vec<_> = row.split('|').map(str::trim).collect();
+        let [label, input, pollution, searches, output, notes, before, after] = fields.as_slice()
+        else {
+            panic!("invalid work-notes row")
+        };
+        let mut header = input.splitn(3, ' ');
+        let owner: i32 = header.next().unwrap().parse().unwrap();
+        let active = header.next().unwrap().parse().unwrap();
+        let input = header.next().unwrap();
+        let (request, human) = check_work_request(label, input, pollution, searches, output, notes);
+
+        world.human_mask = u8::from(human) << owner;
+        let mut table = ai_slots(before);
+        for note in request.notes {
+            let sent = world.ai_note(
+                &rules,
+                &mut table,
+                owner,
+                (note.site.x, note.site.y),
+                0x15,
+                note.value,
+                note.site.map,
+                active,
+                &moves_left,
+            );
+            assert!(sent.is_empty(), "{label}");
+        }
+        let expected = ai_slots(after);
+        for (index, (actual, expected)) in table.iter().zip(expected).enumerate() {
+            assert_eq!(*actual, expected, "{label} slot {index}");
+        }
+        cases += 1;
+    }
+    assert_eq!(cases, 2_000);
 }
 
 #[test]

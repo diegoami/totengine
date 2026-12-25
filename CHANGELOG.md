@@ -43,6 +43,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Research infrastructure (no change to play, rules or saves)
 
+- Track E6 replays 2,000 native city work requests through AI-note insertion (#117).
+
 - **A second edition.** Multiplayer Gold Edition can be installed beside Test of Time and selected per run with `CIVMGE_HOME`; ToT stays the default and needs nothing from MGE. `tools/install_inventory.py` identifies an installation by content (hash, PE facts, embedded version string), never by file name, and reports the two editions apart.
 - **Private fixtures for both.** `docs/private-artifacts.json` lists what the fixture Drive holds; MGE was uploaded separately from the ToT snapshot (#791). `tools/cloud_setup.sh` takes `tot` (the old behaviour), `mge`, `references` or `all`, and verifies every part and archive before extracting.
 - **OpenCiv2 references.** Two different projects share the name: the owner's fork of the C/C++ reconstruction and the C# Cleanroom built from 65 specifications. `tools/openciv2_reference.py` pins both, and [docs/openciv2-reuse.md](docs/openciv2-reuse.md) records their provenance, a per-file reuse procedure and one question for the owner (#776).

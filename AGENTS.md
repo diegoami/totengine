@@ -156,6 +156,9 @@ The coverage and replay command are in [`docs/evidence/original-production-wonde
 **Envoy and trade-unit scores** (track X slice 8, #119): `engine::original_production::envoys` replays 4,347 native candidate scores, the unit-limit jump and all three best slots.
 The kernel has no gameplay caller. The coverage and replay command are in [`docs/evidence/original-production-envoys.json`](docs/evidence/original-production-envoys.json).
 
+**Unit scoring** (track X slice 9, #119): `engine::original_production::units` replays 15,807 native scores and both best records across 1,536 contexts. The kernel has no gameplay caller.
+The coverage and replay command are in [`docs/evidence/original-production-units.json`](docs/evidence/original-production-units.json).
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

@@ -172,7 +172,8 @@ when a later fix added breakages.
 | `strategy-missions-units.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_units` | 176 |
 | `strategy-missions-close.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_close` | 19 |
 | `strategy-missions-whole.json` | `crates/engine/src/strategy_missions.rs` | `native_mission_whole` | 6 |
-| `ai-odds.json` | `crates/engine/src/combat.rs` | `native_attack_odds` | 53 |
+| `battle-modifiers.json` | `crates/engine/src/combat.rs` | `combat::tests::native_battle` | 64 |
+| `battle-modifiers-odds.json` | `crates/engine/src/combat.rs` | `combat::tests::native_attack_odds` | 53 |
 | `native-ai-step.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::` | 40 |
 | `native-ai-run.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::` | 42 |
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |

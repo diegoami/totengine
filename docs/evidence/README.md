@@ -2698,10 +2698,7 @@ battles, all derived numbers). Replayed by `engine::combat` tests
 - Unit-type flags (u32 at type +4) are the Rules flag string read right to
   left: bit 6 negates walls, bit 10 pikemen, bit 12 one-shot, bit 4
   can-attack-air.
-- **Not implemented** (decoded only as far as their branch conditions):
-  pikemen ×1.5 vs land units with exactly 2 move points, barbarian
-  Archers/Legion types 4/5 halved, coastal fortress (0x1c) vs ships, SAM
-  (0x11) vs air, SDI (0x1b), fighters vs air, air defenders in cities.
+- **All strength modifiers of the routine are implemented** (#815): §Real battles with every modifier.
 - **Oracle proof, six battles, all bit-exact** (outcome, damage, round
   count, CRT end state). Battles 4–6 were **predictive**: we wrote the CRT
   seed (`0x12345678`, `0x0badf00d`, `0x1008`) and the engine's prediction
@@ -11226,6 +11223,15 @@ in the program's image and the map. `engine::strategy_missions` replays all of t
 three, the defender choice `0x53fa30` with them; every rule callee runs natively, the plan-note routines `0x4792e5` and `0x479afc` are recorded. `WorldState::attack_odds` answers all of them
 (`native_attack_odds_vectors`), **53 of 53 breakages killed**. Two equivalents, not in the list: rounding a helicopter's halved defence (it is always even) and a unit
 with more damage than hit points on the defending side (it does not exist). Not reached: a stack that cannot defend, the word `0x6031be`, obsolete wonders.
+
+## Real battles with every modifier (#815, track W)
+
+`tools/battle_modifiers_check.py` ([`battle-modifiers.json`](battle-modifiers.json), [`battle-modifiers-vectors.txt`](battle-modifiers-vectors.txt)): `0x541425(unit, direction, 1)` of the unpatched `civ2.bak`,
+3,680 battles up to the removal of the loser, 15 kinds with one modifier alone (half of them near misses) and 7 kinds with whatever comes together, attackers of all three domains. Every rule callee runs natively; `rand` is
+its own recurrence from the context's seed. `native_battle_modifier_vectors` compares both strengths, both firepowers, the second roll, the defender, the loser, whether its stack dies, the rounds, the draws and the
+state of `rand`, both units' damage and veteran bits. **64 of 64 breakages killed** (and 53 of 53 of the odds). Before the change 926 of the 3,160 battles that compare (no treaty short of war, some firepower) came out
+differently. Improvement `0x11` is SDI Defense and `0x1b` SAM Missile Battery. In the city of record 0 the three buildings do nothing. Not reached: what follows the removal, an attack of 99 or more (a blast), game flag
+`0x10` clear, the word `0x6031be`, obsolete wonders, a person who attacks under a treaty, the messages.
 
 ## The policy `original-units-1` (#117, track E1)
 

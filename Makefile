@@ -48,7 +48,7 @@ test: rust
 	python3 -m py_compile tools/original_production_eligibility_check.py tools/original_production_effects_check.py tools/original_production_home_check.py tools/original_production_war_coast_check.py tools/original_production_wonders_check.py tools/original_production_envoys_check.py tools/original_production_units_check.py tools/original_production_state_check.py
 	python3 -m py_compile tools/original_production_composed_check.py tools/original_production_wrapper_check.py tools/original_production_chooser_wrapper_check.py
 	python3 -m py_compile tools/ai_land_whole_check.py tools/ai_settler_whole_check.py
-	python3 -m py_compile tools/ai_work_notes_check.py
+	python3 -m py_compile tools/ai_work_notes_check.py tools/ai_purchase_gate_check.py
 	bash tools/golden.sh check
 
 # Browser input and artwork reliability (#498, #499): needs Node, Playwright and Chromium, so not part of `test`.

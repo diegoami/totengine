@@ -220,10 +220,7 @@ have no player in the engine and stay idle); production `0x47e26b`; the lone-sta
 * **The three unknown producers are found** (static), so `docs/tracks/fragments/O.md` is out of date here. `0x5f7270` and `0x5f68bf` are written by the strategy pass (E3). `0x6287e8` and `0x6287ec` are
   written by `0x473ac9` (70 instructions) at the start of each round: per group, the fewest (from 99) and the most over the **human** civs' `0x5f68bf`. With no human civ they stay 99 and 0.
 * The other inputs exist: `0x607771` and `0x607770` are `research_settings.reference_civ` and `ai_state.power_reference` (`power.rs:73-82`). No spaceship exists (#97): both flags are false.
-* **Place:** at the end of `production_step` (`production.rs:169`, called at `city_phase.rs:202`), for civs in the new block only, before unit support.
-* **While production stays `builtin-1`'s** the purchase speeds up what that policy chose. Where the original asks its chooser for a new item (an empty city, or one that lost a defender), the driver
-  keeps the item; `builtin-1` revises it in the civ's next turn. That is an engine rule and must be labelled so until #119.
-* The purchase spends gold `builtin-1` plans with (`ai.rs`, the affordability tests). E7 must show that treasuries do not run dry over the campaign seeds.
+* **E7 call:** generated `original-units-1` city turns run the purchase after ordinary production and before unit support. In an empty city or after defender loss, the purchase asks the Track X chooser and prices the resulting item. The [E7 fragment](../tracks/fragments/E7.md) records admission, native comparisons and treasury outcomes.
 
 ## Working on top of track R (#803)
 

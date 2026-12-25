@@ -172,6 +172,8 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **City work requests and AI notes** (Track E6, #117): the original `0x4cad56` calls the AI-note writer `0x4796d0`. The existing Rust kernels replay both as one sequence. The [E6 fragment](docs/tracks/fragments/E6.md) records the remaining runtime discrepancy and the evidence for other callers.
 
+**Computer purchases** (Track E7, #117): the generated `original-units-1` city loop applies C06's verified shield purchase after ordinary production and before support. Track X answers the purchase's emergency chooser call. See [E7](docs/tracks/fragments/E7.md) for admission and campaign evidence.
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

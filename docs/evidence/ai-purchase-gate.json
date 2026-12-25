@@ -1,0 +1,58 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/ai_purchase_gate_check.py --check docs/evidence/ai-purchase-gate.json",
+  "boundary": "Enter the funded-unit comparison at 0x4c6538 on a synthetic city record. Stop before the selected continuation executes. The frame, cost and city fields are supplied.",
+  "contexts": [
+    {
+      "role": 5,
+      "size": 1,
+      "difficulty": 0,
+      "shields": 60,
+      "cost": 56,
+      "stop": "0x4c8ba0",
+      "exit": "return",
+      "city_flags": "0x20"
+    },
+    {
+      "role": 5,
+      "size": 1,
+      "difficulty": 0,
+      "shields": 55,
+      "cost": 56,
+      "stop": "0x4c7586",
+      "exit": "underfunded",
+      "city_flags": "0x120"
+    },
+    {
+      "role": 5,
+      "size": 1,
+      "difficulty": 1,
+      "shields": 60,
+      "cost": 56,
+      "stop": "0x4c65e2",
+      "exit": "unit completion",
+      "city_flags": "0x20"
+    },
+    {
+      "role": 5,
+      "size": 2,
+      "difficulty": 0,
+      "shields": 60,
+      "cost": 56,
+      "stop": "0x4c65e2",
+      "exit": "unit completion",
+      "city_flags": "0x20"
+    },
+    {
+      "role": 1,
+      "size": 1,
+      "difficulty": 0,
+      "shields": 60,
+      "cost": 56,
+      "stop": "0x4c65e2",
+      "exit": "unit completion",
+      "city_flags": "0x20"
+    }
+  ]
+}

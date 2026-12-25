@@ -3,6 +3,7 @@
 //! committed in order. The unit AI's RNG is also committed only on success.
 
 mod inputs;
+mod purchases;
 mod queries;
 #[cfg(test)]
 mod tests;

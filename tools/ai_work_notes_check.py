@@ -140,10 +140,10 @@ def main():
             'native': 'City work request 0x4cad56 through its return, including 0x4796d0 and its AI-table shift.',
             'site search': '0x4ca873 ran natively or returned the supplied new site, preserving any previous site on failure. '
                            'The replay consumes the observed search results in order.',
-            'checks': 'Ordered note arguments, work flags and scratch, and every owning AI slot. '
+            'checks': 'Ordered note arguments, work flags, weight, coordinates when a site is found, and every owning AI slot. '
                       'Other civilizations’ notes, all plan tables and the unit slots must remain byte-identical.',
             'scope': 'Synthetic surface maps, city records and note tables. Individual E6 call sites outside 0x4cad56 '
-                     'have separate evidence; no original game was played.',
+                     'have separate evidence. Original-executable verification used the synthetic contexts in this report.',
         },
         'vectors_sha256': hashlib.sha256(vectors.encode()).hexdigest(),
     }

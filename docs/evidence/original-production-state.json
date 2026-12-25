@@ -1,0 +1,22 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_state_check.py --check docs/evidence",
+  "contexts": {
+    "founding": 256,
+    "work": 256,
+    "best": 192,
+    "queue": 192,
+    "cache": 32,
+    "support": 160
+  },
+  "boundaries": {
+    "founding": "Original adjacency seam 0x4331ea..0x43334a; all map callees run.",
+    "work": "Original 0x4cad56. Original or supplied 0x4ca873 search answers. Note calls recorded.",
+    "best": "Original 0x4709d1..0x4709fb reset and 0x4cb6f4..0x4cb754 finalization.",
+    "queue": "Original 0x434d81 with a supplied chooser answer and the chooser harness UI stubs. Count bytes recorded before, during and after.",
+    "cache": "Two original forced 0x4c5268 updates, unforced cache reads and the finalization marker clear.",
+    "support": "Original 0x4c1bdf support scan with measured city and fortress shelter facts."
+  },
+  "vectors_sha256": "569a94698bc3fca046c82ec0b7e1b172c3b18e9ee2283380e791852a25a03c28"
+}

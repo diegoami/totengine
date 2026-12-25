@@ -1,0 +1,282 @@
+[
+  [
+    "scope-network",
+    "if scope.network_game {",
+    "if !scope.network_game {"
+  ],
+  [
+    "scope-several-maps",
+    "if scope.several_maps {",
+    "if !scope.several_maps {"
+  ],
+  [
+    "scope-space-race",
+    "if scope.space_race {",
+    "if !scope.space_race {"
+  ],
+  [
+    "cache-missing-is-named",
+    "self.latest.ok_or(StateError::MissingTotals)",
+    "self.latest.ok_or(StateError::InvalidRecord)"
+  ],
+  [
+    "cache-next-refresh-replaces-values",
+    "self.latest = Some(ComputedCity { slot: city, totals });",
+    "self.latest = self.latest.or(Some(ComputedCity { slot: city, totals }));"
+  ],
+  [
+    "cache-keeps-real-source-slot",
+    "self.latest = Some(ComputedCity { slot: city, totals });",
+    "self.latest = Some(ComputedCity { slot: city + 1, totals });"
+  ],
+  [
+    "cache-refresh-sets-marker",
+    "self.active_city = Some(city);",
+    "self.active_city = None;"
+  ],
+  [
+    "cache-unforced-read-after-cleared-marker",
+    "self.latest.ok_or(StateError::MissingTotals)",
+    "self.latest.filter(|_| self.active_city.is_some()).ok_or(StateError::MissingTotals)"
+  ],
+  [
+    "cache-end-phase-clears-marker",
+    "        self.active_city = None;\n        Ok(())",
+    "        Ok(())"
+  ],
+  [
+    "cache-end-phase-keeps-values",
+    "        self.active_city = None;\n        Ok(())",
+    "        self.active_city = None;\n        self.latest = None;\n        Ok(())"
+  ],
+  [
+    "round-reset-value",
+    ".ok_or(StateError::InvalidRecord)? = 0;",
+    ".ok_or(StateError::InvalidRecord)? = 1;"
+  ],
+  [
+    "round-reset-preserves-counts",
+    ".ok_or(StateError::InvalidRecord)? = 0;\n        Ok(())",
+    ".ok_or(StateError::InvalidRecord)? = 0;\n        self.queues = [ProductionCounts::default(); 8];\n        Ok(())"
+  ],
+  [
+    "best-subtracts-support",
+    "totals.shields.wrapping_mul(2).wrapping_sub(totals.support)",
+    "totals.shields.wrapping_mul(2).wrapping_add(totals.support)"
+  ],
+  [
+    "best-doubles-shields",
+    "totals.shields.wrapping_mul(2).wrapping_sub(totals.support)",
+    "totals.shields.wrapping_sub(totals.support)"
+  ],
+  [
+    "best-dword-wrap",
+    "totals.shields.wrapping_mul(2).wrapping_sub(totals.support)",
+    "totals.shields.saturating_mul(2).saturating_sub(totals.support)"
+  ],
+  [
+    "best-signed-history",
+    "if i32::from(*best) <= strength",
+    "if i32::from(*best as u16) <= strength"
+  ],
+  [
+    "best-only-raises",
+    "if i32::from(*best) <= strength",
+    "if i32::from(*best) >= strength"
+  ],
+  [
+    "best-low-word",
+    "*best = strength as i16;",
+    "*best = strength.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;"
+  ],
+  [
+    "queue-decrement",
+    "*count = count.wrapping_sub(1);",
+    "*count = count.wrapping_add(1);"
+  ],
+  [
+    "queue-decrement-wraps",
+    "*count = count.wrapping_sub(1);",
+    "*count = count.saturating_sub(1);"
+  ],
+  [
+    "queue-increment",
+    "*count = count.wrapping_add(1);",
+    "*count = count.wrapping_sub(1);"
+  ],
+  [
+    "queue-increment-wraps",
+    "*count = count.wrapping_add(1);",
+    "*count = count.saturating_add(1);"
+  ],
+  [
+    "queue-preserves-type-zero",
+    "pub fn with_result(mut self, current: i8) -> Result<Self, StateError> {\n        if current >= 0",
+    "pub fn with_result(mut self, current: i8) -> Result<Self, StateError> {\n        if current > 0"
+  ],
+  [
+    "queue-investigates-old-type-zero",
+    "pub fn without_current(mut self, current: i8) -> Result<Self, StateError> {\n        if current >= 0",
+    "pub fn without_current(mut self, current: i8) -> Result<Self, StateError> {\n        if current > 0"
+  ],
+  [
+    "queue-keep-returned-row",
+    ".ok_or(StateError::InvalidRecord)? = row;",
+    ".ok_or(StateError::InvalidRecord)? = ProductionCounts::from_row(std::array::from_fn(|i| row.0[i].wrapping_add(1)));"
+  ],
+  [
+    "founding-centre-tile",
+    "for tile in tiles.into_iter().flatten()",
+    "for tile in tiles.into_iter().take(8).flatten()"
+  ],
+  [
+    "founding-map-order",
+    "for tile in tiles.into_iter().flatten()",
+    "for tile in tiles.into_iter().rev().flatten()"
+  ],
+  [
+    "founding-ocean-only",
+    "if tile.terrain == 10 {",
+    "if tile.terrain != 10 {"
+  ],
+  [
+    "founding-sea-size-two",
+    "tile.sea_size > 1",
+    "tile.sea_size >= 1"
+  ],
+  [
+    "founding-shore-before-aggregate-sea",
+    "(tile.region != 255 || flags & SHORE != 0)",
+    "(tile.region != 255 || flags & SHORE == 0)"
+  ],
+  [
+    "founding-shore-with-single-water",
+    "            flags |= SHORE;",
+    "            if tile.sea_size > 1 { flags |= SHORE; }"
+  ],
+  [
+    "founding-sets-hydro-by-river",
+    "if tile.river || tile.terrain == 5",
+    "if !tile.river && tile.terrain == 5"
+  ],
+  [
+    "founding-sets-hydro-by-mountains",
+    "if tile.river || tile.terrain == 5",
+    "if tile.river || tile.terrain == 6"
+  ],
+  [
+    "support-live-owned-and-homed",
+    "if !unit.live_owned_and_homed || unit.role >= 6",
+    "if unit.role >= 6"
+  ],
+  [
+    "support-includes-settlers",
+    "unit.role >= 6",
+    "unit.role >= 5"
+  ],
+  [
+    "support-excludes-role-six",
+    "unit.role >= 6",
+    "unit.role >= 7"
+  ],
+  [
+    "aggression-requires-attack",
+    "if unit.armed {",
+    "if !unit.armed {"
+  ],
+  [
+    "aggression-air-role-three",
+    "unit.role != 3 &&",
+    "unit.role != 4 &&"
+  ],
+  [
+    "aggression-air-game-family",
+    "game_family != 2 || unit.role == 0",
+    "game_family != 1 || unit.role == 0"
+  ],
+  [
+    "aggression-air-family-two-offense",
+    "game_family != 2 || unit.role == 0",
+    "game_family != 2 || unit.role == 1"
+  ],
+  [
+    "aggression-sheltered-units",
+    "                !unit.sheltered",
+    "                unit.sheltered"
+  ],
+  [
+    "work-pollution-all-tiles",
+    "            .pollution\n            .iter()\n            .copied()",
+    "            .pollution\n            .iter()\n            .take(1)\n            .copied()"
+  ],
+  [
+    "work-pollution-value-six",
+    ".map(|site| WorkNote { site, value: 6 })",
+    ".map(|site| WorkNote { site, value: 5 })"
+  ],
+  [
+    "work-pollution-leaves-scratch",
+    "            flags: flags | WORK_REQUEST,\n            scratch,",
+    "            flags: flags | WORK_REQUEST,\n            scratch: WorkScratch { value: 6, ..scratch },"
+  ],
+  [
+    "work-knows-advance-67",
+    "if input.knows_advance_67 &&",
+    "if !input.knows_advance_67 &&"
+  ],
+  [
+    "work-human-cached-target",
+    "(!input.human || scratch.site.is_none())",
+    "(!input.human || scratch.site.is_some())"
+  ],
+  [
+    "work-advance-floor-three",
+    "scratch.value.max(3)",
+    "scratch.value.max(2)"
+  ],
+  [
+    "work-failed-search-keeps-site",
+    "scratch.site = search().or(scratch.site);",
+    "scratch.site = search();"
+  ],
+  [
+    "work-failed-advance-keeps-flag",
+    "                flags,\n                scratch,\n                notes: Vec::new(),",
+    "                flags: flags & !WORK_REQUEST,\n                scratch,\n                notes: Vec::new(),"
+  ],
+  [
+    "work-adds-two-to-found-goal",
+    "scratch.value = scratch.value.wrapping_add(2);",
+    "scratch.value = scratch.value.wrapping_add(1);"
+  ],
+  [
+    "work-fallback-starts-at-two",
+    "scratch.value = 2;\n        scratch.site = search();",
+    "scratch.value = 3;\n        scratch.site = search();"
+  ],
+  [
+    "work-reward-only-after-two",
+    "if scratch.value > 2 {",
+    "if scratch.value >= 2 {"
+  ],
+  [
+    "work-size-five-bonus",
+    "input.size >= 5",
+    "input.size > 5"
+  ],
+  [
+    "work-palace-bonus",
+    "i32::from(input.palace)",
+    "i32::from(!input.palace)"
+  ],
+  [
+    "work-small-city-penalty",
+    "input.size <= 3",
+    "input.size < 3"
+  ],
+  [
+    "work-no-goal-clears-request",
+    "        flags &= !WORK_REQUEST;",
+    "        flags |= WORK_REQUEST;"
+  ]
+]

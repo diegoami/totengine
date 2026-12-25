@@ -22,7 +22,7 @@ Kept by the orchestrator. One row per track.
 | U | session_01DzM9LNUCKfWYKWTqqcmfCG (Opus) | `claude/track-u-pollution` | both slices merged and registered ([PR 812](https://github.com/diegoami/totengine/pull/812), [PR 816](https://github.com/diegoami/totengine/pull/816)); **owner acceptance open** on both clients | b380083c | #23 |
 | V | session_01DzM9LR9S35VueyggovCdCm (Opus) | `claude/track-v-goto-freeze` | running; #818 first | - | #818, #809, #813 |
 | W | session_01DzM9LQdHaY8Tbzv6PKsCMB (Opus) | `claude/track-w-battle-modifiers` | running | - | #815 |
-| X | - | - | approved (owner, 2026-12-25); starts when E1b is merged | - | #119 |
+| X | session_01DzM9LRGNkQx5HVyu7kSWqE (Opus) | `claude/track-x-original-production` | slice 1 running (the map; no Rust yet) | - | #119 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |

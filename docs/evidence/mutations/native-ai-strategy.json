@@ -40,6 +40,11 @@
   "(unit.orders, unit.carrier) = (orders, carrier);\n                let _ = goto;"
  ],
  [
+  "a settler sleeps on in a ship that is gone",
+  "unit.id == id && !sunk",
+  "unit.id == id"
+ ],
+ [
   "the orders are not put back",
   "(unit.orders, unit.goto, unit.carrier) = (orders, goto, carrier);",
   "(unit.goto, unit.carrier) = (goto, carrier);\n                let _ = orders;"

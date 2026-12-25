@@ -88,8 +88,10 @@ impl WorldState {
             .collect();
         self.asking_live_units(|w| w.run_pass(rules, &mut ai, civ, &lands));
         for (u, id, orders, goto, carrier) in orders {
+            // Nobody sleeps on in a ship the pass has disbanded.
+            let sunk = carrier.is_some_and(|ship| self.units[usize::from(ship)].id == 0);
             let unit = &mut self.units[u];
-            if unit.id == id {
+            if unit.id == id && !sunk {
                 (unit.orders, unit.goto, unit.carrier) = (orders, goto, carrier);
             }
         }

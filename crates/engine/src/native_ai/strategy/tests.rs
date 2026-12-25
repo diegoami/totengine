@@ -193,6 +193,25 @@ fn only_the_covered_kinds_keep_the_passs_orders() {
     assert_eq!((w.units[1].orders, w.units[1].goto), (NONE, None));
 }
 
+/// A settler asleep in an old ship in port wakes when the ship is disbanded, and stays aboard one that is kept.
+#[test]
+fn a_settler_wakes_when_its_ship_is_disbanded() {
+    for (old, orders) in [(true, NONE), (false, SENTRY)] {
+        let (mut w, mut rules) = stage(&[(RIDER, 2, 20, 10), (SETTLER, 2, 20, 10)]);
+        city_at(&mut w, (20, 10), 2);
+        if old {
+            past(&mut w, &mut rules);
+        }
+        let row = &mut rules.sections.get_mut("UNITS").unwrap().rows[usize::from(RIDER)];
+        (row[2], row[10], row[11]) = ("2".into(), "2".into(), "4".into());
+        (w.units[1].orders, w.units[1].carrier) = (SENTRY, Some(0));
+        let t = pass(&mut w, &rules);
+        assert_eq!(t.disbanded, u64::from(old));
+        // The ship's slot is read for a sleeper only.
+        assert_eq!((w.units[1].orders, w.units[1].carrier), (orders, Some(0)));
+    }
+}
+
 /// Paratroopers brought up to a city from which they reach an empty one: counted, their movement spent, and
 /// so no note of the same pass sends them.
 #[test]

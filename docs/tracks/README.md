@@ -34,6 +34,7 @@ This directory holds the **orchestrator prompt** (below), the **common rules** e
 | U. Pollution and warming in play | [U-pollution.md](U-pollution.md) | R and S merged; its slice 2 waits for E1 | `turn.rs`, `city_phase.rs`, `lib.rs`; later `human.rs`, the clients |
 | V. The Go To freeze, two city defects | [V-goto-freeze-and-cities.md](V-goto-freeze-and-cities.md) | none | `goto.rs`, `step_finder.rs`; then `yields.rs`, `workers.rs` |
 | W. The missing battle modifiers | [W-battle-modifiers.md](W-battle-modifiers.md) | none | `combat.rs`, client texts |
+| X. The original's production choices | [X-original-production.md](X-original-production.md) | E1b merged (owner, 2026-12-25) | new files; `lib.rs` |
 | E3, E5. The strategy pass | [decision 0010](../decisions/0010-unit-ai-wiring.md) | none for the kernels | new files; `lib.rs` |
 
 Sub-session model: Sonnet for every session launched from 2026-12-22 10:20 UTC on (owner; A, B0, C and F ran on Opus, and the owner switched B1 and B3 to Sonnet mid-run).

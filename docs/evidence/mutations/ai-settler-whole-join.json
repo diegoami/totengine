@@ -1,0 +1,17 @@
+[
+  [
+    "Allow immediate joining away from the city",
+    "if inp.f38 == 0 && size(inp.f3c) < 10 {",
+    "if size(inp.f3c) < 10 {"
+  ],
+  [
+    "Add two citizens on joining",
+    "(size(inp.f3c) + 1) as u8",
+    "(size(inp.f3c) + 2) as u8"
+  ],
+  [
+    "Swap the destination coordinates",
+    "(i32::from(c.x), i32::from(c.y))",
+    "(i32::from(c.y), i32::from(c.x))"
+  ]
+]

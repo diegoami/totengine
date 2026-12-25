@@ -1,0 +1,17 @@
+[
+  [
+    "Treat the non-founder settler role as a founder",
+    "let role5 = inp.role == 5;",
+    "let role5 = inp.role == 0x15;"
+  ],
+  [
+    "Clear the settler type marker",
+    "let type_role5 = inp.type_role == 5;",
+    "let type_role5 = inp.type_role != 5;"
+  ],
+  [
+    "Lower the same-region city clamp",
+    "value = value.min(8);",
+    "value = value.min(7);"
+  ]
+]

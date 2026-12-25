@@ -1,0 +1,8 @@
+[
+  ["standing-goto", "if u.orders == GOTO_ORDERS {", "if u.orders == GOTO_ORDERS && u.goto.is_none() {"],
+  ["implicit-home", "home = inp.own_nearest;", "home = i32::from(u.home);"],
+  ["trade-scale", "wrapping_mul(value) / 24", "wrapping_mul(value) / 12"],
+  ["foreign-attitude", "(200 - clamped).wrapping_mul(value)", "(100 - clamped).wrapping_mul(value)"],
+  ["partner-discount", "if member {\n                value /= 2;", "if member {\n                value /= 3;"],
+  ["disband-result", "out.disband = true;", "out.disband = false;"]
+]

@@ -51,6 +51,7 @@ when a later fix added breakages.
 | `ai-missile.json` | `crates/engine/src/ai_missile.rs` | `native_missile_launch_vectors` | 21 (2 survivors: `ai-missile-survivors.json`) |
 | `ai-diplomat.json` | `crates/engine/src/ai_diplomat.rs` | `native_diplomat_target_vectors` | 30 |
 | `ai-caravan.json` | `crates/engine/src/ai_caravan.rs` | `native_caravan_city_choice_vectors` | 39 |
+| `ai-caravan-whole.json` | `crates/engine/src/ai_caravan.rs` | `caravan_whole_land_replay` | 6 |
 | `ai-rest.json` | `crates/engine/src/ai_rest.rs` | `native_rest_head_vectors` | 20 |
 | `ai-rest-site.json` | `crates/engine/src/ai_rest.rs` | `native_rest_site_vectors` | 24 |
 | `ai-rest-founder.json` | `crates/engine/src/ai_rest.rs` | `native_rest_founder_vectors` | 19 |

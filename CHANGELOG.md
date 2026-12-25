@@ -46,6 +46,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Research infrastructure (no change to play, rules or saves)
 
+- Track E8 probes five native land-caravan exits and replays the existing caravan decision kernel (#117).
+
 - Track E4 replays native Settler decisions and tests the dispatcher effects of founding and joining a city (#117).
 - Track E6 replays 2,000 native city work requests through AI-note insertion (#117).
 

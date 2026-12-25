@@ -1,0 +1,14 @@
+# tools/ai_caravan_whole_check.py, ToT 1.1 civ2.bak, one 0x50ee31 return per row.
+# case:slot answer x,y,flags,spent,damage,last-direction,mission,work,orders,goto-x,goto-y rng-state draws(low,high,value;...)
+# | tracked calls in native order | byte changes to other unit orders and the active civ's plans, notes, marks, treaty and attitude rows.
+# "-" is an empty sequence.
+# | role-7 input (own-nearest,nearest,nearest-landmass,unit-landmass,city-extent) | section exit
+# | frame writes (offset=dword, hex) | section exit record (orders,mission,goto-x,goto-y) | section effects
+# All rows are directed overlays on a generated surface start.
+no-home:0 1 6,2,0,0,0,255,63,0,255,-1,-1 00554aa3 - | remove-unit:0,1 | - | -1,-1,-1,2,0 | 51b233 | 34=0,40=ffffffff,160=ffffffff | 255,63,-1,-1 | remove-unit:0,1
+home-fallback:0 0 6,2,128,0,0,255,99,0,255,6,2 00554aa3 - | goto:0,99,6,2 | - | 0,0,2,2,1 | 51b229 | 34=0,40=0,5c=0,6c=0,c0=1,134=0,160=ffffffff,174=2 | 12,99,6,2 | goto:0,99,6,2
+rest-fallback:0 0 6,2,0,3,0,255,70,0,1,-1,-1 00554aa3 - | note-write:1,6,2,1,5,0;spend:0 | notes:0:0>6;notes:2:0>2;notes:6:255>1;notes:7:0>5 | 0,0,2,2,1 | 510ee4 | 34=0,40=0,5c=0,6c=0,c0=1,134=1,160=ffffffff,174=2 | 255,63,-1,-1 | -
+own-winner-implicit-home:0 0 6,2,0,0,0,255,99,0,12,23,13 00554aa3 - | goto:0,99,23,13 | - | 0,0,2,2,3 | 51b22e | 34=8,40=0,5c=0,6c=0,c0=1,c8=0,134=1,160=1,174=2 | 12,99,23,13 | goto:0,99,23,13
+foreign-winner:0 0 6,2,0,0,0,255,99,0,12,23,27 00554aa3 - | goto:0,99,23,27 | - | 0,0,2,2,3 | 51b22e | 34=41,40=0,5c=0,6c=41,c0=1,c8=28,134=2,160=2,174=2 | 12,99,23,27 | goto:0,99,23,27
+established-partner:0 0 6,2,0,0,0,255,99,0,12,23,27 00554aa3 - | goto:0,99,23,27 | - | 0,0,2,2,3 | 51b22e | 34=13,40=0,5c=1,6c=13,c0=0,c8=28,134=2,160=2,174=2 | 12,99,23,27 | goto:0,99,23,27
+standing-goto:0 0 6,2,0,0,0,255,88,0,12,23,27 00554aa3 - | - | - | 0,0,2,2,3 | 51b23d | - | 12,88,23,27 | -

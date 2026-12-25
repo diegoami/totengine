@@ -1,0 +1,252 @@
+[
+  [
+    "scope-network",
+    "if input.scope.network_game {",
+    "if input.scope.network_game && input.scope.several_maps {"
+  ],
+  [
+    "scope-multiple-maps",
+    "if input.scope.several_maps {",
+    "if input.scope.several_maps && input.scope.space_race {"
+  ],
+  [
+    "scope-space-race",
+    "if input.scope.space_race {",
+    "if input.scope.space_race && input.scope.network_game {"
+  ],
+  [
+    "scope-spaceship-items",
+    "if (-38..=-36).contains(&code)",
+    "if (-38..=-37).contains(&code)"
+  ],
+  [
+    "scope-unit-80-outside-table",
+    "UNIT_TYPES as i32).contains(&code)",
+    "UNIT_TYPES as i32 + 2).contains(&code)"
+  ],
+  [
+    "scope-last-wonder-id",
+    "i32::from(LAST_WONDER)..UNIT_TYPES",
+    "i32::from(LAST_WONDER) + 1..UNIT_TYPES"
+  ],
+  [
+    "scope-human-auto",
+    "if human && request == Request::Choose",
+    "if human && request != Request::Choose"
+  ],
+  [
+    "count-removes-old-before-asking",
+    "counts[unit] = counts[unit].wrapping_sub(1);",
+    "counts[unit] = counts[unit].wrapping_add(1);"
+  ],
+  [
+    "count-byte-decrement-wraps",
+    "counts[unit].wrapping_sub(1)",
+    "counts[unit].saturating_sub(1)"
+  ],
+  [
+    "count-byte-increment-wraps",
+    "counts[unit].wrapping_add(1);",
+    "counts[unit].saturating_add(1);"
+  ],
+  [
+    "count-does-not-increment-old-on-switch",
+    "if let Some(unit) = production.unit() {",
+    "if let Some(unit) = before.unit() {"
+  ],
+  [
+    "propagate-chooser-error",
+    "let answer = choose(&counts).map_err(Error::Chooser)?;",
+    "let answer = choose(&counts).unwrap_or(99);"
+  ],
+  [
+    "chooser-sentinel-at-99",
+    "const ASK_CHOOSER: i32 = 99;",
+    "const ASK_CHOOSER: i32 = 100;"
+  ],
+  [
+    "chooser-sentinel-retains-old",
+    "let production = selected.unwrap_or(before);",
+    "let production = selected.unwrap_or(Production(7));"
+  ],
+  [
+    "explicit-request-applies",
+    "Request::Apply(production) => Some(production),",
+    "Request::Apply(_production) => None,"
+  ],
+  [
+    "work-preserves-same-production-write",
+    "if let Some(production) = selected {",
+    "if let Some(production) = selected.filter(|p| *p != before) {"
+  ],
+  [
+    "only-human-retains-shields-from-cache",
+    "if human {\n            match",
+    "if !human {\n            match"
+  ],
+  [
+    "human-uses-captured-category",
+    "category.example(),",
+    "before.code(),"
+  ],
+  [
+    "human-uses-captured-stock",
+    "                        shields,\n                        input.difficulty,",
+    "                        target.shields,\n                        input.difficulty,"
+  ],
+  [
+    "human-switch-penalty-byte",
+    "                        penalty,\n                    );",
+    "                        penalty / 2,\n                    );"
+  ],
+  [
+    "human-switch-difficulty",
+    "                        input.difficulty,\n                        penalty,",
+    "                        0,\n                        penalty,"
+  ],
+  [
+    "human-bypass-retains-existing-stock",
+    "HumanSwitch::Bypass => {}",
+    "HumanSwitch::Bypass => effects.push(Effect::SetShields { city: input.city, shields: 0 }),"
+  ],
+  [
+    "same-production-no-wonder-side-effects",
+    "if production != before && !human {",
+    "if !human {"
+  ],
+  [
+    "human-no-wonder-side-effects",
+    "if production != before && !human {",
+    "if production != before {"
+  ],
+  [
+    "wonder-peer-excludes-target",
+    "*slot != input.city && city.live && city.owner == target.owner",
+    "city.live && city.owner == target.owner"
+  ],
+  [
+    "wonder-peer-excludes-empty-slot",
+    "&& city.live && city.owner == target.owner",
+    "&& city.owner == target.owner"
+  ],
+  [
+    "wonder-peer-excludes-other-owner",
+    "&& city.owner == target.owner",
+    "&& city.owner <= target.owner"
+  ],
+  [
+    "wonder-follow-only-previous-item",
+    "peers().filter(|(_, city)| city.production == before.code())",
+    "peers().filter(|(_, city)| city.production != before.code())"
+  ],
+  [
+    "wonder-halves-only-from-nonwonder",
+    "if old.is_none() {\n            shields /= 2;",
+    "if old.is_some() {\n            shields /= 2;"
+  ],
+  [
+    "wonder-halves-signed-with-truncation",
+    "shields /= 2;",
+    "shields >>= 1;"
+  ],
+  [
+    "wonder-existing-new-builder-blocks-follow",
+    "if !peers().any(|(_, city)| city.production == after.code())",
+    "if !peers().any(|(_, city)| city.production == before.code())"
+  ],
+  [
+    "wonder-no-following-cities-still-switches",
+    "!has_old_followers || input.wonder_places[old] != -1",
+    "has_old_followers || input.wonder_places[old] != -1"
+  ],
+  [
+    "wonder-available-old-stays-at-other-cities",
+    "!has_old_followers || input.wonder_places[old] != -1",
+    "!has_old_followers || input.wonder_places[old] == -1"
+  ],
+  [
+    "wonder-follower-ascending-slot-order",
+    "for (city, _) in follows_old {",
+    "for (city, _) in follows_old.rev() {"
+  ],
+  [
+    "wonder-follow-applies-new-item",
+    "production: after,",
+    "production: before,"
+  ],
+  [
+    "wonder-group-size",
+    "let group = wonder / 7;",
+    "let group = wonder / 8;"
+  ],
+  [
+    "wonder-boost-at-zero-only",
+    "if shields == 0",
+    "if shields <= 1"
+  ],
+  [
+    "wonder-boost-owners-first-group-wonder",
+    "input.wonder_groups[usize::from(target.owner)][group] == 0",
+    "input.wonder_groups[usize::from(target.owner)][group] <= 1"
+  ],
+  [
+    "wonder-boost-ignores-civ-zero",
+    "(1..8).all(|civ|",
+    "(0..8).all(|civ|"
+  ],
+  [
+    "wonder-boost-requires-each-human",
+    "(1..8).all(|civ|",
+    "(1..8).any(|civ|"
+  ],
+  [
+    "wonder-boost-excludes-computer-groups",
+    "input.human_mask & (1 << civ) == 0 || input.wonder_groups[civ][group] != 0",
+    "input.human_mask & (1 << civ) != 0 || input.wonder_groups[civ][group] != 0"
+  ],
+  [
+    "wonder-boost-multiplies-cost-by-difficulty",
+    "(u16::from(input.difficulty) * u16::from(input.wonder_costs[wonder]))",
+    "(u16::from(input.difficulty) + u16::from(input.wonder_costs[wonder]))"
+  ],
+  [
+    "wonder-abandon-only-last-builder",
+    "if !has_old_followers\n            &&",
+    "if has_old_followers\n            &&"
+  ],
+  [
+    "wonder-abandon-placed-at-target-not-abandoned",
+    "!= Some(input.city)",
+    "== Some(input.city)"
+  ],
+  [
+    "wonder-abandon-held-by-owner",
+    "&& !active_wonder(target.owner, wonder)",
+    "&& active_wonder(target.owner, wonder)"
+  ],
+  [
+    "wonder-notice-start-bit",
+    "const STARTED: u8 = 1;",
+    "const STARTED: u8 = 2;"
+  ],
+  [
+    "wonder-notice-abandon-bit",
+    "const ABANDONED: u8 = 2;",
+    "const ABANDONED: u8 = 1;"
+  ],
+  [
+    "wonder-notice-one-shot-flags",
+    "if flags & bit == 0",
+    "if flags & bit != 0"
+  ],
+  [
+    "wonder-notice-preserves-other-flags",
+    "flags: flags | bit,",
+    "flags: bit,"
+  ],
+  [
+    "wonder-notice-autoplay-suppresses-display",
+    "if !input.autoplay {",
+    "if input.autoplay {"
+  ]
+]

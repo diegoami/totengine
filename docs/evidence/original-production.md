@@ -260,7 +260,7 @@ Sizes in instructions (static). "Ported" means the engine answers the same quest
 3. A computer that turns **from anything else to a wonder** loses half its shields. If another own city already builds that wonder nothing more happens to others; if not, and others build the wonder this
    city gave up, **they all follow to the new wonder**, unless the old one is still to be had, when only a notice is due.
 4. A wonder begun with 0 shields, when the civ has none of its seven and every person has one, starts with difficulty x cost shields.
-5. Notices (started, switched, abandoned) are shown once each by the bits of `0x5e6e90`; UI only, and nothing else reads those bits in this routine.
+5. The start and abandonment notices latch bits 1 and 2 of `0x5e6e90`, even when autoplay suppresses the window. The switch notice has no one-shot bit. These are presentation effects.
 
 ### Who asks
 

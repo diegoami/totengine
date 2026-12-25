@@ -159,6 +159,10 @@ The kernel has no gameplay caller. The coverage and replay command are in [`docs
 **Unit scoring** (track X slice 9, #119): `engine::original_production::units` replays 15,807 native scores and both best records across 1,536 contexts. The kernel has no gameplay caller.
 The coverage and replay command are in [`docs/evidence/original-production-units.json`](docs/evidence/original-production-units.json).
 
+**Composed production chooser and wrapper** (track X slice 10, #119): `engine::original_production::chooser`
+runs the scoring and effects kernels in sequence. `engine::original_production::wrapper` plans queue, production, stock and notice updates. `engine::original_production::chooser_wrapper` connects them without a gameplay caller.
+The native commands and replay limits are in the [chooser](docs/evidence/original-production-composed.json), [wrapper](docs/evidence/original-production-wrapper.json), and [combined](docs/evidence/original-production-chooser-wrapper.json) reports.
+
 **Transient production state** (track X slice 11, #119): `engine::original_production::state` tracks the last-city cache, best production, queue counts, founding flags, work requests and support. Its read-only `WorldState` adapter has no gameplay caller.
 The 1,088 native witnesses and replay command are in [`docs/evidence/original-production-state.json`](docs/evidence/original-production-state.json).
 

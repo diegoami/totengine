@@ -31,6 +31,7 @@ Kept by the orchestrator. One row per track.
 | X slice 7 | Codex | `codex/track-x-wonders` | unwired wonder scoring, merged and registered ([PR 832](https://github.com/diegoami/totengine/pull/832)) | 5874eedb | #119 |
 | X slice 8 | Codex | `codex/track-x-envoys` | unwired envoy and trade-unit scores, merged and registered ([PR 833](https://github.com/diegoami/totengine/pull/833)) | b3da7c29 | #119 |
 | X slice 9 | Codex | `codex/track-x-units` | unwired unit scoring, registered | - | #119 |
+| X slice 10 | Codex | `codex/track-x-compose` | unwired composed chooser, wrapper, and combined replay, registered | - | #119 |
 | X slice 11 | Codex | `codex/track-x-state-bridge` | unwired state tracker and read-only world adapter, registered | - | #119 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |

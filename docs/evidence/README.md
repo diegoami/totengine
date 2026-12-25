@@ -5109,6 +5109,11 @@ The Rust kernel computes the raw points and marked flag. The native probe also r
 [`original-production-units.json`](original-production-units.json) records 1,536 native contexts, 15,807 scored candidates and 298 of 302 branch outcomes. The replay compares eligibility order, intermediate points, final scores and both outgoing best records.
 `tools/original_production_units_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
 
+### Composed production chooser and wrapper (track X slice 10, #119)
+
+[`original-production-composed.json`](original-production-composed.json) records whole native chooser comparisons for the independent Rust sequence. [`original-production-wrapper.json`](original-production-wrapper.json) records native queue, choice, stock and notice changes.
+[`original-production-chooser-wrapper.json`](original-production-chooser-wrapper.json) records nine shared-world cases with the real Rust chooser driving the wrapper. The legacy chooser regression writes only scratch vectors. Each retained report gives its reproduction command and boundaries.
+
 ### Transient production state (track X slice 11, #119)
 
 [`original-production-state.json`](original-production-state.json) records 1,088 native cases covering the last-city cache, best production, queue counts, founding flags, work requests and support. The independent tracker has a read-only world adapter.

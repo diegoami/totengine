@@ -574,6 +574,144 @@ Add `tools/original_production_units_check.py` to `py_compile`.
 
 Record the unwired Track X slice 9 kernel, evidence and exact gates. The implementation uses the existing scenario baseline pins and has no player-facing changelog entry.
 
+## Slice 10, composed production chooser and wrapper
+
+### Whole chooser
+
+#### `crates/engine/src/original_production.rs`
+
+Register `pub mod chooser;`. The independent chooser calls the slices 2–9 kernels on a single staged world, uses the pre-call city totals supplied by the state adapter, and consumes the wrapper's copy of the already-adjusted queue counts. The query adapter must be disposable. It stages the irrigation gift before later queries and the sale or airlift effects before the later army and final stack queries. The caller publishes the returned effect plan. The chooser also stages its RNG and publishes the resulting stream only after a successful call.
+
+#### `docs/evidence/original-production.md`
+
+The original's 512-unit ceiling jumps over ordinary unit scoring and enters the common final block at `0x485fba`. The earlier envoy and unit seam probes stopped on that jump. The complete native chooser writes any requested advice, then resolves human automation or the AI Palace before returning. Twelve directed native ceiling calls cover all four advice-pointer combinations for each of an AI Palace in progress (returns `-1`), human unit-only automation (returns `99`), and the ordinary ceiling (returns `-39`). All twelve have overall best `(-39, 999)` before final selection and requested advice slots at `999`. Barbarian and eligible retained-unit early returns bypass the final block and leave requested advice at `999`.
+
+#### `docs/evidence/README.md`
+
+> Track X slice 10 compares the independent chooser to whole ToT 1.1 calls using
+> [the composed report](original-production-composed.json). Of 196 synthetic
+> contexts, 151 ran in scope and 45 were excluded at the active space-race
+> gate. The matching Rust replay compares 1,588 scored improvements, 223
+> wonders, 295 envoys, 722 units, all score slots, requested advice, final
+> selection, and stopping point. It also compares 14 irrigation gifts, 44
+> sale cases, 48 airlifts with 19 losses, 60 RNG draws, and the final RNG state.
+> The corpus reached 1,063 native conditional branch ways and includes 13
+> ceiling exits, 12 early returns, and one final stack query. The preserved
+> older native seam regressions still compare the original with its cut-up
+> execution. The optional direct legacy replay uses their original memory and
+> chooser arguments as a separate corpus.
+
+The legacy collector uses the retained snapshots from `saved_contexts` and
+`authored_contexts`. It checks the original saved answer and RNG states,
+preserves Track P's as-built and zero-supplied phases, and writes only local
+numeric chunks under 5 MB. No legacy input chunk is checked in. Off-map live
+records, several maps, active space races and human player preferences are
+reported by name. One standard save has an inactive unit slot with a stale
+map number. The collector ignores that dead-slot word while reading the
+single-map inputs and restores it before running the native chooser.
+
+All 2,860 Track P contexts were evaluated. The active space-race gate excluded
+1,000. The Rust replay matched all 1,860 admitted contexts, with 930 as-built
+and 930 zero-supplied-byte runs. The 870 available saved contexts all matched
+the original recorded answer and RNG states and the direct Rust replay. The
+48 cases from the two unavailable saves remain outside the replay.
+
+The reference is the whole chooser `0x47e26b` in unpatched ToT 1.1 (`civ2.bak`). The earlier cut map supplied the address, score observation points and already verified arithmetic kernels. The OpenCiv2 Cleanroom and reconstruction supplied neither this code nor expected values. The probe reads original stack/map helper answers before the call, restores that state, records the native chooser and suppresses only its UI notice. Rust plans the effects and accesses the staged facts. The final score/choice/draw rows are assertions. The native run covers the derived policy overlap for the wonder-rivalry byte. The other overlapping frame facts remain an explicit adapter input, with zero used where undefined according to the agreed policy. Retention of an existing wonder below 40 shields is a direct Rust boundary test. The native corpus reached its late stack query with one defender and did not retain the wonder. Network games, several maps, active space races and human player preferences are refused. No ordinary turn, live oracle or client ran for this composition.
+
+#### `docs/evidence/mutations/README.md`
+
+Register `docs/evidence/mutations/original-production-composed.json` for `crates/engine/src/original_production/chooser.rs` with test filter `native_composed`. All 15 were killed. A change from
+`choice < 99` to `choice <= 99` was equivalent because returning choice 99
+and returning no opinion produce the same code. The registered restriction
+mutation exercises using the overall score for improvement-only automation.
+
+#### `Makefile`
+
+Add `tools/original_production_composed_check.py` to the compile gate next to the original production probes.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_composed_check.py --check docs/evidence
+cargo test -p engine --lib native_composed
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_composed_check.py --legacy-out /tmp/chooser-legacy
+TOTENGINE_COMPOSED_LEGACY=/tmp/chooser-legacy cargo test -p engine --lib legacy_native_composed -- --nocapture
+python3 tools/mutation_check.py crates/engine/src/original_production/chooser.rs native_composed \
+  docs/evidence/mutations/original-production-composed.json
+```
+
+#### `docs/tracks/STATUS.md`
+
+| Level | Result |
+| --- | --- |
+| A. Specification identified | Yes. Whole chooser and final branch addresses are in the original production map. |
+| B. Original behavior established | Yes for the admitted synthetic cases. The native overlap and world-query boundaries are described in the evidence. |
+| C. Independent Rust kernel | Yes, `engine::original_production::chooser`. |
+| D. Compared against the original | Yes, 2,881 direct whole-chooser contexts across the fresh and two install-backed regression corpora. |
+| E. Called by the engine | No. The wrapper and state adapter are prepared independently. |
+| F. Exercised in ordinary play | No. The next approved state work supplies persistent inputs. The later call needs owner approval and changes only the experimental policy. |
+| G. Exposed in either client | No. |
+
+### Production wrapper
+
+### Implementation and evidence
+
+`engine::original_production::wrapper` plans the original wrapper's ordered production, shield and wonder-notice writes. It decrements the current unit count in a private copy before calling the chooser. It increments the final unit count afterwards, using the original wrapping byte arithmetic. The chooser callback receives the decremented table and supplies a native choice code. A chooser error or invalid reply produces no plan and leaves caller state untouched. Chooser effects belong to a caller-owned snapshot and the wrapper has no gameplay caller.
+
+The native probe runs `0x434d81` and records its application writes and callback arguments. It repeats the earlier 1,374 native wrapper calls against `wrapper_model` with zero differences. It adds 640 directed calls and 160 additional calls driven by the original chooser. The Rust replay covers 1,130 supported contexts, including 241 with an original chooser answer and 80 with a supplied answer. It uses the native wrapper's actual output fields and exact counts seen by the chooser. End-to-end use with the independent Rust chooser is a separate composition step. Presentation calls are stubbed and the native entry to a display request is recorded.
+
+The native call can keep the current item, set a caller-supplied item, or ask for one. A no-change answer still restores the original unit count. An explicit human change uses the original cached category and low shield word, except when the native bypass flag is set. The Rust wrapper reuses the established retention helper. The high word of the original stock cannot affect the low word written back.
+
+A computer switching from a non-wonder to a wonder halves its signed shield box. With a builder already on the new wonder, the wrapper leaves other cities alone. Otherwise old builders switch unless the old wonder is still available, in which case the wrapper can announce the start and leave those builders in place. Switching between wonders can also show the switch notice with no other builders. A zero shield box can get difficulty times cost when the owner has no wonder in that group and every human civilization from 1 to 7 has one.
+
+The start and abandonment notices latch bits 1 and 2, respectively, including during autoplay. The switch notice instead comes from the change branch and uses no one-shot bit. Autoplay suppresses display requests without preventing the flag writes or wonder changes. The native ownership helper is called only when the last own builder leaves the wonder and the wonder is recorded somewhere other than that city. The fixture records this lookup even if the abandonment flag was already set. Original helper `0x444a61` reads wonder availability and the city's owner. The wrapper's pending production, shield and flag writes cannot affect the answer.
+
+The Rust entry point names refusals for network games, multiple maps, space race, spaceship production and human automatic production. Explicit human changes are supported with their captured context. Wine, MGE and OpenCiv2 reference runs were outside this subtask. Neither OpenCiv2 reference contributed code or expected values.
+
+The accepted vectors cover 98 of 106 conditional branch ways. The other ways require network messages, a production code outside the supported unit range, or a conflicting item sign inside a wonder branch. The replay compares count handoffs and ordered production, shield, notice flag and display effects.
+
+| Level | Result |
+| --- | --- |
+| A. Specification identified | The wrapper at `0x434d81` and the captured switch penalty at `0x4c0f37`. |
+| B. Original behavior established | Native on the covered application and notice paths. |
+| C. Independent Rust kernel | Ordered production, shield and notice writes and count handoff. |
+| D. Compared against the original | The numeric report and vectors record the compared states, callback arguments and coverage. |
+| E. Called by the engine | No. The wrapper and composed chooser can exchange counts through a read-only callback boundary. |
+| F. Exercised in ordinary play | No. State preparation and gameplay decisions are later work. |
+| G. Exposed in either client | No. |
+
+### Registry entries
+
+#### `docs/evidence/README.md`
+
+`original-production-wrapper.json` and `original-production-wrapper-vectors.txt` cover queued unit counts, chooser exposure, production and shield writes, wonder following, boosts and notices. Run `tools/original_production_wrapper_check.py --check docs/evidence` with the original fixture and probe Python.
+
+#### `docs/evidence/mutations/README.md`
+
+Register `original-production-wrapper.json` under `mutations/` with `crates/engine/src/original_production/wrapper.rs` and test filter `native_production_wrapper`.
+
+#### `Makefile`
+
+Add `tools/original_production_wrapper_check.py` to `py_compile`.
+
+#### `AGENTS.md` and `docs/tracks/STATUS.md`
+
+Record the unwired Track X slice 10 wrapper, evidence and exact gates together with the composed chooser results. The wrapper uses the existing scenario baseline pins and has no player-facing changelog entry.
+
+### Chooser and wrapper together
+
+`engine::original_production::chooser_wrapper::choose_and_apply` projects the wrapper's city, wonder-cost, ownership and group facts from the chooser snapshot. The application adds its pre-call unit counts, raw wonder locations, notice flags and autoplay status. The chooser receives the counts after the wrapper removes the queried city's old unit. Both outcomes survive the call, in application order, and the RNG is published after the wrapper accepts the chooser response. Queries operate on the caller's disposable staging view. The entry point has no gameplay caller.
+
+The native probe runs `0x434d81` with the genuine chooser. It captures the original chooser's memory at entry and before the wrapper applies its answer. The independent chooser fact probe runs from that captured entry and reproduces all captured game data and scratch bytes at chooser return. The Rust test checks chooser scores, staged effects and RNG from that same entry, then checks the wrapper's final production counts and ordered writes against the complete original wrapper call. It uses no recorded chooser reply to drive the application.
+
+Nine paired contexts cover the early unit and unit ceiling exits, a scored production change, wonder abandonment, irrigation, building sales and airlifts. The contexts include six old-unit queue decrements and five interception draws. A directed case crosses the high-attack unit's queue limit. The native chooser produces different unit scores with two queued before the call and one queued after the wrapper's decrement. Presentation stubs record notice requests. The comparison covers synthetic single-map computer contexts in the existing chooser scope. Wine, MGE and OpenCiv2 reference runs were outside this subtask.
+
+### Registry entries
+
+Register `original-production-chooser-wrapper.json` and `original-production-chooser-wrapper-vectors.txt` in `docs/evidence/README.md`. Run `tools/original_production_chooser_wrapper_check.py --check docs/evidence` with the original fixture and probe Python. Add the probe to the Makefile `py_compile` gate.
+
+Register `docs/evidence/mutations/original-production-chooser-wrapper.json` with `crates/engine/src/original_production/chooser_wrapper.rs` and the test filter `native_chooser_wrapper`. The bridge mutations cover the decremented count handoff, the recommendation arguments, chooser effects and RNG, wrapper writes, and the wonder and presentation inputs.
+
+In `AGENTS.md` and `docs/tracks/STATUS.md`, record the shared-world chooser-to-wrapper replay alongside the separate chooser and wrapper evidence. The repository-level module list registers `chooser_wrapper` for this unwired entry point.
+
 ## Slice 11, transient production state
 
 ### Evidence and integration

@@ -1,0 +1,99 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_chooser_wrapper_check.py --check docs/evidence",
+  "same_chooser_entry_and_end": 9,
+  "calls": [
+    {
+      "case": "wrapper-fresh-000",
+      "old_production": -44,
+      "choice": 2,
+      "interception_draws": 0,
+      "irrigation": false,
+      "sale": false,
+      "airlift": false,
+      "queue_control": false
+    },
+    {
+      "case": "wrapper-fresh-005",
+      "old_production": 8,
+      "choice": -17,
+      "interception_draws": 0,
+      "irrigation": false,
+      "sale": false,
+      "airlift": false,
+      "queue_control": false
+    },
+    {
+      "case": "wrapper-ring-000",
+      "old_production": 8,
+      "choice": 54,
+      "interception_draws": 0,
+      "irrigation": false,
+      "sale": false,
+      "airlift": false,
+      "queue_control": false
+    },
+    {
+      "case": "wrapper-ring-002",
+      "old_production": 8,
+      "choice": 18,
+      "interception_draws": 0,
+      "irrigation": true,
+      "sale": false,
+      "airlift": false,
+      "queue_control": false
+    },
+    {
+      "case": "wrapper-effects-000",
+      "old_production": 8,
+      "choice": 18,
+      "interception_draws": 2,
+      "irrigation": false,
+      "sale": true,
+      "airlift": true,
+      "queue_control": false
+    },
+    {
+      "case": "wrapper-effects-022",
+      "old_production": 8,
+      "choice": 54,
+      "interception_draws": 3,
+      "irrigation": false,
+      "sale": true,
+      "airlift": true,
+      "queue_control": false
+    },
+    {
+      "case": "wrapper-ceiling-000",
+      "old_production": -1,
+      "choice": -1,
+      "interception_draws": 0,
+      "irrigation": false,
+      "sale": true,
+      "airlift": true,
+      "queue_control": false
+    },
+    {
+      "case": "wrapper-early-000",
+      "old_production": -3,
+      "choice": 5,
+      "interception_draws": 0,
+      "irrigation": false,
+      "sale": false,
+      "airlift": false,
+      "queue_control": false
+    },
+    {
+      "case": "wrapper-fresh-005-queue-27",
+      "old_production": 27,
+      "choice": -17,
+      "interception_draws": 0,
+      "irrigation": false,
+      "sale": false,
+      "airlift": false,
+      "queue_control": true
+    }
+  ],
+  "vectors_sha256": "f9320eabe83a43e2cf3f0c7d0da4d13df248fd4f563f1bf210b85a96e15da9ff"
+}

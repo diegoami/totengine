@@ -357,3 +357,78 @@ cargo test -p engine --lib native_war_coast
 python3 tools/mutation_check.py crates/engine/src/original_production/war_coast_improvements.rs native_war_coast \
   docs/evidence/mutations/original-production-war-coast.json
 ```
+
+## Slice 7, wonder scoring
+
+Part of #119. The unwired `engine::original_production::wonders` kernel runs the
+wonder loop for items 40 through 67. It includes the opening gates, the difficulty
+and technology gates, the item adjustments, obsolescence, rivalry, continuation
+and production weights, and updates to both best slots. Eligibility, active-wonder
+facts and the preceding chooser state come from its caller.
+
+| Level | Result |
+| --- | --- |
+| A. Specification identified | Yes. The original loop `0x482928..0x483ef0` and the 28 switch destinations. |
+| B. Original behavior established | Native on the covered single-map inputs. The stray-byte use has the policy described below. |
+| C. Independent Rust kernel | Yes. It reads typed state and candidate boundary inputs. |
+| D. Compared against the original | 1,418 framed contexts, 9,017 scored candidates and 207 of 208 branch outcomes. |
+| E. Called by the engine | No. The production/chooser composition of slice 10 is the next consumer. |
+| F. Exercised in ordinary play | No. Slice 11 supplies world state and slice 12 would enable the experimental policy's call. |
+| G. Exposed in either client | No. |
+
+**Static reading.** Before the first overall wonder winner, the loop uses strict
+weighted-score comparisons. Afterwards it compares the raw points captured
+before the continuation and production weights. When a smaller raw number wins,
+both selected item IDs change, and each stored weighted score is kept if already
+lower. Raw ties keep the earlier wonder even when the new weighted score is
+smaller. A directed weighted tie with the earlier best improvement also keeps that
+improvement. The native run recorded 20 contexts in which the winning item's
+weighted score exceeded the score floor stored with it. The unvisited branch is
+the jump-table guard for an index above 27, which the candidate loop excludes.
+
+**Native probe and engine policy.** With a wonder in production the rivalry byte
+comes from that wonder's array entry. For other production, the read overlaps
+another frame local. The Rust seam takes a per-candidate defined byte, since one
+such local can change within the loop, or uses zero for an undefined byte. The
+probe records 5,167 defined non-wonder reads. They include the policy, landmass,
+foreign-unit count and the type counter that can be changed by counting sea units.
+The vectors use zero for 1,226 observed undefined reads. Poisoning the undefined
+byte with the owner's bit changed a candidate or winner in all 91 original-only
+controls. Those alternate outcomes are outside the Rust replay's zero policy.
+
+The Rust API names network, several-map and space-race refusals, including a
+current spaceship part. The scope is synthetic single-map behaviour. Neither
+OpenCiv2 reference supplied any code or expected values.
+
+### Register in `docs/evidence/README.md`
+
+> Track X slice 7 replays the original wonder scoring loop (#119). The
+> `original-production-wonders.json` report records 1,418 synthetic contexts,
+> 9,017 scored candidates, 207/208 branch outcomes, and the defined and undefined
+> rivalry reads. Each vector distinguishes raw points and marked from effective
+> marked and weighted score, and compares both bests. No gameplay caller uses it.
+
+### Register in `docs/evidence/mutations/README.md`
+
+| `original-production-wonders.json` | `crates/engine/src/original_production/wonders.rs` | `native_wonders` | 82 |
+
+### Register in `AGENTS.md` and `docs/tracks/STATUS.md`
+
+Track X slice 7, unwired wonder scoring. Evidence is in
+`docs/evidence/original-production-wonders.json`. The future composition must
+provide a defined overlapping byte when the state specifies it. No scenario
+baseline file or gameplay golden changed.
+
+### Register in `Makefile`
+
+Add `tools/original_production_wonders_check.py` next to the probes for the
+original production chooser.
+
+### Reproduce
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_wonders_check.py --check docs/evidence
+cargo test -p engine --lib native_wonders
+python3 tools/mutation_check.py crates/engine/src/original_production/wonders.rs native_wonders \
+  docs/evidence/mutations/original-production-wonders.json
+```

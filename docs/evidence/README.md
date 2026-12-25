@@ -5094,6 +5094,11 @@ The kernel has no gameplay caller.
 [`original-production-war-coast.json`](original-production-war-coast.json) records 1,544 framed native contexts, 6,385 item scores, 343 ties, and 101 of 104 branch outcomes in the owned cases.
 The Rust kernel computes the raw points and marked flag. The native probe also records the weighted score and running best. `tools/original_production_war_coast_check.py --check docs/evidence` regenerates both evidence files.
 
+### Wonder scoring (track X slice 7, #119)
+
+[`original-production-wonders.json`](original-production-wonders.json) records 1,418 synthetic contexts, 9,017 candidate scores and 207 of 208 branch outcomes. The replay compares raw and weighted scores, marks, both best slots and the defined rivalry inputs.
+`tools/original_production_wonders_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
+
 ## Playable-client UI discovery (v0.11, second pass, #107)
 
 `ui-discovery.json` records source identities, private screenshot hashes and

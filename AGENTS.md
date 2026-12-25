@@ -149,6 +149,10 @@ The coverage and replay command are in [`docs/evidence/original-production-home.
 replays raw points and the marked flag against 6,385 native candidate scores across 1,544 contexts. The kernel has no gameplay caller.
 The coverage and replay command are in [`docs/evidence/original-production-war-coast.json`](docs/evidence/original-production-war-coast.json).
 
+**Wonder scoring** (track X slice 7, #119): `engine::original_production::wonders` replays 9,017 native candidate scores and both best slots.
+The caller supplies overlapping rivalry bytes where the original state defines them. The kernel has no gameplay caller.
+The coverage and replay command are in [`docs/evidence/original-production-wonders.json`](docs/evidence/original-production-wonders.json).
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

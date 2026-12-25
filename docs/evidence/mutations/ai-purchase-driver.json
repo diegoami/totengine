@@ -1,0 +1,67 @@
+[
+  [
+    "omit the emergency chooser",
+    "if city.asks_for_a_new_item() {",
+    "if !city.asks_for_a_new_item() {"
+  ],
+  [
+    "price the old project after the chooser",
+    "\n            city = self.purchase_city(index, tile, owner, totals, net);",
+    "\n            city = City { item: city.item, ..self.purchase_city(index, tile, owner, totals, net) };"
+  ],
+  [
+    "clear the defender-loss flag before pricing",
+    "        if let Some(result) = self.native_purchase(rules, owner, &city, rows) {",
+    "        city.flags &= !DEFENDER_LOST;\n        if let Some(result) = self.native_purchase(rules, owner, &city, rows) {"
+  ],
+  [
+    "discard the purchased shields",
+    "self.cities[index].shield_box = result.stock as u16;",
+    "self.cities[index].shield_box = city.stock as u16;"
+  ],
+  [
+    "leave the treasury unchanged",
+    "*gold = result.gold;",
+    "let _ = result.gold;"
+  ],
+  [
+    "treat an owned empty city as defended",
+    "self.unit_head_at(i32::from(city.x), i32::from(city.y), false) >= 0;",
+    "self.unit_head_at(i32::from(city.x), i32::from(city.y), false) >= -1;"
+  ],
+  [
+    "leave defender loss set after pricing",
+    "self.cities[index].flags &= !DEFENDER_LOST;",
+    "self.cities[index].flags |= DEFENDER_LOST;"
+  ],
+  [
+    "do not tally the gold spent",
+    "tally.production_gold_spent += paid as u64;",
+    "tally.production_gold_spent = 0;"
+  ],
+  [
+    "record wonders as ordinary purchases",
+    "u64::from(-i32::from(city.item) >= FIRST_WONDER);",
+    "u64::from(-i32::from(city.item) < FIRST_WONDER);"
+  ],
+  [
+    "lose the almost-wonder tally",
+    "tally.production_almost_wonders += u64::from(result.almost_wonder);",
+    "tally.production_almost_wonders = 0;"
+  ],
+  [
+    "skip the purchase on the wrong difficulty",
+    "self.difficulty != 0 || city.size != 1",
+    "self.difficulty != 1 || city.size != 1"
+  ],
+  [
+    "test the wrong city size for a held settler",
+    "self.difficulty != 0 || city.size != 1",
+    "self.difficulty != 0 || city.size != 2"
+  ],
+  [
+    "treat overfunded settlers as unfunded",
+    "i32::from(city.shield_box as i16) >= cost as i32 * rows",
+    "i32::from(city.shield_box as i16) == cost as i32 * rows"
+  ]
+]

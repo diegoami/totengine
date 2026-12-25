@@ -531,12 +531,12 @@ fn a_checkpoint_resumes_the_same_game() {
     );
 }
 
-/// The golden of the policy: seventy rounds of a small world with seven fighting visits, byte for byte
+/// The golden of the policy: seventy rounds of a small world with four fighting visits, byte for byte
 /// (`docs/evidence/original-units-campaign-v1.json` says how it is made again).
 #[test]
 fn a_small_campaign_matches_its_golden() {
     let golden = include_str!("../../../../docs/evidence/original-units-campaign-v1.ctc");
-    assert_eq!(golden.matches(" fought\n").count(), 7);
+    assert_eq!(golden.matches(" fought\n").count(), 4);
     assert!(
         campaign(7, 70).checkpoint() == golden,
         "the campaign differs from its golden"

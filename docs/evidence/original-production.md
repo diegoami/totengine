@@ -272,7 +272,7 @@ Sizes in instructions (static). "Ported" means the engine answers the same quest
 | `0x4c7fe8`, `0x4c8019` | a wonder or part, an improvement is done | its own | city phase |
 | `0x4c8117` | a wonder is done: **every computer city that was building it** | the builder's | city phase |
 | `0x4c81e1` | a person's automatic city | its own | not in the engine |
-| `0x4c829b` | before the purchase: the city is empty or lost a defender (`0x20`) | its own | E7, `ai_purchase` |
+| `0x4c829b` | before the purchase: the city is empty or lost a defender (`0x20`) | its own | Called by E7 in generated `original-units-1` city turns before `ai_purchase` |
 | `0x4c9a7d`, `0x4c9ae7`, `0x4c9d12` in `0x4c998e` (mood) | disorder begins, goes on, ends | its own | city phase |
 | `0x4358e1` in `0x4357ec(civ, landmass or -1)` | all cities of a civ (on a landmass): a new policy (`0x5083a7`), an advance (`0x4a15e4`, `0x53b67d`), a battle there (`0x544934`) | **one city's for all** | `StrategyReport::asks`; the others are not asked |
 | `0x53d2b0`, `0x53ed57` in `0x53c765` (capture) | a new capital was bought; the captured city | the last one's | `capture` |

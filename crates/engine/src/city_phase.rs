@@ -231,6 +231,10 @@ impl WorldState {
         let rows = self.shield_rows(rules, civ);
         let old_item = self.cities[index].building;
         step.built = self.production_step(rules, index);
+        // Check the production that just ran before a later chooser can change it.
+        let holds_settler = chooses_production
+            && step.built.is_none()
+            && self.retained_size_one_settler(rules, index, rows);
         if chooses_production && self.cities[index].building != old_item {
             self.track_production_change(index, old_item);
         }
@@ -248,6 +252,9 @@ impl WorldState {
                 self.ask_production(rules, index);
             }
             _ => {}
+        }
+        if chooses_production && !holds_settler {
+            self.buy_native_production(rules, index, &pre, rows);
         }
         step.disbanded
             .extend(self.disband_city_units(rules, index, pre.output.shields, rows));

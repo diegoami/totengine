@@ -7,19 +7,19 @@
 //! adds up to a budget of shields, a fraction of its gold that depends on the item and the city's
 //! trouble, and pays one gold for each, less a refund that shrinks with its wealth.
 //!
-//! **Not called by the built-in AI** (its wiring is the owner's decision). The `ALMOSTWONDER`
-//! notice is reported, not shown.
+//! The generated `original-units-1` city pass calls this kernel after ordinary production.
+//! Autoplay counts `ALMOSTWONDER` results without showing the notice.
 
 /// Improvement number of the first wonder.
-const FIRST_WONDER: i32 = 40;
+pub(crate) const FIRST_WONDER: i32 = 40;
 const PALACE: i32 = 1;
 /// The spaceship's three parts and Capitalization.
 const SPACE_ITEMS: std::ops::Range<i32> = 36..40;
 /// The unit type `0x2d`, the Nuclear Missile.
-const NUCLEAR_MISSILE: i8 = 45;
+pub(crate) const NUCLEAR_MISSILE: i8 = 45;
 const DISORDER: u32 = 1;
-/// City flag: the city lost a defender since its last turn; `0x4c8b58` clears it.
-const DEFENDER_LOST: u32 = 0x20;
+/// City flag: the city lost a defender since its last turn; `0x4c8b65` clears it.
+pub(crate) const DEFENDER_LOST: u32 = 0x20;
 
 /// The city's side of the purchase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

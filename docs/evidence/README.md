@@ -11159,6 +11159,8 @@ of 100 blasts differ), `tally` (25 of 150: ToT takes flags `& 0x82 == 0x80` for 
 
 ## Computer purchase phase (C06, #792)
 
+Track E7 calls this kernel after ordinary production and before support in generated `original-units-1` city turns. Track X answers the purchase's emergency chooser call. The [purchase gate probe](ai-purchase-gate.json) records five original continuations around the funded size-one Settler at difficulty zero. The [E7 fragment](../tracks/fragments/E7.md) records the scope and campaign observations.
+
 `tools/ai_purchase_check.py` executes the block `0x4c821f..0x4c8b58` of the city production routine `0x4c6208` with the routine's frame
 supplied: 2,000 contexts. Run unchanged: the landmass `0x5701fc`, the occupant `0x57054f`, the clamp `0x566a30`. Answered by the case and
 recorded: the production chooser `0x434d81(city, 99)`, asked when the city is empty or lost a defender (flag `0x20`), the spaceship test

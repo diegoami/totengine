@@ -14,7 +14,7 @@ Kept by the orchestrator. One row per track.
 | R | session_01DzM9LPfwHLADVgyDJBimMq (Opus) | `claude/track-r-movement-costs` | merged and registered ([PR 805](https://github.com/diegoami/totengine/pull/805)); **owner acceptance open** on both clients | 5e12dc36 | #803 (Go To's search reads stale unit bits; three computer-only refusals; v0.30.0 saves) |
 | E | session_01DzM9LQP3KV5HSsp3CYgvo7 (Opus) | `claude/track-e-wiring-design` | design merged ([PR 806](https://github.com/diegoami/totengine/pull/806), decision 0010); slices E1 to E12 not started | 63994449 | #117; owner choices in the record |
 | E1 | session_01DzM9LR7BMncyC8stcNk6oi (Opus) | `claude/track-e1-unit-ai-campaign` | merged and registered ([PR 811](https://github.com/diegoami/totengine/pull/811)); headless only | 5de5a1ea | #117: garrisons never Fortified until the strategy pass is called |
-| E1b | see below | `claude/track-e1b-strategy-call` | running | - | #117 |
+| E1b | session_01DzM9LLrUD9ENYpZdnB7rY7 (Opus) | `claude/track-e1b-strategy-call` | running | - | #117 |
 | E3 | session_01DzM9LPtfmHjyWLgVFmwpwS (Opus) | `claude/track-e3-strategy-tables` | kernel merged and registered ([PR 810](https://github.com/diegoami/totengine/pull/810)); the call is E1's | 7a6775c7 | #117 |
 | E5 | session_01DzM9LMqZvCEwqCraWLmYjf (Opus) | `claude/track-e5-strategy-missions` | kernel merged and registered ([PR 814](https://github.com/diegoami/totengine/pull/814)); the call follows E1 | 615a647d | #117 |
 | S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808)); slice 3 running | 3cdddf2a | #799 |

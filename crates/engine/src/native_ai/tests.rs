@@ -15,6 +15,7 @@ use crate::worldgen::WorldConfig;
 use std::cell::Cell;
 
 pub(super) mod land_whole;
+mod settler_whole;
 
 fn rules_text() -> String {
     format!(

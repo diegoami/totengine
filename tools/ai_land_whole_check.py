@@ -58,13 +58,16 @@ def csv(values):
 
 
 class Original(sea.Original):
+    tracked = TRACKED
+    markers = BLOCKS
+
     def __init__(self, binary):
         super().__init__(binary)
-        for address in TRACKED:
+        for address in self.tracked:
             self.cpu.hook_add(UC_HOOK_CODE, self.track_call, begin=address, end=address)
         self.cpu.hook_add(UC_HOOK_CODE, self.draw_enter, begin=DRAW, end=DRAW)
         self.cpu.hook_add(UC_HOOK_CODE, self.draw_return, begin=DRAW_RETURN, end=DRAW_RETURN)
-        for address in BLOCKS:
+        for address in self.markers:
             self.cpu.hook_add(UC_HOOK_CODE, self.marker, begin=address, end=address)
         self.cpu.hook_add(UC_HOOK_BLOCK, self.block, begin=ENTRY, end=RETURN)
         self.cpu.ctl_flush_tb()
@@ -91,7 +94,7 @@ class Original(sea.Original):
         self.pending_draw = None
 
     def track_call(self, cpu, address, _size, _):
-        name, count = TRACKED[address]
+        name, count = self.tracked[address]
         args = tuple(self.arg(i) for i in range(1, count + 1))
         self.calls.append(f"{name}:{csv(args)}")
         if address == 0x4A7EB3:
@@ -186,8 +189,8 @@ def contexts(path):
                 data.append((int(kind, 16), bytes.fromhex(args[0])))
 
 
-def build(binary, image):
-    original = Original(binary)
+def build(binary, image, probe=Original, header=HEADER):
+    original = probe(binary)
     lines = []
     calls, blocks, answers, orders, draws = (Counter() for _ in range(5))
     roles, orders_before, changed = (Counter() for _ in range(3))
@@ -205,7 +208,7 @@ def build(binary, image):
         changed.update(original.changed)
         snapshots.add(key.split(":")[0])
     assert len(lines) == 2000, len(lines)
-    vectors = HEADER + "\n".join(lines) + "\n"
+    vectors = header + "\n".join(lines) + "\n"
     report = {
         "source": "native probe",
         "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
@@ -224,7 +227,7 @@ def build(binary, image):
         "draws_total": sum(count * draws[count] for count in draws),
         "contexts_with_side_effects": dict(changed),
         "contexts_reaching_block": dict(sorted(blocks.items())),
-        "unreached_block_markers": sorted(f"0x{a:x}" for a in BLOCKS if f"0x{a:x}" not in blocks),
+        "unreached_block_markers": sorted(f"0x{a:x}" for a in original.markers if f"0x{a:x}" not in blocks),
         "tracked_calls": dict(sorted(calls.items())),
         "stubbed": {"capture-stack": "0x4a7eb3; record call, return 0 without changing the stack",
                     "presentation": [f"0x{a:x}" for a in sorted(sea.STUBS)]},
@@ -232,26 +235,26 @@ def build(binary, image):
     return vectors, json.dumps(report, indent=2, sort_keys=True) + "\n"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def run_cli(description, evidence_name, exporter, export_var, build_evidence):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--check", action="store_true", help="compare regenerated evidence byte for byte")
-    parser.add_argument("--image", type=Path, help="reuse the scratch input from TOTENGINE_E2_EXPORT")
+    parser.add_argument("--image", type=Path, help=f"reuse the scratch input from {export_var}")
     args = parser.parse_args()
     binary = (Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()
     if hashlib.sha256(binary).hexdigest() != BINARY_SHA256:
         parser.exit(1, "civ2.bak does not match the pinned unpatched ToT 1.1 image\n")
     if args.image:
-        result = build(binary, args.image)
+        result = build_evidence(binary, args.image)
     else:
         scratch = ROOT / "target"
         scratch.mkdir(exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="ai-land-whole-", dir=scratch) as directory:
+        with tempfile.TemporaryDirectory(prefix=f"{evidence_name}-", dir=scratch) as directory:
             image = Path(directory) / "campaign-inputs.txt"
             subprocess.run(["cargo", "test", "-p", "engine", "--lib",
-                            "export_land_whole_campaign_worlds", "--", "--ignored"],
-                           cwd=ROOT, check=True, env={**os.environ, "TOTENGINE_E2_EXPORT": str(image)})
-            result = build(binary, image)
-    for name, content in zip(("ai-land-whole-vectors.txt", "ai-land-whole.json"), result):
+                            exporter, "--", "--ignored"],
+                           cwd=ROOT, check=True, env={**os.environ, export_var: str(image)})
+            result = build_evidence(binary, image)
+    for name, content in zip((f"{evidence_name}-vectors.txt", f"{evidence_name}.json"), result):
         path = EVIDENCE / name
         if args.check:
             if path.read_text() != content:
@@ -262,4 +265,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_cli(__doc__, "ai-land-whole", "export_land_whole_campaign_worlds", "TOTENGINE_E2_EXPORT", build)

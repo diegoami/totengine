@@ -754,9 +754,10 @@ fn orders_of(g: &Game, civ: u8) -> Vec<&str> {
 /// #762: a civ destroyed for good by an earlier civ of the round gets no turn.
 #[test]
 fn a_civ_destroyed_before_its_turn_gives_no_orders() {
+    // Keep the fixture's strong conventional attacker below the missile threshold.
     let fierce = tot_kit::parse_rules(&format!(
         "{}{}",
-        CAMPAIGN.replace("1a, 2d", "99a, 1d"),
+        CAMPAIGN.replace("1a, 2d", "98a, 1d"),
         leaders(|i| i % 7 + 1)
     ));
     let mut g = game(3, fierce);

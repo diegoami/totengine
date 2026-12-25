@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `battle-city-loss.json` | `crates/engine/src/combat.rs` | `native_battle_city_loss` | 12 |
 | `battle-missile-move.json` | `crates/engine/src/movement.rs` | `battle_missile` | 7 |
 | `battle-missile-strike.json` | `crates/engine/src/air.rs` | `battle_missile` | 6 |
 | `battle-missile-order.json` | `crates/engine/src/player.rs` | `battle_missile` | 2 |

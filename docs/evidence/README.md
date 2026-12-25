@@ -11313,6 +11313,12 @@ state of `rand`, both units' damage and veteran bits. **64 of 64 breakages kille
 differently. Improvement `0x11` is SDI Defense and `0x1b` SAM Missile Battery. In the city of record 0 the three buildings do nothing. Not reached: what follows the removal, an attack of 99 or more (a blast), game flag
 `0x10` clear, the word `0x6031be`, obsolete wonders, a person who attacks under a treaty, the messages.
 
+## Population loss after city defense (#824)
+
+The [battle population probe](../tracks/fragments/824.md) records 584 native
+contexts of population loss and city destruction after a defeated defender.
+Run `python3 tools/battle_city_loss_check.py --check` using unpatched ToT.
+
 ## Missile attacks on defended tiles (#823)
 
 The [battle missile report](../tracks/fragments/823.md) records the signed

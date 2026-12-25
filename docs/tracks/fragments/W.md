@@ -38,7 +38,7 @@ belong to the battle alone. The engine now has one place too: `WorldState::stren
 in the final fingerprint. Sums over the twelve `builtin-1` games to the date limit, before and after: 2,423 attacks won, 401 lost, 1,034 cities entered, 633 cities and 4,619 units at the end. The reason: these players build
 land units only, and none of the three buildings (the most advanced types ordered are Cannon, Musketeers and Riflemen). So the change is felt in a person's own attacks and buildings, and in scenarios.
 
-**Older saves:** @@REFUSED@@ A save is refused only when its orders hold a battle with one of the new modifiers: a person's attack with ships, aircraft, missiles, Partisans or a paratrooper just dropped, or a defence with AEGIS or
+**Older saves:** none of 64 is refused: the checkpoints the old engine wrote for these games at rounds 50, 100, 200, 300 and the end all load in the new one, as do the two campaign goldens, unchanged. A save is refused only when its orders hold a battle with one of the new modifiers: a person's attack with ships, aircraft, missiles, Partisans or a paratrooper just dropped, or a defence with AEGIS or
 one of the three buildings. No format or version change.
 
 ## Found on the way, not changed
@@ -102,4 +102,4 @@ No new equivalents.
 
 ## `docs/scenario-engine-baseline.json`
 
-@@PINNED@@
+No pinned file changed. No file under `scenario/` changed, and the staged rounds give the same results (`cargo test --workspace` with the installation).

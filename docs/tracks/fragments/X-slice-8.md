@@ -40,8 +40,9 @@ The 1,173 admitted scoring contexts include 4,347 candidate scores and 31
 unit-limit stops. The 80 weight controls add 160 checks. Admitted cases
 reached 97 of 138 conditional outcomes. The 254 excluded space-pressure
 contexts reached 38 additional outcomes. Three outcomes remained uncovered.
-`0x484055` would take the space-only path for a civ with the first three
-ship advances but lacking advance 32. The `0x484331` branch wants zero
+`0x484055` would take the space-only path for a civ with Space Flight and
+the prerequisites for ship items 37 and 38 but lacking advance 32. The
+`0x484331` branch wants zero
 local cities after the earlier census gate already required a city total
 above the nonnegative present count. `0x484924` would fall through for a
 unit role above 7. A further 34 contexts ended or bypassed the range before

@@ -1,0 +1,113 @@
+{
+  "advisor_returns": {
+    "0": 15
+  },
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "contexts": 12,
+  "contexts_reaching_block": {
+    "0x50ee31": 12,
+    "0x50f377": 12,
+    "0x50f716": 12,
+    "0x50f88e": 12,
+    "0x50fa48": 12,
+    "0x50fc6d": 12,
+    "0x50fd77": 12,
+    "0x50fe86": 12,
+    "0x518a71": 10,
+    "0x51aade": 10,
+    "0x51abec": 10,
+    "0x51add9": 11,
+    "0x51b242": 8,
+    "0x51b247": 1,
+    "0x51b24c": 1,
+    "0x51b251": 1,
+    "0x51b25b": 1,
+    "0x51b2be": 12
+  },
+  "contexts_with_side_effects": {},
+  "draws_per_context": {
+    "0": 2,
+    "4": 10
+  },
+  "draws_through_section_exit": 0,
+  "draws_total": 40,
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "entry": "0x50ee31",
+  "fixture": {
+    "directed_overlays": 12,
+    "map_dimensions": [
+      40,
+      30
+    ],
+    "map_seed": 3,
+    "natural_campaign_cases": 0,
+    "starting_civilizations": 4
+  },
+  "input_orders": {
+    "12": 4,
+    "255": 8
+  },
+  "input_sha256": "890c8ac8e1c57b0ec7ad88c9e7ddb371b04ed6ce40ccecaaf555327010577625",
+  "output_orders": {
+    "12": 7,
+    "255": 5
+  },
+  "ret": "0x51b2be",
+  "returns": {
+    "0": 11,
+    "1": 1
+  },
+  "section_entry": "0x50fe86",
+  "section_exits": {
+    "51b242": 8,
+    "51b247": 1,
+    "51b24c": 1,
+    "51b251": 1,
+    "51b25b": 1
+  },
+  "source": "native probe",
+  "stubbed": {
+    "capture-stack": "0x4a7eb3; record call, return 0 without changing the stack",
+    "presentation": [
+      "0x4029f0",
+      "0x41f4b8",
+      "0x41f704",
+      "0x45711a",
+      "0x467d19",
+      "0x4ede27",
+      "0x58fa3b",
+      "0x58fa59",
+      "0x58fa88"
+    ],
+    "remove-unit": "0x56c652; record slot and reason, return 0 without deleting the unit"
+  },
+  "tracked_calls": {
+    "advisor": 15,
+    "goto": 8,
+    "remove-unit": 1
+  },
+  "unit_roles": {
+    "6": 12
+  },
+  "unreached_block_markers": [
+    "0x510ee4",
+    "0x5110d3",
+    "0x5115e7",
+    "0x511bc6",
+    "0x511e58",
+    "0x511f4c",
+    "0x512067",
+    "0x512478",
+    "0x5125a8",
+    "0x515af3",
+    "0x515d07",
+    "0x5161da",
+    "0x51696c",
+    "0x517c24",
+    "0x518349",
+    "0x518588",
+    "0x51890d",
+    "0x51aca2"
+  ],
+  "vectors_sha256": "d412b0c1543045877445f94f6450a52d44d7aa9dc4ee7c5c24f11fede0a99d06"
+}

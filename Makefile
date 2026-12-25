@@ -49,6 +49,7 @@ test: rust
 	python3 -m py_compile tools/original_production_composed_check.py tools/original_production_wrapper_check.py tools/original_production_chooser_wrapper_check.py
 	python3 -m py_compile tools/ai_land_whole_check.py tools/ai_settler_whole_check.py
 	python3 -m py_compile tools/ai_caravan_whole_check.py
+	python3 -m py_compile tools/ai_diplomat_whole_check.py
 	python3 -m py_compile tools/ai_work_notes_check.py tools/ai_purchase_gate_check.py
 	bash tools/golden.sh check
 

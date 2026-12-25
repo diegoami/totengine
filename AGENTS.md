@@ -188,6 +188,8 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **Composed land caravan decisions** (Track E8 evidence, #117): seven directed land role-7 inputs reach the original unit AI return. The Rust kernel replays the caravan role boundary. [E8](docs/tracks/fragments/E8.md) records the effects and the remaining work before runtime admission.
 
+**Composed land diplomat decisions** (Track E8 evidence, #117): the original unit AI reaches all five land role-6 exits on 12 directed surface inputs. The existing Rust diplomat kernel replays the role exit. [Land diplomat evidence](docs/tracks/fragments/E8-diplomat.md) records the cases, inputs and remaining runtime work.
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

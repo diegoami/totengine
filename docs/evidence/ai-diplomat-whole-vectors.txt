@@ -1,0 +1,19 @@
+# tools/ai_diplomat_whole_check.py, ToT 1.1 civ2.bak, one 0x50ee31 return per row.
+# case:slot answer x,y,flags,spent,damage,last-direction,mission,work,orders,goto-x,goto-y rng-state draws(low,high,value;...)
+# | tracked calls in native order | byte changes to other unit orders and the active civ's plans, notes, marks, treaty and attitude rows.
+# "-" is an empty sequence.
+# | role-6 input (mover-landmass,city-extent) | section exit | frame writes (offset=dword, hex)
+# | section exit record (orders,mission,goto-x,goto-y) | section effects | native advisor returns
+# All rows are directed overlays on a generated surface start.
+no-city-disband:0 1 6,2,0,0,0,255,63,0,255,-1,-1 00554aa3 - | advisor:1;remove-unit:0,1 | - | 2,0 | 51b24c | 20=0,34=fffffc19,134=0,160=ffffffff | 255,63,-1,-1 | advisor:1;remove-unit:0,1 | 0
+no-city-keep-goto:0 0 6,2,0,0,0,255,88,0,12,23,13 00554aa3 - | advisor:1 | - | 2,0 | 51b251 | 20=0,34=fffffc19,134=0,160=ffffffff | 12,88,23,13 | advisor:1 | 0
+own-city-selected:0 0 6,2,128,0,0,255,83,0,255,6,2 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1;goto:0,83,6,2 | - | 2,1 | 51b242 | 14=63,20=0,34=63,6c=0,74=1,a0=1,134=0,160=0,174=2 | 12,83,6,2 | advisor:1;goto:0,83,6,2 | 0
+own-city-keep-goto:0 0 6,2,0,0,0,255,88,0,12,23,13 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1 | - | 2,1 | 51b247 | 14=63,20=0,34=63,6c=0,74=1,a0=1,134=0,160=0,174=2 | 12,88,23,13 | advisor:1 | 0
+foreign-city-selected:0 0 6,2,0,0,0,255,83,0,12,23,27 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1;goto:0,83,23,27 | - | 2,2 | 51b242 | 14=68,20=0,34=68,6c=1f,74=2,a0=1,134=1,160=1,174=2 | 12,83,23,27 | advisor:1;goto:0,83,23,27 | 0
+foreign-city-replaces-goto:0 0 6,2,0,0,0,255,83,0,12,23,27 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1;goto:0,83,23,27 | - | 2,2 | 51b242 | 14=68,20=0,34=68,6c=1f,74=2,a0=1,134=1,160=1,174=2 | 12,83,23,27 | advisor:1;goto:0,83,23,27 | 0
+untreatied-city-keep-goto:0 0 6,2,0,0,0,255,88,0,12,23,27 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | - | - | 2,2 | 51b25b | a0=1,134=1 | 12,88,23,27 | - | -
+computer-treaty-holder-skipped:0 0 6,2,128,0,0,255,83,0,255,6,2 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1;goto:0,83,6,2 | - | 2,2 | 51b242 | 14=64,20=0,34=63,6c=1f,74=2,a0=1,134=0,160=0,174=2 | 12,83,6,2 | advisor:1;goto:0,83,6,2 | 0
+human-holder-wants-equal-fears:0 0 6,2,0,0,0,255,83,0,12,23,27 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1;advisor:1;goto:0,83,23,27 | - | 2,2 | 51b242 | 14=66,20=0,34=66,6c=1f,74=2,a0=1,134=1,160=1,174=2 | 12,83,23,27 | advisor:1;advisor:1;goto:0,83,23,27 | 0,0
+human-holder-wants-below-fears:0 0 6,2,128,0,0,255,83,0,255,6,2 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1;advisor:1;goto:0,83,6,2 | - | 2,2 | 51b242 | 14=64,20=0,34=63,6c=1f,74=2,a0=1,134=0,160=0,174=2 | 12,83,6,2 | advisor:1;advisor:1;goto:0,83,6,2 | 0,0
+human-holder-acquired-gap-nine:0 0 6,2,128,0,0,255,83,0,255,6,2 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1;advisor:1;goto:0,83,6,2 | - | 2,2 | 51b242 | 14=64,20=0,34=63,6c=1f,74=2,a0=1,134=0,160=0,174=2 | 12,83,6,2 | advisor:1;advisor:1;goto:0,83,6,2 | 0,0
+human-holder-acquired-gap-ten:0 0 6,2,0,0,0,255,83,0,12,23,27 d3acae87 0,2,1;0,2,0;0,2,0;0,2,2 | advisor:1;advisor:1;goto:0,83,23,27 | - | 2,2 | 51b242 | 14=66,20=0,34=66,6c=1f,74=2,a0=1,134=1,160=1,174=2 | 12,83,23,27 | advisor:1;advisor:1;goto:0,83,23,27 | 0,0

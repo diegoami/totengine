@@ -1,0 +1,84 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_eligibility_check.py --check docs/evidence",
+  "boundary": "Synthetic single-map city or civ-wide query. Original routines and all callees run. The replay supplies active-wonder answers from 0x444a61.",
+  "contexts": 1510,
+  "answers": {
+    "U": {
+      "0": 460,
+      "1": 141
+    },
+    "I": {
+      "0": 321,
+      "1": 195
+    },
+    "W": {
+      "0": 264,
+      "1": 129
+    }
+  },
+  "routines": {
+    "U": "0x49ed55",
+    "I": "0x49f381",
+    "W": "0x49f2ab"
+  },
+  "branch_ways": {
+    "U": [
+      80,
+      80
+    ],
+    "I": [
+      105,
+      116
+    ],
+    "W": [
+      14,
+      14
+    ]
+  },
+  "uncovered_branch_ways": {
+    "U": [],
+    "I": [
+      "49f85b->49f861",
+      "49f86b->49f871",
+      "49f86b->49f87b",
+      "49f885->49f88b",
+      "49f885->49f895",
+      "49f89e->49f8a4",
+      "49f89e->49f8be",
+      "49f8ae->49f8b4",
+      "49f8ae->49f8be",
+      "49f8cc->49f8d2",
+      "49f8cc->49f8dc"
+    ],
+    "W": []
+  },
+  "spaceship_controls_outside_replay": {
+    "improvement-space-36-0-0-0-1-0": 1,
+    "improvement-space-36-0-0-0-1-128": 0,
+    "improvement-space-36-0--1-0-1-0": 0,
+    "improvement-space-36-0-0-0-0-0": 0,
+    "improvement-space-36-1-0-0-0-0": 1,
+    "improvement-space-36-0-0-1-1-0": 0,
+    "improvement-space-37-0-0-0-1-0": 1,
+    "improvement-space-37-0-0-0-1-128": 0,
+    "improvement-space-37-0--1-0-1-0": 0,
+    "improvement-space-37-0-0-0-0-0": 0,
+    "improvement-space-37-1-0-0-0-0": 1,
+    "improvement-space-37-0-0-1-1-0": 0,
+    "improvement-space-38-0-0-0-1-0": 1,
+    "improvement-space-38-0-0-0-1-128": 0,
+    "improvement-space-38-0--1-0-1-0": 0,
+    "improvement-space-38-0-0-0-0-0": 0,
+    "improvement-space-38-1-0-0-0-0": 1,
+    "improvement-space-38-0-0-1-1-0": 0
+  },
+  "additional_branch_ways_in_spaceship_controls": {
+    "U": 0,
+    "I": 11,
+    "W": 0
+  },
+  "writes_outside_stack": [],
+  "vectors_sha256": "cab24a7cb5df850ae76d3f5c76b95903d1d03941fbd3a63863a02e3ee89f16d2"
+}

@@ -1,0 +1,362 @@
+[
+  [
+    "unit-ignore-civ-mask",
+    "if unit.civ_mask & (1 << civ.id) == 0",
+    "if unit.civ_mask & (1 << civ.id) == 0 && civ.id == 0"
+  ],
+  [
+    "unit-wrong-map-bit",
+    "unit.forbidden_maps & 1 != 0",
+    "unit.forbidden_maps & 2 != 0"
+  ],
+  [
+    "unit-allow-lower-negative-prerequisite",
+    "unit.prerequisite <= -2",
+    "unit.prerequisite == -2"
+  ],
+  [
+    "unit-skip-advance",
+    "!civ.knows(unit.prerequisite)",
+    "false && !civ.knows(unit.prerequisite)"
+  ],
+  [
+    "unit-skip-obsolescence",
+    "unit.obsolete >= 0 && civ.knows(unit.obsolete)",
+    "unit.obsolete >= 0 && !civ.knows(unit.obsolete)"
+  ],
+  [
+    "unit-musket-all-roles",
+    "unit.role == DEFEND && unit.defence",
+    "unit.role != DEFEND && unit.defence"
+  ],
+  [
+    "unit-musket-defence-tie",
+    "unit.defence < musketeer.defence",
+    "unit.defence <= musketeer.defence"
+  ],
+  [
+    "unit-musket-advance",
+    "civ.knows(35)",
+    "civ.knows(34)"
+  ],
+  [
+    "unit-knight-moves",
+    "i16::from(unit.moves) == 2 * road",
+    "i16::from(unit.moves) >= 2 * road"
+  ],
+  [
+    "unit-knight-attack-tie",
+    "unit.attack <= knight.attack",
+    "unit.attack < knight.attack"
+  ],
+  [
+    "unit-knight-defence-tie",
+    "unit.defence < knight.defence",
+    "unit.defence <= knight.defence"
+  ],
+  [
+    "unit-knight-advance",
+    "civ.knows(knight.prerequisite)",
+    "!civ.knows(knight.prerequisite)"
+  ],
+  [
+    "unit-nuclear-threshold",
+    "unit.attack >= 99",
+    "unit.attack > 99"
+  ],
+  [
+    "unit-manhattan-destroyed",
+    "self.rules.wonder_places[MANHATTAN] == -1",
+    "self.rules.wonder_places[MANHATTAN] < 0"
+  ],
+  [
+    "unit-nuclear-advance",
+    "!civ.knows(58)",
+    "!civ.knows(57)"
+  ],
+  [
+    "unit-naval-ignore-coast",
+    "!city.has_open_water() || !city.coastal()",
+    "!city.has_open_water() && !city.coastal()"
+  ],
+  [
+    "unit-naval-ignore-coastal-flag",
+    "!city.has_open_water() || !city.coastal()",
+    "!city.has_open_water()"
+  ],
+  [
+    "unit-humans-compare-peers",
+    "if !civ.human",
+    "if civ.human"
+  ],
+  [
+    "unit-peer-candidate-movement",
+    "&& i16::from(unit.moves) > road",
+    "&& i16::from(unit.moves) >= road"
+  ],
+  [
+    "unit-peer-candidate-domain",
+    "&& unit.domain == LAND",
+    "&& unit.domain != LAND"
+  ],
+  [
+    "unit-peer-allowed-civ",
+    "other.civ_mask & (1 << self.civ.id) != 0",
+    "other.civ_mask & (1 << self.civ.id) == 0"
+  ],
+  [
+    "unit-peer-role",
+    "other.role == unit.role",
+    "other.role != unit.role"
+  ],
+  [
+    "unit-peer-domain",
+    "other.domain == unit.domain",
+    "other.domain != unit.domain"
+  ],
+  [
+    "unit-peer-movement",
+    "i16::from(other.moves) > road",
+    "i16::from(other.moves) >= road"
+  ],
+  [
+    "unit-peer-advance",
+    "self.civ.knows(other.prerequisite)",
+    "!self.civ.knows(other.prerequisite)"
+  ],
+  [
+    "unit-peer-attack",
+    "other.attack >= unit.attack",
+    "other.attack > unit.attack"
+  ],
+  [
+    "unit-peer-defence",
+    "other.defence >= unit.defence",
+    "other.defence > unit.defence"
+  ],
+  [
+    "unit-peer-permit-tie",
+    "(other.attack > unit.attack || other.defence > unit.defence)",
+    "(other.attack >= unit.attack || other.defence >= unit.defence)"
+  ],
+  [
+    "unit-peer-check-map",
+    "&& other.role == unit.role",
+    "&& other.forbidden_maps & 1 == 0 && other.role == unit.role"
+  ],
+  [
+    "unit-peer-check-obsolescence",
+    "&& other.role == unit.role",
+    "&& (other.obsolete < 0 || !self.civ.knows(other.obsolete)) && other.role == unit.role"
+  ],
+  [
+    "unit-fanatic-government",
+    "civ.government == 4",
+    "civ.government == 3"
+  ],
+  [
+    "improvement-wonder-offset",
+    "self.wonder(item - FIRST_WONDER)",
+    "self.wonder(item + 1 - FIRST_WONDER)"
+  ],
+  [
+    "improvement-ignore-advance",
+    "if !civ.knows(self.rules.item_advances[item])",
+    "if civ.knows(self.rules.item_advances[item])"
+  ],
+  [
+    "improvement-generic-call",
+    "let Some(city) = site else {\n            return Ok(true);",
+    "let Some(city) = site else {\n            return Ok(false);"
+  ],
+  [
+    "improvement-capitalization-stored",
+    "if item < 36 && city.has(item)",
+    "if item < 40 && city.has(item)"
+  ],
+  [
+    "improvement-ignore-built",
+    "if item < 36 && city.has(item)",
+    "if item < 36 && !city.has(item)"
+  ],
+  [
+    "improvement-predecessor-required",
+    "!city.has(first) || !civ.knows",
+    "!city.has(first) && !civ.knows"
+  ],
+  [
+    "improvement-predecessor-advance",
+    "!civ.knows(self.rules.item_advances[first])",
+    "civ.knows(self.rules.item_advances[first])"
+  ],
+  [
+    "improvement-barracks-wonder",
+    "3 => !civ.wonder_works(0)",
+    "3 => !civ.wonder_works(1)"
+  ],
+  [
+    "improvement-palace-present",
+    "7 => !city.has(1)",
+    "7 => city.has(1)"
+  ],
+  [
+    "improvement-city-wall-wonder",
+    "11 => !civ.wonder_works(10)",
+    "11 => !civ.wonder_works(11)"
+  ],
+  [
+    "improvement-requires-building-nine",
+    "23 => city.has(9)",
+    "23 => city.has(8)"
+  ],
+  [
+    "improvement-lab-wonder",
+    "26 => !civ.wonder_works(26)",
+    "26 => !civ.wonder_works(25)"
+  ],
+  [
+    "improvement-coastal-site",
+    "28 | 34 => city.has_open_water() && city.coastal()",
+    "28 | 34 => city.has_open_water() || city.coastal()"
+  ],
+  [
+    "improvement-coastal-flag",
+    "30 | 31 => city.coastal()",
+    "30 | 31 => !city.coastal()"
+  ],
+  [
+    "improvement-airport-wonder",
+    "33 => !civ.wonder_works(21)",
+    "33 => !civ.wonder_works(20)"
+  ],
+  [
+    "improvement-factory-or-mfg",
+    "!city.has(15) && !city.has(16)",
+    "!city.has(15) || !city.has(16)"
+  ],
+  [
+    "improvement-solar-replacement",
+    "if item == SOLAR_PLANT {\n            return true;",
+    "if item == SOLAR_PLANT {\n            return !city.has(NUCLEAR_PLANT);"
+  ],
+  [
+    "improvement-hydro-siting",
+    "(!hydro || city.flags & 0x800 != 0)",
+    "(!hydro || city.flags & 0x800 == 0)"
+  ],
+  [
+    "improvement-power-wonder",
+    "!self.civ.wonder_works(22)",
+    "!self.civ.wonder_works(23)"
+  ],
+  [
+    "improvement-existing-hydro",
+    "&& !city.has(HYDRO_PLANT)",
+    "&& city.has(HYDRO_PLANT)"
+  ],
+  [
+    "improvement-existing-nuclear",
+    "(hydro || !city.has(NUCLEAR_PLANT))",
+    "(hydro && !city.has(NUCLEAR_PLANT))"
+  ],
+  [
+    "improvement-existing-solar",
+    "&& !city.has(SOLAR_PLANT)",
+    "&& city.has(SOLAR_PLANT)"
+  ],
+  [
+    "improvement-route-nuclear-plant",
+    "POWER_PLANT..=NUCLEAR_PLANT | SOLAR_PLANT",
+    "POWER_PLANT..=HYDRO_PLANT | SOLAR_PLANT"
+  ],
+  [
+    "wonder-scenario-active",
+    "if self.settings.scenario",
+    "if !self.settings.scenario"
+  ],
+  [
+    "wonder-prohibition-flag",
+    "&& flags & 4 != 0",
+    "&& flags & 4 == 0"
+  ],
+  [
+    "wonder-use-target-civ",
+    "&& self.settings.player_civ == 0",
+    "&& self.civ.id == 0"
+  ],
+  [
+    "wonder-restrict-any-player",
+    "&& self.settings.player_civ == 0",
+    "&& self.settings.player_civ < 8"
+  ],
+  [
+    "wonder-exception-requires-flag",
+    "flags & 0x8000 != 0",
+    "flags & 0x8000 == 0"
+  ],
+  [
+    "wonder-exception-all-wonders",
+    "wonder == MANHATTAN",
+    "wonder <= MANHATTAN"
+  ],
+  [
+    "wonder-exception-neighbor-slot",
+    "wonder == MANHATTAN",
+    "wonder == MANHATTAN + 1"
+  ],
+  [
+    "wonder-destroyed-available",
+    "Ok(place == -1",
+    "Ok(place < 0"
+  ],
+  [
+    "wonder-other-ownership-available",
+    "Ok(place == -1",
+    "Ok(place != -2"
+  ],
+  [
+    "wonder-advance-offset",
+    "self.rules.item_advances[FIRST_WONDER + wonder]",
+    "self.rules.item_advances[FIRST_WONDER + wonder - 1]"
+  ],
+  [
+    "common-advance-never-sentinel",
+    "-2 | 89 | 100.. => false",
+    "89 | 100.. => false"
+  ],
+  [
+    "common-reserved-advance",
+    "-2 | 89 | 100.. => false",
+    "-2 | 100.. => false"
+  ],
+  [
+    "common-advance-table-bound",
+    "-2 | 89 | 100.. => false",
+    "-2 | 89 | 101.. => false"
+  ],
+  [
+    "common-barbarian-knows-advances",
+    "self.id != 0 && self.advances",
+    "self.id < 8 && self.advances"
+  ],
+  [
+    "scope-network",
+    "if settings.scope.network_game",
+    "if !settings.scope.network_game"
+  ],
+  [
+    "scope-multiple-maps",
+    "if settings.scope.several_maps",
+    "if !settings.scope.several_maps"
+  ],
+  [
+    "scope-active-space-race",
+    "if settings.scope.space_race",
+    "if !settings.scope.space_race"
+  ],
+  [
+    "scope-spaceship-items",
+    "if (36..=38).contains(&item)",
+    "if (37..=38).contains(&item)"
+  ]
+]

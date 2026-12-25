@@ -232,9 +232,9 @@ Sizes in instructions (static). "Ported" means the engine answers the same quest
 
 | Callee | Size | What | Engine |
 | --- | --- | --- | --- |
-| `0x49ed55` | 314 | can the civ (this city) build a unit type | **not ported**: `can_build_unit` asks the advance and the civ mask only. Missing: obsolescence, the map mask, foot units weaker than Musketeers after advance 35, mounted ones weaker than Knights, the Manhattan Project, ships' coast, faster rivals of the same role, Fanatics |
-| `0x49f381` | 361 | can it build an improvement | **not ported**: `can_set_production` asks advance, presence and wonder only. Missing: what each building stands on (Bank on MarketPlace...), power plants, coast, wonders that replace it, ship rules |
-| `0x49f2ab` | 53 | can it build a wonder | the same two tests; the scenario flags are missing |
+| `0x49ed55` | 314 | can the civ (this city) build a unit type | Slice 3 kernel. The gameplay call `can_build_unit` still asks the advance and civ mask only. |
+| `0x49f381` | 361 | can it build an improvement | Slice 3 kernel up to the spaceship items. The gameplay call `can_set_production` still asks advance, presence and wonder only. |
+| `0x49f2ab` | 53 | can it build a wonder | Slice 3 kernel, including the scenario restrictions. |
 | `0x4449b0` | 36 | is a wonder obsolete | inside `active_wonder_city` |
 | `0x55281f` with `0x5519b3`, `0x5518cd`, `0x55172e`, `0x553a60`, `0x553a10`, `0x5515d0` | 295 (1,405 with all below) | which part of a ship to build | not ported: spaceships (#97) |
 | `0x5537c9`, `0x55376f` | 164, 28 | is the civ pressed in the race; is the race on | inputs of `ai_purchase`, `ai_diplomat`, `steal`; no function |
@@ -355,4 +355,45 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_check.py --situati
 cargo test -p engine --lib native_situation
 python3 tools/mutation_check.py crates/engine/src/original_production/situation.rs native_situation \
   docs/evidence/mutations/original-production-situation.json
+```
+
+## Slice 3, production eligibility
+
+The [independent kernel](../../crates/engine/src/original_production/eligibility.rs)
+answers unit, improvement and wonder eligibility with typed rule rows, the queried
+civilization's advances and government, the local player and scenario flags, and an
+optional city's building and founding flags. For improvements that a wonder replaces,
+active-wonder answers enter at the boundary. The native probe executes all original
+callees and measures those answers through `0x444a61`. No RNG or image data writes
+occur in these routines.
+
+**Static reading and directed native cases.** The computer's stronger land peer must move
+farther than the road multiplier and match the requested role and domain. Its movement
+need not exceed the requested type's. Attack and defence must both reach the requested
+stats, with one strictly greater. Peer eligibility checks its civilization bit and advance,
+while the ordinary unit query also checks obsolescence and map prohibitions. The unit
+check distinguishes a destroyed Manhattan Project from an unbuilt one. A wonder itself
+is buildable only from its unbuilt sentinel, and its scenario restriction uses the local
+player rather than the civilization being queried.
+
+**Native probe.** A city-free improvement query checks only the advance after wonder
+dispatch. A city query checks duplicate buildings for items 1 through 35; item 39
+(Capitalization) is outside the city building bitset check. Improvement chains that
+require an earlier building also check that building's rule-table advance. Hydro, Nuclear,
+Solar and ordinary power plants have different replacement rules, and the founding flags
+apply separately to naval-unit ports and the relevant buildings.
+
+The [numeric report](original-production-eligibility.json) records 1,510 replay queries
+and 199 of 210 branch ways: 80/80 unit, 105/116 improvement and 14/14 wonder. The 11
+ways outside the replay are all in the spaceship-item checks and are recorded through 18
+separate original-only controls. **Engine policy.** Map 0 is the single supported map.
+The kernel names network, several-map and space-race refusals, including direct spaceship
+item requests. The synthetic scenario flags test the predicates without admitting a
+scenario into gameplay. No production caller is wired.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_eligibility_check.py --check docs/evidence
+cargo test -p engine --lib native_eligibility
+python3 tools/mutation_check.py crates/engine/src/original_production/eligibility.rs native_eligibility \
+  docs/evidence/mutations/original-production-eligibility.json
 ```

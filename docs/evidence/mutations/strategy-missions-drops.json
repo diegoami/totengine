@@ -1,0 +1,157 @@
+[
+ [
+  "advance not needed",
+  "if !known || count == 0",
+  "if count == 0"
+ ],
+ [
+  "an advance of `no` is known",
+  "None | Some(\"nil\") | Some(\"\") => -1,\n        Some(raw) => rules.advance_slot(raw).map_or(-2, |slot| slot as i32),",
+  "None | Some(\"nil\") | Some(\"\") => -1,\n        Some(raw) => rules.advance_slot(raw).map_or(-1, |slot| slot as i32),"
+ ],
+ [
+  "nil is not known",
+  "Err(_) => advance != -2,",
+  "Err(_) => false,"
+ ],
+ [
+  "count ignored",
+  "if !known || count == 0 ||",
+  "if !known ||"
+ ],
+ [
+  "people too",
+  "count == 0 || self.is_human(civ as u8)",
+  "count == 0"
+ ],
+ [
+  "a foreign base",
+  "self.cities[c].city_id != 0 && usize::from(self.cities[c].owner) == civ",
+  "self.cities[c].city_id != 0"
+ ],
+ [
+  "a dead base",
+  "self.cities[c].city_id != 0 && usize::from(self.cities[c].owner) == civ",
+  "usize::from(self.cities[c].owner) == civ"
+ ],
+ [
+  "dead target",
+  "if city.city_id == 0\n                || owner == civ",
+  "if owner == civ"
+ ],
+ [
+  "war not needed",
+  "|| self.diplomacy[civ][owner & 7] & WAR == 0\n",
+  ""
+ ],
+ [
+  "their word of the treaty",
+  "self.diplomacy[civ][owner & 7] & WAR",
+  "self.diplomacy[owner & 7][civ] & WAR"
+ ],
+ [
+  "defended targets",
+  "|| !empty(self, target)\n",
+  ""
+ ],
+ [
+  "base just in range",
+  "if self.air_distance(target, base) > range",
+  "if self.air_distance(target, base) >= range"
+ ],
+ [
+  "base anywhere",
+  "if self.air_distance(target, base) > range {",
+  "if false {"
+ ],
+ [
+  "a unit is there already: next base",
+  "if self.garrison(base).iter().any(|u| dropper(self, u)) {\n                    break;",
+  "if self.garrison(base).iter().any(|u| dropper(self, u)) {\n                    continue;"
+ ],
+ [
+  "a unit is there already: ignored",
+  "if self.garrison(base).iter().any(|u| dropper(self, u)) {",
+  "if false {"
+ ],
+ [
+  "from a city in range too",
+  "if self.air_distance(target, from) <= range\n                        || self",
+  "if self"
+ ],
+ [
+  "from just out of range",
+  "self.air_distance(target, from) <= range",
+  "self.air_distance(target, from) < range"
+ ],
+ [
+  "from anywhere",
+  "|| self.air_distance(base, from) > range\n",
+  ""
+ ],
+ [
+  "from just in range of the base",
+  "self.air_distance(base, from) > range\n",
+  "self.air_distance(base, from) >= range\n"
+ ],
+ [
+  "only type 13",
+  "types[usize::from(w.units[*u].type_id)].flags & PARADROPS != 0",
+  "usize::from(w.units[*u].type_id) == PARATROOPERS"
+ ],
+ [
+  "spent units",
+  "dropper(self, u) && self.units[*u].moves_left != 0",
+  "dropper(self, u)"
+ ],
+ [
+  "the last of the stack",
+  ".into_iter()\n                        .find(|u| dropper",
+  ".into_iter()\n                        .rev()\n                        .find(|u| dropper"
+ ],
+ [
+  "seen by all",
+  "marks[u].seen = 0;",
+  ""
+ ],
+ [
+  "two for a target",
+  "moved.push((u, b));\n                        break 'bases;",
+  "moved.push((u, b));\n                        break;"
+ ],
+ [
+  "one for all targets",
+  "moved.push((u, b));\n                        break 'bases;",
+  "moved.push((u, b));\n                        return moved;"
+ ],
+ [
+  "movement kept",
+  "self.units[u].moves_left = 0;",
+  ""
+ ],
+ [
+  "the tile it left keeps its bit",
+  "self.map.improvements[i] &= !1;",
+  ""
+ ],
+ [
+  "the bit goes with others there",
+  "if self.tile_stack(from.0, from.1).is_empty() {",
+  "{"
+ ],
+ [
+  "its new tile has no bit",
+  "self.map.improvements[i] |= 1;",
+  ""
+ ],
+ [
+  "to the foot of the stack",
+  "self.place_at_head(&[u], to);",
+  "{ let mut all = self.tile_stack(to.0, to.1); all.push(u); self.place_at_head(&all, to); }"
+ ],
+ [
+  "distance around the other way",
+  "self.air_distance(target, base)",
+  "diamond_distance(2 * self.map.stored_w as i32, false, target.0.into(), target.1.into(), base.0.into(), base.1.into())"
+ ]
+]

@@ -1,0 +1,32 @@
+[
+ [
+  "barbarians too",
+  "if inputs.civ != 0 {",
+  "{"
+ ],
+ [
+  "no close for the barbarians",
+  "        pass.close();\n        pass.report",
+  "        if inputs.civ != 0 {\n            pass.close();\n        }\n        pass.report"
+ ],
+ [
+  "no stance",
+  "pass.stance();\n            pass.missions();",
+  "pass.missions();"
+ ],
+ [
+  "no missions",
+  "pass.stance();\n            pass.missions();",
+  "pass.stance();"
+ ],
+ [
+  "missions first",
+  "pass.stance();\n            pass.missions();",
+  "pass.missions();\n            pass.stance();"
+ ],
+ [
+  "close first",
+  "        if inputs.civ != 0 {\n            pass.stance();",
+  "        pass.close();\n        if inputs.civ != 0 {\n            pass.stance();"
+ ]
+]

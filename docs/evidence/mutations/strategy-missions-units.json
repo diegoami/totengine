@@ -1,0 +1,882 @@
+[
+ [
+  "dead units",
+  "if unit.id != 0\n                && usize",
+  "if usize"
+ ],
+ [
+  "everybody's units",
+  "&& usize::from(unit.owner) == self.i.civ\n",
+  ""
+ ],
+ [
+  "people's units",
+  "&& (!self.f.human || unit.automated)",
+  ""
+ ],
+ [
+  "only automated units",
+  "(!self.f.human || unit.automated)",
+  "unit.automated"
+ ],
+ [
+  "first slot first",
+  "for u in (0..self.w.units.len()).rev() {",
+  "for u in 0..self.w.units.len() {"
+ ],
+ [
+  "attack 98",
+  "attack >= 99",
+  "attack >= 98"
+ ],
+ [
+  "missiles go on",
+  "self.s.missions[u] = MISSILE;\n            return;",
+  "self.s.missions[u] = MISSILE;"
+ ],
+ [
+  "missile's mission",
+  "const MISSILE: u8 = 0x21;",
+  "const MISSILE: u8 = 0x22;"
+ ],
+ [
+  "alert units go on",
+  "if orders == i32::from(ALERT) {",
+  "if false {"
+ ],
+ [
+  "orders unsigned",
+  "i32::from(self.w.units[u].orders as i8)",
+  "i32::from(self.w.units[u].orders)"
+ ],
+ [
+  "no mission kept",
+  "self.s.missions[u] = NO_MISSION;",
+  ""
+ ],
+ [
+  "go-to loses its mission",
+  "if orders < i32::from(ALERT) && orders != i32::from(GOTO) {",
+  "if orders < i32::from(ALERT) {"
+ ],
+ [
+  "jobs go on",
+  "if orders >= FIRST_JOB {",
+  "if false {"
+ ],
+ [
+  "order 4 goes on",
+  "const FIRST_JOB: i32 = 4;",
+  "const FIRST_JOB: i32 = 5;"
+ ],
+ [
+  "sleepers go on",
+  "if orders == i32::from(SLEEP)\n            ||",
+  "if"
+ ],
+ [
+  "units off the map",
+  "|| !self.sites.inside(at.0, at.1)\n            || self.s",
+  "|| self.s"
+ ],
+ [
+  "mission 0x37 goes on",
+  "|| self.s.missions[u] == LEFT_ALONE\n",
+  ""
+ ],
+ [
+  "scenario everywhere",
+  "if self.f.scenario && self.scenario_move(u, at)",
+  "if self.scenario_move(u, at)"
+ ],
+ [
+  "scenario never",
+  "if self.f.scenario && self.scenario_move(u, at)",
+  "if false && self.scenario_move(u, at)"
+ ],
+ [
+  "scenario type 10",
+  "const SCENARIO_TYPES: [u8; 2] = [10, 22];",
+  "const SCENARIO_TYPES: [u8; 2] = [22, 22];"
+ ],
+ [
+  "scenario type 22",
+  "const SCENARIO_TYPES: [u8; 2] = [10, 22];",
+  "const SCENARIO_TYPES: [u8; 2] = [10, 10];"
+ ],
+ [
+  "row 40",
+  "(40..=92)",
+  "(41..=92)"
+ ],
+ [
+  "row 39",
+  "(40..=92)",
+  "(39..=92)"
+ ],
+ [
+  "row 92",
+  "(40..=92)",
+  "(40..=91)"
+ ],
+ [
+  "row 93",
+  "(40..=92)",
+  "(40..=93)"
+ ],
+ [
+  "first turn",
+  "if turn == 1 ||",
+  "if"
+ ],
+ [
+  "first place held",
+  "|| !held(self, first)",
+  ""
+ ],
+ [
+  "garrison of type 22",
+  "|| kind == 10 && garrison() < 3",
+  "|| garrison() < 3"
+ ],
+ [
+  "garrison ignored",
+  "|| kind == 10 && garrison() < 3",
+  ""
+ ],
+ [
+  "garrison of 3",
+  "garrison() < 3",
+  "garrison() < 4"
+ ],
+ [
+  "garrison of 2",
+  "garrison() < 3",
+  "garrison() < 2"
+ ],
+ [
+  "road bits kept",
+  "self.s.marks[u].flags &= !3;",
+  ""
+ ],
+ [
+  "sent on without end",
+  "self.s.marks[u].flags &= !3;\n            return true;",
+  "self.s.marks[u].flags &= !3;"
+ ],
+ [
+  "type 10 on the road",
+  "if kind == 22 && (4..=12)",
+  "if (4..=12)"
+ ],
+ [
+  "turn 4",
+  "(4..=12)",
+  "(5..=12)"
+ ],
+ [
+  "turn 3",
+  "(4..=12)",
+  "(3..=12)"
+ ],
+ [
+  "turn 12",
+  "(4..=12)",
+  "(4..=11)"
+ ],
+ [
+  "turn 13",
+  "(4..=12)",
+  "(4..=13)"
+ ],
+ [
+  "draw always",
+  "if road == 0 {",
+  "if true {"
+ ],
+ [
+  "draw never",
+  "if road == 0 {",
+  "if false {"
+ ],
+ [
+  "draw the other way",
+  "(self.rand)() % 3 != 0",
+  "(self.rand)() % 3 == 0"
+ ],
+ [
+  "draw in two",
+  "(self.rand)() % 3",
+  "(self.rand)() % 2"
+ ],
+ [
+  "north road held",
+  "if road & 1 != 0 && !held(self, (76, 34))",
+  "if road & 1 != 0"
+ ],
+ [
+  "north road for all",
+  "if road & 1 != 0 && !held(self, (76, 34))",
+  "if !held(self, (76, 34))"
+ ],
+ [
+  "south road for all",
+  "} else if road & 2 != 0 && !(held",
+  "} else if !(held"
+ ],
+ [
+  "south, the first place",
+  "!(held(self, (62, 72)) && held(self, (67, 91)))",
+  "!held(self, (67, 91))"
+ ],
+ [
+  "south, the last place",
+  "!(held(self, (62, 72)) && held(self, (67, 91)))",
+  "!held(self, (62, 72))"
+ ],
+ [
+  "old every turn",
+  "if i32::from(self.w.turn) & u as i32 & 0xF == 0\n            && !self",
+  "if !self"
+ ],
+ [
+  "old by eight",
+  "& u as i32 & 0xF == 0",
+  "& u as i32 & 7 == 0"
+ ],
+ [
+  "old by thirty-two",
+  "& u as i32 & 0xF == 0",
+  "& u as i32 & 0x1F == 0"
+ ],
+ [
+  "people's old units",
+  "&& !self.f.human\n            && self.outdated",
+  "&& self.outdated"
+ ],
+ [
+  "never too old",
+  "row.until >= 0 && knows(self.w, civ, row.until)",
+  "knows(self.w, civ, row.until)"
+ ],
+ [
+  "no spare Warriors",
+  "if !old && !spare",
+  "if !old"
+ ],
+ [
+  "spare under any government",
+  "let spare = self.w.governments[civ] > 1\n            &&",
+  "let spare ="
+ ],
+ [
+  "spare under Monarchy only up",
+  "self.w.governments[civ] > 1\n",
+  "self.w.governments[civ] > 2\n"
+ ],
+ [
+  "spare on any land",
+  "&& self.s.tables[civ].policy[land] == EXPAND\n",
+  ""
+ ],
+ [
+  "spare of any type",
+  "&& self.w.units[u].type_id == WARRIORS;",
+  ";"
+ ],
+ [
+  "old beside an enemy",
+  "|| self.w.adjacent_enemy(at, civ) >= 0\n",
+  ""
+ ],
+ [
+  "the last in a city",
+  "|| self.city_owner(at) >= 0 && self.stack(u as i32) <= 1\n",
+  ""
+ ],
+ [
+  "the last two in a city",
+  "self.stack(u as i32) <= 1",
+  "self.stack(u as i32) <= 2"
+ ],
+ [
+  "the last anywhere",
+  "|| self.city_owner(at) >= 0 && self.stack(u as i32) <= 1",
+  "|| self.stack(u as i32) <= 1"
+ ],
+ [
+  "old at sea",
+  "|| self.sites.is_ocean(at.0, at.1, 0)\n",
+  ""
+ ],
+ [
+  "old where threatened",
+  "|| self.w.ai_state.landmass_flags[civ][land] & THREATENED != 0\n",
+  ""
+ ],
+ [
+  "marked at all",
+  "landmass_flags[civ][land] & THREATENED != 0",
+  "landmass_flags[civ][land] != 0"
+ ],
+ [
+  "spare Warriors upgraded",
+  "if old\n            && self.s.marks[u].seen",
+  "if self.s.marks[u].seen"
+ ],
+ [
+  "upgraded in sight",
+  "&& self.s.marks[u].seen >> (viewer & 7) & 1 == 0\n",
+  ""
+ ],
+ [
+  "upgraded for the viewer",
+  "&& civ != viewer\n",
+  ""
+ ],
+ [
+  "upgraded anywhere",
+  "&& self.bits(at) & 0x42 == 0x40\n        {\n            self.upgrade",
+  "{\n            self.upgrade"
+ ],
+ [
+  "fortress or airbase",
+  "&& self.bits(at) & 0x42 == 0x40\n        {\n            self.upgrade",
+  "&& self.bits(at) & 0x40 == 0x40\n        {\n            self.upgrade"
+ ],
+ [
+  "upgraded and done",
+  "self.upgrade(u, row);\n            return false;",
+  "self.upgrade(u, row);\n            return true;"
+ ],
+ [
+  "a type for other civs",
+  "t.civs >> civ & 1 != 0 && t.prereq",
+  "t.prereq"
+ ],
+ [
+  "a type of another advance",
+  "t.prereq == row.until && t.role",
+  "t.role"
+ ],
+ [
+  "a type of another role",
+  "t.prereq == row.until && t.role == row.role",
+  "t.prereq == row.until"
+ ],
+ [
+  "the last such type",
+  ".position(|t| t.civs",
+  ".rposition(|t| t.civs"
+ ],
+ [
+  "still a veteran",
+  "unit.veteran = false;",
+  ""
+ ],
+ [
+  "movement left kept",
+  "unit.moves_left = left;",
+  ""
+ ],
+ [
+  "movement all back",
+  "saturating_sub(spent)",
+  "saturating_sub(0)"
+ ],
+ [
+  "no shields",
+  "city.shield_box = city.shield_box.wrapping_add((row.cost * rows / 2) as u16);",
+  "let _ = (rows, city);"
+ ],
+ [
+  "all the shields",
+  "row.cost * rows / 2",
+  "row.cost * rows"
+ ],
+ [
+  "half the cost first",
+  "row.cost * rows / 2",
+  "row.cost / 2 * rows"
+ ],
+ [
+  "shields rounded down",
+  "row.cost * rows / 2",
+  "row.cost * rows >> 1"
+ ],
+ [
+  "shields by the civ's own rows",
+  "self.w.cities[c].owner as u8)",
+  "0)"
+ ],
+ [
+  "not gone",
+  "self.w.kill_units(&[u]);",
+  ""
+ ],
+ [
+  "sleepers in it",
+  "if unit.orders == SLEEP && unit.carrier == Some(u as u16) {",
+  "if false {"
+ ],
+ [
+  "all orders in it",
+  "if unit.orders == SLEEP && unit.carrier",
+  "if unit.carrier"
+ ],
+ [
+  "military count",
+  "if row.role <= 4 {\n            t.military_units = t.military_units.saturating_sub(1);\n        }",
+  ""
+ ],
+ [
+  "military by any role",
+  "if row.role <= 4 {",
+  "{"
+ ],
+ [
+  "military role 4",
+  "if row.role <= 4 {",
+  "if row.role < 4 {"
+ ],
+ [
+  "military below 0",
+  "t.military_units.saturating_sub(1)",
+  "t.military_units.wrapping_sub(1)"
+ ],
+ [
+  "type count",
+  "t.types[kind] = t.types[kind].saturating_sub(1);",
+  ""
+ ],
+ [
+  "type count below 0",
+  "t.types[kind].saturating_sub(1)",
+  "t.types[kind].wrapping_sub(1)"
+ ],
+ [
+  "units count",
+  "t.units = t.units.saturating_sub(1);",
+  ""
+ ],
+ [
+  "units below 0",
+  "t.units.saturating_sub(1)",
+  "t.units.wrapping_sub(1)"
+ ],
+ [
+  "last of any role",
+  "if row.role == SETTLER && self.w.city_counts[civ] == 0 && last",
+  "if self.w.city_counts[civ] == 0 && last"
+ ],
+ [
+  "last settler with cities",
+  "row.role == SETTLER && self.w.city_counts[civ] == 0 && last",
+  "row.role == SETTLER && last"
+ ],
+ [
+  "not the last settler",
+  "self.w.city_counts[civ] == 0 && last",
+  "self.w.city_counts[civ] == 0"
+ ],
+ [
+  "who ended it",
+  "MissionCall::Destroyed { by: -1 }",
+  "MissionCall::Destroyed { by: 0 }"
+ ],
+ [
+  "disbanded and goes on",
+  "self.disband(u, row, at);\n        true",
+  "self.disband(u, row, at);\n        false"
+ ],
+ [
+  "no founders",
+  "if row.role == SETTLER && self.s.marks[u].flags & MARK_FOUNDER != 0 {",
+  "if false {"
+ ],
+ [
+  "founders of any role",
+  "if row.role == SETTLER && self.s.marks[u].flags & MARK_FOUNDER != 0 {",
+  "if self.s.marks[u].flags & MARK_FOUNDER != 0 {"
+ ],
+ [
+  "caravans on their way",
+  "if role == CARAVAN && self.w.units[u].orders == GOTO {",
+  "if false {"
+ ],
+ [
+  "everybody on their way",
+  "if role == CARAVAN && self.w.units[u].orders == GOTO {",
+  "if self.w.units[u].orders == GOTO {"
+ ],
+ [
+  "caravans at rest",
+  "if role == CARAVAN && self.w.units[u].orders == GOTO {",
+  "if role == CARAVAN {"
+ ],
+ [
+  "caravans home",
+  "if owner >= 0 && owner != civ as i32 {",
+  "if owner >= 0 {"
+ ],
+ [
+  "caravans nowhere",
+  "if owner >= 0 && owner != civ as i32 {",
+  "if owner != civ as i32 {"
+ ],
+ [
+  "unarmed attackers",
+  "if row.role == 0 && row.attack == 0 {",
+  "if false {"
+ ],
+ [
+  "unarmed of any role",
+  "if row.role == 0 && row.attack == 0 {",
+  "if row.attack == 0 {"
+ ],
+ [
+  "there already: no alert",
+  "self.w.units[u].orders = ALERT;",
+  ""
+ ],
+ [
+  "there already: no mark",
+  "self.s.marks[u].flags |= MARK_80;",
+  ""
+ ],
+ [
+  "there already: sent",
+  "if to == at {",
+  "if false {"
+ ],
+ [
+  "out of a fortress",
+  "if role == DEFENDER && self.bits(at) & 0x42 == 0x40 {",
+  "if false {"
+ ],
+ [
+  "anybody in a fortress",
+  "if role == DEFENDER && self.bits(at) & 0x42 == 0x40 {",
+  "if self.bits(at) & 0x42 == 0x40 {"
+ ],
+ [
+  "defender in the field",
+  "if role == DEFENDER && self.bits(at) & 0x42 == 0x40 {",
+  "if role == DEFENDER {"
+ ],
+ [
+  "even notes too",
+  "if note.value & 1 == 0 {\n                return;",
+  "if false {\n                return;"
+ ],
+ [
+  "no plan note",
+  "plan_note(&mut self.s.plan[..], at, 0, DEFENDER, 2);",
+  ""
+ ],
+ [
+  "plan note's value",
+  "DEFENDER, 2);",
+  "DEFENDER, 3);"
+ ],
+ [
+  "plan note's place",
+  "plan_note(&mut self.s.plan[..], at,",
+  "plan_note(&mut self.s.plan[..], to,"
+ ],
+ [
+  "paratroopers walk",
+  "if row.flags & PARADROPS != 0 && holder != civ as i32 {",
+  "if false {"
+ ],
+ [
+  "nobody walks abroad",
+  "if row.flags & PARADROPS != 0 && holder != civ as i32 {",
+  "if holder != civ as i32 {"
+ ],
+ [
+  "paratroopers to any city",
+  "holder != civ as i32 {",
+  "holder < 0 {"
+ ],
+ [
+  "the mission's byte",
+  "const TO_NOTE: u8 = 0x31;",
+  "const TO_NOTE: u8 = 0x32;"
+ ],
+ [
+  "orders not given",
+  "unit.orders = GOTO;",
+  ""
+ ],
+ [
+  "destination not given",
+  "unit.goto = Some((x as u16, y as u16));",
+  ""
+ ],
+ [
+  "settlers' note stays",
+  "self.s.tables[civ].notes[best].value = 0;",
+  ""
+ ],
+ [
+  "settlers' note in the open",
+  "if row.role == SETTLER && holder >= 0 {",
+  "if row.role == SETTLER {"
+ ],
+ [
+  "everybody's note goes",
+  "if row.role == SETTLER && holder >= 0 {",
+  "if holder >= 0 {"
+ ],
+ [
+  "weight stays",
+  "self.f.loads[best] += 1;",
+  ""
+ ],
+ [
+  "bombers by type",
+  "let bomber =\n            row.domain == AIR && row.attack",
+  "let bomber = row.attack"
+ ],
+ [
+  "bombers of any attack",
+  "row.domain == AIR && row.attack >= self.types.get(BOMBER).map_or(0, |t| t.attack)",
+  "row.domain == AIR"
+ ],
+ [
+  "bombers stronger",
+  "row.attack >= self.types.get(BOMBER)",
+  "row.attack > self.types.get(BOMBER)"
+ ],
+ [
+  "notes on other maps",
+  "if note.map != 0 || kind == -1",
+  "if kind == -1"
+ ],
+ [
+  "notes negative",
+  "value <= 0 ||",
+  "value == 0 ||"
+ ],
+ [
+  "notes off the map",
+  " || !self.sites.inside(to.0, to.1) {",
+  " {"
+ ],
+ [
+  "special notes",
+  "if kind == NAVAL_SPECIAL && role == NAVAL && row.flags & FLAG_4000 != 0 {",
+  "if false {"
+ ],
+ [
+  "special for all ships",
+  "&& role == NAVAL && row.flags & FLAG_4000 != 0",
+  "&& role == NAVAL"
+ ],
+ [
+  "special for all roles",
+  "&& role == NAVAL && row.flags & FLAG_4000 != 0",
+  "&& row.flags & FLAG_4000 != 0"
+ ],
+ [
+  "special at any note",
+  "if kind == NAVAL_SPECIAL && role == NAVAL",
+  "if role == NAVAL"
+ ],
+ [
+  "other lands",
+  "kind == role && self.sites.landmass(to.0, to.1, 0) == land",
+  "kind == role"
+ ],
+ [
+  "other roles",
+  "let near = kind == role && self",
+  "let near = self"
+ ],
+ [
+  "bombers near only",
+  "if !near && !(bomber && (kind == role || kind == NAVAL)) {",
+  "if !near {"
+ ],
+ [
+  "bombers to any note",
+  "(kind == role || kind == NAVAL)",
+  "true"
+ ],
+ [
+  "bombers to their role",
+  "(kind == role || kind == NAVAL)",
+  "(kind == NAVAL)"
+ ],
+ [
+  "bombers not to ships",
+  "(kind == role || kind == NAVAL)",
+  "(kind == role)"
+ ],
+ [
+  "kind 0 in full",
+  "let weight = if kind == 0 { load / 2 } else { load };",
+  "let weight = load;"
+ ],
+ [
+  "all kinds in half",
+  "let weight = if kind == 0 { load / 2 } else { load };",
+  "let weight = load / 2;"
+ ],
+ [
+  "value + 2",
+  "cost = weight * cost / (value + 1);",
+  "cost = weight * cost / (value + 2);"
+ ],
+ [
+  "weight after",
+  "cost = weight * cost / (value + 1);",
+  "cost = weight * (cost / (value + 1));"
+ ],
+ [
+  "fighters' reach",
+  "if (row.moves - 2) >> 1 < cost {",
+  "if false {"
+ ],
+ [
+  "fighters a step more",
+  "if (row.moves - 2) >> 1 < cost {",
+  "if row.moves >> 1 < cost {"
+ ],
+ [
+  "fighters a step less",
+  "if (row.moves - 2) >> 1 < cost {",
+  "if (row.moves - 2) >> 1 <= cost {"
+ ],
+ [
+  "fighters of range 2",
+  "} else if row.range == 1 {",
+  "} else if row.range >= 1 {"
+ ],
+ [
+  "aircraft on even notes",
+  "if value & 1 == 0 || ((i32",
+  "if ((i32"
+ ],
+ [
+  "aircraft any turn",
+  "|| ((i32::from(self.w.turn) >> 1) + i as i32) & 1 == 0",
+  ""
+ ],
+ [
+  "aircraft by the turn",
+  "(i32::from(self.w.turn) >> 1) + i as i32",
+  "i32::from(self.w.turn) + i as i32"
+ ],
+ [
+  "aircraft in reach",
+  "if row.moves >= cost { 4 } else { 2 }",
+  "if row.moves > cost { 4 } else { 2 }"
+ ],
+ [
+  "aircraft out of reach",
+  "if row.moves >= cost { 4 } else { 2 }",
+  "4"
+ ],
+ [
+  "fortified as others",
+  "if matches!(self.w.units[u].orders, 1 | 2) {",
+  "if false {"
+ ],
+ [
+  "fortifying as others",
+  "orders, 1 | 2)",
+  "orders, 2)"
+ ],
+ [
+  "fortified as others, 2",
+  "orders, 1 | 2)",
+  "orders, 1)"
+ ],
+ [
+  "fortified, value 1",
+  "if value < 2 ||",
+  "if"
+ ],
+ [
+  "fortified, value 2",
+  "if value < 2 ||",
+  "if value < 3 ||"
+ ],
+ [
+  "fortified, worth",
+  "value * base < cost && weight != base",
+  "weight != base"
+ ],
+ [
+  "fortified, worth to the edge",
+  "value * base < cost &&",
+  "value * base <= cost &&"
+ ],
+ [
+  "fortified, somebody sent",
+  "value * base < cost && weight != base",
+  "value * base < cost"
+ ],
+ [
+  "fortified, weight in full",
+  "&& weight != base ||",
+  "&& load != base ||"
+ ],
+ [
+  "fortified in a city",
+  " || self.city_owner(at) >= 0 {\n                    continue;",
+  " {\n                    continue;"
+ ],
+ [
+  "pollution for computers",
+  "if self.f.human && load == base &&",
+  "if load == base &&"
+ ],
+ [
+  "pollution sent to",
+  "if self.f.human && load == base &&",
+  "if self.f.human &&"
+ ],
+ [
+  "pollution anywhere",
+  "&& self.bits(to) & 0x82 == 0x80 {",
+  "{"
+ ],
+ [
+  "airbase as pollution",
+  "self.bits(to) & 0x82 == 0x80",
+  "self.bits(to) & 0x80 == 0x80"
+ ],
+ [
+  "pollution by four",
+  "cost /= 8;",
+  "cost /= 4;"
+ ],
+ [
+  "the last of equals",
+  "if cost < best.0 &&",
+  "if cost <= best.0 &&"
+ ],
+ [
+  "any cost",
+  "&& 4 * value > cost / base {",
+  "{"
+ ],
+ [
+  "cost to the edge",
+  "4 * value > cost / base",
+  "4 * value >= cost / base"
+ ],
+ [
+  "three times the value",
+  "4 * value > cost / base",
+  "3 * value > cost / base"
+ ],
+ [
+  "farther than ever",
+  "let mut best = (9999, None);",
+  "let mut best = (20, None);"
+ ]
+]

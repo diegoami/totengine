@@ -1,0 +1,197 @@
+[
+ [
+  "people's civs end",
+  "if !self.f.human {\n            if self.i.settlers",
+  "{\n            if self.i.settlers"
+ ],
+ [
+  "settlers ignored",
+  "if self.i.settlers == 0 && self.w.city_counts[civ] == 0",
+  "if self.w.city_counts[civ] == 0"
+ ],
+ [
+  "cities ignored",
+  "if self.i.settlers == 0 && self.w.city_counts[civ] == 0",
+  "if self.i.settlers == 0"
+ ],
+ [
+  "who ended it",
+  "MissionCall::Destroyed { by: 0 }",
+  "MissionCall::Destroyed { by: -1 }"
+ ],
+ [
+  "every fourth turn",
+  "(i32::from(self.w.turn) + civ as i32) & 7 == 0",
+  "(i32::from(self.w.turn) + civ as i32) & 3 == 0"
+ ],
+ [
+  "all civs in one turn",
+  "(i32::from(self.w.turn) + civ as i32) & 7",
+  "i32::from(self.w.turn) & 7"
+ ],
+ [
+  "a quarter of the units",
+  "(military >> 3)",
+  "(military >> 2)"
+ ],
+ [
+  "unsigned count",
+  "self.s.tables[civ].military_units as i16",
+  "self.s.tables[civ].military_units"
+ ],
+ [
+  "least weight",
+  "clamp(3, 99)",
+  "clamp(2, 99)"
+ ],
+ [
+  "no least weight",
+  "clamp(3, 99)",
+  "clamp(0, 99)"
+ ],
+ [
+  "greatest weight",
+  "clamp(3, 99)",
+  "clamp(3, 100)"
+ ],
+ [
+  "kind 0 not doubled",
+  "if note.kind == 0 { 2 * base } else { base });\n        self",
+  "if note.kind == 0 { base } else { base });\n        self"
+ ],
+ [
+  "all but -1 doubled",
+  "if note.kind == 0 { 2 * base } else { base });\n        self",
+  "if note.kind >= 0 { 2 * base } else { base });\n        self"
+ ],
+ [
+  "scenario without the option",
+  "self.f.scenario = self.w.research_settings.flags & 0x80 != 0\n            &&",
+  "self.f.scenario ="
+ ],
+ [
+  "scenario without its bit",
+  "&& self.w.ai_state.scenario_flags.unwrap_or(0) & 0x8000 != 0\n",
+  ""
+ ],
+ [
+  "scenario for all civs",
+  "&& civ == 3\n",
+  ""
+ ],
+ [
+  "scenario for people",
+  "&& civ == 3\n            && !self.f.human;",
+  "&& civ == 3;"
+ ],
+ [
+  "frozen without the option",
+  "if flags & 0x80 != 0\n            && self",
+  "if self"
+ ],
+ [
+  "frozen without its bit",
+  "&& self.w.ai_state.scenario_flags.unwrap_or(0) & 0x10 != 0\n",
+  ""
+ ],
+ [
+  "frozen in Anarchy too",
+  "&& current >= 1\n",
+  ""
+ ],
+ [
+  "frozen from Monarchy",
+  "&& current >= 1\n",
+  "&& current >= 2\n"
+ ],
+ [
+  "advances without the option",
+  "if flags & 1 != 0 && self.w.ai_state.power_ranks[civ] < 6",
+  "if self.w.ai_state.power_ranks[civ] < 6"
+ ],
+ [
+  "advances for the strongest",
+  "&& self.w.ai_state.power_ranks[civ] < 6",
+  ""
+ ],
+ [
+  "rank 6 too",
+  "power_ranks[civ] < 6",
+  "power_ranks[civ] < 7"
+ ],
+ [
+  "the first civ's advances",
+  "self.i.player & 7",
+  "0"
+ ],
+ [
+  "own advances ignored",
+  "\n                - i32::from(self.w.research[civ].acquired)",
+  ""
+ ],
+ [
+  "behind by 6",
+  "if behind > 6",
+  "if behind >= 6"
+ ],
+ [
+  "behind by 8",
+  "if behind > 8",
+  "if behind >= 8"
+ ],
+ [
+  "Democracy's mark",
+  "liked[6] = -2;",
+  "liked[6] = -1;"
+ ],
+ [
+  "Republic's mark",
+  "liked[5] = -1;",
+  "liked[5] = -2;"
+ ],
+ [
+  "liked 0",
+  "liked[0] > 0",
+  "liked[0] >= 0"
+ ],
+ [
+  "Democracy counted low",
+  "current <= 5",
+  "current <= 6"
+ ],
+ [
+  "Republic counted high",
+  "current <= 5",
+  "current <= 4"
+ ],
+ [
+  "one more under Democracy",
+  "(true, false) => 3",
+  "(true, false) => 4"
+ ],
+ [
+  "one fewer under Democracy",
+  "(true, false) => 3",
+  "(true, false) => 2"
+ ],
+ [
+  "Monarchy too",
+  "(true, true) => 1",
+  "(true, true) => 2"
+ ],
+ [
+  "no Democracy",
+  "(false, _) => 6",
+  "(false, _) => 5"
+ ],
+ [
+  "the first of equals",
+  ">= best.0 {",
+  "> best.0 {"
+ ],
+ [
+  "ineligible governments",
+  "for g in self.w.eligible_governments(self.rules, civ as u8) {",
+  "for g in 1..=6u8 {"
+ ]
+]

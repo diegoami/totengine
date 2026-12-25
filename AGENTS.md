@@ -143,8 +143,7 @@ airbase's road discount, pollution's blast and tally, and the round's event phas
 
 **Kernels of the OpenCiv2 wave that nothing calls** (track O): `engine::ai_purchase` (C06's
 computer purchase phase) is slice E7 of decision 0010; its three inputs come from `0x505df1` and `0x473ac9`. The wiring steps are in `docs/tracks/fragments/O.md`.
-(track Q) `engine::no_schism` (the civil war's gate `0x4d38ef`, #799) waits for the event engine at captures;
-`engine::map_transit` (`0x57393c`) waits for a second map. Wiring steps: `docs/tracks/fragments/Q.md`; what only
+(track Q) `engine::map_transit` (`0x57393c`) waits for a second map. Wiring steps: `docs/tracks/fragments/Q.md`; what only
 ToT has: `docs/evidence/tot-extensions.md`.
 (track T) `engine::map_choice` (`0x573e89`), `engine::map_crossing` (`0x571fa0`) and `engine::map_transporter` (`0x573c1f`, `0x572cbd`) join `engine::map_transit`: they wait for
 several maps in `WorldState`. What that takes: `docs/evidence/tot-extensions.md`, "What `WorldState` must hold to play several maps".
@@ -159,6 +158,8 @@ routine, 271 breakages killed. Paratroopers brought up, the choice of a governme
 **Pollution and warming run in the turn** (track U, #23): `run_city_phase` and `run_turn` call `engine::pollution`; the counters are `WorldState::warming`.
 The staged scenario rounds keep a pass without the city pollution (`run_civ_city_phases`): their recordings never covered its draws.
 `client::news` words and gathers the notices (`human::Notice`), one box a turn.
+
+**A NOSCHISM event prevents a civil war** (#799): `capital_phase_with_events` asks `engine::no_schism`; captures take the event engine.
 
 **One step for every ordinary order** (track R): `WorldState::step_unit` is the step of every ordinary order (the original's rules, #803); `move_unit` and `move_unit_with_routes` keep the older rules for the staged scenario code only.
 

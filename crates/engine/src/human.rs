@@ -359,6 +359,14 @@ pub enum Notice {
     Production(usize, Built),
     Discovery(usize),
     Revolution,
+    /// Pollution on a tile near this own city that the civ has seen (`POLLUTION`).
+    Pollution(usize),
+    /// This own city's Nuclear Plant melted down (`CHERNOBYL`).
+    Meltdown(usize),
+    /// The world is about to warm (`FEARWARMING`).
+    WarmingFeared,
+    /// The world warmed (`GLOBALWARMING`).
+    Warmed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3320,6 +3328,24 @@ impl HumanSession {
                 .filter(|(c, _)| *c == self.human)
                 .map(|(_, a)| Notice::Discovery(a)),
         );
+        // Then what the city phases polluted and the round close's warming (`crate::pollution`).
+        // The original's option that silences `POLLUTION` (bit 0x100 of 0x607642) is not modelled.
+        for (city, done) in summary.pollution.into_iter().filter(|(k, _)| own(k)) {
+            if done.notice {
+                self.notices.push(Notice::Pollution(city));
+            }
+            if done.meltdown.is_some_and(|m| m.notice) {
+                self.notices.push(Notice::Meltdown(city));
+            }
+        }
+        for step in summary.warming.into_iter().filter(|s| s.map == 0) {
+            if step.feared {
+                self.notices.push(Notice::WarmingFeared);
+            }
+            if step.warmed.is_some() {
+                self.notices.push(Notice::Warmed);
+            }
+        }
         // GIVETECHNOLOGY gifts from the round's events (#327).
         self.notices
             .extend(summary.events.iter().filter_map(|(_, a)| match a {

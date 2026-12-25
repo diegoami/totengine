@@ -22,7 +22,7 @@
 //! [`WorldState::warming`]; the clean-up job and nuclear blasts change them too. The engine plays
 //! map 0 and keeps that map's counters only.
 //!
-//! Not ported: notices, view moves and redraws (reported in the results), the network messages and
+//! The clients word the notices (`totui::client::news`). Not ported: view moves and redraws, the network messages and
 //! the blast's animation.
 use crate::yields::{RADIUS_DX, RADIUS_DY};
 use crate::{City, WorldState};

@@ -10,6 +10,7 @@ pub mod desktop;
 mod editor;
 mod ending;
 mod isotrident;
+mod news;
 mod paths;
 mod scenario;
 mod science;
@@ -758,6 +759,8 @@ pub struct Client {
     /// the session's `event_serial` already taken into the queue.
     event_boxes: Vec<String>,
     event_seen: u64,
+    /// The turn's news of meltdowns and warming, waiting for its one box.
+    news: Vec<String>,
     /// The end whose screen already opened, and the turn whose warning did ([`ending`]).
     ending_seen: Option<(i16, &'static str)>,
     warning_seen: Option<i16>,
@@ -858,6 +861,7 @@ impl Client {
             event_boxes: Vec::new(),
             ending_seen: None,
             warning_seen: None,
+            news: Vec::new(),
             event_seen: 0,
             saves,
             options,
@@ -1120,6 +1124,7 @@ impl Client {
         self.notice_unread = false;
         self.event_boxes.clear();
         self.event_seen = 0;
+        self.news.clear();
         self.ending_seen = None;
         self.warning_seen = None;
     }
@@ -1163,15 +1168,27 @@ impl Client {
             self.reset_notices();
             return;
         };
-        self.sync_ending(&v);
-        self.sync_event_boxes(&v);
         let turn = v.observation.turn;
-        if v.notices.is_empty() || self.notice_turn == Some(turn) {
+        let new = !v.notices.is_empty() && self.notice_turn != Some(turn);
+        let lines = if new {
+            self.pollution_news(&v)
+        } else {
+            Vec::new()
+        };
+        self.sync_ending(&v);
+        self.open_news(&v);
+        self.sync_event_boxes(&v);
+        if !new {
             return;
         }
         self.notice_turn = Some(turn);
+        let mut told = lines.into_iter();
         for n in &v.notices {
-            let line = self.notice_text(&v, n);
+            let line = if news::is_news(n) {
+                told.next().unwrap_or_default()
+            } else {
+                self.notice_text(&v, n)
+            };
             self.notice_log.push((turn, line));
         }
         let excess = self.notice_log.len().saturating_sub(MESSAGE_LOG_CAP);
@@ -1213,6 +1230,9 @@ impl Client {
             Notice::Revolution => {
                 "Your government fell into anarchy; save to preserve this unsupported choice".into()
             }
+            // [`Client::pollution_news`] words these.
+            Notice::Pollution(_) | Notice::Meltdown(_) => String::new(),
+            Notice::WarmingFeared | Notice::Warmed => String::new(),
         }
     }
     fn refresh(&mut self) {

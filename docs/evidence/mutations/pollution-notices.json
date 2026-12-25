@@ -1,0 +1,42 @@
+[
+ [
+  "other-civs-cities",
+  "summary.pollution.into_iter().filter(|(k, _)| own(k))",
+  "summary.pollution.into_iter().filter(|(k, _)| !own(k))"
+ ],
+ [
+  "every-city",
+  "summary.pollution.into_iter().filter(|(k, _)| own(k))",
+  "summary.pollution.into_iter()"
+ ],
+ [
+  "unseen-pollution",
+  "            if done.notice {",
+  "            if done.polluted.is_some() {"
+ ],
+ [
+  "meltdown-silent",
+  "if done.meltdown.is_some_and(|m| m.notice) {",
+  "if done.meltdown.is_some_and(|m| !m.notice) {"
+ ],
+ [
+  "other-maps",
+  "summary.warming.into_iter().filter(|s| s.map == 0)",
+  "summary.warming.into_iter()"
+ ],
+ [
+  "fear-always",
+  "            if step.feared {",
+  "            if step.warmed.is_none() {"
+ ],
+ [
+  "warmed-first-only",
+  "            if step.warmed.is_some() {",
+  "            if step.warmed == Some(0) {"
+ ],
+ [
+  "swapped",
+  "                self.notices.push(Notice::WarmingFeared);",
+  "                self.notices.push(Notice::Warmed);"
+ ]
+]

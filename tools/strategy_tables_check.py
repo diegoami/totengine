@@ -283,6 +283,18 @@ def random_case(rng, part):
             if not any(not c["treaty"][k] & 8 for k in rivals):
                 room += c["expansion"] + 1
             c["records"][land] = (1000, sums[1] * (room + rng.choice((-1, 0, 0, 0, 1))) + rng.choice((1, 1, 2, 2, 3)))
+    if part == "lands" and rng.random() < 0.1:
+        # A landmass without the civ, where others at peace with it stand, and sometimes one that is not.
+        land = rng.choice([l for l in lands if 0 < l < 255] or [7])
+        t.pop(("marks", civ, land), None)
+        for k in range(8):
+            for name in ("military", "strength", "counts"):
+                t.pop((name, k, land), None)
+        for k in rng.sample([k for k in range(1, 8) if k != civ], rng.choice((1, 2))):
+            put("military", k, land, rng.choice((1, 2)))
+            put("strength", k, land, rng.choice((1, 4)))
+            c["treaty"][k] = rng.choice((4, 5, 5, 0))
+            c["human"] &= ~(1 << k)
     c["all_units"] = rng.choice((0, 7, 255))
     # What the preceding part left in the frame.
     c["frame"] = {"settlers": rng.randrange(6), "land_cities": rng.choice((0, 1, 2, 3, 9, 200)),

@@ -20,6 +20,10 @@ Part of #117 and row 2 in the [standing goal](../../codex-goal.md). This part ad
 
 **Engine policy.** The game supplies the 25-tile neighbourhood, the live stacks and the local cities to the existing refresh rules. The unit’s owner supplies the acting civilization for moves and creation. The refresh feeds the owning experimental AI table with the original call order. The existing engine owns contact, visibility and wake effects in play.
 
+## Experimental campaign golden
+
+**Engine run.** The seed-7, 70-round checkpoint keeps its authored setup, format and four fighting visits. The new city-work and sighting tables change the replay fingerprint after the opening city phases. The first changed order is on turn 51 and the final fingerprint is `862e9e53a3273bfb`, previously `1816cbdd27e895b3`. The test still compares the complete checkpoint byte for byte. The two legacy policy controls retain their existing fingerprints.
+
 ## Reproduction
 
 ```sh

@@ -14,11 +14,12 @@ Kept by the orchestrator. One row per track.
 | R | session_01DzM9LPfwHLADVgyDJBimMq (Opus) | `claude/track-r-movement-costs` | merged and registered ([PR 805](https://github.com/diegoami/totengine/pull/805)); **owner acceptance open** on both clients | 5e12dc36 | #803 (Go To's search reads stale unit bits; three computer-only refusals; v0.30.0 saves) |
 | E | session_01DzM9LQP3KV5HSsp3CYgvo7 (Opus) | `claude/track-e-wiring-design` | design merged ([PR 806](https://github.com/diegoami/totengine/pull/806), decision 0010); slices E1 to E12 not started | 63994449 | #117; owner choices in the record |
 | E1 | session_01DzM9LR7BMncyC8stcNk6oi (Opus) | `claude/track-e1-unit-ai-campaign` | merged and registered ([PR 811](https://github.com/diegoami/totengine/pull/811)); headless only | 5de5a1ea | #117: garrisons never Fortified until the strategy pass is called |
+| E1b | see below | `claude/track-e1b-strategy-call` | running | - | #117 |
 | E3 | session_01DzM9LPtfmHjyWLgVFmwpwS (Opus) | `claude/track-e3-strategy-tables` | kernel merged and registered ([PR 810](https://github.com/diegoami/totengine/pull/810)); the call is E1's | 7a6775c7 | #117 |
 | E5 | session_01DzM9LMqZvCEwqCraWLmYjf (Opus) | `claude/track-e5-strategy-missions` | kernel merged and registered ([PR 814](https://github.com/diegoami/totengine/pull/814)); the call follows E1 | 615a647d | #117 |
-| S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808)); slice 3 waits for E1 | 3cdddf2a | #799 |
+| S | session_01DzM9LQsSsSC7ZHGF4Q6Qrs (Opus) | `claude/track-s-small-defects` | slices 1 and 2 merged and registered ([PR 808](https://github.com/diegoami/totengine/pull/808)); slice 3 running | 3cdddf2a | #799 |
 | T | session_01DzM9LRL5W3EQmWW1rUyKrB (Opus) | `claude/track-t-map-crossing` | merged and registered ([PR 807](https://github.com/diegoami/totengine/pull/807)); three kernels uncalled | 88e274e6 | #22, #183: whether several maps become a milestone (owner) |
-| U | session_01DzM9LNUCKfWYKWTqqcmfCG (Opus) | `claude/track-u-pollution` | slice 1 merged and registered ([PR 812](https://github.com/diegoami/totengine/pull/812)); slice 2 (clients) after E1 | 2563c6e9 | #23 |
+| U | session_01DzM9LNUCKfWYKWTqqcmfCG (Opus) | `claude/track-u-pollution` | slice 1 merged and registered ([PR 812](https://github.com/diegoami/totengine/pull/812)); slice 2 (clients) running | 2563c6e9 | #23 |
 | 0 smoke | session_01DzM9LNvYqUPSgbdSa47Vxw | - | done: OK (fixtures restore in a child), archived | - | - |
 | A | session_01DzM9LQPyPFNRyJa2TkSsPM | `claude/track-a-release-and-followups` | merged and registered | 7c503984 | - |
 | B0 | session_01DzM9LNKiqmK8iPJqKcdNDm | `claude/track-b0-slot0-harness` | merged and registered | 40a3e94c | - |
@@ -74,3 +75,5 @@ Tracks R and S (slices 1 and 2) gate (2026-12-24): at `51984f22`, both merged, e
 Track T gate (2026-12-24): at `08562105`, every step of `make test` green in parts (945 Rust tests passed, 0 failed, 14 ignored).
 
 Track U slice 1 gate (2026-12-25): at `f8c09158`, every step of `make test` green in parts (961 Rust tests passed, 0 failed, 14 ignored), desktop suite 180 passed, `make check-browser` green. Track E3: 953 Rust tests passed at `95c8718b`.
+
+Track E1 gate (2026-12-25): at `f5fce12b`, every step of `make test` green in parts (1,006 Rust tests passed, 0 failed, 15 ignored), desktop suite 180 passed, `make check-browser` green; two campaigns of `original-units-1` (Original Rules, seeds 1 and 11) played to the date limit.

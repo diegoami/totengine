@@ -1,0 +1,98 @@
+{
+  "probe": "tools/battle_modifiers_check.py",
+  "command": "python3 tools/battle_modifiers_check.py --check",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "source": "native probe",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "battle": "0x541425 (real = 1)",
+    "strengths": "0x541425..0x541d82, shared with the odds mode but for the movement left (0x54159a)",
+    "treaties": "0x541f00..0x5424c4",
+    "difficulty": "0x5424da..0x542543",
+    "rounds": "0x543b06..0x54400a",
+    "promotion": "0x544554, 0x5445dc"
+  },
+  "contexts": 3680,
+  "counts": {
+    "plain": 120,
+    "helicopter": 120,
+    "pikemen": 120,
+    "aegis": 120,
+    "coastal": 120,
+    "sdi": 120,
+    "sam": 120,
+    "partisans": 120,
+    "dropped": 120,
+    "gunfire": 120,
+    "submarine": 120,
+    "port": 120,
+    "barbarian": 120,
+    "treaty": 200,
+    "difficulty": 120,
+    "mix-any": 300,
+    "mix-city": 420,
+    "mix-barbarian": 220,
+    "mix-air": 220,
+    "mix-sea": 160,
+    "mix-missile": 300,
+    "mix-port": 180
+  },
+  "vectors_sha256": "92d9c1b79ace739e38fab085605d0b100c72e223d28256900a672b2201eb56ad",
+  "outcomes": {
+    "attacker won": 1620,
+    "attacker lost": 2060,
+    "removal": {
+      "alone": 646,
+      "stack": 3034
+    },
+    "rounds": 67943,
+    "draws": 116146,
+    "without a round": 339,
+    "with the second roll": 61,
+    "rounds turned by it": 45,
+    "improvement named": {
+      "0": 3290,
+      "17": 114,
+      "27": 198,
+      "28": 78
+    }
+  },
+  "replaced": {
+    "0x5b11d0": "rand: its own recurrence from the seed of the context, draws counted",
+    "0x4792e5": "the plan-note clear",
+    "0x479afc": "the plan-note writer",
+    "presentation": [
+      "0x4029f0",
+      "0x40cfe0",
+      "0x40d00e",
+      "0x40d0ed",
+      "0x40d510",
+      "0x41b190",
+      "0x41f4b8",
+      "0x41f704",
+      "0x45711a",
+      "0x467c89",
+      "0x467d19",
+      "0x490851",
+      "0x4ede27",
+      "0x58fa3b",
+      "0x58fa59",
+      "0x58fa88"
+    ],
+    "messages": [
+      "0x40cf90",
+      "0x435fd0",
+      "0x436000"
+    ]
+  },
+  "not_reached": [
+    "what follows the removal of the loser",
+    "game flag 0x10 clear (the routine then stops after one round)",
+    "an attack of 0x63 or more (0x54382c: a nuclear blast)",
+    "the word 0x6031be (0 here)",
+    "obsolete wonders",
+    "other maps",
+    "a person who attacks under a treaty (0x53aede asks first)",
+    "the messages of a battle a person watches"
+  ]
+}

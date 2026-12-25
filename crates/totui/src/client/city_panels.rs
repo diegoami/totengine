@@ -55,6 +55,17 @@ impl CitySort {
     }
 }
 const ROWS: usize = 5;
+/// What a building adds to the defence of the city's units (`engine::combat`, #815), short enough to stand beside
+/// the Sell button. The original's battle gives nothing in the city of record 0 (`0x541836`, `0x5418d3`).
+fn defence_words(city: usize, improvement: u8) -> Option<&'static str> {
+    match improvement {
+        _ if city == 0 => None,
+        28 => Some("2x vs ships"),
+        27 => Some("2x vs aircraft"),
+        17 => Some("2x vs missiles"),
+        _ => None,
+    }
+}
 /// Left edge and first text row inside the floating information pane
 /// (decision 0009, #439); headings and list rows hang off these.
 fn pane() -> (f64, f64, f64, f64) {
@@ -536,6 +547,15 @@ impl Client {
                         style::TYPE_SMALL,
                         style::TEXT_DIM,
                     ));
+                    if let Some(words) = defence_words(d.index, item.id) {
+                        draws.push(text(
+                            x + 42.,
+                            y + 31.,
+                            words,
+                            style::TYPE_SMALL,
+                            style::TEXT_DIM,
+                        ));
+                    }
                 }
                 if d.improvements.is_empty() {
                     draws.push(text(

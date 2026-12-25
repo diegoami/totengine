@@ -1,0 +1,322 @@
+[
+ [
+  "coastal fortress id",
+  "const COASTAL: usize = 0x1c;",
+  "const COASTAL: usize = 0x1b;"
+ ],
+ [
+  "SAM id",
+  "const SAM: usize = 0x1b;",
+  "const SAM: usize = 0x1c;"
+ ],
+ [
+  "SDI id",
+  "const SDI: usize = 0x11;",
+  "const SDI: usize = 0x1b;"
+ ],
+ [
+  "improvements in slot 0 count",
+  "slot > 0 && self.cities[slot].has_building(n)",
+  "self.cities[slot].has_building(n)"
+ ],
+ [
+  "veteran attacker ignored",
+  "let attr = if att.veteran { ATTR_VETERAN } else { 0 } |",
+  "let attr = 0 |"
+ ],
+ [
+  "dropped bit ignored",
+  "| u16::from(att.paradropped) << 4;",
+  "| 0;"
+ ],
+ [
+  "defence without the attacker",
+  "let mut d = self.defense_of(rules, def, Some(att));",
+  "let mut d = self.defense_of(rules, def, None);"
+ ],
+ [
+  "hunter: any role",
+  "let hunted = rules.unit_role(at) == Some(3)",
+  "let hunted = true"
+ ],
+ [
+  "hunter: any domain",
+  "            && domain(dt) == DOMAIN_AIR\n            && byte(rules.unit_range(dt)) == 0;",
+  "            && byte(rules.unit_range(dt)) == 0;"
+ ],
+ [
+  "hunter: any range",
+  "            && byte(rules.unit_range(dt)) == 0;",
+  "            ;"
+ ],
+ [
+  "hunter: firepower kept",
+  "            d -= d >> 1;\n            fire.1 = 1;",
+  "            d -= d >> 1;"
+ ],
+ [
+  "pikemen flag ignored",
+  "if c.defender_flags & FLAG_PIKEMEN != 0\n",
+  "if true\n"
+ ],
+ [
+  "pikemen: any domain",
+  "        && c.attacker_domain == DOMAIN_LAND\n",
+  ""
+ ],
+ [
+  "pikemen: any allowance",
+  "        && c.attacker_allowance == 6\n",
+  ""
+ ],
+ [
+  "pikemen: allowance undamaged",
+  "attacker_allowance: self.movement_allowance(rules, at, att.owner, att.damage),",
+  "attacker_allowance: self.movement_allowance(rules, at, att.owner, 0),"
+ ],
+ [
+  "pikemen: any hit points",
+  "        && c.attacker_max_hp == 10\n",
+  ""
+ ],
+ [
+  "AEGIS ignored",
+  "d *= if one_shot { 5 } else { 3 };",
+  "d *= 1;"
+ ],
+ [
+  "AEGIS: one factor",
+  "d *= if one_shot { 5 } else { 3 };",
+  "d *= 3;"
+ ],
+ [
+  "AEGIS: any attacker",
+  "if flags(dt) & FLAG_AEGIS != 0 && by_air {",
+  "if flags(dt) & FLAG_AEGIS != 0 {"
+ ],
+ [
+  "coastal: any attacker",
+  "if domain(at) == DOMAIN_SEA && domain(dt) != DOMAIN_SEA && improved(COASTAL)",
+  "if domain(dt) != DOMAIN_SEA && improved(COASTAL)"
+ ],
+ [
+  "coastal: ships too",
+  "if domain(at) == DOMAIN_SEA && domain(dt) != DOMAIN_SEA && improved(COASTAL)",
+  "if domain(at) == DOMAIN_SEA && improved(COASTAL)"
+ ],
+ [
+  "interceptor does not end the city rules",
+  "if by_air && (flags(dt) & FLAG_CAN_ATTACK_AIR == 0 || one_shot) {",
+  "if by_air {"
+ ],
+ [
+  "a missile is intercepted",
+  "if by_air && (flags(dt) & FLAG_CAN_ATTACK_AIR == 0 || one_shot) {",
+  "if by_air && flags(dt) & FLAG_CAN_ATTACK_AIR == 0 {"
+ ],
+ [
+  "SDI: any aircraft",
+  "if improved(SDI) && one_shot && byte",
+  "if improved(SDI) && byte"
+ ],
+ [
+  "SAM ignored",
+  "            if improved(SAM) {\n                d <<= 1;",
+  "            if improved(SAM) {\n                d <<= 0;"
+ ],
+ [
+  "Partisans: factor",
+  "a <<= 3;",
+  "a <<= 2;"
+ ],
+ [
+  "Partisans: any defender",
+  "if att.type_id == crate::pillage::PARTISANS && byte(rules.unit_attack(dt)) == 0 {",
+  "if att.type_id == crate::pillage::PARTISANS {"
+ ],
+ [
+  "Partisans: any attacker",
+  "if att.type_id == crate::pillage::PARTISANS && byte(rules.unit_attack(dt)) == 0 {",
+  "if byte(rules.unit_attack(dt)) == 0 {"
+ ],
+ [
+  "firepower overrides ignored",
+  "            flags(dt),\n            self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN),",
+  "            0,\n            self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN),"
+ ],
+ [
+  "barbarian defenders full",
+  "        d = barbarian_archers(d, &land);\n",
+  ""
+ ],
+ [
+  "barbarian types: any owner",
+  "barbarian_type: (def.owner == 0).then_some(def.type_id),",
+  "barbarian_type: Some(def.type_id),"
+ ],
+ [
+  "barbarian Legion always halved",
+  "t == 4 || (t == 5 && !c.humans_know_iron_working)",
+  "t == 4 || t == 5"
+ ],
+ [
+  "Iron Working of anyone",
+  "self.is_human(c) && self.techs[usize::from(c)][39 / 8] & (1 << (39 % 8)) != 0\n            }),",
+  "self.techs[usize::from(c)][39 / 8] & (1 << (39 % 8)) != 0\n            }),"
+ ],
+ [
+  "floor of one lost",
+  "(defense / 2).max(1)",
+  "defense / 2"
+ ],
+ [
+  "first tie defends",
+  "            if r >= best {\n                best = r;\n                pick = Some(i);",
+  "            if r > best {\n                best = r;\n                pick = Some(i);"
+ ],
+ [
+  "port rule at sea",
+  "            self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN),\n        );\n        let context",
+  "            true,\n        );\n        let context"
+ ],
+ [
+  "movement left ignored",
+  "if real.is_some() {\n            // `0x54159a`",
+  "if false {\n            // `0x54159a`"
+ ],
+ [
+  "movement left: more than a move counts",
+  "a * (att.moves_left as i32).min(ONE_MOVE) / ONE_MOVE",
+  "a * (att.moves_left as i32) / ONE_MOVE"
+ ],
+ [
+  "movement scaled after the Partisans",
+  "            moves_left: 1,\n            move_unit: 1,",
+  "            moves_left: if real.is_some() { att.moves_left as i32 } else { 1 },\n            move_unit: if real.is_some() { 3 } else { 1 },"
+ ],
+ [
+  "difficulty ignored",
+  "difficulty: if att.owner == 0 || real.is_some() {",
+  "difficulty: if att.owner == 0 {"
+ ],
+ [
+  "a person's attack at the lowest level kept",
+  "attacker_human: real.is_some() && self.is_human(att.owner),",
+  "attacker_human: false,"
+ ],
+ [
+  "surprise ignored",
+  "surprise: real == Some(true),",
+  "surprise: false,"
+ ],
+ [
+  "surprise: always",
+  "surprise: real == Some(true),",
+  "surprise: real.is_some(),"
+ ],
+ [
+  "surprise after the difficulty",
+  "    if ctx.surprise {\n        a <<= 1;\n    }\n    if !ctx.attacker_barbarian {\n        if ctx.difficulty <= 1 && ctx.defender_human {\n            a >>= 1;\n        }\n        if ctx.difficulty == 0 && ctx.attacker_human {\n            a <<= 1;\n        }\n    }\n",
+  "    if !ctx.attacker_barbarian {\n        if ctx.difficulty <= 1 && ctx.defender_human {\n            a >>= 1;\n        }\n        if ctx.difficulty == 0 && ctx.attacker_human {\n            a <<= 1;\n        }\n    }\n    if ctx.surprise {\n        a <<= 1;\n    }\n"
+ ],
+ [
+  "surprise on a computer",
+  "        self.is_human(defender)\n            && (of_attacker",
+  "        true\n            && (of_attacker"
+ ],
+ [
+  "surprise: treaties do not count",
+  "(of_attacker & 6 != 0\n",
+  "(false\n"
+ ],
+ [
+  "surprise: a cease-fire does not count",
+  "of_attacker & 6 != 0",
+  "of_attacker & 4 != 0"
+ ],
+ [
+  "surprise: a peace does not count",
+  "of_attacker & 6 != 0",
+  "of_attacker & 2 != 0"
+ ],
+ [
+  "surprise: contact does not count",
+  "(of_attacker & 1 != 0 || of_defender & 0x40 != 0)",
+  "(of_defender & 0x40 != 0)"
+ ],
+ [
+  "surprise: the attacker's mark does not count",
+  "(of_attacker & 1 != 0 || of_defender & 0x40 != 0)",
+  "(of_attacker & 1 != 0)"
+ ],
+ [
+  "surprise: at war too",
+  " && of_attacker & 0x2000 == 0)",
+  ")"
+ ],
+ [
+  "surprise: the words exchanged",
+  "(self.diplomacy[a][d], self.diplomacy[d][a])",
+  "(self.diplomacy[d][a], self.diplomacy[a][d])"
+ ],
+ [
+  "second roll lost",
+  "            second_roll,\n        }\n    }\n",
+  "            second_roll: false,\n        }\n    }\n"
+ ],
+ [
+  "second roll in every battle",
+  "            second_roll,\n        }\n    }\n",
+  "            second_roll: true,\n        }\n    }\n"
+ ],
+ [
+  "rounds between unarmed sides",
+  "while armed && att.alive()",
+  "while (armed || rounds < 9) && att.alive()"
+ ],
+ [
+  "one unarmed side is enough",
+  "let armed = att.firepower != 0 || def.firepower != 0;",
+  "let armed = att.firepower != 0 && def.firepower != 0;"
+ ],
+ [
+  "defender's firepower for both",
+  "(fighter(&att, a, fire.0), fighter(&def, d, fire.1))",
+  "(fighter(&att, a, fire.1), fighter(&def, d, fire.1))"
+ ],
+ [
+  "attacker's firepower for both",
+  "(fighter(&att, a, fire.0), fighter(&def, d, fire.1))",
+  "(fighter(&att, a, fire.0), fighter(&def, d, fire.0))"
+ ],
+ [
+  "a ship shells at full power",
+  "        (fa, fd) = (1, 1);",
+  "        (fa, fd) = (fa, 1);"
+ ],
+ [
+  "a shelled land unit keeps its power",
+  "        (fa, fd) = (1, 1);",
+  "        (fa, fd) = (1, fd);"
+ ],
+ [
+  "a ship in port fires in full",
+  "        fd = 1;\n        fa <<= 1;",
+  "        fa <<= 1;"
+ ],
+ [
+  "a ship in port is not hit twice as hard",
+  "        fd = 1;\n        fa <<= 1;",
+  "        fd = 1;"
+ ],
+ [
+  "ships attack a port the same way",
+  "&& defender_on_land && attacker_domain != DOMAIN_SEA",
+  "&& defender_on_land"
+ ],
+ [
+  "attack: the odds instead",
+  "} = self.strengths(rules, &att, &def, (x, y), Some(surprise));",
+  "} = self.strengths(rules, &att, &def, (x, y), None);"
+ ]
+]

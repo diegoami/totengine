@@ -297,7 +297,7 @@ On wide windows the messages join as their own column:
 - **P** (Orders > Paradrop) drops a paratrooper that has not moved this turn
   and stands in a city or on an airbase: click an empty land tile (or one
   holding only your units) within the Rules' paradrop range, and it lands
-  there with its turn spent; **Esc** cancels. Landing on an empty enemy
+  there and keeps its moves, so it can still attack; **Esc** cancels. Landing on an empty enemy
   city takes it. The game explains a refusal: the unit has moved, it is
   not in a city or on an airbase, the target is ocean or out of range. A
   drop onto a city of a civ you hold a treaty with first asks whether to
@@ -354,6 +354,17 @@ On wide windows the messages join as their own column:
   it spends away from a city, but never its last hit point.
 - As in the original, a unit beaten outside a city, fortress or airbase
   takes every unit on its square with it.
+- **What changes a battle**, as in the original:
+  - A **paratrooper** that attacks in the turn of its drop attacks with half
+    more strength.
+  - **Partisans** attack a unit that has no attack of its own (a Settler, a
+    Caravan, a Diplomat) with eight times their strength.
+  - A ship with the AEGIS ability (the **AEGIS Cruiser**) defends three times
+    as well against aircraft, five times against missiles.
+  - A **Fighter** halves the defence of a **Helicopter** it attacks, and the
+    Helicopter hits back with firepower 1.
+  - Buildings help the units inside their city: see
+    [Buildings that defend a city](#buildings-that-defend-a-city).
 - **Shift+D** disbands the active unit after asking *Really disband …?*. In
   a city, half the unit's cost goes into the city's production box.
 - Fortified and sleeping units no longer come up for orders. Choosing one
@@ -397,6 +408,27 @@ On wide windows the messages join as their own column:
   route adds before corruption. A food route costs the city one food.
 
 ![ToTEngine today — the city window: floating stone panels over the map, with city resources top left, build at the left, the radius map in the middle, the title and information pane at the right, food storage bottom right and the citizen strip along the bottom](manual/screenshots/city-window.png)
+
+#### Buildings that defend a city
+
+Each of these doubles the defence of the city's units, on top of everything
+else, for one kind of attacker:
+
+| Building | Doubles the defence against | But not |
+| --- | --- | --- |
+| **Coastal Fortress** | ships | for a ship that defends the city |
+| **SAM Missile Battery** | aircraft and missiles | when a Fighter defends against an aircraft: it takes off instead, which has its own bonus |
+| **SDI Defense** | missiles such as the Cruise Missile | against other aircraft |
+
+A missile that meets both SAM Missile Battery and SDI Defense faces four times
+the defence. SDI Defense also turns back a nuclear missile that strikes within
+three squares of its city. The **Improvements** list of the
+city window says the same in short: *2x vs ships*, *2x vs aircraft*, *2x vs
+missiles*.
+
+One oddity comes from the original and is kept: **the first city on the game's
+list**, usually the first one founded, gets nothing from these three buildings
+in a battle. There the city window leaves the words out.
 
 ### Pollution and global warming
 
@@ -522,6 +554,8 @@ missing or partial:
 - Some unit orders (automated settlers) and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
+- The blast of a nuclear missile that attacks units: it fights an ordinary
+  battle there, and explodes only in an undefended city.
 - Native victory handling; the original AI's plans for opponents.
 
 A required but unsupported phase stops with a clear message and can

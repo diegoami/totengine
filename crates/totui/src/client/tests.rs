@@ -9428,6 +9428,63 @@ fn a_spy_steals_the_technology_it_picks_from_the_list() {
     }
 }
 
+/// The improvements list says what Coastal Fortress, SAM Missile Battery and SDI Defense do in a battle (#815),
+/// beside the Sell button, and says nothing in the city of record 0, where the original's battle ignores them.
+#[test]
+fn the_improvements_list_says_what_a_defensive_building_does() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let human = c.view().unwrap().observation.civ;
+    let mut second = 0;
+    c.loaded
+        .as_mut()
+        .unwrap()
+        .session
+        .edit_world_for_tests(|w, _| {
+            let first = w.cities.iter().position(|k| k.city_id != 0).unwrap();
+            assert_eq!(first, 0, "the first city founded has record 0");
+            for id in [17usize, 27, 28] {
+                w.cities[0].buildings[id >> 3] |= 1 << (id & 7);
+            }
+            let mut other = w.cities[0].clone();
+            other.city_id = w.cities.iter().map(|k| k.city_id).max().unwrap() + 1;
+            (other.x, other.owner) = (other.x + 4, u16::from(human));
+            w.cities.push(other);
+            second = w.cities.len() - 1;
+        });
+    c.refresh();
+    let said = |c: &Client| -> Vec<String> {
+        texts_of(c)
+            .into_iter()
+            .filter(|t| t.starts_with("2x vs "))
+            .collect()
+    };
+    c.city_panel = CityPanel::Improvements;
+    assert!(texts_of(&c).iter().any(|t| t.starts_with("Upkeep: ")));
+    assert!(said(&c).is_empty(), "{:?}", said(&c));
+    let view = c.view().unwrap();
+    let info = view.city_info.iter().find(|d| d.index == second).unwrap();
+    c.city = Some(Entity {
+        slot: second,
+        id: info.city_id,
+    });
+    let mut words = said(&c);
+    words.sort();
+    assert_eq!(words, ["2x vs aircraft", "2x vs missiles", "2x vs ships"]);
+    // Nothing runs under a Sell button, which starts 74 pixels from the pane's right edge.
+    let (x, _, w, _) = super::city::INFO_PANE;
+    for d in c.frame().draws {
+        if let Draw::Text { x: at, text, .. } = d {
+            if text.starts_with("2x vs ") {
+                assert!(at + text.len() as f64 * 7. <= x + w - 74., "{text} at {at}");
+            }
+        }
+    }
+}
+
 #[test]
 fn a_spy_sabotages_the_improvement_it_picks_from_the_list() {
     let f = Fixture::new();

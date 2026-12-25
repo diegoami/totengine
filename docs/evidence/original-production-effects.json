@@ -1,0 +1,124 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_effects_check.py --check docs/evidence",
+  "contexts": {
+    "ring": 512,
+    "post_defence": 1024
+  },
+  "outcomes": {
+    "post-airlift": 850,
+    "post-multiple-draws": 429,
+    "post-no-attack": 42,
+    "post-sale": 664,
+    "post-shot-down": 311,
+    "post-sold-all": 24,
+    "post-survived-attack": 497,
+    "post-transporter-scanned": 127,
+    "ring-gift": 229,
+    "ring-irrigation-and-road": 197,
+    "ring-irrigation-only": 32
+  },
+  "branch_ways": {
+    "47e704..47eb86": [
+      42,
+      44
+    ],
+    "47fc61..47fe19": [
+      18,
+      18
+    ],
+    "47fe19..480561": [
+      66,
+      68
+    ],
+    "480561..480c63": [
+      15,
+      64
+    ]
+  },
+  "uncovered_branch_ways": {
+    "47e704..47eb86": [
+      "47e93f->47e979",
+      "47e95c->47e979"
+    ],
+    "47fc61..47fe19": [],
+    "47fe19..480561": [
+      "47fee0->47fee6",
+      "4802d6->4802dc"
+    ],
+    "480561..480c63": [
+      "480628->480633",
+      "480651->480657",
+      "480651->48065c",
+      "480665->48066b",
+      "480665->480670",
+      "480683->480689",
+      "480683->48068e",
+      "4806a6->4806ac",
+      "4806a6->4806b1",
+      "480711->480717",
+      "480711->48071c",
+      "480723->480729",
+      "480723->480748",
+      "48073d->480743",
+      "48073d->480748",
+      "4807e1->4807e7",
+      "4807e1->4807ec",
+      "48080d->480813",
+      "48080d->480846",
+      "480836->48083c",
+      "480836->480841",
+      "48084d->480853",
+      "48084d->480858",
+      "480925->48092b",
+      "480925->480bdc",
+      "48093c->480942",
+      "48093c->480947",
+      "48096f->480975",
+      "48096f->4809a6",
+      "4809a0->4809a6",
+      "4809a0->4809ab",
+      "4809cb->4809d1",
+      "4809cb->4809d6",
+      "4809f7->4809fd",
+      "4809f7->480a02",
+      "480a31->480a37",
+      "480a31->480a3c",
+      "480a64->480a6a",
+      "480a64->480af0",
+      "480ae0->480ae6",
+      "480ae0->480aeb",
+      "480b6c->480b72",
+      "480b6c->480b77",
+      "480ba6->480bac",
+      "480ba6->480bd1",
+      "480be3->480be9",
+      "480be3->480c1d",
+      "480c24->480c2a",
+      "480c24->480c59"
+    ]
+  },
+  "writes_outside_stack": [
+    "airlift: 5dd1c8 (width 1)",
+    "airlift: 5dd53c (width 4)",
+    "airlift: 5e46a8 (width 1)",
+    "airlift: 65be20 (width 4)",
+    "airlift: 65be38 (width 4)",
+    "airlift: 65be3c (width 4)",
+    "airlift: 65be44 (width 4)",
+    "airlift: 6673f4 (width 4)",
+    "airlift: city records (width 4)",
+    "airlift: civilization records (width 2)",
+    "airlift: map tiles (width 1)",
+    "airlift: unit records (width 1)",
+    "airlift: unit records (width 2)",
+    "airlift: unit records (width 4)",
+    "ring: 5e6f70 (width 4)",
+    "ring: map tiles (width 1)",
+    "sales: city records (width 1)",
+    "sales: civilization records (width 4)"
+  ],
+  "vectors_sha256": "37c38fa3fe09a8bcd4ec50a98341e2f1be4ddfcaec69d93b11ddd000f84a51c6",
+  "boundary": "Author-created single-map worlds with original recalculation and optional seam controls. Both production segments run their original callees, including the gameplay RNG. Notice calls are recorded without a window. Detached original accessor answers are replay inputs."
+}

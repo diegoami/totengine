@@ -1,0 +1,202 @@
+[
+ [
+  "the route search sees no civ",
+  "civ: (self.units[unit].orders & ONE_STEP == 0).then_some(civ)",
+  "civ: None"
+ ],
+ [
+  "the finder forgets the last step",
+  "last_direction: (last < 8).then_some(last)",
+  "last_direction: None"
+ ],
+ [
+  "no road is a road",
+  "if found.direction < 0 {",
+  "if found.direction < -1 {"
+ ],
+ [
+  "giving up keeps the movement",
+  "            if found.spend_movement {\n                self.units[unit].moves_left = 0;\n            }\n",
+  ""
+ ],
+ [
+  "an attack with any movement",
+  "const ATTACK_MOVE: u32 = 2;",
+  "const ATTACK_MOVE: u32 = 0;"
+ ],
+ [
+  "an empty rival city is entered as open ground",
+  "Some(city) if rival.is_none() => Order::OccupyCity { unit, city }",
+  "Some(city) if rival.is_none() && city > 9999 => Order::OccupyCity { unit, city }"
+ ],
+ [
+  "refusals are not counted in the unit",
+  "        memory.wait += 1;\n",
+  ""
+ ],
+ [
+  "patience of nineteen",
+  "const PATIENCE: u8 = 0x14;",
+  "const PATIENCE: u8 = 0x13;"
+ ],
+ [
+  "patience of twenty-one",
+  "const PATIENCE: u8 = 0x14;",
+  "const PATIENCE: u8 = 0x15;"
+ ],
+ [
+  "the counter is not reset",
+  "            memory.wait = 0;\n        }\n        let orders",
+  "        }\n        let orders"
+ ],
+ [
+  "the twentieth refusal keeps the movement",
+  "        self.units[unit].orders = orders;\n        if spent {\n            self.units[unit].moves_left = 0;\n        }\n",
+  "        self.units[unit].orders = orders;\n"
+ ],
+ [
+  "a refusal keeps the orders",
+  "        self.units[unit].orders = orders;\n        if spent",
+  "        if spent"
+ ],
+ [
+  "the step is not remembered",
+  "                memory.step = direction;\n",
+  ""
+ ],
+ [
+  "a failed roll is remembered as a step",
+  "OrderResult::MovementExhausted => self.memory_mut(unit).flags &= !FORTIFY,",
+  "OrderResult::MovementExhausted => self.memory_mut(unit).step = direction,"
+ ],
+ [
+  "straight back: any direction",
+  ".step ^ 4 == direction",
+  ".step ^ 4 != 9"
+ ],
+ [
+  "straight back: the same direction",
+  ".step ^ 4 == direction",
+  ".step == direction"
+ ],
+ [
+  "straight back: unmoved too",
+  "            && spent != 0\n",
+  ""
+ ],
+ [
+  "straight back: aircraft too",
+  "            && rules.unit_domain(t) != Some(1)\n",
+  ""
+ ],
+ [
+  "straight back: any stack",
+  "            && self.stack_sum(rules, unit as i32, 2) <= 2;",
+  "            ;"
+ ],
+ [
+  "crowd: one mate",
+  "let crowd = mates >= 2",
+  "let crowd = mates >= 9"
+ ],
+ [
+  "crowd: in a city too",
+  "            && open\n",
+  ""
+ ],
+ [
+  "crowd: three with movement left",
+  "        } else {\n            4\n        };",
+  "        } else {\n            3\n        };"
+ ],
+ [
+  "crowd: five with movement left",
+  "        } else {\n            4\n        };",
+  "        } else {\n            5\n        };"
+ ],
+ [
+  "crowd: three with none left",
+  "            2\n        } else {",
+  "            3\n        } else {"
+ ],
+ [
+  "crowd: one with none left, or two",
+  "if !straight_back && mates < room {",
+  "if !straight_back && mates <= room {"
+ ],
+ [
+  "the roll's draws are lost",
+  "        self.combat_rng = tried.combat_rng;\n",
+  ""
+ ],
+ [
+  "the refused unit keeps its movement",
+  "(u.moves_left, u.moved) = (0, true);",
+  "u.moved = true;"
+ ],
+ [
+  "a step that fails anyway is refused",
+  "        if !tried.step_unit(rules, unit, to.0, to.1).moved {\n            return false;\n        }\n",
+  "        tried.step_unit(rules, unit, to.0, to.1);\n"
+ ],
+ [
+  "arriving keeps the orders",
+  "        self.units[unit].orders = NONE;\n        let memory",
+  "        let memory"
+ ],
+ [
+  "arriving is not marked",
+  "        memory.flags |= ARRIVED;\n",
+  ""
+ ],
+ [
+  "the mark is never cleared",
+  "        self.memory_mut(unit).flags &= !ARRIVED;\n",
+  ""
+ ],
+ [
+  "a single step arrives too",
+  "orders & ONE_STEP != 0 || u.goto",
+  "u.goto"
+ ],
+ [
+  "tired after nine",
+  "const TIRED: u8 = 10;",
+  "const TIRED: u8 = 9;"
+ ],
+ [
+  "tired after eleven",
+  "const TIRED: u8 = 10;",
+  "const TIRED: u8 = 11;"
+ ],
+ [
+  "a tired unit beside a rival rests too",
+  "            || tired\n                && !self\n                    .asking_live_units(|w| w.neighbour_foreign(at, usize::from(civ)))\n                    .0\n",
+  "            || tired\n"
+ ],
+ [
+  "a won attack keeps its orders",
+  "                self.memory_mut(unit).flags &= !FORTIFY;\n                self.turned_back(unit);\n",
+  "                self.memory_mut(unit).flags &= !FORTIFY;\n"
+ ],
+ [
+  "an attack keeps the fortify mark",
+  "                self.memory_mut(unit).flags &= !FORTIFY;\n                self.turned_back(unit);\n",
+  "                self.turned_back(unit);\n"
+ ],
+ [
+  "a step keeps the fortify mark",
+  "                memory.flags &= !FORTIFY;\n                memory.step",
+  "                memory.step"
+ ],
+ [
+  "barbarians count as a war's enemy",
+  "        fought && rival.is_some_and(|o| o != 0)\n    }\n\n    /// After a step",
+  "        fought\n    }\n\n    /// After a step"
+ ],
+ [
+  "an attack is not told",
+  "        fought && rival.is_some_and(|o| o != 0)\n    }\n\n    /// After a step",
+  "        false\n    }\n\n    /// After a step"
+ ]
+]

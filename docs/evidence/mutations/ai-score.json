@@ -1,18 +1,18 @@
 [
  [
   "draw clamp low",
-  "value.clamp(lo, hi)",
-  "value.clamp(lo, hi + 1)"
+  "rand(lo, hi)\n        };",
+  "rand(lo, hi + 1)\n        };"
  ],
  [
   "draw clamp dropped",
-  "            value.clamp(lo, hi)\n",
-  "            value\n"
+  "rand(lo, hi)\n        };",
+  "rand(i32::MIN, i32::MAX)\n        };"
  ],
  [
   "draw index",
-  "out.draws.len() % inp.rand.len().max(1)",
-  "(out.draws.len() + 1) % inp.rand.len().max(1)"
+  "rand(lo, hi)\n        };",
+  "rand(lo, hi);\n            rand(lo, hi)\n        };"
  ],
  [
   "draw uncounted",

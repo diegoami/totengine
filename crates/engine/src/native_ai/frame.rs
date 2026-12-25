@@ -1,0 +1,220 @@
+//! What the unit AI's kernels read of the world, under the original's names, and who answers for its
+//! callees: the tile bits shown for a decision, the type and terrain bytes, the [`Answers`].
+
+use crate::ai_ferry::compose::{Callees, ComposeInputs};
+use crate::ai_ferry::strike::{Defender, StrikeCallees, StrikeType};
+use crate::ai_ferry::AiSlot;
+use crate::combat::ATTR_VETERAN;
+use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
+use crate::rng::{GameRng, OrigRng};
+use crate::WorldState;
+use std::cell::Cell;
+use std::collections::BTreeMap;
+use tot_kit::Rules;
+
+/// The tile's unit bit (byte `+1`).
+const UNITS_HERE: u8 = 1;
+
+/// The rules' bytes the kernels take as tables; the same for every unit of a visit.
+pub(super) struct Bytes {
+    pub types: BTreeMap<u8, StrikeType>,
+    pub holds: BTreeMap<u8, i32>,
+    /// `0x5d11f0`, `0x5d11f1` and `0x5d11f2` of the terrains.
+    pub terrain: [[i8; 16]; 3],
+    /// The active map's landing row `0x66f8c6`: -2 for the ocean only, the engine's policy
+    /// ([`crate::site::SiteMap::from_world`]).
+    pub landing: [i8; 16],
+}
+
+impl Bytes {
+    pub fn of(rules: &Rules) -> Self {
+        let byte = |v: Option<u32>| i32::from(v.unwrap_or(0) as u8 as i8);
+        let mut out = Bytes {
+            types: BTreeMap::new(),
+            holds: BTreeMap::new(),
+            terrain: [[0; 16]; 3],
+            landing: [0; 16],
+        };
+        for t in 0..rules.unit_names().len().min(256) {
+            out.types.insert(
+                t as u8,
+                StrikeType {
+                    attack: byte(rules.unit_attack(t)),
+                    defense: byte(rules.unit_defense(t)),
+                    // The strike block divides by it; a type that costs nothing counts as 1.
+                    cost: byte(rules.unit_cost(t)).max(1),
+                    flags: rules.unit_flags(t).unwrap_or(0) as u8,
+                    fuel: byte(rules.unit_range(t)),
+                    domain: i32::from(rules.unit_domain(t).unwrap_or(0) as i8),
+                },
+            );
+            out.holds.insert(t as u8, byte(rules.unit_hold(t)));
+        }
+        for t in 0..=usize::from(OCEAN_TERRAIN) {
+            out.terrain[0][t] = rules.terrain_move_cost(t).unwrap_or(0) as i8;
+            out.terrain[1][t] = rules.terrain_defense(t).unwrap_or(0) as i8;
+            out.terrain[2][t] = rules.terrain_yield(t, 0).unwrap_or(0) as i8;
+        }
+        out.landing[usize::from(OCEAN_TERRAIN)] = -2;
+        out
+    }
+}
+
+impl WorldState {
+    /// Run `ask` with every tile's unit bit telling the truth, then put the stored bits back.
+    ///
+    /// The kernels, the route search and the go-home routine read that bit (`0x57054f`), and ordinary
+    /// moves do not keep it. Correcting it for good would change every fingerprint, and changing the
+    /// readers would change people's Go To; so the live units answer for the length of one question.
+    /// Nothing that acts on the world runs inside.
+    pub(super) fn asking_live_units<T>(&mut self, ask: impl FnOnce(&mut Self) -> T) -> T {
+        let kept = self.map.improvements.clone();
+        for bits in &mut self.map.improvements {
+            *bits &= !UNITS_HERE;
+        }
+        for u in self.units.iter().filter(|u| u.id != 0) {
+            if let Some(tile) = self.map.stored_index(u.x, u.y) {
+                self.map.improvements[tile] |= UNITS_HERE;
+            }
+        }
+        let answer = ask(self);
+        for (bits, kept) in self.map.improvements.iter_mut().zip(kept) {
+            *bits = *bits & !UNITS_HERE | kept & UNITS_HERE;
+        }
+        answer
+    }
+
+    /// Byte `+0x0b` of a unit: the civs that have noticed it. Engine policy: those whose units or
+    /// cities see its tile now, by the engine's sight rule.
+    pub(super) fn noticed_by(&self, unit: usize) -> u8 {
+        let u = &self.units[unit];
+        (1..8u8)
+            .filter(|&civ| civ != u.owner && self.sees_now(civ, u.x, u.y))
+            .fold(0, |mask, civ| mask | 1 << civ)
+    }
+
+    /// The whole movement allowance `0x568da2` and the spent movement `+0x0a`, in thirds.
+    pub(super) fn movement_spent(&self, rules: &Rules, unit: usize) -> (u8, u8) {
+        let u = &self.units[unit];
+        let whole = self.movement_allowance(rules, usize::from(u.type_id), u.owner, u.damage);
+        let byte = |v: u32| v.min(255) as u8;
+        (byte(whole), byte(whole.saturating_sub(u.moves_left)))
+    }
+
+    /// The tables of the composed blocks for `unit` of `me` on `landmass`.
+    pub(super) fn compose_inputs(
+        &self,
+        rules: &Rules,
+        bytes: &Bytes,
+        unit: usize,
+        landmass: usize,
+        pair: [i8; 8],
+    ) -> ComposeInputs {
+        let u = &self.units[unit];
+        let (me, t) = (usize::from(u.owner) & 7, usize::from(u.type_id));
+        ComposeInputs {
+            terrain_bytes: bytes.terrain,
+            landing: bytes.landing,
+            // Read for role 0x15, a settler, only.
+            work: Vec::new(),
+            types: bytes.types.clone(),
+            holds: bytes.holds.clone(),
+            reputation: self.ai_state.reputation,
+            pair,
+            // `0x60765b` is the mask of the humans, `0x607658` the difficulty and `0x5f68bd` the
+            // government; the kernels name them after what their replays knew.
+            present: self.human_mask,
+            b658: self.difficulty,
+            counts: std::array::from_fn(|c| self.ai_state.city_landmasses[c][landmass]),
+            civ_byte: self.governments,
+            limit: self.map.landmass_values.get(landmass).copied().unwrap_or(0),
+            mark: self.ai_state.landmass_flags[me][landmass],
+            game_word: self.research_settings.flags,
+            option_word: self.ai_state.scenario_flags.unwrap_or(0),
+            rules_word: self.game_flags,
+            // No network game, and the word its games use.
+            b652: 0,
+            w31bc: 0,
+            // Read for ships only.
+            water: 0,
+            move_unit: 3,
+            moves: u.moves_left as i32,
+            allowance: self.movement_spent(rules, unit).0,
+            domain: rules.unit_domain(t).unwrap_or(0) as i8,
+            role_byte: rules.unit_role(t).unwrap_or(0) as i8,
+        }
+    }
+}
+
+/// The engine's answers to the kernels: draws from the block's generator, everything else from the
+/// world.
+pub(super) struct Answers<'a> {
+    pub rng: &'a mut OrigRng,
+    pub ai_notes: &'a [AiSlot],
+    /// A local read before any write; the run's result is then thrown away.
+    pub missing: Cell<Option<u32>>,
+    /// Plan notes the odds routine wrote for a defender's civ ([`crate::combat::AttackOdds`]).
+    pub submarine_notes: Vec<(u8, (i32, i32))>,
+}
+
+impl StrikeCallees for Answers<'_> {
+    fn rand(&mut self, low: i32, high: i32) -> i32 {
+        self.rng.next_between(low, high)
+    }
+
+    fn defender(&mut self, world: &WorldState, rules: &Rules, head: i32, unit: usize) -> Defender {
+        let none = Defender {
+            slot: -1,
+            hp_a: 0,
+            hp_b: 0,
+            flags: 0,
+            orders: 0,
+        };
+        let Some(h) = usize::try_from(head).ok().and_then(|h| world.units.get(h)) else {
+            return none;
+        };
+        let Some(slot) = world.defender_against(rules, unit, (h.x, h.y)) else {
+            return none;
+        };
+        let d = &world.units[slot];
+        let whole = rules.unit_hits(usize::from(d.type_id)).unwrap_or(1) as i32 * 10;
+        Defender {
+            slot: slot as i32,
+            hp_a: whole,
+            hp_b: (whole - i32::from(d.damage)).max(0),
+            // The block reads the veteran bit alone.
+            flags: if d.veteran { ATTR_VETERAN } else { 0 },
+            orders: d.orders,
+        }
+    }
+
+    fn odds(&mut self, world: &WorldState, rules: &Rules, unit: usize, direction: i32) -> i32 {
+        let u = &world.units[unit];
+        let (dx, dy) = NEIGHBOURS[direction as usize & 7];
+        let Some(to) = world.offset_tile(u.x, u.y, dx, dy) else {
+            return 0;
+        };
+        // The defender was chosen just before, so there is one.
+        let Some(odds) = world.attack_odds(rules, unit, to) else {
+            return 0;
+        };
+        if let Some(d) = odds.defender.filter(|_| odds.submarine_note) {
+            let at = (i32::from(to.0), i32::from(to.1));
+            self.submarine_notes.push((world.units[d].owner, at));
+        }
+        odds.value
+    }
+
+    fn note(&mut self, civ: i32, (x, y): (i32, i32), map: i32) -> i32 {
+        WorldState::ai_slot_value(civ, x, y, map, 0, self.ai_notes)
+    }
+}
+
+impl Callees for Answers<'_> {
+    fn missing(&self, off: u32) -> i32 {
+        if self.missing.get().is_none() {
+            self.missing.set(Some(off));
+        }
+        0
+    }
+}

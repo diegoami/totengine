@@ -941,7 +941,7 @@ struct SaveReplayArgs {
 struct CampaignArgs {
     /// Path to a Rules.txt (required, also with `resume_checkpoint`).
     rules: String,
-    /// "ai-v1" or "builtin-1" (default).
+    /// "ai-v1", "builtin-1" (default) or the experimental "original-units-1".
     #[serde(default)]
     policy: Option<String>,
     #[serde(default = "default_campaign_turns")]
@@ -1125,8 +1125,13 @@ struct AgentStartArgs {
 
 /// The opponents' policy for an agent game (#261).
 fn agent_opponents(id: Option<&str>) -> std::result::Result<engine::campaign::AiPolicy, String> {
-    engine::campaign::AiPolicy::parse(id.unwrap_or("builtin-1"))
-        .map_err(|e| format!("opponents: {e}"))
+    let policy = engine::campaign::AiPolicy::parse(id.unwrap_or("builtin-1"))
+        .map_err(|e| format!("opponents: {e}"))?;
+    if policy == engine::campaign::AiPolicy::OriginalUnits1 {
+        // Not offered to players yet (decision 0010, slice E11).
+        return Err("opponents: original-units-1 plays headless campaigns only".into());
+    }
+    Ok(policy)
 }
 
 #[derive(Deserialize)]
@@ -1327,7 +1332,7 @@ fn tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "rules": path_prop(),
-                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1"], "default": "builtin-1"},
+                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
                     "turns": {"type": "integer", "minimum": 0, "default": 100},
                     "seed": {"type": "integer", "minimum": 0},
                     "width": {"type": "integer", "minimum": 20, "maximum": 65535},
@@ -1351,7 +1356,7 @@ fn tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "rules": path_prop(),
-                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1"], "default": "builtin-1"},
+                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
                     "turns": {"type": "integer", "minimum": 0, "default": 100},
                     "seed": {"type": "integer", "minimum": 0},
                     "width": {"type": "integer", "minimum": 20, "maximum": 65535},
@@ -1411,7 +1416,7 @@ fn tools() -> Vec<Value> {
                 "type": "object",
                 "properties": {
                     "rules": path_prop(),
-                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1"], "default": "builtin-1"},
+                    "policy": {"type": "string", "enum": ["ai-v1", "builtin-1", "original-units-1"], "default": "builtin-1", "description": "original-units-1 is experimental"},
                     "seed": {"type": "integer", "minimum": 0},
                     "width": {"type": "integer", "minimum": 20, "maximum": 65535},
                     "height": {"type": "integer", "minimum": 20, "maximum": 65535},
@@ -2116,6 +2121,24 @@ mod tests {
             .iter()
             .map(|b| b["text"].as_str().unwrap().to_string())
             .collect()
+    }
+
+    /// `original-units-1` is a choice for headless campaigns, not for an agent's opponents.
+    #[test]
+    fn the_original_unit_ai_plays_campaigns_but_no_agent() {
+        let (dir, rules) = builtin_rules_root("original-units");
+        let s = Server::new(vec![std::fs::canonicalize(&dir).unwrap()]);
+        let args = json!({"rules": rules, "seed": 5, "width": 40, "height": 30, "turns": 6,
+                          "policy": "original-units-1", "include_checkpoint": true});
+        let out = texts(&call(&s, "campaign_run", args));
+        assert!(out[1].contains("\npolicy original-units-1\n"), "{}", out[1]);
+        let agent = json!({"rules": rules, "agent": "t", "opponents": "original-units-1"});
+        let refused = call(&s, "agent_start", agent);
+        assert!(
+            error_text(&refused).contains("headless campaigns only"),
+            "{refused}"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

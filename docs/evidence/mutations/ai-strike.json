@@ -31,18 +31,18 @@
  ],
  [
   "draw clamp low",
-  "lo.max(hi.min(value))",
-  "hi.min(value)"
+  "ask.rand(lo, hi)",
+  "ask.rand(i32::MIN, hi)"
  ],
  [
   "draw clamp high",
-  "lo.max(hi.min(value))",
-  "lo.max(value)"
+  "ask.rand(lo, hi)",
+  "ask.rand(lo, i32::MAX)"
  ],
  [
   "draw index",
-  "let n = out.calls.iter().filter(|c| c.starts_with(\"rand:\")).count();",
-  "let n = 0;"
+  "ask.rand(lo, hi)",
+  "ask.rand(lo, hi);\n            ask.rand(lo, hi)"
  ],
  [
   "def call",
@@ -166,13 +166,13 @@
  ],
  [
   "role 7 draw",
-  "if draw(0, theirs - mine, &mut out) == 0 {",
-  "if draw(0, theirs - mine, &mut out) != 0 {"
+  "if draw(0, theirs - mine, &mut out, ask) == 0 {",
+  "if draw(0, theirs - mine, &mut out, ask) != 0 {"
  ],
  [
   "role 7 draw range",
-  "if draw(0, theirs - mine, &mut out) == 0 {",
-  "if draw(0, theirs + mine, &mut out) == 0 {"
+  "if draw(0, theirs - mine, &mut out, ask) == 0 {",
+  "if draw(0, theirs + mine, &mut out, ask) == 0 {"
  ],
  [
   "odds call",
@@ -311,33 +311,33 @@
  ],
  [
   "note test",
-  "                if inp.note != 0 {\n                    v <<= 1;",
-  "                if inp.note == 0 {\n                    v <<= 1;"
+  "                if ask.note(civ, (i32::from(u.x), i32::from(u.y)), inp.f10c) != 0 {\n                    v <<= 1;",
+  "                if ask.note(civ, (i32::from(u.x), i32::from(u.y)), inp.f10c) == 0 {\n                    v <<= 1;"
  ],
  [
   "scenario bit",
-  "if inp.game_word & 0x10 != 0 && !(inp.hp_a / 3 < inp.hp_b) {",
-  "if inp.game_word & 0x20 != 0 && !(inp.hp_a / 3 < inp.hp_b) {"
+  "if inp.game_word & 0x10 != 0 && !(chosen.hp_a / 3 < chosen.hp_b) {",
+  "if inp.game_word & 0x20 != 0 && !(chosen.hp_a / 3 < chosen.hp_b) {"
  ],
  [
   "scenario hp",
-  "if inp.game_word & 0x10 != 0 && !(inp.hp_a / 3 < inp.hp_b) {",
-  "if inp.game_word & 0x10 != 0 && !(inp.hp_a / 3 <= inp.hp_b) {"
+  "if inp.game_word & 0x10 != 0 && !(chosen.hp_a / 3 < chosen.hp_b) {",
+  "if inp.game_word & 0x10 != 0 && !(chosen.hp_a / 3 <= chosen.hp_b) {"
  ],
  [
   "scenario hp divisor",
-  "if inp.game_word & 0x10 != 0 && !(inp.hp_a / 3 < inp.hp_b) {",
-  "if inp.game_word & 0x10 != 0 && !(inp.hp_a / 2 < inp.hp_b) {"
+  "if inp.game_word & 0x10 != 0 && !(chosen.hp_a / 3 < chosen.hp_b) {",
+  "if inp.game_word & 0x10 != 0 && !(chosen.hp_a / 2 < chosen.hp_b) {"
  ],
  [
   "scenario hp inverted",
-  "if inp.game_word & 0x10 != 0 && !(inp.hp_a / 3 < inp.hp_b) {",
-  "if inp.game_word & 0x10 != 0 && (inp.hp_a / 3 < inp.hp_b) {"
+  "if inp.game_word & 0x10 != 0 && !(chosen.hp_a / 3 < chosen.hp_b) {",
+  "if inp.game_word & 0x10 != 0 && (chosen.hp_a / 3 < chosen.hp_b) {"
  ],
  [
   "scenario dropped",
-  "if inp.game_word & 0x10 != 0 && !(inp.hp_a / 3 < inp.hp_b) {",
-  "if !(inp.hp_a / 3 < inp.hp_b) {"
+  "if inp.game_word & 0x10 != 0 && !(chosen.hp_a / 3 < chosen.hp_b) {",
+  "if !(chosen.hp_a / 3 < chosen.hp_b) {"
  ],
  [
   "flag 8",
@@ -456,18 +456,18 @@
  ],
  [
   "miss flags",
-  "if inp.def_flags & 0x2000 == 0 && inp.def_orders != 2 {",
-  "if inp.def_flags & 0x2000 == 0 || inp.def_orders != 2 {"
+  "if chosen.flags & 0x2000 == 0 && chosen.orders != 2 {",
+  "if chosen.flags & 0x2000 == 0 || chosen.orders != 2 {"
  ],
  [
   "miss flags bit",
-  "if inp.def_flags & 0x2000 == 0 && inp.def_orders != 2 {",
-  "if inp.def_flags & 0x1000 == 0 && inp.def_orders != 2 {"
+  "if chosen.flags & 0x2000 == 0 && chosen.orders != 2 {",
+  "if chosen.flags & 0x1000 == 0 && chosen.orders != 2 {"
  ],
  [
   "miss orders",
-  "if inp.def_flags & 0x2000 == 0 && inp.def_orders != 2 {",
-  "if inp.def_flags & 0x2000 == 0 && inp.def_orders != 3 {"
+  "if chosen.flags & 0x2000 == 0 && chosen.orders != 2 {",
+  "if chosen.flags & 0x2000 == 0 && chosen.orders != 3 {"
  ],
  [
   "miss terrain",
@@ -501,13 +501,13 @@
  ],
  [
   "miss draw range",
-  "if draw(0, 3, &mut out) != 0 {",
-  "if draw(0, 2, &mut out) != 0 {"
+  "if draw(0, 3, &mut out, ask) != 0 {",
+  "if draw(0, 2, &mut out, ask) != 0 {"
  ],
  [
   "miss draw test",
-  "if draw(0, 3, &mut out) != 0 {",
-  "if draw(0, 3, &mut out) == 0 {"
+  "if draw(0, 3, &mut out, ask) != 0 {",
+  "if draw(0, 3, &mut out, ask) == 0 {"
  ],
  [
   "capture args",

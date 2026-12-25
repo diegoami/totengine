@@ -5,12 +5,12 @@
 //! Each block has its own replay; what this adds is the hand-over between them. A block's inputs come from [`UnitAiFrame`] (the frame
 //! locals the preceding section wrote, then every earlier block's writes), from the unit record as the earlier blocks left it (orders,
 //! the step byte, the mission byte, the go-to), or from [`ComposeInputs`] (the tables and the answers of the callees the engine does not
-//! model). A local that is read and was never written is a panic, not a default.
+//! model). The callees that must be asked where the original calls them (the draws, the defender, the odds, the note) are a [`Callees`]: the
+//! replay answers from the recorded context, the engine ([`crate::native_ai`]) from the world. A local that is read and was never written is
+//! reported to it too: the replay panics, the engine ends the visit and counts it. Neither goes on with a default.
 //!
 //! The go-to `0x505b1f(unit, mission, x, y)` (the settler block's and the join-city block's) is modelled here, because the finishing block reads what it writes:
 //! orders `0x0c`, the mission byte and the destination.
-//!
-//! **Not wired.**
 
 use super::ahead::AheadInputs;
 use super::empty::EmptyInputs;
@@ -25,7 +25,7 @@ use super::score::ScoreInputs;
 use super::seize::SeizeInputs;
 use super::settler::{SettlerDestInputs, TerrainBytes};
 use super::shore::ShoreInputs;
-use super::strike::{StrikeInputs, StrikeType};
+use super::strike::{StrikeCallees, StrikeInputs, StrikeType};
 use super::tail::{finish, TailInputs, TailUnit};
 use super::terr::TerrInputs;
 use super::tile::TileInputs;
@@ -52,13 +52,12 @@ impl UnitAiFrame {
         }
     }
 
-    /// The local `-off`; it must have been written by the preceding section or by an earlier block.
-    pub fn get(&self, off: u32) -> i32 {
-        *self
-            .writes
+    /// The local `-off`, if the preceding section or an earlier block wrote it.
+    pub fn get(&self, off: u32) -> Option<i32> {
+        self.writes
             .get(&off)
             .or_else(|| self.entry.get(&off))
-            .unwrap_or_else(|| panic!("frame local -{off:#x} read before any write")) as i32
+            .map(|&v| v as i32)
     }
 
     fn set(&mut self, off: u32, value: i32) {
@@ -131,14 +130,26 @@ pub struct ComposeInputs {
     /// The type domain and role bytes of the unit.
     pub domain: i8,
     pub role_byte: i8,
-    /// Every unit's flag word `+6` and hit points `0x568d14`, `0x568d3e`.
-    pub flags: BTreeMap<i32, u16>,
-    pub hit_points: BTreeMap<i32, (i32, i32)>,
-    /// The answers of the AI's draws `0x554aa0`, the defender `0x53fa30`, the odds `0x541425` and the note `0x479509`, in call order.
-    pub rand: Vec<i32>,
-    pub defenders: Vec<i32>,
-    pub odds: Vec<i32>,
-    pub notes: Vec<i32>,
+}
+
+/// Whoever answers for the original's routines during a composed run.
+pub trait Callees: StrikeCallees {
+    /// The local `-off` is read and was never written. The answer lets the run come to its end; a
+    /// caller that does not panic here must throw the run's result away.
+    fn missing(&self, off: u32) -> i32;
+}
+
+/// Where a composed run begins: the address the code before it jumps to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Entry {
+    /// `0x517c24`, the role-`0x15` settler block.
+    SettlerCity,
+    /// `0x518a71`, the walk set-up.
+    Walk,
+    /// `0x51aca2`, the direction `-0xc4` is applied.
+    Apply,
+    /// `0x51add9`, the finishing block.
+    Finish,
 }
 
 /// What a composed run did.
@@ -159,7 +170,7 @@ pub struct Composed {
     pub answer: Option<i32>,
 }
 
-struct Run<'a> {
+struct Run<'a, C> {
     world: &'a mut WorldState,
     rules: &'a Rules,
     unit: usize,
@@ -168,35 +179,18 @@ struct Run<'a> {
     rec: UnitRecord,
     trace: Vec<u32>,
     calls: Vec<String>,
-    drawn: usize,
-    defended: usize,
-    odds_asked: usize,
-    noted: usize,
+    ask: &'a mut C,
 }
 
-impl Run<'_> {
+impl<C: Callees> Run<'_, C> {
     fn f(&self, off: u32) -> i32 {
-        self.frame.get(off)
-    }
-
-    /// The next draws, as long as any one block can ask.
-    fn draws(&self) -> Vec<i32> {
-        (0..16)
-            .map(|k| {
-                self.inp
-                    .rand
-                    .get((self.drawn + k) % self.inp.rand.len().max(1))
-                    .copied()
-                    .unwrap_or(0)
-            })
-            .collect()
+        self.frame.get(off).unwrap_or_else(|| self.ask.missing(off))
     }
 
     fn log_draws(&mut self, draws: &[(i32, i32)]) {
         for (lo, hi) in draws {
             self.calls.push(format!("rand:{lo}:{hi}"));
         }
-        self.drawn += draws.len();
     }
 
     fn mover_type(&self) -> StrikeType {
@@ -499,8 +493,8 @@ impl Run<'_> {
                 head: self.f(0x50),
                 t0,
                 t1,
-                rand: self.draws(),
             },
+            &mut |lo, hi| self.ask.rand(lo, hi),
         );
         self.frame.apply(&score.frame);
         self.log_draws(&score.draws);
@@ -509,13 +503,15 @@ impl Run<'_> {
         }
 
         self.trace.push(0x519484);
-        let penalty = direction_penalty(&PenaltyInputs {
-            step: self.rec.step as i8,
-            index: self.f(0x5c),
-            score: self.f(0x14),
-            f144: self.f(0x144),
-            rand: self.draws(),
-        });
+        let penalty = direction_penalty(
+            &PenaltyInputs {
+                step: self.rec.step as i8,
+                index: self.f(0x5c),
+                score: self.f(0x14),
+                f144: self.f(0x144),
+            },
+            &mut |lo, hi| self.ask.rand(lo, hi),
+        );
         self.frame.apply(&penalty.frame);
         self.log_draws(&penalty.draws);
 
@@ -676,8 +672,8 @@ impl Run<'_> {
                 attack: self.mover_type().attack,
                 reputation: self.inp.reputation,
                 attitude,
-                rand: self.draws(),
             },
+            &mut |lo, hi| self.ask.rand(lo, hi),
         );
         self.frame.apply(&hold.frame);
         self.log_draws(&hold.draws);
@@ -719,8 +715,8 @@ impl Run<'_> {
                 b658: self.inp.b658,
                 head_orders,
                 counts: self.inp.counts,
-                rand: self.draws(),
             },
+            &mut |lo, hi| self.ask.rand(lo, hi),
         );
         self.frame.apply(&out.frame);
         self.log_draws(&out.draws);
@@ -732,18 +728,6 @@ impl Run<'_> {
     fn strike(&mut self, from_stack: bool, tile: (i32, i32), owner: i32, t1: i32) -> &'static str {
         self.trace
             .push(if from_stack { 0x51a01d } else { 0x51a634 });
-        let answer = |list: &[i32], at: usize| list.get(at).copied().unwrap_or(-1);
-        let defender = answer(&self.inp.defenders, self.defended);
-        let def_orders = usize::try_from(defender)
-            .ok()
-            .and_then(|d| self.world.units.get(d))
-            .map_or(0, |u| u.orders);
-        let (hp_a, hp_b) = self
-            .inp
-            .hit_points
-            .get(&defender)
-            .copied()
-            .unwrap_or((0, 0));
         let out = self.world.strike(
             self.rules,
             self.unit,
@@ -764,30 +748,14 @@ impl Run<'_> {
                 owner,
                 t1,
                 head: self.f(0x50),
-                defender,
-                odds: answer(&self.inp.odds, self.odds_asked),
-                note: answer(&self.inp.notes, self.noted),
                 present: self.inp.present,
                 game_word: self.inp.rules_word,
-                hp_a,
-                hp_b,
                 civ_byte: self.inp.civ_byte,
-                def_flags: self.inp.flags.get(&defender).copied().unwrap_or(0),
-                def_orders,
                 types: self.inp.types.clone(),
-                rand: self.draws(),
             },
+            self.ask,
         );
         self.frame.apply(&out.frame);
-        for call in &out.calls {
-            match call.split(':').next() {
-                Some("def") => self.defended += 1,
-                Some("odds") => self.odds_asked += 1,
-                Some("note") => self.noted += 1,
-                Some("rand") => self.drawn += 1,
-                _ => {}
-            }
-        }
         self.calls.extend(out.calls);
         out.stop
     }
@@ -844,14 +812,17 @@ impl Run<'_> {
 }
 
 impl WorldState {
-    /// `0x50ee31` from `0x517c24` to its return, for the live unit `unit`; see the module documentation.
-    pub fn unit_ai_from_settler_city(
+    /// `0x50ee31` from `at` to its return, for the live unit `unit`; see the module documentation.
+    #[allow(clippy::too_many_arguments)]
+    pub fn unit_ai_from<C: Callees>(
         &mut self,
         rules: &Rules,
         unit: usize,
+        at: Entry,
         entry: UnitAiFrame,
         record: UnitRecord,
         inp: &ComposeInputs,
+        ask: &mut C,
     ) -> Composed {
         let mut run = Run {
             world: self,
@@ -862,21 +833,35 @@ impl WorldState {
             rec: record,
             trace: Vec::new(),
             calls: Vec::new(),
-            drawn: 0,
-            defended: 0,
-            odds_asked: 0,
-            noted: 0,
+            ask,
         };
-        let stop = if run.settler_city() {
-            run.finishing();
-            "51b2ba"
-        } else {
-            match run.role_gates() {
-                Some(stop) => stop,
-                None => {
-                    run.walk();
-                    run.walk_loop();
+        let stop = match at {
+            Entry::Finish => {
+                run.finishing();
+                "51b2ba"
+            }
+            Entry::Apply => {
+                run.apply_direction();
+                "51b2ba"
+            }
+            Entry::Walk => {
+                run.walk();
+                run.walk_loop();
+                "51b2ba"
+            }
+            Entry::SettlerCity => {
+                if run.settler_city() {
+                    run.finishing();
                     "51b2ba"
+                } else {
+                    match run.role_gates() {
+                        Some(stop) => stop,
+                        None => {
+                            run.walk();
+                            run.walk_loop();
+                            "51b2ba"
+                        }
+                    }
                 }
             }
         };
@@ -900,6 +885,7 @@ mod tests {
     //! The replay of `docs/evidence/ai-whole-vectors.txt`.
     use super::*;
     use crate::ai_ferry::ring::tests::{frame_of, nums, ring_world, types_field};
+    use crate::ai_ferry::strike::Defender;
 
     fn list<T: std::str::FromStr>(s: &str) -> Vec<T>
     where
@@ -917,6 +903,71 @@ mod tests {
             .map(|v| u8::from_str_radix(v, 16).unwrap() as i8)
             .collect();
         v.try_into().unwrap()
+    }
+
+    /// The recorded answers of one context, in call order. A call the context has no answer for
+    /// fails the test; the draws begin again at their end, as the probe gave them.
+    struct Recorded {
+        rand: Vec<i32>,
+        defenders: Vec<i32>,
+        odds: Vec<i32>,
+        notes: Vec<i32>,
+        /// Every unit's flag word `+6` and hit points `0x568d14`, `0x568d3e`.
+        flags: BTreeMap<i32, u16>,
+        hit_points: BTreeMap<i32, (i32, i32)>,
+        asked: [usize; 4],
+    }
+
+    impl Recorded {
+        fn next(&mut self, kind: usize) -> i32 {
+            let at = self.asked[kind];
+            self.asked[kind] += 1;
+            match kind {
+                0 => self.rand[at % self.rand.len()],
+                1 => self.defenders[at],
+                2 => self.odds[at],
+                _ => self.notes[at],
+            }
+        }
+    }
+
+    impl StrikeCallees for Recorded {
+        fn rand(&mut self, low: i32, high: i32) -> i32 {
+            low.max(high.min(self.next(0)))
+        }
+        fn defender(&mut self, world: &WorldState, _: &Rules, _: i32, _: usize) -> Defender {
+            let slot = self.next(1);
+            if slot < 0 {
+                let (hp_a, hp_b, flags, orders) = (0, 0, 0, 0);
+                return Defender {
+                    slot,
+                    hp_a,
+                    hp_b,
+                    flags,
+                    orders,
+                };
+            }
+            let (hp_a, hp_b) = self.hit_points[&slot];
+            Defender {
+                slot,
+                hp_a,
+                hp_b,
+                flags: self.flags[&slot],
+                orders: world.units[slot as usize].orders,
+            }
+        }
+        fn odds(&mut self, _: &WorldState, _: &Rules, _: usize, _: i32) -> i32 {
+            self.next(2)
+        }
+        fn note(&mut self, _: i32, _: (i32, i32), _: i32) -> i32 {
+            self.next(3)
+        }
+    }
+
+    impl Callees for Recorded {
+        fn missing(&self, off: u32) -> i32 {
+            panic!("frame local -{off:#x} read before any write")
+        }
     }
 
     #[test]
@@ -1023,12 +1074,15 @@ mod tests {
                 allowance: int("allowance") as u8,
                 domain: int("domain") as i8,
                 role_byte: int("rolebyte") as i8,
-                flags,
-                hit_points,
+            };
+            let mut ask = Recorded {
                 rand: list(env["rand"]),
                 defenders: list(env["defenders"]),
                 odds: list(env["odds"]),
                 notes: list(env["notes"]),
+                flags,
+                hit_points,
+                asked: [0; 4],
             };
             let rec = list::<i64>(env["record"]);
             let record = UnitRecord {
@@ -1040,7 +1094,20 @@ mod tests {
                 goto: (rec[5] as i16, rec[6] as i16),
             };
             let entry = UnitAiFrame::new(frame_of(env["frame"]));
-            let got = w.unit_ai_from_settler_city(&rules, mover, entry, record, &inp);
+            let got = w.unit_ai_from(
+                &rules,
+                mover,
+                Entry::SettlerCity,
+                entry,
+                record,
+                &inp,
+                &mut ask,
+            );
+            assert_eq!(
+                ask.asked[1..],
+                [ask.defenders.len(), ask.odds.len(), ask.notes.len()],
+                "answers used by case {number}"
+            );
             let sizes: Vec<u16> = w.cities.iter().skip(1).map(|c| c.size).collect();
 
             let want: Vec<&str> = outcome.split_whitespace().collect();

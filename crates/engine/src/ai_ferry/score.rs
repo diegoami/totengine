@@ -11,8 +11,9 @@
 //! less one times the move unit, and, within 3 of the nearest city `-0x84` (not the home city `-0x3c`), the distance terms (1: plus 8 or minus 4, 2:
 //! plus 4 on a tile with bit `0x10`).
 //!
-//! **Not wired.** The terrain bytes, the move unit and the draws are inputs.
+//! Called by [`super::compose`]. The terrain bytes and the move unit are inputs; the draws are asked of the caller.
 
+use super::Draw;
 use crate::site::SiteMap;
 use crate::WorldState;
 use std::collections::BTreeMap;
@@ -39,8 +40,6 @@ pub struct ScoreInputs {
     pub head: i32,
     pub t0: i32,
     pub t1: i32,
-    /// The AI's random draws in turn (clamped to the asked range).
-    pub rand: Vec<i32>,
 }
 
 /// What the score did.
@@ -60,7 +59,13 @@ fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
 
 impl WorldState {
     /// `0x518e9b..0x519484`; see the module documentation.
-    pub fn tile_score(&self, rules: &Rules, unit: usize, inp: &ScoreInputs) -> TileScore {
+    pub fn tile_score(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        inp: &ScoreInputs,
+        rand: &mut Draw,
+    ) -> TileScore {
         let mut out = TileScore {
             stop: "519484",
             frame: BTreeMap::new(),
@@ -75,14 +80,9 @@ impl WorldState {
         let flags = i32::from(sites.record(x, y, 0)[1]);
         let head = inp.head;
         let role = inp.role;
-        let draw = |lo: i32, hi: i32, out: &mut TileScore| {
-            let value = inp
-                .rand
-                .get(out.draws.len() % inp.rand.len().max(1))
-                .copied()
-                .unwrap_or(0);
+        let mut draw = |lo: i32, hi: i32, out: &mut TileScore| {
             out.draws.push((lo, hi));
-            value.clamp(lo, hi)
+            rand(lo, hi)
         };
         let sum = |mode: i32| self.stack_sum(rules, head, mode);
         let count = |r: i32| self.stack_role_count(rules, head, r);
@@ -193,6 +193,7 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-score-vectors.txt`.
+    use super::super::recorded;
     use super::*;
     use crate::ai_ferry::ring::tests::{frame_of, nums, ring_world, types_field};
 
@@ -247,9 +248,8 @@ mod tests {
                 head: g[12] as i32,
                 t0: g[14] as i32,
                 t1: g[15] as i32,
-                rand,
             };
-            let got = w.tile_score(&rules, mover, &inp);
+            let got = w.tile_score(&rules, mover, &inp, &mut recorded(&rand));
             let short = &line[..line.len().min(200)];
             assert_eq!(got.stop, want[0], "stop\n{short}");
             assert_eq!(got.frame, frame_of(want[1]), "frame\n{short}");

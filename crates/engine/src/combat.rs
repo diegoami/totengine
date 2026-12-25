@@ -176,6 +176,27 @@ pub fn attack_in_context(base: i32, ctx: &AttackContext) -> (i32, bool) {
     (a, reroll)
 }
 
+/// What the odds mode answers for a tile without units (`0x54161c`).
+pub const ODDS_EMPTY: i32 = 0x3e7;
+/// The largest odds (`0x541e0a`).
+const ODDS_LIMIT: i32 = 0x400;
+/// Improvements the odds mode asks for: Coastal Fortress, SAM Battery, SDI Defense.
+const COASTAL: usize = 0x1c;
+const SAM: usize = 0x11;
+const SDI: usize = 0x1b;
+
+/// The answer of the battle routine's odds mode ([`crate::WorldState::attack_odds`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttackOdds {
+    /// `0x541425(unit, direction, 0)`: 0 to `0x400`, or [`ODDS_EMPTY`].
+    pub value: i32,
+    /// The defender `0x53fa30` chose; none on an empty tile.
+    pub defender: Option<usize>,
+    /// The routine wrote the plan note of kind `0x12` for the defender's civ, which is not a
+    /// person's (`0x541b0a`, `0x541b34`): a Submarine-flagged attacker does so even here.
+    pub submarine_note: bool,
+}
+
 /// The Submarine flag (Rules unit flags bit 3, type record `+4 & 0x8`).
 pub const FLAG_SUBMARINE: u32 = 1 << 3;
 
@@ -640,6 +661,147 @@ impl crate::WorldState {
         pick
     }
 
+    /// `0x53fa30(head, attacker)`: who defends the tile against `attacker`, if anyone there can.
+    pub(crate) fn defender_against(
+        &self,
+        rules: &Rules,
+        attacker: usize,
+        (x, y): (u16, u16),
+    ) -> Option<usize> {
+        self.select_defender(rules, self.units.get(attacker)?, x, y)
+    }
+
+    /// The battle routine's odds mode, `0x541425(attacker, direction, 0)`, which the original's
+    /// unit AI asks before it attacks: no draw, no movement scaling, no change to the world
+    /// (`tools/ai_odds_check.py`, 2,000 native contexts). `None` when no unit of the tile can
+    /// defend (land units at sea): the original then reads the record before the unit table.
+    ///
+    /// Two of its modifiers are missing from [`Self::attack`], which this does not change: the
+    /// Partisans' eight-fold attack on a type without attack, and the city improvements against
+    /// ships, aircraft and missiles. The improvements need a city slot above 0
+    /// (`0x541836`, `0x5418d3`), the barbarians' city rules one of 0 or more.
+    pub fn attack_odds(
+        &self,
+        rules: &Rules,
+        attacker: usize,
+        (x, y): (u16, u16),
+    ) -> Option<AttackOdds> {
+        let att = self.units.get(attacker).filter(|u| u.id != 0)?;
+        if !self.units.iter().any(|u| u.id != 0 && (u.x, u.y) == (x, y)) {
+            return Some(AttackOdds {
+                value: ODDS_EMPTY,
+                defender: None,
+                submarine_note: false,
+            });
+        }
+        let def_idx = self.select_defender(rules, att, x, y)?;
+        let def = &self.units[def_idx];
+        let (at, dt) = (usize::from(att.type_id), usize::from(def.type_id));
+        let byte = |v: Option<u32>| i32::from(v.unwrap_or(0) as u8 as i8);
+        let domain = |t: usize| rules.unit_domain(t).unwrap_or(0);
+        let flags = |t: usize| rules.unit_flags(t).unwrap_or(0);
+        let (one_shot, by_air) = (flags(at) & FLAG_ONE_SHOT != 0, domain(at) == DOMAIN_AIR);
+        let city = self.city_at(x, y);
+        let improved =
+            |n: usize| city.is_some_and(|slot| slot > 0 && self.cities[slot].has_building(n));
+        let human = |civ: u8| self.human_mask & (1 << (civ & 7)) != 0;
+
+        let attr = if att.veteran { ATTR_VETERAN } else { 0 } | u16::from(att.paradropped) << 4;
+        let mut a = attack_strength(rules.unit_attack(at).unwrap_or(0) as u8, attr);
+        let mut d = self.defense_of(rules, def, Some(att));
+        let mut fire = (
+            byte(rules.unit_firepower(at)),
+            byte(rules.unit_firepower(dt)),
+        );
+
+        // `0x54167c`: a fighter against a helicopter.
+        let hunted = rules.unit_role(at) == Some(3)
+            && domain(dt) == DOMAIN_AIR
+            && byte(rules.unit_range(dt)) == 0;
+        if hunted {
+            d -= d >> 1;
+            fire.1 = 1;
+        }
+        if flags(dt) & FLAG_PIKEMEN != 0
+            && domain(at) == DOMAIN_LAND
+            && self.movement_allowance(rules, at, att.owner, att.damage) == 6
+            && Self::hp_max(rules, att) == 10
+        {
+            d += d >> 1;
+        }
+        if flags(dt) & FLAG_AEGIS != 0 && by_air {
+            d *= if one_shot { 5 } else { 3 };
+        }
+        if domain(at) == DOMAIN_SEA && domain(dt) != DOMAIN_SEA && improved(COASTAL) {
+            d <<= 1;
+        }
+        if by_air && (flags(dt) & FLAG_CAN_ATTACK_AIR == 0 || one_shot) {
+            if improved(SAM) && one_shot && byte(rules.unit_attack(at)) < 0x63 {
+                d <<= 1;
+            }
+            if improved(SDI) {
+                d <<= 1;
+            }
+        }
+        if att.type_id == crate::pillage::PARTISANS && byte(rules.unit_attack(dt)) == 0 {
+            a <<= 3;
+        }
+        fire = battle_firepower(
+            fire,
+            (domain(at), domain(dt)),
+            flags(dt),
+            self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN),
+        );
+        let context = AttackContext {
+            // One whole move: the odds mode does not scale.
+            moves_left: 1,
+            move_unit: 1,
+            attacker_barbarian: att.owner == 0,
+            defender_barbarian: def.owner == 0,
+            attacker_great_wall: self.has_active_wonder(rules, att.owner, 6),
+            defender_great_wall: self.has_active_wonder(rules, def.owner, 6),
+            defender_human: human(def.owner),
+            // The difficulty adjustment (`0x5424da`) belongs to a real battle.
+            attacker_human: false,
+            difficulty: if att.owner == 0 {
+                i32::from(self.difficulty)
+            } else {
+                2
+            },
+            defender_city_count: self
+                .cities
+                .iter()
+                .filter(|c| c.city_id != 0 && (c.owner & 0x0f) as u8 == def.owner)
+                .count() as i32,
+            defender_city_has_palace: city.is_some_and(|c| self.cities[c].has_building(1)),
+            defender_in_city: city.is_some(),
+        };
+        a = attack_in_context(a, &context).0;
+        let archers = def.type_id == 4
+            || (def.type_id == 5
+                && !(1..8u8).any(|c| {
+                    human(c) && self.techs[usize::from(c)][39 / 8] & (1 << (39 % 8)) != 0
+                }));
+        if def.owner == 0 && archers {
+            d = (d / 2).max(1);
+        }
+
+        if self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE != 0 {
+            let left = |u: &crate::Unit| (Self::hp_max(rules, u) - i32::from(u.damage)).max(0);
+            a *= left(att) + 8 * fire.0;
+            d *= left(def) + 8 * fire.1;
+        }
+        while a >= 4000 {
+            a >>= 1;
+            d >>= 1;
+        }
+        Some(AttackOdds {
+            value: (8 * a / (d + 1)).min(ODDS_LIMIT),
+            defender: Some(def_idx),
+            submarine_note: flags(at) & FLAG_SUBMARINE != 0 && !human(def.owner),
+        })
+    }
+
     /// `attacker_idx` attacks the enemy-held neighbouring tile (x, y).
     /// Returns `None` when the tile is not adjacent, holds nothing to
     /// attack, or the unit cannot attack (no
@@ -811,6 +973,115 @@ use tot_kit::Rules;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The replay of `docs/evidence/ai-odds-vectors.txt` (`tools/ai_odds_check.py`): the odds, the
+    /// defender and the submarine's note of every native context, and nothing changed by asking.
+    #[test]
+    fn native_attack_odds_vectors() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let ints = |s: &str| -> Vec<i32> { s.split(',').map(|n| n.parse().unwrap()).collect() };
+        let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
+        let (mut contexts, mut notes) = (0, 0);
+        for line in include_str!("../../../docs/evidence/ai-odds-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let (case, outcome) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = case.split_whitespace().collect();
+            let units: Vec<Vec<i32>> = f[11].split('+').map(ints).collect();
+            // `type owner domain moves range attack defense hits fire role flags veteran dropped
+            // damage spent orders place`.
+            let mut rows = vec!["Idle,nil,0,1.,0,0a,1d,1h,1f,1,0,1,nil,0".to_string(); 24];
+            for u in &units {
+                rows[u[0] as usize] = format!(
+                    "Kind,nil,{},{}.,{},{}a,{}d,{}h,{}f,4,0,{},nil,{:015b}",
+                    u[2], u[3], u[4], u[5], u[6], u[7], u[8], u[9], u[10]
+                );
+            }
+            let terrain: String = [2, 2, 2, 3, 4, 6, 2, 2, 3, 3, 2]
+                .iter()
+                .map(|d| format!("Ground,1,{d},1,1,0\n"))
+                .collect();
+            let rules =
+                tot_kit::parse_rules(&format!("@UNITS\n{}\n@TERRAIN\n{terrain}", rows.join("\n")));
+            let mut w = base.clone();
+            w.map.stored_w = 10;
+            w.map.stored_h = 20;
+            let n = 200;
+            w.map.terrain = vec![2; n];
+            w.map.river = vec![false; n];
+            (w.map.special, w.map.road) = (vec![false; n], vec![false; n]);
+            w.map.rail = vec![false; n];
+            w.map.improvements = vec![0; n];
+            w.map.owner = vec![0xf; n];
+            w.game_flags = hex(f[5]) as u16;
+            w.difficulty = f[6].parse().unwrap();
+            w.human_mask = hex(f[7]) as u8;
+            w.techs = [[0; 13]; 8];
+            for civ in 0..8 {
+                if hex(f[8]) >> civ & 1 != 0 {
+                    w.techs[civ][39 / 8] |= 1 << (39 % 8);
+                }
+            }
+            w.wonders = [-1; 28];
+            w.wonders[6] = f[9].parse().unwrap();
+            let template = base.cities[0].clone();
+            w.cities = vec![template.clone(); 16];
+            w.cities.iter_mut().for_each(|c| c.city_id = 0);
+            for c in f[10].split('+').filter(|c| *c != "-") {
+                let (head, built) = c.rsplit_once(',').unwrap();
+                let v = ints(head);
+                let city = &mut w.cities[v[0] as usize];
+                (city.x, city.y, city.owner) = (v[1] as u16, v[2] as u16, v[3] as u16);
+                (city.map_id, city.city_id, city.buildings) = (0, 1, [0; 5]);
+                for b in built.split('/').filter(|b| *b != "-") {
+                    let b: usize = b.parse().unwrap();
+                    city.buildings[b / 8] |= 1 << (b % 8);
+                }
+            }
+            let (dx, dy) = crate::movement::NEIGHBOURS[f[1].parse::<usize>().unwrap()];
+            let to = ((10 + dx) as u16, (10 + dy) as u16);
+            let tile = w.map.stored_index(to.0, to.1).unwrap();
+            w.map.terrain[tile] = f[2].parse().unwrap();
+            w.map.river[tile] = f[3] == "1";
+            w.map.improvements[tile] = if f[4] == "1" { 0x40 } else { 0 };
+            let proto = base.units[0].clone();
+            w.units = units
+                .iter()
+                .enumerate()
+                .map(|(i, u)| {
+                    let mut unit = proto.clone();
+                    unit.id = i as u32 + 1;
+                    (unit.type_id, unit.owner) = (u[0] as u8, u[1] as u8);
+                    (unit.x, unit.y) = if i == 0 { (10, 10) } else { to };
+                    (unit.veteran, unit.paradropped) = (u[11] != 0, u[12] != 0);
+                    (unit.damage, unit.orders) = (u[13] as u8, u[15] as u8);
+                    unit.stack_pos = u[16] as u16;
+                    unit
+                })
+                .collect();
+            let before = w.checksum();
+            let got = w.attack_odds(&rules, 0, to).unwrap();
+            let want: Vec<&str> = outcome.split_whitespace().collect();
+            assert_eq!(got.value.to_string(), want[0], "odds: {line}");
+            let defender = got.defender.map_or(-1, |d| d as i32);
+            assert_eq!(defender.to_string(), want[1], "defender: {line}");
+            let owner = units.get(1).map_or(0, |u| u[1]);
+            let note = if got.submarine_note {
+                format!(
+                    "4792e5:{owner}:18:{}:{}:3+479afc:{owner}:{}:{}:0:18:2",
+                    to.0, to.1, to.0, to.1
+                )
+            } else {
+                "-".into()
+            };
+            assert_eq!(note, want[2], "notes: {line}");
+            assert_eq!(w.checksum(), before, "asking changes nothing: {line}");
+            contexts += 1;
+            notes += usize::from(got.submarine_note);
+        }
+        assert_eq!((contexts, notes), (2000, 166));
+    }
 
     /// The CRT recurrence as the binary builds it (lea/shl chain at
     /// 0x5b11d6..0x5b11f0) — restated independently of `wrapping_mul`.

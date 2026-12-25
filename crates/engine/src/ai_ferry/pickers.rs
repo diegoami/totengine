@@ -50,7 +50,7 @@
 //!   `r` from 2 to 23 a direction `rand(0, 7)` of the ring tables times `r` from the unit's tile
 //!   (column wrapped) must be on the map, in rows 2..height - 3, not ocean, landable (`0x57073a`),
 //!   on a landmass with no cities of the civ and reachable: then `0x505b6f(unit, 0x36, x, y)`.
-//!   The AI's `rand(lo, hi)` (`0x554aa0`) is an input: the draws in turn, clamped to the range.
+//!   The AI's `rand(lo, hi)` (`0x554aa0`) is asked of the caller.
 //!
 //! * **the type-9 hunt** (`0x515d07`..`0x515f49`, [`WorldState::ferry_partisan_scan`]): for the unit
 //!   type id 9 (Partisans) the unit table is walked over the word `0x607666` (the frame's unit slot
@@ -71,6 +71,7 @@
 //! **Not wired** (the built-in AI has none of the unit AI's frame).
 
 use super::ring::RING;
+use super::Draw;
 use crate::site::SiteMap;
 use crate::WorldState;
 use std::collections::BTreeMap;
@@ -567,8 +568,6 @@ pub struct ExploreInputs {
     pub lm_cities: Vec<i32>,
     /// The civ's city counts per landmass `0x5f6e70 + 3348 * me + landmass`.
     pub cities_by_lm: Vec<u8>,
-    /// The draws of the AI's `rand(lo, hi)`, in turn.
-    pub draws: Vec<i32>,
 }
 
 /// What the exploration targets answer and do.
@@ -586,7 +585,13 @@ pub struct Explore {
 
 impl WorldState {
     /// The exploration targets (`0x5156f5`..`0x515af3`); see the module documentation.
-    pub fn ferry_explore(&mut self, rules: &Rules, unit: usize, inp: &ExploreInputs) -> Explore {
+    pub fn ferry_explore(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        inp: &ExploreInputs,
+        rand: &mut Draw,
+    ) -> Explore {
         let mut out = Explore {
             stop: "515af3",
             frame: BTreeMap::new(),
@@ -600,9 +605,6 @@ impl WorldState {
         let hold = rules.unit_hold(usize::from(u.type_id)).unwrap_or(0) as u8 as i8;
         let sites = SiteMap::from_world(self);
         let (width, height) = (sites.width, sites.height);
-        let mut draws = inp.draws.iter().copied().cycle();
-        let mut rand =
-            |lo: i32, hi: i32| -> i32 { draws.next().unwrap_or(0).clamp(lo, hi.max(lo)) };
         let cities_here = |lm: i32| {
             inp.cities_by_lm
                 .get(lm.max(0) as usize)
@@ -905,6 +907,7 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-ferry-foreign-vectors.txt`.
+    use super::super::recorded;
     use super::*;
     use crate::ai_ferry::ring::tests::{frame_of, num, nums, ring_world};
 
@@ -1175,9 +1178,9 @@ mod tests {
                     v
                 },
                 cities_by_lm: nums(f[8]).iter().map(|&v| v as u8).collect(),
-                draws: nums(f[9]).iter().map(|&v| v as i32).collect(),
             };
-            let got = w.ferry_explore(&rules, mover, &inp);
+            let draws: Vec<i32> = nums(f[9]).iter().map(|&v| v as i32).collect();
+            let got = w.ferry_explore(&rules, mover, &inp, &mut recorded(&draws));
             let want: Vec<&str> = outcome.split_whitespace().collect();
             let short = &line[..line.len().min(200)];
             assert_eq!(got.stop, want[0], "stop\n{short}");

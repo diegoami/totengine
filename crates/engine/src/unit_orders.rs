@@ -363,6 +363,10 @@ impl WorldState {
                 continue;
             }
             let orders = u.orders;
+            if self.runs_natively(rules, i) {
+                // The original's dispatcher carries them out in the unit's visit ([`crate::native_ai`]).
+                continue;
+            }
             if crate::terrain_work::is_job(orders) {
                 self.work_terrain_job(rules, i, orders);
             } else if crate::goto::is_goto(orders) {

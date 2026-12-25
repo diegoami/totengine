@@ -1,0 +1,117 @@
+[
+ [
+  "missiles too",
+  "            && rules.unit_attack(t).unwrap_or(0) < 0x63\n",
+  ""
+ ],
+ [
+  "settlers too",
+  "rules.unit_role(t).is_some_and(|role| role <= 1)",
+  "rules.unit_role(t).is_some_and(|role| role <= 5)"
+ ],
+ [
+  "defenders stay builtin-1's",
+  "rules.unit_role(t).is_some_and(|role| role <= 1)",
+  "rules.unit_role(t).is_some_and(|role| role < 1)"
+ ],
+ [
+  "a person's units may run",
+  "if !(1..8).contains(&civ) || self.is_human(civ) {",
+  "if !(1..8).contains(&civ) {"
+ ],
+ [
+  "the barbarians may run",
+  "if !(1..8).contains(&civ) || self.is_human(civ) {",
+  "if civ > 7 || self.is_human(civ) {"
+ ],
+ [
+  "any Rules",
+  "rules.road_multiplier().unwrap_or(3) == 3",
+  "rules.road_multiplier().unwrap_or(3) != 0"
+ ],
+ [
+  "one pass",
+  "while found.is_none() && at.pass < 2 {",
+  "while found.is_none() && at.pass < 1 {"
+ ],
+ [
+  "three passes",
+  "while found.is_none() && at.pass < 2 {",
+  "while found.is_none() && at.pass < 3 {"
+ ],
+ [
+  "sleepers wake",
+  "                && u.orders != crate::unit_orders::SENTRY\n",
+  ""
+ ],
+ [
+  "spent units run",
+  "                && u.moves_left != 0\n        })",
+  "        })"
+ ],
+ [
+  "the refusals last over the turn",
+  "            ai.memory(slot, id).wait = 0;\n",
+  "            ai.memory(slot, id);\n"
+ ],
+ [
+  "a slot used again keeps its memory",
+  "        if memory.id != id {",
+  "        if memory.id == u32::MAX {"
+ ],
+ [
+  "a missed turn keeps the tables",
+  "held_by != mark || turn.wrapping_sub(ran) > 1",
+  "held_by != mark"
+ ],
+ [
+  "another tribe keeps the tables",
+  "held_by != mark || turn.wrapping_sub(ran) > 1",
+  "turn.wrapping_sub(ran) > 1"
+ ],
+ [
+  "the others remember the old tribe",
+  "                (plans.pair[c], plans.stamps[c]) = (0, -1);\n",
+  "                let _ = plans;\n"
+ ],
+ [
+  "the battle's seed",
+  "OrigRng::new(seed ^ 0x0055_4aa0)",
+  "OrigRng::new(seed)"
+ ],
+ [
+  "the generator is not in the fingerprint",
+  "        out.extend(self.rng.state().to_le_bytes());\n",
+  ""
+ ],
+ [
+  "the memory is not in the fingerprint",
+  "            out.extend(m.flags.to_le_bytes());\n            out.extend([m.step, m.mission, m.wait, u.work]);\n",
+  ""
+ ],
+ [
+  "the tables are not in the fingerprint",
+  "            for bytes in [&t.policy, &t.caravans, &t.sizes] {\n                out.extend(bytes);\n            }\n",
+  ""
+ ],
+ [
+  "the order pass works these units too",
+  "            .is_some_and(|ai| ai.civs >> (u.owner & 7) & 1 != 0)\n            && Self::native_kind",
+  "            .is_some_and(|ai| ai.civs >> (u.owner & 7) & 1 > 1)\n            && Self::native_kind"
+ ],
+ [
+  "builtin-1 may move them as well",
+  "            if u.owner == view.civ && (all || native) {",
+  "            if u.owner == view.civ && all {"
+ ],
+ [
+  "no unit loop",
+  "                    return Order::UnitAi;\n                }\n                order",
+  "                    return Order::EndTurn;\n                }\n                order"
+ ],
+ [
+  "one visit a turn",
+  "        (self.stage == Stage::Units && matches!(last, Some(OrderResult::UnitAi { .. })))\n            .then_some(Order::UnitAi)",
+  "        let _ = last;\n        None"
+ ]
+]

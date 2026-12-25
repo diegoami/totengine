@@ -221,8 +221,8 @@
   ],
   [
     "rand clamp",
-    "draws.next().unwrap_or(0).clamp(lo, hi.max(lo))",
-    "draws.next().unwrap_or(0).clamp(lo, hi.max(lo) + 1)"
+    "x = rand(0, width - 1);",
+    "x = rand(0, width);"
   ],
   [
     "off-map landmass",

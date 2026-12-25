@@ -37,9 +37,10 @@
 //!    bit `0x20`.
 //!
 //! Engine policy: the unit's flag word, the rank bytes `0x607772`, the counters
-//! `0x5f7270` and the draw are inputs ([`PrologueEnv`]) because the engine models
+//! `0x5f7270` are inputs ([`PrologueEnv`]), the draw is asked of the caller, because the engine models
 //! none of them.
 
+use crate::ai_ferry::Draw;
 use crate::movement::NEIGHBOURS;
 use crate::WorldState;
 use std::collections::BTreeMap;
@@ -63,8 +64,6 @@ pub struct PrologueEnv {
     pub rank: [u8; 8],
     /// The counters `0x5f7270[civ][landmass]`.
     pub counters: Vec<Vec<u8>>,
-    /// What `0x554aa0(0, 3)` answers.
-    pub draw: i32,
     /// The globals `0x6673f4` and `0x5e6f70` before the call (they stay when the prologue
     /// ends early).
     pub enemy: i32,
@@ -149,7 +148,13 @@ impl WorldState {
 
     /// The unit AI's prologue, part A, for `unit`: see the module documentation. The world
     /// changes as the original's memory does (attitudes, treaty words).
-    pub fn unit_ai_prologue(&mut self, rules: &Rules, unit: usize, env: &PrologueEnv) -> Prologue {
+    pub fn unit_ai_prologue(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        env: &PrologueEnv,
+        rand: &mut Draw,
+    ) -> Prologue {
         let mut f: BTreeMap<u32, u32> = BTreeMap::new();
         fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
             f.insert(off, v as i32 as u32);
@@ -293,7 +298,7 @@ impl WorldState {
                 && env.rank[civ] < env.rank[enemy]
             {
                 out.calls.push("rand:0:3".to_string());
-                if env.draw.clamp(0, 3) == 0 {
+                if rand(0, 3) == 0 {
                     self.diplomacy[civ][enemy] |= 0x20;
                 }
             }
@@ -744,6 +749,7 @@ impl WorldState {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::ai_ferry::recorded;
     use crate::pathfinder::tests::{list, numbers};
 
     fn hex(s: &str) -> u64 {
@@ -914,11 +920,15 @@ pub(crate) mod tests {
                     .try_into()
                     .unwrap(),
                 counters,
-                draw: f[8].parse().unwrap(),
                 enemy: f[7].parse().unwrap(),
                 nearest_distance: 0x55,
             };
-            let got = w.unit_ai_prologue(&rules, slot_probe, &env);
+            let got = w.unit_ai_prologue(
+                &rules,
+                slot_probe,
+                &env,
+                &mut recorded(&[f[8].parse().unwrap()]),
+            );
             let stop = f[17];
             assert_eq!(format!("{:#x}", got.stop), stop, "stop\n{}", &line[..80]);
             let want_frame: BTreeMap<u32, u32> = if f[18] == "-" {

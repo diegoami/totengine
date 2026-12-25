@@ -6,8 +6,9 @@
 //! This restores private AI RNG/state as well as world RNG/state, at O(turns)
 //! cost. It is not a native `.SAV` or an instant state snapshot.
 use crate::ai::{AiV1, BuiltInAi};
+use crate::native_ai::OriginalUnits;
 use crate::newgame::NewGameConfig;
-use crate::player::Game;
+use crate::player::{Game, Player};
 use tot_kit::Rules;
 
 /// Upper bound on rounds a campaign may run in total.
@@ -27,6 +28,9 @@ pub enum Outcome {
 pub enum AiPolicy {
     AiV1,
     BuiltIn1,
+    /// `builtin-1` with the original's unit AI for its land fighters ([`crate::native_ai`]).
+    /// Experimental; never a default.
+    OriginalUnits1,
 }
 
 impl AiPolicy {
@@ -34,14 +38,30 @@ impl AiPolicy {
         match self {
             Self::AiV1 => "ai-v1",
             Self::BuiltIn1 => BuiltInAi::POLICY,
+            Self::OriginalUnits1 => OriginalUnits::POLICY,
         }
     }
     pub fn parse(id: &str) -> Result<Self, String> {
         match id {
             "ai-v1" => Ok(Self::AiV1),
             "builtin-1" => Ok(Self::BuiltIn1),
+            "original-units-1" => Ok(Self::OriginalUnits1),
             _ => Err(format!("unsupported campaign AI policy {id}")),
         }
+    }
+
+    /// The policy's player for `civ`, as built at a game's start.
+    pub(crate) fn player(
+        self,
+        rules: &Rules,
+        seed: u64,
+        civ: u8,
+    ) -> Result<Box<dyn Player>, String> {
+        Ok(match self {
+            Self::AiV1 => Box::new(AiV1::new(rules, seed, civ)),
+            Self::BuiltIn1 => Box::new(BuiltInAi::new(rules, seed, civ)?),
+            Self::OriginalUnits1 => Box::new(OriginalUnits::new(rules, seed, civ)?),
+        })
     }
 }
 
@@ -70,16 +90,8 @@ impl Campaign {
     ) -> Result<Self, String> {
         let mut game = Game::generated(config, rules)?;
         for civ in config.slots(&game.rules)? {
-            game.players[civ as usize] = Some(match policy {
-                AiPolicy::AiV1 => {
-                    Box::new(AiV1::new(&game.rules, u64::from(config.gameplay_seed), civ))
-                }
-                AiPolicy::BuiltIn1 => Box::new(BuiltInAi::new(
-                    &game.rules,
-                    u64::from(config.gameplay_seed),
-                    civ,
-                )?),
-            });
+            let seed = u64::from(config.gameplay_seed);
+            game.players[civ as usize] = Some(policy.player(&game.rules, seed, civ)?);
         }
         Ok(Self {
             game,
@@ -134,10 +146,8 @@ impl Campaign {
                 continue;
             }
             let seed = u64::from(self.config.gameplay_seed);
-            self.game.players[usize::from(civ)] = Some(match self.policy {
-                AiPolicy::AiV1 => Box::new(AiV1::new(&self.game.rules, seed, civ)),
-                AiPolicy::BuiltIn1 => Box::new(BuiltInAi::new(&self.game.rules, seed, civ)?),
-            });
+            let player = self.policy.player(&self.game.rules, seed, civ)?;
+            self.game.players[usize::from(civ)] = Some(player);
         }
         Ok(())
     }

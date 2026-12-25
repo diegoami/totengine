@@ -15,7 +15,7 @@
 //! (`51a62f`); otherwise the score is -999 and a land role-0 unit with `-0xf4` clear takes a fortified (or flag `0x2000`) lone stack on a defensible tile with no city and
 //! a draw of 0 (`0x4a7eb3(-0x50, civ)`, reported). Every path but the first ends at `518c2f` or `51a62f`.
 //!
-//! **Not wired.** The defender, the odds, the note, the hit points, the type bytes and the draws are inputs.
+//! The defender with its record, the odds, the note and the draws are asked of [`StrikeCallees`], each where the original calls it; the type bytes are inputs.
 
 use crate::site::SiteMap;
 use crate::WorldState;
@@ -55,24 +55,38 @@ pub struct StrikeInputs {
     pub owner: i32,
     pub t1: i32,
     pub head: i32,
-    /// The defender `0x53fa30` answers, the odds `0x541425` answers and the note `0x479509` answers.
-    pub defender: i32,
-    pub odds: i32,
-    pub note: i32,
-    /// The civs-present byte `0x60765b`, the game word `0x607638`, the defender's hit points `0x568d14`, `0x568d3e`.
+    /// The civs-present byte `0x60765b` and the game word `0x607638`.
     pub present: u8,
     pub game_word: u16,
-    pub hp_a: i32,
-    pub hp_b: i32,
     /// The bytes `0x5f68bd + 3348 * civ`.
     pub civ_byte: [u8; 8],
-    /// The defender record's flag word `+6` and orders `+0x11`.
-    pub def_flags: u16,
-    pub def_orders: u8,
     /// The type bytes of every unit type present.
     pub types: BTreeMap<u8, StrikeType>,
-    /// The AI's draws in turn (clamped to the range asked).
-    pub rand: Vec<i32>,
+}
+
+/// The defender the original chooses, and what the block reads of its record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Defender {
+    /// The unit slot, negative for none.
+    pub slot: i32,
+    /// The hit points `0x568d14` (whole) and `0x568d3e` (left).
+    pub hp_a: i32,
+    pub hp_b: i32,
+    /// The flag word `+6` and the orders `+0x11`.
+    pub flags: u16,
+    pub orders: u8,
+}
+
+/// The routines the block calls that need more than the block's inputs.
+pub trait StrikeCallees {
+    /// `0x554aa0(low, high)`: a value in the range.
+    fn rand(&mut self, low: i32, high: i32) -> i32;
+    /// `0x53fa30(head, unit)`: the defender of the stack `head` belongs to, against `unit`.
+    fn defender(&mut self, world: &WorldState, rules: &Rules, head: i32, unit: usize) -> Defender;
+    /// `0x541425(unit, direction, 0)`.
+    fn odds(&mut self, world: &WorldState, rules: &Rules, unit: usize, direction: i32) -> i32;
+    /// `0x479509(civ, x, y, map, 0)`.
+    fn note(&mut self, civ: i32, at: (i32, i32), map: i32) -> i32;
 }
 
 /// What the block did.
@@ -92,7 +106,13 @@ fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
 
 impl WorldState {
     /// `0x51a01d..0x51a62f` and `0x51a634..0x51a65a`; see the module documentation.
-    pub fn strike(&self, rules: &Rules, unit: usize, inp: &StrikeInputs) -> Strike {
+    pub fn strike(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        inp: &StrikeInputs,
+        ask: &mut dyn StrikeCallees,
+    ) -> Strike {
         let mut out = Strike {
             stop: "518c2f",
             frame: BTreeMap::new(),
@@ -119,18 +139,13 @@ impl WorldState {
         let (x, y) = inp.tile;
         let sites = SiteMap::from_world(self);
         let in_city = sites.city_owner(x, y, 0) >= 0;
-        let draw = |lo: i32, hi: i32, out: &mut Strike| {
-            let n = out.calls.iter().filter(|c| c.starts_with("rand:")).count();
-            let value = inp
-                .rand
-                .get(n % inp.rand.len().max(1))
-                .copied()
-                .unwrap_or(0);
+        let draw = |lo: i32, hi: i32, out: &mut Strike, ask: &mut dyn StrikeCallees| {
             out.calls.push(format!("rand:{lo}:{hi}"));
-            lo.max(hi.min(value))
+            ask.rand(lo, hi)
         };
         out.calls.push(format!("def:{}:{unit}", inp.head));
-        let def = inp.defender;
+        let chosen = ask.defender(self, rules, inp.head, unit);
+        let def = chosen.slot;
         put(&mut out.frame, 0x50, i64::from(def));
         if def < 0 {
             return out;
@@ -168,12 +183,12 @@ impl WorldState {
             if theirs <= mine && treaty(civ, inp.owner) & 0x10 == 0 {
                 return out;
             }
-            if draw(0, theirs - mine, &mut out) == 0 {
+            if draw(0, theirs - mine, &mut out, ask) == 0 {
                 return out;
             }
         }
         out.calls.push(format!("odds:{unit}:{}:0", inp.index));
-        let mut v = inp.odds;
+        let mut v = ask.odds(self, rules, unit, inp.index);
         v *= self.stack_sum(rules, def, 0) + 1;
         v /= me.cost;
         if in_city {
@@ -207,11 +222,11 @@ impl WorldState {
                 }
                 out.calls
                     .push(format!("note:{civ}:{}:{}:{}:0", u.x, u.y, inp.f10c));
-                if inp.note != 0 {
+                if ask.note(civ, (i32::from(u.x), i32::from(u.y)), inp.f10c) != 0 {
                     v <<= 1;
                 }
             }
-            if inp.game_word & 0x10 != 0 && !(inp.hp_a / 3 < inp.hp_b) {
+            if inp.game_word & 0x10 != 0 && !(chosen.hp_a / 3 < chosen.hp_b) {
                 fa8 = 1;
                 fa8_written = true;
                 v <<= 1;
@@ -250,7 +265,7 @@ impl WorldState {
         if inp.f4 != 0 || inp.role != 0 || inp.f144 != 0 {
             return out;
         }
-        if inp.def_flags & 0x2000 == 0 && inp.def_orders != 2 {
+        if chosen.flags & 0x2000 == 0 && chosen.orders != 2 {
             return out;
         }
         if inp.t1 < 4 && i32::from(sites.record(x, y, 0)[1]) & 0x42 != 0x40 {
@@ -259,7 +274,7 @@ impl WorldState {
         if self.stack_sum(rules, def, 2) > 1 || in_city {
             return out;
         }
-        if draw(0, 3, &mut out) != 0 {
+        if draw(0, 3, &mut out, ask) != 0 {
             return out;
         }
         out.calls.push(format!("capture:{def}:{civ}"));
@@ -272,6 +287,32 @@ mod tests {
     //! The replay of `docs/evidence/ai-strike-vectors.txt`.
     use super::*;
     use crate::ai_ferry::ring::tests::{frame_of, nums, ring_world, types_field};
+
+    /// A context's one answer to each call, as the probe gave them; the draws in turn.
+    struct Recorded {
+        rand: Vec<i32>,
+        drawn: usize,
+        defender: Defender,
+        odds: i32,
+        note: i32,
+    }
+
+    impl StrikeCallees for Recorded {
+        fn rand(&mut self, low: i32, high: i32) -> i32 {
+            let value = self.rand[self.drawn % self.rand.len()];
+            self.drawn += 1;
+            low.max(high.min(value))
+        }
+        fn defender(&mut self, _: &WorldState, _: &Rules, _: i32, _: usize) -> Defender {
+            self.defender
+        }
+        fn odds(&mut self, _: &WorldState, _: &Rules, _: usize, _: i32) -> i32 {
+            self.odds
+        }
+        fn note(&mut self, _: i32, _: (i32, i32), _: i32) -> i32 {
+            self.note
+        }
+    }
 
     #[test]
     fn native_strike_vectors() {
@@ -338,20 +379,25 @@ mod tests {
                 owner: g[13] as i32,
                 t1: g[21] as i32,
                 head: g[14] as i32,
-                defender: g[15] as i32,
-                odds: g[22] as i32,
-                note: g[23] as i32,
                 present: g[16] as u8,
                 game_word: g[17] as u16,
-                hp_a: g[18] as i32,
-                hp_b: g[19] as i32,
                 civ_byte: civ_byte.try_into().unwrap(),
-                def_flags: more[0] as u16,
-                def_orders: more[1] as u8,
                 types,
-                rand: f[8].split('/').map(|v| v.parse().unwrap()).collect(),
             };
-            let got = w.strike(&rules, mover, &inp);
+            let mut ask = Recorded {
+                rand: f[8].split('/').map(|v| v.parse().unwrap()).collect(),
+                drawn: 0,
+                defender: Defender {
+                    slot: g[15] as i32,
+                    hp_a: g[18] as i32,
+                    hp_b: g[19] as i32,
+                    flags: more[0] as u16,
+                    orders: more[1] as u8,
+                },
+                odds: g[22] as i32,
+                note: g[23] as i32,
+            };
+            let got = w.strike(&rules, mover, &inp, &mut ask);
             let want: Vec<&str> = outcome.split_whitespace().collect();
             let short = &line[..line.len().min(200)];
             assert_eq!(got.stop, want[0], "stop\n{short}");

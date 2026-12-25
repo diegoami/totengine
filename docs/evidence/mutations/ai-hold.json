@@ -51,8 +51,8 @@
  ],
  [
   "draw range",
-  "let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 19);",
-  "let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 18);"
+  "let draw = rand(0, 19);",
+  "let draw = rand(0, 18);"
  ],
  [
   "draw uncounted",

@@ -52,6 +52,19 @@ use crate::WorldState;
 use std::collections::BTreeMap;
 use tot_kit::Rules;
 
+/// The unit AI's draw `0x554aa0(low, high)`: the kernel asks with the range it wants and gets a value
+/// in it. The replays answer from the recorded draws (`recorded`), the engine from the block's own
+/// generator ([`crate::native_ai`]).
+pub type Draw<'a> = dyn FnMut(i32, i32) -> i32 + 'a;
+
+/// The draws of a recorded context as its probe answered them: the case's list in turn, begun again
+/// at its end, each clamped to the range asked.
+#[cfg(test)]
+pub(crate) fn recorded(answers: &[i32]) -> impl FnMut(i32, i32) -> i32 + '_ {
+    let mut answers = answers.iter().copied().cycle();
+    move |low, high| low.max(high.min(answers.next().unwrap_or(0)))
+}
+
 /// What the sea-domain stack pass reads from the unit AI's frame.
 #[derive(Debug, Clone)]
 pub struct SeaStackInputs {
@@ -247,8 +260,6 @@ pub struct Role4ContInputs {
     pub own_slot: i32,
     /// The port search's candidate flag `-0xd8` (read only if not written).
     pub d8: i32,
-    /// The answer of `0x554aa0(0, 3)`.
-    pub draw: i32,
     /// The unit's destination words `+0x14`/`+0x16` (signed).
     pub dest_x: i32,
     pub dest_y: i32,
@@ -275,6 +286,7 @@ impl WorldState {
         unit: usize,
         inp: &Role4ContInputs,
         t: &crate::ferry_search::FerryTables,
+        rand: &mut Draw,
     ) -> Role4Continuation {
         fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
             f.insert(off, v as i32 as u32);
@@ -342,7 +354,7 @@ impl WorldState {
         if inp.own_distance != 0 || self.stack_role_count(rules, unit as i32, 4) >= 2 {
             return out;
         }
-        if inp.draw == 0 && best != 1000 {
+        if rand(0, 3) == 0 && best != 1000 {
             return out;
         }
         let lm = inp.unit_landmass.max(0) as usize;
@@ -581,7 +593,14 @@ pub struct FerryCityPick {
 impl WorldState {
     /// `0x479509(civ, x, y, map, kind)`: the highest magnitude of the matching
     /// entries' signed value bytes in the civ's 48-entry AI slot table.
-    fn ai_slot_value(civ: i32, x: i32, y: i32, map: i32, kind: i32, slots: &[AiSlot]) -> i32 {
+    pub(crate) fn ai_slot_value(
+        civ: i32,
+        x: i32,
+        y: i32,
+        map: i32,
+        kind: i32,
+        slots: &[AiSlot],
+    ) -> i32 {
         let mut best = 0i32;
         for s in slots.iter().take(48) {
             if i32::from(s.x) != x
@@ -841,7 +860,7 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-ferry-stack-vectors.txt`.
-    use super::{SeaStackInputs, WorldState};
+    use super::{recorded, SeaStackInputs, WorldState};
     use std::collections::BTreeMap;
 
     fn num(field: &str) -> i64 {
@@ -1172,11 +1191,11 @@ mod tests {
                 counter: g[9] as i32,
                 own_slot: g[10] as i32,
                 d8: g[11] as i32,
-                draw: g[12] as i32,
                 dest_x: g[13] as i32,
                 dest_y: g[14] as i32,
             };
-            let got = w.role4_continuation(&rules, mover, &inp, &tables);
+            let got =
+                w.role4_continuation(&rules, mover, &inp, &tables, &mut recorded(&[g[12] as i32]));
             let want: Vec<&str> = outcome.split_whitespace().collect();
             let short = &line[..line.len().min(200)];
             assert_eq!(got.stop, want[0], "stop\n{}", short);

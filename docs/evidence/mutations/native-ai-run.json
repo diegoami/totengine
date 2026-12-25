@@ -1,0 +1,212 @@
+[
+ [
+  "a visit ends after one run less",
+  "pub(super) const RUN_LIMIT: u32 = 0x14;",
+  "pub(super) const RUN_LIMIT: u32 = 0x12;"
+ ],
+ [
+  "every run counts once",
+  "        1\n    } else {\n        2\n    }",
+  "        1\n    } else {\n        1\n    }"
+ ],
+ [
+  "the cut-off keeps the movement",
+  "                if self.units[unit].id == id {\n                    self.units[unit].moves_left = 0;\n                }\n",
+  ""
+ ],
+ [
+  "the journey asks the unit AI again",
+  "let walking = self.units[unit].orders == GOTO && self.movement_spent(rules, unit).1 != 0;",
+  "let walking = false;"
+ ],
+ [
+  "an unmoved unit on a journey skips the unit AI",
+  "self.units[unit].orders == GOTO && self.movement_spent(rules, unit).1 != 0;",
+  "self.units[unit].orders == GOTO;"
+ ],
+ [
+  "single steps are not taken",
+  "            GOTO | 0x1c => return",
+  "            GOTO => return"
+ ],
+ [
+  "the flags are not kept",
+  "(kept.flags, kept.step, kept.mission) = (rec.flags, rec.step, rec.mission);",
+  "(kept.step, kept.mission) = (rec.step, rec.mission);"
+ ],
+ [
+  "the step byte is not kept",
+  "(kept.flags, kept.step, kept.mission) = (rec.flags, rec.step, rec.mission);",
+  "(kept.flags, kept.mission) = (rec.flags, rec.mission);"
+ ],
+ [
+  "the mission is not kept",
+  "(kept.flags, kept.step, kept.mission) = (rec.flags, rec.step, rec.mission);",
+  "(kept.flags, kept.step) = (rec.flags, rec.step);"
+ ],
+ [
+  "the tables are lost",
+  "        (ai.tables[me], ai.plans[me]) = (tables, plans);\n",
+  "        ai.tables[me] = tables;\n        let _ = plans;\n"
+ ],
+ [
+  "the spent movement is not written back",
+  "        u.moves_left = u32::from(whole.saturating_sub(rec.spent));\n",
+  "        let _ = whole;\n"
+ ],
+ [
+  "the go-to is not written back",
+  "        u.goto =",
+  "        let _ ="
+ ],
+ [
+  "a missing local of the walk is an answer",
+  "        if let Some(off) = self.ask.missing.get() {\n            return Verdict::Missing(off);\n        }\n        run.answer",
+  "        run.answer"
+ ],
+ [
+  "the policy is not read",
+  "counters[me] = self.tables.policy.to_vec();",
+  "counters[me] = vec![0; 256];"
+ ],
+ [
+  "part A's flags are dropped",
+  "        self.rec.flags = a.flags;\n",
+  ""
+ ],
+ [
+  "part B: the damaged unit in a city goes on",
+  "            \"51b2a6\" => return self.garrison(w, rules, enemy),",
+  "            \"51b2a6\" => {}"
+ ],
+ [
+  "part B: the damaged unit beside its city goes on",
+  "                self.go_to(w, 100, at);\n                return Exit::Composed(Finish);",
+  "                self.go_to(w, 100, at);\n                return Exit::Composed(Walk);"
+ ],
+ [
+  "part C's flags are dropped",
+  "        self.rec.flags = c.flags;\n",
+  ""
+ ],
+ [
+  "part D: the healing unit goes on",
+  "        if d.stop != \"50fa48\" {",
+  "        if d.stop == \"\" {"
+ ],
+ [
+  "part E: the terrain's defence is not read",
+  "terrain_defense: i32::from(self.bytes.terrain[1][terrain])",
+  "terrain_defense: i32::from(self.bytes.terrain[0][terrain])"
+ ],
+ [
+  "part E's movement is not read back",
+  "        self.read_back(w, rules);\n        match e.stop",
+  "        match e.stop"
+ ],
+ [
+  "part F: the marked city is ignored",
+  "            \"51b274\" => return self.partisan_rest(w, rules, enemy),\n",
+  ""
+ ],
+ [
+  "the village rule is off",
+  "                hut: village.is_some(),",
+  "                hut: false,"
+ ],
+ [
+  "the kernel's own village tile",
+  "            self.set(0xc4, village.map_or(8, |j| j as i32));\n",
+  ""
+ ],
+ [
+  "a good site is not noted",
+  "            plan_note(&mut self.plans.notes, at, 0, 5, 2);\n",
+  "            let _ = at;\n"
+ ],
+ [
+  "a site's note stands on the unit's tile",
+  "w.wrap_x(i32::from(u.x) + i32::from(dx)),\n                i32::from(u.y) + i32::from(dy),",
+  "w.wrap_x(i32::from(u.x)),\n                i32::from(u.y) + i32::from(dy),"
+ ],
+ [
+  "claims are ignored",
+  "        if claim.stop == \"511f4c\" {",
+  "        if claim.stop == \"\" {"
+ ],
+ [
+  "a garrison's notes are lost",
+  "w.ai_note(rules, notes, civ, (x, y), kind, value, map, civ, &left);",
+  "let _ = (notes, civ, x, y, kind, value, map, &left);"
+ ],
+ [
+  "the garrison goes on",
+  "            \"51b1de\" => return Exit::Composed(Entry::Apply),",
+  "            \"51b1de\" => return Exit::Composed(Entry::Walk),"
+ ],
+ [
+  "the cities are not counted",
+  "civ_city_count: cities_of(w, self.me),\n                enemy,",
+  "civ_city_count: 0,\n                enemy,"
+ ],
+ [
+  "nothing is pillaged",
+  "        if pillage == AiPillage::Pillage {",
+  "        if pillage == AiPillage::Pillage && self.unit > 9999 {"
+ ],
+ [
+  "Partisans do not hunt",
+  "            if hunt.stop == \"51b1b6\" {",
+  "            if hunt.stop == \"\" {"
+ ],
+ [
+  "the hunted unit is not the goal",
+  "                self.go_to(w, 0x50, at);\n",
+  "                let _ = at;\n"
+ ],
+ [
+  "Partisans do not step to a road",
+  "            if step.stop == \"51b1b1\" {",
+  "            if step.stop == \"\" {"
+ ],
+ [
+  "a site look is not noted",
+  "            plan_note(&mut self.plans.notes, (x, y), map, kind, value);\n",
+  "            let _ = (x, y, map, kind, value);\n"
+ ],
+ [
+  "plan notes are not cleared",
+  "                    plan_clear(w, &mut self.plans.notes, kind, (x, y), radius)\n",
+  "                    let _ = (kind, x, y, radius);\n"
+ ],
+ [
+  "a lone stack's capture is not counted",
+  "                (\"capture\", _) => self.lone_stacks += 1,\n",
+  ""
+ ],
+ [
+  "paratroopers wait like others",
+  "        if rules.unit_flags(t).unwrap_or(0) & FLAG_PARATROOPER == 0 {",
+  "        if true || rules.unit_flags(t).unwrap_or(0) & FLAG_PARATROOPER == 0 {"
+ ],
+ [
+  "a paratrooper does not drop",
+  "                return Some(Exit::Drop(to));\n",
+  "                let _ = to;\n"
+ ],
+ [
+  "a paratrooper does not go home",
+  "            self.go_to(w, 0x63, home);\n            return Some",
+  "            let _ = home;\n            return Some"
+ ],
+ [
+  "a paratrooper leaves its fortress",
+  "            self.rec.mission = 0x46;\n            self.set(0xc4, 8);\n            return Some(Exit::Composed(Entry::Finish));",
+  "            return None;"
+ ],
+ [
+  "a drop is not made",
+  "                match self.apply_order(rules, events, civ, order) {\n                    OrderResult::Rejected(_) =>",
+  "                let _ = (order, events, civ);\n                match OrderResult::Rejected(\"\") {\n                    OrderResult::Rejected(_) =>"
+ ]
+]

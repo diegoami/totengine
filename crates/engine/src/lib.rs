@@ -65,6 +65,7 @@ pub mod map_select;
 pub mod map_transit;
 pub mod map_transporter;
 pub mod movement;
+pub mod native_ai;
 pub mod new_civ;
 pub mod newgame;
 pub mod no_schism;
@@ -383,6 +384,9 @@ pub struct WorldState {
     /// `rng_seed`.
     pub combat_rng: combat::CrtRand,
     rng_seed: u64,
+    /// The state of the original's unit AI ([`native_ai`]); none until a civ of the policy
+    /// `original-units-1` runs its units.
+    pub native_ai: Option<Box<native_ai::NativeAi>>,
     /// Pollution and global warming counters ([`pollution`]).
     pub warming: pollution::Warming,
     /// Civs whose turn-start order pass ran this round (bit n = civ n;
@@ -534,6 +538,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         rng: Lcg64::new(rng_seed as u32),
         combat_rng: combat::CrtRand::new(rng_seed as u32),
         rng_seed,
+        native_ai: None,
         warming: pollution::Warming::load(&sav.warming, sav.maps.len()),
         turn_begun: 0,
     }
@@ -905,6 +910,11 @@ impl WorldState {
             mix(&mut h, &c.buildings);
             mix(&mut h, &c.flags.to_le_bytes());
             mix(&mut h, &[c.building as u8]);
+        }
+        // Only games with the original's unit AI have the block: other fingerprints are unchanged.
+        if let Some(ai) = &self.native_ai {
+            mix(&mut h, b"native-ai|");
+            mix(&mut h, &ai.digest(self));
         }
         h
     }

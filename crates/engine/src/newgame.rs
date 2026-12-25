@@ -332,6 +332,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         rng: crate::rng::Lcg64::new(config.gameplay_seed),
         combat_rng: CrtRand::new(config.gameplay_seed),
         rng_seed: config.gameplay_seed as u64,
+        native_ai: None,
         warming: crate::pollution::Warming::new(1),
         turn_begun: 0,
     };

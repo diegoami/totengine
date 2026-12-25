@@ -5,8 +5,9 @@
 //! (its last direction) loses twice the square of the turn between that direction and the index `-0x5c`: the absolute difference
 //! `-0xc8`, folded to `8 - d` above 4.
 //!
-//! **Not wired.** The draws are inputs.
+//! Called by [`super::compose`]. The draws are asked of the caller.
 
+use super::Draw;
 use std::collections::BTreeMap;
 
 /// What the penalty reads.
@@ -20,8 +21,6 @@ pub struct PenaltyInputs {
     pub score: i32,
     /// `-0x144`.
     pub f144: i32,
-    /// The AI's random draws in turn.
-    pub rand: Vec<i32>,
 }
 
 /// What the penalty did.
@@ -38,16 +37,16 @@ fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
 }
 
 /// `0x519484..0x519547`.
-pub fn direction_penalty(inp: &PenaltyInputs) -> Penalty {
+pub fn direction_penalty(inp: &PenaltyInputs, rand: &mut Draw) -> Penalty {
     let mut out = Penalty {
         frame: BTreeMap::new(),
         draws: Vec::new(),
     };
     let mut score = inp.score;
     if inp.f144 == 1 {
-        let value = inp.rand.first().copied().unwrap_or(0);
+        let value = rand(0, 2);
         out.draws.push((0, 2));
-        score = value.clamp(0, 2);
+        score = value;
         put(&mut out.frame, 0x14, i64::from(score));
     }
     if inp.step >= 0 {
@@ -66,6 +65,7 @@ pub fn direction_penalty(inp: &PenaltyInputs) -> Penalty {
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-dir-vectors.txt`.
+    use super::super::recorded;
     use super::*;
     use crate::ai_ferry::ring::tests::{frame_of, nums};
 
@@ -85,9 +85,9 @@ mod tests {
                 index: g[1] as i32,
                 score: g[2] as i32,
                 f144: g[3] as i32,
-                rand: f[1].split('/').map(|v| v.parse().unwrap()).collect(),
             };
-            let got = direction_penalty(&inp);
+            let rand: Vec<i32> = f[1].split('/').map(|v| v.parse().unwrap()).collect();
+            let got = direction_penalty(&inp, &mut recorded(&rand));
             let want: Vec<&str> = outcome.split_whitespace().collect();
             assert_eq!(want[0], "519547", "{line}");
             assert_eq!(got.frame, frame_of(want[1]), "frame\n{line}");

@@ -1,0 +1,11 @@
+{
+  "golden": "original-units-campaign-v1.ctc",
+  "kind": "engine replay checkpoint, not native SAV; engine run, no original game",
+  "policy": "original-units-1",
+  "engine_version": "0.30.0",
+  "setup": "seed 7, 40 x 30, 4 civilizations, 70 rounds",
+  "rules": "crates/engine/tests/fixtures/campaign-rules.txt + builtin-settings.txt (authored)",
+  "test": "native_ai::tests::a_small_campaign_matches_its_golden",
+  "again": "totctl campaign RULES --policy original-units-1 --seed 7 --width 40 --height 30 --civs 4 --turns 70 --checkpoint OUT, with RULES the two files joined by a newline",
+  "refresh": "a version bump changes the engine line alone; a change of play in an unreleased build changes the rest, and after a release takes a new policy id (decision 0010)"
+}

@@ -251,8 +251,8 @@
  ],
  [
   "draw range",
-  "let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 7);",
-  "let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 6);"
+  "let draw = rand(0, 7);",
+  "let draw = rand(0, 6);"
  ],
  [
   "draw bounds",

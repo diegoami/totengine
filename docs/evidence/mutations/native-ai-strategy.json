@@ -1,0 +1,227 @@
+[
+ [
+  "the others' tables at every pass",
+  "        if ai.watched != self.turn {",
+  "        if ai.watched != i16::MAX {"
+ ],
+ [
+  "the others' tables never",
+  "        if ai.watched != self.turn {",
+  "        if ai.watched == i16::MAX {"
+ ],
+ [
+  "the others' tables once a game",
+  "            ai.watched = self.turn;\n",
+  "            ai.watched = self.turn;\n            if ai.tally.passes != 0 {\n                self.native_ai = Some(ai);\n                return self.strategy_pass(rules, civ);\n            }\n"
+ ],
+ [
+  "no tables for a person",
+  "c == BARBARIANS || self.is_human(c)",
+  "c == BARBARIANS"
+ ],
+ [
+  "no tables for the barbarians",
+  "c == BARBARIANS || self.is_human(c)",
+  "self.is_human(c)"
+ ],
+ [
+  "every kind keeps the pass's orders",
+  "!Self::native_kind(rules, unit.type_id)\n            })\n            .map",
+  "!Self::native_kind(rules, unit.type_id) && unit.id == u32::MAX\n            })\n            .map"
+ ],
+ [
+  "no kind keeps the pass's orders",
+  "unit.id != 0 && unit.owner == civ && !Self::native_kind(rules, unit.type_id)",
+  "unit.id != 0 && unit.owner == civ"
+ ],
+ [
+  "the go-to is not put back",
+  "(unit.orders, unit.goto, unit.carrier) = (orders, goto, carrier);",
+  "(unit.orders, unit.carrier) = (orders, carrier);\n                let _ = goto;"
+ ],
+ [
+  "the orders are not put back",
+  "(unit.orders, unit.goto, unit.carrier) = (orders, goto, carrier);",
+  "(unit.goto, unit.carrier) = (goto, carrier);\n                let _ = orders;"
+ ],
+ [
+  "the stored unit bits are asked",
+  "self.asking_live_units(|w| w.run_pass(rules, &mut ai, civ, &lands));",
+  "self.run_pass(rules, &mut ai, civ, &lands);"
+ ],
+ [
+  "the stored unit bits are asked for the others",
+  "world.asking_live_units(|w| w.run_pass(rules, &mut copy, civ, lands));",
+  "world.run_pass(rules, &mut copy, civ, lands);"
+ ],
+ [
+  "the others' tables are not kept",
+  "        ai.tables[c] = copy.tables[c].clone();\n",
+  ""
+ ],
+ [
+  "the others' plan notes are not kept",
+  "        ai.plans[c].notes = copy.plans[c].notes;\n",
+  ""
+ ],
+ [
+  "the others' marks are kept too",
+  "        ai.plans[c].notes = copy.plans[c].notes;\n",
+  "        ai.plans[c].notes = copy.plans[c].notes;\n        ai.units = copy.units;\n"
+ ],
+ [
+  "the others' passes are counted",
+  "        ai.plans[c].notes = copy.plans[c].notes;\n",
+  "        ai.plans[c].notes = copy.plans[c].notes;\n        ai.tally = copy.tally;\n"
+ ],
+ [
+  "nobody watches a person's game",
+  ".find(|&v| self.is_human(v)).unwrap_or(BARBARIANS)",
+  ".find(|&v| self.is_human(v) && v > 7).unwrap_or(BARBARIANS)"
+ ],
+ [
+  "no leader's bent",
+  "expansion: crate::restart::expansion(rules, self.ai_state.leader_ids[c]),",
+  "expansion: 0,"
+ ],
+ [
+  "the marks are not kept",
+  "(memory.flags, memory.mission) = (marks[u].flags, missions[u]);",
+  "memory.mission = missions[u];"
+ ],
+ [
+  "the missions are not kept",
+  "(memory.flags, memory.mission) = (marks[u].flags, missions[u]);",
+  "memory.flags = marks[u].flags;"
+ ],
+ [
+  "passes not counted",
+  "        t.passes += 1;\n",
+  ""
+ ],
+ [
+  "governments not counted",
+  "        t.governments += governments;\n",
+  "        let _ = governments;\n"
+ ],
+ [
+  "ends not counted",
+  "        t.destroyed += destroyed;\n",
+  "        let _ = destroyed;\n"
+ ],
+ [
+  "asks not counted",
+  "        t.asks += did.tables.asks.len() as u64;\n",
+  ""
+ ],
+ [
+  "go-to orders not counted",
+  "        t.sent += (did.tables.sent.len() + did.missions.sent.len()) as u64;\n",
+  ""
+ ],
+ [
+  "upgrades counted as disbanded",
+  "did.missions.upgraded.len() as u64",
+  "did.missions.disbanded.len() as u64"
+ ],
+ [
+  "units brought up not counted",
+  "        t.brought_up += did.dropped.len() as u64;\n",
+  ""
+ ],
+ [
+  "disbanded units not counted",
+  "        t.disbanded += did.missions.disbanded.len() as u64;\n",
+  ""
+ ],
+ [
+  "the count of another type opens the drops",
+  "const PARATROOPERS: usize = 13;",
+  "const PARATROOPERS: usize = 12;"
+ ],
+ [
+  "the drops come last",
+  "        let dropped = self.strategy_drops(rules, civ, count, state.marks);\n        // Taken now: a unit brought up has none left.\n        let left: Vec<i32> = self.units.iter().map(|u| u.moves_left as i32).collect();\n",
+  "        let left: Vec<i32> = self.units.iter().map(|u| u.moves_left as i32).collect();\n        let dropped = Vec::new();\n        let _ = count;\n"
+ ],
+ [
+  "the movement before the drops",
+  "        let dropped = self.strategy_drops(rules, civ, count, state.marks);\n        // Taken now: a unit brought up has none left.\n        let left: Vec<i32> = self.units.iter().map(|u| u.moves_left as i32).collect();\n",
+  "        let left: Vec<i32> = self.units.iter().map(|u| u.moves_left as i32).collect();\n        let dropped = self.strategy_drops(rules, civ, count, state.marks);\n"
+ ],
+ [
+  "the settlers are not passed on",
+  "                settlers: tables.settlers,",
+  "                settlers: 0,"
+ ],
+ [
+  "the player is the viewer",
+  "                player: inputs.player,",
+  "                player: inputs.viewer,"
+ ],
+ [
+  "the viewer is the player",
+  "                viewer: inputs.viewer,\n                player",
+  "                viewer: inputs.player,\n                player"
+ ],
+ [
+  "another unit's memory counts",
+  "                    Some(m) if m.id == u.id => *m,\n                    _ => UnitMemory::new(u.id),",
+  "                    Some(m) => *m,\n                    _ => UnitMemory::new(u.id),"
+ ],
+ [
+  "everything is seen",
+  "u8::from(sees) << who",
+  "1 << who"
+ ],
+ [
+  "nothing is seen",
+  "u8::from(sees) << who",
+  "0"
+ ],
+ [
+  "the viewer sees nothing",
+  "let who = if u.owner == civ { viewer } else { civ };",
+  "let who = if u.owner == civ { BARBARIANS } else { civ };"
+ ],
+ [
+  "no land counts",
+  "size: std::array::from_fn(|i| self.landmass_tiles(i as u8) as i16),",
+  "size: [0; 256],"
+ ],
+ [
+  "all land is open",
+  "open: std::array::from_fn(|i| open[i]),",
+  "open: std::array::from_fn(|i| self.landmass_tiles((i + open.len()) as u8) as i16),"
+ ],
+ [
+  "the close keeps every turn's counts",
+  "== (self.tribe_mark(civ), self.turn))",
+  "== (self.tribe_mark(civ), ai.tribes[usize::from(civ)].1))"
+ ],
+ [
+  "the close keeps a dead tribe's counts",
+  "ai.tribes[usize::from(civ)] == (self.tribe_mark(civ), self.turn)",
+  "ai.tribes[usize::from(civ)].1 == self.turn"
+ ],
+ [
+  "the close counts the population anew",
+  "            self.ai_state.population[o.civ] = o.population;\n",
+  "            let _ = o.population;\n"
+ ],
+ [
+  "the close counts the cities anew",
+  "            self.city_counts[o.civ] = o.cities;\n",
+  "            let _ = o.cities;\n"
+ ],
+ [
+  "the close counts the cities of the lands anew",
+  "            self.ai_state.city_landmasses[o.civ] = o.city_landmasses;\n",
+  "            let _ = o.city_landmasses;\n"
+ ],
+ [
+  "the close wipes the marks",
+  "            self.ai_state.landmass_flags[o.civ] = o.landmass_flags;\n",
+  "            let _ = o.landmass_flags;\n"
+ ]
+]

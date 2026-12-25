@@ -33,6 +33,9 @@ fn campaigns_play_and_replay() {
     assert!(all.iter().all(|t| t.visits > 200), "{all:?}");
     assert!(sum(|t| t.steps) > 300 && sum(|t| t.attacks) > 5, "{all:?}");
     assert!(sum(|t| t.captures) > 0, "{all:?}");
+    // The strategy pass: one for each of up to four civs a turn, and what it leads to.
+    assert!(sum(|t| t.passes) > 8 * 110 * 2, "{all:?}");
+    assert!(all.iter().all(|t| t.sent > 0 && t.asks > 0), "{all:?}");
 }
 
 /// Eight seeds to the original's date limit (`docs/tracks/fragments/E1.md` gives the numbers under the
@@ -47,6 +50,10 @@ fn eight_campaigns_reach_the_date_limit() {
                 let outcome = c.advance(700).unwrap();
                 let t = tally(&c);
                 assert_eq!((t.missing, t.off_the_map), (0, 0), "seed {seed}: {t:?}");
+                let log = c.game.log().to_string();
+                let replayed = Game::replay_generated(config(seed), rules(), &log).unwrap();
+                assert_eq!(replayed.world.checksum(), c.game.world.checksum());
+                eprintln!("seed {seed}: {t:?}");
                 (outcome, c.rounds())
             })
         })

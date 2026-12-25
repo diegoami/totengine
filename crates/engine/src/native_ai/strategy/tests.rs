@@ -4,11 +4,12 @@ use super::*;
 use crate::ai_ferry::AiSlot;
 use crate::goto::GOTO;
 use crate::native_ai::tests::{
-    campaign, city_at, improve, stage, stage_rules, tally, turn, GUARD, RIDER, SETTLER, WALL,
+    campaign, city_at, improve, stage, stage_rules, tally, turn, DROPPER, GUARD, RIDER, SETTLER,
+    WALL,
 };
 use crate::native_ai::{Tally, FORTIFY};
 use crate::strategy_missions::tests::replay;
-use crate::unit_orders::{FORTIFIED, FORTIFYING, SENTRY};
+use crate::unit_orders::{FORTIFIED, FORTIFYING, NONE, SENTRY};
 
 /// The 1,000 native contexts of the whole routine `0x505df1`, through the engine's own call.
 #[test]
@@ -49,9 +50,13 @@ fn a_persons_civ_and_the_barbarians_get_tables_and_nothing_else() {
     for city in &mut w.cities {
         (city.flags, city.known_to) = (0x600, 0xff);
     }
-    let sea = w.map.stored_index(22, 10).unwrap();
+    let sea = w.map.stored_index(24, 10).unwrap();
     w.map.terrain[sea] = 10;
-    w.units[1].automated = true;
+    // An automated guard leaves its fortress for the empty city, and asks for another in its place; the
+    // city's stored unit bit is stale.
+    w.units[2].automated = true;
+    improve(&mut w, (22, 10), 0x40);
+    improve(&mut w, (28, 10), 1);
     w.units[4].orders = SENTRY;
     w.units[5].orders = 0x11;
     // The turn of civ 3's choice of a government, were it a computer's.
@@ -60,7 +65,7 @@ fn a_persons_civ_and_the_barbarians_get_tables_and_nothing_else() {
     pass(&mut w, &rules);
 
     let ai = w.native_ai.as_ref().unwrap();
-    for (civ, military, size) in [(3, 1, 4), (0, 2, 4)] {
+    for (civ, military, size) in [(3, 2, 4), (0, 2, 4)] {
         let t = &ai.tables[civ];
         assert_eq!((t.military[1], t.sizes[1]), (military, size), "civ {civ}");
     }
@@ -79,6 +84,9 @@ fn a_persons_civ_and_the_barbarians_get_tables_and_nothing_else() {
         "{:?}",
         notes(&w, 0)
     );
+    let asked = ai.plans[3].notes.iter().filter(|n| n.kind >= 0);
+    let asked: Vec<_> = asked.map(|n| (n.x, n.y, n.kind, n.value)).collect();
+    assert_eq!(asked, [(22, 10, 1, 2)]);
     assert_eq!(ai.tally.passes, 1, "only the civ's own pass counts");
 
     // Everything of theirs is as it was.
@@ -148,6 +156,8 @@ fn only_the_covered_kinds_keep_the_passs_orders() {
         (SETTLER, 2, 26, 16),
     ]);
     city_at(&mut w, (30, 10), 2);
+    // A stored unit bit that is stale: nobody is in the city.
+    improve(&mut w, (30, 10), 1);
     for (u, orders) in [(0, 0x11), (1, 0x11), (2, SENTRY), (3, SENTRY)] {
         w.units[u].orders = orders;
     }
@@ -161,6 +171,76 @@ fn only_the_covered_kinds_keep_the_passs_orders() {
     }
     let kept: Vec<_> = [1, 3].map(|u| (w.units[u].orders, w.units[u].goto)).into();
     assert_eq!(kept, [(0x11, None), (SENTRY, Some((9, 9)))]);
+    // A settler sent to a founding note is counted, and stays `builtin-1`'s.
+    w.units[1].orders = NONE;
+    w.native_ai.as_mut().unwrap().tables[2].notes[47] = AiSlot {
+        x: 24,
+        y: 12,
+        map: 0,
+        kind: 0x15,
+        value: 5,
+    };
+    let before = w.native_ai.as_ref().unwrap().tally.sent;
+    w.turn += 1;
+    for u in [0, 2] {
+        w.units[u].orders = SENTRY;
+        w.units[u].goto = None;
+        let sea = w.map.stored_index(w.units[u].x, w.units[u].y).unwrap();
+        w.map.terrain[sea] = 10;
+    }
+    let t = pass(&mut w, &rules);
+    assert_eq!(t.sent, before + 2, "both settlers");
+    assert_eq!((w.units[1].orders, w.units[1].goto), (NONE, None));
+}
+
+/// Paratroopers brought up to a city from which they reach an empty one: counted, their movement spent, and
+/// so no note of the same pass sends them.
+#[test]
+fn a_paratrooper_is_brought_up() {
+    let (mut w, mut rules) = stage(&[(DROPPER, 2, 32, 10), (GUARD, 3, 28, 10)]);
+    for (at, owner) in [((20, 10), 3), ((26, 10), 2), ((32, 10), 2)] {
+        city_at(&mut w, at, owner);
+    }
+    let sections = &mut rules.sections;
+    sections.get_mut("COSMIC").unwrap().rows[crate::airdrop::COSMIC_PARADROP_RANGE][0] = "4".into();
+    // Role 2: the one a note of a hurt ship sends.
+    sections.get_mut("UNITS").unwrap().rows[usize::from(DROPPER)][11] = "2".into();
+    let sea = w.map.stored_index(28, 10).unwrap();
+    w.map.terrain[sea] = 10;
+    w.units[1].damage = 15;
+    pass(&mut w, &rules);
+    assert_eq!(w.units[0].x, 32, "none counted in the pass before");
+    w.turn += 1;
+    let ai = w.native_ai.as_mut().unwrap();
+    ai.tally = Tally::default();
+    ai.tables[2].types[13] = 1;
+    let t = pass(&mut w, &rules);
+    assert_eq!((w.units[0].x, w.units[0].moves_left), (26, 0));
+    assert_eq!((t.brought_up, t.sent), (1, 0));
+}
+
+/// The leader's bent for expansion decides whether a settler with a home is a founder.
+#[test]
+fn the_leaders_bent_reaches_the_pass() {
+    for (bent, mark) in [("-1", 0x200), ("0", 0)] {
+        let (mut w, mut rules) = stage(&[(SETTLER, 2, 10, 20)]);
+        city_at(&mut w, (30, 10), 2);
+        w.units[0].home = 0;
+        w.ai_state.leader_ids[2] = 4;
+        rules.sections.get_mut("LEADERS").unwrap().rows[4][8] = bent.into();
+        pass(&mut w, &rules);
+        w.turn += 1;
+        w.ai_state.city_landmasses[2][1] = 2;
+        w.native_ai.as_mut().unwrap().tables[2].notes[47] = AiSlot {
+            x: 24,
+            y: 12,
+            map: 0,
+            kind: 0x15,
+            value: 5,
+        };
+        pass(&mut w, &rules);
+        assert_eq!(w.memory_of(0).flags & 0x200, mark, "{bent}");
+    }
 }
 
 /// Word `+6`, bit `0x100`: a garrison that takes post one turn stands Fortified the next (known weakness
@@ -297,7 +377,7 @@ fn the_pass_is_told_the_truth() {
     let rows = &mut rules.sections.get_mut("LEADERS").unwrap().rows;
     (rows[4][7], rows[4][8], rows[4][9]) = ("0".into(), "-1".into(), "1".into());
     let bent = |leader| crate::restart::expansion(&rules, leader);
-    assert_eq!((bent(4), bent(5), bent(-1), bent(21)), (-1, 0, 0, 0));
+    assert_eq!((bent(4), bent(5), bent(-1), bent(25)), (-1, 0, 0, 0));
 
     let n = w.map.terrain.len();
     w.map.landmass_sizes.clear();
@@ -349,6 +429,8 @@ fn the_rounds_close_leaves_a_civ_its_own_counts() {
     // The unit AI's mark; a city that grows after the pass.
     w.ai_state.landmass_flags[2][1] |= 0x80;
     (w.cities[0].size, w.cities[1].size) = (6, 6);
+    // One taken after it.
+    city_at(&mut w, (4, 4), 2);
     let kept = (own.0, own.1, own.2, own.3 | 0x80);
     let mut closed = w.clone();
     close(&mut closed, &rules);
@@ -356,7 +438,7 @@ fn the_rounds_close_leaves_a_civ_its_own_counts() {
     assert_eq!(counts(&closed, 3).1, 6);
     // The civ's next pass counts again and drops the mark.
     pass(&mut closed, &rules);
-    assert_eq!(counts(&closed, 2), (1, 6, 1, own.3));
+    assert_eq!(counts(&closed, 2), (2, 10, 2, own.3));
 
     // Without the block, without a pass this turn, or with a new tribe: counted anew.
     let mut without = w.clone();
@@ -367,7 +449,7 @@ fn the_rounds_close_leaves_a_civ_its_own_counts() {
     heir.ai_state.leader_ids[2] += 1;
     for mut w in [without, late, heir] {
         close(&mut w, &rules);
-        assert_eq!((counts(&w, 2).1, counts(&w, 2).3 & 0x80), (6, 0));
+        assert_eq!((counts(&w, 2).1, counts(&w, 2).3 & 0x80), (10, 0));
     }
 }
 

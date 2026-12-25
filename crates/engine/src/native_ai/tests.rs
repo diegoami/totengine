@@ -1174,7 +1174,7 @@ pub(super) const PARTISANS: u8 = 9;
 pub(super) const RIDER: u8 = 10;
 /// One move, attack 1, defence 2, role 1.
 pub(super) const GUARD: u8 = 11;
-const DROPPER: u8 = 12;
+pub(super) const DROPPER: u8 = 12;
 /// A rider that advance 3 makes obsolete.
 pub(super) const VETERAN_RIDER: u8 = 13;
 pub(super) const SETTLER: u8 = 14;

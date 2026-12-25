@@ -163,6 +163,13 @@ when a later fix added breakages.
 | `strategy-tables-cities.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_cities` | 33 |
 | `strategy-tables-lands.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_lands` | 68 |
 | `strategy-tables-round.json` | `crates/engine/src/strategy_tables.rs` | `native_strategy_round` | 12 |
+| `pollution-turn.json` | `crates/engine/src/pollution.rs` | `pollution` | 15 |
+| `pollution-turn-phase.json` | `crates/engine/src/city_phase.rs` | `pollution` | 10 |
+| `pollution-turn-round.json` | `crates/engine/src/turn.rs` | `pollution` | 7 |
+| `pollution-turn-nuclear.json` | `crates/engine/src/nuclear.rs` | `nuclear` | 1 |
+| `pollution-turn-clean.json` | `crates/engine/src/terrain_work.rs` | `pollution` | 4 |
+| `pollution-turn-score.json` | `crates/engine/src/victory.rs` | `pollution` | 3 |
+| `pollution-turn-world.json` | `crates/engine/src/lib.rs` | `pollution` | 5 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

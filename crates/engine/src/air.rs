@@ -222,11 +222,11 @@ impl WorldState {
                 .is_some_and(|c| (self.cities[c].owner & 0x0F) as u8 != owner)
     }
 
-    /// The type's attack reaches the nuclear threshold (99, `0x54e743`).
-    fn nuclear_attack(&self, rules: &Rules, unit: usize) -> bool {
+    /// The type's signed attack byte reaches 99 (`0x543829`, `0x54e743`).
+    pub(crate) fn nuclear_attack(&self, rules: &Rules, unit: usize) -> bool {
         rules
             .unit_attack(usize::from(self.units[unit].type_id))
-            .is_some_and(|a| a >= 99)
+            .is_some_and(|a| (a as i8) >= 99)
     }
 
     /// `OCCUPY`: a non-capturing unit below the nuclear attack refuses the
@@ -241,9 +241,10 @@ impl WorldState {
         self.non_capturing(rules, unit, x, y) && self.nuclear_attack(rules, unit)
     }
 
-    /// The missile's strike (`0x54e7b9..0x54e864`, with the execute bit):
-    /// the blast `0x540a13(civ, x, y, 1)` ([`WorldState::detonate`]). An SDI
-    /// city that turns it back ends the missile (`0x56c376(unit, 1)`); a
+    /// The missile's strike (`0x54383c` in battle, `0x54e7b9` for an
+    /// undefended city): the blast `0x540a13(civ, x, y, 1)`
+    /// ([`WorldState::detonate`]). An SDI city that turns it back ends the missile
+    /// (`0x56a8c2(unit, 1)` in battle, `0x56c376(unit, 1)` at a city); a
     /// blast takes the missile with it as its tile is next to the target.
     /// The original also clears the byte `0x5f68f8[civ][victim]` of the
     /// civ's record (+0x58 of the save's civ block), a field the engine does

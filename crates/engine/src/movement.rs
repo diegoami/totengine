@@ -101,8 +101,8 @@ pub struct MoveOutcome {
     /// An air unit's fuel check after this step or attack (#564,
     /// [`crate::air`]); `None` for other units, or when nothing happened.
     pub landing: Option<crate::air::Landing>,
-    /// A missile's strike on a foreign city (`0x54e6e8`,
-    /// [`WorldState::missile_strike`]); the missile is gone either way.
+    /// A missile's strike on a defended tile or an undefended foreign city
+    /// ([`WorldState::missile_strike`]); the missile is gone either way.
     pub strike: Option<crate::nuclear::Blast>,
 }
 
@@ -352,6 +352,15 @@ impl WorldState {
             }
             if self.air_attack_refused(rules, unit_idx, x, y) {
                 return none; // `FIGHTER` (#564)
+            }
+            if self.nuclear_attack(rules, unit_idx) {
+                if self.defender_against(rules, unit_idx, (x, y)).is_none() {
+                    return none;
+                }
+                return MoveOutcome {
+                    strike: Some(self.missile_strike(rules, unit_idx, x, y)),
+                    ..none
+                };
             }
             let battle = self.attack(rules, unit_idx, x, y);
             let mut landing = None;

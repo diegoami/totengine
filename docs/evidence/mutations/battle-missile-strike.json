@@ -1,0 +1,32 @@
+[
+  [
+    "use an unsigned attack byte",
+    ".is_some_and(|a| (a as i8) >= 99)",
+    ".is_some_and(|a| a >= 99)"
+  ],
+  [
+    "require more than 99 attack",
+    ".is_some_and(|a| (a as i8) >= 99)",
+    ".is_some_and(|a| (a as i8) > 99)"
+  ],
+  [
+    "detonate at attack 98",
+    ".is_some_and(|a| (a as i8) >= 99)",
+    ".is_some_and(|a| (a as i8) >= 98)"
+  ],
+  [
+    "require the one-shot type flag",
+    ".is_some_and(|a| (a as i8) >= 99)",
+    ".is_some_and(|a| (a as i8) >= 99 && self.type_flags(rules, unit) & crate::combat::FLAG_ONE_SHOT != 0)"
+  ],
+  [
+    "bypass SDI",
+    "let blast = self.detonate(rules, civ, x, y, true);",
+    "let blast = self.detonate(rules, civ, x, y, false);"
+  ],
+  [
+    "leave the intercepted missile alive",
+    "if blast.intercepted_by.is_some() {",
+    "if blast.intercepted_by.is_none() {"
+  ]
+]

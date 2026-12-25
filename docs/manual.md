@@ -420,9 +420,10 @@ else, for one kind of attacker:
 | **SAM Missile Battery** | aircraft and missiles | when a Fighter defends against an aircraft: it takes off instead, which has its own bonus |
 | **SDI Defense** | missiles such as the Cruise Missile | against other aircraft |
 
-A missile that meets both SAM Missile Battery and SDI Defense faces four times
-the defence. SDI Defense also turns back a nuclear missile that strikes within
-three squares of its city. The **Improvements** list of the
+A conventional missile that meets both SAM Missile Battery and SDI Defense
+faces four times the defence. A nuclear missile detonates on the tile when
+it attacks enemy units. SDI Defense intercepts it within
+three squares of a city with that improvement. The **Improvements** list of the
 city window says the same in short: *2x vs ships*, *2x vs aircraft*, *2x vs
 missiles*.
 
@@ -554,8 +555,6 @@ missing or partial:
 - Some unit orders (automated settlers) and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
-- The blast of a nuclear missile that attacks units: it fights an ordinary
-  battle there, and explodes only in an undefended city.
 - Native victory handling; the original AI's plans for opponents.
 
 A required but unsupported phase stops with a clear message and can

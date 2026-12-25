@@ -214,46 +214,52 @@ const FUNDAMENTALISM: u8 = 4;
 const DEMOCRACY: u8 = 6;
 
 impl WorldState {
-    /// Distance from city `idx` to its civ's capital (`0x4c13fe`): 0 in the
-    /// city with the Palace, else the nearest same-civ Palace city, 32
-    /// with none. Uses the placement distance metric (`0x566dad`).
-    pub fn capital_distance(&self, idx: usize) -> i32 {
+    /// The original's search for the capital of city `idx` (`0x4c13fe..0x4c1710`): the distance
+    /// `0x653808` and the *other* city with a Palace `0x653880`, whose own does not count there.
+    ///
+    /// Without a Palace of its own a city takes the nearest, the first slot on a tie; the distance is 32
+    /// with none, and at most 32. A city with one is at distance 0 and takes the first other slot, near or
+    /// far. A razed city does not count. One on another map does, by its coordinates: those are the dead
+    /// slots with a map number ([`crate::boot`]).
+    pub(crate) fn capital_search(&self, idx: usize) -> (i32, Option<usize>) {
         let Some(c) = self.cities.get(idx) else {
-            return 32;
+            return (32, None);
         };
-        if c.has_building(PALACE) {
-            return 0;
+        let mut best = if c.has_building(PALACE) { 0 } else { 32 };
+        let mut capital = None;
+        for (i, o) in self.cities.iter().enumerate() {
+            if i == idx
+                || (o.city_id == 0 && o.map_id == 0)
+                || o.owner != c.owner
+                || !o.has_building(PALACE)
+            {
+                continue;
+            }
+            // `0x566dad`, the placement distance.
+            let d = crate::placement::diamond_distance(
+                2 * self.map.stored_w as i32,
+                self.game_flags & 0x8000 != 0,
+                c.x as i32,
+                c.y as i32,
+                o.x as i32,
+                o.y as i32,
+            );
+            if d < best || capital.is_none() {
+                capital = Some(i);
+            }
+            best = best.min(d);
         }
-        let w2 = 2 * self.map.stored_w as i32;
-        self.cities
-            .iter()
-            .filter(|o| o.owner == c.owner && o.has_building(PALACE))
-            .map(|o| {
-                crate::placement::diamond_distance(
-                    w2,
-                    self.game_flags & 0x8000 != 0,
-                    c.x as i32,
-                    c.y as i32,
-                    o.x as i32,
-                    o.y as i32,
-                )
-            })
-            .fold(32, i32::min)
+        (best, capital)
     }
 
-    /// Another city of the civ of city `idx` has a Palace (`0x653880 >= 0` after `0x4c13fe`): the
-    /// city's own does not count, nor a razed city's; one on another map does, and those are the
-    /// dead slots with a map number ([`crate::boot`]).
+    /// Distance from city `idx` to its civ's capital ([`Self::capital_search`]).
+    pub fn capital_distance(&self, idx: usize) -> i32 {
+        self.capital_search(idx).0
+    }
+
+    /// Another city of the civ of city `idx` has a Palace (`0x653880 >= 0` after `0x4c13fe`).
     fn palace_elsewhere(&self, idx: usize) -> bool {
-        let Some(c) = self.cities.get(idx) else {
-            return false;
-        };
-        self.cities.iter().enumerate().any(|(i, o)| {
-            i != idx
-                && (o.city_id != 0 || o.map_id != 0)
-                && o.owner == c.owner
-                && o.has_building(PALACE)
-        })
+        self.capital_search(idx).1.is_some()
     }
 
     /// `0x4c35a2`: corruption (`waste == false`) or the waste base of
@@ -398,7 +404,7 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// `tools/palace_waste_check.py`: 1,000 native city totals on authored worlds, with the
@@ -410,7 +416,8 @@ mod tests {
         ));
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let (city0, unit0) = (base.cities[0].clone(), base.units[0].clone());
-        let (mut exempt, mut wasted, mut two_palaces, mut mismatches) = (0, 0, 0, Vec::new());
+        let (mut exempt, mut wasted, mut two_palaces, mut far_capital) = (0, 0, 0, 0);
+        let mut mismatches = Vec::new();
         for line in include_str!("../../../docs/evidence/palace-waste-vectors.txt")
             .lines()
             .filter(|l| !l.starts_with('#'))
@@ -504,15 +511,19 @@ mod tests {
                 i64::from(int(f[10]) >= 0),
                 "{line}"
             );
-            // Not this rule: with two Palaces in one civ, the original takes the connection of a
-            // city with its own from the other one (`0x4c1771`), `capital_connection` from itself.
-            // Only Communism charges waste there.
             let city = &world.cities[0];
-            if city.has_building(PALACE)
-                && world.palace_elsewhere(0)
-                && world.governments[usize::from(city.owner)] == COMMUNISM
-            {
-                two_palaces += 1;
+            two_palaces += usize::from(
+                city.has_building(PALACE)
+                    && world.palace_elsewhere(0)
+                    && world.governments[usize::from(city.owner)] == COMMUNISM,
+            );
+            let on_another_map = world
+                .capital_search(0)
+                .1
+                .is_some_and(|i| world.cities[i].map_id != 0);
+            if got != want && on_another_map {
+                // The connection there needs the other map's landmass numbers (`capital_connection`).
+                far_capital += 1;
             } else if got != want {
                 mismatches.push(format!("engine {got:?}, original {want:?}: {line}"));
             }
@@ -520,12 +531,160 @@ mod tests {
             exempt += usize::from(world.cities[0].building == -1 && int(f[10]) < 0);
         }
         assert!(exempt > 200 && wasted > 300, "{exempt} {wasted}");
-        assert!(two_palaces < 10, "{two_palaces}");
+        // The connection of a city with a Palace is the other Palace city's too (#809).
+        assert_eq!((two_palaces, far_capital), (5, 1));
         assert!(
             mismatches.is_empty(),
             "{} mismatches, the first: {}",
             mismatches.len(),
             mismatches.join("\n")
+        );
+    }
+
+    /// Authored plains of `w` x `h` stored tiles, no wonder, resource or river.
+    pub(crate) fn plains(base: &WorldState, (w, h): (usize, usize)) -> WorldState {
+        let n = w * h;
+        let mut world = base.clone();
+        world.map = crate::MapState {
+            stored_w: w,
+            stored_h: h,
+            terrain: vec![1; n],
+            landmass: vec![1; n],
+            landmass_values: vec![100; 256],
+            landmass_sizes: Vec::new(),
+            site_bits: vec![0; n],
+            fertility: vec![0; n],
+            special: vec![true; n],
+            river: vec![false; n],
+            road: vec![false; n],
+            rail: vec![false; n],
+            improvements: vec![0; n],
+            visible: vec![0xff; n],
+            known_improvements: std::array::from_fn(|_| vec![0; n]),
+            owner: vec![15; n],
+            resource_seed: 0,
+            huts_enabled: false,
+        };
+        world.diplomacy = [[0; 8]; 8];
+        world.wonders = [-1; 28];
+        world.techs = [[0; 13]; 8];
+        world.units.clear();
+        world.cities.truncate(1);
+        world
+    }
+
+    /// `tools/capital_search_check.py`: 600 native searches for the capital, with razed Palace cities,
+    /// several Palaces in one civ, distances past 32 and a second map (#809).
+    #[test]
+    fn native_capital_search_vectors() {
+        let rules = tot_kit::parse_rules(include_str!(
+            "../../../docs/evidence/palace-waste-rules.txt"
+        ));
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (w, h) = (30, 24);
+        let (mut cases, mut razed, mut two, mut far_map, mut unknown) = (0, 0, 0, 0, 0);
+        let mut wrong = Vec::new();
+        for line in include_str!("../../../docs/evidence/capital-search-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split(' ').collect();
+            let int = |t: &str| t.parse::<i64>().unwrap();
+            let mut world = plains(&base, (w, h));
+            (world.human_mask, world.difficulty) = (int(f[0]) as u8, int(f[1]) as u8);
+            world.game_flags = if f[2] == "1" { 0x8000 } else { 0 };
+            if f[3] == "1" {
+                for (i, land) in world.map.landmass.iter_mut().enumerate() {
+                    *land = 1 + u8::from(i % w >= w / 2);
+                }
+            }
+            for civ in 0..8 {
+                world.techs[civ][RAILROAD_TECH / 8] =
+                    (int(f[4]) as u8 >> civ & 1) << (RAILROAD_TECH % 8);
+            }
+            let governments: Vec<u8> = f[5].split(',').map(|g| int(g) as u8).collect();
+            world.governments.copy_from_slice(&governments);
+            world.map.improvements = f[7]
+                .bytes()
+                .map(|g| [0, 0x10, 0x30][usize::from(g - b'0')])
+                .collect();
+            let city = world.cities[0].clone();
+            world.cities.clear();
+            for (i, c) in f[6].split('+').enumerate() {
+                let c: Vec<i64> = c.split(',').map(int).collect();
+                let mut city = city.clone();
+                (city.x, city.y, city.map_id) = (c[0] as u16, c[1] as u16, c[2] as u16);
+                // As `boot` has it, a city on another map is a dead slot with a map number.
+                let here = c[3] == 1 && c[2] == 0;
+                city.city_id = if here { i as u32 + 1 } else { 0 };
+                (city.owner, city.size, city.flags) = (c[4] as u16, c[5] as u16, c[6] as u32);
+                city.buildings = std::array::from_fn(|k| (c[7] >> (8 * k)) as u8);
+                (city.worked, city.building) = (c[8] as u32, 3);
+                (city.specialists, city.route_count) = (0, 0);
+                if here {
+                    let at = c[1] as usize * w + c[0] as usize / 2;
+                    (world.map.improvements[at], world.map.owner[at]) = (0x12, c[4] as u8);
+                }
+                // A razed city of another map cannot be told from a living one: not the engine's case.
+                if c[2] != 0 && c[3] == 0 {
+                    city.map_id = 0;
+                }
+                razed += usize::from(
+                    c[3] == 0
+                        && city.owner == world.cities.first().map_or(99, |m: &City| m.owner)
+                        && city.has_building(PALACE),
+                );
+                world.cities.push(city);
+            }
+            world.map.road = world
+                .map
+                .improvements
+                .iter()
+                .map(|b| b & 0x10 != 0)
+                .collect();
+            world.map.rail = world
+                .map
+                .improvements
+                .iter()
+                .map(|b| b & 0x20 != 0)
+                .collect();
+            let want: Vec<i64> = f[10..].iter().map(|t| int(t)).collect();
+            let (own, other) = (world.cities[0].has_building(PALACE), want[0]);
+            two += usize::from(own && other >= 0);
+            assert_eq!(world.palace_elsewhere(0), other >= 0, "{line}");
+            cases += 1;
+            let amount = int(f[8]) as i32;
+            let mut got = vec![
+                i64::from(world.capital_distance(0)),
+                i64::from(world.corruption(&rules, 0, amount, false)),
+            ];
+            let mut native = vec![want[1], want[5]];
+            // On another map the original compares landmass numbers the engine does not hold: the
+            // connection is not checked there.
+            if other >= 0 && world.cities[other as usize].map_id != 0 {
+                far_map += 1;
+                unknown += usize::from(i64::from(world.capital_connection(&rules, 0)) != want[2]);
+            } else {
+                let out = world.city_output(&rules, 0);
+                got.extend(
+                    [world.capital_connection(&rules, 0), out.waste, out.shields].map(i64::from),
+                );
+                native.extend([want[2], want[3], want[4]]);
+            }
+            if got != native {
+                wrong.push(format!(
+                    "engine {got:?}, original {native:?}: {}",
+                    &line[..line.len().min(200)]
+                ));
+            }
+        }
+        assert_eq!((cases, two, far_map, unknown), (600, 143, 68, 17));
+        assert!(razed > 200);
+        assert!(
+            wrong.is_empty(),
+            "{} wrong, the first: {}",
+            wrong.len(),
+            wrong[0]
         );
     }
 }

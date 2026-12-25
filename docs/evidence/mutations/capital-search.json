@@ -1,0 +1,16 @@
+[
+ ["razed cities count", "                || (o.city_id == 0 && o.map_id == 0)\n", ""],
+ ["another map does not count", "(o.city_id == 0 && o.map_id == 0)", "o.city_id == 0"],
+ ["its own Palace counts", "            if i == idx\n                || (o.city_id", "            if (o.city_id"],
+ ["any civ's Palace", "                || o.owner != c.owner\n", ""],
+ ["any city", "                || !o.has_building(PALACE)\n", ""],
+ ["a city with one is not at 0", "if c.has_building(PALACE) { 0 } else { 32 }", "32"],
+ ["none is 31 away", "if c.has_building(PALACE) { 0 } else { 32 }", "if c.has_building(PALACE) { 0 } else { 31 }"],
+ ["the last on a tie", "if d < best || capital.is_none()", "if d <= best || capital.is_none()"],
+ ["the first always", "if d < best || capital.is_none()", "if capital.is_none()"],
+ ["the last always", "if d < best || capital.is_none()", "if d < 99"],
+ ["only within 32", "if d < best || capital.is_none()", "if d < best"],
+ ["the distance of the last", "best = best.min(d);", "best = d;"],
+ ["never flat", "self.game_flags & 0x8000 != 0,\n                c.x", "false,\n                c.x"],
+ ["never round", "self.game_flags & 0x8000 != 0,\n                c.x", "true,\n                c.x"]
+]

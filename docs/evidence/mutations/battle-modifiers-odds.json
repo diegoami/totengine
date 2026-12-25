@@ -1,0 +1,267 @@
+[
+ [
+  "an empty tile answers 0",
+  "pub const ODDS_EMPTY: i32 = 0x3e7;",
+  "pub const ODDS_EMPTY: i32 = 0;"
+ ],
+ [
+  "limit doubled",
+  "const ODDS_LIMIT: i32 = 0x400;",
+  "const ODDS_LIMIT: i32 = 0x800;"
+ ],
+ [
+  "coastal fortress id",
+  "const COASTAL: usize = 0x1c;",
+  "const COASTAL: usize = 0x1b;"
+ ],
+ [
+  "SAM id",
+  "const SAM: usize = 0x1b;",
+  "const SAM: usize = 0x1c;"
+ ],
+ [
+  "SDI id",
+  "const SDI: usize = 0x11;",
+  "const SDI: usize = 0x1b;"
+ ],
+ [
+  "improvements in slot 0 count",
+  "slot > 0 && self.cities[slot].has_building(n)",
+  "self.cities[slot].has_building(n)"
+ ],
+ [
+  "veteran attacker ignored",
+  "let attr = if att.veteran { ATTR_VETERAN } else { 0 } |",
+  "let attr = 0 |"
+ ],
+ [
+  "dropped bit ignored",
+  "| u16::from(att.paradropped) << 4;",
+  "| 0;"
+ ],
+ [
+  "defence without the attacker",
+  "let mut d = self.defense_of(rules, def, Some(att));",
+  "let mut d = self.defense_of(rules, def, None);"
+ ],
+ [
+  "hunter: any role",
+  "let hunted = rules.unit_role(at) == Some(3)",
+  "let hunted = true"
+ ],
+ [
+  "hunter: any domain",
+  "            && domain(dt) == DOMAIN_AIR\n            && byte(rules.unit_range(dt)) == 0;",
+  "            && byte(rules.unit_range(dt)) == 0;"
+ ],
+ [
+  "hunter: any range",
+  "            && byte(rules.unit_range(dt)) == 0;",
+  "            ;"
+ ],
+ [
+  "hunter: firepower kept",
+  "            d -= d >> 1;\n            fire.1 = 1;",
+  "            d -= d >> 1;"
+ ],
+ [
+  "pikemen flag ignored",
+  "if c.defender_flags & FLAG_PIKEMEN != 0\n",
+  "if true\n"
+ ],
+ [
+  "pikemen: any domain",
+  "        && c.attacker_domain == DOMAIN_LAND\n",
+  ""
+ ],
+ [
+  "pikemen: any allowance",
+  "        && c.attacker_allowance == 6\n",
+  ""
+ ],
+ [
+  "pikemen: allowance undamaged",
+  "attacker_allowance: self.movement_allowance(rules, at, att.owner, att.damage),",
+  "attacker_allowance: self.movement_allowance(rules, at, att.owner, 0),"
+ ],
+ [
+  "pikemen: any hit points",
+  "        && c.attacker_max_hp == 10\n",
+  ""
+ ],
+ [
+  "AEGIS ignored",
+  "d *= if one_shot { 5 } else { 3 };",
+  "d *= 1;"
+ ],
+ [
+  "AEGIS: one factor",
+  "d *= if one_shot { 5 } else { 3 };",
+  "d *= 3;"
+ ],
+ [
+  "AEGIS: any attacker",
+  "if flags(dt) & FLAG_AEGIS != 0 && by_air {",
+  "if flags(dt) & FLAG_AEGIS != 0 {"
+ ],
+ [
+  "coastal: any attacker",
+  "if domain(at) == DOMAIN_SEA && domain(dt) != DOMAIN_SEA && improved(COASTAL)",
+  "if domain(dt) != DOMAIN_SEA && improved(COASTAL)"
+ ],
+ [
+  "coastal: ships too",
+  "if domain(at) == DOMAIN_SEA && domain(dt) != DOMAIN_SEA && improved(COASTAL)",
+  "if domain(at) == DOMAIN_SEA && improved(COASTAL)"
+ ],
+ [
+  "interceptor does not end the city rules",
+  "if by_air && (flags(dt) & FLAG_CAN_ATTACK_AIR == 0 || one_shot) {",
+  "if by_air {"
+ ],
+ [
+  "a missile is intercepted",
+  "if by_air && (flags(dt) & FLAG_CAN_ATTACK_AIR == 0 || one_shot) {",
+  "if by_air && flags(dt) & FLAG_CAN_ATTACK_AIR == 0 {"
+ ],
+ [
+  "SDI: any aircraft",
+  "if improved(SDI) && one_shot && byte",
+  "if improved(SDI) && byte"
+ ],
+ [
+  "SDI: nuclear too",
+  "one_shot && byte(rules.unit_attack(at)) < 0x63",
+  "one_shot"
+ ],
+ [
+  "SDI: attack bound",
+  "byte(rules.unit_attack(at)) < 0x63",
+  "byte(rules.unit_attack(at)) < 0x62"
+ ],
+ [
+  "SAM ignored",
+  "            if improved(SAM) {\n                d <<= 1;",
+  "            if improved(SAM) {\n                d <<= 0;"
+ ],
+ [
+  "Partisans: factor",
+  "a <<= 3;",
+  "a <<= 2;"
+ ],
+ [
+  "Partisans: any defender",
+  "if att.type_id == crate::pillage::PARTISANS && byte(rules.unit_attack(dt)) == 0 {",
+  "if att.type_id == crate::pillage::PARTISANS {"
+ ],
+ [
+  "Partisans: any attacker",
+  "if att.type_id == crate::pillage::PARTISANS && byte(rules.unit_attack(dt)) == 0 {",
+  "if byte(rules.unit_attack(dt)) == 0 {"
+ ],
+ [
+  "firepower overrides ignored",
+  "            flags(dt),\n            self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN),",
+  "            0,\n            self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN),"
+ ],
+ [
+  "port rule at sea",
+  "            self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN),\n        );\n        let context",
+  "            true,\n        );\n        let context"
+ ],
+ [
+  "scaled by the movement left",
+  "if real.is_some() {\n            // `0x54159a`",
+  "if true {\n            // `0x54159a`"
+ ],
+ [
+  "difficulty adjustment applied",
+  "difficulty: if att.owner == 0 || real.is_some() {",
+  "difficulty: if true {"
+ ],
+ [
+  "barbarian defenders full",
+  "        d = barbarian_archers(d, &land);\n",
+  ""
+ ],
+ [
+  "barbarian types: any owner",
+  "barbarian_type: (def.owner == 0).then_some(def.type_id),",
+  "barbarian_type: Some(def.type_id),"
+ ],
+ [
+  "barbarian Legion always halved",
+  "t == 4 || (t == 5 && !c.humans_know_iron_working)",
+  "t == 4 || t == 5"
+ ],
+ [
+  "Iron Working of anyone",
+  "self.is_human(c) && self.techs[usize::from(c)][39 / 8] & (1 << (39 % 8)) != 0\n            }),",
+  "self.techs[usize::from(c)][39 / 8] & (1 << (39 % 8)) != 0\n            }),"
+ ],
+ [
+  "floor of one lost",
+  "(defense / 2).max(1)",
+  "defense / 2"
+ ],
+ [
+  "option bit ignored",
+  "        if self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE != 0 {\n            let left",
+  "        if true {\n            let left"
+ ],
+ [
+  "hit points: damage ignored",
+  "(Self::hp_max(rules, u) - i32::from(u.damage)).max(0)",
+  "Self::hp_max(rules, u)"
+ ],
+ [
+  "hit points below zero",
+  "(Self::hp_max(rules, u) - i32::from(u.damage)).max(0)",
+  "(Self::hp_max(rules, u) - i32::from(u.damage))"
+ ],
+ [
+  "attacker's firepower share",
+  "a *= left(att) + 8 * fire.0;",
+  "a *= left(att) + 4 * fire.0;"
+ ],
+ [
+  "defender's firepower share",
+  "d *= left(def) + 8 * fire.1;",
+  "d *= left(def) + fire.1;"
+ ],
+ [
+  "halving bound",
+  "while a >= 4000 {",
+  "while a > 4096 {"
+ ],
+ [
+  "only the attack is halved",
+  "            a >>= 1;\n            d >>= 1;\n        }\n        Some",
+  "            a >>= 1;\n        }\n        Some"
+ ],
+ [
+  "divisor without one",
+  "(8 * a / (d + 1)).min(ODDS_LIMIT)",
+  "(8 * a / d.max(1)).min(ODDS_LIMIT)"
+ ],
+ [
+  "submarine note for a person too",
+  "submarine_note: flags & FLAG_SUBMARINE != 0 && !self.is_human(def.owner),",
+  "submarine_note: flags & FLAG_SUBMARINE != 0,"
+ ],
+ [
+  "submarine note by anyone",
+  "submarine_note: flags & FLAG_SUBMARINE != 0 && !self.is_human(def.owner),",
+  "submarine_note: !self.is_human(def.owner),"
+ ],
+ [
+  "submarine note lost",
+  "submarine_note: flags & FLAG_SUBMARINE != 0 && !self.is_human(def.owner),",
+  "submarine_note: false,"
+ ],
+ [
+  "first tie defends",
+  "            if r >= best {\n                best = r;\n                pick = Some(i);",
+  "            if r > best {\n                best = r;\n                pick = Some(i);"
+ ]
+]

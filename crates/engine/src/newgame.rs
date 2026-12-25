@@ -333,6 +333,7 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
         combat_rng: CrtRand::new(config.gameplay_seed),
         rng_seed: config.gameplay_seed as u64,
         native_ai: None,
+        warming: crate::pollution::Warming::new(1),
         turn_begun: 0,
     };
     tribes::apply(&mut world, rules, &config, &slots)?;

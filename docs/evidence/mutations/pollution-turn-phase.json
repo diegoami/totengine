@@ -1,0 +1,52 @@
+[
+ [
+  "tally-when-staged",
+  "if pollution {\n            self.count_tally(index);\n        }",
+  "self.count_tally(index);"
+ ],
+ [
+  "tally-dropped",
+  "            self.count_tally(index);\n",
+  ""
+ ],
+ [
+  "pollute-when-staged",
+  "if pollution && self.human_mask & (1 << civ) != 0 {",
+  "if self.human_mask & (1 << civ) != 0 {"
+ ],
+ [
+  "pollute-computer",
+  "if pollution && self.human_mask & (1 << civ) != 0 {",
+  "if pollution {"
+ ],
+ [
+  "pollute-other-side",
+  "if pollution && self.human_mask & (1 << civ) != 0 {",
+  "if pollution && self.human_mask & (1 << civ) == 0 {"
+ ],
+ [
+  "anarchy-keeps-own",
+  "            if step.revolution {\n                intensity",
+  "            if false {\n                intensity"
+ ],
+ [
+  "anarchy-first-city",
+  "let c = &self.cities[k];\n                        c.city_id != 0 && c.map_id == 0 && c.owner & 15 == civ as u16\n                    })\n                    .and_then(|k| self.pollution_intensity(rules, k))",
+  "let c = &self.cities[k];\n                        c.city_id != 0 && c.map_id == 0 && c.owner & 15 == civ as u16 && k == index\n                    })\n                    .and_then(|k| self.pollution_intensity(rules, k))"
+ ],
+ [
+  "anarchy-any-owner",
+  "c.city_id != 0 && c.map_id == 0 && c.owner & 15 == civ as u16\n                    })\n                    .and_then",
+  "c.city_id != 0 && c.map_id == 0\n                    })\n                    .and_then"
+ ],
+ [
+  "intensity-after-mood",
+  "step.pollution = self.pollute_from_city(rules, index, intensity);",
+  "step.pollution = self.pollute_from_city(rules, index, self.pollution_intensity(rules, index).unwrap_or(0) + 0 * intensity);"
+ ],
+ [
+  "after-the-upkeep",
+  "        if pollution && self.human_mask & (1 << civ) != 0 {\n            step.pollution = self.pollute_from_city(rules, index, intensity);\n        }\n        step.account = self.process_city_treasury(rules, index, post.finance.taxes);\n",
+  "        step.account = self.process_city_treasury(rules, index, post.finance.taxes);\n        if pollution && self.human_mask & (1 << civ) != 0 {\n            step.pollution = self.pollute_from_city(rules, index, intensity);\n        }\n"
+ ]
+]

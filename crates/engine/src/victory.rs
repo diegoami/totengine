@@ -437,15 +437,10 @@ fn standing(world: &WorldState, rules: &Rules) -> u8 {
 }
 
 /// The score's inputs for `civ` as this engine holds them. The kill counters and the spaceship
-/// are not tracked, and the one map has no counted computer-city pollution.
+/// are not tracked. The pollution is the per-map rows' (`0x486cb3`), which the round close writes:
+/// what happened since is not in the score yet.
 pub fn score_inputs(world: &WorldState, rules: &Rules, civ: u8, peace_turns: i16) -> ScoreInputs {
     let c = usize::from(civ);
-    let polluted = world
-        .map
-        .improvements
-        .iter()
-        .filter(|&&i| i & 0x82 == 0x80)
-        .count();
     let in_play = world.living_civs();
     ScoreInputs {
         civ,
@@ -472,7 +467,12 @@ pub fn score_inputs(world: &WorldState, rules: &Rules, civ: u8, peace_turns: i16
             })
             .collect(),
         wonders: world.wonders,
-        maps: vec![(polluted.min(i16::MAX as usize) as i16, 0)],
+        maps: world
+            .warming
+            .maps
+            .iter()
+            .map(|m| (m.polluted, m.tally))
+            .collect(),
     }
 }
 

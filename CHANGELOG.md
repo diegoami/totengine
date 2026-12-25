@@ -13,6 +13,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Nuclear blasts** (#800): a road or railroad that survives a blast keeps working for movement, and a blasted irrigated or mined tile no longer
   acts as one. Land that a scenario's rules close to all units gets no fallout, as in the original.
 - **Rebuilding the Palace** (#804): a city that builds its civilization's only Palace loses no shields to waste, as in the original.
+- **Pollution and global warming** (#23): a person's industrial cities pollute the squares around them, a Nuclear Plant in a city in disorder can melt down, and a polluted world warms: coasts turn to swamp and
+  jungle and some land dries out. Computer civilizations' cities never pollute, as in the original, and games between computers alone are unchanged. The original's messages about it are not shown yet.
+  **Games saved by an earlier build may not reopen:** a save replays its orders, and the random numbers now go differently.
 
 ### Clients
 

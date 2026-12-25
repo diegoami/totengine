@@ -1,0 +1,17 @@
+[
+ [
+  "score-order",
+  ".map(|m| (m.polluted, m.tally))",
+  ".map(|m| (m.tally, m.polluted))"
+ ],
+ [
+  "score-no-tally",
+  ".map(|m| (m.polluted, m.tally))",
+  ".map(|m| (m.polluted, 0))"
+ ],
+ [
+  "score-first-map",
+  ".map(|m| (m.polluted, m.tally))",
+  ".map(|m| (m.polluted, m.tally))\n            .take(1)"
+ ]
+]

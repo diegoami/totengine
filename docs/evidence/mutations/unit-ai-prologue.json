@@ -131,8 +131,8 @@
  ],
  [
   "draw",
-  "env.draw.clamp(0, 3) == 0",
-  "env.draw.clamp(0, 3) == 1"
+  "rand(0, 3) == 0",
+  "rand(0, 3) == 1"
  ],
  [
   "treaty bit",

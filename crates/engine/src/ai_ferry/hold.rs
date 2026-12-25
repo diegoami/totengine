@@ -7,8 +7,9 @@
 //! (the nearest city to the tile, `0x42fffc`) is worth 60 (`-0x14`): it replaces the best score when higher (`-0xf8`, `-0x34`, `-0xc4`, `-0x4c` = 1 and `-0x60` = 2) and the
 //! tile is skipped (`518c2f`). Anything else goes on at `519cc9`.
 //!
-//! **Not wired.** The reputation and attitude bytes, the civs-present byte and the draw are inputs.
+//! **Not wired.** The reputation and attitude bytes, the civs-present byte are inputs; the draw is asked of the caller.
 
+use super::Draw;
 use crate::WorldState;
 use std::collections::BTreeMap;
 use tot_kit::Rules;
@@ -28,8 +29,6 @@ pub struct HoldInputs {
     pub attack: i32,
     pub reputation: [u8; 8],
     pub attitude: [u8; 8],
-    /// The AI's draw.
-    pub rand: Vec<i32>,
 }
 
 /// What the block did.
@@ -49,7 +48,13 @@ fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
 
 impl WorldState {
     /// `0x519b27..0x519cc9`; see the module documentation.
-    pub fn hold_check(&self, rules: &Rules, unit: usize, inp: &HoldInputs) -> Hold {
+    pub fn hold_check(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        inp: &HoldInputs,
+        rand: &mut Draw,
+    ) -> Hold {
         let mut out = Hold {
             stop: "519cc9",
             frame: BTreeMap::new(),
@@ -71,7 +76,7 @@ impl WorldState {
             }
             if inp.role != 6 {
                 let who = inp.owner as usize & 7;
-                let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 19);
+                let draw = rand(0, 19);
                 out.draws.push((0, 19));
                 let score =
                     i32::from(inp.reputation[who]) * 5 + i32::from(inp.attitude[who]) + draw - 10;
@@ -116,6 +121,7 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-hold-vectors.txt`.
+    use super::super::recorded;
     use super::*;
     use crate::ai_ferry::ring::tests::{frame_of, nums, ring_world, types_field};
 
@@ -149,9 +155,9 @@ mod tests {
                 attack: g[8] as i32,
                 reputation: list(e[0]).try_into().unwrap(),
                 attitude: list(e[1]).try_into().unwrap(),
-                rand: f[7].split('/').map(|v| v.parse().unwrap()).collect(),
             };
-            let got = w.hold_check(&rules, mover, &inp);
+            let rand: Vec<i32> = f[7].split('/').map(|v| v.parse().unwrap()).collect();
+            let got = w.hold_check(&rules, mover, &inp, &mut recorded(&rand));
             let want: Vec<&str> = outcome.split_whitespace().collect();
             let short = &line[..line.len().min(200)];
             assert_eq!(got.stop, want[0], "stop\n{short}");

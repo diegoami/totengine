@@ -246,18 +246,18 @@
  ],
  [
   "penalty: -0x5c read as 0",
-  "            step: self.rec.step as i8,\n            index: self.f(0x5c),",
-  "            step: self.rec.step as i8,\n            index: 0,"
+  "                step: self.rec.step as i8,\n                index: self.f(0x5c),",
+  "                step: self.rec.step as i8,\n                index: 0,"
  ],
  [
   "penalty: -0x14 read as 0",
-  "            index: self.f(0x5c),\n            score: self.f(0x14),",
-  "            index: self.f(0x5c),\n            score: 0,"
+  "                step: self.rec.step as i8,\n                index: self.f(0x5c),\n                score: self.f(0x14),",
+  "                step: self.rec.step as i8,\n                index: self.f(0x5c),\n                score: 0,"
  ],
  [
   "penalty: -0x144 read as 0",
-  "            score: self.f(0x14),\n            f144: self.f(0x144),",
-  "            score: self.f(0x14),\n            f144: 0,"
+  "                score: self.f(0x14),\n                f144: self.f(0x144),\n            },\n            &mut |lo, hi|",
+  "                score: self.f(0x14),\n                f144: 0,\n            },\n            &mut |lo, hi|"
  ],
  [
   "terr: -0x178 read as 0",
@@ -471,8 +471,8 @@
  ],
  [
   "strike: -0x14 read as 0",
-  "                index: self.f(0x5c),\n                score: self.f(0x14),",
-  "                index: self.f(0x5c),\n                score: 0,"
+  "                f10c: self.f(0x10c),\n                index: self.f(0x5c),\n                score: self.f(0x14),",
+  "                f10c: self.f(0x10c),\n                index: self.f(0x5c),\n                score: 0,"
  ],
  [
   "strike: -0x50 read as 0",
@@ -616,8 +616,8 @@
  ],
  [
   "out: frame writes dropped #4",
-  "        self.frame.apply(&out.frame);\n        for call in &out.calls {",
-  "        \n        for call in &out.calls {"
+  "        self.frame.apply(&out.frame);\n        self.calls.extend(out.calls);",
+  "        self.calls.extend(out.calls);"
  ],
  [
   "gate: frame writes dropped",
@@ -836,8 +836,8 @@
  ],
  [
   "log_draws: dropped self.drawn += draws.len()",
-  "self.drawn += draws.len();",
-  ""
+  "0 => self.rand[at % self.rand.len()]",
+  "0 => self.rand[0]"
  ],
  [
   "take_tail: dropped self.set_orders(tail.unit.orders)",
@@ -971,23 +971,23 @@
  ],
  [
   "strike counter frozen: Some(\"def\") ",
-  "Some(\"def\") => self.defended += 1",
-  "Some(\"def\") => self.defended += 0"
+  "1 => self.defenders[at]",
+  "1 => self.defenders[at.saturating_sub(1)]"
  ],
  [
   "strike counter frozen: Some(\"odds\")",
-  "Some(\"odds\") => self.odds_asked += 1",
-  "Some(\"odds\") => self.odds_asked += 0"
+  "2 => self.odds[at]",
+  "2 => self.odds[at.saturating_sub(1)]"
  ],
  [
   "strike counter frozen: Some(\"note\")",
-  "Some(\"note\") => self.noted += 1",
-  "Some(\"note\") => self.noted += 0"
+  "_ => self.notes[at]",
+  "_ => self.notes[at.saturating_sub(1)]"
  ],
  [
   "strike counter frozen: Some(\"rand\")",
-  "Some(\"rand\") => self.drawn += 1",
-  "Some(\"rand\") => self.drawn += 0"
+  "low.max(high.min(self.next(0)))",
+  "low.max(high.min(self.next(0) + 1))"
  ],
  [
   "strike: dropped self.calls.extend(out.calls)",
@@ -1236,13 +1236,13 @@
  ],
  [
   "defender orders dropped",
-  ".map_or(0, |u| u.orders);\n        let (hp_a",
-  ".map_or(0, |_| 0);\n        let (hp_a"
+  "orders: world.units[slot as usize].orders",
+  "orders: 0"
  ],
  [
   "defender fortified always",
-  ".map_or(0, |u| u.orders);\n        let (hp_a",
-  ".map_or(2, |_| 2);\n        let (hp_a"
+  "orders: world.units[slot as usize].orders",
+  "orders: 2"
  ],
  [
   "hit points swapped",
@@ -1251,8 +1251,8 @@
  ],
  [
   "defender flags dropped",
-  "def_flags: self.inp.flags.get(&defender).copied().unwrap_or(0),",
-  "def_flags: 0,"
+  "flags: self.flags[&slot]",
+  "flags: 0"
  ],
  [
   "strike reads the wrong game word",
@@ -1266,28 +1266,28 @@
  ],
  [
   "defended: always the first answer",
-  "self.defended)",
-  "0)"
+  "1 => self.defenders[at]",
+  "1 => self.defenders[0]"
  ],
  [
   "odds_asked: always the first answer",
-  "self.odds_asked)",
-  "0)"
+  "2 => self.odds[at]",
+  "2 => self.odds[0]"
  ],
  [
   "noted: always the first answer",
-  "self.noted)",
-  "0)"
+  "_ => self.notes[at]",
+  "_ => self.notes[0]"
  ],
  [
   "draws restart each block",
-  "(self.drawn + k)",
-  "(k)"
+  "0 => self.rand[at % self.rand.len()]",
+  "0 => self.rand[at / 2 % self.rand.len()]"
  ],
  [
   "draws skip one",
-  "(self.drawn + k)",
-  "(self.drawn + k + 1)"
+  "0 => self.rand[at % self.rand.len()]",
+  "0 => self.rand[(at + 1) % self.rand.len()]"
  ],
  [
   "settler orders not carried",
@@ -1321,8 +1321,8 @@
  ],
  [
   "settler exit not finished",
-  "let stop = if run.settler_city() {\n            run.finishing();",
-  "let stop = if run.settler_city() {"
+  "if run.settler_city() {\n                    run.finishing();",
+  "if run.settler_city() {"
  ],
  [
   "work bytes dropped",

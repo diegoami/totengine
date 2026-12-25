@@ -136,13 +136,13 @@
   ],
   [
     "draw gate",
-    "        if inp.draw == 0 && best != 1000 {",
-    "        if inp.draw != 0 && best != 1000 {"
+    "        if rand(0, 3) == 0 && best != 1000 {",
+    "        if rand(0, 3) != 0 && best != 1000 {"
   ],
   [
     "best1000 gate",
-    "        if inp.draw == 0 && best != 1000 {",
-    "        if inp.draw == 0 && best == 1000 {"
+    "        if rand(0, 3) == 0 && best != 1000 {",
+    "        if rand(0, 3) == 0 && best == 1000 {"
   ],
   [
     "boost bit",

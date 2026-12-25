@@ -8,8 +8,9 @@
 //! landmass `-0xfc` (`0x5f6e70`), a stack of one and no city on the tile; with a draw `rand(0, 7)` of 0, or a nearest city `-0x84` whose owner is present, the
 //! stack is captured (`0x4a7eb3(-0x50, civ)`, reported). Every path ends at `518c2f`.
 //!
-//! **Not wired.** The civs-present byte, the city counts and the draw are inputs; the capture is reported.
+//! **Not wired.** The civs-present byte, the city counts are inputs, the draw is asked of the caller; the capture is reported.
 
+use super::Draw;
 use crate::site::SiteMap;
 use crate::WorldState;
 use std::collections::BTreeMap;
@@ -32,8 +33,6 @@ pub struct SeizeInputs {
     pub head_orders: u8,
     /// The city counts `0x5f6e70[civ][-0xfc]` of the civs 0..8.
     pub counts: [u8; 8],
-    /// The AI's draw.
-    pub rand: Vec<i32>,
 }
 
 /// What the block did.
@@ -53,7 +52,13 @@ fn put(f: &mut BTreeMap<u32, u32>, off: u32, v: i64) {
 
 impl WorldState {
     /// `0x519cc9..0x518c2f`; see the module documentation.
-    pub fn seize_check(&self, rules: &Rules, unit: usize, inp: &SeizeInputs) -> Seize {
+    pub fn seize_check(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        inp: &SeizeInputs,
+        rand: &mut Draw,
+    ) -> Seize {
         let mut out = Seize {
             frame: BTreeMap::new(),
             draws: Vec::new(),
@@ -139,7 +144,7 @@ impl WorldState {
         if sites.city_owner(inp.tile.0, inp.tile.1, 0) >= 0 {
             return out;
         }
-        let draw = inp.rand.first().copied().unwrap_or(0).clamp(0, 7);
+        let draw = rand(0, 7);
         out.draws.push((0, 7));
         let nearest_owner = (inp.f84 >= 0).then(|| {
             self.cities
@@ -156,6 +161,7 @@ impl WorldState {
 #[cfg(test)]
 mod tests {
     //! The replay of `docs/evidence/ai-seize-vectors.txt`.
+    use super::super::recorded;
     use super::*;
     use crate::ai_ferry::ring::tests::{frame_of, nums, ring_world, types_field};
 
@@ -193,9 +199,9 @@ mod tests {
                 b658: g[11] as u8,
                 head_orders: g[12] as u8,
                 counts: counts.try_into().unwrap(),
-                rand: f[7].split('/').map(|v| v.parse().unwrap()).collect(),
             };
-            let got = w.seize_check(&rules, mover, &inp);
+            let rand: Vec<i32> = f[7].split('/').map(|v| v.parse().unwrap()).collect();
+            let got = w.seize_check(&rules, mover, &inp, &mut recorded(&rand));
             let want: Vec<&str> = outcome.split_whitespace().collect();
             let short = &line[..line.len().min(200)];
             assert_eq!(want[0], "518c2f", "{short}");

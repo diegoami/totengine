@@ -1,0 +1,307 @@
+[
+  [
+    "weight-cap-at-400",
+    "if raw.points >= 400",
+    "if raw.points > 400"
+  ],
+  [
+    "weight-cap-value",
+    "            16_383\n",
+    "            16_382\n"
+  ],
+  [
+    "weight-use-mark",
+    "if raw.marked == self.at_war { 10 } else { 20 }",
+    "if raw.marked { 10 } else { 20 }"
+  ],
+  [
+    "weight-leader-divisor",
+    "3 + i32::from(self.leader_civilization)",
+    "4 + i32::from(self.leader_civilization)"
+  ],
+  [
+    "weight-barracks-count",
+    "3 + self.local_barracks / 2",
+    "3 + self.local_barracks"
+  ],
+  [
+    "weight-barracks-availability",
+    "if self.has_barracks {",
+    "if !self.has_barracks {"
+  ],
+  [
+    "weight-shakespeare-sequential",
+    "        if self.has_barracks {\n            score += score / (3 + self.local_barracks / 2);\n        }\n        if self.shakespeare_here {\n            score += score / 3;\n        }",
+    "        if self.shakespeare_here {\n            score += score / 3;\n        }\n        if self.has_barracks {\n            score += score / (3 + self.local_barracks / 2);\n        }"
+  ],
+  [
+    "best-overall-keeps-earlier-tie",
+    "if score < self.overall.score",
+    "if score <= self.overall.score"
+  ],
+  [
+    "best-building-keeps-earlier-tie",
+    "if score < self.building.score",
+    "if score <= self.building.score"
+  ],
+  [
+    "best-negative-production-item",
+    "choice: -i32::from(item)",
+    "choice: i32::from(item)"
+  ],
+  [
+    "loop-honors-eligibility",
+    "filter(|item| eligible(*item))",
+    "filter(|item| !eligible(*item))"
+  ],
+  [
+    "palace-do-not-move-a-human-capital",
+    "&& !input.human_owner\n                    && stale_size",
+    "&& stale_size"
+  ],
+  [
+    "palace-requires-more-than-double",
+    "stale_size > 2 * input.largest_palace_city",
+    "stale_size >= 2 * input.largest_palace_city"
+  ],
+  [
+    "palace-zero-or-one",
+    "(input.palace_cities == 0 || would_move)",
+    "(input.palace_cities <= 1 || would_move)"
+  ],
+  [
+    "palace-waste-threshold",
+    "matches!(input.policy, 0 | 4 | 5) || input.shield_waste > 3",
+    "matches!(input.policy, 0 | 4 | 5) || input.shield_waste >= 3"
+  ],
+  [
+    "palace-waste-mark",
+    "marked = input.shield_waste > 3 && input.weights.at_war;",
+    "marked = input.weights.at_war;"
+  ],
+  [
+    "palace-two-size-thresholds",
+    "stale_size >= 10) - i32::from(stale_size >= 15",
+    "stale_size > 10) - i32::from(stale_size > 15"
+  ],
+  [
+    "palace-stale-record",
+    "let stale_size = i32::from(input.size_past_last_city);",
+    "let stale_size = size;"
+  ],
+  [
+    "barracks-mark",
+    "            2 => {\n                marked = true;",
+    "            2 => {\n                marked = false;"
+  ],
+  [
+    "barracks-second-count",
+    "points += local;",
+    "points += local + 1;"
+  ],
+  [
+    "barracks-trait-cancellation",
+    "&& civilization + aggression != 0",
+    ""
+  ],
+  [
+    "barracks-difficulty-three",
+    "3 => points = points * 3 / 2",
+    "3 => points *= 2"
+  ],
+  [
+    "barracks-difficulty-four",
+    "4.. => points *= 2",
+    "5.. => points *= 2"
+  ],
+  [
+    "granary-wonder-protection",
+    "3 if !self.wonder_works(0)",
+    "3 if !self.wonder_works(1)"
+  ],
+  [
+    "granary-three-shields",
+    "if input.shields >= 3 { 4 } else { 8 }",
+    "if input.shields > 3 { 4 } else { 8 }"
+  ],
+  [
+    "granary-even-mood",
+    "input.unhappy >= input.happy",
+    "input.unhappy > input.happy"
+  ],
+  [
+    "granary-stale-record",
+    "+ 4 - i32::from(input.size_past_last_city)).max(0)",
+    "+ 4 - size).max(0)"
+  ],
+  [
+    "temple-waste-doubled",
+    "14 - 2 * input.shield_waste",
+    "14 - input.shield_waste"
+  ],
+  [
+    "temple-democracy-unrest",
+    "if mood == Mood::Disorder {\n                        -1",
+    "if mood == Mood::Disorder {\n                        0"
+  ],
+  [
+    "temple-leading-human-division",
+    "base - i32::from(input.leading_human_temple_adjustment) / 2",
+    "base - (i32::from(input.leading_human_temple_adjustment) >> 1)"
+  ],
+  [
+    "walls-wonder",
+    "8 if !self.wonder_works(6)",
+    "8 if !self.wonder_works(7)"
+  ],
+  [
+    "walls-compare-humans-only",
+    "if input.human_civs & (1 << civ) != 0",
+    "if input.human_civs & (1 << civ) == 0"
+  ],
+  [
+    "walls-include-native-treaty-flag",
+    "input.owner_treaties[civ] & 0x2010",
+    "input.owner_treaties[civ] & 0x2000"
+  ],
+  [
+    "walls-landmass-count",
+    "points -= i32::from(input.civs_with_city_on_landmass & (1 << civ) != 0);",
+    "points += i32::from(input.civs_with_city_on_landmass & (1 << civ) != 0);"
+  ],
+  [
+    "walls-palace-after-clamp",
+    "points.clamp(1, 10) - 4 * i32::from(input.city_has_palace)",
+    "(points - 4 * i32::from(input.city_has_palace)).clamp(1, 10)"
+  ],
+  [
+    "walls-global-advances",
+    "2 * i32::from(input.wall_advances_known)",
+    "i32::from(input.wall_advances_known)"
+  ],
+  [
+    "aqueduct-limit",
+    "9 => self.growth_limit(input.aqueduct_limit)",
+    "9 => self.growth_limit(input.sewer_limit)"
+  ],
+  [
+    "growth-limit-is-inclusive",
+    "if remaining <= 0",
+    "if remaining < 0"
+  ],
+  [
+    "growth-signed-food-halving",
+    "(self.input.food_surplus >> 1)",
+    "(self.input.food_surplus / 2)"
+  ],
+  [
+    "marketplace-disorder-score",
+    "mood_points(mood, base - 1, -4, base)",
+    "mood_points(mood, base - 1, 4, base)"
+  ],
+  [
+    "library-trade-third",
+    "6 => (10 - trade / 3).clamp(1, 10)",
+    "6 => (10 - trade / 2).clamp(1, 10)"
+  ],
+  [
+    "cathedral-wonder",
+    "11 if !self.wonder_works(10)",
+    "11 if !self.wonder_works(11)"
+  ],
+  [
+    "university-science-rate",
+    "12 if input.science_rate != 0",
+    "12 if input.science_rate == 0"
+  ],
+  [
+    "mass-transit-default",
+    "            14 if mood == Mood::Disorder => -2,",
+    "            13 | 14 if mood == Mood::Disorder => -2,"
+  ],
+  [
+    "factory-shield-rate",
+    "15 | 20 => (14 - input.shields)",
+    "15 | 20 => (14 - input.shields / 2)"
+  ],
+  [
+    "manufacturing-shield-rate",
+    "16 | 18 | 21 => (12 - input.shields / 4)",
+    "16 | 18 | 21 => (12 - input.shields / 3)"
+  ],
+  [
+    "sdi-disorder",
+    "if input.mood == Mood::Disorder {\n            return NO_CANDIDATE;",
+    "if input.mood == Mood::Balanced {\n            return NO_CANDIDATE;"
+  ],
+  [
+    "sdi-manhattan",
+    "if !input.manhattan_exists {",
+    "if input.manhattan_exists {"
+  ],
+  [
+    "sdi-leading-human-flag",
+    "if input.leading_human_sdi_flag == 0",
+    "if input.leading_human_sdi_flag != 0"
+  ],
+  [
+    "sdi-ten-population",
+    "points -= i32::from(size >= 10);",
+    "points -= i32::from(size > 10);"
+  ],
+  [
+    "power-plant-shield-rate",
+    "19 => (12 - input.shields / 5)",
+    "19 => (12 - input.shields / 4)"
+  ],
+  [
+    "supermarket-farmland",
+    "2 * input.farmland + (input.food_surplus >> 1)",
+    "input.farmland + (input.food_surplus >> 1)"
+  ],
+  [
+    "superhighways-population",
+    "25 => (15 - (size >> 1))",
+    "25 => (15 - size)"
+  ],
+  [
+    "research-lab-science-rate",
+    "26 if input.science_rate != 0",
+    "26 if input.science_rate == 0"
+  ],
+  [
+    "police-station-wonder",
+    "33 if !self.wonder_works(21)",
+    "33 if !self.wonder_works(22)"
+  ],
+  [
+    "police-station-democracy",
+    "if input.government >= 6",
+    "if input.government >= 5"
+  ],
+  [
+    "police-station-unrest-threshold",
+    "input.happy - input.unhappy <= 1",
+    "input.happy - input.unhappy < 1"
+  ],
+  [
+    "scope-network",
+    "if scope.network_game {",
+    "if !scope.network_game {"
+  ],
+  [
+    "scope-multiple-maps",
+    "if scope.several_maps {",
+    "if !scope.several_maps {"
+  ],
+  [
+    "scope-space-race",
+    "if scope.space_race {",
+    "if !scope.space_race {"
+  ],
+  [
+    "scope-zero-leader-divisor",
+    "input.weights.leader_civilization == -3",
+    "input.weights.leader_civilization == -4"
+  ]
+]

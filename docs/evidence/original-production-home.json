@@ -1,0 +1,70 @@
+{
+  "edition": "Test of Time 1.1 (civ2.bak, unpatched)",
+  "executable_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "command": "CIVTOT_HOME=/path/to/CIVTOT python3 tools/original_production_home_check.py --check docs/evidence",
+  "boundary": "Original recalculation and prefix. Retained the original improvement loop and its callees, skipping candidate IDs owned by other slices. Directed contexts can supply carry values and override eligibility after the call. Weight controls supply raw points and mark at 0x48276f. The replay supplies recorded wonder answers, the separate landmass city/treaty data and the final eligible IDs for the home loop.",
+  "contexts": {
+    "early": 43,
+    "home": 1317,
+    "space": 624,
+    "weight": 80
+  },
+  "eligible_home_scores_by_item": {
+    "1": 956,
+    "2": 925,
+    "3": 884,
+    "4": 909,
+    "5": 893,
+    "6": 914,
+    "7": 890,
+    "8": 936,
+    "9": 928,
+    "10": 815,
+    "11": 894,
+    "12": 811,
+    "13": 905,
+    "14": 928,
+    "15": 915,
+    "16": 819,
+    "17": 932,
+    "18": 933,
+    "19": 838,
+    "20": 837,
+    "21": 837,
+    "22": 834,
+    "23": 851,
+    "24": 912,
+    "25": 906,
+    "26": 816,
+    "29": 875,
+    "33": 892
+  },
+  "eligibility_answers_overridden": 19627,
+  "conditional_branch_ways": [
+    143,
+    152
+  ],
+  "uncovered_branch_ways": [
+    "4812c1->48130b",
+    "481338->48133e",
+    "481351->481357",
+    "481351->481377",
+    "481380->481386",
+    "481399->48139f",
+    "481399->4813e3",
+    "48166e->4816e6",
+    "4826cc->48276f"
+  ],
+  "additional_branch_ways_in_space_controls": [
+    "4812c1->48130b",
+    "481338->48133e",
+    "481351->481357",
+    "481351->481377",
+    "481380->481386",
+    "481399->48139f",
+    "481399->4813e3",
+    "48166e->4816e6"
+  ],
+  "writes_outside_stack": [],
+  "vectors_sha256": "9b896f9b7b41d1fe8a0ed7cb4834b18b2bf5458eb45e74db95ad598b73f358a7"
+}

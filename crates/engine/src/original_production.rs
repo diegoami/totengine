@@ -1,5 +1,6 @@
 //! Test of Time's production chooser, split at native seams (#119).
 //! The kernels have no caller in the simulation.
 pub mod eligibility;
+pub mod home_improvements;
 pub mod situation;
 pub mod war_coast_improvements;

@@ -137,6 +137,10 @@ The kernel has no gameplay caller. The coverage and replay command are in
 replays unit, improvement and wonder eligibility against 1,510 native queries. The kernel has no gameplay caller.
 Coverage and the replay command are in [`docs/evidence/original-production-eligibility.json`](docs/evidence/original-production-eligibility.json).
 
+**Home improvement scores and weights** (track X slice 5, #119): `engine::original_production::home_improvements`
+replays 24,785 candidate scores and both best choices against unpatched ToT. The kernel has no gameplay caller.
+The coverage and replay command are in [`docs/evidence/original-production-home.json`](docs/evidence/original-production-home.json).
+
 **War and coastal improvement scores** (track X slice 6, #119): `engine::original_production::war_coast_improvements`
 replays raw points and the marked flag against 6,385 native candidate scores across 1,544 contexts. The kernel has no gameplay caller.
 The coverage and replay command are in [`docs/evidence/original-production-war-coast.json`](docs/evidence/original-production-war-coast.json).

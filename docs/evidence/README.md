@@ -5079,6 +5079,11 @@ The Rust replay matches all 1,536 synthetic single-map situations. The probe sup
 Eighteen additional native controls reached the eleven spaceship outcomes outside the Rust replay. `tools/original_production_eligibility_check.py --check docs/evidence` regenerates the report and vectors.
 The kernel has no gameplay caller.
 
+### Home improvement scores and weights (track X slice 5, #119)
+
+[`original-production-home.json`](original-production-home.json) records 1,317 native scoring contexts, 80 weighting controls and 24,785 eligible scores. The replay compares raw points, marks, weighted scores and both best choices.
+`tools/original_production_home_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
+
 ### War and coastal improvement scores (track X slice 6, #119)
 
 [`original-production-war-coast.json`](original-production-war-coast.json) records 1,544 framed native contexts, 6,385 item scores, 343 ties, and 101 of 104 branch outcomes in the owned cases.

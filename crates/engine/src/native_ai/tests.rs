@@ -1685,6 +1685,13 @@ fn the_kernels_are_told_the_truth() {
     assert_eq!(told, here);
     assert_eq!(w.map.improvements[stale], 0x11);
 
+    // Each side's units are noticed by the other, not by their own.
+    assert_eq!((w.noticed_by(0), w.noticed_by(1)), (1 << 3, 1 << 2));
+    // The landing row: the ocean alone is closed.
+    let mut landing = [0; 16];
+    landing[10] = -2;
+    assert_eq!(Bytes::of(&rules).landing, landing);
+
     (w.human_mask, w.difficulty) = (1 << 5, 3);
     w.governments = [0, 1, 2, 3, 4, 5, 6, 1];
     for c in 0..8 {

@@ -124,18 +124,33 @@ pub struct CityStep {
     pub discovery: Option<(u8, usize)>,
     pub account: crate::treasury::CityAccount,
     pub revolution: bool,
+    /// What a human civ's city polluted ([`crate::pollution`]).
+    pub pollution: crate::pollution::CityPollution,
 }
 
 impl WorldState {
     /// Surface city phase: prepare growth, refresh/collect, produce, enforce
-    /// support, refresh again, then resolve mood, science and upkeep.
-    /// AI build choices remain player policy; settler-job planning, pollution
-    /// and sea cargo are not part of this city-economics boundary.
+    /// support, refresh again, then resolve mood, science, a human civ's pollution
+    /// ([`crate::pollution`], `0x4cb2d3..0x4cb6f1`) and upkeep.
+    /// AI build choices remain player policy; settler-job planning and sea cargo
+    /// are not part of this city-economics boundary.
     pub fn run_city_phase(
         &mut self,
         rules: &Rules,
         index: usize,
         food_routes: &mut FoodRouteState,
+    ) -> Option<CityStep> {
+        self.city_phase(rules, index, food_routes, true)
+    }
+
+    /// [`WorldState::run_city_phase`]; without `pollution`, for the staged scenario rounds, nothing
+    /// is polluted, tallied or drawn for it.
+    pub(crate) fn city_phase(
+        &mut self,
+        rules: &Rules,
+        index: usize,
+        food_routes: &mut FoodRouteState,
+        pollution: bool,
     ) -> Option<CityStep> {
         let city = self.cities.get(index)?;
         if city.city_id == 0 || city.map_id != 0 {
@@ -204,6 +219,12 @@ impl WorldState {
             .extend(self.disband_city_units(rules, index, pre.output.shields, rows));
         let post = self.refresh_city_totals(rules, index, true)?;
         food_routes.refresh(&self.cities[index]);
+        // `0x5d75a8` is on from this totals pass to the end of the phase: a computer civ's city
+        // tallies the pollution around it (`0x4c11bd`).
+        if pollution {
+            self.count_tally(index);
+        }
+        let mut intensity = self.pollution_intensity(rules, index).unwrap_or(0);
         let city = &self.cities[index];
         let transition = crate::happiness::transition(&crate::happiness::MoodTransitionInput {
             size: city.size as u8,
@@ -240,6 +261,16 @@ impl WorldState {
             {
                 food_routes.refresh(last);
             }
+            // The refresh `0x5253be` of every own city leaves the last one's intensity.
+            if step.revolution {
+                intensity = (0..self.cities.len())
+                    .rfind(|&k| {
+                        let c = &self.cities[k];
+                        c.city_id != 0 && c.map_id == 0 && c.owner & 15 == civ as u16
+                    })
+                    .and_then(|k| self.pollution_intensity(rules, k))
+                    .unwrap_or(intensity);
+            }
         }
         // 0x4ca000: anarchy contributes no research. The Chieftain human
         // bonus doubles science toward an advance known by another civ.
@@ -259,6 +290,9 @@ impl WorldState {
                 science *= 2;
             }
             step.discovery = self.add_research(rules, civ, science).map(|t| (civ, t));
+        }
+        if pollution && self.human_mask & (1 << civ) != 0 {
+            step.pollution = self.pollute_from_city(rules, index, intensity);
         }
         step.account = self.process_city_treasury(rules, index, post.finance.taxes);
         Some(step)

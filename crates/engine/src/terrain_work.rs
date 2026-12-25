@@ -476,6 +476,11 @@ impl WorldState {
                 self.units[i].orders = crate::unit_orders::NONE;
             }
         }
+        if job == POLLUTION && tile.polluted() {
+            // 0x4a2e87: one polluted tile less.
+            let polluted = &mut self.warming.live.polluted;
+            *polluted = polluted.wrapping_sub(1);
+        }
         let (terrain, imp) = job_completion(job, tile, &rows, |a| self.knows_advance(owner, a));
         let i = self.map.stored_index(x, y).expect("job tile is on the map");
         self.map.terrain[i] = terrain;

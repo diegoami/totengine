@@ -1,0 +1,96 @@
+# Standing goal: work through this list without the owner
+
+For Codex or any other agent that takes over. The owner pastes the prompt at the end, once or many times; everything else is here. The owner wants the work **taken over**, not one task done and reported.
+
+**Goal.** The original's computer players run whole in the policy `original-units-1`: every kind of unit moves by the original's rules, and the policy can be chosen, marked experimental, in both clients. After that, the small client defects.
+**Finished** when every row below is `done` or `parked`.
+
+## How a turn goes
+
+1. `git fetch`, read this file on `origin/main`, [STATUS.md](tracks/STATUS.md) and the open pull requests. Setup if needed: `bash tools/cloud_setup.sh`, then `source "$HOME/.config/totengine-cloud.env"` in each shell.
+2. A row `in progress`: go on with its branch or pull request. Otherwise take the first row that is `todo`. Set it to `in progress` with the branch name and push that at once, so that a second session takes another row.
+3. Finish it as **one result**: probe, port, call it in the game, tests, registries, gate. **A probe alone is not a result**; do not split it off as an item of its own. Several pull requests for one row are fine, the row stays `in progress` until the game uses it.
+4. Merge it yourself when the gate below is green. Set the row to `done` with the merge commit, and add one line to the log.
+5. Go straight on to the next row. Do not stop to report, ask or wait. Stop only when the list is finished, the session's own limits end it, or a rule under "Never" would be broken.
+
+After every fifth `done` row, first make a check of the whole: full gate on `main`, the eight games, no forgotten branch or pull request, this file and `STATUS.md` true. Repair what is wrong before going on.
+
+## The list
+
+| # | Item | Done when | State |
+| --- | --- | --- | --- |
+| 1 | **E8: Diplomats and caravans in the game** (roles 6 and 7; the open [PR 848](https://github.com/diegoami/totengine/pull/848) is its probe) | their native decisions run in generated games: routes, wonders helped, missions; `builtin-1` no longer moves them | todo |
+| 2 | **E6: notes written outside the unit AI**, called at their places | the city work request and the notes after battles, captures and pillage reach the AI's notes in the game | todo |
+| 3 | **E4: Settlers in the game** | sites, founding, joining and terrain jobs are native in the game; one owner of standing work (`fragments/E4-driver.md`, "Runtime gate") | todo |
+| 4 | **E9: ships and ferrying** (`0x5125a8..0x515af3`) | ships carry units over water in generated games, seen in the games' numbers | todo |
+| 5 | **E10: aircraft and missiles** | they fly by the native rules, first in a scenario or test world that has them; say why the eight games build none | todo |
+| 6 | **Governments and research** of the policy: the strategy pass's choice (counted, not done), `0x5f7372` from `0x4709d1`; the original's research choice | both are the original's; whatever stays `builtin-1`'s is named | todo |
+| 7 | **The visits cut off** at the 21st run: 58 in the eight games before production, 485 after | each kind of cause named; ours are fixed, the original's own are shown to be native | todo |
+| 8 | **The bar of decision 0010**: matched decisions, and 32 seeds at three difficulties ([0010](decisions/0010-unit-ai-wiring.md), the list before "Owner choices") | share of equal decisions and every class of difference are reported; no panic, no missing local; at most twice `builtin-1`'s time | todo |
+| 9 | **E11: scenario starts, and both clients offer the policy**, marked experimental, never preselected | a person can play against it in a new game and a scenario on desktop and in the browser; manual updated | todo |
+| 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | todo |
+| 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | todo |
+| 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | todo |
+| 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | todo |
+| 14 | **The box "Continue moving unit?"** in both clients (`fragments/V.md`) | the person is asked, as in the original, instead of our automatic answer | todo |
+| 15 | **#610**: Show Map Grid, Show Hidden Terrain, zoom presets, Find City | rows of the coverage matrix done in both clients; what needs a capture of the original is named and left | todo |
+| - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
+| - | Spaceship and objective scores (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |
+
+New defects found on the way: file an issue. If it blocks a row, fix it as part of that row; otherwise add a row at the end. Do not add other work.
+
+## When something is in the way
+
+| Situation | Do this |
+| --- | --- |
+| A choice the documents leave open | Follow the original. If it does not say, take the smallest change that can be undone, label it *engine policy* and write it in the log |
+| A document says "deferred" or "wait for the owner" about a row above | This list is newer and decides: do it |
+| The gate is red | Repair it. Never push a red `main`. If red after two different attempts, leave the branch pushed, set the row to `parked` with the reason, take the next |
+| The original cannot be probed at a place | Static reading, labelled so, and a test of ours; name the gap |
+| A row is much bigger than it looked | Cut it into parts inside its row, merge part by part, keep going |
+| `main` moved | Merge `origin/main`, repeat the affected tests, and the full gate if play changed |
+| Fixtures, network or secret are missing | Rows 11 and 15 can partly go on without them; say in the log what is missing. If nothing can go on, say so and stop |
+| CI is queued or slow | Work on; look again before the merge |
+| A row needs a person's eyes on the game | Automated client run, list the steps under "To try by hand" in the handoff, mark the row `done` with that note |
+
+## Gate and rules
+
+The method and commands are in [the handoff](handoff-2026-12-25.md), section 5. In short: expected values from the unpatched `civ2.bak`, 1,000 or more native contexts for a decision that has that many (seven chosen cases are not enough), a mutation list that is killed, `make fmt clippy`, the whole `make test`,
+the desktop suite and `make check-browser` on the exact commit, CI green. `builtin-1` and `ai-v1` games stay byte for byte unless a row changes a rule for everybody.
+
+**Every row that changes the original AI is also measured** over eight long games (four at a time, some minutes), before and after, and the sums go into its fragment. Do not use shorter games or smaller maps: the weaknesses show after round 400.
+
+```bash
+cargo build --release -p engine --example original_ai_games
+```
+
+```bash
+seq 1 8 | xargs -P4 -I{} sh -c 'target/release/examples/original_ai_games "$CIVTOT_HOME/Original/Rules.txt" {} original-units-1 > /tmp/game-{}.txt'
+```
+
+Being faithful comes before being strong: a native rule stays even if the numbers fall. But a collapse (civilizations dying out, cities or armies down by a third) has a cause; find it before the merge.
+
+| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) |
+| --- | --- | --- | --- |
+| Fighters and defenders | 2,073 | 1,283 | 1,172 |
+| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 |
+| Settlers | 102 | 465 | 461 |
+| Civilizations alive, of 40 | 33 | 40 | 36 |
+| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 |
+| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 |
+| Advances | 847 | 1,322 | 1,225 |
+| Cities that changed hands | 388 | 242 | 140 |
+
+**Never:** print the rclone secret; commit restored files or anything of an installation; tag, release or launch a milestone review; change a save or checkpoint format or the version; make the original AI the default; weaken or skip a test; translate game code of the OpenCiv2 reconstruction; claim to have seen the
+original game run; rewrite pushed history; delete branches or close pull requests of others.
+
+## Log
+
+One line per finished or parked row, newest last: date, row, merge commit, what a player or experimenter notices, engine policies chosen, gate counts.
+
+- 2026-12-25: list written after a check of `6cf3a30b`: 1,104 Rust tests passed, 0 failed, 18 ignored; 187 desktop tests; browser, Python and golden steps green.
+
+## The prompt
+
+> Continue with docs/codex-goal.md on origin/main. If work from the last turn is still running, let it finish and carry on from there. Otherwise take the next item that is not "done" or "parked", finish it, merge it yourself, update the table, and go straight on to the next item. Do not ask me anything and do not
+> wait for me: when something is in the way, do what that file says. If every item is "done" or "parked", say so and do nothing.

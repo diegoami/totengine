@@ -1,0 +1,99 @@
+//! What eight long games of a policy come to: units by kind, cities, buildings, wonders, wars, and
+//! units that never move. The table every change to the original AI is measured with
+//! (`docs/autonomous-run.md`). Usage: `Rules.txt SEED POLICY [ROUNDS]`; seeds 1 to 8, 520 rounds.
+use engine::{
+    campaign::{AiPolicy, Campaign},
+    newgame::NewGameConfig,
+    worldgen::WorldConfig,
+};
+use std::collections::HashMap;
+
+const KINDS: [&str; 6] = [
+    "fighters", "ships", "aircraft", "settlers", "envoys", "other",
+];
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let seed: u32 = args[2].parse().unwrap();
+    let policy = AiPolicy::parse(&args[3]).unwrap();
+    let rounds: u32 = args.get(4).map_or(520, |r| r.parse().unwrap());
+    let rules = tot_kit::parse_rules(&tot_kit::latin1(&std::fs::read(&args[1]).unwrap()));
+    let config = NewGameConfig {
+        gameplay_seed: seed,
+        world: WorldConfig {
+            seed,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut campaign = Campaign::with_policy(config, rules.clone(), policy).unwrap();
+    let mut owners = HashMap::new();
+    let mut still: HashMap<u32, ((u16, u16), u32)> = HashMap::new();
+    let (mut changed_hands, mut empty_city_rounds) = (0, 0);
+    for round in 1..=rounds {
+        campaign.advance(1).unwrap();
+        if campaign.rounds() < round {
+            break;
+        }
+        let w = &campaign.game.world;
+        let cities: Vec<_> = w.cities.iter().filter(|c| c.city_id != 0).collect();
+        for (slot, c) in w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0) {
+            let owner = c.owner & 15;
+            if owners
+                .insert((slot, c.city_id), owner)
+                .is_some_and(|o| o != owner)
+            {
+                changed_hands += 1;
+            }
+        }
+        empty_city_rounds += cities
+            .iter()
+            .filter(|c| {
+                !w.units
+                    .iter()
+                    .any(|u| u.id != 0 && (u.x, u.y) == (c.x, c.y))
+            })
+            .count();
+        let (mut count, mut idle) = ([0; 6], [0; 6]);
+        for u in w.units.iter().filter(|u| u.id != 0) {
+            let id = usize::from(u.type_id);
+            let kind = match (rules.unit_domain(id), rules.unit_role(id)) {
+                (Some(1), _) => 2,
+                (Some(2), _) => 1,
+                (_, Some(0 | 1)) => 0,
+                (_, Some(5)) => 3,
+                (_, Some(6 | 7)) => 4,
+                _ => 5,
+            };
+            let seen = still.entry(u.id).or_insert(((u.x, u.y), round));
+            if seen.0 != (u.x, u.y) {
+                *seen = ((u.x, u.y), round);
+            }
+            count[kind] += 1;
+            idle[kind] += u32::from(round - seen.1 >= 20);
+        }
+        if round % 100 == 0 || round == rounds {
+            let units: Vec<_> = (0..6)
+                .map(|k| format!("{} {} (still {})", KINDS[k], count[k], idle[k]))
+                .collect();
+            println!(
+                "{} seed {seed} round {round}: {}, civs {}, cities {}, population {}, buildings {}, wonders {}, advances {}, hands {changed_hands}, empty {empty_city_rounds}",
+                policy.id(),
+                units.join(", "),
+                w.living_civs().len(),
+                cities.len(),
+                cities.iter().map(|c| i64::from(c.size)).sum::<i64>(),
+                cities
+                    .iter()
+                    .flat_map(|c| c.buildings.iter())
+                    .map(|b| b.count_ones())
+                    .sum::<u32>(),
+                w.wonders.iter().filter(|&&c| c >= 0).count(),
+                w.research.iter().map(|r| i64::from(r.acquired)).sum::<i64>(),
+            );
+        }
+    }
+    if let Some(ai) = &campaign.game.world.native_ai {
+        println!("seed {seed} {:?}", ai.tally);
+    }
+}

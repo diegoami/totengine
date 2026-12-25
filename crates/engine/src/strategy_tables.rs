@@ -19,8 +19,8 @@
 //!    policy (`0x5f7270`): 0 attack, 1 defend, 4 expand by sea, 5 grow. The names of the values are this port's reading of the rules
 //!    that set them. A computer city on a landmass whose policy changed is asked for a new item (`0x4357ec`, `0x434d81`).
 //!
-//! [`WorldState::strategy_tables`] runs all five. **Nothing calls it** (slice E1 of decision 0010 does). The range makes **no random
-//! draw**, so the kernel takes none.
+//! [`WorldState::strategy_tables`] runs all five. The policy `original-units-1` calls it
+//! ([`crate::native_ai`]). The range makes **no random draw**, so the kernel takes none.
 //!
 //! Engine policy and limits: one map (a home city on another map than its unit is not modelled), no network game (`0x607652` is 0).
 //! The production chooser runs in the middle of part 5 in the original, when later landmasses still have their old policies; here the

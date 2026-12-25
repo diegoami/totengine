@@ -324,6 +324,11 @@ fn the_loop_visits_units_as_the_original_does() {
         w.units[i].orders = NONE;
     }
     w.start_turn(&rules);
+    // The strategy pass at the loop's start gives orders of its own and wakes sleepers.
+    w.begin_native_units(&rules, civ);
+    for &i in &own {
+        w.units[i].orders = NONE;
+    }
     w.units[own[1]].orders = SENTRY;
     w.units[own[2]].moves_left = 0;
     let units = |w: &WorldState| -> Vec<LoopUnit> {
@@ -359,7 +364,6 @@ fn the_loop_visits_units_as_the_original_does() {
     let native: Vec<String> = w.units_loop(&rules, &inputs(&w, vec![Effect::Spend])).calls;
     let mut ours = Vec::new();
     let mut run = w.clone();
-    run.begin_native_units(&rules, civ);
     while let Some(slot) = run.next_native_unit(&rules, civ) {
         ours.push(format!("dispatch:{slot}"));
         run.units[slot].moves_left = 0;
@@ -524,12 +528,12 @@ fn a_checkpoint_resumes_the_same_game() {
     );
 }
 
-/// The golden of the policy: seventy rounds of a small world with four fights, byte for byte
+/// The golden of the policy: seventy rounds of a small world with two fights, byte for byte
 /// (`docs/evidence/original-units-campaign-v1.json` says how it is made again).
 #[test]
 fn a_small_campaign_matches_its_golden() {
     let golden = include_str!("../../../../docs/evidence/original-units-campaign-v1.ctc");
-    assert_eq!(golden.matches(" fought\n").count(), 4);
+    assert_eq!(golden.matches(" fought\n").count(), 2);
     assert!(
         campaign(7, 70).checkpoint() == golden,
         "the campaign differs from its golden"
@@ -862,7 +866,14 @@ fn a_new_tribe_starts_with_new_tables() {
     let c = usize::from(civ);
     let dirty = |w: &mut WorldState| {
         let ai = w.native_ai.as_mut().unwrap();
-        ai.tables[c].policy[3] = 1;
+        // A note a pass has read stays, worth nothing, until the next one drops it.
+        ai.tables[c].notes[47] = AiSlot {
+            x: 3,
+            y: 3,
+            map: 0,
+            kind: 7,
+            value: 1,
+        };
         ai.plans[c].pair[2] = 4;
         ai.plans[7 - c].pair[c] = 6;
         ai.plans[7 - c].stamps[c] = 12;
@@ -871,7 +882,7 @@ fn a_new_tribe_starts_with_new_tables() {
         let ai = w.native_ai.as_ref().unwrap();
         let (own, other) = (&ai.plans[c], &ai.plans[7 - c]);
         (
-            ai.tables[c].policy[3],
+            ai.tables[c].notes[47].kind,
             own.pair[2],
             other.pair[c],
             other.stamps[c],
@@ -880,17 +891,18 @@ fn a_new_tribe_starts_with_new_tables() {
     // The next turn (the campaign stands at its start): kept.
     dirty(&mut w);
     w.begin_native_units(&rules, civ);
-    assert_eq!(read(&w), (1, 4, 6, 12));
+    assert_eq!(read(&w), (7, 4, 6, 12));
     // A turn missed: the slot was dead in between.
+    dirty(&mut w);
     w.turn += 2;
     w.begin_native_units(&rules, civ);
-    assert_eq!(read(&w), (5, 0, 0, -1));
+    assert_eq!(read(&w), (-1, 0, 0, -1));
     // Another leader the very next turn.
     dirty(&mut w);
     w.turn += 1;
     w.ai_state.leader_ids[c] += 1;
     w.begin_native_units(&rules, civ);
-    assert_eq!(read(&w), (5, 0, 0, -1));
+    assert_eq!(read(&w), (-1, 0, 0, -1));
 }
 
 /// An open field of the native step contexts: the mover (type 20: two moves, attack 2) of civ 2 at
@@ -916,7 +928,7 @@ fn field_for(others: &[(u16, u16, u8)], mover: &str) -> (WorldState, Rules) {
     step_world(&base, &f)
 }
 
-fn city_at(w: &mut WorldState, (x, y): (u16, u16), owner: u8) {
+pub(super) fn city_at(w: &mut WorldState, (x, y): (u16, u16), owner: u8) {
     let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
     let tile = w.map.stored_index(x, y).unwrap();
     (w.map.improvements[tile], w.map.owner[tile]) = (2, owner);
@@ -1157,22 +1169,22 @@ thread_local! {
 }
 
 // The types of the staged worlds, over rows of the fixture's Rules.
-const PARTISANS: u8 = 9;
+pub(super) const PARTISANS: u8 = 9;
 /// Two moves, attack 4, defence 1.
-const RIDER: u8 = 10;
+pub(super) const RIDER: u8 = 10;
 /// One move, attack 1, defence 2, role 1.
-const GUARD: u8 = 11;
+pub(super) const GUARD: u8 = 11;
 const DROPPER: u8 = 12;
 /// A rider that advance 3 makes obsolete.
-const VETERAN_RIDER: u8 = 13;
-const SETTLER: u8 = 14;
+pub(super) const VETERAN_RIDER: u8 = 13;
+pub(super) const SETTLER: u8 = 14;
 /// One move, attack 4.
 const FOOT: u8 = 15;
 /// Defence 9, role 1.
-const WALL: u8 = 16;
+pub(super) const WALL: u8 = 16;
 const MISSILE: u8 = 17;
 
-fn stage_rules() -> Rules {
+pub(super) fn stage_rules() -> Rules {
     let mut rules = rules();
     let none = "000000000000000";
     let rows = [
@@ -1214,7 +1226,7 @@ fn stage_rules() -> Rules {
 
 /// Bare grassland, one landmass, everybody at war (word `0x2001`), and `units` as
 /// `(type, owner, x, y)`. Civ 2 is run; nobody is a person.
-fn stage(units: &[(u8, u8, u16, u16)]) -> (WorldState, Rules) {
+pub(super) fn stage(units: &[(u8, u8, u16, u16)]) -> (WorldState, Rules) {
     let rules = stage_rules();
     let mut w = crate::newgame::generate(config(1), &rules).unwrap();
     w.map.terrain.fill(2);
@@ -1262,14 +1274,14 @@ fn stage(units: &[(u8, u8, u16, u16)]) -> (WorldState, Rules) {
     (w, rules)
 }
 
-fn improve(w: &mut WorldState, (x, y): (u16, u16), bits: u8) {
+pub(super) fn improve(w: &mut WorldState, (x, y): (u16, u16), bits: u8) {
     let tile = w.map.stored_index(x, y).unwrap();
     w.map.improvements[tile] |= bits;
     w.map.road[tile] = w.map.improvements[tile] & 0x10 != 0;
 }
 
 /// Civ 2's units take their turn.
-fn turn(w: &mut WorldState, rules: &Rules) -> Tally {
+pub(super) fn turn(w: &mut WorldState, rules: &Rules) -> Tally {
     while let OrderResult::UnitAi { .. } = w.run_unit_ai(rules, None, 2) {}
     w.native_ai.as_ref().unwrap().tally
 }
@@ -1349,7 +1361,8 @@ fn a_moved_unit_on_a_journey_is_not_asked_again() {
 fn a_garrison_holds_its_city_and_asks_for_more() {
     let kinds = |w: &WorldState| -> Vec<(i16, i16, i8, i8)> {
         let notes = &w.native_ai.as_ref().unwrap().tables[2].notes;
-        let held = notes.iter().filter(|n| n.kind >= 0);
+        // The strategy pass leaves its own worth nothing.
+        let held = notes.iter().filter(|n| n.kind >= 0 && n.value > 0);
         held.map(|n| (n.x, n.y, n.kind, n.value)).collect()
     };
     // Alone: a note of value 5 for the city (`0x5123f8`), and it stays.
@@ -1359,12 +1372,12 @@ fn a_garrison_holds_its_city_and_asks_for_more() {
     assert_eq!((tile_of(&w, 0), w.units[0].orders), ((20, 10), FORTIFYING));
     assert_eq!(kinds(&w), [(20, 10, 1, 5)]);
 
-    // In a city marked `0x200`, whose landmass's policy is not the unit's role, it is not told to
+    // In a city marked `0x200` (the strategy pass takes the mark away without `0x400`), whose landmass's policy is not the unit's role, it is not told to
     // fortify (part F, `-0x12c`).
     for (policy, orders) in [(5, NONE), (0, FORTIFYING)] {
         let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
         city_at(&mut w, (20, 10), 2);
-        w.cities[0].flags |= 0x200;
+        w.cities[0].flags |= 0x600;
         block(&mut w, &rules).tables[2].policy = [policy; 256];
         turn(&mut w, &rules);
         assert_eq!(
@@ -1400,8 +1413,9 @@ fn a_fortress_on_foreign_land_is_held() {
         turn(&mut w, &rules);
         assert_eq!(tile_of(&w, 0) == (20, 10), stays, "{kind}");
     }
-    // A guard takes post in it and clears the plan notes that asked for one (`0x518588`).
-    let (mut w, rules) = stage(&[(GUARD, 2, 20, 10)]);
+    // A guard takes post in it and clears the plan notes that asked for one (`0x518588`). Its city is held, so
+    // the strategy pass asks for nobody there.
+    let (mut w, rules) = stage(&[(GUARD, 2, 20, 10), (WALL, 2, 34, 10)]);
     city_at(&mut w, (34, 10), 2);
     improve(&mut w, (20, 10), 0x40);
     let asked = AiSlot {
@@ -1613,7 +1627,7 @@ fn lone_village(w: &mut WorldState, centre: (u16, u16), hut: (u16, u16)) {
 /// In a marked city (part F, `51b274`) the site search is passed over: the village waits.
 #[test]
 fn a_marked_citys_unit_leaves_the_village() {
-    for (flags, tile) in [(0x200, (20, 10)), (0, (21, 11))] {
+    for (flags, tile) in [(0x600, (20, 10)), (0, (21, 11))] {
         let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
         city_at(&mut w, (20, 10), 2);
         lone_village(&mut w, (20, 10), (21, 11));

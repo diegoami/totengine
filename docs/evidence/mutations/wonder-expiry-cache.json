@@ -1,0 +1,7 @@
+[
+  ["retain stale cache when sections change", "        self.wonder_expiries.take();", ""],
+  ["use row comments for a complete advance table", "let fixed = advances.rows.len() >= ADVANCE_IDS.len();", "let fixed = advances.rows.len() > ADVANCE_IDS.len();"],
+  ["compare full-table abbreviations case-insensitively", "                        *id == raw\n", "                        id.eq_ignore_ascii_case(raw)\n"],
+  ["compare short-table abbreviations case-sensitively", "                        id.eq_ignore_ascii_case(raw)\n", "                        *id == raw\n"],
+  ["treat a malformed advance row as a slot in a short table", "            tech_rows(advances)\n                .map", "            advances.rows.iter().enumerate()\n                .map"]
+]

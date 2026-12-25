@@ -1470,6 +1470,18 @@ fn partisans_hunt_and_take_to_the_roads() {
         (Some((24, 10)), crate::goto::GOTO)
     );
     assert_eq!(w.memory_of(0).mission, 0x50);
+    // The hunt comes before a road beside them that leads to a person's city.
+    let (mut w, rules) = stage(&[(PARTISANS, 2, 20, 10), (SETTLER, 3, 24, 10)]);
+    city_at(&mut w, (23, 13), 2);
+    city_at(&mut w, (18, 12), 3);
+    w.human_mask = 1 << 3;
+    improve(&mut w, (19, 11), 0x10);
+    block(&mut w, &rules);
+    w.run_native_ai(&rules, None, 2, 0, &bytes);
+    assert_eq!(
+        (w.units[0].goto, w.memory_of(0).mission),
+        (Some((24, 10)), 0x50)
+    );
     // A road beside them, no farther from a person's city: onto it (`0x515f49`, mission `0x70`).
     let (mut w, rules) = stage(&[(PARTISANS, 2, 20, 10), (WALL, 3, 34, 10)]);
     city_at(&mut w, (34, 10), 3);
@@ -1544,20 +1556,7 @@ fn a_cut_off_visit_is_the_units_last() {
     // A village between the unit and rivals on both sides of it: chosen and refused, every run.
     let (mut w, rules) = stage(&[(GUARD, 2, 20, 10), (WALL, 3, 21, 9), (WALL, 3, 21, 13)]);
     city_at(&mut w, (2, 28), 2);
-    w.map.fertility.fill(9);
-    w.map.huts_enabled = true;
-    let hut = (21, 11);
-    let only = |w: &WorldState| {
-        crate::movement::NEIGHBOURS.iter().all(|&(dx, dy)| {
-            let at = w.offset_tile(20, 10, dx, dy).unwrap();
-            w.map.hut_at(at.0, at.1) == (at == hut)
-        })
-    };
-    let seed = (0..=u16::MAX).find(|&seed| {
-        w.map.resource_seed = seed;
-        only(&w)
-    });
-    assert!(seed.is_some());
+    lone_village(&mut w, (20, 10), (21, 11));
     let t = turn(&mut w, &rules);
     assert_eq!(
         (t.visits, t.runs, t.cut_offs, t.refused),
@@ -1597,4 +1596,49 @@ fn only_land_fighters_run_and_their_refusals_last_a_turn() {
     w.memory_mut(0).wait = 9;
     w.begin_native_units(&rules, 2);
     assert_eq!(w.memory_of(0).wait, 0);
+}
+
+/// Villages only where the seed puts them, and of the tiles beside `centre` only on `hut`.
+fn lone_village(w: &mut WorldState, centre: (u16, u16), hut: (u16, u16)) {
+    w.map.fertility.fill(9);
+    w.map.huts_enabled = true;
+    let found = (0..=u16::MAX).find(|&seed| {
+        w.map.resource_seed = seed;
+        crate::movement::NEIGHBOURS.iter().all(|&(dx, dy)| {
+            let at = w.offset_tile(centre.0, centre.1, dx, dy).unwrap();
+            w.map.hut_at(at.0, at.1) == (at == hut)
+        })
+    });
+    assert!(found.is_some());
+}
+
+/// In a marked city (part F, `51b274`) the site search is passed over: the village waits.
+#[test]
+fn a_marked_citys_unit_leaves_the_village() {
+    for (flags, tile) in [(0x200, (20, 10)), (0, (21, 11))] {
+        let (mut w, rules) = stage(&[(RIDER, 2, 20, 10)]);
+        city_at(&mut w, (20, 10), 2);
+        lone_village(&mut w, (20, 10), (21, 11));
+        w.cities[0].flags |= flags;
+        block(&mut w, &rules);
+        let bytes = Bytes::of(&rules);
+        w.dispatch_unit(&rules, None, 2, 0, &bytes);
+        assert_eq!(tile_of(&w, 0), tile, "{flags:x}");
+    }
+}
+
+/// `builtin-1` is shown no movement of the units it must not order, and that of the others.
+#[test]
+fn builtin_1_cannot_order_the_native_units() {
+    let (w, rules) = stage(&[(RIDER, 2, 20, 10), (SETTLER, 2, 24, 10), (RIDER, 3, 21, 11)]);
+    let player = OriginalUnits::new(&rules, 1, 2).unwrap();
+    let last = Some(OrderResult::UnitAiDone);
+    let obs = w.observe(&rules, 2, last);
+    let moves = |all| -> Vec<(usize, u32)> {
+        let view = player.masked(&obs, all);
+        assert_eq!(view.last_result, None);
+        view.units.iter().map(|u| (u.index, u.moves_left)).collect()
+    };
+    assert_eq!(moves(false), [(0, 0), (1, 3), (2, 0)]);
+    assert_eq!(moves(true), [(0, 0), (1, 0), (2, 0)]);
 }

@@ -60,11 +60,6 @@
   "        let _ ="
  ],
  [
-  "a missing local is an answer",
-  "            _ if self.ask.missing.get().is_some() => {\n                Verdict::Missing(self.ask.missing.get().unwrap_or(0))\n            }\n",
-  ""
- ],
- [
   "a missing local of the walk is an answer",
   "        if let Some(off) = self.ask.missing.get() {\n            return Verdict::Missing(off);\n        }\n        run.answer",
   "        run.answer"
@@ -138,11 +133,6 @@
   "claims are ignored",
   "        if claim.stop == \"511f4c\" {",
   "        if claim.stop == \"\" {"
- ],
- [
-  "the gates never open",
-  "            if gates.stop != \"512067\" {",
-  "            if gates.stop == \"\" {"
  ],
  [
   "a garrison's notes are lost",

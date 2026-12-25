@@ -104,7 +104,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/worked_tiles_check.py --report docs/ev
 ## `docs/evidence/mutations/README.md`
 
 | `capital-search.json` | `crates/engine/src/yields.rs` | `yields::` | 14 |
-| `capital-connection.json` | `crates/engine/src/connections.rs` | `s::tests` | 9 |
+| `capital-connection.json` | `crates/engine/src/connections.rs` | `capital` | 9 |
 | `worked-tiles.json` | `crates/engine/src/workers.rs` | `workers::` | 6 |
 
 Six entries of `palace-waste.json` were pointed at the new lines of the same rule.

@@ -1,6 +1,6 @@
 # The original's production choice: a map for porting it in parts
 
-Track X, slice 1 (#119, under #117). Edition: Test of Time 1.1, `civ2.bak`, unpatched. No Rust yet, and nothing calls anything new.
+Track X, slice 1 (#119, under #117). Edition: Test of Time 1.1, `civ2.bak`, unpatched. This map preceded the Rust port.
 Labels: **native** = that program run under Unicorn by [`tools/original_production_check.py`](../../tools/original_production_check.py);
 **static** = read in its disassembly; **judgement** = this map's opinion. No original game was run.
 
@@ -14,7 +14,7 @@ from 40), or 99 for no opinion. It is one routine of 8,020 instructions and 724 
 
 * **Established:** the cut, the interface between the parts, the scores, the wrapper's effects (native); the rules as summarised here (static).
 * **Not established:** what is under "Not reached"; the rules in the detail a port needs, which each slice reads again in its own range.
-* **Update:** the cut was confirmed after #825. Slices 2–11 now implement and test the independent chooser, wrapper and state adapter. Gameplay wiring remains the owner’s decision in slice 12. The individual merge commits and gates are in [the track status](../tracks/STATUS.md).
+* **Update:** the cut was confirmed after #825. Slices 2–11 implement and test the independent chooser, wrapper and state adapter. The owner approved the experimental call in slice 12. The [runtime boundary](../tracks/fragments/X.md#slice-12--experimental-production-calls) and [track status](../tracks/STATUS.md) record its scope and checks.
 * **To go on from the branch alone:** `bash tools/cloud_setup.sh tot`, `source $HOME/.config/totengine-cloud.env`, then the commands under "Running it", with
   `$HOME/totengine-probes/bin/python`. `--map` prints the parts and their locals. New contexts for a slice should have computed city totals, as `fresh_contexts` in the probe makes them.
 

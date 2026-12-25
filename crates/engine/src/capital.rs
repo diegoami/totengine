@@ -371,7 +371,9 @@ impl WorldState {
             // still leaves the byte alone, as before #799.
             out.steps.push(format!("mark:{civil}"));
             if out.prevented {
-                self.cities[civil as usize].building = -(PALACE as i8);
+                let city = civil as usize;
+                let old = std::mem::replace(&mut self.cities[city].building, -(PALACE as i8));
+                self.track_production_change(city, old);
             }
         }
         out

@@ -1,0 +1,502 @@
+//! Project the generated game's retained records into one owned chooser input.
+//! Slot order and the strategy pass's cached bytes matter to this call.
+
+use super::super::NativeAi;
+use crate::original_production::{
+    chooser, chooser_wrapper, eligibility,
+    situation::{
+        self, CitySlot, PlanNote, Scope, Site, UnitSlot, UnitType, ADVANCES, PLAN_NOTES,
+        UNIT_TYPES, WONDERS,
+    },
+    state::CachedCityTotals,
+    units, wonders,
+};
+use crate::{strategy_tables::human_wonder_range, WorldState};
+use std::num::NonZeroU8;
+use tot_kit::Rules;
+
+const WONDER_START: usize = 40;
+const ITEM_COUNT: usize = WONDER_START + WONDERS;
+const SALE_ITEMS: [usize; 4] = [3, 26, 33, 11];
+
+pub(super) struct Facts {
+    city: usize,
+    cities: Vec<CitySlot>,
+    units: Vec<UnitSlot>,
+    census_types: [UnitType; UNIT_TYPES],
+    eligibility_types: [eligibility::UnitRule; UNIT_TYPES],
+    score_types: [units::UnitRule; UNIT_TYPES],
+    item_advances: [i8; ITEM_COUNT],
+    wonder_places: [i16; WONDERS],
+    wonder_obsolete: [bool; WONDERS],
+    wonders: [situation::Wonder; WONDERS],
+    advance_knowers: [u8; ADVANCES],
+    plan_notes: [PlanNote; PLAN_NOTES],
+    totals: CachedCityTotals,
+    map_width: i16,
+    flat_map: bool,
+    human_mask: u8,
+    game_flags: u16,
+    difficulty: u8,
+    food_per_citizen: u8,
+    policy: u8,
+    leader: wonders::Leader,
+    civs: [chooser::Civ; 8],
+    landmass: chooser::Landmass,
+    owner_advances: [u8; 13],
+    active_unit_counts: [[u8; UNIT_TYPES]; 8],
+    owner_treaty_tail_attitude: u8,
+    owner_treaties: [u32; 8],
+    treaties_towards_owner: [u32; 8],
+    cities_on_landmass: [u8; 8],
+    human_wonder_group_minimum: [u8; 4],
+    trade_routes: i8,
+    best_production_strength: i16,
+    movement_multiplier: NonZeroU8,
+    limits: [u8; 2],
+    sale_costs: [u8; 4],
+    game: chooser::Game,
+}
+
+impl Facts {
+    pub(super) fn new(
+        world: &WorldState,
+        rules: &Rules,
+        ai: &NativeAi,
+        city: usize,
+        totals: CachedCityTotals,
+        best_production_strength: i16,
+    ) -> Result<Self, chooser::Error> {
+        let target = world
+            .cities
+            .get(city)
+            .filter(|city| city.city_id != 0)
+            .ok_or(chooser::Error::InvalidFacts)?;
+        let owner = usize::from(target.owner & 0x0f);
+        if owner >= 8 || world.human_mask & (1 << owner) != 0 {
+            return Err(chooser::Error::InvalidFacts);
+        }
+        if world
+            .cities
+            .iter()
+            .any(|city| city.city_id != 0 && city.map_id != 0)
+        {
+            return Err(chooser::Error::SeveralMaps);
+        }
+        if world
+            .cities
+            .iter()
+            .any(|city| city.city_id != 0 && (-38..=-36).contains(&city.building))
+        {
+            return Err(chooser::Error::SpaceRace);
+        }
+        let map_width = i16::try_from(world.map.stored_w.saturating_mul(2))
+            .map_err(|_| chooser::Error::InvalidFacts)?;
+        let landmass_at = |x, y| {
+            world
+                .map
+                .stored_index(x, y)
+                .and_then(|tile| world.map.landmass.get(tile).copied())
+        };
+        let landmass_id = landmass_at(target.x, target.y).ok_or(chooser::Error::InvalidFacts)?;
+        let region = usize::from(landmass_id);
+        let movement_multiplier = u8::try_from(
+            rules
+                .cosmic_row(0)
+                .or_else(|| rules.road_multiplier())
+                .unwrap_or(3),
+        )
+        .ok()
+        .and_then(NonZeroU8::new)
+        .ok_or(chooser::Error::InvalidFacts)?;
+        let lookup = |raw: &str| match raw.trim() {
+            "nil" => -1,
+            "no" => -2,
+            raw => rules.advance_slot(raw).map_or(-2, |advance| advance as i8),
+        };
+        let mut census_types = [UnitType::default(); UNIT_TYPES];
+        let mut eligibility_types = [eligibility::UnitRule::default(); UNIT_TYPES];
+        let mut score_types = [units::UnitRule::default(); UNIT_TYPES];
+        let rule_count = rules
+            .section("UNITS")
+            .map_or(0, |section| section.rows.len());
+        for kind in 0..rule_count.min(UNIT_TYPES) {
+            let rule = units::UnitRule {
+                role: rules.unit_role(kind).unwrap_or_default() as i8,
+                domain: rules.unit_domain(kind).unwrap_or_default() as i8,
+                moves: rules
+                    .unit_move(kind)
+                    .unwrap_or_default()
+                    .wrapping_mul(u32::from(movement_multiplier.get())) as u8
+                    as i8,
+                attack: signed_byte(rules.unit_attack(kind)),
+                defence: signed_byte(rules.unit_defense(kind)),
+                cost: signed_byte(rules.unit_cost(kind)),
+                hits: signed_byte(rules.unit_hits(kind).map(|hits| hits.wrapping_mul(10))),
+                firepower: signed_byte(rules.unit_firepower(kind)),
+                flags: rules.unit_flags(kind).unwrap_or_default() as u16,
+            };
+            let prerequisite = rules.unit_prereq_raw(kind).map_or(-1, lookup);
+            let obsolete = rules.unit_until_raw(kind).map_or(-1, lookup);
+            let civ_mask = rules.unit_civ_mask(kind);
+            let forbidden_maps = rules
+                .section("UNITS_ADVANCED")
+                .and_then(|section| section.rows.get(kind))
+                .and_then(|row| row.get(1))
+                .and_then(|bits| u8::from_str_radix(bits.trim(), 2).ok())
+                .unwrap_or_default();
+            census_types[kind] = UnitType {
+                role: rule.role,
+                flags: rule.flags,
+                prerequisite,
+                obsolete,
+                civ_mask,
+            };
+            eligibility_types[kind] = eligibility::UnitRule {
+                role: rule.role,
+                domain: rule.domain,
+                moves: rule.moves,
+                attack: rule.attack,
+                defence: rule.defence,
+                prerequisite,
+                obsolete,
+                civ_mask,
+                forbidden_maps,
+            };
+            score_types[kind] = rule;
+        }
+
+        let cities = world
+            .cities
+            .iter()
+            .map(|city| CitySlot {
+                live: city.city_id != 0,
+                site: Site {
+                    x: city.x as i16,
+                    y: city.y as i16,
+                    landmass: landmass_at(city.x, city.y).unwrap_or_default(),
+                },
+                owner: (city.owner & 0x0f) as u8,
+                founder: city.original_owner,
+                size: city.size as u8 as i8,
+                flags: city.flags,
+                production: city.building,
+                shield_box: city.shield_box as i16,
+                shield_output: city.gross_shields,
+                buildings: u64::from_le_bytes([
+                    city.buildings[0],
+                    city.buildings[1],
+                    city.buildings[2],
+                    city.buildings[3],
+                    city.buildings[4],
+                    0,
+                    0,
+                    0,
+                ]),
+            })
+            .collect();
+        let units = world
+            .units
+            .iter()
+            .enumerate()
+            .map(|(slot, unit)| UnitSlot {
+                live: unit.id != 0,
+                owner: unit.owner,
+                kind: unit.type_id,
+                landmass: landmass_at(unit.x, unit.y).unwrap_or_default(),
+                flags: unit_flags(world, ai, slot),
+                home: unit.home,
+            })
+            .collect();
+        // The build question can immediately follow a unit's creation, and
+        // combat and captures can change owners between strategy passes.
+        let mut active_unit_counts = [[0u8; UNIT_TYPES]; 8];
+        let mut active_military = [0i16; 8];
+        for unit in world
+            .units
+            .iter()
+            .take(0x800)
+            .filter(|unit| unit.id != 0 && unit.owner < 8)
+        {
+            let civ = usize::from(unit.owner);
+            let kind = usize::from(unit.type_id);
+            if let Some(count) = active_unit_counts[civ].get_mut(kind) {
+                *count = count.wrapping_add(1);
+                if census_types[kind].role <= 4 {
+                    active_military[civ] = active_military[civ].wrapping_add(1);
+                }
+            }
+        }
+        let plan_notes = ai.plans[owner].notes.map(|note| PlanNote {
+            kind: note.kind,
+            landmass: u16::try_from(note.x)
+                .ok()
+                .zip(u16::try_from(note.y).ok())
+                .filter(|_| note.map == 0)
+                .and_then(|(x, y)| landmass_at(x, y))
+                .unwrap_or_default(),
+        });
+
+        let advance_knowers: [u8; ADVANCES] = std::array::from_fn(|advance| {
+            world.techs.iter().enumerate().fold(0, |mask, (civ, bits)| {
+                let knows = bits[advance / 8] >> (advance % 8) & 1;
+                mask | (knows << civ)
+            })
+        });
+        let item_advances =
+            std::array::from_fn(|item| rules.improvement_prereq_raw(item).map_or(-2, lookup));
+        let improvement_rows = rules
+            .section("IMPROVE")
+            .map(|section| section.rows.as_slice());
+        let cost = |item: usize| {
+            improvement_rows
+                .and_then(|rows| rows.get(item))
+                .and_then(|row| row.get(1))
+                .and_then(|field| field.trim().parse::<i32>().ok())
+                .unwrap_or_default() as u8
+        };
+        let end_wonder = rules
+            .section("ENDWONDER")
+            .map(|section| section.rows.as_slice());
+        let wonder_obsolete: [bool; WONDERS] = std::array::from_fn(|wonder| {
+            let expiry = end_wonder
+                .and_then(|rows| rows.get(wonder))
+                .and_then(|row| row.first())
+                .map_or(-1, |field| lookup(field));
+            usize::try_from(expiry)
+                .ok()
+                .filter(|&advance| advance != 89)
+                .and_then(|advance| advance_knowers.get(advance))
+                .is_some_and(|mask| mask & 0xfe != 0)
+        });
+        let wonder_places = world.wonders;
+        let wonders = std::array::from_fn(|wonder| {
+            let active_city = usize::try_from(wonder_places[wonder]).ok().filter(|&slot| {
+                !wonder_obsolete[wonder]
+                    && world.cities.get(slot).is_some_and(|city| city.city_id != 0)
+            });
+            situation::Wonder {
+                active_city,
+                works_for_owner: active_city
+                    .is_some_and(|slot| usize::from(world.cities[slot].owner & 0x0f) == owner),
+                cost: cost(WONDER_START + wonder),
+            }
+        });
+
+        let owner_treaties = world.diplomacy[owner];
+        let civs = std::array::from_fn(|civ| chooser::Civ {
+            scoring: wonders::Civilization {
+                cities: world.city_counts[civ],
+                known_advance_count: world.research[civ].acquired,
+                government: world.governments[civ],
+                gold: world.treasury[civ],
+                wonder_groups: ai.tables[civ].wonders,
+                // The native government preference score has no retained
+                // source. The existing strategy pass uses a zero row.
+                government_score: 0,
+                reputation: world.ai_state.reputation[civ],
+                military_strength: ai.tables[civ].attack_defence,
+                knows_advance_73: civ != 0 && advance_knowers[73] & (1 << civ) != 0,
+                rank: world.ai_state.power_ranks[civ],
+                owner_treaty: owner_treaties[civ],
+            },
+            unit_count: active_military[civ],
+            flags: world.ai_state.civ_flags[civ],
+            science_rate: world.science_rates[civ],
+            temple_adjustment: world.ai_state.civ_word_1c[civ],
+            // The unmodeled native civ byte 0x5f69ad starts at zero.
+            sdi_flag: 0,
+        });
+        let human_wonder_group_minimum =
+            human_wonder_range(world.human_mask, &civs.map(|civ| civ.scoring.wonder_groups)).0;
+
+        let leader = leader_at(rules, world.ai_state.leader_ids[owner]);
+        let landmass = chooser::Landmass {
+            marks: world.ai_state.landmass_flags[owner][region],
+            city_size_sum: ai.tables[owner].sizes[region],
+            terrain_tiles: world.landmass_tiles(landmass_id) as i16,
+            trade_units: ai.tables[owner].caravans[region],
+            military: std::array::from_fn(|civ| ai.tables[civ].military[region]),
+            attack: std::array::from_fn(|civ| ai.tables[civ].strength[region]),
+        };
+        let game = chooser::Game {
+            turn: world.turn,
+            // The approved callers run in this computer city's own turn.
+            current_civ: owner as u8,
+            // These are the retained native bytes. The engine's power
+            // kernel writes rank indexes in the two reference slots.
+            leading_human: world.research_settings.reference_civ,
+            first_human: world.ai_state.power_reference,
+            strongest_civ: world.power_order[7],
+            // No debug seat override or Citypref inputs in generated games.
+            player_civ: 0,
+            family: world.game_mode,
+            scenario: world.research_settings.flags & 0x80 != 0,
+            scenario_flags: world.ai_state.scenario_flags.unwrap_or_default(),
+            combat_option: world.game_flags & 0x10 != 0,
+            naval_game_flag: world.research_settings.flags & 4 != 0,
+            human_defence_preference: false,
+            player_preferences_present: false,
+        };
+        Ok(Self {
+            city,
+            cities,
+            units,
+            census_types,
+            eligibility_types,
+            score_types,
+            item_advances,
+            wonder_places,
+            wonder_obsolete,
+            wonders,
+            advance_knowers,
+            plan_notes,
+            totals,
+            map_width,
+            flat_map: !world.wraps(),
+            human_mask: world.human_mask,
+            game_flags: world.research_settings.flags,
+            difficulty: world.difficulty,
+            food_per_citizen: rules.cosmic_food_per_citizen() as u8,
+            policy: ai.tables[owner].policy[region],
+            leader,
+            civs,
+            landmass,
+            owner_advances: world.techs[owner],
+            active_unit_counts,
+            owner_treaty_tail_attitude: world.ai_state.attitudes[owner][0],
+            owner_treaties,
+            treaties_towards_owner: std::array::from_fn(|civ| world.diplomacy[civ][owner]),
+            cities_on_landmass: std::array::from_fn(|civ| {
+                world.ai_state.city_landmasses[civ][region]
+            }),
+            human_wonder_group_minimum,
+            trade_routes: target.route_count,
+            best_production_strength,
+            movement_multiplier,
+            limits: [
+                rules.cosmic_row(9).unwrap_or(8) as u8,
+                rules.cosmic_row(10).unwrap_or(12) as u8,
+            ],
+            sale_costs: SALE_ITEMS.map(cost),
+            game,
+        })
+    }
+
+    pub(super) fn inputs(&self) -> chooser::Inputs<'_> {
+        let owner = usize::from(self.cities[self.city].owner);
+        chooser::Inputs {
+            situation: situation::Inputs {
+                // The caller gates generated single-player games. The
+                // constructor rejects off-map cities and live ship parts.
+                scope: Scope::default(),
+                cities: &self.cities,
+                units: &self.units,
+                unit_types: &self.census_types,
+                wonders: &self.wonders,
+                advance_knowers: &self.advance_knowers,
+                plan_notes: &self.plan_notes,
+                totals: self.totals.economy,
+                map_width: self.map_width,
+                flat_map: self.flat_map,
+                human_mask: self.human_mask,
+                game_flags: self.game_flags,
+                food_per_citizen: self.food_per_citizen,
+                difficulty: self.difficulty,
+                city_index: self.city,
+                policy: self.policy,
+                landmass_marked: self.landmass.marks != 0,
+                aggression: self.leader.aggression,
+                government: self.civs[owner].scoring.government,
+                owner_city_count: self.civs[owner].scoring.cities,
+                treaties: self.owner_treaties,
+                cities_on_landmass: self.cities_on_landmass,
+                recommendations: situation::Recommendations::default(),
+            },
+            cached: chooser::CachedExtras {
+                shield_waste: self.totals.waste,
+                aggressive_units: self.totals.aggressive_units,
+                supported_units: self.totals.supported_units,
+            },
+            rules: chooser::Rules {
+                eligibility: eligibility::Rules {
+                    units: &self.eligibility_types,
+                    item_advances: &self.item_advances,
+                    wonder_places: &self.wonder_places,
+                },
+                units: &self.score_types,
+                movement_multiplier: self.movement_multiplier,
+                aqueduct_limit: self.limits[0],
+                sewer_limit: self.limits[1],
+                sale_costs: self.sale_costs,
+            },
+            game: self.game,
+            leader: self.leader,
+            landmass: self.landmass,
+            civs: &self.civs,
+            owner_advances: self.owner_advances,
+            active_unit_counts: &self.active_unit_counts,
+            owner_treaty_tail_attitude: self.owner_treaty_tail_attitude,
+            treaties_towards_owner: self.treaties_towards_owner,
+            // No engine city record exists past the end of the table.
+            size_past_last_city: 0,
+            trade_routes: self.trade_routes,
+            best_production_strength: self.best_production_strength,
+            human_wonder_group_minimum: self.human_wonder_group_minimum,
+            wonder_obsolete: &self.wonder_obsolete,
+            // Derive the supported live overlap lanes in the chooser, which
+            // has the census and intermediate locals. Count the rest there.
+            stray_rivalry: &[wonders::StrayRivalry::Unprojected; WONDERS],
+        }
+    }
+
+    pub(super) fn application<'a>(
+        &'a self,
+        counts: &'a [u8; UNIT_TYPES],
+        notices: &'a [u8; WONDERS],
+    ) -> chooser_wrapper::Application<'a> {
+        chooser_wrapper::Application {
+            production_counts: counts,
+            wonder_places: &self.wonder_places,
+            wonder_notices: notices,
+            // This policy is headless. Notice bits still latch.
+            autoplay: true,
+        }
+    }
+}
+
+fn signed_byte(value: Option<u32>) -> i8 {
+    value.unwrap_or_default() as u8 as i8
+}
+
+fn leader_at(rules: &Rules, leader: i16) -> wonders::Leader {
+    let row = usize::try_from(leader).ok().and_then(|slot| {
+        rules
+            .section("LEADERS")
+            .and_then(|section| section.rows.get(slot))
+    });
+    let field = |index: usize| {
+        row.and_then(|row| row.get(index))
+            .and_then(|value| value.trim().parse().ok())
+            .unwrap_or_default()
+    };
+    wonders::Leader {
+        aggression: field(7),
+        expansion: field(8),
+        civilization: field(9),
+    }
+}
+
+pub(super) fn unit_flags(world: &WorldState, ai: &NativeAi, slot: usize) -> u16 {
+    let unit = &world.units[slot];
+    let retained = ai
+        .units
+        .get(slot)
+        .filter(|memory| memory.id == unit.id)
+        .map_or(0, |memory| memory.flags);
+    retained
+        | (u16::from(unit.moved) * 0x40)
+        | (u16::from(unit.paradropped) * 0x10)
+        | (u16::from(unit.veteran) * 0x2000)
+        | (u16::from(unit.automated) * 0x8000)
+}

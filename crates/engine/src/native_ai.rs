@@ -1,6 +1,7 @@
 //! The original's unit AI as an opponent policy, `original-units-1` (#117, decision 0010, slice E1).
 //!
-//! Research and production stay `builtin-1`'s. The land fighters and defenders (type roles 0 and 1)
+//! Research stays `builtin-1`'s. The experimental city's production runs through `production`.
+//! The land fighters and defenders (type roles 0 and 1)
 //! are run by the ported unit AI `0x50ee31` through its dispatcher `0x51b2bf` and the computer
 //! civ's unit loop `0x51b414`; every other kind keeps `builtin-1`'s orders.
 //!
@@ -30,6 +31,7 @@
 //! * a frame local that was never written ends the visit and spends the unit. The campaigns require none.
 
 mod frame;
+mod production;
 mod run;
 mod step;
 pub(crate) mod strategy;
@@ -136,11 +138,18 @@ pub struct Tally {
     pub brought_up: u64,
     pub disbanded: u64,
     pub upgraded: u64,
-    /// What it asked for and does not get: cities a new item, a government; and ends of a civ, which
-    /// the endings find.
+    /// Cities asked for a new item during the strategy pass, government requests, and ends of a civ.
     pub asks: u64,
     pub governments: u64,
     pub destroyed: u64,
+    pub production_choices: u64,
+    pub production_switches: u64,
+    /// An early request before any city has published its totals.
+    pub production_without_totals: u64,
+    pub production_refusals: u64,
+    pub last_production_refusal: Option<&'static str>,
+    /// Choices that used zero for an unresolved wonder-overlap byte.
+    pub production_unresolved_wonder_overlap: u64,
 }
 
 /// Where the civ's unit loop stands.
@@ -169,6 +178,7 @@ pub struct NativeAi {
     /// The last turn in which the tables of a person's civ and the barbarians were worked out.
     watched: i16,
     rng: OrigRng,
+    production: production::State,
     pub tally: Tally,
 }
 
@@ -189,6 +199,7 @@ impl NativeAi {
             watched: i16::MIN,
             // Its own stream: another start than the world's generators.
             rng: OrigRng::new(seed ^ 0x0055_4aa0),
+            production: production::State::default(),
             tally: Tally::default(),
         }
     }
@@ -261,6 +272,7 @@ impl NativeAi {
                 out.extend(w.to_le_bytes());
             }
         }
+        self.production.append_digest(&mut out);
         out
     }
 }
@@ -318,6 +330,7 @@ impl WorldState {
         let (held_by, ran) = ai.tribes[c];
         if held_by != mark || turn.wrapping_sub(ran) > 1 {
             (ai.tables[c], ai.plans[c]) = Default::default();
+            ai.production.reset_civ(civ);
             for plans in &mut ai.plans {
                 (plans.pair[c], plans.stamps[c]) = (0, -1);
             }
@@ -412,7 +425,7 @@ pub(crate) fn supported(rules: &Rules) -> bool {
     rules.road_multiplier().unwrap_or(3) == 3
 }
 
-/// The player of the policy `original-units-1`: `builtin-1` for research, production and the kinds
+/// The player of the policy `original-units-1`: `builtin-1` for research and the kinds
 /// the original's unit AI does not run here, [`Order::UnitAi`] for the rest.
 pub struct OriginalUnits {
     inner: Box<dyn Player>,
@@ -424,7 +437,7 @@ pub struct OriginalUnits {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stage {
-    /// Research and production.
+    /// Research.
     Civ,
     /// The unit loop runs, one order a visit.
     Units,
@@ -440,7 +453,7 @@ impl OriginalUnits {
             return Err(ROAD_MULTIPLIER.into());
         }
         Ok(OriginalUnits {
-            inner: Box::new(BuiltInAi::new(rules, seed, civ)?),
+            inner: Box::new(BuiltInAi::new(rules, seed, civ)?.without_production()),
             native: (0..rules.unit_names().len())
                 .map(|t| u8::try_from(t).is_ok_and(|t| WorldState::native_kind(rules, t)))
                 .collect(),

@@ -5071,23 +5071,22 @@ from the private fixtures: the saves are not in them.
 
 [`original-production-situation.json`](original-production-situation.json) identifies the original executable and records coverage for the initial situation, census, room, early decision and defence.
 The Rust replay matches all 1,536 synthetic single-map situations. The probe supplies the original's cached city totals and the answers at the ring, unit eligibility, stack and map boundaries.
-`tools/original_production_check.py --situation --check docs/evidence` regenerates the report and vectors from unpatched ToT 1.1. The kernel has no gameplay caller.
+`tools/original_production_check.py --situation --check docs/evidence` regenerates the report and vectors from unpatched ToT 1.1.
 
 ### Production eligibility kernel (track X slice 3, #119)
 
 [`original-production-eligibility.json`](original-production-eligibility.json) records 1,510 synthetic unit, improvement and wonder queries and 199 of 210 branch outcomes in unpatched ToT 1.1.
 Eighteen additional native controls reached the eleven spaceship outcomes outside the Rust replay. `tools/original_production_eligibility_check.py --check docs/evidence` regenerates the report and vectors.
-The kernel has no gameplay caller.
 
 ### Production ring, sales and airlift (track X slice 4, #119)
 
 [`original-production-effects.json`](original-production-effects.json) records 512 ring contexts and 1,024 post-defence contexts in unpatched ToT 1.1. The replay covers the ring gift, sales, airlift and interception order, and the city-slot value that reaches scoring.
-`tools/original_production_effects_check.py --check docs/evidence` regenerates both evidence files. The kernel reports effects without applying them to the simulation.
+`tools/original_production_effects_check.py --check docs/evidence` regenerates both evidence files. The kernel returns effects for the caller to apply.
 
 ### Home improvement scores and weights (track X slice 5, #119)
 
 [`original-production-home.json`](original-production-home.json) records 1,317 native scoring contexts, 80 weighting controls and 24,785 eligible scores. The replay compares raw points, marks, weighted scores and both best choices.
-`tools/original_production_home_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
+`tools/original_production_home_check.py --check docs/evidence` regenerates both evidence files.
 
 ### War and coastal improvement scores (track X slice 6, #119)
 
@@ -5097,17 +5096,17 @@ The Rust kernel computes the raw points and marked flag. The native probe also r
 ### Wonder scoring (track X slice 7, #119)
 
 [`original-production-wonders.json`](original-production-wonders.json) records 1,418 synthetic contexts, 9,017 candidate scores and 207 of 208 branch outcomes. The replay compares raw and weighted scores, marks, both best slots and the defined rivalry inputs.
-`tools/original_production_wonders_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
+`tools/original_production_wonders_check.py --check docs/evidence` regenerates both evidence files.
 
 ### Envoy and trade-unit scores (track X slice 8, #119)
 
 [`original-production-envoys.json`](original-production-envoys.json) records 1,173 native scoring contexts and 80 weighting controls. The replay compares 4,347 candidate scores, the unit-limit jump and all three best slots.
-`tools/original_production_envoys_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
+`tools/original_production_envoys_check.py --check docs/evidence` regenerates both evidence files.
 
 ### Unit scoring (track X slice 9, #119)
 
 [`original-production-units.json`](original-production-units.json) records 1,536 native contexts, 15,807 scored candidates and 298 of 302 branch outcomes. The replay compares eligibility order, intermediate points, final scores and both outgoing best records.
-`tools/original_production_units_check.py --check docs/evidence` regenerates both evidence files. The kernel has no gameplay caller.
+`tools/original_production_units_check.py --check docs/evidence` regenerates both evidence files.
 
 ### Composed production chooser and wrapper (track X slice 10, #119)
 
@@ -5117,7 +5116,11 @@ The Rust kernel computes the raw points and marked flag. The native probe also r
 ### Transient production state (track X slice 11, #119)
 
 [`original-production-state.json`](original-production-state.json) records 1,088 native cases covering the last-city cache, best production, queue counts, founding flags, work requests and support. The independent tracker has a read-only world adapter.
-`tools/original_production_state_check.py --check docs/evidence` regenerates both evidence files. The tracker has no gameplay caller or serialized fields.
+`tools/original_production_state_check.py --check docs/evidence` regenerates both evidence files. The tracker adds no serialized fields.
+
+### Experimental production calls (track X slice 12, #119)
+
+Generated `original-units-1` campaigns call the chooser and wrapper through the city and strategy passes. The [runtime record](../tracks/fragments/X.md#slice-12--experimental-production-calls) describes the call sites, the modeled inputs and the gaps in the live projection. The [campaign golden](original-units-campaign-v1.json) records the resulting deterministic engine replay. The native evidence covers individual call contexts and their composition.
 
 ## Playable-client UI discovery (v0.11, second pass, #107)
 

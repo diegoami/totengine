@@ -11,8 +11,8 @@
 //!   touches some. It happens before the first computer civ's pass of a turn, not in a turn of their own.
 //! * **Orders only for the kinds the unit AI runs.** The pass gives settlers, ships and aircraft orders too; those kinds
 //!   are `builtin-1`'s to order, so their orders are put back. That it disbands and upgrades them stays.
-//! * **A chosen government and a city asked for a new item are counted and not done**: both are `builtin-1`'s
-//!   (#119). How a civ likes the governments (`0x5f7372`) is not ported, so the choice says nothing.
+//! * **A chosen government is counted**. How a civ likes the governments (`0x5f7372`) is not ported.
+//!   Production requests are dispatched in report order after the pass, with the retained city totals.
 //! * **A civ destroyed in the pass** (its last settler disbanded) is the endings' to find, after the order.
 //! * **The civ on screen** (`0x67a6e0`) is the person's; without a person it is nobody's. The person's civ of
 //!   `0x607653` only bears on the choice of a government.
@@ -86,7 +86,7 @@ impl WorldState {
                 (u, unit.id, unit.orders, unit.goto, unit.carrier)
             })
             .collect();
-        self.asking_live_units(|w| w.run_pass(rules, &mut ai, civ, &lands));
+        let asks = self.asking_live_units(|w| w.run_pass(rules, &mut ai, civ, &lands));
         for (u, id, orders, goto, carrier) in orders {
             // Nobody sleeps on in a ship the pass has disbanded.
             let sunk = carrier.is_some_and(|ship| self.units[usize::from(ship)].id == 0);
@@ -95,7 +95,11 @@ impl WorldState {
                 (unit.orders, unit.goto, unit.carrier) = (orders, goto, carrier);
             }
         }
+        ai.seed_production_counts(civ);
         self.native_ai = Some(ai);
+        for (_, city) in asks {
+            self.ask_production(rules, city);
+        }
     }
 
     /// The tables and notes of a civ this policy does not run, and nothing else.
@@ -108,7 +112,13 @@ impl WorldState {
     }
 
     /// `0x505df1(civ)` with the block's state, and the engine's answers for what the world does not hold.
-    fn run_pass(&mut self, rules: &Rules, ai: &mut NativeAi, civ: u8, lands: &LandmassRecords) {
+    fn run_pass(
+        &mut self,
+        rules: &Rules,
+        ai: &mut NativeAi,
+        civ: u8,
+        lands: &LandmassRecords,
+    ) -> Vec<(usize, usize)> {
         let c = usize::from(civ);
         let viewer = (1..8).find(|&v| self.is_human(v)).unwrap_or(BARBARIANS);
         let (mut marks, mut missions) = self.unit_marks(ai, civ, viewer);
@@ -155,6 +165,7 @@ impl WorldState {
         t.brought_up += did.dropped.len() as u64;
         t.disbanded += did.missions.disbanded.len() as u64;
         t.upgraded += did.missions.upgraded.len() as u64;
+        did.tables.asks
     }
 
     /// `0x505df1(civ)` whole, in the original's order: the drops, the tables, the missions (native:

@@ -341,10 +341,10 @@ fn a_tile_the_pass_empties_stays_empty() {
     assert_eq!((bit(20, 10), bit(30, 20), bit(4, 4)), (0, 1, 0));
 }
 
-/// What the pass asks for and does not get is counted: a government every eighth turn, a new item for the
-/// cities of a landmass whose policy changed.
+/// A government request is counted. A production request made before any
+/// city has published its totals is also counted and leaves the queue alone.
 #[test]
-fn governments_and_production_are_left_to_builtin_1() {
+fn the_pass_defers_production_without_a_city_cache() {
     let (mut w, rules) = stage(&[(GUARD, 2, 20, 10), (WALL, 3, 34, 20)]);
     city_at(&mut w, (20, 10), 2);
     w.techs[2] = [0xff; 13];
@@ -359,6 +359,7 @@ fn governments_and_production_are_left_to_builtin_1() {
             .for_each(|ai| ai.tribes[2].1 = turn - 1);
         let t = pass(&mut w, &rules);
         assert_eq!((t.governments, t.asks), (governments, 1), "turn {turn}");
+        assert_eq!((t.production_without_totals, t.production_choices), (1, 0));
         assert_eq!((w.governments[2], w.cities[0].building), (1, item));
     }
     // A civ whose last settler is disbanded for its age ends; the endings find it.

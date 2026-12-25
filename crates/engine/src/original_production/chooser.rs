@@ -1,5 +1,5 @@
 //! Compose the read-only kernels and plan the effects of one native
-//! production choice. This module has no gameplay caller.
+//! production choice. The experimental native policy supplies the generated-world inputs.
 
 use super::{
     effects, eligibility, envoys,
@@ -187,6 +187,8 @@ pub struct Trace {
     pub effects: Option<effects::PostDefenceEffects>,
     pub improvements: Vec<ImprovementScore>,
     pub wonders: [Option<wonders::CandidateScore>; WONDERS],
+    /// An admitted wonder used the zero policy for an unresolved runtime overlap.
+    pub unresolved_wonder_overlap: bool,
     pub envoys: Vec<(u8, envoys::EnvoyScored)>,
     pub units: Vec<(u8, units::CandidateSeams)>,
 }
@@ -308,6 +310,7 @@ fn choose_staged(
         effects: None,
         improvements: Vec::new(),
         wonders: [None; WONDERS],
+        unresolved_wonder_overlap: false,
         envoys: Vec::new(),
         units: Vec::new(),
     };
@@ -686,7 +689,16 @@ fn score_wonders(
         -4 => Some(trace.census.own_same_production as u8),
         _ => None,
     };
-    let stray = stable.map(|byte| [wonders::StrayRivalry::Defined(byte); WONDERS]);
+    let stray = if let Some(byte) = stable {
+        [wonders::StrayRivalry::Defined(byte); WONDERS]
+    } else {
+        input.stray_rivalry.map(|overlap| match overlap {
+            wonders::StrayRivalry::Unprojected => {
+                live_wonder_overlap(stage.city, baseline, trace, initial.landmass)
+            }
+            supplied => supplied,
+        })
+    };
     let w = wonders::Inputs {
         scope: baseline.scope,
         city: wonders::City {
@@ -750,7 +762,7 @@ fn score_wonders(
         civs: &civs,
         human_group_minimum: input.human_wonder_group_minimum,
         wonders: &wonders,
-        stray_rivalry: stray.as_ref().unwrap_or(input.stray_rivalry),
+        stray_rivalry: &stray,
     };
     let result = wonders::score(
         &w,
@@ -763,8 +775,53 @@ fn score_wonders(
         },
     )
     .map_err(wonder_error)?;
+    trace.unresolved_wonder_overlap = stage.city.production > -40
+        && stray
+            .iter()
+            .zip(&result.candidates)
+            .any(|(overlap, score)| {
+                *overlap == wonders::StrayRivalry::Unprojected && score.is_some()
+            });
     trace.wonders = result.candidates;
     Ok(result.best)
+}
+
+/// Byte lanes of the native locals overlapping the wonder rivalry table.
+/// Other lanes require more of the native frame than the live adapter holds.
+fn live_wonder_overlap(
+    city: CitySlot,
+    input: &situation::Inputs<'_>,
+    trace: &Trace,
+    landmass: u8,
+) -> wonders::StrayRivalry {
+    use wonders::StrayRivalry;
+    let item = city.production;
+    let byte = match item {
+        1..=4 => {
+            // Reaching wonders after entering the early scan means the scan
+            // exhausted, since finding a defender returns from the chooser.
+            let exhausted = trace.census.own_units == 0
+                && input.human_mask & (1 << city.owner) == 0
+                && input.government <= 1
+                && !input.recommendations.unit
+                && !input.recommendations.improvement;
+            let before = if exhausted { -1_i32 } else { UNIT_TYPES as i32 };
+            let lane = (4 - item) as usize;
+            return StrayRivalry::TypeCounter {
+                before: before.to_le_bytes()[lane],
+                after: (UNIT_TYPES as i32).to_le_bytes()[lane],
+            };
+        }
+        5..=8 => i32::from(input.policy).to_le_bytes()[(8 - item) as usize],
+        9..=12 => i32::from(landmass).to_le_bytes()[(12 - item) as usize],
+        13..=16 => trace.room.room_for_founder.to_le_bytes()[(16 - item) as usize],
+        17..=20 => trace.census.largest_palace_city.to_le_bytes()[(20 - item) as usize],
+        -7..=-4 => trace.census.own_same_production.to_le_bytes()[(-4 - item) as usize],
+        -31 => 0, // High byte of the nonnegative mood enum.
+        -35..=-32 => trace.ring.foreign_units.to_le_bytes()[(-32 - item) as usize],
+        _ => return StrayRivalry::Unprojected,
+    };
+    StrayRivalry::Defined(byte)
 }
 
 fn score_envoys(

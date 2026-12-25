@@ -475,7 +475,7 @@ impl WorldState {
             c.owner = u16::from(owner);
             c.original_owner = old_owner;
             c.size = population;
-            c.building = 0; // the new owner's policy chooses through SetProduction
+            c.building = 0;
             c.flags |= crate::founding::CITY_REFRESH;
             self.upgrade_obsolete_units(rules, owner);
         }
@@ -484,6 +484,7 @@ impl WorldState {
         self.conquest_technology(rules, owner, old_owner);
         if !razed {
             self.captured_production(rules, city, owner, old_owner, old_building);
+            self.choose_captured_production(rules, city, old_owner, old_building);
             self.raise_partisans(rules, city, owner, old_owner, recapture, mode);
         }
         self.refresh_city_statistics();

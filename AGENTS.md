@@ -130,41 +130,43 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 
 **Production situation kernel** (track X slice 2, #119): `engine::original_production::situation`
 replays the initial situation, census, room, early decision and defence against 1,536 native contexts.
-The kernel has no gameplay caller. The coverage and replay command are in
+The coverage and replay command are in
 [`docs/evidence/original-production-situation.json`](docs/evidence/original-production-situation.json).
 
 **Production eligibility kernel** (track X slice 3, #119): `engine::original_production::eligibility`
-replays unit, improvement and wonder eligibility against 1,510 native queries. The kernel has no gameplay caller.
+replays unit, improvement and wonder eligibility against 1,510 native queries.
 Coverage and the replay command are in [`docs/evidence/original-production-eligibility.json`](docs/evidence/original-production-eligibility.json).
 
 **Production ring, sales and airlift** (track X slice 4, #119): `engine::original_production::effects`
-replays the ring and post-defence effects against 1,536 native contexts. The kernel has no simulation caller.
+replays the ring and post-defence effects against 1,536 native contexts.
 The coverage and replay command are in [`docs/evidence/original-production-effects.json`](docs/evidence/original-production-effects.json).
 
 **Home improvement scores and weights** (track X slice 5, #119): `engine::original_production::home_improvements`
-replays 24,785 candidate scores and both best choices against unpatched ToT. The kernel has no gameplay caller.
+replays 24,785 candidate scores and both best choices against unpatched ToT.
 The coverage and replay command are in [`docs/evidence/original-production-home.json`](docs/evidence/original-production-home.json).
 
 **War and coastal improvement scores** (track X slice 6, #119): `engine::original_production::war_coast_improvements`
-replays raw points and the marked flag against 6,385 native candidate scores across 1,544 contexts. The kernel has no gameplay caller.
+replays raw points and the marked flag against 6,385 native candidate scores across 1,544 contexts.
 The coverage and replay command are in [`docs/evidence/original-production-war-coast.json`](docs/evidence/original-production-war-coast.json).
 
 **Wonder scoring** (track X slice 7, #119): `engine::original_production::wonders` replays 9,017 native candidate scores and both best slots.
-The caller supplies overlapping rivalry bytes where the original state defines them. The kernel has no gameplay caller.
+The native replay supplies overlapping rivalry bytes where the original state defines them.
 The coverage and replay command are in [`docs/evidence/original-production-wonders.json`](docs/evidence/original-production-wonders.json).
 
 **Envoy and trade-unit scores** (track X slice 8, #119): `engine::original_production::envoys` replays 4,347 native candidate scores, the unit-limit jump and all three best slots.
-The kernel has no gameplay caller. The coverage and replay command are in [`docs/evidence/original-production-envoys.json`](docs/evidence/original-production-envoys.json).
+The coverage and replay command are in [`docs/evidence/original-production-envoys.json`](docs/evidence/original-production-envoys.json).
 
-**Unit scoring** (track X slice 9, #119): `engine::original_production::units` replays 15,807 native scores and both best records across 1,536 contexts. The kernel has no gameplay caller.
+**Unit scoring** (track X slice 9, #119): `engine::original_production::units` replays 15,807 native scores and both best records across 1,536 contexts.
 The coverage and replay command are in [`docs/evidence/original-production-units.json`](docs/evidence/original-production-units.json).
 
 **Composed production chooser and wrapper** (track X slice 10, #119): `engine::original_production::chooser`
-runs the scoring and effects kernels in sequence. `engine::original_production::wrapper` plans queue, production, stock and notice updates. `engine::original_production::chooser_wrapper` connects them without a gameplay caller.
+runs the scoring and effects kernels in sequence. `engine::original_production::wrapper` plans queue, production, stock and notice updates. `engine::original_production::chooser_wrapper` connects them.
 The native commands and replay limits are in the [chooser](docs/evidence/original-production-composed.json), [wrapper](docs/evidence/original-production-wrapper.json), and [combined](docs/evidence/original-production-chooser-wrapper.json) reports.
 
-**Transient production state** (track X slice 11, #119): `engine::original_production::state` tracks the last-city cache, best production, queue counts, founding flags, work requests and support. Its read-only `WorldState` adapter has no gameplay caller.
+**Transient production state** (track X slice 11, #119): `engine::original_production::state` tracks the last-city cache, best production, queue counts, founding flags, work requests and support.
 The 1,088 native witnesses and replay command are in [`docs/evidence/original-production-state.json`](docs/evidence/original-production-state.json).
+
+**Experimental production calls** (track X slice 12, #119): `native_ai::production` connects those kernels to generated `original-units-1` games. The [runtime boundary](docs/tracks/fragments/X.md#slice-12--experimental-production-calls) describes the call points and source projections. Earlier checkpoints for this experimental policy can differ on replay.
 
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 

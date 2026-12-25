@@ -114,6 +114,7 @@ impl WorldState {
             return false;
         };
         let (x, y, owner) = (city.x as i32, city.y as i32, (city.owner & 15) as u8);
+        self.remove_production_queue(owner, city.building);
         self.city_counts[owner as usize] = self.city_counts[owner as usize].wrapping_sub(1);
         self.displace_city_units(rules, index, None);
         self.cities[index].city_id = 0;

@@ -37,7 +37,8 @@ a second tally, for each of its cities, which the engine leaves out because its 
 
 ## Games without a person replay unchanged
 
-ENGINE_REPLAYS
+*Engine run.* Twelve games of 520 rounds between computers, played by `origin/main` at `c92293c` and by this track, gave the same order log byte for byte (orders, results and every round's checksum) and
+the same final checksum: `Original/Rules.txt` with ai-v1 and builtin-1, and the test fixture's rules with builtin-1, seeds 1 to 4 each. No expectation or golden in the repository changed.
 
 ## What changes for a person's game
 
@@ -51,7 +52,23 @@ ENGINE_REPLAYS
 
 ## Long games (*engine runs*, `Original/Rules.txt`, builtin-1 for every civ, civ 1 marked as a person's)
 
-LONG_GAMES
+*Unaided*, 520 rounds, seeds 1 to 6 with builtin-1 and with ai-v1 (in builtin-1's seed 2 the game ended at round 274): **nothing is ever polluted**. The person's civ ends with 6 to 37 advances and never
+becomes industrial at the computer players' pace. So the ordinary path runs, but shows nothing.
+
+*Assisted*, one world (seed 1): at round 150 the person's civ gets all advances but Environmentalism, Fusion Power and the last few, its cities size 12, factories and worked land, renewed with gold every tenth round. "Reactors" also gets a
+Nuclear Plant in every second city. The computer player never cleans up.
+
+| Round | No reactors: polluted tiles, pressure, warmings so far | Reactors: the same, and plants gone |
+| --- | --- | --- |
+| 160 | 26, 11, 0 | 54, 11, 0; 5 |
+| 200 | 59, 0, 3 | 68, 0, 3; 6 |
+| 280 | 82, 12, 7 | 86, 12, 7; 6 |
+| 360 | 83, 7, 12 | 86, 7, 12; 6 |
+| 440 | 83, 2, 17 | 86, 2, 17; 6 |
+| 520 | 83, 14, 21 | 86, 14, 21; 6 |
+
+The counter equalled the polluted tiles at every row. "Plants gone" counts reactors that vanished from cities the civ kept; the runner did not tell a meltdown from a sale, though the gold was topped up.
+Left alone, a badly polluted world warms about every 17 rounds. The runners were scratch programs, not kept.
 
 ## Integration levels (supplementary rules, 1), W05
 
@@ -108,7 +125,7 @@ In "Pollution and global warming (W05, #23)", replace "the order of these calls 
 | `pollution-turn-score.json` | `crates/engine/src/victory.rs` | `pollution` | 3 |
 | `pollution-turn-world.json` | `crates/engine/src/lib.rs` | `pollution` | 5 |
 
-MUTATIONS
+All 45 are killed. `pollution.json` was run again on the changed file: 81 of 81 killed.
 
 ## `Makefile` (`py_compile` list)
 

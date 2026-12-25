@@ -13,8 +13,8 @@
 //! 4. *close* (`0x50996c..0x509a4c`): two city flags, then the AI notes grow old (`0x479d36`): a note no longer positive is dropped,
 //!    the others turn negative, and the plan notes are written as AI notes again.
 //!
-//! The barbarians (civ 0) skip parts 2 and 3. Parts 2 to 4 are [`WorldState::strategy_missions`]. **Nothing calls either** (slice E1 of decision 0010 does). The one draw is the
-//! CRT `rand()`, in a branch for one scenario only.
+//! The barbarians (civ 0) skip parts 2 and 3. Parts 2 to 4 are [`WorldState::strategy_missions`]. The policy `original-units-1` calls
+//! both ([`crate::native_ai`]). The one draw is the CRT `rand()`, in a branch for one scenario only.
 //!
 //! Engine policy and limits: one map, no network game, a road multiplier of 3. A tile's units are asked through `unit_owner_at`.
 
@@ -768,4 +768,4 @@ impl<'a, 's, 'c> Pass<'a, 's, 'c> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

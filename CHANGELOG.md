@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **A Go To over railroads no longer freezes the game** (#818). A unit that goes round in circles on free steps now stops and asks for orders, where the original asks "Continue moving
+  unit?". Constantine can be played past its first turns as civ 5.
 - **Steps cost and refuse what the original does** (#803, the owner's decision of 2026-12-24), for people and computer civilizations: roads and railroads need one, or a city, at both
   ends; a diagonal step along a river costs a third; a unit short of movement rolls to enter a square; and a step from one square in a rival's zone of control to another is refused, with the
   original's box in both clients. **Games saved by v0.30.0 may not reopen:** a save replays its orders, and one in which a step now goes differently is refused.
@@ -42,7 +44,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   against the original and not yet used by the game.
 - Research: `engine::map_choice`, `engine::map_crossing` and `engine::map_transporter` (where a unit crosses to, what the crossing does, who may use a
   transporter), checked against the original and not yet used by the game (#22, #183).
-- Research: the original AI's turn-start strategy pass, whole (`engine::strategy_tables`, `engine::strategy_missions`, #117), checked against the original and not yet used by the game.
+- The experimental policy `original-units-1` runs the original AI's turn-start strategy pass (#117): garrisons stand fortified, units are sent where they are asked for, and obsolete units are disbanded or upgraded.
 - **Experimental: the original's unit AI in headless campaigns** (#117). `totctl campaign Rules.txt --policy original-units-1` (and `totctl experiment`) plays with the ported unit AI for land fighters and
   defenders; research, production and other units stay `builtin-1`'s. Not offered in the clients; games of this policy may change before a release.
 

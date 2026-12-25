@@ -66,7 +66,7 @@ impl WorldState {
     /// The kernels, the route search and the go-home routine read that bit (`0x57054f`), and ordinary
     /// moves do not keep it. Correcting it for good would change every fingerprint, and changing the
     /// readers would change people's Go To; so the live units answer for the length of one question.
-    /// Nothing that acts on the world runs inside.
+    /// Of what acts on the world only the strategy pass runs inside: a bit it changed stays changed.
     pub(super) fn asking_live_units<T>(&mut self, ask: impl FnOnce(&mut Self) -> T) -> T {
         let kept = self.map.improvements.clone();
         for bits in &mut self.map.improvements {
@@ -77,9 +77,13 @@ impl WorldState {
                 self.map.improvements[tile] |= UNITS_HERE;
             }
         }
+        let shown = self.map.improvements.clone();
         let answer = ask(self);
-        for (bits, kept) in self.map.improvements.iter_mut().zip(kept) {
-            *bits = *bits & !UNITS_HERE | kept & UNITS_HERE;
+        let stored = kept.into_iter().zip(shown);
+        for (bits, (kept, shown)) in self.map.improvements.iter_mut().zip(stored) {
+            if (*bits ^ shown) & UNITS_HERE == 0 {
+                *bits = *bits & !UNITS_HERE | kept & UNITS_HERE;
+            }
         }
         answer
     }

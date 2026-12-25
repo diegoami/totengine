@@ -1,0 +1,12 @@
+[
+ [
+  "a tile the pass empties keeps its stored bit",
+  "if (*bits ^ shown) & UNITS_HERE == 0 {",
+  "if *bits != !shown {"
+ ],
+ [
+  "the shown bits stay",
+  "if (*bits ^ shown) & UNITS_HERE == 0 {",
+  "if (*bits ^ shown) & UNITS_HERE != 0 {"
+ ]
+]

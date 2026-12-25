@@ -21,7 +21,8 @@
 //! (read in the disassembly, not replayed): the glue between the blocks up to `0x517c24`, the loop's and the
 //! dispatcher's calls, the arrival rule. **Engine policy:**
 //!
-//! * the tables hold a new civ's starting values until the strategy pass is ported ([`strategy_pass`]);
+//! * what the strategy pass does for a person's civ, the barbarians and the kinds not covered, and which of its
+//!   calls are counted and not done (`strategy`);
 //! * the byte `+0x0b` (who has noticed the unit) is answered by the engine's own sight rule;
 //! * the draws come from a generator of this block's own, so they never move the battle stream;
 //! * the capture of a lone stack (`0x4a7eb3`), the senate and the water bodies are not ported: the first is
@@ -31,6 +32,7 @@
 mod frame;
 mod run;
 mod step;
+pub(crate) mod strategy;
 
 use crate::ai::BuiltInAi;
 use crate::ai_ferry::AiSlot;
@@ -51,7 +53,7 @@ pub const FORTIFY: u16 = 0x100;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnitMemory {
     pub id: u32,
-    /// Bits `0x8`, `0x80`, `0x100` and `0x200` of word `+6`.
+    /// Bits `0x1`, `0x2`, `0x8`, `0x80`, `0x100` and `0x200` of word `+6`.
     pub flags: u16,
     /// Byte `+0x0d`: the direction of the last step, `0xff` for none.
     pub step: u8,
@@ -127,6 +129,18 @@ pub struct Tally {
     pub drops: u64,
     /// Calls of the capture of a lone stack `0x4a7eb3`, which is not ported.
     pub lone_stacks: u64,
+    /// Runs of the strategy pass, those for a civ's tables alone not counted; go-to orders it gave (those
+    /// for kinds not covered are put back), units it brought up for a drop, disbanded and upgraded.
+    pub passes: u64,
+    pub sent: u64,
+    pub brought_up: u64,
+    pub disbanded: u64,
+    pub upgraded: u64,
+    /// What it asked for and does not get: cities a new item, a government; and ends of a civ, which
+    /// the endings find.
+    pub asks: u64,
+    pub governments: u64,
+    pub destroyed: u64,
 }
 
 /// Where the civ's unit loop stands.
@@ -152,6 +166,8 @@ pub struct NativeAi {
     pub(crate) plans: [CivPlans; 8],
     /// Who held each civ slot when it last ran ([`WorldState::tribe_mark`]) and on which turn.
     tribes: [(u64, i16); 8],
+    /// The last turn in which the tables of a person's civ and the barbarians were worked out.
+    watched: i16,
     rng: OrigRng,
     pub tally: Tally,
 }
@@ -170,6 +186,7 @@ impl NativeAi {
             tables: Box::default(),
             plans: Default::default(),
             tribes: [(0, i16::MIN); 8],
+            watched: i16::MIN,
             // Its own stream: another start than the world's generators.
             rng: OrigRng::new(seed ^ 0x0055_4aa0),
             tally: Tally::default(),
@@ -191,20 +208,18 @@ impl NativeAi {
     /// Everything play depends on, in a fixed order, for the checksum: this block, and the fields of
     /// these civs' units that the checksum's unit lines leave out.
     pub(crate) fn digest(&self, world: &WorldState) -> Vec<u8> {
-        let mut out = Vec::with_capacity(8 * 2400 + 24 * world.units.len());
+        let mut out = Vec::with_capacity(8 * 2700 + 24 * world.units.len());
         let c = self.cursor;
         out.extend([self.civs, c.civ, c.pass]);
         out.extend(c.turn.to_le_bytes());
         out.extend(c.slot.to_le_bytes());
         out.extend(self.rng.state().to_le_bytes());
+        out.extend(self.watched.to_le_bytes());
         for (mark, turn) in self.tribes {
             out.extend(mark.to_le_bytes());
             out.extend(turn.to_le_bytes());
         }
         for (civ, t) in self.tables.iter().enumerate() {
-            if self.civs >> civ & 1 == 0 {
-                continue;
-            }
             for bytes in [&t.policy, &t.caravans, &t.sizes] {
                 out.extend(bytes);
             }
@@ -249,16 +264,6 @@ impl NativeAi {
         out
     }
 }
-
-/// The original's turn-start strategy pass `0x505df1`, which writes most of [`CivTables`] and the
-/// units' missions. **Not called yet**: the tables keep a new civ's starting values.
-///
-/// This is the one place for its calls: [`WorldState::strategy_tables`] (ported, slice E3), then the
-/// stance and the missions (slice E5). It runs once in a civ's turn, after its research and production
-/// and before its units, as the original does (`0x4725c8` calls `0x505df1`, then `0x51b414`). What the
-/// call needs beside `ai.tables` is in `docs/tracks/fragments/E3.md`; above all, the original runs the pass
-/// for every civ, people included, because a landmass's policy reads the others' tables.
-fn strategy_pass(_world: &mut WorldState, _rules: &Rules, _civ: u8) {}
 
 impl WorldState {
     /// Whether the original's unit AI runs units of this type: land fighters and defenders (roles 0
@@ -328,7 +333,7 @@ impl WorldState {
             pass: 0,
             slot: last,
         };
-        strategy_pass(self, rules, civ);
+        self.strategy_pass(rules, civ);
     }
 
     /// Carry out [`Order::UnitAi`] for `civ`: the next visit of its unit loop `0x51b414`.

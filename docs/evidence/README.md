@@ -6638,6 +6638,25 @@ engine keeps the destination after a Go To ends, like the record.
 The pathfinder `0x48e615` is ported (§Go To step finder); its first-step
 answers for every context are in the vectors.
 
+## A Go To whose steps are free (#818)
+
+`tools/goto_loop_check.py` runs whole turns of the unpatched `civ2.bak` on 50 x 34 railroad worlds: the person's turn `0x47355b` with the choice of the unit `0x4728c3`, the unit loop
+`0x473127`, the Go To step, finder, coarse regions and move routine under it, and the computer's unit loop `0x51b414` (the unit AI `0x50ee31` replaced by "nothing to do").
+324 walks each (`goto-loop-vectors.txt`, `goto-loop.json`), replayed by `goto::tests::native_go_to_loop_vectors`: every step, every box, the end, the movement and the random state.
+
+- The finder does send a unit round in circles, of 2 to 8 tiles here. Free steps never end by movement.
+- **Person:** after a successful step of the person at the screen on orders `0x0c` (or an automated unit, *static*), record byte `+0x10` rises by 1, and by 15 more when the direction is
+  the reverse of the last (`+0x0d`). From `0x30` on, the box `LONGMOVE` ("Continue moving unit?") comes up: answer 0 goes on, any other clears the orders and the automated mark; the byte is 0 again.
+  Any other step sets it to 0; so do the choice of the unit (`0x4729e1`) and the turn start (`0x47023e`) (*static*).
+- **Computer:** no box. The twenty-first run spends the movement.
+- A free step goes on inside `0x473127` (`0x54f402`); one that costs returns to `0x47355b`, which keeps the unit and its count.
+- *Engine policy:* `goto::goes_on` answers the box: "No" once the walk has come back to a tile.
+- *Not reached:* other units, cities and villages on the way, orders `0x1c`, ships, aircraft, a step onto another map (`0x57273d`, *static*: the same count).
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/goto_loop_check.py --check
+```
+
 ## Sea transport (#563)
 
 [`sea-transport.json`](sea-transport.json) and
@@ -11194,12 +11213,12 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/map_transporter_check.py --report docs
 ## The strategy pass's tables (#117, track E3)
 
 [`strategy-tables.md`](strategy-tables.md): `0x5063c6..0x50841e` of `0x505df1` and `0x473ac9`, 7,000 native contexts compared on every byte changed in the program's
-image. `engine::strategy_tables` replays all of them (`strategy_tables::`); 212 of 212 breakages killed. **Not wired.**
+image. `engine::strategy_tables` replays all of them (`strategy_tables::`); 212 of 212 breakages killed. Called for the policy `original-units-1` (`engine::native_ai`, track E1b).
 
 ## The strategy pass's missions (#117, track E5)
 
 [`strategy-missions.md`](strategy-missions.md): the rest of `0x505df1`, before and after the tables: 5,000 native contexts of four parts and 1,000 of the whole routine, compared on every byte changed
-in the program's image and the map. `engine::strategy_missions` replays all of them (`strategy_missions::`); 271 of 271 breakages killed. **Not wired.**
+in the program's image and the map. `engine::strategy_missions` replays all of them (`strategy_missions::`); 271 of 271 breakages killed. Called for the policy `original-units-1` (`engine::native_ai`, track E1b).
 
 ## The odds mode of the battle routine (#117, track E1)
 
@@ -11212,3 +11231,5 @@ with more damage than hit points on the defending side (it does not exist). Not 
 
 `engine::native_ai`; an *engine run*, not evidence about the original. [`original-units-campaign-v1.ctc`](original-units-campaign-v1.ctc) is its golden
 ([`original-units-campaign-v1.json`](original-units-campaign-v1.json)): **a version bump must change its `engine` line too**, as it does for `generated-campaign-v1.ctc`.
+
+Track E1b calls the strategy pass (`native_ai::strategy`); the golden was made again. The 1,000 native contexts of the whole pass run through the engine's own call. [Numbers](../tracks/fragments/E1b.md).

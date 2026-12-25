@@ -80,7 +80,7 @@ of it old at once. Every civ that disbanded 40 units or more within 32 turns (un
 | 2, civ 3 | 484 | 77 | 86 (round 450) to 58 (round 500) | 25 to 25 | none |
 | 2, civ 5 | 309 | 48 | 106 (round 300) to 112 (round 350) | 17 to 17 | none |
 | 3, civ 1 | 467 | 48 | 60 to 24 (30 rounds), 27 at the end | 10 to 11 | 2 lost, 3 won |
-| 3, civ 4 | 453 | 40 | 88 (round 450) to 87 (round 500) | 22 to 25 | none lost, 3 won |
+| 3, civ 4 | 453 | 40 | 88 (round 450) to 87 (round 500) | 22 to 25 | 3 lost, 6 won |
 | **4, civ 5** | 483 | 25 | 37 to 20 (20 rounds), 30 at the end | 19 to 19 | **7 lost, 7 won** |
 | **4, civ 3** | 488 | 16 (6 settlers) | 25 to 20, 17 at the lowest | 15 to 13 | **7 lost, 5 won** |
 

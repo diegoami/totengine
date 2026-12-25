@@ -1,0 +1,22 @@
+[
+  [
+    "ignore experimental civilization mask",
+    ".is_some_and(|ai| ai.civs & (1 << civ) != 0)",
+    ".is_some() && self.human_mask == u8::MAX"
+  ],
+  [
+    "accept a missing totals snapshot",
+    "let totals = state\n            .totals_for_chooser()\n            .map_err(|_| \"MissingTotals\")?\n            .totals;",
+    "let totals = state.totals_for_chooser().ok().map_or_else(Default::default, |value| value.totals);"
+  ],
+  [
+    "drop the production write",
+    "self.cities[city].building = production.code()",
+    "let _ = (city, production);"
+  ],
+  [
+    "discard the wrapper queue result",
+    "ProductionCounts::from_row(outcome.application.production_counts)",
+    "ProductionCounts::default()"
+  ]
+]

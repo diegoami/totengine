@@ -5,8 +5,8 @@
 //! Civ scheduling (0..7, after player orders), initial transient city context,
 //! and turn-event dispatch are engine policy. This is not a complete original
 //! round/PRNG replay: non-surface maps, cargo loss and Trireme loss at sea,
-//! settler-job planning and the original AI's build choices remain
-//! separate (boarding and carrying are `crate::transport`). Pollution and
+//! and settler-job planning remain separate (boarding and carrying are
+//! `crate::transport`). The original AI's production choices are opt-in. Pollution and
 //! global warming run where the original has them (`crate::pollution`).
 
 use tot_kit::Rules;
@@ -55,6 +55,7 @@ impl WorldState {
         let mut food_routes = crate::city_phase::FoodRouteState::default();
         // Preserve the existing headless scheduler's all-cities round close.
         for civ in 0..8 {
+            self.begin_production_round(civ);
             self.civ_city_phases(rules, civ, &mut food_routes, &mut sum, true);
         }
 

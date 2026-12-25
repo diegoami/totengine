@@ -1,5 +1,5 @@
 //! Compose the read-only kernels and plan the effects of one native
-//! production choice. This module has no gameplay caller.
+//! production choice. The experimental native policy supplies the generated-world inputs.
 
 use super::{
     effects, eligibility, envoys,

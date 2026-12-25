@@ -814,3 +814,59 @@ Add `tools/original_production_state_check.py` to the probe `py_compile` inputs.
 
 Register Track X slice 11 as the unwired production tracker and state
 adapter. No pinned file, scenario inventory, checkpoint or save changed.
+
+## Slice 12 — experimental production calls
+
+The owner approved connecting the chooser and wrapper to `original-units-1`.
+The ordinary generated round publishes forced city totals and retains the last
+snapshot for unforced reads. It asks on growth to size two, after unit or
+improvement completion, on a funded unavailable wonder, at wonder completion
+and among its rivals, and at the mood transition points. The active city’s
+civilization stays the actor during a wonder-rival scan. Ordinary city-phase
+discoveries and new captures also ask for a project. The strategy pass replays
+its reported requests in order after the pass. It can therefore see policy and
+unit changes that the original's interleaved calls would have seen later.
+
+`NativeAi` retains the last city cache, best production strength, queue counts
+and wonder-notice flags. The wrapper's queue row is kept once per successful
+choice. Founding, city transfers, destruction and production upgrades also
+maintain that row between strategy passes. The live world receives the staged
+irrigation, sales and airlift, followed by the wrapper's production, shield
+and notice-flag writes. The speculative draws use a copy of the experimental
+AI stream and commit with the successful plan. An early request without a
+published cache leaves the project and stream as they were.
+
+**Native probe.** The slice 10 and 11 tools check retained chooser, wrapper,
+combined-entry and state witnesses against unpatched ToT 1.1 (`civ2.bak`).
+Those vectors do not exercise whole live rounds. **Static reading.** The
+city, wonder and capture call sites follow the table in
+`docs/evidence/original-production.md`. **Engine policy.** Generated maps
+derive sea connections from adjacent live map regions. Undefined or
+unprojected wonder overlap bytes use zero. The normal land work-site search,
+purchases, automatic player production, spaceship work, capital purchase,
+and the battle-triggered regional request remain outside this call. Pollution
+work requests use the ported note insert. Notifications stay suppressed in
+headless autoplay. Government preference and SDI state are unavailable in
+this projection. Neither OpenCiv2 reference supplied code or expected values.
+
+| Integration level | Result |
+| --- | --- |
+| A. Specification identified | The chooser, wrapper, call table and cache seams in the original production evidence. |
+| B. Original behaviour established | Native on the retained individual and composed contexts. |
+| C. Independent Rust kernel | Existing chooser, wrapper and production-state kernels, with a generated-world adapter. |
+| D. Compared against the original | Retained slice 10 and 11 replays. The live turn projection has the differences stated above. |
+| E. Called by the engine | Yes, for the experimental policy on generated surface campaigns. |
+| F. Exercised in ordinary play | By generated experimental campaigns and checkpoint replay. |
+| G. Exposed in either client | No. |
+
+### Registry entries
+
+The experimental policy switches from built-in production orders to the
+original production kernels in ordinary generated campaigns. The existing
+policy identifier and checkpoint format are kept. Older transcripts of this
+experimental policy can fail deterministic replay. The `builtin-1` and
+`ai-v1` campaign outputs are checked separately.
+
+The only refreshed scenario source pin is `crates/engine/src/turn.rs`, where
+the experimental round resets the production tracker. The compact inventory
+changes `baseline_sha256` and `full_report_sha256` only.

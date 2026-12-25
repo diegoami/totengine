@@ -6,7 +6,7 @@ Difficulty: H, and long (`0x47e26b` alone is about 8,000 instructions). Model: t
 **Owner's decision (2026-12-25):** port the original computer players' production choices next, before ships and aircraft (slices E9 and E10 of [decision 0010](../decisions/0010-unit-ai-wiring.md)). It lifts, for
 production, #119's old condition that the clients be complete first.
 
-Slices 1 through 11 are merged. The Rust chooser, wrapper and transient state adapter have no gameplay caller. The owner decides when slice 12 may connect them to `original-units-1`. The tested commits, native counts and workspace gates are in [STATUS.md](STATUS.md).
+Slices 1 through 11 are merged. The owner approved connecting the chooser, wrapper and transient state adapter to `original-units-1` in slice 12. The tested commits, native counts and workspace gates are in [STATUS.md](STATUS.md).
 
 ## Starting point of the port
 

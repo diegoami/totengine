@@ -752,7 +752,7 @@ impl AiV1 {
         }
     }
 
-    fn act_with_research(&mut self, obs: &Observation, research: bool) -> Order {
+    fn act_with_research(&mut self, obs: &Observation, research: bool, production: bool) -> Order {
         if self.base.turn != obs.turn {
             self.base.turn = obs.turn;
             self.base.done.clear();
@@ -794,7 +794,7 @@ impl AiV1 {
                 return Order::SetResearch { advance };
             }
         }
-        if !self.base.production_done {
+        if production && !self.base.production_done {
             if let Some(order) = self.production(obs) {
                 return order;
             }
@@ -810,7 +810,7 @@ impl Player for AiV1 {
     }
 
     fn act(&mut self, obs: &Observation) -> Order {
-        self.act_with_research(obs, true)
+        self.act_with_research(obs, true, true)
     }
 }
 
@@ -819,6 +819,7 @@ impl Player for AiV1 {
 /// so this is not full native decision parity. Its policy ID is checkpointed.
 pub struct BuiltInAi {
     base: AiV1,
+    production: bool,
     tables: crate::ai_research::ValueRules,
     leaders: Vec<i8>,
     domains: Vec<Option<u8>>,
@@ -889,6 +890,7 @@ impl BuiltInAi {
                 base.strategic = true;
                 base
             },
+            production: true,
             tables,
             leaders,
             terrain_defense: (0..33)
@@ -910,6 +912,11 @@ impl BuiltInAi {
             rng: start.clone(),
             start,
         })
+    }
+
+    pub(crate) fn without_production(mut self) -> Self {
+        self.production = false;
+        self
     }
 
     fn research(&mut self, obs: &Observation) -> Option<Order> {
@@ -997,6 +1004,7 @@ impl Player for BuiltInAi {
     fn fresh(&self) -> Box<dyn Player> {
         Box::new(Self {
             base: self.base.anew(),
+            production: self.production,
             tables: self.tables.clone(),
             leaders: self.leaders.clone(),
             domains: self.domains.clone(),
@@ -1022,7 +1030,7 @@ impl Player for BuiltInAi {
         if let Some(order) = self.pillage_order(obs) {
             return order;
         }
-        let order = self.base.act_with_research(obs, false);
+        let order = self.base.act_with_research(obs, false, self.production);
         let mut chosen = self.strategic_order(obs, order);
         if chosen == Order::EndTurn {
             // The baseline may have refused every neighbouring enemy because

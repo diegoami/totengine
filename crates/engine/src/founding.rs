@@ -257,6 +257,7 @@ impl WorldState {
             self.map.improvements[i] |= 0x02;
             self.map.owner[i] = civ & 0x0F;
         }
+        self.track_production_foundation(idx);
         // create_city ends with the supply/demand refresh (0x43335a), which clears the
         // refresh flag it set.
         self.refresh_supply_demand(rules, idx);

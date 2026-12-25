@@ -1,5 +1,5 @@
 //! Transient city and civilization state for the original production chooser.
-//! The simulation does not construct or update this tracker by itself.
+//! The experimental native policy retains this tracker between city phases.
 
 use super::situation::{CityTotals, Scope, UNIT_TYPES};
 
@@ -99,6 +99,7 @@ impl ProductionCounts {
     }
 }
 
+#[derive(Clone, Debug, Default)]
 pub struct ProductionState {
     /// Provenance of the retained values, independent of the native marker.
     latest: Option<ComputedCity>,
@@ -110,12 +111,7 @@ pub struct ProductionState {
 impl ProductionState {
     pub fn new(scope: Scope) -> Result<Self, StateError> {
         validate_scope(scope)?;
-        Ok(Self {
-            latest: None,
-            active_city: None,
-            best: [0; 8],
-            queues: [ProductionCounts::default(); 8],
-        })
+        Ok(Self::default())
     }
 
     /// Publish after a successful forced city computation. The chooser's
@@ -184,6 +180,37 @@ impl ProductionState {
             .get_mut(usize::from(civ))
             .ok_or(StateError::InvalidRecord)? = row;
         Ok(())
+    }
+
+    /// State carried from one replayed decision to the next.
+    pub(crate) fn append_digest(&self, out: &mut Vec<u8>) {
+        out.extend((self.active_city.map_or(u32::MAX, |slot| slot as u32)).to_le_bytes());
+        out.push(u8::from(self.latest.is_some()));
+        if let Some(ComputedCity { slot, totals }) = self.latest {
+            let e = totals.economy;
+            out.extend((slot as u32).to_le_bytes());
+            for value in [
+                e.food,
+                e.settler_food,
+                e.settlers,
+                e.shields,
+                e.support,
+                e.trade,
+                e.trade_lost,
+                e.happy,
+                e.unhappy,
+                e.shield_row,
+                totals.waste,
+                totals.aggressive_units,
+                totals.supported_units,
+            ] {
+                out.extend(value.to_le_bytes());
+            }
+        }
+        for (best, counts) in self.best.into_iter().zip(&self.queues) {
+            out.extend(best.to_le_bytes());
+            out.extend(counts.row());
+        }
     }
 }
 

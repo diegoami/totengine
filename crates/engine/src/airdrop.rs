@@ -507,6 +507,19 @@ impl WorldState {
         if interceptors > 0 && !risk {
             return Err("enemy fighters may intercept the airlift");
         }
+        self.transfer_airlift(unit, source, to);
+        for _ in 0..interceptors {
+            if self.combat_rng.rand().is_multiple_of(6) {
+                self.remove_land_unit(unit);
+                return Ok(Airlifted::ShotDown);
+            }
+        }
+        Ok(Airlifted::Arrived)
+    }
+
+    /// Apply a planned airlift. Eligibility and interception are decided by
+    /// the caller, which has different rules for player orders and production.
+    pub(crate) fn transfer_airlift(&mut self, unit: usize, source: usize, to: usize) {
         let civ = self.units[unit].owner;
         let from = (self.units[unit].x, self.units[unit].y);
         let dest = (self.cities[to].x, self.cities[to].y);
@@ -516,13 +529,6 @@ impl WorldState {
         (u.moves_left, u.orders, u.carrier, u.goto) = (0, crate::unit_orders::NONE, None, None);
         self.place_at_head(&[unit], dest);
         self.settle_tiles(from, dest, civ);
-        for _ in 0..interceptors {
-            if self.combat_rng.rand().is_multiple_of(6) {
-                self.remove_land_unit(unit);
-                return Ok(Airlifted::ShotDown);
-            }
-        }
-        Ok(Airlifted::Arrived)
     }
 
     /// The owner's city pass (`0x4709d1`) clears the airlift mark of each of

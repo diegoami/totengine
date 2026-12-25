@@ -1,7 +1,10 @@
 //! City-total refresh boundary, following original `0x4c5268`.
 //! Growth, collection, production and income are separate caller phases.
+use crate::production::Built;
 use crate::{finance::CityFinance, happiness::Happiness, workers, yields::CityOutput, WorldState};
 use tot_kit::Rules;
+
+const FIRST_WONDER: i32 = 40;
 
 #[derive(Debug, Clone, Copy)]
 pub struct CityTotals {
@@ -132,8 +135,8 @@ impl WorldState {
     /// Surface city phase: prepare growth, refresh/collect, produce, enforce
     /// support, refresh again, then resolve mood, science, a human civ's pollution
     /// ([`crate::pollution`], `0x4cb2d3..0x4cb6f1`) and upkeep.
-    /// AI build choices remain player policy; settler-job planning and sea cargo
-    /// are not part of this city-economics boundary.
+    /// The experimental native policy can ask for production at the city-phase
+    /// call sites. Settler-job planning and sea cargo are separate.
     pub fn run_city_phase(
         &mut self,
         rules: &Rules,
@@ -143,8 +146,8 @@ impl WorldState {
         self.city_phase(rules, index, food_routes, true)
     }
 
-    /// [`WorldState::run_city_phase`]; without `pollution`, for the staged scenario rounds, nothing
-    /// is polluted, tallied or drawn for it.
+    /// [`WorldState::run_city_phase`]; staged scenario rounds keep the city pass
+    /// without pollution or the experimental production hooks.
     pub(crate) fn city_phase(
         &mut self,
         rules: &Rules,
@@ -158,6 +161,10 @@ impl WorldState {
         }
         let mut step = CityStep::default();
         let civ = (city.owner & 15) as u8;
+        // The ordinary city pass can publish totals even for a human builder:
+        // the computer rivals that lose its wonder read that same cache.
+        let production_active = pollution && self.native_ai.is_some();
+        let chooses_production = production_active && self.runs_native_production(civ);
         self.cities[index].flags &= 0xdfbeffbb;
         let context = self.city_growth_context(rules, index)?;
         if context.food_box < 0 {
@@ -207,17 +214,47 @@ impl WorldState {
             self.cities[index].size = growth.size as u16;
             self.cities[index].food_box = growth.food_box as u16;
         }
+        // The size-two request `0x4c5f20` is inside growth `0x4c596b`.
+        // The city pass's first forced refresh comes after growth returns.
+        if chooses_production && step.grew && self.cities[index].size == 2 {
+            self.ask_production(rules, index);
+        }
         let pre = self.refresh_city_totals(rules, index, false)?;
+        if production_active {
+            self.publish_production_totals(rules, index, &pre);
+        }
         food_routes.refresh(&self.cities[index]);
         let surplus = pre.output.food
             - self.cities[index].size as u8 as i8 as i32 * rules.cosmic_food_per_citizen() as i32
             - pre.settlers * pre.settler_food;
         self.cities[index].food_box = (self.cities[index].food_box as i16 as i32 + surplus) as u16;
         let rows = self.shield_rows(rules, civ);
+        let old_item = self.cities[index].building;
         step.built = self.production_step(rules, index);
+        if chooses_production && self.cities[index].building != old_item {
+            self.track_production_change(index, old_item);
+        }
+        match step.built {
+            Some(Built::Wonder(wonder)) if production_active => {
+                if chooses_production {
+                    self.ask_production(rules, index);
+                }
+                self.choose_after_wonder(rules, index, wonder);
+            }
+            Some(Built::Unit(_) | Built::Improvement(_)) if chooses_production => {
+                self.ask_production(rules, index);
+            }
+            None if chooses_production && self.unavailable_wonder_is_funded(rules, index, rows) => {
+                self.ask_production(rules, index);
+            }
+            _ => {}
+        }
         step.disbanded
             .extend(self.disband_city_units(rules, index, pre.output.shields, rows));
         let post = self.refresh_city_totals(rules, index, true)?;
+        if production_active {
+            self.publish_production_totals(rules, index, &post);
+        }
         food_routes.refresh(&self.cities[index]);
         // `0x5d75a8` is on from this totals pass to the end of the phase: a computer civ's city
         // tallies the pollution around it (`0x4c11bd`).
@@ -248,8 +285,23 @@ impl WorldState {
                 .is_some(),
         });
         step.grew |= transition.size > city.size as u8;
+        let old_flags = city.flags;
+        let asks_in_disorder = old_flags & transition.flags & 1 != 0;
+        let asks_for_mood = chooses_production && transition.choose_production;
+        if asks_for_mood && asks_in_disorder {
+            // `0x4c9ae7` asks before applying the repeated-disorder bits. Keep
+            // chooser effects on flags unrelated to this mood transition.
+            self.ask_production(rules, index);
+            let changed = old_flags ^ transition.flags;
+            let flags = &mut self.cities[index].flags;
+            *flags = (*flags & !changed) | (transition.flags & changed);
+        } else {
+            self.cities[index].flags = transition.flags;
+        }
         self.cities[index].size = transition.size as u16;
-        self.cities[index].flags = transition.flags;
+        if asks_for_mood && !asks_in_disorder {
+            self.ask_production(rules, index);
+        }
         if transition.revolution {
             self.ai_state.civ_flags[civ as usize] &= !1;
             step.revolution = self.force_human_anarchy(rules, civ);
@@ -290,11 +342,52 @@ impl WorldState {
                 science *= 2;
             }
             step.discovery = self.add_research(rules, civ, science).map(|t| (civ, t));
+            if chooses_production && step.discovery.is_some() {
+                self.choose_production_after_discovery(rules, civ);
+            }
         }
         if pollution && self.human_mask & (1 << civ) != 0 {
             step.pollution = self.pollute_from_city(rules, index, intensity);
         }
         step.account = self.process_city_treasury(rules, index, post.finance.taxes);
+        if chooses_production {
+            // `0x4cb6ec` asks for work after mood, research and upkeep.
+            self.production_pollution_requests(index);
+        }
+        if production_active {
+            self.finish_production_city(civ, index);
+        }
         Some(step)
+    }
+
+    fn unavailable_wonder_is_funded(&self, rules: &Rules, index: usize, rows: i32) -> bool {
+        let city = &self.cities[index];
+        let improvement = -i32::from(city.building);
+        let Ok(wonder) = usize::try_from(improvement - FIRST_WONDER) else {
+            return false;
+        };
+        // `0x4c7967` only asks after the existing box reaches the wonder cost.
+        self.wonders.get(wonder).is_some_and(|&place| place != -1)
+            && rules
+                .improvement_cost(improvement as usize)
+                .is_some_and(|cost| i32::from(city.shield_box) >= cost as i32 * rows)
+    }
+
+    fn choose_after_wonder(&mut self, rules: &Rules, builder: usize, wonder: u8) {
+        let item = -(FIRST_WONDER as i8 + wonder as i8);
+        let active_civ = (self.cities[builder].owner & 15) as u8;
+        // `0x4c8117` scans in slot order and all rivals see the builder's
+        // retained totals. A previous chooser can already have changed a rival.
+        for index in 0..self.cities.len() {
+            let city = &self.cities[index];
+            if index != builder
+                && city.city_id != 0
+                && city.map_id == 0
+                && city.building == item
+                && self.runs_native_production((city.owner & 15) as u8)
+            {
+                self.ask_production_during(rules, index, active_civ);
+            }
+        }
     }
 }

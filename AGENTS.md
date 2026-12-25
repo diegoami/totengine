@@ -158,6 +158,7 @@ routine, 271 breakages killed. Paratroopers brought up, the choice of a governme
 
 **Pollution and warming run in the turn** (track U, #23): `run_city_phase` and `run_turn` call `engine::pollution`; the counters are `WorldState::warming`.
 The staged scenario rounds keep a pass without the city pollution (`run_civ_city_phases`): their recordings never covered its draws.
+`client::news` words and gathers the notices (`human::Notice`), one box a turn.
 
 **One step for every ordinary order** (track R): `WorldState::step_unit` is the step of every ordinary order (the original's rules, #803); `move_unit` and `move_unit_with_routes` keep the older rules for the staged scenario code only.
 

@@ -166,6 +166,7 @@ when a later fix added breakages.
 | `tribes.json` | `crates/engine/src/tribes.rs` | `tribes::` | 25 |
 | `pollution.json` | `crates/engine/src/pollution.rs` | `pollution` | 81 |
 | `ai-purchase.json` | `crates/engine/src/ai_purchase.rs` | `ai_purchase` | 44 (one equivalent, below) |
+| `ai-purchase-driver.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase` | 13 |
 | `map-transit.json` | `crates/engine/src/map_transit.rs` | `map_transit::` | 37 (+2 equivalents: `map-transit-survivors.json`) |
 | `map-choice.json` | `crates/engine/src/map_choice.rs` | `map_choice::` | 26 |
 | `map-crossing.json` | `crates/engine/src/map_crossing.rs` | `map_crossing::` | 111 |

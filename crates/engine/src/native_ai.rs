@@ -150,6 +150,13 @@ pub struct Tally {
     pub last_production_refusal: Option<&'static str>,
     /// Choices that used zero for an unresolved wonder-overlap byte.
     pub production_unresolved_wonder_overlap: u64,
+    /// City purchase payments, gold spent/refunded and payments on wonders.
+    pub production_payments: u64,
+    pub production_gold_spent: u64,
+    pub production_gold_refunded: u64,
+    pub production_wonder_payments: u64,
+    /// Native almost-finished wonder results, suppressed in autoplay.
+    pub production_almost_wonders: u64,
 }
 
 /// Where the civ's unit loop stands.

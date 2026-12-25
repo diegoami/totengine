@@ -128,6 +128,11 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 **Going on from here (2026-12-25):** current state, next tasks, owner's decisions in force and the way changes get in are in
 [`docs/handoff-2026-12-25.md`](docs/handoff-2026-12-25.md). Read it before starting work.
 
+**Production situation kernel** (track X slice 2, #119): `engine::original_production::situation`
+replays the initial situation, census, room, early decision and defence against 1,536 native contexts.
+The kernel has no gameplay caller. The coverage and replay command are in
+[`docs/evidence/original-production-situation.json`](docs/evidence/original-production-situation.json).
+
 ### Two editions and the OpenCiv2 references (2026-12-24, merged at `9a5aaea4`)
 
 ToT stays the default edition; Multiplayer Gold Edition is a separate research

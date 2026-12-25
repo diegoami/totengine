@@ -565,7 +565,11 @@ RECALCULATE = 0x4c5268                            # (city, force); without force
 
 def fresh_contexts(machine, number):
     """This probe's worlds. The totals are those the original computes, for the city asked or for another one."""
-    state, raw = fresh_state(number)
+    yield from prepared_contexts(machine, number, *fresh_state(number))
+
+
+def prepared_contexts(machine, number, state, raw):
+    """Build a fresh synthetic world and run the real forced city recalculation."""
     base = machine.build(state, raw)
     for city, args, computed, given in state['asks']:
         machine.whole(base, (computed, 1), routine=RECALCULATE)
@@ -1205,13 +1209,315 @@ HEAD = """# Every candidate's score in the original production chooser 0x47e26b 
 """
 
 
+# --- slice 2: read-only situation seams ----------------------------------------------------------------------------
+SITUATION_STOPS = (0x47e704, 0x47eb86, 0x47f34b, 0x47f64f, 0x47f8d7, 0x47fc61)
+SITUATION_FIELDS = (0x3fc, 0x100, 0xb0, 0x118, 0x26c, 0x48, 0x98, 0x78, 0x8c, 0x14, 0xd8)
+CENSUS_FIELDS = (0x2b4, 0x6c, 0x40, 0xe0, 0x280, 0x108, 0x3c, 0x64, 0xf0, 0x2ac, 0xa4, 0x284, 0x128, 0x124, 0x4c, 0x270)
+SITUATION_VECTORS = 'original-production-situation-vectors.txt'
+SITUATION_REPORT = 'original-production-situation.json'
+SITUATION_CASES = 1536
+
+
+class SituationProbe(Machine):
+    """Run the original prefix, retaining numeric inputs, callee answers and seam outputs."""
+
+    def __init__(self):
+        super().__init__()
+        self.capture = None
+        for address in (0x47e65b, 0x47e67d, 0x47f3b4, 0x47f725, 0x47f9e3, 0x47f9fa, 0x47fa10,
+                        0x47fa9b, 0x4862f8):
+            self.uc.hook_add(unicorn.UC_HOOK_CODE, self._code, None, address, address)
+        self.uc.ctl_flush_tb()
+
+    def _at(self, uc, address):
+        super()._at(uc, address)
+        data = self.capture
+        if data is None:
+            return
+
+        def eax():
+            return s32(uc.reg_read(ux.UC_X86_REG_EAX))
+
+        if address == 0x47e65b:
+            data['wonder_places'].append(eax())
+        elif address == 0x47e67d:
+            data['wonder_owners'].append(eax())
+        elif address == SITUATION_STOPS[0]:
+            data['space_race'] = self.local(0x54)
+            data['inputs'] = self.read_situation_inputs()
+            data['initial'] = [self.local(f) for f in SITUATION_FIELDS]
+            data['initial'] += [self.native.get(p) if p else -1 for p in self.args[1:]]
+        elif address == SITUATION_STOPS[1]:
+            data['ring'] = [self.local(0x26c), self.local(0xd4)]
+        elif address == SITUATION_STOPS[2]:
+            data['census'] = [self.local(f) for f in CENSUS_FIELDS]
+            data['census'] += [self.local(0x268 - 4 * t) for t in range(80)]
+            data['census'] += [self.local(0x3f8 - 4 * t) for t in range(80)]
+            data['census'] += list(uc.mem_read(self.ebp - 0xcc, 28))
+        elif address == 0x47f3b4:
+            data['looked_for_city'] = True
+        elif address == SITUATION_STOPS[3]:
+            data['room'] = [self.local(0x104), self.local(0x2c) if data['looked_for_city'] else -1, self.local(0x38)]
+        elif address == 0x47f725:
+            data['eligibility'].append([self.local(0xf8), int(eax() != 0)])
+        elif address in (0x47f9e3, 0x47f9fa, 0x47fa10):
+            data['stack'][(0x47f9e3, 0x47fa10, 0x47f9fa).index(address)] = eax()
+        elif address == 0x47fa9b:
+            data['stack'][3] = int(eax() != 0)
+        elif address == SITUATION_STOPS[-1]:
+            wanted = self.local(0x10c) if data['stack'][0] else -1
+            data['defence'] = [self.local(f) for f in (0x30, 0x278)] + [wanted, self.local(0x80), self.local(0x2b0)]
+            self.stopped = address
+            uc.emu_stop()
+        elif address == 0x4862f8:
+            data['early'] = eax()
+
+    def read_situation_inputs(self):
+        """Decode fields read by the slice from an authored map, before the ring runs."""
+        get = self.native.get
+        def byte(a):
+            return get(a, '<B')
+        def signed(a):
+            return get(a, '<b')
+        def word(a):
+            return get(a, '<h')
+        def dword(a):
+            return get(a, '<I')
+
+        width, height, tiles = word(0x6705a0), word(0x6705a2), dword(0x5deaa8)
+        assert not dword(0x6762f8)
+        def landmass(x, y):
+            if 0 <= x < width and 0 <= y < height:
+                return byte(tiles + (y * (width // 2) + x // 2) * 6 + 3)
+            return byte(0x672863)
+
+        city_index = self.args[0]
+        city = 0x5fd150 + 92 * city_index
+        owner = byte(city + 10)
+        region = landmass(word(city), word(city + 2))
+        civ = 3348 * owner
+        totals = [get(TOTALS[k]) for k in ('food', 'settler_food', 'settlers', 'shields', 'support',
+                                         'trade', 'trade_lost', 'happy', 'unhappy', 'row')]
+        common = [city_index, width, int(bool(word(0x607638) & 0x8000)), byte(0x60765b), word(0x607640) & 0xffff,
+                  byte(0x5f5eba), byte(0x607658), byte(0x5f7270 + civ + region),
+                  int(byte(0x5f7170 + civ + region) != 0), signed(0x606f48 + 60 * word(0x5f68ae + civ)),
+                  byte(0x5f68bd + civ), word(0x5f6910 + civ), int(bool(self.args[1])), int(bool(self.args[2]))]
+        cities = []
+        for i in range(word(0x607668)):
+            c = 0x5fd150 + 92 * i
+            assert word(c + 4) == 0
+            x, y = word(c), word(c + 2)
+            cities.append([int(dword(c + 86) != 0), x, y, landmass(x, y), byte(c + 10), byte(c + 12), signed(c + 11),
+                           dword(c + 6), signed(c + 59), word(c + 30), byte(c + 83),
+                           int.from_bytes(self.uc.mem_read(c + 54, 5), 'little')])
+        units = []
+        for i in range(word(0x607666)):
+            u = 0x607c58 + 40 * i
+            assert word(u + 4) == 0
+            units.append([int(dword(u + 30) != 0), byte(u + 9), byte(u + 8),
+                          landmass(word(u), word(u + 2)), word(u + 6) & 0xffff, byte(u + 18)])
+        types = [[signed(t + 18), word(t + 4) & 0xffff, signed(t + 19), signed(t + 8), byte(t + 20)]
+                 for t in range(0x5f4700, 0x5f4700 + 80 * 40, 40)]
+        wonders = [[place, works, byte(0x5f6684 + (40 + i) * 8)]
+                   for i, (place, works) in enumerate(zip(self.capture['wonder_places'], self.capture['wonder_owners'], strict=True))]
+        notes = [[signed(n + 6), landmass(word(n), word(n + 2))]
+                 for n in range(0x5f7532 + civ, 0x5f7532 + civ + 16 * 8, 8)]
+        treaties = [dword(0x5f68c8 + civ + 4 * i) for i in range(8)]
+        local_cities = [byte(0x5f6e70 + 3348 * i + region) for i in range(8)]
+        knowers = list(self.uc.mem_read(0x6076d2, 100))
+
+        def rows(table):
+            return [x for row in table for x in row]
+
+        return [common + totals, treaties + local_cities, [len(cities)] + rows(cities),
+                [len(units)] + rows(units), rows(types), rows(wonders), rows(notes), knowers]
+
+    def situation(self, memory, args):
+        data = {'looked_for_city': False, 'early': -1, 'defence': [], 'eligibility': [],
+                'wonder_places': [], 'wonder_owners': [], 'stack': [0, 0, 0, 0]}
+        self.capture = data
+        self.spy = set()
+        try:
+            result = self.whole(memory, args)
+            assert not result['draws'], result['draws']
+            assert bool(data['defence']) != (data['early'] >= 0)
+            for address in (RAND_STATE, OWN_STATE):
+                start = address - DATA
+                assert memory[0][start:start + 4] == result['after'][0][start:start + 4]
+            return data, result['edges'], self.spy
+        finally:
+            self.capture = None
+            self.spy = None
+
+
+def situation_worker_init():
+    global MACHINE
+    MACHINE = SituationProbe()
+    MACHINE.world = World(MACHINE.native)
+
+
+def situation_state(number):
+    state, raw = fresh_state(number)
+    world = state['world']
+    # Settings that do not offer space victory, plus a few unscreened worlds to
+    # measure how many actual space-race calls this slice refuses.
+    if number % 4:
+        world['options'] |= 0x80
+    if number % 5 == 0:
+        world['options'] |= 0x8000
+    if number >= 5050:
+        return state, raw
+
+    # Authored boundary cases: keep the original's computed totals, then give
+    # it known owners, city sizes, units and advance masks at the chooser.
+    variation = number - 5000
+    index, _, computed, given = state['asks'][0]
+    city = state['cities'][index]
+    owner = 0 if variation < 15 else 2
+    city.update(owner=owner, founder=owner, size=(3, 4, 6, 7, 8, 12)[variation % 6],
+                city_flags=0x80000, production=12)
+    at = worlds.tile_index(city['city_x'], city['city_y'])
+    state['tiles'][at + 5] = owner << 4 | 8
+    world['options'] |= 0x80
+    world['humans'] = 2 if variation % 2 else 0
+    world['difficulty'] = variation % 6
+    notes = variation % 8
+    record = state['civs'][owner]
+    region = state['tiles'][at + 3]
+    record['region_flags'][region] = (0, 1, 4, 5)[variation % 4]
+    record['government'] = (0, 1, 2, 4, 5, 6)[variation % 6]
+    record['cities_total'] = (3, 8, 12)[variation % 3]
+    for i in range(notes):
+        record['goal_kind'][i] = 1
+        base = 0x5f7532 + owner * 3348 + i * 8
+        raw += [(base, 'h', city['city_x']), (base + 2, 'h', city['city_y']), (base + 4, 'h', 0)]
+    given = {**given, 'settlers': 0}
+    args = (index, OUT_UNIT, OUT_BUILDING)
+    if variation < 15:
+        city['production'] = (0, -1, 12, 12, 12)[variation % 5]
+        state['types'][12].update(type_role=1, type_obsolete=42 if variation != 13 else -1)
+        for t, kind in enumerate(state['types']):
+            if kind['type_advance'] == 42 or t in (16, 19):
+                kind['type_advance'] = -2
+        for t in (16, 19):
+            state['types'][t].update(type_role=1, type_advance=42)
+            raw += [(0x5f4714 + t * 40, 'B', 0 if variation == 7 and t == 16 else 0xff)]
+        world['knowledge'][28] = 2 if variation % 2 else 0
+        world['knowledge'][42] = (0, 2, 6, 0x82, 0x84)[variation % 5]
+        if variation == 4:
+            world['knowledge'][42] = 2       # one knower, above the difficulty gate
+        if variation == 12:
+            world['humans'] = 2              # two knowers, one human, at difficulty zero
+    elif variation < 29:
+        args = (index, 0, 0) if variation % 2 else (index, 0, OUT_BUILDING)
+        state['units'] = []
+        record['government'] = variation % 3
+        for t in (3, 6, 9):
+            state['types'][t].update(type_role=1, type_domain=0, type_advance=-1, type_obsolete=-1,
+                                     type_flags_high=1 if t == 9 else 0, type_defense=8)
+            raw += [(0x5f4714 + t * 40, 'B', 0xff)]
+        restack(state)
+    else:
+        city['buildings'][0] = (city['buildings'][0] & ~2) | (2 if variation % 2 else 0)
+        if variation % 3 == 0:
+            city.update(production=-40, shield_box=40)
+        state['types'][3].update(type_role=1, type_domain=0)
+        state['types'][6].update(type_role=2, type_domain=2)
+        state['types'][9].update(type_role=4, type_domain=2)
+        place = (city['city_x'], city['city_y'])
+        for unit in state['units']:
+            if (unit['unit_x'], unit['unit_y']) == place:
+                unit['unit_id'] = 0
+        kinds = [3] * (1 + variation % 2) + [6] * (variation % 3) + [9] * (variation % 4) + [0]
+        for t in kinds:
+            state['units'].append(dict(unit_x=place[0], unit_y=place[1], unit_owner=owner, unit_type=t,
+                                       unit_flags=0x0200 if t == 0 else 0, unit_home=index,
+                                       unit_order=0xff, unit_id=len(state['units']) + 1))
+        restack(state)
+    state['asks'][0] = (index, args, computed, given)
+    return state, raw
+
+
+def situation_job(number):
+    encoded = []
+    for label, memory, args, _ in prepared_contexts(MACHINE, number, *situation_state(number)):
+        case, edges, writes = MACHINE.situation(memory, args)
+        if case['space_race']:
+            encoded.append(None)
+            continue
+        eligibility = [x for question in case['eligibility'] for x in question]
+        fields = [*case['inputs'], case['initial'], case['ring'], case['census'], case['room'],
+                  [case['early'], *eligibility], case['stack'], case['defence'] or [-1]]
+        line = ' | '.join([label, *(' '.join(map(str, row)) for row in fields)])
+        encoded.append((line, edges, writes))
+    return encoded
+
+
+def situation_evidence(out_dir, check_dir):
+    lines, edges, writes = [], set(), set()
+    excluded = 0
+    with multiprocessing.get_context('spawn').Pool(min(4, os.cpu_count() or 1), situation_worker_init) as pool:
+        for batch in pool.imap(situation_job, range(5000, 5600)):
+            for row in batch:
+                if row is None:
+                    excluded += 1
+                    continue
+                line, observed, written = row
+                lines.append(line)
+                edges.update(observed)
+                writes.update(written)
+                if len(lines) == SITUATION_CASES:
+                    break
+            if len(lines) == SITUATION_CASES:
+                break
+    assert len(lines) == SITUATION_CASES, (len(lines), excluded)
+    script = 'tools/original_production_check.py'
+    command = f'CIVTOT_HOME=/path/to/CIVTOT python3 {script} --situation'
+    vectors = '# Native Test of Time 1.1 situation inputs, callee answers and seam outputs.\n' + '\n'.join(lines) + '\n'
+    ranges = [(CHOOSER, SITUATION_STOPS[0]), *zip(SITUATION_STOPS[1:-1], SITUATION_STOPS[2:])]
+    listing = Machine().listing
+    report = {
+        'edition': 'Test of Time 1.1 (civ2.bak, unpatched)',
+        'executable_sha256': hashlib.sha256((Path(os.environ['CIVTOT_HOME']) / 'civ2.bak').read_bytes()).hexdigest(),
+        'command': command + ' --check docs/evidence',
+        'contexts': len(lines),
+        'excluded_space_race': excluded,
+        'early_returns': sum(line.split(' | ')[-3].split()[0] != '-1' for line in lines),
+        'branch_ways': {f'{a:x}..{b:x}': [sum(a <= x < b for x, _ in edges if x in listing.branches),
+                                        2 * sum(a <= x < b for x in listing.branches)] for a, b in ranges},
+        'uncovered_branch_ways': [f'{address:x}->{destination:x}'
+                                  for address, ways in sorted(listing.branches.items())
+                                  if any(lo <= address < hi for lo, hi in ranges)
+                                  for destination in ways if (address, destination) not in edges],
+        'writes_outside_stack': sorted({f'{part}:{address:x}/{size}' for part, address, size in writes
+                                       if part != 'ring' and not SCRATCH <= address < SCRATCH + pairing.SCRATCH_SIZE}),
+        'vectors_sha256': hashlib.sha256(vectors.encode()).hexdigest(),
+        'boundary': 'Original recalculation and prefix with original callees. Captured the ring outputs for slice 4, '
+                    'and active-wonder, unit eligibility, stack and neighbour answers. '
+                    'Stopped before sales or at an early return. Synthetic single-map non-network contexts.',
+    }
+    failed = False
+    for name, value in ((SITUATION_VECTORS, vectors), (SITUATION_REPORT, json.dumps(report, indent=2) + '\n')):
+        if out_dir:
+            (out_dir / name).write_text(value)
+        if check_dir:
+            same = (check_dir / name).read_text() == value
+            print(f'{"ok" if same else "FAIL"} {name}')
+            failed |= not same
+    print(json.dumps({k: report[k] for k in ('contexts', 'early_returns', 'excluded_space_race', 'branch_ways')}, indent=2))
+    return int(failed)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--map', action='store_true', help='the static part alone')
     ap.add_argument('--out', type=Path, help='write original-production.json and original-production-scores.txt here')
     ap.add_argument('--check', type=Path, help='compare with the files stored here')
     ap.add_argument('--suite', action='append', choices=('saved', 'authored', 'fresh'), help='run these alone, write nothing')
+    ap.add_argument('--situation', action='store_true', help='run the slice 2 prefix and capture its seams')
     args = ap.parse_args()
+    if args.situation:
+        return situation_evidence(args.out, args.check)
     _start()
     listing = MACHINE.listing
     if args.map:

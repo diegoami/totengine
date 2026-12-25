@@ -32,7 +32,13 @@ reported by name. One standard save has an inactive unit slot with a stale
 map number. The collector ignores that dead-slot word while reading the
 single-map inputs and restores it before running the native chooser.
 
-The reference is the whole chooser `0x47e26b` in unpatched ToT 1.1 (`civ2.bak`). The earlier cut map supplied the address, score observation points and already verified arithmetic kernels. The OpenCiv2 Cleanroom and reconstruction supplied neither this code nor expected values. The probe reads original stack/map helper answers before the call, restores that state, records the native chooser and suppresses only its UI notice. Rust plans the effects and accesses the staged facts. The final score/choice/draw rows are assertions. The native run covers the derived policy overlap for the wonder-rivalry byte. The other overlapping frame facts remain an explicit adapter input, with zero used where undefined according to the agreed policy. Retention of an existing wonder below 40 shields is a direct Rust boundary test. The native corpus reached its late stack query with one defender and did not retain the wonder. Network games, several maps, active space races and human player preferences are refused. No scenario, turn, live oracle or client ran for this composition.
+All 2,860 Track P contexts were evaluated. The active space-race gate excluded
+1,000. The Rust replay matched all 1,860 admitted contexts, with 930 as-built
+and 930 zero-supplied-byte runs. The 870 available saved contexts all matched
+the original recorded answer and RNG states and the direct Rust replay. The
+48 cases from the two unavailable saves remain outside the replay.
+
+The reference is the whole chooser `0x47e26b` in unpatched ToT 1.1 (`civ2.bak`). The earlier cut map supplied the address, score observation points and already verified arithmetic kernels. The OpenCiv2 Cleanroom and reconstruction supplied neither this code nor expected values. The probe reads original stack/map helper answers before the call, restores that state, records the native chooser and suppresses only its UI notice. Rust plans the effects and accesses the staged facts. The final score/choice/draw rows are assertions. The native run covers the derived policy overlap for the wonder-rivalry byte. The other overlapping frame facts remain an explicit adapter input, with zero used where undefined according to the agreed policy. Retention of an existing wonder below 40 shields is a direct Rust boundary test. The native corpus reached its late stack query with one defender and did not retain the wonder. Network games, several maps, active space races and human player preferences are refused. No ordinary turn, live oracle or client ran for this composition.
 
 ### `docs/evidence/mutations/README.md`
 
@@ -61,7 +67,7 @@ python3 tools/mutation_check.py crates/engine/src/original_production/chooser.rs
 | A. Specification identified | Yes. Whole chooser and final branch addresses are in the original production map. |
 | B. Original behavior established | Yes for the admitted synthetic cases. The native overlap and world-query boundaries are described in the evidence. |
 | C. Independent Rust kernel | Yes, `engine::original_production::chooser`. |
-| D. Compared against the original | Yes, 151 direct whole-chooser Rust/native contexts and three focused composition tests. |
+| D. Compared against the original | Yes, 2,881 direct whole-chooser contexts across the fresh and two install-backed regression corpora. |
 | E. Called by the engine | No. The wrapper and state adapter are prepared independently. |
 | F. Exercised in ordinary play | No. The next approved state work supplies persistent inputs. The later call needs owner approval and changes only the experimental policy. |
 | G. Exposed in either client | No. |

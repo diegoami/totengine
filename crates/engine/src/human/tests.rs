@@ -3207,6 +3207,82 @@ fn a_game_that_asks_the_live_units_says_so() {
     replays_from_its_log(&save, &s);
 }
 
+/// Rules that close `terrain`.
+fn closing_rules(terrain: usize) -> Rules {
+    let mut rules = rules();
+    let row = &mut rules.sections.get_mut("TERRAIN").unwrap().rows[terrain];
+    row.resize(16, String::new());
+    row[15] = "yes".into();
+    rules
+}
+
+/// Terrain the rules close (#117, row 29): a game asks for the rule at its start, the checkpoint and the log say so
+/// and play the same game; a game without it lets the unit on, as every older one does.
+#[test]
+fn a_game_that_closes_terrain_says_so() {
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let start =
+        |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
+    assert!(!start(rules()).may_close_terrain(), "nothing to close");
+    let unit = Entity { slot: 0, id: 1 };
+    let w = &start(rules()).game.world;
+    let (to, terrain) = crate::movement::NEIGHBOURS
+        .iter()
+        .filter_map(|&(dx, dy)| w.offset_tile(w.units[0].x, w.units[0].y, dx, dy))
+        .map(|to| (to, w.map.terrain_at(to.0, to.1).unwrap()))
+        .find(|&(to, t)| t != 10 && !w.units.iter().any(|u| u.id != 0 && (u.x, u.y) == to))
+        .unwrap();
+    let rules = || closing_rules(usize::from(terrain));
+    let step = Command::Move { unit, to };
+
+    let mut old = start(rules());
+    choose(&mut old);
+    send(&mut old, step);
+    assert!(
+        !old.may_close_terrain() && !old.closes_terrain(),
+        "the game has begun"
+    );
+    let late = Request {
+        civ: 1,
+        revision: old.revision,
+        id: old.next_request_id().unwrap(),
+        command: Command::CloseTerrain,
+    };
+    assert!(old.submit(late).unwrap_err().contains("has begun"));
+    assert!(!old.checkpoint("old").contains("close-terrain"));
+
+    let mut s = start(rules());
+    assert!(s.may_close_terrain());
+    send(&mut s, Command::CloseTerrain);
+    assert!(s.closes_terrain() && !s.may_close_terrain());
+    choose(&mut s);
+    for command in [step, Command::GoTo { unit, to }] {
+        let before = s.checkpoint("closed");
+        let request = Request {
+            civ: 1,
+            revision: s.revision,
+            id: s.next_request_id().unwrap(),
+            command,
+        };
+        let why = s.submit(request).unwrap_err();
+        assert!(
+            why == crate::movement::CLOSED_REFUSED || why == "no known route",
+            "{why}"
+        );
+        assert_eq!(s.checkpoint("closed"), before, "a refusal costs nothing");
+    }
+    send(&mut s, Command::EndTurn);
+    let text = s.checkpoint("closed");
+    let loaded = HumanSession::restore_with(rules(), "closed", &text, Some((&save, None))).unwrap();
+    assert!(loaded.closes_terrain());
+    assert_eq!(
+        (loaded.view(), loaded.checkpoint("closed")),
+        (s.view(), text)
+    );
+    assert!(s.game.log().contains(" 1 close-terrain\n"));
+}
+
 fn automated_scene(marked: bool, rails: bool) -> (HumanSession, Vec<u8>) {
     let save = crate::tests_support::automated_save(marked, rails);
     let policy = crate::campaign::AiPolicy::BuiltIn1;

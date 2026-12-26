@@ -339,6 +339,7 @@ pub(crate) fn generate_for(
         warming: crate::pollution::Warming::new(1),
         turn_begun: 0,
         long_moves: Default::default(),
+        terrain_closed: false,
     };
     tribes::apply(&mut world, rules, &config, &slots)?;
     // After the last placement, from the same generator, as in the original (`0x48c663`).

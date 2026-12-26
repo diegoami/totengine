@@ -51,6 +51,9 @@ pub(crate) struct MovementRoute {
 
 /// Why an ordinary step was refused by a zone of control: the original's
 /// `@ZOC` box (`0x54cda7`).
+/// Why an ordinary step onto terrain the rules close is refused ([`WorldState::closed_to`]).
+pub const CLOSED_REFUSED: &str = "this scenario closes that terrain to the unit";
+
 pub const ZONE_REFUSED: &str = "a zone of control bars that step";
 
 /// Type flag `+4 & 2`: the unit ignores zones of control.
@@ -84,6 +87,8 @@ pub struct MoveOutcome {
     pub zoc_ended: bool,
     /// An ordinary step refused by a zone of control ([`ZONE_REFUSED`]).
     pub zone_refused: bool,
+    /// An ordinary step refused by closed terrain ([`CLOSED_REFUSED`]).
+    pub closed_refused: bool,
     /// The partial-move roll failed: the unit stayed and has no movement
     /// left (`cost_thirds` is what it lost).
     pub exhausted: bool,
@@ -320,6 +325,12 @@ impl WorldState {
         // not (`0x54cbfe`); the owner's next turn-start upkeep reads and
         // clears the mark.
         self.units[unit_idx].moved = true;
+        if matches!(by, StepRules::Ordinary) && self.refuse_closed(rules, unit_idx, (x, y)) {
+            return MoveOutcome {
+                closed_refused: true,
+                ..none
+            };
+        }
         if matches!(by, StepRules::Ordinary) && self.zone_refuses_step(rules, unit_idx, (x, y)) {
             if self.human_mask & (1 << (owner & 7)) != 0 {
                 self.show_zone_units(owner, (x, y));
@@ -527,6 +538,35 @@ impl WorldState {
         }
     }
 
+    /// `0x54cc29`: a unit that does not fly stays off terrain the rules close, unless its type stands
+    /// anywhere. It comes before all else the step could be: a zone, an attack, a landing, a city taken, a route, a
+    /// mission. Only scenarios close any terrain.
+    pub fn closed_to(&self, rules: &Rules, unit: usize, to: (u16, u16)) -> bool {
+        let t = usize::from(self.units[unit].type_id);
+        let terrain = self.map.stored_index(to.0, to.1);
+        rules.unit_domain(t) != Some(1)
+            && rules.unit_advanced_flags(t) & crate::coast_goto::STANDS_ANYWHERE == 0
+            && terrain.is_some_and(|i| {
+                crate::terrain_work::impassable(rules, usize::from(self.map.terrain[i] & 0x0f))
+            })
+    }
+
+    /// The refusal of a step onto closed terrain, in a game that has asked for it: the unit is marked as
+    /// moved and loses its orders, an automated one its movement too (`0x550e90`). A step that is not
+    /// refused changes nothing.
+    pub(crate) fn refuse_closed(&mut self, rules: &Rules, unit: usize, to: (u16, u16)) -> bool {
+        if !self.terrain_closed || !self.closed_to(rules, unit, to) {
+            return false;
+        }
+        let u = &mut self.units[unit];
+        u.moved = true;
+        u.orders = crate::unit_orders::NONE;
+        if u.automated {
+            u.moves_left = 0;
+        }
+        true
+    }
+
     /// Whether a zone of control refuses the step of `unit_idx` onto its
     /// neighbour `to` (`0x54ccd3`): a land unit on land whose type does not
     /// ignore zones, an empty tile, and both tiles in a zone. A tile with
@@ -723,6 +763,89 @@ mod tests {
             .saturating_sub(f[5].parse().unwrap());
         w.combat_rng = crate::combat::CrtRand::new(f[11].parse().unwrap());
         (w, rules)
+    }
+
+    /// Every context of `tools/closed_terrain_check.py`: who the original refuses closed terrain, given as every
+    /// order that steps there, and what the refusal leaves; and in a game that has not asked for the rule
+    /// nothing is refused for it.
+    #[test]
+    fn native_closed_terrain_vectors() {
+        use crate::player::{Order, OrderResult};
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let (mut refused, mut passed, mut spent_all) = (0, 0, 0);
+        for line in include_str!("../../../docs/evidence/closed-terrain-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let mut f: Vec<&str> = line.split_whitespace().collect();
+            let extra: Vec<&str> = f[11].split(',').collect();
+            let closed = u16::from_str_radix(extra[0], 16).unwrap();
+            let (anywhere, automated) = (extra[1] == "1", extra[2] == "1");
+            f[11] = "0";
+            let (mut w, mut rules) = native_step_world(&base, &f);
+            let terrain = &mut rules.sections.get_mut("TERRAIN").unwrap().rows;
+            for (t, row) in terrain.iter_mut().enumerate() {
+                row.resize(16, String::new());
+                row[15] = if closed >> t & 1 != 0 { "yes" } else { "no" }.into();
+            }
+            if anywhere {
+                let types: String = (0..24)
+                    .map(|i| format!("0,0,0,0,0,0,{}\n", if i == 20 { "00010000" } else { "0" }))
+                    .collect();
+                let text = format!("{}\n@UNITS_ADVANCED\n{types}", tot_kit::emit_rules(&rules));
+                rules = tot_kit::parse_rules(&text);
+            }
+            w.units[0].automated = automated;
+            let at = &records(f[7])[0];
+            let (dx, dy) = NEIGHBOURS[at[2] as usize];
+            let to = w.offset_tile(at[0] as u16, at[1] as u16, dx, dy).unwrap();
+            let native = f[12] == "refused";
+            assert_eq!(w.closed_to(&rules, 0, to), native, "{line}");
+            let mut old = w.clone();
+            assert!(!old.refuse_closed(&rules, 0, to), "not asked for: {line}");
+            assert_eq!(old.checksum(), w.checksum());
+            if w.units[0].moves_left == 0 {
+                continue;
+            }
+            w.terrain_closed = true;
+            let mut orders = vec![Order::Move { unit: 0, to }, Order::MoveSure { unit: 0, to }];
+            if let Some(city) = w.city_at(to.0, to.1) {
+                orders.push(Order::OccupyCity { unit: 0, city });
+                orders.push(Order::OccupySure { unit: 0, city });
+            }
+            let closed = OrderResult::Rejected(CLOSED_REFUSED);
+            for order in orders {
+                let (mut now, civ) = (w.clone(), w.units[0].owner);
+                now.human_mask = 0; // nobody is asked anything
+                assert_eq!(
+                    now.apply_order(&rules, None, civ, order) == closed,
+                    native,
+                    "{order:?} {line}"
+                );
+            }
+            if !native {
+                passed += 1;
+                continue;
+            }
+            refused += 1;
+            let out = w.step_unit(&rules, 0, to.0, to.1);
+            assert!(out.closed_refused && !out.moved, "{line}");
+            let after: Vec<&str> = f[13].split(',').collect();
+            let u = &w.units[0];
+            assert_eq!(
+                (format!("{:x}", u.orders).as_str(), u.moved),
+                (after[1], true),
+                "{line}"
+            );
+            // The original counts what is spent, up to the whole allowance.
+            let all = after[0] != f[5];
+            assert_eq!(u.moves_left == 0, all, "{line}");
+            spent_all += usize::from(all);
+        }
+        assert!(
+            refused > 700 && passed > 600 && spent_all > 100,
+            "{refused} {passed} {spent_all}"
+        );
     }
 
     /// Every native step of `tools/movement_step_check.py` (#803), given as
@@ -1122,6 +1245,7 @@ mod tests {
             warming: crate::pollution::Warming::new(1),
             turn_begun: 0,
             long_moves: Default::default(),
+            terrain_closed: false,
         }
     }
 

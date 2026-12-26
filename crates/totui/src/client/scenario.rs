@@ -257,6 +257,15 @@ impl Client {
                 command: Command::OpeningEvents,
             })?;
         }
+        // Units keep off terrain the scenario's rules close, as in the original.
+        if session.may_close_terrain() {
+            session.submit(Request {
+                civ: civ.civ,
+                revision: session.view().revision,
+                id: session.next_request_id()?,
+                command: Command::CloseTerrain,
+            })?;
+        }
         let assets = storage::nonce()?;
         self.report_return = None;
         self.reset_notices();

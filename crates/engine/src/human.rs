@@ -204,6 +204,9 @@ pub enum Command {
     /// first turn. Of use once, before anything is played
     /// ([`HumanSession::may_run_opening_events`]). A game without it plays as before.
     OpeningEvents,
+    /// Units keep off terrain the scenario's rules close, everybody's, as in the original (`0x54cc29`). Of use
+    /// once, at the start of a game ([`HumanSession::may_close_terrain`]). A game without it plays as before.
+    CloseTerrain,
     /// From the next round on the barbarians move, attack and take cities as in the original
     /// ([`crate::barbarian_unit`]). A game without it plays as it did before they could.
     WakeBarbarians,
@@ -1927,6 +1930,21 @@ impl HumanSession {
         self.staged_round.is_none() && self.journal.is_empty() && self.game.may_run_opening_events()
     }
 
+    /// Whether [`Command::CloseTerrain`] is of use now: the rules close some terrain, and nothing has been played but
+    /// the opening events.
+    pub fn may_close_terrain(&self) -> bool {
+        let opening = |op: &Operation| matches!(op, Operation::Input(request) if request.command == Command::OpeningEvents);
+        self.staged_round.is_none()
+            && !self.game.world.terrain_closed
+            && self.journal.iter().all(opening)
+            && crate::terrain_work::closed_terrains(&self.game.rules) != 0
+    }
+
+    /// Whether units keep off closed terrain in this game ([`Command::CloseTerrain`]).
+    pub fn closes_terrain(&self) -> bool {
+        self.game.world.terrain_closed
+    }
+
     /// Whether the barbarians have their turn in this game ([`Command::WakeBarbarians`]).
     pub fn barbarians_move(&self) -> bool {
         self.game.barbarians_move()
@@ -2866,6 +2884,7 @@ impl HumanSession {
             Command::Retire
                 | Command::KeepPlaying
                 | Command::OpeningEvents
+                | Command::CloseTerrain
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
                 | Command::AnswerEmissary { .. }
@@ -3352,7 +3371,7 @@ impl HumanSession {
         // The opening events come before anybody's first turn, an earlier civ's included.
         if !matches!(
             request.command,
-            Command::KeepPlaying | Command::OpeningEvents
+            Command::KeepPlaying | Command::OpeningEvents | Command::CloseTerrain
         ) && self.phase() != Phase::Human
         {
             return Err("not awaiting human input");
@@ -3373,6 +3392,12 @@ impl HumanSession {
                 }
             }
             Command::LiveUnits => self.game.ask_live_units(self.human)?,
+            Command::CloseTerrain => {
+                if !self.may_close_terrain() {
+                    return Err("this game has begun, or its rules close no terrain");
+                }
+                self.game.close_terrain(self.human);
+            }
             Command::WakeBarbarians => {
                 if self.staged_round.is_some() {
                     return Err("a staged round has no turn for the barbarians");

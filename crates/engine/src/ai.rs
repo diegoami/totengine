@@ -27,7 +27,7 @@ mod strategy;
 use tot_kit::Rules;
 
 use crate::founding::ROLE_SETTLE;
-use crate::movement::{OCEAN_TERRAIN, ZONE_REFUSED};
+use crate::movement::{CLOSED_REFUSED, OCEAN_TERRAIN, ZONE_REFUSED};
 use crate::placement::diamond_distance;
 use crate::player::{Observation, Order, OrderResult, Player};
 use crate::rng::{GameRng, Lcg64};
@@ -764,10 +764,10 @@ impl AiV1 {
         }
         let to = self.pending_to.take();
         if let Some(unit) = self.pending_unit.take() {
-            if let (Some((x, y)), Some(OrderResult::Rejected(ZONE_REFUSED))) =
+            if let (Some((x, y)), Some(OrderResult::Rejected(ZONE_REFUSED | CLOSED_REFUSED))) =
                 (to, &obs.last_result)
             {
-                // A zone of control refused this one step and spent nothing:
+                // A zone of control or closed terrain refused this one step and spent nothing:
                 // the tile is out for this turn, the unit may take another.
                 self.visited.insert((unit, x, y));
                 self.wary = true;

@@ -300,6 +300,7 @@ impl WorldState {
             || foreign
             || self.city_at(x, y).is_some()
             || !self.adjacent((s.x, s.y), (x, y))
+            || self.terrain_closed && self.closed_to(rules, ship, (x, y))
         {
             return None;
         }

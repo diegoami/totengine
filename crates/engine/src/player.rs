@@ -1349,6 +1349,30 @@ impl WorldState {
     }
 
     /// Validate and apply one order of `civ` (decision 0003).
+    /// The tile beside it that an order has `civ`'s unit step onto, whatever comes of the step.
+    fn steps_onto(&self, civ: u8, order: Order) -> Option<(usize, (u16, u16))> {
+        let place = |city: usize| self.cities.get(city).map(|c| (c.x, c.y));
+        let (unit, to) = match order {
+            Order::Move { unit, to }
+            | Order::MoveSure { unit, to }
+            | Order::BribeUnit { unit, to, .. } => (unit, to),
+            Order::OccupyCity { unit, city }
+            | Order::OccupySure { unit, city }
+            | Order::EstablishRoute { unit, city, .. }
+            | Order::HelpWonder { unit, city, .. }
+            | Order::DiplomatMission { unit, city, .. }
+            | Order::StealSpecific { unit, city, .. }
+            | Order::SabotageSpecific { unit, city, .. }
+            | Order::InciteRevolt { unit, city, .. } => (unit, place(city)?),
+            _ => return None,
+        };
+        let u = self
+            .units
+            .get(unit)
+            .filter(|u| u.id != 0 && u.owner == civ)?;
+        (u.moves_left != 0 && self.adjacent((u.x, u.y), to)).then_some((unit, to))
+    }
+
     pub fn apply_order(
         &mut self,
         rules: &Rules,
@@ -1362,6 +1386,13 @@ impl WorldState {
         // The owner's turn-start order pass precedes its first order of the
         // round, so order-log replay repeats it at the same point.
         self.begin_civ_turn(rules, civ);
+        if self.terrain_closed {
+            if let Some((unit, to)) = self.steps_onto(civ, order) {
+                if self.refuse_closed(rules, unit, to) {
+                    return OrderResult::Rejected(crate::movement::CLOSED_REFUSED);
+                }
+            }
+        }
         match order {
             Order::UnitAi => self.run_unit_ai(rules, events, civ),
             Order::Fortify { unit } => match self.fortify_unit(rules, civ, unit) {
@@ -2212,6 +2243,13 @@ impl Game {
             && self.log.lines().skip(3).all(|line| line.starts_with("Q "))
     }
 
+    /// From here on units keep off terrain the rules close, everybody's. Older games let them on, so a session asks
+    /// for it, and the log says so.
+    pub(crate) fn close_terrain(&mut self, civ: u8) {
+        self.world.terrain_closed = true;
+        self.log_line(&format!("Q {} {civ} close-terrain", self.world.turn));
+    }
+
     /// The original runs a round's events on the turn a scenario begins on too, before the player's
     /// turn (`0x4744ed`, the restart word `0x5d4fa0`); a save that is resumed runs none. Older games
     /// began without them, so a session asks for it, and the log says so.
@@ -2450,6 +2488,10 @@ impl Game {
                     }),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
                     [_, civ, "opening-events"] => civ.parse().ok().map(|c| g.run_opening_events(c)),
+                    [_, civ, "close-terrain"] => civ.parse().ok().map(|c| {
+                        g.close_terrain(c);
+                        Ok(())
+                    }),
                     [_, civ, "wake-barbarians"] => civ.parse().ok().map(|c| g.wake_barbarians(c)),
                     [_, "0", "barbarian-turn"] => {
                         g.begin_barbarians();

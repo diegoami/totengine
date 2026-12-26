@@ -276,6 +276,9 @@ On wide windows the messages join as their own column:
   the less is left, the likelier it stays where it is with its turn over. A
   unit's first step of a turn always succeeds. A unit on **Go To** tries
   again next turn.
+- **Closed terrain:** some scenarios close a terrain, such as the mountains of Hannibal. Only aircraft, and unit types
+  the scenario exempts, may enter it: no step, attack, landing or conquest there. Paratroops may still be dropped on it, as
+  in the original. A game started before this rule plays on without it.
 - **Zones of control:** a land unit may not step from a square next to a
   rival's unit straight to another square next to one. The game says so in
   the original's words (from your `Game.txt`), and the unit keeps its moves.

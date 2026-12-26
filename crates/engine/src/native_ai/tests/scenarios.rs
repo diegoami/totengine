@@ -468,6 +468,16 @@ fn waits_in_the_scenarios() {
             let (rules, events) = (s.rules.clone(), s.events.clone());
             let mut session =
                 HumanSession::scenario(&s.path, &s.bytes, rules, events, human, policy, 5).unwrap();
+            // As the clients begin it.
+            if session.may_close_terrain() {
+                let request = Request {
+                    civ: human,
+                    revision: session.view().revision,
+                    id: session.next_request_id().unwrap(),
+                    command: Command::CloseTerrain,
+                };
+                session.submit(request).unwrap();
+            }
             let (mut all, mut longest, mut played) = (0., 0f64, 0);
             while played < turns && session.view().game_over.is_none() {
                 let clock = std::time::Instant::now();

@@ -48,8 +48,8 @@ impl CityNames {
             let (title, own) = own?;
             let extra = self.lists.get("EXTRA").map_or(&[][..], |(_, names)| names);
             // A counter that has run round stands on the title's own line.
-            let line = std::iter::once(title).chain(own).chain(extra);
-            if let Some(name) = line.skip(usize::from(*counter)).next() {
+            let mut line = std::iter::once(title).chain(own).chain(extra);
+            if let Some(name) = line.nth(usize::from(*counter)) {
                 return Some(name.chars().take(LONGEST).collect());
             }
             *counter = 0;

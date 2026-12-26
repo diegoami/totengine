@@ -738,6 +738,7 @@ pub(super) fn check_saved_human_production(
         return Err("the checked city stack focus differs from the native selection rule".into());
     }
     let checkpoint = session.checkpoint(identity);
+    // On the heap: a dozen sessions side by side would not fit a thread's 2 MiB of stack.
     let restore = |text: &str| {
         HumanSession::restore_with(
             rules.clone(),
@@ -745,6 +746,7 @@ pub(super) fn check_saved_human_production(
             text,
             Some((&files.bytes, events.clone())),
         )
+        .map(Box::new)
     };
     let replay = restore(&checkpoint)?;
     if replay.view() != after || replay.checkpoint(identity) != checkpoint || !verify_focus(&replay)
@@ -1101,7 +1103,7 @@ pub(super) fn check_saved_human_production(
 fn check_human_stack_orders(
     before: &HumanView,
     checkpoint: &str,
-    restore: &impl Fn(&str) -> Result<HumanSession, String>,
+    restore: &impl Fn(&str) -> Result<Box<HumanSession>, String>,
     slots: [(usize, usize); 2],
     cases: &Value,
     human: u8,

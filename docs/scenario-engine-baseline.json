@@ -34,7 +34,7 @@
     "crates/totui/src/resources/original/inspection.rs": "17f9627e7684b1fedecda35e20f8f005f2ad1a8c33afa7878eccb98b8a880471",
     "crates/totui/src/resources/original/inspection/event_tail.rs": "9b50480b2d39d410420b52632213f9bd99b20423dd73dd00a31f377e70f4da9f",
     "crates/totui/src/resources/original/inspection/evidence.rs": "a384fa0fa928efd0dbaccb16d90756373957b0bbb5556e24893af0b6365b6fd0",
-    "crates/totui/src/resources/original/inspection/staged_round.rs": "1b990c319f1a69fc6ec4263c235cc6b17926e8a49efec8ecdbd684b787379f75",
+    "crates/totui/src/resources/original/inspection/staged_round.rs": "f1ec650933bb7f9d778e2bb2086678732faec1e887306bf9df6289a21be97113",
     "crates/engine/src/human/diplomacy.rs": "cc07e42ffefec52529767056231db4df0792c81b4dfc2865e3671ebb34c074b1",
     "crates/totui/src/client/routes.rs": "b6b555671ca7c6a5ab21f2a7ea136e1ac1f64e2da9671906304a0aa5e3a5bbab",
     "crates/totui/src/client/chrome.rs": "203e718ab620cf21fc0878dd57c589f37b2c81c08e69a0557c57cd5c4ab067b9",

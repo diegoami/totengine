@@ -74,7 +74,7 @@ Who repeats what: a Settler without a site walks a railroad by the walk's own ch
 
 * **Stack garbage** (33 ordinary visits, transports and warships). The unit AI reads two locals, `-0x11c` (`0x512688`, `0x512705`) and `-0x16c` (`0x513f84`), that nothing of that run wrote. The original finds there what an earlier run or a deeper call left; the engine takes 0. Nothing to repair: the value depends on the whole call history.
 * **Byte `+0x0b`, who has noticed a unit** (51 live visits; 10 of the 2,000 staged). Standing policy of decision 0010: derived from sight now, while the original keeps it from its refreshes. Given the derived byte, the original makes our visit every time, so nothing else differs. A kept byte would be new state in every fingerprint; left as it is.
-* **A bribe** (`0x4a88c9`): a Diplomat's step onto units in the open. Not in the engine: #883. One of the 2,000 staged visits; none of the long games' now.
+* **A bribe** (`0x4a88c9`): a Diplomat's step onto units in the open. Not in the engine: #883. Two of the 2,000 staged visits; none of the long games' now.
 
 ## What was repaired
 

@@ -42,11 +42,11 @@ pub(super) fn staged_rules() -> Rules {
     let staged = [
         (
             RAIDER,
-            "0, 1., 0, 6a, 1d, 2h, 1f, 4, 0, 0, no, 000000000000000",
+            "0, 1., 0, 6a, 3d, 2h, 1f, 4, 0, 0, no, 000000000000000",
         ),
         (
             RIDER,
-            "0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 0, no, 000000000000001",
+            "0, 2., 0, 4a, 1d, 1h, 1f, 4, 0, 0, no, 000000000000001",
         ),
         (
             SOLID,
@@ -325,7 +325,13 @@ impl Stage<'_> {
                     self.w.memory_mut(slot).flags |= crate::native_ai::FORTIFY;
                 }
                 if mover == NUCLEAR {
-                    // On its way already, with friends out of the blast's reach.
+                    // On its way already, with friends out of the blast's reach, and seldom an SDI in its way.
+                    if self.chance(80) {
+                        let sdi = crate::nuclear::SDI_DEFENSE;
+                        for city in &mut self.w.cities {
+                            city.buildings[sdi / 8] &= !(1 << (sdi % 8));
+                        }
+                    }
                     self.send(slot, to);
                     self.tire(slot);
                     let around = self.near(&land, to, 2..=4);
@@ -354,9 +360,11 @@ impl Stage<'_> {
                 };
                 let at = self.near(&land, goal, 1..=5);
                 let at = self.pick(&at).filter(|&t| self.free(t))?;
-                let type_id = self.pick(&[ENVOY, RAIDER, RAIDER, RIDER, SOLID])?;
+                let type_id = self.pick(&[ENVOY, RAIDER, RIDER, RIDER, SOLID])?;
                 let slot = self.put(type_id, civ, at, NONE);
-                self.send(slot, goal);
+                if self.chance(85) {
+                    self.send(slot, goal);
+                }
                 if self.chance(80) {
                     self.tire(slot);
                 }
@@ -609,7 +617,7 @@ fn native_staged_visits() {
     }
     assert_eq!(vectors.next(), None, "unreplayed native visits");
     assert_eq!(visits + left_out + bribes, SEEDS as usize * PER_SEED);
-    assert!(left_out <= 40 && bribes == 1, "{left_out} {bribes}");
+    assert!(left_out <= 40 && bribes == 2, "{left_out} {bribes}");
 }
 
 /// Print one situation's way: `TOTENGINE_VISIT_PATHS=1 TOTENGINE_STAGED_KEY=1/549-9`.

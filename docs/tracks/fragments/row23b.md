@@ -190,7 +190,7 @@ No world state, log line, checkpoint or format changes; a replay reaches the sam
 
 **Not done:** a person whose unit a computer civ bribes is not told (`@DESERTED`); no policy that bribes plays against persons. Network games. The original keeps who has noticed the unit; the engine derives it.
 
-**Checkpoints.** Persons' games and `builtin-1` replay as they did: the bribe is a new command. Checkpoints of the unreleased `original-units-1` in which an envoy met a unit in the open do not (decision 0010: a policy id is frozen at release).
+**Checkpoints.** Persons' games and `builtin-1` replay as they did: the bribe is a new command. Checkpoints of the unreleased `original-units-1` in which an envoy met a unit in the open do not (decision 0010: a policy id is frozen at release). Such a checkpoint is refused, never played on differently: loading replays it and compares world, order log and transcript with the file (*static*, `human/checkpoint.rs`, `campaign.rs`). The message names the mismatch in technical words, not the changed policy.
 
 ## Registry texts
 
@@ -297,7 +297,7 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 - Scenario events answer to what a city completes and to a city's end, and can change a civ's reputation. A saved Midgard or Fantasy game in which such an event is due may no longer load.
 - Scenario events can give a city an improvement or a wonder, and open or close groups of advances. A saved Fantasy or Midgard game in which that is due may no longer load.
 - A Diplomat or Spy can bribe a unit that stands alone outside a city: step onto it, see the price, pay or not. A Spy may sabotage it instead in games where damage lasts (#883). Scenario events for a bribed unit now run.
-- Computer civs of the experimental `original-units-1` bribe units as the original's do (#883). Older checkpoints of this policy may no longer replay.
+- Computer civs of the experimental `original-units-1` bribe units as the original's do (#883). This changes how the policy plays: a checkpoint of this policy from an earlier build is refused when loaded if an envoy met a unit in the open in it.
 - Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 
 ## `Makefile` (`py_compile` list)

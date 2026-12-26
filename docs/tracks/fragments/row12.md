@@ -63,7 +63,7 @@ a civ dies. The civ creation inside the war stays the one of #566.
 
 ## Eight long games
 
-`original_ai_games`, `original-units-1`, seeds 1 to 8, round 520, before (`a120d7bd`) and after. Seeds 1, 3, 4, 6, 7 and 8 are byte for byte the same; 2 and 5 differ from
+`original_ai_games`, `original-units-1`, seeds 1 to 8, round 520, before (`a120d7b5`) and after. Seeds 1, 3, 4, 6, 7 and 8 are byte for byte the same; 2 and 5 differ from
 round 200 and 300 on, after a capital falls.
 
 | Sum | Before | After |

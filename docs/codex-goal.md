@@ -21,15 +21,15 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | --- | --- | --- | --- |
 | 1 | **E8: Diplomats and caravans in the game** (roles 6 and 7, [probe #848](https://github.com/diegoami/totengine/pull/848), [runtime #849](https://github.com/diegoami/totengine/pull/849)) | their native decisions run in generated games: routes, wonders helped, missions; `builtin-1` no longer moves them | done (`dd969526`) |
 | 2 | **E6: notes written outside the unit AI**, called at their places | the city work request and the notes after battles, captures and pillage reach the AI's notes in the game | done (`55feca2c`) |
-| 3 | **E4: Settlers in the game** | sites, founding, joining and terrain jobs are native in the game; one owner of standing work ([E4 driver](tracks/fragments/E4-driver.md)) | done (`9bacaec7`) |
+| 3 | **E4: Settlers in the game** | sites, founding, joining and terrain jobs are native in the game; one owner of standing work ([E4 driver](tracks/fragments/E4-driver.md)) | **reopened**, in progress (`claude/row3-city-sites`): cities fell from 550 to 168 because the site values the Settlers read are not the original's |
 | 4 | **E9: ships and ferrying** (`0x5125a8..0x515af3`) | ships carry units over water in generated games ([E9](tracks/fragments/E9.md)) | done (`e433c321`) |
 | 5 | **E10: aircraft and missiles** | fighters and missiles fly by the native rules in staged worlds, and the eight games' prerequisites are measured ([E10](tracks/fragments/E10.md)) | done (`40121b04`) |
-| 6 | **Governments and research** of the policy: the strategy pass's choice (counted, not done), `0x5f7372` from `0x4709d1`; the original's research choice | both are the original's; whatever stays `builtin-1`'s is named | todo |
+| 6 | **Governments and research** of the policy: the strategy pass's choice (counted, not done), `0x5f7372` from `0x4709d1`; the original's research choice | both are the original's; whatever stays `builtin-1`'s is named | in progress (`claude/row6-government-research`) |
 | 7 | **The visits cut off** at the 21st run: 58 in the eight games before production, 485 after | each kind of cause named; ours are fixed, the original's own are shown to be native | todo |
 | 8 | **The bar of decision 0010**: matched decisions, and 32 seeds at three difficulties ([0010](decisions/0010-unit-ai-wiring.md), the list before "Owner choices") | share of equal decisions and every class of difference are reported; no panic, no missing local; at most twice `builtin-1`'s time | todo |
 | 9 | **E11: scenario starts, and both clients offer the policy**, marked experimental, never preselected | a person can play against it in a new game and a scenario on desktop and in the browser; manual updated | todo |
 | 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | todo |
-| 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | todo |
+| 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | in progress (`claude/row11-setup-defects`) |
 | 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | todo |
 | 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | todo |
 | 14 | **The box "Continue moving unit?"** in both clients (`fragments/V.md`) | the person is asked, as in the original, instead of our automatic answer | todo |
@@ -68,7 +68,8 @@ cargo build --release -p engine --example original_ai_games
 seq 1 8 | xargs -P4 -I{} sh -c 'target/release/examples/original_ai_games "$CIVTOT_HOME/Original/Rules.txt" {} original-units-1 > /tmp/game-{}.txt'
 ```
 
-Being faithful comes before being strong: a native rule stays even if the numbers fall. But a collapse (civilizations dying out, cities or armies down by a third) has a cause; find it before the merge.
+Being faithful comes before being strong: a native rule stays even if the numbers fall. But a collapse (civilizations dying out, cities or armies down by a third) has a cause; find it before the merge. "The native Settlers found fewer cities" is a description, not a cause: check first that
+**every input the native code reads holds the original's value** in our generated worlds, tile bytes and map tables included.
 
 | Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) |
 | --- | --- | --- | --- |
@@ -99,6 +100,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 - 2026-12-26: row 4 done at `e433c321`. All eight 520-round games carried passengers under native orders, with 2,346 loaded water steps and 4,107 passenger water steps, no missing locals, and nine extra transport runs. The driver projects water connections from the surface coastline. Gate at `4309ee62` counted 1,126 Rust passes, 0 failures and 19 ignored, 186 Python passes, 27 goldens, 187 desktop passes, 23 browser paint cases and 25,000 seeded browser inputs. All 34 mutations and four CI checks passed.
 
 - 2026-12-26: row 5 done at `40121b04`. Staged worlds exercise fighter recovery, cruise missile attacks and nuclear launches. The generated driver leaves the scenario-only designated civ empty. All eight games stayed below the prerequisites for aircraft and matched the E9 gameplay counts through round 520. Gate at `9f194ae3` counted 1,130 Rust passes, 0 failures and 19 ignored, 186 Python passes, 27 goldens, 187 desktop passes, 23 browser paint cases and 25,000 seeded browser inputs. All 14 mutations and four CI checks passed.
+
+- 2026-12-26: Claude takes over as orchestrator. Rows 1 to 5 read and measured at `3e1fca0f`. Row 3 reopened: the original's Settlers choose sites by the tile's fertility nibble and site bits; `newgame.rs` fills the first with an estimate from food, and `founding.rs` never
+  writes either, while the original's founding claims the tiles and clears bit 8 around the city (`removal.rs` undoes it, `scenario/opponent_founding.rs` has measured cases). Rows 4 and 5 stand; their numbers are measured again after the repair.
 
 ## The prompt
 

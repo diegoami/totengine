@@ -23,7 +23,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 2 | **E6: notes written outside the unit AI**, called at their places | the city work request and the notes after battles, captures and pillage reach the AI's notes in the game | done (`55feca2c`) |
 | 3 | **E4: Settlers in the game** | sites, founding, joining and terrain jobs are native in the game; one owner of standing work ([E4 driver](tracks/fragments/E4-driver.md)) | done (`9bacaec7`) |
 | 4 | **E9: ships and ferrying** (`0x5125a8..0x515af3`) | ships carry units over water in generated games ([E9](tracks/fragments/E9.md)) | done (`e433c321`) |
-| 5 | **E10: aircraft and missiles** | they fly by the native rules, first in a scenario or test world that has them; say why the eight games build none | in progress (`codex/track-e10-aircraft`) |
+| 5 | **E10: aircraft and missiles** | fighters and missiles fly by the native rules in staged worlds, and the eight games' prerequisites are measured ([E10](tracks/fragments/E10.md)) | done (`40121b04`) |
 | 6 | **Governments and research** of the policy: the strategy pass's choice (counted, not done), `0x5f7372` from `0x4709d1`; the original's research choice | both are the original's; whatever stays `builtin-1`'s is named | todo |
 | 7 | **The visits cut off** at the 21st run: 58 in the eight games before production, 485 after | each kind of cause named; ours are fixed, the original's own are shown to be native | todo |
 | 8 | **The bar of decision 0010**: matched decisions, and 32 seeds at three difficulties ([0010](decisions/0010-unit-ai-wiring.md), the list before "Owner choices") | share of equal decisions and every class of difference are reported; no panic, no missing local; at most twice `builtin-1`'s time | todo |
@@ -97,6 +97,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 - 2026-12-26: row 3 done at `9bacaec7`. The eight 520-round games counted 228 native foundings, seven joins, and 2,957 completed jobs. The driver counts fertile land live and gives standing work to the native dispatcher. Cities fell from 550 to 168 as Settlers founded fewer cities. Civilizations increased from 30 to 33, with zero missing locals. Gate at `97c02963` had 1,122 Rust passes, 0 failures and 19 ignored, 186 Python passes, 27 goldens, 187 desktop passes, 23 browser paint cases and 25,000 seeded browser inputs. All four CI checks were green.
 
 - 2026-12-26: row 4 done at `e433c321`. All eight 520-round games carried passengers under native orders, with 2,346 loaded water steps and 4,107 passenger water steps, no missing locals, and nine extra transport runs. The driver projects water connections from the surface coastline. Gate at `4309ee62` counted 1,126 Rust passes, 0 failures and 19 ignored, 186 Python passes, 27 goldens, 187 desktop passes, 23 browser paint cases and 25,000 seeded browser inputs. All 34 mutations and four CI checks passed.
+
+- 2026-12-26: row 5 done at `40121b04`. Staged worlds exercise fighter recovery, cruise missile attacks and nuclear launches. The generated driver leaves the scenario-only designated civ empty. All eight games stayed below the prerequisites for aircraft and matched the E9 gameplay counts through round 520. Gate at `9f194ae3` counted 1,130 Rust passes, 0 failures and 19 ignored, 186 Python passes, 27 goldens, 187 desktop passes, 23 browser paint cases and 25,000 seeded browser inputs. All 14 mutations and four CI checks passed.
 
 ## The prompt
 

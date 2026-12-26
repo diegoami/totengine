@@ -1,0 +1,47 @@
+[
+ [
+  "ships",
+  "ships.unwrap_or(context.sea_units)",
+  "context.sea_units"
+ ],
+ [
+  "cost: at",
+  "if cost <= i32::from(self.research[c].progress) {",
+  "if cost < i32::from(self.research[c].progress) {"
+ ],
+ [
+  "free: flag",
+  "const FREE_ADVANCE: u16 = 0x20;",
+  "const FREE_ADVANCE: u16 = 0x10;"
+ ],
+ [
+  "free: kept",
+  "            self.ai_state.civ_flags[c] &= !FREE_ADVANCE;\n",
+  ""
+ ],
+ [
+  "free: Philosophy",
+  "const PHILOSOPHY: usize = 60;",
+  "const PHILOSOPHY: usize = 61;"
+ ],
+ [
+  "progress kept",
+  "(self.research[c].progress, self.research[c].target) = (0, -1);",
+  "self.research[c].target = -1;"
+ ],
+ [
+  "no target yet",
+  "        if self.research[c].target < 0 {\n            self.choose_native_research(rules, civ);\n        }\n",
+  ""
+ ],
+ [
+  "person's way",
+  "            human: false,\n            difficulty: self.difficulty,",
+  "            human: true,\n            difficulty: self.difficulty,"
+ ],
+ [
+  "gate",
+  "self.tech_group_flag(rules, civ, id) == 0,",
+  "self.tech_group_flag(rules, civ, id) != 2,"
+ ]
+]

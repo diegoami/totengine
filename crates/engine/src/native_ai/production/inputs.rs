@@ -291,9 +291,8 @@ impl Facts {
                 government: world.governments[civ],
                 gold: world.treasury[civ],
                 wonder_groups: ai.tables[civ].wonders,
-                // The native government preference score has no retained
-                // source. The existing strategy pass uses a zero row.
-                government_score: 0,
+                // `0x5f737c`: how the civ likes the Republic.
+                government_score: ai.passes[civ].liked[5],
                 reputation: world.ai_state.reputation[civ],
                 military_strength: ai.tables[civ].attack_defence,
                 knows_advance_73: civ != 0 && advance_knowers[73] & (1 << civ) != 0,

@@ -206,6 +206,16 @@ fn owner_of(city: &City) -> Result<u8, StateError> {
     Ok(owner)
 }
 
+/// `0x566c40`: half the sum of the offsets, x the short way round.
+fn halved_distance(world: &WorldState, a: (u16, u16), b: (u16, u16)) -> i32 {
+    let width = (2 * world.map.stored_w) as i32;
+    let mut dx = (i32::from(a.0) - i32::from(b.0)).abs();
+    if world.wraps() && width / 2 < dx {
+        dx = width - dx;
+    }
+    (dx + (i32::from(a.1) - i32::from(b.1)).abs()) >> 1
+}
+
 fn is_sheltered(world: &WorldState, home: &City, unit: &Unit) -> bool {
     if (unit.x, unit.y) == (home.x, home.y) {
         return true;
@@ -226,13 +236,6 @@ fn is_sheltered(world: &WorldState, home: &City, unit: &Unit) -> bool {
             city.city_id != 0
                 && city.map_id == 0
                 && city.owner == home.owner
-                && crate::placement::diamond_distance(
-                    (2 * world.map.stored_w) as i32,
-                    !world.wraps(),
-                    i32::from(unit.x),
-                    i32::from(unit.y),
-                    i32::from(city.x),
-                    i32::from(city.y),
-                ) <= 3
+                && halved_distance(world, (unit.x, unit.y), (city.x, city.y)) <= 3
         })
 }

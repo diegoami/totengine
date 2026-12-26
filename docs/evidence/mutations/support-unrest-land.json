@@ -1,0 +1,7 @@
+[
+ [
+  "ships given up",
+  "if distance <= 0 || !units[k].land {",
+  "if distance <= 0 {"
+ ]
+]

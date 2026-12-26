@@ -93,17 +93,23 @@ impl WorldState {
 
     /// Food, shields and trade of radius tile `k` of city `city_idx`.
     pub fn tile_yield(&self, rules: &Rules, city_idx: usize, k: usize) -> [i32; 3] {
+        self.tile_look(rules, city_idx, k).yields
+    }
+
+    /// [`WorldState::tile_yield`] with what `0x4c22a7` tallies on the way.
+    pub(crate) fn tile_look(&self, rules: &Rules, city_idx: usize, k: usize) -> TileLook {
+        let mut look = TileLook::default();
         let Some(city) = self.cities.get(city_idx) else {
-            return [0; 3];
+            return look;
         };
         let w2 = 2 * self.map.stored_w as i32;
         let x = (city.x as i32 + RADIUS_DX[k]).rem_euclid(w2.max(1));
         let y = city.y as i32 + RADIUS_DY[k];
         if y < 0 || y >= self.map.stored_h as i32 {
-            return [0; 3];
+            return look;
         }
         let Some(i) = self.map.stored_index(x as u16, y as u16) else {
-            return [0; 3];
+            return look;
         };
         let terrain = self.map.terrain[i];
         let byte0 = terrain
@@ -118,8 +124,7 @@ impl WorldState {
         let celebrating = city.flags & 2 != 0;
         let irr = rules.irrigation_bonus(t).unwrap_or(0);
         let mine = rules.mine_bonus(t).unwrap_or(0);
-        let mut out = [0; 3];
-        for (kind, o) in out.iter_mut().enumerate() {
+        for kind in 0..3 {
             let mut v = rules.terrain_yield(row, kind).unwrap_or(0);
             if terrain == OCEAN_TERRAIN {
                 v += match kind {
@@ -163,9 +168,11 @@ impl WorldState {
             {
                 v += v / 2;
             }
+            look.rich[kind] = v > 2;
             if v > 2 && !celebrating && gov <= 1 {
                 v -= 1;
             }
+            look.trades |= v != 0 && kind == TRADE;
             if v != 0 && kind == TRADE && gov >= if celebrating { 2 } else { 5 } {
                 v += 1;
             }
@@ -175,9 +182,9 @@ impl WorldState {
             if f & 0x82 == 0x80 {
                 v = (v + 1) >> 1;
             }
-            *o = v.max(0);
+            look.yields[kind] = v.max(0);
         }
-        out
+        look
     }
 
     /// Sum of [`WorldState::tile_yield`] over the city's worked tiles.
@@ -188,6 +195,16 @@ impl WorldState {
             .map(|k| self.tile_yield(rules, city_idx, k))
             .fold([0; 3], |a, y| [a[0] + y[0], a[1] + y[1], a[2] + y[2]])
     }
+}
+
+/// One look of `0x4c22a7` at a tile.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct TileLook {
+    pub yields: [i32; 3],
+    /// Food, shields, trade: above 2 before a despotism's loss.
+    pub rich: [bool; 3],
+    /// Trade after that loss and before a republic's arrow.
+    pub trades: bool,
 }
 
 /// A city's output after the city-totals stage (`0x4c45ff`), as far as

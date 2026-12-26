@@ -1,0 +1,12 @@
+[
+ [
+  "rich before the loss",
+  "look.rich[kind] = v > 2;",
+  "look.rich[kind] = v > 3;"
+ ],
+ [
+  "trades",
+  "look.trades |= v != 0 && kind == TRADE;",
+  "look.trades |= kind == TRADE;"
+ ]
+]

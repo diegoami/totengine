@@ -92,6 +92,7 @@ impl WorldState {
                 .cities
                 .begin_civ_round(civ)
                 .expect("civilization slot");
+            ai.begin_civ_pass(civ);
         }
     }
 

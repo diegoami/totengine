@@ -81,7 +81,7 @@ pub(super) fn staged_rules() -> Rules {
         ),
         (
             PLANE,
-            "1, 8., 1, 8a, 3d, 2h, 2f, 6, 0, 3, no, 000000000010001",
+            "1, 8., 1, 2a, 3d, 1h, 1f, 6, 0, 3, no, 000000000010001",
         ),
         (
             MISSILE,
@@ -310,6 +310,9 @@ impl Stage<'_> {
                 }
                 if self.chance(40) {
                     self.tire(slot);
+                }
+                if self.chance(25) {
+                    self.w.memory_mut(slot).flags |= crate::native_ai::FORTIFY;
                 }
                 Some(slot)
             }

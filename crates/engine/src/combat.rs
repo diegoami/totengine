@@ -654,9 +654,10 @@ impl crate::WorldState {
                 u.id != 0 && (u.x, u.y) == (x, y) && u.owner != att.owner
             })
             .collect();
-        tile.sort_by_key(|&i| self.units[i].stack_pos); // stable: index order within a position
-                                                        // Land units alone at sea are all skipped; the routine then answers the head it was asked about
-                                                        // (`0x53fa43`).
+        // Stable: index order within a position.
+        tile.sort_by_key(|&i| self.units[i].stack_pos);
+        // Land units alone at sea are all skipped; the routine then answers the head it was asked about
+        // (`0x53fa43`).
         let mut pick = tile.first().copied();
         for i in tile {
             let u = &self.units[i];
@@ -1516,6 +1517,36 @@ mod tests {
                 "world adapter {line}"
             );
         }
+    }
+
+    /// Land units that lost their ship at sea: the head of the stack defends (`0x53fa43`; the staged visits of
+    /// kind 9, `native_staged_visits`, have the original's battles). A ship among them defends instead.
+    #[test]
+    fn land_units_alone_at_sea_are_defended_by_the_head() {
+        let rules = tot_kit::parse_rules(concat!(
+            "@UNITS\nFoot,nil,0,1.,0,1a,1d,1h,1f,1,0,0,nil,000000000000000\n",
+            "Ship,nil,2,1.,0,1a,1d,1h,1f,1,0,2,nil,000000000000000\n",
+            "@TERRAIN\nDesert,1,2,0,1,0\n"
+        ));
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.cities.clear();
+        let template = w.units[0].clone();
+        w.units = vec![template; 4];
+        for (k, u) in w.units.iter_mut().enumerate() {
+            (u.id, u.type_id, u.owner, u.x, u.y) = (k as u32 + 1, 0, 2, 2, 0);
+            (u.orders, u.damage, u.veteran, u.stack_pos) = (255, 0, false, [0, 3, 1, 2][k]);
+        }
+        (w.units[0].owner, w.units[0].x, w.units[0].type_id) = (1, 4, 1);
+        let tile = w.map.stored_index(2, 0).unwrap();
+        w.map.terrain[tile] = crate::movement::OCEAN_TERRAIN;
+        assert_eq!(w.select_defender(&rules, &w.units[0], 2, 0), Some(2));
+        w.units[1].type_id = 1;
+        assert_eq!(w.select_defender(&rules, &w.units[0], 2, 0), Some(1));
+        // On land each of them defends: the last of the equals.
+        w.map.terrain[tile] = 0;
+        w.units[1].type_id = 0;
+        assert_eq!(w.select_defender(&rules, &w.units[0], 2, 0), Some(1));
+        assert_eq!(w.select_defender(&rules, &w.units[0], 6, 0), None);
     }
 
     /// The oracle setting: WRE (owns wonder 6, Hadrianus' Wall) attacks

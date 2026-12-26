@@ -150,6 +150,10 @@ impl WorldState {
         let count = self.unit_count();
         let result = self.apply_order(rules, events.as_deref_mut(), civ, order);
         let fought = matches!(result, OrderResult::Attacked { .. });
+        if fought && self.units[unit].id == id {
+            // Before the battle (`0x54e3a5`), so whatever comes of it.
+            self.memory_mut(unit).flags &= !FORTIFY;
+        }
         self.tally(|t| match result {
             OrderResult::Attacked { .. } => t.attacks += 1,
             OrderResult::Occupied { .. } => t.captures += 1,

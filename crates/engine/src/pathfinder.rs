@@ -857,6 +857,42 @@ pub(crate) mod tests {
         );
     }
 
+    /// A ship searches the open sea unless the rules close it (`0x57073a`). The probe's rules did; no installed
+    /// rules do, and the original's ships sail then (`native_staged_visits`, kinds 0, 1 and 7).
+    #[test]
+    fn a_ship_finds_its_way_over_the_sea_unless_the_rules_close_it() {
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let tiles = "0a0001f".repeat(200);
+        let w = world(
+            &base,
+            &["0,0", "0,0", "-", "-", "2,22,1,6,8", tiles.as_str()],
+        );
+        let line = |closed: &str| {
+            let mut text = String::from("@COSMIC\n3 ; Road movement multiplier\n\n@UNITS\n");
+            text += &"Ship,nil,2,5,0,1a,1d,1h,1f,1,0,2,nil,000000000000000\n".repeat(50);
+            text += "\n@TERRAIN\n";
+            text += &"T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,no\n".repeat(10);
+            text += &format!("T,1,1,0,0,0,no,0,0,0,no,0,0,0,no,{closed}\n");
+            let route = Route {
+                type_id: 22,
+                civ: Some(1),
+                from: (6, 8),
+                to: (6, 2),
+                budget: 60,
+                by_steps: false,
+                roads_only: false,
+            };
+            w.route_search(
+                &tot_kit::parse_rules(&text),
+                &mut PathCache::default(),
+                &route,
+            )
+            .direction
+        };
+        assert_eq!(line("yes"), -1);
+        assert_ne!(line("no"), -1);
+    }
+
     /// The reinforcement asks the search with twice the movement left and one
     /// cost map for the whole pass: a unit that could not reach the tile alone
     /// is sent when an earlier unit's flood already reached it, and a unit

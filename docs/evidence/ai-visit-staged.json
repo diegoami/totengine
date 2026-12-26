@@ -4,7 +4,7 @@
   "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
   "declaration": "Have the original's computer unit loop make 2,000 staged visits, for the Rust replay `native_staged_visits`. The Rust test stages authored situations on small generated worlds under the fixture's rules: ships under way, attacks on stacks and on a city's last defenders with friends and paratroopers near by, Diplomats and strong attackers short of a rival, transports that arrive or are refused, ground units of every role before an empty city, land units alone at sea, own stacks in the way, and units as they stand. The unpatched 0x51b414 makes each visit, as in tools/ai_visit_live_check.py. A second part runs the original's founding 0x432810 on tiles with every improvement byte but a map transporter's. Byte +0x0b, who has noticed a unit, is derived by the driver and kept by the original. Each visit is made twice, with the derived byte and with the kept one; the line holds the first and says when the second was another. A line holds the key, the unit's record after each dispatcher run, how the visit ended (`cut` at the 21st run, or the call at which the comparison stops) and a hash (FNV-1a, 64 bits) of what it left elsewhere.",
   "visits": 2000,
-  "runs": 5455,
+  "runs": 5349,
   "by_kind": {
     "0": 174,
     "1": 153,
@@ -20,21 +20,21 @@
     "11": 171
   },
   "ends": {
-    "-": 1807,
+    "-": 1808,
     "bribe": 3,
     "capture": 96,
-    "cut": 16,
+    "cut": 15,
     "drop": 9,
     "hut": 7,
     "mission": 42,
     "route": 20
   },
   "read_stack_garbage": 9,
-  "changed_by_the_kept_noticed_byte": 27,
+  "changed_by_the_kept_noticed_byte": 19,
   "founding": {
     "routine": "0x432810",
     "contexts": 768,
     "tile_byte_after": "(before & 0xbf) | 2"
   },
-  "vectors_sha256": "ab0becf2788ed768ad253ffe956ffa2483af7e7798b94cde787e55a85387262c"
+  "vectors_sha256": "798674658434340c98a2aaf59c39f5a0b71cf13470bbbed6afb71d8173caa81d"
 }

@@ -1,0 +1,17 @@
+[
+ [
+  "nobody defends land units at sea",
+  "let mut pick = tile.first().copied();",
+  "let mut pick = None;"
+ ],
+ [
+  "the last of the stack defends",
+  "let mut pick = tile.first().copied();",
+  "let mut pick = tile.last().copied();"
+ ],
+ [
+  "the head by index",
+  "        tile.sort_by_key(|&i| self.units[i].stack_pos);\n        // Land units alone",
+  "        // Land units alone"
+ ]
+]

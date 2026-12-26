@@ -1,0 +1,12 @@
+[
+ [
+  "the ocean is always closed",
+  "self.closed >> (self.w.map.terrain[i] & 0x0F) & 1 == 0",
+  "self.w.map.terrain[i] != 10"
+ ],
+ [
+  "nothing is closed",
+  "self.closed >> (self.w.map.terrain[i] & 0x0F) & 1 == 0",
+  "self.closed < 0xFFFF"
+ ]
+]

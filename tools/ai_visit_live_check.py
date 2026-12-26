@@ -49,6 +49,8 @@ CIV_ENDS = 0x48BB52
 # Byte +0x0b of a unit is the civs that have noticed it. The original keeps it from its refreshes; the driver derives it
 # (decision 0010): the civs with a unit on the tile or beside it, or with the tile in a city's radius. `held` gives the
 # original the derived byte whenever its unit AI or its move routine starts, which shows what that policy changes.
+KEPT = "the original's own noticed byte"
+TYPES = 0x5F4704
 NOTICED, MOVE = sea.UNITS + 11, 0x54C69B
 BESIDE = ((0, 0), (1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
 RADIUS = [(x, y) for y in range(-3, 4) for x in range(-3, 4) if (x + y) % 2 == 0 and abs(x) + abs(y) < 6]
@@ -259,9 +261,48 @@ def regions_of(job):
 def native(job):
     binary, path, regions, part, parts, only = job
     original = Original(binary, regions)
+    engine = Path(f"{path}.engine").read_text().splitlines()
     accept = (lambda n: n == only) if only is not None else (lambda n: n % parts == part)
-    return [(path, n, key, *original.visit(world, key, civ, slot), ",".join(sorted(original.stale)))
-            for n, world, key, civ, slot in contexts(path, accept)]
+    rows = []
+    for n, world, key, civ, slot in contexts(path, accept):
+        _, begin, ours, left = engine[n].split("|")
+        ours = ours.split("/")
+        before, runs, end = original.visit(world, key, civ, slot)
+        assert before == begin, (path, n, before, begin)
+        agree, differs = judge(runs, end, ours, left)
+        stale = ",".join(sorted(original.stale))
+        cause = f"after a read of stack garbage ({stale})" if stale else None
+        if differs and not stale:
+            _, *held = original.visit(world, key, civ, slot, True)
+            cause = KEPT if judge(*held, ours, left)[1] is None else None
+        domain = original.r(TYPES + 40 * original.r(sea.UNITS + 40 * slot + 8, "<B") + 5, "<B")
+        rows.append((path, n, key, before, runs, end, agree, differs, cause, domain))
+    return rows
+
+
+def judge(theirs, end, ours, left):
+    end, _, rest = end.partition("|")
+    agree, differs = compare(theirs, end, ours)
+    if differs is None and rest:
+        beside = elsewhere(rest, left)
+        if beside:
+            return agree - 1, (len(ours) - 1, "elsewhere: " + ", ".join(b[0] for b in beside), str(beside), "")
+    return agree, differs
+
+
+def repeats(before, runs):
+    """What the unit does over and over in the last ten runs before it is cut off: where it is, whether it has goals,
+    whether it is refused, and its last mission byte."""
+    split = [r.split(" ")[0].split(",") for r in [before, *runs] if not r.startswith("gone")][-11:]
+    places = [r[0] + "," + r[1] for r in split]
+    goals = [r[10] + "," + r[11] for r in split[1:] if r[9] in ("11", "12", "27")]
+    tiles = len(set(places))
+    where = "stays on its tile" if tiles == 1 else "goes to and fro" if tiles <= 4 else "walks on"
+    count = len(set(goals))
+    goal = "no go-to" if not count else "one goal" if count == 1 else "changing goals"
+    waits = sum(int(b[8]) > int(a[8]) for a, b in zip(split, split[1:]))
+    mission = int(split[-1][6])
+    return f"{where}, {goal}, {'refused' if waits else 'not refused'}, mission {chr(mission) if 32 < mission < 127 else '-'}"
 
 
 def elsewhere(theirs, ours):
@@ -328,19 +369,19 @@ def main():
         if a.only:
             seed, n = a.only.split(":")
             path = f"{image}.{seed}"
-            _, _, key, before, runs, end, stale = native((binary, path, regions_of((binary, path)), 0, 1, int(n)))[0]
+            _, _, key, before, runs, end, _, _, cause, _ = native((binary, path, regions_of((binary, path)), 0, 1, int(n)))[0]
             head, begin, trace, _ = ours[path][int(n)].split("|")
             print(key, head, "\n start ", before, "\n engine", begin)
             trace = trace.split("/")
             for k in range(max(len(runs), len(trace))):
                 print(k, "native", runs[k] if k < len(runs) else end, "\n  engine", trace[k] if k < len(trace) else "-")
-            print("end:", end.split("|")[0], stale)
+            print("end:", end.split("|")[0], cause)
             return
         parts = os.cpu_count() or 1
         with ProcessPoolExecutor(parts) as pool:
             maps = dict(zip(ours, pool.map(regions_of, [(binary, path) for path in ours])))
             jobs = [(binary, path, maps[path], i, parts, None) for path in ours for i in range(parts)]
-            rows = sorted(r for part in pool.map(native, jobs) for r in part)
+            rows = sorted((r for part in pool.map(native, jobs) for r in part), key=lambda r: r[:2])
     report = summary(rows, ours, a.list)
     text = json.dumps(report, indent=2) + "\n"
     print(json.dumps({k: v for k, v in report.items() if k != "declaration"}, indent=1))
@@ -353,33 +394,27 @@ def main():
 
 def summary(rows, ours, listing):
     assert len(rows) == sum(map(len, ours.values()))
-    visits, runs = defaultdict(Counter), defaultdict(Counter)
-    causes, native_cuts = Counter(), Counter()
+    visits, runs, classes = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter)
+    causes = Counter()
     out = open(listing, "w") if listing else None
-    for path, n, key, before, trace, end, stale in rows:
-        head, begin, mine, left = ours[path][n].split("|")
-        end, _, rest = end.partition("|")
+    for path, n, key, before, trace, end, agree, differs, cause, domain in rows:
+        head, begin, mine, _ = ours[path][n].split("|")
+        end, mine = end.partition("|")[0], mine.split("/")
         kind, role, typ = head.split()
         name = f"{kind} {ROLES[int(role)]}"
-        assert before == begin, (path, n, before, begin)
-        mine = mine.split("/")
-        agree, differs = compare(trace, end, mine)
-        if differs is None and rest:
-            beside = elsewhere(rest, left)
-            if beside:
-                agree -= 1
-                differs = len(mine) - 1, "elsewhere: " + ", ".join(b[0] for b in beside), str(beside), ""
-        if differs and stale:
-            differs = differs[0], f"after a read of stack garbage ({stale}): {differs[1]}", *differs[2:]
-        visits[name]["equal" if differs is None else "different"] += 1
+        verdict = "equal" if differs is None else "equal but for the kept noticed byte" if cause == KEPT else "different"
+        visits[name][verdict] += 1
         runs[name]["equal"] += agree
-        if kind == "cut" and end == "cut":
-            native_cuts[name] += 1
+        why = cause and differs and f"{cause}: {differs[1]}" or differs and differs[1]
+        if kind == "cut":
+            again = "cut off by the original too" if end == "cut" else f"the original's visit ends: {end or 'by itself'}"
+            classes[f"{ROLES[int(role)][2:] if role != '8' else 'aircraft'}, {('land', 'air', 'sea')[domain]}: "
+                    f"{repeats(begin, mine)}"][f"{verdict}; {again}"] += 1
         if differs:
             runs[name]["different"] += 1
-            causes[f"{name}: {differs[1]}"] += 1
+            causes[f"{name}: {why}"] += 1
             if out:
-                print(path.rsplit(".", 1)[1], n, key, head, differs[0], differs[1], "\n   before", mine[differs[0] - 1]
+                print(path.rsplit(".", 1)[1], n, key, head, differs[0], why, "\n   before", mine[differs[0] - 1]
                       if differs[0] else begin, "\n   native", differs[2], "\n   engine", differs[3], file=out)
         elif kind == "cut":
             assert end == "cut" or end, (path, n, end)
@@ -387,7 +422,7 @@ def summary(rows, ours, listing):
             "declaration": " ".join(__doc__.split()), "visits": len(rows),
             "visits_by_role": {k: dict(v) for k, v in sorted(visits.items())},
             "runs_by_role": {k: dict(v) for k, v in sorted(runs.items())},
-            "cut_off_by_the_original_too": dict(sorted(native_cuts.items())),
+            "cut_off_visits": {k: dict(v) for k, v in sorted(classes.items(), key=lambda c: (-sum(c[1].values()), c[0]))},
             "first_differences": dict(causes.most_common())}
 
 

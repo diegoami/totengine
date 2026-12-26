@@ -556,6 +556,32 @@ mod tests {
     }
 }
 
+/// Who may walk into an empty city.
+#[cfg(test)]
+mod entry_tests {
+    use super::no_schism_tests::world;
+
+    /// `0x54d656` asks for an attack strength only where units stand; the staged visits of kind 8
+    /// (`native_staged_visits`) have the original's Settlers, defenders, envoys and caravans before a city.
+    #[test]
+    fn any_ground_unit_takes_an_empty_city() {
+        // Settlers, a Diplomat and a caravan, none of them with an attack.
+        let row = "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000";
+        let text = include_str!("../tests/fixtures/campaign-rules.txt");
+        assert!(text.contains(row));
+        for role in [5, 6, 7, 1] {
+            let unarmed =
+                format!("Unit 3, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 2, 0, {role}, no, 000000000000010");
+            let rules = tot_kit::parse_rules(&text.replace(row, &unarmed));
+            assert_eq!(rules.unit_attack(3), Some(0));
+            let mut w = world(0, false);
+            w.units[0].type_id = 3;
+            assert!(w.occupy_city(&rules, None, 0, 0).is_ok(), "{role}");
+            assert_eq!(w.cities[0].owner, 1);
+        }
+    }
+}
+
 /// NOSCHISM at the engine's own captures (#799): every way in, and what the events see and leave.
 #[cfg(test)]
 pub(crate) mod no_schism_tests {

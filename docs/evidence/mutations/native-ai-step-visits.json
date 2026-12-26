@@ -1,0 +1,212 @@
+[
+ [
+  "a refused try leaves no mark",
+  "self.units[unit].moved |= to.is_some();",
+  ""
+ ],
+ [
+  "a refusal does not stamp the transport",
+  "        self.stamp_transport(rules, unit);\n        let memory = self.memory_mut(unit);\n        memory.wait += 1;",
+  "        let _ = rules;\n        let memory = self.memory_mut(unit);\n        memory.wait += 1;"
+ ],
+ [
+  "an arrival does not stamp the transport",
+  "            self.units[unit].moves_left = 0;\n            self.stamp_transport(rules, unit);",
+  "            self.units[unit].moves_left = 0;"
+ ],
+ [
+  "the stamp has four bits",
+  "self.turn as u8 & 7",
+  "self.turn as u8 & 15"
+ ],
+ [
+  "every ship is stamped",
+  "== Some(ROLE_TRANSPORT) {\n            self.units",
+  ".is_some() {\n            self.units"
+ ],
+ [
+  "a won attack looks about not at all",
+  "                self.look_about(rules, unit, civ, fought);\n                let memory",
+  "                let memory"
+ ],
+ [
+  "a won attack wakes nobody",
+  "            self.wake_orders_after_move(rules, unit);\n",
+  ""
+ ],
+ [
+  "a won attack writes no direction",
+  "                memory.flags &= !FORTIFY;\n                memory.step = direction;",
+  "                memory.flags &= !FORTIFY;\n                memory.step = if fought { memory.step } else { direction };"
+ ],
+ [
+  "nobody sees two squares",
+  "flags(t).unwrap_or(0) & TWO_SQUARES != 0",
+  "flags(t).unwrap_or(0) & TWO_SQUARES > 1"
+ ],
+ [
+  "everybody sees two squares",
+  "flags(t).unwrap_or(0) & TWO_SQUARES != 0",
+  "flags(t).is_some()"
+ ],
+ [
+  "an aircraft sees two squares of land alone",
+  "(domain == Some(1) || ocean",
+  "(ocean"
+ ],
+ [
+  "a ship sees two squares of land",
+  "ocean == (domain == Some(2))",
+  "ocean != (domain == Some(2))"
+ ],
+ [
+  "a crashed aircraft saw nothing",
+  "            self.see_from(rules, type_id, civ, if after_attack { at } else { to });",
+  "            let _ = (after_attack, at);"
+ ],
+ [
+  "it saw where it did not go",
+  "if after_attack { at } else { to }",
+  "to"
+ ],
+ [
+  "nobody is called up",
+  "        if called {\n            self.call_up",
+  "        if called && civ > 7 {\n            self.call_up"
+ ],
+ [
+  "a battle in the open calls too",
+  "        let called = city\n            && match",
+  "        let called = (city || fought)\n            && match"
+ ],
+ [
+  "the call waits for no empty tile",
+  "!self.units.iter().any(|u| u.id != 0 && (u.x, u.y) == to)\n                        &&",
+  "true &&"
+ ],
+ [
+  "a missile calls nobody",
+  "OrderResult::MissileStrike { intercepted: false } => rival.is_some(),",
+  ""
+ ],
+ [
+  "the call is a step",
+  "            _ if called => {\n                self.tally(|t| t.call_ups += 1);\n                self.turned_back(rules, unit);",
+  "            _ if called => {\n                self.tally(|t| t.call_ups += 1);\n                self.memory_mut(unit).step = direction;"
+ ],
+ [
+  "the called keep their mission",
+  "self.memory_mut(unit).mission = MISSION;",
+  "self.memory_mut(unit).mission |= 0;"
+ ],
+ [
+  "the called are not ordered",
+  "self.order_reinforcements(&units, to);",
+  ""
+ ],
+ [
+  "a paratrooper is not called",
+  "                let done = self.paradrop_called(rules, events, civ, unit, to, true);",
+  "                let _ = (events, civ, unit);\n                let done = OrderResult::Rejected(\"\");"
+ ],
+ [
+  "the fortified are not known",
+  "let flagged = |unit: usize| w.memory_of(unit).flags & FORTIFY != 0;",
+  "let flagged = |_: usize| false;"
+ ],
+ [
+  "the turn aloft is not counted",
+  "*work = work.wrapping_add(1);",
+  "*work = work.wrapping_add(0);"
+ ],
+ [
+  "one turn more aloft",
+  "range <= u32::from(*work)",
+  "range < u32::from(*work)"
+ ],
+ [
+  "the count of units is not looked at",
+  "let counted = self.unit_count() != count;",
+  "let counted = self.unit_count() > count + 9;"
+ ],
+ [
+  "nobody is cautious",
+  "let cautious = u.orders == GOTO",
+  "let cautious = u.orders == GOTO + 100"
+ ],
+ [
+  "cautious without a go-to",
+  "let cautious = u.orders == GOTO\n            &&",
+  "let cautious ="
+ ],
+ [
+  "cautious before it has moved",
+  "GOTO\n            && spent != 0\n",
+  "GOTO\n"
+ ],
+ [
+  "a Diplomat is not cautious",
+  "(role == Some(ROLE_DIPLOMAT)\n                || role == Some(0) &&",
+  "(role == Some(0) &&"
+ ],
+ [
+  "twice its defence is enough",
+  "< byte(rules.unit_attack(t))",
+  "<= byte(rules.unit_attack(t))"
+ ],
+ [
+  "a defender is cautious",
+  "|| role == Some(0) && 2",
+  "|| 2"
+ ],
+ [
+  "a Diplomat waits with a third left",
+  "left <= u32::from(role != Some(ROLE_DIPLOMAT))",
+  "left <= 1"
+ ],
+ [
+  "an attacker waits with nothing left only",
+  "left <= u32::from(role != Some(ROLE_DIPLOMAT))",
+  "left < 1"
+ ],
+ [
+  "a whole turn of a step makes it wait",
+  "u32::from(whole) > step.cost_thirds",
+  "u32::from(whole) >= step.cost_thirds"
+ ],
+ [
+  "the goal next door is no reason",
+  "self.half_distance(tile(to), goal) == 1",
+  "self.half_distance(tile(to), goal) == 99"
+ ],
+ [
+  "a rival near by is no reason",
+  "(near(to) || noticed) && !near(at)",
+  "noticed && !near(at)"
+ ],
+ [
+  "a rival near the start is no matter",
+  "(near(to) || noticed) && !near(at)",
+  "near(to) || noticed"
+ ],
+ [
+  "the waiting unit loses its movement",
+  "if waits { left } else { 0 }",
+  "0"
+ ],
+ [
+  "the copy enters the village",
+  "tried.map.huts_enabled = false;",
+  ""
+ ],
+ [
+  "every search is the first",
+  "            std::mem::take(&mut ai.paths),\n",
+  "            crate::pathfinder::PathCache::default(),\n"
+ ],
+ [
+  "a called-up attack keeps the fortify mark",
+  "        if fought && self.units[unit].id == id {",
+  "        if fought && self.units[unit].id == id && civ > 7 {"
+ ]
+]

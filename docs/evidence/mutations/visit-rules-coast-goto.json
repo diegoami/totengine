@@ -1,0 +1,12 @@
+[
+ [
+  "the ocean is always closed",
+  "if closed >> t & 1 != 0 { -2 } else { -1 }",
+  "if closed >> t & 1 != 0 || t == 10 { -2 } else { -1 }"
+ ],
+ [
+  "nothing is closed",
+  "if closed >> t & 1 != 0 { -2 } else { -1 }",
+  "if closed >> t & 1 != 0 && t > 99 { -2 } else { -1 }"
+ ]
+]

@@ -421,6 +421,8 @@ Pikemen, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 1, Feu, 000000000000000\n\
         assert!(far_ok, "the fixture tile (6,0) is clear of cities");
         w.units.push(u);
         let s = w.units.len() - 1;
+        let site = w.map.stored_index(6, 0).unwrap();
+        w.map.improvements[site] = 0x40 | 0x10;
         {
             let c = w.found_city(&rules, s).unwrap();
             assert_eq!(w.units[s].id, 0, "settler consumed");
@@ -428,7 +430,12 @@ Pikemen, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 1, Feu, 000000000000000\n\
             assert_eq!((city.size, city.owner, city.building), (1, 3, 3));
             assert!(city.has_building(PALACE), "first city gets the Palace");
             let i = w.map.stored_index(6, 0).unwrap();
-            assert!(w.map.improvements[i] & 0x02 != 0);
+            // The original on every byte: `(before & 0xbf) | 2` (tools/ai_visit_staged_check.py).
+            assert_eq!(
+                w.map.improvements[i] & 0x52,
+                0x12,
+                "a fortress goes, a road stays"
+            );
             assert_eq!(
                 city.flags & CITY_REFRESH,
                 0,

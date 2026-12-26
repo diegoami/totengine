@@ -431,5 +431,5 @@ fn settler_whole_join_replay() {
         assert_eq!(calls, native_calls, "{key}");
         replayed += 1;
     }
-    assert_eq!(replayed, 353);
+    assert_eq!(replayed, 957);
 }

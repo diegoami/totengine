@@ -50,7 +50,7 @@ The setters `0x57131f` and `0x5716d5` have three more callers, none of which thi
 
 ## Eight generated games
 
-**Engine run.** `original_ai_games`, Original Rules, seeds 1 to 8, 520 rounds. Before: `a120d7b8`.
+**Engine run.** `original_ai_games`, Original Rules, seeds 1 to 8, 520 rounds. Before: `a120d7b5`.
 
 | Sum of seeds 1 to 8 | Before | Site values alone | This row, on `main` with rows 11 and 12 |
 | --- | ---: | ---: | ---: |
@@ -98,7 +98,7 @@ The visits cut off at the 21st run rose from 320 to 1002, with a third more visi
 ## What changes for whom
 
 - **Everybody's new games.** Start positions read the fertility (`placement.rs`), so the same seed starts elsewhere; the random streams are untouched. `builtin-1` and `ai-v1` read the leader for their research. Huts: a tile a citizen works belongs to its city, and a village there is gone, as in the original.
-- **Older saves of generated games are refused.** They hold the setup and the orders, and the world they rebuild has another fingerprint. Of nine test saves written by `a120d7b8` (four games each of `builtin-1` and `original-units-1`, one of `ai-v1`, 40 rounds) **all nine are refused**, with "checkpoint Rules, setup or initial state differ"; the build that wrote them still loads them. Saves of scenarios are not affected. No format or version changed.
+- **Older saves of generated games are refused.** They hold the setup and the orders, and the world they rebuild has another fingerprint. Of nine test saves written by `a120d7b5` (four games each of `builtin-1` and `original-units-1`, one of `ai-v1`, 40 rounds) **all nine are refused**, with "checkpoint Rules, setup or initial state differ"; the build that wrote them still loads them. Saves of scenarios are not affected. No format or version changed.
 - **Staged scenario rounds: the same results.** They keep a city pass without the claims on worked tiles, as they do without pollution. Their recorded foundings (`scenario/opponent_founding.rs`) are now a check: the engine's own founding writes the world, the measured lists the saved record,
   and the round is refused unless both maps agree tile for tile.
 
@@ -108,9 +108,10 @@ The visits cut off at the 21st run rose from 320 to 1002, with a third more visi
 | --- | --- |
 | `generated-campaign-v1.ctc`, `.json`, `generated-authored-campaign.tsv`, `generated-standard-campaign.tsv` | `ai-v1` on a new world: other starts, leaders with a research bent. Final fingerprint `c240edd2ef9c3176` (was `c58c699ec25f924a`), Original rules `8379344d34720d6c` (was `05a0554914995ceb`) |
 | `original-units-campaign-v1.ctc`, `.json` | the same, and the native Settlers' sites: eight fighting visits (were three), `2b8de17ce56ae4e2` (was `ec1e63a3b3ac4006`) |
-| `ai-land-whole-vectors.txt`, `ai-settler-whole-vectors.txt` and their reports | native rows on exported worlds. The worlds are new, and the export now holds the landmass word, the rules' landing row and the leaders' table, which it had left at zero or closed. Natively 957 of 2,000 Settlers reached the join before, 353 do now |
+| `ai-land-whole-vectors.txt`, `ai-settler-whole-vectors.txt` and their reports | native rows on exported worlds. The worlds are new, and the export now holds the landmass word, the rules' landing row and the leaders' table, which it had left at zero or closed. Of 2,000 Settlers 957 now reach the original's join gate (353 before) and 9 join (35 before) |
 | `ai-caravan-whole.json`, `ai-diplomat-whole.json` | the hash of the exported input alone; the native rows are the same |
 | `settler_whole_*` tests | new witnesses from those rows. The two tests that lived on the zero word are replaced by native rows with the real one: a Settler that stays (one city on 72 fertile tiles), and one that waits and founds at the fifth wait |
+| `fallrome-50turn.txt` (made again on the final merge) | the claims are in the world's fingerprint: all 50 change, and every count of growth, builds and events is the same |
 | `the_other_policies_play_as_before` | six fingerprints of `builtin-1` and `ai-v1`: a change for everybody |
 | `a_default_game_is_the_same_as_before_the_choices`, `the_default_game_has_no_tribe_and_no_barbarians` | the initial fingerprint; leaders of the civs' colours in place of zeros |
 | `the_kernels_are_told_the_truth` | the landing row: ocean open, a terrain the rules close shut |

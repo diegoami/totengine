@@ -324,7 +324,7 @@ mod tests {
         let mut bought = world.clone();
         bought.units[unit].owner = civ;
         let watch = Watch::new(&world, human, civ);
-        assert_eq!(watch.report(&mut bought, human, civ), [bribed.clone()]);
+        assert_eq!(watch.report(&mut bought, human, civ), [bribed]);
         // Nobody's doing but the acting civ's.
         assert_eq!(
             Watch::new(&world, human, 3).report(&mut bought, human, 3),

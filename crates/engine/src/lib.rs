@@ -69,6 +69,7 @@ pub mod map_transit;
 pub mod map_transporter;
 pub mod movement;
 pub mod native_ai;
+pub mod negotiation;
 pub mod new_civ;
 pub mod newgame;
 pub mod no_schism;

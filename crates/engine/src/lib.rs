@@ -19,6 +19,7 @@ pub mod air;
 pub mod airdrop;
 mod allocation;
 pub mod automate;
+pub mod barbarian_unit;
 pub mod barbarians;
 pub mod calendar;
 pub mod campaign;

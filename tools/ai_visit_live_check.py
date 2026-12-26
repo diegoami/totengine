@@ -10,7 +10,8 @@ its unit AI 0x50ee31, its order work 0x4a399a, its step finder 0x48e615, its mov
 Compared after every run: place, flags, movement spent, damage, last direction, mission, work, refusals, orders,
 destination, the AI's generator 0x5dd53c and the C runtime's rand(). A run that founds or joins a city, takes one, enters
 a village, delivers a trade, carries out a mission, disbands an envoy or drops a paratrooper ends the comparison: both
-sides must do it in the same run, its results are not compared.
+sides must do it in the same run, its results are not compared. When civs meet, both sides must have the same two meet at the
+same place of the run; the talk itself is the driver's, held against the original's by tools/civ_talks_check.py.
 """
 
 import argparse
@@ -54,6 +55,7 @@ TYPES = 0x5F4704
 NOTICED, MOVE = sea.UNITS + 11, 0x54C69B
 BESIDE = ((0, 0), (1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
 RADIUS = [(x, y) for y in range(-3, 4) for x in range(-3, 4) if (x + y) % 2 == 0 and abs(x) + abs(y) < 6]
+TREATIES = 0x5F68C8
 VIEW, REDRAW, TALK, LOCAL = 0x46D7ED, 0x467D9D, 0x526ACA, 0x67A6E0
 # What ends a comparison: address and the word the engine's trace has for it.
 ENDS = {0x4A3201: "found-city", 0x56C652: "remove", 0x53C765: "capture", 0x54AB80: "hut", 0x4338A8: "route",
@@ -71,8 +73,9 @@ class Original(air.Original):
         super().__init__(binary)
         self.regions = regions
         hook = lambda address, call: self.cpu.hook_add(UC_HOOK_CODE, call, begin=address, end=address)
-        for address in (VIEW, TALK, REDRAW, CIV_ENDS):
+        for address in (VIEW, REDRAW, CIV_ENDS):
             hook(address, self._value(0))
+        hook(TALK, self.at_talk)
         hook(0x4A7EB3, self._value(0))
         hook(0x40325C, self._value(0))                     # the builder's message pump
         hook(PASSES, self.at_pass)
@@ -99,6 +102,22 @@ class Original(air.Original):
         self.w(SET_RECT, 0x920, "<I")
         self.pristine = bytes(self.cpu.mem_read(0x400000, 0x400000))
         self.cpu.ctl_flush_tb()
+
+    def at_talk(self, cpu, *_):
+        """Two civs meet. The talk has a probe of its own (tools/civ_talks_check.py); here it leaves what the driver's
+        left, if the driver has the same two meet now."""
+        sp = cpu.reg_read(self.sp)
+        civ, other = self.r(sp + 4, "<i"), self.r(sp + 8, "<i")
+        if 0 <= civ < 8 and 0 <= other < 8:
+            told = self.meetings.pop(0).split(",") if self.meetings else ["", ""]
+            if told[:2] != [str(civ), str(other)]:
+                self.end = "meeting"
+                cpu.emu_stop()
+                return
+            self.w(land.RNG_STATE, int(told[2], 16), "<I")
+            for k, word in enumerate(told[3].split(".")):
+                self.w(TREATIES + land.CIV_STRIDE * (k // 8) + 4 * (k % 8), int(word, 16), "<I")
+        self._value(0)(cpu, 0, 0, None)
 
     def local(self, offset, value):
         self.w(self.cpu.reg_read(UC_X86_REG_EBP) - offset, value, "<i")
@@ -165,7 +184,7 @@ class Original(air.Original):
         return f"{land.csv(self.r(base + off, f'<{kind}') for off, kind in RECORD)} {state}"
 
     def rest(self, civ):
-        """Every unit's place, orders and damage, the civ's plans, notes and marks, and the tiles it has seen."""
+        """Every unit's place, orders and damage, the civ's plans, notes and marks, the tiles it has seen, treaties."""
         units = []
         for slot in range(self.r(0x607666, "<h")):
             base = sea.UNITS + 40 * slot
@@ -177,7 +196,9 @@ class Original(air.Original):
         tables = ((land.PLAN + row, 128), (0x5F73B2 + row, 384), (0x5F7170 + row, 256))
         tiles = self.cpu.mem_read(sea.TILE_BASE, 6 * self.r(sea.MAP_AREA, "<h"))
         seen = "".join(str(byte >> civ & 1) for byte in tiles[4::6])
-        return " ".join([";".join(units), *(bytes(self.cpu.mem_read(a, n)).hex() for a, n in tables), seen])
+        words = (self.r(TREATIES + land.CIV_STRIDE * a + 4 * b, "<I") for a in range(8) for b in range(8))
+        return " ".join([";".join(units), *(bytes(self.cpu.mem_read(a, n)).hex() for a, n in tables), seen,
+                         ".".join(f"{word:x}" for word in words)])
 
     def load(self, overlays):
         # The program's data anew; its code never changes, and writing it would throw away the translation.
@@ -204,7 +225,7 @@ class Original(air.Original):
         self.cpu.emu_start(BUILD_REGIONS, sea.SENTINEL)      # a whole map: more than call()'s five million steps
         return bytes(self.cpu.mem_read(REGION_MAPS, 0x2000)) + waters
 
-    def visit(self, overlays, key, civ, slot, held=False):
+    def visit(self, overlays, key, civ, slot, meetings, held=False):
         self.load(overlays)
         self.cpu.mem_write(REGION_MAPS, self.regions[:0x2000])
         for i in range(256):
@@ -215,7 +236,7 @@ class Original(air.Original):
         self.w(0x607655, civ, "<B")
         self.w(LOCAL, 0, "<i")
         self.unit_id = self.r(sea.UNITS + 40 * slot + 0x1E, "<I")
-        self.held = held
+        self.held, self.meetings = held, [m for m in meetings.split(";") if m]
         self.begun = self.visited = self.cut = self.extra = False
         self.written, self.stale = set(), set()
         self.trace_runs, self.end, self.popups = [], None, []
@@ -265,15 +286,15 @@ def native(job):
     accept = (lambda n: n == only) if only is not None else (lambda n: n % parts == part)
     rows = []
     for n, world, key, civ, slot in contexts(path, accept):
-        _, begin, ours, left = engine[n].split("|")
+        _, begin, ours, left, meetings = engine[n].split("|")
         ours = ours.split("/")
-        before, runs, end = original.visit(world, key, civ, slot)
+        before, runs, end = original.visit(world, key, civ, slot, meetings)
         assert before == begin, (path, n, before, begin)
         agree, differs = judge(runs, end, ours, left)
         stale = ",".join(sorted(original.stale))
         cause = f"after a read of stack garbage ({stale})" if stale else None
         if differs and not stale:
-            _, *held = original.visit(world, key, civ, slot, True)
+            _, *held = original.visit(world, key, civ, slot, meetings, True)
             cause = KEPT if judge(*held, ours, left)[1] is None else None
         domain = original.r(TYPES + 40 * original.r(sea.UNITS + 40 * slot + 8, "<B") + 5, "<B")
         rows.append((path, n, key, before, runs, end, agree, differs, cause, domain))
@@ -313,7 +334,7 @@ def repeats(before, runs):
 def elsewhere(theirs, ours):
     """What a visit that agrees run by run left different elsewhere."""
     out = []
-    for name, a, b in zip(("other units", "plans", "notes", "marks", "seen tiles"), theirs.split(" "), ours.split(" ")):
+    for name, a, b in zip(("other units", "plans", "notes", "marks", "seen tiles", "treaties"), theirs.split(" "), ours.split(" ")):
         if a != b:
             pairs = [(i, x, y) for i, (x, y) in enumerate(zip(a.split(";"), b.split(";"))) if x != y]
             out.append((name, pairs if name == "other units" else (a, b)))
@@ -375,7 +396,7 @@ def main():
             seed, n = a.only.split(":")
             path = f"{image}.{seed}"
             _, _, key, before, runs, end, _, _, cause, _ = native((binary, path, regions_of((binary, path)), 0, 1, int(n)))[0]
-            head, begin, trace, _ = ours[path][int(n)].split("|")
+            head, begin, trace, *_ = ours[path][int(n)].split("|")
             print(key, head, "\n start ", before, "\n engine", begin)
             trace = trace.split("/")
             for k in range(max(len(runs), len(trace))):
@@ -403,7 +424,7 @@ def summary(rows, ours, listing):
     causes = Counter()
     out = open(listing, "w") if listing else None
     for path, n, key, before, trace, end, agree, differs, cause, domain in rows:
-        head, begin, mine, _ = ours[path][n].split("|")
+        head, begin, mine, *_ = ours[path][n].split("|")
         end, mine = end.partition("|")[0], mine.split("/")
         kind, role, typ = head.split()
         name = f"{kind} {ROLES[int(role)]}"

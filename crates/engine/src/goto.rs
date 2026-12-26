@@ -562,7 +562,7 @@ impl crate::player::Game {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn answer(yes: bool) -> Answer {
@@ -1197,100 +1197,107 @@ mod tests {
     /// probe's answers ends as the original's did, every box counted (native: the same vectors).
     #[test]
     fn a_person_is_asked_where_the_original_asks() {
-        let mut map = "";
-        let (mut asked, mut walked_on, mut refused) = (0, 0, 0);
-        for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
-            .lines()
-            .filter(|l| !l.starts_with('#'))
-        {
-            let f: Vec<&str> = line.split_whitespace().collect();
-            if f[0] == "map" {
-                map = f[2];
-                continue;
+        in_time("a walk that asks", || {
+            let mut map = "";
+            let (mut asked, mut walked_on, mut refused) = (0, 0, 0);
+            for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
+                .lines()
+                .filter(|l| !l.starts_with('#'))
+            {
+                let f: Vec<&str> = line.split_whitespace().collect();
+                if f[0] == "map" {
+                    map = f[2];
+                    continue;
+                }
+                let moves: u32 = f[2].parse().unwrap();
+                let rules = walker(moves);
+                let mut w = lettered(map);
+                on_the_way(
+                    &mut w,
+                    pair(f[0]),
+                    pair(f[1]),
+                    3 * moves - f[3].parse::<u32>().unwrap(),
+                );
+                w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
+                w.long_moves.asked = 1 << w.units[0].owner;
+                w.human_mask = w.long_moves.asked;
+                let (civ, mut answers, mut boxes) = (w.units[0].owner, f[5].bytes(), 0);
+                w.advance_goto(&rules, 0);
+                while let Some((unit, _)) = w.long_move_question(civ) {
+                    boxes += 1;
+                    assert_eq!((unit, w.units[0].orders), (0, GOTO), "{line}");
+                    let yes = answers.next() == Some(b'0');
+                    w.answer_long_move(&rules, civ, yes);
+                    walked_on += usize::from(yes);
+                    refused += usize::from(!yes);
+                    assert!(boxes < 50, "{line}");
+                }
+                let native = f[7].split('+').filter(|b| *b != "-").count();
+                assert_eq!(boxes, native, "boxes: {line}");
+                let u = &w.units[0];
+                assert_eq!((u.x, u.y), pair(f[8]), "{line}");
+                assert_eq!(
+                    3 * moves - u.moves_left,
+                    f[9].parse::<u32>().unwrap().min(3 * moves),
+                    "{line}"
+                );
+                assert_eq!(format!("{:x}", u.orders), f[10], "{line}");
+                assert_eq!(w.combat_rng.state().to_string(), f[12], "{line}");
+                asked += usize::from(boxes > 0);
             }
-            let moves: u32 = f[2].parse().unwrap();
-            let rules = walker(moves);
-            let mut w = lettered(map);
-            on_the_way(
-                &mut w,
-                pair(f[0]),
-                pair(f[1]),
-                3 * moves - f[3].parse::<u32>().unwrap(),
-            );
-            w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
-            w.long_moves.asked = 1 << w.units[0].owner;
-            w.human_mask = w.long_moves.asked;
-            let (civ, mut answers, mut boxes) = (w.units[0].owner, f[5].bytes(), 0);
-            w.advance_goto(&rules, 0);
-            while let Some((unit, _)) = w.long_move_question(civ) {
-                boxes += 1;
-                assert_eq!((unit, w.units[0].orders), (0, GOTO), "{line}");
-                let yes = answers.next() == Some(b'0');
-                w.answer_long_move(&rules, civ, yes);
-                walked_on += usize::from(yes);
-                refused += usize::from(!yes);
-                assert!(boxes < 50, "{line}");
-            }
-            let native = f[7].split('+').filter(|b| *b != "-").count();
-            assert_eq!(boxes, native, "boxes: {line}");
-            let u = &w.units[0];
-            assert_eq!((u.x, u.y), pair(f[8]), "{line}");
-            assert_eq!(
-                3 * moves - u.moves_left,
-                f[9].parse::<u32>().unwrap().min(3 * moves),
-                "{line}"
-            );
-            assert_eq!(format!("{:x}", u.orders), f[10], "{line}");
-            assert_eq!(w.combat_rng.state().to_string(), f[12], "{line}");
-            asked += usize::from(boxes > 0);
-        }
-        assert_eq!(asked, 57);
-        assert!(walked_on >= 20 && refused >= 20, "{walked_on} {refused}");
+            assert_eq!(asked, 57);
+            assert!(walked_on >= 20 && refused >= 20, "{walked_on} {refused}");
+        });
     }
 
     /// At a turn's start the units after the walk wait behind the box, and go on after the answer;
     /// the `0x1c` variant and a civ whose person is not asked keep the automatic answer.
     #[test]
     fn the_turns_order_pass_waits_behind_the_box() {
-        let (map, f) = native_loops(2).swap_remove(0);
-        let moves: u32 = f[2].parse().unwrap();
-        let rules = walker(moves);
-        let ready = |asked: bool, orders: u8| {
-            let mut w = lettered(&map);
-            on_the_way(&mut w, pair(&f[0]), pair(&f[1]), 3 * moves);
-            w.units[0].orders = orders;
-            let civ = w.units[0].owner;
-            w.human_mask = 1 << civ;
-            w.long_moves.asked = u8::from(asked) << civ;
-            let mut second = w.units[0].clone();
-            (second.id, second.orders) = (w.units[0].id + 1, crate::unit_orders::FORTIFYING);
-            w.units.push(second);
-            assert!(w.begin_civ_turn(&rules, civ));
-            (w, civ)
-        };
-        let last = |w: &WorldState| w.units.last().unwrap().orders;
-        for orders in [GOTO, 0x1c] {
-            let (w, civ) = ready(false, orders);
+        in_time("an order pass that asks", || {
+            let (map, f) = native_loops(2).swap_remove(0);
+            let moves: u32 = f[2].parse().unwrap();
+            let rules = walker(moves);
+            let ready = |asked: bool, orders: u8| {
+                let mut w = lettered(&map);
+                on_the_way(&mut w, pair(&f[0]), pair(&f[1]), 3 * moves);
+                w.units[0].orders = orders;
+                let civ = w.units[0].owner;
+                w.human_mask = 1 << civ;
+                w.long_moves.asked = u8::from(asked) << civ;
+                let mut second = w.units[0].clone();
+                (second.id, second.orders) = (w.units[0].id + 1, crate::unit_orders::FORTIFYING);
+                w.units.push(second);
+                assert!(w.begin_civ_turn(&rules, civ));
+                (w, civ)
+            };
+            let last = |w: &WorldState| w.units.last().unwrap().orders;
+            for orders in [GOTO, 0x1c] {
+                let (w, civ) = ready(false, orders);
+                assert_eq!((w.long_move_question(civ), w.units[0].orders), (None, NONE));
+                assert_eq!(last(&w), crate::unit_orders::FORTIFIED);
+            }
+            let (w, civ) = ready(true, 0x1c);
             assert_eq!((w.long_move_question(civ), w.units[0].orders), (None, NONE));
+            let (mut w, civ) = ready(true, GOTO);
+            for _ in 0..20 {
+                assert!(w.long_move_question(civ).is_some());
+                assert_eq!(last(&w), crate::unit_orders::FORTIFYING, "it waits");
+                w.answer_long_move(&rules, civ, true);
+            }
+            w.answer_long_move(&rules, civ, false);
+            assert_eq!((w.long_move_question(civ), w.units[0].orders), (None, NONE));
+            assert!(w.units[0].moves_left > 0);
             assert_eq!(last(&w), crate::unit_orders::FORTIFIED);
-        }
-        let (w, civ) = ready(true, 0x1c);
-        assert_eq!((w.long_move_question(civ), w.units[0].orders), (None, NONE));
-        let (mut w, civ) = ready(true, GOTO);
-        for _ in 0..20 {
-            assert!(w.long_move_question(civ).is_some());
-            assert_eq!(last(&w), crate::unit_orders::FORTIFYING, "it waits");
-            w.answer_long_move(&rules, civ, true);
-        }
-        w.answer_long_move(&rules, civ, false);
-        assert_eq!((w.long_move_question(civ), w.units[0].orders), (None, NONE));
-        assert!(w.units[0].moves_left > 0);
-        assert_eq!(last(&w), crate::unit_orders::FORTIFIED);
+        });
     }
 
     /// Run `work` on a thread of its own and fail if it is not done in time: a walk without end must
     /// fail its test, not hang the suite (#818).
-    fn in_time<T: Send + 'static>(what: &str, work: impl FnOnce() -> T + Send + 'static) -> T {
+    pub(crate) fn in_time<T: Send + 'static>(
+        what: &str,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> T {
         let (done, wait) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let _ = done.send(work());
@@ -1394,26 +1401,28 @@ mod tests {
     /// a game recorded then replays to the same world. The digest was taken from the code before it.
     #[test]
     fn the_automatic_answer_is_what_it_was() {
-        let (mut map, mut digest) = ("", 0xcbf2_9ce4_8422_2325_u64);
-        for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
-            .lines()
-            .filter(|l| !l.starts_with('#'))
-        {
-            let f: Vec<&str> = line.split_whitespace().collect();
-            if f[0] == "map" {
-                map = f[2];
-                continue;
+        in_time("a walk that answers itself", || {
+            let (mut map, mut digest) = ("", 0xcbf2_9ce4_8422_2325_u64);
+            for line in include_str!("../../../docs/evidence/goto-loop-vectors.txt")
+                .lines()
+                .filter(|l| !l.starts_with('#'))
+            {
+                let f: Vec<&str> = line.split_whitespace().collect();
+                if f[0] == "map" {
+                    map = f[2];
+                    continue;
+                }
+                let moves: u32 = f[2].parse().unwrap();
+                let mut w = lettered(map);
+                on_the_way(&mut w, pair(f[0]), pair(f[1]), 3 * moves);
+                w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
+                w.human_mask = 1 << w.units[0].owner;
+                w.advance_goto(&walker(moves), 0);
+                digest = (digest ^ w.checksum() ^ u64::from(w.combat_rng.state()))
+                    .wrapping_mul(0x100_0000_01b3);
             }
-            let moves: u32 = f[2].parse().unwrap();
-            let mut w = lettered(map);
-            on_the_way(&mut w, pair(f[0]), pair(f[1]), 3 * moves);
-            w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
-            w.human_mask = 1 << w.units[0].owner;
-            w.advance_goto(&walker(moves), 0);
-            digest = (digest ^ w.checksum() ^ u64::from(w.combat_rng.state()))
-                .wrapping_mul(0x100_0000_01b3);
-        }
-        assert_eq!(digest, 9_284_942_843_188_585_646);
+            assert_eq!(digest, 9_284_942_843_188_585_646);
+        });
     }
 
     /// The count alone: a step, a step straight back, and the box at 48.

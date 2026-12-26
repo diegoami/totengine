@@ -1848,21 +1848,27 @@ fn human_research_list_applies_native_thinning_and_goal_steers_only_the_default(
     else {
         panic!("research prompt expected at the start");
     };
-    // Native thinning (difficulty 2, acquired 0): 3, 6 and 9 drop out after the first pick.
+    // This start is three points behind the best: three advances are known.
+    let known = s.game.world.techs[1];
+    let known: Vec<_> = (0..100)
+        .filter(|a| known[a / 8] >> (a % 8) & 1 != 0)
+        .collect();
+    assert_eq!(known, [8, 9, 11]);
+    // Native thinning (difficulty 2, acquired 1 from the start): 1, 4, 7 and 10 drop out after the first pick.
     assert_ne!(available, legacy);
-    assert_eq!(available, [0, 1, 2, 4, 5, 7, 8, 10, 11]);
+    assert_eq!(available, [0, 2, 3, 5, 6]);
     assert_eq!(default, None);
     // A thinned-out advance that the old list allowed is now refused atomically.
     rejected(
         &mut s,
         Command::Research {
             decision: id,
-            advance: 3,
+            advance: 4,
         },
     );
     // The fixture tree is flat, so the goal is itself a candidate; the chain case is
     // covered by research::tests::goal_path_follows_prerequisites.
-    let goal = 7;
+    let goal = 5;
     rejected(&mut s, Command::Goal { advance: Some(100) });
     send(
         &mut s,
@@ -1879,7 +1885,7 @@ fn human_research_list_applies_native_thinning_and_goal_steers_only_the_default(
         panic!("the pending prompt stays");
     };
     assert_eq!((same, still), (id, available.clone()));
-    assert_eq!(default, Some(7));
+    assert_eq!(default, Some(5));
     assert_eq!(s.view().goal, Some(goal));
     // The goal survives checkpoints (replayed from the journal).
     let restored = round_trip(&s);
@@ -2881,84 +2887,87 @@ fn pollution_notices_tell_only_what_the_person_can_see() {
 /// comes back from a checkpoint at the same question, and goes the same way after the same answers.
 #[test]
 fn a_long_move_waits_for_its_answer_over_a_checkpoint() {
-    let (from, to) = ((23, 7), (40, 32));
-    let save = crate::tests_support::rail_loop_save(from, to, false);
-    let policy = crate::campaign::AiPolicy::AiV1;
-    let open = || HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
-    let load = |text: &str| {
-        HumanSession::restore_with(rules(), "long", text, Some((&save, None))).unwrap()
-    };
-    let walker = Entity { slot: 0, id: 1 };
-    let at = |s: &HumanSession| {
-        let u = &s.game.world.units[0];
-        (u.x, u.y, u.orders, u.moves_left)
-    };
+    crate::goto::tests::in_time("a session that asks", || {
+        let (from, to) = ((23, 7), (40, 32));
+        let save = crate::tests_support::rail_loop_save(from, to, false);
+        let policy = crate::campaign::AiPolicy::AiV1;
+        let open =
+            || HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
+        let load = |text: &str| {
+            HumanSession::restore_with(rules(), "long", text, Some((&save, None))).unwrap()
+        };
+        let walker = Entity { slot: 0, id: 1 };
+        let at = |s: &HumanSession| {
+            let u = &s.game.world.units[0];
+            (u.x, u.y, u.orders, u.moves_left)
+        };
 
-    // Nobody asked: the walk answers itself, and nothing of the box is in the checkpoint.
-    let mut old = open();
-    choose(&mut old);
-    send(&mut old, Command::GoTo { unit: walker, to });
-    assert_eq!(old.long_move_question(), None);
-    assert_eq!(at(&old).2, crate::unit_orders::NONE, "{:?}", at(&old));
-    let text = old.checkpoint("long");
-    assert!(!text.contains("long-move"));
-    assert_eq!(load(&text).checkpoint("long"), text);
+        // Nobody asked: the walk answers itself, and nothing of the box is in the checkpoint.
+        let mut old = open();
+        choose(&mut old);
+        send(&mut old, Command::GoTo { unit: walker, to });
+        assert_eq!(old.long_move_question(), None);
+        assert_eq!(at(&old).2, crate::unit_orders::NONE, "{:?}", at(&old));
+        let text = old.checkpoint("long");
+        assert!(!text.contains("long-move"));
+        assert_eq!(load(&text).checkpoint("long"), text);
 
-    // Asked: the unit waits on its orders.
-    let mut s = open();
-    choose(&mut s);
-    send(&mut s, Command::AskLongMoves);
-    assert!(s.asks_long_moves());
-    send(&mut s, Command::GoTo { unit: walker, to });
-    assert_eq!(s.long_move_question(), Some(walker));
-    assert_eq!(at(&s).2, crate::goto::GOTO);
-    let request = |s: &HumanSession, command| Request {
-        civ: 1,
-        revision: s.revision,
-        id: s.next_request_id().unwrap(),
-        command,
-    };
-    let other = Entity { slot: 1, id: 2 };
-    for command in [
-        Command::EndTurn,
-        Command::Skip { unit: other },
-        Command::AskLongMoves,
-        Command::LongMove {
-            unit: other,
-            go_on: true,
-        },
-    ] {
-        let r = request(&s, command);
-        assert!(s.submit(r).is_err(), "{command:?}");
-    }
-    let mut waiting = s.checkpoint("long");
-    for go_on in [true, true, false] {
-        let mut loaded = load(&waiting);
-        assert_eq!(loaded.checkpoint("long"), waiting);
-        assert_eq!(loaded.long_move_question(), Some(walker));
-        let before = at(&s);
-        for s in [&mut s, &mut loaded] {
-            send(
-                s,
-                Command::LongMove {
-                    unit: walker,
-                    go_on,
-                },
-            );
+        // Asked: the unit waits on its orders.
+        let mut s = open();
+        choose(&mut s);
+        send(&mut s, Command::AskLongMoves);
+        assert!(s.asks_long_moves());
+        send(&mut s, Command::GoTo { unit: walker, to });
+        assert_eq!(s.long_move_question(), Some(walker));
+        assert_eq!(at(&s).2, crate::goto::GOTO);
+        let request = |s: &HumanSession, command| Request {
+            civ: 1,
+            revision: s.revision,
+            id: s.next_request_id().unwrap(),
+            command,
+        };
+        let other = Entity { slot: 1, id: 2 };
+        for command in [
+            Command::EndTurn,
+            Command::Skip { unit: other },
+            Command::AskLongMoves,
+            Command::LongMove {
+                unit: other,
+                go_on: true,
+            },
+        ] {
+            let r = request(&s, command);
+            assert!(s.submit(r).is_err(), "{command:?}");
         }
-        assert_eq!(s.view(), loaded.view());
-        assert_eq!(s.long_move_question().is_some(), go_on);
-        if !go_on {
-            assert_eq!(
-                at(&s),
-                (before.0, before.1, crate::unit_orders::NONE, before.3)
-            );
+        let mut waiting = s.checkpoint("long");
+        for go_on in [true, true, false] {
+            let mut loaded = load(&waiting);
+            assert_eq!(loaded.checkpoint("long"), waiting);
+            assert_eq!(loaded.long_move_question(), Some(walker));
+            let before = at(&s);
+            for s in [&mut s, &mut loaded] {
+                send(
+                    s,
+                    Command::LongMove {
+                        unit: walker,
+                        go_on,
+                    },
+                );
+            }
+            assert_eq!(s.view(), loaded.view());
+            assert_eq!(s.long_move_question().is_some(), go_on);
+            if !go_on {
+                assert_eq!(
+                    at(&s),
+                    (before.0, before.1, crate::unit_orders::NONE, before.3)
+                );
+            }
+            waiting = s.checkpoint("long");
+            assert_eq!(loaded.checkpoint("long"), waiting);
         }
-        waiting = s.checkpoint("long");
-        assert_eq!(loaded.checkpoint("long"), waiting);
-    }
-    send(&mut s, Command::Skip { unit: other });
-    replays_from_its_log(&save, &s);
+        send(&mut s, Command::Skip { unit: other });
+        replays_from_its_log(&save, &s);
+    });
 }
 
 /// The order log alone gives the same world, questions and answers included.
@@ -2977,59 +2986,176 @@ fn replays_from_its_log(save: &[u8], s: &HumanSession) {
 /// the unit after it is not fortified before the answer. Without the box the turn answers itself.
 #[test]
 fn a_standing_long_move_asks_at_the_turns_start() {
-    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), true);
-    let policy = crate::campaign::AiPolicy::AiV1;
-    let play = |asked: bool| {
-        let mut s = HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
-        choose(&mut s);
+    crate::goto::tests::in_time("a turn that asks", || {
+        let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), true);
+        let policy = crate::campaign::AiPolicy::AiV1;
+        let play = |asked: bool| {
+            let mut s =
+                HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
+            choose(&mut s);
+            assert_eq!(
+                s.game.world.units[0].orders,
+                crate::goto::GOTO,
+                "still to walk"
+            );
+            if asked {
+                send(&mut s, Command::AskLongMoves);
+            }
+            let unit = Entity { slot: 1, id: 2 };
+            send(&mut s, Command::Fortify { unit });
+            send(&mut s, Command::EndTurn);
+            ready(&mut s, 256);
+            assert_eq!(s.phase(), Phase::Human);
+            assert!(s.decision.is_none() || s.long_move_question().is_none());
+            choose(&mut s);
+            s
+        };
+        let orders = |s: &HumanSession| [0, 1].map(|i| s.game.world.units[i].orders);
+        use crate::unit_orders::{FORTIFIED, FORTIFYING, NONE};
+        let mut old = play(false);
         assert_eq!(
-            s.game.world.units[0].orders,
-            crate::goto::GOTO,
-            "still to walk"
-        );
-        if asked {
-            send(&mut s, Command::AskLongMoves);
-        }
-        let unit = Entity { slot: 1, id: 2 };
-        send(&mut s, Command::Fortify { unit });
-        send(&mut s, Command::EndTurn);
-        ready(&mut s, 256);
-        assert_eq!(s.phase(), Phase::Human);
-        assert!(s.decision.is_none() || s.long_move_question().is_none());
-        choose(&mut s);
-        s
-    };
-    let orders = |s: &HumanSession| [0, 1].map(|i| s.game.world.units[i].orders);
-    use crate::unit_orders::{FORTIFIED, FORTIFYING, NONE};
-    let mut old = play(false);
-    assert_eq!(
-        (old.long_move_question(), orders(&old)),
-        (None, [NONE, FORTIFIED])
-    );
-    // A replay begins the turn with its first order.
-    let second = Entity { slot: 1, id: 2 };
-    send(&mut old, Command::Skip { unit: second });
-    replays_from_its_log(&save, &old);
-
-    let mut s = play(true);
-    let unit = Entity { slot: 0, id: 1 };
-    assert_eq!(s.long_move_question(), Some(unit));
-    assert_eq!(orders(&s), [crate::goto::GOTO, FORTIFYING]);
-    let text = s.checkpoint("long");
-    let mut loaded =
-        HumanSession::restore_with(rules(), "long", &text, Some((&save, None))).unwrap();
-    for s in [&mut s, &mut loaded] {
-        send(s, Command::LongMove { unit, go_on: true });
-        assert_eq!(s.long_move_question(), Some(unit));
-        send(s, Command::LongMove { unit, go_on: false });
-        assert_eq!(
-            (s.long_move_question(), orders(s)),
+            (old.long_move_question(), orders(&old)),
             (None, [NONE, FORTIFIED])
         );
-        next_round(s);
+        // A replay begins the turn with its first order.
+        let second = Entity { slot: 1, id: 2 };
+        send(&mut old, Command::Skip { unit: second });
+        replays_from_its_log(&save, &old);
+
+        let mut s = play(true);
+        let unit = Entity { slot: 0, id: 1 };
+        assert_eq!(s.long_move_question(), Some(unit));
+        assert_eq!(orders(&s), [crate::goto::GOTO, FORTIFYING]);
+        let text = s.checkpoint("long");
+        let mut loaded =
+            HumanSession::restore_with(rules(), "long", &text, Some((&save, None))).unwrap();
+        for s in [&mut s, &mut loaded] {
+            send(s, Command::LongMove { unit, go_on: true });
+            assert_eq!(s.long_move_question(), Some(unit));
+            send(s, Command::LongMove { unit, go_on: false });
+            assert_eq!(
+                (s.long_move_question(), orders(s)),
+                (None, [NONE, FORTIFIED])
+            );
+            next_round(s);
+        }
+        assert_eq!(loaded.checkpoint("long"), s.checkpoint("long"));
+        choose(&mut s);
+        send(&mut s, Command::Skip { unit: second });
+        replays_from_its_log(&save, &s);
+    });
+}
+
+fn found_first(s: &mut HumanSession) {
+    let unit = s.view().units[0];
+    send(s, Command::BeginFound { unit });
+    let Some(Decision::Founding { id, .. }) = s.decision else {
+        panic!("a city to name")
+    };
+    let name = CityName::new("Athens").unwrap();
+    send(s, Command::NameCity { decision: id, name });
+}
+
+/// The authored rules with advances up to 70, so that slot 60 is Philosophy.
+fn rules_with_philosophy() -> Rules {
+    let mut rules = rules();
+    let rows = &mut rules.sections.get_mut("CIVILIZE").unwrap().rows;
+    for id in rows.len()..70 {
+        rows.push(vec![
+            format!("Advance {id}"),
+            "1".into(),
+            "0".into(),
+            "nil".into(),
+            "nil".into(),
+            "0".into(),
+            "1".into(),
+        ]);
     }
-    assert_eq!(loaded.checkpoint("long"), s.checkpoint("long"));
+    rules
+}
+
+/// Philosophy first (#863) in a whole round: the person is asked for the free advance, has it at once and is
+/// asked for the next project. With another civ before, there is none.
+#[test]
+fn the_first_philosophy_is_followed_by_a_free_choice() {
+    const PHILOSOPHY: usize = 60;
+    for first in [true, false] {
+        let mut s = HumanSession::generated(config(), rules_with_philosophy(), 1).unwrap();
+        choose(&mut s);
+        found_first(&mut s);
+        choose(&mut s);
+        let w = &mut s.game.world;
+        for known in &mut w.techs {
+            known[PHILOSOPHY / 8] &= !(1 << (PHILOSOPHY % 8));
+        }
+        if !first {
+            w.techs[2][PHILOSOPHY / 8] |= 1 << (PHILOSOPHY % 8);
+        }
+        w.research[1].target = PHILOSOPHY as i16;
+        w.research[1].progress = 30000;
+        // Roads bring the trade, and it the science, in which a discovery is made.
+        w.map.road.fill(true);
+        w.map.improvements.iter_mut().for_each(|i| *i |= 0x10);
+        w.cities[0].size = 6;
+        send(&mut s, Command::EndTurn);
+        ready(&mut s, 256);
+        assert!(s.notices.contains(&Notice::Discovery(PHILOSOPHY)));
+        let w = &s.game.world;
+        assert_eq!(w.free_research[1], u8::from(first));
+        let acquired = w.research[1].acquired;
+        let Some(Decision::Research { id, available, .. }) = s.decision.clone() else {
+            panic!("a choice after a discovery");
+        };
+        let advance = available[1];
+        send(
+            &mut s,
+            Command::Research {
+                decision: id,
+                advance,
+            },
+        );
+        let w = &s.game.world;
+        let known = w.techs[1][advance / 8] >> (advance % 8) & 1 != 0;
+        assert_eq!(known, first);
+        assert_eq!(w.research[1].acquired, acquired + u8::from(first));
+        assert_eq!(w.free_research[1], 0);
+        let again = matches!(s.decision, Some(Decision::Research { .. }));
+        assert_eq!(again, first, "then the next project");
+    }
+}
+
+/// A scroll that teaches Philosophy leaves the project in hand: it is the free advance, with the next
+/// science, and nothing is asked before (`0x4a1f85`).
+#[test]
+fn a_scroll_of_philosophy_frees_the_project_in_hand() {
+    let mut s = HumanSession::generated(config(), rules_with_philosophy(), 1).unwrap();
     choose(&mut s);
-    send(&mut s, Command::Skip { unit: second });
-    replays_from_its_log(&save, &s);
+    found_first(&mut s);
+    choose(&mut s);
+    let target = s.game.world.research[1].target;
+    assert!(target >= 0);
+    s.game
+        .world
+        .techs
+        .iter_mut()
+        .for_each(|t| t[7] &= !(1 << 4));
+    let rules = s.game.rules.clone();
+    assert!(s.game.world.grant_advance_with_rules(&rules, 1, 60));
+    s.game.world.science_rates[1] = 6;
+    s.require_research();
+    assert_eq!(
+        (s.game.world.free_research[1], s.decision.is_none()),
+        (1, true)
+    );
+    assert_eq!(
+        s.game.world.add_research(&rules, 1, 1),
+        Some(target as usize)
+    );
+    assert_eq!(
+        (
+            s.game.world.free_research[1],
+            s.game.world.research[1].progress
+        ),
+        (0, 0)
+    );
 }

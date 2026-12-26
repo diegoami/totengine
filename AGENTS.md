@@ -135,6 +135,10 @@ an agent of the lab stream (experiments, walkthroughs, #855, #856, #857, #859, #
 
 **Site values** (goal row 3, #117): `engine::fertility` holds the original's fertility pass and every write of the site bits. New maps, foundings, the worker assignment, captures and CHANGETERRAIN call it. Generated maps have room for about 275 cities in the eight measured games under the original's founding rule. [Row 3 fragment](docs/tracks/fragments/row3.md).
 
+**Treaties and talks of computer civs** (row 21, #117): `engine::native_ai::relations` and `treaty_on_step` give the policy `original-units-1` the original's meetings, wars, peace and alliances, 10,500 native contexts of `tools/civ_talks_check.py` and `tools/civ_talks_step_check.py`. What is said to a person is not ported. [Fragment](docs/tracks/fragments/row21.md).
+
+**Starts** (goal row 22): `engine::start_balance` is the original's `0x487ea9`, called by `newgame::generate_for` for every new game. `free_research` holds Philosophy's free advance as well as Darwin's (row 16); `production_step` takes the old Palace (row 17). [Fragment](docs/tracks/fragments/row16.md).
+
 **Population loss after city defense** (#824) follows the native battle rule
 in `WorldState::attack`. A city can lose one citizen after a defender falls
 to an attack launched from land. The [battle population probe](docs/tracks/fragments/824.md)

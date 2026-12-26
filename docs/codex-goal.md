@@ -36,14 +36,16 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | todo |
 | 14 | **The box "Continue moving unit?"** in both clients (`fragments/V.md`) | the person is asked, as in the original, instead of our automatic answer | done (`65bf298a`) |
 | 15 | **#610**: Show Map Grid, Show Hidden Terrain, zoom presets, Find City | rows of the coverage matrix done in both clients; what needs a capture of the original is named and left | done (`65bf298a`) |
-| 16 | **#863**: the first civ to learn Philosophy gets a free advance | the issue's text, probed natively | in progress (`claude/row16-game-start-rules`) |
-| 17 | **#862**: a finished Palace removes the old one | the issue's text, probed natively | in progress, with row 16 |
+| 16 | **#863**: the first civ to learn Philosophy gets a free advance | the issue's text, probed natively | done (`bf5e8288`) |
+| 17 | **#862**: a finished Palace removes the old one | the issue's text, probed natively | done (`bf5e8288`) |
 | 18 | **#864 (Lab)**: the Warring States scenario opens with no cities | the issue's text; answered there; **next free session** | done (`47d2ba59`) |
 | 19 | **#866**: scenario events with `unit=ANYUNIT` never fire | the issue's text, probed natively | done (`47d2ba59`) |
 | 20 | **#865**: a treasury above 30,000 is cut at the start of a turn | the issue's text, probed natively | done (`47d2ba59`) |
-| 21 | **Treaties and talks of computer civs**: `0x5294bb..0x529fb8`, `0x5263ac`, `0x526aca` (about 2,270 instructions, static) | treaties age, and computer civs make peace, alliances and war among themselves by the original's rules, in games of the policy | in progress (`claude/row21-talks`) |
-| 22 | **What a civ starts a game with**: in `Original/Ca_Auto2.SAV` most computer civs know an advance at turn 1, ours none | the original's rule for starting advances (and units, gold) by difficulty and seat, probed natively, in new games | in progress, with row 16 |
+| 21 | **Treaties and talks of computer civs**: `0x5294bb..0x529fb8`, `0x5263ac`, `0x526aca` (about 2,270 instructions, static) | treaties age, and computer civs make peace, alliances and war among themselves by the original's rules, in games of the policy | done (`5778a8be`) |
+| 22 | **What a civ starts a game with**: in `Original/Ca_Auto2.SAV` most computer civs know an advance at turn 1, ours none | the original's rule for starting advances (and units, gold) by difficulty and seat, probed natively, in new games | done (`bf5e8288`) |
 | 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | todo |
+| 24 | **#878**: Constantine's own pictures show a purple background | the issue's text, both clients | todo |
+| 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | in progress (`claude/row25-lab-fall-of-rome`) |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |
@@ -82,18 +84,18 @@ seq 1 8 | xargs -P4 -I{} sh -c 'target/release/examples/original_ai_games "$CIVT
 Being faithful comes before being strong: a native rule stays even if the numbers fall. But a collapse (civilizations dying out, cities or armies down by a third) has a cause; find it before the merge. "The native Settlers found fewer cities" is a description, not a cause: check first that
 **every input the native code reads holds the original's value** in our generated worlds, tile bytes and map tables included.
 
-| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) |
-| --- | --- | --- | --- | --- |
-| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 |
-| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 |
-| Settlers | 102 | 465 | 461 | 281 |
-| Civilizations alive, of 40 | 33 | 40 | 36 | 20 |
-| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 |
-| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 |
-| Advances | 847 | 1,322 | 1,225 | 1,076 |
-| Cities that changed hands | 388 | 242 | 140 | 142 |
+| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) | **With rows 16, 17, 21 and 22** (`19d04e63`) |
+| --- | --- | --- | --- | --- | --- |
+| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 | 1,870 |
+| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 | 426 / 55 |
+| Settlers | 102 | 465 | 461 | 281 | 444 |
+| Civilizations alive, of 40 | 33 | 40 | 36 | 20 | 26 |
+| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 | 273 / 2,775 |
+| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 | 2,889 / 196 |
+| Advances | 847 | 1,322 | 1,225 | 1,076 | 1,420 |
+| Cities that changed hands | 388 | 242 | 140 | 142 | 107 |
 
-550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Three of the eight games of the last column were won before round 520 and count as they stood.
+550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Games won before round 520 (three with rows 3 and 6, one in the last column) count as they stood. The last column also has 224 aircraft.
 
 **Never:** print the rclone secret; commit restored files or anything of an installation; tag, release or launch a milestone review; change a save or checkpoint format or the version; make the original AI the default; weaken or skip a test; translate game code of the OpenCiv2 reconstruction; claim to have seen the
 original game run; rewrite pushed history; delete branches or close pull requests of others.
@@ -125,6 +127,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: rows 3, 14, 15, 18, 19 and 20 merged together. **Row 3**: new maps carry the original's site values and foundings claim their land; 1,501 Settler decisions equal the original's; every civ has a leader. Start positions change and saves of generated games of earlier builds are refused. **Rows 14 and 15**: "Continue moving
   unit?" is asked in both clients; zoom levels and Hidden Terrain as in the original. **Rows 18 to 20**: `boot` counts every map (Warring States' cities stand on the second); ANYUNIT and ANYCITY fire; treasuries stop at 30,000. Gate: see STATUS.md.
+
+- 2026-12-26: rows 21, 22, 16 and 17 merged together (`bf5e8288`). **Row 21**: computer civs of the policy meet, make war, peace and alliances and trade advances by the original's rules; with row 22 26 of 40 civs live at the end instead of 20. **Row 22**: worse starts know one to three advances, much worse ones have a second Settlers, as `Original/Ca_Auto2.SAV` shows for all five
+  civs. **Row 16**: the first civ with Philosophy gets an advance at once, a person chooses it. **Row 17**: a new Palace removes the old one. Saves of generated games of earlier builds are refused. Open: one road search in 1,000 differs by one gold (`fragments/row16.md`, context 848); 4,849 visits cut off (row 7). Gate at `19d04e63`: 1,194 Rust and 198 desktop tests, 0 failed.
 
 ## The prompt
 

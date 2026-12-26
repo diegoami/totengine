@@ -450,7 +450,9 @@ impl Stage<'_> {
 
 /// The situations of one seed: key, world and unit.
 fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
-    let base = campaign(seed, ROUNDS).game.world;
+    let mut base = campaign(seed, ROUNDS).game.world;
+    // The sea's map is made with the type 33, which is a ship only under the staged rules.
+    base.native_ai.as_mut().unwrap().regions = crate::region::RegionCache::lazy();
     let civs: Vec<u8> = (1..8u8)
         .filter(|&c| {
             base.cities
@@ -574,7 +576,7 @@ fn native_staged_visits() {
     }
     assert_eq!(vectors.next(), None, "unreplayed native visits");
     assert_eq!(visits + left_out + bribes, SEEDS as usize * PER_SEED);
-    assert!(left_out <= 40 && bribes == 3, "{left_out} {bribes}");
+    assert!(left_out <= 40 && bribes == 1, "{left_out} {bribes}");
 }
 
 /// Print one situation's way: `TOTENGINE_VISIT_PATHS=1 TOTENGINE_STAGED_KEY=1/549-9`.

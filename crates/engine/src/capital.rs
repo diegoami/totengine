@@ -39,7 +39,7 @@
 use crate::events::EventEngine;
 use crate::WorldState;
 
-const PALACE: usize = 1;
+pub(crate) const PALACE: usize = 1;
 const PRICE: i32 = 1000;
 
 /// What the first part reads besides the world.

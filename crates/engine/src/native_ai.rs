@@ -36,6 +36,7 @@ mod frame;
 mod notes;
 mod production;
 mod refresh;
+mod relations;
 mod run;
 mod step;
 pub(crate) mod strategy;
@@ -191,6 +192,10 @@ pub struct Tally {
     pub production_gold_spent: u64,
     pub production_gold_refunded: u64,
     pub production_wonder_payments: u64,
+    /// Diplomats sent home from the country of a civ they have a treaty with.
+    pub expelled: u64,
+    /// Treaties among the civs.
+    pub relations: relations::Relations,
     /// Native almost-finished wonder results, suppressed in autoplay.
     pub production_almost_wonders: u64,
 }
@@ -396,9 +401,11 @@ impl WorldState {
             .collect();
         let seed = self.rng_seed as u32;
         let last = self.units.len() as i32 - 1;
-        let ai = self
-            .native_ai
-            .get_or_insert_with(|| Box::new(NativeAi::new(seed)));
+        if self.native_ai.is_none() {
+            self.native_ai = Some(Box::new(NativeAi::new(seed)));
+            self.first_attitudes();
+        }
+        let ai = self.native_ai.as_mut().unwrap();
         let c = usize::from(civ);
         // A living civ runs every turn: a missed one means the slot was dead in between.
         let (held_by, ran) = ai.tribes[c];
@@ -423,6 +430,7 @@ impl WorldState {
         };
         let viewer = self.viewer();
         self.computer_government_step(rules, civ, viewer);
+        self.relations_step(rules, civ);
         self.strategy_pass(rules, civ, runs);
     }
 

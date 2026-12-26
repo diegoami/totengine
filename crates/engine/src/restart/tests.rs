@@ -110,7 +110,12 @@ fn a_destroyed_tribe_is_restarted_in_its_slot() {
     assert_eq!(g.world.diplomacy[2][1], 0);
     assert_eq!(g.world.treasury[2], 0);
     assert_eq!(g.world.governments[2], 1);
-    assert_eq!(g.world.research[2], tot_kit::ResearchState::default());
+    // As at the start of a game one advance is counted, and none known (`0x5f68b8 = 1`).
+    let record = tot_kit::ResearchState {
+        acquired: 1,
+        ..Default::default()
+    };
+    assert_eq!(g.world.research[2], record);
     assert_eq!(g.world.techs[2], [0; 13]);
     assert_eq!(g.world.free_research[2], 0);
     assert_eq!(g.world.ai_state.city_landmasses[2], [0; 256]);

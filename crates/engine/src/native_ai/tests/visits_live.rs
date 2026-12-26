@@ -42,6 +42,11 @@ pub(super) struct Visit {
     rest: String,
     cut_off: bool,
     tally: Tally,
+    /// The meetings on the way, each with the AI generator and the treaty words it left; the talks have a
+    /// probe of their own (`tools/civ_talks_check.py`), and the visits' probe is told what came of them.
+    meetings: Vec<String>,
+    /// How many of them the runs so far had.
+    met: usize,
 }
 
 #[derive(Default)]
@@ -90,8 +95,32 @@ pub(in crate::native_ai) fn begin(world: &WorldState, rules: &Rules, unit: usize
             rest: String::new(),
             cut_off: false,
             tally: world.native_ai.as_ref().unwrap().tally,
+            meetings: Vec::new(),
+            met: 0,
         });
     });
+}
+
+/// Two civs met: a unit came to stand beside another's.
+pub(in crate::native_ai) fn met(world: &WorldState, civ: u8, other: u8) {
+    WATCH.with_borrow_mut(|watch| {
+        if let Some(visit) = watch.as_mut().and_then(|w| w.now.as_mut()) {
+            let state = world.native_ai.as_ref().unwrap().rng.state();
+            let words = treaties(world);
+            visit
+                .meetings
+                .push(format!("{civ},{other},{state:08x},{words}"));
+        }
+    });
+}
+
+/// The treaty words of all civs.
+fn treaties(world: &WorldState) -> String {
+    let words = world.diplomacy.iter().flatten();
+    words
+        .map(|w| format!("{w:x}"))
+        .collect::<Vec<_>>()
+        .join(".")
 }
 
 /// A dispatcher run of the visit is over.
@@ -108,6 +137,7 @@ pub(in crate::native_ai) fn ran(world: &WorldState, rules: &Rules, unit: usize, 
             .runs
             .push(format!("{} {left} {did}", record(world, rules, unit, id)));
         visit.paths.push(PATH.with_borrow_mut(std::mem::take));
+        visit.met = visit.meetings.len();
         visit.rest = rest(world, usize::from(visit.before.units[unit].owner));
     });
 }
@@ -148,13 +178,14 @@ impl Visit {
     pub(super) fn line(&self, w: &WorldState, rules: &Rules) -> String {
         let u = &w.units[self.unit];
         format!(
-            "{} {} {}|{}|{}|{}\n",
+            "{} {} {}|{}|{}|{}|{}\n",
             if self.cut_off { "cut" } else { "sample" },
             role(w, rules, self.unit),
             u.type_id,
             record(w, rules, self.unit, u.id),
             self.runs.join("/"),
-            self.rest
+            self.rest,
+            self.meetings[..self.met].join(";")
         )
     }
 
@@ -324,7 +355,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// What the visit left elsewhere: every unit's place and orders, the civ's plans, notes and marks,
-/// and the tiles it has seen.
+/// the tiles it has seen and everybody's treaties.
 fn rest(w: &WorldState, civ: usize) -> String {
     let units: Vec<String> = w.units[..w.unit_count()]
         .iter()
@@ -341,11 +372,12 @@ fn rest(w: &WorldState, civ: usize) -> String {
         .map(|bits| char::from(b'0' + (bits >> civ & 1)))
         .collect();
     format!(
-        "{} {} {} {} {seen}",
+        "{} {} {} {} {seen} {}",
         units.join(";"),
         hex(&note_bytes(&ai.plans[civ].notes)),
         hex(&note_bytes(&ai.tables[civ].notes)),
         hex(&w.ai_state.landmass_flags[civ]),
+        treaties(w),
     )
 }
 

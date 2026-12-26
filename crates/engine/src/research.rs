@@ -466,8 +466,9 @@ impl crate::WorldState {
     }
 
     /// Shared normal/future advance grant, including hut scrolls. Mirrors
-    /// `0x49dedf`'s bit/count/target bookkeeping; its UI, diplomacy, first-
-    /// discovery rewards and automatic follow-on effects remain separate.
+    /// `0x49dedf`'s bit/count/target bookkeeping; its UI and diplomacy remain
+    /// separate, first discoveries and follow-on effects are
+    /// [`Self::grant_advance_with_rules`].
     pub fn grant_advance(&mut self, civ: u8, advance: usize) -> bool {
         let c = civ as usize;
         if !(1..8).contains(&c) || advance >= 100 {
@@ -563,8 +564,15 @@ impl crate::WorldState {
             return self.receive_native_science(rules, civ, cost);
         }
         let target = usize::try_from(self.research[c].target).ok()?;
-        if target >= rules.tech_defs().len().min(100) || (self.research[c].progress as i32) < cost {
+        if target >= rules.tech_defs().len().min(100) {
             return None;
+        }
+        if (self.research[c].progress as i32) < cost {
+            // A free advance is the one in hand (`0x4a1f85`).
+            if self.free_research[c] == 0 {
+                return None;
+            }
+            self.free_research[c] -= 1;
         }
         self.research[c].progress = 0;
         self.research[c].target = -1;

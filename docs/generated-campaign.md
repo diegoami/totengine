@@ -61,8 +61,14 @@ as in the original. The terrain itself and the regions are engine policy, and
 original-generation or original-initialization parity is not claimed.
 
 The decoded placement sampler chooses one unhomed, initially buildable
-land settler per civ. Each civ starts in Despotism with zero treasury and
-advances, 60% science, 40% tax and no cities or improvements. Names are
+land settler per civ. Each civ starts in Despotism with zero treasury,
+60% science, 40% tax and no cities or improvements. Then the original's rule
+(`0x487ea9`) scores every start by its room, its rivals on the same landmass and
+its rivers or grassland: for each point behind the best one a civ knows an
+advance, and one more than three points behind has a second settler, which
+counts for three. A person has the second settler on Deity in any case, and 50
+gold on Chieftain. One advance counts as acquired from the start. Rules without
+the tables of the original's research choice give no advances. Names are
 engine labels unless tribes are chosen; either way each civ has one of the
 leaders of its colour, whose traits the AI reads. Huts and hashed special resources are enabled; recurring
 barbarian arrivals default to the zero activity level (`--barbarians`). RNG streams for

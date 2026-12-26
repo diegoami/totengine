@@ -110,9 +110,10 @@ impl WorldState {
         }
         if wonder == 18 {
             self.free_research[civ as usize] = self.free_research[civ as usize].saturating_add(2);
+            // `0x4a154b` empties the box now; science that comes before the choice counts.
+            self.research[civ as usize].progress = 0;
             if let Ok(target) = usize::try_from(self.research[civ as usize].target) {
                 if self.grant_advance_with_rules(rules, civ, target) {
-                    self.research[civ as usize].progress = 0;
                     self.free_research[civ as usize] -= 1;
                 }
             }

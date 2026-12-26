@@ -50,11 +50,13 @@ def fnv64(text):
 def visits(job):
     binary, path = job
     original = live.Original(binary, live.regions_of((binary, path)))
+    engine = Path(f"{path}.engine").read_text().splitlines()
     out = []
-    for _, world, key, civ, slot in live.contexts(path, lambda n: True):
+    for n, world, key, civ, slot in live.contexts(path, lambda n: True):
+        meetings = engine[n].rsplit("|", 1)[1]
         # The staged key has five parts; the loop's pass and the C runtime's state are the last two.
         name, unit, passed, seed = key.split(":")
-        made = lambda held: (*original.visit(world, f"{name}:{unit}:{passed}:{seed}", civ, slot, held)[1:], original.stale)
+        made = lambda held: (*original.visit(world, f"{name}:{unit}:{passed}:{seed}", civ, slot, meetings, held)[1:], original.stale)
         (runs, end, stale), kept = made(True), made(False)
         assert not (end + kept[1]).startswith(("error", "stopped")), (key, end, kept[1])
         mark = "stale " if stale or kept[2] else "noticed " if (runs, end) != kept[:2] else ""

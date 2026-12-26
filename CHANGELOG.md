@@ -19,6 +19,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- New games even out the starts as the original does: a civilization in a worse place knows some advances from the first turn, and in a much worse one has a second Settlers. On Deity a person has two Settlers, on Chieftain 50 gold. One advance counts from the start, so early science costs a little more. Saves of generated games from earlier builds are refused.
+- The first civilization to learn Philosophy gets another advance at once; a person chooses it (#863).
+- A finished Palace is the only one of its civilization: the old capital loses it, and corruption follows (#862).
 - New worlds carry the original's site values: only plains and grassland are worth a city, by the food, shields and trade around them. Start positions, huts and the experimental `original-units-1` Settlers read them, and foundings, worked tiles and captures claim their tiles as in the original.
   Every civilization of a new game has one of its colour's leaders, also under the plain labels. The same seed gives another game; saves of generated games from earlier builds are refused (#117).
 - **`totctl boot`** says how many units and cities a file holds on each of its maps, and names what is not supported: further maps, ToTPP's own sections, Lua events (#864).
@@ -97,6 +100,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
+- Computer civs of the experimental `original-units-1` meet, make war, peace and alliances and exchange advances by the original's rules, and their units keep to treaties (#117). Older checkpoints of this policy no longer replay.
 - Computer civs of the experimental `original-units-1` choose governments, tax, luxuries and science, and what to research, by the original's rules (#117, #121). They change government without Anarchy, as in the original. Older checkpoints of this policy no longer replay.
 - The experimental policy `original-units-1` runs the original AI's turn-start strategy pass (#117): garrisons stand fortified, units are sent where they are asked for, and obsolete units are disbanded or upgraded.
 - **Experimental: the original's unit AI in headless campaigns** (#117). `totctl campaign Rules.txt --policy original-units-1` (and `totctl experiment`) plays with the ported unit AI for land fighters and

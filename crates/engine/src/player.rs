@@ -1465,7 +1465,6 @@ impl WorldState {
                 self.research[civ as usize].target = advance as i16;
                 if self.free_research[civ as usize] > 0 {
                     self.free_research[civ as usize] -= 1;
-                    self.research[civ as usize].progress = 0;
                     self.grant_advance_with_rules(rules, civ, advance);
                 }
                 OrderResult::ResearchSet
@@ -1800,10 +1799,7 @@ impl Game {
         rules: Rules,
         human: Option<u8>,
     ) -> Result<Game, String> {
-        let mut world = crate::newgame::generate(config, &rules)?;
-        if let Some(civ) = human {
-            world.human_mask = 1 << civ;
-        }
+        let mut world = crate::newgame::generate_for(config, &rules, human)?;
         world.start_turn(&rules);
         for c in 1..8 {
             world.reveal(c);

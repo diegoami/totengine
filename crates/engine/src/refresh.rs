@@ -169,9 +169,22 @@ struct Run<'a> {
     cities: Vec<RCity>,
     writes: BTreeMap<u32, u8>,
     calls: Vec<String>,
-    notes: Vec<RefreshNote>,
+    /// The treaty words; a meeting may change them under way.
+    treaty: [[u32; 8]; 8],
+    tell: &'a mut Tell<'a>,
     record_effects: bool,
 }
+
+/// What a refresh asks of its caller, in the original's order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Seen {
+    /// `0x4796d0`.
+    Note(RefreshNote),
+    /// `0x526aca(civ, other)`: the two meet. The caller answers with the treaty words afterwards.
+    Meeting { civ: u8, other: u8 },
+}
+
+pub(crate) type Tell<'a> = dyn FnMut(Seen) -> Option<[[u32; 8]; 8]> + 'a;
 
 impl Run<'_> {
     fn inside(&self, x: i32, y: i32) -> bool {
@@ -408,30 +421,41 @@ impl Run<'_> {
         if !(0..8).contains(&civ) || !(0..8).contains(&other) {
             return 0;
         }
-        self.i.treaty[civ as usize][other as usize]
+        self.treaty[civ as usize][other as usize]
     }
 
     fn note(&mut self, civ: i32, x: i32, y: i32, kind: i32, value: i32) {
         self.call("4796d0", &[civ, x, y, kind, value, 0]);
-        self.notes.push(RefreshNote {
+        (self.tell)(Seen::Note(RefreshNote {
             civ,
             at: (x, y),
             kind,
             value,
-        });
+        }));
+    }
+
+    /// `0x526aca(civ, other, x, y, 0)`.
+    fn meet(&mut self, civ: i32, other: i32, x: i32, y: i32) {
+        self.call("526aca", &[civ, other, x, y, 0]);
+        if let (Ok(civ @ 0..8), Ok(other @ 0..8)) = (u8::try_from(civ), u8::try_from(other)) {
+            if let Some(words) = (self.tell)(Seen::Meeting { civ, other }) {
+                self.treaty = words;
+            }
+        }
     }
 }
 
 /// `0x41f704` for a game that is not networked beyond the recorded messages.
 pub fn refresh_unit(i: &RefreshInputs) -> Refresh {
-    refresh(i, true).0
+    refresh(i, true, &mut |_| None)
 }
 
-pub(crate) fn refresh_notes(i: &RefreshInputs) -> Vec<RefreshNote> {
-    refresh(i, false).1
+/// The notes and meetings of a refresh, without its other effects.
+pub(crate) fn refresh_seen<'a>(i: &'a RefreshInputs, tell: &'a mut Tell<'a>) {
+    refresh(i, false, tell);
 }
 
-fn refresh(i: &RefreshInputs, record_effects: bool) -> (Refresh, Vec<RefreshNote>) {
+fn refresh<'a>(i: &'a RefreshInputs, record_effects: bool, tell: &'a mut Tell<'a>) -> Refresh {
     let mut r = Run {
         i,
         tiles: i.tiles.clone(),
@@ -440,7 +464,8 @@ fn refresh(i: &RefreshInputs, record_effects: bool) -> (Refresh, Vec<RefreshNote
         cities: i.cities.clone(),
         writes: BTreeMap::new(),
         calls: Vec::new(),
-        notes: Vec::new(),
+        treaty: i.treaty,
+        tell,
         record_effects,
     };
     let slot = i.slot as i32;
@@ -557,7 +582,7 @@ fn refresh(i: &RefreshInputs, record_effects: bool) -> (Refresh, Vec<RefreshNote
                     contact_shown = true;
                 }
                 if i.notify {
-                    r.call("526aca", &[civ, other, tx, tyy, 0]);
+                    r.meet(civ, other, tx, tyy);
                 }
             }
             continue;
@@ -620,7 +645,7 @@ fn refresh(i: &RefreshInputs, record_effects: bool) -> (Refresh, Vec<RefreshNote
             contact_shown = true;
         }
         if i.notify && me.type_id != 9 {
-            r.call("526aca", &[civ, other, tx, tyy, 0]);
+            r.meet(civ, other, tx, tyy);
         }
         if ty.role <= 5 {
             r.note(other, tx, tyy, 1, if civ == 0 { 1 } else { 2 });
@@ -758,14 +783,11 @@ fn refresh(i: &RefreshInputs, record_effects: bool) -> (Refresh, Vec<RefreshNote
     finish(r)
 }
 
-fn finish(r: Run) -> (Refresh, Vec<RefreshNote>) {
-    (
-        Refresh {
-            writes: r.writes,
-            calls: r.calls,
-        },
-        r.notes,
-    )
+fn finish(r: Run) -> Refresh {
+    Refresh {
+        writes: r.writes,
+        calls: r.calls,
+    }
 }
 
 #[cfg(test)]
@@ -1070,24 +1092,38 @@ mod tests {
             let out = refresh_unit(&input);
             assert_eq!(out.writes, writes, "writes of case {seed}");
             assert_eq!(out.calls, calls, "calls of case {seed}");
-            let expected: Vec<_> = calls
-                .iter()
-                .filter_map(|call| {
-                    let arguments = call.strip_prefix("4796d0:")?;
-                    let v: Vec<i32> = arguments
-                        .split(':')
-                        .map(|value| value.parse().unwrap())
-                        .collect();
-                    assert_eq!(v[5], 0);
-                    Some(RefreshNote {
-                        civ: v[0],
-                        at: (v[1], v[2]),
-                        kind: v[3],
-                        value: v[4],
+            let expected: Vec<_> =
+                calls
+                    .iter()
+                    .filter_map(|call| {
+                        let (name, arguments) = call.split_once(':')?;
+                        let v: Vec<i32> = arguments
+                            .split(':')
+                            .map(|value| value.parse().unwrap())
+                            .collect();
+                        match name {
+                            "4796d0" => Some(Seen::Note(RefreshNote {
+                                civ: v[0],
+                                at: (v[1], v[2]),
+                                kind: v[3],
+                                value: v[4],
+                            })),
+                            "526aca" => u8::try_from(v[1]).ok().filter(|&o| o < 8).map(|other| {
+                                Seen::Meeting {
+                                    civ: v[0] as u8,
+                                    other,
+                                }
+                            }),
+                            _ => None,
+                        }
                     })
-                })
-                .collect();
-            assert_eq!(refresh_notes(&input), expected, "notes of case {seed}");
+                    .collect();
+            let mut seen = Vec::new();
+            refresh_seen(&input, &mut |what| {
+                seen.push(what);
+                None
+            });
+            assert_eq!(seen, expected, "notes and meetings of case {seed}");
             n += 1;
         }
         assert!(n >= 4000, "only {n} vectors");

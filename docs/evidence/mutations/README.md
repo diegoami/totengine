@@ -226,7 +226,19 @@ when a later fix added breakages.
 | `native-ai-run.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::` | 42 |
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
-| `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 16 |
+| `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `civ-talks.json` | `crates/engine/src/native_ai/relations.rs` | `native_talks` | 83 |
+| `civ-talks-step.json` | `crates/engine/src/native_ai/step.rs` | `native_talks_step` | 13 |
+| `civ-talks-meeting.json` | `crates/engine/src/refresh.rs` | `native_unit_refresh` | 4 |
+| `start-balance.json` | `crates/engine/src/start_balance.rs` | `start_balance` | 30 |
+| `start-balance-newgame.json` | `crates/engine/src/newgame.rs` | `start_balance` | 6 |
+| `start-balance-restart.json` | `crates/engine/src/restart.rs` | `restart::` | 1 |
+| `palace-moves.json` | `crates/engine/src/production.rs` | `palace` | 7 |
+| `philosophy-grant.json` | `crates/engine/src/ai_research/adapter.rs` | `hilosophy` | 3 |
+| `philosophy-research.json` | `crates/engine/src/research.rs` | `hilosophy` | 4 |
+| `philosophy-order.json` | `crates/engine/src/player.rs` | `hilosophy` | 2 |
+| `philosophy-human.json` | `crates/engine/src/human.rs` | `hilosophy` | 1 |
+| `philosophy-news.json` | `crates/totui/src/client/news.rs` (`-p totui --lib`) | `golden_age` | 5 |
 | `site-fertility.json` | `crates/engine/src/fertility.rs` | `fertility` | 36 |
 | `site-calls-founding.json` | `crates/engine/src/founding.rs` | `fertility` | 1 |
 | `site-calls-capture.json` | `crates/engine/src/capture.rs` | `fertility` | 2 |

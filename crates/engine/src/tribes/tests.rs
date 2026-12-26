@@ -319,7 +319,8 @@ fn the_city_row_follows_the_style_and_then_the_eras() {
 }
 
 /// The log of a game without choices: its setup line keeps version 1 and the rules fingerprint has not
-/// moved. The initial state did once, with the original's site values and leaders (goal row 3).
+/// moved. The initial state did twice: with the original's site values and leaders (goal row 3), and with what
+/// the civs start with (row 22).
 #[test]
 fn a_default_game_is_the_same_as_before_the_choices() {
     let rules = tot_kit::parse_rules(CAMPAIGN);
@@ -327,7 +328,7 @@ fn a_default_game_is_the_same_as_before_the_choices() {
     assert_eq!(
         g.log(),
         "totengine-generated-orderlog 1\nsetup 1 2 80 50 47 7 7 3 2\n\
-         rules 9535 1ccad4603a4ff062 initial e3e4b55791d698b7\n"
+         rules 9535 1ccad4603a4ff062 initial 41c28e0b60df581a\n"
     );
 }
 

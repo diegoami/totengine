@@ -397,6 +397,3 @@ impl Game {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests;

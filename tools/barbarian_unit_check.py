@@ -235,7 +235,7 @@ def encode(case, outcome, o):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--count", type=int, default=3000)
+    p.add_argument("--count", type=int, default=2000)
     p.add_argument("--seed", type=int, default=876)
     p.add_argument("--report", type=Path)
     p.add_argument("--vectors", type=Path)
@@ -256,8 +256,24 @@ def main():
     header = ("# tiles(terrain bits landmass owner) units(type,owner,x,y,spent,last,wait,orders; the first is asked) cities(x,y,owner,size) gold[8] "
               "ranks[8] cities[8] population[8] humans,mode,year,turn,options,way,pays,reach barred-terrains draws -> answer "
               "orders,spent,last,mission,wait,x,y calls gold[8] woken-passengers\n")
+    text = header + "\n".join(lines) + "\n"
+    asked = tally["land: ransom paid"] + tally["land: ransom refused"]
+    assert asked > 200 and tally["ship: land"] > 0, tally
+    report = {"probe": "tools/barbarian_unit_check.py", "source": "civ2.bak, Test of Time 1.1, unpatched",
+              "source_sha256": hashlib.sha256(binary).hexdigest(), "evidence": "native probe", "routine": hex(ROUTINE),
+              "declaration": " ".join(__doc__.split("  CIVTOT_HOME")[0].split()), "contexts": len(lines), "seed": a.seed,
+              "ransoms_asked": asked, "tally": dict(sorted(tally.items())), "instructions_reached": len(o.seen),
+              "static": ["the unit loop 0x51b414 and its dispatcher 0x51b2bf: two passes over the slots from the highest, up to 20 visits a unit",
+                         "0x4745a5: civ 0 comes first in the round, except in one that a loaded game resumes",
+                         "0x50ae64: the tribe in the box is line (5x + 3y) mod count of @BARBARIANS in City.txt, by the city's place"],
+              "noted": ["the 25 gold a citizen count the city nearest to the unit, not always the one threatened",
+                        "a journey's sign in y is taken from -3, not from the unit's row: always downwards"],
+              "not_tested": ["aircraft 0x50b725 and submarines 0x50c6d0", "several maps", "network games", "a running game"],
+              "vectors_sha256": hashlib.sha256(text.encode()).hexdigest()}
     if a.vectors:
-        a.vectors.write_text(header + "\n".join(lines) + "\n")
+        a.vectors.write_text(text)
+    if a.report:
+        a.report.write_text(json.dumps(report, indent=1) + "\n")
 
 
 if __name__ == "__main__":

@@ -5989,6 +5989,67 @@ fn multi_map_scenario_starts_on_its_first_map() {
     }
 }
 
+/// The barbarians' ransom (#876) in the original's words: Fall of Rome as the West Romans, the first
+/// End Turn. The lab saw the same two demands, for the same two cities by the same two tribes, in
+/// the running original. Self-skips without CIVTOT_HOME or FallRome.
+#[test]
+fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    if !Path::new(&home).join("FallRome/ROMFALL.scn").is_file() {
+        eprintln!("skipping: no FallRome scenario");
+        return;
+    }
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
+    button(&mut c, "Start experimental game");
+    let ask = |c: &mut Client, city: &str, tribe: &str| {
+        for _ in 0..4000 {
+            if c.modal.is_some() || !c.advancing {
+                break;
+            }
+            input(c, Input::Tick);
+        }
+        let Some(Modal::Ransom { .. }) = &c.modal else {
+            panic!("no ransom for {city}: {}", texts_of(c).join("|"));
+        };
+        let v = c.view().unwrap();
+        let Some(Decision::Ransom { gold, .. }) = v.decision else {
+            panic!("no decision");
+        };
+        assert!(gold <= v.observation.treasury && gold % 100 == 0);
+        let shown = texts_of(c).join("\n");
+        for words in [
+            "Defense Minister".to_string(),
+            format!("The leader of the Barbarian {tribe} has sent us"),
+            format!("of {city} unless you pay us {gold} gold at once!"),
+        ] {
+            assert!(shown.contains(&words), "{words}\n{shown}");
+        }
+        gold
+    };
+    // Whatever the start shows first is closed.
+    while c.modal.is_some() {
+        key(&mut c, "Enter");
+    }
+    key(&mut c, "Ctrl+n");
+    button(&mut c, "Accept"); // with units that could still move
+    ask(&mut c, "Eburacum", "Jutes");
+    // Its checkpoint opens with the question.
+    assert!(c.checkpoint().unwrap().contains("wake-barbarians"));
+    button(&mut c, "\"Do your worst!\"");
+    let gold = ask(&mut c, "Lindum", "Bulgars");
+    let before = c.view().unwrap().observation.treasury;
+    button(&mut c, &format!("Pay {gold} gold."));
+    let v = c.view().unwrap();
+    assert_eq!(v.observation.treasury, before - gold);
+    assert_eq!(v.phase, Phase::Opponents);
+    assert!(c.modal.is_none() && c.advancing);
+}
+
 /// Experimental scenario entry (decision 0008, 2026-11-18): the setup screen
 /// lists the installation's scenarios, shows the preflight with its gaps,
 /// starts only on Accept, and engine checkpoints of the scenario reload from

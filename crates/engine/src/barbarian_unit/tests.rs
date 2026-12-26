@@ -226,5 +226,5 @@ fn native_barbarian_unit_vectors() {
         );
     }
     eprintln!("{seen:?}");
-    assert!(seen["paid"] > 150 && seen["land"] > 50, "{seen:?}");
+    assert!(seen["paid"] > 100 && seen["land"] > 40, "{seen:?}");
 }

@@ -1801,6 +1801,14 @@ impl HumanSession {
         self.game.barbarians_move()
     }
 
+    /// Whether [`Command::WakeBarbarians`] is of use now: there are barbarian units.
+    pub fn may_wake_barbarians(&self) -> bool {
+        let w = &self.game.world;
+        self.staged_round.is_none()
+            && self.phase() == Phase::Human
+            && w.units.iter().any(|u| u.id != 0 && u.owner == 0)
+    }
+
     fn ransom_asked(&self) -> bool {
         matches!(self.decision, Some(Decision::Ransom { .. }))
     }

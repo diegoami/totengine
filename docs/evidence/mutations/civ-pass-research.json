@@ -30,11 +30,6 @@
   "self.research[c].target = -1;"
  ],
  [
-  "target kept",
-  "(self.research[c].progress, self.research[c].target) = (0, -1);",
-  "self.research[c].progress = 0;"
- ],
- [
   "no target yet",
   "        if self.research[c].target < 0 {\n            self.choose_native_research(rules, civ);\n        }\n",
   ""

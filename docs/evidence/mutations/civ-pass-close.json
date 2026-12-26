@@ -95,11 +95,6 @@
   "            _ => 9,\n        };\n        let science"
  ],
  [
-  "science floor",
-  "science.max(0).min(rest.min(cap))",
-  "science.min(rest.min(cap)).max(1)"
- ],
- [
   "learnt: fusion",
   "[FUSION_POWER, LASER]\n",
   "[LASER, LASER]\n"

@@ -297,8 +297,10 @@ def run_close(o, rng):
     if rng.random() < 0.4:
         c["liked"] = [[abs(v) for v in row] for row in c["liked"]]
     civ, moods = rng.randrange(1, 8), rng.randrange(4)
-    if rng.random() < 0.08:                             # all the parts of a spaceship known
+    if rng.random() < 0.12:                             # all the parts of a spaceship known
         c["techs"][civ] |= (1 << 89) - 1
+        if rng.random() < 0.6:                          # but for one
+            c["techs"][civ] &= ~(1 << rng.choice((32, 41, *SPACESHIP)))
     o.reset()
     put_civs(o, c)
     wonders = owners(o, rng)
@@ -397,8 +399,14 @@ def run_research(o, rng):
 
 
 RUN = {"city": run_city, "whole": run_whole, "close": run_close, "government": run_government, "research": run_research}
+SPACESHIP = ()
 ADVANCES = [row.split(";")[1].strip() for row in RULES.read_text().split("@CIVILIZE\n")[1].split("@")[0].strip().splitlines()] \
     if RULES.exists() else []
+
+
+if ADVANCES:
+    SPACESHIP = tuple(ADVANCES.index(row.split(",")[3].strip()) for row in
+                      RULES.read_text().split("@IMPROVE\n")[1].splitlines()[36:39] if row.split(",")[3].strip() in ADVANCES)
 
 
 def work(job):

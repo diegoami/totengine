@@ -63,9 +63,9 @@ fn main() {
             seed,
             ..Default::default()
         },
-        difficulty: args.get(6).map_or(NewGameConfig::default().difficulty, |d| {
-            d.parse().unwrap()
-        }),
+        difficulty: args
+            .get(6)
+            .map_or(NewGameConfig::default().difficulty, |d| d.parse().unwrap()),
         ..Default::default()
     };
     let difficulty = config.difficulty;
@@ -198,10 +198,7 @@ fn main() {
     }
     let seconds = start.elapsed().as_secs_f64();
     let head = format!("{} seed {seed} difficulty {difficulty}", policy.id());
-    eprintln!(
-        "time {head}: {seconds:.2} s, {} rounds",
-        campaign.rounds()
-    );
+    eprintln!("time {head}: {seconds:.2} s, {} rounds", campaign.rounds());
     let pairs: Vec<_> = (0..6)
         .map(|k| format!("{} {}", STANDS[k], begun[k]))
         .collect();

@@ -1127,7 +1127,13 @@ impl Client {
     fn required(&mut self) {
         match self.view().and_then(|v| v.decision) {
             Some(Decision::Talks { .. }) => self.open(Modal::Talks),
-            Some(Decision::Founding { .. }) => self.open(Modal::Name),
+            Some(Decision::Founding { .. }) => {
+                self.open(Modal::Name);
+                // The original's proposal; nothing in a game that numbers its cities.
+                self.entry = (self.loaded.as_ref())
+                    .and_then(|l| l.session.proposed_city_name())
+                    .unwrap_or_default();
+            }
             Some(Decision::Research {
                 available, default, ..
             }) => {

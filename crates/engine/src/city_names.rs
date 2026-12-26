@@ -58,6 +58,33 @@ impl CityNames {
     }
 }
 
+/// Why a game that takes its names from lists cannot go on without the same ones.
+pub const LISTS_CHANGED: &str =
+    "This game names its cities from a City.txt that is not here any more, or was changed since. \
+     It cannot be continued without that file.";
+
+/// The mark of the lists that came with these rules, for the log and the journal: never their text.
+pub(crate) fn mark(rules: &tot_kit::Rules) -> Option<u64> {
+    (rules.city_lists.as_ref()).map(|text| crate::player::fnv64(text.as_bytes()))
+}
+
+impl crate::WorldState {
+    /// The leader who names `civ`'s next city, the counter afterwards and the name, if the tribe has a list.
+    pub(crate) fn next_city_name(
+        &self,
+        rules: &tot_kit::Rules,
+        civ: u8,
+    ) -> Option<(usize, u8, Option<String>)> {
+        let lists = self.city_lists.as_ref()?;
+        let leader = usize::try_from(self.ai_state.leader_ids[usize::from(civ)]).ok()?;
+        let mut counter = *self.name_counters.get(leader)?;
+        // The plural of the leader's row, whatever a scenario calls the civ.
+        let [_, _, plural, _] = &crate::restart::leader_rows(rules)[leader].names;
+        let name = lists.next(plural, &mut counter);
+        Some((leader, counter, name))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

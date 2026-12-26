@@ -216,6 +216,14 @@ On wide windows the messages join as their own column:
   as fast, and Settlers on the same tile and job pool their work. The game
   refuses with the original's reasons (a needed advance, no water nearby,
   nothing to improve).
+- When you found a city, its name is proposed: the next one of your tribe's list in
+  the installation's `City.txt`, and after its end one of the common names. Type
+  another if you like; the list goes on all the same. The computer players name their cities
+  from their lists too, and a scenario goes on where its file stands. As in the
+  original a name can come twice. Games started before this, and games from the setup
+  screen's **Start game**, which have no tribes, number the cities of the computer
+  players ("Huns 23") and propose nothing. A saved game that uses the lists needs the
+  same `City.txt` to go on.
 - **K** (Orders > Automate Settler) hands the active Settlers or Engineers
   over to the original's own unit AI. They go to work at once and then at the
   start of each of your turns: roads, irrigation, mines and the other jobs,

@@ -2264,6 +2264,20 @@ impl Game {
         self.log_line(&format!("Q {} {civ} close-terrain", self.world.turn));
     }
 
+    /// From here on new cities are called after the lists that came with the rules, everybody's. Older games number them,
+    /// so a session asks for it. The log keeps the lists' mark, not their text.
+    pub(crate) fn name_cities(&mut self, civ: u8, lists: u64) -> Result<(), &'static str> {
+        let text = (self.rules.city_lists.as_ref())
+            .filter(|_| crate::city_names::mark(&self.rules) == Some(lists))
+            .ok_or(crate::city_names::LISTS_CHANGED)?;
+        self.world.city_lists = Some(crate::city_names::CityNames::parse(text).into());
+        self.log_line(&format!(
+            "Q {} {civ} city-names {lists:016x}",
+            self.world.turn
+        ));
+        Ok(())
+    }
+
     /// The original runs a round's events on the turn a scenario begins on too, before the player's
     /// turn (`0x4744ed`, the restart word `0x5d4fa0`); a save that is resumed runs none. Older games
     /// began without them, so a session asks for it, and the log says so.
@@ -2506,6 +2520,11 @@ impl Game {
                         g.close_terrain(c);
                         Ok(())
                     }),
+                    [_, civ, "city-names", lists] => civ
+                        .parse()
+                        .ok()
+                        .zip(u64::from_str_radix(lists, 16).ok())
+                        .map(|(c, lists)| g.name_cities(c, lists)),
                     [_, civ, "wake-barbarians"] => civ.parse().ok().map(|c| g.wake_barbarians(c)),
                     [_, "0", "barbarian-turn"] => {
                         g.begin_barbarians();

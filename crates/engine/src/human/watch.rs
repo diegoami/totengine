@@ -304,6 +304,9 @@ impl HumanSession {
         if crate::terrain_work::closed_terrains(&session.game.rules) != 0 {
             session.game.close_terrain(viewer);
         }
+        if let Some(lists) = session.may_name_cities() {
+            session.game.name_cities(viewer, lists)?;
+        }
         if session.game.world.game_over.is_none() {
             session.game.wake_barbarians(viewer)?;
         }

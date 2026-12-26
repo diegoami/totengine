@@ -269,7 +269,13 @@ pub(crate) fn restart(
         .writes
         .contains_key(&(LEADER_WORD + u32::from(civ) * STRIDE))
     {
-        mark_used(uses, world.ai_state.leader_ids[c]);
+        let leader = world.ai_state.leader_ids[c];
+        mark_used(uses, leader);
+        // `0x4890c9`: the tribe names its cities from the first again.
+        if let Some(n) = (usize::try_from(leader).ok()).and_then(|l| world.name_counters.get_mut(l))
+        {
+            *n = 0;
+        }
     }
     for &advance in &setup.granted {
         world.grant_advance(civ, usize::from(advance));

@@ -1252,6 +1252,8 @@ mod tests {
             turn_begun: 0,
             long_moves: Default::default(),
             terrain_closed: false,
+            name_counters: [0; 21],
+            city_lists: None,
         }
     }
 

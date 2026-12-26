@@ -207,6 +207,12 @@ pub enum Command {
     /// Units keep off terrain the scenario's rules close, everybody's, as in the original (`0x54cc29`). Of use
     /// once, at the start of a game ([`HumanSession::may_close_terrain`]). A game without it plays as before.
     CloseTerrain,
+    /// New cities are called after the tribes' lists of `City.txt`, as in the original; `lists` is the mark of the text
+    /// that came with the rules. Asked once, at the start of a game ([`HumanSession::ask_city_names`]). A game without
+    /// it numbers them as before.
+    CityNames {
+        lists: u64,
+    },
     /// From the next round on the barbarians move, attack and take cities as in the original
     /// ([`crate::barbarian_unit`]). A game without it plays as it did before they could.
     WakeBarbarians,
@@ -1933,13 +1939,52 @@ impl HumanSession {
         self.staged_round.is_none() && self.journal.is_empty() && self.game.may_run_opening_events()
     }
 
+    /// Nothing has been played but the opening events, and what a new game asks for before it starts.
+    fn may_choose_rules(&self) -> bool {
+        self.staged_round.is_none()
+            && self.journal.iter().all(|op| {
+                matches!(op, Operation::Input(request) if matches!(
+                    request.command,
+                    Command::OpeningEvents | Command::CloseTerrain | Command::CityNames { .. }
+                ))
+            })
+    }
+
+    /// The mark of the lists new cities can be named from, when a game may still ask for it. A generated game without
+    /// tribes has nobody whose list it could be.
+    fn may_name_cities(&self) -> Option<u64> {
+        let tribes = !matches!(self.origin, Origin::Generated(_)) || self.game.world.has_tribes();
+        crate::city_names::mark(&self.game.rules)
+            .filter(|_| tribes && self.may_choose_rules() && self.game.world.city_lists.is_none())
+    }
+
+    /// Asks for [`Command::CityNames`] where the rules came with lists and nothing has been played.
+    pub fn ask_city_names(&mut self) -> Result<(), &'static str> {
+        let Some(lists) = self.may_name_cities() else {
+            return Ok(());
+        };
+        let request = Request {
+            civ: self.human,
+            revision: self.view().revision,
+            id: self.next_request_id()?,
+            command: Command::CityNames { lists },
+        };
+        self.submit(request).map(|_| ())
+    }
+
+    /// The name the original would propose for the person's next city.
+    pub fn proposed_city_name(&self) -> Option<String> {
+        self.game
+            .world
+            .next_city_name(&self.game.rules, self.human)?
+            .2
+    }
+
     /// Whether [`Command::CloseTerrain`] is of use now: the rules close some terrain, and nothing has been played but
     /// the opening events.
     pub fn may_close_terrain(&self) -> bool {
-        let opening = |op: &Operation| matches!(op, Operation::Input(request) if request.command == Command::OpeningEvents);
-        self.staged_round.is_none()
+        self.may_choose_rules()
             && !self.game.world.terrain_closed
-            && self.journal.iter().all(opening)
             && crate::terrain_work::closed_terrains(&self.game.rules) != 0
     }
 
@@ -2903,6 +2948,7 @@ impl HumanSession {
                 | Command::KeepPlaying
                 | Command::OpeningEvents
                 | Command::CloseTerrain
+                | Command::CityNames { .. }
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
                 | Command::AnswerEmissary { .. }
@@ -3389,7 +3435,10 @@ impl HumanSession {
         // The opening events come before anybody's first turn, an earlier civ's included.
         if !matches!(
             request.command,
-            Command::KeepPlaying | Command::OpeningEvents | Command::CloseTerrain
+            Command::KeepPlaying
+                | Command::OpeningEvents
+                | Command::CloseTerrain
+                | Command::CityNames { .. }
         ) && self.phase() != Phase::Human
         {
             return Err("not awaiting human input");
@@ -3415,6 +3464,15 @@ impl HumanSession {
                     return Err("this game has begun, or its rules close no terrain");
                 }
                 self.game.close_terrain(self.human);
+            }
+            Command::CityNames { lists } => {
+                if crate::city_names::mark(&self.game.rules) != Some(lists) {
+                    return Err(crate::city_names::LISTS_CHANGED);
+                }
+                if self.may_name_cities().is_none() {
+                    return Err("this game has begun, or has no tribes");
+                }
+                self.game.name_cities(self.human, lists)?;
             }
             Command::WakeBarbarians => {
                 if self.staged_round.is_some() {

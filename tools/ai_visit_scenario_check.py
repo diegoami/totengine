@@ -23,21 +23,6 @@ EVIDENCE = land.EVIDENCE / "ai-visit-scenario.json"
 GAMES = {1: "The Fall of Rome", 2: "Hannibal", 3: "Roman Civil Wars", 4: "Constantine"}
 
 
-_at_talk = live.Original.at_talk
-
-
-def at_talk(self, cpu, *rest):
-    """Barbarians that stand beside a unit are met as well, and the talk with them is none (`0x526aca`)."""
-    sp = cpu.reg_read(self.sp)
-    if 0 in (self.r(sp + 4, "<i"), self.r(sp + 8, "<i")):
-        self._value(0)(cpu, 0, 0, None)
-    else:
-        _at_talk(self, cpu, *rest)
-
-
-live.Original.at_talk = at_talk                        # before the workers are forked
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--check", action="store_true", help="fail unless the committed report regenerates")

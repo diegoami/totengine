@@ -113,7 +113,7 @@ Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Consta
 
 ### Evidence
 
-* **Native:** `tools/ai_visit_scenario_check.py` plays the four for 40 turns and has the original's unit loop make 844 of the visits again, each with the scenario's own Rules, flags and map: every one that was cut off at its 21st run, and one for each role in every two turns. **822 are equal** in every run, draw and what is left elsewhere. The rest: 15 come from the noticed byte the driver derives (decision 0010), 2 from stack garbage the original reads, 2 are visits broken off because a talk with the person is due, and 3 are one Settlers unit beside a barbarian town in Roman Civil Wars. The file says that nobody owns that tile (owner 15); the original's zone of control goes by it, the engine's by the units.
+* **Native:** `tools/ai_visit_scenario_check.py` plays the four for 40 turns and has the original's unit loop make 810 of the visits again, each with the scenario's own Rules, flags and map: every one that was cut off at its 21st run, and one for each role in every two turns. **782 are equal** in every run, draw and what is left elsewhere. The rest: 22 come from the noticed byte the driver derives (decision 0010), 1 from stack garbage the original reads, 2 are visits broken off because a talk with the person is due, and 3 are one Settlers unit beside a barbarian town in Roman Civil Wars. The file says that nobody owns that tile (owner 15); the original's zone of control goes by it, the engine's by the units.
 * **Mutations:** `scenario-plans.json` 31 of 31, `scenario-closed-terrain.json` 3 of 3.
 * **Tests:** the tables of the four files; one turn, checkpoint, load, equal to the last byte; the refusals; closed terrain; the forbidden talks; the button in the preflight.
 
@@ -156,7 +156,7 @@ Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Consta
 
 > Row 9 lets a computer civ speak to a person. The [person talks probe](person-talks.json) runs 6,000 contexts: the whole talk `0x450421` with every box recorded and answered, the change of a civ's attitude in its turn `0x529fbd`, and how the civs turn against a person who leads `0x46e354`. `python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt` repeats it.
 > What is left out is in the [row 9 fragment](../tracks/fragments/row9.md).
-> The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 844 visits of four installed scenarios, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
+> The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 810 visits of four installed scenarios, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
 
 ### `docs/evidence/mutations/README.md`
 

@@ -73,7 +73,7 @@ Who repeats what: a Settler without a site walks a railroad by the walk's own ch
 **What still differs, each with its cause:**
 
 * **Stack garbage** (33 ordinary visits, transports and warships). The unit AI reads two locals, `-0x11c` (`0x512688`, `0x512705`) and `-0x16c` (`0x513f84`), that nothing of that run wrote. The original finds there what an earlier run or a deeper call left; the engine takes 0. Nothing to repair: the value depends on the whole call history.
-* **Byte `+0x0b`, who has noticed a unit** (51 live visits; 9 of the 2,000 staged). Standing policy of decision 0010: derived from sight now, while the original keeps it from its refreshes. Given the derived byte, the original makes our visit every time, so nothing else differs. A kept byte would be new state in every fingerprint; left as it is.
+* **Byte `+0x0b`, who has noticed a unit** (51 live visits; 7 of the 2,000 staged). Standing policy of decision 0010: derived from sight now, while the original keeps it from its refreshes. Given the derived byte, the original makes our visit every time, so nothing else differs. A kept byte would be new state in every fingerprint; left as it is.
 * **A bribe** (`0x4a88c9`): a Diplomat's step onto units in the open. Not in the engine: #883. One of the 2,000 staged visits; none of the long games' now.
 
 ## What was repaired
@@ -95,7 +95,7 @@ Who repeats what: a Settler without a site walks a railroad by the walk's own ch
 | 13 | Paratroopers of the unit AI asked the command's questions | `0x4a9014` alone; a fortified one may drop with movement spent | the policy |
 | 14 | A bomber chose its target as if it were no veteran | `0x50e054` | the policy |
 | 15 | Against land units at sea the odds asked for the best of the stack | the unit asked about (`0x53fa43`) | the policy |
-| 16 | From row 21: a unit without an attack ended treaties by trying; a fight with barbarians left no mark; the refusal check's trial step talked to those it met | `0x541ef8`: only a battle, and any battle | the policy |
+| 16 | From row 21: a unit without an attack ended treaties by trying; a fight with barbarians left no mark, a nuclear missile no war; the refusal check's trial step talked to those it met | `0x541ef8`: only a battle, and any battle | the policy |
 
 `builtin-1` and `ai-v1`: **byte for byte the same games** (`the_other_policies_play_as_before`, their goldens, and the eight games of 520 rounds of each, compared with main).
 

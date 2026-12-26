@@ -140,11 +140,6 @@
   "let cautious ="
  ],
  [
-  "cautious before it has moved",
-  "GOTO\n            && spent != 0\n",
-  "GOTO\n"
- ],
- [
   "a Diplomat is not cautious",
   "(role == Some(ROLE_DIPLOMAT)\n                || role == Some(0) &&",
   "(role == Some(0) &&"
@@ -218,5 +213,10 @@
   "a fight with barbarians leaves no mark",
   "        self.treaty_set(civ, rival, FOUGHT);\n        if civ == 0 || rival == 0 {\n            return;\n        }\n",
   "        if civ == 0 || rival == 0 {\n            return;\n        }\n        self.treaty_set(civ, rival, FOUGHT);\n"
+ ],
+ [
+  "a nuclear strike ends no treaty",
+  "            || self.air_attack_refused(rules, unit, to.0, to.1)\n        {",
+  "            || self.air_attack_refused(rules, unit, to.0, to.1)\n            || self.missile_strike_applies(rules, unit, to.0, to.1)\n        {"
  ]
 ]

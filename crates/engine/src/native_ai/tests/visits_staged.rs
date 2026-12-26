@@ -33,6 +33,7 @@ const WARSHIP: u8 = 12;
 const TRANSPORT: u8 = 13;
 const PLANE: u8 = 14;
 const MISSILE: u8 = 15;
+const NUCLEAR: u8 = 16;
 /// The type the original's coarse sea map is searched with (`0x48dbe4`).
 const SEA_STAND_IN: u8 = 33;
 
@@ -45,7 +46,7 @@ pub(super) fn staged_rules() -> Rules {
         ),
         (
             RIDER,
-            "0, 2., 0, 4a, 1d, 1h, 1f, 4, 0, 0, no, 000000000000001",
+            "0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 0, no, 000000000000001",
         ),
         (
             SOLID,
@@ -73,7 +74,7 @@ pub(super) fn staged_rules() -> Rules {
         ),
         (
             WARSHIP,
-            "2, 5., 0, 6a, 4d, 2h, 1f, 6, 0, 2, no, 000000000000001",
+            "2, 5., 0, 9a, 4d, 2h, 1f, 6, 0, 2, no, 000000000000001",
         ),
         (
             TRANSPORT,
@@ -86,6 +87,10 @@ pub(super) fn staged_rules() -> Rules {
         (
             MISSILE,
             "1, 9., 1, 20a, 0d, 1h, 3f, 6, 0, 0, no, 001000000000000",
+        ),
+        (
+            NUCLEAR,
+            "1, 9., 1, 99a, 0d, 1h, 1f, 6, 0, 0, no, 001000000000000",
         ),
         (
             SEA_STAND_IN,
@@ -287,6 +292,11 @@ impl Stage<'_> {
                 } else {
                     self.pick(&[RAIDER, RIDER, SOLID, PLANE, MISSILE])?
                 };
+                let mover = if kind == 4 && self.chance(25) {
+                    NUCLEAR
+                } else {
+                    mover
+                };
                 let land = self.near(&self.tiles(false), to, 1..=7);
                 for _ in 0..self.draw(6) {
                     let friend = self.pick(&[RAIDER, RIDER, GUARD, TRADER])?;
@@ -314,6 +324,11 @@ impl Stage<'_> {
                 if self.chance(25) {
                     self.w.memory_mut(slot).flags |= crate::native_ai::FORTIFY;
                 }
+                // The last slot of all: with its death the count of units changes.
+                if self.chance(25) {
+                    let last = self.put(GUARD, rival, to, NONE);
+                    self.w.units[last].damage = 9;
+                }
                 Some(slot)
             }
             // A Diplomat or a strong attacker nears a rival with some movement gone.
@@ -328,7 +343,7 @@ impl Stage<'_> {
                 };
                 let at = self.near(&land, goal, 1..=5);
                 let at = self.pick(&at).filter(|&t| self.free(t))?;
-                let type_id = self.pick(&[ENVOY, RAIDER, RIDER, RIDER, SOLID])?;
+                let type_id = self.pick(&[ENVOY, RAIDER, RAIDER, RIDER, SOLID])?;
                 let slot = self.put(type_id, civ, at, NONE);
                 self.send(slot, goal);
                 if self.chance(80) {

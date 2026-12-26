@@ -425,14 +425,14 @@ impl WorldState {
     }
 
     /// The battle's first act: the two have fought, no treaty is left, and those who have met are at war
-    /// (`0x541ef8`, MAKEAGGRESSION `0x5424cc`, which the barbarians are spared). An attack that does not come to a battle leaves the words.
+    /// (`0x541ef8`, MAKEAGGRESSION `0x5424cc`, which the barbarians are spared). A nuclear missile on units is
+    /// a battle too (`0x543829` comes later). An attack that does not come to a battle leaves the words.
     fn fight_ends_treaties(&mut self, rules: &Rules, unit: usize, rival: u8, to: (u16, u16)) {
         let civ = self.units[unit].owner;
         let type_id = usize::from(self.units[unit].type_id);
         if rules.unit_attack(type_id).unwrap_or(0) == 0
             || self.attack_from_ship_refused(rules, unit)
             || self.air_attack_refused(rules, unit, to.0, to.1)
-            || self.missile_strike_applies(rules, unit, to.0, to.1)
         {
             return;
         }

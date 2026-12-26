@@ -67,7 +67,8 @@ pub(super) fn campaign_candidates(
                 // pass's admission for the fixture projection as it was when they were made.
                 world.begin_native_units_for(rules, civ, |kind| {
                     WorldState::native_kind(rules, kind)
-                        && rules.unit_role(usize::from(kind)) != Some(5)
+                        && rules.unit_domain(usize::from(kind)) == Some(0)
+                        && matches!(rules.unit_role(usize::from(kind)), Some(0 | 1 | 6 | 7))
                 });
             }
         }

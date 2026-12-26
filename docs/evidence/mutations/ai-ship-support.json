@@ -1,0 +1,102 @@
+[
+  [
+    "reverse the rival walk",
+    "for (dx, dy) in crate::movement::NEIGHBOURS {",
+    "for (dx, dy) in crate::movement::NEIGHBOURS.into_iter().rev() {"
+  ],
+  [
+    "assume the center is land",
+    "let mut ocean = self.map.terrain[at] == crate::movement::OCEAN_TERRAIN;",
+    "let mut ocean = self.map.terrain[at] != crate::movement::OCEAN_TERRAIN;"
+  ],
+  [
+    "read the adjacent water class from a city",
+    "let neighbour_ocean = if in_city {",
+    "let neighbour_ocean = if !in_city {"
+  ],
+  [
+    "invert the neighboring terrain class",
+    "self.map.terrain[i] == crate::movement::OCEAN_TERRAIN\n            };",
+    "self.map.terrain[i] != crate::movement::OCEAN_TERRAIN\n            };"
+  ],
+  [
+    "update the remembered class outside cities",
+    "if city.is_some() {\n                ocean",
+    "if city.is_none() {\n                ocean"
+  ],
+  [
+    "ignore adjacent units",
+    "city.or_else(|| self.unit_owner_at(i))",
+    "city"
+  ],
+  [
+    "ignore adjacent cities",
+    "city.or_else(|| self.unit_owner_at(i))",
+    "self.unit_owner_at(i)"
+  ],
+  [
+    "accept own units or cities",
+    "if owner != civ\n",
+    "if owner != 255\n"
+  ],
+  [
+    "merge land and water targets",
+    "&& ocean == neighbour_ocean",
+    "&& (ocean == neighbour_ocean || owner != civ)"
+  ],
+  [
+    "read peace instead of alliance",
+    "[usize::from(owner & 7)] & 8 == 0",
+    "[usize::from(owner & 7)] & 4 == 0"
+  ],
+  [
+    "miss the first direction",
+    "let mut dir = 0;",
+    "let mut dir = 1;"
+  ],
+  [
+    "read the opposite port neighbor",
+    "self.offset_tile(city.x, city.y, dx, dy)",
+    "self.offset_tile(city.x, city.y, -dx, -dy)"
+  ],
+  [
+    "count land as water",
+    "self.map.terrain[tile] == OCEAN_TERRAIN",
+    "self.map.terrain[tile] != OCEAN_TERRAIN"
+  ],
+  [
+    "lose the special water region",
+    "let size = if region == 255 {\n                        1",
+    "let size = if region == 255 {\n                        0"
+  ],
+  [
+    "use unsigned region sizes",
+    ".copied()\n                            .unwrap_or(0)",
+    ".copied()\n                            .unwrap_or(0).wrapping_abs()"
+  ],
+  [
+    "return the region with the widest sea",
+    "result.last_region = region;",
+    "if size >= result.widest_size { result.last_region = region; }"
+  ],
+  [
+    "keep the last size",
+    "result.widest_size.max(size)",
+    "result.widest_size.min(size)"
+  ],
+  [
+    "drop the parity skip",
+    "dir += 2 - (dir & 1);",
+    "dir += 2;"
+  ],
+  [
+    "skip only one direction",
+    "dir += 2 - (dir & 1);",
+    "dir += 1;"
+  ],
+  [
+    "return the usual end instead of the actual one",
+    "result.end_direction = dir;",
+    "result.end_direction = dir.min(8);"
+  ]
+]

@@ -859,7 +859,123 @@ impl WorldState {
 
 #[cfg(test)]
 mod tests {
-    //! The replay of `docs/evidence/ai-ferry-stack-vectors.txt`.
+    //! The replay of the sea-domain stack pass and transport prelude.
+
+    #[test]
+    fn native_ship_prelude_sequence() {
+        use super::Role4Inputs;
+        use crate::ai_ferry::ring::tests::{frame_of, ring_rules, ring_world};
+        use std::collections::BTreeMap;
+
+        let booted = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let treaties = ["0"; 64].join(",");
+        let corpus = include_str!("../../../docs/evidence/ai-ship-prelude-vectors.txt");
+        let mut pass = 0;
+        let mut entered = 0;
+        let mut skipped = 0;
+        for (index, row) in corpus.lines().skip(1).enumerate() {
+            let [frame, types, units, runtime, _, stop, writes, orders, plans, work]: [&str; 10] =
+                row.split_whitespace()
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .unwrap();
+            let locals: BTreeMap<u32, i32> = frame
+                .split(',')
+                .map(|item| {
+                    let (off, value) = item.split_once(':').unwrap();
+                    (
+                        u32::from_str_radix(off, 16).unwrap(),
+                        value.parse().unwrap(),
+                    )
+                })
+                .collect();
+            let get = |offset| locals[&offset];
+            let unit = get(0x168) as usize;
+            let format_types = |value: &str| -> [u8; 4] {
+                value
+                    .split(':')
+                    .map(|field| field.parse().unwrap())
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .unwrap()
+            };
+            let type_rows: Vec<_> = types.split('+').map(format_types).collect();
+            let encoded: Vec<_> = type_rows
+                .iter()
+                .map(|&[kind, _, role, hold]| format!("{kind}:0:{role:x}:{hold:x}"))
+                .collect();
+            let mut rules = ring_rules(&encoded.join("+"));
+            for [kind, domain, _, _] in type_rows {
+                rules.sections.get_mut("UNITS").unwrap().rows[usize::from(kind)][2] =
+                    domain.to_string();
+            }
+            let values: Vec<i16> = runtime
+                .split(',')
+                .map(|field| field.parse().unwrap())
+                .collect();
+            let mut world = ring_world(&booted, "-", units, "00f201", &treaties);
+            world.turn = values[0];
+            world.units[unit].work = values[1] as u8;
+
+            let stack = world.sea_stack_pass(
+                &rules,
+                unit,
+                &SeaStackInputs {
+                    domain: get(0x144),
+                    role: get(0xe0),
+                    own_slot: get(0x3c),
+                    requested: get(0x11c),
+                    own_distance: get(0x38),
+                    counter: get(0xf4),
+                },
+            );
+            let mut path = stack.stop;
+            let mut native_writes = stack.frame;
+            if path == "5127d5" {
+                let prelude = world.role4_prelude(
+                    &rules,
+                    unit,
+                    &Role4Inputs {
+                        nearest_dist: get(0x178),
+                        mask: native_writes[&8],
+                        cleared: native_writes[&0x30] as i32,
+                        hold_flag: get(0x1c),
+                    },
+                );
+                path = prelude.stop;
+                native_writes.extend(prelude.frame);
+            }
+            assert_eq!(path, stop, "case {index}");
+            assert_eq!(native_writes, frame_of(writes), "case {index}");
+            assert_eq!(
+                world.units[unit].work,
+                work.parse().unwrap(),
+                "case {index}"
+            );
+            for record in orders.split('+') {
+                let (slot, order) = record.split_once(':').unwrap();
+                assert_eq!(
+                    world.units[slot.parse::<usize>().unwrap()].orders,
+                    order.parse().unwrap(),
+                    "case {index}"
+                );
+            }
+            let plan_log = if stack.plan_calls.is_empty() {
+                "-".to_string()
+            } else {
+                stack.plan_calls.join("+")
+            };
+            assert_eq!(plan_log, plans, "case {index}");
+            match path {
+                "514344" => pass += 1,
+                "512950" => entered += 1,
+                "513464" => skipped += 1,
+                _ => panic!("case {index} unknown exit {path}"),
+            }
+        }
+        assert_eq!((pass, entered, skipped), (1200, 356, 444));
+    }
+
     use super::{recorded, SeaStackInputs, WorldState};
     use std::collections::BTreeMap;
 

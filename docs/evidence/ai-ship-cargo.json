@@ -1,0 +1,40 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": [
+    "0x54c69b",
+    "0x56b9a4"
+  ],
+  "contexts": 2400,
+  "scope": "Original move with computer ownership, synthetic mixed land roles, and port policy values 0, 1 and 4. The ship has no previous heading. Uses the sea-transport probe’s UI and RNG stubs.",
+  "coverage": {
+    "arrive": 800,
+    "arrive:defense-role-1": 179,
+    "arrive:defense-role-5": 184,
+    "arrive:defense-role-7": 183,
+    "arrive:moved": 800,
+    "arrive:orders-1": 162,
+    "arrive:orders-2": 166,
+    "arrive:orders-255": 360,
+    "arrive:orders-3": 402,
+    "arrive:passengers": 1090,
+    "carry": 800,
+    "carry:defense-role-1": 174,
+    "carry:defense-role-5": 188,
+    "carry:defense-role-7": 186,
+    "carry:moved": 800,
+    "carry:orders-1": 172,
+    "carry:orders-2": 171,
+    "carry:orders-255": 338,
+    "carry:orders-3": 402,
+    "carry:passengers": 1083,
+    "depart": 800,
+    "depart:defense-role-1": 20,
+    "depart:defense-role-5": 114,
+    "depart:defense-role-7": 142,
+    "depart:moved": 800,
+    "depart:orders-255": 333,
+    "depart:orders-3": 396,
+    "depart:passengers": 729
+  },
+  "vectors_sha256": "2d801e82d30f1d917182dcadf53215ced7f8b8b8abaeec0bc1294e531109887f"
+}

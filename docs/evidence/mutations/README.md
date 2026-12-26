@@ -37,6 +37,11 @@ when a later fix added breakages.
 | `ai-live-battle-notes.json` | `crates/engine/src/combat.rs` | `native_e6_battle` | 1 |
 | `ai-live-pillage-notes.json` | `crates/engine/src/pillage.rs` | `native_e6_manual_pillage` | 1 |
 | `ai-live-pillage-driver.json` | `crates/engine/src/native_ai/run.rs` | `a_unit_pillages_beside_a_persons_city` | 1 |
+| `ai-ship-support.json` | `crates/engine/src/ferry_helpers.rs` | `native_ship_support_vectors` | 20 |
+| `ai-ship-cargo.json` | `crates/engine/src/transport.rs` | `native_ship_cargo_vectors` | 11 |
+| `ai-ship-admission.json` | `crates/engine/src/native_ai.rs` | `native_ship_crosses_with_passengers` | 1 |
+| `ai-ship-dispatch.json` | `crates/engine/src/native_ai/run.rs` | `native_ship_crosses_with_passengers` | 1 |
+| `ai-ship-sailing.json` | `crates/engine/src/transport.rs` | `native_ship_crosses_with_passengers` | 1 |
 | `ai-work-site.json` | `crates/engine/src/original_production/state/work_sites.rs` | `native_e6_land_work_sites` | 10 |
 | `ai-work-scratch.json` | `crates/engine/src/original_production/state/work_sites.rs` | `native_e6_worked_tiles_supply` | 5 |
 | `ai-refresh-live-move.json` | `crates/engine/src/movement.rs` | `native_e6_movement_and_creation` | 1 |

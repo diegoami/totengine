@@ -1,0 +1,33 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": [
+    "0x56af1f",
+    "0x4359f9"
+  ],
+  "contexts": 2000,
+  "scope": "Original routines and callees over a generated tile ring, port, naval region sizes and treaty words.",
+  "coverage": {
+    "danger:0": 957,
+    "danger:1": 1043,
+    "last-direction:8": 953,
+    "last-direction:9": 1047,
+    "positive-size": 1768,
+    "rival:-1": 957,
+    "rival:0": 535,
+    "rival:1": 74,
+    "rival:2": 80,
+    "rival:3": 72,
+    "rival:4": 83,
+    "rival:5": 64,
+    "rival:6": 81,
+    "rival:7": 54,
+    "water-region:0": 311,
+    "water-region:1": 274,
+    "water-region:2": 270,
+    "water-region:255": 303,
+    "water-region:3": 271,
+    "water-region:4": 288,
+    "water-region:7": 283
+  },
+  "vectors_sha256": "942e3dee5caaba1a033613bbee1fbaf3c2834ce44a3bf9aa334f7a69f89fe464"
+}

@@ -35,10 +35,12 @@
 //!
 //! Unloading onto land is an ordinary land move. Record attribute bits
 //! (`0x40`, `0x1000`, `0x4000`) are recorded by the probe, not modelled.
+//! The computer's additional cargo selection rules are checked separately
+//! in `docs/evidence/ai-ship-cargo.json` for `original-units-1` ships.
 
 use tot_kit::Rules;
 
-use crate::unit_orders::{NONE, SENTRY};
+use crate::unit_orders::{FORTIFIED, FORTIFYING, NONE, SENTRY};
 use crate::WorldState;
 
 /// What a ship steered onto land without a city offers (`0x54c69b`).
@@ -122,24 +124,45 @@ impl WorldState {
     /// The land units `ship` takes from the stack at its tile, in order.
     pub(crate) fn select_cargo(&self, rules: &Rules, ship: usize, from_land: bool) -> Vec<usize> {
         let (x, y) = (self.units[ship].x, self.units[ship].y);
-        let names_ship = |i: usize| self.units[i].carrier == Some(ship as u16);
-        let eligible: Vec<usize> = self
-            .tile_stack(x, y)
-            .into_iter()
-            .filter(|&i| i != ship && self.domain_of(rules, i) == 0)
-            .filter(|&i| {
-                if self.units[i].orders == SENTRY {
-                    self.units[i].carrier.is_none() || names_ship(i)
-                } else {
-                    !from_land
-                }
-            })
-            .collect();
-        let (first, rest): (Vec<usize>, Vec<usize>) = eligible
-            .into_iter()
-            .partition(|&i| self.units[i].orders == SENTRY && names_ship(i));
-        first
-            .into_iter()
+        let stack = self.tile_stack(x, y);
+        let land = || {
+            stack
+                .iter()
+                .copied()
+                .filter(|&i| self.domain_of(rules, i) == 0)
+        };
+        let named =
+            |i: usize| self.units[i].orders == SENTRY && self.units[i].carrier == Some(ship as u16);
+        let region = self
+            .map
+            .stored_index(x, y)
+            .and_then(|i| self.map.landmass.get(i))
+            .copied()
+            .unwrap_or(0);
+        // The second pass of 0x56b9a4 distinguishes passenger ownership. Apply it
+        // when the ship is dispatched by the original's experimental policy.
+        let native = self
+            .native_ai
+            .as_ref()
+            .filter(|_| self.runs_natively(rules, ship));
+        let rest = land().filter(|&i| {
+            let u = &self.units[i];
+            if named(i) {
+                return false;
+            }
+            if let Some(ai) = native.filter(|_| self.human_mask & (1 << u.owner) == 0) {
+                !from_land
+                    || (!matches!(u.orders, FORTIFYING | FORTIFIED)
+                        && (ai.tables[usize::from(u.owner)].policy[usize::from(region)] != 1
+                            || rules.unit_role(usize::from(u.type_id)).unwrap_or(0) >= 5))
+            } else if u.orders == SENTRY {
+                u.carrier.is_none()
+            } else {
+                !from_land
+            }
+        });
+        land()
+            .filter(|&i| named(i))
             .chain(rest)
             .take(self.hold_of(rules, ship))
             .collect()
@@ -181,6 +204,17 @@ impl WorldState {
             .terrain_at(from.0, from.1)
             .is_some_and(|t| t != crate::movement::OCEAN_TERRAIN);
         let cargo = self.select_cargo(rules, ship, from_land);
+        if self.runs_natively(rules, ship) {
+            let at_sea = !from_land
+                || self.map.terrain_at(to.0, to.1) == Some(crate::movement::OCEAN_TERRAIN);
+            if let Some(ai) = &mut self.native_ai {
+                ai.tally.ship_steps += 1;
+                if at_sea && !cargo.is_empty() {
+                    ai.tally.loaded_water_steps += 1;
+                    ai.tally.passenger_water_steps += cargo.len() as u64;
+                }
+            }
+        }
         // A Carrier's air units, a Submarine's missiles (#564).
         let aircraft = self.air_cargo(rules, ship);
         for &i in &aircraft {
@@ -328,15 +362,26 @@ mod tests {
 
     /// Rules with the probe's unit types (id: domain, moves, hold) and the
     /// Original @TERRAIN move column.
-    fn rules() -> Rules {
+    fn rules(computer: bool) -> Rules {
         let mut text = String::from("@UNITS\n");
         for id in 0..35u8 {
             let (domain, moves, hold) = TYPES
                 .iter()
                 .find(|t| t.0 == id)
                 .map_or((0, 1, 0), |t| (t.1, t.2, t.3));
+            let role = if computer {
+                match id {
+                    21 => 5,
+                    22 => 7,
+                    30 => 2,
+                    31..=34 => 4,
+                    _ => 1,
+                }
+            } else {
+                1
+            };
             text += &format!(
-                "Unit{id},nil,{domain},{moves},0,1,1,1,1,1,{hold},1,nil,000000000000000\n"
+                "Unit{id},nil,{domain},{moves},0,1,1,1,1,1,{hold},{role},nil,000000000000000\n"
             );
         }
         text += "\n@TERRAIN\n";
@@ -375,11 +420,42 @@ mod tests {
     /// sentried units, both tile stacks in order, and what is offered.
     #[test]
     fn native_sea_transport_vectors() {
-        let rules = rules();
+        let checked = replay_sea_vectors(
+            include_str!("../../../docs/evidence/sea-transport-vectors.txt"),
+            false,
+        );
+        assert_eq!(checked.len(), 8, "{checked:?}");
+        assert!(checked.values().all(|&n| n >= 100), "{checked:?}");
+    }
+
+    #[test]
+    fn native_ship_cargo_vectors() {
+        let checked = replay_sea_vectors(
+            include_str!("../../../docs/evidence/ai-ship-cargo-vectors.txt"),
+            true,
+        );
+        assert_eq!(checked.len(), 3, "{checked:?}");
+        assert!(checked.values().all(|&n| n == 800), "{checked:?}");
+    }
+
+    fn replay_sea_vectors(
+        vectors: &str,
+        computer: bool,
+    ) -> std::collections::BTreeMap<&str, usize> {
+        let rules = rules(computer);
         assert_eq!(rand_giving(1234).rand(), 1234);
-        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let mut base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        base.human_mask = if computer { 0 } else { 1 << 1 };
+        if computer {
+            let units = std::mem::take(&mut base.units);
+            assert_eq!(
+                base.run_unit_ai(&rules, None, 1),
+                crate::player::OrderResult::UnitAiDone
+            );
+            base.units = units;
+        }
         let mut checked = std::collections::BTreeMap::<&str, usize>::new();
-        for line in include_str!("../../../docs/evidence/sea-transport-vectors.txt")
+        for line in vectors
             .lines()
             .filter(|l| !l.starts_with('#') && !l.is_empty())
         {
@@ -422,7 +498,9 @@ mod tests {
                 resource_seed: 0,
                 huts_enabled: false,
             };
-            w.human_mask = 1 << 1;
+            if computer {
+                w.native_ai.as_mut().unwrap().tables[1].policy[1] = f[16].parse().unwrap();
+            }
             let template = w.cities[0].clone();
             w.cities.clear();
             if f[2] != "-" {
@@ -484,7 +562,8 @@ mod tests {
                 _ => {
                     let before = w.units[mover].moves_left;
                     let out = w.step_unit(&rules, mover, dx, dy);
-                    i64::from(out.moved || w.units[mover].moves_left != before)
+                    // A computer ship that pays for an unsuccessful step returns zero.
+                    i64::from(out.moved || (!computer && w.units[mover].moves_left != before))
                 }
             };
             assert_eq!(result.to_string(), f[10], "result: {line}");
@@ -509,8 +588,7 @@ mod tests {
             assert_eq!(stack(dx, dy), list(f[15]), "destination stack: {line}");
             *checked.entry(kind).or_default() += 1;
         }
-        assert_eq!(checked.len(), 8, "{checked:?}");
-        assert!(checked.values().all(|&n| n >= 100), "{checked:?}");
+        checked
     }
 
     /// #563 acceptance at engine level: Settlers board a Trireme, cross the

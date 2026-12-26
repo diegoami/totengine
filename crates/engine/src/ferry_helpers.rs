@@ -50,11 +50,171 @@ impl WorldState {
     }
 }
 
+/// The result and the two optional outputs of `0x4359f9`.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct CoastalWater {
+    pub last_region: u8,
+    pub widest_size: i16,
+    pub end_direction: usize,
+}
+
+impl WorldState {
+    /// `0x56af1f` leaves the first rival at the site beside a unit or city.
+    /// The caller projects the occupied-tile flags when it asks about live play.
+    pub(crate) fn ferry_site_rival(&self, x: u16, y: u16, civ: u8) -> Option<u8> {
+        let at = self.map.stored_index(x, y)?;
+        let mut ocean = self.map.terrain[at] == crate::movement::OCEAN_TERRAIN;
+        let in_city = self.city_owner_at(at).is_some();
+        for (dx, dy) in crate::movement::NEIGHBOURS {
+            let Some((nx, ny)) = self.offset_tile(x, y, dx, dy) else {
+                continue;
+            };
+            let i = self.map.stored_index(nx, ny).expect("an adjacent map tile");
+            let neighbour_ocean = if in_city {
+                ocean
+            } else {
+                self.map.terrain[i] == crate::movement::OCEAN_TERRAIN
+            };
+            let city = self.city_owner_at(i);
+            if city.is_some() {
+                ocean = neighbour_ocean;
+            }
+            if let Some(owner) = city.or_else(|| self.unit_owner_at(i)) {
+                if owner != civ
+                    && ocean == neighbour_ocean
+                    && self.diplomacy[usize::from(civ & 7)][usize::from(owner & 7)] & 8 == 0
+                {
+                    return Some(owner);
+                }
+            }
+        }
+        None
+    }
+
+    /// `0x4359f9` skips directions after a water tile. The return is the last
+    /// region it saw, while the size output records the maximum it found.
+    pub(crate) fn coastal_water(&self, city: usize) -> CoastalWater {
+        use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
+
+        let mut result = CoastalWater::default();
+        let Some(city) = self
+            .cities
+            .get(city)
+            .filter(|c| c.city_id != 0 && c.map_id == 0)
+        else {
+            return result;
+        };
+        let mut dir = 0;
+        while let Some(&(dx, dy)) = NEIGHBOURS.get(dir) {
+            if let Some((nx, ny)) = self.offset_tile(city.x, city.y, dx, dy) {
+                let tile = self.map.stored_index(nx, ny).expect("an adjacent map tile");
+                if self.map.terrain[tile] == OCEAN_TERRAIN {
+                    let region = self.map.landmass[tile];
+                    let size = if region == 255 {
+                        1
+                    } else {
+                        self.map
+                            .landmass_values
+                            .get(usize::from(region))
+                            .copied()
+                            .unwrap_or(0)
+                    };
+                    result.last_region = region;
+                    result.widest_size = result.widest_size.max(size);
+                    dir += 2 - (dir & 1);
+                }
+            }
+            dir += 1;
+        }
+        result.end_direction = dir;
+        result
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::pathfinder::tests::{list, numbers};
     use crate::unit_ai::tests::build_world;
+
+    #[test]
+    fn native_ship_support_vectors() {
+        use crate::ai_ferry::ring::tests::ring_world;
+        use crate::movement::NEIGHBOURS;
+
+        let booted = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let treaties = ["0"; 64].join(",");
+        let base = ring_world(
+            &booted,
+            "0,0,1,0,3,-",
+            "0,0,1,0,0,0,0,255",
+            "00f201",
+            &treaties,
+        );
+        let corpus = include_str!("../../../docs/evidence/ai-ship-support-vectors.txt");
+        let mut count = 0;
+        let mut positive = 0;
+        for (index, row) in corpus.lines().skip(1).enumerate() {
+            let [at, cells, words, regions, _, site, water]: [&str; 7] = row
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap();
+            let [x, y, civ]: [i32; 3] = at
+                .split(',')
+                .map(|s| s.parse().unwrap())
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap();
+            let (x, y, civ) = (x as u16, y as u16, civ as u8);
+            let mut world = base.clone();
+            (world.cities[1].x, world.cities[1].y) = (x, y);
+            for (record, at) in cells.split(',').zip(
+                std::iter::once(Some((x, y)))
+                    .chain(NEIGHBOURS.map(|(dx, dy)| world.offset_tile(x, y, dx, dy))),
+            ) {
+                let Some((tx, ty)) = at else {
+                    assert_eq!(record, "-", "case {index}");
+                    continue;
+                };
+                let tile = world.map.stored_index(tx, ty).unwrap();
+                let hex = |field: &str| u8::from_str_radix(field, 16).unwrap();
+                world.map.terrain[tile] = hex(&record[..1]);
+                world.map.improvements[tile] = hex(&record[1..2]);
+                world.map.landmass[tile] = hex(&record[2..4]);
+                world.map.owner[tile] = hex(&record[4..]);
+            }
+            for (dst, value) in world.diplomacy[usize::from(civ)]
+                .iter_mut()
+                .zip(words.split(','))
+            {
+                *dst = value.parse().unwrap();
+            }
+            for entry in regions.split(',') {
+                let (region, size) = entry.split_once(':').unwrap();
+                world.map.landmass_values[region.parse::<usize>().unwrap()] = size.parse().unwrap();
+            }
+            let result = world.ferry_site_rival(x, y, civ);
+            let encoded = format!(
+                "{},{}",
+                u8::from(result.is_some()),
+                result.map_or(-1, i32::from)
+            );
+            assert_eq!(encoded, site, "case {index}");
+            positive += usize::from(result.is_some());
+            let coastal = world.coastal_water(1);
+            assert_eq!(
+                format!(
+                    "{},{},{}",
+                    coastal.last_region, coastal.widest_size, coastal.end_direction
+                ),
+                water,
+                "case {index}"
+            );
+            count += 1;
+        }
+        assert_eq!((count, positive), (2_000, 1_043));
+    }
 
     #[test]
     fn native_ferry_helper_vectors() {

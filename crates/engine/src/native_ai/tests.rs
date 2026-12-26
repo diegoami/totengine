@@ -108,6 +108,7 @@ impl DispatcherCheck {
         id: u32,
         ai: Option<i32>,
         works: bool,
+        site: Option<bool>,
     ) {
         if w.units[unit].id != id {
             return;
@@ -115,10 +116,15 @@ impl DispatcherCheck {
         // The orders `0x4a399a` works on (its table `0x4a3a46`).
         let job = matches!(w.units[unit].orders, 1 | 4..=0x0b | 0x0c | 0x1c);
         self.0.ai = ai.unwrap_or(0);
+        self.0.site = i32::from(site.unwrap_or(false));
         self.0.moves = w.units[unit].moves_left as i32;
         self.0.job = i32::from(job);
         let native = dispatch(&self.0).calls;
         let mut ours = vec!["view".to_string()];
+        if site.is_some() {
+            let (x, y) = self.0.at;
+            ours.push(format!("site:{x}:{y}:{}", self.0.owner));
+        }
         if ai.is_some() {
             ours.push("ai".into());
         }
@@ -959,6 +965,62 @@ pub(super) fn city_at(w: &mut WorldState, (x, y): (u16, u16), owner: u8) {
 }
 
 const EAST: u8 = 1;
+
+#[test]
+fn native_ship_crosses_with_passengers() {
+    let (mut w, rules) = field_for(&[(10, 10, 2), (10, 10, 2)], "0,3,1,0,0,5");
+    for (tile, terrain) in w.map.terrain.iter_mut().enumerate() {
+        let y = tile / w.map.stored_w;
+        let x = 2 * (tile % w.map.stored_w) + (y & 1);
+        let (kind, region) = match x {
+            0..=10 => (2, 1),
+            11..=17 => (crate::movement::OCEAN_TERRAIN, 3),
+            _ => (2, 2),
+        };
+        *terrain = kind;
+        w.map.landmass[tile] = region;
+    }
+    w.map.landmass_values = vec![100; 256];
+    city_at(&mut w, (10, 10), 2);
+    city_at(&mut w, (18, 10), 2);
+    for city in &mut w.cities {
+        city.flags |= 0x80;
+    }
+    // Continue an established ferry crossing. The stack pass wakes the
+    // Settler before the transport's next sailing step names it again.
+    let ship = 2;
+    (w.units[ship].type_id, w.units[ship].moves_left) = (22, 9);
+    w.units[ship].x = 14;
+    w.units[ship].orders = crate::goto::GOTO;
+    w.units[ship].goto = Some((18, 10));
+    (w.units[0].x, w.units[0].moves_left) = (14, 0);
+    (w.units[0].orders, w.units[0].carrier) = (SENTRY, Some(ship as u16));
+    w.units[1].moves_left = 0;
+    w.units[1].orders = crate::unit_orders::FORTIFIED;
+    w.begin_native_units(&rules, 2);
+    w.memory_mut(ship).mission = 0x41;
+    assert_eq!(
+        w.apply_order(&rules, None, 2, Order::UnitAi),
+        OrderResult::UnitAi {
+            unit: ship,
+            fought: false
+        },
+    );
+    let tallied = w.native_ai.as_ref().unwrap().tally;
+    assert_eq!(tallied.missing, 0, "{tallied:?}");
+    assert!(
+        tallied.ship_decisions > 0 && tallied.loaded_water_steps > 0,
+        "{tallied:?} ship {:?} and passenger {:?}",
+        w.units[ship],
+        w.units[0]
+    );
+    assert_eq!(
+        (w.units[ship].x, w.units[ship].y),
+        (w.units[0].x, w.units[0].y)
+    );
+    assert_eq!(w.units[0].carrier, Some(ship as u16));
+    assert_eq!((w.units[1].x, w.units[1].y), (10, 10));
+}
 
 #[test]
 fn a_journey_goes_on_until_it_arrives() {

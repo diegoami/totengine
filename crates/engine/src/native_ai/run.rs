@@ -1,16 +1,17 @@
 //! One visit of the computer civ's unit loop (`0x51b414`), its dispatcher runs (`0x51b2bf`), and the
-//! unit AI itself (`0x50ee31`) for admitted land units: the ported blocks in the original's order.
+//! unit AI itself (`0x50ee31`) for admitted land and sea units, in the original's order.
 //!
 //! The chain, with the address each block starts at (exits are the `jmp`s of `0x51b0c6..0x51b2b5`,
 //! decision 0010, §What is ported):
 //!
 //! `50ee31` prologue A..F, `50fe86` diplomats, `51073e` caravans, `510ee4` rest head,
 //! `5110d3` site search, `511491` founding near a human city, `5115e7` paratroopers,
-//! `511bc6` Partisans' rest, `511e58` claims, `511f4c` gates, `512067` garrison and healing, `515af3` pillage,
+//! `511bc6` Partisans' rest, `511e58` claims, `511f4c` gates, `512067` garrison and healing,
+//! `5125a8` ships and ferrying, `515af3` pillage,
 //! `515d07` Partisans' hunt and step, `5161da` site look, `516d97` Settler jobs on the surface, and
 //! [`WorldState::unit_ai_from`] from `517c24`.
 //!
-//! The domain dispatch for air, missiles and ships and the multi-map transit are outside this
+//! The domain dispatch for air and missiles and the multi-map transit are outside this
 //! surface driver.
 
 use super::frame::{Answers, Bytes};
@@ -40,6 +41,8 @@ use crate::WorldState;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use tot_kit::Rules;
+
+mod naval;
 
 /// A visit ends when its runs count for more than this (`0x14`).
 pub(super) const RUN_LIMIT: u32 = 0x14;
@@ -123,7 +126,7 @@ impl WorldState {
             fought |= self.dispatch_unit(rules, events.as_deref_mut(), civ, unit, &bytes);
             // A run that makes units ends the visit, as do the game's end and the civ's.
             if self.units.len() != count || self.game_over.is_some() || !self.civ_lives(civ) {
-                break;
+                return fought;
             }
             runs += run_weight(self.units[unit].orders);
             if runs > RUN_LIMIT {
@@ -131,10 +134,36 @@ impl WorldState {
                     self.units[unit].moves_left = 0;
                 }
                 self.tally(|t| t.cut_offs += 1);
-                break;
+                return fought;
             }
         }
+        if runs != 0 && self.ship_gets_one_more_run(rules, civ, unit, id) {
+            self.tally(|t| {
+                t.runs += 1;
+                t.ship_extra_runs += 1;
+            });
+            fought |= self.dispatch_unit(rules, events, civ, unit, &bytes);
+        }
         fought
+    }
+
+    /// The first pass of `0x51b414` checks a spent transport at sea once more.
+    fn ship_gets_one_more_run(&mut self, rules: &Rules, civ: u8, unit: usize, id: u32) -> bool {
+        let u = &self.units[unit];
+        let (x, y) = (u.x, u.y);
+        let kind = usize::from(u.type_id);
+        if civ == 0
+            || u.id != id
+            || u.moves_left != 0
+            || rules.unit_hold(kind).unwrap_or(0) == 0
+            || self.native_ai.as_ref().is_none_or(|ai| ai.cursor.pass != 0)
+            || self.map.terrain_at(x, y) != Some(crate::movement::OCEAN_TERRAIN)
+            || self.tile_stack(x, y).len() < 2
+        {
+            return false;
+        }
+        self.noticed_by(unit) & self.human_mask != 0
+            || self.asking_live_units(|w| w.ferry_site_rival(x, y, civ).is_some())
     }
 
     fn civ_lives(&self, civ: u8) -> bool {
@@ -162,11 +191,18 @@ impl WorldState {
         bytes: &Bytes,
     ) -> bool {
         let id = self.units[unit].id;
-        let walking = self.units[unit].orders == GOTO && self.movement_spent(rules, unit).1 != 0;
+        let u = &self.units[unit];
+        let kind = usize::from(u.type_id);
+        let walking = u.orders == GOTO
+            && self.movement_spent(rules, unit).1 != 0
+            && rules.unit_hold(kind).unwrap_or(0) == 0;
+        let (x, y) = (u.x, u.y);
+        let site = (walking && rules.unit_role(kind) == Some(2))
+            .then(|| self.asking_live_units(|w| w.ferry_site_rival(x, y, civ).is_some()));
         #[cfg(test)]
         let before = super::tests::DispatcherCheck::before(self, rules, unit);
-        let answer =
-            (!walking).then(|| self.run_native_ai(rules, events.as_deref_mut(), civ, unit, bytes));
+        let answer = (!walking || site == Some(true))
+            .then(|| self.run_native_ai(rules, events.as_deref_mut(), civ, unit, bytes));
         #[cfg(test)]
         before.agrees(
             self,
@@ -174,6 +210,7 @@ impl WorldState {
             id,
             answer,
             self.native_order_works(unit, id, answer),
+            site,
         );
         self.finish_native_order(rules, events, civ, unit, id, answer)
     }
@@ -230,8 +267,12 @@ impl WorldState {
         let Some(mut ai) = self.native_ai.take() else {
             return 0;
         };
-        if rules.unit_role(usize::from(self.units[unit].type_id)) == Some(5) {
+        let kind = usize::from(self.units[unit].type_id);
+        if rules.unit_role(kind) == Some(5) {
             ai.tally.settler_decisions += 1;
+        }
+        if rules.unit_domain(kind) == Some(2) {
+            ai.tally.ship_decisions += 1;
         }
         let memory = *ai.memory(unit, id);
         let me = usize::from(civ);
@@ -446,18 +487,25 @@ impl Thought<'_> {
 
     /// The whole routine.
     fn decide(&mut self, w: &mut WorldState, rules: &Rules) -> Verdict {
-        let exit = self.before_the_walk(w, rules);
-        match exit {
-            // Nothing after this reads the frame.
-            _ if self.ask.missing.get().is_some() => {
-                Verdict::Missing(self.ask.missing.get().unwrap_or(0))
+        let mut exit = self.before_the_walk(w, rules);
+        loop {
+            if let Some(off) = self.ask.missing.get() {
+                return Verdict::Missing(off);
             }
-            Exit::Return(answer) => Verdict::Answer(answer),
-            Exit::Pillage => Verdict::Pillage,
-            Exit::Drop(to) => Verdict::Drop(to),
-            Exit::FoundCity => Verdict::Settle(SettlerEffect::FoundCity),
-            Exit::DisbandEnvoy => Verdict::DisbandEnvoy,
-            Exit::Composed(entry) => self.compose(w, rules, entry),
+            return match exit {
+                Exit::Return(answer) => Verdict::Answer(answer),
+                Exit::Pillage => Verdict::Pillage,
+                Exit::Drop(to) => Verdict::Drop(to),
+                Exit::FoundCity => Verdict::Settle(SettlerEffect::FoundCity),
+                Exit::DisbandEnvoy => Verdict::DisbandEnvoy,
+                Exit::Composed(entry) => match self.compose(w, rules, entry) {
+                    Verdict::Ship if self.f(0x144) == 2 => {
+                        exit = self.sea_then_rest(w, rules);
+                        continue;
+                    }
+                    verdict => verdict,
+                },
+            };
         }
     }
 
@@ -535,7 +583,16 @@ impl Thought<'_> {
         // tile there is none.
         let landmass = self.frame.get(0xfc).unwrap_or(0) as usize & 0xff;
         let pair = self.plans.pair;
-        let inp = w.compose_inputs(rules, self.bytes, self.unit, landmass, pair);
+        let mut inp = w.compose_inputs(rules, self.bytes, self.unit, landmass, pair);
+        if inp.domain == 2 {
+            if let Some(own) = self
+                .frame
+                .get(0x3c)
+                .and_then(|slot| usize::try_from(slot).ok())
+            {
+                inp.water = i32::from(w.coastal_water(own).last_region);
+            }
+        }
         let frame = std::mem::take(&mut self.frame);
         let run = w.unit_ai_from(
             rules,
@@ -566,7 +623,12 @@ impl Thought<'_> {
         if let Some(join) = run.join {
             return Verdict::Settle(SettlerEffect::JoinCity(join));
         }
-        run.answer.map_or(Verdict::Ship, Verdict::Answer)
+        if let Some(answer) = run.answer {
+            Verdict::Answer(answer)
+        } else {
+            self.frame = UnitAiFrame::new(run.writes);
+            Verdict::Ship
+        }
     }
 
     /// `0x50ee31..0x517c24`.
@@ -626,7 +688,7 @@ impl Thought<'_> {
                 self.go_to(w, 100, at);
                 return Exit::Composed(Finish);
             }
-            // `51b2ab`, the ship section: only a type that carries.
+            "51b2ab" if self.f(0x144) == 2 => return self.sea_then_rest(w, rules),
             _ => return Exit::Return(0),
         }
 
@@ -956,6 +1018,15 @@ impl Thought<'_> {
             _ => return Exit::Composed(Entry::Walk),
         }
 
+        self.sea_then_rest(w, rules)
+    }
+
+    fn sea_then_rest(&mut self, w: &mut WorldState, rules: &Rules) -> Exit {
+        if self.f(0x144) == 2 {
+            if let Some(exit) = self.naval(w, rules) {
+                return exit;
+            }
+        }
         // `0x515af3`.
         let pillage = w.ai_pillage_block_2(
             rules,

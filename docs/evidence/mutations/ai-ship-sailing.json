@@ -1,0 +1,7 @@
+[
+  [
+    "move the ship without its passengers",
+    "let cargo = self.select_cargo(rules, ship, from_land);",
+    "let cargo = Vec::new();"
+  ]
+]

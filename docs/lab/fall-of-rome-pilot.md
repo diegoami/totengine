@@ -32,7 +32,9 @@ The native Civilization Score panel at the reloaded opening counted 100 objectiv
 
 On the first native interturn from the reload, the Jutes demanded 9,900 of West Rome's 9,919 gold to spare Eburacum. The lab selected refusal for this control. ToT then reported loss of Hadrianus' Wall and the capture of Eburacum, with 231 gold plundered. The engine control reached its next human turn without a ransom decision. This divergence changes both the orders needed for a matched replay and the defensive choices available to West Rome. [Ransom decision](https://github.com/diegoami/totengine/issues/876)
 
-Later in the same native interturn, the Bulgars demanded 9,600 gold for Lindum. Paying reduced the treasury from 9,688 to 88. A later notice attributed Lindum's capture to barbarians and reported one gold plundered. At the first playable West Roman turn in May 430, the native save had 41 cities, 149 units and 79 gold. The score panel showed 34 of 100 objectives, down from 35 at the opening. The marginal-victory threshold remained 37. The May 430 capture is private and has SHA-256 `60587cd09b56eeb8fb507615dbeb74b3e2ef6ad3dd76d932cfe492bece744809`. The two cities fell within one interturn, so the score pair measures their combined change and any other changes during that round. [Ransom decision](https://github.com/diegoami/totengine/issues/876)
+Later in the same native interturn, the Bulgars demanded 9,600 gold for Lindum. Paying reduced the treasury from 9,688 to 88. A later notice attributed Lindum's capture to barbarians and reported one gold plundered. At the first playable West Roman turn in May 430, the native save had 41 cities, 149 units and 79 gold. The score panel showed 34 of 100 objectives, down from 35 at the opening. The marginal-victory threshold remained 37. A fresh ToT process reloaded the May save and reproduced the objective score and all four thresholds. The May 430 capture is private and has SHA-256 `60587cd09b56eeb8fb507615dbeb74b3e2ef6ad3dd76d932cfe492bece744809`.
+
+The save pair shows Eburacum and Lindum as the only West Roman city losses, with no gains. Eburacum carried the objective-city flag and hosted Hadrianus' Wall. The score pair measures the complete interturn. [Ransom decision](https://github.com/diegoami/totengine/issues/876)
 
 The pinned engine's experimental initializer from the native capture agreed on the date and West Roman unit and city counts. It added one known tile and four known cities. It exposed 194 unit records, compared with 321 in the decoded native saved-map projection. It had no pending decision or event text at that stage. The pinned checked-resume and saved-view guards reject the live save with its scenario bit set. The experimental initializer accepted one West Roman skip order from the captured input. A separate process reproduced that checkpoint exactly. [Checked resume](https://github.com/diegoami/totengine/issues/874)
 
@@ -58,3 +60,11 @@ On the same pin and fresh SCN, four West Roman policies ran for 12 turns on seed
 | Emergency defense | 34 / 33 / 33 | 139 / 141 / 141 | 3,193 / 3,214 / 3,255 |
 
 Emergency defense kept three to six additional units and one additional city on one seed. Local defense kept one additional city on a different seed. These are experimental counts from the pinned engine. A matched strategy needs the native interturn decisions and a verified scenario objective result.
+
+The two active defenses continued to turn 52 on the original seed 7. Both reproduced their checkpoints in a separate process and both games still awaited West Roman input. The repeated end-turn control reproduced the original turn-52 checkpoint byte for byte. Local defense issued four reinforcement orders. Emergency defense hurried production 19 times. Neither logged a recapture order.
+
+| Policy on seed 7 | Original cities retained at turn 52 | Units | Gold |
+| --- | --- | --- | --- |
+| End turn only | 20 | 115 | 1,921 |
+| Local defense | 22 | 126 | 2,120 |
+| Emergency defense | 21 | 123 | 61 |

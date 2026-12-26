@@ -1115,9 +1115,11 @@ impl WorldState {
         // The tiles [`WorldState::sees_now`] answers yes for, found once.
         let seen_now = self.visible_indices(civ);
         let sees = |x: u16, y: u16| {
-            self.map
-                .stored_index(x, y)
-                .is_some_and(|i| seen_now.binary_search(&i).is_ok())
+            match self.map.stored_index(x, y).filter(|_| (x ^ y) & 1 == 0) {
+                Some(i) => seen_now.binary_search(&i).is_ok(),
+                // No tile of the map, as in small test worlds.
+                None => self.sees_now(civ, x, y),
+            }
         };
         let visible: Vec<(usize, &crate::Unit)> = self
             .units

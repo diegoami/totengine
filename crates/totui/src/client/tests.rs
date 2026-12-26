@@ -11457,6 +11457,14 @@ mod new_game {
     }
 
     #[test]
+    fn the_setup_screen_names_the_barbarian_level_of_a_plain_start() {
+        let f = Fixture::new();
+        let c = f.client();
+        assert!(has_text(&c, "barbarians at Villages Only"));
+        assert!(!has_text(&c, "no barbarians"));
+    }
+
+    #[test]
     fn a_name_too_long_stays_on_its_box_and_an_emptied_one_is_the_tribes() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");

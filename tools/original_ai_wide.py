@@ -126,13 +126,14 @@ def collect(args):
 
 
 def spread(values):
+    """Median [quartiles] (lowest–highest)."""
     q = statistics.quantiles(values, n=4, method="inclusive")
     return f"{statistics.median(values):g} [{q[0]:g}–{q[2]:g}] ({min(values):g}–{max(values):g})"
 
 
 METRICS = (
     ("civs alive", lambda g: g["civs"]),
-    ("games ended before 520", lambda g: int(g["rounds"] < ROUNDS)),
+    ("games won by conquest", lambda g: int(g["outcome"].startswith("OneCivilization"))),
     ("round reached", lambda g: g["rounds"]),
     ("cities", lambda g: g["cities"]),
     ("population", lambda g: g["population"]),
@@ -151,21 +152,21 @@ METRICS = (
 )
 
 
+def cell(values, label):
+    if label == "games won by conquest":
+        return f"{sum(values)}"
+    return f"{statistics.median(values):g} ({min(values):g}–{max(values):g})"
+
+
 def table(args):
     data = json.loads(args.data.read_text())
     games = data["games"]
-    for d, name in DIFFICULTIES.items():
-        print(f"\n**{name}** (difficulty {d}): median [quartiles] (lowest–highest) over the seeds\n")
-        print("| | " + " | ".join(f"`{p}`" for p in POLICIES) + " |\n| --- | ---: | ---: |")
-        for label, value in METRICS:
-            cells = []
-            for p in POLICIES:
-                values = [value(g) for g in games if g["difficulty"] == d and g["policy"] == p]
-                if label == "games ended before 520":
-                    cells.append(f"{sum(values)} of {len(values)}")
-                else:
-                    cells.append(spread(values))
-            print(f"| {label} | {cells[0]} | {cells[1]} |")
+    columns = [(d, p) for d in DIFFICULTIES for p in POLICIES]
+    print("| | " + " | ".join(f"{DIFFICULTIES[d]} `{p.split('-')[0]}`" for d, p in columns) + " |")
+    print("| --- |" + " ---: |" * len(columns))
+    for label, value in METRICS:
+        cells = [cell([value(g) for g in games if (g["difficulty"], g["policy"]) == c], label) for c in columns]
+        print(f"| {label} | " + " | ".join(cells) + " |")
     ours = [g for g in games if g["policy"] == "original-units-1"]
     print("\nCut off, missing locals, off the map, per difficulty:")
     for d in DIFFICULTIES:

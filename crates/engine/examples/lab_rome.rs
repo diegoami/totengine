@@ -65,6 +65,8 @@ enum Strategy {
     Hold,
     /// The same, and lost objectives are taken back.
     Retake,
+    /// [`Strategy::Hold`], and safe cities pay for it with caravans.
+    Trade,
 }
 
 struct Player<'a> {
@@ -74,6 +76,7 @@ struct Player<'a> {
     /// Objective points by place.
     worth: BTreeMap<At, i32>,
     sent: usize,
+    routes: usize,
     refused: BTreeMap<String, usize>,
 }
 
@@ -186,6 +189,9 @@ impl Player<'_> {
         self.strike();
         self.post();
         self.build();
+        if self.strategy == Strategy::Trade {
+            self.trade();
+        }
         if self.strategy == Strategy::Retake {
             self.strike();
         }
@@ -435,6 +441,11 @@ impl Player<'_> {
                 walls
             } else if self.strategy == Strategy::Retake && have < need + 2 {
                 sword
+            } else if let Some(caravan) = self
+                .caravan(choices)
+                .filter(|_| self.strategy == Strategy::Trade && near == 0 && c.size > 3)
+            {
+                Some(caravan)
             } else if have < need + 1 {
                 guard
             } else {
@@ -459,6 +470,58 @@ impl Player<'_> {
                 if quote.price <= purse - 60 && quote.price < 400 {
                     self.send(Command::Buy { city, quote });
                 }
+            }
+        }
+    }
+
+    fn caravan(&self, choices: &[i8]) -> Option<i8> {
+        let trader = |i: &i8| *i >= 0 && self.rules.unit_role(*i as usize) == Some(7);
+        choices.iter().copied().find(trader)
+    }
+
+    /// Caravans go to a city far enough to pay and near enough to be reached, and trade there.
+    fn trade(&mut self) {
+        let v = self.s.view();
+        let enemies = self.enemies(&v);
+        let safe: Vec<At> = (v.observation.cities.iter())
+            .filter(|c| c.owner == 1)
+            .map(|c| (c.x, c.y))
+            .filter(|&at| !enemies.iter().any(|e| apart(&v, (e.x, e.y), at) <= 2))
+            .collect();
+        for unit in v.units.clone() {
+            let v = self.s.view();
+            let Some(u) = v.observation.units.iter().find(|u| u.index == unit.slot) else {
+                continue;
+            };
+            if self.rules.unit_role(usize::from(u.type_id)) != Some(7) || u.moves_left == 0 {
+                continue;
+            }
+            if let Ok(Some((city, ..))) = self.s.preview_goto_gate(unit) {
+                if self.send(Command::EstablishRoute { unit, city }) {
+                    self.routes += 1;
+                    continue;
+                }
+            }
+            let here = (u.x, u.y);
+            if v.observation
+                .unit_orders
+                .iter()
+                .any(|o| o.0 == u.index && o.1 & 0x0f == 0x0c)
+            {
+                continue;
+            }
+            let mut goals: Vec<(i32, At)> = (safe.iter())
+                .map(|&at| (apart(&v, here, at), at))
+                .filter(|(d, _)| (6..=20).contains(d))
+                .collect();
+            goals.sort_by_key(|g| std::cmp::Reverse(g.0));
+            for (_, to) in goals.into_iter().take(6) {
+                if self.send(Command::GoTo { unit, to }) {
+                    break;
+                }
+            }
+            if let Ok(Some((city, ..))) = self.s.preview_goto_gate(unit) {
+                self.routes += usize::from(self.send(Command::EstablishRoute { unit, city }));
             }
         }
     }
@@ -591,6 +654,7 @@ fn main() -> Result<(), String> {
                 "end-turn" => Strategy::EndTurn,
                 "hold" => Strategy::Hold,
                 "retake" => Strategy::Retake,
+                "trade" => Strategy::Trade,
                 other => return Err(format!("no strategy {other}")),
             };
             let turns = rest
@@ -625,13 +689,14 @@ fn main() -> Result<(), String> {
                 strategy,
                 worth,
                 sent: 0,
+                routes: 0,
                 refused: BTreeMap::new(),
             };
             let known: i32 = p.worth.values().sum();
             p.play(turns)?;
             let v = p.s.view();
             println!(
-                "{bot} seed {seed} {} | {} | {} cities, {} units, {} gold, {} orders, {} refused, {known} points known",
+                "{bot} seed {seed} {} | {} | {} cities, {} units, {} gold, {} orders, {} refused, {} routes, {known} points known",
                 args[4],
                 result(&p.s),
                 v.cities.len(),
@@ -639,6 +704,7 @@ fn main() -> Result<(), String> {
                 v.observation.treasury,
                 p.sent,
                 p.refused.values().sum::<usize>(),
+                p.routes,
             );
             if std::env::var_os("LAB_REFUSED").is_some() {
                 println!("{:#?}", p.refused);

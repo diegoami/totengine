@@ -134,6 +134,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 - 2026-12-26: row 25, first part (#882). A scenario's end is its Maximum Turns (+88 of its parameters), shown before it starts; a save of a scenario being played resumes with its own map view, movement and events, and one West Roman order on it replays in a second process
   (`crates/engine/tests/scenario_save_replay.rs`). The lab's native run with a shortened limit agrees with the probe. The ransom (#876) follows on `claude/row25-ransom`. Gate at `0a4dbe4e`: 1,205 Rust and 198 desktop tests, 0 failed.
 
+- 2026-12-26: rows 24 and 25 done. **Row 24**: scenario pictures lose their background by the original's rule, the colour of the corner; found on the way: #885, #886. **Row 25**: the barbarians have their turn as in the original and ask a person for a ransom (#876); both answers equal the original's in 297 positions, and a question left open
+  is answered by a second process. Both clients wake them with the first End Turn. Open: the engine runs every civ's city pass before the barbarians' turn, the original each civ's own after it, so a treasury differs by a year's costs when the question comes; barbarian aircraft and submarines rest. Gate at `6453fb55`: 1,215 Rust and 200 desktop tests, 0 failed.
+
 ## The prompt
 
 > Continue with docs/codex-goal.md on origin/main. If work from the last turn is still running, let it finish and carry on from there. Otherwise take the next item that is not "done" or "parked", finish it, merge it yourself, update the table, and go straight on to the next item. Do not ask me anything and do not

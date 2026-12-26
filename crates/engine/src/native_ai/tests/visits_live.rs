@@ -270,7 +270,7 @@ impl Watch {
             }
             Some((seen, kept)) => {
                 *seen += 1;
-                if u64::from(self.draw) * u64::from(*seen) >> 32 == 0 {
+                if (u64::from(self.draw) * u64::from(*seen)) >> 32 == 0 {
                     *kept = visit;
                 }
             }

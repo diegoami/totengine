@@ -37,6 +37,10 @@ EVIDENCE = land.EVIDENCE / "ai-visit-live.json"
 SEEDS = [int(s) for s in os.environ.get("TOTENGINE_VISIT_SEEDS", "1 2 3 4 5 6 7 8").split()]
 LOOP, PASSES, SLOTS_FROM, AFTER_RUN, AFTER_EXTRA, CUT = 0x51B414, 0x51B484, 0x51B4A1, 0x51B5F7, 0x51B751, 0x51B65A
 KEYS, SET_RECT = 0x691A7C, 0x691A84                  # import cells of GetAsyncKeyState and SetRect
+BUILD_REGIONS, REGIONS, REGION_MAPS = 0x523E40, (0x5DEAF0, 0x5DEAF4, 0x5DEAF8), sea.HEAP + 0x30000
+CITY_WINDOWS = {0x4EE094: 4, 0x4EE10A: 8}             # an open city window is drawn anew
+DATA = 0x5C6000                                       # .rdata, .data and what follows the code
+BUILD_WATERS, LANDMASSES = 0x49433C, 0x61BCA8
 VIEW, TALK, LOCAL = 0x46D7ED, 0x526ACA, 0x67A6E0
 # What ends a comparison: address and the word the engine's trace has for it.
 ENDS = {0x4A3201: "found-city", 0x56C652: "remove", 0x53C765: "capture", 0x54AB80: "hut", 0x4338A8: "route",
@@ -50,12 +54,16 @@ ROLES = {0: "0 attack", 1: "1 defend", 2: "2 warship", 3: "3 air", 4: "4 transpo
 
 
 class Original(air.Original):
-    def __init__(self, binary):
+    def __init__(self, binary, regions=bytes(0x4000)):
         super().__init__(binary)
+        self.regions = regions
         hook = lambda address, call: self.cpu.hook_add(UC_HOOK_CODE, call, begin=address, end=address)
         for address in (VIEW, TALK):
             hook(address, self._value(0))
         hook(0x4A7EB3, self._value(0))
+        hook(0x40325C, self._value(0))                     # the builder's message pump
+        for address, pop in CITY_WINDOWS.items():
+            hook(address, self._stub(pop))
         hook(PASSES, self.at_pass)
         hook(SLOTS_FROM, self.at_slot)
         hook(AFTER_RUN, self.after_run)
@@ -104,11 +112,46 @@ class Original(air.Original):
             return f"gone {state}"
         return f"{land.csv(self.r(base + off, f'<{kind}') for off, kind in RECORD)} {state}"
 
-    def visit(self, overlays, key, civ, slot):
-        self.reset()
+    def rest(self, civ):
+        """Every unit's place, orders and damage, and the civ's plans, notes and marks."""
+        units = []
+        for slot in range(self.r(0x607666, "<h")):
+            base = sea.UNITS + 40 * slot
+            fields = (self.r(base, "<h"), self.r(base + 2, "<h"), self.r(base + 17, "<B"), self.r(base + 12, "<B"))
+            units.append(land.csv(fields) if self.r(base + 0x1E, "<I") else "-")
+        row = land.CIV_STRIDE * civ
+        tables = ((land.PLAN + row, 128), (0x5F73B2 + row, 384), (0x5F7170 + row, 256))
+        return " ".join([";".join(units), *(bytes(self.cpu.mem_read(a, n)).hex() for a, n in tables)])
+
+    def load(self, overlays):
+        # The program's data anew; its code never changes, and writing it would throw away the translation.
+        self.cpu.mem_write(DATA, self.pristine[DATA - 0x400000:])
         self.cpu.mem_write(sea.HEAP, bytes(0x40000))
         for address, data in overlays:
             self.cpu.mem_write(address, data)
+        self.w(0x6705AA, (self.r(sea.MAP_W, "<h") + 3) // 4, "<h")
+        self.w(0x6705AC, (self.r(sea.MAP_H, "<h") + 3) // 4, "<h")
+        for k, pointer in enumerate(REGIONS):
+            self.w(pointer, REGION_MAPS + 0x1000 * k, "<I")
+
+    def build_regions(self, overlays):
+        """The original's own coarse maps of the land and the sea, and which waters each land touches, as it
+        makes them when a game starts."""
+        self.load(overlays)
+        self.call(BUILD_WATERS)
+        records = bytes(self.cpu.mem_read(LANDMASSES, 40 * 256))
+        waters = b"".join(records[40 * i + 7:40 * i + 39] for i in range(256))
+        self.w(0x5D5850, -1, "<i")
+        self.cpu.mem_write(0x10F000, struct.pack("<I", sea.SENTINEL))
+        self.cpu.reg_write(self.sp, 0x10F000)
+        self.cpu.emu_start(BUILD_REGIONS, sea.SENTINEL)      # a whole map: more than call()'s five million steps
+        return bytes(self.cpu.mem_read(REGION_MAPS, 0x2000)) + waters
+
+    def visit(self, overlays, key, civ, slot):
+        self.load(overlays)
+        self.cpu.mem_write(REGION_MAPS, self.regions[:0x2000])
+        for i in range(256):
+            self.cpu.mem_write(LANDMASSES + 40 * i + 7, self.regions[0x2000 + 32 * i:0x2000 + 32 * i + 32])
         _, _, passed, seed = key.split(":")
         self.slot, self.passed, self.seed = slot, int(passed), int(seed, 16)
         self.w(sea.ACTIVE, slot, "<h")
@@ -123,14 +166,14 @@ class Original(air.Original):
         self.cpu.mem_write(0x10F000, frame)
         self.cpu.reg_write(self.sp, 0x10F000)
         try:
-            self.cpu.emu_start(LOOP, sea.SENTINEL, count=60_000_000)
+            self.cpu.emu_start(LOOP, sea.SENTINEL, timeout=300_000_000)       # microseconds; a count is slow
         except UcError as err:
             return before, self.trace_runs, f"error {err} at {self.cpu.reg_read(self.ip):#x}"
         if self.end is None and self.cpu.reg_read(self.ip) != sea.SENTINEL:
             return before, self.trace_runs, f"stopped at {self.cpu.reg_read(self.ip):#x}"
         if self.end is None and self.trace_runs and self.record() != self.trace_runs[-1] and not self.cut:
             self.trace_runs.append(self.record())           # the first pass's one more run
-        return before, self.trace_runs, self.end or ("cut" if self.cut else "")
+        return before, self.trace_runs, self.end or f"{'cut' if self.cut else ''}|{self.rest(civ)}"
 
 
 def contexts(path, mine):
@@ -152,12 +195,28 @@ def contexts(path, mine):
                 world.append(line)
 
 
+def regions_of(job):
+    """The coarse maps of a file's game; no terrain turns from land to sea in these games."""
+    binary, path = job
+    return Original(binary).build_regions(next(contexts(path, lambda n: n == 0))[1])
+
+
 def native(job):
-    binary, path, part, parts, only = job
-    original = Original(binary)
+    binary, path, regions, part, parts, only = job
+    original = Original(binary, regions)
     accept = (lambda n: n == only) if only is not None else (lambda n: n % parts == part)
     return [(path, n, key, *original.visit(world, key, civ, slot))
             for n, world, key, civ, slot in contexts(path, accept)]
+
+
+def elsewhere(theirs, ours):
+    """What a visit that agrees run by run left different elsewhere."""
+    out = []
+    for name, a, b in zip(("other units", "plans", "notes", "marks"), theirs.split(" "), ours.split(" ")):
+        if a != b:
+            pairs = [(i, x, y) for i, (x, y) in enumerate(zip(a.split(";"), b.split(";"))) if x != y]
+            out.append((name, pairs if name == "other units" else (a, b)))
+    return out
 
 
 def compare(theirs, end, ours):
@@ -214,17 +273,18 @@ def main():
         if a.only:
             seed, n = a.only.split(":")
             path = f"{image}.{seed}"
-            _, _, key, before, runs, end = native((binary, path, 0, 1, int(n)))[0]
+            _, _, key, before, runs, end = native((binary, path, regions_of((binary, path)), 0, 1, int(n)))[0]
             head, begin, trace, _ = ours[path][int(n)].split("|")
             print(key, head, "\n start ", before, "\n engine", begin)
             trace = trace.split("/")
             for k in range(max(len(runs), len(trace))):
                 print(k, "native", runs[k] if k < len(runs) else end, "\n  engine", trace[k] if k < len(trace) else "-")
-            print("end:", end)
+            print("end:", end.split("|")[0])
             return
         parts = os.cpu_count() or 1
         with ProcessPoolExecutor(parts) as pool:
-            jobs = [(binary, path, i, parts, None) for path in ours for i in range(parts)]
+            maps = dict(zip(ours, pool.map(regions_of, [(binary, path) for path in ours])))
+            jobs = [(binary, path, maps[path], i, parts, None) for path in ours for i in range(parts)]
             rows = sorted(r for part in pool.map(native, jobs) for r in part)
     report = summary(rows, ours, a.list)
     text = json.dumps(report, indent=2) + "\n"
@@ -242,12 +302,18 @@ def summary(rows, ours, listing):
     causes, native_cuts = Counter(), Counter()
     out = open(listing, "w") if listing else None
     for path, n, key, before, trace, end in rows:
-        head, begin, mine, _ = ours[path][n].split("|")
+        head, begin, mine, left = ours[path][n].split("|")
+        end, _, rest = end.partition("|")
         kind, role, typ = head.split()
         name = f"{kind} {ROLES[int(role)]}"
         assert before == begin, (path, n, before, begin)
         mine = mine.split("/")
         agree, differs = compare(trace, end, mine)
+        if differs is None and rest:
+            beside = elsewhere(rest, left)
+            if beside:
+                agree -= 1
+                differs = len(mine) - 1, "elsewhere: " + ", ".join(b[0] for b in beside), str(beside), ""
         visits[name]["equal" if differs is None else "different"] += 1
         runs[name]["equal"] += agree
         if kind == "cut" and end == "cut":

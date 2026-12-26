@@ -94,7 +94,7 @@ pub struct Occupation {
 }
 
 impl WorldState {
-    /// Occupy an adjacent undefended surface city with a land combat unit or
+    /// Occupy an adjacent undefended surface city with a land unit or
     /// a helicopter (an air unit of range 0: branch `0x54e6e8` sends it down
     /// the land path, #564). Validation precedes movement and all RNG/state
     /// changes. The explicit order preserves the meaning of pre-v0.10 `move`
@@ -146,10 +146,9 @@ impl WorldState {
             Some(crate::air::DOMAIN_AIR) => rules.unit_range(t) == Some(0),
             _ => false,
         };
-        if !ground
-            || rules.unit_attack(u.type_id as usize).unwrap_or(0) == 0
-            || rules.unit_role(u.type_id as usize).is_none_or(|r| r > 1)
-        {
+        // Any ground unit walks into an empty city, Settlers too: the original asks for an attack strength
+        // only where the tile holds units (`0x54d656`).
+        if !ground {
             return Err("not an occupation unit");
         }
         if u.moves_left == 0 || !self.adjacent((u.x, u.y), (c.x, c.y)) {

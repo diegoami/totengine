@@ -15,7 +15,7 @@
 //! - city id = the next free id; boxes and worked tiles start at 0;
 //!   improvements cleared;
 //! - **the civ's first city gets the Palace** (`0x4300af(city, 1)`);
-//! - the tile gets the city bit (byte +1 `0x02`);
+//! - the tile gets the city bit (byte +1 `0x02`) and loses a fortress (`0x40`);
 //! - the tiles around are claimed (`0x43334e` calls `0x4326d7`, [`crate::fertility`]);
 //! - **build item** = among buildable units of Rules role 1 (defend), the
 //!   best defence / cost; ties go to the later unit (`0x432d47`..
@@ -279,7 +279,8 @@ impl WorldState {
             self.cities[idx].worked |= 1 << k;
         }
         if let Some(i) = self.map.stored_index(x, y) {
-            self.map.improvements[i] |= 0x02;
+            // `0x432a56` and `0x432a70`: the city bit set, the fortress bit cleared; both would read as an airbase.
+            self.map.improvements[i] = self.map.improvements[i] & !0x40 | 0x02;
             self.map.owner[i] = civ & 0x0F;
         }
         self.claim_founded_tiles((x, y), civ);

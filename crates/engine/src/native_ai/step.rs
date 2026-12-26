@@ -25,9 +25,9 @@ use crate::diplomat::ROLE_DIPLOMAT;
 use crate::events::EventEngine;
 use crate::goto::GOTO;
 use crate::movement::NEIGHBOURS;
-use crate::pathfinder::PathCache;
 use crate::player::{Order, OrderResult};
 use crate::region::RegionCache;
+use crate::reinforce::{Reinforcement, MISSION};
 use crate::step_finder::StepRequest;
 use crate::unit_orders::NONE;
 use crate::WorldState;
@@ -61,10 +61,21 @@ impl WorldState {
             spent: spent != 0,
             flag_8000: false,
         };
+        // The search's cost map and the region maps are globals of the original and outlive the call.
+        let seed = self.rng_seed as u32;
+        let ai = self
+            .native_ai
+            .get_or_insert_with(|| Box::new(super::NativeAi::new(seed)));
+        let (mut paths, mut regions) = (
+            std::mem::take(&mut ai.paths),
+            std::mem::replace(&mut ai.regions, RegionCache::absent()),
+        );
         let found = self.asking_live_units(|w| {
-            let (mut paths, mut regions) = (PathCache::default(), RegionCache::lazy());
             w.step_finder_regions(rules, &mut paths, &mut regions, unit, &request)
         });
+        if let Some(ai) = &mut self.native_ai {
+            (ai.paths, ai.regions) = (paths, regions);
+        }
         if found.direction < 0 {
             self.units[unit].orders = NONE;
             self.stamp_transport(rules, unit);
@@ -81,7 +92,7 @@ impl WorldState {
     pub(super) fn take_step(
         &mut self,
         rules: &Rules,
-        events: Option<&mut EventEngine>,
+        mut events: Option<&mut EventEngine>,
         civ: u8,
         unit: usize,
         direction: u8,
@@ -98,6 +109,8 @@ impl WorldState {
             Some(ROLE_DIPLOMAT) => self.diplomat_target(rules, unit, to).is_some(),
             _ => false,
         });
+        // Every try at a tile of the map marks the unit (`0x54cbfe`), refused or not.
+        self.units[unit].moved |= to.is_some();
         let Some(to) =
             to.filter(|&to| envoy_arrival || !self.computer_refuses(rules, unit, direction, to))
         else {
@@ -129,7 +142,7 @@ impl WorldState {
             return false;
         }
         let orders = self.units[unit].orders;
-        let result = self.apply_order(rules, events, civ, order);
+        let result = self.apply_order(rules, events.as_deref_mut(), civ, order);
         let fought = matches!(result, OrderResult::Attacked { .. });
         self.tally(|t| match result {
             OrderResult::Attacked { .. } => t.attacks += 1,
@@ -139,10 +152,29 @@ impl WorldState {
             OrderResult::MissionDone { .. } => t.diplomat_missions += 1,
             _ => {}
         });
+        // A tile a won battle emptied, with a city on it: the civ calls up its units near by, and the
+        // attack counts as a refusal, not as a step (`0x545088..0x5451c8`). So does a missile that
+        // burst over a defended city (`0x54394a`).
+        let called = self.city_at(to.0, to.1).is_some()
+            && match result {
+                OrderResult::Attacked { won: true } => {
+                    !self.units.iter().any(|u| u.id != 0 && (u.x, u.y) == to)
+                        && !self.out_of_fuel_after_attack(rules, unit, id)
+                }
+                OrderResult::MissileStrike { intercepted: false } => rival.is_some(),
+                _ => false,
+            };
+        if called {
+            self.call_up(rules, events, civ, to);
+        }
         if self.units[unit].id != id {
             return fought && rival.is_some_and(|o| o != 0);
         }
         match result {
+            _ if called => {
+                self.tally(|t| t.call_ups += 1);
+                self.turned_back(rules, unit);
+            }
             OrderResult::Rejected(_) => {
                 self.tally(|t| t.refused += 1);
                 self.turned_back(rules, unit);
@@ -166,6 +198,50 @@ impl WorldState {
             }
         }
         fought && rival.is_some_and(|o| o != 0)
+    }
+
+    /// `0x545125..0x5451a7`: an aircraft whose turns aloft are used up by the attack calls nobody.
+    fn out_of_fuel_after_attack(&self, rules: &Rules, unit: usize, id: u32) -> bool {
+        let u = &self.units[unit];
+        let t = usize::from(u.type_id);
+        let range = rules.unit_range(t).unwrap_or(0);
+        u.id == id && rules.unit_domain(t) == Some(1) && range != 0 && range <= u32::from(u.work)
+    }
+
+    /// `0x540f35(civ, x, y)`: a paratrooper drops on the tile, or the land units near by go there.
+    fn call_up(
+        &mut self,
+        rules: &Rules,
+        events: Option<&mut EventEngine>,
+        civ: u8,
+        to: (u16, u16),
+    ) {
+        let seed = self.rng_seed as u32;
+        let ai = self
+            .native_ai
+            .get_or_insert_with(|| Box::new(super::NativeAi::new(seed)));
+        let mut paths = std::mem::take(&mut ai.paths);
+        let answer = self.asking_live_units(|w| {
+            let flagged = |unit: usize| w.memory_of(unit).flags & FORTIFY != 0;
+            w.reinforcement(rules, civ, to, &flagged, &mut |q| {
+                w.reinforcement_search(rules, &mut paths, q)
+            })
+        });
+        if let Some(ai) = &mut self.native_ai {
+            ai.paths = paths;
+        }
+        match answer {
+            Reinforcement::Drop { unit } => {
+                let done = self.paradrop_called(rules, events, civ, unit, to, true);
+                self.tally(|t| t.drops += u64::from(!matches!(done, OrderResult::Rejected(_))));
+            }
+            Reinforcement::GoTo(units) => {
+                self.order_reinforcements(&units, to);
+                for unit in units {
+                    self.memory_mut(unit).mission = MISSION;
+                }
+            }
+        }
     }
 
     /// After a step (`0x4a33fe..0x4a3570`): the go-to is reached or goes on. `orders` are those the
@@ -277,7 +353,7 @@ impl WorldState {
             && u32::from(whole) > step.cost_thirds
             && self.waits_a_square_off(unit, to);
         let room = if left < 1 { 2 } else { 4 };
-        if !waits && !straight_back && mates < room {
+        if !waits && !straight_back && !(crowd && mates >= room) {
             return false;
         }
         self.combat_rng = tried.combat_rng;

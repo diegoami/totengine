@@ -43,7 +43,9 @@ pub(crate) mod strategy;
 use crate::ai::BuiltInAi;
 use crate::ai_ferry::AiSlot;
 use crate::events::EventEngine;
+use crate::pathfinder::PathCache;
 use crate::player::{Observation, Order, OrderResult, Player};
+use crate::region::RegionCache;
 use crate::rng::{GameRng, OrigRng};
 use crate::strategy_tables::CivTables;
 use crate::WorldState;
@@ -126,6 +128,8 @@ pub struct Tally {
     pub last_missing: u32,
     /// Exits to code that is not ported: the ship section, asked for by a kind not covered.
     pub off_the_map: u64,
+    /// Won attacks that emptied a city and called up the units near by (`0x540f35`).
+    pub call_ups: u64,
     /// Steps taken, attacks made, cities entered, steps refused.
     pub steps: u64,
     pub attacks: u64,
@@ -220,6 +224,11 @@ pub struct NativeAi {
     production: production::State,
     /// What each civ's city pass gathered; the liked governments stay until its next pass.
     pub(crate) passes: [civ_pass::CivPass; 8],
+    /// The route search's cost map (`0x66d4b0`), which stays from one unit's step to the next's: a search
+    /// for the same destination is answered from it.
+    pub(crate) paths: PathCache,
+    /// The coarse region maps, built once from the land and the sea as at a game's start (`0x523e40`).
+    pub(crate) regions: RegionCache,
     pub tally: Tally,
 }
 
@@ -242,6 +251,8 @@ impl NativeAi {
             rng: OrigRng::new(seed ^ 0x0055_4aa0),
             production: production::State::default(),
             passes: Default::default(),
+            paths: PathCache::default(),
+            regions: RegionCache::lazy(),
             tally: Tally::default(),
         }
     }
@@ -317,6 +328,12 @@ impl NativeAi {
         self.production.append_digest(&mut out);
         for pass in &self.passes {
             pass.append_digest(&mut out);
+        }
+        // The region maps follow from the terrain; the cost map from the searches made.
+        if let Some((x, y)) = self.paths.target() {
+            for value in [x, y].iter().chain(self.paths.costs()) {
+                out.extend(value.to_le_bytes());
+            }
         }
         out
     }
@@ -579,4 +596,4 @@ impl Player for OriginalUnits {
 #[cfg(test)]
 mod campaign_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

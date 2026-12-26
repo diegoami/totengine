@@ -35,9 +35,9 @@
 //! the port of the search itself ([`crate::pathfinder`], tenth slice; the
 //! search is verified on its own native vectors). Its direction 0 never sends a
 //! unit and its cost map is cached across the calls of a pass, so the order of
-//! the units matters. Nothing calls this module from the battle yet: the
-//! engine's combat does not call up reinforcements, and the full-AI gate
-//! (AGENTS.md) keeps this behind the playable clients.
+//! the units matters. The policy `original-units-1` calls it after a won
+//! attack that emptied a city ([`crate::native_ai`]); the other policies and
+//! people do not.
 
 use crate::airdrop::FLAG_PARATROOPER;
 use crate::goto::GOTO;

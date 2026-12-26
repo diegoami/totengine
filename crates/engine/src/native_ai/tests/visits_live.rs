@@ -29,11 +29,15 @@ const SPAN: u16 = 10;
 const CIV: u32 = 0x5f68a0;
 const CIV_STRIDE: u32 = 3348;
 
+static PATHS: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
 struct Visit {
     before: Box<WorldState>,
     unit: usize,
     /// The unit's record after each run, and what the run did.
     runs: Vec<String>,
+    /// What the kernels of each run wrote and the blocks they came through, when asked for.
+    paths: Vec<String>,
     /// The rest of the world after the last run: [`rest`].
     rest: String,
     cut_off: bool,
@@ -50,6 +54,8 @@ struct Watch {
 }
 
 thread_local! {
+    /// The way of the decision being made; empty strings unless `TOTENGINE_VISIT_PATHS` is set.
+    static PATH: RefCell<String> = const { RefCell::new(String::new()) };
     static WATCH: RefCell<Option<Watch>> = const { RefCell::new(None) };
 }
 
@@ -58,6 +64,16 @@ fn role(world: &WorldState, rules: &Rules, unit: usize) -> u8 {
     match rules.unit_domain(t) {
         Some(1) => 8,
         _ => rules.unit_role(t).unwrap_or(9),
+    }
+}
+
+/// Note where a decision went, for a look at a difference.
+pub(crate) fn path(step: impl FnOnce() -> String) {
+    use std::sync::LazyLock;
+    static WANTED: LazyLock<bool> =
+        LazyLock::new(|| env::var_os("TOTENGINE_VISIT_PATHS").is_some());
+    if *WANTED {
+        PATH.with_borrow_mut(|path| *path += &step());
     }
 }
 
@@ -70,6 +86,7 @@ pub(in crate::native_ai) fn begin(world: &WorldState, rules: &Rules, unit: usize
             before: Box::new(world.clone()),
             unit,
             runs: Vec::new(),
+            paths: Vec::new(),
             rest: String::new(),
             cut_off: false,
             tally: world.native_ai.as_ref().unwrap().tally,
@@ -90,6 +107,7 @@ pub(in crate::native_ai) fn ran(world: &WorldState, rules: &Rules, unit: usize, 
         visit
             .runs
             .push(format!("{} {left} {did}", record(world, rules, unit, id)));
+        visit.paths.push(PATH.with_borrow_mut(std::mem::take));
         visit.rest = rest(world, usize::from(visit.before.units[unit].owner));
     });
 }
@@ -225,8 +243,12 @@ fn rest(w: &WorldState, civ: usize) -> String {
 }
 
 /// What a whole visit reads beyond a land unit's or a Settler's decision: the strategy pass's other
-/// tables, the leaders' treasuries, the cities' cached trade, and the battle generator.
-fn visit_overlays(out: &mut impl Write, w: &WorldState) {
+/// tables, what ends each unit type, the treasuries, the cities' cached trade, and the search's cost map.
+fn visit_overlays(out: &mut impl Write, w: &WorldState, rules: &Rules) {
+    for t in 0..rules.unit_names().len() {
+        let ends = crate::ai_rest::until_advance(rules, t) as u8;
+        overlay(out, 0x5f4708 + 40 * t as u32, &[ends]);
+    }
     let ai = w.native_ai.as_ref().unwrap();
     for civ in 0..8 {
         let base = CIV + CIV_STRIDE * civ as u32;
@@ -261,6 +283,17 @@ fn visit_overlays(out: &mut impl Write, w: &WorldState) {
             &ai.plans[civ].stamps.map(i16::to_le_bytes).concat(),
         );
     }
+    if let Some((x, y)) = ai.paths.target() {
+        overlay(out, 0x62d3ec, &x.to_le_bytes());
+        overlay(out, 0x628bd8, &y.to_le_bytes());
+        let costs: Vec<u8> = ai
+            .paths
+            .costs()
+            .iter()
+            .flat_map(|c| c.to_le_bytes())
+            .collect();
+        overlay(out, 0x66d4b0, &costs);
+    }
     for (slot, city) in w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0) {
         overlay(
             out,
@@ -270,8 +303,7 @@ fn visit_overlays(out: &mut impl Write, w: &WorldState) {
     }
 }
 
-/// The rule tables the land and Settler probes do not need: what ends each wonder, the @COSMIC numbers,
-/// and what ends and begins each unit type.
+/// The rule tables the land and Settler probes do not need: what ends each wonder and the @COSMIC numbers.
 fn visit_rules(out: &mut impl Write, rules: &Rules) {
     let ends: Vec<u8> = (0..28)
         .map(|w| rules.wonder_expiry(w).map_or(0xff, |tech| tech as u8))
@@ -316,14 +348,19 @@ fn export_visits_live() {
     let rules = live_rules();
     let path = env::var("TOTENGINE_VISIT_EXPORT").expect("path to the scratch overlay file");
     // One file a game, so that eight worlds of visits are never in memory at once.
-    let next = std::sync::atomic::AtomicU32::new(1);
+    let seeds: Vec<u32> = env::var("TOTENGINE_VISIT_SEEDS").map_or((1..=SEEDS).collect(), |list| {
+        list.split_whitespace()
+            .map(|s| s.parse().unwrap())
+            .collect()
+    });
+    let next = std::sync::atomic::AtomicUsize::new(0);
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, usize::from) {
             scope.spawn(|| loop {
-                let seed = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                if seed > SEEDS {
+                let next = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let Some(&seed) = seeds.get(next) else {
                     return;
-                }
+                };
                 let kept = play(seed, &rules);
                 let mut out = BufWriter::new(File::create(format!("{path}.{seed}")).unwrap());
                 let mut ours = String::new();
@@ -334,6 +371,9 @@ fn export_visits_live() {
                 }
                 out.flush().unwrap();
                 std::fs::write(format!("{path}.{seed}.engine"), ours).unwrap();
+                if let Some(paths) = env::var_os("TOTENGINE_VISIT_PATHS") {
+                    std::fs::write(paths, &*PATHS.lock().unwrap()).unwrap();
+                }
             });
         }
     });
@@ -345,7 +385,7 @@ fn export_visit(out: &mut impl Write, ours: &mut String, seed: u32, rules: &Rule
     writeln!(out, "world {}", w.units.len()).unwrap();
     export_world(out, w, rules);
     settler_overlays(out, w, rules);
-    visit_overlays(out, w);
+    visit_overlays(out, w, rules);
     let ai = w.native_ai.as_ref().unwrap();
     writeln!(
         out,
@@ -367,4 +407,11 @@ fn export_visit(out: &mut impl Write, ours: &mut String, seed: u32, rules: &Rule
         visit.rest
     )
     .unwrap();
+    if visit.paths.iter().any(|path| !path.is_empty()) {
+        PATHS.lock().unwrap().push_str(&format!(
+            "{seed}/{}:{unit} {}\n",
+            w.turn,
+            visit.paths.join(" / ")
+        ));
+    }
 }

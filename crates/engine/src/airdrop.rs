@@ -64,7 +64,7 @@
 //! flag `0x10` is set, and a tile's occupant is the owner nibble of a tile
 //! whose occupied bit is set, as `0x57054f` reads it.
 
-use crate::capture::Occupation;
+use crate::player::OrderResult;
 use crate::WorldState;
 use tot_kit::Rules;
 
@@ -114,13 +114,6 @@ const OCEAN: u8 = 10;
 const OCCUPIED: u8 = 0x01;
 const CITY: u8 = 0x02;
 const POLLUTION: u8 = 0x80;
-
-/// How a paradrop ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Paradrop {
-    /// The empty city the drop took, if any.
-    pub captured: Option<Occupation>,
-}
 
 /// How an airlift ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -288,20 +281,58 @@ impl WorldState {
         i32::from(rules.cosmic_row(COSMIC_PARADROP_RANGE).unwrap_or(0) as u8)
     }
 
-    /// The paradrop executor (`0x4a9014`) for the command's unit, after
-    /// [`Self::paradrop_ready`]. `Err` leaves the world unchanged, except an
-    /// AI unit refused by a treaty, which spends its movement.
-    pub fn paradrop(
+    /// The paradrop executor `0x4a9014`, and the CITYTAKEN event of a city it takes. The command asks
+    /// [`Self::paradrop_ready`] first; the unit AI and the reinforcement (`0x540f35`) have asked their own
+    /// questions, and a unit that stands fortified may drop for them with movement spent. A refusal leaves
+    /// the world unchanged, except an AI unit refused by a treaty, which spends its movement.
+    pub(crate) fn paradrop_called(
         &mut self,
         rules: &Rules,
-        events: Option<&mut crate::events::EventEngine>,
+        mut events: Option<&mut crate::events::EventEngine>,
+        civ: u8,
         unit: usize,
         to: (u16, u16),
         sure: bool,
-    ) -> Result<Paradrop, &'static str> {
-        let city = self.paradrop_landing(rules, unit, to, Treaty::Answer(sure))?;
-        let captured = city.map(|city| self.paradrop_capture(rules, events, unit, city));
-        Ok(Paradrop { captured })
+    ) -> OrderResult {
+        let name = self
+            .city_at(to.0, to.1)
+            .map(|c| self.cities[c].name.clone());
+        let city = match self.paradrop_executor(rules, unit, to, Treaty::Answer(sure)) {
+            Ok(city) => city,
+            Err(why) => return OrderResult::Rejected(why),
+        };
+        let captured =
+            city.map(|city| self.paradrop_capture(rules, events.as_deref_mut(), unit, city));
+        self.reveal(civ);
+        let Some(out) = captured else {
+            return OrderResult::Paradropped;
+        };
+        if let Some(events) = events.filter(|_| !out.razed) {
+            let ctx = crate::events::Ctx {
+                city: name,
+                attacker: Some(self.civ_name(out.new_owner).to_owned()),
+                defender: Some(self.civ_name(out.old_owner).to_owned()),
+                turn: Some(self.turn as i32),
+                ..Default::default()
+            };
+            self.fire_event(rules, events, "CITYTAKEN", &ctx);
+        }
+        OrderResult::Occupied {
+            city: out.city,
+            razed: out.razed,
+        }
+    }
+
+    #[cfg(test)]
+    fn paradrop_landing(
+        &mut self,
+        rules: &Rules,
+        unit: usize,
+        to: (u16, u16),
+        treaty: Treaty,
+    ) -> Result<Option<usize>, &'static str> {
+        self.paradrop_ready(rules, unit)?;
+        self.paradrop_executor(rules, unit, to, treaty)
     }
 
     /// What the incident check asks before `unit` drops on `to`: the target
@@ -326,14 +357,13 @@ impl WorldState {
 
     /// Everything of [`Self::paradrop`] short of the capture routine
     /// `0x53c765`; the empty foreign city the unit landed in, if any.
-    pub(crate) fn paradrop_landing(
+    pub(crate) fn paradrop_executor(
         &mut self,
         rules: &Rules,
         unit: usize,
         to: (u16, u16),
         treaty: Treaty,
     ) -> Result<Option<usize>, &'static str> {
-        self.paradrop_ready(rules, unit)?;
         let (civ, from) = (
             self.units[unit].owner,
             (self.units[unit].x, self.units[unit].y),

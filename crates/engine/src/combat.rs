@@ -641,14 +641,13 @@ impl crate::WorldState {
     /// The original's defender choice (VA 0x53fa30): every unit on the
     /// tile is rated in tile-list order ([`crate::Unit::stack_pos`]); the
     /// LAST unit with `rating >= best` defends. Land units on an ocean tile
-    /// are skipped.
+    /// are skipped, and the head of the stack defends when nobody else is there.
     fn select_defender(&self, rules: &Rules, att: &crate::Unit, x: u16, y: u16) -> Option<usize> {
         let ocean = self.map.terrain_at(x, y) == Some(crate::movement::OCEAN_TERRAIN);
         let att_domain = rules.unit_domain(att.type_id as usize).unwrap_or(0);
         let att_flags = rules.unit_flags(att.type_id as usize).unwrap_or(0);
         let in_city = self.city_at(x, y).is_some();
         let mut best = 0;
-        let mut pick = None;
         let mut tile: Vec<usize> = (0..self.units.len())
             .filter(|&i| {
                 let u = &self.units[i];
@@ -656,6 +655,9 @@ impl crate::WorldState {
             })
             .collect();
         tile.sort_by_key(|&i| self.units[i].stack_pos); // stable: index order within a position
+                                                        // Land units alone at sea are all skipped; the routine then answers the head it was asked about
+                                                        // (`0x53fa43`).
+        let mut pick = tile.first().copied();
         for i in tile {
             let u = &self.units[i];
             let t = u.type_id as usize;
@@ -712,8 +714,8 @@ impl crate::WorldState {
 
     /// The battle routine's odds mode, `0x541425(attacker, direction, 0)`, which the original's
     /// unit AI asks before it attacks: no draw, no movement scaling, no change to the world
-    /// (`tools/ai_odds_check.py`, 2,000 native contexts). `None` when no unit of the tile can
-    /// defend (land units at sea): the original then reads the record before the unit table.
+    /// (`tools/ai_odds_check.py`, 2,000 native contexts). `None` when the attacker is no
+    /// unit.
     ///
     /// [`Self::attack`] fights with the same strengths but for the movement left and the difficulty.
     pub fn attack_odds(

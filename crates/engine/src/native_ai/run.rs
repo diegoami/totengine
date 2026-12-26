@@ -29,7 +29,7 @@ use crate::airdrop::FLAG_PARATROOPER;
 use crate::events::EventEngine;
 use crate::goto::GOTO;
 use crate::pillage::{AiPillage, AiPillageFrame, PARTISANS};
-use crate::player::{Order, OrderResult};
+use crate::player::OrderResult;
 use crate::site::SiteMap;
 use crate::strategy_tables::CivTables;
 use crate::terrain_work::is_job;
@@ -391,12 +391,7 @@ impl WorldState {
         match verdict {
             Verdict::Answer(answer) => answer,
             Verdict::Drop(to) => {
-                let order = Order::Paradrop {
-                    unit,
-                    to,
-                    sure: true,
-                };
-                match self.apply_order(rules, events, civ, order) {
+                match self.paradrop_called(rules, events, civ, unit, to, true) {
                     OrderResult::Rejected(_) => self.units[unit].moves_left = 0,
                     _ => self.tally(|t| t.drops += 1),
                 }
@@ -492,6 +487,11 @@ impl Thought<'_> {
     }
 
     fn take(&mut self, writes: &BTreeMap<u32, u32>) {
+        #[cfg(test)]
+        super::tests::visits_live::path(|| {
+            let locals = writes.iter().map(|(k, v)| format!("{k:x}={}", *v as i32));
+            format!("[{}]", locals.collect::<Vec<_>>().join(" "))
+        });
         self.frame.writes.extend(writes);
     }
 

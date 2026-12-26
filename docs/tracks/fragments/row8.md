@@ -91,6 +91,9 @@ above (seeds 32 and 8 at Deity, 3 at Chieftain, 26 at King) showed no miss any m
 
 Row 7's eight games (Prince, seeds 1 to 8) have no missing local, which is why it did not show before.
 
+**Repaired when merging** (orchestrator, 2026-12-26): `locals_on_to_the_sea` in `native_ai/run.rs` keeps the stand-ins the walk did not write. The 14 games were played again: 0 missing locals, 0 units off the map, no panic. The other 82 games never read the value and so stay as they are. Point 3b now reads **yes**.
+The rows of these 14 in `original-units-wide-v1.json` and the medians above are those from before the repair.
+
 ## The strangest games
 
 | Game | What is odd | Finding |

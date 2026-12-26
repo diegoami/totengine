@@ -71,6 +71,21 @@ fn first_locals() -> BTreeMap<u32, u32> {
     BTreeMap::from(STALE)
 }
 
+/// The locals a ship's section begins with: what the walk wrote, and still [`STALE`]'s where it wrote none. A
+/// ship that comes through the walk a second time in one run copies them again before anything wrote them.
+fn locals_on_to_the_sea(writes: BTreeMap<u32, u32>) -> BTreeMap<u32, u32> {
+    let mut locals = first_locals();
+    locals.extend(writes);
+    locals
+}
+
+#[cfg(test)]
+#[test]
+fn a_ship_keeps_the_stand_ins_the_walk_did_not_write() {
+    let locals = locals_on_to_the_sea(BTreeMap::from([(0x60, 7), (0x4c, 3)]));
+    assert_eq!(locals, BTreeMap::from([(0x4c, 3), (0x60, 7), (0xa8, 0)]));
+}
+
 /// How the unit AI ends for the unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
@@ -669,7 +684,7 @@ impl Thought<'_> {
         if let Some(answer) = run.answer {
             Verdict::Answer(answer)
         } else {
-            self.frame = UnitAiFrame::new(run.writes);
+            self.frame = UnitAiFrame::new(locals_on_to_the_sea(run.writes));
             Verdict::Ship
         }
     }

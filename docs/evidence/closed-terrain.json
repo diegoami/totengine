@@ -1,0 +1,56 @@
+{
+ "after_a_refusal": {
+  "computer, automated: spent all, orders ff, refusals 1, sound -": 93,
+  "computer: spent kept, orders ff, refusals 1, sound -": 338,
+  "person, automated: spent all, orders ff, refusals 0, sound 69": 97,
+  "person, automated: spent kept, orders ff, refusals 0, sound 69": 1,
+  "person: spent kept, orders ff, refusals 0, sound 69": 358
+ },
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "by_kind": {
+  "aboard": {
+   "passes": 41,
+   "refused": 59
+  },
+  "air": {
+   "passes": 150
+  },
+  "attack": {
+   "passes": 107,
+   "refused": 143
+  },
+  "capture": {
+   "passes": 109,
+   "refused": 141
+  },
+  "land": {
+   "passes": 298,
+   "refused": 402
+  },
+  "landfall": {
+   "passes": 67,
+   "refused": 83
+  },
+  "ship": {
+   "passes": 41,
+   "refused": 59
+  }
+ },
+ "command": "python3 tools/closed_terrain_check.py --check",
+ "contexts": 1700,
+ "edition": "ToT 1.1 (civ2.bak, unpatched)",
+ "paradrop": {
+  "contexts": 400,
+  "landings on closed terrain": 217,
+  "the same with every terrain closed": 400
+ },
+ "routines": {
+  "closed": "0x5706e4",
+  "move": "0x54c69b",
+  "paradrop": "0x4a9014",
+  "the test": "0x54cc29..0x54ccc6"
+ },
+ "scope": "Who may step onto terrain the rules close (`0x54cc29` in the move routine 0x54c69b), and what a refusal leaves.\n\nRuns 0x54c69b(unit, direction, 3) of the unpatched civ2.bak under Unicorn on the world of tools/movement_step_check.py,\nwith some terrains closed (-2 in the landing byte 0x66f8c6, the last column of @TERRAIN) and types that stand anywhere\n(flag 0x10 of the advanced flags, type byte +0x20). The mover is civ 1, the person at the screen, or civ 2, a computer\nplayer. Kinds:\n\n  land      empty land to empty land, with other units near by in some: `plain`, `zone` and `stack` of that probe\n  aboard    a land unit steps ashore from its ship\n  capture   onto an undefended foreign city; the mover is a fighter, a Diplomat or a Caravan\n  attack    onto foreign units in the open\n  landfall  a ship onto land, with a land unit aboard\n  ship, air a ship on the ocean, an aircraft over any ground\n\nA context the test lets pass ends at 0x54ccc6, the first instruction after it: what the step then does is other probes'\nwork. A refused one runs to its return.\n\nThe paradrop 0x4a9014(unit, x, y) runs on the harness of tools/airlift_paradrop_check.py, each `drop` context with\nthe target's terrain open and closed: the routine never asks, and both runs must end the same.\n\n  python3 tools/closed_terrain_check.py --write     # vectors and report under docs/evidence\n  python3 tools/closed_terrain_check.py --check     # run again and compare with the stored files",
+ "source": "native probe",
+ "vectors_sha256": "d5e6872d9b20b0d8ca88c0581efaaa55979cb4f7736b3c9f6095bae988120858"
+}

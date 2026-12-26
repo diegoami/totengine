@@ -11549,3 +11549,5 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 [`ai-visit-live.json`](ai-visit-live.json): 9,961 whole unit visits of eight `original-units-1` games, every one the loop cut off among them, made again by the original's loop `0x51b414` and compared run by run, by `tools/ai_visit_live_check.py`.
 [`ai-visit-staged.json`](ai-visit-staged.json), [`ai-visit-staged-vectors.txt`](ai-visit-staged-vectors.txt): 2,800 staged visits, bribes among them, by `tools/ai_visit_staged_check.py`, replayed by `native_ai::tests::visits_staged`, and the tile byte of a founding. [Row 7 fragment](../tracks/fragments/row7.md).
+
+**Closed terrain** (row 29): who may step onto terrain the rules close, 1,700 contexts of the move routine, and that a paradrop never asks. `python3 tools/closed_terrain_check.py --check`. Needs both editions' files (`bash tools/cloud_setup.sh mge`), runs ToT only.

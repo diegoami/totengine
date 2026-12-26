@@ -259,7 +259,7 @@ impl HumanSession {
         // Every seat's plans are taken over, so nobody may be a person by now.
         game.world.human_mask = 0;
         if policy == crate::campaign::AiPolicy::OriginalUnits1 {
-            game.take_over_plans(input.snapshot)?;
+            game.take_over_plans(input.snapshot, resumed)?;
         }
         Self::watch(game, origin, viewer, policy, seed, 1..=7, resumed)
     }
@@ -300,6 +300,10 @@ impl HumanSession {
         session.decision = None;
         if session.game.may_run_opening_events() {
             session.game.run_opening_events(viewer)?;
+        }
+        // As a new game of a person's asks for it.
+        if session.may_close_terrain() {
+            session.game.close_terrain(viewer);
         }
         if session.game.world.game_over.is_none() {
             session.game.wake_barbarians(viewer)?;

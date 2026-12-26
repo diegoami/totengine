@@ -298,6 +298,7 @@ impl Command {
             Self::GoTo { unit, to } => format!("goto {} {} {} {}", unit.slot, unit.id, to.0, to.1),
             Self::AskLongMoves => "ask-long-moves".into(),
             Self::OpeningEvents => "opening-events".into(),
+            Self::CloseTerrain => "close-terrain".into(),
             Self::LiveUnits => "live-units".into(),
             Self::WakeBarbarians => "wake-barbarians".into(),
             Self::AnswerRansom { decision, pay } => {
@@ -524,6 +525,7 @@ impl Command {
             }),
             ["ask-long-moves"] => Some(Self::AskLongMoves),
             ["opening-events"] => Some(Self::OpeningEvents),
+            ["close-terrain"] => Some(Self::CloseTerrain),
             ["live-units"] => Some(Self::LiveUnits),
             ["wake-barbarians"] => Some(Self::WakeBarbarians),
             ["ransom", id, answer @ ("pay" | "refuse")] => Some(Self::AnswerRansom {

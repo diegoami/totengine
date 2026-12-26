@@ -420,6 +420,8 @@ pub struct WorldState {
     /// Who is asked "Continue moving unit?" and the walk that waits for the answer
     /// ([`goto`]); not part of the checksum, no round closes over a question.
     pub(crate) long_moves: goto::LongMoves,
+    /// Units keep off terrain the rules close ([`human::Command::CloseTerrain`]); not part of the checksum.
+    pub(crate) terrain_closed: bool,
 }
 
 /// Boot a world from a parsed scenario/save. `rng_seed` seeds the kernel's
@@ -581,6 +583,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         warming: pollution::Warming::load(&sav.warming, sav.maps.len()),
         turn_begun: 0,
         long_moves: Default::default(),
+        terrain_closed: false,
     }
 }
 

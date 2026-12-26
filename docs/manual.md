@@ -276,6 +276,9 @@ On wide windows the messages join as their own column:
   the less is left, the likelier it stays where it is with its turn over. A
   unit's first step of a turn always succeeds. A unit on **Go To** tries
   again next turn.
+- **Closed terrain:** some scenarios close a terrain, such as the mountains of Hannibal. Only aircraft, and unit types
+  the scenario exempts, may enter it: no step, attack, landing or conquest there. Paratroops may still be dropped on it, as
+  in the original. A game started before this rule plays on without it.
 - **Zones of control:** a land unit may not step from a square next to a
   rival's unit straight to another square next to one. The game says so in
   the original's words (from your `Game.txt`), and the unit keeps its moves.
@@ -613,7 +616,7 @@ click, for scenarios it can play: of the installed ones the Fall of Rome, Hannib
 Constantine. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
 Other scenarios say among the gaps why it is not offered: several maps, or a different number of road
-steps to a move. Saved games (`.sav`) go on with the built-in opponents.
+steps to a move. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 

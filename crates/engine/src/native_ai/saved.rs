@@ -47,11 +47,8 @@ const STAGED: u16 = 0x8000;
 
 /// Why this policy cannot play a scenario, or `None`.
 pub fn scenario_blocker(sav: &SaveFile, rules: &Rules) -> Option<String> {
-    if !crate::scenario::is_scenario_file(sav) {
-        return Some(
-            "it is a saved game, and the original's AI begins with a scenario's own file here"
-                .into(),
-        );
+    if !crate::scenario::is_scenario_file(sav) && !crate::scenario::is_scenario_save(sav) {
+        return Some("it is a saved game without a scenario, which nobody has checked".into());
     }
     let maps = sav.maps.len();
     if maps > 1 {
@@ -71,6 +68,24 @@ pub fn scenario_blocker(sav: &SaveFile, rules: &Rules) -> Option<String> {
     }
     None
 }
+
+/// [`scenario_blocker`], and for a save of a scenario why its round cannot go on with `human` in the seat: with
+/// a fresh turn the civs before the person would play theirs twice.
+pub fn seat_blocker(
+    sav: &SaveFile,
+    rules: &Rules,
+    events: Option<&tot_kit::EventFile>,
+    human: u8,
+) -> Option<String> {
+    let fresh = crate::human::ScenarioStartMode::FreshTurn;
+    scenario_blocker(sav, rules).or_else(|| {
+        let restarts = crate::scenario::is_scenario_save(sav)
+            && crate::scenario::start_mode(sav, rules, events, human) == fresh;
+        restarts.then(|| RESTARTS.into())
+    })
+}
+
+pub(crate) const RESTARTS: &str = "its saved turn cannot go on from this seat";
 
 struct Record<'a>(&'a [u8]);
 

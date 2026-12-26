@@ -107,9 +107,9 @@ None of the existing ones. `original-units-campaign-v1.ctc` and all goldens are 
 | Option `0x8000`: a civ that waits (`0x51b46b`), friends and foes given for the civs 1, 3, 6 and 7 (`0x448991`, `0x45098c`) | **refused.** Not ported; no installed file has it |
 | More than one map | **refused**: Midgard (4), Warring States (2). The unit loop, the searches, the notes and the production facts are held to map 0 |
 | Another road multiplier than 3 | **refused**: AE 1200 BC (4). The unit AI's movement costs were probed with 3 |
-| A `.sav` | **refused**, quietly: its round goes on in the middle, which nothing here has checked |
+| A `.sav` of a scenario | **lifted** for the seat of the player who made it, where the engine can go on with the saved round (row 23's resume, native). From another seat it would start a fresh turn, and the civs before the person would play theirs twice: refused, with the reason. A save without a scenario stays refused, unchecked |
 
-Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Constantine**.
+Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Constantine**. Of their installed saves, for their player: the seven of the Fall of Rome in `Scenario/FallRome` (`429dec.sav` among them) and `Hannibal1.sav`; `Ha_Auto.SAV`, `Ha_Auto2.SAV`, `Part1/Hannibal1.sav` and `ORACLE1.SAV` cannot go on with their round.
 
 ### Evidence
 
@@ -151,6 +151,10 @@ A start that sets the policy without `Game::take_over_plans` is refused: it woul
 
 A checkpoint replays the person's inputs, so another build of this policy cannot continue it. `restore` now says so (`EXPERIMENTAL_CHANGED`), both clients show it in a box, and the setup note and the manual warn of it. A damaged file gives the same words, which name that case too. Other policies keep their messages.
 
+### Saves
+
+**Native:** the same tool now also plays on from `429dec.sav` and `Hannibal1.sav`: 220 of 223 visits are equal, the other 3 read stack garbage in the original. With them it counts 1,033 visits, 1,002 equal. **Engine run:** eight saves played on for ten turns, with no missing local, and loaded again byte for byte (`survey_saves`).
+
 ### Engine policy
 
 * Not in the file, and begun as in a new game: the AI's generator, the search maps, the count of a civ's units.
@@ -183,7 +187,7 @@ Those of the first part are registered. New with the second:
 
 ### `docs/evidence/README.md`, after the paragraph on row 9
 
-> The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 810 visits of four installed scenarios, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
+> The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 1,033 visits of four installed scenarios and two saves of them, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
 
 ### `docs/evidence/mutations/README.md`
 

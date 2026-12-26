@@ -384,7 +384,7 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
         "Scenario/ToT_AE-1200BC/ae-1200b.scn",
         "Midgard/Midgard.SCN",
         "Scenario/china/Warring States.scn",
-        "Scenario/FallRome/429dec.sav",
+        "Scenario/Hannibal/Ha_Auto.SAV",
     ] {
         if !home.join(path).is_file() {
             continue;
@@ -393,12 +393,26 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
         c.pick_scenario(path).unwrap();
         assert!(!offered(&c), "{path}");
         let said = has_text(&c, "The original's AI (experimental) is not offered here");
-        assert_eq!(said, !path.ends_with(".sav"), "{path}");
+        assert!(said, "{path}");
         c.action(Action::Opponents).unwrap();
         let Some(Modal::ScenarioStart(choice)) = &c.modal else {
             panic!("preflight");
         };
         assert_ne!(choice.policy, AiPolicy::OriginalUnits1, "{path}");
+    }
+    // A save goes on in its round, for the player who made it and nobody else.
+    let path = "Scenario/FallRome/429dec.sav";
+    if home.join(path).is_file() {
+        let mut c = client();
+        c.pick_scenario(path).unwrap();
+        assert!(offered(&c), "{path}");
+        c.action(Action::Opponents).unwrap();
+        c.action(Action::ScenarioCiv(1)).unwrap();
+        assert!(!offered(&c) && has_text(&c, "opponents: builtin-1"));
+        c.action(Action::ScenarioCiv(0)).unwrap();
+        c.action(Action::Opponents).unwrap();
+        button(&mut c, "Start experimental game");
+        assert_eq!(policy(&c), "policy original-units-1", "{}", c.status);
     }
     let path = "Scenario/Hannibal/Hannibal.scn";
     if !home.join(path).is_file() {

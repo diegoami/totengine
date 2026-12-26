@@ -340,16 +340,6 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         w.cities[2].shield_box = 40;
         assert_eq!(w.production_step(&rules, 2), Some(Built::Improvement(2)));
         assert!(w.cities[2].has_building(2));
-        // Only a Palace takes another (#862).
-        let own = w.cities[2].owner;
-        w.cities[1].owner = own;
-        w.cities[1].map_id = w.cities[2].map_id;
-        w.cities[1].buildings[0] |= 1 << PALACE;
-        w.cities[2].buildings[0] &= !(1 << 2);
-        w.cities[2].building = -2;
-        w.cities[2].shield_box = 40;
-        assert_eq!(w.production_step(&rules, 2), Some(Built::Improvement(2)));
-        assert!(w.cities[1].has_building(PALACE));
         w.cities[3].building = -39;
         w.cities[3].shield_box = 5;
         w.production_step(&rules, 3);
@@ -359,6 +349,29 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         w.cities[4].shield_box = 7;
         w.production_step(&rules, 4);
         assert_eq!(w.cities[4].shield_box, 7);
+    }
+
+    /// Another improvement leaves the capital where it is (#862).
+    #[test]
+    fn only_a_new_palace_takes_the_old() {
+        let rules = tot_kit::parse_rules(RULES);
+        for (item, stays) in [(-2, true), (-1, false)] {
+            let mut w = crate::boot(&synthetic_save(), 1);
+            w.human_mask = 0xFF;
+            let mut old = w.cities[2].clone();
+            old.city_id = 99;
+            old.buildings = [1 << PALACE, 0, 0, 0, 0];
+            w.cities.push(old);
+            let old = w.cities.len() - 1;
+            w.cities[2].buildings = [0; 5];
+            w.cities[2].building = item;
+            w.cities[2].shield_box = 500;
+            assert_eq!(
+                w.production_step(&rules, 2),
+                Some(Built::Improvement(-item as u8))
+            );
+            assert_eq!(w.cities[old].has_building(PALACE), stays);
+        }
     }
 
     /// AI rows by difficulty: 13 − d (+1 below 3, +1 at 0), even.

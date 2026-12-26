@@ -227,6 +227,11 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `scenario-deadline.json` | `crates/engine/src/calendar.rs` | `calendar` | 10 |
+| `scenario-save.json` | `crates/engine/src/scenario.rs` | `scenario_save` | 23 |
+| `scenario-save-events.json` | `crates/engine/src/events.rs` | `scenario_save` | 2 |
+| `scenario-save-records.json` | `crates/tot-kit/src/saved_events.rs` | `scenario_save` | 7 |
+| `scenario-save-start.json` | `crates/engine/src/human.rs` | `scenario_save` | 2 |
 | `civ-talks.json` | `crates/engine/src/native_ai/relations.rs` | `native_talks` | 83 |
 | `civ-talks-step.json` | `crates/engine/src/native_ai/step.rs` | `native_talks_step` | 13 |
 | `civ-talks-meeting.json` | `crates/engine/src/refresh.rs` | `native_unit_refresh` | 4 |

@@ -6169,6 +6169,10 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     let saved = c.checkpoint().unwrap();
     assert!(saved.starts_with("totengine-human 3\n"));
     assert!(saved.contains("\nsetup scenario "));
+    // An event of the first turn may have a text to show; its box is closed first.
+    while matches!(c.modal, Some(Modal::Notice { .. })) {
+        key(&mut c, "Enter");
+    }
     key(&mut c, "Ctrl+s");
     edit(&mut c, "rome");
     key(&mut c, "Enter");

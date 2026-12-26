@@ -36,6 +36,7 @@
 
 use tot_kit::Rules;
 
+use crate::founding::PALACE;
 use crate::{Unit, WorldState};
 
 /// What a production step completed.
@@ -50,7 +51,6 @@ pub enum Built {
 }
 
 const CAPITALIZATION: i8 = -39;
-const PALACE: usize = 1;
 const FIRST_WONDER: usize = 40;
 
 /// `0x4c1c2c..0x4c1dd3`: row arithmetic after unit-support evaluation.

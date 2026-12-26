@@ -140,3 +140,6 @@ impl WorldState {
         choose(&candidates, context, rng)
     }
 }
+
+#[cfg(test)]
+mod tests;

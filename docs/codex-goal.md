@@ -157,6 +157,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: rows 8 and 9 done. **Row 8**: 192 long games (32 seeds, three difficulties, two policies) without a panic, `original-units-1` in 0.46 of `builtin-1`'s time; 14 games had a transport that stuck on a missing local, repaired and played again. **Row 9**: the original's AI can be chosen for the Fall of Rome, Hannibal, Roman Civil Wars and Constantine, begun with the plans in their files; 782 of 810 visits equal the original's.
 
+- 2026-12-26: row 28, first version. A scenario or a new world plays itself in both clients ("Watch"), with the original's AI proposed; Fall of Rome runs to its deadline and shows the result as the original does. With the original's AI in all seats West Rome got 36, 16 and 13 objectives with seeds 1, 7 and 23, with the built-in one 16, 13 and 8; 37 are a victory. Gate at `266bf6c2`: 1,305 Rust and 221 desktop tests, 0 failed.
+
 ## The prompt
 
 > Continue with docs/codex-goal.md on origin/main. If work from the last turn is still running, let it finish and carry on from there. Otherwise take the next item that is not "done" or "parked", finish it, merge it yourself, update the table, and go straight on to the next item. Do not ask me anything and do not

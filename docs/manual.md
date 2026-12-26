@@ -151,6 +151,10 @@ offer them too ([below](#experimental-scenario-play)).
   your units, units they bribed, cities you have lost, and what their Diplomats did. It is kept in
   **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
 
+**Saved games last only as long as this opponent stays the same.** A saved game holds your moves, and
+loading plays them again. A later version, in which these civilizations play differently, cannot continue it and says so. Finish such
+a game with the version it was started in.
+
 Not there yet: these civilizations never propose an alliance or an exchange of advances, do not
 demand advances or that you break with a third civilization, do not complain about your
 troops near their cities, and do not call you to a war of theirs. Nor can you ask them for

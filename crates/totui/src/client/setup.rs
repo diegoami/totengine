@@ -336,6 +336,7 @@ impl Wizard {
             Step::Competition => &[
                 "The original's AI plays the computer civilizations by the original's own rules,",
                 "treaties and wars included. It is an experiment and is never chosen for you.",
+                "It still changes: a later version may not continue a game saved against it.",
             ],
             _ if self.tribes.is_empty() && self.step() == Step::Barbarians => {
                 &["These rules have no full leader table: no tribe to choose."]

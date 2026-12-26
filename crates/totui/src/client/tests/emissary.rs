@@ -441,3 +441,42 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
     c.pick_scenario(path).unwrap();
     assert!(has_text(&c, "opponents: builtin-1"));
 }
+
+/// A game saved against the original's AI by a build in which it played differently is refused in words a person
+/// understands; the running game stays.
+#[test]
+fn a_save_from_another_build_of_the_original_ai_is_refused_plainly() {
+    let f = Fixture::new();
+    let mut c = small(&f, "13");
+    assert!(until_asked(&mut c, 60));
+    let text = c.checkpoint().unwrap();
+    let line = |name: &str| {
+        text.lines()
+            .find(|l| l.starts_with(name))
+            .unwrap()
+            .to_string()
+    };
+    let world = text.lines().nth(7).unwrap();
+    for (i, old) in [
+        text.replacen(world, &format!("{world}0"), 1),
+        text.replacen(&line("engine "), "engine 0.1.0", 1),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let name = format!("old-{i}");
+        storage::save(&c.saves, &name, old).unwrap();
+        c.modal = Some(Modal::Load);
+        c.entry = name;
+        key(&mut c, "Enter");
+        let Some(Modal::Notice { title, lines }) = &c.modal else {
+            panic!("{}", c.status);
+        };
+        assert!(
+            *title == "Saved game" && lines.join(" ").contains("cannot be continued"),
+            "{lines:?}"
+        );
+        assert_eq!(c.checkpoint().unwrap(), text);
+        key(&mut c, "Enter");
+    }
+}

@@ -1894,6 +1894,13 @@ impl Client {
         }
         // UI errors are shown and acknowledged; retrying one cannot change state.
         if let Err(error) = &result {
+            if error == engine::human::EXPERIMENTAL_CHANGED {
+                // Too long for the line at the foot, and the box that was open covers it.
+                self.open(Modal::Notice {
+                    title: "Saved game",
+                    lines: event_box_lines(&error),
+                });
+            }
             self.status = error.clone();
         }
         self.sync_notices();

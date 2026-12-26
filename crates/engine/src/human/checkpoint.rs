@@ -8,6 +8,12 @@ fn fingerprint(bytes: &[u8]) -> u64 {
     })
 }
 
+/// Why a game against `original-units-1` that another build saved is refused: a checkpoint holds the
+/// person's inputs, and the opponent now answers them differently.
+pub const EXPERIMENTAL_CHANGED: &str =
+    "This game was saved by a build of ToTEngine in which the original's AI (experimental) played \
+     differently, or the file was changed since. It cannot be continued.";
+
 impl HumanSession {
     /// Reconstructs private opponent state, receipts, decisions and partial AI
     /// turns at O(recorded work) cost. `resources` is the adapter's canonical
@@ -100,7 +106,11 @@ impl HumanSession {
             _ => return Err("unsupported human checkpoint version".into()),
         };
         if lines.next() != Some(&format!("engine {}", env!("CARGO_PKG_VERSION"))) {
-            return Err("unsupported human checkpoint or engine version".into());
+            let experimental = text.lines().take(6).any(|l| l == "policy original-units-1");
+            return Err(match experimental {
+                true => EXPERIMENTAL_CHANGED.into(),
+                false => "unsupported human checkpoint or engine version".into(),
+            });
         }
         let setup = lines
             .next()
@@ -209,6 +219,14 @@ impl HumanSession {
                 );
             }
         }
+        // The same inputs, another game: with the experimental opponent that is what an update of it
+        // looks like, and a person has to be told so.
+        let differs = |why: &str| -> String {
+            match policy {
+                crate::campaign::AiPolicy::OriginalUnits1 => EXPERIMENTAL_CHANGED.into(),
+                _ => why.into(),
+            }
+        };
         let mut ended = false;
         for (count, line) in lines.by_ref().enumerate() {
             if count > 200_000 {
@@ -221,7 +239,7 @@ impl HumanSession {
             if let Some(n) = line.strip_prefix("advance ") {
                 let n: usize = n.parse().map_err(|_| "invalid advance budget")?;
                 if !(1..=256).contains(&n) || session.advance(n) != n {
-                    return Err("checkpoint opponent progression differs".into());
+                    return Err(differs("checkpoint opponent progression differs"));
                 }
             } else if let Some(rest) = line.strip_prefix("input ") {
                 let mut fields = rest.splitn(4, ' ');
@@ -244,13 +262,15 @@ impl HumanSession {
                 session.replaying = true;
                 let replayed = session.submit(request);
                 session.replaying = false;
-                replayed?;
+                replayed.map_err(differs)?;
             } else {
                 return Err("invalid human checkpoint operation".into());
             }
         }
         if !ended || lines.next().is_some() || session.checkpoint(resources) != text {
-            return Err("human checkpoint state/transcript differs from reconstruction".into());
+            return Err(differs(
+                "human checkpoint state/transcript differs from reconstruction",
+            ));
         }
         Ok(session)
     }

@@ -298,6 +298,25 @@ fn installed_scenarios_begin_play_and_load() {
     assert!(chosen > 50, "{chosen}");
 }
 
+/// With nobody's seat in it every civ of the file begins with its plans, the file's player among them; and a start that
+/// forgets the plans is refused instead of played without them.
+#[test]
+fn a_scenario_nobody_plays_takes_over_every_civs_plans() {
+    use crate::human::ScenarioStartMode;
+    let bytes = scenario_file(3);
+    let boot = || {
+        let fresh = ScenarioStartMode::FreshTurn;
+        let game = Game::scenario_human("made.scn", &bytes, 7, rules(), None, 1, true, fresh);
+        game.unwrap().0
+    };
+    let mut game = boot();
+    game.world.human_mask = 0;
+    game.take_over_plans(&bytes).unwrap();
+    assert_eq!(game.world.native_ai.as_ref().unwrap().civs, 0b110);
+    holds_the_plans(&bytes, &game.world, &rules());
+    assert!(HumanSession::begins_without_plans(boot()));
+}
+
 #[test]
 fn installed_scenarios_that_stay_refused_say_why() {
     for (path, reason) in [

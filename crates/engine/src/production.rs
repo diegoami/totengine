@@ -50,6 +50,7 @@ pub enum Built {
 }
 
 const CAPITALIZATION: i8 = -39;
+const PALACE: usize = 1;
 const FIRST_WONDER: usize = 40;
 
 /// `0x4c1c2c..0x4c1dd3`: row arithmetic after unit-support evaluation.
@@ -165,6 +166,17 @@ impl WorldState {
             .unwrap_or(t)
     }
 
+    /// `0x4c8c7a..0x4c8d12`: a Palace finished in city `idx` takes the Palace from every city of its civ on
+    /// the same map (#862).
+    fn take_old_palaces(&mut self, idx: usize) {
+        let (owner, map) = (self.cities[idx].owner & 15, self.cities[idx].map_id);
+        for city in &mut self.cities {
+            if city.city_id != 0 && city.map_id == map && city.owner & 15 == owner {
+                city.buildings[PALACE >> 3] &= !(1 << (PALACE & 7));
+            }
+        }
+    }
+
     /// One turn of production in city `idx` (`0x4c6210`).
     pub fn production_step(&mut self, rules: &Rules, idx: usize) -> Option<Built> {
         let c = self.cities.get(idx)?;
@@ -275,7 +287,10 @@ impl WorldState {
                 (box_now - cost) as u16
             };
             c.flags &= !0x100;
-            c.buildings[id >> 3] |= 1 << (id & 7);
+            if id == PALACE {
+                self.take_old_palaces(idx);
+            }
+            self.cities[idx].buildings[id >> 3] |= 1 << (id & 7);
             Some(Built::Improvement(id as u8))
         }
     }

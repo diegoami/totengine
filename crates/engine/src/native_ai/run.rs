@@ -1,18 +1,18 @@
 //! One visit of the computer civ's unit loop (`0x51b414`), its dispatcher runs (`0x51b2bf`), and the
-//! unit AI itself (`0x50ee31`) for admitted land and sea units, in the original's order.
+//! unit AI itself (`0x50ee31`) for admitted units, in the original's order.
 //!
 //! The chain, with the address each block starts at (exits are the `jmp`s of `0x51b0c6..0x51b2b5`,
 //! decision 0010, §What is ported):
 //!
-//! `50ee31` prologue A..F, `50fe86` diplomats, `51073e` caravans, `510ee4` rest head,
+//! `50ee31` prologue A..F, `50fd77` aircraft and missiles, `50fe86` diplomats,
+//! `51073e` caravans, `510ee4` rest head,
 //! `5110d3` site search, `511491` founding near a human city, `5115e7` paratroopers,
 //! `511bc6` Partisans' rest, `511e58` claims, `511f4c` gates, `512067` garrison and healing,
 //! `5125a8` ships and ferrying, `515af3` pillage,
 //! `515d07` Partisans' hunt and step, `5161da` site look, `516d97` Settler jobs on the surface, and
 //! [`WorldState::unit_ai_from`] from `517c24`.
 //!
-//! The domain dispatch for air and missiles and the multi-map transit are outside this
-//! surface driver.
+//! Multi-map transit is outside this surface driver.
 
 use super::frame::{Answers, Bytes};
 use super::{CivPlans, FORTIFY};
@@ -42,14 +42,15 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 use tot_kit::Rules;
 
+mod flight;
 mod naval;
 
 /// A visit ends when its runs count for more than this (`0x14`).
 pub(super) const RUN_LIMIT: u32 = 0x14;
 
-/// What one dispatcher run counts for: twice for a unit without go-to orders.
-pub(super) fn run_weight(orders: u8) -> u32 {
-    if orders == GOTO {
+/// What one dispatcher run counts for: aircraft and Go To cost one run.
+pub(super) fn run_weight(orders: u8, air: bool) -> u32 {
+    if orders == GOTO || air {
         1
     } else {
         2
@@ -128,7 +129,7 @@ impl WorldState {
             if self.units.len() != count || self.game_over.is_some() || !self.civ_lives(civ) {
                 return fought;
             }
-            runs += run_weight(self.units[unit].orders);
+            runs += run_weight(self.units[unit].orders, self.is_air(rules, unit));
             if runs > RUN_LIMIT {
                 if self.units[unit].id == id {
                     self.units[unit].moves_left = 0;
@@ -277,6 +278,7 @@ impl WorldState {
         let memory = *ai.memory(unit, id);
         let me = usize::from(civ);
         let tables = std::mem::take(&mut ai.tables[me]);
+        let plans = std::mem::take(&mut ai.plans[me]);
         let mut thought = Thought {
             unit,
             me,
@@ -295,7 +297,9 @@ impl WorldState {
             wait: memory.wait,
             tables,
             foreign_tables: &ai.tables,
-            plans: std::mem::take(&mut ai.plans[me]),
+            plans,
+            foreign_plans: &ai.plans,
+            unit_memories: &ai.units,
             ask: Answers {
                 rng: &mut ai.rng,
                 ai_notes: &[],
@@ -304,6 +308,7 @@ impl WorldState {
             },
             lone_stacks: 0,
             envoy_role: None,
+            flight: flight::Effects::default(),
         };
         let notes = thought.tables.notes;
         thought.ask.ai_notes = &notes;
@@ -332,6 +337,7 @@ impl WorldState {
             ask,
             lone_stacks,
             envoy_role,
+            flight,
             ..
         } = thought;
         let submarine_notes = ask.submarine_notes;
@@ -340,6 +346,12 @@ impl WorldState {
         (kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);
         ai.tally.pillages += u64::from(acted);
         ai.tally.lone_stacks += lone_stacks;
+        ai.tally.aircraft_decisions += u64::from(flight.aircraft);
+        ai.tally.missile_decisions += u64::from(flight.missile);
+        ai.tally.missile_launches += u64::from(flight.launched);
+        if let Some((victim, value)) = flight.stamp {
+            ai.plans[victim].stamps[me] = value;
+        }
         match envoy_role {
             Some(6) => ai.tally.diplomat_decisions += 1,
             Some(7) => ai.tally.caravan_decisions += 1,
@@ -452,9 +464,12 @@ struct Thought<'a> {
     tables: CivTables,
     foreign_tables: &'a [CivTables; 8],
     plans: CivPlans,
+    foreign_plans: &'a [CivPlans; 8],
+    unit_memories: &'a [super::UnitMemory],
     ask: Answers<'a>,
     lone_stacks: u64,
     envoy_role: Option<u8>,
+    flight: flight::Effects,
 }
 
 impl Thought<'_> {
@@ -688,7 +703,7 @@ impl Thought<'_> {
                 self.go_to(w, 100, at);
                 return Exit::Composed(Finish);
             }
-            "51b2ab" if self.f(0x144) == 2 => return self.sea_then_rest(w, rules),
+            "51b2ab" if matches!(self.f(0x144), 1 | 2) => return self.sea_then_rest(w, rules),
             _ => return Exit::Return(0),
         }
 
@@ -785,6 +800,10 @@ impl Thought<'_> {
             "51b279" => return Exit::Composed(Apply),
             "51b274" => return self.partisan_rest(w, rules, enemy),
             _ => {}
+        }
+
+        if let Some(exit) = self.flight_dispatch(w, rules, t) {
+            return exit;
         }
 
         if let Some(exit) = self.envoy(w) {

@@ -1,0 +1,4 @@
+[
+  ["leave the missile at home", "w.place_at_head(&[unit], (x as u16, y as u16));", "w.place_at_head(&[unit], (y as u16, x as u16));"],
+  ["tell the missile routine there is only one missile", "type_count: self.tables.types.get(typ).copied().unwrap_or(0),", "type_count: self.tables.types.get(typ).copied().unwrap_or(0).min(1),"]
+]

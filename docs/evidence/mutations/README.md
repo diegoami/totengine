@@ -42,6 +42,10 @@ when a later fix added breakages.
 | `ai-ship-admission.json` | `crates/engine/src/native_ai.rs` | `native_ship_crosses_with_passengers` | 1 |
 | `ai-ship-dispatch.json` | `crates/engine/src/native_ai/run.rs` | `native_ship_crosses_with_passengers` | 1 |
 | `ai-ship-sailing.json` | `crates/engine/src/transport.rs` | `native_ship_crosses_with_passengers` | 1 |
+| `ai-flight-dispatch.json` | `crates/engine/src/native_ai/run/flight.rs` | `native_flight_dispatch_vectors` | 10 |
+| `ai-flight-recovery.json` | `crates/engine/src/native_ai/run/flight.rs` | `native_flight_returns_a_fighter_to_its_city` | 1 |
+| `ai-flight-placement.json` | `crates/engine/src/native_ai/run/flight.rs` | `native_flight_launches_a_nuclear_missile` | 2 |
+| `ai-flight-strike.json` | `crates/engine/src/native_ai/step.rs` | `native_flight_launches_a_nuclear_missile` | 1 |
 | `ai-work-site.json` | `crates/engine/src/original_production/state/work_sites.rs` | `native_e6_land_work_sites` | 10 |
 | `ai-work-scratch.json` | `crates/engine/src/original_production/state/work_sites.rs` | `native_e6_worked_tiles_supply` | 5 |
 | `ai-refresh-live-move.json` | `crates/engine/src/movement.rs` | `native_e6_movement_and_creation` | 1 |

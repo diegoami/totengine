@@ -414,7 +414,7 @@ fn the_loop_visits_units_as_the_original_does() {
         let native = calls.iter().filter(|c| c.starts_with("dispatch")).count();
         let (mut counted, mut runs) = (0, 0);
         while counted <= RUN_LIMIT {
-            counted += run_weight(orders);
+            counted += run_weight(orders, false);
             runs += 1;
         }
         assert_eq!(runs, native, "orders {orders:x}");
@@ -965,6 +965,99 @@ pub(super) fn city_at(w: &mut WorldState, (x, y): (u16, u16), owner: u8) {
 }
 
 const EAST: u8 = 1;
+
+#[test]
+fn native_flight_returns_a_fighter_to_its_city() {
+    let (mut w, rules) = field_for(&[], "1,6,1,0,2,3");
+    city_at(&mut w, (14, 10), 2);
+    w.units[0].work = 1;
+
+    assert!(matches!(
+        w.apply_order(&rules, None, 2, Order::UnitAi),
+        OrderResult::UnitAi { unit: 0, .. }
+    ));
+    let tally = w.native_ai.as_ref().unwrap().tally;
+    assert!(tally.aircraft_decisions > 0, "{tally:?}");
+    assert_eq!(tally.missing, 0, "{tally:?}");
+    assert_eq!((w.units[0].x, w.units[0].y), (14, 10));
+    assert_eq!(w.units[0].work, 0, "arrival refuels the fighter");
+}
+
+#[test]
+fn native_flight_cruise_missile_attacks_a_defended_city() {
+    let (mut w, mut rules) = field_for(&[(14, 10, 3)], "1,8,1,4096,1,0");
+    rules.sections.get_mut("UNITS").unwrap().rows[20][5] = "18a".into();
+    rules.sections.get_mut("UNITS").unwrap().rows[21][9] = "20".into();
+    city_at(&mut w, (6, 10), 2);
+    city_at(&mut w, (14, 10), 3);
+    w.units[0].work = 0;
+    w.diplomacy[2][3] = 0x2000;
+    assert!(matches!(
+        w.apply_order(&rules, None, 2, Order::UnitAi),
+        OrderResult::UnitAi { unit: 0, .. }
+    ));
+    let tally = w.native_ai.as_ref().unwrap().tally;
+    assert!(
+        tally.aircraft_decisions > 0 && tally.attacks == 1,
+        "{tally:?}"
+    );
+    assert_eq!(
+        (tally.missing, tally.missile_decisions),
+        (0, 0),
+        "{tally:?}"
+    );
+    assert_eq!(w.units[0].id, 0, "the missile was spent in combat");
+}
+
+fn nuclear_flight(defended: bool) {
+    let (mut w, mut rules) = field_for(&[(14, 10, 3), (10, 10, 2)], "1,8,1,4096,1,0");
+    rules.sections.get_mut("UNITS").unwrap().rows[20][5] = "99a".into();
+    city_at(&mut w, (10, 10), 2);
+    city_at(&mut w, (14, 10), 3);
+    w.cities[1].size = 16;
+    if !defended {
+        w.units[1].id = 0;
+    }
+    w.diplomacy[2][3] = 0x2100;
+    let missile = 2;
+    (w.units[0].type_id, w.units[0].moves_left) = (20, 0);
+    (w.units[missile].type_id, w.units[missile].moves_left) = (20, 24);
+    w.begin_native_units(&rules, 2);
+    let ai = w.native_ai.as_mut().unwrap();
+    ai.tables[2].types[20] = 2;
+    ai.tables[2].attack_defence = 4;
+    ai.tables[3].attack_defence = 32;
+
+    assert!(matches!(
+        w.apply_order(&rules, None, 2, Order::UnitAi),
+        OrderResult::UnitAi { unit: 2, .. }
+    ));
+    let tally = w.native_ai.as_ref().unwrap().tally;
+    assert_eq!(
+        (
+            tally.aircraft_decisions,
+            tally.missile_decisions,
+            tally.missile_launches
+        ),
+        (1, 1, 1),
+        "{tally:?}"
+    );
+    assert_eq!(tally.missing, 0, "{tally:?}");
+    assert_eq!(
+        w.units[missile].id, 0,
+        "the missile was spent in the strike"
+    );
+    assert!(
+        w.cities[1].size < 16,
+        "the ordinary strike reached the city"
+    );
+}
+
+#[test]
+fn native_flight_launches_a_nuclear_missile() {
+    nuclear_flight(true);
+    nuclear_flight(false);
+}
 
 #[test]
 fn native_ship_crosses_with_passengers() {

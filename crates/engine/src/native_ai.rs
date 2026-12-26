@@ -143,6 +143,10 @@ pub struct Tally {
     pub ship_steps: u64,
     pub loaded_water_steps: u64,
     pub passenger_water_steps: u64,
+    /// Calls to the aircraft routine, and nuclear missile placement.
+    pub aircraft_decisions: u64,
+    pub missile_decisions: u64,
+    pub missile_launches: u64,
     /// Land envoy decisions and their effects through the normal move order.
     pub diplomat_decisions: u64,
     pub caravan_decisions: u64,
@@ -305,18 +309,22 @@ impl NativeAi {
 }
 
 impl WorldState {
-    /// The admitted surface types. Land roles carry nothing; naval roles
-    /// include ships with holds. Both are below the missile threshold (`0x50fe30`).
+    /// The admitted types. Surface land roles carry nothing and naval roles
+    /// include ships with holds. Aircraft and missile types have their own
+    /// dispatch before the land and sea roles.
     pub(crate) fn native_kind(rules: &Rules, type_id: u8) -> bool {
         let t = usize::from(type_id);
-        if rules.unit_domain(t) == Some(2) {
-            return matches!(rules.unit_role(t), Some(2 | 4))
-                && rules.unit_attack(t).unwrap_or(0) < 0x63;
+        let domain = rules.unit_domain(t);
+        let missile = rules.unit_attack(t).unwrap_or(0) as i8 >= 0x63;
+        if domain == Some(1) || (missile && matches!(domain, Some(0 | 2))) {
+            return true;
         }
-        rules.unit_domain(t) == Some(0)
+        if domain == Some(2) {
+            return matches!(rules.unit_role(t), Some(2 | 4));
+        }
+        domain == Some(0)
             && matches!(rules.unit_role(t), Some(0 | 1 | 5 | 6 | 7))
             && rules.unit_hold(t).unwrap_or(0) == 0
-            && rules.unit_attack(t).unwrap_or(0) < 0x63
     }
 
     /// Whether the unit in `slot` is the original's unit AI's: its dispatcher carries out the

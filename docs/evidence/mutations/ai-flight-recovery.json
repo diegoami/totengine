@@ -1,0 +1,3 @@
+[
+  ["skip the native go-home call", "w.go_home(rules, unit);", "w.units[unit].orders = crate::unit_orders::NONE;"]
+]

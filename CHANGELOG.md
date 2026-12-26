@@ -12,6 +12,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- Aircraft and missiles use the original's flight and launch decisions in experimental `original-units-1` games (#117, #114).
 - Computer ships in experimental `original-units-1` games choose ports and landing sites with the original's naval decisions, and can take land units aboard when they leave port (#117, #114).
 - Experimental `original-units-1` city turns send pollution work directly to
   the owning AI. Pillage, surviving captures and submarine battles update the

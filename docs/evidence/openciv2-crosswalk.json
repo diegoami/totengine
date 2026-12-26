@@ -501,7 +501,7 @@
       "subject": "The original AI's air reach and recovery, strike and basing, city raids and nuclear city targeting",
       "title": "AI air and nuclear target selection",
       "totengine": {
-        "basis": "ai_ferry/air.rs replays 2,000 native calls of the whole routine; nothing outside crates/engine/src/ai_ferry references it",
+        "basis": "the experimental native driver calls the air routine and missile launcher, then executes their normal movement and strike orders in staged worlds",
         "difference_note": "the type-table bytes the air routine reads come from ToT's rule file, which was not compared with MGE's",
         "evidence": [
           "docs/evidence/README.md#The AI's missile launch (#114 groundwork)",
@@ -514,16 +514,18 @@
           "docs/evidence/ai-air-raid.json",
           "docs/evidence/ai-air-target.json",
           "docs/evidence/ai-air.json",
+          "docs/evidence/ai-flight-dispatch.json",
           "docs/evidence/ai-missile.json"
         ],
         "evidence_quality": "native-probe",
-        "implementation": "unwired",
+        "implementation": "partial",
         "issues": [
           114
         ],
         "modules": [
           "crates/engine/src/ai_ferry/air.rs",
-          "crates/engine/src/ai_missile.rs"
+          "crates/engine/src/ai_missile.rs",
+          "crates/engine/src/native_ai/run/flight.rs"
         ],
         "probes_and_tests": [
           "tools/ai_air_approach_check.py",
@@ -534,12 +536,14 @@
           "tools/ai_air_land_check.py",
           "tools/ai_air_raid_check.py",
           "tools/ai_air_target_check.py",
+          "tools/ai_flight_dispatch_check.py",
           "tools/ai_missile_check.py"
         ],
         "reach": [
+          "headless",
           "probe"
         ],
-        "required_verification": "a native replay of the air routine on ToT's full unit table before wiring",
+        "required_verification": "measure whole live flight decisions in the decision 0010 audit and exercise scenario admission",
         "reuse_potential": "low",
         "tot_difference": "unknown"
       },

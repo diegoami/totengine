@@ -1,0 +1,12 @@
+[
+  ["read a different walk return", "Some(-2) => FlightTail::Walk", "Some(-3) => FlightTail::Walk"],
+  ["finish an aircraft that asked to walk", "Some(-2) => FlightTail::Walk", "Some(-2) => FlightTail::Finish"],
+  ["read a different finish return", "Some(-1) => FlightTail::Finish", "Some(-4) => FlightTail::Finish"],
+  ["ignore direction zero", "Some(direction @ 0..)", "Some(direction @ 1..)"],
+  ["ignore direction eight", "Some(direction @ 0..)", "Some(direction @ 0..=7)"],
+  ["reverse the aircraft direction", "FlightTail::Direction(direction),", "FlightTail::Direction(direction ^ 4),"],
+  ["exclude the first nuclear attack byte", "attack >= 0x63 => FlightTail::Missile", "attack > 0x63 => FlightTail::Missile"],
+  ["include the preceding attack byte", "attack >= 0x63 => FlightTail::Missile", "attack >= 0x62 => FlightTail::Missile"],
+  ["read attack unsigned", "attack >= 0x63 => FlightTail::Missile", "attack as u8 >= 0x63 => FlightTail::Missile"],
+  ["restrict the missile test to aircraft", "attack >= 0x63 => FlightTail::Missile", "attack >= 0x63 && air.is_some() => FlightTail::Missile"]
+]

@@ -184,6 +184,8 @@ The 1,088 native witnesses and replay command are in [`docs/evidence/original-pr
 
 **Naval runtime** (Track E9, #117, #114): generated `original-units-1` games call the original's role-2 and role-4 ship decisions. The driver connects stack handling, port search, the landing ring and the city pickers to the ordinary movement action. The [E9 fragment](docs/tracks/fragments/E9.md) records the cargo and dispatch replays, scope and campaign counts.
 
+**Aircraft runtime** (Track E10, #117, #114): the experimental policy connects the original's air routine, shared direction tails and missile launch to the ordinary movement and strike actions. The [E10 fragment](docs/tracks/fragments/E10.md) records native dispatch evidence and why the generated test games never reached air production.
+
 **City work requests and AI notes** (Track E6, #117): the original `0x4cad56` calls the AI-note writer `0x4796d0`. The existing Rust kernels replay both as one sequence. The [E6 fragment](docs/tracks/fragments/E6.md) records the evidence. The [live-call slice](docs/tracks/fragments/E6-live-notes.md) connects pollution, pillage, surviving captures and submarine battles to their respective tables. The [work-site slice](docs/tracks/fragments/E6-work-site.md) adds land-work requests and movement and creation sighting notes.
 
 **Computer purchases** (Track E7, #117): the generated `original-units-1` city loop applies C06's verified shield purchase after ordinary production and before support. Track X answers the purchase's emergency chooser call. See [E7](docs/tracks/fragments/E7.md) for admission and campaign evidence.

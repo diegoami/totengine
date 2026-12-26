@@ -1,0 +1,3 @@
+[
+  ["ask the nuclear missile to occupy the empty city", "&& !self.missile_strike_applies(rules, unit, to.0, to.1)", "&& self.missile_strike_applies(rules, unit, to.0, to.1)"]
+]

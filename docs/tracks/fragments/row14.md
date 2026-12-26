@@ -40,9 +40,11 @@ All items had been shipped before (keys, menus, picker, `CITY/Rename city`). Rea
 
 ## Pinned files that changed
 
-`crates/engine/src/human.rs`, `human/checkpoint.rs`, `lib.rs`, `movement.rs` (a test's world only), `newgame.rs`, `player.rs`; `crates/totui/src/client/chrome.rs`, `desktop.rs` (a test only), `mod.rs`, `routes.rs`. Not pinned: `goto.rs`, `unit_orders.rs`, `ending.rs`, `selection.rs`, `browser.rs`.
+`crates/engine/src/human.rs`, `human/checkpoint.rs`, `lib.rs`, `movement.rs` (a test's world only), `player.rs`; `crates/totui/src/client/chrome.rs`, `desktop.rs` (a test only), `mod.rs`, `routes.rs`. Not pinned: `newgame.rs`, `goto.rs`, `unit_orders.rs`, `ending.rs`, `selection.rs`, `browser.rs`.
 
 `lib.rs`, `newgame.rs`, `player.rs` and `unit_orders.rs` are outside the row's file list. The waiting walk needs a place in the world (one field, `long_moves`), the order log two line kinds, and the turn's order pass a point to go on from.
+
+In a scratch copy the refreshed baseline made `test_scenario_inventory.py` pass, and only `baseline_sha256` and `full_report_sha256` of the inventory changed.
 
 ## `docs/evidence/README.md`
 
@@ -54,7 +56,7 @@ In "A Go To whose steps are free (#818)", replace the *Engine policy* item by:
 
 `goto-loop.json` keeps its 16 breakages, pointed at the new lines. New:
 
-| `long-move.json` | `crates/engine/src/goto.rs` | `_box` and `long_move` | 11 |
+| `long-move.json` | `crates/engine/src/goto.rs` | `long_move` 8, `goto::tests` the other 3 | 11 |
 
 ## `CHANGELOG.md` (`[Unreleased]`)
 

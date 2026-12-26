@@ -85,18 +85,18 @@ seq 1 8 | xargs -P4 -I{} sh -c 'target/release/examples/original_ai_games "$CIVT
 Being faithful comes before being strong: a native rule stays even if the numbers fall. But a collapse (civilizations dying out, cities or armies down by a third) has a cause; find it before the merge. "The native Settlers found fewer cities" is a description, not a cause: check first that
 **every input the native code reads holds the original's value** in our generated worlds, tile bytes and map tables included.
 
-| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) | **With rows 16, 17, 21 and 22** (`19d04e63`) |
-| --- | --- | --- | --- | --- | --- |
-| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 | 1,870 |
-| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 | 426 / 55 |
-| Settlers | 102 | 465 | 461 | 281 | 444 |
-| Civilizations alive, of 40 | 33 | 40 | 36 | 20 | 26 |
-| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 | 273 / 2,775 |
-| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 | 2,889 / 196 |
-| Advances | 847 | 1,322 | 1,225 | 1,076 | 1,420 |
-| Cities that changed hands | 388 | 242 | 140 | 142 | 107 |
+| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) | **With rows 16, 17, 21 and 22** (`19d04e63`) | **With row 7** (`dd2e6fc6`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 | 1,870 | 1,914 |
+| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 | 426 / 55 | 447 / 84 |
+| Settlers | 102 | 465 | 461 | 281 | 444 | 528 |
+| Civilizations alive, of 40 | 33 | 40 | 36 | 20 | 26 | 26 |
+| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 | 273 / 2,775 | 277 / 2,896 |
+| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 | 2,889 / 196 | 3,237 / 201 |
+| Advances | 847 | 1,322 | 1,225 | 1,076 | 1,420 | 1,530 |
+| Cities that changed hands | 388 | 242 | 140 | 142 | 107 | 83 |
 
-550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Games won before round 520 (three with rows 3 and 6, one in the last column) count as they stood. The last column also has 224 aircraft.
+550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Games won before round 520 (three with rows 3 and 6, one with rows 16, 17, 21 and 22) count as they stood. The last two columns also have 224 and 100 aircraft; 34,633 of the 37,457 aircraft decisions of the first of them were one game's.
 
 **Never:** print the rclone secret; commit restored files or anything of an installation; tag, release or launch a milestone review; change a save or checkpoint format or the version; make the original AI the default; weaken or skip a test; translate game code of the OpenCiv2 reconstruction; claim to have seen the
 original game run; rewrite pushed history; delete branches or close pull requests of others.
@@ -137,6 +137,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: rows 24 and 25 done. **Row 24**: scenario pictures lose their background by the original's rule, the colour of the corner; found on the way: #885, #886. **Row 25**: the barbarians have their turn as in the original and ask a person for a ransom (#876); both answers equal the original's in 297 positions, and a question left open
   is answered by a second process. Both clients wake them with the first End Turn. Open: the engine runs every civ's city pass before the barbarians' turn, the original each civ's own after it, so a treasury differs by a year's costs when the question comes; barbarian aircraft and submarines rest. Gate at `6453fb55`: 1,215 Rust and 200 desktop tests, 0 failed.
+
+- 2026-12-26: row 7 done, and row 23 as far as #870, #873, `InCapital` and the inventory. **Row 7**: the 21-run limit is the original's own way out of free railroad steps and refusals; of 7,136 visits cut off now, 7,087 equal the original's run by run and 49 differ by the noticed byte alone; 16 faults of ours repaired, four of them for everybody.
+  **Row 23**: CREATEUNIT passes over closed terrain; NEGOTIATION forbids talks. The eight games were replayed on the merge and equal the row's own to the last figure. Gate: see STATUS.md.
 
 ## The prompt
 

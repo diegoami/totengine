@@ -4,7 +4,7 @@ use crate::combat::CrtRand;
 use crate::native_ai::NativeAi;
 use std::collections::HashMap;
 
-type Fields<'a> = HashMap<&'a str, &'a str>;
+pub(crate) type Fields<'a> = HashMap<&'a str, &'a str>;
 
 const LANDS: [usize; 4] = [1, 2, 254, 255];
 
@@ -23,12 +23,12 @@ fn contexts(
         })
 }
 
-fn num(f: &Fields, key: &str) -> i64 {
+pub(crate) fn num(f: &Fields, key: &str) -> i64 {
     f[key].parse().unwrap()
 }
 
 /// A list; nothing stands for `blank`.
-fn list(text: &str, blank: i64) -> Vec<i64> {
+pub(crate) fn list(text: &str, blank: i64) -> Vec<i64> {
     let value = |v: &str| {
         if v.is_empty() {
             blank
@@ -39,7 +39,7 @@ fn list(text: &str, blank: i64) -> Vec<i64> {
     text.split(',').map(value).collect()
 }
 
-fn array<T>(f: &Fields, key: &str, default: T) -> [T; 8]
+pub(crate) fn array<T>(f: &Fields, key: &str, default: T) -> [T; 8]
 where
     T: TryFrom<i64> + Copy,
     T::Error: std::fmt::Debug,
@@ -48,13 +48,13 @@ where
     std::array::from_fn(|i| v.as_ref().map_or(default, |v| T::try_from(v[i]).unwrap()))
 }
 
-fn rules() -> Rules {
+pub(crate) fn rules() -> Rules {
     tot_kit::parse_rules(include_str!(
         "../../../../../docs/evidence/civ-pass-rules.txt"
     ))
 }
 
-fn boot() -> WorldState {
+pub(crate) fn boot() -> WorldState {
     crate::boot(&crate::tests_support::synthetic_save(), 1)
 }
 
@@ -66,7 +66,7 @@ fn hex(text: &str) -> u128 {
     }
 }
 
-fn world(base: &WorldState, f: &Fields) -> WorldState {
+pub(crate) fn world(base: &WorldState, f: &Fields) -> WorldState {
     let mut w = base.clone();
     w.human_mask = num(f, "humans") as u8;
     w.difficulty = num(f, "difficulty") as u8;
@@ -145,7 +145,7 @@ fn stamps(w: &WorldState, c: usize) -> [i16; 8] {
 }
 
 /// What differs between two worlds, as the probe writes it. The byte `0x5f68c7` is not kept.
-fn changes(before: &WorldState, after: &WorldState) -> Vec<(&'static str, String)> {
+pub(crate) fn changes(before: &WorldState, after: &WorldState) -> Vec<(&'static str, String)> {
     let mut out: Vec<(&'static str, Vec<String>)> = [
         "treaties",
         "attitudes",

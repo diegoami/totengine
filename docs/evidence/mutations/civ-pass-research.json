@@ -5,11 +5,6 @@
   "context.sea_units"
  ],
  [
-  "nothing stored",
-  "            if self.research[c].progress != 0 {\n                self.choose_native_research(rules, civ);\n            }\n",
-  "            self.choose_native_research(rules, civ);\n"
- ],
- [
   "cost: at",
   "if cost <= i32::from(self.research[c].progress) {",
   "if cost < i32::from(self.research[c].progress) {"

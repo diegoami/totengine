@@ -39,6 +39,7 @@ STEP, STEP_DONE, CHANGE, SCIENCE, CHOOSE = 0x5292D6, 0x5294BB, 0x52588E, 0x4A1EB
 FRAME = 0x107000
 CITIES_CHOOSE = 0x4357EC
 PHILOSOPHY = 60
+COST = 0x4A1AE0
 KINDS = (("city", 1000), ("whole", 1000), ("close", 2000), ("government", 1000), ("research", 1000))
 # Presentation of the pass, the announcements and the choice of an advance: address -> bytes popped.
 QUIET = {0x4F004F: 0, 0x4F00AB: 0, 0x56E2C3: 0, 0x468ADE: 8, 0x41B050: 0, 0x41F4B8: 0, 0x40CEF0: 0,
@@ -244,9 +245,16 @@ def world_text(case, civ):
 
 
 def run_city(o, rng):
+    crowded = rng.random() < 0.3
     while True:
         case = case_world(rng)
         city = rng.randrange(len(case["cities"]))
+        if crowded:                                     # more units than the city can keep
+            here = case["cities"][city]
+            here.update(size=rng.randrange(3, 13), built=0, flags=1)
+            case["civs"]["governments"][here["owner"]] = rng.choice((1, 2, 3, 5))
+            case["improvements"][tile(here["x"], here["y"])] |= 1
+            case["units"] += [[rng.randrange(2), here["owner"], city, here["x"], here["y"]] for _ in range(rng.randrange(15, 30))]
         put_world(o, case)
         o.run(PHASE, city)
         balance = struct.unpack("<i", struct.pack("<I", o.cpu.reg_read(o.ax)))[0]
@@ -254,7 +262,8 @@ def run_city(o, rng):
             break
     civ = case["cities"][city]["owner"]
     out = {"liked": turn.text(o.words(civ)), "balance": balance, "size": o.read(CITY + 92 * city + 11, "<b"),
-           "disorder": o.read(CITY + 92 * city + 6, "<I") & 1}
+           "disorder": o.read(CITY + 92 * city + 6, "<I") & 1,
+           "short": max(0, o.read(0x6537E8, "<i") - o.read(0x65384C, "<i"))}
     return f"civ={civ} city={city} {world_text(case, civ)}", out
 
 
@@ -368,6 +377,9 @@ def run_research(o, rng):
     o.write(0x5F6912 + STRIDE * civ, ships, "<h")
     o.write(turn.RAND, seed, "<I")
     progress, science = rng.choice((0, 0, rng.randrange(900))), rng.choice((0, rng.randrange(1, 60), rng.randrange(1, 4000), rng.randrange(1, 9000)))
+    if rng.random() < 0.2:                              # just enough, or one short of it
+        o.run(COST, civ)
+        progress, science = 0, max(1, o.cpu.reg_read(o.ax) - rng.randrange(2))
     base = CIV + STRIDE * civ
     o.write(base + 16, progress, "<h")
     o.write(base + 18, target, "<h")
@@ -412,6 +424,7 @@ def main():
     outs = {kind: [out for k, part, _ in parts if k == kind for _, out in part] for kind, _ in KINDS}
     shares = {
         "city: a city in disorder": sum(o["disorder"] for o in outs["city"]),
+        "city: support beyond its shields": sum(o["short"] > 0 for o in outs["city"]),
         "whole: science rates seen": sorted({o["science"] for o in outs["whole"]}),
         "close: science rates seen": sorted({o["science"] for o in outs["close"]}),
         "close: the Republic's and the Democracy's words 0": sum(o["liked"].endswith(",0,0") for o in outs["close"]),

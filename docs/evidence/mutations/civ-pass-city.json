@@ -12,7 +12,7 @@
  [
   "trade: Republic",
   "pass.like(REPUBLIC, i32::from(looks[2]));",
-  "pass.like(REPUBLIC, i32::from(looks[1]));"
+  "pass.like(REPUBLIC, -i32::from(looks[2]));"
  ],
  [
   "trade: Democracy",

@@ -1,9 +1,10 @@
 //! The original's unit AI as an opponent policy, `original-units-1` (#117, decision 0010, slice E1).
 //!
-//! Research stays `builtin-1`'s. The experimental city's production runs through `production`.
-//! The land fighters and defenders (type roles 0 and 1)
-//! are run by the ported unit AI `0x50ee31` through its dispatcher `0x51b2bf` and the computer
-//! civ's unit loop `0x51b414`; every other kind keeps `builtin-1`'s orders.
+//! Governments and rates are those of the city pass and the strategy pass (`civ_pass`), an advance is taken
+//! up when science arrives ([`crate::WorldState::add_research`]), and the cities' production runs through
+//! `production`. The units of [`WorldState::native_kind`] are run by the ported unit AI `0x50ee31` through
+//! its dispatcher `0x51b2bf` and the computer civ's unit loop `0x51b414`. `builtin-1` orders what is left:
+//! land units that carry others and kinds of unusual roles, of which the Rules of the game have none.
 //!
 //! * **The loop is an order.** [`OriginalUnits`] answers [`Order::UnitAi`] until the engine says it is
 //!   done. Each such order runs one visit: the loop's next unit and all its dispatcher runs
@@ -484,7 +485,7 @@ pub(crate) fn supported(rules: &Rules) -> bool {
     rules.road_multiplier().unwrap_or(3) == 3
 }
 
-/// The player of the policy `original-units-1`: `builtin-1` for research and the kinds
+/// The player of the policy `original-units-1`: `builtin-1` for the kinds
 /// the original's unit AI does not run here, [`Order::UnitAi`] for the rest.
 pub struct OriginalUnits {
     inner: Box<dyn Player>,
@@ -496,7 +497,7 @@ pub struct OriginalUnits {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stage {
-    /// Research.
+    /// Nothing is left to order for the civ itself since research is the original's; `inner` sees the turn.
     Civ,
     /// The unit loop runs, one order a visit.
     Units,

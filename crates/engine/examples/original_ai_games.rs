@@ -47,7 +47,13 @@ fn main() {
     let mut last = campaign.game.world.governments;
     for round in 1..=rounds {
         campaign.advance(1).unwrap();
-        if campaign.rounds() < round {
+        let ended = campaign.rounds() < round;
+        if ended {
+            println!(
+                "seed {seed} ended after round {}: {:?}",
+                campaign.rounds(),
+                campaign.outcome()
+            );
             break;
         }
         let w = &campaign.game.world;

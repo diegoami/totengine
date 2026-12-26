@@ -29,8 +29,8 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 8 | **The bar of decision 0010**: matched decisions, and 32 seeds at three difficulties ([0010](decisions/0010-unit-ai-wiring.md), the list before "Owner choices") | share of equal decisions and every class of difference are reported; no panic, no missing local; at most twice `builtin-1`'s time | todo |
 | 9 | **E11: scenario starts, and both clients offer the policy**, marked experimental, never preselected | a person can play against it in a new game and a scenario on desktop and in the browser; manual updated | todo |
 | 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | todo |
-| 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | in progress (`claude/row11-setup-defects`) |
-| 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | todo |
+| 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | done (`73233aef`) |
+| 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | in progress (`claude/row12-small-rules`) |
 | 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | todo |
 | 14 | **The box "Continue moving unit?"** in both clients (`fragments/V.md`) | the person is asked, as in the original, instead of our automatic answer | todo |
 | 15 | **#610**: Show Map Grid, Show Hidden Terrain, zoom presets, Find City | rows of the coverage matrix done in both clients; what needs a capture of the original is named and left | todo |
@@ -103,6 +103,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: Claude takes over as orchestrator. Rows 1 to 5 read and measured at `3e1fca0f`. Row 3 reopened: the original's Settlers choose sites by the tile's fertility nibble and site bits; `newgame.rs` fills the first with an estimate from food, and `founding.rs` never
   writes either, while the original's founding claims the tiles and clears bit 8 around the city (`removal.rs` undoes it, `scenario/opponent_founding.rs` has measured cases). Rows 4 and 5 stand; their numbers are measured again after the repair.
+
+- 2026-12-26: row 11 done at `73233aef`. "New game…" keeps the remembered world settings, Random land form follows the land mass, the setup screen says "Villages Only", a version 2 setup line has one spelling. Two other differences of the Random buttons are in [the fragment](tracks/fragments/row11.md). Gate at `ed9ec0e3`: 1,136 Rust tests passed, 0 failed, 19 ignored; 190 desktop tests; browser and goldens green.
 
 ## The prompt
 

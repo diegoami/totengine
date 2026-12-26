@@ -158,7 +158,10 @@ fn only_the_covered_kinds_keep_the_passs_orders() {
         (MISSILE, 2, 30, 16),
     ]);
     // Let the strategy pass clear this fallback type's orders before the driver puts them back.
-    rules.sections.get_mut("UNITS").unwrap().rows[usize::from(MISSILE)][5] = "2".into();
+    let fallback = &mut rules.sections.get_mut("UNITS").unwrap().rows[usize::from(MISSILE)];
+    fallback[5] = "2".into();
+    fallback[11] = "3".into();
+    assert!(!WorldState::native_kind(&rules, MISSILE));
     city_at(&mut w, (30, 10), 2);
     // A stored unit bit that is stale: nobody is in the city.
     improve(&mut w, (30, 10), 1);

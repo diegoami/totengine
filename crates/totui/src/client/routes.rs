@@ -383,6 +383,7 @@ impl Client {
         if matches!(self.modal, Some(Modal::Pedia { .. })) {
             return self.pedia_cancel();
         }
+        let watching = self.watching();
         match &mut self.modal {
             Some(Modal::Rates {
                 review: Some(_),
@@ -418,10 +419,17 @@ impl Client {
                 self.status = "You do not retire.".into();
                 true
             }
+            Some(Modal::Ending(_)) if watching => {
+                self.answer_result(false);
+                true
+            }
             Some(Modal::Ending(_)) => {
                 self.modal = None;
-                self.status =
-                    "Game over. Save a checkpoint, load a game or start a new game.".into();
+                self.status = if self.view().is_some_and(|v| v.game_over.is_none()) {
+                    result::PLAY_GOES_ON.into()
+                } else {
+                    "Game over. Save a checkpoint, load a game or start a new game.".into()
+                };
                 true
             }
             Some(Modal::Revolution) => {

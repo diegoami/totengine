@@ -48,8 +48,8 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | done |
 | 26 | **#888 (Lab)**: a scenario's protagonist and its four objective thresholds, read from its parameters and carried to the world | the issue's text; answered there | done |
 | 27 | **#890 (Lab)**: the deadline is scored after the turn counter and before the new turn's events | the issue's text; the lab fills the hook | done |
-| 28 | **Watch a scenario** (owner, 2026-12-26, first priority): ToTEngine plays a scenario, Fall of Rome first, with computer players in every seat while a person looks on in a client; recording is left to other programs | the game runs from the opening to the deadline of turn 111 and beyond without a touch, suited to be filmed, with the scenario's result | in progress (`claude/lab-fall-of-rome`) |
-| 29 | **Terrain the rules close** (`0x54cc29`): the original lets only aircraft and types with flag `0x10` onto it; here a person's and `builtin-1`'s units still walk on. Matters in the Fall of Rome, Hannibal, Roman Civil Wars | a new game asks for it and its journal says so, as with `live-units`; older saves replay | in progress (`claude/row29-closed-terrain`) |
+| 28 | **Watch a scenario** (owner, 2026-12-26, first priority): ToTEngine plays a scenario, Fall of Rome first, with computer players in every seat while a person looks on in a client; recording is left to other programs | the game runs from the opening to the deadline of turn 111 and beyond without a touch, suited to be filmed, with the scenario's result | done; the picture goes on being improved |
+| 29 | **Terrain the rules close** (`0x54cc29`): the original lets only aircraft and types with flag `0x10` onto it; here a person's and `builtin-1`'s units still walk on. Matters in the Fall of Rome, Hannibal, Roman Civil Wars | a new game asks for it and its journal says so, as with `live-units`; older saves replay | in progress (`claude/row9-original-ai-clients`) |
 | 30 | **Names of new cities**: the original takes them from `City.txt` by tribe; here a computer civ's city is "Huns 23" | the native rule, in new games that ask for it | todo, after row 29 |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
@@ -156,6 +156,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
   Merging them showed that an automated unit's meeting would have waited for a talk nobody holds in `builtin-1` games; repaired. Gate at `ae3c91ca`: 1,276 Rust and 211 desktop tests, 0 failed. The owner's priority is now row 28.
 
 - 2026-12-26: rows 8 and 9 done. **Row 8**: 192 long games (32 seeds, three difficulties, two policies) without a panic, `original-units-1` in 0.46 of `builtin-1`'s time; 14 games had a transport that stuck on a missing local, repaired and played again. **Row 9**: the original's AI can be chosen for the Fall of Rome, Hannibal, Roman Civil Wars and Constantine, begun with the plans in their files; 782 of 810 visits equal the original's.
+
+- 2026-12-26: row 28, first version. A scenario or a new world plays itself in both clients ("Watch"), with the original's AI proposed; Fall of Rome runs to its deadline and shows the result as the original does. With the original's AI in all seats West Rome got 36, 16 and 13 objectives with seeds 1, 7 and 23, with the built-in one 16, 13 and 8; 37 are a victory. Gate at `266bf6c2`: 1,305 Rust and 221 desktop tests, 0 failed.
 
 ## The prompt
 

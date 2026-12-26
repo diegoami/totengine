@@ -31,6 +31,8 @@ pub(super) struct ScenarioChoice {
     /// The seats of `preflight.civs` against which the original's AI (experimental) can play this file; a click
     /// chooses it.
     pub original: Vec<bool>,
+    /// `policy` is the person's own choice: it holds for watching too ([`ScenarioChoice::bot`]).
+    pub picked: bool,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
 }
@@ -39,6 +41,16 @@ impl ScenarioChoice {
     /// Whether the original's AI can play against the seat chosen now.
     pub(super) fn offers_original(&self) -> bool {
         self.original.get(self.civ) == Some(&true)
+    }
+
+    /// Who plays every civ when the scenario is watched: the person's choice, else the original's
+    /// AI where it can. A person who plays gets it only by choosing it.
+    pub(super) fn bot(&self) -> AiPolicy {
+        if self.offers_original() && !self.picked {
+            AiPolicy::OriginalUnits1
+        } else {
+            self.policy
+        }
     }
 }
 
@@ -234,18 +246,28 @@ impl Client {
             civ,
             policy,
             original,
+            picked: false,
         })));
         Ok(())
     }
 
-    /// Starts the game the preflight showed.
-    pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
-        let home = self.scenario_home()?.to_path_buf();
-        let (resources, files) = crate::resources::Resources::load_scenario(&home, &choice.path)?;
+    /// The files of the preflight, read again and unchanged.
+    pub(super) fn checked_scenario(
+        &self,
+        choice: &ScenarioChoice,
+    ) -> Result<(Resources, crate::resources::ScenarioFiles, String), String> {
+        let home = self.scenario_home()?;
+        let (resources, files) = crate::resources::Resources::load_scenario(home, &choice.path)?;
         let identity = resources.scenario_identity();
         if identity != choice.identity || files.lua != choice.lua {
             return Err("Scenario or resources changed. Go back and select the file again.".into());
         }
+        Ok((resources, files, identity))
+    }
+
+    /// Starts the game the preflight showed.
+    pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
+        let (resources, files, identity) = self.checked_scenario(choice)?;
         let atlas = Atlas::load(&resources)?;
         let civ = choice
             .preflight
@@ -283,6 +305,29 @@ impl Client {
                 command: Command::CloseTerrain,
             })?;
         }
+        self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
+        self.status = format!(
+            "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",
+            choice.path,
+            civ.name,
+            if choice.policy == AiPolicy::OriginalUnits1 {
+                ", against the original's AI (experimental)"
+            } else {
+                ""
+            }
+        );
+        Ok(())
+    }
+
+    /// Puts a started scenario in the place of the game before.
+    pub(super) fn enter_scenario(
+        &mut self,
+        resources: Resources,
+        atlas: Atlas,
+        session: HumanSession,
+        identity: String,
+        snapshot: Vec<u8>,
+    ) -> Result<(), String> {
         let assets = storage::nonce()?;
         self.report_return = None;
         self.reset_notices();
@@ -291,7 +336,7 @@ impl Client {
             atlas,
             session,
             identity,
-            scenario_snapshot: Some(files.bytes),
+            scenario_snapshot: Some(snapshot),
         });
         self.assets = assets;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
@@ -303,16 +348,6 @@ impl Client {
         self.refresh();
         self.schedule_unit(None, true);
         self.center();
-        self.status = format!(
-            "Experimental scenario: {} as the {}{}. Not faithful scenario play; see the gaps shown before starting.",
-            choice.path,
-            civ.name,
-            if choice.policy == AiPolicy::OriginalUnits1 {
-                ", against the original's AI (experimental)"
-            } else {
-                ""
-            }
-        );
         Ok(())
     }
 
@@ -592,6 +627,14 @@ impl Client {
                         Action::ScenarioCiv(i),
                     );
                 }
+                add(
+                    500.,
+                    116.,
+                    312.,
+                    30.,
+                    format!("Watch: {} plays every civ", watch::bot_name(choice.bot())),
+                    Action::WatchScenario,
+                );
             }
             _ => {}
         }

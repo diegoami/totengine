@@ -4,7 +4,7 @@ use sdl2::{
     event::{Event, WindowEvent},
     keyboard::{Keycode, Mod},
     pixels::{Color, PixelFormatEnum},
-    rect::Rect,
+    rect::{FRect, Rect},
     render::BlendMode,
 };
 use std::collections::BTreeMap;
@@ -300,6 +300,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // The stage width and full-screen state last reported to the client
     // (#321): the logical stage widens with the window, 768 high.
     let mut display = (WIDTH, false);
+    // Device pixels to a pixel of the stage: letters are cut at that size, or they blur.
+    let mut sharp = 1f32;
     'running: loop {
         {
             let (w, h) = canvas.window().size();
@@ -319,6 +321,18 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         fullscreen: now.1,
                     },
                 );
+            }
+        }
+        {
+            let (w, h) = canvas.output_size().map_err(|e| e.to_string())?;
+            let now = (w as f32 / display.0 as f32).min(h as f32 / HEIGHT as f32);
+            if now > 0. && (now - sharp).abs() > 1e-4 {
+                sharp = now;
+                text_cache.clear();
+                id += 1;
+                let height = (now * HEIGHT as f32).round() as u32;
+                let revision = client.frame().revision;
+                let _ = client.input(revision, id, Input::Pixels { height });
             }
         }
         let before = client.frame();
@@ -662,14 +676,15 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         while yy < h as u32 {
                             let mut xx = 0;
                             while xx < w as u32 {
-                                canvas.copy(
+                                // A little over, or a seam shows where the stage is enlarged.
+                                canvas.copy_f(
                                     t,
                                     None,
-                                    Rect::new(
-                                        x as i32 + xx as i32,
-                                        y as i32 + yy as i32,
-                                        q.width,
-                                        q.height,
+                                    FRect::new(
+                                        x as f32 + xx as f32,
+                                        y as f32 + yy as f32,
+                                        q.width as f32 + 0.75,
+                                        q.height as f32 + 0.75,
                                     ),
                                 )?;
                                 xx += q.width;
@@ -695,7 +710,18 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         }
                     }
                     if let Some(t) = sprites.get(&sprite) {
-                        canvas.copy(t, None, Rect::new(x as i32, y as i32, w as u32, h as u32))?;
+                        // What is meant for a whole device pixel must not fall short of it by a
+                        // rounding error, or a seam shows between two tiles.
+                        let near = |v: f64| {
+                            let device = v as f32 * sharp;
+                            let whole = device.round();
+                            if (device - whole).abs() < 0.05 {
+                                (whole + 0.01) / sharp
+                            } else {
+                                v as f32
+                            }
+                        };
+                        canvas.copy_f(t, None, FRect::new(near(x), near(y), near(w), near(h)))?;
                     }
                 }
                 Draw::Text {
@@ -707,7 +733,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 } => {
                     let cache_key = (text.clone(), size, s.clone());
                     if !text_cache.contains_key(&cache_key) {
-                        let layout = fontdue::layout::TextStyle::new(&text, size as f32, 0);
+                        let cut = size as f32 * sharp;
+                        let layout = fontdue::layout::TextStyle::new(&text, cut, 0);
                         let mut glyphs = fontdue::layout::Layout::new(
                             fontdue::layout::CoordinateSystem::PositiveYDown,
                         );
@@ -720,7 +747,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                             .max()
                             .unwrap_or(1)
                             .max(1);
-                        let h = glyphs.height().ceil().max(size as f32) as usize;
+                        let h = glyphs.height().ceil().max(cut) as usize;
                         let mut rgba = vec![0; w * h * 4];
                         let c = color(&s);
                         for g in glyphs.glyphs() {
@@ -753,7 +780,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     }
                     if let Some(t) = text_cache.get(&cache_key) {
                         let q = t.query();
-                        canvas.copy(t, None, Rect::new(x as i32, y as i32, q.width, q.height))?;
+                        // On whole device pixels.
+                        let whole = |v: f64| (v as f32 * sharp).round() / sharp;
+                        let (w, h) = (q.width as f32 / sharp, q.height as f32 / sharp);
+                        canvas.copy_f(t, None, FRect::new(whole(x), whole(y), w, h))?;
                     }
                 }
             }

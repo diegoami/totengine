@@ -1112,11 +1112,20 @@ impl WorldState {
     pub fn observe(&self, rules: &Rules, civ: u8, last: Option<OrderResult>) -> Observation {
         let bit = 1u8 << (civ & 7);
         let c = civ as usize;
+        // The tiles [`WorldState::sees_now`] answers yes for, found once.
+        let seen_now = self.visible_indices(civ);
+        let sees = |x: u16, y: u16| {
+            match self.map.stored_index(x, y).filter(|_| (x ^ y) & 1 == 0) {
+                Some(i) => seen_now.binary_search(&i).is_ok(),
+                // No tile of the map, as in small test worlds.
+                None => self.sees_now(civ, x, y),
+            }
+        };
         let visible: Vec<(usize, &crate::Unit)> = self
             .units
             .iter()
             .enumerate()
-            .filter(|(_, u)| u.id != 0 && (u.owner == civ || self.sees_now(civ, u.x, u.y)))
+            .filter(|(_, u)| u.id != 0 && (u.owner == civ || sees(u.x, u.y)))
             .collect();
         let units: Vec<UnitView> = visible
             .iter()
@@ -2641,6 +2650,73 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
 Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
 @IMPROVE\nNothing, 0, 0, nil\nPalace, 10, 0, nil\nBarracks, 4, 1, nil\n\
 @TERRAIN\nDesert, 1, 2, 0, 1, 0\nPlains, 1, 2, 1, 1, 0\nGrassland, 1, 2, 2, 0, 0\n";
+
+    /// `observe` asks [`WorldState::visible_indices`] once where it asked
+    /// [`WorldState::sees_now`] for each unit (#868): on every tile both say the same.
+    #[test]
+    fn the_two_sight_rules_agree_on_every_tile() {
+        let mut compared = 0;
+        for (seed, width, height, flat) in
+            [(1, 40, 30, false), (2, 50, 80, true), (3, 32, 24, false)]
+        {
+            let config = crate::newgame::NewGameConfig {
+                gameplay_seed: seed,
+                civilizations: 5,
+                world: crate::worldgen::WorldConfig {
+                    seed,
+                    width,
+                    height,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let rules = tot_kit::parse_rules(include_str!("../tests/fixtures/campaign-rules.txt"));
+            let mut w = Game::generated(config, rules).unwrap().world;
+            if flat {
+                w.game_flags |= 0x8000;
+            }
+            let (w2, h) = (2 * w.map.stored_w as u16, w.map.stored_h as u16);
+            // Units of every civ on the edges, in the corners and inside, a dead one, and cities.
+            let sample = w.units.iter().find(|u| u.id != 0).unwrap().clone();
+            let spots = [
+                (0, 0),
+                (w2 - 2, 0),
+                (1, 1),
+                (w2 - 1, h - 1),
+                (0, h / 2 * 2 - 2),
+            ];
+            for (k, &(x, y)) in spots.iter().enumerate() {
+                let mut unit = sample.clone();
+                (unit.id, unit.owner, unit.type_id) = (9000 + k as u32, k as u8 + 1, k as u8);
+                (unit.x, unit.y) = (x, y);
+                w.units.push(unit.clone());
+                (unit.id, unit.x, unit.y) = (0, w2 / 2, h / 2 * 2);
+                w.units.push(unit);
+            }
+            let mut city =
+                crate::boot(&crate::tests_support::synthetic_save(), 0).cities[0].clone();
+            for (k, &(x, y)) in spots.iter().enumerate() {
+                (city.city_id, city.owner) = (800 + k as u32, (k as u16 + 2) % 7);
+                (city.x, city.y) = ((x + 6) % w2, y);
+                w.cities.push(city.clone());
+            }
+            for civ in 0..8 {
+                let once = w.visible_indices(civ);
+                for y in 0..h {
+                    for x in (y & 1..w2).step_by(2) {
+                        let index = w.map.stored_index(x, y).unwrap();
+                        assert_eq!(
+                            once.binary_search(&index).is_ok(),
+                            w.sees_now(civ, x, y),
+                            "civ {civ} at ({x}, {y}) of {width} x {height}"
+                        );
+                        compared += 1;
+                    }
+                }
+            }
+        }
+        assert!(compared > 20_000, "{compared} tiles");
+    }
 
     #[test]
     fn pillage_orders_round_trip_through_the_order_log_text() {

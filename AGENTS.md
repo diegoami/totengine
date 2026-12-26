@@ -156,6 +156,8 @@ A person answers `Decision::Ransom` with `Command::AnswerRansom`.
 
 **Scenarios for `original-units-1`** (row 9): `native_ai::saved` takes the plans over from the file and `scenario_blocker` says why a scenario is refused. Lift a refusal only with `tools/ai_visit_scenario_check.py` on a scenario that needs it.
 
+**Watching** (row 28): `engine::human::watch` is a session with nobody's seat, `client::watch` its controls, `client::result` a scenario's result at the deadline. A watched game has no checkpoint. [Fragment](docs/tracks/fragments/lab-fall-of-rome.md).
+
 **Automated units** (goal row 10): `native_ai/automated.rs` is a person's loop, not the computer's `run.rs`; `native_automated_visits` replays 2,400 native turns. Its unit AI state is lent for a visit in games whose opponents have none: never read `native_ai` outside one. A lent state holds no talks (`NativeAi::lent`): a meeting there leaves its marks at once.
 
 **Population loss after city defense** (#824) follows the native battle rule

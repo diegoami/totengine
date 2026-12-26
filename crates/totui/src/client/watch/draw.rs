@@ -19,6 +19,50 @@ pub(super) fn color(civ: u8) -> &'static str {
     COLORS[usize::from(civ.min(7))]
 }
 
+fn place((x, y): (u16, u16)) -> (f64, f64) {
+    (f64::from(x), f64::from(y))
+}
+
+/// Side by side with one civ's units on so many tiles is an army, drawn as one.
+const PACKED: usize = 5;
+
+/// The armies among the stacks in the open, each as its tiles, front row first.
+fn armies(stacks: &BTreeMap<(u16, u16), Vec<&Piece>>) -> Vec<Vec<(u16, u16)>> {
+    let owner = |at: &(u16, u16)| stacks.get(at).and_then(|s| s.first()).map(|p| p.owner);
+    let mut left: std::collections::BTreeSet<(u16, u16)> = stacks.keys().copied().collect();
+    let mut out = Vec::new();
+    while let Some(first) = left.pop_first() {
+        let mut army = vec![first];
+        let mut next = 0;
+        while let Some(&(y, x)) = army.get(next) {
+            next += 1;
+            let beside = |o: &&(u16, u16)| {
+                let (dy, dx) = (o.0.abs_diff(y), o.1.abs_diff(x));
+                dx + dy == 2 && owner(o) == owner(&first)
+            };
+            let more: Vec<_> = left.iter().filter(beside).copied().collect();
+            for at in more {
+                left.remove(&at);
+                army.push(at);
+            }
+        }
+        if army.len() >= PACKED {
+            army.sort_unstable();
+            out.push(army);
+        }
+    }
+    out
+}
+
+/// The line around a plate; the barbarians' black needs a light one.
+fn edge(civ: u8) -> &'static str {
+    if civ == 0 {
+        "#a8a8a8"
+    } else {
+        "#101010"
+    }
+}
+
 /// Letters on that colour.
 fn ink(civ: u8) -> &'static str {
     match civ {
@@ -54,7 +98,7 @@ fn diamond(draws: &mut Vec<Draw>, x: f64, y: f64, hw: f64, hh: f64, color: &str,
 fn plate(draws: &mut Vec<Draw>, x: f64, y: f64, civ: u8, words: &str, size: u32) {
     let (w, h) = (width(words, size) + 12., f64::from(size) + 5.);
     let x = (x - w / 2.).round();
-    draws.push(rect(x - 1., y - 1., w + 2., h + 2., "#101010"));
+    draws.push(rect(x - 1., y - 1., w + 2., h + 2., edge(civ)));
     draws.push(rect(x, y, w, h, color(civ)));
     draws.push(text(x + 6., y + 1., words, size, ink(civ)));
 }
@@ -93,7 +137,16 @@ impl Client {
         self.legend_draw(draws, w);
         if let Some((civ, line)) = &w.show.caption {
             let wide = width(line, CAPTION) + 58.;
-            let (x, y) = ((mx + (mw - wide) / 2.).max(mx), my + mh - 66.);
+            let x = (mx + (mw - wide) / 2.).max(mx);
+            // Below, or above when the map's end leaves the action down there.
+            let low = w.show.focus().and_then(|at| self.spot(v, place(at)));
+            let high = low.is_some_and(|(_, py)| py > my + mh * 0.74);
+            let y = if high {
+                my + HEAD_H + 12.
+            } else {
+                my + mh - 66.
+            };
+            let x = if high { x.max(mx + mw - wide - 12.) } else { x };
             draws.push(rect(x - 2., y - 2., wide + 4., 52., "#101010"));
             draws.push(rect(x, y, wide, 48., style::INSET));
             draws.push(rect(x, y, 22., 48., color(*civ)));
@@ -156,7 +209,7 @@ impl Client {
             if w.follow == Follow::Civ(*civ) {
                 draws.push(rect(x, y - 1., wide, ROW, style::BUTTON));
             }
-            draws.push(rect(x + 8., y + 2., 20., 16., "#101010"));
+            draws.push(rect(x + 8., y + 2., 20., 16., edge(*civ)));
             draws.push(rect(x + 9., y + 3., 18., 14., color(*civ)));
             draws.push(text(x + 38., y + 1., name, 17, style::TEXT_BRIGHT));
             draws.push(text(
@@ -186,7 +239,6 @@ impl Client {
     }
 
     fn stage_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, w: &Watching) {
-        let place = |(x, y): (u16, u16)| (f64::from(x), f64::from(y));
         let show = &w.show;
         let (beat, t) = match show.beat(w.clock) {
             Some((beat, t)) => (Some(beat), t),
@@ -218,7 +270,7 @@ impl Client {
             _ => None,
         };
         let mut walkers = Vec::new();
-        for ((ty, tx), mut stack) in stacks {
+        for stack in stacks.values_mut() {
             stack.retain(|p| match marching(p.slot) {
                 Some(way) => {
                     walkers.push((*p, *way));
@@ -227,6 +279,12 @@ impl Client {
                 None => true,
             });
             stack.sort_by_key(|p| p.place);
+        }
+        stacks.retain(|_, stack| !stack.is_empty());
+        for army in armies(&stacks) {
+            self.army_draw(draws, v, &army, &mut stacks, words);
+        }
+        for ((ty, tx), stack) in stacks {
             let Some(top) = stack.first() else { continue };
             if let Some(at) = self.spot(v, place((tx, ty))) {
                 self.piece_draw(draws, top.kind, top.owner, stack.len(), at, words);
@@ -291,6 +349,57 @@ impl Client {
         }
     }
 
+    /// Many tiles full of one civ's units: its ground in the civ's colour, every other figure or
+    /// fewer, and one large number for all of them.
+    fn army_draw(
+        &self,
+        draws: &mut Vec<Draw>,
+        v: &HumanView,
+        army: &[(u16, u16)],
+        stacks: &mut BTreeMap<(u16, u16), Vec<&Piece>>,
+        words: bool,
+    ) {
+        if !words {
+            return;
+        }
+        let z = self.zoom;
+        let mut count = 0;
+        let mut owner = 0;
+        let mut figures: Vec<((u16, u16), u8)> = Vec::new();
+        for at in army {
+            let Some(stack) = stacks.remove(at) else {
+                continue;
+            };
+            count += stack.len();
+            let Some(top) = stack.first() else { continue };
+            owner = top.owner;
+            if let Some((x, y)) = self.spot(v, (f64::from(at.1), f64::from(at.0))) {
+                diamond(draws, x, y, 29. * z, 14.5 * z, color(owner), 3.);
+            }
+            // Two tiles apart, so that no figure stands on another.
+            let clear = figures.iter().all(|((y, x), _)| {
+                let (dy, dx) = (at.0.abs_diff(*y), at.1.abs_diff(*x));
+                dy >= 4 || dx >= 4
+            });
+            if clear {
+                figures.push((*at, top.kind));
+            }
+        }
+        for ((y, x), kind) in &figures {
+            if let Some(at) = self.spot(v, (f64::from(*x), f64::from(*y))) {
+                self.figure(draws, *kind, at);
+            }
+        }
+        let n = army.len() as f64;
+        let middle = army.iter().fold((0., 0.), |sum, (y, x)| {
+            (sum.0 + f64::from(*x) / n, sum.1 + f64::from(*y) / n)
+        });
+        if let Some((x, y)) = self.spot(v, middle) {
+            let line = format!("{count} units");
+            plate(draws, x, y - 16., owner, &line, 20);
+        }
+    }
+
     /// One figure with its civ's shield; the shield bears the number of units on the tile.
     fn piece_draw(
         &self,
@@ -316,7 +425,7 @@ impl Client {
         };
         let (w, h) = (if count > 9 { 26. } else { 19. }, 21.);
         let (sx, sy) = (x - 26. * z, y - 42. * z);
-        draws.push(rect(sx - 1., sy - 1., w + 2., h + 2., "#101010"));
+        draws.push(rect(sx - 1., sy - 1., w + 2., h + 2., edge(owner)));
         draws.push(rect(sx, sy, w, h, color(owner)));
         draws.push(text(sx + 5., sy + 2., &number, PLATE, ink(owner)));
     }
@@ -335,7 +444,6 @@ impl Client {
     /// Attacker and defender side by side with their names, the arrow between them, and in the end
     /// a cross over the one who falls.
     fn fight_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, f: &Fight, decided: bool, t: f64) {
-        let place = |(x, y): (u16, u16)| (f64::from(x), f64::from(y));
         let Some(there) = self.spot(v, place(f.at)) else {
             return;
         };
@@ -448,9 +556,15 @@ impl Client {
         let px = self.pan.0 + f64::from(x) * 32. * self.zoom;
         let py = self.pan.1 + f64::from(y) * 16. * self.zoom;
         let (across, down) = if loose {
-            (mx + mw * 0.12..mx + mw * 0.92, my + mh * 0.2..my + mh * 0.8)
+            (
+                mx + mw * 0.12..mx + mw * 0.92,
+                my + mh * 0.18..my + mh * 0.68,
+            )
         } else {
-            (mx + mw * 0.3..mx + mw * 0.75, my + mh * 0.3..my + mh * 0.68)
+            (
+                mx + mw * 0.3..mx + mw * 0.75,
+                my + mh * 0.24..my + mh * 0.58,
+            )
         };
         down.contains(&py)
             && (self.copies(&v.observation, px).into_iter()).any(|px| across.contains(&px))

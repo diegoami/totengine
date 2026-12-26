@@ -52,6 +52,12 @@ def bestow_case(rng):
         if item < 36 and rng.random() < 0.4:
             built.add(item)
         cities.append((rng.choice((a, a, a, d, rng.randrange(1, 8))), rng.randrange(1, 13), sorted(built), int(rng.random() < 0.9)))
+    if item < 36 and rng.random() < 0.15:
+        # The building stands in all of the first ten cities, or in all but one, and the best is any of up to fourteen.
+        count, best = 14, rng.randrange(14)
+        # Ten steps from a city beyond the tenth end at `best % 10`.
+        spare = rng.choice((None, best % 10, rng.randrange(10)))
+        cities = [(a, 40 if i == best else 1, [] if i == spare else [item], 1) for i in range(count)]
     wonders = [rng.choice((-1, -1, -2, rng.randrange(count))) for _ in range(28)]
     if item >= 40 and rng.random() < 0.75:
         wonders[item - 40] = -1

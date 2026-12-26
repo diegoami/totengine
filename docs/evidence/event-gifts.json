@@ -7,16 +7,16 @@
  "contexts": 2000,
  "seed": 2304,
  "tally": {
-  "gifts": 536,
-  "gifts of a wonder": 261,
-  "nothing given": 464,
-  "groups changed": 607,
-  "enabling that changed nothing": 393
+  "gifts": 523,
+  "gifts of a wonder": 278,
+  "nothing given": 477,
+  "groups changed": 606,
+  "enabling that changed nothing": 394
  },
  "not_tested": [
   "a running game",
   "what follows a completed improvement (0x4c8bae)",
   "the spaceship parts 36..38"
  ],
- "vectors_sha256": "761072377afe38ae6944882be305de80d76d85bf78f7f0eb8cd3002cc8a21561"
+ "vectors_sha256": "0289e24b594ba705ad75a51a6afb31fcf22243ff56bf73c92e258d239272324f"
 }

@@ -72,6 +72,8 @@ impl WorldState {
         reset_movement: bool,
     ) -> TurnSummary {
         self.turn_begun = 0;
+        let mut events = events;
+        let news = self.settle_city_news(rules, events.as_deref_mut());
         // The original counts a civ in its own strategy pass alone; the civs that had one keep it.
         let own = self.own_counts();
         self.refresh_city_statistics();
@@ -92,6 +94,7 @@ impl WorldState {
         if let Some(ev) = events {
             sum.events = self.round_events(rules, ev);
         }
+        sum.events.splice(0..0, news);
         if reset_movement && self.game_over.is_none() {
             self.start_turn(rules);
         }

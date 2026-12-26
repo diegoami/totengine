@@ -27,6 +27,10 @@ use crate::{Unit, WorldState};
 /// What [`WorldState::apply_effects`] did with one effect.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Applied {
+    /// A civ's betrayals, or what it thinks of another, changed.
+    Reputation {
+        civ: u8,
+    },
     /// Treasury of civ `civ` is now `treasury`.
     Money {
         civ: u8,
@@ -113,6 +117,7 @@ impl WorldState {
         events.civ_names = self.event_civ_names();
         events.leaders = self.ai_state.leader_ids;
         events.last_map = self.warming.maps.len() as i32 - 1;
+        events.find_towns(&self.cities);
     }
 
     /// Apply effects in order; one [`Applied`] per effect.
@@ -139,6 +144,31 @@ impl WorldState {
         let effects = events.fire(trigger, ctx);
         let applied = self.apply_effects(rules, &effects);
         effects.into_iter().zip(applied).collect()
+    }
+
+    /// CITYPRODUCTION and CITYDESTROYED for what has happened to cities since the last time. The
+    /// original asks at once, in the middle of a city's production or removal; here the events run
+    /// when the order or the round's city passes are done. Without events the news are dropped.
+    pub(crate) fn settle_city_news(
+        &mut self,
+        rules: &Rules,
+        events: Option<&mut EventEngine>,
+    ) -> Vec<(Effect, Applied)> {
+        let mut out = Vec::new();
+        let Some(events) = events else {
+            self.city_news.clear();
+            return out;
+        };
+        // An action may cost a city in its turn (CHANGETERRAIN).
+        while !self.city_news.is_empty() && self.game_over.is_none() {
+            for news in std::mem::take(&mut self.city_news) {
+                self.brief(events);
+                let effects = events.city_news(news, &rules.unit_names(), i32::from(self.turn));
+                let applied = self.apply_effects(rules, &effects);
+                out.extend(effects.into_iter().zip(applied));
+            }
+        }
+        out
     }
 
     /// Ask the scenario whether `victim` may split in a civil war (`0x4d38ef`, asked first by
@@ -377,6 +407,25 @@ impl WorldState {
                 } else {
                     Applied::Taken { civ, advances }
                 }
+            }
+            // Handler `0x5755fc`, `tools/event_cities_check.py`: `betray` is added to the civ's
+            // betrayals, though Macro.txt says it sets them; `modifier` to what `who` thinks of
+            // `whom`. Both are bytes and wrap.
+            Effect::ModifyReputation { who, whom, amount } => {
+                let Some(a) = self.civ_by_name(who).filter(|&c| self.civ_alive(c)) else {
+                    return Applied::Skipped(format!("{who:?} is not a living civ"));
+                };
+                let value = match whom {
+                    None => &mut self.ai_state.reputation[usize::from(a)],
+                    Some(whom) => {
+                        let Some(b) = self.civ_by_name(whom).filter(|&c| self.civ_alive(c)) else {
+                            return Applied::Skipped(format!("{whom:?} is not a living civ"));
+                        };
+                        &mut self.ai_state.attitudes[usize::from(a)][usize::from(b)]
+                    }
+                };
+                *value = value.wrapping_add(*amount);
+                Applied::Reputation { civ: a }
             }
             Effect::MakeAggression { who, whom } => {
                 let (Some(a), Some(b)) = (self.civ_by_name(who), self.civ_by_name(whom)) else {
@@ -1089,5 +1138,171 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
             closed_first > 50 && nowhere > 500,
             "{closed_first} {nowhere}"
         );
+    }
+
+    /// Every case of `tools/event_cities_check.py`: which events a completed item or a lost city
+    /// runs, and both tables after ModifyReputation.
+    #[test]
+    fn native_event_cities_vectors() {
+        let civs = [
+            "Raiders",
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let names: Vec<String> = (0..80).map(|i| format!("Unit {i}")).collect();
+        let units: Vec<&str> = names.iter().map(String::as_str).collect();
+        let bytes = |t: &str| -> Vec<u8> { t.split(',').map(|n| n.parse().unwrap()).collect() };
+        let mut seen = std::collections::BTreeMap::<&str, usize>::new();
+        for line in include_str!("../../../docs/evidence/event-cities-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split('\t').collect();
+            let text = f[1].trim_matches('"').replace("\\n", "\n");
+            let alive: u8 = f[2].parse().unwrap();
+            let mut events = EventEngine::new(tot_kit::parse_events(&text).unwrap());
+            let (mut w, rules) = world();
+            events.civ_names = civs.map(String::from);
+            if f[0] == "destroyed" {
+                let city = w.cities[0].clone();
+                w.cities = ["Alpha", "Beta", "Gamma", "Beta", "Delta"]
+                    .map(|name| crate::City {
+                        name: name.into(),
+                        ..city.clone()
+                    })
+                    .to_vec();
+                events.find_towns(&w.cities);
+            }
+            for step in f[4].split(' ') {
+                let s: Vec<&str> = step.split(':').collect();
+                let n: Vec<i32> = s[0].split(',').map(|v| v.parse().unwrap()).collect();
+                if f[0] == "reputation" {
+                    let civ = w.civs[0].clone();
+                    w.civs = (1..8u8)
+                        .map(|id| {
+                            let mut c = civ.clone();
+                            (c.id, c.plural) = (id, civs[usize::from(id)].into());
+                            c
+                        })
+                        .collect();
+                    let unit = w.units[0].clone();
+                    w.units = (1..8u8)
+                        .filter(|c| alive >> c & 1 != 0)
+                        .map(|owner| {
+                            let mut u = unit.clone();
+                            (u.owner, u.id) = (owner, 100 + u32::from(owner));
+                            u
+                        })
+                        .collect();
+                    w.cities.clear();
+                    let t: Vec<&str> = f[3].split('|').collect();
+                    let table = |t: &str| -> [[u8; 8]; 8] {
+                        let mut rows = t.split('/').map(|r| bytes(r).try_into().unwrap());
+                        std::array::from_fn(|_| rows.next().unwrap())
+                    };
+                    w.ai_state.reputation = bytes(t[0]).try_into().unwrap();
+                    w.ai_state.attitudes = table(t[1]);
+                    let ctx = Ctx {
+                        attacker: Some(civs[n[0] as usize].into()),
+                        defender: Some(civs[n[1] as usize].into()),
+                        city: Some("Alpha".into()),
+                        ..Default::default()
+                    };
+                    let effects = events.fire("CITYTAKEN", &ctx);
+                    assert_eq!(effects.len(), 1, "{line}");
+                    w.apply_effects(&rules, &effects);
+                    assert_eq!(w.ai_state.reputation.to_vec(), bytes(t[2]), "{line}");
+                    assert_eq!(w.ai_state.attitudes, table(t[3]), "{line}");
+                    *seen.entry("reputation").or_default() += 1;
+                    continue;
+                }
+                let owner = if f[0] == "built" {
+                    n[1] as u8
+                } else {
+                    bytes(f[3])[n[0] as usize]
+                };
+                if alive >> owner & 1 == 0 {
+                    // The dead build nothing here and lose no city.
+                    assert_eq!(s[1], "-", "{line}");
+                    continue;
+                }
+                let news = if f[0] == "built" {
+                    crate::events::CityNews::Built {
+                        item: n[0],
+                        builder: owner,
+                    }
+                } else {
+                    crate::events::CityNews::Destroyed {
+                        slot: n[0] as usize,
+                        owner,
+                    }
+                };
+                let ran: Vec<String> = events
+                    .city_news(news, &units, 1)
+                    .iter()
+                    .map(|e| match e {
+                        Effect::ChangeMoney { amount, .. } => amount.trailing_zeros().to_string(),
+                        e => panic!("{e:?}"),
+                    })
+                    .collect();
+                let native = if s[1] == "-" { "" } else { s[1] };
+                assert_eq!(ran.join(","), native, "{step} in {line}");
+                *seen.entry(f[0]).or_default() += usize::from(!ran.is_empty());
+            }
+        }
+        assert_eq!(seen["reputation"], 600);
+        assert!(seen["built"] > 300 && seen["destroyed"] > 400, "{seen:?}");
+    }
+
+    /// From the city to the event: a lost city tells its events once, whatever took it, and a
+    /// completed item when the round's city passes are done; without events nothing piles up.
+    #[test]
+    fn city_news_reach_the_events() {
+        let (mut w, rules) = placed();
+        let pay = |trigger: &str, n: i32| {
+            format!("@IF\n{trigger}\n@THEN\nCHANGEMONEY\nreceiver=Testers\namount={n}\n@ENDIF\n")
+        };
+        let text = pay("CITYDESTROYED\ncity=City0\nowner=ANYBODY", 1)
+            + &pay("CITYPRODUCTION\nbuilder=Testers\nunit=Warriors", 100);
+        let mut events = EventEngine::new(tot_kit::parse_events(&text).unwrap());
+        w.brief(&mut events);
+        let gold = w.treasury[1];
+        let change = Effect::ChangeTerrain {
+            terrain: 0,
+            rect: vec![(2, 0); 4],
+            map: 0,
+            exceptions: 0,
+        };
+        w.apply_effect(&rules, &change);
+        assert_eq!((w.cities[0].city_id, w.treasury[1]), (0, gold));
+        assert_eq!(w.settle_city_news(&rules, Some(&mut events)).len(), 1);
+        assert!(w.settle_city_news(&rules, Some(&mut events)).is_empty());
+        assert_eq!(w.treasury[1], gold + 1);
+        w.city_news
+            .push(crate::events::CityNews::Destroyed { slot: 0, owner: 1 });
+        assert!(
+            w.settle_city_news(&rules, Some(&mut events)).is_empty(),
+            "once"
+        );
+        // Every city completes Warriors in this round.
+        for c in w.cities.iter_mut().filter(|c| c.city_id != 0) {
+            (c.building, c.shield_box) = (1, 200);
+        }
+        let cities = w.cities.iter().filter(|c| c.city_id != 0).count();
+        let mut quiet = w.clone();
+        let sum = w.run_turn(&rules, Some(&mut events));
+        assert!(sum.built.len() >= 2 && sum.built.len() <= cities, "{sum:?}");
+        let paid = sum
+            .events
+            .iter()
+            .filter(|(e, _)| matches!(e, Effect::ChangeMoney { amount: 100, .. }));
+        assert_eq!(paid.count(), sum.built.len());
+        quiet.run_turn(&rules, None);
+        assert!(quiet.city_news.is_empty() && w.city_news.is_empty());
     }
 }

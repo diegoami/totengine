@@ -362,6 +362,12 @@ impl Game {
 
     /// One visit of their turn, logged as a line that replays it.
     pub(crate) fn barbarian_visit(&mut self) -> Visit {
+        let visit = self.visit_barbarian();
+        self.settle_city_news();
+        visit
+    }
+
+    fn visit_barbarian(&mut self) -> Visit {
         if self.world.barbarians.waiting.is_some() {
             return Visit::Asks;
         }

@@ -402,6 +402,8 @@ pub struct WorldState {
     pub native_ai: Option<Box<native_ai::NativeAi>>,
     /// The barbarians' turn, where a session has asked for it.
     pub(crate) barbarians: barbarian_turn::Barbarians,
+    /// What happened to cities since the scenario's events were last asked.
+    pub(crate) city_news: Vec<events::CityNews>,
     /// Pollution and global warming counters ([`pollution`]).
     pub warming: pollution::Warming,
     /// Civs whose turn-start order pass ran this round (bit n = civ n;
@@ -566,6 +568,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         rng_seed,
         native_ai: None,
         barbarians: Default::default(),
+        city_news: Vec::new(),
         warming: pollution::Warming::load(&sav.warming, sav.maps.len()),
         turn_begun: 0,
         long_moves: Default::default(),

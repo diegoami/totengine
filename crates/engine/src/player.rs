@@ -2030,6 +2030,7 @@ impl Game {
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
+        self.settle_city_news();
         self.record_order(civ, order, &result);
         let fought = matches!(result, OrderResult::UnitAi { fought: true, .. })
             || matches!(
@@ -2042,6 +2043,12 @@ impl Game {
         }
         self.check_endings();
         result
+    }
+
+    /// Ask the events about the cities lost by what has just happened.
+    pub(crate) fn settle_city_news(&mut self) {
+        self.world
+            .settle_city_news(&self.rules, self.events.as_mut());
     }
 
     /// A log line that is not an order.

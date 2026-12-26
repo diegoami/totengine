@@ -226,7 +226,7 @@ when a later fix added breakages.
 | `native-ai-run.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::` | 42 |
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
-| `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 16 |
+| `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
 | `site-fertility.json` | `crates/engine/src/fertility.rs` | `fertility` | 36 |
 | `site-calls-founding.json` | `crates/engine/src/founding.rs` | `fertility` | 1 |
 | `site-calls-capture.json` | `crates/engine/src/capture.rs` | `fertility` | 2 |

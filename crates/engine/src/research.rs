@@ -466,8 +466,9 @@ impl crate::WorldState {
     }
 
     /// Shared normal/future advance grant, including hut scrolls. Mirrors
-    /// `0x49dedf`'s bit/count/target bookkeeping; its UI, diplomacy, first-
-    /// discovery rewards and automatic follow-on effects remain separate.
+    /// `0x49dedf`'s bit/count/target bookkeeping; its UI and diplomacy remain
+    /// separate, first discoveries and follow-on effects are
+    /// [`Self::grant_advance_with_rules`].
     pub fn grant_advance(&mut self, civ: u8, advance: usize) -> bool {
         let c = civ as usize;
         if !(1..8).contains(&c) || advance >= 100 {

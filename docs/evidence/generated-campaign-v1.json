@@ -14,10 +14,10 @@
   },
   "golden": {
     "file": "generated-campaign-v1.ctc",
-    "sha256": "360c82a8b8b35f6bd686b68f40eb6b15188355978cfa2eac6e72a17aa2837387",
+    "sha256": "6c079e9fa55f8c2477bea0c00f6efa4aef96bb330e5bb8fa12152df032fc077a",
     "engine_version": "0.30.0",
     "kind": "engine replay checkpoint, not native SAV",
-    "refresh": "v0.30 candidate, goal row 3: a new map gets the original's fertility pass (native 0x40328f) in place of an estimate from food, so the starts move; foundings, worked tiles and captures claim their tiles; every civ has a leader of its colour, whose research bent ai-v1 reads. The authored game changes from its first order on. Final fingerprint c240edd2ef9c3176 (was c58c699ec25f924a)."
+    "refresh": "v0.30 candidate, goal rows 22, 16 and 17: a new game counts one advance for each civ (native 0x5f68b8 = 1) and gives the worse starts the original's advances and second units (native 0x487ea9); the first Philosophy brings a free advance and a finished Palace takes the old one. These authored rules lack the tables of the original's choice, so nobody learns an advance at the start; the count makes the second discovery dearer. Final fingerprint 2e0fa3e866680306 (was c240edd2ef9c3176)."
   },
   "authored_100_round_result": {
     "round": "100",
@@ -27,17 +27,17 @@
     "advances": "35",
     "improvements": "37",
     "treasury": "1217",
-    "fingerprint": "c240edd2ef9c3176"
+    "fingerprint": "2e0fa3e866680306"
   },
   "original_rules_100_round_result": {
     "round": "100",
-    "cities": "16",
-    "population": "43",
-    "units": "60",
-    "advances": "28",
-    "improvements": "19",
-    "treasury": "540",
-    "fingerprint": "8379344d34720d6c"
+    "cities": "15",
+    "population": "39",
+    "units": "53",
+    "advances": "29",
+    "improvements": "20",
+    "treasury": "482",
+    "fingerprint": "e870ec194de83abf"
   },
   "validation": [
     "32 authored-rules seeds, 100 rounds each, uninterrupted == restored at 37 + 63 more; independent order replay agrees",
@@ -51,5 +51,5 @@
     "No native game save loading/import or original victory-rule claim."
   ],
   "engine_version": "0.30.0",
-  "refresh": "v0.30 candidate, goal row 3: a new map gets the original's fertility pass (native 0x40328f) in place of an estimate from food, so the starts move; foundings, worked tiles and captures claim their tiles; every civ has a leader of its colour, whose research bent ai-v1 reads. The authored game changes from its first order on. Final fingerprint c240edd2ef9c3176 (was c58c699ec25f924a)."
+  "refresh": "v0.30 candidate, goal rows 22, 16 and 17: a new game counts one advance for each civ (native 0x5f68b8 = 1) and gives the worse starts the original's advances and second units (native 0x487ea9); the first Philosophy brings a free advance and a finished Palace takes the old one. These authored rules lack the tables of the original's choice, so nobody learns an advance at the start; the count makes the second discovery dearer. Final fingerprint 2e0fa3e866680306 (was c240edd2ef9c3176)."
 }

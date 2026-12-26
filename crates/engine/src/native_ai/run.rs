@@ -62,6 +62,13 @@ pub(super) fn run_weight(orders: u8, air: bool) -> u32 {
 /// `-0x60` counts only when that tile held a rival (`-0x4c`, `0x51abec`), which writes `-0xa8` first.
 const STALE: [(u32, u32); 2] = [(0xa8, 0), (0x60, 0)];
 
+/// The frame of the block that follows a composed run: what was written, over what stood there from the start.
+fn carried_on(writes: BTreeMap<u32, u32>) -> UnitAiFrame {
+    let mut locals = first_locals();
+    locals.extend(writes);
+    UnitAiFrame::new(locals)
+}
+
 /// The frame before the routine writes anything.
 fn first_locals() -> BTreeMap<u32, u32> {
     #[cfg(test)]
@@ -669,7 +676,7 @@ impl Thought<'_> {
         if let Some(answer) = run.answer {
             Verdict::Answer(answer)
         } else {
-            self.frame = UnitAiFrame::new(run.writes);
+            self.frame = carried_on(run.writes);
             Verdict::Ship
         }
     }
@@ -1328,6 +1335,17 @@ mod tests {
     use super::*;
     use crate::native_ai::tests::{config, rules};
     use crate::player::Game;
+
+    /// A ship's second look round reads the locals nothing has written, like its first: a game of the Roman Civil
+    /// Wars came to it (seed 7, turn 78), and the ship lost its movement.
+    #[test]
+    fn a_second_walk_keeps_the_first_locals() {
+        let frame = carried_on(BTreeMap::from([(0x60, 5), (0x34, 7)]));
+        assert_eq!(
+            [0xa8, 0x60, 0x34].map(|off| frame.get(off)),
+            [Some(0), Some(5), Some(7)]
+        );
+    }
 
     #[test]
     fn settler_whole_founding_uses_the_native_callback_beside_a_city() {

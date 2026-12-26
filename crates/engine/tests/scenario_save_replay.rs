@@ -1,9 +1,12 @@
-//! One order on the opening of a Fall of Rome save, replayed by another process (#874, #882).
+//! One order on the opening of a Fall of Rome save, replayed by another process (#874, #882), and
+//! the barbarians' ransom left open, answered by another process (#876).
 //! The save is the installed `429dec.sav`; `TOTENGINE_WEST_ROMAN_SAVE` names another one, with
 //! its scenario's `Rules.txt` and `Events.txt` beside it. Self-skips without either.
 use engine::campaign::AiPolicy;
 use engine::events::EventEngine;
-use engine::human::{Command, HumanSession, Phase, Request, ScenarioInput, ScenarioStartMode};
+use engine::human::{
+    Command, Decision, HumanSession, Phase, Request, ScenarioInput, ScenarioStartMode,
+};
 use engine::saved_knowledge::SavedMapKnowledge;
 use std::path::{Path, PathBuf};
 
@@ -167,6 +170,120 @@ fn an_order_on_a_west_roman_save_replays_in_a_fresh_process() {
             "--exact",
             "an_order_on_a_west_roman_save_replays_in_a_fresh_process",
         ])
+        .env(REPLAY, &dir)
+        .output()
+        .unwrap();
+    let ran = std::fs::read_to_string(dir.join("replayed"));
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(
+        child.status.success(),
+        "{}",
+        String::from_utf8_lossy(&child.stdout)
+    );
+    assert_ne!(ran.unwrap(), std::process::id().to_string());
+}
+
+/// Restore a checkpoint of this save.
+fn restored(path: &Path, text: &str) -> HumanSession {
+    let rules = tot_kit::parse_rules(&beside(path, "Rules.txt"));
+    let events = EventEngine::new(tot_kit::parse_events(&beside(path, "Events.txt")).unwrap());
+    let bytes = std::fs::read(path).unwrap();
+    HumanSession::restore_with(rules, DEPS, text, Some((&bytes, Some(events)))).unwrap()
+}
+
+/// On to the next question of the barbarians, or to the person's own turn.
+fn play_on(s: &mut HumanSession) -> Option<(u64, String, i32)> {
+    while s.phase() == Phase::Opponents {
+        assert!(s.advance(10_000) > 0);
+    }
+    let v = s.view();
+    let Some(Decision::Ransom { id, city, gold }) = v.decision else {
+        return None;
+    };
+    let named = v.observation.cities.iter().find(|c| c.index == city.slot);
+    Some((id, named.unwrap().name.clone(), gold))
+}
+
+fn answer(s: &mut HumanSession, decision: u64, pay: bool) {
+    send(s, Command::AnswerRansom { decision, pay }).unwrap();
+}
+
+#[test]
+fn an_open_ransom_is_answered_in_a_fresh_process() {
+    let Some(path) = save_path() else { return };
+    if let Some(dir) = std::env::var_os(REPLAY).map(PathBuf::from) {
+        let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
+        for pay in [true, false] {
+            let mut s = restored(&path, &read("open"));
+            assert!(s.checkpoint(DEPS) == read("open"));
+            assert!(format!("{:?}", s.view()) == read("open-view"));
+            let (id, _, _) = play_on(&mut s).expect("the question is still open");
+            answer(&mut s, id, pay);
+            while let Some((id, _, _)) = play_on(&mut s) {
+                answer(&mut s, id, false);
+            }
+            assert!(s.checkpoint(DEPS) == read(&format!("{pay}")), "pay: {pay}");
+            assert!(format!("{:?}", s.view()) == read(&format!("{pay}-view")));
+        }
+        std::fs::write(dir.join("replayed"), std::process::id().to_string()).unwrap();
+        return;
+    }
+    let bytes = std::fs::read(&path).unwrap();
+    let input = ScenarioInput {
+        path: "west-roman-opening.sav",
+        snapshot: &bytes,
+        rules: tot_kit::parse_rules(&beside(&path, "Rules.txt")),
+        events: Some(EventEngine::new(
+            tot_kit::parse_events(&beside(&path, "Events.txt")).unwrap(),
+        )),
+    };
+    let mut s =
+        HumanSession::scenario_initialized_current(input, WEST_ROMANS, AiPolicy::BuiltIn1, 7, DEPS)
+            .unwrap();
+    let before = s.view().observation.treasury;
+    send(&mut s, Command::WakeBarbarians).unwrap();
+    send(&mut s, Command::EndTurn).unwrap();
+    let (id, city, gold) = play_on(&mut s).expect("the barbarians ask");
+    let purse = s.view().observation.treasury;
+    eprintln!("{gold} gold for {city}; {before} at the end of turn, {purse} when asked");
+    assert!(purse >= gold);
+
+    let dir = std::env::temp_dir().join(format!("tot-ransom-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let keep = |s: &HumanSession, name: &str| {
+        std::fs::write(dir.join(name), s.checkpoint(DEPS)).unwrap();
+        std::fs::write(dir.join(format!("{name}-view")), format!("{:?}", s.view())).unwrap();
+    };
+    keep(&s, "open");
+    let open = s.checkpoint(DEPS);
+    let mut first = Some(s);
+    for pay in [true, false] {
+        // The first answer goes on in the session that was never closed.
+        let mut s = first.take().unwrap_or_else(|| restored(&path, &open));
+        let mine = |s: &HumanSession| {
+            let c = s.view().observation.cities;
+            c.iter().any(|c| c.name == city && c.owner == WEST_ROMANS)
+        };
+        answer(&mut s, id, pay);
+        assert_eq!(mine(&s), pay);
+        if pay {
+            assert_eq!(s.view().observation.treasury, purse - gold);
+        }
+        while let Some((id, next, gold)) = play_on(&mut s) {
+            eprintln!("  pay {pay}: then {gold} for {next}");
+            answer(&mut s, id, false);
+        }
+        let o = s.view().observation;
+        let own = o.cities.iter().filter(|c| c.owner == WEST_ROMANS).count();
+        eprintln!(
+            "  pay {pay}: turn {}, {own} cities, {} gold",
+            o.turn, o.treasury
+        );
+        keep(&s, &format!("{pay}"));
+    }
+
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "an_open_ransom_is_answered_in_a_fresh_process"])
         .env(REPLAY, &dir)
         .output()
         .unwrap();

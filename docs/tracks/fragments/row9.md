@@ -152,31 +152,30 @@ Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Consta
 
 ## Texts for the shared files
 
-### `docs/evidence/README.md`, after the paragraph on row 21
+Those of the first part are registered. New with the second:
 
-> Row 9 lets a computer civ speak to a person. The [person talks probe](person-talks.json) runs 6,000 contexts: the whole talk `0x450421` with every box recorded and answered, the change of a civ's attitude in its turn `0x529fbd`, and how the civs turn against a person who leads `0x46e354`. `python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt` repeats it.
-> What is left out is in the [row 9 fragment](../tracks/fragments/row9.md).
+### `docs/evidence/README.md`, after the paragraph on row 9
+
 > The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 810 visits of four installed scenarios, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
 
 ### `docs/evidence/mutations/README.md`
 
-| `person-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_ai::parley` | 64/64 |
 | `scenario-plans.json` | `crates/engine/src/native_ai/saved.rs` | `native_ai::tests::scenarios::a_scenario` | 31/31 |
 | `scenario-closed-terrain.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::tests::scenarios::a_unit` | 3/3 |
 
 ### `Makefile`
 
-Add `tools/person_talks_check.py` and `tools/ai_visit_scenario_check.py` to the `py_compile` list.
+Add `tools/ai_visit_scenario_check.py` to the `py_compile` list.
 
 ### `CHANGELOG.md`, `[Unreleased]`, Added
 
-- Both clients: a new game can be played against the original's AI (experimental, never preselected). Its civilizations send emissaries who demand gold, offer a cease-fire or peace, or declare war; the news tells of attacks, lost cities and Diplomats (#117).
-- Both clients: the same choice in the preflight of the Fall of Rome, Hannibal, Roman Civil Wars and Constantine; the civilizations begin with the plans in the scenario's file (#117).
+- Both clients: the original's AI (experimental) can also be chosen in the preflight of the Fall of Rome, Hannibal, Roman Civil Wars and Constantine; the civilizations begin with the plans in the scenario's file (#117).
+- The news tells a person whose unit a computer civilization has bribed (#883).
 
-### `AGENTS.md`
+### `AGENTS.md`, after "Talks with a person"
 
-> **Talks with a person** (row 9): `engine::native_ai::parley` holds the original's talk `0x450421` and the drift of attitudes `0x529fbd`, 6,000 native contexts of `tools/person_talks_check.py`. A question unwinds the talk and the answers run it again: never keep half a talk. The parts left out are listed in the [fragment](docs/tracks/fragments/row9.md).
+> **Scenarios for `original-units-1`** (row 9): `native_ai::saved` takes the plans over from the file and `scenario_blocker` says why a scenario is refused. Lift a refusal only with `tools/ai_visit_scenario_check.py` on a scenario that needs it.
 
 ### `docs/scenario-engine-baseline.json`
 
-Pinned files changed: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/human/diplomacy.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totctl/src/mcp_agent.rs` (one match arm), `crates/totui/src/client/mod.rs`, `crates/totui/src/client/routes.rs`, `crates/totui/src/client/scenario.rs`; with part 2 also `crates/engine/src/scenario.rs`. Not refreshed.
+Pinned files changed by the second part: `crates/engine/src/human.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/totui/src/client/mod.rs`, `crates/totui/src/client/scenario.rs`. Not refreshed.

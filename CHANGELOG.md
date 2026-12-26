@@ -17,6 +17,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Taking a capital** follows the original after a civil war (row 12): the loot comes from the half the war leaves the old owner, who may also buy a new Palace. When no civilization is free for
+  the rebels, the old owner's most central city starts a Palace.
+- **Scenario events that change money** stay within 0 and 30,000 gold, as in the original, and leave barbarians and destroyed civilizations out.
+- A saved game in which one of these happened can be refused; all others load.
 - Aircraft and missiles use the original's flight and launch decisions in experimental `original-units-1` games (#117, #114).
 - Computer ships in experimental `original-units-1` games choose ports and landing sites with the original's naval decisions, and can take land units aboard when they leave port (#117, #114).
 - Experimental `original-units-1` city turns send pollution work directly to

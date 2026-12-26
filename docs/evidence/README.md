@@ -321,7 +321,7 @@ pair:
     uses both.
 - **`engine::effects`** applies the effects: `WorldState::apply_effects`,
   `fire_event` (fire + apply), and `move_unit_with_events` (a kill fires
-  UNITKILLED). CHANGEMONEY clamps at 0 (Macro.txt). CREATEUNIT places
+  UNITKILLED). CHANGEMONEY stays within 0 and 30,000 (§ChangeMoney). CREATEUNIT places
   `count` units at the first valid location. **"Valid" is the engine's
   rule, not oracle-checked**: on the map, terrain fits the domain, no
   other civ's units. GIVETECHNOLOGY grants the advance (#327, see
@@ -9388,6 +9388,26 @@ owners and unit owner/home bytes, treasury, government, counts and populations, 
 (`0x5f6900`, the civ record's advances `@96`), the research word `0x5f68b0` (`@16`, the progress) and byte `0x5f68b8` (`@24`, the
 acquired count), the alive mask, and from the calls the knowledge marks, the shown tiles, the claims and the Palaces. The war's
 "answer" is 1 when it happened and 0 when it aborted (the dispatcher then marks the city and takes `0x53b6ba(victim)`).
+
+### After a civil war: the loot and the Palace (row 12)
+
+[`civil-war-capture.json`](civil-war-capture.json) and [`civil-war-capture-vectors.txt`](civil-war-capture-vectors.txt) retain 2,600 captures `0x53c765` up to `0x53d8c5` with the war
+`0x53b99f` run inside: 1,121 wars, 1,036 without a free civ, 443 without the question. The loot `0x53adc6` is worked out after the war (`0x53cc52`), from what it leaves, and cut to
+the victim's gold after a new Palace is paid. `0x4300af` only sets the bit, so the captured city keeps its Palace and the search for a new one goes on (291 bought). Without a free civ the
+central city (the captured one left out) starts a Palace and none is bought. Replayed by `native_civil_war_capture_vectors`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/civil_war_capture_check.py --report docs/evidence/civil-war-capture.json --vectors docs/evidence/civil-war-capture-vectors.txt
+```
+
+### ChangeMoney (row 12)
+
+[`event-money.json`](event-money.json) and [`event-money-vectors.txt`](event-money-vectors.txt) retain 3,000 runs of `0x4d1a81` through the original's parser and dispatcher. The amount is a
+signed word; a sum outside 0..30,000 becomes 0 for a negative amount, else 30,000; civ 0 and dead civs are left out. Replayed by `native_event_money_vectors`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_money_check.py --report docs/evidence/event-money.json --vectors docs/evidence/event-money-vectors.txt
+```
 
 ## Capture effects (#566)
 

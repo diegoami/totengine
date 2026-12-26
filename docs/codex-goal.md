@@ -32,15 +32,15 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 9 | **E11: scenario starts, and both clients offer the policy**, marked experimental, never preselected | a person can play against it in a new game and a scenario on desktop and in the browser; manual updated; after the lab stream's #855, whose scenario entry it uses if it is there | todo |
 | 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | todo |
 | 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | done (`73233aef`) |
-| 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | in progress (`claude/row12-small-rules`) |
+| 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | done (`6c18b4bc`) |
 | 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | todo |
 | 14 | **The box "Continue moving unit?"** in both clients (`fragments/V.md`) | the person is asked, as in the original, instead of our automatic answer | todo |
 | 15 | **#610**: Show Map Grid, Show Hidden Terrain, zoom presets, Find City | rows of the coverage matrix done in both clients; what needs a capture of the original is named and left | todo |
 | 16 | **#863**: the first civ to learn Philosophy gets a free advance | the issue's text, probed natively | todo |
 | 17 | **#862**: a finished Palace removes the old one | the issue's text, probed natively | todo |
-| 18 | **#864 (Lab)**: the Warring States scenario opens with no cities | the issue's text; answered there; **next free session** | todo |
-| 19 | **#866**: scenario events with `unit=ANYUNIT` never fire | the issue's text, probed natively | todo |
-| 20 | **#865**: a treasury above 30,000 is cut at the start of a turn | the issue's text, probed natively | todo |
+| 18 | **#864 (Lab)**: the Warring States scenario opens with no cities | the issue's text; answered there; **next free session** | in progress (`claude/row18-scenario-gaps`) |
+| 19 | **#866**: scenario events with `unit=ANYUNIT` never fire | the issue's text, probed natively | in progress, with row 18 |
+| 20 | **#865**: a treasury above 30,000 is cut at the start of a turn | the issue's text, probed natively | in progress, with row 18 |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |
@@ -113,6 +113,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
   writes either, while the original's founding claims the tiles and clears bit 8 around the city (`removal.rs` undoes it, `scenario/opponent_founding.rs` has measured cases). Rows 4 and 5 stand; their numbers are measured again after the repair.
 
 - 2026-12-26: row 11 done at `73233aef`. "New game…" keeps the remembered world settings, Random land form follows the land mass, the setup screen says "Villages Only", a version 2 setup line has one spelling. Two other differences of the Random buttons are in [the fragment](tracks/fragments/row11.md). Gate at `ed9ec0e3`: 1,136 Rust tests passed, 0 failed, 19 ignored; 190 desktop tests; browser and goldens green.
+
+- 2026-12-26: row 12 done at `6c18b4bc`. After a civil war the loot comes from the half the war leaves; without a free civ the central city starts a Palace; the captured city keeps its Palace through the war; event money stays within 0 and 30,000. New issues #865, #866. Gate at `81415cc9`: 1,140 Rust tests passed, 0 failed, 19 ignored; 190 desktop tests; browser and goldens green; CI green.
 
 ## The prompt
 

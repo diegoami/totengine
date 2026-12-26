@@ -1,0 +1,417 @@
+[
+ [
+  "wants war: revenge",
+  "if self.word(a, b) & (REVENGE | WRONGED) != 0 {",
+  "if self.word(a, b) & WRONGED != 0 {"
+ ],
+ [
+  "wants war: wronged",
+  "if self.word(a, b) & (REVENGE | WRONGED) != 0 {",
+  "if self.word(a, b) & REVENGE != 0 {"
+ ],
+ [
+  "fear: whom",
+  "for (one, other) in [(a, b), (b, a)] {\n                if self.hostile(one, person)",
+  "for (one, other) in [(a, b), (a, b)] {\n                if self.hostile(one, person)"
+ ],
+ [
+  "fear: hostile",
+  "if self.hostile(one, person)\n",
+  "if self.hostile(other, person)\n"
+ ],
+ [
+  "fear: power",
+  "&& power(person) > power(other)",
+  "&& power(person) >= power(one)"
+ ],
+ [
+  "fear: ally",
+  "&& self.word(person, other) & ALLIANCE == 0\n                {\n                    return false;",
+  "&& self.word(person, other) & ALLIANCE != 0\n                {\n                    return false;"
+ ],
+ [
+  "missiles",
+  "if table(b).types[MISSILE] > table(a).types[MISSILE] {",
+  "if table(b).types[MISSILE] >= table(a).types[MISSILE] + 2 {"
+ ],
+ [
+  "doubts: hostile",
+  "doubts += i32::from(self.hostile(a, k));",
+  "doubts -= i32::from(self.hostile(a, k));"
+ ],
+ [
+  "doubts: common ally",
+  "if ally && person && self.word(b, k) & ALLIANCE != 0 {",
+  "if ally && self.word(b, k) & ALLIANCE != 0 {"
+ ],
+ [
+  "doubts: rank",
+  "doubts += i32::from(self.rank(a) < self.rank(k) && self.rank(k) > self.rank(b));",
+  "doubts += i32::from(self.rank(a) < self.rank(k));"
+ ],
+ [
+  "doubts: ally's foe",
+  "doubts -= i32::from(ally && person && foe);",
+  "doubts -= i32::from(ally && foe);"
+ ],
+ [
+  "doubts: leader",
+  "doubts -= i32::from(self.rank(k) == 7 && self.turn >= 200 && foe);",
+  "doubts -= i32::from(self.rank(k) == 7 && foe);"
+ ],
+ [
+  "doubts: not hostile",
+  "doubts += i32::from(!self.hostile(a, b));",
+  "doubts += i32::from(!self.hostile(b, a));"
+ ],
+ [
+  "doubts: allied",
+  "doubts += i32::from(self.word(a, b) & ALLIANCE != 0);",
+  "doubts += 0 * i32::from(self.word(a, b) & ALLIANCE != 0);"
+ ],
+ [
+  "temper",
+  "doubts -= self.leader_temper(rules, usize::from(a)).0;",
+  "doubts += self.leader_temper(rules, usize::from(a)).0;"
+ ],
+ [
+  "resistance starts at 1",
+  "let (mut strength, mut resistance, mut cities) = (0, 1, 0);",
+  "let (mut strength, mut resistance, mut cities) = (0, 2, 0);"
+ ],
+ [
+  "last landmass",
+  "for land in 1..255 {",
+  "for land in 1..256 {"
+ ],
+ [
+  "weaker at home",
+  "if at_home != 0 && i32::from(mine.military[land]) + own < foreign {",
+  "if at_home != 0 && own < foreign {"
+ ],
+ [
+  "both there",
+  "if own != 0 && units != 0 {",
+  "if own != 0 {"
+ ],
+ [
+  "resistance",
+  "resistance += (foreign >> 1) + units;",
+  "resistance += foreign + units;"
+ ],
+ [
+  "strength fourfold",
+  "4 * strength / resistance >= doubts + 4 || cities == 0",
+  "4 * strength / resistance > doubts + 4 || cities == 0"
+ ],
+ [
+  "no common land",
+  "4 * strength / resistance >= doubts + 4 || cities == 0",
+  "4 * strength / resistance >= doubts + 4"
+ ],
+ [
+  "no exchange",
+  "if self.staged(NO_EXCHANGE) {",
+  "if false {"
+ ],
+ [
+  "led: more than a",
+  "&& acquired(self, top) > acquired(self, a)\n            && acquired(self, top) > acquired(self, b);",
+  "&& acquired(self, top) > acquired(self, b);"
+ ],
+ [
+  "leads: cities",
+  "&& self.city_counts[usize::from(civ)] > 4",
+  "&& self.city_counts[usize::from(civ)] > 5"
+ ],
+ [
+  "leads: turn",
+  "&& self.turn > 200",
+  "&& self.turn > 201"
+ ],
+ [
+  "both give",
+  "                give(self, b, second);\n",
+  "                let _ = second;\n"
+ ],
+ [
+  "gift: behind",
+  "acquired(self, to) + 2 * (6 - i32::from(self.difficulty)) < acquired(self, from);",
+  "acquired(self, to) + 2 * (5 - i32::from(self.difficulty)) < acquired(self, from);"
+ ],
+ [
+  "gift: allies only",
+  "if word & ALLIANCE == 0 || !(behind || led) || word & GAVE_ADVANCE != 0 {",
+  "if !(behind || led) || word & GAVE_ADVANCE != 0 {"
+ ],
+ [
+  "gift: once",
+  "if word & ALLIANCE == 0 || !(behind || led) || word & GAVE_ADVANCE != 0 {",
+  "if word & ALLIANCE == 0 || !(behind || led) {"
+ ],
+ [
+  "gift: led",
+  "if word & ALLIANCE == 0 || !(behind || led) || word & GAVE_ADVANCE != 0 {",
+  "if word & ALLIANCE == 0 || !behind || word & GAVE_ADVANCE != 0 {"
+ ],
+ [
+  "closed to the leader",
+  ".any(|&civ| self.tech_group_flag(rules, civ, advance) == 2)",
+  ".any(|&civ| self.tech_group_flag(rules, civ, advance) == 1)"
+ ],
+ [
+  "worth: draw",
+  "let worth = value(&tables, &contexts[taker], advance)? + rand() % 3;",
+  "let worth = value(&tables, &contexts[taker], advance)? + rand() % 2;"
+ ],
+ [
+  "worth: whose",
+  "let worth = value(&tables, &contexts[taker], advance)? + rand() % 3;",
+  "let worth = value(&tables, &contexts[1 - taker], advance)? + rand() % 3;"
+ ],
+ [
+  "worth: ties",
+  "if best[taker].is_none_or(|(most, _)| most < worth) {",
+  "if best[taker].is_none_or(|(most, _)| most <= worth) {"
+ ],
+ [
+  "join: allied",
+  "if self.word(a, target) & (WAR | ALLIANCE) != 0 {",
+  "if self.word(a, target) & WAR != 0 {"
+ ],
+ [
+  "join: the ally's war",
+  "if self.word(b, target) & WAR == 0 {\n            if",
+  "if false {\n            if"
+ ],
+ [
+  "join: both wronged",
+  "if self.word(a, target) & self.word(b, target) & WRONGED != 0 {",
+  "if (self.word(a, target) | self.word(b, target)) & WRONGED != 0 {"
+ ],
+ [
+  "join: stamp",
+  "< 6 {\n                    return false;",
+  "< 5 {\n                    return false;"
+ ],
+ [
+  "join: rank",
+  "if self.rank(target) < 7 && rand() % 3 != 0 {",
+  "if rand() % 3 != 0 {"
+ ],
+ [
+  "join: stamps b",
+  "            self.set_stamp(target, b, self.turn);\n",
+  ""
+ ],
+ [
+  "talk: turn 0",
+  "if a == 0 || b == 0 || self.turn == 0 {",
+  "if a == 0 || b == 0 {"
+ ],
+ [
+  "talk: first contact",
+  "            self.treaty_set(a, b, FIRST_CONTACT);\n",
+  ""
+ ],
+ [
+  "talk: met",
+  "self.treaty_set(a, b, MET | CONTACT);",
+  "self.treaty_set(a, b, CONTACT);"
+ ],
+ [
+  "talk: persons",
+  "if self.is_human(a) || self.is_human(b) {\n            return;",
+  "if self.is_human(a) && self.is_human(b) {\n            return;"
+ ],
+ [
+  "talk: every fourth turn",
+  "if known && (i32::from(self.turn) + i32::from(a) + i32::from(b)) & 3 != 0 {",
+  "if known && (i32::from(self.turn) + i32::from(a)) & 3 != 0 {"
+ ],
+ [
+  "talk: at once",
+  "if known && (i32::from(self.turn) + i32::from(a) + i32::from(b)) & 3 != 0 {",
+  "if (i32::from(self.turn) + i32::from(a) + i32::from(b)) & 3 != 0 {"
+ ],
+ [
+  "window: agenda",
+  "                    || word & AGENDA != 0\n",
+  ""
+ ],
+ [
+  "Great Wall",
+  "                && !w.has_active_wonder(rules, other, GREAT_WALL)\n",
+  ""
+ ],
+ [
+  "United Nations",
+  "                && !w.has_active_wonder(rules, other, UNITED_NATIONS)\n",
+  ""
+ ],
+ [
+  "a republic's war",
+  "w.governments[usize::from(one)] < REPUBLIC",
+  "w.governments[usize::from(one)] <= REPUBLIC"
+ ],
+ [
+  "either wants it",
+  "if attacks(self, a, b) || attacks(self, b, a) {",
+  "if attacks(self, a, b) {"
+ ],
+ [
+  "exchange first",
+  "        self.exchange_advances(rules, a, b, talks.rand);\n        if self.word(a, b) & PEACE == 0 {",
+  "        if self.word(a, b) & PEACE == 0 {"
+ ],
+ [
+  "war: known",
+  "if self.word(a, b) & WAR != 0 && known {",
+  "if self.word(a, b) & WAR != 0 {"
+ ],
+ [
+  "war: revenge",
+  "            *self.word_mut(a, b) |= REVENGE;\n        }\n    }\n\n    /// `0x527bce",
+  "        }\n    }\n\n    /// `0x527bce"
+ ],
+ [
+  "content: ranks",
+  "self.rank(one) == 7 && self.rank(other) >= 4",
+  "self.rank(one) == 7 && self.rank(other) >= 5"
+ ],
+ [
+  "bound: either",
+  "if (self.word(a, k) | self.word(b, k)) & ALLIANCE != 0 {\n                bound += 1;",
+  "if self.word(a, k) & ALLIANCE != 0 {\n                bound += 1;"
+ ],
+ [
+  "target: difficulty",
+  "|| self.difficulty != 0\n",
+  "|| true\n"
+ ],
+ [
+  "target: peace",
+  "(self.word(a, k) | self.word(b, k)) & PEACE == 0\n",
+  "self.word(a, k) & PEACE == 0\n"
+ ],
+ [
+  "target: rank",
+  "self.hostile(c, k) && self.rank(c) <= self.rank(k)",
+  "self.hostile(c, k)"
+ ],
+ [
+  "against the leader",
+  "against_leader && betrayals >= bound || bound == 0 || stays",
+  "against_leader && betrayals > bound || bound == 0 || stays"
+ ],
+ [
+  "alliance ends",
+  "            self.treaty_clear(a, b, ALLIANCE);\n            return;",
+  "            return;"
+ ],
+ [
+  "overheard",
+  "if self.overheard(rules, talks.watcher, a, b)\n",
+  "if true\n"
+ ],
+ [
+  "alliance",
+  "        self.treaty_set(a, b, ALLIANCE);\n",
+  "        self.treaty_set(a, b, PEACE);\n"
+ ],
+ [
+  "age: dice",
+  "        if (talks.rand)() % 3 == 0 {",
+  "        if (talks.rand)() % 4 == 0 {"
+ ],
+ [
+  "age: last turn's marks",
+  "*self.word_mut(civ, other) &= !LAST_TURN;",
+  "*self.word_mut(civ, other) &= !FIRST_CONTACT;"
+ ],
+ [
+  "age: the dead",
+  "if self.ai_state.alive_mask >> other & 1 == 0 || other == civ",
+  "if other == civ"
+ ],
+ [
+  "ending: odds",
+  "let odds = (3 - (betrayals >> 2)).clamp(1, 3);",
+  "let odds = (3 - (betrayals >> 1)).clamp(1, 3);"
+ ],
+ [
+  "ending: attitude",
+  "self.attitude_change(usize::from(civ), usize::from(other), 100);",
+  "self.attitude_change(usize::from(other), usize::from(civ), 100);"
+ ],
+ [
+  "ending: stamp",
+  "self.set_stamp(other, civ, -1);",
+  "self.set_stamp(civ, other, -1);"
+ ],
+ [
+  "ending: cease-fire",
+  "*word &= !(ENDING | PEACE | CEASE_FIRE);",
+  "*word &= !(ENDING | PEACE);"
+ ],
+ [
+  "ending: marks",
+  "*word |= REVENGE_NEW | REVENGE | ENDED;",
+  "*word |= REVENGE | ENDED;"
+ ],
+ [
+  "ending: since",
+  ".max(self.turn.wrapping_sub(8));",
+  ".min(self.turn.wrapping_sub(8));"
+ ],
+ [
+  "gift again",
+  "        *word &= !GAVE_ADVANCE;\n",
+  ""
+ ],
+ [
+  "revenge forgotten",
+  "            if *word & REVENGE_NEW == 0 {",
+  "            if *word & REVENGE_NEW != 0 {"
+ ],
+ [
+  "revenge: how often",
+  "if turn & 31 == 0 {",
+  "if turn & 15 == 0 {"
+ ],
+ [
+  "sixteenth turn: allies",
+  "                if word & ALLIANCE != 0 {\n                    self.exchange_advances",
+  "                if word & PEACE != 0 {\n                    self.exchange_advances"
+ ],
+ [
+  "total war",
+  "&& self.research_settings.flags & TOTAL_WAR != 0",
+  "&& self.research_settings.flags & TOTAL_WAR == 0"
+ ],
+ [
+  "contact lost",
+  "                    self.treaty_clear(civ, other, CONTACT);\n",
+  ""
+ ],
+ [
+  "contact kept by revenge",
+  "(self.word(civ, other) | self.word(other, civ)) & REVENGE == 0",
+  "self.word(civ, other) & REVENGE == 0"
+ ],
+ [
+  "met: forgotten",
+  "            *self.word_mut(civ, other) &= !MET;\n",
+  ""
+ ],
+ [
+  "eighth turn",
+  "} else if turn & 7 == 0 && word & ALLIANCE != 0 && word & MET == 0 {",
+  "} else if turn & 7 == 0 && word & ALLIANCE != 0 {"
+ ],
+ [
+  "address: contact",
+  "if self.word(civ, person) & CONTACT != 0 {\n                talks",
+  "if true {\n                talks"
+ ]
+]

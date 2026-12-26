@@ -1,0 +1,22 @@
+[
+ [
+  "meeting: whom",
+  "(self.tell)(Seen::Meeting { civ, other })",
+  "(self.tell)(Seen::Meeting { civ: other, other: civ })"
+ ],
+ [
+  "meeting: a lone city",
+  "            if r.treaty(civ, other) & 1 == 0 {\n",
+  "            if r.treaty(civ, other) & 1 != 0 {\n"
+ ],
+ [
+  "meeting: who",
+  "if i.notify && me.type_id != 9 {",
+  "if i.notify {"
+ ],
+ [
+  "meeting: on land",
+  "if domain != 0 || own_ocean || n_ocean {",
+  "if own_ocean || n_ocean {"
+ ]
+]

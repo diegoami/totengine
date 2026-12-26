@@ -54,6 +54,24 @@ pub(super) fn campaign(seed: u32, rounds: u32) -> Campaign {
     c
 }
 
+/// [`WorldState::begin_native_units_for`] in a staged world whose native records are older than the civs'
+/// talks: what those do at the start of a turn (draws, attitudes, treaty words) is put back.
+pub(super) fn begin_untalked(
+    w: &mut WorldState,
+    rules: &Rules,
+    civ: u8,
+    runs: impl Fn(u8) -> bool,
+) {
+    let (words, attitudes) = (w.diplomacy, w.ai_state.attitudes);
+    let rng = match &w.native_ai {
+        Some(ai) => ai.rng.clone(),
+        None => NativeAi::new(w.rng_seed as u32).rng,
+    };
+    w.begin_native_units_for(rules, civ, runs);
+    (w.diplomacy, w.ai_state.attitudes) = (words, attitudes);
+    w.native_ai.as_mut().unwrap().rng = rng;
+}
+
 pub(super) fn tally(c: &Campaign) -> Tally {
     c.game.world.native_ai.as_ref().expect("the block").tally
 }
@@ -517,6 +535,9 @@ fn live_units_answer_for_the_tile_bit() {
         let mut w = w.clone();
         w.start_turn(&rules);
         let before = w.map.improvements.clone();
+        let placed: Vec<(u32, usize)> = (w.units.iter().filter(|u| u.id != 0))
+            .filter_map(|u| Some((u.id, w.map.stored_index(u.x, u.y)?)))
+            .collect();
         let mut results = Vec::new();
         loop {
             match w.run_unit_ai(&rules, None, civ) {
@@ -524,10 +545,17 @@ fn live_units_answer_for_the_tile_bit() {
                 r => results.push(r),
             }
         }
+        // Only the end of a unit clears its tile's bit, as in the original's removal.
+        let ended: Vec<_> = placed
+            .iter()
+            .filter(|(id, _)| !w.units.iter().any(|u| u.id == *id))
+            .map(|&(_, tile)| tile)
+            .collect();
         let same_bits = before
             .iter()
             .zip(&w.map.improvements)
-            .all(|(a, b)| a & 1 == b & 1);
+            .enumerate()
+            .all(|(i, (a, b))| a & 1 == b & 1 || b & 1 == 0 && ended.contains(&i));
         let units: Vec<_> = w.units.iter().map(|u| (u.id, u.x, u.y, u.orders)).collect();
         (results, units, same_bits)
     };
@@ -559,12 +587,12 @@ fn a_checkpoint_resumes_the_same_game() {
     );
 }
 
-/// The golden of the policy: seventy rounds of a small world with four fighting visits, byte for byte
+/// The golden of the policy: seventy rounds of a small world with a fighting visit, byte for byte
 /// (`docs/evidence/original-units-campaign-v1.json` says how it is made again).
 #[test]
 fn a_small_campaign_matches_its_golden() {
     let golden = include_str!("../../../../docs/evidence/original-units-campaign-v1.ctc");
-    assert_eq!(golden.matches(" fought\n").count(), 4);
+    assert_eq!(golden.matches(" fought\n").count(), 1);
     assert!(
         campaign(7, 70).checkpoint() == golden,
         "the campaign differs from its golden"

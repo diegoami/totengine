@@ -1,6 +1,6 @@
-//! Project the live surface neighbourhood into the original unit refresh's note calls.
+//! Project the live surface neighbourhood into the original unit refresh's note and meeting calls.
 
-use crate::refresh::{refresh_notes, RCity, RUnit, RefreshInputs, TypeRow, SIGHT};
+use crate::refresh::{refresh_seen, RCity, RUnit, RefreshInputs, Seen, TypeRow, SIGHT};
 use crate::WorldState;
 use std::collections::BTreeMap;
 use tot_kit::Rules;
@@ -21,23 +21,22 @@ impl WorldState {
             return;
         }
         let input = self.native_refresh_inputs(rules, slot);
-        let notes = refresh_notes(&input);
-        if notes.is_empty() {
-            return;
-        }
-        let movement = if notes
-            .iter()
-            .any(|note| note.civ == i32::from(active) && matches!(note.kind, 2 | 3))
-        {
-            self.units
-                .iter()
-                .map(|unit| unit.moves_left as i32)
-                .collect()
-        } else {
-            Vec::new()
-        };
-        for note in notes {
-            if let Ok(civ) = u8::try_from(note.civ) {
+        let mut movement = None;
+        refresh_seen(&input, &mut |seen| match seen {
+            Seen::Meeting { civ, other } => {
+                self.meet_natively(rules, civ, other);
+                Some(self.diplomacy)
+            }
+            Seen::Note(note) => {
+                let civ = u8::try_from(note.civ).ok()?;
+                let movement: &[i32] = if civ == active && matches!(note.kind, 2 | 3) {
+                    movement.get_or_insert_with(|| {
+                        let left = self.units.iter().map(|unit| unit.moves_left as i32);
+                        left.collect::<Vec<_>>()
+                    })
+                } else {
+                    &[]
+                };
                 self.with_native_ai_notes(civ, |world, table| {
                     world.ai_note(
                         rules,
@@ -48,11 +47,12 @@ impl WorldState {
                         note.value,
                         0,
                         i32::from(active),
-                        &movement,
+                        movement,
                     );
                 });
+                None
             }
-        }
+        });
     }
 
     fn native_refresh_inputs(&self, rules: &Rules, slot: usize) -> RefreshInputs {
@@ -131,7 +131,7 @@ impl WorldState {
             .collect();
         RefreshInputs {
             slot: mover,
-            notify: false,
+            notify: true,
             net: 0,
             human: self.human_mask,
             active: -1,

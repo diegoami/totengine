@@ -1,0 +1,92 @@
+{
+ "probe": "tools/negotiation_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "NEGOTIATION (#870): what the trigger decides, executed from the unpatched civ2.bak under Unicorn. The evaluator 0x4d3450(talker, listener) answers 1 when the two may talk and 0 when an event forbids it. Four places ask it and nothing else in the program does (static): the list of civs a person may talk to (0x4274c0), the choice from that list (0x4279fc), the window of a talk (0x45049b) and the meeting of two civs (0x526b15). * `gate` event files written here, read by the original's own parser 0x4d3e44; then the evaluator for a few pairs in a row: the answer, the event handed to the dispatcher 0x4d3ae8, the treasuries. Replaced: what no_schism_check.py replaces. * `places` each of the four places, from the question to where its two ways part, for a pair with and a pair without a clause. * `meet` the whole meeting 0x526aca(a, b) in the harness of civ_talks_check.py, three times on one state: without events, with a clause for another pair, with a clause for this pair. The second must do what the first does; the third nothing. * `plea` 0x44b355(ally, foe), whole: an ally of the person attacks or is attacked and asks for help. It runs with clauses that forbid the person and the ally to talk, both ways. Replaced: the audience 0x449032 (granted), the boxes (named, and answered \"no\"), names, notices and the treaty calls after the boxes. The vectors hold texts written by this file and numbers only.",
+ "contexts": 1009,
+ "seed": 870,
+ "named_cases": {
+  "a matching clause without actions": [
+   "forbidden"
+  ],
+  "the same pair the other way round": [
+   "allowed"
+  ],
+  "another pair": [
+   "allowed"
+  ],
+  "no events": [
+   "allowed"
+  ],
+  "a matching clause with an action": [
+   "forbidden",
+   "forbidden"
+  ],
+  "a one-time clause, asked again when spent": [
+   "forbidden",
+   "forbidden",
+   "forbidden"
+  ],
+  "two matching clauses": [
+   "forbidden"
+  ],
+  "Constantine's clause: anybody with anybody": [
+   "forbidden",
+   "forbidden"
+  ],
+  "masks: leader 3 with leader 5": [
+   "forbidden",
+   "allowed",
+   "allowed"
+  ]
+ },
+ "tally": {
+  "questions": 3015,
+  "forbidden": 973,
+  "forbidden by a clause whose actions are spent": 52,
+  "forbidden without any action": 252
+ },
+ "places": {
+  "the list of civs to talk to, a matching pair": "forbidden",
+  "the list of civs to talk to, another pair": "goes on",
+  "a civ chosen from the list, a matching pair": "forbidden, box PEACENOBETRAY",
+  "a civ chosen from the list, another pair": "goes on",
+  "the window of a talk, a matching pair": "forbidden",
+  "the window of a talk, another pair": "goes on",
+  "a meeting, a matching pair": "forbidden",
+  "a meeting, another pair": "goes on"
+ },
+ "meetings": {
+  "states": 400,
+  "something happened without events": 353,
+  "a call for help to the person": 7,
+  "a person's window": 0
+ },
+ "an ally calls for help": {
+  "the evaluator's answers for (person, ally), (ally, person), (ally, foe)": [
+   0,
+   0,
+   1
+  ],
+  "questions to the evaluator during the call": 0,
+  "shown": [
+   "an audience",
+   "DEMANDHELP",
+   "HELPBONUS",
+   "DIDNTHELP"
+  ]
+ },
+ "static": [
+  "the parser sets bit 0x20000 of record word +8 for every NEGOTIATION (0x4d5122); the evaluator answers 0 for a match that has it",
+  "0x4d3450 is called from 0x4274c0, 0x4279fc, 0x45049b and 0x526b15 alone, each time only while events are on (0x5d0a0c)",
+  "never asked: a computer civ's turn to speak 0x529fbd, its demands 0x52b2a4 and an ally's call for help 0x44b355",
+  "in a network game between persons the evaluator also tries the pair the other way round (0x4d3662)"
+ ],
+ "not_tested": [
+  "a running game",
+  "network games",
+  "the Negotiator action, which changes the masks"
+ ],
+ "vectors_sha256": "f5b5cf8610c0fc046437a15d1195e13141bd493f81a43286db102492233c9822"
+}

@@ -1,0 +1,87 @@
+[
+ [
+  "closed-terrain-is-open",
+  "            && crate::terrain_work::impassable(rules, usize::from(t))",
+  "            && crate::terrain_work::impassable(rules, usize::from(t))\n            && x > 9999"
+ ],
+ [
+  "type-flag-ignored",
+  "if rules.unit_advanced_flags(type_id) & ANY_TERRAIN == 0",
+  "if rules.unit_advanced_flags(type_id) & ANY_TERRAIN != 0xff"
+ ],
+ [
+  "another-type-flag",
+  "const ANY_TERRAIN: u8 = 0x10;\n        let Some(t)",
+  "const ANY_TERRAIN: u8 = 0x20;\n        let Some(t)"
+ ],
+ [
+  "aircraft-may-go-anywhere",
+  "if rules.unit_advanced_flags(type_id) & ANY_TERRAIN == 0",
+  "if rules.unit_domain(type_id) != Some(1)\n            && rules.unit_advanced_flags(type_id) & ANY_TERRAIN == 0"
+ ],
+ [
+  "ships-may-go-anywhere",
+  "if rules.unit_advanced_flags(type_id) & ANY_TERRAIN == 0",
+  "if rules.unit_domain(type_id) != Some(2)\n            && rules.unit_advanced_flags(type_id) & ANY_TERRAIN == 0"
+ ],
+ [
+  "next-terrain-row",
+  "            && crate::terrain_work::impassable(rules, usize::from(t))",
+  "            && crate::terrain_work::impassable(rules, usize::from(t) + 1)"
+ ],
+ [
+  "ships-mind-foreign-units",
+  "return ocean || (own_city",
+  "return (ocean && !self.units.iter().any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner != civ)) || (own_city"
+ ],
+ [
+  "ships-in-any-own-city",
+  "city.is_some_and(|c| c.flags & 0x80 != 0)",
+  "city.is_some()"
+ ],
+ [
+  "ships-in-foreign-ports",
+  "return ocean || (own_city && ",
+  "return ocean || ("
+ ],
+ [
+  "land-units-on-ocean",
+  "(!ocean || domain == 1)",
+  "(!ocean || domain != 2)"
+ ],
+ [
+  "aircraft-off-the-ocean",
+  "(!ocean || domain == 1)",
+  "!ocean"
+ ],
+ [
+  "foreign-cities-open",
+  "&& (city.is_none() || own_city)\n            && !self",
+  "&& !self"
+ ],
+ [
+  "the-dead-block",
+  ".any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner != civ)",
+  ".any(|u| (u.x, u.y) == (x, y) && u.owner != civ)"
+ ],
+ [
+  "own-units-block",
+  ".any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner != civ)",
+  ".any(|u| u.id != 0 && (u.x, u.y) == (x, y))"
+ ],
+ [
+  "foreign-units-do-not-block",
+  ".any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner != civ)",
+  ".any(|u| u.id != 0 && (u.x, u.y) == (x, y) && u.owner > 7)"
+ ],
+ [
+  "first-location-only",
+  "let Some(mut at) = (start..n)",
+  "let Some(mut at) = (start..n.min(start + 1))"
+ ],
+ [
+  "scan-wraps-round",
+  "let Some(mut at) = (start..n)",
+  "let Some(mut at) = (start..n).chain(0..start)"
+ ]
+]

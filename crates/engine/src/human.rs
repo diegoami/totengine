@@ -507,6 +507,8 @@ pub struct HumanSession {
     event_serial: u64,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
+    /// A checkpoint's inputs are being replayed.
+    replaying: bool,
     /// A staged round close found the game over, so the barbarians' city pass has yet to run.
     barbarian_pass_held: bool,
     journal: Vec<Operation>,
@@ -1730,6 +1732,7 @@ impl HumanSession {
             event_texts: Vec::new(),
             event_serial: 0,
             event_cursor: 0,
+            replaying: false,
             barbarian_pass_held: false,
             journal: Vec::new(),
         };
@@ -2188,7 +2191,7 @@ impl HumanSession {
         HumanView {
             ending: self.game.ending(),
             retirement_warning: self.game.retirement_warning(),
-            contacts: diplomacy::known_contacts(&self.game.world, self.human),
+            contacts: self.contacts(),
             goal: self.goal,
             goal_choices: self.game.world.goal_choices(&self.game.rules, self.human),
             anarchy_choice_turn: self
@@ -2724,7 +2727,7 @@ impl HumanSession {
         let mut waited = false;
         let order = match (&self.decision, request.command) {
             (None, Command::BeginTalks { other }) => {
-                self.check_peace_contact(other)?;
+                self.check_talks(other)?;
                 talks = Some((other, TalksStage::Topics));
                 None
             }

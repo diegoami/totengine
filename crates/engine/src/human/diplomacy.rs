@@ -48,6 +48,33 @@ impl TalksReply {
 }
 
 impl HumanSession {
+    /// The contacts with what the scenario's NEGOTIATION events forbid taken away (#870): the
+    /// original leaves such a civ out of the list of those a person may talk to (`0x4274c0`).
+    pub(super) fn contacts(&self) -> Vec<KnownContact> {
+        let mut contacts = known_contacts(&self.game.world, self.human);
+        for contact in &mut contacts {
+            contact.peace_talks_available &= !self.talks_forbidden(contact.civilization);
+        }
+        contacts
+    }
+
+    fn talks_forbidden(&self, other: u8) -> bool {
+        self.game.events.as_ref().is_some_and(|events| {
+            let world = &self.game.world;
+            world.talk_forbidden(&events.file, self.human, other)
+        })
+    }
+
+    /// May the person open talks? A checkpoint may hold talks begun before the events were asked;
+    /// they replay as they went.
+    pub(super) fn check_talks(&self, other: u8) -> Result<(), &'static str> {
+        self.check_peace_contact(other)?;
+        if !self.replaying && self.talks_forbidden(other) {
+            return Err("The scenario forbids talks with this contact");
+        }
+        Ok(())
+    }
+
     pub(super) fn check_peace_contact(&self, other: u8) -> Result<(), &'static str> {
         let world = &self.game.world;
         if !known_contacts(world, self.human)

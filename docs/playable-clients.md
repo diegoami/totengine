@@ -243,8 +243,7 @@ about:
   movement kept and the human moving first;
 - opponents are played by the engine AI (`builtin-1`, or `ai-v1` when the
   built-in AI cannot read the scenario's Rules), not the original AI's plans;
-- event triggers that never fire, event actions that do nothing yet and
-  CREATEUNIT (approximate placement);
+- event triggers that never fire and event actions that do nothing yet;
 - Lua scripts beside the scenario, which are not run;
 - for a file whose scenario calendar is not decoded, dates shown as turn
   numbers;
@@ -279,10 +278,12 @@ Other event support (#328) also follows the original:
 - **CHANGETERRAIN** changes a rectangle of tiles and destroys cities and
   units there.
 - **MAKEAGGRESSION** declares war.
-- **CREATEUNIT** honours `Randomize`, `InCapital` and `homecity`.
+- **CREATEUNIT** honours `Randomize`, `InCapital` and `homecity`, and passes
+  over terrain that the rules close to units.
+- **NEGOTIATION** forbids talks: a civ it bars offers you no peace talks.
 
-The preflight still lists what is missing: bribery, negotiation rules, sounds,
-and the few partial cases.
+The preflight still lists what is missing: bribery, the actions of a
+NEGOTIATION event, sounds, and the few partial cases.
 
 The scenario's folder supplies its Rules, Events and art; interface sheets the
 folder lacks come from `Original`, then the install root. Files the decoders

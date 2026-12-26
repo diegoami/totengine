@@ -136,3 +136,59 @@ The same local-defense policy continued each branch to turn 12. It refused any l
 | Refuse Eburacum and pay Lindum | 30 | 128 | 30 |
 
 The identical shortened deadline diagnostic still reaches Oct 430 without an engine result. In the unpatched executable, the main loop's deadline test call at `0x4743e0` and score handling at `0x47440d` precede the turn-event sequence at `0x47451b` through `0x47456f`. The engine currently runs new-turn events before its round-end checks. An objective verdict needs the board at the native adjudication point. [Deadline order](https://github.com/diegoami/totengine/issues/890) · [Objective inputs](https://github.com/diegoami/totengine/issues/888) · [Result classification](https://github.com/diegoami/totengine/issues/856)
+
+## Objective scoring after the decoder fix
+
+On commit `a64486755cb99ea9f12d7d1fbd92a6a50d2c202e`, the SCN and both native West Roman saves decoded protagonist 1 and the four objective thresholds 42, 37, 31 and 26. Both checked openings and both first-ransom answers replayed to the same bytes as on the previous pin. The private saves carry no cities with both objective flags. [Merged decoder](https://github.com/diegoami/totengine/issues/888#issuecomment-8098285347)
+
+The unpatched game's score counts 11 of 46 objectives at the December opening and 10 of 46 in May. The installed ToTPP configuration enables MajorObjective. With that setting the corresponding counts are 35 and 34 out of 100, matching the native panels. Static inspection of the installed patch shows that the standard flag counts for one point when both flags are present. A major flag on its own counts for three. The lab scorer selects one of the two rules explicitly and reports the protagonist, thresholds, seat tally, deciding tally and verdict. [Objective scoring](https://github.com/diegoami/totengine/pull/892)
+
+On the private instrumented pin `bec8008b6c7d0cb874c1b3fb7418d5da0ff10a93`, the December and May previews survived single-order replay. In the one-byte May diagnostic with the marginal-victory threshold set to 34, the preview and the independent replay both reported marginal victory at 34 objectives. The session stayed in play. The one-byte deadline diagnostic produced a 34-of-100 stalemate in the turn-2 preview and still awaited human input without adjudication. [Result classification](https://github.com/diegoami/totengine/issues/856) · [Deadline order](https://github.com/diegoami/totengine/issues/890)
+
+The turn-12 defense continuations below all use that private instrumented pin, seed 7 and the checked December save. Each reproduced its checkpoint and its ToTPP score preview in a fresh process. Compared with the refusal control, the emergency policy hurried one defender and retained one additional objective while using the same opening ransom answers.
+
+| Opening choice and continuation | West Roman objectives at turn 12 | Cities | Units | Gold |
+| --- | --- | --- | --- | --- |
+| Pay Eburacum, local defense | 30 / 96 | 30 | 129 | 42 |
+| Refuse both, local defense | 29 / 95 | 26 | 119 | 6,257 |
+| Refuse Eburacum and pay Lindum, local defense | 30 / 96 | 30 | 128 | 30 |
+| Refuse both, emergency defense | 30 / 96 | 29 | 117 | 6,427 |
+
+The pay-first and emergency-defense branches then reached turn 52 on the same pin. Both reproduced their turn-12 positions. A fresh replay reproduced each full checkpoint and objective preview. They ended the trial awaiting West Roman input.
+
+| Opening choice and continuation | West Roman objectives at turn 52 | Cities | Units | Gold |
+| --- | --- | --- | --- | --- |
+| Pay Eburacum, local defense | 22 / 91 | 18 | 102 | 86 |
+| Refuse both, emergency defense | 27 / 93 | 22 | 114 | 2,145 |
+
+The emergency-defense branch resumed from its verified turn-52 checkpoint and reached turn 111. It held 12 of 90 objectives, 11 cities, 71 units and 118 gold. An independent replay reproduced the full checkpoint, the decisive-defeat score preview and the session awaiting West Roman input. The branch fell 25 objectives short of the marginal-victory threshold. An official result still requires the native adjudication point at the scenario deadline. [Deadline order](https://github.com/diegoami/totengine/issues/890)
+
+## Pre-event deadline verification
+
+The lab pinned `6a8a6b0b2497834657943b759b6e3ab07022b46b` after the deadline fix reached main. The two unedited native West Roman saves again matched saved visibility and movement for all 162 opening and 149 May units. The accepted skip from each save and both Eburacum ransom answers reproduced their checkpoints in separate processes. [Deadline fix](https://github.com/diegoami/totengine/issues/890#issuecomment-8100945523)
+
+At turn 2 of the one-byte May diagnostic, the pre-event board reports Oct 430 and a ToTPP stalemate at 34 of 100 West Roman objectives, matching the original score screen. It gives the opposing seat the same stalemate. The unpatched counting rule reports 10 of 46 objectives and a decisive defeat. A fresh replay reproduced the deadline board checksum and both counting results. The engine returned to the playable West Roman phase. Seed 6 displayed a Frankish Warlord announcement on that turn, and its deadline board still contained the three pre-event Warlords. The native post-score save with the completion flag set also resumed and replayed an accepted order from turn 2. Its checkpoint carried no second deadline observation. [Native evidence](https://github.com/diegoami/totengine/blob/d6cda60e/docs/lab/fall-of-rome-pilot.md#native-deadline-and-score-boundary)
+
+A separate engine diagnostic also lowers the marginal-victory threshold to 34. At its shortened deadline, the lab adjudicator reported marginal victory for West Rome and marginal defeat for the opposing seat. The replay reproduced both verdicts. The unedited campaign retains the 37-objective threshold and the 111-turn limit. [Result classification](https://github.com/diegoami/totengine/issues/856)
+
+## Objective-focused policy trials
+
+Three seed-7 continuations on `6a8a6b0b2497834657943b759b6e3ab07022b46b` branched from the same West Roman checkpoint after refusing the Eburacum and Lindum demands. At turn 24, the defense with objective priorities had hurried 13 defenders. Adding targeted counterattacks captured Caesaraugusta on turn 8 and Valentia on turn 18. All three turn-24 checkpoints replayed in separate processes. The objective column counts points held at sites known in the opening view.
+
+| Policy | Known opening objective points held at turn 24 | Cities | Units | Gold |
+| --- | --- | --- | --- | --- |
+| Emergency defense | 30 | 26 | 126 | 5,027 |
+| Defense with objective priorities | 30 | 29 | 139 | 3,268 |
+| Objective defense and targeted counterattacks | 32 | 29 | 128 | 73 |
+
+All five full campaigns used the unedited December save, seed 7 and the same engine pin. The last two policies began moving troops and preparing defenses before the first interturn. The City Walls variant hurried five wall projects. The table uses the captured pre-event board at the original turn-111 deadline in Mar 476. A new process replayed each full checkpoint and reproduced its board checksum and verdict.
+
+| Policy | ToTPP objectives at the deadline | West Roman verdict |
+| --- | --- | --- |
+| Emergency defense | 6 / 85 | Decisive defeat |
+| Defense with objective priorities | 12 / 78 | Decisive defeat |
+| Objective defense and targeted counterattacks | 10 / 82 | Decisive defeat |
+| Interception from the opening and targeted counterattacks | 13 / 82 | Decisive defeat |
+| Opening interception with City Walls | 13 / 77 | Decisive defeat |
+
+The separate diplomacy branch independently replayed through turn 24. Two engine contacts refused six peace offers. West Rome held 33 points from the known opening sites at that turn. [Ransom and outcome tracking](https://github.com/diegoami/totengine/issues/882)

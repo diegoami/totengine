@@ -91,6 +91,8 @@ impl WorldState {
         self.city_counts[owner as usize] = self.city_counts[owner as usize].wrapping_sub(1);
         self.displace_city_units(rules, index, None);
         self.cities[index].city_id = 0;
+        self.city_news
+            .push(crate::events::CityNews::Destroyed { slot: index, owner });
         for city in self.cities.iter_mut().filter(|c| c.city_id != 0) {
             for slot in (0..city.route_count.clamp(0, 3) as usize).rev() {
                 if city.route_partners[slot] == index as i16 {

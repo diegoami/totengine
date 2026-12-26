@@ -1769,6 +1769,11 @@ pub struct Game {
     /// The players of restarted tribes, seated by [`Game::play_turn`] in the next round.
     pub(crate) heirs: Vec<Option<Box<dyn Player>>>,
     pub(crate) log: String,
+    /// A scenario file has begun, whose first turn's events nobody has asked for yet
+    /// ([`Game::run_opening_events`]).
+    pub(crate) opening: bool,
+    /// The deadline of a scenario, once it has been reached.
+    pub(crate) deadline: Option<crate::deadline::Deadline>,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
 }
@@ -1825,6 +1830,8 @@ impl Game {
             events: None,
             players: (0..8).map(|_| None).collect(),
             heirs: (0..8).map(|_| None).collect(),
+            opening: false,
+            deadline: None,
             log,
         })
     }
@@ -1885,6 +1892,8 @@ impl Game {
             events,
             players: (0..8).map(|_| None).collect(),
             heirs: (0..8).map(|_| None).collect(),
+            opening: false,
+            deadline: None,
             log,
         })
     }
@@ -1976,6 +1985,8 @@ impl Game {
                 players: (0..8).map(|_| None).collect(),
                 heirs: (0..8).map(|_| None).collect(),
                 log,
+                deadline: None,
+                opening: !resumed && crate::scenario::is_scenario_file(&sav),
             },
             resumed,
         ))
@@ -1999,6 +2010,7 @@ impl Game {
         let result = self
             .world
             .apply_order(&self.rules, self.events.as_mut(), civ, order);
+        self.settle_city_news();
         self.record_order(civ, order, &result);
         let fought = matches!(result, OrderResult::UnitAi { fought: true, .. })
             || matches!(
@@ -2011,6 +2023,12 @@ impl Game {
         }
         self.check_endings();
         result
+    }
+
+    /// Ask the events about the cities lost by what has just happened.
+    pub(crate) fn settle_city_news(&mut self) {
+        self.world
+            .settle_city_news(&self.rules, self.events.as_mut());
     }
 
     /// A log line that is not an order.
@@ -2062,12 +2080,61 @@ impl Game {
         }
     }
 
+    /// Whether the events of the turn a scenario begins on can still be asked for: before
+    /// anything is played.
+    pub(crate) fn may_run_opening_events(&self) -> bool {
+        self.opening
+            && self.events.is_some()
+            && self.world.game_over.is_none()
+            && self.log.lines().skip(3).all(|line| line.starts_with("Q "))
+    }
+
+    /// The original runs a round's events on the turn a scenario begins on too, before the player's
+    /// turn (`0x4744ed`, the restart word `0x5d4fa0`); a save that is resumed runs none. Older games
+    /// began without them, so a session asks for it, and the log says so.
+    pub(crate) fn run_opening_events(&mut self, civ: u8) -> Result<(), &'static str> {
+        if !self.may_run_opening_events() {
+            return Err("this game has no opening events to run");
+        }
+        self.opening = false;
+        if let Some(events) = self.events.as_mut() {
+            self.world.round_events(&self.rules, events);
+        }
+        for c in 1..8 {
+            self.world.reveal(c);
+        }
+        self.log_line(&format!("Q {} {civ} opening-events", self.world.turn));
+        self.check_endings();
+        Ok(())
+    }
+
     pub(crate) fn close_turn(&mut self) -> crate::turn::TurnSummary {
         let turn = self.world.turn;
-        let summary = self.world.run_turn(&self.rules, self.events.as_mut());
+        let summary = if self.world.game_over.is_some() {
+            // Nothing runs any more.
+            self.world.run_turn(&self.rules, self.events.as_mut())
+        } else {
+            let sum = self.world.city_passes(&self.rules);
+            self.next_round(sum, true)
+        };
         self.after_round(turn);
         self.record_round_end(None);
         summary
+    }
+
+    /// From a round's city passes to the start of the next, with the look at the deadline in
+    /// between, where the original has it (`0x4743e0`).
+    fn next_round(
+        &mut self,
+        sum: crate::turn::TurnSummary,
+        reset_movement: bool,
+    ) -> crate::turn::TurnSummary {
+        let sum = self
+            .world
+            .close_round(&self.rules, self.events.as_mut(), sum);
+        self.look_at_deadline();
+        self.world
+            .open_round(&self.rules, self.events.as_mut(), sum, reset_movement)
     }
 
     pub(crate) fn close_staged_turn(
@@ -2077,12 +2144,7 @@ impl Game {
     ) -> (crate::turn::TurnSummary, bool) {
         let before = saved_viewer.map(|_| self.world.clone());
         let turn = self.world.turn;
-        let summary = self.world.finish_round(
-            &self.rules,
-            self.events.as_mut(),
-            crate::turn::TurnSummary::default(),
-            false,
-        );
+        let summary = self.next_round(crate::turn::TurnSummary::default(), false);
         // A created unit gives its tile to its owner (the placement `0x569856`, in
         // `allocate_unit`): a barbarian landing claims its tile for civ 0. The quiet-round test
         // below compares the whole map with the round's start, and the staged arrival applies the
@@ -2262,6 +2324,7 @@ impl Game {
                         }
                     }),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
+                    [_, civ, "opening-events"] => civ.parse().ok().map(|c| g.run_opening_events(c)),
                     [_, civ, "wake-barbarians"] => civ.parse().ok().map(|c| g.wake_barbarians(c)),
                     [_, "0", "barbarian-turn"] => {
                         g.begin_barbarians();
@@ -2284,6 +2347,7 @@ impl Game {
                         Some(Ok(()))
                     }
                     [_, civ, "ask-long-moves"] => civ.parse().ok().map(|c| g.ask_long_moves(c)),
+                    [_, civ, "live-units"] => civ.parse().ok().map(|c| g.ask_live_units(c)),
                     [_, civ, "long-move", answer @ ("yes" | "no")] => civ
                         .parse()
                         .ok()

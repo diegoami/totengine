@@ -12,6 +12,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Scenario events answer to what a city completes and to a city's end, and can change a civ's reputation. A saved Midgard or Fantasy game in which such an event is due may no longer load.
+- A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
+- A new scenario runs the events of the turn it begins on, as the original does; games saved before play on without them.
+- Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 - A scenario's `InCapital` units arrive in the capital even when none of the listed places will do, as in the original. A saved scenario game that met this case may no longer load.
 - **Scenario reinforcements** no longer appear on terrain the rules close to units; ships appear at sea whoever is there, and units killed earlier no longer block a place (#873).
 - **A scenario can forbid talks** (#870): the civs its NEGOTIATION events bar no longer offer peace talks. Talks in older checkpoints replay as they went.
@@ -27,6 +31,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **A Go To goes round the units that stand in the way now** (#803), as in the original. It searched with the places units had at the start of the game. Saved games open as they were and play the new way from their next Go To on.
 - Ships find their way over the sea in Go To and along the coast; any ground unit, Settlers too, may walk into an empty enemy city; land units that lost their ship can be attacked; founding a city removes a fortress. All four as in the original (#803).
 - The experimental `original-units-1` moves units as the original's loop does: whole visits were compared with it, and the 21-run limit is the original's own.
 - New games even out the starts as the original does: a civilization in a worse place knows some advances from the first turn, and in a much worse one has a second Settlers. On Deity a person has two Settlers, on Chieftain 50 gold. One advance counts from the start, so early science costs a little more. Saves of generated games from earlier builds are refused.

@@ -227,6 +227,16 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `event-cities.json` | `crates/engine/src/events.rs` | `native_event_cities` | 10 |
+| `event-cities-reputation.json` | `crates/engine/src/effects.rs` | `native_event_cities` | 5 |
+| `scenario-deadline-order.json` | `crates/engine/src/deadline.rs` | `deadline::` | 6 |
+| `scenario-deadline-order-round.json` | `crates/engine/src/player.rs` | `the_deadline_is_seen` | 3 |
+| `goto-units.json` | `crates/engine/src/goto.rs` | `live_units` | 14 |
+| `negotiator.json` | `crates/engine/src/negotiation.rs` | `native_negotiator` | 10 |
+| `negotiator-events.json` | `crates/engine/src/events.rs` | `native_negotiator` | 4 |
+| `event-options.json` | `crates/engine/src/events.rs` | `native_event_options` | 11 |
+| `scenario-opening.json` | `crates/engine/src/player.rs` | `opening` | 7 |
+| `scenario-opening-session.json` | `crates/engine/src/human.rs` | `a_new_scenario_may_ask` | 2 |
 | `native-ai-step-visits.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::tests::` | 44 |
 | `native-ai-run-visits.json` | `crates/engine/src/native_ai/run.rs` | `native_ai::tests::` | 2 |
 | `native-ai-frame-visits.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::tests::` | 3 |

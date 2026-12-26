@@ -1,0 +1,16 @@
+[
+  ["never the live units", "        if !self.asks_live_units(civ) {\n            return ask(self);\n        }\n", "        if true {\n            return ask(self);\n        }\n"],
+  ["the live units for every game", "        if !self.asks_live_units(civ) {\n            return ask(self);\n        }\n", ""],
+  ["bits of units that left stay", "            *bits &= !UNITS_HERE;\n", ""],
+  ["bits of units that came are missing", "                self.map.improvements[tile] |= UNITS_HERE;\n", ""],
+  ["the owner stays the old one", "                self.map.owner[tile] = self.map.owner[tile] & 0xF0 | u.owner;\n", ""],
+  ["the bits are written for good", "        (self.map.improvements, self.map.owner) = kept;\n", "        self.map.owner = kept.1;\n"],
+  ["the owners are written for good", "        (self.map.improvements, self.map.owner) = kept;\n", "        self.map.improvements = kept.0;\n"],
+  ["dead units count", "        for u in self.units.iter().filter(|u| u.id != 0) {\n            if let Some(tile)", "        for u in self.units.iter() {\n            if let Some(tile)"],
+  ["another bit", "        const UNITS_HERE: u8 = 1;", "        const UNITS_HERE: u8 = 4;"],
+  ["the wrong civ is asked for", "self.long_moves.live_units & self.human_mask & (1 << civ) != 0", "self.long_moves.live_units & self.human_mask & (1 << (civ ^ 1)) != 0"],
+  ["a computer civ too", "self.long_moves.live_units & self.human_mask & (1 << civ) != 0", "self.long_moves.live_units & (1 << civ) != 0"],
+  ["asked twice", "        if self.world.asks_live_units(civ) {\n            return Err(\"already asked\");\n        }\n", ""],
+  ["the log says nothing", "        self.log_line(&format!(\"Q {} {civ} live-units\", self.world.turn));\n", ""],
+  ["nothing is remembered", "        self.world.long_moves.live_units |= 1 << civ;\n", ""]
+]

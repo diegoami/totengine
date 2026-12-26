@@ -1619,12 +1619,18 @@ impl Client {
             }
             _ => false,
         };
-        if walks && !loaded.session.asks_long_moves() {
+        let homes = matches!(command, Command::SetHomeCity { .. });
+        let asks = [
+            (walks && !loaded.session.asks_long_moves()).then_some(Command::AskLongMoves),
+            // From then on it also goes round the units that stand on the map now.
+            ((walks || homes) && !loaded.session.asks_live_units()).then_some(Command::LiveUnits),
+        ];
+        for ask in asks.into_iter().flatten() {
             loaded.session.submit(Request {
                 civ: loaded.session.view().observation.civ,
                 revision: loaded.session.view().revision,
                 id: loaded.session.next_request_id()?,
-                command: Command::AskLongMoves,
+                command: ask,
             })?;
         }
         // The same for the barbarians' own turn, whose ransom demand this client can show.

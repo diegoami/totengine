@@ -1,0 +1,49 @@
+{
+ "probe": "tools/event_cities_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "CITYPRODUCTION, CITYDESTROYED, ModifyReputation and a FLAG that stands where a trigger should (row 23), executed from the unpatched civ2.bak under Unicorn. Each context is an event file written here and read by the original's own parser 0x4d3e44. Then one of these runs, whole: built 0x5747e0(item, builder), which a city calls when it has completed a unit (its type) or an improvement (minus its number) destroyed 0x575bfe, which looks up the cities the events name, as after a load; then 0x5749f5(city slot), which the removal of a city calls reputation the dispatcher 0x4d3ae8 with the handler 0x5755fc: both tables, the betrayals (civ +0x1e) and the attitudes (+0x48) flag the seven routines of a round's start over a file with FLAG as a trigger Out come the events handed to the dispatcher and the tables. Replaced: what tools/event_words_check.py replaces for the parser. The vectors hold texts written by this file and numbers only.",
+ "contexts": 1800,
+ "seed": 2303,
+ "tally": {
+  "built": {
+   "contexts": 600,
+   "contexts in which an event ran": 310
+  },
+  "destroyed": {
+   "contexts": 600,
+   "contexts in which an event ran": 470
+  },
+  "reputation": {
+   "contexts": 600,
+   "contexts in which an event ran": 600
+  }
+ },
+ "FLAG as a trigger": {
+  "trigger words of the records": [
+   0,
+   4,
+   0,
+   4
+  ],
+  "events that ran, (turn, record)": [
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    3
+   ]
+  ]
+ },
+ "static": [
+  "0x4c663b and 0x4c815e call `built` inside a city's production, at the completion; 0x4ecb06 from a menu",
+  "0x4348f8 calls `destroyed` in the removal of a city, whatever removes it, after its slot is dead"
+ ],
+ "not_tested": [
+  "a running game"
+ ],
+ "vectors_sha256": "c1b8c6ba412e513b926ea37feeb25e1a463619f0a11a053debcb720e00127294"
+}

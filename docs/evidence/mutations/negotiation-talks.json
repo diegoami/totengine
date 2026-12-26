@@ -16,7 +16,7 @@
  ],
  [
   "asked-the-other-way",
-  "world.talk_forbidden(&events.file, self.human, other)",
-  "world.talk_forbidden(&events.file, other, self.human)"
+  "world.talk_forbidden(events, self.human, other)",
+  "world.talk_forbidden(events, other, self.human)"
  ]
 ]

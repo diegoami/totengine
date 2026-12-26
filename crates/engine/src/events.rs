@@ -26,6 +26,13 @@ use tot_kit::{EventFile, Value};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
+    /// MODIFYREPUTATION: add `amount` to `who`'s betrayals, or with `whom` to what `who` thinks of
+    /// that civ.
+    ModifyReputation {
+        who: String,
+        whom: Option<String>,
+        amount: u8,
+    },
     /// Macro.txt: create `count` units (default 1) at the FIRST valid
     /// location of `locations`; later entries are fallbacks tried in order
     /// (`Randomize` picks one at random — not modelled).
@@ -141,12 +148,23 @@ pub fn text_block(raw: &str) -> (&str, bool) {
     }
 }
 
+/// Something CITYPRODUCTION or CITYDESTROYED may ask about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CityNews {
+    /// A city completed a unit (its type) or an improvement or wonder (minus its number).
+    Built { item: i32, builder: u8 },
+    /// A city is gone, by whatever means; its slot and its owner at the end.
+    Destroyed { slot: usize, owner: u8 },
+}
+
 /// Context for one trigger evaluation.
 #[derive(Debug, Clone, Default)]
 pub struct Ctx {
     pub unit: Option<String>,
     pub attacker: Option<String>,
     pub defender: Option<String>,
+    /// UNITKILLED: the civ whose turn it is, which `Defender Only` asks for.
+    pub mover: Option<String>,
     pub talker: Option<String>,
     pub listener: Option<String>,
     /// CITYTAKEN's `city=` (exact name match like every other name).
@@ -177,6 +195,15 @@ pub struct EventEngine {
     /// flag word. Refreshed by the world before each firing
     /// ([`crate::WorldState::fire_event`], the turn loop).
     pub civ_names: [String; 8],
+    /// Leader numbers by civ, which NEGOTIATION's masks count by; refreshed with the names.
+    pub(crate) leaders: [i16; 8],
+    /// CITYDESTROYED: the city slot each half of an event watches, looked up once, when the game
+    /// begins or is loaded (`0x575bfe`).
+    towns: Option<Vec<[usize; 2]>>,
+    /// The highest map number of the game, which `Map=` is cut to.
+    pub(crate) last_map: i32,
+    /// NEGOTIATION's clauses as the action Negotiator has changed them.
+    pub(crate) rulings: crate::negotiation::Rulings,
     /// The file has `@INITFLAG` (kept apart: `file` is moved out while
     /// events run).
     init_flags: bool,
@@ -268,6 +295,7 @@ impl EventEngine {
             && self.active.len() == self.file.events.len()
             && self.active.iter().all(|a| *a == [false; 2])
             && self.civ_names.iter().all(String::is_empty)
+            && self.rulings == Default::default()
             && self.pending.is_empty()
             && self.init_flags == self.file.init_flags
     }
@@ -277,6 +305,7 @@ impl EventEngine {
     pub(crate) fn take_over(&mut self, records: &[tot_kit::saved_events::SavedEvent]) {
         self.fired
             .extend((0..records.len()).filter(|&i| records[i].spent()));
+        self.rulings.take_over(records);
     }
 
     pub fn new(file: EventFile) -> Self {
@@ -290,6 +319,10 @@ impl EventEngine {
             continuous: 0,
             active: vec![[false; 2]; n],
             civ_names: Default::default(),
+            leaders: [0; 8],
+            towns: None,
+            last_map: 0,
+            rulings: Default::default(),
             init_flags,
             pending: Vec::new(),
         }
@@ -333,7 +366,8 @@ impl EventEngine {
                 // The original's evaluators walk every record, spent ones
                 // included: a spent RANDOMTURN half still draws its roll
                 // (0x4d2fa6) and the dispatcher then refuses it (0x4d3b04).
-                let matched = trigger_matches(t, ctx, roll, justonce);
+                let matched =
+                    options_met(t, ctx, self.last_map) && trigger_matches(t, ctx, roll, justonce);
                 if matched && !self.fired.contains(&i) {
                     self.activate(i, e, half, ctx, &mut effects);
                 }
@@ -363,6 +397,76 @@ impl EventEngine {
         }
         self.file = file;
         (out.prevented, effects)
+    }
+
+    /// The cities CITYDESTROYED events name: the first of that name. An event whose city does not exist
+    /// watches slot 0, as the original's empty record does.
+    pub(crate) fn find_towns(&mut self, cities: &[crate::City]) {
+        if self.towns.is_some() {
+            return;
+        }
+        let slot = |t: Option<&tot_kit::Command>| {
+            let name = t.and_then(|t| word_of(t.param("city"))).map(str::trim);
+            let bears =
+                |c: &crate::City| name.is_some_and(|n| c.name.trim().eq_ignore_ascii_case(n));
+            cities.iter().position(bears).unwrap_or(0)
+        };
+        let events = self.file.events.iter();
+        self.towns = Some(
+            events
+                .map(|e| [slot(Some(&e.trigger)), slot(e.and.as_ref())])
+                .collect(),
+        );
+    }
+
+    /// CITYPRODUCTION (`0x5747e0`) and CITYDESTROYED (`0x5749f5`), native by
+    /// `tools/event_cities_check.py`. The latter is a one-time event without saying so.
+    pub(crate) fn city_news(&mut self, news: CityNews, units: &[&str], turn: i32) -> Vec<Effect> {
+        let (keyword, owner, party) = match news {
+            CityNews::Built { builder, .. } => ("CITYPRODUCTION", builder, "builder"),
+            CityNews::Destroyed { owner, .. } => ("CITYDESTROYED", owner, "owner"),
+        };
+        let owner = self.civ_names.get(usize::from(owner)).cloned();
+        let file = std::mem::take(&mut self.file);
+        let mut effects = Vec::new();
+        for (i, e) in file.events.iter().enumerate() {
+            for (half, t) in std::iter::once(&e.trigger).chain(&e.and).enumerate() {
+                let meant = match news {
+                    _ if !t.keyword.eq_ignore_ascii_case(keyword) => false,
+                    CityNews::Destroyed { slot, .. } => self
+                        .towns
+                        .as_ref()
+                        .is_some_and(|towns| towns[i][half] == slot),
+                    CityNews::Built { item, .. } => {
+                        let number = t.param("improvement").and_then(|v| v.number());
+                        let unit = word_of(t.param("unit")).map(str::trim);
+                        let kind = unit.and_then(|n| {
+                            units.iter().position(|u| u.trim().eq_ignore_ascii_case(n))
+                        });
+                        number.map(|n| -n).or(kind.map(|k| k as i32)) == Some(item)
+                    }
+                };
+                if !meant || !matches(word_of(t.param(party)), ANY_CIV, owner.as_deref()) {
+                    continue;
+                }
+                if self.fired.contains(&i) {
+                    continue;
+                }
+                let ctx = Ctx {
+                    defender: owner.clone(),
+                    turn: Some(turn),
+                    ..Default::default()
+                };
+                if self.gate(i, e, half) {
+                    self.run_actions(i, e, &ctx, &mut effects, false);
+                    if matches!(news, CityNews::Destroyed { .. }) {
+                        self.fired.insert(i);
+                    }
+                }
+            }
+        }
+        self.file = file;
+        effects
     }
 
     /// The start of a game turn, in the original's order (civ2.bak call
@@ -808,6 +912,21 @@ impl EventEngine {
                         });
                     }
                 }
+                "MODIFYREPUTATION" => {
+                    let betray = a.param("betray").and_then(|v| v.number());
+                    let modifier = a.param("modifier").and_then(|v| v.number());
+                    let whom = word_of(a.param("whom")).map(|w| resolve_civ(w, ctx));
+                    let whom = whom.filter(|_| modifier.is_some());
+                    // The original's parser takes no number with a sign.
+                    let amount = if whom.is_some() { modifier } else { betray };
+                    if let (Some(w), Some(n @ 0..)) = (word_of(a.param("who")), amount) {
+                        effects.push(Effect::ModifyReputation {
+                            who: resolve_civ(w, ctx),
+                            whom,
+                            amount: n as u8,
+                        });
+                    }
+                }
                 "MAKEAGGRESSION" => {
                     if let (Some(w), Some(m)) = (word_of(a.param("who")), word_of(a.param("whom")))
                     {
@@ -819,6 +938,30 @@ impl EventEngine {
                 }
                 _ => {} // JUSTONCE, DELAY and unknown actions carry no effect
             }
+        }
+        // An event's record has room for one Negotiator (`0x4db016`): the last counts.
+        let last = e.actions.iter().rev().find(|a| a.keyword == "NEGOTIATOR");
+        if let Some(a) = last {
+            self.apply_negotiator(a, ctx);
+        }
+    }
+
+    /// Negotiator (`0x5759da`): forbid or allow a civ's talks, as talker or as listener.
+    fn apply_negotiator(&mut self, a: &tot_kit::Command, ctx: &Ctx) {
+        let Some(who) = word_of(a.param("who")).map(|w| resolve_civ(w, ctx)) else {
+            return;
+        };
+        let named = |own: &String| !own.is_empty() && own.trim().eq_ignore_ascii_case(who.trim());
+        let listener = match word_of(a.param("type")).map(str::trim) {
+            Some(w) if w.eq_ignore_ascii_case("talker") => false,
+            Some(w) if w.eq_ignore_ascii_case("listener") => true,
+            _ => return,
+        };
+        if let (Some(civ), Some(on)) = (
+            self.civ_names.iter().position(named),
+            state_on(a.param("state")),
+        ) {
+            self.rulings.negotiator(self.leaders[civ], listener, on);
         }
     }
 
@@ -908,6 +1051,19 @@ impl FlagTest {
     }
 }
 
+/// UNITKILLED's options (`0x4d3333`, `tools/event_options_check.py`). `Defender Only`: not when the
+/// unit died in its own turn. `Map=`: on that map only, a number beyond the last map meaning the
+/// last; battles here are on map 0. CITYTAKEN's `UnitType=Spy` needs nothing: the original tests
+/// it on the first event of the file alone, and no installed file has it there.
+fn options_met(t: &tot_kit::Command, ctx: &Ctx, last_map: i32) -> bool {
+    if !t.keyword.eq_ignore_ascii_case("UNITKILLED") {
+        return true;
+    }
+    let own_turn = ctx.mover.is_some() && ctx.mover == ctx.defender;
+    let map = t.param("map").and_then(|v| v.number()).unwrap_or(0);
+    !(own_turn && t.has_word("Defender Only")) && map.min(last_map) <= 0
+}
+
 /// Party and turn conditions of one trigger (half). `justonce`: the event
 /// carries JUSTONCE (TURN's turn-22/42 catch-up needs it).
 fn trigger_matches(
@@ -933,7 +1089,10 @@ fn trigger_matches(
             ANY_CIV,
             ctx.listener.as_deref(),
         )
-        || !matches(word_of(t.param("city")), ANY_CITY, ctx.city.as_deref())
+        // A TURN trigger has no city: the original's parser passes over the line
+        // (`tools/negotiator_check.py`; the Roman Civil Wars has two).
+        || (!t.keyword.eq_ignore_ascii_case("TURN")
+            && !matches(word_of(t.param("city")), ANY_CITY, ctx.city.as_deref()))
     {
         return false;
     }
@@ -1723,5 +1882,74 @@ mod tests {
         }
         assert_eq!(eng.fired_count(), 1);
         assert_eq!(asked, 3, "the spent event keeps drawing");
+    }
+
+    /// Every question of `tools/event_options_check.py` on map 0: which events run. Captures of a file
+    /// whose first event has `UnitType=Spy` are left out, the one place where the original heeds it.
+    #[test]
+    fn native_event_options_vectors() {
+        let civs = [
+            "Raiders",
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let cities = ["Reds Town", "Anybody", "Anyunit", "Old Harbour"];
+        let (mut kills, mut takes, mut own_turn, mut elsewhere) = (0, 0, 0, 0);
+        for line in include_str!("../../../docs/evidence/event-options-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split('\t').collect();
+            let text = f[0].trim_matches('"').replace("\\n", "\n");
+            // Only the probe writes an option behind the third name, where it does not count.
+            if text.contains("defender=Blues\nDefender Only") {
+                continue;
+            }
+            let file = tot_kit::parse_events(&text).unwrap();
+            let spy_first = file.events[0].trigger.param("unittype").is_some();
+            for question in f[2].split(' ') {
+                let q: Vec<&str> = question.split(':').collect();
+                let n: Vec<usize> = q[1].split(',').map(|v| v.parse().unwrap()).collect();
+                let kill = q[0] == "kill";
+                if n[4] != 0 || (!kill && spy_first) {
+                    elsewhere += 1;
+                    continue;
+                }
+                let name = |civ: usize| Some(civs[civ].to_string());
+                let mut ctx = Ctx {
+                    attacker: name(n[1]),
+                    defender: name(n[2]),
+                    ..Default::default()
+                };
+                let mut e = EventEngine::new(file.clone());
+                e.last_map = f[1].parse().unwrap();
+                let effects = if kill {
+                    (ctx.unit, ctx.mover) = (Some(format!("Unit {}", n[0])), name(n[3]));
+                    kills += 1;
+                    own_turn += usize::from(n[2] == n[3]);
+                    e.fire("UNITKILLED", &ctx)
+                } else {
+                    ctx.city = Some(cities[n[0]].into());
+                    takes += 1;
+                    e.fire("CITYTAKEN", &ctx)
+                };
+                let ran: Vec<String> = effects
+                    .iter()
+                    .map(|e| match e {
+                        Effect::ChangeMoney { amount, .. } => (amount - 1).to_string(),
+                        e => panic!("{e:?}"),
+                    })
+                    .collect();
+                let native = if q[2] == "-" { "" } else { q[2] };
+                assert_eq!(ran.join(","), native, "{question} in {line}");
+            }
+        }
+        assert!(kills > 1500 && takes > 1500, "{kills} {takes}");
+        assert!(own_turn > 500 && elsewhere > 100, "{own_turn} {elsewhere}");
     }
 }

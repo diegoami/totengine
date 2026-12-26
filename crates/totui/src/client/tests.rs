@@ -6171,6 +6171,10 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     let saved = c.checkpoint().unwrap();
     assert!(saved.starts_with("totengine-human 3\n"));
     assert!(saved.contains("\nsetup scenario "));
+    // An event of the first turn may have a text to show; its box is closed first.
+    while matches!(c.modal, Some(Modal::Notice { .. })) {
+        key(&mut c, "Enter");
+    }
     key(&mut c, "Ctrl+s");
     edit(&mut c, "rome");
     key(&mut c, "Enter");
@@ -11993,6 +11997,32 @@ fn many_pollution_notices_never_bury_the_player() {
     assert!(c.modal.is_none(), "told once");
 }
 
+/// A new scenario asks for the events of the turn it begins on; a save of one being played does
+/// not. Self-skips without `CIVTOT_HOME`.
+#[test]
+fn installed_new_scenarios_ask_for_their_opening_events() {
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let f = Fixture::new();
+    for (path, asks) in [
+        ("FallRome/ROMFALL.scn", true),
+        ("Scenario/FallRome/429dec.sav", false),
+    ] {
+        if !home.join(path).is_file() {
+            continue;
+        }
+        let mut c = Client::new(home.display().to_string(), f.0.join("opening-saves"));
+        c.pick_scenario(path).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+            panic!("preflight: {}", c.status);
+        };
+        c.start_scenario(&choice).unwrap();
+        let text = c.checkpoint().unwrap();
+        assert_eq!(text.contains(" opening-events"), asks, "{path}");
+    }
+}
+
 /// A game whose first unit goes round a railroad loop on its way to the returned tile
 /// (`engine::tests_support::rail_loop_save`), started the way a player opens a saved game.
 /// `standing`: the unit has the Go To already.
@@ -12120,6 +12150,7 @@ fn a_standing_long_go_to_asks_at_the_turns_start() {
     end_round(&mut c);
     assert_long_move_box(&c, unit, LONG_MOVE_OURS);
     assert!(c.checkpoint().unwrap().contains("ask-long-moves"));
+    assert!(c.checkpoint().unwrap().contains(" live-units\n"));
     key(&mut c, "Escape");
     assert!(c.modal.is_none(), "{}", c.status);
     end_round(&mut c);

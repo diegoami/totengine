@@ -70,7 +70,7 @@ pub struct Preflight {
 
 /// Triggers the engine fires today (turn loop, battles, captures; NOSCHISM where a computer civ
 /// that loses its capital would split in civil war).
-pub const FIRED_TRIGGERS: [&str; 9] = [
+pub const FIRED_TRIGGERS: [&str; 11] = [
     "TURN",
     "TURNINTERVAL",
     "RANDOMTURN",
@@ -80,9 +80,11 @@ pub const FIRED_TRIGGERS: [&str; 9] = [
     "RECEIVEDTECHNOLOGY",
     "SCENARIOLOADED",
     "NOSCHISM",
+    "CITYPRODUCTION",
+    "CITYDESTROYED",
 ];
 /// Actions and modifiers that change the game today.
-pub const APPLIED_ACTIONS: [&str; 15] = [
+pub const APPLIED_ACTIONS: [&str; 17] = [
     "ENDGAME",
     "CHANGEMONEY",
     "CREATEUNIT",
@@ -98,6 +100,8 @@ pub const APPLIED_ACTIONS: [&str; 15] = [
     "INCAPITAL",
     "COLLAPSE",
     "NOCOLLAPSE",
+    "NEGOTIATOR",
+    "MODIFYREPUTATION",
 ];
 
 pub mod phase;
@@ -263,6 +267,11 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
 const SCENARIO_FILE: u16 = 0x40;
 /// A scenario being played. The loader sets it for a scenario file too.
 const SCENARIO_GAME: u16 = 0x80;
+
+/// A file "Save as scenario" wrote: a new game begins from it.
+pub fn is_scenario_file(sav: &tot_kit::SaveFile) -> bool {
+    sav.research_settings.flags & SCENARIO_FILE != 0
+}
 
 /// The file is a save of a scenario being played, not a scenario file (#874).
 pub fn is_scenario_save(sav: &tot_kit::SaveFile) -> bool {

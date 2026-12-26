@@ -1,0 +1,49 @@
+{
+ "probe": "tools/scenario_opening_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "The round's events of the turn a scenario begins on (row 23), executed from the unpatched civ2.bak under Unicorn. Each context writes an event file, which the original's own parser 0x4d3e44 reads, and then comes to the round in one of two ways: begun the end of the scenario's own start 4189d4..4189e9, which sets the restart word 0x5d4fa0 resumed the loader's fragment 461d10..461d7b alone, as for a save of a game later a round after the first: the resume civ 0x5d1570 is cleared From there the original's code runs in one piece from 0x4744ed to the first civ of the round 0x4745de: the guard, the lapse of @AND 0x575d9a, the DELAY queue 0x575e21, the evaluators of TURN 0x4d2df7, TURNINTERVAL 0x4d2efa, RANDOMTURN 0x4d2fa6, RECEIVEDTECHNOLOGY 0x4d306f and CHECKFLAG 0x574c3e with the dispatcher and ChangeMoney behind them, and the search for the first civ. Then the fragment 474b62.. says whether that civ's turn-start step 0x4725c8 follows. Recorded: the routines entered, in order, the events that ran, the treasuries, the CRT seed and the first civ. Run unchanged but for what tools/event_words_check.py replaces for the parser. The vectors hold texts written by this file and numbers only.",
+ "contexts": 1200,
+ "seed": 2302,
+ "asked when a scenario begins, in this order": [
+  "lapse of @AND",
+  "DELAY",
+  "TURN",
+  "TURNINTERVAL",
+  "RANDOMTURN",
+  "RECEIVEDTECHNOLOGY",
+  "CHECKFLAG"
+ ],
+ "asked when a save is resumed": [],
+ "then": {
+  "begun": "the player's turn, with its turn-start step 0x4725c8",
+  "resumed": "the player's turn, straight to its orders"
+ },
+ "ways": {
+  "begun": {
+   "contexts": 733,
+   "contexts in which an event ran": 633,
+   "contexts that drew random numbers": 475
+  },
+  "later": {
+   "contexts": 238,
+   "contexts in which an event ran": 212,
+   "contexts that drew random numbers": 173
+  },
+  "resumed": {
+   "contexts": 229,
+   "contexts in which an event ran": 0,
+   "contexts that drew random numbers": 0
+  }
+ },
+ "static": [
+  "the turn number is not counted up between the load and this round: 0x4702fc, which does it, is called at a round's close",
+  "0x463fb9 asks SCENARIOLOADED inside the loader, before this round"
+ ],
+ "not_tested": [
+  "a running game",
+  "what stands between the first civ's choice 0x4745de and its turn-start step"
+ ],
+ "vectors_sha256": "680037a601b2aa8203e3e2b07f3496f3fb570068861069819a4917b6da6b9edc"
+}

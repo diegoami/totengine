@@ -33,7 +33,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | in progress (`claude/row10-13-person-goto-settlers`) |
 | 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | done (`73233aef`) |
 | 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | done (`6c18b4bc`) |
-| 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | in progress (`claude/row10-13-person-goto-settlers`): a person's Go To; the computer units' half is done with row 7 |
+| 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | done |
 | 14 | **The box "Continue moving unit?"** in both clients (`fragments/V.md`) | the person is asked, as in the original, instead of our automatic answer | done (`65bf298a`) |
 | 15 | **#610**: Show Map Grid, Show Hidden Terrain, zoom presets, Find City | rows of the coverage matrix done in both clients; what needs a capture of the original is named and left | done (`65bf298a`) |
 | 16 | **#863**: the first civ to learn Philosophy gets a free advance | the issue's text, probed natively | done (`bf5e8288`) |
@@ -43,11 +43,11 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 20 | **#865**: a treasury above 30,000 is cut at the start of a turn | the issue's text, probed natively | done (`47d2ba59`) |
 | 21 | **Treaties and talks of computer civs**: `0x5294bb..0x529fb8`, `0x5263ac`, `0x526aca` (about 2,270 instructions, static) | treaties age, and computer civs make peace, alliances and war among themselves by the original's rules, in games of the policy | done (`5778a8be`) |
 | 22 | **What a civ starts a game with**: in `Original/Ca_Auto2.SAV` most computer civs know an advance at turn 1, ours none | the original's rule for starting advances (and units, gold) by difficulty and seat, probed natively, in new games | done (`bf5e8288`) |
-| 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | in progress (`claude/row23-scenario-events`): #870 and #873 done, the rest open |
+| 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | in progress (`claude/row23-scenario-events`): BESTOWIMPROVEMENT and ENABLETECHNOLOGY, then the bribe (#883) are left |
 | 24 | **#878**: Constantine's own pictures show a purple background | the issue's text, both clients | done |
 | 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | done |
 | 26 | **#888 (Lab)**: a scenario's protagonist and its four objective thresholds, read from its parameters and carried to the world | the issue's text; answered there | done |
-| 27 | **#890 (Lab)**: the deadline is scored after the turn counter and before the new turn's events | the issue's text; the lab fills the hook | in progress (`claude/row23-scenario-events`) |
+| 27 | **#890 (Lab)**: the deadline is scored after the turn counter and before the new turn's events | the issue's text; the lab fills the hook | done |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |
@@ -141,6 +141,11 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: row 7 done, and row 23 as far as #870, #873, `InCapital` and the inventory. **Row 7**: the 21-run limit is the original's own way out of free railroad steps and refusals; of 7,136 visits cut off now, 7,087 equal the original's run by run and 49 differ by the noticed byte alone; 16 faults of ours repaired, four of them for everybody.
   **Row 23**: CREATEUNIT passes over closed terrain; NEGOTIATION forbids talks. The eight games were replayed on the merge and equal the row's own to the last figure. Gate: see STATUS.md.
+
+- 2026-12-26: row 23, third part: Negotiator lifts and renews bans on talks; `Defender Only` and `Map=` are heeded; a new scenario runs the events of its opening turn when its session asks (`opening-events`), as both clients do. The check of the production witness keeps its sessions on the heap. Gate at `7339506b`: 1,234 Rust and 200 desktop tests, 0 failed.
+
+- 2026-12-26: rows 13 and 27 done, row 23 further. **Row 13**: a person's Go To goes round the units that stand there now (1,000 walks equal the original's), when the game asks (`live-units`), as both clients do; #803 closed. **Row 27** (#890): the board of a scenario's deadline is kept before that turn's events, for the lab to score.
+  **Row 23**: CITYPRODUCTION, CITYDESTROYED, ModifyReputation. Gate at `49bf843a`: 1,244 Rust and 201 desktop tests, 0 failed.
 
 ## The prompt
 

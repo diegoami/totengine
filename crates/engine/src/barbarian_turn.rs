@@ -106,17 +106,8 @@ impl WorldState {
     /// The step finder's way to `to`, asked of a copy whose unit bits tell the truth: ordinary
     /// moves do not keep them, and correcting them for good would change every fingerprint.
     fn barbarian_way(&self, rules: &Rules, unit: usize, to: (u16, u16)) -> i8 {
-        const UNITS_HERE: u8 = 1;
         let mut w = self.clone();
-        for bits in &mut w.map.improvements {
-            *bits &= !UNITS_HERE;
-        }
-        for u in self.units.iter().filter(|u| u.id != 0) {
-            if let Some(tile) = self.map.stored_index(u.x, u.y) {
-                w.map.improvements[tile] |= UNITS_HERE;
-                w.map.owner[tile] = w.map.owner[tile] & 0xF0 | u.owner;
-            }
-        }
+        w.show_live_units();
         w.units[unit].goto = Some(to);
         let request = StepRequest {
             civ: Some(BARBARIANS),
@@ -362,6 +353,12 @@ impl Game {
 
     /// One visit of their turn, logged as a line that replays it.
     pub(crate) fn barbarian_visit(&mut self) -> Visit {
+        let visit = self.visit_barbarian();
+        self.settle_city_news();
+        visit
+    }
+
+    fn visit_barbarian(&mut self) -> Visit {
         if self.world.barbarians.waiting.is_some() {
             return Visit::Asks;
         }

@@ -1,0 +1,83 @@
+{
+ "probe": "tools/scenario_deadline_order_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "declaration": "A scenario's deadline against the events of the same turn (#890), executed from the unpatched civ2.bak under Unicorn. The original's main loop runs in one piece from its head 0x4743b8 to the first civ of the round 0x4745de, with an event file that its own parser 0x4d3e44 has read: 0x4702fc the round close, which counts the turn up at its end replaced: the counter alone 0x473e70 the date test whole; its names and boxes replaced, the box recorded 0x4740f9 score, rating and Hall of Fame replaced; what the board is at this moment is recorded 0x474516 the seven routines of the round's events whole, with the dispatcher, ChangeMoney and EndGame 0x575570 Each context has a turn limit on, before or after the turn that comes, or none, and events that pay on that turn, by TURN or RANDOMTURN, some with ENDGAME. The vectors hold texts written by this file and numbers only.",
+ "contexts": 1004,
+ "seed": 890,
+ "named_cases": {
+  "TURN on the turn of the deadline": {
+   "order": [
+    "counter",
+    "date test",
+    "box end",
+    "score",
+    "events"
+   ],
+   "gold of the Reds when scored": 1000,
+   "and after the events": 1100,
+   "reason when scored": 5,
+   "and after": 5
+  },
+  "RANDOMTURN on the turn of the deadline": {
+   "order": [
+    "counter",
+    "date test",
+    "box end",
+    "score",
+    "events"
+   ],
+   "gold of the Reds when scored": 1000,
+   "and after the events": 1100,
+   "reason when scored": 5,
+   "and after": 5
+  },
+  "ENDGAME on the turn of the deadline": {
+   "order": [
+    "counter",
+    "date test",
+    "box end",
+    "score",
+    "events"
+   ],
+   "gold of the Reds when scored": 1000,
+   "and after the events": 1100,
+   "reason when scored": 5,
+   "and after": 6
+  },
+  "the same without a limit": {
+   "order": [
+    "counter",
+    "date test",
+    "events"
+   ],
+   "gold of the Reds when scored": null,
+   "and after the events": 1100,
+   "reason when scored": null,
+   "and after": 6
+  }
+ },
+ "tally": {
+  "deadline": 539,
+  "deadline, then ENDGAME of the same turn": 175,
+  "deadline, then events of the same turn": 479,
+  "no deadline": 465,
+  "no deadline, then ENDGAME of the same turn": 171,
+  "no deadline, then events of the same turn": 417
+ },
+ "reasons": {
+  "5": "a deadline",
+  "6": "ENDGAME"
+ },
+ "static": [
+  "the counter is the last step of the round close 0x4702fc, which this probe replaces by it",
+  "the score 0x4740f9 is asked again for the reason an ENDGAME leaves behind, later in the round (0x474d41, 0x474e21)"
+ ],
+ "not_tested": [
+  "a running game",
+  "the score itself",
+  "network games"
+ ],
+ "vectors_sha256": "b532a375b197183f96b02bde87a71da98bed84e9679eeb085d21de848e74031d"
+}

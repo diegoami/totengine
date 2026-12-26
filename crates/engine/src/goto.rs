@@ -38,6 +38,18 @@
 //! the map on a walk's first need ([`crate::region::RegionCache::lazy`], engine
 //! policy), not read from the file.
 //!
+//! # The units the search goes round (#803)
+//!
+//! The search takes a tile for another civ's by its unit bit and owner nibble
+//! (`0x57054f`). In the original both are right after every ordinary step, so a
+//! person's Go To goes round the units that stand there now, seen by the person
+//! or not (`tools/goto_units_check.py`: 1,000 walks among units that had moved).
+//! The engine's ordinary moves do not write the bit. In a game that has asked
+//! for it ([`crate::human::Command::LiveUnits`]) each question of a person's Go
+//! To and go-home is put with the live units on the map
+//! ([`WorldState::with_live_units`]); a game recorded before keeps the stale
+//! bits, so it replays as it went.
+//!
 //! # When steps are free (#818)
 //!
 //! A railroad step costs nothing, so movement does not end a walk over
@@ -162,6 +174,13 @@ enum WalkEnd {
     Asked,
 }
 
+#[cfg(test)]
+impl LongMoves {
+    pub(crate) fn see_live_units(&mut self, civ: u8, on: bool) {
+        self.live_units = u8::from(on) << civ;
+    }
+}
+
 /// What a walk remembers from step to step, and over the box.
 #[derive(Clone, Debug)]
 struct Walk {
@@ -186,12 +205,13 @@ impl Walk {
     }
 }
 
-/// The civs whose person is asked "Continue moving unit?", and the walk that waits
-/// for the answer. Interaction state like [`WorldState::turn_begun`]: not part of the
+/// The civs whose person is asked "Continue moving unit?", the walk that waits
+/// for the answer, and the civs whose person's Go To asks the live units. Interaction state like [`WorldState::turn_begun`]: not part of the
 /// world's checksum, and a checkpoint rebuilds it by replaying its commands.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct LongMoves {
     asked: u8,
+    live_units: u8,
     waiting: Option<Box<Waiting>>,
 }
 
@@ -254,7 +274,10 @@ impl WorldState {
             flag_8000: false,
         };
         let (x, y) = (u.x, u.y);
-        let answer = self.step_finder_regions(rules, cache, regions, unit, &req);
+        let owner = u.owner;
+        let answer = self.with_live_units(owner, |w| {
+            w.step_finder_regions(rules, cache, regions, unit, &req)
+        });
         if answer.direction < 0 {
             let u = &mut self.units[unit];
             u.orders = step_orders(u.orders, StepOutcome::NoRoute);
@@ -359,6 +382,39 @@ impl WorldState {
             }));
         }
         end == WalkEnd::Refused
+    }
+
+    /// Whether a Go To of the person of `civ` asks the live units.
+    pub(crate) fn asks_live_units(&self, civ: u8) -> bool {
+        civ < 8 && self.long_moves.live_units & self.human_mask & (1 << civ) != 0
+    }
+
+    /// `ask` with every tile's unit bit and owner as the live units have them, when the person of
+    /// `civ` plays so; the stored ones are put back. Writing them for good would change every
+    /// fingerprint.
+    pub(crate) fn with_live_units<T>(&mut self, civ: u8, ask: impl FnOnce(&Self) -> T) -> T {
+        if !self.asks_live_units(civ) {
+            return ask(self);
+        }
+        let kept = (self.map.improvements.clone(), self.map.owner.clone());
+        self.show_live_units();
+        let answer = ask(self);
+        (self.map.improvements, self.map.owner) = kept;
+        answer
+    }
+
+    /// Make every tile's unit bit and owner those of the live units.
+    pub(crate) fn show_live_units(&mut self) {
+        const UNITS_HERE: u8 = 1;
+        for bits in &mut self.map.improvements {
+            *bits &= !UNITS_HERE;
+        }
+        for u in self.units.iter().filter(|u| u.id != 0) {
+            if let Some(tile) = self.map.stored_index(u.x, u.y) {
+                self.map.improvements[tile] |= UNITS_HERE;
+                self.map.owner[tile] = self.map.owner[tile] & 0xF0 | u.owner;
+            }
+        }
     }
 
     /// Whether the person of `civ` is asked "Continue moving unit?".
@@ -542,6 +598,20 @@ impl crate::player::Game {
         }
         self.world.long_moves.asked |= 1 << civ;
         self.log_line(&format!("Q {} {civ} ask-long-moves", self.world.turn));
+        Ok(())
+    }
+
+    /// From here on the Go To of the person of `civ` goes round the units that stand on the map now.
+    /// The log gets a line, so that a game without one replays with the stored unit bits.
+    pub(crate) fn ask_live_units(&mut self, civ: u8) -> Result<(), &'static str> {
+        if !self.begin_turn(civ) {
+            return Err("no turn to play");
+        }
+        if self.world.asks_live_units(civ) {
+            return Err("already asked");
+        }
+        self.world.long_moves.live_units |= 1 << civ;
+        self.log_line(&format!("Q {} {civ} live-units", self.world.turn));
         Ok(())
     }
 
@@ -1191,6 +1261,108 @@ pub(crate) mod tests {
         }
         // Both kinds of walk the box ends: in circles, and long without ever coming back.
         assert_eq!((walks, asked, asked_in_circles), (324, 57, 25));
+    }
+
+    /// #803: whole walks of the original's own turn among units of four civs that made ordinary steps
+    /// first, step for step. The stored unit bits are those from before the steps, as in a game of ours.
+    #[test]
+    fn native_go_to_sees_the_live_units() {
+        // Civ 2 at war with the person's civ 1, civ 3 at peace, civ 4 allied; all at war with each other.
+        let words = [(2, 0x2001), (3, 0x2005), (4, 0x2009)];
+        let (mut map, mut walks, mut stale_differs) = ("", 0, 0);
+        let mut digest = 0xcbf2_9ce4_8422_2325_u64;
+        for line in include_str!("../../../docs/evidence/goto-units-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f[0] == "map" {
+                map = f[1];
+                continue;
+            }
+            let moves: u32 = f[2].parse().unwrap();
+            let rules = walker(moves);
+            let mut w = lettered(map);
+            w.human_mask = 1 << 1;
+            w.diplomacy = [[0x2001; 8]; 8];
+            for (other, word) in words {
+                (w.diplomacy[1][other], w.diplomacy[other][1]) = (word, word);
+            }
+            if f[3] == "1" {
+                w.map.visible.iter_mut().for_each(|v| *v &= !(1 << 1));
+            }
+            w.combat_rng = crate::combat::CrtRand::new(f[4].parse().unwrap());
+            let first = w.units[0].clone();
+            w.units.clear();
+            for (i, at) in f[0].split('+').enumerate() {
+                let n: Vec<u16> = at.split(',').map(|n| n.parse().unwrap()).collect();
+                let mut u = first.clone();
+                (u.id, u.type_id, u.x, u.y) = (i as u32 + 1, 20, n[0], n[1]);
+                (u.owner, u.moves_left) = (n[2] as u8, 3 * moves);
+                u.orders = crate::unit_orders::FORTIFIED;
+                w.units.push(u);
+            }
+            w.show_live_units();
+            for step in f[5].split('+').filter(|s| *s != "-") {
+                let (i, d) = pair(step);
+                let (u, (dx, dy)) = (&w.units[usize::from(i)], NEIGHBOURS[usize::from(d)]);
+                let (x, y) = w.offset_tile(u.x, u.y, dx, dy).unwrap();
+                w.step_unit(&rules, usize::from(i), x, y);
+                w.units[usize::from(i)].orders = crate::unit_orders::FORTIFIED;
+            }
+            let places: Vec<String> = w.units.iter().map(|u| format!("{},{}", u.x, u.y)).collect();
+            assert_eq!(places.join("+"), f[6], "after the steps: {line}");
+            // The original's spent byte counts past the allowance.
+            let native: Vec<String> = f[7]
+                .split('+')
+                .map(|turn| {
+                    let mut t: Vec<String> = turn.split(',').map(String::from).collect();
+                    t[3] = t[3].parse::<u32>().unwrap().min(3 * moves).to_string();
+                    t.join(",")
+                })
+                .collect();
+            let native = native.join("+");
+            let walk_turns = |w: &mut WorldState| -> String {
+                let mut turns = Vec::new();
+                for _ in f[7].split('+') {
+                    (w.units[0].orders, w.units[0].goto) = (GOTO, Some(pair(f[1])));
+                    w.units[0].moves_left = 3 * moves;
+                    let mut steps = String::new();
+                    let mut walk = Walk::from((w.units[0].x, w.units[0].y));
+                    w.walk_goto(&rules, 0, &mut walk, &mut |step| {
+                        assert!(!step.asks, "{line}");
+                        steps += &step.direction.to_string();
+                        Answer::Yes
+                    });
+                    let u = &w.units[0];
+                    let steps = if steps.is_empty() { "-" } else { &steps };
+                    let spent = 3 * moves - u.moves_left;
+                    turns.push(format!("{steps},{},{},{spent},{:x}", u.x, u.y, u.orders));
+                }
+                turns.join("+")
+            };
+            let mut old = w.clone();
+            w.long_moves.live_units = 1 << 1;
+            let bits = (w.map.improvements.clone(), w.map.owner.clone());
+            assert_eq!(walk_turns(&mut w), native, "{line}");
+            assert_eq!(w.combat_rng.state().to_string(), f[8], "{line}");
+            // What the map stores is as an unasked game has it, but for the owner of an entered tile.
+            assert_eq!(w.map.improvements, bits.0, "{line}");
+            let changed = (0..bits.1.len()).filter(|&i| w.map.owner[i] != bits.1[i]);
+            assert!(changed.into_iter().all(|i| w.map.owner[i] == 1), "{line}");
+            walks += 1;
+            if walks % 4 == 0 {
+                // A game that has not asked: the search reads the bits from before the steps.
+                let turns = walk_turns(&mut old);
+                stale_differs += usize::from(turns != native);
+                for byte in turns.bytes() {
+                    digest = (digest ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+                }
+            }
+        }
+        assert_eq!((walks, stale_differs), (1000, 34));
+        // Taken from the code before there was `Command::LiveUnits`: such a game walks as it did.
+        assert_eq!(digest, 5_763_134_206_368_566_765);
     }
 
     /// The same walks with the person asked: each stops at the box with its orders kept, and with the

@@ -3,11 +3,143 @@
 //! (`0x42c848..0x42c91e`), ported as pure functions. `tools/victory_check.py` runs the original
 //! routines on synthetic worlds; the tests replay its vectors. The spaceship terms are zero.
 
-use tot_kit::Rules;
+use tot_kit::{Rules, ScenarioObjectives};
 
 use crate::events::EventGameOver;
 use crate::player::Game;
 use crate::WorldState;
+
+/// Which installed game's rules to use for the scenario objective tally.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ObjectiveCountRule {
+    /// The unpatched Test of Time executable counts standard objectives.
+    Original,
+    /// ToTPP with MajorObjective enabled gives three points to a major objective
+    /// unless its city also has the standard objective flag.
+    TotppMajorObjectives,
+}
+
+/// The scenario's score verdict from the viewpoint of one civilization.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ObjectiveVerdict {
+    DecisiveVictory,
+    MarginalVictory,
+    Stalemate,
+    MarginalDefeat,
+    DecisiveDefeat,
+}
+
+impl ObjectiveVerdict {
+    fn opposite(self) -> Self {
+        match self {
+            Self::DecisiveVictory => Self::DecisiveDefeat,
+            Self::MarginalVictory => Self::MarginalDefeat,
+            Self::Stalemate => Self::Stalemate,
+            Self::MarginalDefeat => Self::MarginalVictory,
+            Self::DecisiveDefeat => Self::DecisiveVictory,
+        }
+    }
+}
+
+/// Objective score for the current board. This score can be inspected
+/// while play is in progress or recorded when adjudication actually occurs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ObjectiveScore {
+    pub turn: i16,
+    pub seat: u8,
+    pub rule: ObjectiveCountRule,
+    pub thresholds: ScenarioObjectives,
+    pub own: i32,
+    /// The protagonist's tally, or the seat's tally without a protagonist.
+    pub deciding: i32,
+    pub total: i32,
+    pub verdict: ObjectiveVerdict,
+}
+
+fn objective_verdict(
+    thresholds: ScenarioObjectives,
+    seat: u8,
+    tallies: &[i32; 8],
+) -> (i32, ObjectiveVerdict) {
+    let protagonist = thresholds.protagonist();
+    let deciding_civ = protagonist.unwrap_or(i16::from(seat));
+    // The original's lookup finds no objectives for an out-of-range protagonist.
+    let deciding = usize::try_from(deciding_civ)
+        .ok()
+        .and_then(|civ| tallies.get(civ))
+        .copied()
+        .unwrap_or(0);
+    let verdict = if deciding >= i32::from(thresholds.decisive_victory) {
+        ObjectiveVerdict::DecisiveVictory
+    } else if deciding >= i32::from(thresholds.marginal_victory) {
+        ObjectiveVerdict::MarginalVictory
+    } else if deciding <= i32::from(thresholds.decisive_defeat) {
+        ObjectiveVerdict::DecisiveDefeat
+    } else if deciding <= i32::from(thresholds.marginal_defeat) {
+        ObjectiveVerdict::MarginalDefeat
+    } else {
+        ObjectiveVerdict::Stalemate
+    };
+    if protagonist.is_some() && deciding_civ != i16::from(seat) {
+        (deciding, verdict.opposite())
+    } else {
+        (deciding, verdict)
+    }
+}
+
+/// Scenario score path of `0x486a80` with an explicit objective counting rule.
+/// The engine keeps surface cities only. Return no score when the city table
+/// has other maps, the objective settings are missing, or the scenario uses
+/// ordinary scoring.
+pub fn objective_score(
+    world: &WorldState,
+    seat: u8,
+    rule: ObjectiveCountRule,
+) -> Option<ObjectiveScore> {
+    let options = world.ai_state.scenario_flags?;
+    let thresholds = world.scenario_objectives?;
+    if seat >= 8 || world.research_settings.flags & 0x80 == 0 || options & 2 == 0 {
+        return None;
+    }
+    if world.cities.iter().any(|city| city.map_id != 0) {
+        return None;
+    }
+    let mut tallies = [0; 8];
+    for (slot, city) in world.cities.iter().enumerate() {
+        let Some(tally) = tallies.get_mut(usize::from(city.owner)) else {
+            continue;
+        };
+        if city.city_id == 0 {
+            continue;
+        }
+        *tally += if city.flags & 0x0400_0000 != 0 {
+            1
+        } else if rule == ObjectiveCountRule::TotppMajorObjectives && city.flags & 0x1000_0000 != 0
+        {
+            3
+        } else {
+            0
+        };
+        if options & 4 != 0 {
+            *tally += world
+                .wonders
+                .iter()
+                .filter(|&&wonder| usize::try_from(wonder) == Ok(slot))
+                .count() as i32;
+        }
+    }
+    let (deciding, verdict) = objective_verdict(thresholds, seat, &tallies);
+    Some(ObjectiveScore {
+        turn: world.turn,
+        seat,
+        rule,
+        thresholds,
+        own: tallies[usize::from(seat)],
+        deciding,
+        total: tallies.iter().sum(),
+        verdict,
+    })
+}
 
 /// The score weights, the signed bytes `0x5f5ece..0x5f5ed5` (`@COSMIC` rows 22..29). The third
 /// is the spaceship's and is not used here.
@@ -716,6 +848,108 @@ mod tests {
         } else {
             s.split('+').map(nums).collect()
         }
+    }
+
+    #[test]
+    fn scenario_objective_verdicts_match_native_vectors() {
+        use ObjectiveVerdict::*;
+
+        let vectors = include_str!("../../../docs/evidence/scenario-objectives-vectors.txt");
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 0);
+        let city = world.cities[0].clone();
+        world.wonders = [-1; 28];
+        let mut seen = 0;
+        for line in vectors.lines().filter(|line| !line.starts_with('#')) {
+            let (_, native) = line.split_once(" -> ").unwrap();
+            let fields: Vec<_> = native.split_whitespace().collect();
+            let words: Vec<i16> = nums(fields[1]);
+            let tallies: Vec<i32> = nums(fields[2]);
+            let expected: Vec<usize> = if fields[3] == "-" {
+                Vec::new()
+            } else {
+                nums(fields[3])
+            };
+            world.research_settings.flags = num(fields[0]);
+            world.ai_state.scenario_flags = Some(words[0] as u16);
+            world.scenario_objectives = Some(ScenarioObjectives {
+                protagonist_word: words[1],
+                decisive_victory: words[2],
+                marginal_victory: words[3],
+                marginal_defeat: words[4],
+                decisive_defeat: words[5],
+            });
+            world.cities.clear();
+            for (civ, &count) in tallies.iter().enumerate() {
+                for _ in 0..count {
+                    let mut c = city.clone();
+                    c.city_id = 1;
+                    c.owner = civ as u16;
+                    c.flags = 0x0400_0000;
+                    world.cities.push(c);
+                }
+            }
+            let verdicts = [
+                DecisiveVictory,
+                MarginalVictory,
+                Stalemate,
+                MarginalDefeat,
+                DecisiveDefeat,
+            ];
+            for civ in 0..8 {
+                let report = objective_score(&world, civ, ObjectiveCountRule::Original);
+                assert_eq!(
+                    report.map(|score| score.verdict),
+                    expected.get(usize::from(civ)).map(|&i| verdicts[i]),
+                    "seat {civ}, {line}"
+                );
+            }
+            seen += 1;
+        }
+        assert_eq!(seen, 1500);
+    }
+
+    #[test]
+    fn scenario_objective_tally_counts_live_cities_and_enabled_wonders() {
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 0);
+        let city = world.cities[0].clone();
+        world.cities = vec![city; 4];
+        for (slot, flags) in [0x0400_0000, 0x1000_0000, 0x0400_0000, 0x0400_0000]
+            .into_iter()
+            .enumerate()
+        {
+            let city = &mut world.cities[slot];
+            city.owner = 1;
+            city.city_id = slot as u32 + 1;
+            city.flags = flags;
+        }
+        world.cities[2].city_id = 0;
+        world.cities[3].owner = 2;
+        world.wonders = [-1; 28];
+        world.wonders[..3].copy_from_slice(&[1, 1, 2]);
+        world.research_settings.flags = 0x80;
+        world.ai_state.scenario_flags = Some(6);
+        world.scenario_objectives = Some(ScenarioObjectives {
+            protagonist_word: 1,
+            decisive_victory: 7,
+            marginal_victory: 6,
+            marginal_defeat: 2,
+            decisive_defeat: 1,
+        });
+        let original = objective_score(&world, 1, ObjectiveCountRule::Original).unwrap();
+        assert_eq!((original.own, original.deciding, original.total), (3, 3, 4));
+        assert_eq!(original.verdict, ObjectiveVerdict::Stalemate);
+        let patched = objective_score(&world, 2, ObjectiveCountRule::TotppMajorObjectives).unwrap();
+        assert_eq!((patched.own, patched.deciding, patched.total), (1, 6, 7));
+        assert_eq!(patched.verdict, ObjectiveVerdict::MarginalDefeat);
+
+        world.ai_state.scenario_flags = Some(2);
+        let patched = objective_score(&world, 1, ObjectiveCountRule::TotppMajorObjectives).unwrap();
+        assert_eq!((patched.own, patched.deciding, patched.total), (4, 4, 5));
+        world.cities[1].flags |= 0x0400_0000;
+        let patched = objective_score(&world, 1, ObjectiveCountRule::TotppMajorObjectives).unwrap();
+        assert_eq!((patched.own, patched.deciding, patched.total), (2, 2, 3));
+        world.cities[0].map_id = 1;
+        assert!(objective_score(&world, 1, ObjectiveCountRule::Original).is_none());
     }
 
     #[test]

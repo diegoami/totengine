@@ -1,0 +1,27 @@
+[
+ [
+  "betray-is-set",
+  "*value = value.wrapping_add(*amount);",
+  "*value = *amount;"
+ ],
+ [
+  "no-wrap",
+  "*value = value.wrapping_add(*amount);",
+  "*value = value.saturating_add(*amount);"
+ ],
+ [
+  "the-other-way-round",
+  "attitudes[usize::from(a)][usize::from(b)]",
+  "attitudes[usize::from(b)][usize::from(a)]"
+ ],
+ [
+  "the-dead-count",
+  "civ_by_name(who).filter(|&c| self.civ_alive(c))",
+  "civ_by_name(who)"
+ ],
+ [
+  "whom-may-be-dead",
+  "civ_by_name(whom).filter(|&c| self.civ_alive(c))",
+  "civ_by_name(whom)"
+ ]
+]

@@ -200,6 +200,10 @@ pub enum Command {
     Wait {
         unit: Entity,
     },
+    /// Run the events of the turn a scenario begins on, as the original does before the player's
+    /// first turn. Of use once, before anything is played
+    /// ([`HumanSession::may_run_opening_events`]). A game without it plays as before.
+    OpeningEvents,
     /// From the next round on the barbarians move, attack and take cities as in the original
     /// ([`crate::barbarian_unit`]). A game without it plays as it did before they could.
     WakeBarbarians,
@@ -247,6 +251,10 @@ pub enum Command {
     /// ([`crate::goto`]). A client that can show the box sends it once a game; without it,
     /// as in every older checkpoint and for headless callers, the engine answers by itself.
     AskLongMoves,
+    /// From here on this person's Go To, and Set Home City outside a city, go round the units
+    /// that stand on the map now, as in the original (#803). Without it, as in every older
+    /// checkpoint, the route search reads the stored unit bits, which ordinary moves leave stale.
+    LiveUnits,
     /// The answer to that box for the unit that waits ([`HumanSession::long_move_question`]).
     LongMove {
         unit: Entity,
@@ -510,7 +518,8 @@ pub struct HumanSession {
     // checkpoint's original recipe from the initializer.
     knowledge_recipe: ScenarioKnowledgeRecipe,
     saved_initial: Option<SavedInitialView>,
-    saved_move_state: Option<tot_kit::SaveFile>,
+    /// On the heap: a session is copied by value in many places.
+    saved_move_state: Option<Box<tot_kit::SaveFile>>,
     staged_round: Option<StagedRound>,
     /// On the heap: sessions are handed about by value, and debug builds keep each copy on the stack.
     game: Box<Game>,
@@ -605,6 +614,10 @@ impl HumanSession {
     /// Whether this person is asked "Continue moving unit?" ([`Command::AskLongMoves`]).
     pub fn asks_long_moves(&self) -> bool {
         self.game.world.asks_long_moves(self.human)
+    }
+    /// Whether this person's Go To goes round the live units ([`Command::LiveUnits`]).
+    pub fn asks_live_units(&self) -> bool {
+        self.game.world.asks_live_units(self.human)
     }
     /// The unit whose Go To waits for the answer to "Continue moving unit?", once no other
     /// decision is open. Until [`Command::LongMove`] answers it, other orders are refused.
@@ -1616,7 +1629,7 @@ impl HumanSession {
                 | ScenarioKnowledgeRecipe::SavedRemoteNavalStackV1
                 | ScenarioKnowledgeRecipe::SavedNavalAllocationV1
         ) {
-            session.saved_move_state = Some(saved.clone());
+            session.saved_move_state = Some(Box::new(saved.clone()));
         }
         session.initializer = Some(ScenarioInitializer::capture(
             &session,
@@ -1858,6 +1871,23 @@ impl HumanSession {
     /// The `Cities` sheet row of each civ's cities, in a game with tribes.
     pub fn city_rows(&self) -> [Option<u8>; 8] {
         std::array::from_fn(|civ| self.game.world.city_row(civ as u8))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn game_mut(&mut self) -> &mut crate::player::Game {
+        &mut self.game
+    }
+
+    /// The scenario's deadline, once the turn counter has reached it: the board as it stood then,
+    /// before that turn's events (#890).
+    pub fn deadline(&self) -> Option<&crate::deadline::Deadline> {
+        self.game.deadline.as_ref()
+    }
+
+    /// Whether [`Command::OpeningEvents`] is of use now: a scenario with events has begun from its
+    /// file and nothing has been played.
+    pub fn may_run_opening_events(&self) -> bool {
+        self.staged_round.is_none() && self.journal.is_empty() && self.game.may_run_opening_events()
     }
 
     /// Whether the barbarians have their turn in this game ([`Command::WakeBarbarians`]).
@@ -2781,10 +2811,12 @@ impl HumanSession {
             request.command,
             Command::Retire
                 | Command::KeepPlaying
+                | Command::OpeningEvents
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
                 | Command::AnswerEmissary { .. }
                 | Command::AskLongMoves
+                | Command::LiveUnits
                 | Command::LongMove { .. }
         ) {
             return self.submit_apart(request);
@@ -3251,12 +3283,30 @@ impl HumanSession {
         if self.receipts.len() >= 100_000 {
             return Err("session request limit reached");
         }
-        if request.command != Command::KeepPlaying && self.phase() != Phase::Human {
+        // The opening events come before anybody's first turn, an earlier civ's included.
+        if !matches!(
+            request.command,
+            Command::KeepPlaying | Command::OpeningEvents
+        ) && self.phase() != Phase::Human
+        {
             return Err("not awaiting human input");
         }
         match request.command {
             Command::Retire => self.game.retire(self.human)?,
             Command::AskLongMoves => self.game.ask_long_moves(self.human)?,
+            Command::OpeningEvents => {
+                if !self.may_run_opening_events() {
+                    return Err("this game has no opening events to run");
+                }
+                self.game.run_opening_events(self.human)?;
+                self.saved_initial = None;
+                self.saved_move_state = None;
+                // The events may have given an advance; the choice is put anew.
+                if matches!(self.decision, Some(Decision::Research { .. })) {
+                    self.decision = None;
+                }
+            }
+            Command::LiveUnits => self.game.ask_live_units(self.human)?,
             Command::WakeBarbarians => {
                 if self.staged_round.is_some() {
                     return Err("a staged round has no turn for the barbarians");
@@ -3508,7 +3558,7 @@ impl HumanSession {
         });
         if kept_view {
             if let Some(saved) = observed_arrival {
-                self.saved_move_state = Some(saved);
+                self.saved_move_state = Some(Box::new(saved));
             }
             // The native annual update clears the spent and attempt
             // bytes of every live unit at the two witnessed boundaries.
@@ -3541,7 +3591,9 @@ impl HumanSession {
                 if let Some(record) = self
                     .saved_move_state
                     .as_mut()
-                    .and_then(crate::scenario::opponent_stack::turn51_eastward_record_mut)
+                    .and_then(|saved| {
+                        crate::scenario::opponent_stack::turn51_eastward_record_mut(saved)
+                    })
                     .filter(|record| record.moves_spent() == 6 && record.raw[16] == 0)
                 {
                     record.raw[10] = 0;

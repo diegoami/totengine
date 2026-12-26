@@ -241,6 +241,8 @@ On wide windows the messages join as their own column:
   map (not only the land you have explored) for a destination within 23
   steps, otherwise a greedy walk towards it, which can end in a refusal
   when the unit cannot go on.
+  It goes round other civilizations' units that stand in the way at that
+  moment, also those you cannot see, as the original does.
 - A step costs what the original charges. Open ground costs its terrain's
   movement (one point for plains, two for hills, three for mountains). A
   **road** makes a step a third of a point, and a **railroad** makes it free,

@@ -14,6 +14,9 @@ pub struct SavedEvent {
     pub action: u32,
     /// Record word +8.
     pub modifier: u32,
+    /// Record words +0x1c and +0x20: the trigger's two parties. Of a NEGOTIATION the talkers and
+    /// the listeners, as the action Negotiator has left them.
+    pub parties: [i32; 2],
 }
 
 impl SavedEvent {
@@ -53,6 +56,7 @@ pub(crate) fn read(data: &[u8], at: usize, scenario: bool) -> Option<Vec<SavedEv
                 trigger: word(r, 0),
                 action: word(r, 4),
                 modifier: word(r, 8),
+                parties: [word(r, 0x1c) as i32, word(r, 0x20) as i32],
             })
             .collect(),
     )

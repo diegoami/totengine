@@ -54,7 +54,7 @@ The original's own visit ended otherwise in 65 of the old 1,510: 39 transports a
 Who repeats what: a Settler without a site walks a railroad by the walk's own choice (mission `9`), or asks for a job or site on a tile that a zone of control or a rival's land keeps it from (`c`, `r`, `s`, `D`); a Settler, fighter, Diplomat or caravan with a far go-to runs **to and fro between two waypoints of the coarse region map**
 (`0x48dd22` answers the next region from each side of a border differently; ours answers the same); a fighter or defender in a full railroad net looks for a better post; a ship beside a target it may not attack is refused on the spot (mission `4`).
 
-**Why the count rose** from 58 to 1,510 when production was wired and rises again now: more units and, above all, railroads (three quarters of today's cut-offs are free steps). A game that ends early has few; seed s 2, 3 and 1 have most, seed 7 least: 1281, 1596, 1616, 845, 483, 665, 325, 325 for seeds 1 to 8.
+**Why the count rose** from 58 to 1,510 when production was wired and rises again now: more units and, above all, railroads (three quarters of today's cut-offs are free steps). A game that ends early has few; seeds 3, 2 and 1 have most, seeds 7 and 8 least: 1281, 1596, 1616, 845, 483, 665, 325, 325 for seeds 1 to 8.
 
 ## Equal visits per role
 
@@ -107,7 +107,7 @@ Who repeats what: a Settler without a site walks a railroad by the walk's own ch
 
 ## The eight games
 
-**Engine run**, `original_ai_games`, Original Rules, seeds 1 to 8, 520 rounds; with `tribes` they are the same.
+**Engine run**, `original_ai_games`, Original Rules, seeds 1 to 8, 520 rounds. The variant with `tribes` was not run this time.
 
 | Sum of seeds 1 to 8 | `c3bc6e6` | main with rows 16, 21, 22 (`1546aa3`) | **This branch, merged with it** |
 | --- | ---: | ---: | ---: |
@@ -130,7 +130,8 @@ Who repeats what: a Settler without a site walks a railroad by the walk's own ch
 | Missing locals | 0 | 0 | 0 |
 
 The first and last column do not differ by this row alone; the middle one shows what the merge brought. Three games of the first column and one of the second (seed 8) were won before round 520; all eight of the last run to the end.
-Before the merge this row alone measured 255 cities, 2,597 people, 1,475 fighters, 185 ships, 195 captures, 2,700 cut offs of 426,592 visits and 36,345 passenger steps over water against the first column. Nothing collapses: ships now cross the sea instead of standing (passengers' steps 43,142 to 74,915 with the same treaties).
+Before the merge this row alone measured 255 cities, 2,597 people, 1,475 fighters, 185 ships, 195 captures, 2,700 cut offs of 426,592 visits and 36,345 passenger steps over water against the first column. The live comparison ran at `5ab30a0`; a later change of the engine (a nuclear strike ends treaties) and the merges after it leave all eight games the same line for line. Seed 3 takes 45 seconds of processor time against 76 on `1546aa3`, one run each: the kept search maps save more than the longer visits cost.
+Nothing collapses: ships now cross the sea instead of standing (passengers' steps 43,142 to 74,915 with the same treaties).
 The aircraft of the middle column are one game's: seed 1 has 34,633 of the 37,457 decisions there and 54 here, on another course.
 
 

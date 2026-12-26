@@ -684,6 +684,13 @@ impl Client {
                 ));
                 let mut lines: Vec<String> = Vec::new();
                 for gap in &p.gaps {
+                    let original = choice.policy == AiPolicy::OriginalUnits1;
+                    let gap = if original && gap == engine::scenario::ENGINE_OPPONENTS {
+                        "The original's AI plays from the plans in the file; it seeks no alliances and \
+                         trades no advances with you yet"
+                    } else {
+                        gap.as_str()
+                    };
                     lines.extend(wrap(&format!("• {gap}"), 80));
                 }
                 let shown = lines.len().min(GAP_ROWS);

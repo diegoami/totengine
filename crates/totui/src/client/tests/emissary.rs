@@ -408,6 +408,8 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
     assert_no_overlaps(&c, "preflight");
     button(&mut c, "Opponents: built-in");
     assert!(has_text(&c, LABEL) && has_text(&c, "opponents: original-units-1"));
+    // The gap that says the engine's AI plays is gone.
+    assert!(!has_text(&c, "played by the engine AI") && has_text(&c, "plans in the file"));
     // The other way into a game keeps its own choice.
     assert_eq!(c.opponents, AiPolicy::BuiltIn1);
     button(&mut c, "Start experimental game");

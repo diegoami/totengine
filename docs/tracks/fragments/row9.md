@@ -2,11 +2,11 @@
 
 Branch `claude/row9-original-ai-clients`. No save, checkpoint, recording or version change. Labels: **native** = `civ2.bak` run under Unicorn, **static** = read in its disassembly, **engine run**, **policy** = ours. No original game was run.
 
-**Part 1: a generated game with a person in a seat.** Part 2 (scenarios) follows in a later commit.
+**Part 1: a generated game with a person in a seat.** [Part 2](#part-2-scenarios) is about scenarios.
 
 ## What a player sees
 
-* The setup screen has **Opponents: built-in**. A click changes it to **the original's AI (experimental)**, for one game. The same button stands in "Select Level Of Competition" of **New game…** and **Customize World…**. It is never remembered and never preselected; every other way into a game is as it was.
+* The setup screen has **Opponents: built-in**. A click changes it to **the original's AI (experimental)**, for one game. The same button stands in "Select Level Of Competition" of **New game…** and **Customize World…**. It is never remembered and never preselected.
 * **An emissary asks for an audience** when units of the two stand side by side. Received, he may demand gold, offer a cease-fire or peace (with gold on top when his civ is afraid), or declare war. The game waits, in the middle of the round if need be. Esc says no.
 * **News of the other civilizations** opens when the person's turn begins: war declared, sneak attacks, attacks and what was lost, cities taken or razed, what a Diplomat did. Each line is kept in World > Messages.
 * F3 names a cease-fire as such.
@@ -90,24 +90,88 @@ None of the existing ones. `original-units-campaign-v1.ctc` and all goldens are 
 4. Sign peace, meet again after 16 turns; attack, and see how the others' talk changes.
 5. Look at F3, World > Messages, and the wait after End Turn past turn 300.
 
+## Part 2: scenarios
+
+**What a player sees.** The preflight of **Open scenario** has the same button, **Opponents: built-in**, where the original's AI can play the file. It is never preselected. Elsewhere there is no button, and the reason stands among the gaps.
+
+### Why the policy refused scenarios, one by one
+
+| Reason | Now |
+| --- | --- |
+| The civs' plans are in the file, and the policy began without any: tables of the strategy pass, notes, plan notes, the counters and turn stamps between two civs, liked governments, the Senate's die, the patience with a person | **lifted.** The file holds each civ's record as it stands at `0x5f68a0 + 3348 * civ`, so `native_ai/saved.rs` reads it byte for byte. The test compares the taken-over world, in the words of the unit loop's probe, with the bytes of the four files: equal |
+| Units: mission `+0x0e`, last step `+0x0d`, refusals `+0x10`, marks in word `+6` | **lifted**, same way |
+| Production and research were held to generated games | **lifted.** The kernels were already probed with scenario flags |
+| Option bit 1 (no Senate) | was ported; the talks obey it (native, part 1) |
+| Terrain the rules close to units (`0x54cc29`) | **ported** for this policy's units. Found by the comparison below |
+| NEGOTIATION clauses (`0x4d3450`) and the action Negotiator | **obeyed**: civs that may not talk do not meet, and a person who may not address a civ hears no emissary of it. The predicate is native (row 23) |
+| Option `0x8000`: a civ that waits (`0x51b46b`), friends and foes given for the civs 1, 3, 6 and 7 (`0x448991`, `0x45098c`) | **refused.** Not ported; no installed file has it |
+| More than one map | **refused**: Midgard (4), Warring States (2). The unit loop, the searches, the notes and the production facts are held to map 0 |
+| Another road multiplier than 3 | **refused**: AE 1200 BC (4). The unit AI's movement costs were probed with 3 |
+| A `.sav` | **refused**, quietly: its round goes on in the middle, which nothing here has checked |
+
+Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Constantine**.
+
+### Evidence
+
+* **Native:** `tools/ai_visit_scenario_check.py` plays the four for 40 turns and has the original's unit loop make 844 of the visits again, each with the scenario's own Rules, flags and map: every one that was cut off at its 21st run, and one for each role in every two turns. **822 are equal** in every run, draw and what is left elsewhere. The rest: 15 come from the noticed byte the driver derives (decision 0010), 2 from stack garbage the original reads, 2 are visits broken off because a talk with the person is due, and 3 are one Settlers unit beside a barbarian town in Roman Civil Wars. The file says that nobody owns that tile (owner 15); the original's zone of control goes by it, the engine's by the units.
+* **Mutations:** `scenario-plans.json` 31 of 31, `scenario-closed-terrain.json` 3 of 3.
+* **Tests:** the tables of the four files; one turn, checkpoint, load, equal to the last byte; the refusals; closed terrain; the forbidden talks; the button in the preflight.
+
+### The wait in scenarios
+
+**Engine run**, 40 turns each (`waits_in_the_scenarios`), seconds a turn, mean / longest:
+
+| Scenario | original | built-in |
+| --- | --- | --- |
+| The Fall of Rome | 0.28 / 0.40 | 1.38 / 1.83 |
+| Hannibal | 0.34 / 0.91 | 1.03 / 1.79 |
+| Roman Civil Wars | 0.67 / 1.05 | 1.56 / 3.26 |
+| Constantine | 0.66 / 1.09 | 1.66 / 2.57 |
+
+### Engine policy
+
+* Not in the file, and begun as in a new game: the AI's generator, the search maps, the count of a civ's units.
+* In the first turn a city keeps what the file has it build until its first city phase has counted its yields.
+* Version 1.1 reads the "closed" column of the first eleven terrains only (`0x4142fa`). Hannibal closes its twelfth, the Appenines, and was written for a patched program. Here that terrain is closed, as it already was for the route search; the probe is given the same byte.
+* An order log of such a game does not say that the plans were taken over. The checkpoint does, by the policy's name, and it is what saves and replays use.
+
+### Changed expectations
+
+`unsupported_games_are_refused_with_a_reason`: the policy's refusal of a saved game has a new text, because it no longer means every scenario. Nothing else; no golden changed.
+
+### Left for the owner
+
+**Everybody else's units still walk onto closed terrain**, a person's among them; the original refuses it. It concerns the scenarios whose rules close a terrain: the Fall of Rome, Hannibal and Roman Civil Wars among these four. Changing it alters older games, so it needs a switch like `LiveUnits`.
+
+### To try by hand
+
+1. **Open scenario**, Hannibal: the button beside "Play as:". Choose the original's AI, start, end some turns. Rome builds and marches; watch the wait.
+2. Save, load, go on.
+3. Open Midgard: no button, and the reason among the gaps.
+4. The Fall of Rome: do the tribes come? This is what the row is for.
+
 ## Texts for the shared files
 
 ### `docs/evidence/README.md`, after the paragraph on row 21
 
 > Row 9 lets a computer civ speak to a person. The [person talks probe](person-talks.json) runs 6,000 contexts: the whole talk `0x450421` with every box recorded and answered, the change of a civ's attitude in its turn `0x529fbd`, and how the civs turn against a person who leads `0x46e354`. `python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt` repeats it.
 > What is left out is in the [row 9 fragment](../tracks/fragments/row9.md).
+> The [scenario visits](ai-visit-scenario.json) have the original's unit loop repeat 844 visits of four installed scenarios, begun with the plans in their files: `python3 tools/ai_visit_scenario_check.py` (`--check` regenerates it).
 
 ### `docs/evidence/mutations/README.md`
 
 | `person-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_ai::parley` | 64/64 |
+| `scenario-plans.json` | `crates/engine/src/native_ai/saved.rs` | `native_ai::tests::scenarios::a_scenario` | 31/31 |
+| `scenario-closed-terrain.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::tests::scenarios::a_unit` | 3/3 |
 
 ### `Makefile`
 
-Add `tools/person_talks_check.py` to the `py_compile` list.
+Add `tools/person_talks_check.py` and `tools/ai_visit_scenario_check.py` to the `py_compile` list.
 
 ### `CHANGELOG.md`, `[Unreleased]`, Added
 
 - Both clients: a new game can be played against the original's AI (experimental, never preselected). Its civilizations send emissaries who demand gold, offer a cease-fire or peace, or declare war; the news tells of attacks, lost cities and Diplomats (#117).
+- Both clients: the same choice in the preflight of the Fall of Rome, Hannibal, Roman Civil Wars and Constantine; the civilizations begin with the plans in the scenario's file (#117).
 
 ### `AGENTS.md`
 
@@ -115,4 +179,4 @@ Add `tools/person_talks_check.py` to the `py_compile` list.
 
 ### `docs/scenario-engine-baseline.json`
 
-Pinned files changed: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/human/diplomacy.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totctl/src/mcp_agent.rs` (one match arm), `crates/totui/src/client/mod.rs`, `crates/totui/src/client/routes.rs`, `crates/totui/src/client/scenario.rs`. Not refreshed.
+Pinned files changed: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/human/diplomacy.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totctl/src/mcp_agent.rs` (one match arm), `crates/totui/src/client/mod.rs`, `crates/totui/src/client/routes.rs`, `crates/totui/src/client/scenario.rs`; with part 2 also `crates/engine/src/scenario.rs`. Not refreshed.

@@ -215,6 +215,13 @@ fn a_scenario_begins_with_the_plans_in_its_file_or_says_why_not() {
         );
         // It is this turn's civ: its first pass keeps what the file says.
         assert_eq!(ai.tribes[civ], (w.tribe_mark(civ as u8), w.turn));
+        // Barbarians on the map are none of its civs.
+        let mut raided = w.clone();
+        let mut raider = raided.units[1].clone();
+        (raider.owner, raider.id) = (0, 99);
+        raided.units.push(raider);
+        raided.take_over_plans(&bytes, &tot_kit::parse_sav(&bytes).unwrap());
+        assert_eq!(raided.native_ai.as_ref().unwrap().civs, 1 << civ);
     });
 
     let four = rules_text().replacen("@COSMIC\n3\n", "@COSMIC\n4\n", 1);
@@ -430,42 +437,42 @@ fn export_visits_scenarios() {
     });
 }
 
+/// The wait after End Turn in the scenarios against `builtin-1`, and that forty turns run without a gap.
+/// `cargo test --release -p engine --lib native_ai::tests::scenarios::wait -- --ignored --nocapture --test-threads 1`
 #[test]
-#[ignore = "a look at every scenario, some minutes in a release build"]
-fn survey() {
-    for (path, human) in [
-        ("FallRome/ROMFALL.scn", 1),
-        ("Scenario/Hannibal/Hannibal.scn", 6),
-        ("Scenario/Roman Civil Wars/RomCivWars.SCN", 1),
-        ("Scenario/ToT_Constantine/Const.scn", 1),
-        ("Scenario/ToT_AE-1200BC/ae-1200b.scn", 1),
-        ("Midgard/Midgard.SCN", 1),
-        ("Scenario/china/Warring States.scn", 1),
-    ] {
-        let Some(s) = installed(path) else { continue };
-        let mut session = match start(&s, human, 5) {
-            Ok(session) => session,
-            Err(why) => {
-                eprintln!("SURVEY {path}: {why}");
-                continue;
+#[ignore = "a measurement, some minutes in a release build"]
+fn waits_in_the_scenarios() {
+    let turns = std::env::var("TOTENGINE_LIVE_ROUNDS").map_or(40, |r| r.parse().unwrap());
+    for (path, human) in PLAYED {
+        let Some(s) = installed(path) else { return };
+        for policy in [AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1] {
+            let (rules, events) = (s.rules.clone(), s.events.clone());
+            let mut session =
+                HumanSession::scenario(&s.path, &s.bytes, rules, events, human, policy, 5).unwrap();
+            let (mut all, mut longest, mut played) = (0., 0f64, 0);
+            while played < turns && session.view().game_over.is_none() {
+                let clock = std::time::Instant::now();
+                rest(&mut session, human, 1);
+                let one = clock.elapsed().as_secs_f64();
+                (all, longest, played) = (all + one, longest.max(one), played + 1);
             }
-        };
-        let clock = std::time::Instant::now();
-        let mut line = String::new();
-        for _ in 0..4 {
-            rest(&mut session, human, 5);
+            let mean = all / f64::from(played);
+            let mut line = format!(
+                "{path} {} {played} turns: mean {mean:.2} s, longest {longest:.2} s",
+                policy.id()
+            );
             session.edit_world_for_tests(|w, _| {
-                let t = w.native_ai.as_ref().unwrap().tally;
-                let civs = w.living_civs().len();
-                line += &format!(
-                    "\n   turn {} visits {} missing {} (last {:x}) off {} cut {} steps {} refused {} attacks {} captures {} \
-                     choices {} no totals {} refusals {:?} civs {civs} wars {} research {} without {} gov {}",
-                    w.turn, t.visits, t.missing, t.last_missing, t.off_the_map, t.cut_offs, t.steps, t.refused, t.attacks,
-                    t.captures, t.production_choices, t.production_without_totals, t.last_production_refusal,
-                    t.relations.wars, t.research_choices, t.research_without_choice, t.government_changes,
-                );
+                if let Some(ai) = w
+                    .native_ai
+                    .as_ref()
+                    .filter(|_| policy == AiPolicy::OriginalUnits1)
+                {
+                    let t = &ai.tally;
+                    line += &format!("; {t:?}");
+                    assert_eq!((t.missing, t.off_the_map, t.production_refusals), (0, 0, 0));
+                }
             });
+            eprintln!("{line}");
         }
-        eprintln!("SURVEY {path} {:.1} s{line}", clock.elapsed().as_secs_f64());
     }
 }

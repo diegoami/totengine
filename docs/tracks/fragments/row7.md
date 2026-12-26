@@ -8,7 +8,7 @@ Unicorn, **static** = read in its disassembly, **engine run**, **policy**.
 The loop `0x51b414` lets a unit run up to 21 times a visit (a go-to and an aircraft count one, everything else two) and then spends its movement. In the eight long games that ended 1,510 of 414,437 visits. Are they the original's?
 
 **Answer: the limit is the original's own way out of three things it does all the time**, and 1,351 of the 1,510 were equal to it run by run. The other 159 were ours, from the faults below, which are repaired. On today's engine **every cut-off visit of the eight games is the original's**
-(@CUTEQ@), and there are more of them, because the repaired units get further and live longer.
+(7,087 of 7,136 equal in every compared value; the other 49 differ only by a byte that is standing policy: given our byte, the original makes the same visit), and there are more of them, because the repaired units get further and live longer.
 
 ## How it was measured
 
@@ -23,23 +23,57 @@ A run that founds, joins, captures, enters a village, trades, carries out a miss
 
 What most runs of a cut-off visit come to. **Free steps**: a step along a railroad costs nothing, so nothing but the limit ends the walk. **Refusals**: a refused step costs no movement until the twentieth of a turn (`0x550f3b`), and the loop asks again at once. "Before" is `c3bc6e6`; "now" is this branch.
 
-@CLASSES@
+| Role, domain | Repeated | Before: cut off, equal | Now: cut off, equal | Verdict |
+| --- | --- | ---: | ---: | --- |
+| Settlers, land | refusals on one tile | 308, 292 | 2,848, 2,848 | native; ours repaired |
+| attack, land | free steps on a railroad, along a way | 83, 80 | 1,232, 1,206 | native; ours repaired |
+| Settlers, land | free steps on a railroad, along a way | 118, 114 | 1,000, 1,000 | native; ours repaired |
+| Settlers, land | free steps on a railroad, to and fro | 391, 391 | 708, 708 | native |
+| caravan, land | free steps on a railroad, to and fro | 137, 137 | 646, 646 | native |
+| defend, land | free steps on a railroad, along a way | 31, 31 | 292, 275 | native, but for the noticed byte |
+| attack, land | refusals on one tile | 83, 81 | 96, 96 | native; ours repaired |
+| Settlers, land | refusals, moving a little between | 68, 68 | 108, 108 | native |
+| warship, sea | refusals on one tile | 130, 40 | 4, 4 | native; ours repaired |
+| attack, land | free steps on a railroad, to and fro | 37, 37 | 77, 72 | native, but for the noticed byte |
+| Diplomat, land | free steps on a railroad, to and fro | 25, 25 | 48, 48 | native |
+| Diplomat, land | free steps on a railroad, along a way | 21, 21 | 22, 22 | native |
+| transport, sea | refusals on one tile | 39, 3 | 0 | native; ours repaired |
+| Settlers, land | steps that cost | 2, 1 | 21, 21 | native; ours repaired |
+| caravan, land | free steps on a railroad, along a way | 8, 8 | 9, 9 | native |
+| attack, land | steps that cost | 4, 4 | 12, 12 | native |
+| warship, sea | refusals, moving a little between | 11, 10 | 4, 4 | native; ours repaired |
+| defend, land | free steps on a railroad, to and fro | 4, 4 | 7, 6 | native, but for the noticed byte |
+| transport, sea | refusals, moving a little between | 5, 0 | 0 | native; ours repaired |
+| defend, land | refusals on one tile | 2, 2 | 2, 2 | native |
+| Diplomat, land | refusals on one tile | 1, 0 | 0 | native; ours repaired |
+| aircraft, air | refusals on one tile | 1, 1 | 0 | native |
+| attack, land | refusals, moving a little between | 1, 1 | 0 | native |
+
+The original's own visit ended otherwise in 65 of the old 1,510: 39 transports and 7 others by themselves, 18 with a capture, one with a bribe. **Now in 25 of 7,136, all by the noticed byte.**
 
 Who repeats what: a Settler without a site walks a railroad by the walk's own choice (mission `9`), or asks for a job or site on a tile that a zone of control or a rival's land keeps it from (`c`, `r`, `s`, `D`); a Settler, fighter, Diplomat or caravan with a far go-to runs **to and fro between two waypoints of the coarse region map**
 (`0x48dd22` answers the next region from each side of a border differently; ours answers the same); a fighter or defender in a full railroad net looks for a better post; a ship beside a target it may not attack is refused on the spot (mission `4`).
 
-**Why the count rose** from 58 to 1,510 when production was wired and rises again now: more units and, above all, railroads (three quarters of today's cut-offs are free steps). A game that ends early has few; seed @SEEDS@.
+**Why the count rose** from 58 to 1,510 when production was wired and rises again now: more units and, above all, railroads (three quarters of today's cut-offs are free steps). A game that ends early has few; seed s 2, 3 and 1 have most, seed 7 least: 1281, 1596, 1616, 845, 483, 665, 325, 325 for seeds 1 to 8.
 
 ## Equal visits per role
 
 | Role | Cut off, before | Cut off, now | Ordinary, before | Ordinary, now |
 | --- | ---: | ---: | ---: | ---: |
-@ROLES@
+| attack | 203 of 208 | 1,386 of 1,417 | 364 of 388 | 415 of 417 |
+| defend | 37 of 37 | 283 of 301 | 402 of 403 | 424 of 424 |
+| warship | 50 of 141 | 8 of 8 | 88 of 143 | 166 of 168 |
+| transport | 3 of 44 | 0 of 0 | 171 of 312 | 314 of 345 |
+| Settlers | 866 of 887 | 4,685 of 4,685 | 398 of 399 | 421 of 421 |
+| Diplomat | 46 of 47 | 70 of 70 | 227 of 227 | 235 of 235 |
+| caravan | 145 of 145 | 655 of 655 | 218 of 218 | 234 of 234 |
+| aircraft | 1 of 1 | 0 of 0 | 5 of 8 | 43 of 43 |
+| **Sum** | **1,351 of 1,510** | **7,087 of 7,136** | **1,873 of 2,098** | **2,252 of 2,287** |
 
 **What still differs, each with its cause:**
 
-* **Stack garbage** (@STALE@ ordinary visits, transports and warships). The unit AI reads two locals, `-0x11c` (`0x512688`, `0x512705`) and `-0x16c` (`0x513f84`), that nothing of that run wrote. The original finds there what an earlier run or a deeper call left; the engine takes 0. Nothing to repair: the value depends on the whole call history.
-* **Byte `+0x0b`, who has noticed a unit** (@NOTICED@ visits; @STNOTICED@ of the 2,000 staged). Standing policy of decision 0010: derived from sight now, while the original keeps it from its refreshes. Given the derived byte, the original makes our visit every time, so nothing else differs. A kept byte would be new state in every fingerprint; left as it is.
+* **Stack garbage** (33 ordinary visits, transports and warships). The unit AI reads two locals, `-0x11c` (`0x512688`, `0x512705`) and `-0x16c` (`0x513f84`), that nothing of that run wrote. The original finds there what an earlier run or a deeper call left; the engine takes 0. Nothing to repair: the value depends on the whole call history.
+* **Byte `+0x0b`, who has noticed a unit** (51 live visits; 9 of the 2,000 staged). Standing policy of decision 0010: derived from sight now, while the original keeps it from its refreshes. Given the derived byte, the original makes our visit every time, so nothing else differs. A kept byte would be new state in every fingerprint; left as it is.
 * **A bribe** (`0x4a88c9`): a Diplomat's step onto units in the open. Not in the engine: #883. One of the 2,000 staged visits; none of the long games' now.
 
 ## What was repaired
@@ -63,7 +97,7 @@ Who repeats what: a Settler without a site walks a railroad by the walk's own ch
 | 15 | Against land units at sea the odds asked for the best of the stack | the unit asked about (`0x53fa43`) | the policy |
 | 16 | From row 21: a unit without an attack ended treaties by trying; a fight with barbarians left no mark; the refusal check's trial step talked to those it met | `0x541ef8`: only a battle, and any battle | the policy |
 
-`builtin-1` and `ai-v1`: @OTHERS@
+`builtin-1` and `ai-v1`: **byte for byte the same games** (`the_other_policies_play_as_before`, their goldens, and the eight games of 520 rounds of each, compared with main).
 
 ## #803, the computer units' half
 
@@ -75,7 +109,30 @@ Who repeats what: a Settler without a site walks a railroad by the walk's own ch
 
 **Engine run**, `original_ai_games`, Original Rules, seeds 1 to 8, 520 rounds; with `tribes` they are the same.
 
-@GAMES@
+| Sum of seeds 1 to 8 | `c3bc6e6` | main with rows 16, 21, 22 (`1546aa3`) | **This branch, merged with it** |
+| --- | ---: | ---: | ---: |
+| Cities / population | 243 / 2,458 | 273 / 2,775 | 277 / 2,896 |
+| Fighters and defenders | 1,330 | 1,870 | 1,914 |
+| Ships / aircraft | 387 / 59 | 426 / 224 | 447 / 100 |
+| Settlers / Diplomats and caravans | 281 / 67 | 444 / 55 | 528 / 84 |
+| Civilizations alive, of 40 | 20 | 26 | 26 |
+| Buildings / wonders | 2,406 / 189 | 2,889 / 196 | 3,237 / 201 |
+| Advances of the living civs | 1,076 | 1,420 | 1,530 |
+| Cities that changed hands | 142 | 107 | 83 |
+| Foundings / joins / terrain jobs done | 312 / 42 / 8,299 | 333 / 46 / 10,282 | 326 / 34 / 12,106 |
+| Steps / refusals | 272,410 / 18,098 | 412,304 / 36,872 | 515,880 / 49,488 |
+| Attacks / captures | 4,974 / 174 | 3,057 / 128 | 2,832 / 110 |
+| Ships' steps / with cargo / passengers' steps over water | 83,229 / 10,216 / 23,114 | 121,374 / 17,870 / 43,142 | 164,795 / 28,972 / 74,915 |
+| Aircraft / missile decisions | 1,741 / 0 | 37,457 / 6,577 | 7,115 / 320 |
+| Diplomats' missions / caravans' routes | 285 / 146 | 40 / 178 | 85 / 202 |
+| Unit visits | 414,437 | 497,584 | 530,787 |
+| **Cut off** | 1,510 | 4,849 | 7,136 |
+| Missing locals | 0 | 0 | 0 |
+
+The first and last column do not differ by this row alone; the middle one shows what the merge brought. Three games of the first column and one of the second (seed 8) were won before round 520; all eight of the last run to the end.
+Before the merge this row alone measured 255 cities, 2,597 people, 1,475 fighters, 185 ships, 195 captures, 2,700 cut offs of 426,592 visits and 36,345 passenger steps over water against the first column. Nothing collapses: ships now cross the sea instead of standing (passengers' steps 43,142 to 74,915 with the same treaties).
+The aircraft of the middle column are one game's: seed 1 has 34,633 of the 37,457 decisions there and 54 here, on another course.
+
 
 ## Changed tests and goldens
 
@@ -85,17 +142,16 @@ Who repeats what: a Settler without a site walks a railroad by the walk's own ch
 | `an_attack_is_the_ordinary_one_and_told_by_its_victim` | a won attack keeps its orders and writes its direction (repair 5) |
 | `battle_missile_keeps_the_defender_eligibility_check`, now `battle_missile_strikes_land_units_alone_at_sea` | it asserted our old gap (repair 3) |
 | rules of the replays of `pathfinder`, `coast_goto`, `step_finder`, `region`, `ai_ferry::ring` | they now say themselves that the probes had closed the ocean; the vectors are untouched |
-@MORETESTS@
 
 ## For the registries
 
-**`docs/scenario-engine-baseline.json`**: @PINNED@ `test_scenario_inventory.py` fails for it until it is refreshed.
+**`docs/scenario-engine-baseline.json`**: `crates/engine/src/player.rs` (the paradrop executor moved to `airdrop.rs`; `Order::Paradrop` does the same). `test_scenario_inventory.py` fails for it until it is refreshed.
 
 **`Makefile`** (`test`): `python3 -m py_compile tools/ai_visit_live_check.py tools/ai_visit_staged_check.py`
 
 **`docs/evidence/README.md`**, a new section "Whole unit visits":
 
-> [`ai-visit-live.json`](ai-visit-live.json): @VISITS@ whole unit visits of eight `original-units-1` games, every one the loop cut off among them, made again by the original's loop `0x51b414` and compared run by run, by `tools/ai_visit_live_check.py`.
+> [`ai-visit-live.json`](ai-visit-live.json): 9,423 whole unit visits of eight `original-units-1` games, every one the loop cut off among them, made again by the original's loop `0x51b414` and compared run by run, by `tools/ai_visit_live_check.py`.
 > [`ai-visit-staged.json`](ai-visit-staged.json), [`ai-visit-staged-vectors.txt`](ai-visit-staged-vectors.txt): 2,000 staged visits by `tools/ai_visit_staged_check.py`, replayed by `native_ai::tests::visits_staged`, and the tile byte of a founding. [Row 7 fragment](../tracks/fragments/row7.md).
 
 **`docs/evidence/mutations/README.md`**:

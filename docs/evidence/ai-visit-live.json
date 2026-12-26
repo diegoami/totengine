@@ -1,0 +1,386 @@
+{
+  "source": "native probe against the driver",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "declaration": "Hold whole unit visits of `original-units-1` games against the unpatched ToT computer unit loop. The Rust test plays eight games of 520 rounds under the installed Original rules. It keeps the world before every visit that the 21st run cut off, and before one other visit for each game, unit role and span of ten turns, with the unit's record after each dispatcher run. The original's loop 0x51b414 then makes the same visit on the same bytes: its unit AI 0x50ee31, its order work 0x4a399a, its step finder 0x48e615, its move routine 0x54c69b and its battles 0x541425 all run; only the unit slot and the pass are set by the probe. Compared after every run: place, flags, movement spent, damage, last direction, mission, work, refusals, orders, destination, the AI's generator 0x5dd53c and the C runtime's rand(). A run that founds or joins a city, takes one, enters a village, delivers a trade, carries out a mission, disbands an envoy or drops a paratrooper ends the comparison: both sides must do it in the same run, its results are not compared. When civs meet, both sides must have the same two meet at the same place of the run; the talk itself is the driver's, held against the original's by tools/civ_talks_check.py.",
+  "visits": 9423,
+  "visits_by_role": {
+    "cut 0 attack": {
+      "equal": 1386,
+      "equal but for the kept noticed byte": 31
+    },
+    "cut 1 defend": {
+      "equal": 283,
+      "equal but for the kept noticed byte": 18
+    },
+    "cut 2 warship": {
+      "equal": 8
+    },
+    "cut 5 Settlers": {
+      "equal": 4685
+    },
+    "cut 6 Diplomat": {
+      "equal": 70
+    },
+    "cut 7 caravan": {
+      "equal": 655
+    },
+    "sample 0 attack": {
+      "equal": 415,
+      "equal but for the kept noticed byte": 2
+    },
+    "sample 1 defend": {
+      "equal": 424
+    },
+    "sample 2 warship": {
+      "equal": 166,
+      "different": 2
+    },
+    "sample 4 transport": {
+      "equal": 314,
+      "different": 31
+    },
+    "sample 5 Settlers": {
+      "equal": 421
+    },
+    "sample 6 Diplomat": {
+      "equal": 235
+    },
+    "sample 7 caravan": {
+      "equal": 234
+    },
+    "sample aircraft": {
+      "equal": 43
+    }
+  },
+  "runs_by_role": {
+    "cut 0 attack": {
+      "equal": 18600,
+      "different": 31
+    },
+    "cut 1 defend": {
+      "equal": 3508,
+      "different": 18
+    },
+    "cut 2 warship": {
+      "equal": 96
+    },
+    "cut 5 Settlers": {
+      "equal": 54344
+    },
+    "cut 6 Diplomat": {
+      "equal": 1316
+    },
+    "cut 7 caravan": {
+      "equal": 13751
+    },
+    "sample 0 attack": {
+      "equal": 755,
+      "different": 2
+    },
+    "sample 1 defend": {
+      "equal": 446
+    },
+    "sample 2 warship": {
+      "equal": 767,
+      "different": 2
+    },
+    "sample 4 transport": {
+      "equal": 808,
+      "different": 31
+    },
+    "sample 5 Settlers": {
+      "equal": 528
+    },
+    "sample 6 Diplomat": {
+      "equal": 485
+    },
+    "sample 7 caravan": {
+      "equal": 478
+    },
+    "sample aircraft": {
+      "equal": 129
+    }
+  },
+  "cut_off_visits": {
+    "Settlers, land: refusals on one tile, no go-to, mission c": {
+      "equal; cut off by the original too": 1823
+    },
+    "attack, land: free steps along a way, no go-to, mission 9": {
+      "equal; cut off by the original too": 856,
+      "equal but for the kept noticed byte; cut off by the original too": 18,
+      "equal but for the kept noticed byte; the original's visit ends: by itself": 4,
+      "equal but for the kept noticed byte; the original's visit ends: meeting": 2
+    },
+    "Settlers, land: free steps along a way, no go-to, mission 9": {
+      "equal; cut off by the original too": 815,
+      "equal; the original's visit ends: found-city": 1
+    },
+    "Settlers, land: refusals on one tile, no go-to, mission s": {
+      "equal; cut off by the original too": 731
+    },
+    "caravan, land: free steps to and fro, one goal, mission c": {
+      "equal; cut off by the original too": 642
+    },
+    "Settlers, land: refusals on one tile, no go-to, mission r": {
+      "equal; cut off by the original too": 290
+    },
+    "Settlers, land: free steps to and fro, one goal, mission s": {
+      "equal; cut off by the original too": 268
+    },
+    "attack, land: free steps along a way, one goal, mission 9": {
+      "equal; cut off by the original too": 263,
+      "equal but for the kept noticed byte; cut off by the original too": 1,
+      "equal but for the kept noticed byte; the original's visit ends: meeting": 1
+    },
+    "Settlers, land: free steps to and fro, one goal, mission c": {
+      "equal; cut off by the original too": 244
+    },
+    "defend, land: free steps along a way, no go-to, mission 9": {
+      "equal; cut off by the original too": 208,
+      "equal but for the kept noticed byte; the original's visit ends: meeting": 10,
+      "equal but for the kept noticed byte; the original's visit ends: by itself": 4,
+      "equal but for the kept noticed byte; cut off by the original too": 2
+    },
+    "attack, land: refusals on one tile, no go-to, mission D": {
+      "equal; cut off by the original too": 96
+    },
+    "attack, land: free steps along a way, one goal, mission 1": {
+      "equal; cut off by the original too": 86
+    },
+    "defend, land: free steps along a way, one goal, mission 9": {
+      "equal; cut off by the original too": 63,
+      "equal but for the kept noticed byte; cut off by the original too": 1
+    },
+    "Settlers, land: free steps to and fro, one goal, mission 1": {
+      "equal; cut off by the original too": 59
+    },
+    "attack, land: free steps to and fro, one goal, mission 1": {
+      "equal; cut off by the original too": 57
+    },
+    "Settlers, land: free steps to and fro, no go-to, mission 2": {
+      "equal; cut off by the original too": 55
+    },
+    "Settlers, land: free steps to and fro, no go-to, mission 9": {
+      "equal; cut off by the original too": 55
+    },
+    "Settlers, land: free steps along a way, no go-to, mission s": {
+      "equal; cut off by the original too": 43
+    },
+    "Diplomat, land: free steps to and fro, one goal, mission S": {
+      "equal; cut off by the original too": 37
+    },
+    "Settlers, land: free steps along a way, one goal, mission 9": {
+      "equal; cut off by the original too": 36
+    },
+    "Settlers, land: refusals to and fro, no go-to, mission c": {
+      "equal; cut off by the original too": 33
+    },
+    "Settlers, land: free steps along a way, one goal, mission r": {
+      "equal; cut off by the original too": 22
+    },
+    "Settlers, land: refusals to and fro, no go-to, mission s": {
+      "equal; cut off by the original too": 21
+    },
+    "Settlers, land: refusals to and fro, one goal, mission r": {
+      "equal; cut off by the original too": 21
+    },
+    "Settlers, land: free steps along a way, changing goals, mission r": {
+      "equal; cut off by the original too": 20
+    },
+    "Settlers, land: free steps along a way, one goal, mission c": {
+      "equal; cut off by the original too": 20
+    },
+    "attack, land: free steps to and fro, no go-to, mission 9": {
+      "equal; cut off by the original too": 15,
+      "equal but for the kept noticed byte; cut off by the original too": 2,
+      "equal but for the kept noticed byte; the original's visit ends: by itself": 2,
+      "equal but for the kept noticed byte; the original's visit ends: meeting": 1
+    },
+    "Settlers, land: refusals to and fro, one goal, mission c": {
+      "equal; cut off by the original too": 17
+    },
+    "Settlers, land: paid steps along a way, no go-to, mission 9": {
+      "equal; cut off by the original too": 14
+    },
+    "attack, land: paid steps along a way, no go-to, mission 9": {
+      "equal; cut off by the original too": 12
+    },
+    "Diplomat, land: free steps along a way, one goal, mission S": {
+      "equal; cut off by the original too": 10
+    },
+    "Settlers, land: free steps to and fro, no go-to, mission s": {
+      "equal; cut off by the original too": 10
+    },
+    "Settlers, land: free steps to and fro, one goal, mission 9": {
+      "equal; cut off by the original too": 10
+    },
+    "Settlers, land: free steps along a way, one goal, mission s": {
+      "equal; cut off by the original too": 9
+    },
+    "Settlers, land: refusals to and fro, no go-to, mission r": {
+      "equal; cut off by the original too": 7
+    },
+    "Diplomat, land: free steps along a way, one goal, mission 9": {
+      "equal; cut off by the original too": 6
+    },
+    "Diplomat, land: free steps to and fro, no go-to, mission S": {
+      "equal; cut off by the original too": 6
+    },
+    "Settlers, land: free steps along a way, changing goals, mission c": {
+      "equal; cut off by the original too": 6
+    },
+    "Diplomat, land: free steps to and fro, one goal, mission 1": {
+      "equal; cut off by the original too": 5
+    },
+    "Settlers, land: free steps along a way, no go-to, mission I": {
+      "equal; cut off by the original too": 5
+    },
+    "Settlers, land: free steps to and fro, no go-to, mission c": {
+      "equal; cut off by the original too": 5
+    },
+    "defend, land: free steps to and fro, one goal, mission 1": {
+      "equal; cut off by the original too": 5
+    },
+    "Settlers, land: free steps along a way, no go-to, mission R": {
+      "equal; cut off by the original too": 4
+    },
+    "caravan, land: free steps along a way, one goal, mission 1": {
+      "equal; cut off by the original too": 4
+    },
+    "caravan, land: free steps to and fro, one goal, mission 1": {
+      "equal; cut off by the original too": 4
+    },
+    "defend, land: free steps along a way, one goal, mission 1": {
+      "equal; cut off by the original too": 4
+    },
+    "warship, sea: refusals on one tile, no go-to, mission 4": {
+      "equal; cut off by the original too": 4
+    },
+    "warship, sea: refusals to and fro, one goal, mission 4": {
+      "equal; cut off by the original too": 4
+    },
+    "Settlers, land: free steps along a way, changing goals, mission s": {
+      "equal; cut off by the original too": 3
+    },
+    "Settlers, land: free steps along a way, one goal, mission 2": {
+      "equal; cut off by the original too": 3
+    },
+    "Settlers, land: free steps along a way, one goal, mission I": {
+      "equal; cut off by the original too": 3
+    },
+    "Settlers, land: paid steps to and fro, no go-to, mission 2": {
+      "equal; cut off by the original too": 3
+    },
+    "Settlers, land: paid steps to and fro, no go-to, mission 9": {
+      "equal; cut off by the original too": 3
+    },
+    "Settlers, land: refusals on one tile, no go-to, mission B": {
+      "equal; cut off by the original too": 3
+    },
+    "Settlers, land: refusals to and fro, one goal, mission s": {
+      "equal; cut off by the original too": 3
+    },
+    "caravan, land: free steps along a way, one goal, mission c": {
+      "equal; cut off by the original too": 3
+    },
+    "Diplomat, land: free steps along a way, changing goals, mission S": {
+      "equal; cut off by the original too": 2
+    },
+    "Diplomat, land: free steps along a way, no go-to, mission S": {
+      "equal; cut off by the original too": 2
+    },
+    "Diplomat, land: free steps along a way, one goal, mission 1": {
+      "equal; cut off by the original too": 2
+    },
+    "Settlers, land: free steps along a way, changing goals, mission 9": {
+      "equal; cut off by the original too": 2
+    },
+    "Settlers, land: free steps along a way, no go-to, mission 2": {
+      "equal; cut off by the original too": 2
+    },
+    "Settlers, land: free steps along a way, no go-to, mission r": {
+      "equal; cut off by the original too": 2
+    },
+    "Settlers, land: free steps along a way, one goal, mission 1": {
+      "equal; cut off by the original too": 2
+    },
+    "Settlers, land: refusals along a way, no go-to, mission s": {
+      "equal; cut off by the original too": 2
+    },
+    "caravan, land: free steps along a way, one goal, mission 9": {
+      "equal; cut off by the original too": 2
+    },
+    "defend, land: free steps to and fro, no go-to, mission 9": {
+      "equal; cut off by the original too": 1,
+      "equal but for the kept noticed byte; the original's visit ends: by itself": 1
+    },
+    "defend, land: refusals on one tile, no go-to, mission D": {
+      "equal; cut off by the original too": 2
+    },
+    "Settlers, land: free steps along a way, changing goals, mission R": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: free steps along a way, one goal, mission R": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: free steps to and fro, changing goals, mission r": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: free steps to and fro, one goal, mission r": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: paid steps along a way, no go-to, mission R": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: refusals along a way, changing goals, mission c": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: refusals along a way, one goal, mission c": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: refusals along a way, one goal, mission r": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: refusals along a way, one goal, mission s": {
+      "equal; cut off by the original too": 1
+    },
+    "Settlers, land: refusals on one tile, no go-to, mission D": {
+      "equal; cut off by the original too": 1
+    },
+    "attack, land: free steps along a way, one goal, mission d": {
+      "equal; cut off by the original too": 1
+    }
+  },
+  "first_differences": {
+    "sample 4 transport: after a read of stack garbage (-0x16c): work": 20,
+    "cut 0 attack: the original's own noticed byte: x,y,step,goto-x,goto-y": 10,
+    "cut 1 defend: the original's own noticed byte: ends meeting": 10,
+    "cut 0 attack: the original's own noticed byte: x,step,goto-x": 8,
+    "cut 1 defend: the original's own noticed byte: x,y,step,goto-x,goto-y": 4,
+    "cut 0 attack: the original's own noticed byte: x,y,spent,step,goto-x,goto-y": 3,
+    "cut 0 attack: the original's own noticed byte: ends meeting": 3,
+    "cut 1 defend: the original's own noticed byte: x,y,spent,step,goto-x,goto-y": 2,
+    "cut 1 defend: the original's own noticed byte: x,y,spent,step,orders,goto-x,goto-y,draws": 2,
+    "sample 2 warship: after a read of stack garbage (-0x11c): elsewhere: other units": 2,
+    "cut 0 attack: the original's own noticed byte: x,spent,step,goto-x": 1,
+    "sample 0 attack: the original's own noticed byte: x,y,step,goto-x,goto-y": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c): mission,work,goto-x,goto-y": 1,
+    "cut 0 attack: the original's own noticed byte: x,y,step,orders,goto-x,goto-y": 1,
+    "cut 0 attack: the original's own noticed byte: x,spent,step,goto-x,rand": 1,
+    "cut 0 attack: the original's own noticed byte: x,spent,step,orders,goto-x": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c): x,y,spent,step,mission,work,orders,goto-x,goto-y": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c): x,y,step,mission,orders,goto-x,goto-y": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c,-0x16c): mission,work,goto-x": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c): elsewhere: other units": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c): x,y,step,mission,orders,goto-x,goto-y,draws": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c): x,y,step,mission,goto-x,goto-y": 1,
+    "sample 4 transport: after a read of stack garbage (-0x16c): x,y,step,work,orders,goto-x,goto-y": 1,
+    "sample 4 transport: after a read of stack garbage (-0x16c): work,goto-x,goto-y": 1,
+    "cut 0 attack: the original's own noticed byte: x,step,orders,goto-x,draws": 1,
+    "cut 0 attack: the original's own noticed byte: x,y,step,orders,goto-x,goto-y,draws": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c): x,spent,mission,work,orders,goto-x,goto-y": 1,
+    "sample 4 transport: after a read of stack garbage (-0x11c,-0x16c): elsewhere: other units": 1,
+    "cut 0 attack: the original's own noticed byte: x,y,spent,step,goto-x,goto-y,rand": 1,
+    "sample 0 attack: the original's own noticed byte: x,y,step,orders,goto-x,goto-y": 1
+  }
+}

@@ -58,6 +58,9 @@ pub struct Preflight {
     /// The starting date as the original computes it (#330); `None` when
     /// the calendar is not located.
     pub date: Option<(i32, crate::calendar::DateStyle)>,
+    /// The date the scenario ends on, as the original's briefing prints it (#875); `None`
+    /// without a limit of turns.
+    pub ends: Option<(i32, crate::calendar::DateStyle)>,
     pub width: usize,
     pub height: usize,
     pub civs: Vec<ScenarioCiv>,
@@ -463,6 +466,7 @@ pub fn preflight(
         turn: world.turn,
         year: world.year,
         date: world.date(),
+        ends: world.scenario_limit().and(world.briefing_end()),
         width: world.map.stored_w,
         height: world.map.stored_h,
         civs,

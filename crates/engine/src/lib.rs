@@ -817,7 +817,13 @@ impl WorldState {
         }
         if let Some(calendar) = self.calendar {
             mix(&mut h, &[1]);
-            for value in [calendar.turn_limit, calendar.increment, calendar.start_year] {
+            // `maximum_turns` stays out, so that old fingerprints hold: nothing in play changes
+            // it, and a scenario session is bound to its file's bytes.
+            for value in [
+                calendar.launch_turn,
+                calendar.increment,
+                calendar.start_year,
+            ] {
                 mix(&mut h, &value.to_le_bytes());
             }
         } else {
@@ -1048,7 +1054,7 @@ mod tests {
             ("power rank", |w| w.ai_state.power_ranks[1] ^= 1),
             ("power reference", |w| w.ai_state.power_reference ^= 1),
             ("calendar limit", |w| {
-                w.calendar.as_mut().unwrap().turn_limit ^= 1
+                w.calendar.as_mut().unwrap().launch_turn ^= 1
             }),
             ("calendar increment", |w| {
                 w.calendar.as_mut().unwrap().increment ^= 1

@@ -19,6 +19,8 @@ mod diplomat_whole;
 pub(super) mod land_whole;
 pub(super) mod settler_live;
 mod settler_whole;
+pub(crate) mod visits_live;
+mod visits_staged;
 
 fn rules_text() -> String {
     format!(
@@ -1247,7 +1249,9 @@ fn an_attack_is_the_ordinary_one_and_told_by_its_victim() {
                 (u.x, u.y, u.moves_left),
                 (10, 10, plain.units[0].moves_left)
             );
-            assert_eq!((u.orders, memory.wait, memory.flags), (NONE, 1, 0));
+            // A won attack leaves as a step does (`0x54e40a`): the orders stay, the direction is written.
+            assert_eq!((u.orders, memory.wait, memory.flags), (0x1c, 0, 0));
+            assert_eq!(memory.step, EAST);
         }
     }
     assert!(won > 5 && lost > 5, "{won} {lost}");
@@ -1537,6 +1541,42 @@ fn damage_sends_a_unit_to_rest_or_home() {
             "{terrain}"
         );
         assert_eq!(u.goto == Some((30, 10)), terrain == 2);
+    }
+}
+
+/// `0x54ed2a..0x54ee4b`, with nobody near: a strong attacker's go-to stops a square off its goal when the
+/// step would use up the turn. The staged visits of kinds 5 and 6 have the original's.
+#[test]
+fn a_strong_attacker_waits_a_square_off_its_goal() {
+    let rider = visits_staged::RIDER;
+    let mut rules = visits_staged::staged_rules();
+    let mut refused = |defence: &str, goal: (u16, u16), left: u32| {
+        rules.sections.get_mut("UNITS").unwrap().rows[usize::from(rider)][6] = defence.into();
+        let (mut w, _) = stage(&[(rider, 2, 10, 10)]);
+        (w.units[0].orders, w.units[0].goto) = (crate::goto::GOTO, Some(goal));
+        w.units[0].moves_left = left;
+        let refused = w.computer_refuses(&rules, 0, EAST, (12, 10));
+        assert!(!refused || w.units[0].moves_left == left - 3);
+        refused
+    };
+    // Four attack: more than twice a defence of 1, and just twice one of 2.
+    assert!(refused("1d", (14, 10), 3));
+    assert!(!refused("2d", (14, 10), 3));
+    // Farther to go, and a turn not yet begun.
+    assert!(!refused("1d", (20, 10), 3));
+    assert!(!refused("1d", (14, 10), 6));
+}
+
+/// A type with an attack of 99 or more is a missile (`0x50fe30`), whatever its role.
+#[test]
+fn a_missile_on_the_ground_is_the_unit_ais_too() {
+    let row = "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000";
+    assert!(rules_text().contains(row));
+    for (attack, admitted) in [(98, false), (99, true)] {
+        let missile =
+            format!("Unit 3, nil, 0, 1., 0, {attack}a, 0d, 1h, 1f, 2, 0, 3, no, 001000000000000");
+        let rules = tot_kit::parse_rules(&rules_text().replace(row, &missile));
+        assert_eq!(WorldState::native_kind(&rules, 3), admitted, "{attack}");
     }
 }
 
@@ -2153,6 +2193,18 @@ fn the_kernels_are_told_the_truth() {
     };
     for head in 1..4 {
         assert_eq!(ask.defender(&w, &rules, head, 0).slot, 2);
+    }
+    // At sea without their ship each answers for itself (`0x53fa43`); a ship among them defends.
+    let mut w = w.clone();
+    let sea = w.map.stored_index(22, 10).unwrap();
+    w.map.terrain[sea] = 10;
+    for head in 1..4 {
+        assert_eq!(ask.defender(&w, &rules, head, 0).slot, head);
+    }
+    let rules = visits_staged::staged_rules();
+    w.units[3].type_id = visits_staged::WARSHIP;
+    for head in 1..4 {
+        assert_eq!(ask.defender(&w, &rules, head, 0).slot, 3);
     }
     assert_eq!((ask.note(2, (20, 10), 0), ask.note(2, (22, 10), 0)), (6, 0));
 }

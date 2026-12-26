@@ -12,6 +12,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- A scenario's `InCapital` units arrive in the capital even when none of the listed places will do, as in the original. A saved scenario game that met this case may no longer load.
 - **Scenario reinforcements** no longer appear on terrain the rules close to units; ships appear at sea whoever is there, and units killed earlier no longer block a place (#873).
 - **A scenario can forbid talks** (#870): the civs its NEGOTIATION events bar no longer offer peace talks. Talks in older checkpoints replay as they went.
 - **Scenarios**: the protagonist and the four objective thresholds are read from the scenario's parameters and kept with the world (#888). Nothing decides by them yet (#856).
@@ -26,6 +27,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- Ships find their way over the sea in Go To and along the coast; any ground unit, Settlers too, may walk into an empty enemy city; land units that lost their ship can be attacked; founding a city removes a fortress. All four as in the original (#803).
+- The experimental `original-units-1` moves units as the original's loop does: whole visits were compared with it, and the 21-run limit is the original's own.
 - New games even out the starts as the original does: a civilization in a worse place knows some advances from the first turn, and in a much worse one has a second Settlers. On Deity a person has two Settlers, on Chieftain 50 gold. One advance counts from the start, so early science costs a little more. Saves of generated games from earlier builds are refused.
 - The first civilization to learn Philosophy gets another advance at once; a person chooses it (#863).
 - A finished Palace is the only one of its civilization: the old capital loses it, and corruption follows (#862).

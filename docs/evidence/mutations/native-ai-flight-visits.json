@@ -1,0 +1,17 @@
+[
+ [
+  "its own word is not read",
+  "                    if u.id == 0 {",
+  "                    if u.id == 0 || u.owner == owner {"
+ ],
+ [
+  "nobody is a veteran",
+  "if u.veteran { 0x2000 } else { 0 }",
+  "if u.veteran { 0 } else { 0 }"
+ ],
+ [
+  "nobody has noticed the target",
+  "u8::from(w.sees_now(owner, u.x, u.y)) << owner",
+  "0"
+ ]
+]

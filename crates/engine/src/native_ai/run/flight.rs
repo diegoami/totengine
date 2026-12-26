@@ -87,9 +87,10 @@ impl Thought<'_> {
                 .iter()
                 .enumerate()
                 .map(|(slot, u)| {
-                    if u.id == 0 || u.owner == owner {
+                    if u.id == 0 {
                         return (0, 0);
                     }
+                    // The aircraft's own word too: a veteran's strength counts half more (`0x50e054`).
                     let flags = self
                         .unit_memories
                         .get(slot)

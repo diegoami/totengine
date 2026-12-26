@@ -26,8 +26,8 @@
  ],
  [
   "an empty rival city is entered as open ground",
-  "Some(city) if rival.is_none() => Order::OccupyCity { unit, city }",
-  "Some(city) if rival.is_none() && city > 9999 => Order::OccupyCity { unit, city }"
+  "                Order::OccupyCity { unit, city }\n",
+  "                let _ = city;\n                Order::Move { unit, to }\n"
  ],
  [
   "refusals are not counted in the unit",
@@ -66,8 +66,8 @@
  ],
  [
   "a failed roll is remembered as a step",
-  "OrderResult::MovementExhausted => self.memory_mut(unit).flags &= !FORTIFY,",
-  "OrderResult::MovementExhausted => self.memory_mut(unit).step = direction,"
+  "            OrderResult::MovementExhausted => {\n                self.memory_mut(unit).flags &= !FORTIFY;\n",
+  "            OrderResult::MovementExhausted => {\n                self.memory_mut(unit).step = direction;\n                self.memory_mut(unit).flags &= !FORTIFY;\n"
  ],
  [
   "straight back: any direction",
@@ -81,8 +81,8 @@
  ],
  [
   "straight back: unmoved too",
-  "            && spent != 0\n",
-  ""
+  "direction\n            && spent != 0\n",
+  "direction\n"
  ],
  [
   "straight back: aircraft too",
@@ -106,23 +106,23 @@
  ],
  [
   "crowd: three with movement left",
-  "        } else {\n            4\n        };",
-  "        } else {\n            3\n        };"
+  "let room = if left < 1 { 2 } else { 4 };",
+  "let room = if left < 1 { 2 } else { 3 };"
  ],
  [
   "crowd: five with movement left",
-  "        } else {\n            4\n        };",
-  "        } else {\n            5\n        };"
+  "let room = if left < 1 { 2 } else { 4 };",
+  "let room = if left < 1 { 2 } else { 5 };"
  ],
  [
   "crowd: three with none left",
-  "            2\n        } else {",
-  "            3\n        } else {"
+  "let room = if left < 1 { 2 } else { 4 };",
+  "let room = if left < 1 { 3 } else { 4 };"
  ],
  [
   "crowd: one with none left, or two",
-  "if !straight_back && mates < room {",
-  "if !straight_back && mates <= room {"
+  "!(crowd && mates >= room)",
+  "!(crowd && mates > room)"
  ],
  [
   "the roll's draws are lost",
@@ -131,13 +131,13 @@
  ],
  [
   "the refused unit keeps its movement",
-  "(u.moves_left, u.moved) = (0, true);",
-  "u.moved = true;"
+  "(if waits { left } else { 0 }, true)",
+  "(left, true)"
  ],
  [
   "a step that fails anyway is refused",
-  "        if !tried.step_unit(rules, unit, to.0, to.1).moved {\n            return false;\n        }\n",
-  "        tried.step_unit(rules, unit, to.0, to.1);\n"
+  "        if !step.moved {\n            return false;\n        }\n",
+  ""
  ],
  [
   "arriving keeps the orders",
@@ -175,28 +175,18 @@
   "            || tired\n"
  ],
  [
-  "a won attack keeps its orders",
-  "                self.memory_mut(unit).flags &= !FORTIFY;\n                self.turned_back(unit);\n",
-  "                self.memory_mut(unit).flags &= !FORTIFY;\n"
- ],
- [
-  "an attack keeps the fortify mark",
-  "                self.memory_mut(unit).flags &= !FORTIFY;\n                self.turned_back(unit);\n",
-  "                self.turned_back(unit);\n"
- ],
- [
-  "a step keeps the fortify mark",
-  "                memory.flags &= !FORTIFY;\n                memory.step",
-  "                memory.step"
+  "an attack or a step keeps the fortify mark",
+  "                memory.flags &= !FORTIFY;\n                memory.step = direction;\n",
+  "                memory.step = direction;\n"
  ],
  [
   "barbarians count as a war's enemy",
-  "        fought && rival.is_some_and(|o| o != 0)\n    }\n\n    /// After a step",
-  "        fought\n    }\n\n    /// After a step"
+  "        fought && rival.is_some_and(|o| o != 0)\n    }\n\n    /// A won attack",
+  "        fought\n    }\n\n    /// A won attack"
  ],
  [
   "an attack is not told",
-  "        fought && rival.is_some_and(|o| o != 0)\n    }\n\n    /// After a step",
-  "        false\n    }\n\n    /// After a step"
+  "        fought && rival.is_some_and(|o| o != 0)\n    }\n\n    /// A won attack",
+  "        false\n    }\n\n    /// A won attack"
  ]
 ]

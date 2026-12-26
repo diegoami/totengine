@@ -1092,31 +1092,32 @@ mod tests {
             let out = refresh_unit(&input);
             assert_eq!(out.writes, writes, "writes of case {seed}");
             assert_eq!(out.calls, calls, "calls of case {seed}");
-            let expected: Vec<_> = calls
-                .iter()
-                .filter_map(|call| {
-                    let (name, arguments) = call.split_once(':')?;
-                    let v: Vec<i32> = arguments
-                        .split(':')
-                        .map(|value| value.parse().unwrap())
-                        .collect();
-                    match name {
-                        "4796d0" => Some(Seen::Note(RefreshNote {
-                            civ: v[0],
-                            at: (v[1], v[2]),
-                            kind: v[3],
-                            value: v[4],
-                        })),
-                        "526aca" => u8::try_from(v[1]).ok().filter(|&o| o < 8).map(|other| {
-                            Seen::Meeting {
-                                civ: v[0] as u8,
-                                other,
-                            }
-                        }),
-                        _ => None,
-                    }
-                })
-                .collect();
+            let expected: Vec<_> =
+                calls
+                    .iter()
+                    .filter_map(|call| {
+                        let (name, arguments) = call.split_once(':')?;
+                        let v: Vec<i32> = arguments
+                            .split(':')
+                            .map(|value| value.parse().unwrap())
+                            .collect();
+                        match name {
+                            "4796d0" => Some(Seen::Note(RefreshNote {
+                                civ: v[0],
+                                at: (v[1], v[2]),
+                                kind: v[3],
+                                value: v[4],
+                            })),
+                            "526aca" => u8::try_from(v[1]).ok().filter(|&o| o < 8).map(|other| {
+                                Seen::Meeting {
+                                    civ: v[0] as u8,
+                                    other,
+                                }
+                            }),
+                            _ => None,
+                        }
+                    })
+                    .collect();
             let mut seen = Vec::new();
             refresh_seen(&input, &mut |what| {
                 seen.push(what);

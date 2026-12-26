@@ -220,12 +220,7 @@ impl WorldState {
     }
 
     /// What treaties make of the step (native: `tools/civ_talks_step_check.py`).
-    pub(super) fn treaty_on_step(
-        &self,
-        rules: &Rules,
-        unit: usize,
-        to: (u16, u16),
-    ) -> TreatyStep {
+    pub(super) fn treaty_on_step(&self, rules: &Rules, unit: usize, to: (u16, u16)) -> TreatyStep {
         if self.would_rest(rules, unit, to) {
             return TreatyStep::Rest;
         }

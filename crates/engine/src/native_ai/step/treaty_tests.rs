@@ -98,11 +98,7 @@ fn native_talks_step_vectors() {
                 let direction = f[5].parse().unwrap();
                 assert!(!w.take_step(&rules, None, 1, mover, direction), "{line}");
                 let mut ours = state(&w, mover);
-                let result = if treaty == TreatyStep::Ally {
-                    "1"
-                } else {
-                    "0"
-                };
+                let result = if treaty == TreatyStep::Ally { "1" } else { "0" };
                 assert_eq!(f[11], result, "{treaty:?} {line}");
                 if treaty == TreatyStep::Ally {
                     assert_eq!(w.units[mover].moves_left, left.saturating_sub(MOVE));

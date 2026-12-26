@@ -1,0 +1,67 @@
+[
+ [
+  "rest",
+  "        if self.would_rest(rules, unit, to) {",
+  "        if false {"
+ ],
+ [
+  "envoy: role",
+  "let envoy = rules.unit_role(usize::from(stranger.type_id)) == Some(ROLE_DIPLOMAT);",
+  "let envoy = rules.unit_role(usize::from(stranger.type_id)).is_some();"
+ ],
+ [
+  "envoy: alone",
+  "                && there.next().is_none()\n",
+  ""
+ ],
+ [
+  "envoy: treaty",
+  "                && word(stranger.owner) & TREATY != 0\n",
+  ""
+ ],
+ [
+  "envoy: whose country",
+  ".is_some_and(|c| self.cities[c].owner as u8 == civ)",
+  ".is_some()"
+ ],
+ [
+  "ally's units",
+  "return if word(stranger.owner) & ALLIANCE != 0 {",
+  "return if word(stranger.owner) & (ALLIANCE | TREATY) != 0 {"
+ ],
+ [
+  "stop: mask",
+  "Some(owner) if word(owner) & (TREATY | ALLIANCE) != 0 => TreatyStep::Stop,",
+  "Some(owner) if word(owner) & ALLIANCE != 0 => TreatyStep::Stop,"
+ ],
+ [
+  "stop: war",
+  ".filter(|&o| o != civ);\n        match owner {\n            Some(owner) if word(owner) & (TREATY | ALLIANCE) != 0",
+  ".filter(|&o| o != civ);\n        match owner {\n            Some(_) if true"
+ ],
+ [
+  "home: Palace",
+  "const PALACE_WORTH: i32 = 50;",
+  "const PALACE_WORTH: i32 = 0;"
+ ],
+ [
+  "home: ties",
+  ".max_by_key(|&k| (worth(&self.cities[k]), std::cmp::Reverse(k)));",
+  ".max_by_key(|&k| (worth(&self.cities[k]), k));"
+ ],
+ [
+  "ally: movement",
+  "(u.moves_left.saturating_sub(MOVE), true)",
+  "(u.moves_left.saturating_sub(1), true)"
+ ],
+ [
+  "fight: mark",
+  "        self.treaty_set(civ, rival, FOUGHT);\n",
+  ""
+ ],
+ [
+  "fight: war",
+  "        self.make_aggression_with(Some(rules), civ, rival);\n",
+  ""
+ ]
+]

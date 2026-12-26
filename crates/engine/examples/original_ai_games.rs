@@ -19,7 +19,14 @@ const KINDS: [&str; 6] = [
     "fighters", "ships", "aircraft", "settlers", "envoys", "other",
 ];
 
-const STANDS: [&str; 6] = ["strangers", "contact", "cease-fire", "peace", "alliance", "war"];
+const STANDS: [&str; 6] = [
+    "strangers",
+    "contact",
+    "cease-fire",
+    "peace",
+    "alliance",
+    "war",
+];
 
 /// How two civs stand, by the first one's treaty word.
 fn stand(word: u32) -> usize {

@@ -39,9 +39,9 @@ fn list(text: &str, blank: i64) -> Vec<i64> {
     text.split(',').map(value).collect()
 }
 
-fn array<T: TryFrom<i64>>(f: &Fields, key: &str, default: T) -> [T; 8]
+fn array<T>(f: &Fields, key: &str, default: T) -> [T; 8]
 where
-    T: Copy,
+    T: TryFrom<i64> + Copy,
     T::Error: std::fmt::Debug,
 {
     let v = f.get(key).map(|t| list(t, 0));
@@ -147,7 +147,12 @@ fn stamps(w: &WorldState, c: usize) -> [i16; 8] {
 /// What differs between two worlds, as the probe writes it. The byte `0x5f68c7` is not kept.
 fn changes(before: &WorldState, after: &WorldState) -> Vec<(&'static str, String)> {
     let mut out: Vec<(&'static str, Vec<String>)> = [
-        "treaties", "attitudes", "stamps", "techs", "acquired", "flags",
+        "treaties",
+        "attitudes",
+        "stamps",
+        "techs",
+        "acquired",
+        "flags",
     ]
     .map(|key| (key, Vec::new()))
     .to_vec();

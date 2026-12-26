@@ -458,8 +458,7 @@ impl WorldState {
             target = None;
         }
         let betrayals = i32::from(self.ai_state.reputation[usize::from(talks.watcher.player)]);
-        let target =
-            target.filter(|_| against_leader && betrayals >= bound || bound == 0 || stays);
+        let target = target.filter(|_| against_leader && betrayals >= bound || bound == 0 || stays);
         let Some(target) = target else {
             self.treaty_clear(a, b, ALLIANCE);
             return;

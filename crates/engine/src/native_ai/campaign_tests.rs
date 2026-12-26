@@ -43,6 +43,13 @@ fn campaigns_play_and_replay() {
     // The strategy pass: one for each of up to four civs a turn, and what it leads to.
     assert!(sum(|t| t.passes) > 8 * 110 * 2, "{all:?}");
     assert!(all.iter().all(|t| t.sent > 0 && t.asks > 0), "{all:?}");
+    // The civs meet, make war and peace, and exchange advances.
+    let talks = all.iter().map(|t| t.relations);
+    assert!(all.iter().all(|t| t.relations.meetings > 0), "{all:?}");
+    assert!(talks.clone().map(|r| r.first_contacts).sum::<u64>() > 8);
+    assert!(talks.clone().map(|r| r.wars).sum::<u64>() > 0, "{all:?}");
+    assert!(talks.clone().map(|r| r.peaces).sum::<u64>() > 0, "{all:?}");
+    assert!(talks.map(|r| r.advances).sum::<u64>() > 0, "{all:?}");
 }
 
 /// Eight seeds to the original's date limit (`docs/tracks/fragments/E1.md` gives the numbers under the

@@ -1,0 +1,72 @@
+[
+ [
+  "protagonist-from-the-limit",
+  "i16le(parameters, 90)",
+  "i16le(parameters, 88)"
+ ],
+ [
+  "protagonist-one-byte",
+  "i16le(parameters, 90).ok()?",
+  "i16le(parameters, 90).ok()? & 7"
+ ],
+ [
+  "decisive-victory-word",
+  "i16le(parameters, 92)",
+  "i16le(parameters, 94)"
+ ],
+ [
+  "marginal-victory-word",
+  "i16le(parameters, 94)",
+  "i16le(parameters, 92)"
+ ],
+ [
+  "marginal-defeat-word",
+  "i16le(parameters, 96)",
+  "i16le(parameters, 98)"
+ ],
+ [
+  "decisive-defeat-word",
+  "i16le(parameters, 98)",
+  "i16le(parameters, 96)"
+ ],
+ [
+  "unsigned-protagonist-is-none",
+  "(self.protagonist_word != 0)",
+  "(self.protagonist_word > 1)"
+ ],
+ [
+  "zero-is-a-protagonist",
+  "(self.protagonist_word != 0)",
+  "(self.protagonist_word >= 0)"
+ ],
+ [
+  "zeros-are-missing",
+  "objectives = parameters.and_then(ScenarioObjectives::read);",
+  "objectives = parameters.and_then(ScenarioObjectives::read).filter(|o| o.protagonist_word != 0);"
+ ],
+ [
+  "missing-is-zeros",
+  "objectives = parameters.and_then(ScenarioObjectives::read);",
+  "objectives = parameters.or(Some(&[0; 100])).and_then(ScenarioObjectives::read);"
+ ],
+ [
+  "never-read",
+  "objectives = parameters.and_then(ScenarioObjectives::read);",
+  "let _ = parameters.and_then(ScenarioObjectives::read);"
+ ],
+ [
+  "ordinary-files-have-zeros",
+  "let mut objectives = None;",
+  "let mut objectives = ScenarioObjectives::read(&[0; 100]);"
+ ],
+ [
+  "block-one-word-late",
+  "let parameters = data.get(pos..pos + 100);",
+  "let parameters = data.get(pos + 2..pos + 102);"
+ ],
+ [
+  "block-may-be-short",
+  "let parameters = data.get(pos..pos + 100);",
+  "let parameters = data.get(pos..pos + 100).or(Some(&[0; 100]));"
+ ]
+]

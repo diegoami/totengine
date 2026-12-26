@@ -594,6 +594,59 @@ pub fn preflight(
 mod tests {
     use super::*;
 
+    /// Every line of `tools/scenario_objectives_check.py`: the option word, the protagonist and the
+    /// thresholds as the original's loader leaves them in memory, from the same 100 bytes. Where it
+    /// clears them for want of a scenario, the world says that there are none.
+    #[test]
+    fn native_scenario_objectives_vectors() {
+        let words = |world: &WorldState| {
+            world.scenario_objectives.map(|o| {
+                let option = world.ai_state.scenario_flags.unwrap() as i16;
+                [
+                    option,
+                    o.protagonist_word,
+                    o.decisive_victory,
+                    o.marginal_victory,
+                    o.marginal_defeat,
+                    o.decisive_defeat,
+                ]
+            })
+        };
+        let (mut read, mut none, mut without) = (0, 0, 0);
+        for line in include_str!("../../../docs/evidence/scenario-objectives-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            let flags: u16 = f[0].parse().unwrap();
+            let block: Vec<u8> = (0..100)
+                .map(|i| u8::from_str_radix(&f[1][2 * i..2 * i + 2], 16).unwrap())
+                .collect();
+            let mut bytes = crate::tests_support::synthetic_save_bytes();
+            bytes[660..662].copy_from_slice(&flags.to_le_bytes());
+            bytes.extend(std::iter::repeat_n(0x5a, 1453 + 60));
+            bytes.extend_from_slice(&block);
+            let native: Vec<i16> = f[4].split(',').map(|v| v.parse().unwrap()).collect();
+            let world = crate::boot(&tot_kit::parse_sav(&bytes).unwrap(), 0);
+            if flags & 0xc0 == 0 {
+                assert_eq!((words(&world), native), (None, vec![0; 6]), "{line}");
+                none += 1;
+                continue;
+            }
+            assert_eq!(words(&world).unwrap().as_slice(), native, "{line}");
+            let protagonist = world.scenario_objectives.unwrap().protagonist();
+            assert_eq!(protagonist, (native[1] != 0).then_some(native[1]), "{line}");
+            without += usize::from(protagonist.is_none());
+            read += 1;
+            // One byte short, nothing is known; that is not a decoded zero.
+            bytes.pop();
+            let world = crate::boot(&tot_kit::parse_sav(&bytes).unwrap(), 0);
+            assert_eq!(world.scenario_objectives, None, "{line}");
+        }
+        assert_eq!(read + none, 1500);
+        assert!(without > 100 && read - without > 100, "{read} {without}");
+    }
+
     #[test]
     fn hex_round_trips_and_rejects_garbage() {
         let path = "Scenario/Roman Civil Wars/RomCivWars.SCN";

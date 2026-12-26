@@ -634,6 +634,47 @@ impl Default for CalendarSettings {
     }
 }
 
+/// Whom a scenario's objectives are counted for and what they decide (#888;
+/// `tools/scenario_objectives_check.py`): the last five words of the 100-byte scenario
+/// parameters (RAM `0x5f5e50`), kept as stored.
+///
+/// The original's score (`0x486a80`) takes the first of these that holds, for the protagonist's
+/// objectives: at least `decisive_victory`; at least `marginal_victory`; at most
+/// `decisive_defeat`; at most `marginal_defeat`; else a stalemate. Every civ but the protagonist
+/// takes the opposite verdict. Without a protagonist each civ is measured by its own objectives.
+/// It asks for this only with bit 2 of the option word ([`SavedAiState::scenario_flags`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScenarioObjectives {
+    /// i16@90 (RAM `0x5f5eaa`) as stored; 0 is the editor's "none". See [`Self::protagonist`].
+    pub protagonist_word: i16,
+    /// i16@92 (RAM `0x5f5eac`).
+    pub decisive_victory: i16,
+    /// i16@94 (RAM `0x5f5eae`).
+    pub marginal_victory: i16,
+    /// i16@96 (RAM `0x5f5eb0`).
+    pub marginal_defeat: i16,
+    /// i16@98 (RAM `0x5f5eb2`).
+    pub decisive_defeat: i16,
+}
+
+impl ScenarioObjectives {
+    /// From the scenario parameters; `None` when the block is cut short.
+    pub fn read(parameters: &[u8]) -> Option<Self> {
+        Some(Self {
+            protagonist_word: i16le(parameters, 90).ok()?,
+            decisive_victory: i16le(parameters, 92).ok()?,
+            marginal_victory: i16le(parameters, 94).ok()?,
+            marginal_defeat: i16le(parameters, 96).ok()?,
+            decisive_defeat: i16le(parameters, 98).ok()?,
+        })
+    }
+
+    /// The civ whose objectives decide for everybody; `None` when the scenario names none.
+    pub fn protagonist(&self) -> Option<i16> {
+        (self.protagonist_word != 0).then_some(self.protagonist_word)
+    }
+}
+
 /// Saved inputs used by hut dispatch and the original AI statistics pass.
 /// Landmass flag meanings beyond the hut's low-seven-bit test remain open.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -719,6 +760,9 @@ pub struct SaveFile {
     pub ai_state: SavedAiState,
     /// None when the scenario parameter block lies past the end of the file.
     pub calendar: Option<CalendarSettings>,
+    /// `None` for a file that is no scenario (neither flag 0x40 nor 0x80), and when the
+    /// parameter block lies past the end of the file; decoded zeros are `Some`.
+    pub objectives: Option<ScenarioObjectives>,
     /// The events the file carries itself, in the order of the scenario's event file.
     pub events: Option<Vec<crate::saved_events::SavedEvent>>,
     /// Saved civ city counts (i16@112, RAM 0x5f6910). Founding increments
@@ -1024,8 +1068,10 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
     };
     let pos = tables_end + 1453 + 60 * leaders;
     let events = crate::saved_events::read(data, pos, flags & 0xc0 != 0);
+    let mut objectives = None;
     let scenario = if flags & 0xc0 != 0 {
         let parameters = data.get(pos..pos + 100);
+        objectives = parameters.and_then(ScenarioObjectives::read);
         ai_state.scenario_flags = parameters.map(|b| u16::from_le_bytes([b[0], b[1]]));
         calendar = parameters.map(|b| CalendarSettings {
             launch_turn: i16::from_le_bytes([data[672], data[673]]),
@@ -1062,6 +1108,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         game_mode,
         ai_state,
         calendar,
+        objectives,
         events,
         city_counts,
         barbarian_level,

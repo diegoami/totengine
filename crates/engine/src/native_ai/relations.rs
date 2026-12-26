@@ -18,12 +18,11 @@
 //!   (`0x5289a4`) passes over every unit on the map and never gives one.
 //!
 //! **The border to a person's talks.** The original decides in the same routines *that* a person is addressed;
-//! those places are kept as [`Person`] and nothing is opened: the window of a meeting (`0x450421`), a computer civ's
-//! turn to speak (`0x529fbd`) and to demand (`0x52b2a4`), an ally's call for help (`0x44b355`). The marks of a
-//! meeting with a person are set as after the window.
+//! those places are kept as [`Person`]: the window of a meeting (`0x450421`) and a computer civ's turn to speak
+//! (`0x529fbd`) go on in [`super::parley`]; its demands (`0x52b2a4`) and an ally's call for help (`0x44b355`) are not
+//! ported and never made.
 //!
-//! **Engine policy:** the draws come from the AI block's own stream. The byte `0x5f68c7` (a person's talks count
-//! it), the word `0x65a360` (whom a person met) and scenario events that forbid a talk (`0x4d3450`) are not kept.
+//! **Engine policy:** the draws come from the AI block's own stream. The word `0x65a360` (whom a person met) and scenario events that forbid a talk (`0x4d3450`) are not kept.
 
 use crate::ai_research::{value, ValueContext, ValueRules};
 use crate::rng::GameRng;
@@ -93,6 +92,9 @@ pub(crate) struct Talks<'a> {
     pub watcher: Watcher,
     pub rand: &'a mut dyn FnMut() -> i32,
     pub persons: Vec<Person>,
+    /// In a game, a window of a person's waits for the end of the order ([`super::parley::Meeting`]) and an
+    /// address moves the civ's attitude; a replay of the probes only names them.
+    pub live: bool,
 }
 
 /// What the talks came to, for reports ([`super::Tally`]).
@@ -362,6 +364,11 @@ impl WorldState {
                     || i32::from(self.turn) - i32::from(since) >= 16
                 {
                     talks.persons.push(Person::Window(person, other));
+                    if talks.live {
+                        // What follows the talk follows the window ([`WorldState::open_window`]).
+                        self.await_window(person, other);
+                        return;
+                    }
                 }
             }
         }
@@ -512,9 +519,13 @@ impl WorldState {
         if self.is_human(civ) {
             return;
         }
-        for person in (1..8).filter(|&p| self.is_human(p) && p == talks.watcher.viewer) {
+        let person = talks.watcher.viewer;
+        if person != 0 && self.is_human(person) {
             if self.word(civ, person) & CONTACT != 0 {
                 talks.persons.push(Person::Address(civ, person));
+                if talks.live {
+                    self.drift_of_attitude(rules, civ, person);
+                }
             }
             talks.persons.push(Person::Demand(civ, person));
         }
@@ -587,6 +598,7 @@ impl WorldState {
             },
             rand: &mut || rng.next_between(0, 0x7fff),
             persons: Vec::new(),
+            live: true,
         };
         what(self, &mut talks);
         let after = self.diplomacy;
@@ -632,7 +644,7 @@ impl WorldState {
     }
 
     /// The civ's turn, after its government (`0x5294bb`).
-    pub(super) fn relations_step(&mut self, rules: &Rules, civ: u8) {
+    pub(crate) fn relations_step(&mut self, rules: &Rules, civ: u8) {
         self.talking(|world, talks| world.age_treaties(rules, civ, talks));
     }
 

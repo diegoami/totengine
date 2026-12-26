@@ -354,6 +354,10 @@ impl WorldState {
             return false;
         }
         self.turn_begun |= 1 << civ;
+        // `0x5292d6` for a person among civs that talk: the Senate's die, marks a turn old.
+        if self.native_ai.is_some() && self.is_human(civ) {
+            self.relations_step(rules, civ);
+        }
         // One pass in slot order, as the owner's unit loop reaches each unit:
         // Fortifying advances, terrain jobs (orders 4..10) do a turn of work
         // (0x4a2560, `terrain_work`).

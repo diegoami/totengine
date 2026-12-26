@@ -237,6 +237,12 @@ pub struct NativeAi {
     /// tried its patience. Only talks with a person read them.
     pub(crate) senate: [u8; 8],
     pub(crate) patience: [i8; 8],
+    /// Talks with a person that are due, in the order they came up.
+    pub(crate) waiting: Vec<parley::Meeting>,
+    /// Attacks on a person's units since they were last taken: news, not state.
+    pub(crate) blows: Vec<parley::Blow>,
+    /// Missions of Diplomats at a person's cities, by civ and city: news too.
+    pub(crate) deeds: Vec<(u8, usize, crate::diplomat::Detail)>,
     /// The coarse region maps, built once from the land and the sea as at a game's start (`0x523e40`).
     pub(crate) regions: RegionCache,
     pub tally: Tally,
@@ -264,6 +270,9 @@ impl NativeAi {
             paths: PathCache::default(),
             senate: [0; 8],
             patience: [0; 8],
+            waiting: Vec::new(),
+            blows: Vec::new(),
+            deeds: Vec::new(),
             regions: RegionCache::lazy(),
             tally: Tally::default(),
         }

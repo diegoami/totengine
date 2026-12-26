@@ -240,6 +240,7 @@ impl WorldState {
         for (victim, aggressor) in pairs(&steps.clone(), "44ab7d:") {
             steps.extend(self.war_cascade(victim, aggressor, &CascadeContext::default()));
         }
+        self.note_broken_treaties(&steps);
         steps
     }
 }

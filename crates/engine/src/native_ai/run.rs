@@ -143,6 +143,13 @@ impl WorldState {
                 super::tests::visits_live::cut_off();
                 return fought;
             }
+            // A talk is due: the visit goes on after it, its runs counted anew (engine policy).
+            if self.talk_is_due() && self.units[unit].id == id && self.can_act(unit) {
+                if let Some(ai) = &mut self.native_ai {
+                    ai.cursor.slot = unit as i32;
+                }
+                return fought;
+            }
         }
         if runs != 0 && self.ship_gets_one_more_run(rules, civ, unit, id) {
             self.tally(|t| {
@@ -553,9 +560,9 @@ impl Thought<'_> {
             let result = w.diplomat_city_choice(
                 self.unit,
                 &DiplomatInputs {
-                    // The spaceship-leadership predicate only succeeds for a human holder.
+                    // It only succeeds for a person who knows Space Flight.
                     // Generated all-computer games supply zero, as in the admitted native runs.
-                    advisor: 0,
+                    advisor: i32::from(w.fears_the_space_race(self.me as u8)),
                     rank: w.ai_state.power_ranks,
                     governments: w.governments,
                     byte_68b8: w.research.map(|research| research.acquired),

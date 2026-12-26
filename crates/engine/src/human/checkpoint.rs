@@ -280,6 +280,9 @@ impl Command {
             Self::AnswerRansom { decision, pay } => {
                 format!("ransom {decision} {}", if pay { "pay" } else { "refuse" })
             }
+            Self::AnswerEmissary { decision, yes } => {
+                format!("emissary {decision} {}", if yes { "yes" } else { "no" })
+            }
             Self::LongMove { unit, go_on } => format!(
                 "long-move {} {} {}",
                 unit.slot,
@@ -487,6 +490,10 @@ impl Command {
             ["ransom", id, answer @ ("pay" | "refuse")] => Some(Self::AnswerRansom {
                 decision: id.parse().ok()?,
                 pay: *answer == "pay",
+            }),
+            ["emissary", id, answer @ ("yes" | "no")] => Some(Self::AnswerEmissary {
+                decision: id.parse().ok()?,
+                yes: *answer == "yes",
             }),
             ["long-move", slot, id, answer @ ("yes" | "no")] => Some(Self::LongMove {
                 unit: Entity {

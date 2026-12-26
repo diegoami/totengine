@@ -3,6 +3,7 @@ use super::{Decision, HumanSession};
 use crate::WorldState;
 
 const CONTACT: u32 = 1;
+const CEASE_FIRE: u32 = 2;
 const PEACE: u32 = 4;
 const ALLIANCE: u32 = 8;
 const WAR: u32 = 0x2000;
@@ -115,6 +116,7 @@ impl HumanSession {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContactRelationship {
     Unspecified,
+    CeaseFire,
     Peace,
     Alliance,
     War,
@@ -142,6 +144,7 @@ pub(super) fn known_contacts(world: &WorldState, viewer: u8) -> Vec<KnownContact
                 PEACE => ContactRelationship::Peace,
                 WAR => ContactRelationship::War,
                 bits if bits == PEACE | ALLIANCE => ContactRelationship::Alliance,
+                0 if flags & CEASE_FIRE != 0 => ContactRelationship::CeaseFire,
                 _ => ContactRelationship::Unspecified,
             };
             let mut name = world.civ_name(civilization);

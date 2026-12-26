@@ -2274,6 +2274,15 @@ impl Game {
                     [_, "0", "ransom", answer @ ("pay" | "refuse")] => {
                         Some(g.answer_ransom(*answer == "pay"))
                     }
+                    [_, _, "parley", _, answers] => {
+                        let answers: Vec<bool> = answers
+                            .chars()
+                            .filter(|c| *c != '-')
+                            .map(|c| c == 'y')
+                            .collect();
+                        g.hear(&answers);
+                        Some(Ok(()))
+                    }
                     [_, civ, "ask-long-moves"] => civ.parse().ok().map(|c| g.ask_long_moves(c)),
                     [_, civ, "long-move", answer @ ("yes" | "no")] => civ
                         .parse()

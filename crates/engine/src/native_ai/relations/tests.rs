@@ -213,6 +213,7 @@ fn replay(
             },
             rand: &mut || rng.rand() as i32,
             persons: Vec::new(),
+            live: false,
         };
         let answer = go(&mut w, &rules, &f, &mut talks);
         let persons: Vec<_> = talks

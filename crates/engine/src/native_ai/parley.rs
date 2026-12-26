@@ -23,15 +23,18 @@
 //! was in 92 of 100 native turns); the count of attacks between the two (`0x5f68f8`) is not kept.
 
 use super::relations::{
-    AGENDA, ALLIANCE, CEASE_FIRE, CONTACT, EMBASSY, ENDING, GAVE_ADVANCE, GREAT_WALL, MARCO_POLO,
-    MISSILE, PEACE, REPUBLIC, REVENGE, SCENARIO, TOTAL_WAR, UNITED_NATIONS, WAR, WRONGED,
+    AGENDA, ALLIANCE, CEASE_FIRE, CONTACT, EMBASSY, ENDING, FIRST_CONTACT, GAVE_ADVANCE,
+    GREAT_WALL, MARCO_POLO, MET, MISSILE, PEACE, REPUBLIC, REVENGE, SCENARIO, TOTAL_WAR,
+    UNITED_NATIONS, WAR, WRONGED,
 };
+use crate::diplomat::Detail;
 use crate::placement::diamond_distance;
+use crate::player::OrderResult;
+use crate::rng::GameRng;
 use crate::WorldState;
 use tot_kit::Rules;
 
 const EIFFEL_TOWER: usize = 20;
-const APOLLO: usize = 25;
 /// Broken promises the two remember, `0x1000`.
 const OFFENDED: u32 = 0x1000;
 /// The civ has spoken of nuclear weapons.
@@ -68,6 +71,24 @@ pub struct Said {
     pub key: &'static str,
     pub gold: i32,
     pub yes: Option<bool>,
+}
+
+/// Units of the two stand side by side, and a talk is due.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Meeting {
+    pub person: u8,
+    pub civ: u8,
+}
+
+/// An attack of a computer civ's unit on a person's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Blow {
+    pub civ: u8,
+    /// The attacker's type.
+    pub kind: u8,
+    pub rival: u8,
+    pub at: (u16, u16),
+    pub won: bool,
 }
 
 /// Who draws and who answers.
@@ -237,11 +258,7 @@ impl WorldState {
         change -= i32::from(word & WAR == 0);
         let ranks = self.ai_state.power_ranks.map(i32::from);
         if self.turn > 200 && ranks[p] < 7 {
-            let race = self.game_flags & BLOODLUST == 0
-                && (self.wonders[APOLLO] != -1
-                    || (1..8)
-                        .any(|k| self.is_human(k) && self.knows_advance_native(k, SPACE_FLIGHT)));
-            let mut behind = if race { 1 } else { 7 - ranks[p] };
+            let mut behind = if self.space_race() { 1 } else { 7 - ranks[p] };
             if self.turn < 400 {
                 behind = (behind + 1) >> 1;
             }
@@ -289,6 +306,114 @@ impl WorldState {
         }
         if word & CONTACT != 0 {
             self.attitude_change(c, p, change);
+        }
+    }
+
+    /// Whether a person is to be spoken to before anything else happens.
+    pub(crate) fn talk_is_due(&self) -> bool {
+        self.native_ai
+            .as_ref()
+            .is_some_and(|ai| !ai.waiting.is_empty())
+    }
+
+    pub(super) fn await_window(&mut self, person: u8, civ: u8) {
+        if let Some(ai) = &mut self.native_ai {
+            let meeting = Meeting { person, civ };
+            if !ai.waiting.contains(&meeting) {
+                ai.waiting.push(meeting);
+            }
+        }
+    }
+
+    /// The talk of a meeting (`0x526ea2`) with the answers given so far, and the marks the meeting leaves: all
+    /// that was said, and the question if one is open. The world is then of no use any more.
+    pub(crate) fn open_window(
+        &mut self,
+        rules: &Rules,
+        meeting: Meeting,
+        answers: &[bool],
+    ) -> (Vec<Said>, Option<Question>) {
+        let Meeting { person, civ } = meeting;
+        let Some(ai) = &mut self.native_ai else {
+            return (Vec::new(), None);
+        };
+        ai.waiting.retain(|&m| m != meeting);
+        let mut rng = ai.rng.clone();
+        // Allies' talks are not ported.
+        if !self.civ_alive(civ) || self.towards(civ, person) & ALLIANCE != 0 {
+            return (Vec::new(), None);
+        }
+        let mut answers = answers.iter().copied();
+        let mut table = Table {
+            draw: &mut |low, high| rng.next_between(low, high),
+            answer: &mut |_| answers.next(),
+            said: Vec::new(),
+        };
+        let open = self.parley(rules, person, civ, &mut table).err();
+        let said = table.said;
+        if let Some(ai) = &mut self.native_ai {
+            ai.rng = rng;
+        }
+        if self.towards(person, civ) & CONTACT == 0 {
+            self.treaty_set(person, civ, FIRST_CONTACT);
+        }
+        self.treaty_set(person, civ, MET | CONTACT);
+        (said, open)
+    }
+
+    /// Keep for the person's news that `civ` struck at units on a tile.
+    pub(super) fn tell_of_blow(
+        &mut self,
+        civ: u8,
+        kind: u8,
+        rival: u8,
+        at: (u16, u16),
+        result: &OrderResult,
+    ) {
+        let won = match *result {
+            OrderResult::Attacked { won } => won,
+            OrderResult::MissileStrike { intercepted } => !intercepted,
+            _ => return,
+        };
+        if let Some(ai) = &mut self.native_ai {
+            ai.blows.push(Blow {
+                civ,
+                kind,
+                rival,
+                at,
+                won,
+            });
+        }
+    }
+
+    pub(super) fn tell_of_deed(&mut self, civ: u8, city: usize, deed: Detail) {
+        if let Some(ai) = &mut self.native_ai {
+            ai.deeds.push((civ, city, deed));
+        }
+    }
+
+    /// The counters and stamps `0x44af04` and `0x44ab7d` write ([`WorldState::treaty_break`]), which only this
+    /// block keeps.
+    pub(crate) fn note_broken_treaties(&mut self, steps: &[String]) {
+        let Some(ai) = &mut self.native_ai else {
+            return;
+        };
+        for step in steps {
+            let mut parts = step.split(':');
+            let key = parts.next();
+            let mut number = || parts.next().and_then(|v| v.parse::<i16>().ok());
+            let (Some(a), Some(b), Some(value)) = (number(), number(), number()) else {
+                continue;
+            };
+            let plans = &mut ai.plans[a as usize & 7];
+            match key {
+                Some("count") => {
+                    let pair = &mut plans.pair[b as usize & 7];
+                    *pair = pair.wrapping_add(value as i8);
+                }
+                Some("stamp") => plans.stamps[b as usize & 7] = value,
+                _ => {}
+            }
         }
     }
 

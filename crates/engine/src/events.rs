@@ -177,6 +177,10 @@ pub struct EventEngine {
     /// flag word. Refreshed by the world before each firing
     /// ([`crate::WorldState::fire_event`], the turn loop).
     pub civ_names: [String; 8],
+    /// Leader numbers by civ, which NEGOTIATION's masks count by; refreshed with the names.
+    pub(crate) leaders: [i16; 8],
+    /// NEGOTIATION's clauses as the action Negotiator has changed them.
+    pub(crate) rulings: crate::negotiation::Rulings,
     /// The file has `@INITFLAG` (kept apart: `file` is moved out while
     /// events run).
     init_flags: bool,
@@ -268,6 +272,7 @@ impl EventEngine {
             && self.active.len() == self.file.events.len()
             && self.active.iter().all(|a| *a == [false; 2])
             && self.civ_names.iter().all(String::is_empty)
+            && self.rulings == Default::default()
             && self.pending.is_empty()
             && self.init_flags == self.file.init_flags
     }
@@ -277,6 +282,7 @@ impl EventEngine {
     pub(crate) fn take_over(&mut self, records: &[tot_kit::saved_events::SavedEvent]) {
         self.fired
             .extend((0..records.len()).filter(|&i| records[i].spent()));
+        self.rulings.take_over(records);
     }
 
     pub fn new(file: EventFile) -> Self {
@@ -290,6 +296,8 @@ impl EventEngine {
             continuous: 0,
             active: vec![[false; 2]; n],
             civ_names: Default::default(),
+            leaders: [0; 8],
+            rulings: Default::default(),
             init_flags,
             pending: Vec::new(),
         }
@@ -820,6 +828,30 @@ impl EventEngine {
                 _ => {} // JUSTONCE, DELAY and unknown actions carry no effect
             }
         }
+        // An event's record has room for one Negotiator (`0x4db016`): the last counts.
+        let last = e.actions.iter().rev().find(|a| a.keyword == "NEGOTIATOR");
+        if let Some(a) = last {
+            self.apply_negotiator(a, ctx);
+        }
+    }
+
+    /// Negotiator (`0x5759da`): forbid or allow a civ's talks, as talker or as listener.
+    fn apply_negotiator(&mut self, a: &tot_kit::Command, ctx: &Ctx) {
+        let Some(who) = word_of(a.param("who")).map(|w| resolve_civ(w, ctx)) else {
+            return;
+        };
+        let named = |own: &String| !own.is_empty() && own.trim().eq_ignore_ascii_case(who.trim());
+        let listener = match word_of(a.param("type")).map(str::trim) {
+            Some(w) if w.eq_ignore_ascii_case("talker") => false,
+            Some(w) if w.eq_ignore_ascii_case("listener") => true,
+            _ => return,
+        };
+        if let (Some(civ), Some(on)) = (
+            self.civ_names.iter().position(named),
+            state_on(a.param("state")),
+        ) {
+            self.rulings.negotiator(self.leaders[civ], listener, on);
+        }
     }
 
     pub fn fired_count(&self) -> usize {
@@ -933,7 +965,10 @@ fn trigger_matches(
             ANY_CIV,
             ctx.listener.as_deref(),
         )
-        || !matches(word_of(t.param("city")), ANY_CITY, ctx.city.as_deref())
+        // A TURN trigger has no city: the original's parser passes over the line
+        // (`tools/negotiator_check.py`; the Roman Civil Wars has two).
+        || (!t.keyword.eq_ignore_ascii_case("TURN")
+            && !matches(word_of(t.param("city")), ANY_CITY, ctx.city.as_deref()))
     {
         return false;
     }

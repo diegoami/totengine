@@ -1,0 +1,57 @@
+[
+ [
+  "only-one-side",
+  "let change = &mut self.changes[usize::from(listener)];",
+  "let change = &mut self.changes[0];"
+ ],
+ [
+  "sides-swapped",
+  "let change = &mut self.changes[usize::from(listener)];",
+  "let change = &mut self.changes[usize::from(!listener)];"
+ ],
+ [
+  "set-and-clear-swapped",
+  "if forbid {",
+  "if !forbid {"
+ ],
+ [
+  "leader-one-off",
+  "let bit = 1 << (leader as u32 & 31);",
+  "let bit = 1 << (leader as u32 + 1 & 31);"
+ ],
+ [
+  "a-clear-does-not-undo-a-set",
+  "change.set &= !bit;",
+  ""
+ ],
+ [
+  "a-set-does-not-undo-a-clear",
+  "change.cleared &= !bit;\n        if forbid",
+  "if forbid"
+ ],
+ [
+  "clear-does-nothing",
+  "word & !change.cleared as i32 | change.set as i32",
+  "word | change.set as i32"
+ ],
+ [
+  "set-does-nothing",
+  "word & !change.cleared as i32 | change.set as i32",
+  "word & !change.cleared as i32"
+ ],
+ [
+  "set-replaces-the-mask",
+  "word & !change.cleared as i32 | change.set as i32",
+  "if change.set != 0 { change.set as i32 } else { word & !change.cleared as i32 }"
+ ],
+ [
+  "names-hold-nothing",
+  "const NOBODY: i32 = -7;",
+  "const NOBODY: i32 = 0;"
+ ],
+ [
+  "anybody-is-minus-one",
+  "const ANYBODY: i32 = -2;",
+  "const ANYBODY: i32 = -1;"
+ ]
+]

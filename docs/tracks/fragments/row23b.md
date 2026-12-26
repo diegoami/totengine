@@ -41,17 +41,37 @@ Several maps also stand behind 536 locations of CREATEUNIT (Fantasy 230, Scifi 1
 
 **Which files are ever asked.** The engine plays events in scenario sessions only. Scifi and ExtendedOriginal have an event file but no scenario or save in the installation, so a port for them alone changes nothing that can be played here. That leaves the Roman Civil Wars and Midgard, and Fantasy through its saves.
 
-**NEGOTIATOR has become urgent.** Since #870 the engine keeps the prohibitions of the Roman Civil Wars, which bar the Gauls and four other leaders from talking. The scenario lifts and restores that with NEGOTIATOR, which does nothing yet. So a prohibition the scenario would lift stays for good.
+The table is the state before this part; NEGOTIATOR is done below. The two options are **not** handled yet.
 
-**Proposed order** (use, weighed by what can be played):
+**Order** (orchestrator, 2026-12-26):
 
-1. `Defender Only` and `UnitType=Spy`, because they fire wrongly today.
-2. NEGOTIATOR.
+1. NEGOTIATOR, because without it #870 leaves the ban on the Gauls in the Roman Civil Wars for good.
+2. `Defender Only` and `UnitType=Spy`, because they fire wrongly today.
 3. CITYPRODUCTION, MODIFYREPUTATION, CITYDESTROYED, and FLAG as a trigger.
 4. BESTOWIMPROVEMENT, ENABLETECHNOLOGY.
-5. BRIBEUNIT last, although it has more uses: it needs the mission itself, a slice of its own.
+5. BRIBEUNIT last, with #883, after asking: it needs the mission itself, a slice of its own.
 
 Left and named: TRANSPORT, ALPHACENTAURIARRIVAL, locations, terrain changes and kills on other maps, and events in games that are no scenario.
+
+## Negotiator
+
+**What the original does** (*native probe*, `tools/negotiator_check.py`: 803 event files, 1,973 acts, 4,012 questions to the evaluator):
+
+- One act sets (`Set`, `On`: forbids) or clears (`Clear`, `Off`: allows) the bit of the civ's leader number in the talkers' or the listeners' word of **every** NEGOTIATION clause of the file. There is no way to mean one clause.
+- `who` may be a party of the trigger. An event has room for one Negotiator; of two the last counts. A spent JUSTONCE does nothing.
+- A clause with names holds civ numbers in the same words and is changed too, which makes no sense but happens: clearing leader 9 leaves a clause for civ 1 as it was, setting it makes the clause match nobody. No installed file mixes the two.
+- The parser refuses a file with a mask of 0.
+
+**In the engine** the action changes `EventEngine::rulings`, which the person's peace talks ask. No world state changes and no box appears. A save of a running scenario brings its clauses as they stand in its records (`SavedEvent::parties`; no installed save has a changed one).
+
+**Older checkpoints replay as before:** talks are never refused during a replay, and nothing else depends on the clauses.
+
+**The ban on the Gauls.** Two events of turn 1 lift it, written `Turn`, `turn=1`, `city=Rome`:
+
+- The original passes over the `city` line (*native probe*); our matcher took it for a condition that never holds. Now a TURN trigger ignores it. Only these two installed events have such a line.
+- **The ban lifts on turn 22, not on turn 1** (*engine run*). The scenario starts on turn 1, and the original runs the round's events when a scenario begins (*native probe* of row 25: the restart word `0x5d4fa0`; `0x4744ed`). The engine begins with the next turn, so a one-time event of the starting turn waits for the original's own catch-up on turn 22, and a repeating one never comes.
+
+**Open, to be decided: the events of the starting turn.** It is no matter of NEGOTIATOR alone. TURN, TURNINTERVAL, RANDOMTURN, RECEIVEDTECHNOLOGY and CHECKFLAG are all not asked on the turn a scenario starts on. `turn=1` stands in Fantasy 3, Hannibal 2, Midgard 1, Roman Civil Wars 4. Correcting it draws random numbers at the start and so changes how **every** scenario checkpoint with events replays.
 
 ## Registry texts
 
@@ -67,18 +87,35 @@ In the CREATEUNIT text of row23.md, end the sentence after "Replayed by `native_
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evidence/event-inventory.json
 > ```
 
+After §NEGOTIATION (#870) add:
+
+> ### Negotiator (row 23)
+>
+> [`negotiator.json`](negotiator.json) and [`negotiator-vectors.txt`](negotiator-vectors.txt) retain 803 event files read by the original's parser, whose events act through the dispatcher `0x4d3ae8` and the handler `0x5759da`, with both words of every clause after each step and the evaluator's answers between them.
+> Replayed by `native_negotiator_vectors`; on the installed file by `the_roman_civil_wars_lift_the_ban_on_the_gauls`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/negotiator_check.py --report docs/evidence/negotiator.json --vectors docs/evidence/negotiator-vectors.txt
+> ```
+
+In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotiator".
+
 ## `docs/evidence/mutations/README.md`
 
-`create-unit.json` now has 20 entries, not 17.
+`create-unit.json` now has 20 entries, not 17. `negotiation.json` keeps 15, written anew for the moved code.
+
+| `negotiator.json` | `crates/engine/src/negotiation.rs` | `native_negotiator` | 11 |
+| `negotiator-events.json` | `crates/engine/src/events.rs` | `native_negotiator` | 4 |
 
 ## `CHANGELOG.md` (Unreleased)
 
 - A scenario's `InCapital` units arrive in the capital even when none of the listed places will do, as in the original. A saved scenario game that met this case may no longer load.
+- A scenario's events can lift or renew a ban on talks (Negotiator), as in the Roman Civil Wars for the Gauls.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/event_inventory.py`
+`tools/event_inventory.py tools/negotiator_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale after this part: `crates/engine/src/effects.rs`.
+Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`.

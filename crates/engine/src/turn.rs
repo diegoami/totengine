@@ -94,7 +94,7 @@ impl WorldState {
                 turn: Some(self.turn as i32),
                 ..Default::default()
             };
-            ev.civ_names = self.event_civ_names();
+            self.brief(ev);
             let (known, alive, future) = self.event_advances();
             let rng = &mut self.combat_rng;
             let mut roll = |n: i32| crate::events::random_turn_roll(n, &mut || rng.rand());

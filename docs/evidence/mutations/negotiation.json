@@ -1,23 +1,23 @@
 [
  [
   "listener-ignored",
-  "\n                    && self.side(t, \"listener\", listener)",
+  "\n                        && parties.meets(t, \"listener\", words[1], listener)",
   ""
  ],
  [
   "talker-ignored",
-  "\n                    && self.side(t, \"talker\", talker)",
+  "parties.meets(t, \"talker\", words[0], talker)\n                        && ",
   ""
  ],
  [
   "direction-ignored",
-  "self.side(t, \"talker\", talker)\n                    && self.side(t, \"listener\", listener)",
-  "(self.side(t, \"talker\", talker)\n                    && self.side(t, \"listener\", listener)\n                    || self.side(t, \"talker\", listener) && self.side(t, \"listener\", talker))"
+  "parties.meets(t, \"talker\", words[0], talker)\n                        && parties.meets(t, \"listener\", words[1], listener)",
+  "(parties.meets(t, \"talker\", words[0], talker)\n                        && parties.meets(t, \"listener\", words[1], listener)\n                        || parties.meets(t, \"talker\", words[0], listener)\n                        && parties.meets(t, \"listener\", words[1], talker))"
  ],
  [
   "last-match",
-  "file.events.iter().position(",
-  "file.events.iter().rposition("
+  "file.events.iter().enumerate().position(",
+  "file.events.iter().enumerate().rposition("
  ],
  [
   "first-half-only",
@@ -26,13 +26,13 @@
  ],
  [
   "only-with-actions",
-  "file.events.iter().position(|e| {",
-  "file.events.iter().position(|e| {\n            !e.actions.is_empty() &&"
+  "position(|(i, e)| {",
+  "position(|(i, e)| {\n            !e.actions.is_empty() &&"
  ],
  [
   "masks-unread",
-  "if let Some(mask) = word(format!(\"{side}mask\"))",
-  "if let Some(mask) = word(format!(\"{side}mask\")).filter(|_| false)"
+  "if let Some(mask) = parameter(trigger, &format!(\"{side}mask\"))",
+  "if let Some(mask) = parameter(trigger, \"nomask\")"
  ],
  [
   "masks-by-civ",
@@ -41,8 +41,8 @@
  ],
  [
   "masks-from-one",
-  "mask >> leader & 1 != 0",
-  "mask >> (leader + 1) & 1 != 0"
+  "word >> leader & 1 != 0",
+  "word >> (leader + 1) & 1 != 0"
  ],
  [
   "no-wildcard",
@@ -56,8 +56,8 @@
  ],
  [
   "anybody-may-be-a-person",
-  "let human = !anybody && self",
-  "let human = self"
+  "u32::from(self.humans) >> (word as u32 & 31) & 1",
+  "u32::from(self.humans) >> civ & 1"
  ],
  [
   "types-ignored",
@@ -71,7 +71,7 @@
  ],
  [
   "names-ignored",
-  "if !anybody && (own.is_empty() || !own.eq_ignore_ascii_case(name))",
-  "if !anybody && own.is_empty()"
+  "(word == i32::from(civ) || word == ANYBODY)",
+  "(word >= ANYBODY)"
  ]
 ]

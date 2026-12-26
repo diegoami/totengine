@@ -82,7 +82,7 @@ pub const FIRED_TRIGGERS: [&str; 9] = [
     "NOSCHISM",
 ];
 /// Actions and modifiers that change the game today.
-pub const APPLIED_ACTIONS: [&str; 15] = [
+pub const APPLIED_ACTIONS: [&str; 16] = [
     "ENDGAME",
     "CHANGEMONEY",
     "CREATEUNIT",
@@ -98,6 +98,7 @@ pub const APPLIED_ACTIONS: [&str; 15] = [
     "INCAPITAL",
     "COLLAPSE",
     "NOCOLLAPSE",
+    "NEGOTIATOR",
 ];
 
 pub mod phase;

@@ -114,3 +114,25 @@ The initial tile and entity slot sets agreed exactly. Every own unit's remaining
 A seed-7 end-turn control from the checked December save accepted one order, then reached West Roman turn 1 with 42 cities, 150 units and 9,629 gold. The replay matched the checkpoint exactly. The interturn gave West Rome no ransom choice. The native control in this report encountered two demands and finished with 41 cities, 149 units and 79 gold. [Ransom decision](https://github.com/diegoami/totengine/issues/876)
 
 The same engine pin resumed the identical one-byte deadline diagnostic used in native ToT. The briefing correctly displayed Oct 430 and the replay reached turn 2 with 38 West Roman cities, 143 units and 110 gold. The session awaited human input without an engine ending. The native witness recorded a stalemate before returning to play. The SCN and both unedited SAVs carry 1, 42, 37, 31 and 26 in the scenario parameter words at offsets +90 through +98. The engine's decoder drops those objective settings. [Objective inputs](https://github.com/diegoami/totengine/issues/888) · [Result classification](https://github.com/diegoami/totengine/issues/856)
+
+## Ransom from the checked December opening
+
+The lab pinned `85d3c53bac404e9cc08ce6c61f41e37a6d613af6` in a new worktree. Checked resume from the private December and May saves again matched the saved visibility and movement. Each single-order checkpoint replayed byte for byte. With seed 7, `builtin-1` opponents, and `WakeBarbarians` enabled before ending the December turn, the session asked for 9,600 of West Rome's 9,629 gold to spare Eburacum. A separate process reconstructed the pending question. [Ransom fix](https://github.com/diegoami/totengine/issues/876#issuecomment-8097249247)
+
+Each branch started with that same pending decision and replayed independently. Payment deducted 9,600 gold and preserved Eburacum. Refusal lost the city, and the treasury fell by 198 gold during capture. A second demand asked 9,400 for Lindum. The third branch matched the native choice sequence by refusing Eburacum and paying Lindum. The amounts and resulting position differed from the original, which demanded 9,900 and 9,600 and returned control with 41 cities, 149 units and 79 gold.
+
+| Orders in the first interturn | Cities at turn 1 | Units at turn 1 | Gold at turn 1 |
+| --- | --- | --- | --- |
+| Pay Eburacum | 42 | 149 | 29 |
+| Refuse Eburacum and Lindum | 40 | 144 | 9,299 |
+| Refuse Eburacum and pay Lindum | 40 | 144 | 31 |
+
+The same local-defense policy continued each branch to turn 12. It refused any later ransom demands. Each checkpoint again replayed independently to byte equality and stopped awaiting human input. Each of the cities counted below was held at the original December opening.
+
+| Orders in the first interturn | Original cities held at turn 12 | Units at turn 12 | Gold at turn 12 |
+| --- | --- | --- | --- |
+| Pay Eburacum | 30 | 129 | 42 |
+| Refuse Eburacum and Lindum | 26 | 119 | 6,257 |
+| Refuse Eburacum and pay Lindum | 30 | 128 | 30 |
+
+The identical shortened deadline diagnostic still reaches Oct 430 without an engine result. In the unpatched executable, the main loop's deadline test call at `0x4743e0` and score handling at `0x47440d` precede the turn-event sequence at `0x47451b` through `0x47456f`. The engine currently runs new-turn events before its round-end checks. An objective verdict needs the board at the native adjudication point. [Deadline order](https://github.com/diegoami/totengine/issues/890) · [Objective inputs](https://github.com/diegoami/totengine/issues/888) · [Result classification](https://github.com/diegoami/totengine/issues/856)

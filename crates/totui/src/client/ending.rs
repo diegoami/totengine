@@ -46,6 +46,19 @@ pub(super) fn game_box(file: &str, key: &str) -> Option<GameBox> {
     Some(out)
 }
 
+/// The barbarian tribe that threatens the city at `(x, y)`: `@BARBARIANS`, a count and that many
+/// names.
+fn barbarian_tribe(file: &str, x: u16, y: u16) -> Option<String> {
+    let mut lines = file.lines().map(str::trim);
+    lines.find(|l| *l == "@BARBARIANS")?;
+    let count: usize = lines.next()?.parse().ok().filter(|&n| n > 0)?;
+    let line = (5 * usize::from(x) + 3 * usize::from(y)) % count;
+    lines
+        .nth(line)
+        .filter(|l| !l.is_empty() && !l.starts_with('@'))
+        .map(str::to_string)
+}
+
 /// The ending screen, composed when it opens.
 #[derive(Clone, Debug)]
 pub(super) struct Screen {
@@ -67,16 +80,23 @@ pub(super) struct Question {
 
 impl Client {
     fn game_text(&self) -> Option<String> {
+        self.profile_text("Game.txt")
+    }
+
+    /// A text file of the game's folder, else of `Original`, else of the installation's root.
+    fn profile_text(&self, file: &str) -> Option<String> {
         let profile = self.loaded.as_ref()?.resources.profile.clone();
         let home = Path::new(self.home.trim());
         if self.home.trim().is_empty() {
             return None;
         }
-        [profile.as_str(), "Original"].iter().find_map(|folder| {
-            std::fs::read(home.join(folder).join("Game.txt"))
-                .ok()
-                .map(|bytes| tot_kit::latin1(&bytes))
-        })
+        [profile.as_str(), "Original", ""]
+            .iter()
+            .find_map(|folder| {
+                std::fs::read(home.join(folder).join(file))
+                    .ok()
+                    .map(|bytes| tot_kit::latin1(&bytes))
+            })
     }
 
     pub(super) fn game_box(&self, key: &str) -> Option<GameBox> {
@@ -165,6 +185,66 @@ impl Client {
                 self.required();
             }
             _ => (),
+        }
+        answered
+    }
+
+    /// The barbarians' demand, in the installation's words. The tribe is the original's line of
+    /// `@BARBARIANS` in `City.txt`, `(5x + 3y) mod count` by the city's place (`0x50ae64`).
+    pub(super) fn open_ransom(&mut self, decision: u64, city: Entity, gold: i32) {
+        let Some(v) = self.view() else { return };
+        let Some(c) = v.observation.cities.iter().find(|c| c.index == city.slot) else {
+            return;
+        };
+        let (name, x, y) = (c.name.clone(), c.x, c.y);
+        let tribe = self
+            .profile_text("City.txt")
+            .and_then(|file| barbarian_tribe(&file, x, y))
+            .unwrap_or_else(|| "horde".into());
+        let gold = gold.to_string();
+        let fill = |s: &String| {
+            s.replace("%STRING0", &tribe)
+                .replace("%STRING1", &name)
+                .replace("%NUMBER0", &gold)
+        };
+        let native = self
+            .game_box("RANSOMCITY")
+            .filter(|b| b.options.len() == 2 && !b.text.is_empty());
+        let question = match native {
+            Some(b) => Question {
+                title: b.title.unwrap_or_else(|| "Barbarians".into()),
+                text: b.text.iter().map(fill).collect(),
+                no: fill(&b.options[0]),
+                yes: fill(&b.options[1]),
+            },
+            None => Question {
+                title: "Barbarians".into(),
+                text: vec![format!(
+                    "Barbarians will take {name} unless you pay {gold} gold."
+                )],
+                no: "Refuse".into(),
+                yes: format!("Pay {gold} gold"),
+            },
+        };
+        self.city_open = false;
+        self.moving = false;
+        self.inspect = Some((x, y));
+        self.center_on(x, y);
+        self.open(Modal::Ransom { decision, question });
+        self.status = "The barbarians wait for your answer.".into();
+    }
+
+    /// The answer; the round goes on.
+    pub(super) fn answer_ransom(&mut self, decision: u64, pay: bool) -> Result<(), String> {
+        self.modal = None;
+        let answered = self.order(Command::AnswerRansom { decision, pay });
+        if answered.is_err() {
+            self.required();
+            return answered;
+        }
+        if self.view().is_some_and(|v| v.phase == Phase::Opponents) {
+            self.advancing = true;
+            self.status = "Opponents playing".into();
         }
         answered
     }
@@ -322,6 +402,10 @@ impl Client {
                 button(212., q.no.clone(), Action::Cancel),
                 button(572., q.yes.clone(), Action::Accept),
             ],
+            Modal::Ransom { question: q, .. } => vec![
+                button(212., q.no.clone(), Action::Cancel),
+                button(572., q.yes.clone(), Action::Accept),
+            ],
             // Here Yes comes first.
             Modal::LongMove { question: q, .. } => vec![
                 button(212., q.yes.clone(), Action::Accept),
@@ -340,7 +424,9 @@ impl Client {
 
     pub(super) fn ending_draws(&self, modal: &Modal, draws: &mut Vec<Draw>) {
         match modal {
-            Modal::Retire(q) | Modal::LongMove { question: q, .. } => {
+            Modal::Retire(q)
+            | Modal::LongMove { question: q, .. }
+            | Modal::Ransom { question: q, .. } => {
                 for (i, s) in q.text.iter().enumerate() {
                     draws.push(text(
                         212.,

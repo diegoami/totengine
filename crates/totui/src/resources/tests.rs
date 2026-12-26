@@ -157,35 +157,66 @@ fn symlinks_cannot_escape_selected_installation() {
         .contains("escapes"));
 }
 
+/// A picture as a scenario draws it, on its own purple (#878), with colours that must stay.
 #[test]
-fn crop_masks_preserve_interior_detail_and_bound_rectangles() {
-    let mut sheet = RgbaImage::from_pixel(7, 7, Rgba([132, 132, 132, 255]));
+fn crop_leaves_out_the_corner_colour_of_a_keyed_picture() {
+    let purple = Rgba([128, 80, 128, 255]);
+    let mut sheet = RgbaImage::from_pixel(7, 7, purple);
     for y in 1..6 {
         for x in 1..6 {
             sheet.put_pixel(x, y, Rgba([255, 0, 0, 255]));
         }
     }
-    sheet.put_pixel(3, 3, Rgba([132, 132, 132, 255]));
+    // The key itself, another shade of it in 15-bit colour, the units' purple and magenta.
+    sheet.put_pixel(3, 3, purple);
+    sheet.put_pixel(4, 3, Rgba([135, 87, 135, 255]));
     sheet.put_pixel(2, 2, Rgba([132, 82, 132, 255]));
+    sheet.put_pixel(3, 2, Rgba([255, 7, 255, 255]));
+    // One 15-bit step away in each channel: colours of the picture.
+    let near = [
+        (2, 4, [136, 80, 128]),
+        (3, 4, [128, 88, 128]),
+        (4, 4, [128, 80, 120]),
+    ];
+    for (x, y, [r, g, b]) in near {
+        sheet.put_pixel(x, y, Rgba([r, g, b, 255]));
+    }
     let r = Rect {
         x: 0,
         y: 0,
         w: 7,
         h: 7,
     };
-    let crop = crop(
-        &sheet,
-        r,
-        Mask {
-            matte: true,
-            unit: true,
-            ..Default::default()
-        },
-    )
-    .unwrap();
-    assert_eq!(crop.get_pixel(0, 0)[3], 0);
-    assert_eq!(crop.get_pixel(3, 3)[3], 255);
-    assert_eq!(crop.get_pixel(2, 2)[3], 0);
+    let keyed = Mask {
+        keyed: true,
+        ..Default::default()
+    };
+    let image = crop(&sheet, r, keyed).unwrap();
+    for (x, y) in [(0, 0), (6, 6), (3, 3), (4, 3), (2, 2), (3, 2)] {
+        assert_eq!(image.get_pixel(x, y)[3], 0, "{x},{y}");
+    }
+    for (x, y, _) in near {
+        assert_eq!(image.get_pixel(x, y)[3], 255, "{x},{y}");
+    }
+    assert_eq!(image.pixels().filter(|p| p[3] != 0).count(), 25 - 4);
+    // On a magenta background the sheet's purple stays, except in a unit picture.
+    let mut units = RgbaImage::from_pixel(3, 1, Rgba([255, 0, 255, 255]));
+    units.put_pixel(1, 0, purple);
+    let small = Rect {
+        x: 0,
+        y: 0,
+        w: 3,
+        h: 1,
+    };
+    assert_eq!(crop(&units, small, keyed).unwrap().get_pixel(1, 0)[3], 255);
+    let unit = Mask {
+        unit: true,
+        ..keyed
+    };
+    assert_eq!(crop(&units, small, unit).unwrap().get_pixel(1, 0)[3], 0);
+    // A picture drawn whole keeps its corner colour and only loses pure magenta.
+    let whole = crop(&sheet, r, Mask::default()).unwrap();
+    assert_eq!(whole.pixels().filter(|p| p[3] != 0).count(), 49);
     let outside = Rect { x: u32::MAX, ..r };
     assert!(super::crop(&sheet, outside, Mask::default()).is_err());
     let diamond = super::crop(
@@ -222,8 +253,7 @@ fn installed_original_crops_match_retained_browser_measurements() {
                 h: 20,
             },
             Mask {
-                matte: true,
-                pink: true,
+                keyed: true,
                 ..Default::default()
             },
             312,
@@ -237,10 +267,11 @@ fn installed_original_crops_match_retained_browser_measurements() {
                 h: 32,
             },
             Mask {
-                diamond: true,
+                keyed: true,
                 ..Default::default()
             },
-            1024,
+            // The sheet draws past the isometric diamond, and the original keeps that (#878).
+            1088,
         ),
         (
             "terrain2",
@@ -251,7 +282,7 @@ fn installed_original_crops_match_retained_browser_measurements() {
                 h: 32,
             },
             Mask {
-                matte: true,
+                keyed: true,
                 ..Default::default()
             },
             947,
@@ -265,7 +296,7 @@ fn installed_original_crops_match_retained_browser_measurements() {
                 h: 64,
             },
             Mask {
-                matte: true,
+                keyed: true,
                 unit: true,
                 ..Default::default()
             },
@@ -280,7 +311,7 @@ fn installed_original_crops_match_retained_browser_measurements() {
                 h: 48,
             },
             Mask {
-                matte: true,
+                keyed: true,
                 ..Default::default()
             },
             513,

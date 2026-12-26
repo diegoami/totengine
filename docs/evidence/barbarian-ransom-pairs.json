@@ -1,0 +1,13 @@
+{
+ "probe": "tools/barbarian_ransom_pairs_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "routine": "0x509a51",
+ "declaration": "Both answers to every ransom of tools/barbarian_unit_check.py (#876), each from the same position. The contexts of that probe in which the original (unpatched civ2.bak, routine 0x509a51 under Unicorn) asks for a ransom are run twice, once refused and once paid. The two runs draw the same numbers and ask the same amount. Two lines each, refused first, in the format of docs/evidence/barbarian-unit-vectors.txt. The vectors hold synthetic numbers only.",
+ "seed": 876,
+ "positions": 297,
+ "stacks_removed_when_paid": 313,
+ "stacks_removed_when_refused": 0,
+ "vectors_sha256": "02cfda8c5f6c70b55b9cc7ccb9e0fd82b2335469d4f89766e949b07d85567385"
+}

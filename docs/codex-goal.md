@@ -43,9 +43,10 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 20 | **#865**: a treasury above 30,000 is cut at the start of a turn | the issue's text, probed natively | done (`47d2ba59`) |
 | 21 | **Treaties and talks of computer civs**: `0x5294bb..0x529fb8`, `0x5263ac`, `0x526aca` (about 2,270 instructions, static) | treaties age, and computer civs make peace, alliances and war among themselves by the original's rules, in games of the policy | done (`5778a8be`) |
 | 22 | **What a civ starts a game with**: in `Original/Ca_Auto2.SAV` most computer civs know an advance at turn 1, ours none | the original's rule for starting advances (and units, gold) by difficulty and seat, probed natively, in new games | done (`bf5e8288`) |
-| 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | todo |
-| 24 | **#878**: Constantine's own pictures show a purple background | the issue's text, both clients | todo |
-| 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | #875 and #874 done; #876 in progress (`claude/row25-ransom`) |
+| 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | in progress (`claude/row23-scenario-events`), #870 and #873 first |
+| 24 | **#878**: Constantine's own pictures show a purple background | the issue's text, both clients | done |
+| 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | done |
+| 26 | **#888 (Lab)**: a scenario's protagonist and its four objective thresholds, read from its parameters and carried to the world | the issue's text; answered there | in progress (with row 23) |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |
@@ -133,6 +134,9 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: row 25, first part (#882). A scenario's end is its Maximum Turns (+88 of its parameters), shown before it starts; a save of a scenario being played resumes with its own map view, movement and events, and one West Roman order on it replays in a second process
   (`crates/engine/tests/scenario_save_replay.rs`). The lab's native run with a shortened limit agrees with the probe. The ransom (#876) follows on `claude/row25-ransom`. Gate at `0a4dbe4e`: 1,205 Rust and 198 desktop tests, 0 failed.
+
+- 2026-12-26: rows 24 and 25 done. **Row 24**: scenario pictures lose their background by the original's rule, the colour of the corner; found on the way: #885, #886. **Row 25**: the barbarians have their turn as in the original and ask a person for a ransom (#876); both answers equal the original's in 297 positions, and a question left open
+  is answered by a second process. Both clients wake them with the first End Turn. Open: the engine runs every civ's city pass before the barbarians' turn, the original each civ's own after it, so a treasury differs by a year's costs when the question comes; barbarian aircraft and submarines rest. Gate at `6453fb55`: 1,215 Rust and 200 desktop tests, 0 failed.
 
 ## The prompt
 

@@ -27,7 +27,7 @@ impl WorldState {
     }
 
     /// `0x53adc6`: cached per-city share of its owner's treasury.
-    fn arrival_chance(&self, city: usize) -> i32 {
+    pub(crate) fn arrival_chance(&self, city: usize) -> i32 {
         let c = &self.cities[city];
         let size = c.size as i8 as i32;
         let owner = (c.owner & 15) as usize;

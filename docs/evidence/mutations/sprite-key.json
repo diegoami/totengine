@@ -1,0 +1,57 @@
+[
+ [
+  "corner key",
+  "_ => pixels.first().copied().unwrap_or(0),",
+  "_ => pixels.last().copied().unwrap_or(0),"
+ ],
+ [
+  "whole picture",
+  "if flags == -2 {",
+  "if flags == -1 {"
+ ],
+ [
+  "explicit colour",
+  "Ok(colour) if colour > 0xff => colour,",
+  "Ok(colour) if colour > 0xffff => colour,"
+ ],
+ [
+  "explicit bound",
+  "Ok(colour) if colour > 0xff => colour,",
+  "Ok(colour) => colour,"
+ ],
+ [
+  "magenta",
+  "|| p == MAGENTA ||",
+  "|| p == 0x7c1e ||"
+ ],
+ [
+  "purple value",
+  "pub const UNIT_PURPLE: u16 = 0x4150;",
+  "pub const UNIT_PURPLE: u16 = 0x4151;"
+ ],
+ [
+  "unit only",
+  "(unit && p == UNIT_PURPLE)",
+  "(p == UNIT_PURPLE)"
+ ],
+ [
+  "no unit recolour",
+  "(unit && p == UNIT_PURPLE)",
+  "(false && unit && p == UNIT_PURPLE)"
+ ],
+ [
+  "red bits",
+  "u16::from(red >> 3) << 10",
+  "u16::from(red >> 4) << 10"
+ ],
+ [
+  "green shift",
+  "u16::from(green >> 3) << 5",
+  "u16::from(green >> 3) << 6"
+ ],
+ [
+  "blue rounds",
+  "| u16::from(blue >> 3)",
+  "| u16::from(blue.saturating_add(4) >> 3)"
+ ]
+]

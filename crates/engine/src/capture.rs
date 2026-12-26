@@ -137,7 +137,7 @@ impl WorldState {
             .ok_or("no such surface city")?;
         let owner = u.owner;
         let old_owner = (c.owner & 15) as u8;
-        if !(1..8).contains(&owner) || old_owner >= 8 || old_owner == owner {
+        if owner >= 8 || old_owner >= 8 || old_owner == owner {
             return Err("not a foreign city");
         }
         let t = u.type_id as usize;

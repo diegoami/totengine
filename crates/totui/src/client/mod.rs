@@ -483,6 +483,12 @@ enum Modal {
         unit: Entity,
         question: ending::Question,
     },
+    /// The barbarians' demand for a city (Game.txt @RANSOMCITY, native `0x50af45`, #876). It has to
+    /// be answered; Esc says "Do your worst!".
+    Ransom {
+        decision: u64,
+        question: ending::Question,
+    },
     /// The ending screen ([`ending`]).
     Ending(ending::Screen),
 }
@@ -1050,6 +1056,7 @@ impl Client {
                     self.status = why;
                 }
             }
+            Some(Decision::Ransom { id, city, gold }) => self.open_ransom(id, city, gold),
             None => self.open_long_move(),
         }
     }
@@ -1586,6 +1593,18 @@ impl Client {
                 revision: loaded.session.view().revision,
                 id: loaded.session.next_request_id()?,
                 command: Command::AskLongMoves,
+            })?;
+        }
+        // The same for the barbarians' own turn, whose ransom demand this client can show.
+        if command == Command::EndTurn
+            && !loaded.session.barbarians_move()
+            && loaded.session.may_wake_barbarians()
+        {
+            loaded.session.submit(Request {
+                civ: loaded.session.view().observation.civ,
+                revision: loaded.session.view().revision,
+                id: loaded.session.next_request_id()?,
+                command: Command::WakeBarbarians,
             })?;
         }
         let v = loaded.session.view();
@@ -2531,6 +2550,7 @@ impl Client {
                     | Modal::Pedia { .. }
                     | Modal::Retire(_)
                     | Modal::LongMove { .. }
+                    | Modal::Ransom { .. }
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Wizard => unreachable!("handled by wizard_action"),
@@ -3082,6 +3102,9 @@ impl Client {
                     // 0x550d73: any other answer than Yes clears the orders.
                     return self.answer_long_move(unit, false);
                 }
+                if let Some(Modal::Ransom { decision, .. }) = self.modal {
+                    return self.answer_ransom(decision, false);
+                }
                 if self.route_cancel() {
                     return Ok(());
                 }
@@ -3107,6 +3130,7 @@ impl Client {
                     Some(Decision::Government { .. }) => "A government choice remains pending.",
                     Some(Decision::Rates { .. }) => "A rate review remains pending.",
                     Some(Decision::Talks { .. }) => "A conversation remains pending.",
+                    Some(Decision::Ransom { .. }) => "The barbarians wait for your answer.",
                     None if production_cancel => {
                         "Production selection cancelled; existing item unchanged."
                     }
@@ -4351,6 +4375,7 @@ impl Client {
                     | Modal::Government { .. }
                     | Modal::Talks
                     | Modal::LongMove { .. }
+                    | Modal::Ransom { .. }
             ) || matches!(
                 modal,
                 Modal::Rates {
@@ -4398,6 +4423,7 @@ impl Client {
                         | Modal::Talks
                         | Modal::Retire(_)
                         | Modal::LongMove { .. }
+                        | Modal::Ransom { .. }
                         | Modal::Ending(_)
                 )
             {
@@ -4450,6 +4476,7 @@ impl Client {
                     | Modal::Talks
                     | Modal::Retire(_)
                     | Modal::LongMove { .. }
+                    | Modal::Ransom { .. }
                     | Modal::Ending(_)
             ) {
                 add(
@@ -4909,7 +4936,9 @@ impl Client {
                     Modal::NewGame => "Start a new game? Unsaved progress will be lost.",
                     Modal::Quit => "Close client? Save first if you want to resume.",
                     Modal::Wizard => &wizard_title,
-                    Modal::Retire(question) | Modal::LongMove { question, .. } => &question.title,
+                    Modal::Retire(question)
+                    | Modal::LongMove { question, .. }
+                    | Modal::Ransom { question, .. } => &question.title,
                     Modal::Ending(screen) => screen.title,
                 }
                 .to_string(),

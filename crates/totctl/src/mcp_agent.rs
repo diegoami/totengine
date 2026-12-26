@@ -654,6 +654,10 @@ fn decision_json(decision: &Decision, rules: &tot_kit::Rules) -> Value {
             "cap": view.cap, "opening": {"tax": opening[0], "luxury": opening[1], "science": opening[2]},
             "answer_with": {"type": "review_rates", "decision": id, "science": "<tenths>", "tax": "<tenths>"},
         }),
+        // Only in games that sent `Command::WakeBarbarians`, which this adapter cannot send yet (#876).
+        Decision::Ransom { id, city, gold } => json!({
+            "type": "ransom", "decision": id, "city": entity(city), "gold": gold,
+        }),
     }
 }
 

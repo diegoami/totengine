@@ -227,6 +227,9 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `barbarian-unit.json` | `crates/engine/src/barbarian_unit.rs` | `native_barbarian_unit` | 45 |
+| `barbarian-turn.json` | `crates/engine/src/barbarian_turn.rs` | `barbarians` | 8 |
+| `sprite-key.json` | `crates/engine/src/palette.rs` | `palette` | 11 |
 | `scenario-deadline.json` | `crates/engine/src/calendar.rs` | `calendar` | 10 |
 | `scenario-save.json` | `crates/engine/src/scenario.rs` | `scenario_save` | 23 |
 | `scenario-save-events.json` | `crates/engine/src/events.rs` | `scenario_save` | 2 |

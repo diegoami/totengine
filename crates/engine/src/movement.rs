@@ -1114,6 +1114,7 @@ mod tests {
             combat_rng: crate::combat::CrtRand::new(1),
             rng_seed: 1,
             native_ai: None,
+            barbarians: Default::default(),
             warming: crate::pollution::Warming::new(1),
             turn_begun: 0,
             long_moves: Default::default(),

@@ -1,0 +1,17 @@
+{
+  "command": "python3 tools/city_names_check.py --check",
+  "source": "native probe",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "contexts": 1500,
+  "names": {
+    "a list in the first folder: from @EXTRA": 1949,
+    "a list in the first folder: from the list": 3733,
+    "a list in the first folder: left alone": 540,
+    "a list in the second folder only: from @EXTRA": 310,
+    "a list in the second folder only: from the list": 678,
+    "a list in the second folder only: left alone": 632,
+    "no list: left alone": 1131
+  },
+  "vectors_sha256": "e19b0d671335cc2ffc55a4420a1172fde28be32698dffa731d935a033e5ad511",
+  "scope": "The name of a new city: the routine 0x4323af(city) of the unpatched civ2.bak under Unicorn.\n\nEach leader has a counter, byte 0x606f4d + 60 * leader. The routine counts it up, looks for the section of City.txt that\nbears the plural of the leader's row and takes that line; past the end it counts on in @EXTRA, and past the end of that\nit starts again with the counter at 0.\n\nThe city files are written here, never the installation's. The original's own section search 0x486335, line reader 0x4866dc\nand trimming run; replaced are the C runtime's file calls below them (chdir, getcwd, fopen, fgets, rewind, fclose), the\nindex of the text files 0x4b6c61 (it knows none) and the string table, which holds the plurals of this file.\n\nEvery file here has an @EXTRA, as the installation's have: without one, a tribe at the end of its list makes the original\nread through the null pointer of the file it has just closed (0x48655e). So does a list that ends with the file, without @STOP.\n\nA context is a file in the game's folder, one in the second folder or none, a tribe, a counter, and four to eight new cities of\nthat civ in a row. Compared are the name in each city's record, written over an old one, and the counter.\n\n  python3 tools/city_names_check.py --write | --check"
+}

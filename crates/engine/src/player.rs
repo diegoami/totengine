@@ -1083,11 +1083,18 @@ impl WorldState {
     pub fn observe(&self, rules: &Rules, civ: u8, last: Option<OrderResult>) -> Observation {
         let bit = 1u8 << (civ & 7);
         let c = civ as usize;
+        // The tiles [`WorldState::sees_now`] answers yes for, found once.
+        let seen_now = self.visible_indices(civ);
+        let sees = |x: u16, y: u16| {
+            self.map
+                .stored_index(x, y)
+                .is_some_and(|i| seen_now.binary_search(&i).is_ok())
+        };
         let visible: Vec<(usize, &crate::Unit)> = self
             .units
             .iter()
             .enumerate()
-            .filter(|(_, u)| u.id != 0 && (u.owner == civ || self.sees_now(civ, u.x, u.y)))
+            .filter(|(_, u)| u.id != 0 && (u.owner == civ || sees(u.x, u.y)))
             .collect();
         let units: Vec<UnitView> = visible
             .iter()

@@ -137,7 +137,7 @@ Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Consta
 
 ### Found on the way
 
-The browser client stopped painting in Hannibal as soon as the twelfth terrain came in sight ("Artwork unavailable: terrain-11-0"), with any opponents. Both clients now load the five further terrain rows of the sheet. The mountains the scenario draws over that terrain (`@OVERLAYS`, Appenines) are still missing, so it looks like open ground.
+The browser client stopped painting in Hannibal as soon as the twelfth terrain came in sight ("Artwork unavailable: terrain-11-0"), with any opponents. Both clients now load the five further terrain rows of the sheet where the Rules define sixteen terrains, as Hannibal's do. The mountains the scenario draws over that terrain (`@OVERLAYS`, Appenines) are still missing, so it looks like open ground.
 
 ### Changed expectations
 

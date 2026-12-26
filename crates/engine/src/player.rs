@@ -2287,6 +2287,18 @@ impl Game {
                         }
                     }),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
+                    [_, civ, "wake-barbarians"] => civ.parse().ok().map(|c| g.wake_barbarians(c)),
+                    [_, "0", "barbarian-turn"] => {
+                        g.begin_barbarians();
+                        Some(Ok(()))
+                    }
+                    [_, "0", "barbarian-visit"] => {
+                        g.barbarian_visit();
+                        Some(Ok(()))
+                    }
+                    [_, "0", "ransom", answer @ ("pay" | "refuse")] => {
+                        Some(g.answer_ransom(*answer == "pay"))
+                    }
                     [_, civ, "ask-long-moves"] => civ.parse().ok().map(|c| g.ask_long_moves(c)),
                     [_, civ, "long-move", answer @ ("yes" | "no")] => civ
                         .parse()

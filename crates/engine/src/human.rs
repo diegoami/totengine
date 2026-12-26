@@ -70,6 +70,14 @@ pub enum Decision {
         view: crate::rates::RatesView,
         opening: [u8; 3],
     },
+    /// The barbarians ask `gold` to spare one of the person's cities (`RANSOMCITY`, #876). It comes
+    /// during their turn, at the head of the round, in games that have [`Command::WakeBarbarians`];
+    /// [`HumanSession::phase`] says [`Phase::Human`] until [`Command::AnswerRansom`].
+    Ransom {
+        id: u64,
+        city: Entity,
+        gold: i32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -181,6 +189,14 @@ pub enum Command {
     /// Defer a ready unit in the checked saved-view selection context.
     Wait {
         unit: Entity,
+    },
+    /// From the next round on the barbarians move, attack and take cities as in the original
+    /// ([`crate::barbarian_unit`]). A game without it plays as it did before they could.
+    WakeBarbarians,
+    /// Resolve [`Decision::Ransom`]: pay, or "Do your worst!".
+    AnswerRansom {
+        decision: u64,
+        pay: bool,
     },
     /// Fortify (`F`), [`crate::unit_orders`].
     Fortify {
@@ -1780,6 +1796,23 @@ impl HumanSession {
         std::array::from_fn(|civ| self.game.world.city_row(civ as u8))
     }
 
+    /// Whether the barbarians have their turn in this game ([`Command::WakeBarbarians`]).
+    pub fn barbarians_move(&self) -> bool {
+        self.game.barbarians_move()
+    }
+
+    /// Whether [`Command::WakeBarbarians`] is of use now: there are barbarian units.
+    pub fn may_wake_barbarians(&self) -> bool {
+        let w = &self.game.world;
+        self.staged_round.is_none()
+            && self.phase() == Phase::Human
+            && w.units.iter().any(|u| u.id != 0 && u.owner == 0)
+    }
+
+    fn ransom_asked(&self) -> bool {
+        matches!(self.decision, Some(Decision::Ransom { .. }))
+    }
+
     pub fn phase(&self) -> Phase {
         if self.game.world.game_over.is_some() {
             Phase::GameOver
@@ -1787,7 +1820,7 @@ impl HumanSession {
             Phase::Eliminated
         } else if self.game.world.turn >= 30_001 {
             Phase::TurnLimit
-        } else if self.cursor == self.human {
+        } else if self.cursor == self.human || self.ransom_asked() {
             Phase::Human
         } else {
             Phase::Opponents
@@ -2651,10 +2684,20 @@ impl HumanSession {
         if request.revision != self.revision {
             return Err("stale session revision");
         }
+        if self.ransom_asked()
+            && !matches!(
+                request.command,
+                Command::AnswerRansom { .. } | Command::Retire
+            )
+        {
+            return Err("the barbarians wait for an answer");
+        }
         if matches!(
             request.command,
             Command::Retire
                 | Command::KeepPlaying
+                | Command::WakeBarbarians
+                | Command::AnswerRansom { .. }
                 | Command::AskLongMoves
                 | Command::LongMove { .. }
         ) {
@@ -3126,6 +3169,19 @@ impl HumanSession {
         match request.command {
             Command::Retire => self.game.retire(self.human)?,
             Command::AskLongMoves => self.game.ask_long_moves(self.human)?,
+            Command::WakeBarbarians => {
+                if self.staged_round.is_some() {
+                    return Err("a staged round has no turn for the barbarians");
+                }
+                self.game.wake_barbarians(self.human)?;
+            }
+            Command::AnswerRansom { decision, pay } => {
+                if !matches!(self.decision, Some(Decision::Ransom { id, .. }) if id == decision) {
+                    return Err("no such ransom");
+                }
+                self.game.answer_ransom(pay)?;
+                self.decision = None;
+            }
             Command::LongMove { unit, go_on } => {
                 if self.long_move_question() != Some(unit) {
                     return Err("no unit waits for that answer");
@@ -3197,6 +3253,11 @@ impl HumanSession {
                 self.close_round();
                 self.cursor = 1;
                 self.last_human = None;
+                if self.game.barbarians_move() && self.game.world.game_over.is_none() {
+                    // The original's round begins with civ 0 (`0x474574`).
+                    self.cursor = 0;
+                    self.game.begin_barbarians();
+                }
                 if let Some(staged) = &mut self.staged_round {
                     *staged = StagedRound {
                         pending_city_pass: true,
@@ -3206,6 +3267,23 @@ impl HumanSession {
                         self.barbarian_pass_held = true;
                     } else if self.game.world.turn < 30_001 {
                         self.run_staged_city_pass(0);
+                    }
+                }
+            } else if self.cursor == 0 {
+                match self.game.barbarian_visit() {
+                    crate::barbarian_turn::Visit::Acted => {}
+                    crate::barbarian_turn::Visit::Over => self.next_civ(),
+                    crate::barbarian_turn::Visit::Asks => {
+                        let ransom = self.game.ransom_question().unwrap();
+                        let id = self.allocate_decision();
+                        self.decision = Some(Decision::Ransom {
+                            id,
+                            city: Entity {
+                                slot: ransom.city,
+                                id: self.game.world.cities[ransom.city].city_id,
+                            },
+                            gold: ransom.gold,
+                        });
                     }
                 }
             } else if !self.game.world.living_civs().contains(&self.cursor) {

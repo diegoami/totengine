@@ -273,6 +273,10 @@ impl Command {
             Self::TerrainJob { unit, job } => format!("job {} {} {job}", unit.slot, unit.id),
             Self::GoTo { unit, to } => format!("goto {} {} {} {}", unit.slot, unit.id, to.0, to.1),
             Self::AskLongMoves => "ask-long-moves".into(),
+            Self::WakeBarbarians => "wake-barbarians".into(),
+            Self::AnswerRansom { decision, pay } => {
+                format!("ransom {decision} {}", if pay { "pay" } else { "refuse" })
+            }
             Self::LongMove { unit, go_on } => format!(
                 "long-move {} {} {}",
                 unit.slot,
@@ -476,6 +480,11 @@ impl Command {
                 to: (x.parse().ok()?, y.parse().ok()?),
             }),
             ["ask-long-moves"] => Some(Self::AskLongMoves),
+            ["wake-barbarians"] => Some(Self::WakeBarbarians),
+            ["ransom", id, answer @ ("pay" | "refuse")] => Some(Self::AnswerRansom {
+                decision: id.parse().ok()?,
+                pay: *answer == "pay",
+            }),
             ["long-move", slot, id, answer @ ("yes" | "no")] => Some(Self::LongMove {
                 unit: Entity {
                     slot: slot.parse().ok()?,

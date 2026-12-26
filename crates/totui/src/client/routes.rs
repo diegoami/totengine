@@ -316,6 +316,10 @@ impl Client {
                 self.answer_long_move(*unit, true)?;
                 Ok(Some(false))
             }
+            Modal::Ransom { decision, .. } => {
+                self.answer_ransom(*decision, true)?;
+                Ok(Some(false))
+            }
             Modal::Revolution => {
                 self.order(Command::Revolution)?;
                 self.status = "The old government has fallen. Anarchy has begun.".into();
@@ -820,7 +824,7 @@ impl Client {
             draws.push(text(212., y, s, size, color));
         };
         match modal {
-            Modal::Retire(_) | Modal::LongMove { .. } | Modal::Ending(_) => {
+            Modal::Retire(_) | Modal::LongMove { .. } | Modal::Ransom { .. } | Modal::Ending(_) => {
                 self.ending_draws(modal, draws)
             }
             Modal::Contacts => {

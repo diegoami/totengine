@@ -499,7 +499,7 @@ mod tests {
     }
 
     #[test]
-    fn battle_missile_keeps_the_defender_eligibility_check() {
+    fn battle_missile_strikes_land_units_alone_at_sea() {
         let line = battle_missile_cases()
             .find(|line| line.contains(" 99 1 1 4096 sea none -> 1 "))
             .unwrap();
@@ -511,13 +511,13 @@ mod tests {
             .collect();
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let (mut w, rules, (x, y)) = battle_missile_input(&base, &input);
-        // A synthetic malformed stack containing only ground units at sea
-        // cannot defend in the engine's existing defender selector.
+        // Ground units that lost their ship at sea: the head of the stack defends (`0x53fa43`), so the
+        // missile has its target.
         w.units[1].type_id = 20;
         w.units[5].type_id = 20;
         let out = w.step_unit(&rules, 0, x, y);
-        assert!(out.battle.is_none() && out.strike.is_none());
-        assert_ne!(w.units[0].id, 0);
+        assert!(out.strike.is_some(), "{out:?}");
+        assert_eq!(w.units[0].id, 0);
     }
 
     /// `tools/nuclear_impassable_check.py`: the same, 1,000 contexts with closed land (#800).

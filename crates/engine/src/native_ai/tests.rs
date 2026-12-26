@@ -1220,7 +1220,9 @@ fn an_attack_is_the_ordinary_one_and_told_by_its_victim() {
                 (u.x, u.y, u.moves_left),
                 (10, 10, plain.units[0].moves_left)
             );
-            assert_eq!((u.orders, memory.wait, memory.flags), (NONE, 1, 0));
+            // A won attack leaves as a step does (`0x54e40a`): the orders stay, the direction is written.
+            assert_eq!((u.orders, memory.wait, memory.flags), (0x1c, 0, 0));
+            assert_eq!(memory.step, EAST);
         }
     }
     assert!(won > 5 && lost > 5, "{won} {lost}");

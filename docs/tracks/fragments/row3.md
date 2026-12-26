@@ -52,24 +52,25 @@ The setters `0x57131f` and `0x5716d5` have three more callers, none of which thi
 
 **Engine run.** `original_ai_games`, Original Rules, seeds 1 to 8, 520 rounds. Before: `a120d7b8`.
 
-| Sum of seeds 1 to 8 | Before | Site values alone | All of this row |
+| Sum of seeds 1 to 8 | Before | Site values alone | This row, on `main` with rows 11 and 12 |
 | --- | ---: | ---: | ---: |
-| **Cities** / population | **185** / 742 | 263 / 1,326 | **264** / 1,396 |
+| **Cities** / population | **185** / 742 | 263 / 1,326 | **264** / 1,379 |
 | Cities by seed | 15, 25, 27, 22, 23, 26, 24, 23 | 40, 39, 27, 39, 33, 30, 25, 30 | 37, 35, 30, 38, 36, 31, 26, 31 |
 | Cities at round 100, 200, 300 | 105, 142, 165 | 142, 204, 234 | 129, 204, 226 |
-| Fighters and defenders | 673 | 1,064 | 992 |
-| Ships / Diplomats and caravans | 39 / 63 | 193 / 112 | 221 / 83 |
-| Settlers | 205 | 317 | 262 |
-| Civilizations alive, of 40 | 31 | 28 | 22 |
-| Buildings / wonders | 912 / 110 | 1,914 / 162 | 1,801 / 162 |
-| Advances | 784 | 1,049 | 857 |
-| Cities that changed hands | 78 | 124 | 164 |
-| Native foundings / joins / terrain jobs done | 259 / 10 / 2,821 | 334 / 21 / 6,251 | 334 / 18 / 6,564 |
-| Passenger steps over water | 4,107 | 16,198 | 24,205 |
-| Unit visits / cut off | 305,800 / 320 | 433,469 / 845 | 410,925 / 984 |
+| Fighters and defenders | 673 | 1,064 | 984 |
+| Ships / Diplomats and caravans | 39 / 63 | 193 / 112 | 204 / 87 |
+| Settlers | 205 | 317 | 258 |
+| Civilizations alive, of 40 | 31 | 28 | 21 |
+| Buildings / wonders | 912 / 110 | 1,914 / 162 | 1,783 / 161 |
+| Advances | 784 | 1,049 | 814 |
+| Cities that changed hands | 78 | 124 | 165 |
+| Native foundings / joins / terrain jobs done | 259 / 10 / 2,821 | 334 / 21 / 6,251 | 334 / 14 / 6,538 |
+| Passenger steps over water | 4,107 | 16,198 | 22,542 |
+| Unit visits / cut off | 305,800 / 320 | 433,469 / 845 | 407,636 / 1,002 |
 | Missing locals / exits to unported code | 0 / 0 | 0 / 0 | 0 / 0 |
 
-"Site values alone" is commit `2ae7492`. Seed 6 of the last column ended in round 507: one civ had conquered all 31 cities; it counts as it stood (`original_ai_games` now prints that line). Advances are those of the living civs.
+"Site values alone" is commit `2ae7492`. Two games of the last column ended by conquest and count as they stood (`original_ai_games` now prints that line): seed 5 in round 504 with 36 cities, seed 6 in round 507 with 31. Without row 12's change to civil wars seed 5 still had two civs in
+round 520; the other seven games are the same with and without it. Advances are those of the living civs.
 
 ## Why not 550
 
@@ -90,9 +91,9 @@ The setters `0x57131f` and `0x5716d5` have three more callers, none of which thi
 
 Of the 86 tiles still open, 51 lie on landmasses without any city (seeds 1, 3 and 7): land that needs a ship. The others are the last corners of settled land. So single Settlers decide as the original's do (707 of 707), and the land they may use is full.
 
-What is left is not a Settler's. **Civilizations fall from 31 to 22, by conquest.** Up to round 300 as many live as before (38 against 41); by then the land is full, the
-cities of two civs stand next to each other, and twice as many are taken (196 captures against 104). A destroyed tribe also comes back less often (6 times against 11). Whether the original's wars end as many civs is not known: no original game runs here.
-The visits cut off at the 21st run rose from 320 to 984, with a third more visits and five times the ships; that is row 7's question.
+What is left is not a Settler's. **Civilizations fall from 31 to 21, by conquest.** Up to round 300 as many live as before (38 against 41); by then the land is full, the
+cities of two civs stand next to each other, and twice as many are taken (197 captures against 104). A destroyed tribe also comes back less often (6 times against 11). Whether the original's wars end as many civs is not known: no original game runs here.
+The visits cut off at the 21st run rose from 320 to 1002, with a third more visits and five times the ships; that is row 7's question.
 
 ## What changes for whom
 

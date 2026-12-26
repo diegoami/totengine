@@ -719,6 +719,8 @@ pub struct SaveFile {
     pub ai_state: SavedAiState,
     /// None when the scenario parameter block lies past the end of the file.
     pub calendar: Option<CalendarSettings>,
+    /// The events the file carries itself, in the order of the scenario's event file.
+    pub events: Option<Vec<crate::saved_events::SavedEvent>>,
     /// Saved civ city counts (i16@112, RAM 0x5f6910). Founding increments
     /// this field at 0x4329ee; city removal decrements it at 0x434750.
     pub city_counts: [i16; 8],
@@ -1015,13 +1017,14 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         launch_turn: i16le(data, 672)?,
         ..CalendarSettings::default()
     });
+    let leaders = if data[678] == 0 {
+        1
+    } else {
+        human_mask.count_ones() as usize
+    };
+    let pos = tables_end + 1453 + 60 * leaders;
+    let events = crate::saved_events::read(data, pos, flags & 0xc0 != 0);
     let scenario = if flags & 0xc0 != 0 {
-        let leaders = if data[678] == 0 {
-            1
-        } else {
-            human_mask.count_ones() as usize
-        };
-        let pos = tables_end + 1453 + 60 * leaders;
         let parameters = data.get(pos..pos + 100);
         ai_state.scenario_flags = parameters.map(|b| u16::from_le_bytes([b[0], b[1]]));
         calendar = parameters.map(|b| CalendarSettings {
@@ -1059,6 +1062,7 @@ pub fn parse_sav(data: &[u8]) -> Result<SaveFile, SavError> {
         game_mode,
         ai_state,
         calendar,
+        events,
         city_counts,
         barbarian_level,
         civs_mask,

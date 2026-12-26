@@ -2,6 +2,8 @@ use super::*;
 use crate::campaign::AiPolicy;
 use crate::events::EventEngine;
 
+mod scenario_saves;
+
 const DEPS: &str = "totengine-scenario-dependencies 1\nrules synthetic 1 0000000000000001\n";
 
 fn rules() -> Rules {

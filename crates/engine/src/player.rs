@@ -1923,11 +1923,15 @@ impl Game {
     /// player's civilization. The log header binds the install-relative path,
     /// the file identity, the seed, the human, the Rules and the initial state.
     ///
-    /// When [`crate::scenario::resume_blocker`] finds nothing in the way, the game
+    /// By `mode` ([`crate::scenario::start_mode`]) the game
     /// **resumes the saved round** as the original's loader does (#197): no
     /// fresh turn, each unit keeps its saved spent movement, and the human
     /// moves first (the second value is `true`). Otherwise it starts a fresh
     /// engine turn (movement reset only), as before.
+    ///
+    /// The saved-view recipe suppresses construction-time sight refresh.
+    /// Normal play still uses the explicit engine continuation policy.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn scenario_human(
         path: &str,
         save: &[u8],
@@ -1935,20 +1939,8 @@ impl Game {
         rules: Rules,
         events: Option<EventEngine>,
         human: u8,
-    ) -> Result<(Game, bool), String> {
-        Self::scenario_human_with_initial_sight(path, save, seed, rules, events, human, true)
-    }
-
-    /// The saved-view recipe suppresses construction-time sight refresh.
-    /// Normal play still uses the explicit engine continuation policy.
-    pub(crate) fn scenario_human_with_initial_sight(
-        path: &str,
-        save: &[u8],
-        seed: u64,
-        rules: Rules,
-        events: Option<EventEngine>,
-        human: u8,
         refresh_sight: bool,
+        mode: crate::human::ScenarioStartMode,
     ) -> Result<(Game, bool), String> {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
@@ -1956,16 +1948,22 @@ impl Game {
             return Err("the chosen civilization has no units or cities in this scenario".into());
         }
         world.human_mask = 1 << human;
-        let resumed = crate::scenario::resume_blocker(&sav, &rules, human).is_none();
+        let resumed = mode == crate::human::ScenarioStartMode::SavedRound;
         world.start_turn(&rules);
         if resumed {
             // The loader skips the human's turn-start step (civ2.bak
             // 0x474b62..0x474b78), so the saved spent movement stands. The
             // engine counts thirds; resume_blocker requires a multiplier of 3,
             // where the saved byte is in the same unit. Overdrawn moves clamp.
+            let unit = if crate::scenario::is_scenario_save(&sav) {
+                crate::scenario::movement_unit(&rules)
+            } else {
+                3
+            };
             for (u, r) in world.units.iter_mut().zip(&sav.units) {
                 if u.id != 0 {
-                    u.moves_left = u.moves_left.saturating_sub(u32::from(r.moves_spent()));
+                    u.moves_left =
+                        crate::scenario::saved_moves_left(u.moves_left, r.moves_spent(), unit);
                 }
             }
         }
@@ -1979,6 +1977,13 @@ impl Game {
         // Replay rebuilds the session from here, so it fires once per game.
         let mut events = events;
         if let Some(ev) = events.as_mut() {
+            if let Some(records) = sav
+                .events
+                .as_ref()
+                .filter(|_| resumed && crate::scenario::is_scenario_save(&sav))
+            {
+                ev.take_over(records);
+            }
             world.fire_event(&rules, ev, "SCENARIOLOADED", &crate::events::Ctx::default());
         }
         let canonical_rules = tot_kit::emit_rules(&rules);

@@ -1,0 +1,19 @@
+[
+ ["dead-units-count", "self.units.iter().filter(|u| u.id() != 0)", "self.units.iter()"],
+ ["dead-cities-count", "self.cities.iter().filter(|c| c.city_id() != 0)", "self.cities.iter()"],
+ ["cities-on-the-first-map", "let m = usize::from(c.map_id());", "let m = 0 * usize::from(c.map_id());"],
+ ["units-on-the-first-map", "out.get_mut(usize::from(u.map_id()))", "out.get_mut(0 * usize::from(u.map_id()))"],
+ ["city-bit-of-the-next-tile", "let t = y * w + x / 2;", "let t = y * w + x / 2 + 1;"],
+ ["stored-column", "let t = y * w + x / 2;", "let t = y * w + x / 4;"],
+ ["any-owner", "usize::from(self.maps[m].owner(t).map(u16::from) == Some(c.owner() & 15))", "usize::from(self.maps[m].owner(t).is_none())"],
+ ["unit-bit-for-the-city-bit", "self.maps[m].has_city(t)", "self.maps[m].has_road(t)"],
+ ["tail-without-the-leader", "1453 + 60 + 100 + 340", "1453 + 100 + 340"],
+ ["tail-without-the-scenario", "1453 + 60 + 100 + 340", "1453 + 60 + 340"],
+ ["classic-files-too", "if self.version != 0x33 {", "if self.version == 0x33 {"],
+ ["count-ignored", "for _ in 0..count {", "for _ in 0..count.min(1) {"],
+ ["length-with-the-name", "(at + 8).checked_add(len)", "(at + 4).checked_add(len)"],
+ ["any-name", "if !name.iter().all(u8::is_ascii_uppercase) {", "if name.is_empty() {"],
+ ["leftover-bytes", "(rest.is_empty() || rest.starts_with(b\"EVNT\"))", "(rest.len() < 9)"],
+ ["no-events-after", "(rest.is_empty() || rest.starts_with(b\"EVNT\"))", "rest.is_empty()"],
+ ["past-the-end", ".filter(|&end| end <= data.len())", ".filter(|&end| end <= data.len() + 9)"]
+]

@@ -1126,7 +1126,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/create_unit_check.py --report docs/evi
 **Still unsupported:**
 - BRIBEUNIT. Its trigger hook is `0x574aeb` in the unit transfer
   `0x4a7eb3`, but the engine has no bribery.
-- The actions of a NEGOTIATION clause, and the action Negotiator (see §NEGOTIATION).
+- The actions of a NEGOTIATION clause (see §NEGOTIATION).
 - PLAYWAVEFILE and the other actions the preflight lists.
 - *(Done in §TURN, TURNINTERVAL and RANDOMTURN evaluators: the TURN
   `Continuous` and turn-22/42 cases and RANDOMTURN's CRT roll.)*
@@ -5681,6 +5681,31 @@ A matching clause forbids the talk, with or without actions. Replayed by `native
 
 ```sh
 CIVTOT_HOME=/path/to/CIVTOT python3 tools/negotiation_check.py --report docs/evidence/negotiation.json --vectors docs/evidence/negotiation-vectors.txt
+```
+
+### Negotiator (row 23)
+
+[`negotiator.json`](negotiator.json) and [`negotiator-vectors.txt`](negotiator-vectors.txt) retain 803 event files read by the original's parser, whose events act through the dispatcher `0x4d3ae8` and the handler `0x5759da`, with both words of every clause after each step and the evaluator's answers between them.
+Replayed by `native_negotiator_vectors`; on the installed file by `the_roman_civil_wars_lift_the_ban_on_the_gauls`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/negotiator_check.py --report docs/evidence/negotiator.json --vectors docs/evidence/negotiator-vectors.txt
+```
+
+### Options of UNITKILLED and CITYTAKEN (row 23)
+
+[`event-options.json`](event-options.json) and [`event-options-vectors.txt`](event-options-vectors.txt) retain 1,509 event files read by the original's parser and asked by `0x4d32f7` and `0x4d399d`. `Defender Only` passes over a unit that dies in its own civ's turn; `Map=` is cut to the last map; `UnitType=Spy` is tested on the first event of the file alone. Replayed by `native_event_options_vectors`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_options_check.py --report docs/evidence/event-options.json --vectors docs/evidence/event-options-vectors.txt
+```
+
+### The events of a scenario's first turn (row 23)
+
+[`scenario-opening.json`](scenario-opening.json) and [`scenario-opening-vectors.txt`](scenario-opening-vectors.txt) retain 1,200 starts from the round's guard `0x4744ed` on: a scenario that begins asks the seven routines of a round before the player's turn, a resumed save none. Replayed by `native_scenario_opening_vectors`; on the installed file by `installed_opening_events_lift_the_ban_on_the_gauls`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/scenario_opening_check.py --report docs/evidence/scenario-opening.json --vectors docs/evidence/scenario-opening-vectors.txt
 ```
 
 ### The limits of a treasury at a turn start (#865)

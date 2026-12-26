@@ -43,7 +43,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 20 | **#865**: a treasury above 30,000 is cut at the start of a turn | the issue's text, probed natively | done (`47d2ba59`) |
 | 21 | **Treaties and talks of computer civs**: `0x5294bb..0x529fb8`, `0x5263ac`, `0x526aca` (about 2,270 instructions, static) | treaties age, and computer civs make peace, alliances and war among themselves by the original's rules, in games of the policy | done (`5778a8be`) |
 | 22 | **What a civ starts a game with**: in `Original/Ca_Auto2.SAV` most computer civs know an advance at turn 1, ours none | the original's rule for starting advances (and units, gold) by difficulty and seat, probed natively, in new games | done (`bf5e8288`) |
-| 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | in progress (`claude/row23-scenario-events`): #870 and #873 done, the rest open |
+| 23 | **Scenario triggers and actions that the engine lacks**: NEGOTIATION, CITYPRODUCTION, BRIBEUNIT, CITYDESTROYED; MOVEUNIT, Negotiator and others the installed files use | an inventory by installed scenario, then each as the original does it, probed natively; what needs several maps or a spaceship is named and left | in progress (`claude/row23-scenario-events`): #870, #873, `InCapital`, Negotiator, the options of UNITKILLED and the opening events done; CITYPRODUCTION and the rest open |
 | 24 | **#878**: Constantine's own pictures show a purple background | the issue's text, both clients | done |
 | 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | done |
 | 26 | **#888 (Lab)**: a scenario's protagonist and its four objective thresholds, read from its parameters and carried to the world | the issue's text; answered there | done |
@@ -141,6 +141,8 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: row 7 done, and row 23 as far as #870, #873, `InCapital` and the inventory. **Row 7**: the 21-run limit is the original's own way out of free railroad steps and refusals; of 7,136 visits cut off now, 7,087 equal the original's run by run and 49 differ by the noticed byte alone; 16 faults of ours repaired, four of them for everybody.
   **Row 23**: CREATEUNIT passes over closed terrain; NEGOTIATION forbids talks. The eight games were replayed on the merge and equal the row's own to the last figure. Gate: see STATUS.md.
+
+- 2026-12-26: row 23, third part: Negotiator lifts and renews bans on talks; `Defender Only` and `Map=` are heeded; a new scenario runs the events of its opening turn when its session asks (`opening-events`), as both clients do. The check of the production witness keeps its sessions on the heap. Gate at `7339506b`: 1,234 Rust and 200 desktop tests, 0 failed.
 
 ## The prompt
 

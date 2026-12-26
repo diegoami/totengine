@@ -33,6 +33,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **New cities bear the names of their tribe's list**, as in the original; the name box proposes the next one. Games started before number them as they did.
 - New scenario games: units keep off terrain the scenario's rules close, as in the original. Aircraft, exempt types and paradrops excepted.
 - A Diplomat or Spy can bribe a unit that stands alone outside a city: step onto it, see the price, pay or not. A Spy may sabotage it instead in games where damage lasts (#883). Scenario events for a bribed unit now run.
 - **A Go To goes round the units that stand in the way now** (#803), as in the original. It searched with the places units had at the start of the game. Saved games open as they were and play the new way from their next Go To on.

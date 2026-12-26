@@ -227,6 +227,7 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 15 of 16; "the start is no tile of the walk" survives, before and after row 14 |
+| `city-names.json` | `crates/engine/src/city_names.rs` | `native_city_names` | 13 |
 | `closed-terrain.json` | `crates/engine/src/movement.rs` | `closed_terrain_vectors` | 12 |
 | `scenario-plans.json` | `crates/engine/src/native_ai/saved.rs` | `native_ai::tests::scenarios::a_scenario` | 31 |
 | `scenario-closed-terrain.json` | `crates/engine/src/native_ai/step.rs` | `native_ai::tests::scenarios::a_unit` | 3 |

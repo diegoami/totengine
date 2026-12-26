@@ -3175,6 +3175,38 @@ fn a_long_move_waits_for_its_answer_over_a_checkpoint() {
     });
 }
 
+/// #803: a game asks once for a Go To that goes round the units standing on the map now; its checkpoint
+/// and its log say so and give the same game. A game that did not ask has nothing of it.
+#[test]
+fn a_game_that_asks_the_live_units_says_so() {
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let mut s = HumanSession::scenario("test.sav", &save, rules(), None, 1, policy, 9).unwrap();
+    choose(&mut s);
+    assert!(!s.asks_live_units() && !s.checkpoint("live").contains("live-units"));
+    send(&mut s, Command::LiveUnits);
+    assert!(s.asks_live_units());
+    let again = Request {
+        civ: 1,
+        revision: s.revision,
+        id: s.next_request_id().unwrap(),
+        command: Command::LiveUnits,
+    };
+    assert_eq!(s.submit(again).unwrap_err(), "already asked");
+    assert!(
+        s.game.log().ends_with(" 1 live-units\n"),
+        "{}",
+        s.game.log()
+    );
+    let unit = Entity { slot: 0, id: 1 };
+    send(&mut s, Command::GoTo { unit, to: (40, 32) });
+    let text = s.checkpoint("live");
+    let loaded = HumanSession::restore_with(rules(), "live", &text, Some((&save, None))).unwrap();
+    assert!(loaded.asks_live_units());
+    assert_eq!((loaded.view(), loaded.checkpoint("live")), (s.view(), text));
+    replays_from_its_log(&save, &s);
+}
+
 /// The order log alone gives the same world, questions and answers included.
 fn replays_from_its_log(save: &[u8], s: &HumanSession) {
     let (mut start, resumed) = resumed_game(save).unwrap();

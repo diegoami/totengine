@@ -2338,6 +2338,7 @@ impl Game {
                         Some(g.answer_ransom(*answer == "pay"))
                     }
                     [_, civ, "ask-long-moves"] => civ.parse().ok().map(|c| g.ask_long_moves(c)),
+                    [_, civ, "live-units"] => civ.parse().ok().map(|c| g.ask_live_units(c)),
                     [_, civ, "long-move", answer @ ("yes" | "no")] => civ
                         .parse()
                         .ok()

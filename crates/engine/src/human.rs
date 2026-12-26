@@ -236,6 +236,10 @@ pub enum Command {
     /// ([`crate::goto`]). A client that can show the box sends it once a game; without it,
     /// as in every older checkpoint and for headless callers, the engine answers by itself.
     AskLongMoves,
+    /// From here on this person's Go To, and Set Home City outside a city, go round the units
+    /// that stand on the map now, as in the original (#803). Without it, as in every older
+    /// checkpoint, the route search reads the stored unit bits, which ordinary moves leave stale.
+    LiveUnits,
     /// The answer to that box for the unit that waits ([`HumanSession::long_move_question`]).
     LongMove {
         unit: Entity,
@@ -579,6 +583,10 @@ impl HumanSession {
     /// Whether this person is asked "Continue moving unit?" ([`Command::AskLongMoves`]).
     pub fn asks_long_moves(&self) -> bool {
         self.game.world.asks_long_moves(self.human)
+    }
+    /// Whether this person's Go To goes round the live units ([`Command::LiveUnits`]).
+    pub fn asks_live_units(&self) -> bool {
+        self.game.world.asks_live_units(self.human)
     }
     /// The unit whose Go To waits for the answer to "Continue moving unit?", once no other
     /// decision is open. Until [`Command::LongMove`] answers it, other orders are refused.
@@ -2725,6 +2733,7 @@ impl HumanSession {
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
                 | Command::AskLongMoves
+                | Command::LiveUnits
                 | Command::LongMove { .. }
         ) {
             return self.submit_apart(request);
@@ -3212,6 +3221,7 @@ impl HumanSession {
                     self.decision = None;
                 }
             }
+            Command::LiveUnits => self.game.ask_live_units(self.human)?,
             Command::WakeBarbarians => {
                 if self.staged_round.is_some() {
                     return Err("a staged round has no turn for the barbarians");

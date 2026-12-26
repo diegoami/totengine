@@ -112,8 +112,7 @@ impl WorldState {
     /// when its occupied bit is set.
     fn occupant(&self, x: u16, y: u16) -> Option<u8> {
         let i = self.map.stored_index(x, y)?;
-        let owner = self.map.owner[i] & 0x0F;
-        (self.map.improvements[i] & 0x01 != 0 && owner != 0x0F).then_some(owner)
+        self.unit_owner_at(i)
     }
 
     /// The go-home routine `0x4a3a6f` for `unit` (see the module notes).
@@ -155,13 +154,20 @@ impl WorldState {
                     carrier = (d, (v.x, v.y));
                 }
             }
-            for &(dx, dy) in &AIRBASE_SEARCH {
+            let occupied = self.with_live_units(owner, |w| {
+                AIRBASE_SEARCH.map(|(dx, dy)| {
+                    w.offset_tile(here.0, here.1, dx, dy)
+                        .and_then(|(x, y)| w.occupant(x, y))
+                        .is_some_and(|o| o != owner)
+                })
+            });
+            for (k, &(dx, dy)) in AIRBASE_SEARCH.iter().enumerate() {
                 let Some(at) = self.offset_tile(here.0, here.1, dx, dy) else {
                     continue;
                 };
                 if self.map.terrain_at(at.0, at.1) == Some(OCEAN_TERRAIN)
                     || !self.airbase_at(at.0, at.1)
-                    || self.occupant(at.0, at.1).is_some_and(|o| o != owner)
+                    || occupied[k]
                 {
                     continue;
                 }
@@ -384,5 +390,54 @@ mod tests {
         }
         assert_eq!((going, skipped, nothing), (465, 70, 465));
         assert_eq!((out_of_fuel, on_airbase, aloft_going), (203, 93, 79));
+    }
+
+    /// #803: whose units stand on an airbase is asked of the live units once the game asks for it; the
+    /// tile's own bit is stale either way here.
+    #[test]
+    fn an_airbase_is_held_by_the_live_units() {
+        let rules = tot_kit::parse_rules(
+            "@COSMIC\n3\n\n@UNITS\nFighter,nil,1,10,1,4,3,2,2,8,0,3,nil,000000000000000\n",
+        );
+        let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let i = base.map.stored_index(6, 2).unwrap();
+        let going = |asked: bool, bit: u8, rival: (u16, u16), dead: bool| {
+            let mut w = base.clone();
+            w.human_mask = 1 << 1;
+            w.cities.clear();
+            w.map.terrain[i] = 2;
+            w.map.improvements[i] = 0x42 | bit;
+            w.map.owner[i] = if bit == 0 { 1 } else { 2 };
+            let mut u = w.units[0].clone();
+            (u.id, u.type_id, u.owner, u.x, u.y) = (1, 0, 1, 2, 2);
+            (u.orders, u.moves_left, u.work) = (0xff, 30, 0);
+            let mut other = u.clone();
+            (other.id, other.owner) = (if dead { 0 } else { 2 }, 2);
+            (other.x, other.y) = rival;
+            w.units = vec![u, other];
+            w.long_moves.see_live_units(1, asked);
+            let stored = (w.map.improvements.clone(), w.map.owner.clone());
+            let went = w.go_home(&rules, 0) == GoHome::Going((6, 2));
+            assert_eq!((&w.map.improvements, &w.map.owner), (&stored.0, &stored.1));
+            went
+        };
+        assert!(
+            going(false, 0, (6, 2), false),
+            "a stale bit hides the rival"
+        );
+        assert!(!going(true, 0, (6, 2), false));
+        assert!(going(true, 0, (6, 2), true), "a removed unit's record");
+        let mut w = base.clone();
+        w.long_moves.see_live_units(1, true);
+        w.human_mask = 0;
+        assert!(
+            !w.asks_live_units(1),
+            "a computer civ's units have their own way"
+        );
+        assert!(
+            !going(false, 1, (0, 0), false),
+            "a stale bit shows one that left"
+        );
+        assert!(going(true, 1, (0, 0), false));
     }
 }

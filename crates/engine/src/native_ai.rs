@@ -30,6 +30,7 @@
 //!   counted and not done, the others are not reached by the kinds covered;
 //! * a frame local that was never written ends the visit and spends the unit. The campaigns require none.
 
+pub(crate) mod civ_pass;
 mod frame;
 mod notes;
 mod production;
@@ -166,6 +167,12 @@ pub struct Tally {
     pub asks: u64,
     pub governments: u64,
     pub destroyed: u64,
+    /// Changes of government; choices of an advance, and choices without a candidate; city passes that set
+    /// the rates.
+    pub government_changes: u64,
+    pub research_choices: u64,
+    pub research_without_choice: u64,
+    pub rates: u64,
     pub production_choices: u64,
     pub production_switches: u64,
     /// An early request before any city has published its totals.
@@ -208,8 +215,10 @@ pub struct NativeAi {
     tribes: [(u64, i16); 8],
     /// The last turn in which the tables of a person's civ and the barbarians were worked out.
     watched: i16,
-    rng: OrigRng,
+    pub(crate) rng: OrigRng,
     production: production::State,
+    /// What each civ's city pass gathered; the liked governments stay until its next pass.
+    pub(crate) passes: [civ_pass::CivPass; 8],
     pub tally: Tally,
 }
 
@@ -231,6 +240,7 @@ impl NativeAi {
             // Its own stream: another start than the world's generators.
             rng: OrigRng::new(seed ^ 0x0055_4aa0),
             production: production::State::default(),
+            passes: Default::default(),
             tally: Tally::default(),
         }
     }
@@ -304,6 +314,9 @@ impl NativeAi {
             }
         }
         self.production.append_digest(&mut out);
+        for pass in &self.passes {
+            pass.append_digest(&mut out);
+        }
         out
     }
 }
@@ -374,6 +387,7 @@ impl WorldState {
         if held_by != mark || turn.wrapping_sub(ran) > 1 {
             (ai.tables[c], ai.plans[c]) = Default::default();
             ai.production.reset_civ(civ);
+            ai.begin_civ_pass(civ);
             for plans in &mut ai.plans {
                 (plans.pair[c], plans.stamps[c]) = (0, -1);
             }
@@ -389,6 +403,8 @@ impl WorldState {
             pass: 0,
             slot: last,
         };
+        let viewer = self.viewer();
+        self.computer_government_step(rules, civ, viewer);
         self.strategy_pass(rules, civ, runs);
     }
 
@@ -496,7 +512,7 @@ impl OriginalUnits {
             return Err(ROAD_MULTIPLIER.into());
         }
         Ok(OriginalUnits {
-            inner: Box::new(BuiltInAi::new(rules, seed, civ)?.without_production()),
+            inner: Box::new(BuiltInAi::new(rules, seed, civ)?.without_economy()),
             native: (0..rules.unit_names().len())
                 .map(|t| u8::try_from(t).is_ok_and(|t| WorldState::native_kind(rules, t)))
                 .collect(),

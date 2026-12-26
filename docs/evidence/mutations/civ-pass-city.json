@@ -1,0 +1,187 @@
+[
+ [
+  "rich: sign",
+  "pass.like(1, -i32::from(times));",
+  "pass.like(1, i32::from(times));"
+ ],
+ [
+  "rich: celebrating",
+  "if look.rich[kind] && !celebrating {",
+  "if look.rich[kind] {"
+ ],
+ [
+  "trade: Republic",
+  "pass.like(REPUBLIC, i32::from(looks[2]));",
+  "pass.like(REPUBLIC, i32::from(looks[1]));"
+ ],
+ [
+  "trade: Democracy",
+  "                pass.like(DEMOCRACY, i32::from(looks[2]));\n",
+  ""
+ ],
+ [
+  "waste amount",
+  "let shields = out.shields + out.waste - totals.support;",
+  "let shields = out.shields - totals.support;"
+ ],
+ [
+  "trade before corruption",
+  "out.trade + out.corruption, false, pass",
+  "out.trade, false, pass"
+ ],
+ [
+  "fundamentalist cap",
+  "            science.min(cosmic(21))",
+  "            science"
+ ],
+ [
+  "luxuries halved",
+  "pass.like(FUNDAMENTALISM, luxuries / 2);",
+  "pass.like(FUNDAMENTALISM, luxuries);"
+ ],
+ [
+  "science temper",
+  "(civilization + 3) * science / 4",
+  "(civilization + 4) * science / 4"
+ ],
+ [
+  "bank",
+  "let markets = has(MARKETPLACE) + has(BANK) + has(STOCK_EXCHANGE);",
+  "let markets = has(MARKETPLACE) + has(STOCK_EXCHANGE);"
+ ],
+ [
+  "tithes",
+  "((markets + 2) * self.tithes(rules, index)) >> 1",
+  "(markets + 1) * self.tithes(rules, index)"
+ ],
+ [
+  "short: factor",
+  "pass.like(0, 5 * short);",
+  "pass.like(0, 4 * short);"
+ ],
+ [
+  "short: boundary",
+  "let short = totals.support - out.shields;",
+  "let short = totals.support - out.shields - 1;"
+ ],
+ [
+  "free: rows",
+  "[size, cosmic(13), cosmic(14), cosmic(15), 0, 0]",
+  "[size, cosmic(14), cosmic(13), cosmic(15), 0, 0]"
+ ],
+ [
+  "free: Fundamentalism",
+  "cosmic(15), 0, 0]",
+  "cosmic(14), 0, 0]"
+ ],
+ [
+  "anarchy clamp",
+  "(supported - free[1]).max(0).min(size)",
+  "(supported - free[1]).max(0)"
+ ],
+ [
+  "support floor",
+  "pass.like(k + 1, -(supported - free).max(0));",
+  "pass.like(k + 1, -(supported - free));"
+ ],
+ [
+  "Shakespeare",
+  "if self.active_wonder_city(rules, SHAKESPEARE) == Some(index) {",
+  "if self.active_wonder_city(rules, SHAKESPEARE).is_some() {"
+ ],
+ [
+  "police station",
+  "                || city.has_building(POLICE_STATION),",
+  "                || city.has_building(TEMPLE),"
+ ],
+ [
+  "Women's Suffrage",
+  "const WOMENS_SUFFRAGE: usize = 21;",
+  "const WOMENS_SUFFRAGE: usize = 20;"
+ ],
+ [
+  "calmed",
+  "city.has_building(TEMPLE)\n            && (",
+  "(true)\n            && ("
+ ],
+ [
+  "Michelangelo",
+  "const MICHELANGELO: usize = 10;",
+  "const MICHELANGELO: usize = 12;"
+ ],
+ [
+  "weight: marketplace",
+  "2 * has(MARKETPLACE)",
+  "has(MARKETPLACE)"
+ ],
+ [
+  "weight: base",
+  "        let weight = 7 - civilization",
+  "        let weight = 6 - civilization"
+ ],
+ [
+  "trouble",
+  "aggression + units.aggressive_units + 1",
+  "aggression + units.aggressive_units"
+ ],
+ [
+  "Democracy twice",
+  "anger((2 - police) * trouble)",
+  "anger((1 - police) * trouble)"
+ ],
+ [
+  "Republic once",
+  "anger((1 - police) * (trouble - 1))",
+  "anger((1 - police) * trouble)"
+ ],
+ [
+  "loss: divisor",
+  "20 * (4 +",
+  "20 * (5 +"
+ ],
+ [
+  "loss: Republic step",
+  "i32::from(g >= 5))",
+  "i32::from(g >= 4))"
+ ],
+ [
+  "loss: waste cap",
+  "distance = distance.min(16);",
+  "distance = distance.min(15);"
+ ],
+ [
+  "loss: celebrating",
+  "let g = government + celebrating;",
+  "let g = government;"
+ ],
+ [
+  "loss: person",
+  "if g <= 1 && far != 0 && self.is_human(civ) {",
+  "if g <= 1 && far != 0 {"
+ ],
+ [
+  "loss: Communism divisor",
+  "i32::from(self.governments[usize::from(civ)]) + celebrating;",
+  "3 + celebrating;"
+ ],
+ [
+  "loss: Communism row",
+  "cosmic_row(16)",
+  "cosmic_row(15)"
+ ],
+ [
+  "mood: size",
+  "city.size as u8 as i8 > 5 {",
+  "city.size as u8 as i8 > 6 {"
+ ],
+ [
+  "mood: balance",
+  "if balance == 0 &&",
+  "if balance <= 0 &&"
+ ],
+ [
+  "mood: disorder",
+  "            marks |= DISORDER;\n",
+  ""
+ ]
+]

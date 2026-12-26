@@ -1,0 +1,27 @@
+[
+ [
+  "kept tiles",
+  "                    look(k, 3);\n",
+  ""
+ ],
+ [
+  "centre",
+  "            look(20, 3);\n",
+  ""
+ ],
+ [
+  "taken tile",
+  "            look(i, 3);\n            add(&mut gross, c.yields[i]);\n            budget -= 1;\n        }\n        if !c.human",
+  "            add(&mut gross, c.yields[i]);\n            budget -= 1;\n        }\n        if !c.human"
+ ],
+ [
+  "barren trade",
+  "if barren { 2 } else { 3 }",
+  "3"
+ ],
+ [
+  "second search",
+  "                let y = c.yields[i];\n                look(i, 3);\n",
+  "                let y = c.yields[i];\n"
+ ]
+]

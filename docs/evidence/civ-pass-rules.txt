@@ -1,0 +1,451 @@
+; authored for tools/civ_pass_check.py; no table of the game
+@COSMIC
+3
+2
+2
+10
+10
+1
+2
+7
+14
+8
+12
+10
+20
+3
+2
+4
+9
+50
+50
+10
+75
+5
+@UNITS
+Unit 0, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 0, Ind, 000000000000000
+Unit 1, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 2, 0, 1, Bri, 000000000000000
+Unit 2, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 3, 0, 5, CA, 000000000000000
+Unit 3, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 4, 0, 6, Exp, 000100000000000
+Unit 4, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 5, 0, 7, Iro, 000000000000000
+Unit 5, nil, 1, 1., 0, 4a, 1d, 1h, 1f, 6, 0, 3, Feu, 000000000000000
+Unit 6, nil, 2, 1., 0, 2a, 1d, 1h, 1f, 7, 0, 2, Ldr, 000000000000000
+Unit 7, nil, 2, 1., 0, 0a, 1d, 1h, 1f, 8, 0, 4, SFl, 000000000000000
+Unit 8, nil, 0, 1., 0, 3a, 1d, 1h, 1f, 9, 0, 0, Esp, 000000000000000
+Unit 9, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, Met, 000000000000000
+Unit 10, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 2, 0, 0, Eco, 000100000000000
+Unit 11, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 3, 0, 1, Cur, 000000000000000
+Unit 12, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 4, 0, 5, Feu, 000000000000000
+Unit 13, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 5, 0, 6, Rad, 000000000000000
+Unit 14, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 6, 0, 7, PT, 000000000000000
+Unit 15, nil, 1, 1., 0, 4a, 1d, 1h, 1f, 7, 0, 3, NF, 000000000000000
+Unit 16, nil, 2, 1., 0, 2a, 1d, 1h, 1f, 8, 0, 2, Mon, 000000000000000
+Unit 17, nil, 2, 1., 0, 0a, 1d, 1h, 1f, 9, 0, 4, Chi, 000100000000000
+Unit 18, nil, 0, 1., 0, 3a, 1d, 1h, 1f, 1, 0, 0, Pot, 000000000000000
+Unit 19, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 2, 0, 1, Cor, 000000000000000
+Unit 20, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 3, 0, 0, Gun, 000000000000000
+Unit 21, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 4, 0, 1, nil, 000000000000000
+Unit 22, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 5, 0, 5, Feu, 000000000000000
+Unit 23, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 6, 0, 6, Lit, 000000000000000
+Unit 24, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 7, 0, 7, Env, 000100000000000
+Unit 25, nil, 1, 1., 0, 4a, 1d, 1h, 1f, 8, 0, 3, Ban, 000000000000000
+Unit 26, nil, 2, 1., 0, 2a, 1d, 1h, 1f, 9, 0, 2, nil, 000000000000000
+Unit 27, nil, 2, 1., 0, 0a, 1d, 1h, 1f, 1, 0, 4, Mag, 000000000000000
+Unit 28, nil, 0, 1., 0, 3a, 1d, 1h, 1f, 2, 0, 0, Fli, 000000000000000
+Unit 29, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 3, 0, 1, Exp, 000000000000000
+Unit 30, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 4, 0, 0, Gun, 000000000000000
+Unit 31, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 5, 0, 1, The, 000100000000000
+Unit 32, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 6, 0, 5, Mag, 000000000000000
+Unit 33, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 7, 0, 6, Tra, 000000000000000
+Unit 34, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 8, 0, 7, Hor, 000000000000000
+Unit 35, nil, 1, 1., 0, 4a, 1d, 1h, 1f, 9, 0, 3, NP, 000000000000000
+Unit 36, nil, 2, 1., 0, 2a, 1d, 1h, 1f, 1, 0, 2, Plu, 000000000000000
+Unit 37, nil, 2, 1., 0, 0a, 1d, 1h, 1f, 2, 0, 4, ToG, 000000000000000
+Unit 38, nil, 0, 1., 0, 3a, 1d, 1h, 1f, 3, 0, 0, Hor, 000100000000000
+Unit 39, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 4, 0, 1, nil, 000000000000000
+Unit 40, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 5, 0, 0, Amp, 000000000000000
+Unit 41, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 6, 0, 1, SE, 000000000000000
+Unit 42, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 7, 0, 5, Phi, 000000000000000
+Unit 43, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 8, 0, 6, Cor, 000000000000000
+Unit 44, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 9, 0, 7, Met, 000000000000000
+Unit 45, nil, 1, 1., 0, 4a, 1d, 1h, 1f, 1, 0, 3, Cer, 000100000000000
+Unit 46, nil, 2, 1., 0, 2a, 1d, 1h, 1f, 2, 0, 2, Lit, 000000000000000
+Unit 47, nil, 2, 1., 0, 0a, 1d, 1h, 1f, 3, 0, 4, Fun, 000000000000000
+@IMPROVE
+Nothing, 1, 0, nil
+Building 1, 5, 1, Map
+Building 2, 6, 2, AFl
+Building 3, 7, 3, PT
+Building 4, 8, 0, nil
+Building 5, 9, 1, Lab
+Building 6, 10, 2, Fun
+Building 7, 4, 3, ToG
+Building 8, 5, 0, Ato
+Building 9, 6, 1, Cmp
+Building 10, 7, 2, Mys
+Building 11, 8, 3, Lab
+Building 12, 9, 0, nil
+Building 13, 10, 1, The
+Building 14, 4, 2, no
+Building 15, 5, 3, Hor
+Building 16, 6, 0, Cmn
+Building 17, 7, 1, nil
+Building 18, 8, 2, ToG
+Building 19, 9, 3, War
+Building 20, 10, 0, Mon
+Building 21, 4, 1, Roc
+Building 22, 5, 2, no
+Building 23, 6, 3, Cur
+Building 24, 7, 0, Rad
+Building 25, 8, 1, Iro
+Building 26, 9, 2, Ban
+Building 27, 10, 3, Stl
+Building 28, 4, 0, Sup
+Building 29, 5, 1, Csc
+Building 30, 6, 2, Chi
+Building 31, 7, 3, Ato
+Building 32, 8, 0, Aut
+Building 33, 9, 1, nil
+Building 34, 10, 2, Phy
+Building 35, 4, 3, nil
+Building 36, 5, 0, Sea
+Building 37, 6, 1, Iro
+Building 38, 7, 2, FP
+Building 39, 8, 3, Wri
+Building 40, 20, 0, Uni
+Building 41, 20, 0, Cmp
+Building 42, 20, 0, Pla
+Building 43, 20, 0, Sup
+Building 44, 20, 0, no
+Building 45, 20, 0, Plu
+Building 46, 20, 0, MT
+Building 47, 20, 0, Mob
+Building 48, 20, 0, Ban
+Building 49, 20, 0, Sup
+Building 50, 20, 0, Env
+Building 51, 20, 0, no
+Building 52, 20, 0, nil
+Building 53, 20, 0, nil
+Building 54, 20, 0, Csc
+Building 55, 20, 0, Ldr
+Building 56, 20, 0, Fun
+Building 57, 20, 0, Cst
+Building 58, 20, 0, Uni
+Building 59, 20, 0, Min
+Building 60, 20, 0, Tac
+Building 61, 20, 0, no
+Building 62, 20, 0, Env
+Building 63, 20, 0, nil
+Building 64, 20, 0, nil
+Building 65, 20, 0, Eco
+Building 66, 20, 0, Cmb
+Building 67, 20, 0, nil
+@CIVILIZE
+Advance 0, -2, -2, nil, nil, 0, 1 ; AFl
+Advance 1, 1, -2, nil, nil, 0, 1 ; Alp
+Advance 2, 4, -1, nil, nil, 0, 1 ; Amp
+Advance 3, 5, -2, nil, nil, 0, 1 ; Ast
+Advance 4, -1, 2, Amp, Amp, 0, 1 ; Ato
+Advance 5, -1, 1, Ast, Ato, 0, 1 ; Aut
+Advance 6, 6, 1, Aut, nil, 0, 1 ; Ban
+Advance 7, 8, 0, nil, nil, 0, 1 ; Bri
+Advance 8, 5, 0, Alp, Aut, 0, 1 ; Bro
+Advance 9, 0, 0, Aut, Alp, 0, 1 ; Cer
+Advance 10, 3, -1, Amp, Alp, 0, 1 ; Che
+Advance 11, 5, 2, Aut, Bro, 0, 1 ; Chi
+Advance 12, -1, 1, Che, Ast, 0, 1 ; CoL
+Advance 13, 8, -1, CoL, nil, 0, 1 ; CA
+Advance 14, 5, 2, Ban, nil, 0, 1 ; Cmb
+Advance 15, -1, 1, Ban, nil, 0, 1 ; Cmn
+Advance 16, 6, 1, Ban, nil, 0, 1 ; Cmp
+Advance 17, 6, 1, no, Ast, 0, 1 ; Csc
+Advance 18, -2, 0, nil, Bri, 0, 1 ; Cst
+Advance 19, -2, -1, nil, nil, 0, 1 ; Cor
+Advance 20, 7, 0, Cer, AFl, 0, 1 ; Cur
+Advance 21, 2, 2, Chi, Ato, 0, 1 ; Dem
+Advance 22, 3, -1, Ban, Cur, 0, 1 ; Eco
+Advance 23, 7, -2, nil, Dem, 0, 1 ; E1
+Advance 24, -1, -1, AFl, nil, 0, 1 ; E2
+Advance 25, 8, -2, Cmp, nil, 0, 1 ; Eng
+Advance 26, 1, 1, nil, nil, 0, 1 ; Env
+Advance 27, 2, 2, nil, CA, 0, 1 ; Esp
+Advance 28, 7, -2, Cst, nil, 0, 1 ; Exp
+Advance 29, 7, 1, AFl, Cur, 0, 1 ; Feu
+Advance 30, 6, 2, Cor, nil, 0, 1 ; Fli
+Advance 31, -2, -2, Amp, Exp, 0, 1 ; Fun
+Advance 32, 1, 0, Eng, Ban, 0, 1 ; FP
+Advance 33, 0, 2, Ast, Exp, 0, 1 ; Gen
+Advance 34, -2, -1, Exp, nil, 0, 1 ; Gue
+Advance 35, -1, 0, Ban, Che, 0, 1 ; Gun
+Advance 36, 5, -1, CoL, FP, 0, 1 ; Hor
+Advance 37, -1, 2, Cor, nil, 0, 1 ; Ind
+Advance 38, 4, 1, Hor, Hor, 0, 1 ; Inv
+Advance 39, 5, 2, nil, nil, 0, 1 ; Iro
+Advance 40, 0, 2, CA, Exp, 0, 1 ; Lab
+Advance 41, 1, -1, nil, Csc, 0, 1 ; Las
+Advance 42, 8, 2, Las, Feu, 0, 1 ; Ldr
+Advance 43, 3, 0, Fli, Env, 0, 1 ; Lit
+Advance 44, 7, 2, no, Ast, 0, 1 ; Too
+Advance 45, 1, 2, nil, Hor, 0, 1 ; Mag
+Advance 46, 2, -1, Gen, Inv, 0, 1 ; Map
+Advance 47, 1, 1, nil, nil, 0, 1 ; Mas
+Advance 48, 2, -2, Las, Hor, 0, 1 ; MP
+Advance 49, 1, 2, Iro, Env, 0, 1 ; Mat
+Advance 50, -1, 1, E1, Mat, 0, 1 ; Med
+Advance 51, -2, 2, nil, Fli, 0, 1 ; Met
+Advance 52, 4, 0, Gun, Gun, 0, 1 ; Min
+Advance 53, 4, 1, Inv, nil, 0, 1 ; Mob
+Advance 54, 5, -1, Mas, nil, 0, 1 ; Mon
+Advance 55, 6, 0, nil, Gue, 0, 1 ; MT
+Advance 56, -2, -2, Las, Las, 0, 1 ; Mys
+Advance 57, 7, -2, Lit, Gue, 0, 1 ; Nav
+Advance 58, -1, 2, Min, Nav, 0, 1 ; NF
+Advance 59, 2, 1, Mas, Mon, 0, 1 ; NP
+Advance 60, 8, 2, Mon, Med, 0, 1 ; Phi
+Advance 61, -2, 2, Gen, Min, 0, 1 ; Phy
+Advance 62, 1, 2, Ind, Too, 0, 1 ; Pla
+Advance 63, 8, -2, Mys, nil, 0, 1 ; Plu
+Advance 64, 8, 1, Mas, Ldr, 0, 1 ; PT
+Advance 65, -1, 0, nil, Ldr, 0, 1 ; Pot
+Advance 66, 4, -2, nil, nil, 0, 1 ; Rad
+Advance 67, 7, -1, Pla, nil, 0, 1 ; RR
+Advance 68, 2, -1, nil, Ldr, 0, 1 ; Rec
+Advance 69, 2, 1, nil, nil, 0, 1 ; Ref
+Advance 70, 2, 2, NP, Lit, 0, 1 ; Rfg
+Advance 71, 8, 0, RR, Rfg, 0, 1 ; Rep
+Advance 72, 8, 0, Mas, nil, 0, 1 ; Rob
+Advance 73, 8, 1, Mat, NP, 0, 1 ; Roc
+Advance 74, 2, 1, Met, Rec, 0, 1 ; San
+Advance 75, 5, -1, nil, MT, 0, 1 ; Sea
+Advance 76, 5, 2, Phi, PT, 0, 1 ; SFl
+Advance 77, -2, 2, Med, MT, 0, 1 ; Sth
+Advance 78, 6, 0, Roc, nil, 0, 1 ; SE
+Advance 79, -1, 1, nil, nil, 0, 1 ; Stl
+Advance 80, 4, -2, nil, Rep, 0, 1 ; Sup
+Advance 81, 2, -2, NF, nil, 0, 1 ; Tac
+Advance 82, 3, 2, Tac, Min, 0, 1 ; The
+Advance 83, 6, 0, Rfg, Phi, 0, 1 ; ToG
+Advance 84, 1, 0, Pla, nil, 0, 1 ; Tra
+Advance 85, 5, -1, nil, nil, 0, 1 ; Uni
+Advance 86, 2, 1, Stl, Phi, 0, 1 ; War
+Advance 87, 8, 1, nil, nil, 0, 1 ; Whe
+Advance 88, 8, -2, nil, Phi, 0, 1 ; Wri
+Advance 89, 1, 2, FP, Sup, 0, 1 ; FT
+Advance 90, 1, 2, no, no, 0, 1 ; U1
+Advance 91, -2, 2, no, no, 0, 1 ; U2
+Advance 92, 5, 1, no, no, 0, 1 ; U3
+Advance 93, 5, 2, no, no, 0, 1 ; X1
+Advance 94, 7, 1, no, no, 0, 1 ; X2
+Advance 95, 6, -1, no, no, 0, 1 ; X3
+Advance 96, 8, -2, no, no, 0, 1 ; X4
+Advance 97, 0, 2, no, no, 0, 1 ; X5
+Advance 98, 0, 0, no, no, 0, 1 ; X6
+Advance 99, 2, -1, no, no, 0, 1 ; X7
+@CIVILIZE2
+0
+-1
+-1
+2
+-1
+2
+1
+-1
+-1
+-1
+-1
+1
+2
+2
+-1
+-1
+-1
+1
+1
+2
+-1
+2
+2
+-1
+-1
+-1
+2
+-1
+0
+-1
+2
+-1
+-1
+-1
+2
+-1
+2
+1
+-1
+-1
+2
+-1
+-1
+-1
+0
+1
+1
+-1
+1
+-1
+2
+-1
+2
+0
+-1
+0
+-1
+2
+1
+-1
+-1
+0
+1
+0
+0
+2
+0
+-1
+0
+-1
+2
+2
+1
+-1
+-1
+0
+0
+2
+-1
+-1
+-1
+0
+-1
+1
+0
+-1
+-1
+0
+2
+-1
+0
+-1
+-1
+-1
+1
+-1
+2
+-1
+2
+2
+@LEADERS
+Leader 0, Leader 0, 0, 1, 0, Tribe 0, Tribal 0, 0, -1, 0
+Leader 1, Leader 1, 0, 2, 0, Tribe 1, Tribal 1, -1, 0, 0
+Leader 2, Leader 2, 0, 3, 0, Tribe 2, Tribal 2, 1, -1, 0
+Leader 3, Leader 3, 0, 4, 0, Tribe 3, Tribal 3, 1, 0, 1
+Leader 4, Leader 4, 0, 5, 0, Tribe 4, Tribal 4, 1, -1, 0
+Leader 5, Leader 5, 0, 6, 0, Tribe 5, Tribal 5, 1, 1, -1
+Leader 6, Leader 6, 0, 7, 0, Tribe 6, Tribal 6, -1, 0, 1
+Leader 7, Leader 7, 0, 1, 0, Tribe 7, Tribal 7, 1, -1, -1
+Leader 8, Leader 8, 0, 2, 0, Tribe 8, Tribal 8, 0, 0, -1
+Leader 9, Leader 9, 0, 3, 0, Tribe 9, Tribal 9, 1, 1, -1
+Leader 10, Leader 10, 0, 4, 0, Tribe 10, Tribal 10, 0, 1, -1
+Leader 11, Leader 11, 0, 5, 0, Tribe 11, Tribal 11, 0, 0, 1
+Leader 12, Leader 12, 0, 6, 0, Tribe 12, Tribal 12, 1, 0, 0
+Leader 13, Leader 13, 0, 7, 0, Tribe 13, Tribal 13, 0, 1, 1
+Leader 14, Leader 14, 0, 1, 0, Tribe 14, Tribal 14, 1, -1, 1
+Leader 15, Leader 15, 0, 2, 0, Tribe 15, Tribal 15, -1, 1, 1
+Leader 16, Leader 16, 0, 3, 0, Tribe 16, Tribal 16, 0, 1, 0
+Leader 17, Leader 17, 0, 4, 0, Tribe 17, Tribal 17, 1, -1, 0
+Leader 18, Leader 18, 0, 5, 0, Tribe 18, Tribal 18, 0, 0, 1
+Leader 19, Leader 19, 0, 6, 0, Tribe 19, Tribal 19, 0, 1, 1
+Leader 20, Leader 20, 0, 7, 0, Tribe 20, Tribal 20, 0, -1, -1
+@LEADERS2
+01000010
+10000000
+00101010
+00001000
+10100100
+01100110
+00010000
+00010001
+00001101
+00001011
+01000010
+10001100
+10000000
+00100100
+00000000
+00000000
+00011000
+01010000
+10000001
+00100000
+00000000
+@ENDWONDER
+nil,
+nil,
+nil,
+nil,
+nil,
+Phi,
+SE,
+SE,
+Phi,
+Whe,
+Sup,
+SE,
+nil,
+SFl,
+nil,
+Stl,
+nil,
+Tac,
+ToG,
+Rad,
+Rec,
+Sup,
+Rob,
+Whe,
+Ref,
+Roc,
+Sth,
+nil,
+@TERRAIN
+Dry 0, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 0, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 0, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 0, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 0, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 0, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 0, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 0, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, yes
+Wet 0, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 0, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 0, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Dry 1, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 1, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 1, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 1, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 1, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 1, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 1, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 1, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Wet 1, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 1, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 1, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Dry 2, 1, 2, 0, 1, 1, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Flat 2, 1, 2, 1, 2, 1, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Green 2, 1, 2, 3, 1, 1, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Wood 2, 1, 2, 1, 5, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+High 2, 1, 2, 0, 7, 0, yes, 0, 5, yes, 2, 2, 5, no, 0, no
+Peak 2, 1, 2, 0, 9, 0, yes, 1, 5, yes, 3, 3, 5, no, 0, no
+Cold 2, 1, 2, 1, 1, 0, yes, 0, 5, yes, 1, 1, 5, no, 0, no
+Ice 2, 1, 2, 0, 0, 0, yes, 1, 5, yes, 2, 2, 5, no, 0, no
+Wet 2, 1, 2, 1, 0, 0, yes, 0, 5, yes, 3, 3, 5, no, 0, no
+Dense 2, 1, 2, 1, 1, 0, yes, 1, 5, yes, 1, 1, 5, no, 0, no
+Sea 2, 1, 2, 1, 0, 1, yes, 0, 5, yes, 2, 2, 5, no, 0, no

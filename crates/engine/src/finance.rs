@@ -74,28 +74,11 @@ impl WorldState {
         if fundamentalist {
             science -= science * rules.cosmic_row(17).unwrap_or(50) as i32 / 100;
         }
-        let knows = |t| self.finance_knows(civ, t) as i32;
         let has = |i| city.has_building(i) as i32;
         let wonder = |n| self.finance_wonder(rules, n);
         let holds = |n| wonder(n).is_some_and(|i| self.cities[i].owner & 15 == civ as u16);
-        // Temple/Cathedral/Colosseum and Bach contributions; these become
-        // tithes only under Fundamentalism. The helper is 0x444a61.
-        let mut tithe = if has(4) != 0 {
-            (knows(56) + knows(9)) * if holds(5) { 2 } else { 1 }
-        } else {
-            0
-        };
-        if has(14) != 0 {
-            tithe += 3 + knows(24);
-        }
-        if knows(55) != 0 && (has(11) != 0 || holds(10)) {
-            tithe += 2 + knows(15) + knows(82);
-        }
-        if holds(15) {
-            tithe += 2;
-        }
         if fundamentalist {
-            taxes += tithe;
+            taxes += self.tithes(rules, idx);
         }
         let multiplier = has(5) + has(10) + has(22);
         luxuries += luxuries * multiplier / 2;
@@ -115,6 +98,32 @@ impl WorldState {
             science,
             taxes,
         }
+    }
+
+    /// Temple/Cathedral/Colosseum and Bach contributions (`0x653898`); these become
+    /// tithes only under Fundamentalism. The helper is 0x444a61.
+    pub(crate) fn tithes(&self, rules: &Rules, idx: usize) -> i32 {
+        let city = &self.cities[idx];
+        let civ = (city.owner & 15) as usize;
+        let knows = |t| self.finance_knows(civ, t) as i32;
+        let has = |i| city.has_building(i);
+        let holds = |n| self.has_active_wonder(rules, civ as u8, n);
+        let mut tithe = if has(4) {
+            (knows(56) + knows(9)) * if holds(5) { 2 } else { 1 }
+        } else {
+            0
+        };
+        if has(14) {
+            tithe += 3 + knows(24);
+        }
+        if knows(55) != 0 && (has(11) || holds(10)) {
+            // `cmp`/`adc` at 0x4c4306: Communism takes one away.
+            tithe += 3 - knows(15) + knows(82);
+        }
+        if holds(15) {
+            tithe += 2;
+        }
+        tithe
     }
 
     /// Finance from the current worked tiles, building multipliers,

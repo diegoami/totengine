@@ -21,11 +21,12 @@ Kept by the orchestrator. One row per track.
 | E5 | session_01DzM9LMqZvCEwqCraWLmYjf (Opus) | `claude/track-e5-strategy-missions` | kernel merged and registered ([PR 814](https://github.com/diegoami/totengine/pull/814)); the call follows E1 | 615a647d | #117 |
 | E2 | independent probe session | `track-e2-land-probe` | 2,000 composed land-unit decisions and E1 replay ([PR 839](https://github.com/diegoami/totengine/pull/839)) | bc27f6a1 | #117 |
 | E4 probe | independent probe session | `track-e4-settler-probe` | 2,000 composed Settler decisions with rest-head and join replay ([PR 842](https://github.com/diegoami/totengine/pull/842)) | 85ee5ae8 | #117 |
-| E4 driver | Codex | `codex/track-e4-role5-driver` | founding, joining, site and wait effects staged ([PR 844](https://github.com/diegoami/totengine/pull/844)) | see PR | #117: generated admission waits for terrain work |
+| E4 driver | Codex | `codex/track-e4-role5-driver` | founding, joining, site and wait effects staged ([PR 844](https://github.com/diegoami/totengine/pull/844)) | see PR | #117: runtime completed in the E4 row below |
 | E6 probe | Codex | `codex/track-e6-native-probe` | 2,000 native work requests through AI-note insertion ([PR 840](https://github.com/diegoami/totengine/pull/840)) | 3bb60667 | #117 |
 | E6 live notes | Codex | `codex/track-e6-live-notes` | pollution, pillage, battle and capture note calls ([PR 850](https://github.com/diegoami/totengine/pull/850)) | 7f0ac49f | #117 |
 | E6 work sites and refresh | Codex | `codex/track-e6-work-site` | land-work requests and movement and creation note calls ([PR 851](https://github.com/diegoami/totengine/pull/851)) | 55feca2c | #117 |
-| E4 Settler runtime | Codex | `codex/track-e4-settlers-runtime` | in progress, generated Settler decisions and job execution | - | #117 |
+| E4 Settler runtime | Codex | `codex/track-e4-settlers-runtime` | native Settler decisions and job execution in generated games ([PR 852](https://github.com/diegoami/totengine/pull/852)) | 9bacaec7 | #117 |
+| E9 ships and ferrying | Codex | `codex/track-e9-coastal-ferries` | in progress, naval dispatch and cargo | - | #117 |
 | E7 | Codex | `codex/track-e7-purchases` | generated computer purchases and campaign verification ([PR 843](https://github.com/diegoami/totengine/pull/843)) | 2e4f943a | #117 |
 | E8 caravan evidence | Codex | `codex/track-e8-caravan-probe` | five native land exits and role-boundary replay on seven directed overlays ([PR 846](https://github.com/diegoami/totengine/pull/846)) | 6cf3a30b | #117 |
 | E8 diplomat evidence | Codex | `codex/track-e8-diplomat-probe` | 12 directed native cases, all five land exits and role-boundary replay ([PR 848](https://github.com/diegoami/totengine/pull/848)) | 344eb7dd | #117 |

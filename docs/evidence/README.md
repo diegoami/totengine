@@ -436,8 +436,7 @@ mask, `+0x8` modifier/state bits. Spot-checked addresses are marked ✓.
   (`0x5759af`) and CHECKFLAG never fires (`0x574cd7` ✓).
 - **FLAG** (action bit `0x200000`, parse `0x4daab7`; run by `0x5757b7`,
   dispatched at `0x4d3e04` ✓):
-  - `who=`: no `who=` or Everybody means all eight civs, 7 down to 0, the
-    barbarians included. TriggerAttacker/TriggerDefender use the trigger's
+  - `who=`: no `who=` or Everybody means civs 7 down to 1, not the barbarians (`0x575904`, native, §Words of an event file). TriggerAttacker/TriggerDefender use the trigger's
     civs. Anybody, Somebody and unknown names do nothing (`0x575899`).
   - Bits are `flag=N` (1<<N) or `mask=` (`0b…`/`0x…`).
   - Setting ORs the bits into each civ's word. With `Continuous` it also ORs
@@ -4696,16 +4695,12 @@ contract; original new-game initialization parity is not claimed.
 [generated-campaign-v1.json](generated-campaign-v1.json) records Rules hashes,
 setup and validation context. [The full authored-rules checkpoint golden](generated-campaign-v1.ctc)
 contains every order and round fingerprint for 100 rounds of AI v1, with the
-final fingerprint `c58c699ec25f924a`. Sea transport (#563) changed only round
-fingerprints, from round 46: every order and result is the same, but a unit
-entering a tile now heads its stack (native `0x569856`), and stack positions are
-fingerprinted. Before that, the final fingerprint was `b22e4340b6ab8bf6`, and
-from v0.16 on only the version header had changed. It reaches 20 cities, 27 population,
-28 units and 35 acquired advances. [The authored trajectory](generated-authored-campaign.tsv)
+final fingerprint `c240edd2ef9c3176`; at round 100 it has 25 cities, 35 population, 24 units and 35 acquired advances. It was made again when new
+worlds took the original's site values and leaders (row 3 of the goal list, 2026-12-26; before: `c58c699ec25f924a`). [The authored trajectory](generated-authored-campaign.tsv)
 and [Original Rules trajectory](generated-standard-campaign.tsv) contain
 numeric-only round data. With the user's Original Rules, the same setup
-reaches 16 cities, 39 population, 53 units and 35 acquired advances, fingerprint
-`05a0554914995ceb` (was `76814781c4e92589` before #563; the counts are unchanged). These trajectories compare two Rules inputs on our world;
+reaches 16 cities, 43 population, 60 units and 28 acquired advances, fingerprint
+`8379344d34720d6c` (was `05a0554914995ceb` before the same change). These trajectories compare two Rules inputs on our world;
 they are not comparisons against original-game AI.
 
 The authored test Rules are original project data with synthetic balance;
@@ -5640,6 +5635,32 @@ installed, so the 14-B rule rests on it alone.
 The engine plays map 0 only: at boot, units and cities on other maps become
 dead slots (`id` / `city_id` 0), so record indices stay valid, and the
 experimental preflight says how many were left out.
+
+### Warring States: cities on the second map (#864)
+
+All cities of the four Warring States files stand on map 1: 120, 120, 122 and 132, each on a tile of its own whose owner nibble is the city's owner. The engine plays map 0, so a booted world has
+none; `totctl boot` lists the records of each map and names what is left out. 1,953 bytes after the cities (one human leader) stands ToTPP's section list: `u32` count, then `u32` length, a
+four-letter name and the bytes (`UNIT`, `LAND`, `LUAE`), up to the end of the file or the classic `EVNT` block. The `LUAE` lengths of §T0-7 are 4 bytes short.
+Re-derived by `crates/totctl/tests/boot_maps.rs`.
+
+### Words of an event file (#866)
+
+[`event-words.json`](event-words.json) and [`event-words-vectors.txt`](event-words-vectors.txt) retain 3,111 event files read by the original's parser `0x4d3e44` and asked by its evaluators or run by its dispatcher; 189 more were
+refused for an unknown unit name. `ANYBODY` (`0x4d1240`), `ANYUNIT` (`0x4d139e`) and `ANYCITY` (`0x4d3a12`) are wildcards, each in its own kind of parameter; elsewhere they are names. `ANYONE` names nobody. A unit name means the first
+type that bears it. Replayed by `native_event_words_vectors`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_words_check.py --count 300 --report docs/evidence/event-words.json --vectors docs/evidence/event-words-vectors.txt
+```
+
+### The limits of a treasury at a turn start (#865)
+
+[`treasury-limit.json`](treasury-limit.json) and [`treasury-limit-vectors.txt`](treasury-limit-vectors.txt) retain 3,000 runs of `0x4725c8`: before the unit upkeep the civ's gold is cut to 30,000, a debt below -16,384 becomes 30,000, any
+other debt 0; civ 0 like the others. Replayed by `native_treasury_limit_vectors`.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/treasury_limit_check.py --report docs/evidence/treasury-limit.json --vectors docs/evidence/treasury-limit-vectors.txt
+```
 
 ## Scenario dates and labels (#330)
 
@@ -6723,7 +6744,7 @@ answers for every context are in the vectors.
   Any other step sets it to 0; so do the choice of the unit (`0x4729e1`) and the turn start (`0x47023e`) (*static*).
 - **Computer:** no box. The twenty-first run spends the movement.
 - A free step goes on inside `0x473127` (`0x54f402`); one that costs returns to `0x47355b`, which keeps the unit and its count.
-- *Engine policy:* `goto::goes_on` answers the box: "No" once the walk has come back to a tile.
+- A person at a client is asked: `goto::LongMoves` keeps the waiting walk, `Game::answer_long_move` goes on or clears the orders (`a_person_is_asked_where_the_original_asks`, the same 324 walks). *Engine policy:* without the recorded `ask-long-moves`, `goto::goes_on` answers "No" once the walk has come back to a tile.
 - *Not reached:* other units, cities and villages on the way, orders `0x1c`, ships, aircraft, a step onto another map (`0x57273d`, *static*: the same count).
 
 ```sh
@@ -11365,3 +11386,8 @@ without Anarchy, and the advance it takes up. `python3 tools/civ_pass_check.py -
 Track E8 composes the land caravan role-7 decision inside the original unit AI from `0x50ee31` through its return. [`ai-caravan-whole.json`](ai-caravan-whole.json) records seven directed surface inputs that reach all five land exits. The Rust replay compares the role boundary. The original Go To mission and later generic-tail effects are native observations.
 
 Track E8 composes the land diplomat role-6 decision inside the original unit AI. [The probe report](ai-diplomat-whole.json) records 12 directed surface inputs, live advisor results and five land exits. The Rust kernel replays the role boundary. The mission byte and full-function return are native observations.
+
+## The original's site values (row 3, #117)
+
+[`site-fertility.json`](site-fertility.json), [`site-fertility-vectors.txt`](site-fertility-vectors.txt) and [`site-claims-vectors.txt`](site-claims-vectors.txt): the pass `0x40328f` over 60 whole maps and 4,500 contexts of the writes of a founding (`0x4326d7`), a worked tile (`0x4c2b1f`) and a capture (`0x53dc97`), by `tools/site_fertility_check.py`; replayed by `engine::fertility`.
+[`ai-settler-live.json`](ai-settler-live.json): 1,501 whole Settler decisions of `original-units-1` games, native against the driver, all equal, by `tools/ai_settler_live_check.py`. [Row 3 fragment](../tracks/fragments/row3.md).

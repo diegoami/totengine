@@ -192,7 +192,7 @@ when a later fix added breakages.
 | `tribe-restart-endings.json` | `crates/engine/src/victory.rs` | `restart` | 12 |
 | `round-liveness.json` | `crates/engine/src/player.rs` | `a_civ_` | 2 |
 | `session-turn-start.json` | `crates/engine/src/human.rs` | `victory_` | 1 |
-| `tribes.json` | `crates/engine/src/tribes.rs` | `tribes::` | 25 |
+| `tribes.json` | `crates/engine/src/tribes.rs` | `tribes::` | 26 |
 | `pollution.json` | `crates/engine/src/pollution.rs` | `pollution` | 81 |
 | `ai-purchase.json` | `crates/engine/src/ai_purchase.rs` | `ai_purchase` | 44 (one equivalent, below) |
 | `ai-purchase-driver.json` | `crates/engine/src/native_ai/production/purchases.rs` | `native_purchase` | 13 |
@@ -227,6 +227,17 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 16 |
+| `site-fertility.json` | `crates/engine/src/fertility.rs` | `fertility` | 36 |
+| `site-calls-founding.json` | `crates/engine/src/founding.rs` | `fertility` | 1 |
+| `site-calls-capture.json` | `crates/engine/src/capture.rs` | `fertility` | 2 |
+| `site-calls-city-phase.json` | `crates/engine/src/city_phase.rs` | `fertility` | 1 |
+| `site-calls-effects.json` | `crates/engine/src/effects.rs` | `effects::` | 1 |
+| `site-calls-newgame.json` | `crates/engine/src/newgame.rs` | `fertility` | 3 |
+| `long-move.json` | `crates/engine/src/goto.rs` | `_box` and `long_move` | 11 |
+| `boot-maps.json` | `crates/tot-kit/src/coverage.rs` | `boot_maps`, with `-p tot-kit -p totctl --lib --test boot_maps` after the list | 17 |
+| `event-words.json` | `crates/engine/src/events.rs` | `native_event_words` | 19 |
+| `treasury-limit.json` | `crates/engine/src/treasury.rs` | `treasury` | 12 |
+| `treasury-limit-turn.json` | `crates/engine/src/turn.rs` | `treasury` | 4 |
 | `civ-pass-city.json` | `crates/engine/src/native_ai/civ_pass.rs` | `native_c` | 37 |
 | `civ-pass-close.json` | `crates/engine/src/native_ai/civ_pass.rs` | `native_c` | 45 |
 | `civ-pass-government.json` | `crates/engine/src/native_ai/civ_pass.rs` | `native_c` | 13 |

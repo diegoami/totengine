@@ -19,6 +19,14 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- New worlds carry the original's site values: only plains and grassland are worth a city, by the food, shields and trade around them. Start positions, huts and the experimental `original-units-1` Settlers read them, and foundings, worked tiles and captures claim their tiles as in the original.
+  Every civilization of a new game has one of its colour's leaders, also under the plain labels. The same seed gives another game; saves of generated games from earlier builds are refused (#117).
+- **`totctl boot`** says how many units and cities a file holds on each of its maps, and names what is not supported: further maps, ToTPP's own sections, Lua events (#864).
+- **Scenario events** with `unit=ANYUNIT` or `city=ANYCITY` fire, as in the original (#866): Midgard's and Roman Civil Wars' do now. `ANYONE` is no longer a wildcard; the original never knew it.
+- **Every treasury** is cut to 30,000 gold at the start of its civilization's turn, as in the original (#865).
+- A saved game in which one of these happened can be refused; all others load.
+- **A long Go To asks "Continue moving unit?"**, as the original does, instead of stopping by itself. The open question survives a save.
+- **The zoom has the original's sixteen steps**; Max Zoom Out shows a whole world. **Show Hidden Terrain** shows the bare land, without roads, rivers and improvements, and its box no longer covers the map (#610).
 - **Taking a capital** follows the original after a civil war (row 12): the loot comes from the half the war leaves the old owner, who may also buy a new Palace. When no civilization is free for
   the rebels, the old owner's most central city starts a Palace.
 - **Scenario events that change money** stay within 0 and 30,000 gold, as in the original, and leave barbarians and destroyed civilizations out.

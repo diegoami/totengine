@@ -133,6 +133,8 @@ an agent of the lab stream (experiments, walkthroughs, #855, #856, #857, #859, #
 
 **Governments, rates and research** (row 6, #117): `engine::native_ai::civ_pass` and `WorldState::add_research` give the policy `original-units-1` the original's choices, 6,000 native contexts of `tools/civ_pass_check.py`. A computer civ has no Anarchy. [Fragment](docs/tracks/fragments/row6.md).
 
+**Site values** (goal row 3, #117): `engine::fertility` holds the original's fertility pass and every write of the site bits. New maps, foundings, the worker assignment, captures and CHANGETERRAIN call it. Generated maps have room for about 275 cities in the eight measured games under the original's founding rule. [Row 3 fragment](docs/tracks/fragments/row3.md).
+
 **Population loss after city defense** (#824) follows the native battle rule
 in `WorldState::attack`. A city can lose one citizen after a defender falls
 to an attack launched from land. The [battle population probe](docs/tracks/fragments/824.md)

@@ -12,6 +12,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- Under Fundamentalism a Cathedral brings 3 gold in tithes, 2 with Communism, 1 more with Theology; it brought 1 too little without Communism and 1 too much with it.
+- A computer civ in unrest under a Republic or Democracy gives up a land unit abroad, never a ship or an aircraft.
 - New game setup: a version 2 setup line has one accepted spelling (#784); "New game…" keeps the remembered custom-world choices (#785); Random on Land Form follows the Land Mass, as the original does (#787); the setup screen and the guide
   say "Villages Only" instead of "no barbarians" (#788).
 
@@ -87,6 +89,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
+- Computer civs of the experimental `original-units-1` choose governments, tax, luxuries and science, and what to research, by the original's rules (#117, #121). They change government without Anarchy, as in the original. Older checkpoints of this policy no longer replay.
 - The experimental policy `original-units-1` runs the original AI's turn-start strategy pass (#117): garrisons stand fortified, units are sent where they are asked for, and obsolete units are disbanded or upgraded.
 - **Experimental: the original's unit AI in headless campaigns** (#117). `totctl campaign Rules.txt --policy original-units-1` (and `totctl experiment`) plays with the ported unit AI for land fighters and
   defenders. Research and other units use `builtin-1`. The clients do not offer this policy.

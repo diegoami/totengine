@@ -1,0 +1,67 @@
+[
+ [
+  "anarchy ends in",
+  "self.change_computer_government(rules, civ, 1, viewer);",
+  "self.change_computer_government(rules, civ, 2, viewer);"
+ ],
+ [
+  "second announcement",
+  "        if self.ai_state.civ_flags[c] & CHANGE_ANNOUNCED != 0 {\n",
+  "        if false {\n"
+ ],
+ [
+  "chose",
+  "        if government != 0 {\n",
+  "        if false {\n"
+ ],
+ [
+  "same and quiet",
+  "if same && self.ai_state.civ_flags[c] & CHANGE_ANNOUNCED == 0 {",
+  "if same {"
+ ],
+ [
+  "embassy",
+  "const EMBASSY: u32 = 0x80;",
+  "const EMBASSY: u32 = 0x10;"
+ ],
+ [
+  "embassy: whose",
+  "self.diplomacy[usize::from(viewer)][c] & EMBASSY",
+  "self.diplomacy[c][usize::from(viewer)] & EMBASSY"
+ ],
+ [
+  "United Nations",
+  "const UNITED_NATIONS: usize = 24;",
+  "const UNITED_NATIONS: usize = 23;"
+ ],
+ [
+  "Marco Polo",
+  "const MARCO_POLO: usize = 9;",
+  "const MARCO_POLO: usize = 8;"
+ ],
+ [
+  "announced",
+  "civ_flags[c] ^= CHANGE_ANNOUNCED;",
+  "civ_flags[c] |= CHANGE_ANNOUNCED;"
+ ],
+ [
+  "tax: above 3",
+  "let step = if government > 3 {",
+  "let step = if government > 4 {"
+ ],
+ [
+  "tax",
+  "self.tax_rates[c] = 4 - (step >> 1);",
+  "self.tax_rates[c] = 5 - (step >> 1);"
+ ],
+ [
+  "treaties",
+  "row[c] &= !0x10;",
+  "row[c] &= !0x80;"
+ ],
+ [
+  "treaties: only on change",
+  "        if !same {\n            self.governments[c] = government;",
+  "        if true {\n            self.governments[c] = government;"
+ ]
+]

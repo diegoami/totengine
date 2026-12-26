@@ -9,8 +9,8 @@ foundation, not a claim that these scenario/recording packages are implemented.
 
 `totctl campaign` boots an engine-designed surface world directly from a
 seed and Rules. It uses no reference save. The v0.10 `builtin-1` opponent
-drives every civilization; `--policy ai-v1` selects the legacy policy. `--policy original-units-1` lets the original's
-ported unit AI run the land fighters (experimental, #117).
+drives every civilization; `--policy ai-v1` selects the legacy policy. `--policy original-units-1` (experimental, #117)
+plays by the original's rules: units, cities, purchases, governments, rates and research.
 
 ```sh
 cargo run -p totctl -- campaign "$CIVTOT_HOME/Original/Rules.txt" \

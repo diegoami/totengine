@@ -1,0 +1,62 @@
+[
+ [
+  "upper-limit-29999",
+  "        sum @ 0..=30_000 => sum,",
+  "        sum @ 0..=29_999 => sum,\n        30_000 => 29_999,"
+ ],
+ [
+  "upper-limit-30001",
+  "        sum @ 0..=30_000 => sum,",
+  "        sum @ 0..=30_001 => sum,"
+ ],
+ [
+  "no-upper-limit",
+  "        sum @ 0..=30_000 => sum,",
+  "        sum @ 0.. => sum,"
+ ],
+ [
+  "lower-limit-1",
+  "        sum @ 0..=30_000 => sum,",
+  "        sum @ 1..=30_000 => sum,\n        0 => 1,"
+ ],
+ [
+  "debts-stay",
+  "        sum @ 0..=30_000 => sum,",
+  "        sum @ ..=30_000 => sum,"
+ ],
+ [
+  "plain-clamp",
+  "        _ if amount < 0 => 0,\n        _ => 30_000,",
+  "        sum => sum.clamp(0, 30_000),"
+ ],
+ [
+  "limits-swapped",
+  "        _ if amount < 0 => 0,\n        _ => 30_000,",
+  "        _ if amount < 0 => 30_000,\n        _ => 0,"
+ ],
+ [
+  "whole-amount",
+  "    let amount = i32::from(amount as i16);\n",
+  ""
+ ],
+ [
+  "unsigned-amount",
+  "i32::from(amount as i16)",
+  "i32::from(amount as u16)"
+ ],
+ [
+  "barbarians-paid",
+  "                if civ == 0 || !self.civ_alive(civ) {",
+  "                if !self.civ_alive(civ) && civ != 0 {"
+ ],
+ [
+  "the-dead-paid",
+  "                if civ == 0 || !self.civ_alive(civ) {",
+  "                if civ == 0 {"
+ ],
+ [
+  "amount-sign",
+  "*t = changed_money(*t, *amount);",
+  "*t = changed_money(*t, -*amount);"
+ ]
+]

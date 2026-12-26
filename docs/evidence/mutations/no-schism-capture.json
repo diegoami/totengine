@@ -26,43 +26,43 @@
  ],
  [
   "no-central-city",
-  "civil = self.central_city(victim).map_or(-1, |c| c as i32);\n                self.cities[city].owner = owner;",
-  "self.cities[city].owner = owner;"
+  "                civil = self.central_city_but(victim, city);\n            } else if",
+  "                civil = -1;\n            } else if"
  ],
  [
   "central-may-be-the-captured",
-  "std::mem::replace(&mut self.cities[city].owner, 0xff)",
-  "self.cities[city].owner"
+  "std::mem::replace(&mut self.cities[captured].owner, 0xff)",
+  "self.cities[captured].owner"
  ],
  [
   "owner-not-restored",
-  "                self.cities[city].owner = owner;\n                out.loot",
-  "                let _ = owner;\n                out.loot"
+  "        self.cities[captured].owner = owner;\n        central",
+  "        let _ = owner;\n        central"
  ],
  [
   "loot-left-out",
-  "out.loot = Some(crate::capture::loot(\n                    self.cities[city].size,\n                    self.treasury[v],\n                    self.ai_state.population[v],\n                ));",
+  "out.loot = crate::capture::loot(\n            self.cities[city].size,\n            self.treasury[v],\n            self.ai_state.population[v],\n        );",
   ""
  ],
  [
   "loot-of-the-captor",
-  "                    self.treasury[v],\n                    self.ai_state.population[v],\n                ));",
-  "                    self.treasury[k],\n                    self.ai_state.population[v],\n                ));"
+  "            self.treasury[v],\n            self.ai_state.population[v],\n        );",
+  "            self.treasury[k],\n            self.ai_state.population[v],\n        );"
  ],
  [
   "mark-left-out",
-  "            if out.prevented {\n                self.cities[civil as usize].building = -(PALACE as i8);\n            }",
-  ""
+  "std::mem::replace(&mut self.cities[city].building, -(PALACE as i8))",
+  "self.cities[city].building"
  ],
  [
   "mark-other-item",
-  "self.cities[civil as usize].building = -(PALACE as i8);",
-  "self.cities[civil as usize].building = -2;"
+  "&mut self.cities[city].building, -(PALACE as i8)",
+  "&mut self.cities[city].building, -2"
  ],
  [
-  "mark-after-any-war",
-  "            if out.prevented {\n                self.cities",
-  "            if true {\n                self.cities"
+  "mark-only-after-a-prevented-war",
+  "        if civil >= 0 {",
+  "        if civil >= 0 && out.prevented {"
  ],
  [
   "gone-untested",

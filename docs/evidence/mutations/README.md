@@ -227,6 +227,15 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 16 |
+| `civ-pass-city.json` | `crates/engine/src/native_ai/civ_pass.rs` | `native_c` | 37 |
+| `civ-pass-close.json` | `crates/engine/src/native_ai/civ_pass.rs` | `native_c` | 45 |
+| `civ-pass-government.json` | `crates/engine/src/native_ai/civ_pass.rs` | `native_c` | 13 |
+| `civ-pass-research.json` | `crates/engine/src/ai_research/adapter.rs` | `native_c` | 9 |
+| `civ-pass-tithes.json` | `crates/engine/src/finance.rs` | `native_c` | 4 |
+| `civ-pass-looks.json` | `crates/engine/src/workers.rs` | `native_c` | 4 |
+| `civ-pass-tile.json` | `crates/engine/src/yields.rs` | `native_c` | 2 |
+| `support-unrest-land.json` | `crates/engine/src/support.rs` | `native_c` | 1 |
+| `production-shelter.json` | `crates/engine/src/original_production/state/world.rs` | `native_c` | 2 |
 | `civil-war-capture.json` | `crates/engine/src/capital.rs` | `native_civil_war_capture` | 17 |
 | `civil-war-capture-loot.json` | `crates/engine/src/capture.rs` | `after_the_war` | 5 |
 | `civil-war-palace.json` | `crates/engine/src/civil_war.rs` | `after_the_war` | 4 |

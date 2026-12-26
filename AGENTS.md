@@ -131,6 +131,8 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
 files and issues are yours. The queue in [`docs/codex-goal.md`](docs/codex-goal.md) belongs to the engine stream (Claude) alone;
 an agent of the lab stream (experiments, walkthroughs, #855, #856, #857, #859, #860) must not take rows from it.
 
+**Governments, rates and research** (row 6, #117): `engine::native_ai::civ_pass` and `WorldState::add_research` give the policy `original-units-1` the original's choices, 6,000 native contexts of `tools/civ_pass_check.py`. A computer civ has no Anarchy. [Fragment](docs/tracks/fragments/row6.md).
+
 **Population loss after city defense** (#824) follows the native battle rule
 in `WorldState::attack`. A city can lose one citizen after a defender falls
 to an attack launched from land. The [battle population probe](docs/tracks/fragments/824.md)

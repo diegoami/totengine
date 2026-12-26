@@ -340,6 +340,16 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         w.cities[2].shield_box = 40;
         assert_eq!(w.production_step(&rules, 2), Some(Built::Improvement(2)));
         assert!(w.cities[2].has_building(2));
+        // Only a Palace takes another (#862).
+        let own = w.cities[2].owner;
+        w.cities[1].owner = own;
+        w.cities[1].map_id = w.cities[2].map_id;
+        w.cities[1].buildings[0] |= 1 << PALACE;
+        w.cities[2].buildings[0] &= !(1 << 2);
+        w.cities[2].building = -2;
+        w.cities[2].shield_box = 40;
+        assert_eq!(w.production_step(&rules, 2), Some(Built::Improvement(2)));
+        assert!(w.cities[1].has_building(PALACE));
         w.cities[3].building = -39;
         w.cities[3].shield_box = 5;
         w.production_step(&rules, 3);

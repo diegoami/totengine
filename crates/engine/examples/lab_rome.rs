@@ -5,6 +5,9 @@
 //! cargo run --release -p engine --example lab_rome -- play SCENARIO BOT SEED STRATEGY OUT.cth [TURNS]
 //! cargo run --release -p engine --example lab_rome -- replay SCENARIO OUT.cth
 //!
+//! cargo run --release -p engine --example lab_rome -- bench SCENARIO BOT SEED
+//!
+//! `bench` gives BOT every seat, West Rome's too. LAB_STORY=1 prints when objectives changed hands.
 //! BOT plays the other seats. `play` writes the engine's checkpoint and prints the result at the
 //! deadline; `replay` makes the game again from it in a process of its own and prints the same line,
 //! with the checksum of the deadline's board. The checkpoint derives from the installation's files:
@@ -67,6 +70,48 @@ enum Strategy {
     Retake,
     /// [`Strategy::Hold`], and safe cities pay for it with caravans.
     Trade,
+    /// Garrisons, but the enemies beside a city are killed by the odds, idle buildings are sold,
+    /// and spare attackers retake objectives.
+    Active,
+}
+
+/// The objectives of West Rome turn by turn: each change with its place, points and new owner.
+#[derive(Default)]
+struct Story {
+    held: BTreeMap<At, u8>,
+    points: Vec<(i16, i32)>,
+    lines: Vec<String>,
+}
+
+impl Story {
+    fn note(&mut self, v: &HumanView, worth: &BTreeMap<At, i32>) {
+        let turn = v.observation.turn;
+        let mut points = 0;
+        for c in &v.observation.cities {
+            let at = (c.x, c.y);
+            let w = worth.get(&at).copied().unwrap_or(0);
+            points += if c.owner == 1 { w } else { 0 };
+            let old = self.held.insert(at, c.owner);
+            if w > 0 && old.is_some_and(|o| o != c.owner && (o == 1 || c.owner == 1)) {
+                let sign = if c.owner == 1 { '+' } else { '-' };
+                let (name, other) = (&c.name, if c.owner == 1 { old.unwrap() } else { c.owner });
+                self.lines.push(format!("{turn}:{sign}{w} {name}({other})"));
+            }
+        }
+        self.points.push((turn, points));
+    }
+
+    fn print(&self) {
+        let every = |t: &&(i16, i32)| {
+            [1, 2, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110].contains(&t.0)
+        };
+        let row: Vec<String> = (self.points.iter())
+            .filter(every)
+            .map(|(t, p)| format!("{t}:{p}"))
+            .collect();
+        println!("points {}", row.join(" "));
+        println!("story {}", self.lines.join(", "));
+    }
 }
 
 struct Player<'a> {
@@ -77,6 +122,9 @@ struct Player<'a> {
     worth: BTreeMap<At, i32>,
     sent: usize,
     routes: usize,
+    tried: BTreeSet<usize>,
+    tune: BTreeMap<String, usize>,
+    story: Story,
     refused: BTreeMap<String, usize>,
 }
 
@@ -92,6 +140,56 @@ fn apart(o: &HumanView, a: At, b: At) -> i32 {
 }
 
 impl Player<'_> {
+    /// What the seat can build and what it earns, on standard output.
+    fn means(&self) {
+        let v = self.s.view();
+        let names = self.rules.unit_names();
+        let mut can: BTreeMap<i8, usize> = BTreeMap::new();
+        for i in v.production_choices.iter().flat_map(|c| &c.1) {
+            *can.entry(*i).or_default() += 1;
+        }
+        let can: Vec<String> = (can.iter())
+            .map(|(i, n)| match usize::try_from(*i) {
+                Ok(k) => format!("{}x{n}", names.get(k).unwrap_or(&"?")),
+                _ => format!("{i}x{n}"),
+            })
+            .collect();
+        let (taxes, upkeep) = (v.observation.city_economy.iter())
+            .fold((0, 0), |s, e| (s.0 + e.finance.taxes, s.1 + e.upkeep));
+        let shields: i32 = v
+            .observation
+            .city_economy
+            .iter()
+            .map(|e| e.net_shields)
+            .sum();
+        let mut kinds: BTreeMap<u8, usize> = BTreeMap::new();
+        for u in v.observation.units.iter().filter(|u| u.owner == 1) {
+            *kinds.entry(u.type_id).or_default() += 1;
+        }
+        let kinds: Vec<String> = (kinds.iter())
+            .map(|(k, n)| format!("{n} {}", names[usize::from(*k)]))
+            .collect();
+        println!(
+            "turn {} gold {} taxes {taxes} upkeep {upkeep} shields {shields} rates {:?} research {:?} contacts {:?}\n  can {}\n  has {}",
+            v.observation.turn,
+            v.observation.treasury,
+            v.rates,
+            v.observation.research.target,
+            v.contacts
+                .iter()
+                .map(|c| (c.civilization, c.relationship, c.peace_talks_available))
+                .collect::<Vec<_>>(),
+            can.join(", "),
+            kinds.join(", ")
+        );
+    }
+
+    /// Notes which objectives West Rome holds, for the story of a game.
+    fn note(&mut self) {
+        let v = self.s.view();
+        self.story.note(&v, &self.worth);
+    }
+
     fn send(&mut self, command: Command) -> bool {
         let revision = self.s.view().revision;
         let sent = self.s.next_request_id().and_then(|id| {
@@ -146,6 +244,11 @@ impl Player<'_> {
             .collect()
     }
 
+    /// A number of the policy, which LAB_TUNE ("major=4 price=900") may replace for a trial.
+    fn knob(&self, name: &str, usual: usize) -> usize {
+        self.tune.get(name).copied().unwrap_or(usual)
+    }
+
     fn worth(&self, at: At) -> i32 {
         self.worth.get(&at).copied().unwrap_or(0)
     }
@@ -155,6 +258,15 @@ impl Player<'_> {
         let near = (enemies.iter())
             .filter(|u| apart(v, (u.x, u.y), at) <= 3)
             .count();
+        if self.strategy == Strategy::Active {
+            // Money is there; what a city can feed is the limit.
+            let near = near.div_ceil(2);
+            return match self.worth(at) {
+                3.. => self.knob("major", 3) + near.min(5),
+                1 | 2 => self.knob("minor", 2) + near.min(4),
+                _ => self.knob("other", 1) + near.min(self.knob("othermore", 1)),
+            };
+        }
         let base = match self.worth(at) {
             3.. => 2,
             1 | 2 => 2,
@@ -186,6 +298,15 @@ impl Player<'_> {
             return;
         }
         self.talk();
+        if self.strategy == Strategy::Active {
+            self.economize();
+            self.strike_by_odds();
+            self.post();
+            self.build();
+            self.strike_by_odds();
+            self.rest();
+            return;
+        }
         self.strike();
         self.post();
         self.build();
@@ -224,6 +345,145 @@ impl Player<'_> {
                         reply,
                     });
                 }
+            }
+        }
+    }
+
+    /// The chance that an attack wins, by the original's rounds: each costs the loser the winner's
+    /// firepower, out of ten points for each hit.
+    fn odds(&self, a: (u8, f64), d: (u8, f64), bonus: f64) -> f64 {
+        let k = |u: u8| usize::from(u);
+        let strength = f64::from(self.rules.unit_attack(k(a.0)).unwrap_or(0)) * 8.;
+        let holds = f64::from(self.rules.unit_defense(k(d.0)).unwrap_or(1)) * 8. * bonus;
+        let p = if strength > holds {
+            1. - holds / (2. * strength)
+        } else {
+            strength / (2. * holds)
+        };
+        let fire = |u: u8| f64::from(self.rules.unit_firepower(k(u)).unwrap_or(1)).max(1.);
+        let life =
+            |u: (u8, f64)| 10. * f64::from(self.rules.unit_hits(k(u.0)).unwrap_or(1)).max(1.) * u.1;
+        let wins = (life(d) / fire(a.0)).ceil().max(1.) as usize;
+        let losses = (life(a) / fire(d.0)).ceil().max(1.) as usize;
+        // So many won rounds before so many lost ones.
+        let (mut chance, mut term) = (0., p.powi(wins as i32));
+        for lost in 0..losses {
+            chance += term;
+            term *= (1. - p) * (wins + lost) as f64 / (lost + 1) as f64;
+        }
+        chance
+    }
+
+    fn ground(&self, v: &HumanView, at: At) -> f64 {
+        let i = usize::from(at.1) * usize::from(v.observation.w2 / 2) + usize::from(at.0 / 2);
+        let tile = v.observation.seen.get(i).copied().flatten();
+        let row = tile.map_or(2, |t| {
+            self.rules
+                .terrain_defense(usize::from(t.terrain))
+                .unwrap_or(2)
+        });
+        f64::from(row) / 2.
+    }
+
+    /// Every attack from where a unit stands whose odds are worth it, the surest first.
+    fn strike_by_odds(&mut self) {
+        for _ in 0..60 {
+            let v = self.s.view();
+            let calm: BTreeSet<u8> = (v.contacts.iter())
+                .filter(|c| c.relationship != ContactRelationship::War)
+                .map(|c| c.civilization)
+                .collect();
+            let foes: Vec<UnitView> = (v.observation.units.iter())
+                .filter(|u| u.owner != 1 && !calm.contains(&u.owner))
+                .filter(|u| self.rules.unit_domain(usize::from(u.type_id)) == Some(0))
+                .cloned()
+                .collect();
+            let health = |slot: usize| {
+                let row = v.unit_health.iter().find(|h| h.0 == slot);
+                row.map_or(1., |h| f64::from(h.1) / f64::from(h.2.max(1)))
+            };
+            let posts = self.garrisons(&v);
+            let cities: BTreeMap<At, u8> = (v.observation.cities.iter())
+                .map(|c| ((c.x, c.y), c.owner))
+                .collect();
+            let mut best: Option<(f64, Entity, At)> = None;
+            for &unit in &v.units {
+                let Some(u) = v.observation.units.iter().find(|u| u.index == unit.slot) else {
+                    continue;
+                };
+                if u.moves_left < 3 || !self.soldier(u) || self.tried.contains(&unit.slot) {
+                    continue;
+                }
+                let here = (u.x, u.y);
+                let alone =
+                    cities.get(&here) == Some(&1) && posts.get(&here).map_or(0, Vec::len) < 2;
+                let mut tiles: BTreeMap<At, Vec<&UnitView>> = BTreeMap::new();
+                for f in foes.iter().filter(|f| apart(&v, here, (f.x, f.y)) == 1) {
+                    tiles.entry((f.x, f.y)).or_default().push(f);
+                }
+                for (at, stack) in tiles {
+                    let city = cities.contains_key(&at);
+                    let bonus = if city { 3. } else { self.ground(&v, at) * 1.25 };
+                    let win = (stack.iter())
+                        .map(|f| {
+                            self.odds(
+                                (u.type_id, health(u.index)),
+                                (f.type_id, health(f.index)),
+                                bonus,
+                            )
+                        })
+                        .fold(1., f64::min);
+                    let price = |k: u8| {
+                        f64::from(self.rules.unit_cost(usize::from(k)).unwrap_or(5)).min(15.)
+                    };
+                    let prize = price(stack[0].type_id) + 3. + 6. * f64::from(self.worth(at));
+                    let value = win * prize - (1. - win) * price(u.type_id);
+                    // The last defender goes only for a sure thing: he comes back to an open gate.
+                    if win < if alone { 0.9 } else { 0.55 } || value <= 0. {
+                        continue;
+                    }
+                    if best.is_none_or(|b| win * 10. + value > b.0) {
+                        best = Some((win * 10. + value, unit, at));
+                    }
+                }
+            }
+            let Some((_, unit, to)) = best else { break };
+            if !self.send(Command::Move { unit, to }) {
+                self.tried.insert(unit.slot);
+            }
+        }
+        self.tried.clear();
+        self.strike();
+    }
+
+    /// Sells one building a turn in each city where the treasury gains and nobody riots or starves.
+    fn economize(&mut self) {
+        for city in self.s.view().cities {
+            // A quote names the treasury, which the last sale changed.
+            let v = self.s.view();
+            let row = v.city_production.iter().find(|p| p.index == city.slot);
+            let Some(row) = row else { continue };
+            let mut best = None;
+            for (improvement, quote) in &row.improvements {
+                // Palace, barracks, walls and the coast's guns stay.
+                if matches!(improvement, 1 | 2 | 8 | 28) {
+                    continue;
+                }
+                let Ok(quote) = quote else { continue };
+                let Ok(p) = self.s.preview_sale(city, *improvement) else {
+                    continue;
+                };
+                let (a, b) = (&p.after, &p.before);
+                let gain = (a.taxes - a.upkeep) - (b.taxes - b.upkeep);
+                let safe = (a.unhappy <= a.happy || a.unhappy <= b.unhappy)
+                    && (a.food_surplus >= 0 || a.food_surplus >= b.food_surplus)
+                    && a.net_shields >= b.net_shields;
+                if gain > 0 && safe && best.is_none_or(|(g, _)| gain > g) {
+                    best = Some((gain, *quote));
+                }
+            }
+            if let Some((_, quote)) = best {
+                self.send(Command::Sell { city, quote });
             }
         }
     }
@@ -348,18 +608,38 @@ impl Player<'_> {
                 }
             }
         }
-        if self.strategy != Strategy::Retake {
+        if !matches!(self.strategy, Strategy::Retake | Strategy::Active) {
             return;
         }
-        let lost: Vec<At> = (v.observation.cities.iter())
-            .filter(|c| c.owner != 1 && self.worth((c.x, c.y)) > 0)
-            .map(|c| (c.x, c.y))
+        // Whose cities are open to attack, and what taking one is worth in steps of the way there.
+        let calm: BTreeSet<u8> = (v.contacts.iter())
+            .filter(|c| c.relationship != ContactRelationship::War)
+            .map(|c| c.civilization)
+            .collect();
+        let active = self.strategy == Strategy::Active;
+        let reach = if active {
+            self.knob("reach", 12) as i32
+        } else {
+            9
+        };
+        let lost: Vec<(At, i32)> = (v.observation.cities.iter())
+            .filter(|c| c.owner != 1 && !calm.contains(&c.owner))
+            .map(|c| ((c.x, c.y), c.owner, self.worth((c.x, c.y))))
+            .filter(|(_, _, worth)| active || *worth > 0)
+            .map(|(at, owner, worth)| {
+                let huns = if owner == 7 {
+                    self.knob("huns", 2) as i32
+                } else {
+                    0
+                };
+                (at, 3 * worth + huns)
+            })
             .collect();
         for u in spare {
             let here = (u.x, u.y);
             let goal = (lost.iter())
-                .map(|&at| (apart(&v, here, at) - 3 * self.worth(at), at))
-                .filter(|(_, at)| apart(&v, here, *at) <= 9)
+                .filter(|(at, _)| apart(&v, here, *at) <= reach)
+                .map(|&(at, prize)| (apart(&v, here, at) - prize, at))
                 .min();
             let (Some((_, at)), true) = (goal, self.attack(u.type_id) >= 40.) else {
                 continue;
@@ -415,7 +695,8 @@ impl Player<'_> {
             let units = || {
                 choices.iter().copied().filter(|&i| {
                     let k = i as usize;
-                    i >= 0
+                    // Rows after the last unit are remarks of the file.
+                    (0..61).contains(&i)
                         && self.rules.unit_domain(k) == Some(0)
                         && self.rules.unit_role(k).unwrap_or(9) < 5
                 })
@@ -435,7 +716,26 @@ impl Player<'_> {
                 worth(*a).total_cmp(&worth(*b))
             });
             let walls = choices.contains(&WALLS).then_some(WALLS);
-            let item = if have < need {
+            let killer = units().find(|&i| self.rules.unit_attack(i as usize) >= Some(15));
+            let armed = posts.get(&at).into_iter().flatten();
+            let killers =
+                armed.filter(|u| self.rules.unit_attack(usize::from(u.type_id)) >= Some(8));
+            let killers = killers.count();
+            let active = self.strategy == Strategy::Active;
+            // While there is money every city arms for the campaign.
+            let rich = usize::from(v.observation.treasury > self.knob("rich", 1000) as i32);
+            let wanted = match self.worth(at) {
+                0 => 1 + near / 3 + rich * self.knob("arm", 1),
+                _ => self.knob("killers", 2) + near / 2,
+            };
+            let kill = active && killer.is_some() && killers < wanted;
+            let item = if kill && have >= 2 && near > 0 {
+                killer
+            } else if active && self.worth(at) > 0 && have >= 2 && walls.is_some() {
+                walls
+            } else if kill && have >= need {
+                killer
+            } else if have < need {
                 guard
             } else if self.worth(at) > 0 && walls.is_some() {
                 walls
@@ -456,7 +756,18 @@ impl Player<'_> {
                     self.send(Command::QuotedProduction { city, quote });
                 }
             }
-            if item != Some(GOLD) && (have < need || (near > 0 && self.worth(at) > 0)) {
+            let economy = v
+                .observation
+                .city_economy
+                .iter()
+                .find(|e| e.index == city.slot);
+            let feeds = economy.is_some_and(|e| e.net_shields > 0);
+            if active {
+                if feeds || have < 2 || near > 0 {
+                    let missing = need.saturating_sub(have) as i32;
+                    hurry.push((self.worth(at) * 10 + missing * 8 + near as i32 * 3, city));
+                }
+            } else if item != Some(GOLD) && (have < need || (near > 0 && self.worth(at) > 0)) {
                 let missing = need.saturating_sub(have) as i32;
                 hurry.push((self.worth(at) * 10 + missing * 5 + near as i32, city));
             }
@@ -467,7 +778,12 @@ impl Player<'_> {
             let row = v.city_production.iter().find(|p| p.index == city.slot);
             if let Some(Ok(quote)) = row.map(|p| p.hurry) {
                 let purse = v.observation.treasury;
-                if quote.price <= purse - 60 && quote.price < 400 {
+                let (keep, most) = if self.strategy == Strategy::Active {
+                    (150, self.knob("price", 1500) as i32)
+                } else {
+                    (60, 400)
+                };
+                if quote.price <= purse - keep && quote.price < most {
                     self.send(Command::Buy { city, quote });
                 }
             }
@@ -589,6 +905,9 @@ impl Player<'_> {
         if self.s.may_run_opening_events() {
             self.send(Command::OpeningEvents);
         }
+        if self.s.may_close_terrain() {
+            self.send(Command::CloseTerrain);
+        }
         self.send(Command::AskLongMoves);
         self.send(Command::LiveUnits);
         let mut played = -1;
@@ -610,6 +929,10 @@ impl Player<'_> {
                 self.send(Command::LongMove { unit, go_on: true });
             } else if played < v.observation.turn {
                 played = v.observation.turn;
+                self.note();
+                if std::env::var_os("LAB_MEANS").is_some() && played % 15 == 0 {
+                    self.means();
+                }
                 self.turn();
             } else {
                 if !self.s.barbarians_move() && self.s.may_wake_barbarians() {
@@ -642,6 +965,50 @@ fn result(s: &HumanSession) -> String {
     }
 }
 
+/// Objective points by place, as ToTPP counts them.
+fn worth_of(saved: &tot_kit::SaveFile) -> BTreeMap<At, i32> {
+    (saved.cities.iter())
+        .filter(|c| c.map_id() == 0)
+        .map(|c| {
+            let points = match c.flags() {
+                f if f & 0x0400_0000 != 0 => 1,
+                f if f & 0x1000_0000 != 0 => 3,
+                _ => 0,
+            };
+            ((c.x(), c.y()), points)
+        })
+        .collect()
+}
+
+/// The bench: a computer in every seat, and the story of West Rome's objectives.
+fn bench(files: &Files, bot: &str, seed: u64) -> Result<(), String> {
+    let input = ScenarioInput {
+        path: "FallRome/ROMFALL.scn",
+        snapshot: &files.bytes,
+        rules: files.rules.clone(),
+        events: files.events(),
+    };
+    let mut s = HumanSession::watch_scenario(input, 1, AiPolicy::parse(bot)?, seed)?;
+    let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
+    let worth = worth_of(&saved);
+    let mut story = Story::default();
+    story.note(&s.view(), &worth);
+    while let Some(step) = s.watch_step() {
+        if step.civ.is_none() {
+            let v = s.view();
+            story.note(&v, &worth);
+            if v.observation.turn >= 111 {
+                break;
+            }
+        }
+    }
+    println!("{bot} seed {seed} bench | {}", result(&s));
+    if std::env::var_os("LAB_STORY").is_some() {
+        story.print();
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -655,6 +1022,7 @@ fn main() -> Result<(), String> {
                 "hold" => Strategy::Hold,
                 "retake" => Strategy::Retake,
                 "trade" => Strategy::Trade,
+                "active" => Strategy::Active,
                 other => return Err(format!("no strategy {other}")),
             };
             let turns = rest
@@ -669,20 +1037,7 @@ fn main() -> Result<(), String> {
             };
             let s = HumanSession::scenario_initialized_current(input, 1, policy, seed, DEPS)?;
             let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
-            let worth = (saved.cities.iter())
-                .filter(|c| c.map_id() == 0)
-                .map(|c| {
-                    let flags = c.flags();
-                    let points = if flags & 0x0400_0000 != 0 {
-                        1
-                    } else if flags & 0x1000_0000 != 0 {
-                        3
-                    } else {
-                        0
-                    };
-                    ((c.x(), c.y()), points)
-                })
-                .collect();
+            let worth = worth_of(&saved);
             let mut p = Player {
                 s,
                 rules: &files.rules,
@@ -690,6 +1045,12 @@ fn main() -> Result<(), String> {
                 worth,
                 sent: 0,
                 routes: 0,
+                tried: BTreeSet::new(),
+                tune: (std::env::var("LAB_TUNE").unwrap_or_default().split(' '))
+                    .filter_map(|t| t.split_once('='))
+                    .filter_map(|(k, n)| Some((k.to_string(), n.parse().ok()?)))
+                    .collect(),
+                story: Story::default(),
                 refused: BTreeMap::new(),
             };
             let known: i32 = p.worth.values().sum();
@@ -706,10 +1067,17 @@ fn main() -> Result<(), String> {
                 p.refused.values().sum::<usize>(),
                 p.routes,
             );
+            if std::env::var_os("LAB_STORY").is_some() {
+                p.story.print();
+            }
             if std::env::var_os("LAB_REFUSED").is_some() {
                 println!("{:#?}", p.refused);
             }
             std::fs::write(out, p.s.checkpoint(DEPS)).map_err(|e| e.to_string())
+        }
+        ["bench", path, bot, seed] => {
+            let seed = seed.parse().map_err(|_| "seed")?;
+            bench(&Files::load(path)?, bot, seed)
         }
         ["replay", path, checkpoint] => {
             let files = Files::load(path)?;

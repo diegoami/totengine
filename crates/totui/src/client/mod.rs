@@ -1898,7 +1898,7 @@ impl Client {
                 // Too long for the line at the foot, and the box that was open covers it.
                 self.open(Modal::Notice {
                     title: "Saved game",
-                    lines: event_box_lines(&error),
+                    lines: event_box_lines(error),
                 });
             }
             self.status = error.clone();

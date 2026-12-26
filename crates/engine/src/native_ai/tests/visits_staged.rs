@@ -45,7 +45,7 @@ pub(super) fn staged_rules() -> Rules {
         ),
         (
             RIDER,
-            "0, 2., 0, 4a, 1d, 1h, 1f, 4, 0, 0, no, 000000000000000",
+            "0, 2., 0, 4a, 1d, 1h, 1f, 4, 0, 0, no, 000000000000001",
         ),
         (
             SOLID,
@@ -73,7 +73,7 @@ pub(super) fn staged_rules() -> Rules {
         ),
         (
             WARSHIP,
-            "2, 5., 0, 6a, 4d, 2h, 1f, 6, 0, 2, no, 000000000000000",
+            "2, 5., 0, 6a, 4d, 2h, 1f, 6, 0, 2, no, 000000000000001",
         ),
         (
             TRANSPORT,

@@ -271,6 +271,10 @@ const SCENARIO_FILE: u16 = 0x40;
 /// A scenario being played. The loader sets it for a scenario file too.
 const SCENARIO_GAME: u16 = 0x80;
 
+/// The preflight's gap about the opponents. It does not hold for the policy `original-units-1`.
+pub const ENGINE_OPPONENTS: &str =
+    "Opponents are played by the engine AI, not the original AI's saved plans";
+
 /// A file "Save as scenario" wrote: a new game begins from it.
 pub fn is_scenario_file(sav: &tot_kit::SaveFile) -> bool {
     sav.research_settings.flags & SCENARIO_FILE != 0
@@ -529,7 +533,7 @@ pub fn preflight(
                 }
             }
         },
-        "Opponents are played by the engine AI, not the original AI's saved plans".to_string(),
+        ENGINE_OPPONENTS.to_string(),
     ];
     if sav.maps.len() > 1 {
         // Live records only: dead slots carry fill in their map byte.

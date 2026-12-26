@@ -86,6 +86,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- Both clients: the original's AI (experimental) can also be chosen in the preflight of the Fall of Rome, Hannibal, Roman Civil Wars and Constantine; the civilizations begin with the plans in the scenario's file (#117).
+- The news tells a person whose unit a computer civilization has bribed (#883).
 - Both clients: a new game can be played against the original's AI (experimental, never preselected). Its civilizations send emissaries who demand gold, offer a cease-fire or peace, or declare war; the news tells of attacks, lost cities and Diplomats (#117).
 - **Automate Settler** (**K**, #560): the original's unit AI works your Settlers and Engineers, in both clients. They build roads, irrigation and mines, and found no cities, as in the original. Activate a unit to take it back.
 - The browser accepts the click that restores window focus once the game acknowledges focus, provided the screen and text under the click stay the same (#786). A poll that started before typing preserves the text while the edit is in flight.
@@ -119,6 +121,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Experimental AI
 
+- A transport of the experimental `original-units-1` no longer gets stuck when it comes to the sea a second time in one turn (14 of 96 long games had one).
 - Computer civs of the experimental `original-units-1` bribe units as the original's do (#883). This changes how the policy plays: a checkpoint of this policy from an earlier build is refused when loaded if an envoy met a unit in the open in it.
 - Computer civs of the experimental `original-units-1` meet, make war, peace and alliances and exchange advances by the original's rules, and their units keep to treaties (#117). Older checkpoints of this policy no longer replay.
 - Computer civs of the experimental `original-units-1` choose governments, tax, luxuries and science, and what to research, by the original's rules (#117, #121). They change government without Anarchy, as in the original. Older checkpoints of this policy no longer replay.

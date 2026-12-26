@@ -747,7 +747,7 @@ impl HumanSession {
                 }
             }
         };
-        let (game, resumed) = Game::scenario_human(
+        let (mut game, resumed) = Game::scenario_human(
             path,
             save,
             seed,
@@ -757,6 +757,9 @@ impl HumanSession {
             projection.is_none(),
             mode,
         )?;
+        if policy == crate::campaign::AiPolicy::OriginalUnits1 {
+            game.take_over_plans(save)?;
+        }
         if projection.is_some() && !resumed {
             return Err("saved initial view requires the saved-round context".into());
         }
@@ -1708,13 +1711,6 @@ impl HumanSession {
             InitialKnowledge::Saved(_, recipe) => *recipe,
             _ => ScenarioKnowledgeRecipe::EngineSightV1,
         };
-        if policy == crate::campaign::AiPolicy::OriginalUnits1
-            && matches!(origin, Origin::Scenario(_))
-        {
-            // Scenario starts read saved tables this policy does not take over yet (decision 0010,
-            // slice E11).
-            return Err("original-units-1 plays generated games only".into());
-        }
         for civ in opponents {
             if civ != human {
                 game.players[civ as usize] = Some(policy.player(&game.rules, seed, civ)?);

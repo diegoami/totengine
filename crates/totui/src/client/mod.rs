@@ -2307,7 +2307,14 @@ impl Client {
             }
             Action::Difficulty => self.difficulty = (self.difficulty + 1) % 6,
             Action::Size => self.size = (self.size + 1) % 3,
-            Action::Opponents => self.switch_opponents(),
+            Action::Opponents => {
+                // In a scenario's preflight the choice is that scenario's.
+                let policy = match &mut self.modal {
+                    Some(Modal::ScenarioStart(choice)) if choice.original => &mut choice.policy,
+                    _ => &mut self.opponents,
+                };
+                *policy = setup::other_opponents(*policy);
+            }
             Action::QuickStart => {
                 self.seed = random_seed()?;
                 self.action(Action::Start)?;
@@ -4791,7 +4798,7 @@ impl Client {
                 438.,
                 404.,
                 32.,
-                self.opponents_label(),
+                setup::opponents_label(self.opponents),
                 Action::Opponents,
             );
             add(

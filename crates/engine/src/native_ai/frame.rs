@@ -27,7 +27,9 @@ pub(super) struct Bytes {
     pub fertile_land: [i16; 256],
     pub expansion: [i8; 21],
     /// The active map's landing row `0x66f8c6`: the terrain table's last column (loader `0x41440b`),
-    /// -2 for a terrain the rules close to units and -1 for the others, the ocean among them.
+    /// -2 for a terrain the rules close to units and -1 for the others, the ocean among them. Version 1.1
+    /// reads that column of the first eleven rows only (`0x4142fa`); a scenario's twelfth terrain is closed
+    /// here when its rules say so, as in the route search (engine policy).
     pub landing: [i8; 16],
 }
 
@@ -58,7 +60,7 @@ impl Bytes {
             );
             out.holds.insert(t as u8, byte(rules.unit_hold(t)));
         }
-        for t in 0..=usize::from(OCEAN_TERRAIN) {
+        for t in 0..16 {
             out.terrain[0][t] = rules.terrain_move_cost(t).unwrap_or(0) as i8;
             out.terrain[1][t] = rules.terrain_defense(t).unwrap_or(0) as i8;
             out.terrain[2][t] = rules.terrain_yield(t, 0).unwrap_or(0) as i8;
@@ -85,14 +87,12 @@ impl Bytes {
                 })
                 .collect();
         }
-        for (t, byte) in out.landing[..=usize::from(OCEAN_TERRAIN)]
-            .iter_mut()
-            .enumerate()
-        {
-            *byte = if crate::terrain_work::impassable(rules, t) {
-                -2
-            } else {
-                -1
+        for (t, byte) in out.landing.iter_mut().enumerate() {
+            // The original leaves the rows past the ocean's at 0.
+            *byte = match crate::terrain_work::impassable(rules, t) {
+                true => -2,
+                false if t <= usize::from(OCEAN_TERRAIN) => -1,
+                false => 0,
             };
         }
         out

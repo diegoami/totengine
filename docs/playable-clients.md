@@ -242,7 +242,8 @@ about:
   that resumes the saved turn as the original does (#197), with spent
   movement kept and the human moving first;
 - opponents are played by the engine AI (`builtin-1`, or `ai-v1` when the
-  built-in AI cannot read the scenario's Rules), not the original AI's plans;
+  built-in AI cannot read the scenario's Rules), not the original AI's plans,
+  unless the original's AI (experimental) is chosen where it is offered;
 - event triggers that never fire and event actions that do nothing yet;
 - Lua scripts beside the scenario, which are not run;
 - for a file whose scenario calendar is not decoded, dates shown as turn

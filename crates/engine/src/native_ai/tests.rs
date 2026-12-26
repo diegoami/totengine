@@ -17,6 +17,7 @@ use std::cell::Cell;
 mod caravan_whole;
 mod diplomat_whole;
 pub(super) mod land_whole;
+mod scenarios;
 pub(super) mod settler_live;
 mod settler_whole;
 mod visits_automated;
@@ -900,11 +901,12 @@ fn unsupported_games_are_refused_with_a_reason() {
     // No round played: every policy's game starts the same, so this one is what it says.
     assert_eq!(Campaign::restore(rules(), &named).unwrap().policy(), policy);
 
-    // Scenario starts, with and without a recorded recipe, keep `builtin-1` until the saved tables are
-    // taken over (slice E11); so does the staged code, which is reached through them only.
+    // Only a scenario's own file begins with this policy (`scenarios` has the rest). A saved game does not, with
+    // or without a recorded recipe, nor does the staged code, which is reached through saved games only.
     let bytes = crate::tests_support::synthetic_peace_save(50);
     let start = |policy| HumanSession::scenario("peace.sav", &bytes, rules(), None, 1, policy, 7);
-    let refused = "original-units-1 plays generated games only";
+    let refused = "original-units-1 cannot play this scenario: it is a saved game, and the original's AI begins \
+                   with a scenario's own file here";
     assert_eq!(start(policy).err().unwrap(), refused);
     let text = start(AiPolicy::BuiltIn1).unwrap().checkpoint("");
     let given = Some((bytes.as_slice(), None));
@@ -2173,6 +2175,13 @@ fn the_kernels_are_told_the_truth() {
     row.resize(16, String::new());
     row[15] = "yes".into();
     landing[9] = -2;
+    assert_eq!(Bytes::of(&closed).landing, landing);
+    // A scenario's twelfth terrain: closed when the rules say so.
+    let rows = &mut closed.sections.get_mut("TERRAIN").unwrap().rows;
+    let twelfth = rows[9].clone();
+    rows.resize(12, twelfth.clone());
+    rows[11] = twelfth;
+    landing[11] = -2;
     assert_eq!(Bytes::of(&closed).landing, landing);
 
     (w.human_mask, w.difficulty) = (1 << 5, 3);

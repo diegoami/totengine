@@ -13,7 +13,7 @@ mod labels;
 mod mp;
 mod pedia;
 mod rules;
-mod sav;
+pub mod sav;
 pub mod saved_events;
 
 pub use coverage::{MapRecords, TotppSection};

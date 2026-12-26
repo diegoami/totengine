@@ -39,8 +39,11 @@ mod production;
 mod refresh;
 mod relations;
 mod run;
+mod saved;
 mod step;
 pub(crate) mod strategy;
+
+pub use saved::scenario_blocker;
 
 use crate::ai::BuiltInAi;
 use crate::ai_ferry::AiSlot;
@@ -243,6 +246,9 @@ pub struct NativeAi {
     pub(crate) lent: bool,
     /// Talks with a person that are due, in the order they came up.
     pub(crate) waiting: Vec<parley::Meeting>,
+    /// Pairs, by speaker and listener, that a scenario's events forbid to talk ([`crate::negotiation`]): it
+    /// follows from the events and is looked up again each round.
+    pub(crate) barred: [u8; 8],
     /// Attacks on a person's units since they were last taken: news, not state.
     pub(crate) blows: Vec<parley::Blow>,
     /// Missions of Diplomats at a person's cities, by civ and city: news too.
@@ -276,6 +282,7 @@ impl NativeAi {
             patience: [0; 8],
             lent: false,
             waiting: Vec::new(),
+            barred: [0; 8],
             blows: Vec::new(),
             deeds: Vec::new(),
             regions: RegionCache::lazy(),

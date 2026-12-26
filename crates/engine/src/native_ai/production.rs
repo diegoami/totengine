@@ -89,7 +89,6 @@ impl WorldState {
     pub(crate) fn runs_native_production(&self, civ: u8) -> bool {
         (1..8).contains(&civ)
             && !self.is_human(civ)
-            && self.research_settings.flags & 128 == 0
             && self
                 .native_ai
                 .as_ref()
@@ -112,7 +111,7 @@ impl WorldState {
         city: usize,
         totals: &CityTotals,
     ) {
-        if self.native_ai.is_none() || self.research_settings.flags & 128 != 0 {
+        if self.native_ai.is_none() {
             return;
         }
         if let Ok(snapshot) = self.production_totals_snapshot(Scope::default(), rules, city, totals)

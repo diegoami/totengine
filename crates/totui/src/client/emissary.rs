@@ -415,6 +415,18 @@ impl Client {
                 };
                 (None, text)
             }
+            Dispatch::Bribed { civ, kind, at } => {
+                let native = self.game_box("DESERTED").map(|b| b.text.join(" "));
+                let text = native
+                    .filter(|t| !t.is_empty())
+                    .unwrap_or_else(|| "%STRING0 %STRING1 bribed by %STRING2!".into());
+                let own = names(v.observation.civ).adjective;
+                let text = text
+                    .replace("%STRING0", &own)
+                    .replace("%STRING1", &self.item_name(*kind as i8))
+                    .replace("%STRING2", &names(*civ).plural);
+                (None, format!("{text} ({})", self.place(v, *at)))
+            }
             Dispatch::SneakAttack {
                 civ,
                 broke_cease_fire,

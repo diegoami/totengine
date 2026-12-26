@@ -82,13 +82,16 @@ files.
 | Key | Shortcut | Status | Engine | Reference | Accepted | Issue |
 | --- | --- | --- | --- | --- | --- | --- |
 | `KINGDOM/Tax Rate` | Shift+T | done | `Order::SetRates` | U09, U32; evidence §Rates, revolution and government selection | open | [#196](https://github.com/diegoami/totengine/issues/196) |
-| `KINGDOM/Find City` | Shift+C | done | client | Menu only; Game.txt `@FINDCITY` | open | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `KINGDOM/Find City` | Shift+C | done | client | static `0x40b9ee`; Game.txt `@FINDCITY` | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `KINGDOM/REVOLUTION` | Shift+R | done | `Order::Revolution`, `Order::SetGovernment` | U10, U31 | open | [#196](https://github.com/diegoami/totengine/issues/196) |
 
 Find City: opens the original's list ("Where in the heck is . . .", button "Zoom To
 City", Game.txt `@FINDCITY`) of the cities the viewer knows, by name, and centres the
-map on the chosen one; presentation only. The original's exact list scope is not
-evidenced beyond that dialog text. `Kingdom > Cities` still cycles city windows.
+map on the chosen one; presentation only. The original lists the same cities (`0x40b9ee`,
+*static*): the player's own and those its civ knows (city byte `+0x0e`), all of them with the map
+revealed. It writes a foreign owner's people in brackets behind the name (ours does not), and after
+the choice it can open the player's own city (`0x40bd5b`, its condition not traced).
+`Kingdom > Cities` still cycles city windows.
 
 ### View
 
@@ -98,29 +101,35 @@ evidenced beyond that dialog text. `Kingdom > Cities` still cycles city windows.
 | `VIEW/View Pieces` | v | done | client | U30 | open | |
 | `VIEW/Zoom In` | z | done | client | U30 | open | |
 | `VIEW/Zoom Out` | x | done | client | U30 | open | |
-| `VIEW/Max Zoom In` | Ctrl+Z | done | client | Menu only; U30 | open | |
-| `VIEW/Standard Zoom` | Shift+Z | done | client | Menu only | open | |
-| `VIEW/Medium Zoom Out` | Shift+X | done | client | Menu only; U30 | open | |
-| `VIEW/Max Zoom Out` | Ctrl+X | done | client | Menu only; U30 | open | |
+| `VIEW/Max Zoom In` | Ctrl+Z | done | client | static `0x4bd62f..0x4bd703`; U30 | open | |
+| `VIEW/Standard Zoom` | Shift+Z | done | client | static `0x4bd62f..0x4bd703` | open | |
+| `VIEW/Medium Zoom Out` | Shift+X | done | client | static `0x4bd62f..0x4bd703`; U30 | open | |
+| `VIEW/Max Zoom Out` | Ctrl+X | done | client | static `0x4bd62f..0x4bd703`; U30 | open | |
 | `VIEW/Show Map Grid` | Ctrl+G | done | client | Menu only; U30 | open | |
 | `VIEW/Arrange Windows` | | out-of-scope | — | single-surface clients have no movable windows | — | |
-| `VIEW/Show Hidden Terrain` | t | done | client | Menu only; Game.txt `@HIDDENTERRAIN` | open | [#610](https://github.com/diegoami/totengine/issues/610) |
+| `VIEW/Show Hidden Terrain` | t | done | client | static `0x4bd19b`; Game.txt `@HIDDENTERRAIN` | open | [#610](https://github.com/diegoami/totengine/issues/610) |
 | `VIEW/Center View` | c | done | client | Menu only | open | |
 | `VIEW/Map Layout` | | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
 | `VIEW/City Layout` | | missing | — | Menu only | — | [#568](https://github.com/diegoami/totengine/issues/568) |
 
-Zoom: the shared client scales the atlas continuously between 0.5 and 2 (Z and X
-step by 1.25 and 0.8). The presets are the client's own factors: Max Zoom In 2,
-Medium Zoom Out 0.64 (two steps out), Max Zoom Out 0.5. The original's tile sizes
-per level are not decoded (its `Menu.txt` names the six levels only), so the
-pixel sizes are not claimed to match. Show Map Grid draws each visible tile's
-outline (the original's grid is a game option; here a session toggle, not in
+Zoom (*static reading* of `civ2.bak`, not executed): the original keeps a level from -7 to 8
+(`0x61fb38`); Z and X step by one (`0x4bd62f`, `0x4bd65d`), the presets write 8, 0, -3 and -7
+(`0x4bd68b..0x4bd703`), and a length is drawn as `(8 + level) / 8` of its standard size
+(`0x45ea20`; a tile is 64 x 32). The client has the same levels: 2, 1, 0.625 and 0.125 for the
+presets. A small map leaves out what the original leaves out: coasts under level -4, irrigation,
+mines and roads from -4 down, fortresses, airbases and pollution from -5 down, rivers at -7. Marks
+and names shrink with the map; names under five pixels are left out (client policy). A round world
+narrower than the map area is drawn once. *Needs a capture:* the original's exact name font at small
+levels and where it puts a world smaller than its window. Show Map Grid draws each visible tile's
+outline (a saved game option there, `0x60763a` bit `0x20`; here a session toggle, not in
 checkpoints).
 
-Show Hidden Terrain: opens the original's "Hidden Terrain" box ("Close this box when
-finished viewing.", Game.txt `@HIDDENTERRAIN`) and, while it is open, the map draws
-without units and cities. That reading of what the original hides is an interpretation
-of the dialog (no capture shows its effect); the client departs from nothing else.
+Show Hidden Terrain opens the original's box ("Close this box when finished viewing.", Game.txt
+`@HIDDENTERRAIN`), small and in the map's lower right corner. While it is open the original's flag
+`0x5d4900` (`0x4bd19b`, *static*) keeps rivers, irrigation, farmland, mines, roads, railroads,
+huts, fortresses, airbases, transporters, cities, their names and units off the map; terrain, its
+specials, pollution and the grid stay. The client does the same (it draws no huts, specials or
+transporters at all). The corner is our reading of `@x=-4`, `@y=-4`; *needs a capture*.
 
 ### Orders
 
@@ -138,7 +147,7 @@ of the dialog (no capture shows its effect); the client departs from nothing els
 | `ORDERS/Clean Up Pollution` | p | done | `Order::TerrainJob` (9) | evidence §Settlers and Engineers terrain work | open | [#560](https://github.com/diegoami/totengine/issues/560) |
 | `ORDERS/Pillage` | Shift+P | partial | `Order::Pillage` (`0x548c61`, worker `0x4a35da`, `engine::pillage`; the pick menu, the incident check `0x53aede` asked once, not twice; a civ not at war with the city's owner gets the treaty-break consequences `0x44af04` with their war and alliance cascades, without the original's messages; not ported: the other-map end of a transporter; the AI note `0x4796d0` is only reported (`Pillaged::ai_note`), not written; the unit AI's second pillage block `0x515cf5` is ported as a kernel (`ai_pillage_block_2`) and not wired into any AI; the AI's first, `0x50b3ca`, is ported with `BuiltInAi` near human cities) | evidence §Pillage | open | [#561](https://github.com/diegoami/totengine/issues/561) |
 | `ORDERS/Unload` | u | done | `Order::Unload` (`0x549b3d`) | evidence §Sea transport | open | [#563](https://github.com/diegoami/totengine/issues/563) |
-| `ORDERS/Go To` | g | partial | `Order::GoTo` (route: `engine::step_finder` with the fallback `engine::region`; G lists cities through `engine::goto_list`, native-checked, with the Settlers pollution count and the Airport marker (`goto_city_marks`); the map drag is Shift + drag or a 400 ms hold, `Input::Drag`, `map_drag_press`) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
+| `ORDERS/Go To` | g | partial | `Order::GoTo` (route: `engine::step_finder` with the fallback `engine::region`; G lists cities through `engine::goto_list`, native-checked, with the Settlers pollution count and the Airport marker (`goto_city_marks`); a long walk asks `@LONGMOVE`, "Continue moving unit?", `Command::LongMove`, native `0x550cbb`; the map drag is Shift + drag or a 400 ms hold, `Input::Drag`, `map_drag_press`) | evidence §Go To | open | [#562](https://github.com/diegoami/totengine/issues/562), [#623](https://github.com/diegoami/totengine/issues/623) |
 | `ORDERS/Paradrop` | p | done | `Order::Paradrop` (`0x549316`, `0x4a9014`; a human drop onto a treaty city asks the incident check `0x53aede` (`engine::incident`, the senate's roll is engine policy), and taking it breaks the treaty; the built-in AI drops on empty visible enemy cities, engine policy after `0x5115e7`) | evidence §Airlift and Paradrop, §AI Paradrop, §Incident check | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Airlift` | l | done | `Order::Airlift` (`0x54a474`, `0x4a8e2c`) | evidence §Airlift and Paradrop | open | [#564](https://github.com/diegoami/totengine/issues/564) |
 | `ORDERS/Teleport` | | missing | — | U27 (Move To Another World) | — | [#331](https://github.com/diegoami/totengine/issues/331) |

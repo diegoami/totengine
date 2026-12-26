@@ -238,8 +238,8 @@ impl Client {
                 ),
                 item("Center view", "C", Action::Center),
                 item("Show hidden terrain", "T", Action::HiddenTerrain),
-                item("Zoom in", "Z", Action::Zoom(1.25)),
-                item("Zoom out", "X", Action::Zoom(0.8)),
+                item("Zoom in", "Z", Action::Zoom(super::ZOOM_STEP)),
+                item("Zoom out", "X", Action::Zoom(-super::ZOOM_STEP)),
                 item("Max zoom in", "Ctrl+Z", Action::ZoomSet(super::ZOOM_MAX_IN)),
                 item("Standard zoom", "Shift+Z", Action::ZoomReset),
                 item(

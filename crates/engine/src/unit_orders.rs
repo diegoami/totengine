@@ -357,7 +357,14 @@ impl WorldState {
         // One pass in slot order, as the owner's unit loop reaches each unit:
         // Fortifying advances, terrain jobs (orders 4..10) do a turn of work
         // (0x4a2560, `terrain_work`).
-        for i in 0..self.units.len() {
+        self.run_order_pass(rules, civ, 0);
+        true
+    }
+
+    /// The pass from slot `first`; it stops where a person is asked "Continue moving unit?"
+    /// and goes on after the answer (`goto`).
+    pub(crate) fn run_order_pass(&mut self, rules: &Rules, civ: u8, first: usize) {
+        for i in first..self.units.len() {
             let u = &self.units[i];
             if u.id == 0 || u.owner != civ {
                 continue;
@@ -373,12 +380,14 @@ impl WorldState {
                 // Go To steps for human-owned units (`goto`, engine scope).
                 if self.human_mask & (1 << civ) != 0 {
                     self.advance_goto(rules, i);
+                    if self.hold_order_pass(i + 1) {
+                        return;
+                    }
                 }
             } else {
                 self.units[i].orders = begin_turn_orders(orders);
             }
         }
-        true
     }
 
     /// Whether `civ`'s turn already began this round.

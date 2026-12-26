@@ -1116,6 +1116,7 @@ mod tests {
             native_ai: None,
             warming: crate::pollution::Warming::new(1),
             turn_begun: 0,
+            long_moves: Default::default(),
         }
     }
 

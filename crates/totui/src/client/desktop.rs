@@ -1045,6 +1045,30 @@ mod tests {
         tests::assert_zone_box(&client, at, unit, line);
     }
 
+    /// Row 14: Return and Escape as SDL sends them answer "Continue moving unit?".
+    #[test]
+    fn sdl_keys_answer_a_long_go_to() {
+        use super::super::tests;
+        let f = tests::Fixture::new();
+        let (mut client, unit, to) = tests::rail_loop_scene(&f, false);
+        client
+            .order(engine::human::Command::GoTo { unit, to })
+            .unwrap();
+        for (id, code, asked) in [
+            (9100, Keycode::Return, true),
+            (9101, Keycode::Escape, false),
+        ] {
+            tests::assert_long_move_box(&client, unit, tests::LONG_MOVE_OURS);
+            let key = key(code, false, false).unwrap();
+            let batch = InputBatch::new(&client);
+            batch
+                .submit(&mut client, id, batch.revision, Input::Key { key })
+                .unwrap();
+            assert_eq!(client.long_move().is_some(), asked);
+        }
+        assert!(client.modal.is_none(), "{}", client.status);
+    }
+
     /// #23: Ctrl+N, Enter and Escape as SDL sends them end a polluted turn, show its one news
     /// box and close it.
     #[test]

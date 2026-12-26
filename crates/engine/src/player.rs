@@ -2037,6 +2037,12 @@ impl Game {
         result
     }
 
+    /// A log line that is not an order.
+    pub(crate) fn log_line(&mut self, line: &str) {
+        self.log.push_str(line);
+        self.log.push('\n');
+    }
+
     fn record_order(&mut self, civ: u8, order: Order, result: &OrderResult) {
         self.log.push_str(&format!(
             "T {} C {civ} {order} = {result}\n",
@@ -2280,6 +2286,11 @@ impl Game {
                         }
                     }),
                     [_, civ, "play-on"] => civ.parse().ok().map(|c| g.play_on(c)),
+                    [_, civ, "ask-long-moves"] => civ.parse().ok().map(|c| g.ask_long_moves(c)),
+                    [_, civ, "long-move", answer @ ("yes" | "no")] => civ
+                        .parse()
+                        .ok()
+                        .map(|c| g.answer_long_move(c, *answer == "yes")),
                     _ => None,
                 };
                 if applied != Some(Ok(())) || g.log.lines().next_back() != Some(line) {

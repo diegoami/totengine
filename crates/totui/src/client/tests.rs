@@ -10390,6 +10390,16 @@ fn zoom_presets_and_the_map_grid_are_presentation_only() {
         key(&mut c, k);
         assert_eq!(c.zoom, z, "{k}");
     }
+    // Fifteen steps of an eighth lie between the ends (the original's levels -7 to 8).
+    key(&mut c, "Ctrl+x");
+    for level in -6..=8 {
+        key(&mut c, "z");
+        assert_eq!(c.zoom, f64::from(8 + level) / 8.);
+    }
+    key(&mut c, "Shift+z");
+    key(&mut c, "x");
+    assert_eq!(c.zoom, 0.875);
+    key(&mut c, "Shift+z");
     // The steps stop at the presets' limits.
     for _ in 0..8 {
         key(&mut c, "z");
@@ -10489,6 +10499,10 @@ fn hidden_terrain_and_find_city_are_presentation_only() {
     assert!(matches!(&c.modal, Some(Modal::Notice { title, lines })
         if *title == "Hidden Terrain" && lines[0] == "Close this box when finished viewing."));
     assert_eq!((pieces(&c), terrain(&c)), (0, tiles));
+    // The box is small and leaves the land in view.
+    let (x, y, w, h) = c.hidden_terrain_rect();
+    assert!((w, h) == (250., 104.) && x > 700. && y > 600.);
+    assert!(c.buttons().iter().all(|b| b.x >= x && b.y >= y));
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
     assert_eq!(pieces(&c), shown);
@@ -10524,6 +10538,155 @@ fn hidden_terrain_and_find_city_are_presentation_only() {
     let js = include_str!("play.js");
     assert!(js.contains("\"Shift+c\""), "play.js forwards Shift+c");
     assert!(js.contains("\"t\""));
+}
+
+/// What the original's flag keeps off the map while Show Hidden Terrain's box is open (static:
+/// `0x464ebc..0x466433`): rivers, farms, mines, roads, fortresses and airbases with the units and
+/// cities; pollution stays, and no unseen tile appears. A small map leaves the same details out.
+#[test]
+fn hidden_terrain_and_a_small_map_leave_out_what_the_original_does() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let v = c.view().unwrap();
+    let u = v.observation.units[0].clone();
+    let at = {
+        let o = &v.observation;
+        usize::from(u.y) * usize::from(o.w2) / 2 + usize::from(u.x) / 2
+    };
+    let mut look = |improvements: u8, road: bool, river: bool, keys: &[&str]| {
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        session.edit_world_for_tests(|w, _| {
+            w.map.improvements.fill(0);
+            (w.map.road[at], w.map.river[at]) = (road, river);
+            w.map.improvements[at] = improvements | if road { 0x10 } else { 0 };
+        });
+        for k in keys {
+            key(&mut c, k);
+        }
+        let marks = c
+            .frame()
+            .draws
+            .iter()
+            .filter(|d| {
+                matches!(d, Draw::Sprite { sprite, .. } if [
+                    "irrigation", "farmland", "mine", "road-", "river-", "fortress", "airbase-",
+                    "pollution",
+                ]
+                .iter()
+                .any(|name| sprite.starts_with(name)))
+            })
+            .count();
+        for _ in keys {
+            key(&mut c, "Escape");
+        }
+        key(&mut c, "Shift+z");
+        marks
+    };
+    // Improvements, road, river: drawn at the standard size, with the box open, at levels -4, -5, -7.
+    let out = |n: usize| vec!["x"; n];
+    for (what, improvements, road, river, shown) in [
+        (
+            "irrigation",
+            0x04,
+            false,
+            false,
+            [true, false, false, false, false],
+        ),
+        (
+            "farmland",
+            0x0c,
+            false,
+            false,
+            [true, false, false, false, false],
+        ),
+        (
+            "mine",
+            0x08,
+            false,
+            false,
+            [true, false, false, false, false],
+        ),
+        ("road", 0, true, false, [true, false, false, false, false]),
+        ("river", 0, false, true, [true, false, true, true, false]),
+        (
+            "fortress",
+            0x40,
+            false,
+            false,
+            [true, false, true, false, false],
+        ),
+        (
+            "airbase",
+            0x42,
+            false,
+            false,
+            [true, false, true, false, false],
+        ),
+        (
+            "pollution",
+            0x80,
+            false,
+            false,
+            [true, true, true, false, false],
+        ),
+    ] {
+        let none = [&[][..], &["t"], &out(4), &out(5), &out(7)].map(|k| look(0, false, false, k));
+        let some = [&[][..], &["t"], &out(4), &out(5), &out(7)]
+            .map(|k| look(improvements, road, river, k));
+        assert_eq!([0, 1, 2, 3, 4].map(|i| some[i] > none[i]), shown, "{what}");
+    }
+}
+
+/// Find City lists the player's own cities and the foreign ones its civ has seen, no other; Show
+/// Hidden Terrain draws only the tiles it has seen.
+#[test]
+fn find_city_and_hidden_terrain_know_what_the_player_knows() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let names = |c: &mut Client| -> Vec<String> {
+        key(c, "Shift+c");
+        let names = c
+            .current_choices()
+            .into_iter()
+            .map(|(_, name)| name)
+            .collect();
+        key(c, "Escape");
+        names
+    };
+    assert_eq!(names(&mut c), ["Athena"]);
+    let hidden = |c: &mut Client| {
+        key(c, "t");
+        let sprites = c
+            .frame()
+            .draws
+            .iter()
+            .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("terrain-")))
+            .count();
+        key(c, "Escape");
+        sprites
+    };
+    key(&mut c, "Ctrl+x");
+    let seen = c.view().unwrap().observation.seen.iter().flatten().count();
+    assert_eq!(
+        hidden(&mut c),
+        seen,
+        "the seen tiles, all on the smallest map"
+    );
+    key(&mut c, "Shift+z");
+    // A foreign city out of sight is in the world but in no list.
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| {
+        let mut far = w.cities[0].clone();
+        let i = w.map.visible.iter().position(|&v| v & 2 == 0).unwrap();
+        let y = i / w.map.stored_w;
+        (far.x, far.y) = ((2 * (i % w.map.stored_w) + y % 2) as u16, y as u16);
+        (far.city_id, far.owner, far.name) = (9_999, 2, "Unheard-of".into());
+        w.cities.push(far);
+    });
+    assert_eq!(names(&mut c), ["Athena"]);
 }
 
 /// Ending a game (#97): each end through the input path a player uses.
@@ -11725,4 +11888,141 @@ fn many_pollution_notices_never_bury_the_player() {
     key(&mut c, "Escape");
     c.open_news(&v);
     assert!(c.modal.is_none(), "told once");
+}
+
+/// A game whose first unit goes round a railroad loop on its way to the returned tile
+/// (`engine::tests_support::rail_loop_save`), started the way a player opens a saved game.
+/// `standing`: the unit has the Go To already.
+pub(super) fn rail_loop_scene(f: &Fixture, standing: bool) -> (Client, Entity, (u16, u16)) {
+    let (from, to) = ((23, 7), (40, 32));
+    fs::write(
+        f.rules_root().join("Original/Rail.sav"),
+        engine::tests_support::rail_loop_save(from, to, standing),
+    )
+    .unwrap();
+    let mut c = f.client();
+    c.pick_scenario("Original/Rail.sav").unwrap();
+    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+        panic!("preflight: {}", c.status);
+    };
+    c.start_scenario(&choice).unwrap();
+    research(&mut c);
+    c.modal = None;
+    let unit = c.view().unwrap().units[0];
+    assert_eq!(unit_tile(&c, unit), Some(from));
+    (c, unit, to)
+}
+
+/// The box "Continue moving unit?" is up for `unit`, with these words, Yes before No.
+pub(super) fn assert_long_move_box(c: &Client, unit: Entity, words: [&str; 4]) {
+    assert!(
+        matches!(&c.modal, Some(Modal::LongMove { unit: u, .. }) if *u == unit),
+        "{}",
+        c.status
+    );
+    let texts = texts_of(c);
+    for word in words {
+        assert!(texts.iter().any(|t| t == word), "{word}: {texts:?}");
+    }
+    let buttons = c.buttons();
+    let at = |label: &str| buttons.iter().find(|b| b.label == label).unwrap().x;
+    assert!(at(words[2]) < at(words[3]), "Yes first");
+}
+
+pub(super) const LONG_MOVE_OURS: [&str; 4] =
+    ["A long journey", "Shall this unit go on?", "Yes", "No"];
+
+/// Row 14: a Go To round a railroad loop asks the person in the installed words; Yes walks on and
+/// asks again, No and Esc stop the unit, awake and with its movement.
+#[test]
+fn a_long_go_to_asks_whether_to_continue() {
+    let f = Fixture::new();
+    fs::write(
+        f.rules_root().join("Original/Game.txt"),
+        "@LONGMOVE\n@width=320\n@title=Far\nWalk on?\n\nAye\nNay\n\n@LONGMOVE2\nNo.\n",
+    )
+    .unwrap();
+    let words = ["Far", "Walk on?", "Aye", "Nay"];
+    for stop in ["Escape", "Nay"] {
+        let (mut c, unit, to) = rail_loop_scene(&f, false);
+        c.order(Command::GoTo { unit, to }).unwrap();
+        for _ in 0..5 {
+            assert_long_move_box(&c, unit, words);
+            key(&mut c, "Enter");
+        }
+        assert_long_move_box(&c, unit, words);
+        button(&mut c, "Aye");
+        assert_long_move_box(&c, unit, words);
+        // The box cannot be passed over: another key leaves it there.
+        key(&mut c, "Ctrl+n");
+        assert_long_move_box(&c, unit, words);
+        if stop == "Escape" {
+            key(&mut c, stop);
+        } else {
+            button(&mut c, stop);
+        }
+        assert!(c.modal.is_none(), "{}", c.status);
+        let v = c.view().unwrap();
+        assert!(v
+            .observation
+            .unit_orders
+            .iter()
+            .all(|&(i, o)| i != unit.slot || o == engine::unit_orders::NONE));
+        let left = v.observation.units.iter().find(|u| u.index == unit.slot);
+        assert!(left.unwrap().moves_left > 0);
+        assert_eq!(
+            (c.active, c.moving),
+            (Some(unit), true),
+            "it asks for orders"
+        );
+    }
+}
+
+/// The waiting box survives a save and a reload, by the player's own keys, and the reloaded game
+/// goes on as the first one does. Without the install's words the client's own are shown.
+#[test]
+fn a_long_move_box_survives_a_save_and_a_reload() {
+    let f = Fixture::new();
+    let (mut c, unit, to) = rail_loop_scene(&f, false);
+    c.order(Command::GoTo { unit, to }).unwrap();
+    key(&mut c, "Enter");
+    assert_long_move_box(&c, unit, LONG_MOVE_OURS);
+    button(&mut c, "Save pending");
+    edit(&mut c, "on-the-rails");
+    key(&mut c, "Enter");
+    assert_long_move_box(&c, unit, LONG_MOVE_OURS);
+    let saved = c.checkpoint().unwrap();
+
+    let mut again = f.client();
+    again.action(Action::Load).unwrap();
+    edit(&mut again, "on-the-rails");
+    key(&mut again, "Enter");
+    assert_long_move_box(&again, unit, LONG_MOVE_OURS);
+    assert_eq!(again.checkpoint().unwrap(), saved);
+    for c in [&mut c, &mut again] {
+        key(c, "Enter");
+        assert_long_move_box(c, unit, LONG_MOVE_OURS);
+        key(c, "Escape");
+        assert!(c.modal.is_none());
+    }
+    assert_eq!(again.checkpoint().unwrap(), c.checkpoint().unwrap());
+}
+
+/// A Go To left standing asks when the person's next turn begins; a game without any Go To is
+/// never told to ask, so its checkpoint is what it was.
+#[test]
+fn a_standing_long_go_to_asks_at_the_turns_start() {
+    let f = Fixture::new();
+    let (mut c, unit, _) = rail_loop_scene(&f, true);
+    end_round(&mut c);
+    assert_long_move_box(&c, unit, LONG_MOVE_OURS);
+    assert!(c.checkpoint().unwrap().contains("ask-long-moves"));
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none(), "{}", c.status);
+    end_round(&mut c);
+    assert!(c.modal.is_none(), "{}", c.status);
+
+    let (mut c, ..) = rail_loop_scene(&f, false);
+    end_round(&mut c);
+    assert!(!c.checkpoint().unwrap().contains("long-move"));
 }

@@ -1,0 +1,13 @@
+[
+  ["nobody is asked", "if person && step.asks {", "if false {"],
+  ["everybody is asked", "self.long_moves.asked & self.human_mask & (1 << u.owner) != 0", "true"],
+  ["the 0x1c variant is asked", "let person = u.orders & 0x10 == 0\n", "let person = true\n"],
+  ["the pass is not held", "w.pass = Some(next);\n                true", "w.pass = Some(next);\n                false"],
+  ["the pass is dropped after the answer", "self.run_order_pass(rules, civ, next);", ""],
+  ["the pass goes on under a new question", "if !self.hold_order_pass(next) {", "if true {"],
+  ["no goes on", "        if !yes {\n            self.units[w.unit].orders = NONE;\n        } else if", "        if"],
+  ["yes does not walk", "self.go_on_walking(rules, w.unit, w.walk);", ""],
+  ["the walk's memory is lost over the box", "self.go_on_walking(rules, w.unit, w.walk);", "let u = &self.units[w.unit];\n            let walk = Walk::from((u.x, u.y));\n            self.go_on_walking(rules, w.unit, walk);"],
+  ["the answer is not logged", "        self.log_line(&format!(\"Q {} {civ} long-move {answer}\", self.world.turn));\n", "        let _ = answer;\n"],
+  ["asking is not logged", "        self.log_line(&format!(\"Q {} {civ} ask-long-moves\", self.world.turn));\n", ""]
+]

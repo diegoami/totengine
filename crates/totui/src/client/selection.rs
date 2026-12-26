@@ -30,7 +30,7 @@ impl Client {
     /// remains the owner's default; selection itself never submits an order.
     pub(super) fn schedule_unit(&mut self, after: Option<Entity>, new_turn: bool) {
         let Some(v) = self.view() else { return };
-        if v.phase != Phase::Human || v.decision.is_some() {
+        if v.phase != Phase::Human || v.decision.is_some() || self.long_move().is_some() {
             self.moving = false;
             return;
         }

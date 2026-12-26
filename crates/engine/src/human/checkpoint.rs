@@ -271,6 +271,13 @@ impl Command {
             Self::SetHomeCity { unit } => format!("home-city {} {}", unit.slot, unit.id),
             Self::TerrainJob { unit, job } => format!("job {} {} {job}", unit.slot, unit.id),
             Self::GoTo { unit, to } => format!("goto {} {} {} {}", unit.slot, unit.id, to.0, to.1),
+            Self::AskLongMoves => "ask-long-moves".into(),
+            Self::LongMove { unit, go_on } => format!(
+                "long-move {} {} {}",
+                unit.slot,
+                unit.id,
+                if go_on { "yes" } else { "no" }
+            ),
             Self::Unload { unit } => format!("unload {} {}", unit.slot, unit.id),
             Self::Landfall { unit, to } => {
                 format!("landfall {} {} {} {}", unit.slot, unit.id, to.0, to.1)
@@ -466,6 +473,14 @@ impl Command {
                     id: id.parse().ok()?,
                 },
                 to: (x.parse().ok()?, y.parse().ok()?),
+            }),
+            ["ask-long-moves"] => Some(Self::AskLongMoves),
+            ["long-move", slot, id, answer @ ("yes" | "no")] => Some(Self::LongMove {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                go_on: *answer == "yes",
             }),
             ["unload", slot, id] => Some(Self::Unload {
                 unit: Entity {

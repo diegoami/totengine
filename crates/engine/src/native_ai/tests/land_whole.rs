@@ -114,7 +114,7 @@ fn memory(w: &WorldState, ai: &NativeAi, unit: usize) -> UnitMemory {
         .unwrap_or_else(|| UnitMemory::new(id))
 }
 
-fn flags(w: &WorldState, ai: &NativeAi, slot: usize) -> u16 {
+pub(super) fn flags(w: &WorldState, ai: &NativeAi, slot: usize) -> u16 {
     let unit = &w.units[slot];
     memory(w, ai, slot).flags
         | (u16::from(unit.veteran) * 0x2000)
@@ -123,7 +123,7 @@ fn flags(w: &WorldState, ai: &NativeAi, slot: usize) -> u16 {
         | (u16::from(unit.automated) * 0x8000)
 }
 
-fn dest(w: &WorldState, slot: usize) -> (i16, i16) {
+pub(super) fn dest(w: &WorldState, slot: usize) -> (i16, i16) {
     let u = &w.units[slot];
     match (u.orders, u.carrier) {
         (SENTRY, Some(ship)) => (ship as i16, -1),
@@ -131,7 +131,7 @@ fn dest(w: &WorldState, slot: usize) -> (i16, i16) {
     }
 }
 
-fn csv(values: impl IntoIterator<Item = impl ToString>) -> String {
+pub(super) fn csv(values: impl IntoIterator<Item = impl ToString>) -> String {
     values
         .into_iter()
         .map(|v| v.to_string())
@@ -143,7 +143,7 @@ fn key(seed: u32, w: &WorldState, slot: usize) -> String {
     format!("{seed}/{}:{slot}", w.turn)
 }
 
-fn note_bytes(notes: &[crate::ai_ferry::AiSlot]) -> Vec<u8> {
+pub(super) fn note_bytes(notes: &[crate::ai_ferry::AiSlot]) -> Vec<u8> {
     notes
         .iter()
         .flat_map(|note| {

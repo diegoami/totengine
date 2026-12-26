@@ -61,8 +61,8 @@
  ],
  [
   "no draw",
-  "        self.rng.next_between(low, high)\n",
-  "        let _ = high;\n        low\n"
+  "        let value = self.rng.next_between(low, high);\n",
+  "        let _ = high;\n        let value = low;\n"
  ],
  [
   "the head defends",

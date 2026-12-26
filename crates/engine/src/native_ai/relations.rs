@@ -632,6 +632,8 @@ impl WorldState {
     pub(super) fn meet_natively(&mut self, rules: &Rules, civ: u8, other: u8) {
         self.talking(|world, talks| world.talk(rules, civ, other, talks));
         self.tally(|t| t.relations.meetings += 1);
+        #[cfg(test)]
+        super::tests::visits_live::met(self, civ, other);
     }
 }
 

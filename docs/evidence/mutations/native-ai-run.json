@@ -16,13 +16,13 @@
  ],
  [
   "the journey asks the unit AI again",
-  "let walking = self.units[unit].orders == GOTO && self.movement_spent(rules, unit).1 != 0;",
-  "let walking = false;"
+  "let walking = u.orders == GOTO\n            && self.movement_spent(rules, unit).1 != 0",
+  "let walking = u.orders == GOTO + 100\n            && self.movement_spent(rules, unit).1 != 0"
  ],
  [
   "an unmoved unit on a journey skips the unit AI",
-  "self.units[unit].orders == GOTO && self.movement_spent(rules, unit).1 != 0;",
-  "self.units[unit].orders == GOTO;"
+  "let walking = u.orders == GOTO\n            && self.movement_spent(rules, unit).1 != 0",
+  "let walking = u.orders == GOTO"
  ],
  [
   "single steps are not taken",
@@ -31,18 +31,18 @@
  ],
  [
   "the flags are not kept",
-  "(kept.flags, kept.step, kept.mission) = (rec.flags, rec.step, rec.mission);",
-  "(kept.step, kept.mission) = (rec.step, rec.mission);"
+  "(kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);",
+  "(kept.step, kept.mission, kept.wait) = (rec.step, rec.mission, wait);"
  ],
  [
   "the step byte is not kept",
-  "(kept.flags, kept.step, kept.mission) = (rec.flags, rec.step, rec.mission);",
-  "(kept.flags, kept.mission) = (rec.flags, rec.mission);"
+  "(kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);",
+  "(kept.flags, kept.mission, kept.wait) = (rec.flags, rec.mission, wait);"
  ],
  [
   "the mission is not kept",
-  "(kept.flags, kept.step, kept.mission) = (rec.flags, rec.step, rec.mission);",
-  "(kept.flags, kept.step) = (rec.flags, rec.step);"
+  "(kept.flags, kept.step, kept.mission, kept.wait) = (rec.flags, rec.step, rec.mission, wait);",
+  "(kept.flags, kept.step, kept.wait) = (rec.flags, rec.step, wait);"
  ],
  [
   "the tables are lost",
@@ -61,8 +61,8 @@
  ],
  [
   "a missing local of the walk is an answer",
-  "        if let Some(off) = self.ask.missing.get() {\n            return Verdict::Missing(off);\n        }\n        run.answer",
-  "        run.answer"
+  "            return Verdict::Missing(off);\n        }\n        if let Some(join)",
+  "            let _ = off;\n        }\n        if let Some(join)"
  ],
  [
   "the policy is not read",
@@ -206,7 +206,7 @@
  ],
  [
   "a drop is not made",
-  "                match self.apply_order(rules, events, civ, order) {\n                    OrderResult::Rejected(_) =>",
-  "                let _ = (order, events, civ);\n                match OrderResult::Rejected(\"\") {\n                    OrderResult::Rejected(_) =>"
+  "                match self.paradrop_called(rules, events, civ, unit, to, true) {",
+  "                let _ = (events, civ, to);\n                match OrderResult::Rejected(\"\") {"
  ]
 ]

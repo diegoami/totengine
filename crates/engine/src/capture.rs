@@ -94,7 +94,7 @@ pub struct Occupation {
 }
 
 impl WorldState {
-    /// Occupy an adjacent undefended surface city with a land combat unit or
+    /// Occupy an adjacent undefended surface city with a land unit or
     /// a helicopter (an air unit of range 0: branch `0x54e6e8` sends it down
     /// the land path, #564). Validation precedes movement and all RNG/state
     /// changes. The explicit order preserves the meaning of pre-v0.10 `move`
@@ -146,10 +146,9 @@ impl WorldState {
             Some(crate::air::DOMAIN_AIR) => rules.unit_range(t) == Some(0),
             _ => false,
         };
-        if !ground
-            || rules.unit_attack(u.type_id as usize).unwrap_or(0) == 0
-            || rules.unit_role(u.type_id as usize).is_none_or(|r| r > 1)
-        {
+        // Any ground unit walks into an empty city, Settlers too: the original asks for an attack strength
+        // only where the tile holds units (`0x54d656`).
+        if !ground {
             return Err("not an occupation unit");
         }
         if u.moves_left == 0 || !self.adjacent((u.x, u.y), (c.x, c.y)) {
@@ -554,6 +553,32 @@ mod tests {
             }
         }
         assert_eq!(counts, [75, 192, 576]);
+    }
+}
+
+/// Who may walk into an empty city.
+#[cfg(test)]
+mod entry_tests {
+    use super::no_schism_tests::world;
+
+    /// `0x54d656` asks for an attack strength only where units stand; the staged visits of kind 8
+    /// (`native_staged_visits`) have the original's Settlers, defenders, envoys and caravans before a city.
+    #[test]
+    fn any_ground_unit_takes_an_empty_city() {
+        // Settlers, a Diplomat and a caravan, none of them with an attack.
+        let row = "Unit 3, nil, 0, 1., 0, 1a, 2d, 1h, 1f, 2, 0, 0, no, 000000000000000";
+        let text = include_str!("../tests/fixtures/campaign-rules.txt");
+        assert!(text.contains(row));
+        for role in [5, 6, 7, 1] {
+            let unarmed =
+                format!("Unit 3, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 2, 0, {role}, no, 000000000000010");
+            let rules = tot_kit::parse_rules(&text.replace(row, &unarmed));
+            assert_eq!(rules.unit_attack(3), Some(0));
+            let mut w = world(0, false);
+            w.units[0].type_id = 3;
+            assert!(w.occupy_city(&rules, None, 0, 0).is_ok(), "{role}");
+            assert_eq!(w.cities[0].owner, 1);
+        }
     }
 }
 

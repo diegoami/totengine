@@ -641,21 +641,24 @@ impl crate::WorldState {
     /// The original's defender choice (VA 0x53fa30): every unit on the
     /// tile is rated in tile-list order ([`crate::Unit::stack_pos`]); the
     /// LAST unit with `rating >= best` defends. Land units on an ocean tile
-    /// are skipped.
+    /// are skipped, and the head of the stack defends when nobody else is there.
     fn select_defender(&self, rules: &Rules, att: &crate::Unit, x: u16, y: u16) -> Option<usize> {
         let ocean = self.map.terrain_at(x, y) == Some(crate::movement::OCEAN_TERRAIN);
         let att_domain = rules.unit_domain(att.type_id as usize).unwrap_or(0);
         let att_flags = rules.unit_flags(att.type_id as usize).unwrap_or(0);
         let in_city = self.city_at(x, y).is_some();
         let mut best = 0;
-        let mut pick = None;
         let mut tile: Vec<usize> = (0..self.units.len())
             .filter(|&i| {
                 let u = &self.units[i];
                 u.id != 0 && (u.x, u.y) == (x, y) && u.owner != att.owner
             })
             .collect();
-        tile.sort_by_key(|&i| self.units[i].stack_pos); // stable: index order within a position
+        // Stable: index order within a position.
+        tile.sort_by_key(|&i| self.units[i].stack_pos);
+        // Land units alone at sea are all skipped; the routine then answers the head it was asked about
+        // (`0x53fa43`).
+        let mut pick = tile.first().copied();
         for i in tile {
             let u = &self.units[i];
             let t = u.type_id as usize;
@@ -712,8 +715,8 @@ impl crate::WorldState {
 
     /// The battle routine's odds mode, `0x541425(attacker, direction, 0)`, which the original's
     /// unit AI asks before it attacks: no draw, no movement scaling, no change to the world
-    /// (`tools/ai_odds_check.py`, 2,000 native contexts). `None` when no unit of the tile can
-    /// defend (land units at sea): the original then reads the record before the unit table.
+    /// (`tools/ai_odds_check.py`, 2,000 native contexts). `None` when the attacker is no
+    /// unit.
     ///
     /// [`Self::attack`] fights with the same strengths but for the movement left and the difficulty.
     pub fn attack_odds(
@@ -1514,6 +1517,36 @@ mod tests {
                 "world adapter {line}"
             );
         }
+    }
+
+    /// Land units that lost their ship at sea: the head of the stack defends (`0x53fa43`; the staged visits of
+    /// kind 9, `native_staged_visits`, have the original's battles). A ship among them defends instead.
+    #[test]
+    fn land_units_alone_at_sea_are_defended_by_the_head() {
+        let rules = tot_kit::parse_rules(concat!(
+            "@UNITS\nFoot,nil,0,1.,0,1a,1d,1h,1f,1,0,0,nil,000000000000000\n",
+            "Ship,nil,2,1.,0,1a,1d,1h,1f,1,0,2,nil,000000000000000\n",
+            "@TERRAIN\nDesert,1,2,0,1,0\n"
+        ));
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        w.cities.clear();
+        let template = w.units[0].clone();
+        w.units = vec![template; 4];
+        for (k, u) in w.units.iter_mut().enumerate() {
+            (u.id, u.type_id, u.owner, u.x, u.y) = (k as u32 + 1, 0, 2, 2, 0);
+            (u.orders, u.damage, u.veteran, u.stack_pos) = (255, 0, false, [0, 3, 1, 2][k]);
+        }
+        (w.units[0].owner, w.units[0].x, w.units[0].type_id) = (1, 4, 1);
+        let tile = w.map.stored_index(2, 0).unwrap();
+        w.map.terrain[tile] = crate::movement::OCEAN_TERRAIN;
+        assert_eq!(w.select_defender(&rules, &w.units[0], 2, 0), Some(2));
+        w.units[1].type_id = 1;
+        assert_eq!(w.select_defender(&rules, &w.units[0], 2, 0), Some(1));
+        // On land each of them defends: the last of the equals.
+        w.map.terrain[tile] = 0;
+        w.units[1].type_id = 0;
+        assert_eq!(w.select_defender(&rules, &w.units[0], 2, 0), Some(1));
+        assert_eq!(w.select_defender(&rules, &w.units[0], 6, 0), None);
     }
 
     /// The oracle setting: WRE (owns wonder 6, Hadrianus' Wall) attacks

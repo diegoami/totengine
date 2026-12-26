@@ -7,6 +7,7 @@ use std::process::ExitCode;
 
 use engine::rng::GameRng as _;
 
+mod boot_maps;
 mod experiment;
 mod mcp;
 mod mcp_agent;
@@ -204,6 +205,7 @@ fn boot_report(
         world.units.len(),
         world.cities.iter().filter(|c| c.city_id != 0).count()
     );
+    out.push_str(&boot_maps::report(path, &bytes, &sav));
     if let Some(c) = world.cities.first() {
         let _ = writeln!(
             out,

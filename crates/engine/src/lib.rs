@@ -22,6 +22,7 @@ pub mod automate;
 mod barbarian_turn;
 pub mod barbarian_unit;
 pub mod barbarians;
+pub mod bribe;
 pub mod calendar;
 pub mod campaign;
 pub mod capital;

@@ -3364,3 +3364,21 @@ fn a_scroll_of_philosophy_frees_the_project_in_hand() {
         (0, 0)
     );
 }
+
+/// The words of the journal for a bribe (#883) come back as the same command; others are refused.
+#[test]
+fn a_bribe_is_kept_in_the_journal() {
+    for sabotage in [false, true] {
+        let command = Command::BribeUnit {
+            unit: Entity { slot: 4, id: 77 },
+            to: (12, 30),
+            sabotage,
+        };
+        let text = command.encode();
+        let end = if sabotage { " sabotage" } else { "" };
+        assert_eq!(text, format!("bribe-unit 4 77 12 30{end}"));
+        assert_eq!(Command::decode(&text), Some(command));
+    }
+    assert_eq!(Command::decode("bribe-unit 4 77 12 30 other"), None);
+    assert_eq!(Command::decode("bribe-unit 4 77 12"), None);
+}

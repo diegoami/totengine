@@ -188,6 +188,8 @@ pub struct Ctx {
     /// Current turn, for TURN (`turn=N` or `Every`) and TURNINTERVAL.
     pub turn: Option<i32>,
     pub denominator: Option<i32>,
+    /// BRIBEUNIT: the number of the unit's type; the briber is the attacker, the owner the defender.
+    pub unit_type: Option<i32>,
 }
 
 #[derive(Clone)]
@@ -1146,6 +1148,12 @@ fn trigger_matches(
             && !matches(word_of(t.param("city")), ANY_CITY, ctx.city.as_deref()))
     {
         return false;
+    }
+    // `0x574aeb` (`tools/bribe_check.py`).
+    if t.keyword.eq_ignore_ascii_case("BRIBEUNIT") {
+        return t.param("unittype").and_then(|v| v.number()) == ctx.unit_type
+            && matches(word_of(t.param("who")), ANY_CIV, ctx.attacker.as_deref())
+            && matches(word_of(t.param("whom")), ANY_CIV, ctx.defender.as_deref());
     }
     if t.keyword.eq_ignore_ascii_case("RANDOMTURN") {
         let denom = t.param("denominator").and_then(|v| v.number()).unwrap_or(2);

@@ -1,10 +1,10 @@
-//! Visits staged on small generated worlds, held against the original's unit loop `0x51b414`: 2,000 authored
+//! Visits staged on small generated worlds, held against the original's unit loop `0x51b414`: 2,400 authored
 //! situations of the kinds in which the driver once differed (`docs/tracks/fragments/row7.md`). The probe
 //! `tools/ai_visit_staged_check.py` has the original make each visit; the replay makes it again.
 
 use super::land_whole::{export_rules, export_world, overlay};
 use super::settler_whole::settler_overlays;
-use super::visits_live::{one_visit, visit_overlays, visit_rules, Visit};
+use super::visits_live::{one_visit, rest, visit_overlays, visit_rules, Visit};
 use super::{campaign, rules_text};
 use crate::goto::GOTO;
 use crate::movement::{NEIGHBOURS, OCEAN_TERRAIN};
@@ -19,6 +19,8 @@ const SEEDS: u32 = 4;
 /// Rounds played before the staging.
 const ROUNDS: u32 = 90;
 const PER_SEED: usize = 500;
+/// More of one kind, after the others: envoys beside units in the open.
+const BRIBES: usize = 100;
 const VECTORS: &str = include_str!("../../../../../docs/evidence/ai-visit-staged-vectors.txt");
 
 const RAIDER: u8 = 3;
@@ -36,6 +38,8 @@ const MISSILE: u8 = 15;
 const NUCLEAR: u8 = 16;
 /// The type the original's coarse sea map is searched with (`0x48dbe4`).
 const SEA_STAND_IN: u8 = 33;
+/// The type whose advance a civ must know to bribe.
+const DIPLOMAT: u8 = 46;
 
 /// The fixture's rules with staged types in place of its unused ones, and a paradrop range.
 pub(super) fn staged_rules() -> Rules {
@@ -95,6 +99,10 @@ pub(super) fn staged_rules() -> Rules {
         (
             SEA_STAND_IN,
             "2, 3., 0, 1a, 1d, 1h, 1f, 4, 2, 4, no, 000000000000000",
+        ),
+        (
+            DIPLOMAT,
+            "0, 2., 0, 0a, 0d, 1h, 1f, 3, 0, 6, T07, 000000000000010",
         ),
     ];
     let mut text = rules_text();
@@ -467,6 +475,44 @@ impl Stage<'_> {
                 }
                 Some(slot)
             }
+            // An envoy beside units of a rival in the open, or beside a ship.
+            12 => {
+                let ship = self.chance(15);
+                let ground = self.tiles(ship);
+                let to = self.pick(&ground)?;
+                let type_id = if ship {
+                    self.pick(&[RAFT, TRANSPORT, WARSHIP])?
+                } else {
+                    self.pick(&[0, RAIDER, SOLID, GUARD, GUARD, RIDER, TRADER, ENVOY])?
+                };
+                let there = self.put(type_id, rival, to, 2);
+                self.w.units[there].damage = self.draw(9) as u8;
+                if self.chance(15) {
+                    self.put(GUARD, rival, to, NONE);
+                }
+                let from: Vec<Tile> = self
+                    .ring(to)
+                    .into_iter()
+                    .filter(|&t| self.free(t) && !self.ocean(t))
+                    .collect();
+                let from = self.pick(&from)?;
+                let slot = self.put(ENVOY, civ, from, NONE);
+                self.send(slot, to);
+                if self.chance(40) {
+                    self.tire(slot);
+                }
+                let (c, r) = (usize::from(civ), usize::from(rival));
+                self.w.treasury[c] = self.pick(&[0, 200, 600, 2000, 9000, 9000])?;
+                self.w.treasury[r] = self.pick(&[0, 200, 1000, 4000])?;
+                self.w.governments[c] = self.pick(&[1, 3, 4])?;
+                self.w.governments[r] = self.pick(&[1, 2, 3, 4, 5, 6])?;
+                let bits = self.pick(&[0x1, 0x2001, 0x5, 0x9])?;
+                self.w.diplomacy[c][r] = bits;
+                self.w.diplomacy[r][c] = bits;
+                let known = u8::from(self.chance(85)) << 7;
+                self.w.techs[c][0] = self.w.techs[c][0] & 0x7f | known;
+                Some(slot)
+            }
             // A unit of the game as it stands, or hurt.
             _ => {
                 let units: Vec<usize> = (0..self.w.units.len())
@@ -504,7 +550,7 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
     let mut rng = OrigRng::new(0x7e57 + seed);
     let mut out = Vec::new();
     let mut number = 0;
-    while out.len() < PER_SEED {
+    while out.len() < PER_SEED + BRIBES {
         number += 1;
         let civ = civs[rng.next_below(civs.len() as u32) as usize];
         let rival = civs[rng.next_below(civs.len() as u32) as usize];
@@ -523,7 +569,11 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
                 stage.w.diplomacy[usize::from(a)][usize::from(b)] = 0x2001;
             }
         }
-        let kind = number % 12;
+        let kind = if out.len() < PER_SEED {
+            number % 12
+        } else {
+            12
+        };
         let Some(unit) = stage.set(kind) else {
             continue;
         };
@@ -548,11 +598,66 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
 }
 
 fn made(world: &WorldState, rules: &Rules, unit: usize) -> Visit {
+    left(world, rules, unit).0
+}
+
+/// The visit and the world after it.
+fn left(world: &WorldState, rules: &Rules, unit: usize) -> (Visit, WorldState) {
     let mut w = world.clone();
     let civ = w.units[unit].owner;
-    one_visit(|| {
+    let visit = one_visit(|| {
         w.visit_unit(rules, None, civ, unit);
+    });
+    (visit, w)
+}
+
+/// The unit that changed sides.
+fn bribed(after: &WorldState, before: &WorldState, civ: u8) -> Option<usize> {
+    (0..before.units.len()).find(|&k| {
+        let (old, new) = (&before.units[k], &after.units[k]);
+        old.id == new.id && new.id != 0 && old.owner != civ && new.owner == civ
     })
+}
+
+/// An envoy that bought a ship is aboard it. The original marks a passenger (flag `0x1000`) and leaves the row
+/// of its old goal in the record; the engine does neither (evidence, sea transport), for anybody.
+fn as_a_passenger(visit: &mut Visit, after: &WorldState, before: &WorldState, unit: usize) -> bool {
+    let (Some(goal), Some(_), Some(run)) = (
+        before.units[unit].goto,
+        after.units[unit].carrier,
+        visit.runs.last_mut(),
+    ) else {
+        return false;
+    };
+    let mut fields: Vec<String> = run.split(',').map(str::to_string).collect();
+    fields[2] = (fields[2].parse::<u16>().unwrap() | 0x1000).to_string();
+    fields[11] = fields[11].replacen("-1", &goal.1.to_string(), 1);
+    *run = fields.join(",");
+    true
+}
+
+/// The engine shows a civ what each of its units has around it, a unit just bribed too; the original's sees
+/// nothing before it moves. When the envoy did not step onto its tile, the visit is the original's but for
+/// those tiles: with them hidden again it must agree.
+fn blind_to_the_bribed(
+    visit: &mut Visit,
+    mut after: WorldState,
+    before: &WorldState,
+    unit: usize,
+) -> bool {
+    let civ = before.units[unit].owner;
+    let Some(bought) = bribed(&after, before, civ) else {
+        return false;
+    };
+    let u = &before.units[bought];
+    for (dx, dy) in NEIGHBOURS.into_iter().chain([(0, 0)]) {
+        let tile = before.offset_tile(u.x, u.y, dx, dy);
+        if let Some(i) = tile.and_then(|(x, y)| before.map.stored_index(x, y)) {
+            after.map.visible[i] = before.map.visible[i];
+        }
+    }
+    visit.rest = rest(&after, usize::from(civ));
+    (after.units[unit].x, after.units[unit].y) == (before.units[unit].x, before.units[unit].y)
 }
 
 /// The game's fixed ground: one probe file a seed.
@@ -585,7 +690,7 @@ fn export_staged_visits() {
 fn native_staged_visits() {
     let rules = staged_rules();
     let mut vectors = VECTORS.lines().filter(|l| !l.starts_with('#'));
-    let (mut visits, mut left_out, mut bribes) = (0, 0, 0);
+    let (mut visits, mut left_out, mut bribes, mut saw_more, mut aboard) = (0, 0, 0, 0, 0);
     for seed in 1..=SEEDS {
         for (key, world, unit) in situations(seed, &rules) {
             let line = vectors.next().expect("a native visit for each situation");
@@ -597,27 +702,35 @@ fn native_staged_visits() {
                 left_out += 1;
                 continue;
             }
-            // A Diplomat's step onto units in the open is a bribe (`0x4a88c9`), which the driver does not have.
-            if native.contains("| bribe |") {
-                assert_eq!(world.units[unit].type_id, ENVOY, "{line}");
-                bribes += 1;
-                continue;
-            }
             // Where the original's own noticed byte makes another visit, the line has the one with ours.
             let native = native.strip_prefix("noticed ").unwrap_or(native);
-            let visit = made(&world, &rules, unit);
-            if let Err(why) = visit.agrees(native) {
+            let (mut visit, after) = left(&world, &rules, unit);
+            if bribed(&after, &world, world.units[unit].owner).is_some() {
+                aboard += usize::from(as_a_passenger(&mut visit, &after, &world, unit));
+            }
+            let mut agrees = visit.agrees(native);
+            if agrees
+                .as_ref()
+                .is_err_and(|why| why.starts_with("elsewhere"))
+                && blind_to_the_bribed(&mut visit, after, &world, unit)
+            {
+                agrees = visit.agrees(native);
+                saw_more += 1;
+            }
+            if let Err(why) = agrees {
                 panic!(
                     "{key}: {why}\nnative {native}\nengine {}",
                     visit.runs.join(" / ")
                 );
             }
             visits += 1;
+            bribes += visit.tally.bribes - world.native_ai.as_ref().unwrap().tally.bribes;
         }
     }
     assert_eq!(vectors.next(), None, "unreplayed native visits");
-    assert_eq!(visits + left_out + bribes, SEEDS as usize * PER_SEED);
-    assert!(left_out <= 40 && bribes == 2, "{left_out} {bribes}");
+    assert_eq!(visits + left_out, SEEDS as usize * (PER_SEED + BRIBES));
+    assert!(left_out <= 40, "{left_out}");
+    assert_eq!((bribes, saw_more, aboard), (60, 6, 1));
 }
 
 /// Print one situation's way: `TOTENGINE_VISIT_PATHS=1 TOTENGINE_STAGED_KEY=1/549-9`.
@@ -629,6 +742,14 @@ fn look_at_a_staged_visit() {
     let seed = wanted.split('/').next().unwrap().parse().unwrap();
     for (key, world, unit) in situations(seed, &rules) {
         if key.starts_with(&wanted) {
+            let u = &world.units[unit];
+            if let Some(p) = u.goto.and_then(|to| world.parley(&rules, unit, to)) {
+                let t = &world.units[p.target];
+                eprintln!(
+                    "{p:?} of civ {} type {} for civ {}, gold {:?}, governments {:?}",
+                    t.owner, t.type_id, u.owner, world.treasury, world.governments
+                );
+            }
             let visit = made(&world, &rules, unit);
             for (run, path) in visit.runs.iter().zip(&visit.paths) {
                 eprintln!("{run}\n    {path}");

@@ -1,0 +1,107 @@
+[
+ [
+  "anything-for-sale",
+  "if least == -1 {",
+  "if least == -2 {"
+ ],
+ [
+  "democracy-sells",
+  "if self.governments[civ(u.owner)] == DEMOCRACY {",
+  "if self.governments[civ(briber)] == DEMOCRACY {"
+ ],
+ [
+  "owners-communism",
+  "if self.governments[civ(briber)] == COMMUNISM {",
+  "if self.governments[civ(u.owner)] == COMMUNISM {"
+ ],
+ [
+  "communism-nearer",
+  "distance = distance.min(10);",
+  "distance = distance.min(9);"
+ ],
+ [
+  "bribers-gold",
+  "wrapping_add(750) / (distance + 2))",
+  "wrapping_add(1000) / (distance + 2))"
+ ],
+ [
+  "distance-three",
+  "wrapping_add(750) / (distance + 2))",
+  "wrapping_add(750) / (distance + 3))"
+ ],
+ [
+  "negative-price",
+  "            gold = 30_000;",
+  "            gold = 0;"
+ ],
+ [
+  "settlers-half",
+  "if rules.unit_role(t) != Some(ROLE_SETTLERS) {",
+  "if rules.unit_role(t) == Some(ROLE_SETTLERS) {"
+ ],
+ [
+  "no-minimum",
+  "let gold = gold.max(least);",
+  "let gold = gold.max(0);"
+ ],
+ [
+  "nearly-enough",
+  "affordable: self.treasury[civ(briber)] >= gold,",
+  "affordable: self.treasury[civ(briber)] > gold,"
+ ],
+ [
+  "computer-spends-all",
+  "self.treasury[usize::from(briber & 7)] / 2 >= gold",
+  "self.treasury[usize::from(briber & 7)] >= gold"
+ ],
+ [
+  "computer-buys-caravans",
+  "(known && !caravan",
+  "(known && (!caravan || caravan)"
+ ],
+ [
+  "computer-needs-no-advance",
+  "(known && !caravan",
+  "((known || !known) && !caravan"
+ ],
+ [
+  "no-word",
+  "*word = word.wrapping_add(1);",
+  "*word = word.wrapping_add(2);"
+ ],
+ [
+  "home-of-anybody",
+  "(self.cities[c].owner & 0x0f) as u8 == briber);",
+  "(self.cities[c].owner & 0x0f) as u8 != 0x0f);"
+ ],
+ [
+  "orders-kept",
+  "u.orders = crate::unit_orders::NONE;",
+  "u.work = 0;"
+ ],
+ [
+  "tile-kept",
+  "self.map.owner[i] = briber & 0x0f;",
+  "self.map.owner[i] = owner & 0x0f;"
+ ],
+ [
+  "event-sides",
+  "attacker: Some(names[to].clone()),",
+  "attacker: Some(names[usize::from(owner & 7)].clone()),"
+ ],
+ [
+  "whole-damage",
+  "hurt.wrapping_add((left / 2) as u8)",
+  "hurt.wrapping_add(left as u8)"
+ ],
+ [
+  "stacks-too",
+  "there.next().filter(|_| there.next().is_none())",
+  "there.next()"
+ ],
+ [
+  "sabotage-always",
+  "&& self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE != 0,",
+  "|| self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE != 0,"
+ ]
+]

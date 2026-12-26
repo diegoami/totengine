@@ -76,6 +76,16 @@ impl WorldState {
         }
     }
 
+    /// A unit changed sides (`0x4a8471`, `0x4a8497`): only the count of its type moves with it.
+    pub(crate) fn count_type(&mut self, civ: u8, kind: usize, gained: bool) {
+        let Some(ai) = &mut self.native_ai else {
+            return;
+        };
+        if let Some(count) = ai.tables[usize::from(civ & 7)].types.get_mut(kind) {
+            *count = count.wrapping_add(if gained { 1 } else { u8::MAX });
+        }
+    }
+
     pub(crate) fn runs_native_production(&self, civ: u8) -> bool {
         (1..8).contains(&civ)
             && !self.is_human(civ)

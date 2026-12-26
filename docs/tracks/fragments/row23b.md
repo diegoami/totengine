@@ -18,7 +18,7 @@ Eleven event files, ten of them different (`FallRome` stands twice). Warring Sta
 | --- | --- | --- | --- |
 | 20 | action TRANSPORT | Scifi 20 | several maps: **left** |
 | 19 | trigger ALPHACENTAURIARRIVAL | ExtendedOriginal 11, Fantasy 4, Midgard 4 | a spaceship: **left** |
-| 19 | trigger BRIBEUNIT | Midgard 15, Fantasy 2, Roman Civil Wars 2 | bribing units; the engine has every priced mission of the Diplomat but this one |
+| 19 | trigger BRIBEUNIT | Midgard 15, Fantasy 2, Roman Civil Wars 2 | bribing units; the engine had every priced mission of the Diplomat but this one |
 | 16 | action NEGOTIATOR | Roman Civil Wars 12, ExtendedOriginal 2, Scifi 2 | nothing new: it sets and clears the masks of NEGOTIATION |
 | 9 | trigger CITYPRODUCTION | Scifi 6, Midgard 2, Fantasy 1 | nothing new |
 | 9 | action MODIFYREPUTATION | Fantasy 7, Midgard 2 | nothing new |
@@ -166,6 +166,32 @@ No world state, log line, checkpoint or format changes; a replay reaches the sam
 
 `HumanSession` keeps the saved position it checks moves against on the heap (`saved_move_state`). In unoptimised builds `installed_original_inspection_reports_the_saved_human_view` holds dozens of sessions on the stack and needed about 2,048 KiB, all a test thread has; the new fields of this row put it over. It needs under 1,600 KiB now. Nothing else changes.
 
+## Bribing a unit, and BRIBEUNIT (#883)
+
+**What the original does** (*native probe*, `tools/bribe_check.py`: 2,500 contexts of `0x4a88c9(envoy, unit, briber)`, which the move routine calls when a unit of role 6 steps onto units of another civ outside a city; the bribe `0x4a7eb3`, the palace distance, the nearest city, the parser, the evaluator `0x574aeb` and the dispatcher run unpatched):
+
+- **For sale** is a unit alone on its tile, unless its type has the minimum bribe -1 or its owner is a Democracy (a person is told that).
+- **The price** is `(owner's gold + 750) / (distance to the owner's nearest Palace + 2) * cost`, 30,000 when negative; halved but for role 5; at least the type's minimum bribe. The distance is at most 16, and at most 10 when the **briber** is a Communism. Inciting a city asks the owner's government there; this routine asks the briber's.
+- **A computer civ** pays when it knows the advance of type 46 and holds twice the price; it buys no unit of role 7.
+- **A person** sees the price, and can pay when the gold covers it.
+- **The unit** gets full movement, no orders and a home in the nearest city if that is the briber's, else none; damage stays. The briber's civ word `+0x1c` rises by one, both counts of the type change, the tile becomes the briber's. No treaty is asked and none is broken.
+- **BRIBEUNIT** then runs for the type's number, `who` the briber and `whom` the old owner.
+- **A person's Spy**, in a game with persistent damage (game flag `0x10`), is first asked whether to bribe or to sabotage. Sabotage takes half of the hit points left and runs the Spy's escape `0x4a46c6(spy, 0, -1)`; the step ends.
+
+*Static:* after a bribe the step goes on (`0x54d12f`), so the envoy stands on the tile it bought, or aboard the ship. If the unit stays foreign, the envoy loses its orders and nothing else (`0x54d5ed`).
+
+**In the engine:** `crates/engine/src/bribe.rs`, replayed by `native_bribe_vectors`.
+
+- *A person* in both clients: the Spy's choice, the price with "Forget it." or "Pay", or the reason why not; `Command::BribeUnit`, journal word `bribe-unit`, `Order::BribeUnit`; the agent adapter has `bribe_unit`.
+- *`original-units-1`:* inside its step. **Held against the original's whole unit loop:** `tools/ai_visit_staged_check.py` runs the bribe natively now and stages 400 more visits by envoys beside units and ships. All agree run by run: place, movement, orders, both generators, and what is left elsewhere. The two visits row 7 left out are among them; in both the civ does not pay. 60 bribes in all. Two exact exceptions, both older policy: the engine shows a civ what the unit just bought has around it, the original not before it moves (6 visits, compared with those tiles hidden), and a passenger's mark `0x1000` and old goal row are not kept (1 visit).
+- *`builtin-1`* does not bribe, as told by the orchestrator.
+
+**Policy:** where the original is silent (a stack, a type not for sale), the clients say why. A person's Go To stops before a foreign unit, as before; the bribe is the next step.
+
+**Not done:** a person whose unit a computer civ bribes is not told (`@DESERTED`); no policy that bribes plays against persons. Network games. The original keeps who has noticed the unit; the engine derives it.
+
+**Checkpoints.** Persons' games and `builtin-1` replay as they did: the bribe is a new command. Checkpoints of the unreleased `original-units-1` in which an envoy met a unit in the open do not (decision 0010: a policy id is frozen at release).
+
 ## Registry texts
 
 ## `docs/evidence/README.md`
@@ -223,6 +249,16 @@ After §NEGOTIATION (#870) add:
 > CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_gifts_check.py --report docs/evidence/event-gifts.json --vectors docs/evidence/event-gifts-vectors.txt
 > ```
 
+> ### Bribing a unit (#883, row 23)
+>
+> [`bribe.json`](bribe.json) and [`bribe-vectors.txt`](bribe-vectors.txt) retain 2,500 contexts of `0x4a88c9`, the step of a Diplomat or Spy onto units in the open: who can be bribed, the price, who pays, the unit after it, a Spy's sabotage, and the events of BRIBEUNIT `0x574aeb`. Replayed by `native_bribe_vectors`; within whole visits by `native_staged_visits`.
+>
+> ```sh
+> CIVTOT_HOME=/path/to/CIVTOT python3 tools/bribe_check.py --report docs/evidence/bribe.json --vectors docs/evidence/bribe-vectors.txt
+> ```
+
+In the text on whole unit visits, "2,000 staged visits" becomes 2,400, and the remark that a bribe is left out goes. Under "**Still unsupported:**" drop BRIBEUNIT.
+
 After "The end of a scenario (#875)" add:
 
 > #### The deadline and the events of its turn (#890)
@@ -246,6 +282,8 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 | `event-cities-reputation.json` | `crates/engine/src/effects.rs` | `native_event_cities` | 5 |
 | `event-gifts.json` | `crates/engine/src/effects.rs` | `native_event_gifts` | 15 |
 | `event-gifts-groups.json` | `crates/engine/src/research.rs` | `native_event_gifts` | 2 |
+| `bribe.json` | `crates/engine/src/bribe.rs` | `bribe::` | 21 |
+| `bribe-events.json` | `crates/engine/src/events.rs` | `native_bribe` | 3 |
 | `scenario-deadline-order.json` | `crates/engine/src/deadline.rs` | `deadline::` | 6 |
 | `scenario-deadline-order-round.json` | `crates/engine/src/player.rs` | `the_deadline_is_seen` | 3 |
 | `scenario-opening.json` | `crates/engine/src/player.rs` | `opening` | 7 |
@@ -258,12 +296,14 @@ In §NEGOTIATION and under "**Still unsupported:**" drop "and the action Negotia
 - A new scenario runs the events of the turn it begins on, as the original does; games saved before play on without them.
 - Scenario events answer to what a city completes and to a city's end, and can change a civ's reputation. A saved Midgard or Fantasy game in which such an event is due may no longer load.
 - Scenario events can give a city an improvement or a wonder, and open or close groups of advances. A saved Fantasy or Midgard game in which that is due may no longer load.
+- A Diplomat or Spy can bribe a unit that stands alone outside a city: step onto it, see the price, pay or not. A Spy may sabotage it instead in games where damage lasts (#883). Scenario events for a bribed unit now run.
+- Computer civs of the experimental `original-units-1` bribe units as the original's do (#883). Older checkpoints of this policy may no longer replay.
 - Events for a fallen unit heed `Defender Only` and `Map=`. A saved scenario game where such an event ran against its option may no longer load.
 
 ## `Makefile` (`py_compile` list)
 
-`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py tools/scenario_opening_check.py tools/event_cities_check.py tools/scenario_deadline_order_check.py tools/event_gifts_check.py`
+`tools/event_inventory.py tools/negotiator_check.py tools/event_options_check.py tools/scenario_opening_check.py tools/event_cities_check.py tools/scenario_deadline_order_check.py tools/event_gifts_check.py tools/bribe_check.py`
 
 ## `docs/scenario-engine-baseline.json`
 
-Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`. After the opening events: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totui/src/client/scenario.rs`. After the city events: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/saved_view.rs`, `crates/engine/src/human/staged_round.rs`. After #890: `crates/engine/src/human.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`. After the gifts: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/scenario.rs`.
+Stale after InCapital: `crates/engine/src/effects.rs`. After Negotiator and the options: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human/diplomacy.rs`. After the opening events: `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`, `crates/totui/src/client/scenario.rs`. After the city events: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/player.rs`, `crates/engine/src/scenario.rs`, `crates/engine/src/turn.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/saved_view.rs`, `crates/engine/src/human/staged_round.rs`. After #890: `crates/engine/src/human.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/player.rs`, `crates/engine/src/turn.rs`. After the bribe also `crates/engine/src/player.rs`, `crates/engine/src/human.rs`, `crates/engine/src/human/checkpoint.rs`. After the gifts: `crates/engine/src/effects.rs`, `crates/engine/src/events.rs`, `crates/engine/src/lib.rs`, `crates/engine/src/movement.rs`, `crates/engine/src/scenario.rs`.

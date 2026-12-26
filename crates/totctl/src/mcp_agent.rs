@@ -792,6 +792,15 @@ enum CommandArg {
         city: EntityArg,
         choice: u8,
     },
+    /// A Diplomat or Spy pays for the one foreign unit on the adjacent tile (x, y) outside a city and
+    /// steps there; with `sabotage` a Spy damages it instead.
+    BribeUnit {
+        unit: EntityArg,
+        x: u16,
+        y: u16,
+        #[serde(default)]
+        sabotage: bool,
+    },
     Found {
         unit: EntityArg,
     },
@@ -978,6 +987,16 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
             unit: unit.into(),
             city: city.into(),
             choice,
+        },
+        CommandArg::BribeUnit {
+            unit,
+            x,
+            y,
+            sabotage,
+        } => Command::BribeUnit {
+            unit: unit.into(),
+            to: (x, y),
+            sabotage,
         },
         CommandArg::Found { unit } => Command::BeginFound { unit: unit.into() },
         CommandArg::NameCity { decision, name } => Command::NameCity {

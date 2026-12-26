@@ -70,7 +70,7 @@ pub struct Preflight {
 
 /// Triggers the engine fires today (turn loop, battles, captures; NOSCHISM where a computer civ
 /// that loses its capital would split in civil war).
-pub const FIRED_TRIGGERS: [&str; 11] = [
+pub const FIRED_TRIGGERS: [&str; 12] = [
     "TURN",
     "TURNINTERVAL",
     "RANDOMTURN",
@@ -82,6 +82,7 @@ pub const FIRED_TRIGGERS: [&str; 11] = [
     "NOSCHISM",
     "CITYPRODUCTION",
     "CITYDESTROYED",
+    "BRIBEUNIT",
 ];
 /// Actions and modifiers that change the game today.
 pub const APPLIED_ACTIONS: [&str; 19] = [
@@ -151,7 +152,7 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
             }
             if !FIRED_TRIGGERS.contains(&t.as_str()) {
                 let list = match t.as_str() {
-                    "BRIBEUNIT" | "NEGOTIATION" => &mut missing_feature,
+                    "NEGOTIATION" => &mut missing_feature,
                     _ => &mut triggers,
                 };
                 summarize(list, &t);
@@ -208,7 +209,7 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     }
     if !missing_feature.is_empty() {
         gaps.push(format!(
-            "Events that never fire because units cannot be bribed and there is no diplomacy yet: {}",
+            "Events that never fire because there is no diplomacy yet: {}",
             counted(&missing_feature)
         ));
     }
@@ -710,13 +711,13 @@ mod tests {
         // Flags (#328): FLAG/CHECKFLAG are supported; an @AND half is
         // still reported when its trigger is not.
         let file = tot_kit::parse_events(
-            "@INITFLAG\n@IF\nCHECKFLAG\nwho=A\nflag=0\nstate=on\n@AND\nBRIBEUNIT\n\
-             who=A\nwhom=B\nunittype=1\n@THEN\nFLAG\ncontinuous\nflag=1\nstate=on\n@ENDIF\n",
+            "@INITFLAG\n@IF\nCHECKFLAG\nwho=A\nflag=0\nstate=on\n@AND\nALPHACENTAURIARRIVAL\n\
+             race=A\nsize=1\n@THEN\nFLAG\ncontinuous\nflag=1\nstate=on\n@ENDIF\n",
         )
         .unwrap();
         let flag_gaps = event_gaps(&file);
         assert!(
-            flag_gaps.iter().any(|g| g.contains("BRIBEUNIT")),
+            flag_gaps.iter().any(|g| g.contains("ALPHACENTAURIARRIVAL")),
             "{flag_gaps:?}"
         );
         assert!(

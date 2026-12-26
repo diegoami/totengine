@@ -159,6 +159,7 @@ pub struct Tally {
     pub caravan_decisions: u64,
     pub envoy_disbands: u64,
     pub diplomat_missions: u64,
+    pub bribes: u64,
     pub caravan_routes: u64,
     /// Calls of the capture of a lone stack `0x4a7eb3`, which is not ported.
     pub lone_stacks: u64,

@@ -321,6 +321,7 @@ fn the_news_names_attacks_captures_and_broken_treaties() {
             city: "Athena".into(),
             deed: Deed::Stole { advance: 1 },
         },
+        Dispatch::Bribed { civ, kind: 2, at },
         Dispatch::Spoke {
             civ,
             key: "RID0",
@@ -345,12 +346,13 @@ fn the_news_names_attacks_captures_and_broken_treaties() {
         "capture Sparta. 12 gold pieces plundered.",
         "Barbarians destroy Argos.",
         " stole ",
+        " bribed by ",
         "This is war!",
         "Our cease-fire with ",
     ]) {
         assert!(line.contains(wanted), "{line}\n{wanted}");
     }
-    assert!(lines[7].contains("Emissary: ") && !lines[8].contains("Emissary"));
+    assert!(lines[8].contains("Emissary: ") && !lines[9].contains("Emissary"));
     // One look tells it once: the log has each line, the box closes for good.
     c.hear_dispatches(&told);
     assert_eq!(c.dispatches.len(), news.len());

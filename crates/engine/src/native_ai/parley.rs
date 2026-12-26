@@ -412,7 +412,7 @@ impl WorldState {
             answer: &mut |_| answers.next(),
             said: Vec::new(),
         };
-        let open = self.parley(rules, person, civ, &mut table).err();
+        let open = self.hold_talk(rules, person, civ, &mut table).err();
         let said = table.said;
         if let Some(ai) = &mut self.native_ai {
             ai.rng = rng;
@@ -486,7 +486,7 @@ impl WorldState {
 
     /// `0x450421(person, civ)`: the talk. `Err` when a question has no answer yet; the world is then of no
     /// use any more.
-    pub(crate) fn parley(
+    pub(crate) fn hold_talk(
         &mut self,
         rules: &Rules,
         person: u8,

@@ -148,7 +148,7 @@ offer them too ([below](#experimental-scenario-play)).
 - How a civilization feels about you changes from turn to turn: broken treaties, your
   strength and your place among the powers count.
 - **News of the other civilizations** opens when your turn begins: declarations of war, attacks on
-  your units, cities you have lost, and what their Diplomats did. It is kept in
+  your units, units they bribed, cities you have lost, and what their Diplomats did. It is kept in
   **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
 
 Not there yet: these civilizations never propose an alliance or an exchange of advances, do not

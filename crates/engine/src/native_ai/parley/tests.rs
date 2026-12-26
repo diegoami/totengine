@@ -148,7 +148,7 @@ fn replay(kind: &str) -> BTreeMap<String, usize> {
             w.turn_against_the_leader(&mut || (table.draw)(0, 0x7fff));
             Ok(())
         } else {
-            w.parley(&rules, person, civ, &mut table)
+            w.hold_talk(&rules, person, civ, &mut table)
         };
         table.said.retain(|s| s.key != "AMBASSADORS");
         let said_by_us = told(&table.said);

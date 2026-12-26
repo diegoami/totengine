@@ -8,7 +8,7 @@ Branch `claude/row9-original-ai-clients`. No save, checkpoint, recording or vers
 
 * The setup screen has **Opponents: built-in**. A click changes it to **the original's AI (experimental)**, for one game. The same button stands in "Select Level Of Competition" of **New game…** and **Customize World…**. It is never remembered and never preselected.
 * **An emissary asks for an audience** when units of the two stand side by side. Received, he may demand gold, offer a cease-fire or peace (with gold on top when his civ is afraid), or declare war. The game waits, in the middle of the round if need be. Esc says no.
-* **News of the other civilizations** opens when the person's turn begins: war declared, sneak attacks, attacks and what was lost, cities taken or razed, what a Diplomat did. Each line is kept in World > Messages.
+* **News of the other civilizations** opens when the person's turn begins: war declared, sneak attacks, attacks and what was lost, cities taken or razed, units bribed (row 23's bribe; `@DESERTED`), what a Diplomat did. Each line is kept in World > Messages.
 * F3 names a cease-fire as such.
 * The words are the installation's (`Game.txt`); the open demo has ours.
 

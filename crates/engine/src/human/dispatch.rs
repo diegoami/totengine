@@ -40,6 +40,8 @@ pub enum Dispatch {
     },
     /// A Diplomat of `civ` was at work in the city; a revolt he raised is a [`Dispatch::CityLost`].
     Mission { civ: u8, city: String, deed: Deed },
+    /// `civ` bribed the person's unit that stood at `at` (`@DESERTED`).
+    Bribed { civ: u8, kind: u8, at: (u16, u16) },
     /// `civ` attacked without a declaration, whatever the treaty.
     SneakAttack { civ: u8, broke_cease_fire: bool },
 }
@@ -150,6 +152,14 @@ impl Watch {
             }
         }
         let gold = (self.gold - world.treasury[usize::from(human)]).max(0);
+        // A living unit that is the civ's now was bought, unless it went over with a city.
+        let deserted: Vec<Dispatch> = (self.units.iter())
+            .filter(|(i, id, ..)| {
+                let now = world.units.get(*i).filter(|u| u.id == *id);
+                now.is_some_and(|u| u.owner == civ)
+            })
+            .map(|&(_, _, kind, at)| Dispatch::Bribed { civ, kind, at })
+            .collect();
         let mut taken = Vec::new();
         for (i, id, name, at) in self.cities {
             let still = world.cities.get(i).filter(|c| c.city_id == id);
@@ -165,6 +175,9 @@ impl Watch {
                 gold: if razed { 0 } else { gold },
                 razed,
             });
+        }
+        if taken.is_empty() {
+            out.extend(deserted);
         }
         // Barbarians keep no list of blows. Units that went with a city are told with it.
         fallen.retain(|(_, at)| !taken.contains(at));
@@ -284,5 +297,42 @@ impl HumanSession {
 
     pub(super) fn watched_barbarian_visit(&mut self) -> crate::barbarian_turn::Visit {
         self.watched(0, Game::barbarian_visit)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A unit that is suddenly the acting civ's was bribed; one that went over with its city is told with it.
+    #[test]
+    fn a_bribed_unit_is_told_unless_it_went_with_a_city() {
+        let (human, civ) = (1, 2);
+        let mut world = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let own =
+            |w: &crate::WorldState| w.units.iter().position(|u| u.id != 0 && u.owner == human);
+        let unit = own(&world).unwrap();
+        let mut city = world.cities[0].clone();
+        (city.owner, city.city_id, city.name) = (u16::from(human), 77, "Sparta".into());
+        world.cities[0] = city;
+        let (kind, at) = (
+            world.units[unit].type_id,
+            (world.units[unit].x, world.units[unit].y),
+        );
+        let bribed = Dispatch::Bribed { civ, kind, at };
+
+        let mut bought = world.clone();
+        bought.units[unit].owner = civ;
+        let watch = Watch::new(&world, human, civ);
+        assert_eq!(watch.report(&mut bought, human, civ), [bribed.clone()]);
+        // Nobody's doing but the acting civ's.
+        assert_eq!(
+            Watch::new(&world, human, 3).report(&mut bought, human, 3),
+            []
+        );
+
+        bought.cities[0].owner = u16::from(civ);
+        let told = Watch::new(&world, human, civ).report(&mut bought, human, civ);
+        assert!(matches!(told[..], [Dispatch::CityLost { .. }]), "{told:?}");
     }
 }

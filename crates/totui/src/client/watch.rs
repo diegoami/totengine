@@ -220,6 +220,31 @@ impl Client {
         Ok(())
     }
 
+    /// Starts the setup screen's game with a computer player in every seat, the opponents chosen
+    /// there.
+    pub(super) fn watch_generated(&mut self) -> Result<(), String> {
+        let seed: u32 = (self.seed.trim().parse())
+            .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
+        let (resources, atlas) = self.load_resources()?;
+        let (bot, viewer) = (self.opponents, self.human);
+        let session = HumanSession::watch_generated(
+            self.setup_config(seed),
+            resources.rules.clone(),
+            viewer,
+            bot,
+        )?;
+        self.report_return = None;
+        self.begin(session, resources, atlas)?;
+        self.remember_setup(None);
+        self.seed = random_seed().unwrap_or_default();
+        self.begin_watching(bot, u64::from(seed), viewer);
+        self.status = format!(
+            "Watching a new world · {} plays every civilization · seed {seed}",
+            bot_name(bot)
+        );
+        Ok(())
+    }
+
     fn begin_watching(&mut self, bot: AiPolicy, seed: u64, viewer: u8) {
         self.watch = Some(Box::new(Watching::new(bot, seed, viewer)));
         self.modal = None;
@@ -708,6 +733,36 @@ fn width(line: &str, size: u32) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A new world from the setup screen, with each bot. Self-skips without CIVTOT_HOME.
+    #[test]
+    fn a_new_world_is_watched_from_the_setup_screen() {
+        let Ok(home) = std::env::var("CIVTOT_HOME") else {
+            eprintln!("skipping: CIVTOT_HOME unset");
+            return;
+        };
+        for bot in [AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1] {
+            let scratch = tempfile::tempdir().unwrap();
+            let mut c = Client::with_fallback(home.clone(), scratch.path().join("saves"), None);
+            (c.seed, c.size) = ("5".into(), 2);
+            if c.opponents != bot {
+                c.switch_opponents();
+            }
+            click(&mut c, "Watch: the computer plays every civ");
+            assert!(c.watching() && c.frame().advancing, "{}", c.status);
+            assert!(c.status.contains(bot_name(bot)) && c.status.contains("seed 5"));
+            key(&mut c, "4");
+            for _ in 0..4000 {
+                send(&mut c, Input::Tick);
+                if c.view().unwrap().observation.turn >= 5 {
+                    break;
+                }
+            }
+            let v = c.view().unwrap();
+            assert!(v.observation.turn >= 5 && v.decision.is_none(), "{bot:?}");
+            assert!(!v.observation.cities.is_empty(), "{bot:?}");
+        }
+    }
 
     fn send(c: &mut Client, input: Input) {
         let id = 1 + c.receipts.keys().max().copied().unwrap_or(0);

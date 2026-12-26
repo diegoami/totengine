@@ -623,6 +623,50 @@ Before one walks into a city of yours that has no unit in it, their
 leader may demand a ransom. Pay, and every barbarian around the city
 leaves; refuse, and the city falls.
 
+### The end of a scenario
+
+Five turns before a scenario with a limit of turns ends, a box says so. When
+the last turn is reached, **Scenario complete** shows the result: the
+objectives, the four thresholds, the verdict, the score and the rating, as
+they stood before the events of that turn. The last lines say how the
+objectives were counted. With ToTPP's "major objective" option on in your
+installation's `TOTPP.ini`, a major objective counts three points; without
+it, only the ordinary objectives count, one point each, as in the unpatched
+game. Play goes on afterwards.
+
+### Watching a scenario play itself
+
+In the preflight box, **Watch: the computer plays every civ** starts the
+scenario with a computer player in every seat, yours too. Nobody is asked
+anything, and the game goes on by itself to the scenario's end and beyond.
+**Bot** names who plays; click it to switch where there is a choice. The
+setup screen has the same button for a new world, played by the opponents
+chosen there.
+
+| Key | Button | What it does |
+| --- | --- | --- |
+| Space | Pause / Play | Hold the game, and go on |
+| S | Step | One thing to see, then hold |
+| 1 to 4 | Slow, Normal, Fast, Fastest | Slow shows each move, Fastest a round or part of one |
+| V | Whole map | The whole map, then the map as each civilization knows it |
+| F | Follow | The camera goes where battles and captures happen, or stays |
+
+The zoom keys and the map's own scrolling work as in a game; switch Follow
+off to keep the camera where you put it. The line above the map gives the
+date, the turn, whose move it is and, in a scenario with objectives, how they
+stand. Message boxes close by themselves; at Fastest they only go to the
+message log. A window you open yourself, a report for example, holds the game
+until you close it. The result waits 20 seconds for **Stop here**, then the
+game plays on.
+
+To film it, use any screen recorder: the client does not record. On a fast
+machine Fall of Rome takes about a minute at Fastest and some ten minutes at
+Fast; Normal is much longer.
+
+A watched game cannot be saved. The seed on the screen plays the same game
+again: type it under **Generated seed** on the setup screen before you open
+the scenario, with the same bot and the same version of the client.
+
 This is an experimental route. Faithful scenario import remains future
 work; the preflight always names the gaps before you commit.
 

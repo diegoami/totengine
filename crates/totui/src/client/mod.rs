@@ -612,6 +612,8 @@ enum Action {
     Scenarios,
     /// Starts the preflight's scenario with a computer player in every seat.
     WatchScenario,
+    /// Starts the setup screen's game the same way.
+    WatchGame,
     /// Switches the bot such a game is played by.
     WatchBot,
     /// A control of a watched game.
@@ -1019,6 +1021,21 @@ impl Client {
         let r = Resources::load_isotrident(pack, None)?;
         let a = Atlas::load(&r)?;
         Ok((r, a))
+    }
+    /// The world of the setup screen.
+    fn setup_config(&self, seed: u32) -> NewGameConfig {
+        NewGameConfig {
+            world: engine::worldgen::WorldConfig {
+                width: [80, 40, 32][self.size],
+                height: [50, 30, 24][self.size],
+                seed,
+                ..Default::default()
+            },
+            gameplay_seed: seed,
+            civilizations: self.civs,
+            difficulty: self.difficulty,
+            options: Default::default(),
+        }
     }
     /// Enter the game just generated.
     fn begin(
@@ -2357,18 +2374,7 @@ impl Client {
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
                 let session = HumanSession::generated_with_policy(
-                    NewGameConfig {
-                        world: engine::worldgen::WorldConfig {
-                            width: [80, 40, 32][self.size],
-                            height: [50, 30, 24][self.size],
-                            seed,
-                            ..Default::default()
-                        },
-                        gameplay_seed: seed,
-                        civilizations: self.civs,
-                        difficulty: self.difficulty,
-                        options: Default::default(),
-                    },
+                    self.setup_config(seed),
                     resources.rules.clone(),
                     self.human,
                     self.opponents,
@@ -2429,6 +2435,7 @@ impl Client {
                     self.start_watching(&choice)?;
                 }
             }
+            Action::WatchGame => self.watch_generated()?,
             Action::WatchBot => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     let at = choice.bots.iter().position(|&b| b == choice.bot);
@@ -4840,6 +4847,14 @@ impl Client {
                     [50, 30, 24][self.size]
                 ),
                 Action::Size,
+            );
+            add(
+                100.,
+                591.,
+                404.,
+                36.,
+                "Watch: the computer plays every civ".into(),
+                Action::WatchGame,
             );
             add(
                 520.,

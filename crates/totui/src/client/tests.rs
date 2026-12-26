@@ -5990,8 +5990,8 @@ fn multi_map_scenario_starts_on_its_first_map() {
 }
 
 /// The barbarians' ransom (#876) in the original's words: Fall of Rome as the West Romans, the first
-/// End Turn. The lab saw the same two demands, for the same two cities by the same two tribes, in
-/// the running original. Self-skips without CIVTOT_HOME or FallRome.
+/// End Turn. The lab saw the same two demands in the running original: the same cities, the same
+/// tribes and, by the luck of this seed, the same amounts. Self-skips without CIVTOT_HOME or FallRome.
 #[test]
 fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
@@ -6006,7 +6006,7 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
     button(&mut c, "Start experimental game");
-    let ask = |c: &mut Client, city: &str, tribe: &str| {
+    let ask = |c: &mut Client, city: &str, tribe: &str, wanted: i32| {
         for _ in 0..4000 {
             if c.modal.is_some() || !c.advancing {
                 break;
@@ -6020,7 +6020,7 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
         let Some(Decision::Ransom { gold, .. }) = v.decision else {
             panic!("no decision");
         };
-        assert!(gold <= v.observation.treasury && gold % 100 == 0);
+        assert_eq!(gold, wanted);
         let shown = texts_of(c).join("\n");
         for words in [
             "Defense Minister".to_string(),
@@ -6031,17 +6031,37 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
         }
         gold
     };
+    // The client starts a scenario with a seed of its own drawing: the same start with a fixed one.
+    let loaded = c.loaded.as_mut().unwrap();
+    let files =
+        crate::resources::Resources::load_scenario(Path::new(&c.home), "FallRome/ROMFALL.scn")
+            .unwrap()
+            .1;
+    loaded.session = HumanSession::scenario_initialized_current(
+        engine::human::ScenarioInput {
+            path: &files.path,
+            snapshot: &files.bytes,
+            rules: loaded.resources.rules.clone(),
+            events: files.events.map(engine::events::EventEngine::new),
+        },
+        1,
+        engine::campaign::AiPolicy::BuiltIn1,
+        6,
+        &loaded.identity,
+    )
+    .unwrap();
+    c.refresh();
     // Whatever the start shows first is closed.
     while c.modal.is_some() {
         key(&mut c, "Enter");
     }
     key(&mut c, "Ctrl+n");
     button(&mut c, "Accept"); // with units that could still move
-    ask(&mut c, "Eburacum", "Jutes");
+    ask(&mut c, "Eburacum", "Jutes", 9900);
     // Its checkpoint opens with the question.
     assert!(c.checkpoint().unwrap().contains("wake-barbarians"));
     button(&mut c, "\"Do your worst!\"");
-    let gold = ask(&mut c, "Lindum", "Bulgars");
+    let gold = ask(&mut c, "Lindum", "Bulgars", 9600);
     let before = c.view().unwrap().observation.treasury;
     button(&mut c, &format!("Pay {gold} gold."));
     let v = c.view().unwrap();

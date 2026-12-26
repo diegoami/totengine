@@ -64,7 +64,7 @@ The lab's save itself could not be tried; what it alone can show is that its fir
 
 **What the engine lacked.** Its barbarians never acted at all, and `occupation_entry` refused civ 0 as a captor. So the row brings the barbarians' turn: their unit AI (`barbarian_unit.rs`), its loop at the head of the round (`barbarian_turn.rs`, *static*), and captures by civ 0.
 
-**In Fall of Rome** (*engine run*, fresh `ROMFALL.scn` as West Rome, first End Turn): a ransom for Eburacum, then for Lindum, the two cities of the lab report, in its order. The amounts differ with the treasury: 8,500 of 8,520.
+**In Fall of Rome** (*engine run*, fresh `ROMFALL.scn` as West Rome, first End Turn): a ransom for Eburacum, then for Lindum, the two cities of the lab report, in its order. The amounts follow the treasury, which differs by the luck of the seed: 8,500 and 8,300 with most seeds, the lab's own 9,900 and 9,600 with seed 6. One seed of nine brings a third demand, for Deva.
 
 **A game has to ask for it.** `Command::WakeBarbarians` (journal word `wake-barbarians`) starts their turns from the next round on. Games and journals without it play as before, byte for byte. Both clients send it with the first End Turn of a person's game in which barbarian units exist.
 **This changes how such games play**, generated ones too: barbarians now march, spoil land and take cities.

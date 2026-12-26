@@ -198,9 +198,9 @@ impl WorldState {
             }
             // Handler 0x4d2102: each unit scans the locations (from a CRT
             // `rand() % n` start under Randomize, no wraparound) for the
-            // first valid one; none ends the action. InCapital then moves
-            // it to the owner's first Palace city (a sea unit only when
-            // that city is coastal).
+            // first valid one. InCapital puts it in the owner's first Palace
+            // city instead (a sea unit only when that city is coastal),
+            // valid location or not. Without either the action ends.
             Effect::CreateUnit {
                 unit_name,
                 owner,
@@ -258,16 +258,18 @@ impl WorldState {
                     } else {
                         0
                     };
-                    let Some(mut at) = (start..n).find_map(|k| {
+                    let valid = (start..n).find_map(|k| {
                         locs[k].filter(|&(x, y)| self.can_place(rules, civ, type_id, x, y))
-                    }) else {
+                    });
+                    // The capital needs no valid location (`0x4d2464`).
+                    let Some(at) = capital
+                        .map(|k| &self.cities[k])
+                        .filter(|c| domain != 2 || c.flags & 0x80 != 0)
+                        .map(|c| (c.x, c.y))
+                        .or(valid)
+                    else {
                         break;
                     };
-                    if let Some(c) = capital.map(|k| &self.cities[k]) {
-                        if domain != 2 || c.flags & 0x80 != 0 {
-                            at = (c.x, c.y);
-                        }
-                    }
                     first_at.get_or_insert(at);
                     if let Some(index) = self.allocate_unit(
                         rules,
@@ -964,7 +966,7 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
         let rows = |text: &str| -> Vec<Vec<i32>> {
             text.split('+').filter(|r| *r != "-").map(numbers).collect()
         };
-        let (mut cases, mut closed_first, mut nowhere, mut capital_only) = (0, 0, 0, 0);
+        let (mut cases, mut closed_first, mut nowhere) = (0, 0, 0);
         for line in include_str!("../../../docs/evidence/create-unit-vectors.txt")
             .lines()
             .filter(|l| !l.starts_with('#'))
@@ -1064,12 +1066,6 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
                 .map(|u| vec![i32::from(u.x), i32::from(u.y)])
                 .collect();
             cases += 1;
-            // The original's InCapital needs no valid location; the engine's still does.
-            if v[2] != 0 && ours != rows(f[8]) {
-                assert!(ours.len() < rows(f[8]).len(), "{line}");
-                capital_only += 1;
-                continue;
-            }
             assert_eq!(ours, rows(f[8]), "{line}\n{applied:?}");
             let homes: Vec<i32> = made.iter().map(|u| i32::from(u.home)).collect();
             assert_eq!(homes, numbers(f[9]), "{line}");
@@ -1086,6 +1082,5 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
             closed_first > 50 && nowhere > 500,
             "{closed_first} {nowhere}"
         );
-        assert_eq!(capital_only, 56);
     }
 }

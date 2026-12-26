@@ -1,0 +1,442 @@
+{
+ "probe": "tools/event_inventory.py",
+ "evidence": "file",
+ "declaration": "What the installed event files ask for and the engine lacks (row 23 of docs/codex-goal.md). Reads every Events.txt below CIVTOT_HOME (files with the same bytes once) and counts, by scenario, the triggers, the actions and the optional parameters. What the engine does is taken from its own lists, FIRED_TRIGGERS and APPLIED_ACTIONS of crates/engine/src/scenario.rs, and from the notes below. Evidence label: file. Numbers and keywords only, nothing of the files' text.",
+ "lacking": {
+  "TRANSPORT": {
+   "kind": "action",
+   "uses": 20,
+   "by scenario": {
+    "Scifi": 20
+   }
+  },
+  "ALPHACENTAURIARRIVAL": {
+   "kind": "trigger",
+   "uses": 19,
+   "by scenario": {
+    "ExtendedOriginal": 11,
+    "Fantasy": 4,
+    "Midgard": 4
+   }
+  },
+  "BRIBEUNIT": {
+   "kind": "trigger",
+   "uses": 19,
+   "by scenario": {
+    "Fantasy": 2,
+    "Midgard": 15,
+    "Scenario/Roman Civil Wars": 2
+   }
+  },
+  "NEGOTIATOR": {
+   "kind": "action",
+   "uses": 16,
+   "by scenario": {
+    "ExtendedOriginal": 2,
+    "Scenario/Roman Civil Wars": 12,
+    "Scifi": 2
+   }
+  },
+  "CITYPRODUCTION": {
+   "kind": "trigger",
+   "uses": 9,
+   "by scenario": {
+    "Fantasy": 1,
+    "Midgard": 2,
+    "Scifi": 6
+   }
+  },
+  "MODIFYREPUTATION": {
+   "kind": "action",
+   "uses": 9,
+   "by scenario": {
+    "Fantasy": 7,
+    "Midgard": 2
+   }
+  },
+  "BESTOWIMPROVEMENT": {
+   "kind": "action",
+   "uses": 7,
+   "by scenario": {
+    "Fantasy": 7
+   }
+  },
+  "ENABLETECHNOLOGY": {
+   "kind": "action",
+   "uses": 4,
+   "by scenario": {
+    "ExtendedOriginal": 1,
+    "Midgard": 1,
+    "Scifi": 2
+   }
+  },
+  "FLAG as a trigger": {
+   "kind": "trigger",
+   "uses": 2,
+   "by scenario": {
+    "Midgard": 2
+   },
+   "note": "no trigger of Macro.txt; what the original makes of it is open"
+  },
+  "CITYDESTROYED": {
+   "kind": "trigger",
+   "uses": 1,
+   "by scenario": {
+    "Midgard": 1
+   }
+  },
+  "DESTROYACIVILIZATION": {
+   "kind": "action",
+   "uses": 0,
+   "by scenario": {}
+  },
+  "ENDGAMEOVERRIDE": {
+   "kind": "action",
+   "uses": 0,
+   "by scenario": {}
+  },
+  "MOVEUNIT": {
+   "kind": "action",
+   "uses": 0,
+   "by scenario": {}
+  }
+ },
+ "done or shown elsewhere": {
+  "NEGOTIATION": "forbids the person's peace talks; its actions do not run",
+  "TEXT": "shown by the clients",
+  "PLAYCDTRACK": "clients play no CD music",
+  "DONTPLAYWONDERS": "no wonder films to leave out",
+  "PLAYWAVEFILE": "no event sounds",
+  "PLAYAVIFILE": "no videos"
+ },
+ "files": {
+  "ExtendedOriginal": {
+   "sha256": "5e58a1f93c63cddf9bc23879b3495fbe79b746038223e5f16a55ddf4e1a24bea",
+   "same file": [],
+   "events": 18,
+   "triggers": {
+    "ALPHACENTAURIARRIVAL": 11,
+    "NEGOTIATION": 2,
+    "RECEIVEDTECHNOLOGY": 4,
+    "TURN": 1
+   },
+   "actions": {
+    "CHANGETERRAIN": 2,
+    "CREATEUNIT": 10,
+    "ENABLETECHNOLOGY": 1,
+    "ENDGAME": 1,
+    "NEGOTIATOR": 2,
+    "PLAYAVIFILE": 1,
+    "TEXT": 2
+   },
+   "modifiers": {
+    "JUSTONCE": 12,
+    "RANDOMIZE": 10
+   },
+   "parameters": {
+    "@INITFLAG": 1,
+    "CHANGETERRAIN: map": 2,
+    "CREATEUNIT: places on other maps": 100,
+    "NEGOTIATION: talkermask": 2
+   }
+  },
+  "FallRome": {
+   "sha256": "cf4afb907b0d9e59434de5ce9ba9820aeb314bed3c152eb11c05180009f52d75",
+   "same file": [
+    "Scenario/FallRome"
+   ],
+   "events": 64,
+   "triggers": {
+    "CITYTAKEN": 9,
+    "NEGOTIATION": 22,
+    "NOSCHISM": 1,
+    "RANDOMTURN": 7,
+    "SCENARIOLOADED": 1,
+    "TURN": 1,
+    "UNITKILLED": 23
+   },
+   "actions": {
+    "CHANGEMONEY": 7,
+    "CREATEUNIT": 22,
+    "DONTPLAYWONDERS": 1,
+    "GIVETECHNOLOGY": 2,
+    "PLAYCDTRACK": 18,
+    "TEXT": 39
+   },
+   "modifiers": {
+    "JUSTONCE": 16
+   },
+   "parameters": {}
+  },
+  "Fantasy": {
+   "sha256": "02b917070acd6e38d091ea35b01183c043ca7e44c47cba6f0e5aae834aca137d",
+   "same file": [],
+   "events": 102,
+   "triggers": {
+    "ALPHACENTAURIARRIVAL": 4,
+    "BRIBEUNIT": 2,
+    "CHECKFLAG": 39,
+    "CITYPRODUCTION": 1,
+    "NOSCHISM": 1,
+    "RANDOMTURN": 50,
+    "RECEIVEDTECHNOLOGY": 6,
+    "SCENARIOLOADED": 1,
+    "TURN": 8,
+    "UNITKILLED": 2
+   },
+   "actions": {
+    "BESTOWIMPROVEMENT": 7,
+    "CHANGEMONEY": 9,
+    "CHANGETERRAIN": 6,
+    "CREATEUNIT": 43,
+    "DONTPLAYWONDERS": 1,
+    "ENDGAME": 5,
+    "FLAG": 29,
+    "GIVETECHNOLOGY": 28,
+    "MODIFYREPUTATION": 7,
+    "PLAYAVIFILE": 1,
+    "PLAYCDTRACK": 19,
+    "PLAYWAVEFILE": 27,
+    "TEXT": 39
+   },
+   "modifiers": {
+    "CONTINUOUS": 7,
+    "DELAY": 28,
+    "INCAPITAL": 8,
+    "JUSTONCE": 52,
+    "RANDOMIZE": 33
+   },
+   "parameters": {
+    "@INITFLAG": 1,
+    "CHANGETERRAIN: map": 4,
+    "CREATEUNIT: map": 1,
+    "CREATEUNIT: places on other maps": 230,
+    "RECEIVEDTECHNOLOGY: futuretech": 1,
+    "TEXT: No Broadcast": 7,
+    "UNITKILLED: defender only": 1
+   }
+  },
+  "Midgard": {
+   "sha256": "489dc0b30ee1361dd75151f9441349fba544c3773e84e293ecb02bb8530747a5",
+   "same file": [],
+   "events": 151,
+   "triggers": {
+    "ALPHACENTAURIARRIVAL": 4,
+    "BRIBEUNIT": 15,
+    "CHECKFLAG": 84,
+    "CITYDESTROYED": 1,
+    "CITYPRODUCTION": 2,
+    "CITYTAKEN": 8,
+    "FLAG": 2,
+    "NOSCHISM": 1,
+    "RANDOMTURN": 21,
+    "RECEIVEDTECHNOLOGY": 34,
+    "SCENARIOLOADED": 1,
+    "TURN": 2,
+    "UNITKILLED": 38
+   },
+   "actions": {
+    "CHANGEMONEY": 17,
+    "CHANGETERRAIN": 18,
+    "CREATEUNIT": 68,
+    "DONTPLAYWONDERS": 1,
+    "ENABLETECHNOLOGY": 1,
+    "ENDGAME": 6,
+    "FLAG": 40,
+    "GIVETECHNOLOGY": 11,
+    "MODIFYREPUTATION": 2,
+    "PLAYAVIFILE": 8,
+    "PLAYCDTRACK": 3,
+    "PLAYWAVEFILE": 49,
+    "TAKETECHNOLOGY": 1,
+    "TEXT": 89
+   },
+   "modifiers": {
+    "CONTINUOUS": 26,
+    "DELAY": 10,
+    "INCAPITAL": 7,
+    "JUSTONCE": 97,
+    "RANDOMIZE": 24
+   },
+   "parameters": {
+    "@INITFLAG": 1,
+    "CHANGETERRAIN: map": 5,
+    "CITYTAKEN: unittype": 8,
+    "CREATEUNIT: places on other maps": 86,
+    "RECEIVEDTECHNOLOGY: futuretech": 1,
+    "TEXT: No Broadcast": 62,
+    "UNITKILLED: map": 2
+   }
+  },
+  "Original": {
+   "sha256": "742d7475e6fe3431a4e4d08494455f4696b82cd3f53b2805c05eeb6ecc92f312",
+   "same file": [],
+   "events": 1,
+   "triggers": {
+    "RANDOMTURN": 1,
+    "RECEIVEDTECHNOLOGY": 1
+   },
+   "actions": {
+    "ENDGAME": 1,
+    "PLAYAVIFILE": 1,
+    "TEXT": 1
+   },
+   "modifiers": {},
+   "parameters": {
+    "RECEIVEDTECHNOLOGY: futuretech": 1
+   }
+  },
+  "Scenario/Hannibal": {
+   "sha256": "da17a9e241b5fb1ed59984b21820265a57b93c5d4213b085d1cbec05a811d4ef",
+   "same file": [],
+   "events": 74,
+   "triggers": {
+    "CITYTAKEN": 34,
+    "NEGOTIATION": 12,
+    "TURN": 20,
+    "UNITKILLED": 8
+   },
+   "actions": {
+    "CHANGEMONEY": 3,
+    "CREATEUNIT": 49,
+    "GIVETECHNOLOGY": 1,
+    "MAKEAGGRESSION": 2,
+    "PLAYWAVEFILE": 1,
+    "TEXT": 24
+   },
+   "modifiers": {
+    "JUSTONCE": 33
+   },
+   "parameters": {}
+  },
+  "Scenario/Roman Civil Wars": {
+   "sha256": "c38d5e49fc7498196900eac15d07be58d51ed02e2da2310d3f30982f8d2a1177",
+   "same file": [],
+   "events": 258,
+   "triggers": {
+    "BRIBEUNIT": 2,
+    "CHECKFLAG": 42,
+    "CITYTAKEN": 111,
+    "NEGOTIATION": 2,
+    "RANDOMTURN": 40,
+    "RECEIVEDTECHNOLOGY": 2,
+    "SCENARIOLOADED": 1,
+    "TURN": 14,
+    "TURNINTERVAL": 2,
+    "UNITKILLED": 69
+   },
+   "actions": {
+    "CHANGEMONEY": 8,
+    "CREATEUNIT": 121,
+    "FLAG": 84,
+    "GIVETECHNOLOGY": 7,
+    "MAKEAGGRESSION": 4,
+    "NEGOTIATOR": 12,
+    "PLAYWAVEFILE": 31,
+    "TAKETECHNOLOGY": 8,
+    "TEXT": 84
+   },
+   "modifiers": {
+    "CONTINUOUS": 84,
+    "DELAY": 13,
+    "INCAPITAL": 17,
+    "JUSTONCE": 30,
+    "RANDOMIZE": 82
+   },
+   "parameters": {
+    "@INITFLAG": 1,
+    "NEGOTIATION: talkermask": 2,
+    "TEXT: No Broadcast": 12,
+    "UNITKILLED: defender only": 28
+   }
+  },
+  "Scenario/ToT_AE-1200BC": {
+   "sha256": "0d960de1842ba0ece5ba47d03aafba9223915d69d0f1e04966a8bc01a96d4fe8",
+   "same file": [],
+   "events": 86,
+   "triggers": {
+    "CITYTAKEN": 7,
+    "NEGOTIATION": 10,
+    "NOSCHISM": 1,
+    "RANDOMTURN": 10,
+    "SCENARIOLOADED": 2,
+    "TURN": 52,
+    "UNITKILLED": 4
+   },
+   "actions": {
+    "CHANGEMONEY": 10,
+    "CHANGETERRAIN": 25,
+    "CREATEUNIT": 32,
+    "DONTPLAYWONDERS": 1,
+    "GIVETECHNOLOGY": 2,
+    "MAKEAGGRESSION": 10,
+    "PLAYCDTRACK": 1,
+    "PLAYWAVEFILE": 14,
+    "TEXT": 25
+   },
+   "modifiers": {
+    "JUSTONCE": 10
+   },
+   "parameters": {}
+  },
+  "Scenario/ToT_Constantine": {
+   "sha256": "acb8cde501cd78b74410a83ef97336dfefd2477a636bf2ff6421234973661539",
+   "same file": [],
+   "events": 67,
+   "triggers": {
+    "CITYTAKEN": 24,
+    "NEGOTIATION": 1,
+    "NOSCHISM": 1,
+    "RANDOMTURN": 21,
+    "TURN": 5,
+    "UNITKILLED": 15
+   },
+   "actions": {
+    "CHANGEMONEY": 16,
+    "CREATEUNIT": 49,
+    "GIVETECHNOLOGY": 4,
+    "PLAYWAVEFILE": 10,
+    "TEXT": 32
+   },
+   "modifiers": {
+    "JUSTONCE": 10
+   },
+   "parameters": {}
+  },
+  "Scifi": {
+   "sha256": "adf6e1fdedde7787a9731ee8e1b16feff586448f581152c0a24296df161ff4af",
+   "same file": [],
+   "events": 78,
+   "triggers": {
+    "CHECKFLAG": 22,
+    "CITYPRODUCTION": 6,
+    "NEGOTIATION": 2,
+    "RECEIVEDTECHNOLOGY": 59,
+    "TURN": 1,
+    "UNITKILLED": 9
+   },
+   "actions": {
+    "CREATEUNIT": 12,
+    "ENABLETECHNOLOGY": 2,
+    "ENDGAME": 1,
+    "FLAG": 4,
+    "GIVETECHNOLOGY": 26,
+    "NEGOTIATOR": 2,
+    "PLAYAVIFILE": 1,
+    "TEXT": 15,
+    "TRANSPORT": 20
+   },
+   "modifiers": {
+    "CONTINUOUS": 4,
+    "JUSTONCE": 62,
+    "RANDOMIZE": 12
+   },
+   "parameters": {
+    "@INITFLAG": 1,
+    "CREATEUNIT: places on other maps": 120,
+    "NEGOTIATION: talkermask": 2,
+    "UNITKILLED: defender only": 6
+   }
+  }
+ }
+}

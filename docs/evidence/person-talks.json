@@ -6,10 +6,11 @@
   "command": "python3 tools/person_talks_check.py --report docs/evidence/person-talks.json --vectors docs/evidence/person-talks-vectors.txt",
   "cases": {
     "drift": 1500,
-    "window": 3500
+    "window": 3500,
+    "leader": 1000
   },
   "boxes": {
-    "-": 2342,
+    "-": 3342,
     "ACCURSEDUN": 33,
     "ACCURSEDWALL": 45,
     "ATTITUDE": 1,
@@ -80,14 +81,15 @@
       4475447
     ]
   },
-  "attitude changed": 1771,
-  "treaties changed": 3497,
+  "attitude changed": 2003,
+  "treaties changed": 3615,
   "instruction_starts_reached_by_a_sample": {
     "window": 2327,
     "drift": 702,
-    "assessment": 1690
+    "assessment": 1690,
+    "leader": 219
   },
   "image_compared": "0x5cc000..0x68c000 before and after each context; a byte outside the named fields fails the run",
-  "vectors_sha256": "09fc9bd1ecab14aa5c6689984b6071dca7afaf01dbbd364338e9c4bf0f496ea0",
-  "scope": "A computer civ talks to a person (row 9 of docs/codex-goal.md), from the unpatched civ2.bak under Unicorn.\n\n* `drift`   0x529fbd(civ, person): the turn to speak, with no troops of the person's near the civ's cities: how\n            the civ's attitude towards the person changes, once in each of its turns;\n* `window`  0x450421(person, civ, x, y, 0, map): the whole talk that opens when units of the two meet: the\n            emissary at the door, tribute, cease-fire, peace, money for them, war, the Great Wall, the United\n            Nations and the Senate, up to the person's own menu, which is answered \"goodbye\".\n\nEvery box is recorded with its key in Game.txt and answered from the context; so is the door 0x449032, whose own\nsecond look at the situation 0x44729b runs. Every random number (0x5b11d0, 0x554aa0) comes from the context; the one\nthat only chooses the words of the greeting is left out.\n\n**Left out, and sent the way the original goes when there is nothing to say:** the advances (0x449748: nobody has\nany the other lacks), the demand to break with a third civ (0x450b2c: there is none), the offer of an alliance\n(0x451f74), the last city's grovelling (0x4528f6) and troops near its cities (0x524d40: none). Pairs under an\nalliance are in `drift` only.\n\n**A local nothing writes.** Without troops near the cities 0x529fbd starts from [ebp-0x30], which nothing of it has set. `residue`\nruns the whole turn 0x5292d6 around it and counts what the slot holds; `drift` runs with 0 there.\n\nAfter each context the program's whole image is compared: a byte changed outside the fields named here is an error.\nThe rules are docs/evidence/civ-pass-rules.txt.\n\n  CIVTOT_HOME=... python3 tools/person_talks_check.py --report docs/evidence/person-talks.json \\\n      --vectors docs/evidence/person-talks-vectors.txt"
+  "vectors_sha256": "b7a0a2cd222eb6344b6cecd8cd0db4489bc6a6c32308c70b3a25924d1ac9a18d",
+  "scope": "A computer civ talks to a person (row 9 of docs/codex-goal.md), from the unpatched civ2.bak under Unicorn.\n\n* `drift`   0x529fbd(civ, person): the turn to speak, with no troops of the person's near the civ's cities: how\n            the civ's attitude towards the person changes, once in each of its turns;\n* `window`  0x450421(person, civ, x, y, 0, map): the whole talk that opens when units of the two meet: the\n            emissary at the door, tribute, cease-fire, peace, money for them, war, the Great Wall, the United\n            Nations and the Senate, up to the person's own menu, which is answered \"goodbye\";\n* `leader`  0x46e354..0x46e6c8, the end of the ranking 0x46de84 at each round's close: the computer civs turn against\n            a person who leads by far.\n\nEvery box is recorded with its key in Game.txt and answered from the context; so is the door 0x449032, whose own\nsecond look at the situation 0x44729b runs. Every random number (0x5b11d0, 0x554aa0) comes from the context; the one\nthat only chooses the words of the greeting is left out.\n\n**Left out, and sent the way the original goes when there is nothing to say:** the advances (0x449748: nobody has\nany the other lacks), the demand to break with a third civ (0x450b2c: there is none), the offer of an alliance\n(0x451f74), the last city's grovelling (0x4528f6) and troops near its cities (0x524d40: none). Pairs under an\nalliance are in `drift` only.\n\n**A local nothing writes.** Without troops near the cities 0x529fbd starts from [ebp-0x30], which nothing of it has set. `residue`\nruns the whole turn 0x5292d6 around it and counts what the slot holds; `drift` runs with 0 there.\n\nAfter each context the program's whole image is compared: a byte changed outside the fields named here is an error.\nThe rules are docs/evidence/civ-pass-rules.txt.\n\n  CIVTOT_HOME=... python3 tools/person_talks_check.py --report docs/evidence/person-talks.json \\\n      --vectors docs/evidence/person-talks-vectors.txt"
 }

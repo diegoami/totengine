@@ -293,5 +293,45 @@
   "part: ambassadors",
   "knows_advance_native(self.civ, WRITING)",
   "knows_advance_native(self.person, WRITING)"
+ ],
+ [
+  "leader: cities",
+  "|| self.city_counts[p] <= 4\n            || self.might(person).1 != 0",
+  "|| self.city_counts[p] <= 3\n            || self.might(person).1 != 0"
+ ],
+ [
+  "leader: missiles",
+  "            || self.might(person).1 != 0\n",
+  ""
+ ],
+ [
+  "leader: when",
+  "            || self.turn <= 200\n",
+  "            || self.turn < 200\n"
+ ],
+ [
+  "leader: wars excuse",
+  "<= 3 + 3 * wars",
+  "<= 3 + 2 * wars"
+ ],
+ [
+  "leader: small civs",
+  "|| self.city_counts[c] < 2\n",
+  "|| self.city_counts[c] < 1\n"
+ ],
+ [
+  "leader: odds",
+  "rand() & 31 <= i32",
+  "rand() & 31 < i32"
+ ],
+ [
+  "leader: contact",
+  "self.diplomacy[c][p] |= CONTACT;",
+  ""
+ ],
+ [
+  "leader: each round",
+  "self.attitude_change(c, p, 1);",
+  "self.attitude_change(c, p, 2);"
  ]
 ]

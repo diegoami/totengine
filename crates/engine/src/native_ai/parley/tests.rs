@@ -144,6 +144,9 @@ fn replay(kind: &str) -> BTreeMap<String, usize> {
         let done = if kind == "drift" {
             w.drift_of_attitude(&rules, civ, person);
             Ok(())
+        } else if kind == "leader" {
+            w.turn_against_the_leader(&mut || (table.draw)(0, 0x7fff));
+            Ok(())
         } else {
             w.parley(&rules, person, civ, &mut table)
         };
@@ -151,6 +154,10 @@ fn replay(kind: &str) -> BTreeMap<String, usize> {
         let said_by_us = told(&table.said);
         let mut ours: BTreeMap<_, _> = changes(&before, &w).into_iter().collect();
         ours.extend(more(&before, &w));
+        let flags = w.research_settings.flags;
+        if flags != before.research_settings.flags {
+            ours.insert("against", flags.to_string());
+        }
         for s in &table.said {
             *seen.entry(s.key.to_string()).or_insert(0) += 1;
         }
@@ -188,6 +195,18 @@ fn native_drift_of_attitude_vectors() {
     let seen = replay("drift");
     assert!(
         seen["contexts"] == 1500 && seen["attitudes"] > 1000,
+        "{seen:?}"
+    );
+}
+
+#[test]
+fn native_against_the_leader_vectors() {
+    let seen = replay("leader");
+    assert!(
+        seen["contexts"] == 1000
+            && seen["against"] > 300
+            && seen["treaties"] > 100
+            && seen["attitudes"] > 100,
         "{seen:?}"
     );
 }

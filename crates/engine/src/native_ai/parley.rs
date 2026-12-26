@@ -217,6 +217,64 @@ impl WorldState {
         !self.no_senate_here() && self.has_active_wonder(rules, civ, EIFFEL_TOWER)
     }
 
+    /// `0x46e354..0x46e6c8`, after the ranking at a round's close: against a person who leads by far the civs stand
+    /// together ([`TOTAL_WAR`]). Those that fear for their treaties mark them as ending, the others like the
+    /// person a little less each round. `rand` is the CRT's.
+    pub(crate) fn turn_against_the_leader(&mut self, rand: &mut dyn FnMut() -> i32) {
+        self.research_settings.flags &= !TOTAL_WAR;
+        let person = self.power_order[7];
+        let p = usize::from(person);
+        if !self.is_human(person)
+            || self.city_counts[p] <= 4
+            || self.might(person).1 != 0
+            || self.turn <= 200
+            || self.difficulty == 0
+        {
+            return;
+        }
+        self.research_settings.flags |= TOTAL_WAR;
+        let wars = (1..8)
+            .filter(|&k| self.towards(person, k) & WAR != 0)
+            .count() as i32;
+        for civ in 1..8u8 {
+            let c = usize::from(civ);
+            let word = self.towards(civ, person);
+            if self.ai_state.alive_mask >> civ & 1 == 0
+                || self.is_human(civ)
+                || self.city_counts[c] < 2
+                || i32::from(self.ai_state.reputation[p]) <= 3 + 3 * wars
+                    && word & WRONGED == 0
+                    && !self.space_race()
+                || word & ALLIANCE != 0
+            {
+                continue;
+            }
+            if word & (CEASE_FIRE | PEACE) != 0 {
+                if rand() & 31 <= i32::from(self.difficulty) {
+                    self.diplomacy[c][p] |= ENDING;
+                }
+            } else {
+                self.attitude_change(c, p, 1);
+                self.diplomacy[c][p] |= CONTACT;
+            }
+        }
+    }
+
+    /// [`Self::turn_against_the_leader`] in a game of the policy with a person in it.
+    pub(crate) fn after_the_ranking(&mut self) {
+        if self.human_mask == 0 {
+            return;
+        }
+        let Some(ai) = &self.native_ai else {
+            return;
+        };
+        let mut rng = ai.rng.clone();
+        self.turn_against_the_leader(&mut || rng.next_between(0, 0x7fff));
+        if let Some(ai) = &mut self.native_ai {
+            ai.rng = rng;
+        }
+    }
+
     fn no_senate_here(&self) -> bool {
         self.research_settings.flags & SCENARIO != 0
             && self.ai_state.scenario_flags.unwrap_or(0) & NO_SENATE != 0

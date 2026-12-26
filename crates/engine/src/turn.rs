@@ -87,6 +87,7 @@ impl WorldState {
             };
             sum.warming = self.global_warming(watch).0;
             self.refresh_power();
+            self.after_the_ranking();
         }
         self.advance_turn();
         if let Some(ev) = events {

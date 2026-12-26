@@ -5,7 +5,9 @@
             the civ's attitude towards the person changes, once in each of its turns;
 * `window`  0x450421(person, civ, x, y, 0, map): the whole talk that opens when units of the two meet: the
             emissary at the door, tribute, cease-fire, peace, money for them, war, the Great Wall, the United
-            Nations and the Senate, up to the person's own menu, which is answered "goodbye".
+            Nations and the Senate, up to the person's own menu, which is answered "goodbye";
+* `leader`  0x46e354..0x46e6c8, the end of the ranking 0x46de84 at each round's close: the computer civs turn against
+            a person who leads by far.
 
 Every box is recorded with its key in Game.txt and answered from the context; so is the door 0x449032, whose own
 second look at the situation 0x44729b runs. Every random number (0x5b11d0, 0x554aa0) comes from the context; the one
@@ -43,7 +45,8 @@ from totctl import parse_rules_text
 
 DRIFT, WINDOW, WINDOW_END = 0x529FBD, 0x450421, 0x45438B
 LIKED = 0x5F7372
-KINDS = (("drift", 1500), ("window", 3500))
+LEADER, LEADER_END = 0x46E354, 0x46E6C8
+KINDS = (("drift", 1500), ("window", 3500), ("leader", 1000))
 # The boxes with an answer, and the row that says yes.
 ASKS = {"GRANTCEASE": 0, "WALLCEASE": 0, "PROPOSECEASE": 0, "PROPOSEPEACE": 0, "GIVECASH": 1, "CASHFORPEACE": 1,
         **{f"TRIBUTE{i}": 1 for i in (0, 1, 2, 3, 8)}}
@@ -104,7 +107,7 @@ class Original(talks.Original):
         for address, to in SKIP.items():
             hook(address, lambda to=to: self.cpu.reg_write(self.ip, to))
         self.reached = set()
-        for first, last in ((WINDOW, WINDOW_END), (DRIFT, 0x52B2A4), (0x44729B, 0x448C78)) if watched else ():
+        for first, last in ((WINDOW, WINDOW_END), (DRIFT, 0x52B2A4), (0x44729B, 0x448C78), (LEADER, LEADER_END)) if watched else ():
             self.cpu.hook_add(UC_HOOK_CODE, lambda _c, a, _s, _u: self.reached.add(a), begin=first, end=last - 1)
         self.cpu.ctl_flush_tb()
         self.answer, self.inside = None, False
@@ -245,6 +248,15 @@ def context(rng, kind):
     if rng.random() < 0.5:
         c["rockets"] = [0] * 8
     c["treasury"][person] = rng.choice((0, 40, 49, 50, 90, 200, 500, rng.randrange(1500), rng.randrange(9000)))
+    if kind == "leader":                                # mostly a person who leads, past turn 200
+        if rng.random() < 0.85:
+            c["top"], c["turn"], c["difficulty"] = person, rng.choice((200, 201, 210, 300, 450)), rng.choice((0, 1, 2, 3, 4, 5, 5))
+            c["towns"][person], c["rockets"][person] = rng.choice((4, 5, 6, 9)), rng.choice((0, 0, 0, 0, 1))
+        c["options"] &= ~1
+        for k in range(1, 8):
+            c["treaties"][k][person] = rng.choice((0, 1, 1, 3, 5, 5, 5, 0xD, 0x2001)) | rng.choice((0, 0, 0x10, 0x20))
+        c["cities"], c["soldiers"] = [], []
+        return c, person, civ
     if kind == "window":
         both = rng.choice((0, 0, 0x1, 0x1, 0x2001, 0x2001, 0x2001, 0x3, 0x3, 0x5, 0x5))
         for a, b in ((person, civ), (civ, person)):
@@ -292,12 +304,19 @@ def run(o, kind, index):
     o.loud, o.granted, o.inside = True, [], True
     if kind == "drift":
         o.run(DRIFT, civ, person)
+    elif kind == "leader":
+        o.cpu.reg_write(o.bp, 0x107000)
+        o.cpu.reg_write(o.sp, 0x106E00)
+        o.cpu.emu_start(LEADER, LEADER_END, count=1_000_000)
+        assert o.cpu.reg_read(o.ip) == LEADER_END
     else:
         o.run(WINDOW, person, civ, 0, 0, 0, 0)
     o.loud = o.inside = False
     out = {k: v for k, v in talks.changes(before, state(o)).items() if v != "-"}
+    if o.read(0x607640, "<H") != struct.unpack_from("<H", image, 0x607640 - 0x5CC000)[0]:
+        out["against"] = o.read(0x607640, "<H")
     now = bytes(o.cpu.mem_read(0x5CC000, 0xC0000))
-    allowed = {at + i for at, size in SCRATCH for i in range(size)}
+    allowed = {0x607640} | {at + i for at, size in SCRATCH for i in range(size)}
     for k in range(8):
         r = CIV + STRIDE * k
         for at, size in talks.OWN + [(0x0A, 4), (0x1D, 1), (0x26, 1), (0x50, 16)]:
@@ -379,7 +398,7 @@ def main():
         "cases": dict(Counter(kind for kind, _ in outs)), "boxes": dict(sorted(boxes.items())),
         "local [ebp-0x30] of 0x529fbd": left_over, "attitude changed": sum("attitudes" in o for _, o in outs), "treaties changed": sum("treaties" in o for _, o in outs),
         "instruction_starts_reached_by_a_sample": {name: sum(a <= x < b for x in reached) for name, a, b in
-                                       (("window", WINDOW, WINDOW_END), ("drift", DRIFT, 0x52B2A4), ("assessment", 0x44729B, 0x448C78))},
+                                       (("window", WINDOW, WINDOW_END), ("drift", DRIFT, 0x52B2A4), ("assessment", 0x44729B, 0x448C78), ("leader", LEADER, LEADER_END))},
         "image_compared": "0x5cc000..0x68c000 before and after each context; a byte outside the named fields fails the run",
         "vectors_sha256": hashlib.sha256(body.encode()).hexdigest(), "scope": __doc__.strip(),
     }

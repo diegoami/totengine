@@ -99,3 +99,18 @@ The end-turn control and local defense ran to turn 111 from the same SCN and see
 | --- | --- | --- | --- |
 | End turn only | 6 | 40 | 13 |
 | Local defense | 16 | 108 | 137 |
+
+## Checked resume after PR #881
+
+The lab rebuilt the merge commit `9318010449b90419884210b9f347f3956ccf7998` in a detached worktree for this series. The experimental human-session initializer selected `SavedRound` and `SavedInitialThenEngineV1` for both private West Roman saves. Both resumed at Deity with West Rome in seat 1, revision zero, and no new opening event. The saved-view and resume guards both passed. The installed SCN still selects a fresh turn and the resume guard explains that the file begins a new game. [Merged fixes](https://github.com/diegoami/totengine/pull/881)
+
+| Private save | Turn and date | West Roman cities and units | Saved tiles, visible units and known cities | Own moves checked | Accepted order |
+| --- | --- | --- | --- | --- | --- |
+| WestRomanStart | 0, Dec 429 | 43 / 162 | 3,515 / 321 / 124 | 162, including 124 with reduced movement | Skip slot 57 |
+| WestRomanMay430 | 1, May 430 | 41 / 149 | 3,515 / 238 / 124 | 149 | Skip slot 60 |
+
+The initial tile and entity slot sets agreed exactly. Every own unit's remaining movement agreed with the native saved spent byte after conversion from ToTPP fifteenths to engine thirds. Each skip advanced the session revision and a fresh process reproduced the checkpoint byte for byte. Both SAVs and the pristine SCN decoded Maximum Turns 111 and a briefing endpoint of Mar 476. [Checked resume](https://github.com/diegoami/totengine/issues/874) · [Calendar](https://github.com/diegoami/totengine/issues/875)
+
+A seed-7 end-turn control from the checked December save accepted one order, then reached West Roman turn 1 with 42 cities, 150 units and 9,629 gold. The replay matched the checkpoint exactly. The interturn gave West Rome no ransom choice. The native control in this report encountered two demands and finished with 41 cities, 149 units and 79 gold. [Ransom decision](https://github.com/diegoami/totengine/issues/876)
+
+The same engine pin resumed the identical one-byte deadline diagnostic used in native ToT. The briefing correctly displayed Oct 430 and the replay reached turn 2 with 38 West Roman cities, 143 units and 110 gold. The session awaited human input without an engine ending. The native witness recorded a stalemate before returning to play. The SCN and both unedited SAVs carry 1, 42, 37, 31 and 26 in the scenario parameter words at offsets +90 through +98. The engine's decoder drops those objective settings. [Objective inputs](https://github.com/diegoami/totengine/issues/888) · [Result classification](https://github.com/diegoami/totengine/issues/856)

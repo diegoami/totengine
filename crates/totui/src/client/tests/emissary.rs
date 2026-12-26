@@ -430,6 +430,13 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
     assert_eq!(policy(&again), "policy original-units-1");
     assert_eq!(again.view().unwrap(), view);
 
+    // Its rules have a twelfth terrain; without a picture the browser's page would stop there.
+    let loaded = c.loaded.as_ref().unwrap();
+    assert!((0..3).all(|v| loaded
+        .atlas
+        .sprites
+        .contains_key(&format!("terrain-11-{v}"))));
+
     // Chosen anew for the next one.
     c.pick_scenario(path).unwrap();
     assert!(has_text(&c, "opponents: builtin-1"));

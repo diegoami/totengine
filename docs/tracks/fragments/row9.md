@@ -135,6 +135,10 @@ Playable, for every seat: **the Fall of Rome, Hannibal, Roman Civil Wars, Consta
 * Version 1.1 reads the "closed" column of the first eleven terrains only (`0x4142fa`). Hannibal closes its twelfth, the Appenines, and was written for a patched program. Here that terrain is closed, as it already was for the route search; the probe is given the same byte.
 * An order log of such a game does not say that the plans were taken over. The checkpoint does, by the policy's name, and it is what saves and replays use.
 
+### Found on the way
+
+The browser client stopped painting in Hannibal as soon as the twelfth terrain came in sight ("Artwork unavailable: terrain-11-0"), with any opponents. Both clients now load the five further terrain rows of the sheet. The mountains the scenario draws over that terrain (`@OVERLAYS`, Appenines) are still missing, so it looks like open ground.
+
 ### Changed expectations
 
 `unsupported_games_are_refused_with_a_reason`: the policy's refusal of a saved game has a new text, because it no longer means every scenario. Nothing else; no golden changed.

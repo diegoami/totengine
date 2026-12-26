@@ -49,6 +49,23 @@ impl Atlas {
                 )?;
             }
         }
+        // The sheet has five more rows, for terrains only some scenarios use (Hannibal's Appenines).
+        for id in 11..16 {
+            for v in 0..3 {
+                let rect = Rect {
+                    x: 1 + v * 65,
+                    y: 1 + id * 33,
+                    w: 64,
+                    h: 32,
+                };
+                let mask = Mask {
+                    keyed: true,
+                    ..Default::default()
+                };
+                // A sheet without them serves a game without such a terrain.
+                let _ = add(format!("terrain-{id}-{v}"), "terrain1", rect, mask);
+            }
+        }
         for (name, row) in [("forest", 4), ("hills", 8), ("mountains", 6)] {
             for v in 0..8 {
                 add(

@@ -194,6 +194,11 @@ On wide windows the messages join as their own column:
   the button. The unit walks at once and then at the start of your turns, leaves
   the unit rotation, never attacks on the way, and stops when it arrives, meets
   an enemy or finds no route.
+  When a unit has walked very far in one turn, or goes to and fro on a
+  railroad, the original's box asks *Continue moving unit?* **Yes** (Enter)
+  lets it walk on until the box comes again; **No** (or Esc) ends its Go To,
+  and it waits for your orders with the movement it has left. You can save
+  while the box is open; the loaded game asks again.
   The way is the original's own step finder: a route search over the real
   map (not only the land you have explored) for a destination within 23
   steps, otherwise a greedy walk towards it, which can end in a refusal
@@ -382,11 +387,15 @@ On wide windows the messages join as their own column:
 - When your units have all moved, the prompt offers **End turn**
   (**Ctrl+N**). Ending the turn is always explicit; your opponents then
   play in bounded steps and control returns to you.
-- **Z / X** zoom in/out, **Shift+Z** restores the standard zoom, **Ctrl+Z** is
-  the maximum zoom in, **Shift+X** a medium zoom out and **Ctrl+X** the maximum
-  zoom out (View menu). **Ctrl+G** shows or hides the map grid, the outline of
-  every tile. **t** (View > Show Hidden Terrain) opens a small box and hides
-  units and cities from the map until you close it. **Shift+C** (Kingdom > Find
+- **Z / X** zoom in/out through the original's sixteen steps, **Shift+Z**
+  restores the standard zoom, **Ctrl+Z** is the maximum zoom in (twice the
+  standard size), **Shift+X** a medium zoom out and **Ctrl+X** the maximum
+  zoom out, where a whole world fits on the screen (View menu). Far out the
+  map leaves out roads, rivers and names. **Ctrl+G** shows or hides the map
+  grid, the outline of every tile. **t** (View > Show Hidden Terrain) opens a
+  small box in the corner and, until you close it, shows the bare land you
+  know: no units, cities, roads, rivers, farms, mines or fortresses.
+  **Shift+C** (Kingdom > Find
   City) lists the cities you know by name; "Zoom To City" centres the map on
   the one you picked.
 - The world wraps east to west, as in the original: units, the viewing

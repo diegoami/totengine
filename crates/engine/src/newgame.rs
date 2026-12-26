@@ -105,13 +105,8 @@ impl NewGameConfig {
             difficulty: fields[8].parse().map_err(|_| bad())?,
             options,
         };
-        // One spelling per game: version 2 text is canonical.
-        if options_form
-            && config
-                .descriptor()
-                .split_whitespace()
-                .ne(fields.iter().copied())
-        {
+        // One spelling per game: version 2 text is canonical, byte for byte (#784).
+        if options_form && config.descriptor() != text {
             return Err(bad());
         }
         Ok(config)
@@ -328,4 +323,50 @@ pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, Stri
     world.refresh_power();
     world.refresh_landmass_flags(rules);
     Ok(world)
+}
+
+#[cfg(test)]
+mod descriptor_tests {
+    use super::NewGameConfig;
+
+    #[test]
+    fn version_two_has_one_spelling() {
+        let line = "2 2 80 50 47 7 7 3 2 barbarians=2 tribe=9";
+        assert_eq!(
+            NewGameConfig::from_descriptor(line).unwrap().descriptor(),
+            line
+        );
+        for other in [
+            line.replace("80 50", "80  50"),
+            line.replace("=2 tribe", "=2\ttribe"),
+            format!(" {line}"),
+            format!("{line} "),
+            format!("{line}\n"),
+            line.replace(' ', "\u{a0}"),
+        ] {
+            assert!(NewGameConfig::from_descriptor(&other).is_err(), "{other:?}");
+        }
+    }
+
+    #[test]
+    fn every_written_version_two_form_is_still_read() {
+        for line in [
+            "2 2 80 50 47 7 7 3 2 barbarians=2",
+            "2 2 80 50 47 7 7 3 2 tribes=1",
+            "2 2 80 50 47 7 7 3 2 barbarians=3 tribe=11 female=1 style=2 name=Ada%20Lovelace",
+            "2 2 80 50 65 7 7 3 2 form=-1 climate=1 temperature=-1 age=1",
+        ] {
+            let read = NewGameConfig::from_descriptor(line).unwrap();
+            assert_eq!(read.descriptor(), line);
+        }
+    }
+
+    #[test]
+    fn version_one_keeps_accepting_other_spacing() {
+        let plain = NewGameConfig::from_descriptor("1 2 80 50 47 7 7 3 2").unwrap();
+        assert_eq!(
+            NewGameConfig::from_descriptor(" 1 2  80 50 47 7 7 3\t2 "),
+            Ok(plain)
+        );
+    }
 }

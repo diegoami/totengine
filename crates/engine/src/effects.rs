@@ -4,9 +4,10 @@
 //! carries them out.
 //!
 //! Semantics come from the game's own `Macro.txt`:
-//! - CHANGEMONEY adds `amount` to the receiver's treasury; a result below
-//!   zero becomes zero. The treasury field is oracle-proven (save i32@10
-//!   of each civ-properties block; evidence §T1-7 treasury).
+//! - CHANGEMONEY adds `amount` to the receiver's treasury, within 0 and
+//!   30,000 ([`changed_money`], native-verified). The treasury field is
+//!   oracle-proven (save i32@10 of each civ-properties block; evidence
+//!   §T1-7 treasury).
 //! - CREATEUNIT creates `count` units at the first valid location and tries
 //!   the others in order. **What counts as valid is not oracle-checked**:
 //!   the engine requires a tile on the map, terrain matching the unit's
@@ -187,8 +188,12 @@ impl WorldState {
                 let Some(civ) = self.civ_by_name(receiver) else {
                     return Applied::Skipped(format!("unknown civ {receiver:?}"));
                 };
+                // `0x4d1afd`: only a living civ 1..=7 is paid or charged.
+                if civ == 0 || !self.civ_alive(civ) {
+                    return Applied::Skipped(format!("{receiver:?} is not a living civ"));
+                }
                 let t = &mut self.treasury[civ as usize];
-                *t = t.saturating_add(*amount).max(0);
+                *t = changed_money(*t, *amount);
                 Applied::Money { civ, treasury: *t }
             }
             // Handler 0x4d2102: each unit scans the locations (from a CRT
@@ -606,6 +611,18 @@ impl WorldState {
     }
 }
 
+/// ChangeMoney `0x4d1a81`: the amount is kept as a signed word, and a sum outside 0..=30,000 becomes
+/// 30,000, or 0 when the amount is negative. So a charge on a treasury that stays above 30,000 empties
+/// it, and a payment on a debt it does not cover gives 30,000, as in the original.
+fn changed_money(treasury: i32, amount: i32) -> i32 {
+    let amount = i32::from(amount as i16);
+    match treasury.wrapping_add(amount) {
+        sum @ 0..=30_000 => sum,
+        _ if amount < 0 => 0,
+        _ => 30_000,
+    }
+}
+
 /// `0x49c8d4`: advance `t` needs `of` somewhere in its prerequisite tree.
 fn depends_on(prereqs: &[[Option<usize>; 2]], t: usize, of: usize) -> bool {
     let mut stack = vec![t];
@@ -736,6 +753,74 @@ Bronze Working, 6, -1, nil, nil, 0, 4 ; Bro\n\
         w.diplomacy[2][1] = 4;
         w.apply_effect(&rules, &war);
         assert_eq!(w.diplomacy[1][2] & 0x2000, 0x2000);
+    }
+
+    /// `tools/event_money_check.py`: 3,000 native payments, from the event's text to the treasuries.
+    #[test]
+    fn native_event_money_vectors() {
+        let (mut base, rules) = world();
+        let names = [
+            "Reds",
+            "Blues",
+            "Greens",
+            "Old Golds",
+            "Whites",
+            "Blacks",
+            "Greys",
+        ];
+        let civ = base.civs[0].clone();
+        base.civs = (1..8u8)
+            .map(|id| crate::Civ {
+                id,
+                plural: names[usize::from(id) - 1].into(),
+                ..civ.clone()
+            })
+            .collect();
+        base.cities.clear();
+        let unit = base.units[0].clone();
+        let list = |t: &str| -> Vec<i32> { t.split(',').map(|v| v.parse().unwrap()).collect() };
+        let (mut cases, mut changed) = (0, 0);
+        for line in include_str!("../../../docs/evidence/event-money-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let (given, after) = line.split_once(" -> ").unwrap();
+            let f: Vec<&str> = given.split(' ').collect();
+            let mut w = base.clone();
+            let living: u8 = f[4].parse().unwrap();
+            w.units = (1..8u8)
+                .filter(|c| living >> c & 1 != 0)
+                .map(|c| {
+                    let mut u = unit.clone();
+                    (u.owner, u.id) = (c, u32::from(c));
+                    u
+                })
+                .collect();
+            w.treasury = std::array::from_fn(|c| list(f[5])[c]);
+            let gold = w.treasury;
+            let text = format!(
+                "@IF\nUNITKILLED\nunit=Warriors\nattacker=ANYBODY\ndefender=ANYBODY\n@THEN\n\
+                 CHANGEMONEY\namount={}\nreceiver={}\n@ENDIF\n",
+                f[0],
+                f[1].replace('_', " ")
+            );
+            let mut events = EventEngine::new(tot_kit::parse_events(&text).unwrap());
+            let ctx = Ctx {
+                attacker: Some(w.civ_name(f[2].parse().unwrap())),
+                defender: Some(w.civ_name(f[3].parse().unwrap())),
+                unit: Some("Warriors".into()),
+                ..Default::default()
+            };
+            assert_eq!(
+                w.fire_event(&rules, &mut events, "UNITKILLED", &ctx).len(),
+                1
+            );
+            assert_eq!(w.treasury.to_vec(), list(after), "{line}");
+            cases += 1;
+            changed += usize::from(w.treasury != gold);
+        }
+        assert_eq!(cases, 3000);
+        assert!(changed > 1000, "{changed}");
     }
 
     /// City0 at (2,0), the Settlers at (4,2), the Others' Warriors at

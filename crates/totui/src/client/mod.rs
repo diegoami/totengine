@@ -4722,7 +4722,7 @@ impl Client {
             draws.push(text(
                 100.,
                 531.,
-                "Quick Start and Start game: no barbarians or tribes. New game… asks, as the original does.",
+                "Quick Start and Start game: barbarians at Villages Only, no tribes. New game… asks, as the original does.",
                 style::TYPE_FINE,
                 style::TEXT,
             ));

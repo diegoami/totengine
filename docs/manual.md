@@ -92,8 +92,16 @@ press **Start**.
   settings do is our design, not the original's.
 - The boxes start on the original's own defaults, with barbarians ("Restless
   Tribes") and named tribes, and remember your last choices. **Quick Start** and
-  **Start game** ask nothing: no barbarians, and civilizations are called
-  `Civilization N`.
+  **Start game** ask nothing: barbarian activity is "Villages Only", and
+  civilizations are called `Civilization N`.
+- "Villages Only" means that no barbarians arrive by themselves at the end of a
+  round. A village (hut) that one of your units enters can still release
+  barbarian units, and they stay in the world.
+- **Random** draws within the original's limits. For land form it usually gives
+  "Varied", and one time in three the land form that goes with your land mass
+  (Small: Archipelago; Large: Continents). With a Normal land mass it always
+  gives "Varied".
+- **New game…** keeps the world settings you last chose in **Customize World…**.
 - Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
   custom tribes and ready-made maps.
 - **Quick Start — random map** starts immediately with the current setup

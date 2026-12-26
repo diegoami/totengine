@@ -227,6 +227,10 @@ when a later fix added breakages.
 | `native-ai.json` | `crates/engine/src/native_ai.rs` | `native_ai::` | 23 |
 | `native-ai-frame.json` | `crates/engine/src/native_ai/frame.rs` | `native_ai::` | 18 |
 | `goto-loop.json` | `crates/engine/src/goto.rs` | `goto::tests` | 16 |
+| `civil-war-capture.json` | `crates/engine/src/capital.rs` | `native_civil_war_capture` | 17 |
+| `civil-war-capture-loot.json` | `crates/engine/src/capture.rs` | `after_the_war` | 5 |
+| `civil-war-palace.json` | `crates/engine/src/civil_war.rs` | `after_the_war` | 4 |
+| `event-money.json` | `crates/engine/src/effects.rs` | `native_event_money` | 12 |
 | `capital-search.json` | `crates/engine/src/yields.rs` | `yields::` | 14 |
 | `capital-connection.json` | `crates/engine/src/connections.rs` | `capital` | 9 |
 | `worked-tiles.json` | `crates/engine/src/workers.rs` | `workers::` | 6 |

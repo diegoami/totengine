@@ -1,18 +1,18 @@
 [
  [
   "occupation-without-events",
-  "Ok(self.capture_city(rules, events, entry, 0))",
-  "Ok(self.capture_city(rules, events.and(None), entry, 0))"
+  "let result = self.capture_city(rules, events, entry, 0);\n        self.refresh_native_unit_notes(rules, unit, entry.owner);",
+  "let result = self.capture_city(rules, events.and(None), entry, 0);\n        self.refresh_native_unit_notes(rules, unit, entry.owner);"
  ],
  [
   "drop-without-events",
-  "        self.capture_city(rules, events, entry, 0)\n",
-  "        self.capture_city(rules, events.and(None), entry, 0)\n"
+  "let result = self.capture_city(rules, events, entry, 0);\n        // `0x4a9a08`",
+  "let result = self.capture_city(rules, events.and(None), entry, 0);\n        // `0x4a9a08`"
  ],
  [
   "loot-worked-out-early",
-  "let raw = first.loot.unwrap_or(raw);",
-  "let _ = first.loot;"
+  "        let first = self.capital_phase_with_events(rules, events, city, owner, mode, &ctx);",
+  "        let early = loot(size, self.treasury[old_owner as usize], self.ai_state.population[old_owner as usize]);\n        let mut first = self.capital_phase_with_events(rules, events, city, owner, mode, &ctx);\n        first.loot = early;"
  ],
  [
   "gone-goes-on",

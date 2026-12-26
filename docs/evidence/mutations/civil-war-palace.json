@@ -1,0 +1,22 @@
+[
+ [
+  "one-palace-a-civ",
+  "                    self.cities[k].buildings[0] |= 1 << 1;",
+  "                    let owner = self.cities[k].owner;\n                    for c in self.cities.iter_mut().filter(|c| c.owner == owner) {\n                        c.buildings[0] &= !(1 << 1);\n                    }\n                    self.cities[k].buildings[0] |= 1 << 1;"
+ ],
+ [
+  "no-palace",
+  "                    self.cities[k].buildings[0] |= 1 << 1;",
+  "                    let _ = &mut self.cities[k];"
+ ],
+ [
+  "another-improvement",
+  "                    self.cities[k].buildings[0] |= 1 << 1;",
+  "                    self.cities[k].buildings[0] |= 1 << 2;"
+ ],
+ [
+  "others-lose-everything",
+  "                    self.cities[k].buildings[0] |= 1 << 1;",
+  "                    self.cities[k].buildings[0] ^= 1 << 1;\n                    self.cities[0].buildings[0] = 0;"
+ ]
+]

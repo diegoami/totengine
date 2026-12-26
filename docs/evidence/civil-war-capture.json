@@ -1,0 +1,34 @@
+{
+ "probe": "tools/civil_war_capture_check.py",
+ "source": "civ2.bak, Test of Time 1.1, unpatched",
+ "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "evidence": "native probe",
+ "routine": "0x53c765 up to 0x53d8c5, with the civil war 0x53b99f run inside it",
+ "contexts": 2600,
+ "seed": 1212,
+ "tally": {
+  "war not asked": 443,
+  "a war": 1121,
+  "war: split by landmass": 229,
+  "war: loot differs from the undivided civ's": 900,
+  "war: the captured city keeps its Palace bit": 1121,
+  "war: a further Palace bought": 291,
+  "war: bought in a city that had it": 83,
+  "war: the loot is cut to the gold the Palace leaves": 3,
+  "no free civ": 1036,
+  "no free civ: central city marked": 1036,
+  "no free civ: a Palace bought": 0
+ },
+ "declaration": "What a capture does after a civil war (backlog row 12): the capture routine 0x53c765(city, captor, mode) of the unpatched civ2.bak under Unicorn, from its first instruction to 0x53d8c5, just after the loot is paid, with the civil war 0x53b99f run inside it. It settles, on whole captures, when the loot 0x53adc6 is worked out (after the war, from what it leaves), what happens when no civ is free (the victim's central city 0x53b6ba starts a Palace), and what the search for a new Palace does after a real war. Run unchanged: the war with its gate 0x4d38ef (no events), the civ creation 0x488499 as the war calls it, the city transfer 0x53b87a, the central city, the Palace bits 0x43002e/0x4300af, the landmass 0x5701d1, the unit at a tile 0x5691ed and its stack count 0x56b64b, the city at a tile 0x42fe9b, the distances, the loot, its clamp 0x566a30 and the treaty helpers. Replaced: MAKEAGGRESSION 0x53ac50 and the computer's rebuild 0x434d81 (recorded), texts, boxes and redraws, the knowledge mark 0x42fa90, the tile claim 0x57145c and the tile sweep (silent), the AI note 0x4796d0, the technology filter 0x4a2098 (0), rand() (a fixed sequence), the player flags 0x487ccf/0x487cfd (0), the wonder tests 0x444a61 (0) and 0x444a28 (-1). The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/civil_war_capture_check.py --report docs/evidence/civil-war-capture.json \\ --vectors docs/evidence/civil-war-capture-vectors.txt",
+ "not_tested": [
+  "a human victim",
+  "network games",
+  "a barbarian captor",
+  "wonders",
+  "two units on a tile",
+  "a civ creation that fails",
+  "the capture after the loot is paid",
+  "a running game"
+ ],
+ "vectors_sha256": "1d297831362edb1c5271c04bbd501de478383fb747be702eea0a3e127a39a730"
+}

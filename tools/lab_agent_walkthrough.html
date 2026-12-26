@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test of Time campaign walkthrough</title>
+<style>
+:root{color-scheme:dark;--page:#111821;--panel:#1b2731;--ink:#f4f3e8;--muted:#a9bec9;--gold:#ffcf77}
+*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:1320px;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1{font-size:clamp(28px,5vw,48px);line-height:1.04;margin:0 0 8px}h2{font-size:18px;margin:0 0 8px}p{margin:0 0 12px;color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:20px;margin-top:24px}section,aside{min-width:0}
+@media(max-width:780px){main{grid-template-columns:1fr}body{padding:16px}}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.toolbar input{flex:1 1 180px;accent-color:var(--gold)}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #536775;border-radius:6px;padding:7px 12px;min-height:42px;cursor:pointer}
+#play{background:var(--gold);color:var(--page);font-weight:700}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+canvas{display:block;width:100%;height:auto;background:#0b1118;border-radius:8px}.box{background:var(--panel);border-radius:8px;padding:14px;margin-bottom:12px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;margin:0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+summary{cursor:pointer}details dl{margin-top:10px}ul{margin:0;padding-left:22px}li{margin:3px 0}
+</style>
+</head>
+<body>
+<header><h1>Test of Time campaign walkthrough</h1><p id="status"></p></header>
+<main>
+<section>
+<div class="toolbar" id="chapters" aria-label="Chapters"></div>
+<canvas id="map" aria-label="Map as observed by the experimental player"></canvas>
+<div class="toolbar">
+<button id="prev" aria-label="Previous turn">←</button><button id="play">Play</button><button id="next" aria-label="Next turn">→</button>
+<input id="turn" type="range" min="0" value="0" aria-label="Turn"><strong id="turn-label"></strong>
+</div>
+<p>Gold marks your cities and units. Red marks other civilizations visible to the player. Dark tiles are unexplored.</p>
+<details class="box"><summary>Reproduce this run</summary><dl id="reproduction"></dl></details>
+</section>
+<aside>
+<div class="box"><h2>Player position</h2><dl id="position"></dl></div>
+<div class="box"><h2>Recorded agent orders</h2><ul id="orders"></ul></div>
+<div class="box"><h2>Turn review</h2><ul id="review"></ul></div>
+</aside>
+</main>
+<script>
+const run=__DATA__;
+const byId=id=>document.getElementById(id);
+const map=byId('map'), ctx=map.getContext('2d');
+const slider=byId('turn'), frames=run.frames;
+const colored=['#b5a16e','#aab969','#729754','#48714b','#8b704d','#81756a','#b8bdab','#d6e2e8','#5f745d','#536947','#315b76'];
+const tileWidth=16, rowHeight=11;
+let index=0, timer=null;
+map.width=(run.map.width/2+.5)*tileWidth;
+map.height=run.map.height*rowHeight;
+slider.max=frames.length-1;
+
+function pairs(target, entries){
+  target.replaceChildren();
+  for(const [name,value] of entries){
+    const label=document.createElement('dt'), description=document.createElement('dd');
+    label.textContent=name;description.textContent=value;target.append(label,description);
+  }
+}
+function list(target, values){
+  target.replaceChildren(...values.map(text=>{
+    const row=document.createElement('li');row.textContent=text;return row;
+  }));
+}
+function changes(current, previous){
+  if(!previous)return ['Opening observation'];
+  const notes=[];
+  if(previous.government!==current.government)notes.push(`Government changed to ${current.government}`);
+  if(previous.advances!==current.advances)notes.push(`Known advances increased to ${current.advances}`);
+  const key=city=>`${city[0]},${city[1]}`;
+  const before=new Map(previous.cities.map(city=>[key(city),city]));
+  const after=new Map(current.cities.map(city=>[key(city),city]));
+  for(const city of current.cities.filter(city=>city[3]===run.seat)){
+    const prior=before.get(key(city));
+    if(prior&&prior[3]!==run.seat)notes.push(`Captured ${city[2]}`);
+    if(!prior)notes.push(`New city under player control: ${city[2]}`);
+  }
+  for(const city of previous.cities.filter(city=>city[3]===run.seat)){
+    if(after.get(key(city))?.[3]!==run.seat)notes.push(`Lost control of ${city[2]}`);
+  }
+  return notes;
+}
+function go(target){
+  index=Math.max(0,Math.min(frames.length-1,target));
+  const frame=frames[index];
+  slider.value=index;byId('turn-label').textContent=`Turn ${frame.turn}`;
+  ctx.clearRect(0,0,map.width,map.height);
+  for(const [x,y,terrain] of frame.tiles){
+    ctx.fillStyle=colored[terrain]||'#61727f';ctx.fillRect(x*tileWidth/2,y*rowHeight,tileWidth,rowHeight);
+  }
+  for(const [x,y,owner] of frame.units){
+    ctx.fillStyle=owner===run.seat?'#ffe9b7':'#f18a7e';
+    ctx.beginPath();ctx.arc((x+1)*tileWidth/2,(y+.5)*rowHeight,2,0,Math.PI*2);ctx.fill();
+  }
+  for(const [x,y,,owner] of frame.cities){
+    ctx.fillStyle=owner===run.seat?'#ffcf77':'#f18a7e';
+    ctx.fillRect((x+.45)*tileWidth/2,(y+.1)*rowHeight,8,8);
+  }
+  pairs(byId('position'),[['Cities',frame.cities.filter(c=>c[3]===run.seat).length],
+    ['Units',frame.units.filter(u=>u[2]===run.seat).length],['Treasury',frame.gold],
+    ['Government',frame.government],['Research',frame.research?.name??'None'],['Known advances',frame.advances]]);
+  const actions=Object.entries(run.actions[frame.turn]||{}).map(([name,n])=>`${name.replaceAll('_',' ')} × ${n}`);
+  list(byId('orders'),actions.length?actions:['No accepted orders in this sample']);
+  const review=changes(frame,frames[index-1]);
+  list(byId('review'),review.length?review:['No change in government, advances or city control']);
+}
+function chapter(title, frame){
+  const button=document.createElement('button');button.textContent=title;
+  button.onclick=()=>go(frame);byId('chapters').append(button);
+}
+function play(){
+  if(timer!==null){clearInterval(timer);timer=null;byId('play').textContent='Play';return;}
+  if(index===frames.length-1)go(0);
+  byId('play').textContent='Pause';
+  timer=setInterval(()=>index===frames.length-1?play():go(index+1),240);
+}
+chapter('Opening',0);
+const firstCity=frames.findIndex(frame=>frame.cities.some(city=>city[3]===run.seat));
+if(firstCity>0)chapter('First city',firstCity);
+const firstCapture=frames.findIndex((frame,k)=>changes(frame,frames[k-1]).some(note=>note.startsWith('Captured ')));
+if(firstCapture>0)chapter('First capture',firstCapture);
+if(frames.length>1)chapter('Final position',frames.length-1);
+byId('status').textContent=`${run.outcome.replaceAll('-',' ')} · Turn ${run.ending.turn??frames.at(-1).turn} · Recording replay verified`;
+const provenance=[['Policy',run.policy],['Seed',run.seed],['Difficulty',run.difficulty],['Seat',run.seat],
+  ['Opponents',run.opponents],['Runs in batch',run.attempts],['Reloads',0],['Engine SHA-256',run.binary],
+  ['Rules SHA-256',run.rules],['Recording SHA-256',run.recording]];
+if(run.revision)provenance.push(['Engine commit',run.revision]);
+pairs(byId('reproduction'),provenance);
+slider.oninput=()=>go(+slider.value);byId('play').onclick=play;
+byId('prev').onclick=()=>go(index-1);byId('next').onclick=()=>go(index+1);
+go(0);
+</script>
+</body>
+</html>

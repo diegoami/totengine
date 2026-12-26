@@ -33,6 +33,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- New scenario games: units keep off terrain the scenario's rules close, as in the original. Aircraft, exempt types and paradrops excepted.
 - A Diplomat or Spy can bribe a unit that stands alone outside a city: step onto it, see the price, pay or not. A Spy may sabotage it instead in games where damage lasts (#883). Scenario events for a bribed unit now run.
 - **A Go To goes round the units that stand in the way now** (#803), as in the original. It searched with the places units had at the start of the game. Saved games open as they were and play the new way from their next Go To on.
 - Ships find their way over the sea in Go To and along the coast; any ground unit, Settlers too, may walk into an empty enemy city; land units that lost their ship can be attacked; founding a city removes a fortress. All four as in the original (#803).
@@ -87,6 +88,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- The original's AI (experimental) also goes on from the saves of the Fall of Rome and from Hannibal1.sav, for the seat that made them.
 - **Watch a scenario, or a new world, play itself** in both clients: a computer player in every seat, with pause, single step, four speeds, the whole map or one civilization's, and a camera that follows (row 28).
 - **A scenario's result** is shown when its last turn is reached, with the objectives, the verdict and the counting rule, and a warning comes five turns before (#856).
 - Both clients: the original's AI (experimental) can also be chosen in the preflight of the Fall of Rome, Hannibal, Roman Civil Wars and Constantine; the civilizations begin with the plans in the scenario's file (#117).

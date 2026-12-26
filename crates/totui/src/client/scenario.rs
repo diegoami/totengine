@@ -38,11 +38,6 @@ pub(super) struct ScenarioChoice {
 }
 
 impl ScenarioChoice {
-    /// Whether the original's AI can play against the seat chosen now.
-    pub(super) fn offers_original(&self) -> bool {
-        self.original.get(self.civ) == Some(&true)
-    }
-
     /// Who plays every civ when the scenario is watched: the person's choice, else the original's
     /// AI where it can. A person who plays gets it only by choosing it.
     pub(super) fn bot(&self) -> AiPolicy {
@@ -51,6 +46,11 @@ impl ScenarioChoice {
         } else {
             self.policy
         }
+    }
+
+    /// Whether the original's AI can play against the seat chosen now.
+    pub(super) fn offers_original(&self) -> bool {
+        self.original.get(self.civ) == Some(&true)
     }
 }
 

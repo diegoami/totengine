@@ -301,7 +301,8 @@ impl HumanSession {
         if session.game.may_run_opening_events() {
             session.game.run_opening_events(viewer)?;
         }
-        if crate::terrain_work::closed_terrains(&session.game.rules) != 0 {
+        // As a new game of a person's asks for it.
+        if session.may_close_terrain() {
             session.game.close_terrain(viewer);
         }
         if let Some(lists) = session.may_name_cities() {
@@ -377,20 +378,22 @@ impl HumanSession {
         objective_score(world, seat.unwrap_or(self.human), rule)
     }
 
-    /// Each civ still in the game: its cities, and its objectives by `rule` in a scenario that
-    /// decides by them.
+    /// Each civ still in the game, the barbarians last: its cities, and its objectives by `rule` in
+    /// a scenario that decides by them.
     pub fn watched_table(&self, rule: ObjectiveCountRule) -> Vec<(u8, usize, Option<i32>)> {
         let world = &self.game.world;
         let mut cities = [0; 16];
         for c in world.cities.iter().filter(|c| c.city_id != 0) {
             cities[usize::from(c.owner & 15)] += 1;
         }
+        let wild = cities[0] > 0 || world.units.iter().any(|u| u.id != 0 && u.owner == 0);
         let civs = world.living_civs().into_iter().filter(|&c| c != 0);
-        civs.map(|c| {
-            let own = objective_score(world, c, rule).map(|o| o.own);
-            (c, cities[usize::from(c)], own)
-        })
-        .collect()
+        civs.chain(wild.then_some(0))
+            .map(|c| {
+                let own = objective_score(world, c, rule).map(|o| o.own);
+                (c, cities[usize::from(c)], own)
+            })
+            .collect()
     }
 
     /// Whose move it is, 0 the barbarians' and `None` the end of the round.

@@ -409,16 +409,9 @@ impl WorldState {
             recapture,
             known_to,
         } = entry;
-        // The loot is worked out (`0x53cc52`) before the capital moves and the dispatcher takes it
-        // from what the old owner holds afterwards.
-        let raw = loot(
-            size,
-            self.treasury[old_owner as usize],
-            self.ai_state.population[old_owner as usize],
-        );
         // The capture routine's first part (`0x53c765` up to `0x53d2ee`, [`crate::capital`]):
-        // MAKEAGGRESSION of the conqueror against the old owner (its treaty-break consequences
-        // `0x44af04` are not modelled), the treaty bits and the old owner's new Palace.
+        // MAKEAGGRESSION of the conqueror against the old owner, the treaty bits, the civil war, the
+        // loot (`0x53cc52`) and the old owner's new Palace.
         let ctx = self.capture_context(old_owner);
         let first = self.capital_phase_with_events(rules, events, city, owner, mode, &ctx);
         if first.gone {
@@ -433,8 +426,10 @@ impl WorldState {
                 plunder: 0,
             };
         }
-        let raw = first.loot.unwrap_or(raw);
-        let plunder = raw.clamp(0, self.treasury[old_owner as usize].max(0));
+        // `0x53d878`: the loot is taken from what the old owner holds after paying for a Palace.
+        let plunder = first
+            .loot
+            .clamp(0, self.treasury[old_owner as usize].max(0));
         self.treasury[old_owner as usize] = self.treasury[old_owner as usize].wrapping_sub(plunder);
         self.treasury[owner as usize] = self.treasury[owner as usize].wrapping_add(plunder);
         let c = &mut self.cities[city];
@@ -576,7 +571,7 @@ pub(crate) mod no_schism_tests {
     const TAKEN: &str =
         "@IF\nCITYTAKEN\ncity=ANYBODY\n@THEN\nTEXT\nA city fell.\nENDTEXT\n@ENDIF\n";
 
-    fn rules() -> Rules {
+    pub(super) fn rules() -> Rules {
         tot_kit::parse_rules(concat!(
             include_str!("../tests/fixtures/campaign-rules.txt"),
             "\n",
@@ -584,7 +579,7 @@ pub(crate) mod no_schism_tests {
         ))
     }
 
-    fn events(text: &str) -> EventEngine {
+    pub(super) fn events(text: &str) -> EventEngine {
         EventEngine::new(tot_kit::parse_events(text).unwrap())
     }
 
@@ -627,19 +622,23 @@ pub(crate) mod no_schism_tests {
         w.ai_state.power_reference = 1;
     }
 
-    fn world(slot: usize, human: bool) -> WorldState {
+    pub(super) fn world(slot: usize, human: bool) -> WorldState {
         let mut w = crate::newgame::generate(Default::default(), &rules()).unwrap();
         let template = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
         place(&mut w, &template, slot, human);
         w
     }
 
-    fn occupy(w: &mut WorldState, events: Option<&mut EventEngine>, city: usize) -> OrderResult {
+    pub(super) fn occupy(
+        w: &mut WorldState,
+        events: Option<&mut EventEngine>,
+        city: usize,
+    ) -> OrderResult {
         w.apply_order(&rules(), events, 1, Order::OccupyCity { unit: 0, city })
     }
 
     /// The civs that hold a city.
-    fn holders(w: &WorldState) -> u8 {
+    pub(super) fn holders(w: &WorldState) -> u8 {
         w.cities
             .iter()
             .filter(|c| c.city_id != 0)
@@ -838,5 +837,220 @@ pub(crate) mod no_schism_tests {
         w.treasury[1] = 1_000_000;
         w.units[0].type_id = crate::diplomat::SPY_TYPE;
         assert_eq!(w.incite_quote(0, 0), Err(crate::incite::Refusal::TooClose));
+    }
+}
+
+/// What a capture does after a civil war (backlog row 12): the loot, the search for a new Palace,
+/// and the Palace the central city starts when no civ is free.
+#[cfg(test)]
+mod after_the_war_tests {
+    use super::no_schism_tests::{holders, occupy, rules, world};
+    use super::{loot, OccupationEntry};
+    use crate::founding::PALACE;
+    use crate::player::OrderResult;
+    use crate::WorldState;
+
+    fn ints(text: &str) -> Vec<i32> {
+        text.split(',')
+            .filter(|v| *v != "-")
+            .map(|v| v.parse().unwrap())
+            .collect()
+    }
+
+    fn groups(text: &str) -> Vec<Vec<i32>> {
+        text.split('+').filter(|g| *g != "-").map(ints).collect()
+    }
+
+    /// The generated world cut to the probe's 40 by 30 map: grassland, no unit and no city.
+    fn ground() -> WorldState {
+        let mut w = world(0, false);
+        let m = &mut w.map;
+        (m.stored_w, m.stored_h) = (20, 30);
+        for bytes in [
+            &mut m.terrain,
+            &mut m.landmass,
+            &mut m.site_bits,
+            &mut m.fertility,
+            &mut m.improvements,
+            &mut m.visible,
+            &mut m.owner,
+        ] {
+            *bytes = vec![0; 600];
+        }
+        for known in &mut m.known_improvements {
+            *known = vec![0; 600];
+        }
+        for bits in [&mut m.special, &mut m.river, &mut m.road, &mut m.rail] {
+            *bits = vec![false; 600];
+        }
+        m.terrain.fill(2);
+        m.landmass.fill(1);
+        m.owner.fill(15);
+        (w.game_flags, w.diplomacy) = (0, [[0; 8]; 8]);
+        w
+    }
+
+    /// `tools/civil_war_capture_check.py`: 2,600 native captures, the civil war run inside the
+    /// routine. First its part up to `0x53d2ee` alone, then the whole capture for the loot's payment.
+    #[test]
+    fn native_civil_war_capture_vectors() {
+        let (rules, base) = (rules(), ground());
+        let (city, unit) = (base.cities[0].clone(), base.units[0].clone());
+        let (mut wars, mut bought, mut marked, mut quiet) = (0, 0, 0, 0);
+        for line in include_str!("../../../docs/evidence/civil-war-capture-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let (given, native) = line.split_once('\t').unwrap();
+            let f: Vec<&str> = given.split(' ').collect();
+            let o: Vec<&str> = native.split(' ').collect();
+            let (captor, victim): (u8, u8) = (f[0].parse().unwrap(), f[1].parse().unwrap());
+            let target: usize = f[9].parse().unwrap();
+            let mut w = base.clone();
+            w.human_mask = f[2].parse::<u8>().unwrap() << captor;
+            w.difficulty = f[3].parse().unwrap();
+            w.ai_state.power_reference = f[4].parse().unwrap();
+            w.cities = groups(f[8])
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let mut c = city.clone();
+                    (c.x, c.y, c.map_id, c.city_id) = (v[0] as u16, v[1] as u16, 0, i as u32 + 1);
+                    (c.owner, c.original_owner) = (v[2] as u16, v[2] as u8);
+                    (c.size, c.building) = (v[3] as u16, 0);
+                    c.buildings = [(v[4] as u8) << PALACE, 0, 0, 0, 0];
+                    c
+                })
+                .collect();
+            for v in groups(f[8]) {
+                let at = w.map.stored_index(v[0] as u16, v[1] as u16).unwrap();
+                (w.map.improvements[at], w.map.owner[at]) = (2, v[2] as u8);
+                w.map.landmass[at] = v[5] as u8;
+            }
+            w.units = groups(f[10])
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let mut u = unit.clone();
+                    (u.x, u.y, u.id, u.type_id) = (v[0] as u16, v[1] as u16, i as u32 + 1, 2);
+                    (u.owner, u.home, u.stack_pos) = (v[2] as u8, v[3] as u8, 0);
+                    u
+                })
+                .collect();
+            w.city_counts = std::array::from_fn(|c| {
+                w.cities
+                    .iter()
+                    .filter(|k| usize::from(k.owner) == c)
+                    .count() as i16
+            });
+            w.ai_state.alive_mask = (1..8)
+                .filter(|&c| w.civ_alive(c))
+                .fold(0, |m, c| m | 1 << c);
+            w.ai_state.power_ranks = std::array::from_fn(|c| ints(f[5])[c] as u8);
+            w.ai_state.population = std::array::from_fn(|c| ints(f[6])[c] as i16);
+            w.treasury = std::array::from_fn(|c| ints(f[7])[c]);
+            let mut part = w.clone();
+            let ctx = part.capture_context(victim);
+            let out = part.capital_phase(&rules, target, captor, 0, &ctx);
+            let steps: Vec<&str> = o[0].split(',').collect();
+            let asked = steps.contains(&format!("war:{victim}").as_str());
+            assert_eq!(
+                out.steps.contains(&format!("civil_war:{victim}")),
+                asked,
+                "{line}"
+            );
+            let native_new = steps.iter().any(|s| s.starts_with("new:"));
+            let born = part.ai_state.alive_mask & !w.ai_state.alive_mask;
+            assert_eq!(born != 0, native_new, "{line}");
+            assert_eq!(out.loot, o[1].parse::<i32>().unwrap(), "{line}");
+            assert_eq!(part.treasury.to_vec(), ints(o[2]), "{line}");
+            let palaces: Vec<i32> = part
+                .cities
+                .iter()
+                .map(|c| i32::from(c.has_building(PALACE)))
+                .collect();
+            assert_eq!(palaces, ints(o[3]), "{line}");
+            let marks: Vec<i32> = (0..part.cities.len() as i32)
+                .filter(|&i| part.cities[i as usize].building == -1)
+                .collect();
+            assert_eq!(marks, ints(o[4]), "{line}");
+            let owners: Vec<i32> = part.cities.iter().map(|c| i32::from(c.owner)).collect();
+            assert_eq!(owners, ints(o[5]), "{line}");
+            let people = part.ai_state.population.map(i32::from).to_vec();
+            assert_eq!(people, ints(o[6]), "{line}");
+            let search: Vec<&str> = out
+                .steps
+                .iter()
+                .filter_map(|s| s.strip_suffix(":99"))
+                .collect();
+            let native_search: Vec<&str> = steps
+                .iter()
+                .filter(|s| s.starts_with("palace:"))
+                .copied()
+                .collect();
+            assert_eq!(search, native_search, "{line}");
+            let entry = OccupationEntry {
+                city: target,
+                owner: captor,
+                old_owner: victim,
+                size: w.cities[target].size,
+                recapture: false,
+                known_to: 0,
+            };
+            let taken = w.capture_city(&rules, None, entry, 0);
+            assert_eq!(w.treasury.to_vec(), ints(o[7]), "{line}");
+            assert_eq!(
+                taken.plunder,
+                part.treasury[usize::from(victim)] - ints(o[7])[usize::from(victim)],
+                "{line}"
+            );
+            wars += usize::from(native_new);
+            bought += usize::from(native_new && !search.is_empty());
+            marked += usize::from(asked && !native_new && marks.len() == 1);
+            quiet += usize::from(!asked);
+        }
+        assert_eq!((wars, bought, marked, quiet), (1121, 291, 1036, 443));
+    }
+
+    /// By an ordinary step: the captor's loot is a share of the half the war leaves.
+    #[test]
+    fn the_loot_of_a_split_civ_is_worked_out_after_the_war() {
+        for human in [true, false] {
+            let mut w = world(0, human);
+            w.difficulty = 0;
+            let before = w.clone();
+            let mut split = w.clone();
+            assert!(split.run_civil_war(2));
+            assert_eq!(split.treasury[2], 2500);
+            let expected = loot(9, 2500, split.ai_state.population[2]);
+            assert_ne!(expected, loot(9, 5000, before.ai_state.population[2]));
+            assert!(matches!(
+                occupy(&mut w, None, 0),
+                OrderResult::Occupied { razed: false, .. }
+            ));
+            assert_eq!(holders(&w).count_ones(), 3, "a civil war");
+            assert_eq!(w.treasury[1..3], [100 + expected, 2500 - expected]);
+        }
+    }
+
+    /// By an ordinary step: with every civ alive the capital's loss splits nobody, no Palace is
+    /// bought, and the central city of those left starts one instead of its Warriors.
+    #[test]
+    fn without_a_free_civ_the_central_city_starts_a_palace() {
+        for human in [true, false] {
+            let mut w = world(0, human);
+            for civ in 3..8u8 {
+                let mut u = w.units[0].clone();
+                (u.id, u.owner, u.x, u.y) = (u32::from(civ), civ, 2 * u16::from(civ), 10);
+                w.units.push(u);
+            }
+            let whole = loot(9, 5000, w.ai_state.population[2]);
+            occupy(&mut w, None, 0);
+            assert_eq!(holders(&w), 0b110, "no civil war");
+            let building: Vec<usize> = (0..6).filter(|&i| w.cities[i].building == -1).collect();
+            assert_eq!(building, [w.central_city(2).unwrap()]);
+            assert!(w.cities.iter().all(|c| !c.has_building(PALACE)));
+            assert_eq!(w.treasury[1..3], [100 + whole, 5000 - whole]);
+        }
     }
 }

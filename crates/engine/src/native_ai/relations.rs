@@ -18,55 +18,54 @@
 //!   (`0x5289a4`) passes over every unit on the map and never gives one.
 //!
 //! **The border to a person's talks.** The original decides in the same routines *that* a person is addressed;
-//! those places are kept as [`Person`] and nothing is opened: the window of a meeting (`0x450421`), a computer civ's
-//! turn to speak (`0x529fbd`) and to demand (`0x52b2a4`), an ally's call for help (`0x44b355`). The marks of a
-//! meeting with a person are set as after the window.
+//! those places are kept as [`Person`]: the window of a meeting (`0x450421`) and a computer civ's turn to speak
+//! (`0x529fbd`) go on in [`super::parley`]; its demands (`0x52b2a4`) and an ally's call for help (`0x44b355`) are not
+//! ported and never made.
 //!
-//! **Engine policy:** the draws come from the AI block's own stream. The byte `0x5f68c7` (a person's talks count
-//! it), the word `0x65a360` (whom a person met) and scenario events that forbid a talk (`0x4d3450`) are not kept.
+//! **Engine policy:** the draws come from the AI block's own stream. The word `0x65a360` (whom a person met) and scenario events that forbid a talk (`0x4d3450`) are not kept.
 
 use crate::ai_research::{value, ValueContext, ValueRules};
 use crate::rng::GameRng;
 use crate::WorldState;
 use tot_kit::Rules;
 
-const CONTACT: u32 = 1;
-const CEASE_FIRE: u32 = 2;
-const PEACE: u32 = 4;
-const ALLIANCE: u32 = 8;
+pub(super) const CONTACT: u32 = 1;
+pub(super) const CEASE_FIRE: u32 = 2;
+pub(super) const PEACE: u32 = 4;
+pub(super) const ALLIANCE: u32 = 8;
 /// The other broke a treaty with it, or did it another wrong.
-const WRONGED: u32 = 0x10;
+pub(super) const WRONGED: u32 = 0x10;
 /// The treaty is about to end.
-const ENDING: u32 = 0x20;
-const ENDED: u32 = 0x40;
-const EMBASSY: u32 = 0x80;
+pub(super) const ENDING: u32 = 0x20;
+pub(super) const ENDED: u32 = 0x40;
+pub(super) const EMBASSY: u32 = 0x80;
 /// They met since the marks were last looked at.
-const MET: u32 = 0x400;
+pub(super) const MET: u32 = 0x400;
 /// It wants revenge; `REVENGE_NEW` keeps it once from being forgotten.
-const REVENGE: u32 = 0x800;
-const REVENGE_NEW: u32 = 0x80000;
-const WAR: u32 = 0x2000;
-const FIRST_CONTACT: u32 = 0x4000;
+pub(super) const REVENGE: u32 = 0x800;
+pub(super) const REVENGE_NEW: u32 = 0x80000;
+pub(super) const WAR: u32 = 0x2000;
+pub(super) const FIRST_CONTACT: u32 = 0x4000;
 /// A person is to be talked to.
-const AGENDA: u32 = 0x10000;
+pub(super) const AGENDA: u32 = 0x10000;
 /// An ally was given an advance.
-const GAVE_ADVANCE: u32 = 0x40000;
+pub(super) const GAVE_ADVANCE: u32 = 0x40000;
 /// Marks of the last turn's talks.
-const LAST_TURN: u32 = 0x00a0_4000;
+pub(super) const LAST_TURN: u32 = 0x00a0_4000;
 
-const GREAT_WALL: usize = 6;
-const MARCO_POLO: usize = 9;
-const UNITED_NATIONS: usize = 24;
+pub(super) const GREAT_WALL: usize = 6;
+pub(super) const MARCO_POLO: usize = 9;
+pub(super) const UNITED_NATIONS: usize = 24;
 /// The nuclear missile, by type.
-const MISSILE: usize = 45;
-const REPUBLIC: u8 = 5;
+pub(super) const MISSILE: usize = 45;
+pub(super) const REPUBLIC: u8 = 5;
 
 /// `0x607640`: total war against a person who leads; a scenario.
-const TOTAL_WAR: u16 = 1;
-const SCENARIO: u16 = 0x80;
+pub(super) const TOTAL_WAR: u16 = 1;
+pub(super) const SCENARIO: u16 = 0x80;
 /// `0x5f5e50`: no exchange of advances; the scenario with civs that wait.
-const NO_EXCHANGE: u16 = 0x20;
-const STAGED: u16 = 0x8000;
+pub(super) const NO_EXCHANGE: u16 = 0x20;
+pub(super) const STAGED: u16 = 0x8000;
 
 /// Who looks on, for the turns that depend on it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -93,6 +92,9 @@ pub(crate) struct Talks<'a> {
     pub watcher: Watcher,
     pub rand: &'a mut dyn FnMut() -> i32,
     pub persons: Vec<Person>,
+    /// In a game, a window of a person's waits for the end of the order ([`super::parley::Meeting`]) and an
+    /// address moves the civ's attitude; a replay of the probes only names them.
+    pub live: bool,
 }
 
 /// What the talks came to, for reports ([`super::Tally`]).
@@ -362,6 +364,11 @@ impl WorldState {
                     || i32::from(self.turn) - i32::from(since) >= 16
                 {
                     talks.persons.push(Person::Window(person, other));
+                    if talks.live {
+                        // What follows the talk follows the window ([`WorldState::open_window`]).
+                        self.await_window(person, other);
+                        return;
+                    }
                 }
             }
         }
@@ -490,9 +497,17 @@ impl WorldState {
             return;
         }
         // `0x5f68be`, a hundred-sided die for a senate, and the civ word's bit 4.
-        (talks.rand)();
+        let die = ((talks.rand)() % 100) as u8;
         if (talks.rand)() % 3 == 0 {
             self.ai_state.civ_flags[usize::from(civ)] ^= 4;
+        }
+        let turn = self.turn;
+        if let Some(ai) = &mut self.native_ai {
+            ai.senate[usize::from(civ)] = die;
+            let patience = &mut ai.patience[usize::from(civ)];
+            if turn % 3 == 0 && *patience != 0 {
+                *patience = patience.wrapping_sub(1);
+            }
         }
         for other in 1..8u8 {
             *self.word_mut(civ, other) &= !LAST_TURN;
@@ -504,9 +519,13 @@ impl WorldState {
         if self.is_human(civ) {
             return;
         }
-        for person in (1..8).filter(|&p| self.is_human(p) && p == talks.watcher.viewer) {
+        let person = talks.watcher.viewer;
+        if person != 0 && self.is_human(person) {
             if self.word(civ, person) & CONTACT != 0 {
                 talks.persons.push(Person::Address(civ, person));
+                if talks.live {
+                    self.drift_of_attitude(rules, civ, person);
+                }
             }
             talks.persons.push(Person::Demand(civ, person));
         }
@@ -579,6 +598,7 @@ impl WorldState {
             },
             rand: &mut || rng.next_between(0, 0x7fff),
             persons: Vec::new(),
+            live: true,
         };
         what(self, &mut talks);
         let after = self.diplomacy;
@@ -624,7 +644,7 @@ impl WorldState {
     }
 
     /// The civ's turn, after its government (`0x5294bb`).
-    pub(super) fn relations_step(&mut self, rules: &Rules, civ: u8) {
+    pub(crate) fn relations_step(&mut self, rules: &Rules, civ: u8) {
         self.talking(|world, talks| world.age_treaties(rules, civ, talks));
     }
 
@@ -638,4 +658,4 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

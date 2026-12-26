@@ -8,6 +8,7 @@ mod city_panels;
 pub mod desktop;
 #[cfg(any(feature = "desktop", test))]
 mod editor;
+mod emissary;
 mod ending;
 mod isotrident;
 mod news;
@@ -21,6 +22,7 @@ mod style;
 mod tips;
 use crate::resources::Resources;
 pub use atlas::{Atlas, Sprite};
+use engine::campaign::AiPolicy;
 use engine::human::{
     Command, Decision, Entity, HumanSession, HumanView, Phase, ReportFamily, Request, TalksReply,
     TalksStage,
@@ -502,6 +504,12 @@ enum Modal {
         decision: u64,
         question: ending::Question,
     },
+    /// An emissary's question ([`emissary`], row 9). It has to be answered; Esc says no.
+    Emissary {
+        decision: u64,
+        question: ending::Question,
+        yes_first: bool,
+    },
     /// The ending screen ([`ending`]).
     Ending(ending::Screen),
 }
@@ -585,6 +593,8 @@ enum Action {
     Pick(usize),
     /// The box's "Random" button.
     WizardRandom,
+    /// Built-in opponents, or the original's AI (experimental).
+    Opponents,
     QuickStart,
     Start,
     /// Opens the experimental scenario list.
@@ -791,6 +801,10 @@ pub struct Client {
     event_seen: u64,
     /// The turn's news of meltdowns and warming, waiting for its one box.
     news: Vec<String>,
+    /// How much of the engine's news of the other civs' moves has been taken up, and what still waits for its
+    /// box: the civ whose words it is, and the text.
+    dispatch_seen: u64,
+    dispatches: Vec<(Option<u8>, String)>,
     /// The end whose screen already opened, and the turn whose warning did ([`ending`]).
     ending_seen: Option<(i16, &'static str)>,
     warning_seen: Option<i16>,
@@ -803,6 +817,9 @@ pub struct Client {
     human: u8,
     difficulty: u8,
     size: usize,
+    /// Who plays the other civs of the next generated game. Never remembered: every new game begins with the
+    /// built-in opponents again.
+    opponents: AiPolicy,
     revision: u64,
     receipts: BTreeMap<u64, (u64, Input)>,
     status: String,
@@ -892,6 +909,8 @@ impl Client {
             ending_seen: None,
             warning_seen: None,
             news: Vec::new(),
+            dispatch_seen: 0,
+            dispatches: Vec::new(),
             event_seen: 0,
             saves,
             options,
@@ -907,6 +926,7 @@ impl Client {
             human: memory.as_ref().map_or(1, |m| m.human),
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
+            opponents: AiPolicy::BuiltIn1,
             revision: 0,
             receipts: BTreeMap::new(),
             status,
@@ -993,6 +1013,7 @@ impl Client {
             scenario_snapshot: None,
         });
         self.assets = storage::nonce()?;
+        let opponents = std::mem::replace(&mut self.opponents, AiPolicy::BuiltIn1);
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
         self.city_panel_page = 0;
@@ -1006,6 +1027,10 @@ impl Client {
             "Generated game ready. Seed: {}. Required choices are never selected for you.",
             self.seed
         );
+        if opponents == AiPolicy::OriginalUnits1 {
+            self.status
+                .push_str(" Opponents: the original's AI (experimental).");
+        }
         Ok(())
     }
     /// Remember this setup for the next launch (#266); best-effort. Without new choices the
@@ -1070,6 +1095,9 @@ impl Client {
                 }
             }
             Some(Decision::Ransom { id, city, gold }) => self.open_ransom(id, city, gold),
+            Some(Decision::Emissary { id, civ, key, gold }) => {
+                self.open_emissary(id, civ, key, gold)
+            }
             None => self.open_long_move(),
         }
     }
@@ -1156,6 +1184,8 @@ impl Client {
         self.event_boxes.clear();
         self.event_seen = 0;
         self.news.clear();
+        self.dispatch_seen = 0;
+        self.dispatches.clear();
         self.ending_seen = None;
         self.warning_seen = None;
     }
@@ -1207,6 +1237,8 @@ impl Client {
             Vec::new()
         };
         self.sync_ending(&v);
+        self.hear_dispatches(&v);
+        self.open_dispatches(&v);
         self.open_news(&v);
         self.sync_event_boxes(&v);
         if !new {
@@ -1873,7 +1905,13 @@ impl Client {
                 }
                 if let Some(l) = self.loaded.as_mut() {
                     if l.session.phase() == Phase::Opponents {
-                        l.session.advance(16);
+                        // The original's AI takes one item for each visit of a unit, some hundreds a
+                        // round and a fraction of a millisecond each.
+                        let items = match l.session.policy() {
+                            AiPolicy::OriginalUnits1 => 256,
+                            _ => 16,
+                        };
+                        l.session.advance(items);
                         self.refresh();
                         if self.view().is_some_and(|v| v.phase != Phase::Opponents) {
                             self.advancing = false;
@@ -2231,6 +2269,7 @@ impl Client {
             }
             Action::Difficulty => self.difficulty = (self.difficulty + 1) % 6,
             Action::Size => self.size = (self.size + 1) % 3,
+            Action::Opponents => self.switch_opponents(),
             Action::QuickStart => {
                 self.seed = random_seed()?;
                 self.action(Action::Start)?;
@@ -2242,7 +2281,7 @@ impl Client {
                     .parse::<u32>()
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
-                let session = HumanSession::generated(
+                let session = HumanSession::generated_with_policy(
                     NewGameConfig {
                         world: engine::worldgen::WorldConfig {
                             width: [80, 40, 32][self.size],
@@ -2257,6 +2296,7 @@ impl Client {
                     },
                     resources.rules.clone(),
                     self.human,
+                    self.opponents,
                 )?;
                 self.begin(session, resources, atlas)?;
                 self.remember_setup(None);
@@ -2571,6 +2611,7 @@ impl Client {
                     | Modal::Retire(_)
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
+                    | Modal::Emissary { .. }
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Wizard => unreachable!("handled by wizard_action"),
@@ -3150,6 +3191,9 @@ impl Client {
                 if let Some(Modal::Ransom { decision, .. }) = self.modal {
                     return self.answer_ransom(decision, false);
                 }
+                if let Some(Modal::Emissary { decision, .. }) = self.modal {
+                    return self.answer_emissary(decision, false);
+                }
                 if self.route_cancel() {
                     return Ok(());
                 }
@@ -3176,6 +3220,7 @@ impl Client {
                     Some(Decision::Rates { .. }) => "A rate review remains pending.",
                     Some(Decision::Talks { .. }) => "A conversation remains pending.",
                     Some(Decision::Ransom { .. }) => "The barbarians wait for your answer.",
+                    Some(Decision::Emissary { .. }) => "An emissary waits for your answer.",
                     None if production_cancel => {
                         "Production selection cancelled; existing item unchanged."
                     }
@@ -4487,6 +4532,7 @@ impl Client {
                     | Modal::Talks
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
+                    | Modal::Emissary { .. }
             ) || matches!(
                 modal,
                 Modal::Rates {
@@ -4535,6 +4581,7 @@ impl Client {
                         | Modal::Retire(_)
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
+                        | Modal::Emissary { .. }
                         | Modal::Ending(_)
                 )
             {
@@ -4588,6 +4635,7 @@ impl Client {
                     | Modal::Retire(_)
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
+                    | Modal::Emissary { .. }
                     | Modal::Ending(_)
             ) {
                 add(
@@ -4684,7 +4732,7 @@ impl Client {
             add(
                 100.,
                 438.,
-                824.,
+                404.,
                 32.,
                 format!(
                     "Map size: {} × {}",
@@ -4692,6 +4740,14 @@ impl Client {
                     [50, 30, 24][self.size]
                 ),
                 Action::Size,
+            );
+            add(
+                520.,
+                438.,
+                404.,
+                32.,
+                self.opponents_label(),
+                Action::Opponents,
             );
             add(
                 100.,
@@ -5051,7 +5107,8 @@ impl Client {
                     Modal::Wizard => &wizard_title,
                     Modal::Retire(question)
                     | Modal::LongMove { question, .. }
-                    | Modal::Ransom { question, .. } => &question.title,
+                    | Modal::Ransom { question, .. }
+                    | Modal::Emissary { question, .. } => &question.title,
                     Modal::Ending(screen) => screen.title,
                 }
                 .to_string(),

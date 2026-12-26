@@ -7,7 +7,6 @@
 //! remains the faithful target).
 use super::*;
 use crate::resources::original::{retain_selectable_saves, OriginalCapture};
-use engine::campaign::AiPolicy;
 use engine::scenario::Preflight;
 
 /// Scenario list rows per page.

@@ -73,9 +73,9 @@ pub(super) struct Screen {
 #[derive(Clone, Debug)]
 pub(super) struct Question {
     pub(super) title: String,
-    text: Vec<String>,
-    no: String,
-    yes: String,
+    pub(super) text: Vec<String>,
+    pub(super) no: String,
+    pub(super) yes: String,
 }
 
 impl Client {
@@ -407,7 +407,15 @@ impl Client {
                 button(572., q.yes.clone(), Action::Accept),
             ],
             // Here Yes comes first.
-            Modal::LongMove { question: q, .. } => vec![
+            Modal::Emissary {
+                question: q,
+                yes_first: false,
+                ..
+            } => vec![
+                button(212., q.no.clone(), Action::Cancel),
+                button(572., q.yes.clone(), Action::Accept),
+            ],
+            Modal::Emissary { question: q, .. } | Modal::LongMove { question: q, .. } => vec![
                 button(212., q.yes.clone(), Action::Accept),
                 button(572., q.no.clone(), Action::Cancel),
             ],
@@ -426,11 +434,14 @@ impl Client {
         match modal {
             Modal::Retire(q)
             | Modal::LongMove { question: q, .. }
-            | Modal::Ransom { question: q, .. } => {
+            | Modal::Ransom { question: q, .. }
+            | Modal::Emissary { question: q, .. } => {
+                // An emissary may have said something before he asks.
+                let step = (380. / q.text.len().max(1) as f64).min(32.);
                 for (i, s) in q.text.iter().enumerate() {
                     draws.push(text(
                         212.,
-                        200. + i as f64 * 32.,
+                        200. + i as f64 * step,
                         s,
                         style::TYPE_BODY,
                         style::TEXT,

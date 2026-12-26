@@ -304,7 +304,7 @@ struct Pass<'a, 's, 'c> {
     w: &'a mut WorldState,
     rules: &'a Rules,
     types: Vec<TypeRow>,
-    sites: SiteMap,
+    sites: SiteMap<'static>,
     i: MissionInputs,
     s: &'a mut MissionState<'s>,
     rand: &'a mut dyn FnMut() -> i32,
@@ -329,7 +329,7 @@ impl<'a, 's, 'c> Pass<'a, 's, 'c> {
         );
         Pass {
             types: type_rows(rules),
-            sites: SiteMap::from_world(w),
+            sites: SiteMap::from_world(w).held(),
             f: Frame {
                 human: w.is_human(inputs.civ as u8),
                 base: 0,
@@ -348,7 +348,7 @@ impl<'a, 's, 'c> Pass<'a, 's, 'c> {
 
     fn call(&mut self, call: MissionCall) {
         (self.calls)(self.w, self.s, call);
-        self.sites = SiteMap::from_world(self.w);
+        self.sites = SiteMap::from_world(self.w).held();
     }
 
     fn distance(&self, a: (i32, i32), b: (i32, i32)) -> i32 {

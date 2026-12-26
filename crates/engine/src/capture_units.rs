@@ -201,7 +201,7 @@ mod tests {
         [a, flags, c, d, e, f]
     }
 
-    fn case(seed: u32) -> (UnitInputs, SiteMap) {
+    fn case(seed: u32) -> (UnitInputs, SiteMap<'static>) {
         const KINDS: [u8; 10] = [9, 9, 1, 2, 3, 4, 5, 6, 7, 12];
         let mut g = Lcg(seed);
         let width = 2 * (3 + g.below(3)) as i32;
@@ -325,6 +325,7 @@ mod tests {
         }
         let [m0, m1] = records;
         let map = SiteMap {
+            live: None,
             width,
             height,
             active: 0,

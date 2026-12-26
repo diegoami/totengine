@@ -320,6 +320,10 @@ impl Client {
                 self.answer_ransom(*decision, true)?;
                 Ok(Some(false))
             }
+            Modal::Emissary { decision, .. } => {
+                self.answer_emissary(*decision, true)?;
+                Ok(Some(false))
+            }
             Modal::Revolution => {
                 self.order(Command::Revolution)?;
                 self.status = "The old government has fallen. Anarchy has begun.".into();
@@ -824,9 +828,11 @@ impl Client {
             draws.push(text(212., y, s, size, color));
         };
         match modal {
-            Modal::Retire(_) | Modal::LongMove { .. } | Modal::Ransom { .. } | Modal::Ending(_) => {
-                self.ending_draws(modal, draws)
-            }
+            Modal::Retire(_)
+            | Modal::LongMove { .. }
+            | Modal::Ransom { .. }
+            | Modal::Emissary { .. }
+            | Modal::Ending(_) => self.ending_draws(modal, draws),
             Modal::Contacts => {
                 use engine::human::ContactRelationship;
                 if v.contacts.is_empty() {
@@ -842,6 +848,7 @@ impl Client {
                     let y = 172. + row as f64 * 42.;
                     let relationship = match contact.relationship {
                         ContactRelationship::Unspecified => "Unspecified",
+                        ContactRelationship::CeaseFire => "Cease-fire",
                         ContactRelationship::Peace => "Peace",
                         ContactRelationship::Alliance => "Alliance",
                         ContactRelationship::War => "War",

@@ -222,7 +222,7 @@ impl WorldState {
         if inp.mask & 1 == 0 && inp.mask & 0x20 != 0 {
             return out;
         }
-        let sites = SiteMap::from_world(self);
+        let sites = SiteMap::of(&self.map, &self.cities, self.game_flags);
         let mut best = 999i32;
         put(&mut out.frame, 0x34, i64::from(best));
         let unit_lm = Self::tile_landmass_or_none(&sites, ux, uy);
@@ -347,7 +347,7 @@ impl WorldState {
         }
         let me = i32::from(u.owner & 0x0F);
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
-        let sites = SiteMap::from_world(self);
+        let sites = SiteMap::of(&self.map, &self.cities, self.game_flags);
         let mut best = -999i32;
         put(&mut out.frame, 0x34, i64::from(best));
         let unit_lm = Self::tile_landmass_or_none(&sites, ux, uy);
@@ -495,7 +495,7 @@ impl WorldState {
         }
         let me = i32::from(u.owner & 0x0F);
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
-        let sites = SiteMap::from_world(self);
+        let sites = SiteMap::of(&self.map, &self.cities, self.game_flags);
         let mut best = 999i32;
         put(&mut out.frame, 0x34, i64::from(best));
         let unit_lm = Self::tile_landmass_or_none(&sites, ux, uy);
@@ -603,7 +603,7 @@ impl WorldState {
         };
         let (ux, uy) = (i32::from(u.x), i32::from(u.y));
         let hold = rules.unit_hold(usize::from(u.type_id)).unwrap_or(0) as u8 as i8;
-        let sites = SiteMap::from_world(self);
+        let sites = SiteMap::from_world(self).held();
         let (width, height) = (sites.width, sites.height);
         let cities_here = |lm: i32| {
             inp.cities_by_lm

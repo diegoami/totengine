@@ -350,7 +350,7 @@ impl WorldState {
             return;
         };
         for _ in 0..count {
-            let mut map = SiteMap::from_world(self);
+            let mut map = SiteMap::from_world(self).held();
             for tile in &mut map.active_tiles {
                 tile[1] &= !1;
             }

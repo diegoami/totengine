@@ -78,6 +78,16 @@ pub enum Decision {
         city: Entity,
         gold: i32,
     },
+    /// An emissary of `civ` asks something: the key of his box in `Game.txt` and the gold it names (0 for
+    /// none). Only against `original-units-1`. It comes when units of the two have met, during the other civs'
+    /// moves or the person's own; [`HumanSession::phase`] says [`Phase::Human`] until
+    /// [`Command::AnswerEmissary`]. What he said before stands in [`HumanView::dispatches`].
+    Emissary {
+        id: u64,
+        civ: u8,
+        key: &'static str,
+        gold: i32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -202,6 +212,11 @@ pub enum Command {
         decision: u64,
         pay: bool,
     },
+    /// Resolve [`Decision::Emissary`]: yes is to receive him, to pay, to take his gold or to sign.
+    AnswerEmissary {
+        decision: u64,
+        yes: bool,
+    },
     /// Fortify (`F`), [`crate::unit_orders`].
     Fortify {
         unit: Entity,
@@ -226,6 +241,11 @@ pub enum Command {
     TerrainJob {
         unit: Entity,
         job: u8,
+    },
+    /// Automate Settler (`K`, [`crate::automate`]): the unit works at once and then at the start of
+    /// this person's turns, until an order to it stops it.
+    Automate {
+        unit: Entity,
     },
     /// Go To a destination over several turns ([`crate::goto`]).
     GoTo {
@@ -429,7 +449,13 @@ pub struct HumanView {
     /// How many event boxes the human has been shown in this session; a
     /// client shows the last `event_serial - seen` of `event_texts`.
     pub event_serial: u64,
+    /// What the person has heard of the computer civs since their last turn ended, oldest first, and how much in
+    /// this session: a client shows the last `dispatch_serial - seen`.
+    pub dispatches: Vec<Dispatch>,
+    pub dispatch_serial: u64,
     pub units: Vec<Entity>,
+    /// Slots of the own units marked automated (`K`, [`crate::automate`]).
+    pub automated: Vec<usize>,
     pub cities: Vec<Entity>,
     /// Identities only for cities present in the filtered observation.
     pub known_cities: Vec<Entity>,
@@ -484,6 +510,15 @@ pub struct CityRoute {
     pub arrows: i32,
 }
 
+/// What a civ and its leader are called.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CivNames {
+    pub leader: String,
+    pub plural: String,
+    pub adjective: String,
+    pub female: bool,
+}
+
 /// Owns the game and opponent policies. Adapters cannot bypass recording or
 /// supply their own Player for the human. Retry receipts live for this session;
 /// changed payloads with a reused request ID are rejected, never reexecuted.
@@ -500,7 +535,8 @@ pub struct HumanSession {
     /// On the heap: a session is copied by value in many places.
     saved_move_state: Option<Box<tot_kit::SaveFile>>,
     staged_round: Option<StagedRound>,
-    game: Game,
+    /// On the heap: sessions are handed about by value, and debug builds keep each copy on the stack.
+    game: Box<Game>,
     human: u8,
     /// The opponents' policy (#261); recorded in checkpoints.
     policy: crate::campaign::AiPolicy,
@@ -521,6 +557,8 @@ pub struct HumanSession {
     /// Event TEXT boxes for the human since its last turn ended (#326).
     event_texts: Vec<String>,
     event_serial: u64,
+    /// News of the computer civs and the talk that waits for an answer.
+    foreign: Box<Foreign>,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
     /// A checkpoint's inputs are being replayed.
@@ -590,6 +628,11 @@ impl HumanSession {
     /// Whether this person is asked "Continue moving unit?" ([`Command::AskLongMoves`]).
     pub fn asks_long_moves(&self) -> bool {
         self.game.world.asks_long_moves(self.human)
+    }
+    /// Whether this person's automated units work. In a game that was loaded with some, they begin
+    /// with the first [`Command::Automate`].
+    pub fn automation_works(&self) -> bool {
+        self.game.world.automation_works(self.human)
     }
     /// Whether this person's Go To goes round the live units ([`Command::LiveUnits`]).
     pub fn asks_live_units(&self) -> bool {
@@ -1734,7 +1777,7 @@ impl HumanSession {
                     | ScenarioKnowledgeRecipe::SavedNavalAllocationV1
             )
             .then(StagedRound::default),
-            game,
+            game: Box::new(game),
             human,
             policy,
             revision: 0,
@@ -1751,6 +1794,7 @@ impl HumanSession {
             notices: Vec::new(),
             event_texts: Vec::new(),
             event_serial: 0,
+            foreign: Box::default(),
             event_cursor: 0,
             replaying: false,
             barbarian_pass_held: false,
@@ -1771,6 +1815,11 @@ impl HumanSession {
         Ok(session)
     }
 
+    /// The policy of the computer civs.
+    pub fn policy(&self) -> crate::campaign::AiPolicy {
+        self.policy
+    }
+
     /// The scenario this session started from, if it is a scenario session.
     pub fn scenario_origin(&self) -> Option<&ScenarioOrigin> {
         match &self.origin {
@@ -1786,6 +1835,30 @@ impl HumanSession {
         entry
             .and_then(|c| c.names.get(2).filter(|n| !n.is_empty()).cloned())
             .unwrap_or_else(|| world.civ_name(self.human))
+    }
+
+    /// What a civ is called: its leader, its plural and its adjective. In a game without tribes they are its
+    /// plain label; the barbarians have no leader.
+    pub fn names_of(&self, civ: u8) -> CivNames {
+        let world = &self.game.world;
+        let plural = Some(world.civ_name(civ)).filter(|n| !n.is_empty());
+        let plural = plural.unwrap_or_else(|| format!("Civilization {civ}"));
+        let entry = world.civs.iter().find(|c| c.id == civ);
+        let name = |at: usize, or: &str| {
+            entry
+                .and_then(|c| c.names.get(at).filter(|n| !n.is_empty()).cloned())
+                .unwrap_or_else(|| or.to_string())
+        };
+        CivNames {
+            leader: name(0, &plural),
+            adjective: if civ == 0 {
+                "Barbarian".into()
+            } else {
+                name(2, &plural)
+            },
+            female: world.ai_state.civ_flags[usize::from(civ & 7)] & 0x200 != 0,
+            plural,
+        }
     }
 
     /// What the ending screen names the human by: leader, civilization and difficulty.
@@ -1853,6 +1926,11 @@ impl HumanSession {
         matches!(self.decision, Some(Decision::Ransom { .. }))
     }
 
+    /// A question that comes in the middle of the round.
+    fn asked_meanwhile(&self) -> bool {
+        self.ransom_asked() || matches!(self.decision, Some(Decision::Emissary { .. }))
+    }
+
     pub fn phase(&self) -> Phase {
         if self.game.world.game_over.is_some() {
             Phase::GameOver
@@ -1860,7 +1938,7 @@ impl HumanSession {
             Phase::Eliminated
         } else if self.game.world.turn >= 30_001 {
             Phase::TurnLimit
-        } else if self.cursor == self.human || self.ransom_asked() {
+        } else if self.cursor == self.human || self.asked_meanwhile() {
             Phase::Human
         } else {
             Phase::Opponents
@@ -1879,6 +1957,12 @@ impl HumanSession {
         let view = self.build_view();
         *self.view_cache.borrow_mut() = Some((self.revision, view.clone()));
         view
+    }
+
+    /// The order log, for what replays it without the players.
+    #[doc(hidden)]
+    pub fn order_log(&self) -> &str {
+        self.game.log()
     }
 
     /// Tests only (feature `test-hooks`, which only dev-dependencies enable):
@@ -2038,7 +2122,7 @@ impl HumanSession {
     ) -> Result<Option<(u8, crate::bribe::Parley)>, &'static str> {
         self.unit(unit)?;
         let w = &self.game.world;
-        Ok(w.parley(&self.game.rules, unit.slot, to)
+        Ok(w.envoy_offer(&self.game.rules, unit.slot, to)
             .map(|p| (w.units[p.target].type_id, p)))
     }
 
@@ -2242,6 +2326,10 @@ impl HumanSession {
             ending: self.game.ending(),
             retirement_warning: self.game.retirement_warning(),
             contacts: self.contacts(),
+            automated: (self.game.world.units.iter().enumerate())
+                .filter(|(_, u)| u.id != 0 && u.owner == self.human && u.automated)
+                .map(|(slot, _)| slot)
+                .collect(),
             goal: self.goal,
             goal_choices: self.game.world.goal_choices(&self.game.rules, self.human),
             anarchy_choice_turn: self
@@ -2362,6 +2450,8 @@ impl HumanSession {
             notices: self.notices.clone(),
             event_texts: self.event_texts.clone(),
             event_serial: self.event_serial,
+            dispatches: self.foreign.dispatches.clone(),
+            dispatch_serial: self.foreign.serial,
             units: self
                 .game
                 .world
@@ -2745,6 +2835,14 @@ impl HumanSession {
         {
             return Err("the barbarians wait for an answer");
         }
+        if matches!(self.decision, Some(Decision::Emissary { .. }))
+            && !matches!(
+                request.command,
+                Command::AnswerEmissary { .. } | Command::Retire
+            )
+        {
+            return Err("an emissary waits for an answer");
+        }
         if matches!(
             request.command,
             Command::Retire
@@ -2752,6 +2850,7 @@ impl HumanSession {
                 | Command::OpeningEvents
                 | Command::WakeBarbarians
                 | Command::AnswerRansom { .. }
+                | Command::AnswerEmissary { .. }
                 | Command::AskLongMoves
                 | Command::LiveUnits
                 | Command::LongMove { .. }
@@ -3043,6 +3142,10 @@ impl HumanSession {
                     sabotage,
                 })
             }
+            (None, Command::Automate { unit }) => {
+                self.unit(unit)?;
+                Some(Order::Automate { unit: unit.slot })
+            }
             (None, Command::TerrainJob { unit, job }) => {
                 self.unit(unit)?;
                 Some(Order::TerrainJob {
@@ -3203,8 +3306,10 @@ impl HumanSession {
         if order == Some(Order::EndTurn) {
             // Boxes already shown during this turn are not repeated next turn.
             self.event_texts.clear();
+            self.foreign.dispatches.clear();
             self.next_civ();
         }
+        self.hear_emissaries();
         self.remember();
         self.revision += 1;
         self.require_research();
@@ -3263,6 +3368,7 @@ impl HumanSession {
                 self.game.answer_ransom(pay)?;
                 self.decision = None;
             }
+            Command::AnswerEmissary { decision, yes } => self.answer_emissary(decision, yes)?,
             Command::LongMove { unit, go_on } => {
                 if self.long_move_question() != Some(unit) {
                     return Err("no unit waits for that answer");
@@ -3276,6 +3382,7 @@ impl HumanSession {
                 self.resume_held_turn();
             }
         }
+        self.hear_emissaries();
         self.remember();
         self.revision += 1;
         self.require_research();
@@ -3351,7 +3458,7 @@ impl HumanSession {
                     }
                 }
             } else if self.cursor == 0 {
-                match self.game.barbarian_visit() {
+                match self.watched_barbarian_visit() {
                     crate::barbarian_turn::Visit::Acted => {}
                     crate::barbarian_turn::Visit::Over => self.next_civ(),
                     crate::barbarian_turn::Visit::Asks => {
@@ -3396,7 +3503,7 @@ impl HumanSession {
                             if !self.keeps_city_view_for_opponent_order(self.cursor, order) {
                                 self.finish_saved_movement();
                             }
-                            self.game.submit(self.cursor, order)
+                            self.watched_submit(order)
                         };
                     self.last_ai = Some(result);
                 }
@@ -3423,11 +3530,16 @@ impl HumanSession {
                 self.run_staged_city_pass(self.human);
                 self.staged_round.as_mut().unwrap().pending_city_pass = false;
             }
+            if self.cursor != self.human {
+                self.hear_emissaries();
+            }
             self.remember();
             steps += 1;
             self.revision += 1;
             if self.cursor == self.human {
                 self.begin_human_turn();
+                // Nobody new has come unless the turn's start asks something else first.
+                self.hear_emissaries();
             }
             self.require_research();
         }
@@ -3632,6 +3744,10 @@ impl HumanSession {
 
 mod staged_round;
 use staged_round::StagedRound;
+
+mod dispatch;
+use dispatch::Foreign;
+pub use dispatch::{Deed, Dispatch};
 
 mod checkpoint;
 

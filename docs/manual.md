@@ -114,6 +114,9 @@ press **Start**.
   not remembered between launches; type it back to replay a world.
 - Setup remembers your last successful settings (in a `setup.json` next
   to your saves) and prefills them next time. Delete that file to reset.
+- **Opponents** says who plays the other civilizations: the built-in players, or
+  the original's AI (experimental), described next. It stands on the setup screen
+  and in the box that asks for the number of civilizations.
 - **Enhancements…** on setup opens the optional settings described
   below; everything there is off by default.
 
@@ -121,6 +124,38 @@ Both clients scale the 1024×768 picture to any window size. Full screen
 is **Alt+Enter** or **View > Full screen**.
 
 ![ToTEngine today — the setup screen: installation directory, seed, civilizations, human seat, difficulty and map size, with Quick Start, checkpoint loading and the experimental scenario entry](manual/screenshots/setup.png)
+
+### Playing against the original's AI (experimental)
+
+**Opponents: the original's AI (experimental)** lets the computer civilizations play by
+the original's own rules: where they settle, what they build and study, how their
+units move, and with whom they make war and peace. Every new game starts with the
+built-in opponents; you choose the other ones for one game at a time. Scenarios do not
+offer them yet.
+
+- **An emissary may ask to see you** when units of the two of you come to stand side by
+  side, yours or theirs. You can send him away. If you receive him he may ask for
+  gold, offer a cease-fire or a lasting peace, sometimes with gold on top, or declare
+  war. **Esc** always means no. The game waits for the answer, and you can save with
+  the question open. The same civilization speaks to you again after sixteen turns at the
+  earliest.
+- **A demand for gold you refuse means war**, as in the original.
+- **A cease-fire is short**: it runs out when the two of you talk again. A peace treaty stays until
+  somebody breaks it.
+- As a Republic or a Democracy your **Senate** may sign a treaty you have refused. So
+  does the other side's Great Wall or United Nations; your own keep them from
+  declaring war.
+- How a civilization feels about you changes from turn to turn: broken treaties, your
+  strength and your place among the powers count.
+- **News of the other civilizations** opens when your turn begins: declarations of war, attacks on
+  your units, cities you have lost, and what their Diplomats did. It is kept in
+  **World > Messages**. **Advisors > Known contacts** (F3) shows how you stand with each.
+
+Not there yet: these civilizations never propose an alliance or an exchange of advances, do not
+demand advances or that you break with a third civilization, do not complain about your
+troops near their cities, and do not call you to a war of theirs. Nor can you ask them for
+anything but peace. After End Turn the wait stays short: a fraction of a second late in a
+game on a usual map, a second or two on the largest one.
 
 ## The map screen
 
@@ -177,6 +212,22 @@ On wide windows the messages join as their own column:
   as fast, and Settlers on the same tile and job pool their work. The game
   refuses with the original's reasons (a needed advance, no water nearby,
   nothing to improve).
+- **K** (Orders > Automate Settler) hands the active Settlers or Engineers
+  over to the original's own unit AI. They go to work at once and then at the
+  start of each of your turns: roads, irrigation, mines and the other jobs,
+  where the AI sees the most use. As in the original they improve land and do
+  not look for places for new cities; only a unit you got during this very
+  turn, for example from a village, may found one. The unit panel says
+  **Auto Settlers** and the map shows a `*` on the unit's colour. You are not
+  asked for its moves any more.
+  To take it back, activate it: click it, or put the cursor on it and press
+  **A**. Any order to it ends the automation. It also becomes yours again
+  when it finds no way to where it was going (its movement is then spent), and
+  when you answer **No** to *Continue moving unit?*, which an automated unit
+  on railroads can ask as one on Go To does. Units that were automated in a
+  loaded original save go on working from your first order. The Rules must
+  have a road multiplier of 3; in the China and AE-1200BC scenarios, whose
+  Rules have another, **K** says so and does nothing.
 - **S** puts the active unit to sleep (**Sentry**) without spending its
   moves. Air units sleep only in a city (or at sea with a carrier), and a
   unit that must stay near the coast needs land nearby.
@@ -583,12 +634,12 @@ missing or partial:
 - Ferrying, airlift and paradrop by the computer players.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), multiple maps, native SAV export.
-- Full diplomacy and negotiations; the original's messages about a moved
+- Full diplomacy and negotiations (against the original's AI: what is listed there); the original's messages about a moved
   capital, a civil war or an advance taken with a city.
-- Some unit orders (automated settlers) and fuller original workflows
+- Building teleporters, and fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
-- Native victory handling; the original AI's plans for opponents.
+- Native victory handling; the original's AI in scenarios.
 
 A required but unsupported phase stops with a clear message and can
 still be saved; it is never silently answered.

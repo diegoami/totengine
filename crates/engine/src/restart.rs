@@ -305,7 +305,7 @@ pub(crate) fn restart(
         landmass_cities,
         leader_byte: setting(usize::try_from(leader).unwrap_or(0), 0, 0),
     };
-    let mut map = SiteMap::from_world(world);
+    let mut map = SiteMap::of(&world.map, &world.cities, world.game_flags);
     let rng = &mut world.combat_rng;
     let found = start_search(&start, &mut || rng.rand(), &mut map);
     let StartEnd::Found { x, y, attempts, .. } = found.end else {

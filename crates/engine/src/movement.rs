@@ -1115,6 +1115,7 @@ mod tests {
             combat_rng: crate::combat::CrtRand::new(1),
             rng_seed: 1,
             native_ai: None,
+            automation: Default::default(),
             barbarians: Default::default(),
             city_news: Vec::new(),
             tech_groups: Default::default(),

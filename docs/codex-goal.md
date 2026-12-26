@@ -28,9 +28,9 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 5 | **E10: aircraft and missiles** | fighters and missiles fly by the native rules in staged worlds, and the eight games' prerequisites are measured ([E10](tracks/fragments/E10.md)) | done (`40121b04`) |
 | 6 | **Governments and research** of the policy: the strategy pass's choice (counted, not done), `0x5f7372` from `0x4709d1`; the original's research choice | both are the original's; whatever stays `builtin-1`'s is named | done (`3552729d`) |
 | 7 | **The visits cut off** at the 21st run: 58 in the eight games before production, 485 after | each kind of cause named; ours are fixed, the original's own are shown to be native | done |
-| 8 | **The bar of decision 0010**: matched decisions, and 32 seeds at three difficulties ([0010](decisions/0010-unit-ai-wiring.md), the list before "Owner choices") | share of equal decisions and every class of difference are reported; no panic, no missing local; at most twice `builtin-1`'s time | todo: the matched decisions are measured with row 7 (`fragments/row7.md`); 32 seeds, three difficulties and the time are left |
-| 9 | **E11: scenario starts, and both clients offer the policy**, marked experimental, never preselected | a person can play against it in a new game and a scenario on desktop and in the browser; manual updated; after the lab stream's #855, whose scenario entry it uses if it is there | in progress (`claude/row9-original-ai-clients`) |
-| 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | in progress (`claude/row10-13-person-goto-settlers`) |
+| 8 | **The bar of decision 0010**: matched decisions, and 32 seeds at three difficulties ([0010](decisions/0010-unit-ai-wiring.md), the list before "Owner choices") | share of equal decisions and every class of difference are reported; no panic, no missing local; at most twice `builtin-1`'s time | in progress (`claude/row8-wide-comparison`) |
+| 9 | **E11: scenario starts, and both clients offer the policy**, marked experimental, never preselected | a person can play against it in a new game and a scenario on desktop and in the browser; manual updated; after the lab stream's #855, whose scenario entry it uses if it is there | first part done: generated games in both clients; **scenarios next, the owner's priority** (`claude/row9-original-ai-clients`) |
+| 10 | **E12: Automate Settler for people** (#560) | the native loop works a person's automated Settlers in both clients | done |
 | 11 | **Small setup defects**: #784, #785, #787, #788 | each issue's own text; both clients | done (`73233aef`) |
 | 12 | **Small rule gaps** from `fragments/S.md`, slice 3: loot after a real civil war, a Palace started when no civ is free, money events stop at 30,000 | probed natively first, then as the original | done (`6c18b4bc`) |
 | 13 | **#803**, what is left of it: stale unit bits in the Go To search, the three refusals for computer units | the issue's text; then close it | done |
@@ -48,6 +48,7 @@ After every fifth `done` row, first make a check of the whole: full gate on `mai
 | 25 | **#875, #874, #876 (Lab)**: the deadline of a scenario, resuming a scenario save, the barbarians' ransom | the issues' texts; answered there | done |
 | 26 | **#888 (Lab)**: a scenario's protagonist and its four objective thresholds, read from its parameters and carried to the world | the issue's text; answered there | done |
 | 27 | **#890 (Lab)**: the deadline is scored after the turn counter and before the new turn's events | the issue's text; the lab fills the hook | done |
+| 28 | **Watch a scenario** (owner, 2026-12-26, first priority): ToTEngine plays a scenario, Fall of Rome first, with computer players in every seat while a person looks on in a client; recording is left to other programs | the game runs from the opening to the deadline of turn 111 and beyond without a touch, suited to be filmed, with the scenario's result | in progress (`claude/lab-fall-of-rome`) |
 | - | [PR 845](https://github.com/diegoami/totengine/pull/845), a new policy `settler-1` | *owner decides*: it is an invention, not the original's Settlers; do not merge, do not extend | parked |
 | - | Scenario deadlines and objective victories (#856), headless scenario play (#855), walkthroughs (#857), engine comparison (#859, #860) | the **lab stream's**, see [parallel-work.md](parallel-work.md) | not ours |
 | - | Spaceship (#97), several maps in play, hotseat, a new version number, making the original AI the default | *owner decides* | parked |
@@ -86,18 +87,18 @@ seq 1 8 | xargs -P4 -I{} sh -c 'target/release/examples/original_ai_games "$CIVT
 Being faithful comes before being strong: a native rule stays even if the numbers fall. But a collapse (civilizations dying out, cities or armies down by a third) has a cause; find it before the merge. "The native Settlers found fewer cities" is a description, not a cause: check first that
 **every input the native code reads holds the original's value** in our generated worlds, tile bytes and map tables included.
 
-| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) | **With rows 16, 17, 21 and 22** (`19d04e63`) | **With row 7** (`dd2e6fc6`) |
-| --- | --- | --- | --- | --- | --- | --- |
-| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 | 1,870 | 1,914 |
-| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 | 426 / 55 | 447 / 84 |
-| Settlers | 102 | 465 | 461 | 281 | 444 | 528 |
-| Civilizations alive, of 40 | 33 | 40 | 36 | 20 | 26 | 26 |
-| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 | 273 / 2,775 | 277 / 2,896 |
-| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 | 2,889 / 196 | 3,237 / 201 |
-| Advances | 847 | 1,322 | 1,225 | 1,076 | 1,420 | 1,530 |
-| Cities that changed hands | 388 | 242 | 140 | 142 | 107 | 83 |
+| Sum of seeds 1 to 8, round 520 | Before production (`f877813a`) | With production and purchases (`6cf3a30b`) | With #824 (`68d4e913`) | **With rows 3 and 6** (`02111c3d`) | **With rows 16, 17, 21 and 22** (`19d04e63`) | **With row 7** (`dd2e6fc6`) | **With the bribe** (`81267ed2`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fighters and defenders | 2,073 | 1,283 | 1,172 | 1,330 | 1,870 | 1,914 | 1,956 |
+| Ships / Diplomats and caravans | 0 / 0 | 296 / 405 | 375 / 391 | 387 / 67 | 426 / 55 | 447 / 84 | 469 / 72 |
+| Settlers | 102 | 465 | 461 | 281 | 444 | 528 | 505 |
+| Civilizations alive, of 40 | 33 | 40 | 36 | 20 | 26 | 26 | 26 |
+| Cities / population | 418 / 1,575 | 576 / 2,402 | 547 / 2,263 | 243 / 2,458 | 273 / 2,775 | 277 / 2,896 | 281 / 2,901 |
+| Buildings / wonders | 827 / 0 | 4,294 / 169 | 3,980 / 168 | 2,406 / 189 | 2,889 / 196 | 3,237 / 201 | 3,095 / 197 |
+| Advances | 847 | 1,322 | 1,225 | 1,076 | 1,420 | 1,530 | 1,381 |
+| Cities that changed hands | 388 | 242 | 140 | 142 | 107 | 83 | 91 |
 
-550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Games won before round 520 (three with rows 3 and 6, one with rows 16, 17, 21 and 22) count as they stood. The last two columns also have 224 and 100 aircraft; 34,633 of the 37,457 aircraft decisions of the first of them were one game's.
+550 cities were `builtin-1`'s Settlers; under the original's founding rule these maps hold about 275 (`fragments/row3.md`). Games won before round 520 (three with rows 3 and 6, one each with rows 16, 17, 21 and 22 and with the bribe) count as they stood. The last three columns also have 224, 100 and 68 aircraft; 34,633 of the 37,457 aircraft decisions of the first of them were one game's.
 
 **Never:** print the rclone secret; commit restored files or anything of an installation; tag, release or launch a milestone review; change a save or checkpoint format or the version; make the original AI the default; weaken or skip a test; translate game code of the OpenCiv2 reconstruction; claim to have seen the
 original game run; rewrite pushed history; delete branches or close pull requests of others.
@@ -146,6 +147,11 @@ One line per finished or parked row, newest last: date, row, merge commit, what 
 
 - 2026-12-26: rows 13 and 27 done, row 23 further. **Row 13**: a person's Go To goes round the units that stand there now (1,000 walks equal the original's), when the game asks (`live-units`), as both clients do; #803 closed. **Row 27** (#890): the board of a scenario's deadline is kept before that turn's events, for the lab to score.
   **Row 23**: CITYPRODUCTION, CITYDESTROYED, ModifyReputation. Gate at `49bf843a`: 1,244 Rust and 201 desktop tests, 0 failed.
+
+- 2026-12-26: row 23 done. Scenario events give improvements and open advance groups; a Diplomat or Spy bribes a lone unit in the open, and so do the computer civs of `original-units-1` (#883), 26 times in the eight games: 7,718 of 528,588 visits cut off, 0 missing. Gate at `81267ed2`: 1,250 Rust and 202 desktop tests, 0 failed.
+
+- 2026-12-26: row 10 and the first part of row 9 done. **Row 9**: a person can play a new game against `original-units-1` in both clients, marked experimental, never preselected; its civs send emissaries (demand for gold, cease-fire, peace, war) and the news tells what they did. **Row 10**: Automate Settler (K) works a person's Settlers as the original's unit AI does.
+  Merging them showed that an automated unit's meeting would have waited for a talk nobody holds in `builtin-1` games; repaired. Gate at `ae3c91ca`: 1,276 Rust and 211 desktop tests, 0 failed. The owner's priority is now row 28.
 
 ## The prompt
 

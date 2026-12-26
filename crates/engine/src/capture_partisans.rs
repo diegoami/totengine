@@ -260,7 +260,7 @@ mod tests {
         }
     }
 
-    fn case(seed: u32) -> (FinalInputs, SiteMap, Lcg) {
+    fn case(seed: u32) -> (FinalInputs, SiteMap<'static>, Lcg) {
         const SIZES: [u8; 10] = [1, 2, 3, 5, 8, 12, 15, 20, 127, 200];
         const GOV: [u8; 9] = [3, 6, 3, 6, 1, 2, 4, 5, 0];
         let mut g = Lcg(seed);
@@ -345,6 +345,7 @@ mod tests {
         let mut landing = [[0i8; 16]; 4];
         landing[0] = landing_row;
         let map = SiteMap {
+            live: None,
             width,
             height,
             active: 0,

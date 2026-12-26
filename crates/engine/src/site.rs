@@ -44,13 +44,16 @@ pub struct SiteCity {
 /// with its tile buffer `0x5deaa8`, the other maps' buffers (`0x6762e8`), the outside tile, the
 /// landing table, the hut-enable byte `0x5f5ed6`, the seed words and the city table.
 #[derive(Debug, Clone)]
-pub struct SiteMap {
+pub struct SiteMap<'w> {
     pub width: i32,
     pub height: i32,
     pub active: usize,
     pub outside: Record,
     /// The buffer `0x5deaa8` points at: what a lookup on the active map reads.
     pub active_tiles: Vec<Record>,
+    /// A world whose surface is the active map and stands in for `active_tiles` and `maps[0]`: a visit of a
+    /// computer unit asks for a [`SiteMap`] many times, mostly for a few tiles.
+    pub(crate) live: Option<&'w crate::MapState>,
     /// The four buffers of `0x6762e8`: what a lookup on any other map reads.
     pub maps: [Vec<Record>; 4],
     /// The byte `0x66f8c6 + 792 * map + 24 * terrain`, per map and terrain.
@@ -68,7 +71,7 @@ pub struct SiteMap {
 /// The distance `0x435dd0` starts from in `0x5e6f70`: a city further away never counts.
 const NEAREST_START: i32 = 0x270f;
 
-impl SiteMap {
+impl<'w> SiteMap<'w> {
     /// `0x4030f0`: the tile is inside the map.
     pub fn inside(&self, x: i32, y: i32) -> bool {
         y >= 0 && self.height > y && x >= 0 && self.width > x
@@ -83,6 +86,13 @@ impl SiteMap {
         }
         let row = (self.width & !1) / 2;
         let index = (row * y + (x >> 1)) as usize;
+        if let Some(m) = self.live.filter(|_| map == 0) {
+            return if index < m.terrain.len() {
+                live_record(m, index)
+            } else {
+                [0; 6]
+            };
+        }
         let tiles = if map == self.active {
             Some(&self.active_tiles)
         } else {
@@ -223,27 +233,35 @@ pub fn nearest_city_in(
     found
 }
 
-impl SiteMap {
+/// The record of tile `t` as the original keeps it.
+fn live_record(m: &crate::MapState, t: usize) -> Record {
+    let mut r = [0u8; 6];
+    r[0] = (m.terrain[t] & 0xf)
+        | if m.special[t] { 0x40 } else { 0 }
+        | if m.river[t] { 0x80 } else { 0 };
+    r[1] = m.improvements[t];
+    r[2] = m.site_bits[t] << 5;
+    r[3] = m.landmass[t];
+    r[4] = m.visible[t];
+    r[5] = (m.owner[t] << 4) | (m.fertility[t] & 0xf);
+    r
+}
+
+impl<'w> SiteMap<'w> {
     /// The helpers' view of a world: the surface map's tiles as the original's 6-byte records
     /// (the bytes the helpers read are exact; the unread bits of bytes `+0`, `+2` are the
     /// engine's flags), the live cities, and the engine's policies: the landing table holds -2
     /// for ocean only, and the hut-enable bit of the surface map is `huts_enabled`.
-    pub fn from_world(world: &crate::WorldState) -> SiteMap {
-        let m = &world.map;
-        let tiles: Vec<Record> = (0..m.terrain.len())
-            .map(|t| {
-                let mut r = [0u8; 6];
-                r[0] = (m.terrain[t] & 0xf)
-                    | if m.special[t] { 0x40 } else { 0 }
-                    | if m.river[t] { 0x80 } else { 0 };
-                r[1] = m.improvements[t];
-                r[2] = m.site_bits[t] << 5;
-                r[3] = m.landmass[t];
-                r[4] = m.visible[t];
-                r[5] = (m.owner[t] << 4) | (m.fertility[t] & 0xf);
-                r
-            })
-            .collect();
+    pub fn from_world(world: &'w crate::WorldState) -> SiteMap<'w> {
+        SiteMap::of(&world.map, &world.cities, world.game_flags)
+    }
+
+    /// [`Self::from_world`] for a caller that changes units meanwhile.
+    pub(crate) fn of(
+        m: &'w crate::MapState,
+        cities: &[crate::City],
+        game_flags: u16,
+    ) -> SiteMap<'w> {
         let mut landing = [[0i8; 16]; 4];
         for row in &mut landing {
             row[crate::movement::OCEAN_TERRAIN as usize] = -2;
@@ -253,14 +271,14 @@ impl SiteMap {
             height: m.stored_h as i32,
             active: 0,
             outside: [0; 6],
-            active_tiles: tiles.clone(),
-            maps: [tiles, Vec::new(), Vec::new(), Vec::new()],
+            active_tiles: Vec::new(),
+            live: Some(m),
+            maps: Default::default(),
             landing,
             map_mask: u8::from(m.huts_enabled),
             active_seed: m.resource_seed,
             seeds: [m.resource_seed; 4],
-            cities: world
-                .cities
+            cities: cities
                 .iter()
                 .map(|c| SiteCity {
                     x: i32::from(c.x),
@@ -269,12 +287,42 @@ impl SiteMap {
                     live: c.city_id != 0,
                 })
                 .collect(),
-            flat: world.game_flags & 0x8000 != 0,
+            flat: game_flags & 0x8000 != 0,
+        }
+    }
+
+    /// The same with the tiles copied, for a reader that changes them or the world meanwhile.
+    pub fn held(self) -> SiteMap<'static> {
+        let tiles: Vec<Record> = self.live.map_or(self.active_tiles, |m| {
+            (0..m.terrain.len()).map(|t| live_record(m, t)).collect()
+        });
+        SiteMap {
+            maps: [tiles.clone(), Vec::new(), Vec::new(), Vec::new()],
+            active_tiles: tiles,
+            live: None,
+            width: self.width,
+            height: self.height,
+            active: self.active,
+            outside: self.outside,
+            landing: self.landing,
+            map_mask: self.map_mask,
+            active_seed: self.active_seed,
+            seeds: self.seeds,
+            cities: self.cities,
+            flat: self.flat,
         }
     }
 }
 
-impl StartHelpers for SiteMap {
+impl crate::WorldState {
+    /// [`SiteMap::quality_bits`] of one surface tile, without a copy of the map.
+    pub(crate) fn tile_claim(&self, x: i32, y: i32) -> i32 {
+        self.index(x, y)
+            .map_or(0, |tile| i32::from(self.map.site_bits[tile] & 7))
+    }
+}
+
+impl StartHelpers for SiteMap<'_> {
     /// The map selector `0x56e2c3` is not ported: the surface map is the only one.
     fn select_map(&mut self, _arg: i32) {}
 
@@ -390,7 +438,7 @@ mod tests {
         x: i32,
         y: i32,
         map: usize,
-        world: SiteMap,
+        world: SiteMap<'static>,
     }
 
     fn case(seed: u32) -> Case {
@@ -473,6 +521,7 @@ mod tests {
             y,
             map,
             world: SiteMap {
+                live: None,
                 width: w,
                 height: h,
                 active,
@@ -592,7 +641,7 @@ mod tests {
         assert!(seen > 0, "the check must see a hut");
         // Huts off: the map's bit is clear and no tile takes one.
         world.map.huts_enabled = false;
-        let site = SiteMap::from_world(&world);
+        let site = SiteMap::from_world(&world).held();
         for y in 0..h as i32 {
             for x in 0..w as i32 {
                 assert!(!site.hut(x, y, 0));

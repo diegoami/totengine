@@ -366,7 +366,7 @@ impl WorldState {
         let u = self.units[unit].clone();
         let civ = usize::from(u.owner & 0x0F) & 7;
         let t = usize::from(u.type_id);
-        let sites = crate::site::SiteMap::from_world(self);
+        let sites = crate::site::SiteMap::of(&self.map, &self.cities, self.game_flags);
         let city = (inp.city >= 0)
             .then(|| self.cities.get(inp.city as usize).cloned())
             .flatten();

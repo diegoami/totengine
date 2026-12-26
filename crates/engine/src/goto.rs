@@ -101,6 +101,7 @@ use std::collections::BTreeSet;
 use tot_kit::Rules;
 
 use crate::movement::NEIGHBOURS;
+use crate::native_ai::automated::{Rounds, Work};
 use crate::pathfinder::PathCache;
 use crate::region::RegionCache;
 use crate::step_finder::StepRequest;
@@ -175,6 +176,13 @@ enum WalkEnd {
 }
 
 #[cfg(test)]
+impl WorldState {
+    pub(crate) fn ask_about_long_moves(&mut self, civ: u8) {
+        self.long_moves.asked |= 1 << civ;
+    }
+}
+
+#[cfg(test)]
 impl LongMoves {
     pub(crate) fn see_live_units(&mut self, civ: u8, on: bool) {
         self.live_units = u8::from(on) << civ;
@@ -215,11 +223,19 @@ pub(crate) struct LongMoves {
     waiting: Option<Box<Waiting>>,
 }
 
+/// Whose steps the box came up for.
+#[derive(Clone, Debug)]
+enum Way {
+    GoTo(Walk),
+    /// An automated unit's work ([`crate::native_ai`]'s `automated`).
+    Automated(Rounds),
+}
+
 #[derive(Clone, Debug)]
 struct Waiting {
     unit: usize,
     id: u32,
-    walk: Walk,
+    way: Way,
     /// The turn's order pass stopped with it: the slot it goes on from.
     pass: Option<usize>,
 }
@@ -377,11 +393,31 @@ impl WorldState {
             self.long_moves.waiting = Some(Box::new(Waiting {
                 unit,
                 id,
-                walk,
+                way: Way::GoTo(walk),
                 pass: None,
             }));
         }
         end == WalkEnd::Refused
+    }
+
+    /// Have an automated unit work ([`WorldState::work_automated`]); the box it stops at waits here.
+    pub(crate) fn let_unit_work(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        chosen: bool,
+        from: Option<Rounds>,
+    ) {
+        let id = self.units[unit].id;
+        if let Work::Asks(at) = self.work_automated(rules, None, civ, unit, chosen, from) {
+            self.long_moves.waiting = Some(Box::new(Waiting {
+                unit,
+                id,
+                way: Way::Automated(at),
+                pass: None,
+            }));
+        }
     }
 
     /// Whether a Go To of the person of `civ` asks the live units.
@@ -447,10 +483,19 @@ impl WorldState {
         let Some(w) = self.long_moves.waiting.take() else {
             return;
         };
-        if !yes {
-            self.units[w.unit].orders = NONE;
-        } else if !self.goto_step_done(w.unit) {
-            self.go_on_walking(rules, w.unit, w.walk);
+        match w.way {
+            Way::GoTo(_) if !yes => self.units[w.unit].orders = NONE,
+            Way::GoTo(walk) => {
+                if !self.goto_step_done(w.unit) {
+                    self.go_on_walking(rules, w.unit, walk);
+                }
+            }
+            Way::Automated(at) => {
+                if !yes {
+                    self.stop_automation(w.unit);
+                }
+                self.let_unit_work(rules, civ, w.unit, false, Some(at));
+            }
         }
         if let Some(next) = w.pass {
             if !self.hold_order_pass(next) {

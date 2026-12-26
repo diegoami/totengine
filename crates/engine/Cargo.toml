@@ -12,6 +12,11 @@ tot-kit = { path = "../tot-kit" }
 # Test-only world edits on a human session; only dev-dependencies enable it.
 test-hooks = []
 
+# `guarded` edits the world to keep the person alive for timing.
+[[example]]
+name = "person_against_ai"
+required-features = ["test-hooks"]
+
 [lints.rust]
 unsafe_code = "forbid"
 

@@ -99,7 +99,7 @@ def pick(rng, kind, actual):
     elif roll < 0.7:
         word = OWN[kind]
     elif kind == "unit" and rng.random() < 0.97:              # any other word here makes the parser refuse the file
-        word = rng.choice(UNITS)
+        word = rng.choice((UNITS[actual // 10], rng.choice(UNITS)))        # "Unit 1" must not mean "Unit 18"
     elif roll < 0.87:
         word = rng.choice(WILD)
     else:

@@ -17,20 +17,20 @@
   },
   "dispatcher": "0x4d3ae8"
  },
- "contexts": 3107,
- "refused_by_the_parser": 193,
+ "contexts": 3111,
+ "refused_by_the_parser": 189,
  "refused_examples": [
   "@IF|UNITKILLED|unit=anycity|attacker=greens|defender=ANYBODY|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF|",
-  "@IF|UNITKILLED|unit=ANYUNIT |attacker=EVERYBODY |defender=anycity ; a comment|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=unit 48 ; a comment|attacker=ANYCITY ; a comment|defender=somebody|@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anYBODY|attacker=Blacks|defender=trigGERDefEnDeR|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF|",
-  "@IF|UNITKILLED|unit=anyunit|attacker=reds|defender=ANYONE |@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=Unit 19 ; a comment|attacker=ANYBODY|defender=AnYbody |@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=ANYunIt|attacker=rEdS ; a comment|defender=raiders|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anYUnIT|attacker=reds |defender=UNIT 15|@THEN|CHANGEMONEY|amount=4|receiver=TriggerDefender|@ENDIF|",
-  "@IF|UNITKILLED|unit=ANYUNIT ; a comment|attacker=rAidErS ; a comment|defender=NOBODY HERE|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=Unit 38 |attacker=Greens|defender=ANYBODY |@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=ANYUNIT|attacker=greens |defender=blues|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anyunit|attacker=ANYBODY|defender=Nobody Here|@THEN|CHANGEMONEY|amount=4|receiver=TriggerDefender|@ENDIF|",
-  "@IF|UNITKILLED|unit=UNIT 3 |attacker=reds|defender=Greens |@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=UNIT 3|attacker=REDS |defender=anybody|@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=Unit 32 |attacker=reds|defender=Greens |@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=unit 3 ; a comment|attacker=REDS|defender=GREENS ; a comment|@THEN|CHANGEMONEY|amount=4|receiver=TriggerDefender|@ENDIF|"
+  "@IF|UNITKILLED|unit=ANYUNIT |attacker=EVERYBODY |defender=anycity ; a comment|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=unit 1 ; a comment|attacker=ANYCITY ; a comment|defender=somebody|@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anYBODY|attacker=Blacks|defender=trigGERDefEnDeR|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF|",
+  "@IF|UNITKILLED|unit=ANYUNIT ; a comment|attacker=reds ; a comment|defender=greens|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=UnIt 0|attacker=Reds|defender=AnYbody |@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=ANYunIt|attacker=rEdS ; a comment|defender=GREeNs |@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=ANYUNIT|attacker=RAIDERS|defender=ANYBODY ; a comment|@THEN|CHANGEMONEY|amount=4|receiver=TriggerDefender|@ENDIF|",
+  "@IF|UNITKILLED|unit=anyunit |attacker=Reds|defender=triggerattacker|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=unit 1 ; a comment|attacker=REDS|defender=OlD gOLds|@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=ANyBODY |attacker=Reds|defender=tRiGGerATTackEr|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF|",
+  "@IF|UNITKILLED|unit=UniT 1 ; a comment|attacker=raiDeRS |defender=anybody|@THEN|CHANGEMONEY|amount=1|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=unIT 1 |attacker=RAIDERS|defender=EVERYBODY|@THEN|CHANGEMONEY|amount=2|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anyuNIt|attacker=RAIDERS|defender=ANYBODY|@THEN|CHANGEMONEY|amount=3|receiver=TriggerDefender|@ENDIF||@IF|UNITKILLED|unit=anyunit |attacker=RAIdErs |defender=OlD GOldS|@THEN|CHANGEMONEY|amount=4|receiver=TriggerDefender|@ENDIF|"
  ],
  "seed": 866,
  "tally": {
   "UNITKILLED": {
    "contexts": 300,
-   "something acts": 73
+   "something acts": 67
   },
   "CITYTAKEN": {
    "contexts": 300,
@@ -38,39 +38,39 @@
   },
   "NEGOTIATION": {
    "contexts": 300,
-   "something acts": 174
+   "something acts": 176
   },
   "RECEIVEDTECHNOLOGY": {
    "contexts": 300,
-   "something acts": 187
+   "something acts": 189
   },
   "CHECKFLAG": {
    "contexts": 300,
-   "something acts": 125
+   "something acts": 121
   },
   "CHANGEMONEY": {
    "contexts": 300,
-   "somebody is reached": 148
+   "somebody is reached": 155
   },
   "GIVETECHNOLOGY": {
    "contexts": 300,
-   "somebody is reached": 131
+   "somebody is reached": 123
   },
   "TAKETECHNOLOGY": {
    "contexts": 300,
-   "somebody is reached": 121
+   "somebody is reached": 118
   },
   "MAKEAGGRESSION": {
    "contexts": 300,
-   "somebody is reached": 60
+   "somebody is reached": 58
   },
   "CREATEUNIT": {
    "contexts": 300,
-   "somebody is reached": 114
+   "somebody is reached": 121
   },
   "FLAG": {
    "contexts": 300,
-   "somebody is reached": 151
+   "somebody is reached": 154
   }
  },
  "words_that_act": {
@@ -181,5 +181,5 @@
   "talker=the talker's name, talkertype=HumanOrComputer, a computer talks": "acts"
  },
  "declaration": "Which words of an event file mean \"anybody\" (#866), executed from the unpatched civ2.bak under Unicorn. Each context is an Events.txt body written here, with a name or a wildcard in every place that takes one, in any case. The original's own parser 0x4d3e44 reads it, so the lookups of a civ 0x4d1240, a unit type 0x4d139e and a city run as they are; then the trigger's own evaluator is asked with one happening, or the dispatcher 0x4d3ae8 runs the action. Out come the records that act, in order, with the two parties they act for, or whom the action reaches. Run unchanged: parser, lookups, evaluators, the @AND gate 0x575cbe, dispatcher, the actions up to their effect. Replaced: what tools/no_schism_check.py replaces for the parser; the unit types' names (0x42095e, made-up ones); who knows an advance (0x49c820); whether a place is on the map (0x4030f0: yes); and the effects, recorded with their civs: the grant 0x49dedf, the loss 0x4a2363, the war 0x53ac50 and CreateUnit's test of a place 0x57073a. The vectors hold texts written by this file and numbers only. CIVTOT_HOME=... python3 tools/event_words_check.py --report docs/evidence/event-words.json \\ --vectors docs/evidence/event-words-vectors.txt",
- "vectors_sha256": "f04cdfb93d08aad8036c2c0ef7b1d9ce92efba38fcde8ce51a62535bb304a25e"
+ "vectors_sha256": "b9bbf09df95f1975ec3682e81aad75cb9f07dd5dcffb0f607da1905bfd116835"
 }

@@ -46,13 +46,13 @@
  ],
  [
   "attacker-unread",
-  "matches(word_of(t.param(\"attacker\")), ANY_CIV, ctx.attacker.as_deref())",
-  "matches(None, ANY_CIV, ctx.attacker.as_deref())"
+  "            word_of(t.param(\"attacker\")),\n            ANY_CIV,",
+  "            None,\n            ANY_CIV,"
  ],
  [
   "defender-unread",
-  "matches(word_of(t.param(\"defender\")), ANY_CIV, ctx.defender.as_deref())",
-  "matches(None, ANY_CIV, ctx.defender.as_deref())"
+  "            word_of(t.param(\"defender\")),\n            ANY_CIV,",
+  "            None,\n            ANY_CIV,"
  ],
  [
   "city-unread",
@@ -66,8 +66,8 @@
  ],
  [
   "listener-takes-any-unit",
-  "matches(word_of(t.param(\"listener\")), ANY_CIV,",
-  "matches(word_of(t.param(\"listener\")), ANY_UNIT,"
+  "            word_of(t.param(\"listener\")),\n            ANY_CIV,",
+  "            word_of(t.param(\"listener\")),\n            ANY_UNIT,"
  ],
  [
   "later-namesake-counts",
